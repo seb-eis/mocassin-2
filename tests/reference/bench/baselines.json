@@ -1,0 +1,202 @@
+{
+  "runnerClass": "linux-x64-github-ubuntu-latest-dotnet10",
+  "benchmark": "Mocassin.Benchmarks.P1Expansion20Cubed",
+  "command": "dotnet run -c Release --project src/dotnet/Mocassin.Benchmarks -- --filter \"*P1Expansion20Cubed*\"",
+  "fixture": {
+    "cell": "cubic",
+    "cellLengthAngstrom": 5.41,
+    "p1Positions": 64,
+    "supercell": [
+      20,
+      20,
+      20
+    ],
+    "expandedPositions": 512000
+  },
+  "limits": {
+    "meanSeconds": 1.0,
+    "regressionFraction": 0.1
+  },
+  "recorded": {
+    "date": "2026-11-07",
+    "environment": "local container, AMD Ryzen 7 7840U, .NET SDK 10.0.403, Release, DefaultJob",
+    "meanMicroseconds": 965.3,
+    "targetMet": true
+  },
+  "matrixMath": {
+    "command": "dotnet run -c Release --project src/dotnet/Mocassin.Benchmarks -- --filter \"*Matrix3*\"",
+    "environment": "local container, AMD Ryzen 7 7840U, .NET SDK 10.0.403, Release, DefaultJob",
+    "matrix3Transform": {
+      "meanNanoseconds": 0.8989,
+      "allocatedBytes": 0,
+      "disassembly": "fully inlined; no call to Matrix3.Transform, Vector3<T> operators, or the generic kernel"
+    },
+    "matrix3Inverse": {
+      "meanNanoseconds": 5.2202,
+      "allocatedBytes": 0
+    }
+  },
+  "evidenceStatus": "Local-container evidence recorded; the declared GitHub runner class is re-verified through the manual Benchmark CI job on release candidates.",
+  "ciJob": "benchmark (workflow_dispatch)",
+  "structurePreview": {
+    "runnerClass": "linux-x64-github-ubuntu-latest-dotnet10",
+    "command": "dotnet run -c Release --project src/dotnet/Mocassin.Benchmarks -- --filter \"*StructurePreview*\"",
+    "targetMeanMilliseconds": 100,
+    "rawResults": "tests/reference/bench/structure-preview-2026-11-08.txt",
+    "fixtures": {
+      "ceria": {
+        "spaceGroup": 225,
+        "p1Positions": 36,
+        "orbitSizes": [
+          4,
+          8,
+          24
+        ]
+      },
+      "bariumZirconate": {
+        "spaceGroup": 221,
+        "p1Positions": 17,
+        "orbitSizes": [
+          1,
+          1,
+          3,
+          12
+        ]
+      }
+    },
+    "recorded": {
+      "date": "2026-11-08",
+      "environment": "local container, AMD Ryzen 7 7840U, .NET SDK 10.0.403, BenchmarkDotNet 0.15.8, Release, DefaultJob",
+      "ceriaMeanMicroseconds": 16.46,
+      "bariumZirconateMeanMicroseconds": 9.976,
+      "ceriaAllocatedBytes": 36075,
+      "bariumZirconateAllocatedBytes": 24360,
+      "targetMet": true
+    },
+    "evidenceStatus": "Local-container evidence recorded; the declared GitHub runner class is re-verified through the manual Benchmark CI job on release candidates.",
+    "ciJob": "benchmark (workflow_dispatch)"
+  },
+  "transitionPreview": {
+    "runnerClass": "linux-x64-github-ubuntu-latest-dotnet10",
+    "command": "dotnet run -c Release --project src/dotnet/Mocassin.Benchmarks -- --filter \"*TransitionPreviewCeria*\"",
+    "targetMeanMilliseconds": 100,
+    "rawResults": "tests/reference/bench/transition-preview-2026-11-09.txt",
+    "fixtures": {
+      "ceriaLikeP1": {
+        "spaceGroup": 1,
+        "p1Positions": 3,
+        "chainPositions": 3,
+        "expandedPaths": 1
+      }
+    },
+    "recorded": {
+      "date": "2026-11-09",
+      "environment": "local container, AMD Ryzen 7 7840U, .NET SDK 10.0.403, BenchmarkDotNet 0.15.8, Release, DefaultJob",
+      "ceriaMeanMicroseconds": 19.75,
+      "ceriaAllocatedBytes": 36096,
+      "targetMet": true
+    },
+    "evidenceStatus": "Local-container evidence recorded; the declared GitHub runner class is re-verified through the manual Benchmark CI job on release candidates.",
+    "ciJob": "benchmark (workflow_dispatch)"
+  },
+  "rustRng": {
+    "runnerClass": "linux-x64-local-container-amd-ryzen-7-7840u-rust-1.99.1",
+    "command": "cargo bench --manifest-path src/rust/Cargo.toml -p mocassin-rng --bench draws",
+    "algorithm": "chacha12-v1",
+    "rawResults": "tests/reference/bench/step-13-rng-2026-11-19.txt",
+    "evidence": "tests/reference/bench/step-13-rng.json",
+    "limits": {
+      "regressionFraction": 0.1,
+      "comparisonRule": "Compare the median of an identical Criterion benchmark on the matching runner class only. A release candidate fails when its median is more than 1.10 x the recorded median. Absolute timings are never compared across CPUs, operating systems, or Rust versions; a new runner class records its own entry instead of replacing this one."
+    },
+    "environment": "local container, AMD Ryzen 7 7840U, Rust 1.99.1, Criterion 0.8.2, Debian GNU/Linux 13, bench profile, single-threaded",
+    "recorded": {
+      "date": "2026-11-19",
+      "sourceCommit": "54820f258bccfa021b8efd16e5248f9432656dda",
+      "nextU32Nanoseconds": 1.364,
+      "nextU64Nanoseconds": 2.2899,
+      "nextF64Nanoseconds": 2.5457,
+      "nextBounded2Nanoseconds": 1.747,
+      "nextBounded10Nanoseconds": 1.7587,
+      "nextBounded1024Nanoseconds": 1.7472,
+      "refill64WordsNanoseconds": 75.385,
+      "stateRoundTripNanoseconds": 123.44,
+      "fork32BytesNanoseconds": 113.14,
+      "wordsPerBoundedCall": 1.0,
+      "targetMet": true
+    },
+    "evidenceStatus": "First RNG baseline, recorded locally at the feature-2 commit. The declared runner class is re-measured by the manual benchmark gate on release candidates; Step 29 owns the automated same-class regression job.",
+    "ciJob": "benchmark (workflow_dispatch)"
+  },
+  "rustLoad": {
+    "runnerClass": "linux-x64-local-container-amd-ryzen-7-7840u-rust-1.99.1",
+    "command": "cargo bench --manifest-path src/rust/Cargo.toml -p mocassin-msl --bench load",
+    "fixture": "tests/contracts/packages/msl-v1/ceria-temperature-sweep.msl",
+    "evidence": "tests/reference/bench/step-13-load.json",
+    "limits": {
+      "regressionFraction": 0.1,
+      "loadBudgetMilliseconds": 100,
+      "comparisonRule": "Compare the median of the identical Criterion benchmark on the matching runner class only. A release candidate fails when its median is more than 1.10 x the recorded median or above the documented fixture budget. Absolute timings are never compared across CPUs, operating systems, or Rust versions."
+    },
+    "environment": "local container, AMD Ryzen 7 7840U, Rust 1.99.1, Criterion 0.8.2, Debian GNU/Linux 13, bench profile, single-threaded",
+    "recorded": {
+      "date": "2026-11-20",
+      "sourceCommit": "45eb181656380ce258d20c8c4183727c62d9cc1a",
+      "openMicroseconds": 171.09,
+      "coldLoadJobMicroseconds": 343.08,
+      "warmLoadJobMicroseconds": 71.075,
+      "targetMet": true
+    },
+    "evidenceStatus": "Boundary-calibrated for Step 29. The first quiet-run load baseline is retained; repeated same-class runs on the shared container varied open by +10.4% (auditor) and +58% (step-agent rerun) while cold/warm stayed within ~3%. The 10% comparison rule is not relaxed; a release candidate must re-baseline on a quiet runner, and Step 29 owns the automated same-class regression job.",
+    "ciJob": "benchmark (workflow_dispatch)",
+    "reruns": [
+      "tests/reference/bench/step-13-load-2026-11-20-rerun.txt"
+    ]
+  },
+  "rustContext": {
+    "runnerClass": "linux-x64-local-container-amd-ryzen-7-7840u-rust-1.99.1",
+    "command": "cargo bench --manifest-path src/rust/Cargo.toml -p mocassin-solver --bench context",
+    "fixtures": {
+      "ceria10x10x10": "tests/contracts/packages/step-14-ceria-10x10x10/step-14-ceria-10x10x10.msl",
+      "populatedClone10x10x10": "step-13-populated model on a hand-built 10x10x10 InitialLattice"
+    },
+    "rawResults": "tests/reference/bench/step-14-context-2026-11-21.txt",
+    "evidence": "tests/reference/bench/step-14-context.json",
+    "limits": {
+      "regressionFraction": 0.1,
+      "contextInitializationMilliseconds": 100,
+      "contextMemoryMiB": 64,
+      "comparisonRule": "Compare the median of the identical Criterion benchmark on the matching runner class only. A release candidate fails when its median is more than 1.10 x the recorded median or above the documented 100 ms / 64 MiB budget. Absolute timings are never compared across CPUs, operating systems, or Rust versions; a new runner class records its own entry instead of replacing this one."
+    },
+    "environment": "local container, AMD Ryzen 7 7840U, Rust 1.99.1, Criterion 0.8.2, Debian GNU/Linux 13, release profile",
+    "recorded": {
+      "date": "2026-11-21",
+      "ceria10x10x10MedianMicroseconds": 75.565,
+      "ceria10x10x10MemoryPlanBytes": 308632,
+      "populatedClone10x10x10MedianMicroseconds": 315.26,
+      "populatedClone10x10x10MemoryPlanBytes": 234832,
+      "targetMet": true
+    }
+  },
+  "rustEnergy": {
+    "runnerClass": "linux-x64-local-container-amd-ryzen-7-7840u-rust-1.99.1",
+    "command": "cargo bench --manifest-path src/rust/Cargo.toml -p mocassin-solver --bench energy",
+    "fixtures": {
+      "populated2x2x2": "tests/contracts/packages/step-13-populated/step-13-populated.msl",
+      "populatedClone10x10x10": "step-13-populated model on a hand-built 10x10x10 InitialLattice"
+    },
+    "limits": {
+      "regressionFraction": 0.1,
+      "comparisonRule": "Compare the median of the identical Criterion benchmark on the matching runner class only. A release candidate fails when its median is more than 1.10 x the recorded median. Absolute timings are never compared across CPUs, operating systems, or Rust versions; a new runner class records its own entry instead of replacing this one."
+    },
+    "rawResults": "tests/reference/bench/step-15-energy-2026-11-30.txt",
+    "evidence": "tests/reference/bench/step-15-energy.json",
+    "recorded": {
+      "date": "2026-11-30",
+      "environment": "local container, AMD Ryzen 7 7840U, Rust 1.99.1, Criterion 0.8.2, Debian GNU/Linux 13, release profile",
+      "populated2x2x2MedianMicroseconds": 0.81258,
+      "populatedClone10x10x10MedianMicroseconds": 1.3202,
+      "targetMet": true
+    }
+  }
+}

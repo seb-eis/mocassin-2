@@ -1,0 +1,8 @@
+{
+  "fixtureFormat": "canonical-projection-v1",
+  "id": "parameterization-chiral-p1",
+  "descriptor": "parameterization-v1",
+  "modelSignature": "ca44ca89b6a0238b20d5c8ce9ee7556b8acd3547f4adf2c631963d3ee30afc92",
+  "signatureHex": "51263129e0faf8fe9e58ceba0d05cbb1d241a436e012551a4bf1ef032260f1e8",
+  "projectionSha256": "6b1f068be210b20bad9267efe2f509976deaf75cae119773d87dfe7d8acea254"
+}

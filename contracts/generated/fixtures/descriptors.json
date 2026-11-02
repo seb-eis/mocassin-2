@@ -1,0 +1,344 @@
+{
+  "manifestVersion": 1,
+  "signatureVectors": {
+    "path": "tests/contracts/signature-vectors.json",
+    "format": "mocassin.signature-vectors",
+    "formatVersion": 1,
+    "status": "active",
+    "notes": "Step 08 adds the compiled-model vector. Step 09 and Step 11 add their vectors.",
+    "vectors": [
+      {
+        "id": "model-ceria-kmc",
+        "signature": "model",
+        "domainPrefix": "mocassin/model-signature/v1",
+        "projectionType": "ModelSignatureV1",
+        "signatureHex": "812a7a77a8b78993cf8c475061fbf071fea27082569f154737ed12eb3d64a314",
+        "inspectionJsonSha256": "e2b4be280cf91724446b35e91e312765efe249c368919c91ffef45f2d476c162",
+        "description": "samples/simulations/ceria-kmc.mocprj with a KMC simulation referencing the first kinetic transition",
+        "projectionSha256": "0ed799ab5447befca61a4fdf147c511eda2977e7e5461a3db1e2ee9dac51e784"
+      },
+      {
+        "id": "model-vehicle5",
+        "signature": "model",
+        "domainPrefix": "mocassin/model-signature/v1",
+        "projectionType": "ModelSignatureV1",
+        "signatureHex": "56b5d908194a5a006ba62daa21105edf48b42b529a755e6e694fe35a786eee69",
+        "description": "samples/transitions/vehicle5.mocprj with a KMC simulation referencing the corrected forward vehicle transition",
+        "projectionSha256": "b3548c7894134058f00e0670832f8009beb489ebcde90710bf46cda9628b7dbc"
+      },
+      {
+        "id": "model-interstitialcy5",
+        "signature": "model",
+        "domainPrefix": "mocassin/model-signature/v1",
+        "projectionType": "ModelSignatureV1",
+        "signatureHex": "e2b8255b09f136519f8febff410721029592bdcac0ee220e2d59dd887c82c798",
+        "description": "samples/transitions/interstitialcy5.mocprj with a KMC simulation referencing the forward interstitialcy transition",
+        "projectionSha256": "c9d3981abe3fe0409cf1ec6ca86a707df18f0a7823fb95b2abb20291abb71ab7"
+      },
+      {
+        "id": "model-ceria-mmc",
+        "signature": "model",
+        "domainPrefix": "mocassin/model-signature/v1",
+        "projectionType": "ModelSignatureV1",
+        "signatureHex": "bf7fea8429d97cb35ccd3bd1424a1c97c073b98cca2feb458525ffef0e4bb214",
+        "description": "model-ceria-mmc",
+        "projectionSha256": "2b0b7388a030edaf0518440e898e74f879dac98cb0a53c1fcbecdd44b84b0000"
+      },
+      {
+        "id": "model-barium-zirconate",
+        "signature": "model",
+        "domainPrefix": "mocassin/model-signature/v1",
+        "projectionType": "ModelSignatureV1",
+        "signatureHex": "5e62f9dd602110edc5007ad8eb384b0b25047a9205dfe3a5af9797e0f4e38b62",
+        "description": "model-barium-zirconate",
+        "projectionSha256": "aac09be8e416c6e176a03d8e34234e118367a8416c88d58242a8f3283eaadbcc"
+      },
+      {
+        "id": "parameterization-barium-zirconate",
+        "signature": "parameterization",
+        "domainPrefix": "mocassin/parameterization-signature/v1",
+        "projectionType": "ParameterizationSignatureV1",
+        "signatureHex": "828a54944a9873e5b00b09db8f368240e4c7d7729088476bd4d481a5da46e07f",
+        "projectionSha256": "0e959303182a5e80598950ff361913d2b19b67cc130d7a5ab2658b1d60a2cdde",
+        "modelSignature": "5e62f9dd602110edc5007ad8eb384b0b25047a9205dfe3a5af9797e0f4e38b62",
+        "description": "Real apply of the checked-in barium-zirconate template over the compiled sample; parameterization-barium-zirconate.json"
+      },
+      {
+        "id": "parameterization-ceria-kmc",
+        "signature": "parameterization",
+        "domainPrefix": "mocassin/parameterization-signature/v1",
+        "projectionType": "ParameterizationSignatureV1",
+        "signatureHex": "da9d7167a0dadf67b97709f92a552ff2b18b16b9c376e9acc2fc95448e14c43a",
+        "projectionSha256": "fa0165111932d3f70d983c27bc7ac870a97e0424e23be84c9194ab323c32b20f",
+        "modelSignature": "812a7a77a8b78993cf8c475061fbf071fea27082569f154737ed12eb3d64a314",
+        "description": "Implicit default apply over the compiled ceria KMC sample; parameterization-ceria-kmc.json"
+      },
+      {
+        "id": "parameterization-ceria",
+        "signature": "parameterization",
+        "domainPrefix": "mocassin/parameterization-signature/v1",
+        "projectionType": "ParameterizationSignatureV1",
+        "signatureHex": "8f86a7f92b55e0d045a381576f6f19016391815b93c0867040d82d0f65f0dbff",
+        "projectionSha256": "e8ac06febc0977cffba505569581524ffb65c64415502b9b58bddb12c9a4a3ae",
+        "modelSignature": "a9e0a45aec33294202b59fdb17c82335121d292ca96f579c479b85898cd0d113",
+        "description": "Real apply of the checked-in ceria template over the compiled sample; parameterization-ceria.json"
+      },
+      {
+        "id": "parameterization-chiral-p1",
+        "signature": "parameterization",
+        "domainPrefix": "mocassin/parameterization-signature/v1",
+        "projectionType": "ParameterizationSignatureV1",
+        "signatureHex": "51263129e0faf8fe9e58ceba0d05cbb1d241a436e012551a4bf1ef032260f1e8",
+        "projectionSha256": "6b1f068be210b20bad9267efe2f509976deaf75cae119773d87dfe7d8acea254",
+        "modelSignature": "ca44ca89b6a0238b20d5c8ce9ee7556b8acd3547f4adf2c631963d3ee30afc92",
+        "description": "Real apply of the checked-in P1 chiral template over the generated P1 link-change fixture; parameterization-chiral-p1.json"
+      },
+      {
+        "id": "lattice-ceria-1x1x1",
+        "signature": "lattice",
+        "domainPrefix": "mocassin/lattice-signature/v1",
+        "projectionType": "LatticeSignatureV1",
+        "signatureHex": "55f9e07623e85abc466e619221d7e2cc9fdadb68138c9c180c276a048f07c153",
+        "projectionSha256": "75c4fffc3ca001c0210176861521b4159b3b542236f5f95d96e056e2d3dcee72",
+        "modelSignature": "a9e0a45aec33294202b59fdb17c82335121d292ca96f579c479b85898cd0d113",
+        "description": "Real ceria supercell from the real compiler and supercell generator; lattice-ceria-1x1x1.json"
+      },
+      {
+        "id": "lattice-ceria-2x2x2",
+        "signature": "lattice",
+        "domainPrefix": "mocassin/lattice-signature/v1",
+        "projectionType": "LatticeSignatureV1",
+        "signatureHex": "d8bd1660b6f4f3bd75c543e0471f0aabdfaf38707b6ec85a890efdc0dd45dd9c",
+        "projectionSha256": "5719bbc816d08a2c565dabc13f9549c851288ce46f3885e00a25fffc88d59295",
+        "modelSignature": "a9e0a45aec33294202b59fdb17c82335121d292ca96f579c479b85898cd0d113",
+        "description": "Real ceria supercell from the real compiler and supercell generator; lattice-ceria-2x2x2.json"
+      }
+    ]
+  },
+  "fixtures": [
+    {
+      "id": "project-minimal",
+      "path": "tests/contracts/project-minimal.mocprj",
+      "kind": "project",
+      "status": "current",
+      "step": "01"
+    },
+    {
+      "id": "project-ceria",
+      "path": "tests/contracts/project-ceria.mocprj",
+      "kind": "project",
+      "status": "current",
+      "step": "01"
+    },
+    {
+      "id": "project-barium-zirconate",
+      "path": "tests/contracts/project-barium-zirconate.mocprj",
+      "kind": "project",
+      "status": "current",
+      "step": "03"
+    },
+    {
+      "id": "model-v1",
+      "path": "tests/contracts/model-v1.msgpack.zst",
+      "kind": "compiled-model",
+      "status": "planned",
+      "step": "08"
+    },
+    {
+      "id": "package-v1",
+      "path": "tests/contracts/package-v1.msl",
+      "kind": "package",
+      "status": "planned",
+      "step": "11"
+    },
+    {
+      "id": "state-v1",
+      "path": "tests/contracts/state-v1.mcs",
+      "kind": "state",
+      "status": "planned",
+      "step": "18"
+    },
+    {
+      "id": "results-v1",
+      "path": "tests/contracts/package-v1.msr",
+      "kind": "results",
+      "status": "planned",
+      "step": "20"
+    },
+    {
+      "id": "job-folder",
+      "path": "tests/contracts/job-folder",
+      "kind": "job-folder",
+      "status": "planned",
+      "step": "18"
+    },
+    {
+      "id": "events-v1",
+      "path": "tests/contracts/events-v1.jsonl",
+      "kind": "events",
+      "status": "planned",
+      "step": "19"
+    },
+    {
+      "id": "project-structure",
+      "path": "tests/contracts/project-structure.mocprj",
+      "kind": "project",
+      "status": "current",
+      "step": "03"
+    },
+    {
+      "id": "project-symmetry",
+      "path": "tests/contracts/project-symmetry.mocprj",
+      "kind": "project",
+      "status": "current",
+      "step": "03"
+    },
+    {
+      "id": "project-symmetry-partial",
+      "path": "tests/contracts/project-symmetry-partial.mocprj",
+      "kind": "project",
+      "status": "current",
+      "step": "03"
+    },
+    {
+      "id": "project-symmetry-mismatch",
+      "path": "tests/contracts/project-symmetry-mismatch.mocprj",
+      "kind": "project",
+      "status": "current",
+      "step": "03"
+    },
+    {
+      "id": "project-transitions-minimal",
+      "path": "tests/contracts/project-transitions-minimal.mocprj",
+      "kind": "project",
+      "status": "current",
+      "step": "04"
+    },
+    {
+      "id": "project-transitions-populated",
+      "path": "tests/contracts/project-transitions-populated.mocprj",
+      "kind": "project",
+      "status": "current",
+      "step": "04"
+    },
+    {
+      "id": "project-energy-minimal",
+      "path": "tests/contracts/project-energy-minimal.mocprj",
+      "kind": "project",
+      "status": "current",
+      "step": "05"
+    },
+    {
+      "id": "project-energy-populated",
+      "path": "tests/contracts/project-energy-populated.mocprj",
+      "kind": "project",
+      "status": "current",
+      "step": "05"
+    },
+    {
+      "id": "project-lattice-minimal",
+      "path": "tests/contracts/project-lattice-minimal.mocprj",
+      "kind": "project",
+      "status": "current",
+      "step": "06"
+    },
+    {
+      "id": "project-lattice-populated",
+      "path": "tests/contracts/project-lattice-populated.mocprj",
+      "kind": "project",
+      "status": "current",
+      "step": "06"
+    },
+    {
+      "id": "project-simulations-minimal",
+      "path": "tests/contracts/project-simulations-minimal.mocprj",
+      "kind": "project",
+      "status": "current",
+      "step": "06"
+    },
+    {
+      "id": "project-simulations-populated",
+      "path": "tests/contracts/project-simulations-populated.mocprj",
+      "kind": "project",
+      "status": "current",
+      "step": "06"
+    },
+    {
+      "id": "project-parameterizations-populated",
+      "path": "tests/contracts/project-parameterizations-populated.mocprj",
+      "kind": "project",
+      "status": "current",
+      "step": "09"
+    },
+    {
+      "id": "sample-parameterizations-ceria",
+      "path": "samples/parameterizations/ceria-parameters.mocprj",
+      "kind": "project",
+      "status": "current",
+      "step": "09"
+    },
+    {
+      "id": "sample-parameterizations-barium-zirconate",
+      "path": "samples/parameterizations/barium-zirconate-parameters.mocprj",
+      "kind": "project",
+      "status": "current",
+      "step": "09"
+    },
+    {
+      "id": "parameterization-applied-values-ceria",
+      "path": "tests/contracts/parameterizations/parameterization-ceria.json",
+      "kind": "parameterization-applied-values",
+      "status": "current",
+      "step": "09"
+    },
+    {
+      "id": "parameterization-applied-values-ceria-kmc",
+      "path": "tests/contracts/parameterizations/parameterization-ceria-kmc.json",
+      "kind": "parameterization-applied-values",
+      "status": "current",
+      "step": "09"
+    },
+    {
+      "id": "parameterization-applied-values-barium-zirconate",
+      "path": "tests/contracts/parameterizations/parameterization-barium-zirconate.json",
+      "kind": "parameterization-applied-values",
+      "status": "current",
+      "step": "09"
+    },
+    {
+      "id": "parameterization-applied-values-chiral-p1",
+      "path": "tests/contracts/parameterizations/parameterization-chiral-p1.json",
+      "kind": "parameterization-applied-values",
+      "status": "current",
+      "step": "09"
+    },
+    {
+      "id": "project-chiral-p4mm",
+      "path": "tests/contracts/project-chiral-p4mm.mocprj",
+      "kind": "project",
+      "status": "current",
+      "step": "09"
+    },
+    {
+      "id": "project-chiral-p1",
+      "path": "tests/contracts/project-chiral-p1.mocprj",
+      "kind": "project",
+      "status": "current",
+      "step": "09"
+    },
+    {
+      "id": "project-job-templates-populated",
+      "path": "tests/contracts/project-job-templates-populated.mocprj",
+      "kind": "project",
+      "status": "current",
+      "step": "10"
+    },
+    {
+      "id": "project-jobs-ceria-sweep",
+      "path": "samples/jobs/ceria-temperature-sweep.mocprj",
+      "kind": "project",
+      "status": "current",
+      "step": "10"
+    }
+  ]
+}

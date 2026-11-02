@@ -1,0 +1,4 @@
+# Pinned documentation toolchain. Keep in sync with
+# dev/docs/specifications/toolchain.md and the development image.
+zensical==0.1.1
+mkdocstrings[python]==1.0.8

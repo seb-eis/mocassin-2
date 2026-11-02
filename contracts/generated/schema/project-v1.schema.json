@@ -1,0 +1,1617 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mocassin.dev/schemas/project-v1.json",
+  "title": "Project JSON",
+  "description": "MOCASSIN contract manifest v1; generated from contracts/manifest.json.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "schemaVersion": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "projectId": {
+      "type": "string"
+    },
+    "masterSeed": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "author": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "createdUtc": {
+      "type": "string"
+    },
+    "modifiedUtc": {
+      "type": "string"
+    },
+    "symmetry": {
+      "type": "object",
+      "properties": {
+        "spaceGroupDataVersion": {
+          "type": "string"
+        },
+        "spaceGroupDataSha256": {
+          "type": "string"
+        },
+        "symmetryContractVersion": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "model": {
+      "type": "object",
+      "properties": {
+        "particles": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "symbol": {
+                "type": "string"
+              },
+              "charge": {
+                "type": "number"
+              },
+              "isVacancy": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "symbol",
+              "charge",
+              "isVacancy"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "particleSets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "particleIds": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "particleIds"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "structure": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "spaceGroup": {
+              "type": "object",
+              "properties": {
+                "number": {
+                  "type": "integer"
+                },
+                "axis": {
+                  "type": "string",
+                  "enum": [
+                    "none",
+                    "uniqueAxisA",
+                    "uniqueAxisB",
+                    "uniqueAxisC",
+                    "hexagonal",
+                    "rhombohedral"
+                  ]
+                },
+                "origin": {
+                  "type": "string",
+                  "enum": [
+                    "none",
+                    "originChoice1",
+                    "originChoice2"
+                  ]
+                }
+              },
+              "required": [
+                "number",
+                "axis",
+                "origin"
+              ],
+              "additionalProperties": false
+            },
+            "cell": {
+              "type": "object",
+              "properties": {
+                "a": {
+                  "type": "number"
+                },
+                "b": {
+                  "type": "number"
+                },
+                "c": {
+                  "type": "number"
+                },
+                "alpha": {
+                  "type": "number"
+                },
+                "beta": {
+                  "type": "number"
+                },
+                "gamma": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "a",
+                "b",
+                "c",
+                "alpha",
+                "beta",
+                "gamma"
+              ],
+              "additionalProperties": false
+            },
+            "sites": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "fractional": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 3,
+                    "maxItems": 3
+                  },
+                  "particleSetId": {
+                    "type": "string"
+                  },
+                  "stability": {
+                    "type": "string",
+                    "enum": [
+                      "stable",
+                      "unstable"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "fractional",
+                  "particleSetId",
+                  "stability"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "dummyPositions": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "fractional": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 3,
+                    "maxItems": 3
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "fractional"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "name",
+            "spaceGroup",
+            "cell"
+          ],
+          "additionalProperties": false
+        },
+        "stateChanges": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "donorParticleId": {
+                "type": "string"
+              },
+              "acceptorParticleId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "donorParticleId",
+              "acceptorParticleId"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "stateChangeGroups": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "stateChangeIds": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "stateChangeIds"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "chains": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "pattern": {
+                "type": "string",
+                "enum": [
+                  "metropolis2",
+                  "migration3",
+                  "interstitialcy5",
+                  "interstitialcy7",
+                  "vehicle5",
+                  "vehicle6",
+                  "custom"
+                ]
+              },
+              "groupIds": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "linkers": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "dynamic",
+                    "static"
+                  ]
+                }
+              },
+              "generatesReverse": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "pattern",
+              "groupIds",
+              "linkers",
+              "generatesReverse"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "kineticTransitions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "chainId": {
+                "type": "string"
+              },
+              "referencePath": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 3,
+                  "maxItems": 3
+                }
+              },
+              "reverseTransitionId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "chainId",
+              "referencePath"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "metropolisTransitions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "chainId": {
+                "type": "string"
+              },
+              "siteAId": {
+                "type": "string"
+              },
+              "siteBId": {
+                "type": "string"
+              },
+              "reverseTransitionId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "chainId",
+              "siteAId",
+              "siteBId"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "stableEnvironment": {
+          "type": "object",
+          "properties": {
+            "cutoff": {
+              "type": "number"
+            },
+            "filters": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "start": {
+                    "type": "number"
+                  },
+                  "end": {
+                    "type": "number"
+                  },
+                  "siteAId": {
+                    "type": "string"
+                  },
+                  "siteBId": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "start",
+                  "end",
+                  "siteAId",
+                  "siteBId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "cutoff"
+          ],
+          "additionalProperties": false
+        },
+        "unstableEnvironments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "siteId": {
+                "type": "string"
+              },
+              "cutoff": {
+                "type": "number"
+              },
+              "filters": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "start": {
+                      "type": "number"
+                    },
+                    "end": {
+                      "type": "number"
+                    },
+                    "siteAId": {
+                      "type": "string"
+                    },
+                    "siteBId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "start",
+                    "end",
+                    "siteAId",
+                    "siteBId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "siteId",
+              "cutoff"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "clusters": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "centerSiteId": {
+                "type": "string"
+              },
+              "offsetVectors": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 3,
+                  "maxItems": 3
+                }
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "centerSiteId",
+              "offsetVectors"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "siteEnergies": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "siteId": {
+                "type": "string"
+              },
+              "entries": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "particleId": {
+                      "type": "string"
+                    },
+                    "energyEv": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "particleId",
+                    "energyEv"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "siteId"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "occupationExchanges": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "siteId": {
+                "type": "string"
+              },
+              "sourceParticleId": {
+                "type": "string"
+              },
+              "targetParticleId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "siteId",
+              "sourceParticleId",
+              "targetParticleId"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "dopings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "priority": {
+                "type": "integer"
+              },
+              "primaryExchangeId": {
+                "type": "string"
+              },
+              "dependentExchangeId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "chargeCompensation": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "priority",
+              "primaryExchangeId",
+              "chargeCompensation"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "simulations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "kmc",
+                  "mmc"
+                ]
+              },
+              "kineticTransitionIds": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "metropolisTransitionIds": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "settings": {
+                "type": "object",
+                "properties": {
+                  "temperatureK": {
+                    "type": "number"
+                  },
+                  "targetMcsp": {
+                    "type": "integer"
+                  },
+                  "writeOutCount": {
+                    "type": "integer"
+                  },
+                  "timeLimitSeconds": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "minSuccessRate": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "jobCount": {
+                    "type": "integer"
+                  },
+                  "rngSeed": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "executionFlags": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "noSaving",
+                        "noJumpLogging",
+                        "useFastExp",
+                        "deterministic"
+                      ]
+                    }
+                  },
+                  "instruction": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "preRunMcsp": {
+                    "type": "integer"
+                  },
+                  "electricFieldModulusVm": {
+                    "type": "number"
+                  },
+                  "electricFieldDirection": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 3,
+                    "maxItems": 3
+                  },
+                  "normalizationEnergyEv": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "maxAttemptFrequencyHz": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "breakTolerance": {
+                    "type": "number"
+                  },
+                  "breakSampleLengthMcsp": {
+                    "type": "integer"
+                  },
+                  "breakSampleIntervalMcsp": {
+                    "type": "integer"
+                  },
+                  "resultSampleMcsp": {
+                    "type": "integer"
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "kind"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "parameterizations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "modelSignature": {
+            "type": "string"
+          },
+          "createdUtc": {
+            "type": "string"
+          },
+          "stablePairSets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "energyId": {
+                  "type": "string"
+                },
+                "centerSiteId": {
+                  "type": "string"
+                },
+                "partnerSiteId": {
+                  "type": "string"
+                },
+                "distanceBucketFm": {
+                  "type": "integer"
+                },
+                "isChiral": {
+                  "type": "boolean"
+                },
+                "entries": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "centerParticleId": {
+                        "type": "string"
+                      },
+                      "partnerParticleId": {
+                        "type": "string"
+                      },
+                      "energyEv": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "centerParticleId",
+                      "partnerParticleId",
+                      "energyEv"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "energyId",
+                "centerSiteId",
+                "partnerSiteId",
+                "distanceBucketFm",
+                "isChiral",
+                "entries"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "unstablePairSets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "energyId": {
+                  "type": "string"
+                },
+                "centerSiteId": {
+                  "type": "string"
+                },
+                "partnerSiteId": {
+                  "type": "string"
+                },
+                "distanceBucketFm": {
+                  "type": "integer"
+                },
+                "isChiral": {
+                  "type": "boolean"
+                },
+                "entries": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "centerParticleId": {
+                        "type": "string"
+                      },
+                      "partnerParticleId": {
+                        "type": "string"
+                      },
+                      "energyEv": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "centerParticleId",
+                      "partnerParticleId",
+                      "energyEv"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "energyId",
+                "centerSiteId",
+                "partnerSiteId",
+                "distanceBucketFm",
+                "isChiral",
+                "entries"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "groupSets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "clusterEnergyId": {
+                  "type": "string"
+                },
+                "clusterId": {
+                  "type": "string"
+                },
+                "centerSiteId": {
+                  "type": "string"
+                },
+                "entries": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "occupationParticleIds": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "energyEv": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "occupationParticleIds",
+                      "energyEv"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "clusterEnergyId",
+                "clusterId",
+                "centerSiteId",
+                "entries"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "siteEnergyOverrides": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "siteId": {
+                  "type": "string"
+                },
+                "particleId": {
+                  "type": "string"
+                },
+                "energyEv": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "siteId",
+                "particleId",
+                "energyEv"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "transitionRuleSets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "transitionKind": {
+                  "type": "string",
+                  "enum": [
+                    "kinetic",
+                    "metropolis"
+                  ]
+                },
+                "transitionId": {
+                  "type": "string"
+                },
+                "rules": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "ruleGeometryId": {
+                        "type": "string"
+                      },
+                      "frequencyHz": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "ruleGeometryId",
+                      "frequencyHz"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "transitionKind",
+                "transitionId",
+                "rules"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "modelSignature",
+          "createdUtc"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "jobTemplates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "collections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "simulationId": {
+                  "type": "string"
+                },
+                "baseSettings": {
+                  "type": "object",
+                  "properties": {
+                    "temperatureK": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "targetMcsp": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "writeOutCount": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "timeLimitSeconds": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "minSuccessRate": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "flags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "instruction": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "preRunMcsp": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "electricFieldModulusVm": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "electricFieldDirection": {
+                      "type": [
+                        "array",
+                        "null"
+                      ],
+                      "items": {
+                        "type": "number"
+                      },
+                      "minItems": 3,
+                      "maxItems": 3
+                    },
+                    "normalizationEnergyEv": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "maxAttemptFrequencyHz": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "breakTolerance": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "breakSampleLengthMcsp": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "breakSampleIntervalMcsp": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "resultSampleMcsp": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "extensions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "config": {
+                            "type": "object",
+                            "additionalProperties": true
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "config"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [],
+                  "additionalProperties": false
+                },
+                "jobCountPerConfig": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "rngSeed": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "selectionOptimizers": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "siteId": {
+                        "type": "string"
+                      },
+                      "particleId": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "siteId",
+                      "particleId"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "configs": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "overrides": {
+                        "type": "object",
+                        "properties": {
+                          "temperatureK": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "targetMcsp": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "writeOutCount": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "timeLimitSeconds": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "minSuccessRate": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "flags": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "instruction": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "preRunMcsp": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "electricFieldModulusVm": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "electricFieldDirection": {
+                            "type": [
+                              "array",
+                              "null"
+                            ],
+                            "items": {
+                              "type": "number"
+                            },
+                            "minItems": 3,
+                            "maxItems": 3
+                          },
+                          "normalizationEnergyEv": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "maxAttemptFrequencyHz": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "breakTolerance": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "breakSampleLengthMcsp": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "breakSampleIntervalMcsp": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "resultSampleMcsp": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "extensions": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "config": {
+                                  "type": "object",
+                                  "additionalProperties": true
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "config"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [],
+                        "additionalProperties": false
+                      },
+                      "lattice": {
+                        "type": "object",
+                        "properties": {
+                          "a": {
+                            "type": "integer"
+                          },
+                          "b": {
+                            "type": "integer"
+                          },
+                          "c": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "a",
+                          "b",
+                          "c"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "dopings": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "dopingId": {
+                              "type": "string"
+                            },
+                            "fraction": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "dopingId",
+                            "fraction"
+                          ],
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "lattice"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "simulationId"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "buildTemplates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "jobTemplateId": {
+            "type": "string"
+          },
+          "parameterizationId": {
+            "type": "string"
+          },
+          "outputName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "jobTemplateId",
+          "parameterizationId",
+          "outputName"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "viewSettings": {
+      "type": "object",
+      "properties": {
+        "camera": {
+          "type": "object",
+          "properties": {
+            "position": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "target": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "up": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "projection": {
+              "type": "string",
+              "enum": [
+                "perspective",
+                "orthographic"
+              ]
+            },
+            "fieldOfViewDegrees": {
+              "type": "number"
+            },
+            "nearPlane": {
+              "type": "number"
+            },
+            "farPlane": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "position",
+            "target",
+            "up",
+            "fieldOfViewDegrees",
+            "nearPlane",
+            "farPlane"
+          ],
+          "additionalProperties": false
+        },
+        "renderBox": {
+          "type": "object",
+          "properties": {
+            "min": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "max": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "visible": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "min",
+            "max"
+          ],
+          "additionalProperties": false
+        },
+        "background": {
+          "type": "string"
+        },
+        "objectStyles": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "objectId": {
+                "type": "string"
+              },
+              "visible": {
+                "type": "boolean"
+              },
+              "color": {
+                "type": "string"
+              },
+              "material": {
+                "type": "string"
+              },
+              "quality": {
+                "type": "string"
+              },
+              "scale": {
+                "type": "number"
+              },
+              "wireframe": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "objectId"
+            ],
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ]
+            }
+          }
+        }
+      },
+      "required": [
+        "camera",
+        "renderBox"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "projectId",
+    "masterSeed",
+    "name",
+    "createdUtc",
+    "modifiedUtc",
+    "model",
+    "parameterizations",
+    "jobTemplates",
+    "buildTemplates",
+    "viewSettings"
+  ]
+}

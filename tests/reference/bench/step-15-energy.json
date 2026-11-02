@@ -1,0 +1,63 @@
+{
+  "step": "step-15",
+  "part": "Feature 4 — energy engine benchmark and allocation evidence",
+  "generatedAtUtc": "2026-11-30T00:00:00Z",
+  "sourceCommit": "c3bbb3a",
+  "command": "cargo bench --manifest-path src/rust/Cargo.toml -p mocassin-solver --bench energy",
+  "rawResults": "tests/reference/bench/step-15-energy-2026-11-30.txt",
+  "toolchain": {
+    "rustc": "1.99.1 (58cf8f9c3 2026-10-13)",
+    "cargo": "1.99.1 (5f94df478 2026-08-27)",
+    "criterion": "0.8.2",
+    "profile": "bench (release, opt-level 3)"
+  },
+  "environment": {
+    "runnerClass": "linux-x64-local-container-amd-ryzen-7-7840u-rust-1.99.1",
+    "os": "Debian GNU/Linux 13 (trixie)",
+    "cpu": "AMD Ryzen 7 7840U w/ Radeon 780M Graphics",
+    "logicalCpus": 16
+  },
+  "budgets": {
+    "regressionFraction": 0.1,
+    "comparisonRule": "Compare the median of the identical Criterion benchmark on the matching runner class only. A release candidate fails when its median is more than 1.10 x the recorded median. Absolute timings are never compared across CPUs, operating systems, or Rust versions."
+  },
+  "scenarios": {
+    "populated_2x2x2": {
+      "fixture": "tests/contracts/packages/step-13-populated/step-13-populated.msl",
+      "job": 1,
+      "model": "step-13-populated model on its native 2x2x2 lattice (3 P1 positions, 6 pair tables, 1 cluster table)",
+      "supercell": [
+        2,
+        2,
+        2
+      ],
+      "medianMicroseconds": 0.81258,
+      "confidenceIntervalMicroseconds": [
+        0.77643,
+        0.84706
+      ],
+      "allocationsAfterConstruction": 0
+    },
+    "populated_clone_10x10x10": {
+      "fixture": "step-13-populated model cloned onto a hand-built 10x10x10 InitialLattice in the benchmark",
+      "supercell": [
+        10,
+        10,
+        10
+      ],
+      "medianMicroseconds": 1.3202,
+      "confidenceIntervalMicroseconds": [
+        1.2481,
+        1.3951
+      ],
+      "allocationsAfterConstruction": 0
+    }
+  },
+  "allocationEvidence": {
+    "command": "cargo test --manifest-path src/rust/Cargo.toml -p mocassin-solver --test allocation -- --nocapture",
+    "countingAllocator": "tests/allocation.rs (own test binary, global allocator wrapper)",
+    "hotPathAllocationsAfterConstruction": 0,
+    "memoryPlanUnchangedAfterCommit": true
+  },
+  "evidenceStatus": "Local-container evidence recorded; Step 29 owns the same-class automated regression job. The runner class is declared so the 10% rule can be applied only within it."
+}

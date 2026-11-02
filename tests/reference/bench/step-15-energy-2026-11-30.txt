@@ -1,0 +1,122 @@
+   Compiling libc v0.2.191
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling find-msvc-tools v0.1.15
+   Compiling shlex v2.0.1
+   Compiling cfg-if v1.0.5
+   Compiling serde_core v1.0.229
+   Compiling pkg-config v0.3.34
+   Compiling zerocopy v0.8.63
+   Compiling serde v1.0.229
+   Compiling rand_core v0.10.1
+   Compiling typenum v1.20.1
+   Compiling autocfg v1.5.1
+   Compiling crossbeam-utils v0.8.23
+   Compiling getrandom v0.4.3
+   Compiling cpufeatures v0.3.1
+   Compiling crossbeam-epoch v0.9.21
+   Compiling thiserror v2.0.21
+   Compiling once_cell v1.21.4
+   Compiling const-oid v0.10.2
+   Compiling bitflags v2.13.2
+   Compiling vcpkg v0.2.15
+   Compiling zmij v1.0.23
+   Compiling crossbeam-deque v0.8.8
+   Compiling serde_json v1.0.154
+   Compiling either v1.19.0
+   Compiling foldhash v0.2.0
+   Compiling rayon-core v1.13.0
+   Compiling num-traits v0.2.19
+   Compiling rustix v1.1.6
+   Compiling zstd-safe v8.2.0
+   Compiling chacha20 v0.10.2
+   Compiling hashbrown v0.17.1
+   Compiling clap_lex v1.1.1
+   Compiling anstyle v1.0.14
+   Compiling linux-raw-sys v0.12.1
+   Compiling itoa v1.0.18
+   Compiling memchr v2.8.3
+   Compiling plotters-backend v0.3.7
+   Compiling regex-syntax v0.8.11
+   Compiling ciborium-io v0.2.2
+   Compiling clap_builder v4.6.7
+   Compiling itertools v0.13.0
+   Compiling syn v2.0.119
+   Compiling syn v3.0.9
+   Compiling hybrid-array v0.4.15
+   Compiling plotters-svg v0.3.7
+   Compiling tracing-core v0.1.36
+   Compiling rmp v0.8.15
+   Compiling hashlink v0.12.2
+   Compiling jobserver v0.1.35
+   Compiling same-file v1.0.6
+   Compiling block-buffer v0.12.1
+   Compiling crypto-common v0.2.2
+   Compiling cc v1.11.0
+   Compiling fallible-streaming-iterator v0.1.9
+   Compiling rand v0.10.3
+   Compiling fallible-iterator v0.3.0
+   Compiling smallvec v1.16.4
+   Compiling fastrand v2.5.0
+   Compiling cast v0.3.0
+   Compiling pin-project-lite v0.2.17
+   Compiling rayon v1.12.0
+   Compiling regex-automata v0.4.18
+   Compiling walkdir v2.5.0
+   Compiling console v0.16.6
+   Compiling digest v0.11.3
+   Compiling sha2 v0.11.1
+   Compiling page_size v0.6.0
+   Compiling criterion-plot v0.8.2
+   Compiling plotters v0.3.7
+   Compiling oorandom v11.1.5
+   Compiling clap v4.6.7
+   Compiling anes v0.1.6
+   Compiling similar v2.7.0
+   Compiling tempfile v3.27.0
+   Compiling serde_derive v1.0.229
+   Compiling zstd-sys v2.1.2+zstd.1.5.7
+   Compiling libsqlite3-sys v0.39.1
+   Compiling thiserror-impl v2.0.21
+   Compiling alloca v0.4.0
+   Compiling regex v1.13.1
+   Compiling insta v1.49.0
+   Compiling zerocopy-derive v0.8.63
+   Compiling tracing-attributes v0.1.31
+   Compiling mocassin-types v0.1.0 (/home/node/worktrees/step-15-feature-4/src/rust/crates/mocassin-types)
+   Compiling tracing v0.1.44
+   Compiling tinytemplate v1.2.1
+   Compiling rmp-serde v1.3.1
+   Compiling half v2.7.1
+   Compiling ppv-lite86 v0.2.21
+   Compiling ciborium-ll v0.2.2
+   Compiling rand_chacha v0.10.0
+   Compiling ciborium v0.2.2
+   Compiling mocassin-rng v0.1.0 (/home/node/worktrees/step-15-feature-4/src/rust/crates/mocassin-rng)
+   Compiling mocassin-solver v0.1.0 (/home/node/worktrees/step-15-feature-4/src/rust/crates/mocassin-solver)
+   Compiling criterion v0.8.2
+   Compiling zstd v0.14.3
+   Compiling rusqlite v0.41.1
+   Compiling mocassin-msl v0.1.0 (/home/node/worktrees/step-15-feature-4/src/rust/crates/mocassin-msl)
+    Finished `bench` profile [optimized] target(s) in 56.88s
+     Running benches/energy.rs (src/rust/target/release/deps/energy-54cb7d27a3f6a8c1)
+Gnuplot not found, using plotters backend
+Benchmarking energy/populated_2x2x2
+Benchmarking energy/populated_2x2x2: Warming up for 3.0000 s
+Benchmarking energy/populated_2x2x2: Collecting 100 samples in estimated 5.0055 s (475k iterations)
+Benchmarking energy/populated_2x2x2: Analyzing
+energy/populated_2x2x2  time:   [776.43 ns 812.58 ns 847.06 ns]
+Found 8 outliers among 100 measurements (8.00%)
+  4 (4.00%) low mild
+  4 (4.00%) high mild
+Benchmarking energy/populated_clone_10x10x10
+Benchmarking energy/populated_clone_10x10x10: Warming up for 3.0000 s
+Benchmarking energy/populated_clone_10x10x10: Collecting 100 samples in estimated 5.4165 s (15k iterations)
+Benchmarking energy/populated_clone_10x10x10: Analyzing
+energy/populated_clone_10x10x10
+                        time:   [1.2481 µs 1.3202 µs 1.3951 µs]
+Found 4 outliers among 100 measurements (4.00%)
+  2 (2.00%) high mild
+  2 (2.00%) high severe
+

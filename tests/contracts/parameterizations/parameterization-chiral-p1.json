@@ -1,0 +1,42 @@
+{
+  "fixtureFormat": "parameterization-applied-values-v1",
+  "id": "parameterization-chiral-p1",
+  "source": "tests/contracts/project-chiral-p1.mocprj",
+  "templateName": "P1 chiral parameters",
+  "modelSignature": "ca44ca89b6a0238b20d5c8ce9ee7556b8acd3547f4adf2c631963d3ee30afc92",
+  "signatureHex": "51263129e0faf8fe9e58ceba0d05cbb1d241a436e012551a4bf1ef032260f1e8",
+  "pairTables": [
+    [
+      0,
+      0,
+      0,
+      0.22
+    ],
+    [
+      0,
+      0,
+      0,
+      0.22
+    ],
+    [
+      0,
+      0,
+      0,
+      0.22
+    ],
+    [
+      0,
+      0,
+      0,
+      0.22
+    ]
+  ],
+  "groupSets": [],
+  "siteEnergies": [
+    0,
+    0,
+    0,
+    0
+  ],
+  "transitionRuleFrequencies": []
+}

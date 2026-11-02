@@ -1,0 +1,8 @@
+{
+  "fixtureFormat": "canonical-projection-v1",
+  "id": "parameterization-ceria",
+  "descriptor": "parameterization-v1",
+  "modelSignature": "a9e0a45aec33294202b59fdb17c82335121d292ca96f579c479b85898cd0d113",
+  "signatureHex": "8f86a7f92b55e0d045a381576f6f19016391815b93c0867040d82d0f65f0dbff",
+  "projectionSha256": "e8ac06febc0977cffba505569581524ffb65c64415502b9b58bddb12c9a4a3ae"
+}
