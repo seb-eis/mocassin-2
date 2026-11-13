@@ -1,0 +1,1603 @@
+#nullable enable
+Mocassin.Packages.Projects.ProjectFileLock
+Mocassin.Packages.Projects.ProjectFileLock.AcquiredUtc.get -> System.DateTimeOffset
+Mocassin.Packages.Projects.ProjectFileLock.Diagnostics.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!>
+Mocassin.Packages.Projects.ProjectFileLock.Dispose() -> void
+Mocassin.Packages.Projects.ProjectFileLock.DisposeAsync() -> System.Threading.Tasks.ValueTask
+Mocassin.Packages.Projects.ProjectFileLock.IsDisposed.get -> bool
+Mocassin.Packages.Projects.ProjectFileLock.Path.get -> string!
+Mocassin.Packages.Projects.ProjectLoadResult
+Mocassin.Packages.Projects.ProjectLoadResult.<Clone>$() -> Mocassin.Packages.Projects.ProjectLoadResult!
+Mocassin.Packages.Projects.ProjectLoadResult.Diagnostics.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!>
+Mocassin.Packages.Projects.ProjectLoadResult.Equals(Mocassin.Packages.Projects.ProjectLoadResult? other) -> bool
+Mocassin.Packages.Projects.ProjectLoadResult.IsSuccess.get -> bool
+Mocassin.Packages.Projects.ProjectLoadResult.Project.get -> Mocassin.Core.Project.Project?
+Mocassin.Packages.Projects.ProjectLockResult
+Mocassin.Packages.Projects.ProjectLockResult.<Clone>$() -> Mocassin.Packages.Projects.ProjectLockResult!
+Mocassin.Packages.Projects.ProjectLockResult.Diagnostics.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!>
+Mocassin.Packages.Projects.ProjectLockResult.Equals(Mocassin.Packages.Projects.ProjectLockResult? other) -> bool
+Mocassin.Packages.Projects.ProjectLockResult.IsSuccess.get -> bool
+Mocassin.Packages.Projects.ProjectLockResult.Lock.get -> Mocassin.Packages.Projects.ProjectFileLock?
+Mocassin.Packages.Projects.ProjectLockResult.ProjectLockResult(Mocassin.Packages.Projects.ProjectFileLock? lockHandle, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> diagnostics) -> void
+Mocassin.Packages.Projects.ProjectSaveResult
+Mocassin.Packages.Projects.ProjectSaveResult.<Clone>$() -> Mocassin.Packages.Projects.ProjectSaveResult!
+Mocassin.Packages.Projects.ProjectSaveResult.Diagnostics.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!>
+Mocassin.Packages.Projects.ProjectSaveResult.Equals(Mocassin.Packages.Projects.ProjectSaveResult? other) -> bool
+Mocassin.Packages.Projects.ProjectSaveResult.IsSuccess.get -> bool
+Mocassin.Packages.Projects.ProjectSaveResult.ProjectSaveResult(Mocassin.Core.Project.Project? savedProject, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> diagnostics) -> void
+Mocassin.Packages.Projects.ProjectSaveResult.SavedProject.get -> Mocassin.Core.Project.Project?
+Mocassin.Packages.Projects.ProjectStore
+Mocassin.Packages.Projects.ProjectStore.AcquireLockAsync(string! projectPath, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Mocassin.Packages.Projects.ProjectLockResult!>!
+Mocassin.Packages.Projects.ProjectStore.LoadAsync(string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Mocassin.Packages.Projects.ProjectLoadResult!>!
+Mocassin.Packages.Projects.ProjectStore.LoadAutosaveAsync(string! projectPath, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Mocassin.Packages.Projects.ProjectLoadResult!>!
+Mocassin.Packages.Projects.ProjectStore.Options.get -> Mocassin.Packages.Projects.ProjectStoreOptions!
+Mocassin.Packages.Projects.ProjectStore.ProjectStore(System.TimeProvider? timeProvider = null, Mocassin.Packages.Projects.ProjectStoreOptions? options = null) -> void
+Mocassin.Packages.Projects.ProjectStore.SaveAsync(Mocassin.Core.Project.Project! project, string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Mocassin.Packages.Projects.ProjectSaveResult!>!
+Mocassin.Packages.Projects.ProjectStore.WriteAutosaveAsync(Mocassin.Core.Project.Project! project, string! projectPath, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Mocassin.Packages.Projects.ProjectSaveResult!>!
+Mocassin.Packages.Projects.ProjectStoreOptions
+Mocassin.Packages.Projects.ProjectStoreOptions.<Clone>$() -> Mocassin.Packages.Projects.ProjectStoreOptions!
+Mocassin.Packages.Projects.ProjectStoreOptions.AutosaveInterval.get -> System.TimeSpan
+Mocassin.Packages.Projects.ProjectStoreOptions.AutosaveInterval.init -> void
+Mocassin.Packages.Projects.ProjectStoreOptions.CreateBackup.get -> bool
+Mocassin.Packages.Projects.ProjectStoreOptions.CreateBackup.init -> void
+Mocassin.Packages.Projects.ProjectStoreOptions.Equals(Mocassin.Packages.Projects.ProjectStoreOptions? other) -> bool
+Mocassin.Packages.Projects.ProjectStoreOptions.MaxDocumentBytes.get -> long
+Mocassin.Packages.Projects.ProjectStoreOptions.MaxDocumentBytes.init -> void
+Mocassin.Packages.Projects.ProjectStoreOptions.ProjectStoreOptions() -> void
+Mocassin.Packages.Projects.ProjectStoreOptions.StaleLockTimeout.get -> System.TimeSpan
+Mocassin.Packages.Projects.ProjectStoreOptions.StaleLockTimeout.init -> void
+override Mocassin.Packages.Projects.ProjectLoadResult.Equals(object? obj) -> bool
+override Mocassin.Packages.Projects.ProjectLoadResult.GetHashCode() -> int
+override Mocassin.Packages.Projects.ProjectLoadResult.ToString() -> string!
+override Mocassin.Packages.Projects.ProjectLockResult.Equals(object? obj) -> bool
+override Mocassin.Packages.Projects.ProjectLockResult.GetHashCode() -> int
+override Mocassin.Packages.Projects.ProjectLockResult.ToString() -> string!
+override Mocassin.Packages.Projects.ProjectSaveResult.Equals(object? obj) -> bool
+override Mocassin.Packages.Projects.ProjectSaveResult.GetHashCode() -> int
+override Mocassin.Packages.Projects.ProjectSaveResult.ToString() -> string!
+override Mocassin.Packages.Projects.ProjectStoreOptions.Equals(object? obj) -> bool
+override Mocassin.Packages.Projects.ProjectStoreOptions.GetHashCode() -> int
+override Mocassin.Packages.Projects.ProjectStoreOptions.ToString() -> string!
+static Mocassin.Packages.Projects.ProjectLoadResult.operator !=(Mocassin.Packages.Projects.ProjectLoadResult? left, Mocassin.Packages.Projects.ProjectLoadResult? right) -> bool
+static Mocassin.Packages.Projects.ProjectLoadResult.operator ==(Mocassin.Packages.Projects.ProjectLoadResult? left, Mocassin.Packages.Projects.ProjectLoadResult? right) -> bool
+static Mocassin.Packages.Projects.ProjectLockResult.operator !=(Mocassin.Packages.Projects.ProjectLockResult? left, Mocassin.Packages.Projects.ProjectLockResult? right) -> bool
+static Mocassin.Packages.Projects.ProjectLockResult.operator ==(Mocassin.Packages.Projects.ProjectLockResult? left, Mocassin.Packages.Projects.ProjectLockResult? right) -> bool
+static Mocassin.Packages.Projects.ProjectSaveResult.operator !=(Mocassin.Packages.Projects.ProjectSaveResult? left, Mocassin.Packages.Projects.ProjectSaveResult? right) -> bool
+static Mocassin.Packages.Projects.ProjectSaveResult.operator ==(Mocassin.Packages.Projects.ProjectSaveResult? left, Mocassin.Packages.Projects.ProjectSaveResult? right) -> bool
+static Mocassin.Packages.Projects.ProjectStore.DeleteAutosave(string! projectPath) -> bool
+static Mocassin.Packages.Projects.ProjectStore.GetAutosavePath(string! projectPath) -> string!
+static Mocassin.Packages.Projects.ProjectStore.GetBackupPath(string! projectPath) -> string!
+static Mocassin.Packages.Projects.ProjectStore.GetLockPath(string! projectPath) -> string!
+static Mocassin.Packages.Projects.ProjectStoreOptions.operator !=(Mocassin.Packages.Projects.ProjectStoreOptions? left, Mocassin.Packages.Projects.ProjectStoreOptions? right) -> bool
+static Mocassin.Packages.Projects.ProjectStoreOptions.operator ==(Mocassin.Packages.Projects.ProjectStoreOptions? left, Mocassin.Packages.Projects.ProjectStoreOptions? right) -> bool
+Mocassin.Packages.Projects.ProjectValidationService
+static Mocassin.Packages.Projects.ProjectValidationService.Validate(Mocassin.Core.Project.Project! project) -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!>
+static Mocassin.Packages.Projects.ProjectValidationService.Validate(Mocassin.Core.Project.Project! project, Mocassin.Symmetry.Structure.IStructureValidator! structureValidator, Mocassin.Symmetry.Contracts.SymmetryVersionInfo! symmetryVersions) -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!>
+static Mocassin.Packages.Projects.ProjectValidationService.Validate(Mocassin.Core.Project.Project! project, Mocassin.Symmetry.Structure.IStructureValidator! structureValidator, Mocassin.Symmetry.Contracts.SymmetryVersionInfo! symmetryVersions, Mocassin.Symmetry.Transitions.TransitionPathValidator! transitionPathValidator) -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!>
+static Mocassin.Packages.Projects.ProjectValidationService.Validate(Mocassin.Core.Project.Project! project, Mocassin.Symmetry.Structure.IStructureValidator! structureValidator, Mocassin.Symmetry.Contracts.SymmetryVersionInfo! symmetryVersions, Mocassin.Symmetry.Transitions.TransitionPathValidator! transitionPathValidator, Mocassin.Symmetry.Energy.EnergyGeometryValidator! energyGeometryValidator) -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!>
+Mocassin.Packages.Jobs.SolverJobFlagsMapper
+static Mocassin.Packages.Jobs.SolverJobFlagsMapper.Compose(Mocassin.Core.Model.Simulations.ExecutionFlags authored, Mocassin.Core.Model.Simulations.SimulationKind kind, long preRunMcsp, bool useDualDofCorrection) -> Mocassin.Contracts.Solver.SolverJobFlags
+static Mocassin.Packages.Jobs.SolverJobFlagsMapper.FromAuthored(Mocassin.Core.Model.Simulations.ExecutionFlags flags) -> Mocassin.Contracts.Solver.SolverJobFlags
+static Mocassin.Packages.Jobs.SolverJobFlagsMapper.ToAuthored(Mocassin.Contracts.Solver.SolverJobFlags flags) -> Mocassin.Core.Model.Simulations.ExecutionFlags
+Mocassin.Packages.Projects.ProjectLoadFailureKind.InvalidContent = 4 -> Mocassin.Packages.Projects.ProjectLoadFailureKind
+Mocassin.Packages.Projects.Validation.DiagnosticCatalog
+Mocassin.Packages.Projects.ProjectLoadFailureKind.NotFound = 1 -> Mocassin.Packages.Projects.ProjectLoadFailureKind
+Mocassin.Packages.Projects.ProjectLoadFailureKind.Io = 3 -> Mocassin.Packages.Projects.ProjectLoadFailureKind
+Mocassin.Packages.Projects.ProjectLoadFailureKind.TooLarge = 2 -> Mocassin.Packages.Projects.ProjectLoadFailureKind
+Mocassin.Packages.Projects.ProjectLoadFailureKind.None = 0 -> Mocassin.Packages.Projects.ProjectLoadFailureKind
+Mocassin.Packages.Projects.ProjectLoadFailureKind
+Mocassin.Packages.Projects.Validation.DiagnosticSummary.Errors.get -> int
+Mocassin.Packages.Projects.Validation.DiagnosticSummary.Errors.init -> void
+Mocassin.Packages.Projects.Validation.DiagnosticSummary.Warnings.get -> int
+Mocassin.Packages.Projects.Validation.DiagnosticSummary
+Mocassin.Packages.Projects.Validation.DiagnosticSummary.Warnings.init -> void
+override Mocassin.Packages.Projects.Validation.DiagnosticSummary.ToString() -> string!
+Mocassin.Packages.Projects.Validation.DiagnosticSummary.Infos.get -> int
+Mocassin.Packages.Projects.Validation.DiagnosticSummary.Infos.init -> void
+static Mocassin.Packages.Projects.Validation.DiagnosticSummary.operator !=(Mocassin.Packages.Projects.Validation.DiagnosticSummary? left, Mocassin.Packages.Projects.Validation.DiagnosticSummary? right) -> bool
+static Mocassin.Packages.Projects.Validation.DiagnosticSummary.operator ==(Mocassin.Packages.Projects.Validation.DiagnosticSummary? left, Mocassin.Packages.Projects.Validation.DiagnosticSummary? right) -> bool
+override Mocassin.Packages.Projects.Validation.DiagnosticSummary.GetHashCode() -> int
+override Mocassin.Packages.Projects.Validation.DiagnosticSummary.Equals(object? obj) -> bool
+Mocassin.Packages.Projects.Validation.DiagnosticSummary.Equals(Mocassin.Packages.Projects.Validation.DiagnosticSummary? other) -> bool
+Mocassin.Packages.Projects.Validation.DiagnosticSummary.<Clone>$() -> Mocassin.Packages.Projects.Validation.DiagnosticSummary!
+Mocassin.Packages.Projects.Validation.DiagnosticSummary.Deconstruct(out int Errors, out int Warnings, out int Infos) -> void
+Mocassin.Packages.Projects.Validation.ValidationStage.Model = 1 -> Mocassin.Packages.Projects.Validation.ValidationStage
+Mocassin.Packages.Projects.Validation.ValidationStage.Load = 0 -> Mocassin.Packages.Projects.Validation.ValidationStage
+Mocassin.Packages.Projects.Validation.ValidationStage.CrossDomain = 2 -> Mocassin.Packages.Projects.Validation.ValidationStage
+Mocassin.Packages.Projects.Validation.Step07DiagnosticCodes
+Mocassin.Packages.Projects.Validation.ValidationStage.Feasibility = 3 -> Mocassin.Packages.Projects.Validation.ValidationStage
+Mocassin.Packages.Projects.Validation.ValidationStage.Build = 4 -> Mocassin.Packages.Projects.Validation.ValidationStage
+const Mocassin.Packages.Projects.Validation.Step07DiagnosticCodes.KmcSimulationWithoutMobileStart = "SIM038" -> string!
+const Mocassin.Packages.Projects.Validation.Step07DiagnosticCodes.NoMobileStartParticle = "SIM039" -> string!
+const Mocassin.Packages.Projects.Validation.Step07DiagnosticCodes.EstimatedRuleCountExceeded = "SIM040" -> string!
+const Mocassin.Packages.Projects.Validation.Step07DiagnosticCodes.EstimatedMemoryExceeded = "SIM041" -> string!
+Mocassin.Packages.Projects.Validation.IValidationStage
+Mocassin.Packages.Projects.Validation.ValidationStageStatus.Completed = 0 -> Mocassin.Packages.Projects.Validation.ValidationStageStatus
+Mocassin.Packages.Projects.Validation.ValidationStageStatus.Skipped = 1 -> Mocassin.Packages.Projects.Validation.ValidationStageStatus
+Mocassin.Packages.Projects.Validation.ValidationStageStatus.Failed = 2 -> Mocassin.Packages.Projects.Validation.ValidationStageStatus
+Mocassin.Packages.Projects.Validation.ValidationStageStatus
+Mocassin.Packages.Projects.Validation.ValidationContext.Project.get -> Mocassin.Core.Project.Project!
+Mocassin.Packages.Projects.Validation.ValidationContext.Options.get -> Mocassin.Packages.Projects.Validation.ValidationOptions!
+Mocassin.Packages.Projects.Validation.ValidationContext.Project.init -> void
+Mocassin.Packages.Projects.Validation.ValidationContext.Catalog.get -> Mocassin.Packages.Projects.Validation.DiagnosticCatalog!
+Mocassin.Packages.Projects.Validation.ValidationContext.Options.init -> void
+Mocassin.Packages.Projects.Validation.ValidationContext.Catalog.init -> void
+Mocassin.Packages.Projects.Validation.ValidationContext.PreviousStages.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Projects.Validation.ValidationStageResult!>
+Mocassin.Packages.Projects.Validation.ValidationContext.CompiledModel.get -> Mocassin.Compilation.Compiler.CompiledModel?
+Mocassin.Packages.Projects.Validation.ValidationContext.CompiledModel.init -> void
+Mocassin.Packages.Projects.Validation.ValidationStageResult.Status.get -> Mocassin.Packages.Projects.Validation.ValidationStageStatus
+Mocassin.Packages.Projects.Validation.ValidationStageResult.Stage.get -> Mocassin.Packages.Projects.Validation.ValidationStage
+Mocassin.Packages.Projects.Validation.ValidationStageResult.DiagnosticCount.get -> int
+Mocassin.Packages.Projects.Validation.ValidationContext.PreviousStages.init -> void
+Mocassin.Packages.Projects.Validation.ValidationStageResult.Elapsed.get -> System.TimeSpan
+Mocassin.Packages.Projects.Validation.ValidationStageResult.Status.init -> void
+Mocassin.Packages.Projects.Validation.ValidationStageResult.DiagnosticCount.init -> void
+Mocassin.Packages.Projects.Validation.ValidationStageResult.Stage.init -> void
+Mocassin.Packages.Projects.Validation.ValidationStageResult.Elapsed.init -> void
+Mocassin.Packages.Projects.Validation.ValidationStage
+Mocassin.Packages.Projects.Validation.ValidationStageResult
+Mocassin.Packages.Projects.Validation.ValidationOptions
+override Mocassin.Packages.Projects.Validation.ValidationStageResult.ToString() -> string!
+override Mocassin.Packages.Projects.Validation.ValidationOptions.ToString() -> string!
+static Mocassin.Packages.Projects.Validation.ValidationStageResult.operator !=(Mocassin.Packages.Projects.Validation.ValidationStageResult? left, Mocassin.Packages.Projects.Validation.ValidationStageResult? right) -> bool
+static Mocassin.Packages.Projects.Validation.ValidationOptions.operator !=(Mocassin.Packages.Projects.Validation.ValidationOptions? left, Mocassin.Packages.Projects.Validation.ValidationOptions? right) -> bool
+static Mocassin.Packages.Projects.Validation.ValidationStageResult.operator ==(Mocassin.Packages.Projects.Validation.ValidationStageResult? left, Mocassin.Packages.Projects.Validation.ValidationStageResult? right) -> bool
+static Mocassin.Packages.Projects.Validation.ValidationOptions.operator ==(Mocassin.Packages.Projects.Validation.ValidationOptions? left, Mocassin.Packages.Projects.Validation.ValidationOptions? right) -> bool
+override Mocassin.Packages.Projects.Validation.ValidationStageResult.GetHashCode() -> int
+override Mocassin.Packages.Projects.Validation.ValidationOptions.GetHashCode() -> int
+override Mocassin.Packages.Projects.Validation.ValidationStageResult.Equals(object? obj) -> bool
+Mocassin.Packages.Projects.Validation.ModelStatistics.P1PositionCount.get -> long
+Mocassin.Packages.Projects.Validation.ModelStatistics.ParticleSetCount.get -> int
+Mocassin.Packages.Projects.Validation.ModelStatistics.ReferenceSiteCount.get -> int
+override Mocassin.Packages.Projects.Validation.ValidationOptions.Equals(object? obj) -> bool
+Mocassin.Packages.Projects.Validation.ModelStatistics.ParticleCount.get -> int
+Mocassin.Packages.Projects.Validation.ModelStatistics.ParticleSetCount.init -> void
+Mocassin.Packages.Projects.Validation.ModelStatistics.P1PositionCount.init -> void
+Mocassin.Packages.Projects.Validation.ValidationStageResult.Equals(Mocassin.Packages.Projects.Validation.ValidationStageResult? other) -> bool
+Mocassin.Packages.Projects.Validation.ModelStatistics.StablePositionCount.get -> long
+Mocassin.Packages.Projects.Validation.ValidationOptions.Equals(Mocassin.Packages.Projects.Validation.ValidationOptions? other) -> bool
+Mocassin.Packages.Projects.Validation.ModelStatistics.ReferenceSiteCount.init -> void
+Mocassin.Packages.Projects.Validation.ModelStatistics.ParticleCount.init -> void
+Mocassin.Packages.Projects.Validation.ValidationOptions.<Clone>$() -> Mocassin.Packages.Projects.Validation.ValidationOptions!
+Mocassin.Packages.Projects.Validation.ValidationStageResult.<Clone>$() -> Mocassin.Packages.Projects.Validation.ValidationStageResult!
+Mocassin.Packages.Projects.Validation.ValidationOptions.ValidationOptions() -> void
+Mocassin.Packages.Projects.Validation.ValidationStageResult.Deconstruct(out Mocassin.Packages.Projects.Validation.ValidationStage Stage, out Mocassin.Packages.Projects.Validation.ValidationStageStatus Status, out int DiagnosticCount, out System.TimeSpan Elapsed) -> void
+Mocassin.Packages.Projects.Validation.ModelStatistics
+Mocassin.Packages.Projects.Validation.ModelStatistics.UnstablePositionCount.get -> long
+Mocassin.Packages.Projects.Validation.ModelStatistics.KineticTransitionCount.get -> int
+override Mocassin.Packages.Projects.Validation.ModelStatistics.ToString() -> string!
+Mocassin.Packages.Projects.Validation.ModelStatistics.UnstablePositionCount.init -> void
+Mocassin.Packages.Projects.Validation.ModelStatistics.KineticTransitionCount.init -> void
+static Mocassin.Packages.Projects.Validation.ModelStatistics.operator !=(Mocassin.Packages.Projects.Validation.ModelStatistics? left, Mocassin.Packages.Projects.Validation.ModelStatistics? right) -> bool
+Mocassin.Packages.Projects.Validation.ModelStatistics.MetropolisTransitionCount.get -> int
+Mocassin.Packages.Projects.Validation.ModelStatistics.MetropolisTransitionCount.init -> void
+Mocassin.Packages.Projects.Validation.ModelStatistics.ClusterCount.get -> int
+Mocassin.Packages.Projects.Validation.ValidationContext
+Mocassin.Packages.Projects.Validation.ValidationResult.ProjectId.get -> System.Guid?
+Mocassin.Packages.Projects.Validation.ModelStatistics.ClusterCount.init -> void
+override Mocassin.Packages.Projects.Validation.ValidationContext.ToString() -> string!
+Mocassin.Packages.Projects.Validation.ValidationResult.ProjectId.init -> void
+Mocassin.Packages.Projects.Validation.ModelStatistics.EstimatedPairInteractionCount.get -> long
+static Mocassin.Packages.Projects.Validation.ValidationContext.operator !=(Mocassin.Packages.Projects.Validation.ValidationContext? left, Mocassin.Packages.Projects.Validation.ValidationContext? right) -> bool
+Mocassin.Packages.Projects.Validation.ModelStatistics.EstimatedPairInteractionCount.init -> void
+Mocassin.Packages.Projects.Validation.ModelStatistics.EstimatedUniqueClusterPermutations.get -> long
+Mocassin.Packages.Projects.Validation.ValidationResult
+static Mocassin.Packages.Projects.Validation.ValidationContext.operator ==(Mocassin.Packages.Projects.Validation.ValidationContext? left, Mocassin.Packages.Projects.Validation.ValidationContext? right) -> bool
+Mocassin.Packages.Projects.Validation.ValidationResult.ModelHash.get -> string?
+Mocassin.Packages.Projects.Validation.ModelStatistics.EstimatedUniqueClusterPermutations.init -> void
+override Mocassin.Packages.Projects.Validation.ValidationContext.GetHashCode() -> int
+override Mocassin.Packages.Projects.Validation.ValidationResult.ToString() -> string!
+Mocassin.Packages.Projects.Validation.ValidationResult.ModelHash.init -> void
+override Mocassin.Packages.Projects.Validation.ValidationContext.Equals(object? obj) -> bool
+Mocassin.Packages.Projects.Validation.ModelStatistics.EstimatedRuleCount.get -> long
+static Mocassin.Packages.Projects.Validation.ValidationResult.operator !=(Mocassin.Packages.Projects.Validation.ValidationResult? left, Mocassin.Packages.Projects.Validation.ValidationResult? right) -> bool
+Mocassin.Packages.Projects.Validation.ValidationContext.Equals(Mocassin.Packages.Projects.Validation.ValidationContext? other) -> bool
+Mocassin.Packages.Projects.Validation.ValidationResult.DocumentHash.get -> string?
+Mocassin.Packages.Projects.Validation.ModelStatistics.EstimatedMemoryBytes.get -> long
+Mocassin.Packages.Projects.Validation.ValidationContext.<Clone>$() -> Mocassin.Packages.Projects.Validation.ValidationContext!
+Mocassin.Packages.Projects.Validation.ModelStatistics.EstimatedRuleCount.init -> void
+static Mocassin.Packages.Projects.Validation.ValidationResult.operator ==(Mocassin.Packages.Projects.Validation.ValidationResult? left, Mocassin.Packages.Projects.Validation.ValidationResult? right) -> bool
+Mocassin.Packages.Projects.Validation.ValidationResult.DocumentHash.init -> void
+Mocassin.Packages.Projects.Validation.ModelStatistics.CellCountA.get -> int
+Mocassin.Packages.Projects.Validation.ModelStatistics.CellCountB.get -> int
+Mocassin.Packages.Projects.Validation.ModelStatistics.EstimatedMemoryBytes.init -> void
+override Mocassin.Packages.Projects.Validation.ValidationResult.GetHashCode() -> int
+Mocassin.Packages.Projects.Validation.ModelStatistics.CellCountA.init -> void
+Mocassin.Packages.Projects.Validation.ValidationContext.Deconstruct(out Mocassin.Core.Project.Project! Project, out Mocassin.Packages.Projects.Validation.ValidationOptions! Options, out Mocassin.Packages.Projects.Validation.DiagnosticCatalog! Catalog, out System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Projects.Validation.ValidationStageResult!> PreviousStages, out Mocassin.Compilation.Compiler.CompiledModel? CompiledModel) -> void
+Mocassin.Packages.Projects.Validation.ModelStatistics.CellCountB.init -> void
+override Mocassin.Packages.Projects.Validation.ValidationResult.Equals(object? obj) -> bool
+Mocassin.Packages.Projects.Validation.ModelStatistics.CellCountC.get -> int
+Mocassin.Packages.Projects.Validation.ValidationResult.LoadFailure.get -> Mocassin.Packages.Projects.ProjectLoadFailureKind?
+Mocassin.Packages.Projects.Validation.ValidationResult.Equals(Mocassin.Packages.Projects.Validation.ValidationResult? other) -> bool
+Mocassin.Packages.Projects.Validation.ModelStatistics.EstimatedPositions.get -> long
+Mocassin.Packages.Projects.Validation.ValidationResult.LoadFailure.init -> void
+Mocassin.Packages.Projects.Validation.ModelStatistics.CellCountC.init -> void
+Mocassin.Packages.Projects.Validation.ValidationResult.<Clone>$() -> Mocassin.Packages.Projects.Validation.ValidationResult!
+Mocassin.Packages.Projects.Validation.ModelStatistics.EstimatedPositions.init -> void
+Mocassin.Packages.Projects.Validation.ValidationResult.IsValid.get -> bool
+Mocassin.Packages.Projects.Validation.ValidationResult.Deconstruct(out System.Guid? ProjectId, out string? ModelHash, out string? DocumentHash, out Mocassin.Packages.Projects.ProjectLoadFailureKind? LoadFailure, out bool IsValid, out Mocassin.Packages.Projects.Validation.DiagnosticSummary! Summary, out System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> Diagnostics, out Mocassin.Packages.Projects.Validation.ModelStatistics? Statistics, out System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Projects.Validation.ValidationStageResult!> Stages) -> void
+Mocassin.Packages.Projects.Validation.ValidationResult.IsValid.init -> void
+Mocassin.Packages.Projects.Validation.ValidationResult.Summary.get -> Mocassin.Packages.Projects.Validation.DiagnosticSummary!
+Mocassin.Packages.Projects.Validation.ValidationResult.Diagnostics.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!>
+Mocassin.Packages.Projects.Validation.ValidationResult.Statistics.get -> Mocassin.Packages.Projects.Validation.ModelStatistics?
+Mocassin.Packages.Projects.Validation.ValidationResult.Summary.init -> void
+Mocassin.Packages.Projects.Validation.ValidationResult.Diagnostics.init -> void
+Mocassin.Packages.Projects.Validation.ValidationResult.Statistics.init -> void
+Mocassin.Packages.Projects.Validation.ValidationResult.Stages.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Projects.Validation.ValidationStageResult!>
+Mocassin.Packages.Projects.Validation.ValidationResult.Stages.init -> void
+static Mocassin.Packages.Projects.Validation.ModelStatistics.operator ==(Mocassin.Packages.Projects.Validation.ModelStatistics? left, Mocassin.Packages.Projects.Validation.ModelStatistics? right) -> bool
+override Mocassin.Packages.Projects.Validation.ModelStatistics.GetHashCode() -> int
+override Mocassin.Packages.Projects.Validation.ModelStatistics.Equals(object? obj) -> bool
+Mocassin.Packages.Projects.Validation.ModelStatistics.Equals(Mocassin.Packages.Projects.Validation.ModelStatistics? other) -> bool
+Mocassin.Packages.Projects.Validation.ModelStatistics.<Clone>$() -> Mocassin.Packages.Projects.Validation.ModelStatistics!
+Mocassin.Packages.Projects.Validation.ModelStatistics.StablePositionCount.init -> void
+Mocassin.Packages.Projects.Validation.ModelStatistics.Deconstruct(out int ParticleCount, out int ParticleSetCount, out int ReferenceSiteCount, out long P1PositionCount, out long StablePositionCount, out long UnstablePositionCount, out int KineticTransitionCount, out int MetropolisTransitionCount, out int ClusterCount, out long EstimatedPairInteractionCount, out long EstimatedUniqueClusterPermutations, out long EstimatedRuleCount, out long EstimatedMemoryBytes, out int CellCountA, out int CellCountB, out int CellCountC, out long EstimatedPositions) -> void
+Mocassin.Packages.Projects.Validation.ProjectValidationPipeline
+Mocassin.Packages.Projects.Validation.IValidationStage.Stage.get -> Mocassin.Packages.Projects.Validation.ValidationStage
+Mocassin.Packages.Projects.Validation.IValidationStage.Validate(Mocassin.Packages.Projects.Validation.ValidationContext! context, System.Threading.CancellationToken cancellationToken) -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!>
+Mocassin.Packages.Projects.Validation.ValidationStageResult.ValidationStageResult(Mocassin.Packages.Projects.Validation.ValidationStage Stage, Mocassin.Packages.Projects.Validation.ValidationStageStatus Status, int DiagnosticCount, System.TimeSpan Elapsed) -> void
+Mocassin.Packages.Projects.Validation.DiagnosticSummary.DiagnosticSummary(int Errors, int Warnings, int Infos) -> void
+Mocassin.Packages.Projects.Validation.ValidationOptions.IncludeStatistics.get -> bool
+Mocassin.Packages.Projects.Validation.ValidationContext.ValidationContext(Mocassin.Core.Project.Project! Project, Mocassin.Packages.Projects.Validation.ValidationOptions! Options, Mocassin.Packages.Projects.Validation.DiagnosticCatalog! Catalog, System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Projects.Validation.ValidationStageResult!> PreviousStages, Mocassin.Compilation.Compiler.CompiledModel? CompiledModel = null) -> void
+Mocassin.Packages.Projects.ProjectLoadResult.ProjectLoadResult(Mocassin.Core.Project.Project? project, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> diagnostics) -> void
+Mocassin.Packages.Projects.ProjectLoadResult.ProjectLoadResult(Mocassin.Core.Project.Project? project, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> diagnostics, Mocassin.Packages.Projects.ProjectLoadFailureKind failureKind) -> void
+Mocassin.Packages.Projects.Validation.ValidationOptions.IncludeStatistics.init -> void
+Mocassin.Packages.Projects.Validation.ValidationOptions.RequireBuildable.get -> bool
+Mocassin.Packages.Projects.Validation.ValidationOptions.RequireBuildable.init -> void
+Mocassin.Packages.Projects.Validation.ValidationOptions.WarningsAsErrors.get -> bool
+Mocassin.Packages.Projects.Validation.ValidationOptions.WarningsAsErrors.init -> void
+Mocassin.Packages.Projects.Validation.ValidationOptions.RunBuildStage.get -> bool
+Mocassin.Packages.Projects.Validation.ValidationOptions.RunBuildStage.init -> void
+Mocassin.Packages.Projects.Validation.ValidationOptions.CellCountA.get -> int
+Mocassin.Packages.Projects.Validation.ModelStatistics.ModelStatistics(int ParticleCount, int ParticleSetCount, int ReferenceSiteCount, long P1PositionCount, long StablePositionCount, long UnstablePositionCount, int KineticTransitionCount, int MetropolisTransitionCount, int ClusterCount, long EstimatedPairInteractionCount, long EstimatedUniqueClusterPermutations, long EstimatedRuleCount, long EstimatedMemoryBytes, int CellCountA, int CellCountB, int CellCountC, long EstimatedPositions) -> void
+Mocassin.Packages.Projects.Validation.ValidationOptions.CellCountA.init -> void
+Mocassin.Packages.Projects.Validation.ValidationOptions.CellCountB.get -> int
+Mocassin.Packages.Projects.Validation.ValidationOptions.CellCountB.init -> void
+Mocassin.Packages.Projects.Validation.ValidationOptions.CellCountC.get -> int
+Mocassin.Packages.Projects.Validation.ValidationOptions.CellCountC.init -> void
+Mocassin.Packages.Projects.Validation.ValidationOptions.MaxEstimatedRuleCount.get -> long
+Mocassin.Packages.Projects.Validation.ValidationOptions.MaxEstimatedRuleCount.init -> void
+Mocassin.Packages.Projects.Validation.ValidationOptions.MaxEstimatedMemoryBytes.get -> long
+Mocassin.Packages.Projects.Validation.ValidationOptions.MaxEstimatedMemoryBytes.init -> void
+static Mocassin.Packages.Projects.Validation.ValidationOptions.Default.get -> Mocassin.Packages.Projects.Validation.ValidationOptions!
+Mocassin.Packages.Projects.Validation.ValidationResult.ValidationResult(System.Guid? ProjectId, string? ModelHash, string? DocumentHash, Mocassin.Packages.Projects.ProjectLoadFailureKind? LoadFailure, bool IsValid, Mocassin.Packages.Projects.Validation.DiagnosticSummary! Summary, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> Diagnostics, Mocassin.Packages.Projects.Validation.ModelStatistics? Statistics, System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Projects.Validation.ValidationStageResult!> Stages) -> void
+Mocassin.Packages.Projects.ProjectLoadResult.FailureKind.get -> Mocassin.Packages.Projects.ProjectLoadFailureKind
+Mocassin.Packages.Projects.ProjectStoreOptions.ValidateOnLoad.get -> bool
+Mocassin.Packages.Projects.ProjectStoreOptions.ValidateOnLoad.init -> void
+Mocassin.Packages.Projects.Validation.ProjectValidationPipeline.ProjectValidationPipeline(Mocassin.Symmetry.Structure.IStructurePreviewService? structurePreview = null, Mocassin.Symmetry.Energy.IEnergyPreviewService? energyPreview = null, Mocassin.Symmetry.Transitions.ITransitionPreviewService? transitionPreview = null, System.Collections.Generic.IEnumerable<Mocassin.Packages.Projects.Validation.IValidationStage!>? additionalStages = null) -> void
+static Mocassin.Packages.Projects.Validation.DiagnosticCatalog.Default.get -> Mocassin.Packages.Projects.Validation.DiagnosticCatalog!
+Mocassin.Packages.Projects.Validation.ProjectValidationPipeline.Validate(Mocassin.Core.Project.Project! project, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> loadDiagnostics = default(System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!>), Mocassin.Packages.Projects.Validation.ValidationOptions? options = null, Mocassin.Compilation.Compiler.CompiledModel? compiledModel = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Mocassin.Packages.Projects.Validation.ValidationResult!
+Mocassin.Packages.Projects.Validation.ProjectValidationPipeline.ValidateFileAsync(string! projectPath, Mocassin.Packages.Projects.ProjectStore? store = null, Mocassin.Packages.Projects.Validation.ValidationOptions? options = null, Mocassin.Compilation.Compiler.CompiledModel? compiledModel = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Mocassin.Packages.Projects.Validation.ValidationResult!>!
+Mocassin.Packages.Projects.Validation.JobTemplateValidationStage
+Mocassin.Packages.Projects.Validation.JobTemplateValidationStage.JobTemplateValidationStage() -> void
+Mocassin.Packages.Projects.Validation.JobTemplateValidationStage.JobTemplateValidationStage(Mocassin.Packages.Jobs.ILatticePreviewService! previewService) -> void
+Mocassin.Packages.Projects.Validation.JobTemplateValidationStage.Stage.get -> Mocassin.Packages.Projects.Validation.ValidationStage
+Mocassin.Packages.Projects.Validation.JobTemplateValidationStage.Validate(Mocassin.Packages.Projects.Validation.ValidationContext! context, System.Threading.CancellationToken cancellationToken) -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!>
+Mocassin.Packages.Projects.Validation.DiagnosticCatalog.DiagnosticCatalog(System.Collections.Generic.IEnumerable<Mocassin.Core.Diagnostics.DiagnosticDescriptor!>! descriptors) -> void
+Mocassin.Packages.Projects.Validation.DiagnosticCatalog.All.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.DiagnosticDescriptor!>
+Mocassin.Packages.Projects.Validation.DiagnosticCatalog.TryGet(string! code, out Mocassin.Core.Diagnostics.DiagnosticDescriptor! descriptor) -> bool
+Mocassin.Packages.Projects.Validation.ModelStatisticsService
+Mocassin.Packages.Projects.Validation.ModelStatisticsService.ModelStatisticsService(Mocassin.Symmetry.Structure.IStructurePreviewService! structurePreview, Mocassin.Symmetry.Energy.IEnergyPreviewService! energyPreview, Mocassin.Symmetry.Transitions.ITransitionPreviewService! transitionPreview) -> void
+Mocassin.Packages.Projects.Validation.ModelStatisticsService.TryCreate(Mocassin.Core.Project.Project! project, Mocassin.Packages.Projects.Validation.ValidationOptions! options, out System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> diagnostics, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Mocassin.Packages.Projects.Validation.ModelStatistics?
+Mocassin.Packages.Parameterization.ParameterizationFactory
+Mocassin.Packages.Parameterization.ParameterizationFactory.Create(Mocassin.Core.Project.Project! project, Mocassin.Compilation.Compiler.CompiledModel! model, Mocassin.Packages.Parameterization.ParameterizationTemplateOptions! options) -> Mocassin.Packages.Parameterization.TemplateCreationResult!
+static Mocassin.Packages.Parameterization.ParameterizationFactory.Describe(Mocassin.Core.Project.Project! project, Mocassin.Compilation.Compiler.CompiledModel! model, Mocassin.Core.Model.ParameterizationTemplate? template = null) -> Mocassin.Packages.Parameterization.ParameterizationSummary!
+Mocassin.Packages.Parameterization.ParameterizationFactory.ParameterizationFactory(System.TimeProvider? timeProvider = null) -> void
+Mocassin.Packages.Parameterization.ParameterizationSummary
+Mocassin.Packages.Parameterization.ParameterizationSummary.<Clone>$() -> Mocassin.Packages.Parameterization.ParameterizationSummary!
+Mocassin.Packages.Parameterization.ParameterizationSummary.ChiralPairTableCount.get -> int
+Mocassin.Packages.Parameterization.ParameterizationSummary.ChiralPairTableCount.init -> void
+Mocassin.Packages.Parameterization.ParameterizationSummary.Deconstruct(out int StablePairTableCount, out int UnstablePairTableCount, out int PairSlotCount, out int ExplicitPairValueCount, out int GroupTableCount, out int GroupSlotCount, out int ExplicitGroupValueCount, out int KineticTransitionRuleSetCount, out int KineticRuleSlotCount, out int ExplicitRuleFrequencyCount, out int SiteEnergySlotCount, out int SiteEnergyOverrideCount, out int ChiralPairTableCount, out int RequiredSlotCount, out int SetValueCount, out int UnsetValueCount, out int NonDefaultValueCount, out double? EffectiveEnergyMinimumEv, out double? EffectiveEnergyMaximumEv, out double? EffectiveFrequencyMinimumHz, out double? EffectiveFrequencyMedianHz, out double? EffectiveFrequencyMaximumHz, out long EstimatedValueBytes, out double IdenticalValueShare, out int NonParameterizableRuleSetCount, out bool HasExplicitValues) -> void
+Mocassin.Packages.Parameterization.ParameterizationSummary.EffectiveEnergyMaximumEv.get -> double?
+Mocassin.Packages.Parameterization.ParameterizationSummary.EffectiveEnergyMaximumEv.init -> void
+Mocassin.Packages.Parameterization.ParameterizationSummary.EffectiveEnergyMinimumEv.get -> double?
+Mocassin.Packages.Parameterization.ParameterizationSummary.EffectiveEnergyMinimumEv.init -> void
+Mocassin.Packages.Parameterization.ParameterizationSummary.EffectiveFrequencyMaximumHz.get -> double?
+Mocassin.Packages.Parameterization.ParameterizationSummary.EffectiveFrequencyMaximumHz.init -> void
+Mocassin.Packages.Parameterization.ParameterizationSummary.EffectiveFrequencyMedianHz.get -> double?
+Mocassin.Packages.Parameterization.ParameterizationSummary.EffectiveFrequencyMedianHz.init -> void
+Mocassin.Packages.Parameterization.ParameterizationSummary.EffectiveFrequencyMinimumHz.get -> double?
+Mocassin.Packages.Parameterization.ParameterizationSummary.EffectiveFrequencyMinimumHz.init -> void
+Mocassin.Packages.Parameterization.ParameterizationSummary.Equals(Mocassin.Packages.Parameterization.ParameterizationSummary? other) -> bool
+Mocassin.Packages.Parameterization.ParameterizationSummary.EstimatedValueBytes.get -> long
+Mocassin.Packages.Parameterization.ParameterizationSummary.EstimatedValueBytes.init -> void
+Mocassin.Packages.Parameterization.ParameterizationSummary.ExplicitGroupValueCount.get -> int
+Mocassin.Packages.Parameterization.ParameterizationSummary.ExplicitGroupValueCount.init -> void
+Mocassin.Packages.Parameterization.ParameterizationSummary.ExplicitPairValueCount.get -> int
+Mocassin.Packages.Parameterization.ParameterizationSummary.ExplicitPairValueCount.init -> void
+Mocassin.Packages.Parameterization.ParameterizationSummary.ExplicitRuleFrequencyCount.get -> int
+Mocassin.Packages.Parameterization.ParameterizationSummary.ExplicitRuleFrequencyCount.init -> void
+Mocassin.Packages.Parameterization.ParameterizationSummary.GroupSlotCount.get -> int
+Mocassin.Packages.Parameterization.ParameterizationSummary.GroupSlotCount.init -> void
+Mocassin.Packages.Parameterization.ParameterizationSummary.GroupTableCount.get -> int
+Mocassin.Packages.Parameterization.ParameterizationSummary.GroupTableCount.init -> void
+Mocassin.Packages.Parameterization.ParameterizationSummary.HasExplicitValues.get -> bool
+Mocassin.Packages.Parameterization.ParameterizationSummary.HasExplicitValues.init -> void
+Mocassin.Packages.Parameterization.ParameterizationSummary.IdenticalValueShare.get -> double
+Mocassin.Packages.Parameterization.ParameterizationSummary.IdenticalValueShare.init -> void
+Mocassin.Packages.Parameterization.ParameterizationSummary.KineticRuleSlotCount.get -> int
+Mocassin.Packages.Parameterization.ParameterizationSummary.KineticRuleSlotCount.init -> void
+Mocassin.Packages.Parameterization.ParameterizationSummary.KineticTransitionRuleSetCount.get -> int
+Mocassin.Packages.Parameterization.ParameterizationSummary.KineticTransitionRuleSetCount.init -> void
+Mocassin.Packages.Parameterization.ParameterizationSummary.NonDefaultValueCount.get -> int
+Mocassin.Packages.Parameterization.ParameterizationSummary.NonDefaultValueCount.init -> void
+Mocassin.Packages.Parameterization.ParameterizationSummary.NonParameterizableRuleSetCount.get -> int
+Mocassin.Packages.Parameterization.ParameterizationSummary.NonParameterizableRuleSetCount.init -> void
+Mocassin.Packages.Parameterization.ParameterizationSummary.PairSlotCount.get -> int
+Mocassin.Packages.Parameterization.ParameterizationSummary.PairSlotCount.init -> void
+Mocassin.Packages.Parameterization.ParameterizationSummary.ParameterizationSummary(int StablePairTableCount, int UnstablePairTableCount, int PairSlotCount, int ExplicitPairValueCount, int GroupTableCount, int GroupSlotCount, int ExplicitGroupValueCount, int KineticTransitionRuleSetCount, int KineticRuleSlotCount, int ExplicitRuleFrequencyCount, int SiteEnergySlotCount, int SiteEnergyOverrideCount, int ChiralPairTableCount, int RequiredSlotCount, int SetValueCount, int UnsetValueCount, int NonDefaultValueCount, double? EffectiveEnergyMinimumEv, double? EffectiveEnergyMaximumEv, double? EffectiveFrequencyMinimumHz, double? EffectiveFrequencyMedianHz, double? EffectiveFrequencyMaximumHz, long EstimatedValueBytes, double IdenticalValueShare, int NonParameterizableRuleSetCount, bool HasExplicitValues) -> void
+Mocassin.Packages.Parameterization.ParameterizationSummary.RequiredSlotCount.get -> int
+Mocassin.Packages.Parameterization.ParameterizationSummary.RequiredSlotCount.init -> void
+Mocassin.Packages.Parameterization.ParameterizationSummary.SetValueCount.get -> int
+Mocassin.Packages.Parameterization.ParameterizationSummary.SetValueCount.init -> void
+Mocassin.Packages.Parameterization.ParameterizationSummary.SiteEnergyOverrideCount.get -> int
+Mocassin.Packages.Parameterization.ParameterizationSummary.SiteEnergyOverrideCount.init -> void
+Mocassin.Packages.Parameterization.ParameterizationSummary.SiteEnergySlotCount.get -> int
+Mocassin.Packages.Parameterization.ParameterizationSummary.SiteEnergySlotCount.init -> void
+Mocassin.Packages.Parameterization.ParameterizationSummary.StablePairTableCount.get -> int
+Mocassin.Packages.Parameterization.ParameterizationSummary.StablePairTableCount.init -> void
+Mocassin.Packages.Parameterization.ParameterizationSummary.UnsetValueCount.get -> int
+Mocassin.Packages.Parameterization.ParameterizationSummary.UnsetValueCount.init -> void
+Mocassin.Packages.Parameterization.ParameterizationSummary.UnstablePairTableCount.get -> int
+Mocassin.Packages.Parameterization.ParameterizationSummary.UnstablePairTableCount.init -> void
+Mocassin.Packages.Parameterization.ParameterizationTemplateOptions
+Mocassin.Packages.Parameterization.ParameterizationTemplateOptions.<Clone>$() -> Mocassin.Packages.Parameterization.ParameterizationTemplateOptions!
+Mocassin.Packages.Parameterization.ParameterizationTemplateOptions.CreatedUtc.get -> System.DateTimeOffset?
+Mocassin.Packages.Parameterization.ParameterizationTemplateOptions.CreatedUtc.init -> void
+Mocassin.Packages.Parameterization.ParameterizationTemplateOptions.Equals(Mocassin.Packages.Parameterization.ParameterizationTemplateOptions? other) -> bool
+Mocassin.Packages.Parameterization.ParameterizationTemplateOptions.Id.get -> Mocassin.Core.Ids.ParameterizationId?
+Mocassin.Packages.Parameterization.ParameterizationTemplateOptions.Id.init -> void
+Mocassin.Packages.Parameterization.ParameterizationTemplateOptions.Name.get -> string!
+Mocassin.Packages.Parameterization.ParameterizationTemplateOptions.Name.init -> void
+Mocassin.Packages.Parameterization.ParameterizationTemplateOptions.ParameterizationTemplateOptions() -> void
+Mocassin.Packages.Parameterization.TemplateCreationResult
+Mocassin.Packages.Parameterization.TemplateCreationResult.<Clone>$() -> Mocassin.Packages.Parameterization.TemplateCreationResult!
+Mocassin.Packages.Parameterization.TemplateCreationResult.Deconstruct(out Mocassin.Core.Model.ParameterizationTemplate! Template, out Mocassin.Packages.Parameterization.ParameterizationSummary! Summary, out System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> Diagnostics) -> void
+Mocassin.Packages.Parameterization.TemplateCreationResult.Diagnostics.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!>
+Mocassin.Packages.Parameterization.TemplateCreationResult.Diagnostics.init -> void
+Mocassin.Packages.Parameterization.TemplateCreationResult.Equals(Mocassin.Packages.Parameterization.TemplateCreationResult? other) -> bool
+Mocassin.Packages.Parameterization.TemplateCreationResult.Summary.get -> Mocassin.Packages.Parameterization.ParameterizationSummary!
+Mocassin.Packages.Parameterization.TemplateCreationResult.Summary.init -> void
+Mocassin.Packages.Parameterization.TemplateCreationResult.Template.get -> Mocassin.Core.Model.ParameterizationTemplate!
+Mocassin.Packages.Parameterization.TemplateCreationResult.Template.init -> void
+Mocassin.Packages.Parameterization.TemplateCreationResult.TemplateCreationResult(Mocassin.Core.Model.ParameterizationTemplate! Template, Mocassin.Packages.Parameterization.ParameterizationSummary! Summary, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> Diagnostics) -> void
+override Mocassin.Packages.Parameterization.ParameterizationSummary.Equals(object? obj) -> bool
+override Mocassin.Packages.Parameterization.ParameterizationSummary.GetHashCode() -> int
+override Mocassin.Packages.Parameterization.ParameterizationSummary.ToString() -> string!
+override Mocassin.Packages.Parameterization.ParameterizationTemplateOptions.Equals(object? obj) -> bool
+override Mocassin.Packages.Parameterization.ParameterizationTemplateOptions.GetHashCode() -> int
+override Mocassin.Packages.Parameterization.ParameterizationTemplateOptions.ToString() -> string!
+override Mocassin.Packages.Parameterization.TemplateCreationResult.Equals(object? obj) -> bool
+override Mocassin.Packages.Parameterization.TemplateCreationResult.GetHashCode() -> int
+override Mocassin.Packages.Parameterization.TemplateCreationResult.ToString() -> string!
+static Mocassin.Packages.Parameterization.ParameterizationSummary.operator !=(Mocassin.Packages.Parameterization.ParameterizationSummary? left, Mocassin.Packages.Parameterization.ParameterizationSummary? right) -> bool
+static Mocassin.Packages.Parameterization.ParameterizationSummary.operator ==(Mocassin.Packages.Parameterization.ParameterizationSummary? left, Mocassin.Packages.Parameterization.ParameterizationSummary? right) -> bool
+static Mocassin.Packages.Parameterization.ParameterizationTemplateOptions.Default.get -> Mocassin.Packages.Parameterization.ParameterizationTemplateOptions!
+static Mocassin.Packages.Parameterization.ParameterizationTemplateOptions.operator !=(Mocassin.Packages.Parameterization.ParameterizationTemplateOptions? left, Mocassin.Packages.Parameterization.ParameterizationTemplateOptions? right) -> bool
+static Mocassin.Packages.Parameterization.ParameterizationTemplateOptions.operator ==(Mocassin.Packages.Parameterization.ParameterizationTemplateOptions? left, Mocassin.Packages.Parameterization.ParameterizationTemplateOptions? right) -> bool
+static Mocassin.Packages.Parameterization.TemplateCreationResult.operator !=(Mocassin.Packages.Parameterization.TemplateCreationResult? left, Mocassin.Packages.Parameterization.TemplateCreationResult? right) -> bool
+static Mocassin.Packages.Parameterization.TemplateCreationResult.operator ==(Mocassin.Packages.Parameterization.TemplateCreationResult? left, Mocassin.Packages.Parameterization.TemplateCreationResult? right) -> bool
+Mocassin.Packages.Parameterization.ParameterizationValueKind
+Mocassin.Packages.Parameterization.IParameterizationService
+Mocassin.Packages.Parameterization.ParameterizationDiffEntry
+Mocassin.Packages.Parameterization.ParameterizationValueKey
+override Mocassin.Packages.Parameterization.ParameterizationDiffEntry.ToString() -> string!
+override Mocassin.Packages.Parameterization.ParameterizationValueKey.ToString() -> string!
+static Mocassin.Packages.Parameterization.ParameterizationDiffEntry.operator !=(Mocassin.Packages.Parameterization.ParameterizationDiffEntry? left, Mocassin.Packages.Parameterization.ParameterizationDiffEntry? right) -> bool
+Mocassin.Packages.Parameterization.ParameterizationValueKey.Kind.get -> Mocassin.Packages.Parameterization.ParameterizationValueKind
+static Mocassin.Packages.Parameterization.ParameterizationDiffEntry.operator ==(Mocassin.Packages.Parameterization.ParameterizationDiffEntry? left, Mocassin.Packages.Parameterization.ParameterizationDiffEntry? right) -> bool
+static Mocassin.Packages.Parameterization.ParameterizationValueKey.operator !=(Mocassin.Packages.Parameterization.ParameterizationValueKey? left, Mocassin.Packages.Parameterization.ParameterizationValueKey? right) -> bool
+Mocassin.Packages.Parameterization.ParameterizationValueKey.Kind.init -> void
+override Mocassin.Packages.Parameterization.ParameterizationDiffEntry.GetHashCode() -> int
+static Mocassin.Packages.Parameterization.ParameterizationValueKey.operator ==(Mocassin.Packages.Parameterization.ParameterizationValueKey? left, Mocassin.Packages.Parameterization.ParameterizationValueKey? right) -> bool
+override Mocassin.Packages.Parameterization.ParameterizationDiffEntry.Equals(object? obj) -> bool
+override Mocassin.Packages.Parameterization.ParameterizationValueKey.GetHashCode() -> int
+Mocassin.Packages.Parameterization.ParameterizationDiffEntry.Equals(Mocassin.Packages.Parameterization.ParameterizationDiffEntry? other) -> bool
+override Mocassin.Packages.Parameterization.ParameterizationValueKey.Equals(object? obj) -> bool
+Mocassin.Packages.Parameterization.ParameterizationDiffEntry.<Clone>$() -> Mocassin.Packages.Parameterization.ParameterizationDiffEntry!
+Mocassin.Packages.Parameterization.ParameterizationDiffEntry.Key.get -> Mocassin.Packages.Parameterization.ParameterizationValueKey!
+Mocassin.Packages.Parameterization.ParameterizationValueKey.Equals(Mocassin.Packages.Parameterization.ParameterizationValueKey? other) -> bool
+Mocassin.Packages.Parameterization.ParameterizationDiffEntry.Deconstruct(out Mocassin.Packages.Parameterization.ParameterizationValueKey! Key, out double? TemplateValue, out string? Descriptor) -> void
+Mocassin.Packages.Parameterization.ParameterizationDiffEntry.Key.init -> void
+Mocassin.Packages.Parameterization.ParameterizationValueKey.<Clone>$() -> Mocassin.Packages.Parameterization.ParameterizationValueKey!
+Mocassin.Packages.Parameterization.ParameterizationDiffEntry.TemplateValue.get -> double?
+Mocassin.Packages.Parameterization.ParameterizationValueKey.Deconstruct(out Mocassin.Packages.Parameterization.ParameterizationValueKind Kind, out string? SetId, out Mocassin.Core.Model.Transitions.TransitionKind? TransitionKind, out System.Guid? TransitionId, out string? EntryId, out Mocassin.Core.Ids.CellSiteId? SiteId, out Mocassin.Core.Ids.ParticleId? ParticleId) -> void
+Mocassin.Packages.Parameterization.ParameterizationDiffEntry.TemplateValue.init -> void
+Mocassin.Packages.Parameterization.ParameterizationValueKey.SetId.get -> string?
+Mocassin.Packages.Parameterization.ParameterizationValueKey.SetId.init -> void
+Mocassin.Packages.Parameterization.ParameterizationDiffEntry.Descriptor.get -> string?
+Mocassin.Packages.Parameterization.ParameterizationValueKey.TransitionId.get -> System.Guid?
+Mocassin.Packages.Parameterization.ParameterizationDiffEntry.Descriptor.init -> void
+Mocassin.Packages.Parameterization.ParameterizationValueKey.TransitionKind.get -> Mocassin.Core.Model.Transitions.TransitionKind?
+Mocassin.Packages.Parameterization.ParameterizationValueKey.TransitionId.init -> void
+Mocassin.Packages.Parameterization.ParameterizationValueKey.TransitionKind.init -> void
+Mocassin.Packages.Parameterization.ParameterizationValueKey.EntryId.get -> string?
+Mocassin.Packages.Parameterization.ParameterizationValueKey.EntryId.init -> void
+Mocassin.Packages.Parameterization.ParameterizationValueKey.SiteId.get -> Mocassin.Core.Ids.CellSiteId?
+Mocassin.Packages.Parameterization.ParameterizationValueKey.ParticleId.get -> Mocassin.Core.Ids.ParticleId?
+Mocassin.Packages.Parameterization.ParameterizationValueKey.ParticleId.init -> void
+Mocassin.Packages.Parameterization.ParameterizationValueKey.SiteId.init -> void
+Mocassin.Packages.Parameterization.ParameterizationValueKind.UnstablePair = 1 -> Mocassin.Packages.Parameterization.ParameterizationValueKind
+Mocassin.Packages.Parameterization.ParameterizationValueKind.Group = 2 -> Mocassin.Packages.Parameterization.ParameterizationValueKind
+Mocassin.Packages.Parameterization.ParameterizationValueKind.SiteEnergyOverride = 4 -> Mocassin.Packages.Parameterization.ParameterizationValueKind
+Mocassin.Packages.Parameterization.ParameterizationValueKind.RuleFrequency = 3 -> Mocassin.Packages.Parameterization.ParameterizationValueKind
+Mocassin.Packages.Parameterization.ParameterizationValueKind.StablePair = 0 -> Mocassin.Packages.Parameterization.ParameterizationValueKind
+Mocassin.Packages.Parameterization.ParameterizationOptions
+override Mocassin.Packages.Parameterization.ParameterizationOptions.ToString() -> string!
+Mocassin.Packages.Parameterization.ParameterizationQualityOptions
+static Mocassin.Packages.Parameterization.ParameterizationOptions.operator !=(Mocassin.Packages.Parameterization.ParameterizationOptions? left, Mocassin.Packages.Parameterization.ParameterizationOptions? right) -> bool
+override Mocassin.Packages.Parameterization.ParameterizationQualityOptions.ToString() -> string!
+static Mocassin.Packages.Parameterization.ParameterizationOptions.operator ==(Mocassin.Packages.Parameterization.ParameterizationOptions? left, Mocassin.Packages.Parameterization.ParameterizationOptions? right) -> bool
+override Mocassin.Packages.Parameterization.ParameterizationOptions.GetHashCode() -> int
+static Mocassin.Packages.Parameterization.ParameterizationQualityOptions.operator !=(Mocassin.Packages.Parameterization.ParameterizationQualityOptions? left, Mocassin.Packages.Parameterization.ParameterizationQualityOptions? right) -> bool
+override Mocassin.Packages.Parameterization.ParameterizationOptions.Equals(object? obj) -> bool
+static Mocassin.Packages.Parameterization.ParameterizationQualityOptions.operator ==(Mocassin.Packages.Parameterization.ParameterizationQualityOptions? left, Mocassin.Packages.Parameterization.ParameterizationQualityOptions? right) -> bool
+Mocassin.Packages.Parameterization.ParameterizationOptions.Equals(Mocassin.Packages.Parameterization.ParameterizationOptions? other) -> bool
+Mocassin.Packages.Parameterization.ParameterizationOptions.<Clone>$() -> Mocassin.Packages.Parameterization.ParameterizationOptions!
+override Mocassin.Packages.Parameterization.ParameterizationQualityOptions.GetHashCode() -> int
+Mocassin.Packages.Parameterization.ParameterizationOptions.ParameterizationOptions() -> void
+override Mocassin.Packages.Parameterization.ParameterizationQualityOptions.Equals(object? obj) -> bool
+Mocassin.Packages.Parameterization.ParameterizationQualityOptions.Equals(Mocassin.Packages.Parameterization.ParameterizationQualityOptions? other) -> bool
+Mocassin.Packages.Parameterization.ParameterizationQualityOptions.<Clone>$() -> Mocassin.Packages.Parameterization.ParameterizationQualityOptions!
+Mocassin.Packages.Parameterization.ParameterizationQualityOptions.ParameterizationQualityOptions() -> void
+Mocassin.Packages.Parameterization.ParameterizationDiff.TemplateModelSignature.get -> string!
+Mocassin.Packages.Parameterization.ParameterizationGeometryChange.Kind.get -> Mocassin.Packages.Parameterization.ParameterizationValueKind
+Mocassin.Packages.Parameterization.ParameterizationGeometryChange.Kind.init -> void
+Mocassin.Packages.Parameterization.ParameterizationDiff.TemplateModelSignature.init -> void
+Mocassin.Packages.Parameterization.ParameterizationDiff.ModelSignature.get -> string!
+Mocassin.Packages.Parameterization.ParameterizationDiff.ModelSignature.init -> void
+Mocassin.Packages.Parameterization.ParameterizationGeometryChange.RemovedKey.get -> Mocassin.Packages.Parameterization.ParameterizationValueKey!
+Mocassin.Packages.Parameterization.ParameterizationDiff.Added.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Parameterization.ParameterizationDiffEntry!>
+Mocassin.Packages.Parameterization.ParameterizationGeometryChange.AddedKey.get -> Mocassin.Packages.Parameterization.ParameterizationValueKey!
+Mocassin.Packages.Parameterization.ParameterizationGeometryChange
+Mocassin.Packages.Parameterization.ParameterizationDiff.Added.init -> void
+Mocassin.Packages.Parameterization.ParameterizationGeometryChange.Reason.get -> string!
+Mocassin.Packages.Parameterization.ParameterizationGeometryChange.RemovedKey.init -> void
+Mocassin.Packages.Parameterization.ParameterizationGeometryChange.AddedKey.init -> void
+override Mocassin.Packages.Parameterization.ParameterizationGeometryChange.ToString() -> string!
+Mocassin.Packages.Parameterization.ParameterizationGeometryChange.Reason.init -> void
+static Mocassin.Packages.Parameterization.ParameterizationGeometryChange.operator !=(Mocassin.Packages.Parameterization.ParameterizationGeometryChange? left, Mocassin.Packages.Parameterization.ParameterizationGeometryChange? right) -> bool
+static Mocassin.Packages.Parameterization.ParameterizationGeometryChange.operator ==(Mocassin.Packages.Parameterization.ParameterizationGeometryChange? left, Mocassin.Packages.Parameterization.ParameterizationGeometryChange? right) -> bool
+Mocassin.Packages.Parameterization.ParameterizationDiff.Removed.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Parameterization.ParameterizationDiffEntry!>
+Mocassin.Packages.Parameterization.ParameterizationDiff.Matched.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Parameterization.ParameterizationDiffEntry!>
+override Mocassin.Packages.Parameterization.ParameterizationGeometryChange.GetHashCode() -> int
+Mocassin.Packages.Parameterization.ParameterizationDiff
+Mocassin.Packages.Parameterization.ParameterizationDiff.GeometryChanges.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Parameterization.ParameterizationGeometryChange!>
+Mocassin.Packages.Parameterization.ParameterizationDiff.Matched.init -> void
+Mocassin.Packages.Parameterization.ParameterizationDiff.Removed.init -> void
+override Mocassin.Packages.Parameterization.ParameterizationGeometryChange.Equals(object? obj) -> bool
+Mocassin.Packages.Parameterization.ParameterizationGeometryChange.Equals(Mocassin.Packages.Parameterization.ParameterizationGeometryChange? other) -> bool
+Mocassin.Packages.Parameterization.ParameterizationDiff.GeometryChanges.init -> void
+override Mocassin.Packages.Parameterization.ParameterizationDiff.ToString() -> string!
+Mocassin.Packages.Parameterization.ParameterizationGeometryChange.<Clone>$() -> Mocassin.Packages.Parameterization.ParameterizationGeometryChange!
+Mocassin.Packages.Parameterization.ParameterizationGeometryChange.Deconstruct(out Mocassin.Packages.Parameterization.ParameterizationValueKind Kind, out Mocassin.Packages.Parameterization.ParameterizationValueKey! RemovedKey, out Mocassin.Packages.Parameterization.ParameterizationValueKey! AddedKey, out string! Reason) -> void
+static Mocassin.Packages.Parameterization.ParameterizationDiff.operator !=(Mocassin.Packages.Parameterization.ParameterizationDiff? left, Mocassin.Packages.Parameterization.ParameterizationDiff? right) -> bool
+static Mocassin.Packages.Parameterization.ParameterizationDiff.operator ==(Mocassin.Packages.Parameterization.ParameterizationDiff? left, Mocassin.Packages.Parameterization.ParameterizationDiff? right) -> bool
+override Mocassin.Packages.Parameterization.ParameterizationDiff.GetHashCode() -> int
+Mocassin.Packages.Parameterization.ParameterizationResult.Diff.get -> Mocassin.Packages.Parameterization.ParameterizationDiff?
+Mocassin.Packages.Parameterization.ParameterizationResult.Diagnostics.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!>
+Mocassin.Packages.Parameterization.ParameterizationResult.Summary.get -> Mocassin.Packages.Parameterization.ParameterizationSummary!
+override Mocassin.Packages.Parameterization.ParameterizationDiff.Equals(object? obj) -> bool
+Mocassin.Packages.Parameterization.ParameterizationResult.Diagnostics.init -> void
+Mocassin.Packages.Parameterization.ParameterizationResult.Diff.init -> void
+Mocassin.Packages.Parameterization.ParameterizationResult.Summary.init -> void
+Mocassin.Packages.Parameterization.ParameterizationResult
+override Mocassin.Packages.Parameterization.ParameterizationResult.ToString() -> string!
+Mocassin.Packages.Parameterization.ParameterizationDiff.Equals(Mocassin.Packages.Parameterization.ParameterizationDiff? other) -> bool
+static Mocassin.Packages.Parameterization.ParameterizationResult.operator !=(Mocassin.Packages.Parameterization.ParameterizationResult? left, Mocassin.Packages.Parameterization.ParameterizationResult? right) -> bool
+static Mocassin.Packages.Parameterization.ParameterizationResult.operator ==(Mocassin.Packages.Parameterization.ParameterizationResult? left, Mocassin.Packages.Parameterization.ParameterizationResult? right) -> bool
+override Mocassin.Packages.Parameterization.ParameterizationResult.GetHashCode() -> int
+override Mocassin.Packages.Parameterization.ParameterizationResult.Equals(object? obj) -> bool
+Mocassin.Packages.Parameterization.ParameterizationDiff.<Clone>$() -> Mocassin.Packages.Parameterization.ParameterizationDiff!
+Mocassin.Packages.Parameterization.ParameterizationResult.Equals(Mocassin.Packages.Parameterization.ParameterizationResult? other) -> bool
+Mocassin.Packages.Parameterization.ParameterizationResult.<Clone>$() -> Mocassin.Packages.Parameterization.ParameterizationResult!
+Mocassin.Packages.Parameterization.ParameterizationResult.Deconstruct(out Mocassin.Packages.Parameterization.ParameterizedModel? Model, out System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> Diagnostics, out Mocassin.Packages.Parameterization.ParameterizationSummary! Summary, out Mocassin.Packages.Parameterization.ParameterizationDiff? Diff) -> void
+Mocassin.Packages.Parameterization.ParameterizationDiff.Deconstruct(out string! TemplateModelSignature, out string! ModelSignature, out System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Parameterization.ParameterizationDiffEntry!> Added, out System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Parameterization.ParameterizationDiffEntry!> Removed, out System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Parameterization.ParameterizationDiffEntry!> Matched, out System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Parameterization.ParameterizationGeometryChange!> GeometryChanges) -> void
+Mocassin.Packages.Parameterization.ParameterizedModel.Signature.get -> string!
+Mocassin.Packages.Parameterization.ParameterizedModel.Signature.init -> void
+Mocassin.Packages.Parameterization.ParameterizedModel
+override Mocassin.Packages.Parameterization.ParameterizedModel.ToString() -> string!
+static Mocassin.Packages.Parameterization.ParameterizedModel.operator !=(Mocassin.Packages.Parameterization.ParameterizedModel? left, Mocassin.Packages.Parameterization.ParameterizedModel? right) -> bool
+static Mocassin.Packages.Parameterization.ParameterizedModel.operator ==(Mocassin.Packages.Parameterization.ParameterizedModel? left, Mocassin.Packages.Parameterization.ParameterizedModel? right) -> bool
+override Mocassin.Packages.Parameterization.ParameterizedModel.GetHashCode() -> int
+override Mocassin.Packages.Parameterization.ParameterizedModel.Equals(object? obj) -> bool
+Mocassin.Packages.Parameterization.ParameterizedModel.Equals(Mocassin.Packages.Parameterization.ParameterizedModel? other) -> bool
+Mocassin.Packages.Parameterization.ParameterizedModel.<Clone>$() -> Mocassin.Packages.Parameterization.ParameterizedModel!
+Mocassin.Packages.Parameterization.ParameterizedModel.Deconstruct(out Mocassin.Compilation.Compiler.CompiledModel! CompiledModel, out Mocassin.Contracts.Parameterization.ParameterizationValues! Values, out string! Signature) -> void
+Mocassin.Packages.Parameterization.ParameterizedModel.Values.get -> Mocassin.Contracts.Parameterization.ParameterizationValues!
+Mocassin.Packages.Parameterization.ParameterizedModel.Values.init -> void
+Mocassin.Packages.Parameterization.ParameterizationResult.Model.get -> Mocassin.Packages.Parameterization.ParameterizedModel?
+Mocassin.Packages.Parameterization.ParameterizationResult.Model.init -> void
+Mocassin.Packages.Parameterization.ParameterizedModel.CompiledModel.get -> Mocassin.Compilation.Compiler.CompiledModel!
+Mocassin.Packages.Parameterization.ParameterizedModel.CompiledModel.init -> void
+Mocassin.Packages.Parameterization.ParameterizationService
+Mocassin.Packages.Parameterization.ParameterizationService.ParameterizationService() -> void
+Mocassin.Packages.Parameterization.ParameterizationValueKey.ParameterizationValueKey(Mocassin.Packages.Parameterization.ParameterizationValueKind Kind, string? SetId, Mocassin.Core.Model.Transitions.TransitionKind? TransitionKind, System.Guid? TransitionId, string? EntryId, Mocassin.Core.Ids.CellSiteId? SiteId, Mocassin.Core.Ids.ParticleId? ParticleId) -> void
+Mocassin.Packages.Parameterization.ParameterizationGeometryChange.ParameterizationGeometryChange(Mocassin.Packages.Parameterization.ParameterizationValueKind Kind, Mocassin.Packages.Parameterization.ParameterizationValueKey! RemovedKey, Mocassin.Packages.Parameterization.ParameterizationValueKey! AddedKey, string! Reason) -> void
+Mocassin.Packages.Parameterization.ParameterizationDiff.ParameterizationDiff(string! TemplateModelSignature, string! ModelSignature, System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Parameterization.ParameterizationDiffEntry!> Added, System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Parameterization.ParameterizationDiffEntry!> Removed, System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Parameterization.ParameterizationDiffEntry!> Matched, System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Parameterization.ParameterizationGeometryChange!> GeometryChanges) -> void
+Mocassin.Packages.Parameterization.IParameterizationService.Apply(Mocassin.Core.Project.Project! project, Mocassin.Compilation.Compiler.CompiledModel! model, Mocassin.Core.Model.ParameterizationTemplate? template = null, Mocassin.Packages.Parameterization.ParameterizationOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Mocassin.Packages.Parameterization.ParameterizationResult!
+Mocassin.Packages.Parameterization.IParameterizationService.Describe(Mocassin.Core.Project.Project! project, Mocassin.Compilation.Compiler.CompiledModel! model, Mocassin.Core.Model.ParameterizationTemplate? template = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Mocassin.Packages.Parameterization.ParameterizationSummary!
+Mocassin.Packages.Parameterization.IParameterizationService.Validate(Mocassin.Core.Project.Project! project, Mocassin.Compilation.Compiler.CompiledModel! model, Mocassin.Core.Model.ParameterizationTemplate? template = null, Mocassin.Packages.Parameterization.ParameterizationOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!>
+Mocassin.Packages.Parameterization.ParameterizationDiffEntry.ParameterizationDiffEntry(Mocassin.Packages.Parameterization.ParameterizationValueKey! Key, double? TemplateValue, string? Descriptor) -> void
+Mocassin.Packages.Parameterization.ParameterizationOptions.EmitCompletenessWarnings.get -> bool
+Mocassin.Packages.Parameterization.ParameterizationOptions.EmitCompletenessWarnings.init -> void
+Mocassin.Packages.Parameterization.ParameterizationOptions.Quality.init -> void
+Mocassin.Packages.Parameterization.ParameterizationOptions.MaxAppliedValueBytes.get -> long
+Mocassin.Packages.Parameterization.ParameterizationOptions.Quality.get -> Mocassin.Packages.Parameterization.ParameterizationQualityOptions!
+static Mocassin.Packages.Parameterization.ParameterizationOptions.Default.get -> Mocassin.Packages.Parameterization.ParameterizationOptions!
+Mocassin.Packages.Parameterization.ParameterizationOptions.MaxAppliedValueBytes.init -> void
+Mocassin.Packages.Parameterization.ParameterizationQualityOptions.MinimumPlausibleFrequency.get -> Mocassin.Core.Units.FrequencyHz
+Mocassin.Packages.Parameterization.ParameterizationQualityOptions.MinimumPlausibleFrequency.init -> void
+Mocassin.Packages.Parameterization.ParameterizationQualityOptions.MaximumPlausibleFrequency.init -> void
+Mocassin.Packages.Parameterization.ParameterizationQualityOptions.MaximumPlausibleFrequency.get -> Mocassin.Core.Units.FrequencyHz
+Mocassin.Packages.Parameterization.ParameterizationQualityOptions.IdenticalValueMinimumCount.get -> int
+Mocassin.Packages.Parameterization.ParameterizationQualityOptions.IdenticalValueMinimumCount.init -> void
+Mocassin.Packages.Parameterization.ParameterizationQualityOptions.IdenticalValueShareThreshold.get -> double
+Mocassin.Packages.Parameterization.ParameterizedModel.ParameterizedModel(Mocassin.Compilation.Compiler.CompiledModel! CompiledModel, Mocassin.Contracts.Parameterization.ParameterizationValues! Values, string! Signature) -> void
+static Mocassin.Packages.Parameterization.ParameterizationQualityOptions.Default.get -> Mocassin.Packages.Parameterization.ParameterizationQualityOptions!
+Mocassin.Packages.Parameterization.ParameterizationResult.ParameterizationResult(Mocassin.Packages.Parameterization.ParameterizedModel? Model, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> Diagnostics, Mocassin.Packages.Parameterization.ParameterizationSummary! Summary, Mocassin.Packages.Parameterization.ParameterizationDiff? Diff) -> void
+Mocassin.Packages.Parameterization.ParameterizationQualityOptions.IdenticalValueShareThreshold.init -> void
+Mocassin.Packages.Parameterization.ParameterizedModel.ModelSignature.get -> string!
+Mocassin.Packages.Parameterization.ParameterizationResult.IsSuccess.get -> bool
+Mocassin.Packages.Parameterization.ParameterizationService.Apply(Mocassin.Core.Project.Project! project, Mocassin.Compilation.Compiler.CompiledModel! model, Mocassin.Core.Model.ParameterizationTemplate? template = null, Mocassin.Packages.Parameterization.ParameterizationOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Mocassin.Packages.Parameterization.ParameterizationResult!
+Mocassin.Packages.Parameterization.ParameterizationService.Describe(Mocassin.Core.Project.Project! project, Mocassin.Compilation.Compiler.CompiledModel! model, Mocassin.Core.Model.ParameterizationTemplate? template = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Mocassin.Packages.Parameterization.ParameterizationSummary!
+Mocassin.Packages.Parameterization.ParameterizationService.Validate(Mocassin.Core.Project.Project! project, Mocassin.Compilation.Compiler.CompiledModel! model, Mocassin.Core.Model.ParameterizationTemplate? template = null, Mocassin.Packages.Parameterization.ParameterizationOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!>
+Mocassin.Packages.Parameterization.IParameterizationService.Diff(Mocassin.Core.Project.Project! project, Mocassin.Compilation.Compiler.CompiledModel! model, Mocassin.Core.Model.ParameterizationTemplate? template = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Mocassin.Packages.Parameterization.ParameterizationDiff!
+Mocassin.Packages.Parameterization.IParameterizationService.Rebase(Mocassin.Core.Project.Project! project, Mocassin.Compilation.Compiler.CompiledModel! model, Mocassin.Core.Model.ParameterizationTemplate! template, Mocassin.Packages.Parameterization.ParameterizationRebaseOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Mocassin.Packages.Parameterization.ParameterizationRebaseResult!
+Mocassin.Packages.Parameterization.ParameterizationDescriptorMatch
+Mocassin.Packages.Parameterization.ParameterizationDescriptorMatch.<Clone>$() -> Mocassin.Packages.Parameterization.ParameterizationDescriptorMatch!
+Mocassin.Packages.Parameterization.ParameterizationDescriptorMatch.AddedKey.get -> Mocassin.Packages.Parameterization.ParameterizationValueKey!
+Mocassin.Packages.Parameterization.ParameterizationDescriptorMatch.AddedKey.init -> void
+Mocassin.Packages.Parameterization.ParameterizationDescriptorMatch.Deconstruct(out Mocassin.Packages.Parameterization.ParameterizationValueKey! RemovedKey, out Mocassin.Packages.Parameterization.ParameterizationValueKey! AddedKey, out double Value, out int SourceDistanceBucketFm, out int TargetDistanceBucketFm) -> void
+Mocassin.Packages.Parameterization.ParameterizationDescriptorMatch.Equals(Mocassin.Packages.Parameterization.ParameterizationDescriptorMatch? other) -> bool
+Mocassin.Packages.Parameterization.ParameterizationDescriptorMatch.ParameterizationDescriptorMatch(Mocassin.Packages.Parameterization.ParameterizationValueKey! RemovedKey, Mocassin.Packages.Parameterization.ParameterizationValueKey! AddedKey, double Value, int SourceDistanceBucketFm, int TargetDistanceBucketFm) -> void
+Mocassin.Packages.Parameterization.ParameterizationDescriptorMatch.RemovedKey.get -> Mocassin.Packages.Parameterization.ParameterizationValueKey!
+Mocassin.Packages.Parameterization.ParameterizationDescriptorMatch.RemovedKey.init -> void
+Mocassin.Packages.Parameterization.ParameterizationDescriptorMatch.SourceDistanceBucketFm.get -> int
+Mocassin.Packages.Parameterization.ParameterizationDescriptorMatch.SourceDistanceBucketFm.init -> void
+Mocassin.Packages.Parameterization.ParameterizationDescriptorMatch.TargetDistanceBucketFm.get -> int
+Mocassin.Packages.Parameterization.ParameterizationDescriptorMatch.TargetDistanceBucketFm.init -> void
+Mocassin.Packages.Parameterization.ParameterizationDescriptorMatch.Value.get -> double
+Mocassin.Packages.Parameterization.ParameterizationDescriptorMatch.Value.init -> void
+Mocassin.Packages.Parameterization.ParameterizationRebaseOptions
+Mocassin.Packages.Parameterization.ParameterizationRebaseOptions.<Clone>$() -> Mocassin.Packages.Parameterization.ParameterizationRebaseOptions!
+Mocassin.Packages.Parameterization.ParameterizationRebaseOptions.Equals(Mocassin.Packages.Parameterization.ParameterizationRebaseOptions? other) -> bool
+Mocassin.Packages.Parameterization.ParameterizationRebaseOptions.NearestDistanceToleranceFm.get -> int
+Mocassin.Packages.Parameterization.ParameterizationRebaseOptions.NearestDistanceToleranceFm.init -> void
+Mocassin.Packages.Parameterization.ParameterizationRebaseOptions.ParameterizationRebaseOptions() -> void
+Mocassin.Packages.Parameterization.ParameterizationRebaseOptions.Strategy.get -> Mocassin.Packages.Parameterization.ParameterizationRebaseStrategy
+Mocassin.Packages.Parameterization.ParameterizationRebaseOptions.Strategy.init -> void
+Mocassin.Packages.Parameterization.ParameterizationRebaseReport
+Mocassin.Packages.Parameterization.ParameterizationRebaseReport.<Clone>$() -> Mocassin.Packages.Parameterization.ParameterizationRebaseReport!
+Mocassin.Packages.Parameterization.ParameterizationRebaseReport.AmbiguousMatches.get -> int
+Mocassin.Packages.Parameterization.ParameterizationRebaseReport.AmbiguousMatches.init -> void
+Mocassin.Packages.Parameterization.ParameterizationRebaseReport.CopiedValues.get -> int
+Mocassin.Packages.Parameterization.ParameterizationRebaseReport.CopiedValues.init -> void
+Mocassin.Packages.Parameterization.ParameterizationRebaseReport.Deconstruct(out Mocassin.Packages.Parameterization.ParameterizationRebaseStrategy Strategy, out Mocassin.Packages.Parameterization.ParameterizationDiff! Diff, out int CopiedValues, out int DefaultedValues, out int DroppedValues, out int AmbiguousMatches, out int DescriptorMatches) -> void
+Mocassin.Packages.Parameterization.ParameterizationRebaseReport.DefaultedValues.get -> int
+Mocassin.Packages.Parameterization.ParameterizationRebaseReport.DefaultedValues.init -> void
+Mocassin.Packages.Parameterization.ParameterizationRebaseReport.DescriptorMatchDetails.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Parameterization.ParameterizationDescriptorMatch!>
+Mocassin.Packages.Parameterization.ParameterizationRebaseReport.DescriptorMatchDetails.init -> void
+Mocassin.Packages.Parameterization.ParameterizationRebaseReport.DescriptorMatches.get -> int
+Mocassin.Packages.Parameterization.ParameterizationRebaseReport.DescriptorMatches.init -> void
+Mocassin.Packages.Parameterization.ParameterizationRebaseReport.Diff.get -> Mocassin.Packages.Parameterization.ParameterizationDiff!
+Mocassin.Packages.Parameterization.ParameterizationRebaseReport.Diff.init -> void
+Mocassin.Packages.Parameterization.ParameterizationRebaseReport.DroppedValues.get -> int
+Mocassin.Packages.Parameterization.ParameterizationRebaseReport.DroppedValues.init -> void
+Mocassin.Packages.Parameterization.ParameterizationRebaseReport.Equals(Mocassin.Packages.Parameterization.ParameterizationRebaseReport? other) -> bool
+Mocassin.Packages.Parameterization.ParameterizationRebaseReport.ParameterizationRebaseReport(Mocassin.Packages.Parameterization.ParameterizationRebaseStrategy Strategy, Mocassin.Packages.Parameterization.ParameterizationDiff! Diff, int CopiedValues, int DefaultedValues, int DroppedValues, int AmbiguousMatches, int DescriptorMatches) -> void
+Mocassin.Packages.Parameterization.ParameterizationRebaseReport.Strategy.get -> Mocassin.Packages.Parameterization.ParameterizationRebaseStrategy
+Mocassin.Packages.Parameterization.ParameterizationRebaseReport.Strategy.init -> void
+Mocassin.Packages.Parameterization.ParameterizationRebaseResult
+Mocassin.Packages.Parameterization.ParameterizationRebaseResult.<Clone>$() -> Mocassin.Packages.Parameterization.ParameterizationRebaseResult!
+Mocassin.Packages.Parameterization.ParameterizationRebaseResult.Deconstruct(out Mocassin.Core.Model.ParameterizationTemplate! Template, out Mocassin.Packages.Parameterization.ParameterizationRebaseReport! Report, out System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> Diagnostics) -> void
+Mocassin.Packages.Parameterization.ParameterizationRebaseResult.Diagnostics.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!>
+Mocassin.Packages.Parameterization.ParameterizationRebaseResult.Diagnostics.init -> void
+Mocassin.Packages.Parameterization.ParameterizationRebaseResult.Equals(Mocassin.Packages.Parameterization.ParameterizationRebaseResult? other) -> bool
+Mocassin.Packages.Parameterization.ParameterizationRebaseResult.ParameterizationRebaseResult(Mocassin.Core.Model.ParameterizationTemplate! Template, Mocassin.Packages.Parameterization.ParameterizationRebaseReport! Report, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> Diagnostics) -> void
+Mocassin.Packages.Parameterization.ParameterizationRebaseResult.Report.get -> Mocassin.Packages.Parameterization.ParameterizationRebaseReport!
+Mocassin.Packages.Parameterization.ParameterizationRebaseResult.Report.init -> void
+Mocassin.Packages.Parameterization.ParameterizationRebaseResult.Template.get -> Mocassin.Core.Model.ParameterizationTemplate!
+Mocassin.Packages.Parameterization.ParameterizationRebaseResult.Template.init -> void
+Mocassin.Packages.Parameterization.ParameterizationRebaseStrategy
+Mocassin.Packages.Parameterization.ParameterizationRebaseStrategy.KeepMatching = 0 -> Mocassin.Packages.Parameterization.ParameterizationRebaseStrategy
+Mocassin.Packages.Parameterization.ParameterizationRebaseStrategy.NearestGeometry = 1 -> Mocassin.Packages.Parameterization.ParameterizationRebaseStrategy
+Mocassin.Packages.Parameterization.ParameterizationRebaseStrategy.Reset = 2 -> Mocassin.Packages.Parameterization.ParameterizationRebaseStrategy
+Mocassin.Packages.Parameterization.ParameterizationService.Diff(Mocassin.Core.Project.Project! project, Mocassin.Compilation.Compiler.CompiledModel! model, Mocassin.Core.Model.ParameterizationTemplate? template = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Mocassin.Packages.Parameterization.ParameterizationDiff!
+Mocassin.Packages.Parameterization.ParameterizationService.Rebase(Mocassin.Core.Project.Project! project, Mocassin.Compilation.Compiler.CompiledModel! model, Mocassin.Core.Model.ParameterizationTemplate! template, Mocassin.Packages.Parameterization.ParameterizationRebaseOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Mocassin.Packages.Parameterization.ParameterizationRebaseResult!
+override Mocassin.Packages.Parameterization.ParameterizationDescriptorMatch.Equals(object? obj) -> bool
+override Mocassin.Packages.Parameterization.ParameterizationDescriptorMatch.GetHashCode() -> int
+override Mocassin.Packages.Parameterization.ParameterizationDescriptorMatch.ToString() -> string!
+override Mocassin.Packages.Parameterization.ParameterizationRebaseOptions.Equals(object? obj) -> bool
+override Mocassin.Packages.Parameterization.ParameterizationRebaseOptions.GetHashCode() -> int
+override Mocassin.Packages.Parameterization.ParameterizationRebaseOptions.ToString() -> string!
+override Mocassin.Packages.Parameterization.ParameterizationRebaseReport.Equals(object? obj) -> bool
+override Mocassin.Packages.Parameterization.ParameterizationRebaseReport.GetHashCode() -> int
+override Mocassin.Packages.Parameterization.ParameterizationRebaseReport.ToString() -> string!
+override Mocassin.Packages.Parameterization.ParameterizationRebaseResult.Equals(object? obj) -> bool
+override Mocassin.Packages.Parameterization.ParameterizationRebaseResult.GetHashCode() -> int
+override Mocassin.Packages.Parameterization.ParameterizationRebaseResult.ToString() -> string!
+static Mocassin.Packages.Parameterization.ParameterizationDescriptorMatch.operator !=(Mocassin.Packages.Parameterization.ParameterizationDescriptorMatch? left, Mocassin.Packages.Parameterization.ParameterizationDescriptorMatch? right) -> bool
+static Mocassin.Packages.Parameterization.ParameterizationDescriptorMatch.operator ==(Mocassin.Packages.Parameterization.ParameterizationDescriptorMatch? left, Mocassin.Packages.Parameterization.ParameterizationDescriptorMatch? right) -> bool
+static Mocassin.Packages.Parameterization.ParameterizationRebaseOptions.Default.get -> Mocassin.Packages.Parameterization.ParameterizationRebaseOptions!
+static Mocassin.Packages.Parameterization.ParameterizationRebaseOptions.operator !=(Mocassin.Packages.Parameterization.ParameterizationRebaseOptions? left, Mocassin.Packages.Parameterization.ParameterizationRebaseOptions? right) -> bool
+static Mocassin.Packages.Parameterization.ParameterizationRebaseOptions.operator ==(Mocassin.Packages.Parameterization.ParameterizationRebaseOptions? left, Mocassin.Packages.Parameterization.ParameterizationRebaseOptions? right) -> bool
+static Mocassin.Packages.Parameterization.ParameterizationRebaseReport.operator !=(Mocassin.Packages.Parameterization.ParameterizationRebaseReport? left, Mocassin.Packages.Parameterization.ParameterizationRebaseReport? right) -> bool
+static Mocassin.Packages.Parameterization.ParameterizationRebaseReport.operator ==(Mocassin.Packages.Parameterization.ParameterizationRebaseReport? left, Mocassin.Packages.Parameterization.ParameterizationRebaseReport? right) -> bool
+static Mocassin.Packages.Parameterization.ParameterizationRebaseResult.operator !=(Mocassin.Packages.Parameterization.ParameterizationRebaseResult? left, Mocassin.Packages.Parameterization.ParameterizationRebaseResult? right) -> bool
+static Mocassin.Packages.Parameterization.ParameterizationRebaseResult.operator ==(Mocassin.Packages.Parameterization.ParameterizationRebaseResult? left, Mocassin.Packages.Parameterization.ParameterizationRebaseResult? right) -> bool
+Mocassin.Packages.Jobs.JobSettingsResolver
+Mocassin.Packages.Jobs.ResolvedJobSettings
+Mocassin.Packages.Jobs.ResolvedJobSettings.<Clone>$() -> Mocassin.Packages.Jobs.ResolvedJobSettings!
+Mocassin.Packages.Jobs.ResolvedJobSettings.BreakSampleIntervalMcsp.get -> long
+Mocassin.Packages.Jobs.ResolvedJobSettings.BreakSampleIntervalMcsp.init -> void
+Mocassin.Packages.Jobs.ResolvedJobSettings.BreakSampleLengthMcsp.get -> long
+Mocassin.Packages.Jobs.ResolvedJobSettings.BreakSampleLengthMcsp.init -> void
+Mocassin.Packages.Jobs.ResolvedJobSettings.BreakTolerance.get -> double
+Mocassin.Packages.Jobs.ResolvedJobSettings.BreakTolerance.init -> void
+Mocassin.Packages.Jobs.ResolvedJobSettings.Deconstruct(out double TemperatureK, out long TargetMcsp, out int WriteOutCount, out long? TimeLimitSeconds, out double? MinSuccessRate, out Mocassin.Core.Model.Simulations.ExecutionFlags Flags, out string? Instruction, out long PreRunMcsp, out double ElectricFieldModulusVm, out Mocassin.Core.Geometry.Fractional3 ElectricFieldDirection, out double? NormalizationEnergyEv, out double? MaxAttemptFrequencyHz, out double BreakTolerance, out long BreakSampleLengthMcsp, out long BreakSampleIntervalMcsp, out long ResultSampleMcsp, out System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.Jobs.JobExtension!> Extensions) -> void
+Mocassin.Packages.Jobs.ResolvedJobSettings.ElectricFieldDirection.get -> Mocassin.Core.Geometry.Fractional3
+Mocassin.Packages.Jobs.ResolvedJobSettings.ElectricFieldDirection.init -> void
+Mocassin.Packages.Jobs.ResolvedJobSettings.ElectricFieldModulusVm.get -> double
+Mocassin.Packages.Jobs.ResolvedJobSettings.ElectricFieldModulusVm.init -> void
+Mocassin.Packages.Jobs.ResolvedJobSettings.Equals(Mocassin.Packages.Jobs.ResolvedJobSettings? other) -> bool
+Mocassin.Packages.Jobs.ResolvedJobSettings.Extensions.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.Jobs.JobExtension!>
+Mocassin.Packages.Jobs.ResolvedJobSettings.Extensions.init -> void
+Mocassin.Packages.Jobs.ResolvedJobSettings.Flags.get -> Mocassin.Core.Model.Simulations.ExecutionFlags
+Mocassin.Packages.Jobs.ResolvedJobSettings.Flags.init -> void
+Mocassin.Packages.Jobs.ResolvedJobSettings.Instruction.get -> string?
+Mocassin.Packages.Jobs.ResolvedJobSettings.Instruction.init -> void
+Mocassin.Packages.Jobs.ResolvedJobSettings.MaxAttemptFrequencyHz.get -> double?
+Mocassin.Packages.Jobs.ResolvedJobSettings.MaxAttemptFrequencyHz.init -> void
+Mocassin.Packages.Jobs.ResolvedJobSettings.MinSuccessRate.get -> double?
+Mocassin.Packages.Jobs.ResolvedJobSettings.MinSuccessRate.init -> void
+Mocassin.Packages.Jobs.ResolvedJobSettings.NormalizationEnergyEv.get -> double?
+Mocassin.Packages.Jobs.ResolvedJobSettings.NormalizationEnergyEv.init -> void
+Mocassin.Packages.Jobs.ResolvedJobSettings.PreRunMcsp.get -> long
+Mocassin.Packages.Jobs.ResolvedJobSettings.PreRunMcsp.init -> void
+Mocassin.Packages.Jobs.ResolvedJobSettings.ResolvedJobSettings(double TemperatureK, long TargetMcsp, int WriteOutCount, long? TimeLimitSeconds, double? MinSuccessRate, Mocassin.Core.Model.Simulations.ExecutionFlags Flags, string? Instruction, long PreRunMcsp, double ElectricFieldModulusVm, Mocassin.Core.Geometry.Fractional3 ElectricFieldDirection, double? NormalizationEnergyEv, double? MaxAttemptFrequencyHz, double BreakTolerance, long BreakSampleLengthMcsp, long BreakSampleIntervalMcsp, long ResultSampleMcsp, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.Jobs.JobExtension!> Extensions) -> void
+Mocassin.Packages.Jobs.ResolvedJobSettings.ResultSampleMcsp.get -> long
+Mocassin.Packages.Jobs.ResolvedJobSettings.ResultSampleMcsp.init -> void
+Mocassin.Packages.Jobs.ResolvedJobSettings.TargetMcsp.get -> long
+Mocassin.Packages.Jobs.ResolvedJobSettings.TargetMcsp.init -> void
+Mocassin.Packages.Jobs.ResolvedJobSettings.TemperatureK.get -> double
+Mocassin.Packages.Jobs.ResolvedJobSettings.TemperatureK.init -> void
+Mocassin.Packages.Jobs.ResolvedJobSettings.TimeLimitSeconds.get -> long?
+Mocassin.Packages.Jobs.ResolvedJobSettings.TimeLimitSeconds.init -> void
+Mocassin.Packages.Jobs.ResolvedJobSettings.WriteOutCount.get -> int
+Mocassin.Packages.Jobs.ResolvedJobSettings.WriteOutCount.init -> void
+override Mocassin.Packages.Jobs.ResolvedJobSettings.Equals(object? obj) -> bool
+override Mocassin.Packages.Jobs.ResolvedJobSettings.GetHashCode() -> int
+override Mocassin.Packages.Jobs.ResolvedJobSettings.ToString() -> string!
+static Mocassin.Packages.Jobs.JobSettingsResolver.Resolve(Mocassin.Core.Model.Jobs.JobCollection! collection, Mocassin.Core.Model.Jobs.JobConfig! config, Mocassin.Compilation.Simulations.CompiledSimulation! simulation, out System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> diagnostics) -> Mocassin.Packages.Jobs.ResolvedJobSettings?
+static Mocassin.Packages.Jobs.ResolvedJobSettings.operator !=(Mocassin.Packages.Jobs.ResolvedJobSettings? left, Mocassin.Packages.Jobs.ResolvedJobSettings? right) -> bool
+static Mocassin.Packages.Jobs.ResolvedJobSettings.operator ==(Mocassin.Packages.Jobs.ResolvedJobSettings? left, Mocassin.Packages.Jobs.ResolvedJobSettings? right) -> bool
+Mocassin.Packages.Jobs.JobDescriptor
+Mocassin.Packages.Jobs.JobDescriptor.<Clone>$() -> Mocassin.Packages.Jobs.JobDescriptor!
+Mocassin.Packages.Jobs.JobDescriptor.CollectionIndex.get -> int
+Mocassin.Packages.Jobs.JobDescriptor.CollectionIndex.init -> void
+Mocassin.Packages.Jobs.JobDescriptor.CollectionName.get -> string!
+Mocassin.Packages.Jobs.JobDescriptor.CollectionName.init -> void
+Mocassin.Packages.Jobs.JobDescriptor.ConfigIndex.get -> int
+Mocassin.Packages.Jobs.JobDescriptor.ConfigIndex.init -> void
+Mocassin.Packages.Jobs.JobDescriptor.ConfigName.get -> string!
+Mocassin.Packages.Jobs.JobDescriptor.ConfigName.init -> void
+Mocassin.Packages.Jobs.JobDescriptor.Deconstruct(out int JobId, out int CollectionIndex, out int ConfigIndex, out int JobIndex, out string! CollectionName, out string! ConfigName, out Mocassin.Core.Ids.SimulationId SimulationId, out int SimulationIndex, out Mocassin.Core.Model.Simulations.SimulationKind Kind, out bool UseDualDofCorrection, out Mocassin.Packages.Jobs.ResolvedJobSettings! Settings, out Mocassin.Core.Model.Jobs.LatticeRequest! Lattice, out System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.Jobs.DopingValue!> Dopings, out System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.Jobs.SelectionOptimizer!> Optimizers, out System.Collections.Immutable.ImmutableArray<byte> Seed, out System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Jobs.Optimization.CompiledSelectionOptimizer!> CompiledOptimizers) -> void
+Mocassin.Packages.Jobs.JobDescriptor.CompiledOptimizers.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Jobs.Optimization.CompiledSelectionOptimizer!>
+Mocassin.Packages.Jobs.JobDescriptor.CompiledOptimizers.init -> void
+Mocassin.Packages.Jobs.JobDescriptor.Dopings.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.Jobs.DopingValue!>
+Mocassin.Packages.Jobs.JobDescriptor.Dopings.init -> void
+Mocassin.Packages.Jobs.JobDescriptor.Equals(Mocassin.Packages.Jobs.JobDescriptor? other) -> bool
+Mocassin.Packages.Jobs.JobDescriptor.JobDescriptor(int JobId, int CollectionIndex, int ConfigIndex, int JobIndex, string! CollectionName, string! ConfigName, Mocassin.Core.Ids.SimulationId SimulationId, int SimulationIndex, Mocassin.Core.Model.Simulations.SimulationKind Kind, bool UseDualDofCorrection, Mocassin.Packages.Jobs.ResolvedJobSettings! Settings, Mocassin.Core.Model.Jobs.LatticeRequest! Lattice, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.Jobs.DopingValue!> Dopings, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.Jobs.SelectionOptimizer!> Optimizers, System.Collections.Immutable.ImmutableArray<byte> Seed, System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Jobs.Optimization.CompiledSelectionOptimizer!> CompiledOptimizers = default(System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Jobs.Optimization.CompiledSelectionOptimizer!>)) -> void
+Mocassin.Packages.Jobs.JobDescriptor.JobId.get -> int
+Mocassin.Packages.Jobs.JobDescriptor.JobId.init -> void
+Mocassin.Packages.Jobs.JobDescriptor.JobIndex.get -> int
+Mocassin.Packages.Jobs.JobDescriptor.JobIndex.init -> void
+Mocassin.Packages.Jobs.JobDescriptor.Kind.get -> Mocassin.Core.Model.Simulations.SimulationKind
+Mocassin.Packages.Jobs.JobDescriptor.Kind.init -> void
+Mocassin.Packages.Jobs.JobDescriptor.Lattice.get -> Mocassin.Core.Model.Jobs.LatticeRequest!
+Mocassin.Packages.Jobs.JobDescriptor.Lattice.init -> void
+Mocassin.Packages.Jobs.JobDescriptor.Optimizers.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.Jobs.SelectionOptimizer!>
+Mocassin.Packages.Jobs.JobDescriptor.Optimizers.init -> void
+Mocassin.Packages.Jobs.JobDescriptor.Seed.get -> System.Collections.Immutable.ImmutableArray<byte>
+Mocassin.Packages.Jobs.JobDescriptor.Seed.init -> void
+Mocassin.Packages.Jobs.JobDescriptor.Settings.get -> Mocassin.Packages.Jobs.ResolvedJobSettings!
+Mocassin.Packages.Jobs.JobDescriptor.Settings.init -> void
+Mocassin.Packages.Jobs.JobDescriptor.SimulationId.get -> Mocassin.Core.Ids.SimulationId
+Mocassin.Packages.Jobs.JobDescriptor.SimulationId.init -> void
+Mocassin.Packages.Jobs.JobDescriptor.SimulationIndex.get -> int
+Mocassin.Packages.Jobs.JobDescriptor.SimulationIndex.init -> void
+Mocassin.Packages.Jobs.JobDescriptor.UseDualDofCorrection.get -> bool
+Mocassin.Packages.Jobs.JobDescriptor.UseDualDofCorrection.init -> void
+Mocassin.Packages.Jobs.JobExpansionResult
+Mocassin.Packages.Jobs.JobExpansionResult.<Clone>$() -> Mocassin.Packages.Jobs.JobExpansionResult!
+Mocassin.Packages.Jobs.JobExpansionResult.Deconstruct(out System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Jobs.JobDescriptor!> Jobs, out System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> Diagnostics) -> void
+Mocassin.Packages.Jobs.JobExpansionResult.Diagnostics.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!>
+Mocassin.Packages.Jobs.JobExpansionResult.Diagnostics.init -> void
+Mocassin.Packages.Jobs.JobExpansionResult.Equals(Mocassin.Packages.Jobs.JobExpansionResult? other) -> bool
+Mocassin.Packages.Jobs.JobExpansionResult.IsSuccess.get -> bool
+Mocassin.Packages.Jobs.JobExpansionResult.JobExpansionResult(System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Jobs.JobDescriptor!> Jobs, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> Diagnostics) -> void
+Mocassin.Packages.Jobs.JobExpansionResult.Jobs.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Jobs.JobDescriptor!>
+Mocassin.Packages.Jobs.JobExpansionResult.Jobs.init -> void
+Mocassin.Packages.Jobs.JobSeedDeriver
+Mocassin.Packages.Jobs.JobTemplateExpander
+const Mocassin.Packages.Jobs.JobSeedDeriver.JobDomain = "mocassin/job/v1" -> string!
+const Mocassin.Packages.Jobs.JobSeedDeriver.SeedByteLength = 32 -> int
+const Mocassin.Packages.Jobs.JobSeedDeriver.SeedTextDomain = "mocassin/seed-text/v1" -> string!
+const Mocassin.Packages.Jobs.JobTemplateExpander.MaximumExpandedJobs = 99999 -> int
+override Mocassin.Packages.Jobs.JobDescriptor.Equals(object? obj) -> bool
+override Mocassin.Packages.Jobs.JobDescriptor.GetHashCode() -> int
+override Mocassin.Packages.Jobs.JobDescriptor.ToString() -> string!
+override Mocassin.Packages.Jobs.JobExpansionResult.Equals(object? obj) -> bool
+override Mocassin.Packages.Jobs.JobExpansionResult.GetHashCode() -> int
+override Mocassin.Packages.Jobs.JobExpansionResult.ToString() -> string!
+static Mocassin.Packages.Jobs.JobDescriptor.operator !=(Mocassin.Packages.Jobs.JobDescriptor? left, Mocassin.Packages.Jobs.JobDescriptor? right) -> bool
+static Mocassin.Packages.Jobs.JobDescriptor.operator ==(Mocassin.Packages.Jobs.JobDescriptor? left, Mocassin.Packages.Jobs.JobDescriptor? right) -> bool
+static Mocassin.Packages.Jobs.JobExpansionResult.Failed(System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> diagnostics) -> Mocassin.Packages.Jobs.JobExpansionResult!
+static Mocassin.Packages.Jobs.JobExpansionResult.operator !=(Mocassin.Packages.Jobs.JobExpansionResult? left, Mocassin.Packages.Jobs.JobExpansionResult? right) -> bool
+static Mocassin.Packages.Jobs.JobExpansionResult.operator ==(Mocassin.Packages.Jobs.JobExpansionResult? left, Mocassin.Packages.Jobs.JobExpansionResult? right) -> bool
+static Mocassin.Packages.Jobs.JobSeedDeriver.DeriveJobSeed(System.ReadOnlySpan<byte> masterSeed, int collectionIndex, int configIndex, int jobIndex) -> System.Collections.Immutable.ImmutableArray<byte>
+static Mocassin.Packages.Jobs.JobSeedDeriver.DeriveJobSeed(string! seedText, int collectionIndex, int configIndex, int jobIndex) -> System.Collections.Immutable.ImmutableArray<byte>
+static Mocassin.Packages.Jobs.JobSeedDeriver.DeriveMasterSeed(string! seedText) -> System.Collections.Immutable.ImmutableArray<byte>
+static Mocassin.Packages.Jobs.JobSeedDeriver.IsCanonicalHexSeed(string? seedText) -> bool
+static Mocassin.Packages.Jobs.JobSeedDeriver.ResolveSeedText(string? collectionSeed, string? simulationSeed, string? projectSeed) -> string?
+static Mocassin.Packages.Jobs.JobTemplateExpander.Expand(Mocassin.Core.Project.Project! project, Mocassin.Compilation.Compiler.CompiledModel! model, Mocassin.Core.Ids.JobTemplateId templateId) -> Mocassin.Packages.Jobs.JobExpansionResult!
+static Mocassin.Packages.Jobs.JobTemplateExpander.Expand(Mocassin.Core.Project.Project! project, Mocassin.Compilation.Compiler.CompiledModel! model, Mocassin.Core.Model.Jobs.JobTemplate! template) -> Mocassin.Packages.Jobs.JobExpansionResult!
+Mocassin.Packages.Jobs.DopingApplication
+Mocassin.Packages.Jobs.DopingApplication.<Clone>$() -> Mocassin.Packages.Jobs.DopingApplication!
+Mocassin.Packages.Jobs.DopingApplication.AppliedDependent.get -> int
+Mocassin.Packages.Jobs.DopingApplication.AppliedDependent.init -> void
+Mocassin.Packages.Jobs.DopingApplication.AppliedPrimary.get -> int
+Mocassin.Packages.Jobs.DopingApplication.AppliedPrimary.init -> void
+Mocassin.Packages.Jobs.DopingApplication.AvailablePrimary.get -> int
+Mocassin.Packages.Jobs.DopingApplication.AvailablePrimary.init -> void
+Mocassin.Packages.Jobs.DopingApplication.Deconstruct(out Mocassin.Core.Ids.DopingId DopingId, out int Priority, out int AvailablePrimary, out int RequestedPrimary, out int AppliedPrimary, out int AppliedDependent, out double EffectiveFraction) -> void
+Mocassin.Packages.Jobs.DopingApplication.DopingApplication(Mocassin.Core.Ids.DopingId DopingId, int Priority, int AvailablePrimary, int RequestedPrimary, int AppliedPrimary, int AppliedDependent, double EffectiveFraction) -> void
+Mocassin.Packages.Jobs.DopingApplication.DopingId.get -> Mocassin.Core.Ids.DopingId
+Mocassin.Packages.Jobs.DopingApplication.DopingId.init -> void
+Mocassin.Packages.Jobs.DopingApplication.EffectiveFraction.get -> double
+Mocassin.Packages.Jobs.DopingApplication.EffectiveFraction.init -> void
+Mocassin.Packages.Jobs.DopingApplication.Equals(Mocassin.Packages.Jobs.DopingApplication? other) -> bool
+Mocassin.Packages.Jobs.DopingApplication.Priority.get -> int
+Mocassin.Packages.Jobs.DopingApplication.Priority.init -> void
+Mocassin.Packages.Jobs.DopingApplication.RequestedPrimary.get -> int
+Mocassin.Packages.Jobs.DopingApplication.RequestedPrimary.init -> void
+Mocassin.Packages.Jobs.DopingReport
+Mocassin.Packages.Jobs.DopingReport.<Clone>$() -> Mocassin.Packages.Jobs.DopingReport!
+Mocassin.Packages.Jobs.DopingReport.Applications.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Jobs.DopingApplication!>
+Mocassin.Packages.Jobs.DopingReport.Applications.init -> void
+Mocassin.Packages.Jobs.DopingReport.Deconstruct(out System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Jobs.DopingApplication!> Applications, out int TotalPositions, out double TotalChargeBefore, out double TotalChargeAfter, out bool IsChargeNeutral) -> void
+Mocassin.Packages.Jobs.DopingReport.DopingReport(System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Jobs.DopingApplication!> Applications, int TotalPositions, double TotalChargeBefore, double TotalChargeAfter, bool IsChargeNeutral) -> void
+Mocassin.Packages.Jobs.DopingReport.Equals(Mocassin.Packages.Jobs.DopingReport? other) -> bool
+Mocassin.Packages.Jobs.DopingReport.IsChargeNeutral.get -> bool
+Mocassin.Packages.Jobs.DopingReport.IsChargeNeutral.init -> void
+Mocassin.Packages.Jobs.DopingReport.ToDopingInfo() -> string!
+Mocassin.Packages.Jobs.DopingReport.TotalChargeAfter.get -> double
+Mocassin.Packages.Jobs.DopingReport.TotalChargeAfter.init -> void
+Mocassin.Packages.Jobs.DopingReport.TotalChargeBefore.get -> double
+Mocassin.Packages.Jobs.DopingReport.TotalChargeBefore.init -> void
+Mocassin.Packages.Jobs.DopingReport.TotalPositions.get -> int
+Mocassin.Packages.Jobs.DopingReport.TotalPositions.init -> void
+Mocassin.Packages.Jobs.GeneratedLattice
+Mocassin.Packages.Jobs.GeneratedLattice.<Clone>$() -> Mocassin.Packages.Jobs.GeneratedLattice!
+Mocassin.Packages.Jobs.GeneratedLattice.Deconstruct(out int SizeA, out int SizeB, out int SizeC, out int PositionCount, out System.Collections.Immutable.ImmutableArray<byte> Particles, out Mocassin.Packages.Jobs.DopingReport! Report, out string! DopingInfo) -> void
+Mocassin.Packages.Jobs.GeneratedLattice.Equals(Mocassin.Packages.Jobs.GeneratedLattice? other) -> bool
+Mocassin.Packages.Jobs.GeneratedLattice.GeneratedLattice(int SizeA, int SizeB, int SizeC, int PositionCount, System.Collections.Immutable.ImmutableArray<byte> Particles, Mocassin.Packages.Jobs.DopingReport! Report, string! DopingInfo) -> void
+Mocassin.Packages.Jobs.GeneratedLattice.Particles.get -> System.Collections.Immutable.ImmutableArray<byte>
+Mocassin.Packages.Jobs.GeneratedLattice.DopingInfo.get -> string!
+Mocassin.Packages.Jobs.GeneratedLattice.DopingInfo.init -> void
+Mocassin.Packages.Jobs.GeneratedLattice.Particles.init -> void
+Mocassin.Packages.Jobs.GeneratedLattice.PositionCount.get -> int
+Mocassin.Packages.Jobs.GeneratedLattice.PositionCount.init -> void
+Mocassin.Packages.Jobs.GeneratedLattice.Report.get -> Mocassin.Packages.Jobs.DopingReport!
+Mocassin.Packages.Jobs.GeneratedLattice.Report.init -> void
+Mocassin.Packages.Jobs.GeneratedLattice.SizeA.get -> int
+Mocassin.Packages.Jobs.GeneratedLattice.SizeA.init -> void
+Mocassin.Packages.Jobs.GeneratedLattice.SizeB.get -> int
+Mocassin.Packages.Jobs.GeneratedLattice.SizeB.init -> void
+Mocassin.Packages.Jobs.GeneratedLattice.SizeC.get -> int
+Mocassin.Packages.Jobs.GeneratedLattice.SizeC.init -> void
+Mocassin.Packages.Jobs.LatticeRequestHasher
+Mocassin.Packages.Jobs.LatticeSampler
+Mocassin.Packages.Jobs.LatticeSampler.LatticeSampler(System.ReadOnlySpan<byte> seed) -> void
+Mocassin.Packages.Jobs.LatticeSampler.NextBounded(ulong upper) -> ulong
+Mocassin.Packages.Jobs.LatticeSampler.NextUInt64() -> ulong
+Mocassin.Packages.Jobs.LatticeSampler.SampleWithoutReplacement(System.ReadOnlySpan<int> candidates, int count) -> System.Collections.Immutable.ImmutableArray<int>
+Mocassin.Packages.Jobs.LatticeSeedDeriver
+Mocassin.Packages.Jobs.SupercellGenerationResult
+Mocassin.Packages.Jobs.SupercellGenerationResult.<Clone>$() -> Mocassin.Packages.Jobs.SupercellGenerationResult!
+Mocassin.Packages.Jobs.SupercellGenerationResult.Deconstruct(out Mocassin.Packages.Jobs.GeneratedLattice? Lattice, out string? LatticeRequestHash, out System.Collections.Immutable.ImmutableArray<byte> LatticeSeed, out System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> Diagnostics) -> void
+Mocassin.Packages.Jobs.SupercellGenerationResult.Diagnostics.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!>
+Mocassin.Packages.Jobs.SupercellGenerationResult.Diagnostics.init -> void
+Mocassin.Packages.Jobs.SupercellGenerationResult.Equals(Mocassin.Packages.Jobs.SupercellGenerationResult? other) -> bool
+Mocassin.Packages.Jobs.SupercellGenerationResult.IsSuccess.get -> bool
+Mocassin.Packages.Jobs.SupercellGenerationResult.Lattice.get -> Mocassin.Packages.Jobs.GeneratedLattice?
+Mocassin.Packages.Jobs.SupercellGenerationResult.Lattice.init -> void
+Mocassin.Packages.Jobs.SupercellGenerationResult.LatticeRequestHash.get -> string?
+Mocassin.Packages.Jobs.SupercellGenerationResult.LatticeRequestHash.init -> void
+Mocassin.Packages.Jobs.SupercellGenerationResult.LatticeSeed.get -> System.Collections.Immutable.ImmutableArray<byte>
+Mocassin.Packages.Jobs.SupercellGenerationResult.LatticeSeed.init -> void
+Mocassin.Packages.Jobs.SupercellGenerationResult.SupercellGenerationResult(Mocassin.Packages.Jobs.GeneratedLattice? Lattice, string? LatticeRequestHash, System.Collections.Immutable.ImmutableArray<byte> LatticeSeed, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> Diagnostics) -> void
+Mocassin.Packages.Jobs.SupercellGenerator
+const Mocassin.Packages.Jobs.DopingReport.ChargeNeutralityToleranceElementary = 1E-06 -> double
+const Mocassin.Packages.Jobs.LatticeRequestHasher.Domain = "mocassin/lattice-request/v1" -> string!
+const Mocassin.Packages.Jobs.LatticeSampler.RandomDomain = "mocassin/lattice-rng/v1" -> string!
+const Mocassin.Packages.Jobs.LatticeSampler.SeedByteLength = 32 -> int
+const Mocassin.Packages.Jobs.LatticeSeedDeriver.LatticeDomain = "mocassin/lattice/v1" -> string!
+const Mocassin.Packages.Jobs.LatticeSeedDeriver.SeedByteLength = 32 -> int
+const Mocassin.Packages.Jobs.SupercellGenerator.MaximumCellCount = 256 -> int
+const Mocassin.Packages.Jobs.SupercellGenerator.MaximumPositions = 500000 -> int
+const Mocassin.Packages.Jobs.SupercellGenerator.MinimumCellCount = 1 -> int
+const Mocassin.Packages.Jobs.SupercellGenerator.PositionWarningThreshold = 100000 -> int
+override Mocassin.Packages.Jobs.DopingApplication.Equals(object? obj) -> bool
+override Mocassin.Packages.Jobs.DopingApplication.GetHashCode() -> int
+override Mocassin.Packages.Jobs.DopingApplication.ToString() -> string!
+override Mocassin.Packages.Jobs.DopingReport.Equals(object? obj) -> bool
+override Mocassin.Packages.Jobs.DopingReport.GetHashCode() -> int
+override Mocassin.Packages.Jobs.DopingReport.ToString() -> string!
+override Mocassin.Packages.Jobs.GeneratedLattice.Equals(object? obj) -> bool
+override Mocassin.Packages.Jobs.GeneratedLattice.GetHashCode() -> int
+override Mocassin.Packages.Jobs.GeneratedLattice.ToString() -> string!
+override Mocassin.Packages.Jobs.SupercellGenerationResult.Equals(object? obj) -> bool
+override Mocassin.Packages.Jobs.SupercellGenerationResult.GetHashCode() -> int
+override Mocassin.Packages.Jobs.SupercellGenerationResult.ToString() -> string!
+static Mocassin.Packages.Jobs.DopingApplication.operator !=(Mocassin.Packages.Jobs.DopingApplication? left, Mocassin.Packages.Jobs.DopingApplication? right) -> bool
+static Mocassin.Packages.Jobs.DopingApplication.operator ==(Mocassin.Packages.Jobs.DopingApplication? left, Mocassin.Packages.Jobs.DopingApplication? right) -> bool
+static Mocassin.Packages.Jobs.DopingReport.operator !=(Mocassin.Packages.Jobs.DopingReport? left, Mocassin.Packages.Jobs.DopingReport? right) -> bool
+static Mocassin.Packages.Jobs.DopingReport.operator ==(Mocassin.Packages.Jobs.DopingReport? left, Mocassin.Packages.Jobs.DopingReport? right) -> bool
+static Mocassin.Packages.Jobs.GeneratedLattice.operator !=(Mocassin.Packages.Jobs.GeneratedLattice? left, Mocassin.Packages.Jobs.GeneratedLattice? right) -> bool
+static Mocassin.Packages.Jobs.GeneratedLattice.operator ==(Mocassin.Packages.Jobs.GeneratedLattice? left, Mocassin.Packages.Jobs.GeneratedLattice? right) -> bool
+static Mocassin.Packages.Jobs.LatticeRequestHasher.Compute(Mocassin.Core.Project.Project! project, Mocassin.Compilation.Compiler.CompiledModel! model, Mocassin.Core.Model.Jobs.LatticeRequest! request, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.Jobs.DopingValue!> dopings) -> string!
+static Mocassin.Packages.Jobs.LatticeSeedDeriver.DeriveLatticeSeed(System.ReadOnlySpan<byte> jobSeed, System.ReadOnlySpan<byte> latticeRequestHash) -> System.Collections.Immutable.ImmutableArray<byte>
+static Mocassin.Packages.Jobs.SupercellGenerationResult.operator !=(Mocassin.Packages.Jobs.SupercellGenerationResult? left, Mocassin.Packages.Jobs.SupercellGenerationResult? right) -> bool
+static Mocassin.Packages.Jobs.SupercellGenerationResult.operator ==(Mocassin.Packages.Jobs.SupercellGenerationResult? left, Mocassin.Packages.Jobs.SupercellGenerationResult? right) -> bool
+static Mocassin.Packages.Jobs.SupercellGenerator.Generate(Mocassin.Core.Project.Project! project, Mocassin.Compilation.Compiler.CompiledModel! model, Mocassin.Packages.Jobs.JobDescriptor! job, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Mocassin.Packages.Jobs.SupercellGenerationResult!
+Mocassin.Packages.Jobs.ILatticePreviewService
+Mocassin.Packages.Jobs.ILatticePreviewService.TryCreateJobCountPreview(Mocassin.Core.Project.Project! project, Mocassin.Core.Model.Jobs.JobTemplate! jobTemplate, Mocassin.Core.Ids.SimulationId simulationId, out System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> diagnostics) -> Mocassin.Packages.Jobs.JobCountPreview?
+Mocassin.Packages.Jobs.ILatticePreviewService.TryCreatePreview(Mocassin.Core.Project.Project! project, Mocassin.Compilation.Compiler.CompiledModel! model, Mocassin.Core.Model.Jobs.LatticeRequest! request, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.Jobs.DopingValue!> dopings, out System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> diagnostics) -> Mocassin.Packages.Jobs.LatticePreview?
+Mocassin.Packages.Jobs.JobCountPreview
+Mocassin.Packages.Jobs.JobCountPreview.<Clone>$() -> Mocassin.Packages.Jobs.JobCountPreview!
+Mocassin.Packages.Jobs.JobCountPreview.Deconstruct(out Mocassin.Core.Ids.SimulationId SimulationId, out int DefaultJobCount, out int EffectiveJobCount, out long TotalJobs) -> void
+Mocassin.Packages.Jobs.JobCountPreview.DefaultJobCount.get -> int
+Mocassin.Packages.Jobs.JobCountPreview.DefaultJobCount.init -> void
+Mocassin.Packages.Jobs.JobCountPreview.EffectiveJobCount.get -> int
+Mocassin.Packages.Jobs.JobCountPreview.EffectiveJobCount.init -> void
+Mocassin.Packages.Jobs.JobCountPreview.Equals(Mocassin.Packages.Jobs.JobCountPreview? other) -> bool
+Mocassin.Packages.Jobs.JobCountPreview.JobCountPreview(Mocassin.Core.Ids.SimulationId SimulationId, int DefaultJobCount, int EffectiveJobCount, long TotalJobs) -> void
+Mocassin.Packages.Jobs.JobCountPreview.SimulationId.get -> Mocassin.Core.Ids.SimulationId
+Mocassin.Packages.Jobs.JobCountPreview.SimulationId.init -> void
+Mocassin.Packages.Jobs.JobCountPreview.TotalJobs.get -> long
+Mocassin.Packages.Jobs.JobCountPreview.TotalJobs.init -> void
+Mocassin.Packages.Jobs.LatticePreview
+Mocassin.Packages.Jobs.LatticePreview.<Clone>$() -> Mocassin.Packages.Jobs.LatticePreview!
+Mocassin.Packages.Jobs.LatticePreview.Deconstruct(out Mocassin.Core.Model.Jobs.LatticeRequest! Request, out System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.Jobs.DopingValue!> Dopings, out Mocassin.Packages.Jobs.DopingReport! Report, out System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Jobs.SitePopulation!> RemainingPopulations) -> void
+Mocassin.Packages.Jobs.LatticePreview.Dopings.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.Jobs.DopingValue!>
+Mocassin.Packages.Jobs.LatticePreview.Dopings.init -> void
+Mocassin.Packages.Jobs.LatticePreview.Equals(Mocassin.Packages.Jobs.LatticePreview? other) -> bool
+Mocassin.Packages.Jobs.LatticePreview.LatticePreview(Mocassin.Core.Model.Jobs.LatticeRequest! Request, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.Jobs.DopingValue!> Dopings, Mocassin.Packages.Jobs.DopingReport! Report, System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Jobs.SitePopulation!> RemainingPopulations) -> void
+Mocassin.Packages.Jobs.LatticePreview.RemainingPopulations.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Jobs.SitePopulation!>
+Mocassin.Packages.Jobs.LatticePreview.RemainingPopulations.init -> void
+Mocassin.Packages.Jobs.LatticePreview.Report.get -> Mocassin.Packages.Jobs.DopingReport!
+Mocassin.Packages.Jobs.LatticePreview.Report.init -> void
+Mocassin.Packages.Jobs.LatticePreview.Request.get -> Mocassin.Core.Model.Jobs.LatticeRequest!
+Mocassin.Packages.Jobs.LatticePreview.Request.init -> void
+Mocassin.Packages.Jobs.LatticePreviewService
+Mocassin.Packages.Jobs.LatticePreviewService.LatticePreviewService() -> void
+Mocassin.Packages.Jobs.LatticePreviewService.TryCreateJobCountPreview(Mocassin.Core.Project.Project! project, Mocassin.Core.Model.Jobs.JobTemplate! jobTemplate, Mocassin.Core.Ids.SimulationId simulationId, out System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> diagnostics) -> Mocassin.Packages.Jobs.JobCountPreview?
+Mocassin.Packages.Jobs.LatticePreviewService.TryCreatePreview(Mocassin.Core.Project.Project! project, Mocassin.Compilation.Compiler.CompiledModel! model, Mocassin.Core.Model.Jobs.LatticeRequest! request, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.Jobs.DopingValue!> dopings, out System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> diagnostics) -> Mocassin.Packages.Jobs.LatticePreview?
+Mocassin.Packages.Jobs.ParticlePopulation
+Mocassin.Packages.Jobs.ParticlePopulation.<Clone>$() -> Mocassin.Packages.Jobs.ParticlePopulation!
+Mocassin.Packages.Jobs.ParticlePopulation.Count.get -> int
+Mocassin.Packages.Jobs.ParticlePopulation.Count.init -> void
+Mocassin.Packages.Jobs.ParticlePopulation.Deconstruct(out Mocassin.Core.Ids.ParticleId ParticleId, out int Count) -> void
+Mocassin.Packages.Jobs.ParticlePopulation.Equals(Mocassin.Packages.Jobs.ParticlePopulation? other) -> bool
+Mocassin.Packages.Jobs.ParticlePopulation.ParticleId.get -> Mocassin.Core.Ids.ParticleId
+Mocassin.Packages.Jobs.ParticlePopulation.ParticleId.init -> void
+Mocassin.Packages.Jobs.ParticlePopulation.ParticlePopulation(Mocassin.Core.Ids.ParticleId ParticleId, int Count) -> void
+Mocassin.Packages.Jobs.SitePopulation
+Mocassin.Packages.Jobs.SitePopulation.<Clone>$() -> Mocassin.Packages.Jobs.SitePopulation!
+Mocassin.Packages.Jobs.SitePopulation.Deconstruct(out Mocassin.Core.Ids.CellSiteId SiteId, out System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Jobs.ParticlePopulation!> Particles) -> void
+Mocassin.Packages.Jobs.SitePopulation.Equals(Mocassin.Packages.Jobs.SitePopulation? other) -> bool
+Mocassin.Packages.Jobs.SitePopulation.Particles.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Jobs.ParticlePopulation!>
+Mocassin.Packages.Jobs.SitePopulation.Particles.init -> void
+Mocassin.Packages.Jobs.SitePopulation.SiteId.get -> Mocassin.Core.Ids.CellSiteId
+Mocassin.Packages.Jobs.SitePopulation.SiteId.init -> void
+Mocassin.Packages.Jobs.SitePopulation.SitePopulation(Mocassin.Core.Ids.CellSiteId SiteId, System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Jobs.ParticlePopulation!> Particles) -> void
+override Mocassin.Packages.Jobs.JobCountPreview.Equals(object? obj) -> bool
+override Mocassin.Packages.Jobs.JobCountPreview.GetHashCode() -> int
+override Mocassin.Packages.Jobs.JobCountPreview.ToString() -> string!
+override Mocassin.Packages.Jobs.LatticePreview.Equals(object? obj) -> bool
+override Mocassin.Packages.Jobs.LatticePreview.GetHashCode() -> int
+override Mocassin.Packages.Jobs.LatticePreview.ToString() -> string!
+override Mocassin.Packages.Jobs.ParticlePopulation.Equals(object? obj) -> bool
+override Mocassin.Packages.Jobs.ParticlePopulation.GetHashCode() -> int
+override Mocassin.Packages.Jobs.ParticlePopulation.ToString() -> string!
+override Mocassin.Packages.Jobs.SitePopulation.Equals(object? obj) -> bool
+override Mocassin.Packages.Jobs.SitePopulation.GetHashCode() -> int
+override Mocassin.Packages.Jobs.SitePopulation.ToString() -> string!
+static Mocassin.Packages.Jobs.JobCountPreview.operator !=(Mocassin.Packages.Jobs.JobCountPreview? left, Mocassin.Packages.Jobs.JobCountPreview? right) -> bool
+static Mocassin.Packages.Jobs.JobCountPreview.operator ==(Mocassin.Packages.Jobs.JobCountPreview? left, Mocassin.Packages.Jobs.JobCountPreview? right) -> bool
+static Mocassin.Packages.Jobs.LatticePreview.operator !=(Mocassin.Packages.Jobs.LatticePreview? left, Mocassin.Packages.Jobs.LatticePreview? right) -> bool
+static Mocassin.Packages.Jobs.LatticePreview.operator ==(Mocassin.Packages.Jobs.LatticePreview? left, Mocassin.Packages.Jobs.LatticePreview? right) -> bool
+static Mocassin.Packages.Jobs.ParticlePopulation.operator !=(Mocassin.Packages.Jobs.ParticlePopulation? left, Mocassin.Packages.Jobs.ParticlePopulation? right) -> bool
+static Mocassin.Packages.Jobs.ParticlePopulation.operator ==(Mocassin.Packages.Jobs.ParticlePopulation? left, Mocassin.Packages.Jobs.ParticlePopulation? right) -> bool
+static Mocassin.Packages.Jobs.SitePopulation.operator !=(Mocassin.Packages.Jobs.SitePopulation? left, Mocassin.Packages.Jobs.SitePopulation? right) -> bool
+static Mocassin.Packages.Jobs.SitePopulation.operator ==(Mocassin.Packages.Jobs.SitePopulation? left, Mocassin.Packages.Jobs.SitePopulation? right) -> bool
+Mocassin.Packages.Jobs.Optimization.CompiledSelectionOptimizer
+Mocassin.Packages.Jobs.Optimization.CompiledSelectionOptimizer.<Clone>$() -> Mocassin.Packages.Jobs.Optimization.CompiledSelectionOptimizer!
+Mocassin.Packages.Jobs.Optimization.CompiledSelectionOptimizer.CompiledSelectionOptimizer(int PositionId, int ParticleId) -> void
+Mocassin.Packages.Jobs.Optimization.CompiledSelectionOptimizer.Deconstruct(out int PositionId, out int ParticleId) -> void
+Mocassin.Packages.Jobs.Optimization.CompiledSelectionOptimizer.Equals(Mocassin.Packages.Jobs.Optimization.CompiledSelectionOptimizer? other) -> bool
+Mocassin.Packages.Jobs.Optimization.CompiledSelectionOptimizer.ParticleId.get -> int
+Mocassin.Packages.Jobs.Optimization.CompiledSelectionOptimizer.ParticleId.init -> void
+Mocassin.Packages.Jobs.Optimization.CompiledSelectionOptimizer.PositionId.get -> int
+Mocassin.Packages.Jobs.Optimization.CompiledSelectionOptimizer.PositionId.init -> void
+Mocassin.Packages.Jobs.Optimization.SelectionOptimizerEffect
+Mocassin.Packages.Jobs.Optimization.SelectionOptimizerEffect.<Clone>$() -> Mocassin.Packages.Jobs.Optimization.SelectionOptimizerEffect!
+Mocassin.Packages.Jobs.Optimization.SelectionOptimizerEffect.Deconstruct(out Mocassin.Core.Model.Jobs.SelectionOptimizer! Optimizer, out System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Jobs.Optimization.CompiledSelectionOptimizer!> Targets, out int? RemovedStartOptions) -> void
+Mocassin.Packages.Jobs.Optimization.SelectionOptimizerEffect.Equals(Mocassin.Packages.Jobs.Optimization.SelectionOptimizerEffect? other) -> bool
+Mocassin.Packages.Jobs.Optimization.SelectionOptimizerEffect.Optimizer.get -> Mocassin.Core.Model.Jobs.SelectionOptimizer!
+Mocassin.Packages.Jobs.Optimization.SelectionOptimizerEffect.Optimizer.init -> void
+Mocassin.Packages.Jobs.Optimization.SelectionOptimizerEffect.RemovedStartOptions.get -> int?
+Mocassin.Packages.Jobs.Optimization.SelectionOptimizerEffect.RemovedStartOptions.init -> void
+Mocassin.Packages.Jobs.Optimization.SelectionOptimizerEffect.SelectionOptimizerEffect(Mocassin.Core.Model.Jobs.SelectionOptimizer! Optimizer, System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Jobs.Optimization.CompiledSelectionOptimizer!> Targets, int? RemovedStartOptions) -> void
+Mocassin.Packages.Jobs.Optimization.SelectionOptimizerEffect.Targets.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Jobs.Optimization.CompiledSelectionOptimizer!>
+Mocassin.Packages.Jobs.Optimization.SelectionOptimizerEffect.Targets.init -> void
+Mocassin.Packages.Jobs.Optimization.SelectionOptimizerPlan
+Mocassin.Packages.Jobs.Optimization.SelectionOptimizerPlan.<Clone>$() -> Mocassin.Packages.Jobs.Optimization.SelectionOptimizerPlan!
+Mocassin.Packages.Jobs.Optimization.SelectionOptimizerPlan.AuthoredOptimizerCount.get -> int
+Mocassin.Packages.Jobs.Optimization.SelectionOptimizerPlan.AuthoredOptimizerCount.init -> void
+Mocassin.Packages.Jobs.Optimization.SelectionOptimizerPlan.Deconstruct(out System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Jobs.Optimization.CompiledSelectionOptimizer!> Targets, out int AuthoredOptimizerCount, out bool UseDualDofCorrection, out System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Jobs.Optimization.SelectionOptimizerEffect!> Effects, out bool StartOptionCheckEvaluated, out string? StartOptionCheckLimitation) -> void
+Mocassin.Packages.Jobs.Optimization.SelectionOptimizerPlan.Effects.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Jobs.Optimization.SelectionOptimizerEffect!>
+Mocassin.Packages.Jobs.Optimization.SelectionOptimizerPlan.Effects.init -> void
+Mocassin.Packages.Jobs.Optimization.SelectionOptimizerPlan.Equals(Mocassin.Packages.Jobs.Optimization.SelectionOptimizerPlan? other) -> bool
+Mocassin.Packages.Jobs.Optimization.SelectionOptimizerPlan.SelectionOptimizerPlan(System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Jobs.Optimization.CompiledSelectionOptimizer!> Targets, int AuthoredOptimizerCount, bool UseDualDofCorrection, System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Jobs.Optimization.SelectionOptimizerEffect!> Effects, bool StartOptionCheckEvaluated, string? StartOptionCheckLimitation) -> void
+Mocassin.Packages.Jobs.Optimization.SelectionOptimizerPlan.StartOptionCheckEvaluated.get -> bool
+Mocassin.Packages.Jobs.Optimization.SelectionOptimizerPlan.StartOptionCheckEvaluated.init -> void
+Mocassin.Packages.Jobs.Optimization.SelectionOptimizerPlan.StartOptionCheckLimitation.get -> string?
+Mocassin.Packages.Jobs.Optimization.SelectionOptimizerPlan.StartOptionCheckLimitation.init -> void
+Mocassin.Packages.Jobs.Optimization.SelectionOptimizerPlan.Targets.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Jobs.Optimization.CompiledSelectionOptimizer!>
+Mocassin.Packages.Jobs.Optimization.SelectionOptimizerPlan.Targets.init -> void
+Mocassin.Packages.Jobs.Optimization.SelectionOptimizerPlan.UseDualDofCorrection.get -> bool
+Mocassin.Packages.Jobs.Optimization.SelectionOptimizerPlan.UseDualDofCorrection.init -> void
+Mocassin.Packages.Jobs.Optimization.SelectionOptimizerResolver
+const Mocassin.Packages.Jobs.Optimization.SelectionOptimizerResolver.MissingJumpTableLimitation = "The compiled transition model has no jump-count table sized for its positions and particles, so the removes-all JOB009 start-option check was not evaluated." -> string!
+const Mocassin.Packages.Jobs.Optimization.SelectionOptimizerResolver.NoActiveCollectionLimitation = "The compiled simulation has no active transition collection, so the removes-all JOB009 start-option check was not evaluated." -> string!
+override Mocassin.Packages.Jobs.Optimization.CompiledSelectionOptimizer.Equals(object? obj) -> bool
+override Mocassin.Packages.Jobs.Optimization.CompiledSelectionOptimizer.GetHashCode() -> int
+override Mocassin.Packages.Jobs.Optimization.CompiledSelectionOptimizer.ToString() -> string!
+override Mocassin.Packages.Jobs.Optimization.SelectionOptimizerEffect.Equals(object? obj) -> bool
+override Mocassin.Packages.Jobs.Optimization.SelectionOptimizerEffect.GetHashCode() -> int
+override Mocassin.Packages.Jobs.Optimization.SelectionOptimizerEffect.ToString() -> string!
+override Mocassin.Packages.Jobs.Optimization.SelectionOptimizerPlan.Equals(object? obj) -> bool
+override Mocassin.Packages.Jobs.Optimization.SelectionOptimizerPlan.GetHashCode() -> int
+override Mocassin.Packages.Jobs.Optimization.SelectionOptimizerPlan.ToString() -> string!
+static Mocassin.Packages.Jobs.Optimization.CompiledSelectionOptimizer.operator !=(Mocassin.Packages.Jobs.Optimization.CompiledSelectionOptimizer? left, Mocassin.Packages.Jobs.Optimization.CompiledSelectionOptimizer? right) -> bool
+static Mocassin.Packages.Jobs.Optimization.CompiledSelectionOptimizer.operator ==(Mocassin.Packages.Jobs.Optimization.CompiledSelectionOptimizer? left, Mocassin.Packages.Jobs.Optimization.CompiledSelectionOptimizer? right) -> bool
+static Mocassin.Packages.Jobs.Optimization.SelectionOptimizerEffect.operator !=(Mocassin.Packages.Jobs.Optimization.SelectionOptimizerEffect? left, Mocassin.Packages.Jobs.Optimization.SelectionOptimizerEffect? right) -> bool
+static Mocassin.Packages.Jobs.Optimization.SelectionOptimizerEffect.operator ==(Mocassin.Packages.Jobs.Optimization.SelectionOptimizerEffect? left, Mocassin.Packages.Jobs.Optimization.SelectionOptimizerEffect? right) -> bool
+static Mocassin.Packages.Jobs.Optimization.SelectionOptimizerPlan.operator !=(Mocassin.Packages.Jobs.Optimization.SelectionOptimizerPlan? left, Mocassin.Packages.Jobs.Optimization.SelectionOptimizerPlan? right) -> bool
+static Mocassin.Packages.Jobs.Optimization.SelectionOptimizerPlan.operator ==(Mocassin.Packages.Jobs.Optimization.SelectionOptimizerPlan? left, Mocassin.Packages.Jobs.Optimization.SelectionOptimizerPlan? right) -> bool
+static Mocassin.Packages.Jobs.Optimization.SelectionOptimizerPlan.WithoutOptimizers(bool useDualDofCorrection) -> Mocassin.Packages.Jobs.Optimization.SelectionOptimizerPlan!
+static Mocassin.Packages.Jobs.Optimization.SelectionOptimizerResolver.Resolve(Mocassin.Compilation.Compiler.CompiledModel! model, Mocassin.Compilation.Simulations.CompiledSimulation! simulation, Mocassin.Core.Ids.JobCollectionId collectionId, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.Jobs.SelectionOptimizer!> optimizers, out System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> diagnostics) -> Mocassin.Packages.Jobs.Optimization.SelectionOptimizerPlan!
+Mocassin.Packages.SimulationPackage.ISimulationPackageWriter
+Mocassin.Packages.SimulationPackage.ISimulationPackageWriter.CompleteAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Mocassin.Packages.SimulationPackage.PackageWriteResult!>!
+Mocassin.Packages.SimulationPackage.ISimulationPackageWriter.WriteJobAsync(Mocassin.Packages.SimulationPackage.JobPackage! job, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Mocassin.Packages.SimulationPackage.ISimulationPackageWriter.WriteModelAsync(Mocassin.Packages.Parameterization.ParameterizedModel! model, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Mocassin.Packages.SimulationPackage.JobPackage
+Mocassin.Packages.SimulationPackage.JobPackage.<Clone>$() -> Mocassin.Packages.SimulationPackage.JobPackage!
+Mocassin.Packages.SimulationPackage.JobPackage.Deconstruct(out Mocassin.Packages.Jobs.JobDescriptor! Descriptor, out Mocassin.Packages.Jobs.GeneratedLattice! Lattice) -> void
+Mocassin.Packages.SimulationPackage.JobPackage.Descriptor.get -> Mocassin.Packages.Jobs.JobDescriptor!
+Mocassin.Packages.SimulationPackage.JobPackage.Descriptor.init -> void
+Mocassin.Packages.SimulationPackage.JobPackage.Equals(Mocassin.Packages.SimulationPackage.JobPackage? other) -> bool
+Mocassin.Packages.SimulationPackage.JobPackage.JobPackage(Mocassin.Packages.Jobs.JobDescriptor! Descriptor, Mocassin.Packages.Jobs.GeneratedLattice! Lattice) -> void
+Mocassin.Packages.SimulationPackage.JobPackage.Lattice.get -> Mocassin.Packages.Jobs.GeneratedLattice!
+Mocassin.Packages.SimulationPackage.JobPackage.Lattice.init -> void
+Mocassin.Packages.SimulationPackage.PackageBuildOptions
+Mocassin.Packages.SimulationPackage.PackageBuildOptions.<Clone>$() -> Mocassin.Packages.SimulationPackage.PackageBuildOptions!
+Mocassin.Packages.SimulationPackage.PackageBuildOptions.AdvisorySizeBytes.get -> long
+Mocassin.Packages.SimulationPackage.PackageBuildOptions.AdvisorySizeBytes.init -> void
+Mocassin.Packages.SimulationPackage.PackageBuildOptions.BatchSize.get -> int
+Mocassin.Packages.SimulationPackage.PackageBuildOptions.BatchSize.init -> void
+Mocassin.Packages.SimulationPackage.PackageBuildOptions.CompressionLevel.get -> int
+Mocassin.Packages.SimulationPackage.PackageBuildOptions.CompressionLevel.init -> void
+Mocassin.Packages.SimulationPackage.PackageBuildOptions.Equals(Mocassin.Packages.SimulationPackage.PackageBuildOptions? other) -> bool
+Mocassin.Packages.SimulationPackage.PackageBuildOptions.Overwrite.get -> bool
+Mocassin.Packages.SimulationPackage.PackageBuildOptions.Overwrite.init -> void
+Mocassin.Packages.SimulationPackage.PackageBuildOptions.PackageBuildOptions() -> void
+Mocassin.Packages.SimulationPackage.PackageBuildOptions.Vacuum.get -> bool
+Mocassin.Packages.SimulationPackage.PackageBuildOptions.Vacuum.init -> void
+Mocassin.Packages.SimulationPackage.PackageBuildRequest
+Mocassin.Packages.SimulationPackage.PackageBuildRequest.<Clone>$() -> Mocassin.Packages.SimulationPackage.PackageBuildRequest!
+Mocassin.Packages.SimulationPackage.PackageBuildRequest.CreatedUtc.get -> System.DateTimeOffset
+Mocassin.Packages.SimulationPackage.PackageBuildRequest.CreatedUtc.init -> void
+Mocassin.Packages.SimulationPackage.PackageBuildRequest.Deconstruct(out string! TargetPath, out System.Guid ProjectId, out string! JobSelection, out System.DateTimeOffset CreatedUtc) -> void
+Mocassin.Packages.SimulationPackage.PackageBuildRequest.Equals(Mocassin.Packages.SimulationPackage.PackageBuildRequest? other) -> bool
+Mocassin.Packages.SimulationPackage.PackageBuildRequest.JobSelection.get -> string!
+Mocassin.Packages.SimulationPackage.PackageBuildRequest.JobSelection.init -> void
+Mocassin.Packages.SimulationPackage.PackageBuildRequest.PackageBuildRequest(string! TargetPath, System.Guid ProjectId, string! JobSelection, System.DateTimeOffset CreatedUtc) -> void
+Mocassin.Packages.SimulationPackage.PackageBuildRequest.ProjectId.get -> System.Guid
+Mocassin.Packages.SimulationPackage.PackageBuildRequest.ProjectId.init -> void
+Mocassin.Packages.SimulationPackage.PackageBuildRequest.TargetPath.get -> string!
+Mocassin.Packages.SimulationPackage.PackageBuildRequest.TargetPath.init -> void
+Mocassin.Packages.SimulationPackage.PackageWriteResult
+Mocassin.Packages.SimulationPackage.PackageWriteResult.<Clone>$() -> Mocassin.Packages.SimulationPackage.PackageWriteResult!
+Mocassin.Packages.SimulationPackage.PackageWriteResult.Deconstruct(out string! Path, out string! Sha256, out int JobCount, out int ModelCount, out int LatticeCount, out long SizeBytes, out System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> Warnings) -> void
+Mocassin.Packages.SimulationPackage.PackageWriteResult.Equals(Mocassin.Packages.SimulationPackage.PackageWriteResult? other) -> bool
+Mocassin.Packages.SimulationPackage.PackageWriteResult.JobCount.get -> int
+Mocassin.Packages.SimulationPackage.PackageWriteResult.JobCount.init -> void
+Mocassin.Packages.SimulationPackage.PackageWriteResult.LatticeCount.get -> int
+Mocassin.Packages.SimulationPackage.PackageWriteResult.LatticeCount.init -> void
+Mocassin.Packages.SimulationPackage.PackageWriteResult.ModelCount.get -> int
+Mocassin.Packages.SimulationPackage.PackageWriteResult.ModelCount.init -> void
+Mocassin.Packages.SimulationPackage.PackageWriteResult.PackageWriteResult(string! Path, string! Sha256, int JobCount, int ModelCount, int LatticeCount, long SizeBytes, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> Warnings) -> void
+Mocassin.Packages.SimulationPackage.PackageWriteResult.Path.get -> string!
+Mocassin.Packages.SimulationPackage.PackageWriteResult.Path.init -> void
+Mocassin.Packages.SimulationPackage.PackageWriteResult.Sha256.get -> string!
+Mocassin.Packages.SimulationPackage.PackageWriteResult.Sha256.init -> void
+Mocassin.Packages.SimulationPackage.PackageWriteResult.SizeBytes.get -> long
+Mocassin.Packages.SimulationPackage.PackageWriteResult.SizeBytes.init -> void
+Mocassin.Packages.SimulationPackage.PackageWriteResult.Warnings.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!>
+Mocassin.Packages.SimulationPackage.PackageWriteResult.Warnings.init -> void
+Mocassin.Packages.SimulationPackage.SimulationPackageWriter
+Mocassin.Packages.SimulationPackage.SimulationPackageWriter.CompleteAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Mocassin.Packages.SimulationPackage.PackageWriteResult!>!
+Mocassin.Packages.SimulationPackage.SimulationPackageWriter.DisposeAsync() -> System.Threading.Tasks.ValueTask
+Mocassin.Packages.SimulationPackage.SimulationPackageWriter.WriteJobAsync(Mocassin.Packages.SimulationPackage.JobPackage! job, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Mocassin.Packages.SimulationPackage.SimulationPackageWriter.WriteModelAsync(Mocassin.Packages.Parameterization.ParameterizedModel! model, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+override Mocassin.Packages.SimulationPackage.JobPackage.Equals(object? obj) -> bool
+override Mocassin.Packages.SimulationPackage.JobPackage.GetHashCode() -> int
+override Mocassin.Packages.SimulationPackage.JobPackage.ToString() -> string!
+override Mocassin.Packages.SimulationPackage.PackageBuildOptions.Equals(object? obj) -> bool
+override Mocassin.Packages.SimulationPackage.PackageBuildOptions.GetHashCode() -> int
+override Mocassin.Packages.SimulationPackage.PackageBuildOptions.ToString() -> string!
+override Mocassin.Packages.SimulationPackage.PackageBuildRequest.Equals(object? obj) -> bool
+override Mocassin.Packages.SimulationPackage.PackageBuildRequest.GetHashCode() -> int
+override Mocassin.Packages.SimulationPackage.PackageBuildRequest.ToString() -> string!
+override Mocassin.Packages.SimulationPackage.PackageWriteResult.Equals(object? obj) -> bool
+override Mocassin.Packages.SimulationPackage.PackageWriteResult.GetHashCode() -> int
+override Mocassin.Packages.SimulationPackage.PackageWriteResult.ToString() -> string!
+static Mocassin.Packages.SimulationPackage.JobPackage.operator !=(Mocassin.Packages.SimulationPackage.JobPackage? left, Mocassin.Packages.SimulationPackage.JobPackage? right) -> bool
+static Mocassin.Packages.SimulationPackage.JobPackage.operator ==(Mocassin.Packages.SimulationPackage.JobPackage? left, Mocassin.Packages.SimulationPackage.JobPackage? right) -> bool
+static Mocassin.Packages.SimulationPackage.PackageBuildOptions.operator !=(Mocassin.Packages.SimulationPackage.PackageBuildOptions? left, Mocassin.Packages.SimulationPackage.PackageBuildOptions? right) -> bool
+static Mocassin.Packages.SimulationPackage.PackageBuildOptions.operator ==(Mocassin.Packages.SimulationPackage.PackageBuildOptions? left, Mocassin.Packages.SimulationPackage.PackageBuildOptions? right) -> bool
+static Mocassin.Packages.SimulationPackage.PackageBuildRequest.operator !=(Mocassin.Packages.SimulationPackage.PackageBuildRequest? left, Mocassin.Packages.SimulationPackage.PackageBuildRequest? right) -> bool
+static Mocassin.Packages.SimulationPackage.PackageBuildRequest.operator ==(Mocassin.Packages.SimulationPackage.PackageBuildRequest? left, Mocassin.Packages.SimulationPackage.PackageBuildRequest? right) -> bool
+static Mocassin.Packages.SimulationPackage.PackageWriteResult.operator !=(Mocassin.Packages.SimulationPackage.PackageWriteResult? left, Mocassin.Packages.SimulationPackage.PackageWriteResult? right) -> bool
+static Mocassin.Packages.SimulationPackage.PackageWriteResult.operator ==(Mocassin.Packages.SimulationPackage.PackageWriteResult? left, Mocassin.Packages.SimulationPackage.PackageWriteResult? right) -> bool
+static Mocassin.Packages.SimulationPackage.SimulationPackageWriter.Create(Mocassin.Packages.SimulationPackage.PackageBuildRequest! request, Mocassin.Packages.SimulationPackage.PackageBuildOptions! options) -> Mocassin.Packages.SimulationPackage.ISimulationPackageWriter!
+Mocassin.Packages.SimulationPackage.PackageWriteResult.LatticeReuseFactor.get -> double
+Mocassin.Packages.Build.BuildDiagnostic
+Mocassin.Packages.Build.BuildDiagnostic.BuildDiagnostic(Mocassin.Core.Diagnostics.Diagnostic! Diagnostic) -> void
+Mocassin.Packages.Build.BuildDiagnostic.Deconstruct(out Mocassin.Core.Diagnostics.Diagnostic! Diagnostic) -> void
+Mocassin.Packages.Build.BuildDiagnostic.Diagnostic.get -> Mocassin.Core.Diagnostics.Diagnostic!
+Mocassin.Packages.Build.BuildDiagnostic.Diagnostic.init -> void
+Mocassin.Packages.Build.BuildDiagnostic.Equals(Mocassin.Packages.Build.BuildDiagnostic? other) -> bool
+Mocassin.Packages.Build.BuildEvent
+Mocassin.Packages.Build.BuildEvent.BuildEvent() -> void
+Mocassin.Packages.Build.BuildEvent.BuildEvent(Mocassin.Packages.Build.BuildEvent! original) -> void
+Mocassin.Packages.Build.BuildFailureKind
+Mocassin.Packages.Build.BuildFailureKind.Compilation = 5 -> Mocassin.Packages.Build.BuildFailureKind
+Mocassin.Packages.Build.BuildFailureKind.Internal = 12 -> Mocassin.Packages.Build.BuildFailureKind
+Mocassin.Packages.Build.BuildFailureKind.Io = 1 -> Mocassin.Packages.Build.BuildFailureKind
+Mocassin.Packages.Build.BuildFailureKind.JobExpansion = 8 -> Mocassin.Packages.Build.BuildFailureKind
+Mocassin.Packages.Build.BuildFailureKind.JobSelection = 4 -> Mocassin.Packages.Build.BuildFailureKind
+Mocassin.Packages.Build.BuildFailureKind.LatticeGeneration = 9 -> Mocassin.Packages.Build.BuildFailureKind
+Mocassin.Packages.Build.BuildFailureKind.Load = 2 -> Mocassin.Packages.Build.BuildFailureKind
+Mocassin.Packages.Build.BuildFailureKind.None = 0 -> Mocassin.Packages.Build.BuildFailureKind
+Mocassin.Packages.Build.BuildFailureKind.PackageWrite = 11 -> Mocassin.Packages.Build.BuildFailureKind
+Mocassin.Packages.Build.BuildFailureKind.Parameterization = 7 -> Mocassin.Packages.Build.BuildFailureKind
+Mocassin.Packages.Build.BuildFailureKind.Preview = 10 -> Mocassin.Packages.Build.BuildFailureKind
+Mocassin.Packages.Build.BuildFailureKind.TemplateSelection = 3 -> Mocassin.Packages.Build.BuildFailureKind
+Mocassin.Packages.Build.BuildFailureKind.Validation = 6 -> Mocassin.Packages.Build.BuildFailureKind
+Mocassin.Packages.Build.BuildFinished
+Mocassin.Packages.Build.BuildFinished.BuildFinished(Mocassin.Packages.Build.BuildResult! Result) -> void
+Mocassin.Packages.Build.BuildFinished.Deconstruct(out Mocassin.Packages.Build.BuildResult! Result) -> void
+Mocassin.Packages.Build.BuildFinished.Equals(Mocassin.Packages.Build.BuildFinished? other) -> bool
+Mocassin.Packages.Build.BuildFinished.Result.get -> Mocassin.Packages.Build.BuildResult!
+Mocassin.Packages.Build.BuildFinished.Result.init -> void
+Mocassin.Packages.Build.BuildIdentity
+Mocassin.Packages.Build.BuildIdentity.<Clone>$() -> Mocassin.Packages.Build.BuildIdentity!
+Mocassin.Packages.Build.BuildIdentity.BuildIdentity(System.Guid? ProjectId, string? ModelHash, string? DocumentHash, string? ModelSignature, string? ParameterizationSignature) -> void
+Mocassin.Packages.Build.BuildIdentity.Deconstruct(out System.Guid? ProjectId, out string? ModelHash, out string? DocumentHash, out string? ModelSignature, out string? ParameterizationSignature) -> void
+Mocassin.Packages.Build.BuildIdentity.DocumentHash.get -> string?
+Mocassin.Packages.Build.BuildIdentity.DocumentHash.init -> void
+Mocassin.Packages.Build.BuildIdentity.Equals(Mocassin.Packages.Build.BuildIdentity? other) -> bool
+Mocassin.Packages.Build.BuildIdentity.ModelHash.get -> string?
+Mocassin.Packages.Build.BuildIdentity.ModelHash.init -> void
+Mocassin.Packages.Build.BuildIdentity.ModelSignature.get -> string?
+Mocassin.Packages.Build.BuildIdentity.ModelSignature.init -> void
+Mocassin.Packages.Build.BuildIdentity.ParameterizationSignature.get -> string?
+Mocassin.Packages.Build.BuildIdentity.ParameterizationSignature.init -> void
+Mocassin.Packages.Build.BuildIdentity.ProjectId.get -> System.Guid?
+Mocassin.Packages.Build.BuildIdentity.ProjectId.init -> void
+Mocassin.Packages.Build.BuildLog
+Mocassin.Packages.Build.BuildLog.BuildLog(string! Level, string! Message) -> void
+Mocassin.Packages.Build.BuildLog.Deconstruct(out string! Level, out string! Message) -> void
+Mocassin.Packages.Build.BuildLog.Equals(Mocassin.Packages.Build.BuildLog? other) -> bool
+Mocassin.Packages.Build.BuildLog.Level.get -> string!
+Mocassin.Packages.Build.BuildLog.Level.init -> void
+Mocassin.Packages.Build.BuildLog.Message.get -> string!
+Mocassin.Packages.Build.BuildLog.Message.init -> void
+Mocassin.Packages.Build.BuildOptions
+Mocassin.Packages.Build.BuildOptions.<Clone>$() -> Mocassin.Packages.Build.BuildOptions!
+Mocassin.Packages.Build.BuildOptions.BuildOptions() -> void
+Mocassin.Packages.Build.BuildOptions.Equals(Mocassin.Packages.Build.BuildOptions? other) -> bool
+Mocassin.Packages.Build.BuildOptions.EventChannelCapacity.get -> int
+Mocassin.Packages.Build.BuildOptions.EventChannelCapacity.init -> void
+Mocassin.Packages.Build.BuildOptions.ProgressInterval.get -> System.TimeSpan
+Mocassin.Packages.Build.BuildOptions.ProgressInterval.init -> void
+Mocassin.Packages.Build.BuildOptions.TimeProvider.get -> System.TimeProvider!
+Mocassin.Packages.Build.BuildOptions.TimeProvider.init -> void
+Mocassin.Packages.Build.BuildPathResolver
+Mocassin.Packages.Build.BuildPipeline
+Mocassin.Packages.Build.BuildPipeline.BuildAsync(Mocassin.Packages.Build.BuildRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<Mocassin.Packages.Build.BuildEvent!>!
+Mocassin.Packages.Build.BuildPipeline.BuildPipeline() -> void
+Mocassin.Packages.Build.BuildPipeline.BuildToCompletionAsync(Mocassin.Packages.Build.BuildRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Mocassin.Packages.Build.BuildResult!>!
+Mocassin.Packages.Build.BuildPreview
+Mocassin.Packages.Build.BuildPreview.<Clone>$() -> Mocassin.Packages.Build.BuildPreview!
+Mocassin.Packages.Build.BuildPreview.BuildPreview(string! JobTemplateId, string! JobTemplateName, int TotalJobs, System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Build.BuildPreviewCollection!> Collections, System.TimeSpan Elapsed) -> void
+Mocassin.Packages.Build.BuildPreview.Collections.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Build.BuildPreviewCollection!>
+Mocassin.Packages.Build.BuildPreview.Collections.init -> void
+Mocassin.Packages.Build.BuildPreview.Deconstruct(out string! JobTemplateId, out string! JobTemplateName, out int TotalJobs, out System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Build.BuildPreviewCollection!> Collections, out System.TimeSpan Elapsed) -> void
+Mocassin.Packages.Build.BuildPreview.Elapsed.get -> System.TimeSpan
+Mocassin.Packages.Build.BuildPreview.Elapsed.init -> void
+Mocassin.Packages.Build.BuildPreview.Equals(Mocassin.Packages.Build.BuildPreview? other) -> bool
+Mocassin.Packages.Build.BuildPreview.JobTemplateId.get -> string!
+Mocassin.Packages.Build.BuildPreview.JobTemplateId.init -> void
+Mocassin.Packages.Build.BuildPreview.JobTemplateName.get -> string!
+Mocassin.Packages.Build.BuildPreview.JobTemplateName.init -> void
+Mocassin.Packages.Build.BuildPreview.TotalJobs.get -> int
+Mocassin.Packages.Build.BuildPreview.TotalJobs.init -> void
+Mocassin.Packages.Build.BuildPreviewCollection
+Mocassin.Packages.Build.BuildPreviewCollection.<Clone>$() -> Mocassin.Packages.Build.BuildPreviewCollection!
+Mocassin.Packages.Build.BuildPreviewCollection.BuildPreviewCollection(string! Id, string! Name, string! SimulationId, string! Kind, bool UseDualDofCorrection, int JobCount, int ConfigCount, System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Build.BuildPreviewOptimizer!> Optimizers, System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Build.BuildPreviewConfig!> Configs) -> void
+Mocassin.Packages.Build.BuildPreviewCollection.ConfigCount.get -> int
+Mocassin.Packages.Build.BuildPreviewCollection.ConfigCount.init -> void
+Mocassin.Packages.Build.BuildPreviewCollection.Configs.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Build.BuildPreviewConfig!>
+Mocassin.Packages.Build.BuildPreviewCollection.Configs.init -> void
+Mocassin.Packages.Build.BuildPreviewCollection.Deconstruct(out string! Id, out string! Name, out string! SimulationId, out string! Kind, out bool UseDualDofCorrection, out int JobCount, out int ConfigCount, out System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Build.BuildPreviewOptimizer!> Optimizers, out System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Build.BuildPreviewConfig!> Configs) -> void
+Mocassin.Packages.Build.BuildPreviewCollection.Equals(Mocassin.Packages.Build.BuildPreviewCollection? other) -> bool
+Mocassin.Packages.Build.BuildPreviewCollection.Id.get -> string!
+Mocassin.Packages.Build.BuildPreviewCollection.Id.init -> void
+Mocassin.Packages.Build.BuildPreviewCollection.JobCount.get -> int
+Mocassin.Packages.Build.BuildPreviewCollection.JobCount.init -> void
+Mocassin.Packages.Build.BuildPreviewCollection.Kind.get -> string!
+Mocassin.Packages.Build.BuildPreviewCollection.Kind.init -> void
+Mocassin.Packages.Build.BuildPreviewCollection.Name.get -> string!
+Mocassin.Packages.Build.BuildPreviewCollection.Name.init -> void
+Mocassin.Packages.Build.BuildPreviewCollection.Optimizers.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Build.BuildPreviewOptimizer!>
+Mocassin.Packages.Build.BuildPreviewCollection.Optimizers.init -> void
+Mocassin.Packages.Build.BuildPreviewCollection.SimulationId.get -> string!
+Mocassin.Packages.Build.BuildPreviewCollection.SimulationId.init -> void
+Mocassin.Packages.Build.BuildPreviewCollection.UseDualDofCorrection.get -> bool
+Mocassin.Packages.Build.BuildPreviewCollection.UseDualDofCorrection.init -> void
+Mocassin.Packages.Build.BuildPreviewConfig
+Mocassin.Packages.Build.BuildPreviewConfig.<Clone>$() -> Mocassin.Packages.Build.BuildPreviewConfig!
+Mocassin.Packages.Build.BuildPreviewConfig.BuildPreviewConfig(string! Id, string! Name, int JobCount, int CellA, int CellB, int CellC, int PositionCount, double TotalChargeBefore, double TotalChargeAfter, bool IsChargeNeutral, System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Build.BuildPreviewDoping!> Dopings) -> void
+Mocassin.Packages.Build.BuildPreviewConfig.CellA.get -> int
+Mocassin.Packages.Build.BuildPreviewConfig.CellA.init -> void
+Mocassin.Packages.Build.BuildPreviewConfig.CellB.get -> int
+Mocassin.Packages.Build.BuildPreviewConfig.CellB.init -> void
+Mocassin.Packages.Build.BuildPreviewConfig.CellC.get -> int
+Mocassin.Packages.Build.BuildPreviewConfig.CellC.init -> void
+Mocassin.Packages.Build.BuildPreviewConfig.Deconstruct(out string! Id, out string! Name, out int JobCount, out int CellA, out int CellB, out int CellC, out int PositionCount, out double TotalChargeBefore, out double TotalChargeAfter, out bool IsChargeNeutral, out System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Build.BuildPreviewDoping!> Dopings) -> void
+Mocassin.Packages.Build.BuildPreviewConfig.Dopings.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Build.BuildPreviewDoping!>
+Mocassin.Packages.Build.BuildPreviewConfig.Dopings.init -> void
+Mocassin.Packages.Build.BuildPreviewConfig.Equals(Mocassin.Packages.Build.BuildPreviewConfig? other) -> bool
+Mocassin.Packages.Build.BuildPreviewConfig.Id.get -> string!
+Mocassin.Packages.Build.BuildPreviewConfig.Id.init -> void
+Mocassin.Packages.Build.BuildPreviewConfig.IsChargeNeutral.get -> bool
+Mocassin.Packages.Build.BuildPreviewConfig.IsChargeNeutral.init -> void
+Mocassin.Packages.Build.BuildPreviewConfig.JobCount.get -> int
+Mocassin.Packages.Build.BuildPreviewConfig.JobCount.init -> void
+Mocassin.Packages.Build.BuildPreviewConfig.Name.get -> string!
+Mocassin.Packages.Build.BuildPreviewConfig.Name.init -> void
+Mocassin.Packages.Build.BuildPreviewConfig.PositionCount.get -> int
+Mocassin.Packages.Build.BuildPreviewConfig.PositionCount.init -> void
+Mocassin.Packages.Build.BuildPreviewConfig.TotalChargeAfter.get -> double
+Mocassin.Packages.Build.BuildPreviewConfig.TotalChargeAfter.init -> void
+Mocassin.Packages.Build.BuildPreviewConfig.TotalChargeBefore.get -> double
+Mocassin.Packages.Build.BuildPreviewConfig.TotalChargeBefore.init -> void
+Mocassin.Packages.Build.BuildPreviewDoping
+Mocassin.Packages.Build.BuildPreviewDoping.<Clone>$() -> Mocassin.Packages.Build.BuildPreviewDoping!
+Mocassin.Packages.Build.BuildPreviewDoping.AppliedDependent.get -> int
+Mocassin.Packages.Build.BuildPreviewDoping.AppliedDependent.init -> void
+Mocassin.Packages.Build.BuildPreviewDoping.AppliedPrimary.get -> int
+Mocassin.Packages.Build.BuildPreviewDoping.AppliedPrimary.init -> void
+Mocassin.Packages.Build.BuildPreviewDoping.AvailablePrimary.get -> int
+Mocassin.Packages.Build.BuildPreviewDoping.AvailablePrimary.init -> void
+Mocassin.Packages.Build.BuildPreviewDoping.BuildPreviewDoping(string! DopingId, int Priority, double RequestedFraction, int AvailablePrimary, int RequestedPrimary, int AppliedPrimary, int AppliedDependent, double EffectiveFraction) -> void
+Mocassin.Packages.Build.BuildPreviewDoping.Deconstruct(out string! DopingId, out int Priority, out double RequestedFraction, out int AvailablePrimary, out int RequestedPrimary, out int AppliedPrimary, out int AppliedDependent, out double EffectiveFraction) -> void
+Mocassin.Packages.Build.BuildPreviewDoping.DopingId.get -> string!
+Mocassin.Packages.Build.BuildPreviewDoping.DopingId.init -> void
+Mocassin.Packages.Build.BuildPreviewDoping.EffectiveFraction.get -> double
+Mocassin.Packages.Build.BuildPreviewDoping.EffectiveFraction.init -> void
+Mocassin.Packages.Build.BuildPreviewDoping.Equals(Mocassin.Packages.Build.BuildPreviewDoping? other) -> bool
+Mocassin.Packages.Build.BuildPreviewDoping.Priority.get -> int
+Mocassin.Packages.Build.BuildPreviewDoping.Priority.init -> void
+Mocassin.Packages.Build.BuildPreviewDoping.RequestedFraction.get -> double
+Mocassin.Packages.Build.BuildPreviewDoping.RequestedFraction.init -> void
+Mocassin.Packages.Build.BuildPreviewDoping.RequestedPrimary.get -> int
+Mocassin.Packages.Build.BuildPreviewDoping.RequestedPrimary.init -> void
+Mocassin.Packages.Build.BuildPreviewOptimizer
+Mocassin.Packages.Build.BuildPreviewOptimizer.<Clone>$() -> Mocassin.Packages.Build.BuildPreviewOptimizer!
+Mocassin.Packages.Build.BuildPreviewOptimizer.BuildPreviewOptimizer(string! SiteId, string! ParticleId, int TargetCount, int? RemovedStartOptions) -> void
+Mocassin.Packages.Build.BuildPreviewOptimizer.Deconstruct(out string! SiteId, out string! ParticleId, out int TargetCount, out int? RemovedStartOptions) -> void
+Mocassin.Packages.Build.BuildPreviewOptimizer.Equals(Mocassin.Packages.Build.BuildPreviewOptimizer? other) -> bool
+Mocassin.Packages.Build.BuildPreviewOptimizer.ParticleId.get -> string!
+Mocassin.Packages.Build.BuildPreviewOptimizer.ParticleId.init -> void
+Mocassin.Packages.Build.BuildPreviewOptimizer.RemovedStartOptions.get -> int?
+Mocassin.Packages.Build.BuildPreviewOptimizer.RemovedStartOptions.init -> void
+Mocassin.Packages.Build.BuildPreviewOptimizer.SiteId.get -> string!
+Mocassin.Packages.Build.BuildPreviewOptimizer.SiteId.init -> void
+Mocassin.Packages.Build.BuildPreviewOptimizer.TargetCount.get -> int
+Mocassin.Packages.Build.BuildPreviewOptimizer.TargetCount.init -> void
+Mocassin.Packages.Build.BuildProgress
+Mocassin.Packages.Build.BuildProgress.BuildProgress(Mocassin.Packages.Build.BuildStage Stage, int Completed, int Total, string? Current, System.TimeSpan Elapsed) -> void
+Mocassin.Packages.Build.BuildProgress.Completed.get -> int
+Mocassin.Packages.Build.BuildProgress.Completed.init -> void
+Mocassin.Packages.Build.BuildProgress.Current.get -> string?
+Mocassin.Packages.Build.BuildProgress.Current.init -> void
+Mocassin.Packages.Build.BuildProgress.Deconstruct(out Mocassin.Packages.Build.BuildStage Stage, out int Completed, out int Total, out string? Current, out System.TimeSpan Elapsed) -> void
+Mocassin.Packages.Build.BuildProgress.Elapsed.get -> System.TimeSpan
+Mocassin.Packages.Build.BuildProgress.Elapsed.init -> void
+Mocassin.Packages.Build.BuildProgress.Equals(Mocassin.Packages.Build.BuildProgress? other) -> bool
+Mocassin.Packages.Build.BuildProgress.Stage.get -> Mocassin.Packages.Build.BuildStage
+Mocassin.Packages.Build.BuildProgress.Stage.init -> void
+Mocassin.Packages.Build.BuildProgress.Total.get -> int
+Mocassin.Packages.Build.BuildProgress.Total.init -> void
+Mocassin.Packages.Build.BuildRequest
+Mocassin.Packages.Build.BuildRequest.<Clone>$() -> Mocassin.Packages.Build.BuildRequest!
+Mocassin.Packages.Build.BuildRequest.BuildRequest() -> void
+Mocassin.Packages.Build.BuildRequest.BuildTemplateId.get -> Mocassin.Core.Ids.BuildTemplateId?
+Mocassin.Packages.Build.BuildRequest.BuildTemplateId.init -> void
+Mocassin.Packages.Build.BuildRequest.Compact.get -> bool
+Mocassin.Packages.Build.BuildRequest.Compact.init -> void
+Mocassin.Packages.Build.BuildRequest.CreatedUtc.get -> System.DateTimeOffset?
+Mocassin.Packages.Build.BuildRequest.CreatedUtc.init -> void
+Mocassin.Packages.Build.BuildRequest.Equals(Mocassin.Packages.Build.BuildRequest? other) -> bool
+Mocassin.Packages.Build.BuildRequest.JobSelection.get -> string!
+Mocassin.Packages.Build.BuildRequest.JobSelection.init -> void
+Mocassin.Packages.Build.BuildRequest.JobTemplateId.get -> Mocassin.Core.Ids.JobTemplateId?
+Mocassin.Packages.Build.BuildRequest.JobTemplateId.init -> void
+Mocassin.Packages.Build.BuildRequest.MaxDegreeOfParallelism.get -> int
+Mocassin.Packages.Build.BuildRequest.MaxDegreeOfParallelism.init -> void
+Mocassin.Packages.Build.BuildRequest.Options.get -> Mocassin.Packages.Build.BuildOptions!
+Mocassin.Packages.Build.BuildRequest.Options.init -> void
+Mocassin.Packages.Build.BuildRequest.Overwrite.get -> bool
+Mocassin.Packages.Build.BuildRequest.Overwrite.init -> void
+Mocassin.Packages.Build.BuildRequest.ParameterizationId.get -> Mocassin.Core.Ids.ParameterizationId?
+Mocassin.Packages.Build.BuildRequest.ParameterizationId.init -> void
+Mocassin.Packages.Build.BuildRequest.Preview.get -> bool
+Mocassin.Packages.Build.BuildRequest.Preview.init -> void
+Mocassin.Packages.Build.BuildRequest.ProjectPath.get -> string!
+Mocassin.Packages.Build.BuildRequest.ProjectPath.init -> void
+Mocassin.Packages.Build.BuildRequest.TargetPath.get -> string?
+Mocassin.Packages.Build.BuildRequest.TargetPath.init -> void
+Mocassin.Packages.Build.BuildRequest.WarningsAsErrors.get -> bool
+Mocassin.Packages.Build.BuildRequest.WarningsAsErrors.init -> void
+Mocassin.Packages.Build.BuildResult
+Mocassin.Packages.Build.BuildResult.<Clone>$() -> Mocassin.Packages.Build.BuildResult!
+Mocassin.Packages.Build.BuildResult.BuildResult(Mocassin.Packages.Build.BuildStatus Status, Mocassin.Packages.Build.BuildFailureKind Failure, Mocassin.Packages.Build.BuildIdentity! Identity, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> Diagnostics, Mocassin.Packages.Build.BuildSelection? Selection, Mocassin.Packages.Build.JobSelectionResult? JobSelection, Mocassin.Packages.Build.BuildPreview? Preview, Mocassin.Packages.SimulationPackage.PackageWriteResult? Package, System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Build.BuildStageTiming!> Timings, System.TimeSpan Elapsed) -> void
+Mocassin.Packages.Build.BuildResult.Deconstruct(out Mocassin.Packages.Build.BuildStatus Status, out Mocassin.Packages.Build.BuildFailureKind Failure, out Mocassin.Packages.Build.BuildIdentity! Identity, out System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> Diagnostics, out Mocassin.Packages.Build.BuildSelection? Selection, out Mocassin.Packages.Build.JobSelectionResult? JobSelection, out Mocassin.Packages.Build.BuildPreview? Preview, out Mocassin.Packages.SimulationPackage.PackageWriteResult? Package, out System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Build.BuildStageTiming!> Timings, out System.TimeSpan Elapsed) -> void
+Mocassin.Packages.Build.BuildResult.Diagnostics.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!>
+Mocassin.Packages.Build.BuildResult.Diagnostics.init -> void
+Mocassin.Packages.Build.BuildResult.Elapsed.get -> System.TimeSpan
+Mocassin.Packages.Build.BuildResult.Elapsed.init -> void
+Mocassin.Packages.Build.BuildResult.Equals(Mocassin.Packages.Build.BuildResult? other) -> bool
+Mocassin.Packages.Build.BuildResult.Failure.get -> Mocassin.Packages.Build.BuildFailureKind
+Mocassin.Packages.Build.BuildResult.Failure.init -> void
+Mocassin.Packages.Build.BuildResult.Identity.get -> Mocassin.Packages.Build.BuildIdentity!
+Mocassin.Packages.Build.BuildResult.Identity.init -> void
+Mocassin.Packages.Build.BuildResult.JobSelection.get -> Mocassin.Packages.Build.JobSelectionResult?
+Mocassin.Packages.Build.BuildResult.JobSelection.init -> void
+Mocassin.Packages.Build.BuildResult.Package.get -> Mocassin.Packages.SimulationPackage.PackageWriteResult?
+Mocassin.Packages.Build.BuildResult.Package.init -> void
+Mocassin.Packages.Build.BuildResult.Preview.get -> Mocassin.Packages.Build.BuildPreview?
+Mocassin.Packages.Build.BuildResult.Preview.init -> void
+Mocassin.Packages.Build.BuildResult.Selection.get -> Mocassin.Packages.Build.BuildSelection?
+Mocassin.Packages.Build.BuildResult.Selection.init -> void
+Mocassin.Packages.Build.BuildResult.Status.get -> Mocassin.Packages.Build.BuildStatus
+Mocassin.Packages.Build.BuildResult.Status.init -> void
+Mocassin.Packages.Build.BuildResult.Timings.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Build.BuildStageTiming!>
+Mocassin.Packages.Build.BuildResult.Timings.init -> void
+Mocassin.Packages.Build.BuildSelection
+Mocassin.Packages.Build.BuildSelection.<Clone>$() -> Mocassin.Packages.Build.BuildSelection!
+Mocassin.Packages.Build.BuildSelection.BuildSelection(Mocassin.Core.Model.BuildTemplate? BuildTemplate, Mocassin.Core.Model.Jobs.JobTemplate! JobTemplate, Mocassin.Core.Model.ParameterizationTemplate? Parameterization, bool ImplicitDefaultParameterization, string? OutputName) -> void
+Mocassin.Packages.Build.BuildSelection.BuildTemplate.get -> Mocassin.Core.Model.BuildTemplate?
+Mocassin.Packages.Build.BuildSelection.BuildTemplate.init -> void
+Mocassin.Packages.Build.BuildSelection.Deconstruct(out Mocassin.Core.Model.BuildTemplate? BuildTemplate, out Mocassin.Core.Model.Jobs.JobTemplate! JobTemplate, out Mocassin.Core.Model.ParameterizationTemplate? Parameterization, out bool ImplicitDefaultParameterization, out string? OutputName) -> void
+Mocassin.Packages.Build.BuildSelection.Equals(Mocassin.Packages.Build.BuildSelection? other) -> bool
+Mocassin.Packages.Build.BuildSelection.ImplicitDefaultParameterization.get -> bool
+Mocassin.Packages.Build.BuildSelection.ImplicitDefaultParameterization.init -> void
+Mocassin.Packages.Build.BuildSelection.JobTemplate.get -> Mocassin.Core.Model.Jobs.JobTemplate!
+Mocassin.Packages.Build.BuildSelection.JobTemplate.init -> void
+Mocassin.Packages.Build.BuildSelection.OutputName.get -> string?
+Mocassin.Packages.Build.BuildSelection.OutputName.init -> void
+Mocassin.Packages.Build.BuildSelection.Parameterization.get -> Mocassin.Core.Model.ParameterizationTemplate?
+Mocassin.Packages.Build.BuildSelection.Parameterization.init -> void
+Mocassin.Packages.Build.BuildSelectionResolveResult
+Mocassin.Packages.Build.BuildSelectionResolveResult.<Clone>$() -> Mocassin.Packages.Build.BuildSelectionResolveResult!
+Mocassin.Packages.Build.BuildSelectionResolveResult.BuildSelectionResolveResult(Mocassin.Packages.Build.BuildSelection? Selection, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> Diagnostics) -> void
+Mocassin.Packages.Build.BuildSelectionResolveResult.Deconstruct(out Mocassin.Packages.Build.BuildSelection? Selection, out System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> Diagnostics) -> void
+Mocassin.Packages.Build.BuildSelectionResolveResult.Diagnostics.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!>
+Mocassin.Packages.Build.BuildSelectionResolveResult.Diagnostics.init -> void
+Mocassin.Packages.Build.BuildSelectionResolveResult.Equals(Mocassin.Packages.Build.BuildSelectionResolveResult? other) -> bool
+Mocassin.Packages.Build.BuildSelectionResolveResult.IsSuccess.get -> bool
+Mocassin.Packages.Build.BuildSelectionResolveResult.Selection.get -> Mocassin.Packages.Build.BuildSelection?
+Mocassin.Packages.Build.BuildSelectionResolveResult.Selection.init -> void
+Mocassin.Packages.Build.BuildSelectionResolver
+Mocassin.Packages.Build.BuildStage
+Mocassin.Packages.Build.BuildStage.Compile = 3 -> Mocassin.Packages.Build.BuildStage
+Mocassin.Packages.Build.BuildStage.ExpandJobs = 6 -> Mocassin.Packages.Build.BuildStage
+Mocassin.Packages.Build.BuildStage.GenerateAndWriteJobs = 7 -> Mocassin.Packages.Build.BuildStage
+Mocassin.Packages.Build.BuildStage.Load = 0 -> Mocassin.Packages.Build.BuildStage
+Mocassin.Packages.Build.BuildStage.Parameterize = 5 -> Mocassin.Packages.Build.BuildStage
+Mocassin.Packages.Build.BuildStage.Publish = 8 -> Mocassin.Packages.Build.BuildStage
+Mocassin.Packages.Build.BuildStage.Select = 1 -> Mocassin.Packages.Build.BuildStage
+Mocassin.Packages.Build.BuildStage.Validate = 2 -> Mocassin.Packages.Build.BuildStage
+Mocassin.Packages.Build.BuildStage.ValidateBuild = 4 -> Mocassin.Packages.Build.BuildStage
+Mocassin.Packages.Build.BuildStageCompleted
+Mocassin.Packages.Build.BuildStageCompleted.BuildStageCompleted(Mocassin.Packages.Build.BuildStage Stage, System.TimeSpan Elapsed) -> void
+Mocassin.Packages.Build.BuildStageCompleted.Deconstruct(out Mocassin.Packages.Build.BuildStage Stage, out System.TimeSpan Elapsed) -> void
+Mocassin.Packages.Build.BuildStageCompleted.Elapsed.get -> System.TimeSpan
+Mocassin.Packages.Build.BuildStageCompleted.Elapsed.init -> void
+Mocassin.Packages.Build.BuildStageCompleted.Equals(Mocassin.Packages.Build.BuildStageCompleted? other) -> bool
+Mocassin.Packages.Build.BuildStageCompleted.Stage.get -> Mocassin.Packages.Build.BuildStage
+Mocassin.Packages.Build.BuildStageCompleted.Stage.init -> void
+Mocassin.Packages.Build.BuildStageStarted
+Mocassin.Packages.Build.BuildStageStarted.BuildStageStarted(Mocassin.Packages.Build.BuildStage Stage) -> void
+Mocassin.Packages.Build.BuildStageStarted.Deconstruct(out Mocassin.Packages.Build.BuildStage Stage) -> void
+Mocassin.Packages.Build.BuildStageStarted.Equals(Mocassin.Packages.Build.BuildStageStarted? other) -> bool
+Mocassin.Packages.Build.BuildStageStarted.Stage.get -> Mocassin.Packages.Build.BuildStage
+Mocassin.Packages.Build.BuildStageStarted.Stage.init -> void
+Mocassin.Packages.Build.BuildStageTiming
+Mocassin.Packages.Build.BuildStageTiming.<Clone>$() -> Mocassin.Packages.Build.BuildStageTiming!
+Mocassin.Packages.Build.BuildStageTiming.BuildStageTiming(Mocassin.Packages.Build.BuildStage Stage, System.TimeSpan Elapsed) -> void
+Mocassin.Packages.Build.BuildStageTiming.Deconstruct(out Mocassin.Packages.Build.BuildStage Stage, out System.TimeSpan Elapsed) -> void
+Mocassin.Packages.Build.BuildStageTiming.Elapsed.get -> System.TimeSpan
+Mocassin.Packages.Build.BuildStageTiming.Elapsed.init -> void
+Mocassin.Packages.Build.BuildStageTiming.Equals(Mocassin.Packages.Build.BuildStageTiming? other) -> bool
+Mocassin.Packages.Build.BuildStageTiming.Stage.get -> Mocassin.Packages.Build.BuildStage
+Mocassin.Packages.Build.BuildStageTiming.Stage.init -> void
+Mocassin.Packages.Build.BuildStarted
+Mocassin.Packages.Build.BuildStarted.BuildStarted(int ExpandedJobCount, int SelectedJobCount) -> void
+Mocassin.Packages.Build.BuildStarted.Deconstruct(out int ExpandedJobCount, out int SelectedJobCount) -> void
+Mocassin.Packages.Build.BuildStarted.Equals(Mocassin.Packages.Build.BuildStarted? other) -> bool
+Mocassin.Packages.Build.BuildStarted.ExpandedJobCount.get -> int
+Mocassin.Packages.Build.BuildStarted.ExpandedJobCount.init -> void
+Mocassin.Packages.Build.BuildStarted.SelectedJobCount.get -> int
+Mocassin.Packages.Build.BuildStarted.SelectedJobCount.init -> void
+Mocassin.Packages.Build.BuildStatus
+Mocassin.Packages.Build.BuildStatus.Cancelled = 2 -> Mocassin.Packages.Build.BuildStatus
+Mocassin.Packages.Build.BuildStatus.Failed = 1 -> Mocassin.Packages.Build.BuildStatus
+Mocassin.Packages.Build.BuildStatus.Succeeded = 0 -> Mocassin.Packages.Build.BuildStatus
+Mocassin.Packages.Build.IBuildPipeline
+Mocassin.Packages.Build.IBuildPipeline.BuildAsync(Mocassin.Packages.Build.BuildRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<Mocassin.Packages.Build.BuildEvent!>!
+Mocassin.Packages.Build.IBuildPipeline.BuildToCompletionAsync(Mocassin.Packages.Build.BuildRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Mocassin.Packages.Build.BuildResult!>!
+Mocassin.Packages.Build.JobSelection
+Mocassin.Packages.Build.JobSelectionResult
+Mocassin.Packages.Build.JobSelectionResult.<Clone>$() -> Mocassin.Packages.Build.JobSelectionResult!
+Mocassin.Packages.Build.JobSelectionResult.Deconstruct(out string! Expression, out System.Collections.Immutable.ImmutableArray<int> JobIds, out int ExpandedCount, out string? Error) -> void
+Mocassin.Packages.Build.JobSelectionResult.Equals(Mocassin.Packages.Build.JobSelectionResult? other) -> bool
+Mocassin.Packages.Build.JobSelectionResult.Error.get -> string?
+Mocassin.Packages.Build.JobSelectionResult.Error.init -> void
+Mocassin.Packages.Build.JobSelectionResult.ExpandedCount.get -> int
+Mocassin.Packages.Build.JobSelectionResult.ExpandedCount.init -> void
+Mocassin.Packages.Build.JobSelectionResult.Expression.get -> string!
+Mocassin.Packages.Build.JobSelectionResult.Expression.init -> void
+Mocassin.Packages.Build.JobSelectionResult.IsValid.get -> bool
+Mocassin.Packages.Build.JobSelectionResult.JobIds.get -> System.Collections.Immutable.ImmutableArray<int>
+Mocassin.Packages.Build.JobSelectionResult.JobIds.init -> void
+Mocassin.Packages.Build.JobSelectionResult.JobSelectionResult(string! Expression, System.Collections.Immutable.ImmutableArray<int> JobIds, int ExpandedCount, string? Error) -> void
+Mocassin.Packages.Build.JobSelectionResult.SelectedCount.get -> int
+abstract Mocassin.Packages.Build.BuildEvent.<Clone>$() -> Mocassin.Packages.Build.BuildEvent!
+override Mocassin.Packages.Build.BuildDiagnostic.<Clone>$() -> Mocassin.Packages.Build.BuildDiagnostic!
+override Mocassin.Packages.Build.BuildDiagnostic.Equals(object? obj) -> bool
+override Mocassin.Packages.Build.BuildDiagnostic.GetHashCode() -> int
+override Mocassin.Packages.Build.BuildDiagnostic.ToString() -> string!
+override Mocassin.Packages.Build.BuildEvent.Equals(object? obj) -> bool
+override Mocassin.Packages.Build.BuildEvent.GetHashCode() -> int
+override Mocassin.Packages.Build.BuildEvent.ToString() -> string!
+override Mocassin.Packages.Build.BuildFinished.<Clone>$() -> Mocassin.Packages.Build.BuildFinished!
+override Mocassin.Packages.Build.BuildFinished.Equals(object? obj) -> bool
+override Mocassin.Packages.Build.BuildFinished.GetHashCode() -> int
+override Mocassin.Packages.Build.BuildFinished.ToString() -> string!
+override Mocassin.Packages.Build.BuildIdentity.Equals(object? obj) -> bool
+override Mocassin.Packages.Build.BuildIdentity.GetHashCode() -> int
+override Mocassin.Packages.Build.BuildIdentity.ToString() -> string!
+override Mocassin.Packages.Build.BuildLog.<Clone>$() -> Mocassin.Packages.Build.BuildLog!
+override Mocassin.Packages.Build.BuildLog.Equals(object? obj) -> bool
+override Mocassin.Packages.Build.BuildLog.GetHashCode() -> int
+override Mocassin.Packages.Build.BuildLog.ToString() -> string!
+override Mocassin.Packages.Build.BuildOptions.Equals(object? obj) -> bool
+override Mocassin.Packages.Build.BuildOptions.GetHashCode() -> int
+override Mocassin.Packages.Build.BuildOptions.ToString() -> string!
+override Mocassin.Packages.Build.BuildPreview.Equals(object? obj) -> bool
+override Mocassin.Packages.Build.BuildPreview.GetHashCode() -> int
+override Mocassin.Packages.Build.BuildPreview.ToString() -> string!
+override Mocassin.Packages.Build.BuildPreviewCollection.Equals(object? obj) -> bool
+override Mocassin.Packages.Build.BuildPreviewCollection.GetHashCode() -> int
+override Mocassin.Packages.Build.BuildPreviewCollection.ToString() -> string!
+override Mocassin.Packages.Build.BuildPreviewConfig.Equals(object? obj) -> bool
+override Mocassin.Packages.Build.BuildPreviewConfig.GetHashCode() -> int
+override Mocassin.Packages.Build.BuildPreviewConfig.ToString() -> string!
+override Mocassin.Packages.Build.BuildPreviewDoping.Equals(object? obj) -> bool
+override Mocassin.Packages.Build.BuildPreviewDoping.GetHashCode() -> int
+override Mocassin.Packages.Build.BuildPreviewDoping.ToString() -> string!
+override Mocassin.Packages.Build.BuildPreviewOptimizer.Equals(object? obj) -> bool
+override Mocassin.Packages.Build.BuildPreviewOptimizer.GetHashCode() -> int
+override Mocassin.Packages.Build.BuildPreviewOptimizer.ToString() -> string!
+override Mocassin.Packages.Build.BuildProgress.<Clone>$() -> Mocassin.Packages.Build.BuildProgress!
+override Mocassin.Packages.Build.BuildProgress.Equals(object? obj) -> bool
+override Mocassin.Packages.Build.BuildProgress.GetHashCode() -> int
+override Mocassin.Packages.Build.BuildProgress.ToString() -> string!
+override Mocassin.Packages.Build.BuildRequest.Equals(object? obj) -> bool
+override Mocassin.Packages.Build.BuildRequest.GetHashCode() -> int
+override Mocassin.Packages.Build.BuildRequest.ToString() -> string!
+override Mocassin.Packages.Build.BuildResult.Equals(object? obj) -> bool
+override Mocassin.Packages.Build.BuildResult.GetHashCode() -> int
+override Mocassin.Packages.Build.BuildResult.ToString() -> string!
+override Mocassin.Packages.Build.BuildSelection.Equals(object? obj) -> bool
+override Mocassin.Packages.Build.BuildSelection.GetHashCode() -> int
+override Mocassin.Packages.Build.BuildSelection.ToString() -> string!
+override Mocassin.Packages.Build.BuildSelectionResolveResult.Equals(object? obj) -> bool
+override Mocassin.Packages.Build.BuildSelectionResolveResult.GetHashCode() -> int
+override Mocassin.Packages.Build.BuildSelectionResolveResult.ToString() -> string!
+override Mocassin.Packages.Build.BuildStageCompleted.<Clone>$() -> Mocassin.Packages.Build.BuildStageCompleted!
+override Mocassin.Packages.Build.BuildStageCompleted.Equals(object? obj) -> bool
+override Mocassin.Packages.Build.BuildStageCompleted.GetHashCode() -> int
+override Mocassin.Packages.Build.BuildStageCompleted.ToString() -> string!
+override Mocassin.Packages.Build.BuildStageStarted.<Clone>$() -> Mocassin.Packages.Build.BuildStageStarted!
+override Mocassin.Packages.Build.BuildStageStarted.Equals(object? obj) -> bool
+override Mocassin.Packages.Build.BuildStageStarted.GetHashCode() -> int
+override Mocassin.Packages.Build.BuildStageStarted.ToString() -> string!
+override Mocassin.Packages.Build.BuildStageTiming.Equals(object? obj) -> bool
+override Mocassin.Packages.Build.BuildStageTiming.GetHashCode() -> int
+override Mocassin.Packages.Build.BuildStageTiming.ToString() -> string!
+override Mocassin.Packages.Build.BuildStarted.<Clone>$() -> Mocassin.Packages.Build.BuildStarted!
+override Mocassin.Packages.Build.BuildStarted.Equals(object? obj) -> bool
+override Mocassin.Packages.Build.BuildStarted.GetHashCode() -> int
+override Mocassin.Packages.Build.BuildStarted.ToString() -> string!
+override Mocassin.Packages.Build.JobSelectionResult.Equals(object? obj) -> bool
+override Mocassin.Packages.Build.JobSelectionResult.GetHashCode() -> int
+override Mocassin.Packages.Build.JobSelectionResult.ToString() -> string!
+override sealed Mocassin.Packages.Build.BuildDiagnostic.Equals(Mocassin.Packages.Build.BuildEvent? other) -> bool
+override sealed Mocassin.Packages.Build.BuildFinished.Equals(Mocassin.Packages.Build.BuildEvent? other) -> bool
+override sealed Mocassin.Packages.Build.BuildLog.Equals(Mocassin.Packages.Build.BuildEvent? other) -> bool
+override sealed Mocassin.Packages.Build.BuildProgress.Equals(Mocassin.Packages.Build.BuildEvent? other) -> bool
+override sealed Mocassin.Packages.Build.BuildStageCompleted.Equals(Mocassin.Packages.Build.BuildEvent? other) -> bool
+override sealed Mocassin.Packages.Build.BuildStageStarted.Equals(Mocassin.Packages.Build.BuildEvent? other) -> bool
+override sealed Mocassin.Packages.Build.BuildStarted.Equals(Mocassin.Packages.Build.BuildEvent? other) -> bool
+static Mocassin.Packages.Build.BuildDiagnostic.operator !=(Mocassin.Packages.Build.BuildDiagnostic? left, Mocassin.Packages.Build.BuildDiagnostic? right) -> bool
+static Mocassin.Packages.Build.BuildDiagnostic.operator ==(Mocassin.Packages.Build.BuildDiagnostic? left, Mocassin.Packages.Build.BuildDiagnostic? right) -> bool
+static Mocassin.Packages.Build.BuildEvent.operator !=(Mocassin.Packages.Build.BuildEvent? left, Mocassin.Packages.Build.BuildEvent? right) -> bool
+static Mocassin.Packages.Build.BuildEvent.operator ==(Mocassin.Packages.Build.BuildEvent? left, Mocassin.Packages.Build.BuildEvent? right) -> bool
+static Mocassin.Packages.Build.BuildFinished.operator !=(Mocassin.Packages.Build.BuildFinished? left, Mocassin.Packages.Build.BuildFinished? right) -> bool
+static Mocassin.Packages.Build.BuildFinished.operator ==(Mocassin.Packages.Build.BuildFinished? left, Mocassin.Packages.Build.BuildFinished? right) -> bool
+static Mocassin.Packages.Build.BuildIdentity.Empty.get -> Mocassin.Packages.Build.BuildIdentity!
+static Mocassin.Packages.Build.BuildIdentity.operator !=(Mocassin.Packages.Build.BuildIdentity? left, Mocassin.Packages.Build.BuildIdentity? right) -> bool
+static Mocassin.Packages.Build.BuildIdentity.operator ==(Mocassin.Packages.Build.BuildIdentity? left, Mocassin.Packages.Build.BuildIdentity? right) -> bool
+static Mocassin.Packages.Build.BuildLog.operator !=(Mocassin.Packages.Build.BuildLog? left, Mocassin.Packages.Build.BuildLog? right) -> bool
+static Mocassin.Packages.Build.BuildLog.operator ==(Mocassin.Packages.Build.BuildLog? left, Mocassin.Packages.Build.BuildLog? right) -> bool
+static Mocassin.Packages.Build.BuildOptions.operator !=(Mocassin.Packages.Build.BuildOptions? left, Mocassin.Packages.Build.BuildOptions? right) -> bool
+static Mocassin.Packages.Build.BuildOptions.operator ==(Mocassin.Packages.Build.BuildOptions? left, Mocassin.Packages.Build.BuildOptions? right) -> bool
+static Mocassin.Packages.Build.BuildPathResolver.TryResolve(string! projectPath, string? targetPath, Mocassin.Core.Model.BuildTemplate? buildTemplate, out string? path, out string? error) -> bool
+static Mocassin.Packages.Build.BuildPreview.operator !=(Mocassin.Packages.Build.BuildPreview? left, Mocassin.Packages.Build.BuildPreview? right) -> bool
+static Mocassin.Packages.Build.BuildPreview.operator ==(Mocassin.Packages.Build.BuildPreview? left, Mocassin.Packages.Build.BuildPreview? right) -> bool
+static Mocassin.Packages.Build.BuildPreviewCollection.operator !=(Mocassin.Packages.Build.BuildPreviewCollection? left, Mocassin.Packages.Build.BuildPreviewCollection? right) -> bool
+static Mocassin.Packages.Build.BuildPreviewCollection.operator ==(Mocassin.Packages.Build.BuildPreviewCollection? left, Mocassin.Packages.Build.BuildPreviewCollection? right) -> bool
+static Mocassin.Packages.Build.BuildPreviewConfig.operator !=(Mocassin.Packages.Build.BuildPreviewConfig? left, Mocassin.Packages.Build.BuildPreviewConfig? right) -> bool
+static Mocassin.Packages.Build.BuildPreviewConfig.operator ==(Mocassin.Packages.Build.BuildPreviewConfig? left, Mocassin.Packages.Build.BuildPreviewConfig? right) -> bool
+static Mocassin.Packages.Build.BuildPreviewDoping.operator !=(Mocassin.Packages.Build.BuildPreviewDoping? left, Mocassin.Packages.Build.BuildPreviewDoping? right) -> bool
+static Mocassin.Packages.Build.BuildPreviewDoping.operator ==(Mocassin.Packages.Build.BuildPreviewDoping? left, Mocassin.Packages.Build.BuildPreviewDoping? right) -> bool
+static Mocassin.Packages.Build.BuildPreviewOptimizer.operator !=(Mocassin.Packages.Build.BuildPreviewOptimizer? left, Mocassin.Packages.Build.BuildPreviewOptimizer? right) -> bool
+static Mocassin.Packages.Build.BuildPreviewOptimizer.operator ==(Mocassin.Packages.Build.BuildPreviewOptimizer? left, Mocassin.Packages.Build.BuildPreviewOptimizer? right) -> bool
+static Mocassin.Packages.Build.BuildProgress.operator !=(Mocassin.Packages.Build.BuildProgress? left, Mocassin.Packages.Build.BuildProgress? right) -> bool
+static Mocassin.Packages.Build.BuildProgress.operator ==(Mocassin.Packages.Build.BuildProgress? left, Mocassin.Packages.Build.BuildProgress? right) -> bool
+static Mocassin.Packages.Build.BuildRequest.operator !=(Mocassin.Packages.Build.BuildRequest? left, Mocassin.Packages.Build.BuildRequest? right) -> bool
+static Mocassin.Packages.Build.BuildRequest.operator ==(Mocassin.Packages.Build.BuildRequest? left, Mocassin.Packages.Build.BuildRequest? right) -> bool
+static Mocassin.Packages.Build.BuildResult.operator !=(Mocassin.Packages.Build.BuildResult? left, Mocassin.Packages.Build.BuildResult? right) -> bool
+static Mocassin.Packages.Build.BuildResult.operator ==(Mocassin.Packages.Build.BuildResult? left, Mocassin.Packages.Build.BuildResult? right) -> bool
+static Mocassin.Packages.Build.BuildSelection.operator !=(Mocassin.Packages.Build.BuildSelection? left, Mocassin.Packages.Build.BuildSelection? right) -> bool
+static Mocassin.Packages.Build.BuildSelection.operator ==(Mocassin.Packages.Build.BuildSelection? left, Mocassin.Packages.Build.BuildSelection? right) -> bool
+static Mocassin.Packages.Build.BuildSelectionResolveResult.operator !=(Mocassin.Packages.Build.BuildSelectionResolveResult? left, Mocassin.Packages.Build.BuildSelectionResolveResult? right) -> bool
+static Mocassin.Packages.Build.BuildSelectionResolveResult.operator ==(Mocassin.Packages.Build.BuildSelectionResolveResult? left, Mocassin.Packages.Build.BuildSelectionResolveResult? right) -> bool
+static Mocassin.Packages.Build.BuildSelectionResolver.Resolve(Mocassin.Core.Project.Project! project, Mocassin.Packages.Build.BuildRequest! request) -> Mocassin.Packages.Build.BuildSelectionResolveResult!
+static Mocassin.Packages.Build.BuildStageCompleted.operator !=(Mocassin.Packages.Build.BuildStageCompleted? left, Mocassin.Packages.Build.BuildStageCompleted? right) -> bool
+static Mocassin.Packages.Build.BuildStageCompleted.operator ==(Mocassin.Packages.Build.BuildStageCompleted? left, Mocassin.Packages.Build.BuildStageCompleted? right) -> bool
+static Mocassin.Packages.Build.BuildStageStarted.operator !=(Mocassin.Packages.Build.BuildStageStarted? left, Mocassin.Packages.Build.BuildStageStarted? right) -> bool
+static Mocassin.Packages.Build.BuildStageStarted.operator ==(Mocassin.Packages.Build.BuildStageStarted? left, Mocassin.Packages.Build.BuildStageStarted? right) -> bool
+static Mocassin.Packages.Build.BuildStageTiming.operator !=(Mocassin.Packages.Build.BuildStageTiming? left, Mocassin.Packages.Build.BuildStageTiming? right) -> bool
+static Mocassin.Packages.Build.BuildStageTiming.operator ==(Mocassin.Packages.Build.BuildStageTiming? left, Mocassin.Packages.Build.BuildStageTiming? right) -> bool
+static Mocassin.Packages.Build.BuildStarted.operator !=(Mocassin.Packages.Build.BuildStarted? left, Mocassin.Packages.Build.BuildStarted? right) -> bool
+static Mocassin.Packages.Build.BuildStarted.operator ==(Mocassin.Packages.Build.BuildStarted? left, Mocassin.Packages.Build.BuildStarted? right) -> bool
+static Mocassin.Packages.Build.JobSelection.Normalize(System.Collections.Generic.IReadOnlyList<int>! ids) -> string!
+static Mocassin.Packages.Build.JobSelection.Parse(string! expression, int expandedCount) -> Mocassin.Packages.Build.JobSelectionResult!
+static Mocassin.Packages.Build.JobSelection.ValidateSyntax(string! expression) -> string?
+static Mocassin.Packages.Build.JobSelectionResult.operator !=(Mocassin.Packages.Build.JobSelectionResult? left, Mocassin.Packages.Build.JobSelectionResult? right) -> bool
+static Mocassin.Packages.Build.JobSelectionResult.operator ==(Mocassin.Packages.Build.JobSelectionResult? left, Mocassin.Packages.Build.JobSelectionResult? right) -> bool
+virtual Mocassin.Packages.Build.BuildEvent.EqualityContract.get -> System.Type!
+virtual Mocassin.Packages.Build.BuildEvent.Equals(Mocassin.Packages.Build.BuildEvent? other) -> bool
+virtual Mocassin.Packages.Build.BuildEvent.PrintMembers(System.Text.StringBuilder! builder) -> bool
+Mocassin.Packages.Projects.Templates.ProjectTemplate
+Mocassin.Packages.Projects.Templates.ProjectTemplate.<Clone>$() -> Mocassin.Packages.Projects.Templates.ProjectTemplate!
+Mocassin.Packages.Projects.Templates.ProjectTemplate.CreateProject(string! name, System.DateTimeOffset createdUtc) -> Mocassin.Core.Project.Project!
+Mocassin.Packages.Projects.Templates.ProjectTemplate.Deconstruct(out Mocassin.Packages.Projects.Templates.ProjectTemplateKind Kind, out string! DisplayName, out Mocassin.Core.Project.Project! Project) -> void
+Mocassin.Packages.Projects.Templates.ProjectTemplate.DisplayName.get -> string!
+Mocassin.Packages.Projects.Templates.ProjectTemplate.DisplayName.init -> void
+Mocassin.Packages.Projects.Templates.ProjectTemplate.Equals(Mocassin.Packages.Projects.Templates.ProjectTemplate? other) -> bool
+Mocassin.Packages.Projects.Templates.ProjectTemplate.Kind.get -> Mocassin.Packages.Projects.Templates.ProjectTemplateKind
+Mocassin.Packages.Projects.Templates.ProjectTemplate.Kind.init -> void
+Mocassin.Packages.Projects.Templates.ProjectTemplate.Project.get -> Mocassin.Core.Project.Project!
+Mocassin.Packages.Projects.Templates.ProjectTemplate.Project.init -> void
+Mocassin.Packages.Projects.Templates.ProjectTemplate.ProjectTemplate(Mocassin.Packages.Projects.Templates.ProjectTemplateKind Kind, string! DisplayName, Mocassin.Core.Project.Project! Project) -> void
+Mocassin.Packages.Projects.Templates.ProjectTemplateFactory
+Mocassin.Packages.Projects.Templates.ProjectTemplateKind
+Mocassin.Packages.Projects.Templates.ProjectTemplateKind.Blank = 0 -> Mocassin.Packages.Projects.Templates.ProjectTemplateKind
+Mocassin.Packages.Projects.Templates.ProjectTemplateKind.Ceria = 1 -> Mocassin.Packages.Projects.Templates.ProjectTemplateKind
+override Mocassin.Packages.Projects.Templates.ProjectTemplate.Equals(object? obj) -> bool
+override Mocassin.Packages.Projects.Templates.ProjectTemplate.GetHashCode() -> int
+override Mocassin.Packages.Projects.Templates.ProjectTemplate.ToString() -> string!
+static Mocassin.Packages.Projects.Templates.ProjectTemplate.operator !=(Mocassin.Packages.Projects.Templates.ProjectTemplate? left, Mocassin.Packages.Projects.Templates.ProjectTemplate? right) -> bool
+static Mocassin.Packages.Projects.Templates.ProjectTemplate.operator ==(Mocassin.Packages.Projects.Templates.ProjectTemplate? left, Mocassin.Packages.Projects.Templates.ProjectTemplate? right) -> bool
+static Mocassin.Packages.Projects.Templates.ProjectTemplateFactory.All.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Projects.Templates.ProjectTemplate!>
+static Mocassin.Packages.Projects.Templates.ProjectTemplateFactory.CreateProject(Mocassin.Packages.Projects.Templates.ProjectTemplateKind kind, string! name, System.DateTimeOffset createdUtc) -> Mocassin.Core.Project.Project!
+static Mocassin.Packages.Projects.Templates.ProjectTemplateFactory.Get(Mocassin.Packages.Projects.Templates.ProjectTemplateKind kind) -> Mocassin.Packages.Projects.Templates.ProjectTemplate!
+Mocassin.Packages.Projects.Templates.ProjectNameResult
+Mocassin.Packages.Projects.Templates.ProjectNameResult.Deconstruct(out bool IsSuccess, out string! Name, out Mocassin.Packages.Projects.Templates.ProjectPathFailure Failure, out string? Message) -> void
+Mocassin.Packages.Projects.Templates.ProjectNameResult.Equals(Mocassin.Packages.Projects.Templates.ProjectNameResult other) -> bool
+Mocassin.Packages.Projects.Templates.ProjectNameResult.Failure.get -> Mocassin.Packages.Projects.Templates.ProjectPathFailure
+Mocassin.Packages.Projects.Templates.ProjectNameResult.Failure.init -> void
+Mocassin.Packages.Projects.Templates.ProjectNameResult.IsSuccess.get -> bool
+Mocassin.Packages.Projects.Templates.ProjectNameResult.IsSuccess.init -> void
+Mocassin.Packages.Projects.Templates.ProjectNameResult.Message.get -> string?
+Mocassin.Packages.Projects.Templates.ProjectNameResult.Message.init -> void
+Mocassin.Packages.Projects.Templates.ProjectNameResult.Name.get -> string!
+Mocassin.Packages.Projects.Templates.ProjectNameResult.Name.init -> void
+Mocassin.Packages.Projects.Templates.ProjectNameResult.ProjectNameResult() -> void
+Mocassin.Packages.Projects.Templates.ProjectNameResult.ProjectNameResult(bool IsSuccess, string! Name, Mocassin.Packages.Projects.Templates.ProjectPathFailure Failure, string? Message) -> void
+Mocassin.Packages.Projects.Templates.ProjectPathFailure
+Mocassin.Packages.Projects.Templates.ProjectPathFailure.ControlCharacter = 5 -> Mocassin.Packages.Projects.Templates.ProjectPathFailure
+Mocassin.Packages.Projects.Templates.ProjectPathFailure.EmptyName = 1 -> Mocassin.Packages.Projects.Templates.ProjectPathFailure
+Mocassin.Packages.Projects.Templates.ProjectPathFailure.ExistingTarget = 8 -> Mocassin.Packages.Projects.Templates.ProjectPathFailure
+Mocassin.Packages.Projects.Templates.ProjectPathFailure.InvalidTargetPath = 7 -> Mocassin.Packages.Projects.Templates.ProjectPathFailure
+Mocassin.Packages.Projects.Templates.ProjectPathFailure.IoFailure = 9 -> Mocassin.Packages.Projects.Templates.ProjectPathFailure
+Mocassin.Packages.Projects.Templates.ProjectPathFailure.NameTooLong = 2 -> Mocassin.Packages.Projects.Templates.ProjectPathFailure
+Mocassin.Packages.Projects.Templates.ProjectPathFailure.None = 0 -> Mocassin.Packages.Projects.Templates.ProjectPathFailure
+Mocassin.Packages.Projects.Templates.ProjectPathFailure.ParentDirectory = 4 -> Mocassin.Packages.Projects.Templates.ProjectPathFailure
+Mocassin.Packages.Projects.Templates.ProjectPathFailure.PathSeparator = 3 -> Mocassin.Packages.Projects.Templates.ProjectPathFailure
+Mocassin.Packages.Projects.Templates.ProjectPathFailure.ReservedCharacter = 6 -> Mocassin.Packages.Projects.Templates.ProjectPathFailure
+Mocassin.Packages.Projects.Templates.ProjectPathRules
+Mocassin.Packages.Projects.Templates.ProjectTargetResult
+Mocassin.Packages.Projects.Templates.ProjectTargetResult.Deconstruct(out bool IsSuccess, out string! FullPath, out Mocassin.Packages.Projects.Templates.ProjectPathFailure Failure, out string? Message) -> void
+Mocassin.Packages.Projects.Templates.ProjectTargetResult.Equals(Mocassin.Packages.Projects.Templates.ProjectTargetResult other) -> bool
+Mocassin.Packages.Projects.Templates.ProjectTargetResult.Failure.get -> Mocassin.Packages.Projects.Templates.ProjectPathFailure
+Mocassin.Packages.Projects.Templates.ProjectTargetResult.Failure.init -> void
+Mocassin.Packages.Projects.Templates.ProjectTargetResult.FullPath.get -> string!
+Mocassin.Packages.Projects.Templates.ProjectTargetResult.FullPath.init -> void
+Mocassin.Packages.Projects.Templates.ProjectTargetResult.IsSuccess.get -> bool
+Mocassin.Packages.Projects.Templates.ProjectTargetResult.IsSuccess.init -> void
+Mocassin.Packages.Projects.Templates.ProjectTargetResult.Message.get -> string?
+Mocassin.Packages.Projects.Templates.ProjectTargetResult.Message.init -> void
+Mocassin.Packages.Projects.Templates.ProjectTargetResult.ProjectTargetResult() -> void
+Mocassin.Packages.Projects.Templates.ProjectTargetResult.ProjectTargetResult(bool IsSuccess, string! FullPath, Mocassin.Packages.Projects.Templates.ProjectPathFailure Failure, string? Message) -> void
+Mocassin.Packages.Projects.Templates.ProjectTargetState
+Mocassin.Packages.Projects.Templates.ProjectTargetState.Absent = 0 -> Mocassin.Packages.Projects.Templates.ProjectTargetState
+Mocassin.Packages.Projects.Templates.ProjectTargetState.Directory = 2 -> Mocassin.Packages.Projects.Templates.ProjectTargetState
+Mocassin.Packages.Projects.Templates.ProjectTargetState.File = 1 -> Mocassin.Packages.Projects.Templates.ProjectTargetState
+const Mocassin.Packages.Projects.Templates.ProjectPathRules.MaxNameLength = 128 -> int
+override Mocassin.Packages.Projects.Templates.ProjectNameResult.GetHashCode() -> int
+override Mocassin.Packages.Projects.Templates.ProjectTargetResult.GetHashCode() -> int
+static Mocassin.Packages.Projects.Templates.ProjectNameResult.operator !=(Mocassin.Packages.Projects.Templates.ProjectNameResult left, Mocassin.Packages.Projects.Templates.ProjectNameResult right) -> bool
+static Mocassin.Packages.Projects.Templates.ProjectNameResult.operator ==(Mocassin.Packages.Projects.Templates.ProjectNameResult left, Mocassin.Packages.Projects.Templates.ProjectNameResult right) -> bool
+static Mocassin.Packages.Projects.Templates.ProjectPathRules.GetMessage(Mocassin.Packages.Projects.Templates.ProjectPathFailure failure, string? detail = null) -> string!
+static Mocassin.Packages.Projects.Templates.ProjectPathRules.NormalizeName(string? rawName) -> Mocassin.Packages.Projects.Templates.ProjectNameResult
+static Mocassin.Packages.Projects.Templates.ProjectPathRules.ValidateTarget(string? directory, Mocassin.Packages.Projects.Templates.ProjectNameResult name, Mocassin.Packages.Projects.Templates.ProjectTargetState targetState) -> Mocassin.Packages.Projects.Templates.ProjectTargetResult
+static Mocassin.Packages.Projects.Templates.ProjectTargetResult.operator !=(Mocassin.Packages.Projects.Templates.ProjectTargetResult left, Mocassin.Packages.Projects.Templates.ProjectTargetResult right) -> bool
+static Mocassin.Packages.Projects.Templates.ProjectTargetResult.operator ==(Mocassin.Packages.Projects.Templates.ProjectTargetResult left, Mocassin.Packages.Projects.Templates.ProjectTargetResult right) -> bool
+~override Mocassin.Packages.Projects.Templates.ProjectNameResult.Equals(object obj) -> bool
+~override Mocassin.Packages.Projects.Templates.ProjectNameResult.ToString() -> string
+~override Mocassin.Packages.Projects.Templates.ProjectTargetResult.Equals(object obj) -> bool
+~override Mocassin.Packages.Projects.Templates.ProjectTargetResult.ToString() -> string
+static Mocassin.Packages.Projects.ProjectStore.DeleteAutosaveFile(string! autosavePath) -> bool

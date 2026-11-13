@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Mocassin.Packages</RootNamespace>
+    <AssemblyName>Mocassin.Packages</AssemblyName>
+    <IsPackable>true</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" PrivateAssets="all" />
+    <PackageReference Include="MessagePack" />
+    <PackageReference Include="Microsoft.Data.Sqlite" />
+    <AdditionalFiles Include="PublicAPI.Shipped.txt" />
+    <AdditionalFiles Include="PublicAPI.Unshipped.txt" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Projects/Templates/Assets/blank.mocprj" />
+    <EmbeddedResource Include="Projects/Templates/Assets/ceria.mocprj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Mocassin.Compilation/Mocassin.Compilation.csproj" />
+    <ProjectReference Include="../Mocassin.Contracts/Mocassin.Contracts.csproj" />
+    <ProjectReference Include="../Mocassin.Core/Mocassin.Core.csproj" />
+  </ItemGroup>
+</Project>
