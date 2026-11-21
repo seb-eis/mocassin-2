@@ -1,0 +1,19 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:overlay="using:Mocassin.App.ViewModels.Dialogs"
+             xmlns:dialogs="using:Mocassin.App.Views.Dialogs"
+             x:Class="Mocassin.App.Views.Dialogs.TextPromptDialogView"
+             x:DataType="overlay:TextPromptDialogViewModel">
+  <StackPanel Spacing="12">
+    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="{DynamicResource Mocassin.TitleFontSize}" LineHeight="{DynamicResource Mocassin.TitleLineHeight}" Foreground="{DynamicResource Mocassin.ForegroundStrongBrush}" TextWrapping="Wrap" />
+    <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
+    <TextBox Text="{Binding Text}"
+             PlaceholderText="{Binding Watermark}"
+             AcceptsReturn="False"
+             dialogs:DialogFocus.InitialFocus="True" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" />
+      <Button Content="OK" Command="{Binding ConfirmCommand}" Classes="accent" IsDefault="True" />
+    </StackPanel>
+  </StackPanel>
+</UserControl>
