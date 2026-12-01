@@ -1,0 +1,33 @@
+[package]
+name = "mocassin-solver"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Monte Carlo solver core for MOCASSIN packages"
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+mocassin-types.workspace = true
+mocassin-rng.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+criterion.workspace = true
+insta.workspace = true
+mocassin-msl.workspace = true
+
+[[bench]]
+name = "context"
+harness = false
+
+[[bench]]
+name = "energy"
+harness = false
