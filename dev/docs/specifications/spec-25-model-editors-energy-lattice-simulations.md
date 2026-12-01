@@ -1,0 +1,216 @@
+# Spec 25 — Energy, Lattice, and Simulation Editors
+
+## Purpose
+
+Complete the model-authoring GUI. These editors deal with the most expensive and least intuitive parts of the
+model, so they must show costs, geometric relationships, and the effect of changes before the user commits.
+
+## Scope
+
+In scope: editors for stable and unstable interaction environments, clusters, site energies, the default building
+block, occupation exchanges, dopings and their preview, and MMC/KMC simulations with cost previews and live
+validation. Out of scope: parameterization templates, job templates, and build UI (spec-26); 3D rendering
+(spec-27); and solver execution (spec-19).
+
+### Original reference
+
+- **Energy:** stable environment cutoff plus hollow-sphere filters; per-unstable-site environment (cutoff plus
+  filters); group interactions (center plus absolute geometry); site defect energies (particle × site × energy)
+  with a force-refresh action.
+- **Lattice:** read-only default building block; dopings (dopable/dopant/site); doping applications (primary and
+  counter doping, building block, priority, `UseCounterDoping`); building-block viewer.
+- **Simulations:** MMC/KMC WPF grids; transition assignment through selection dialogs; parameter editors for
+  temperature, MCSP, block count, time limit, and job count. KMC adds pre-run, normalization, and field; MMC adds
+  break tolerance, sample length, sample interval, and result sample.
+- Validation was separate; there was no cost preview and no inline explanation.
+
+## Design
+
+All list/table surfaces use the master-detail framework of spec-24A. The site-energy matrix is the dedicated matrix
+control, not a general table. No Avalonia `DataGrid`, `TreeDataGrid` Pro, or third-party grid is introduced.
+
+### 1. Energy editor
+
+**Stable environment**
+
+- Cutoff field in Å with a live "neighbor shells" summary: image count, unique pairs, estimated table size.
+- Filter table: start/end radius, site A/B, enabled flag, remove/duplicate.
+- A radial ring diagram shows cutoff and filter shells; selecting a filter highlights the affected site pair.
+- Warn when the cutoff exceeds half the smallest cell dimension.
+
+**Unstable environments**
+
+- List of unstable sites; each expands to its own cutoff/filter editor.
+- "Inherit stable cutoff" toggle and "copy from another unstable site" action.
+- Show which unstable-stable pairs will be sampled and their count.
+
+**Clusters**
+
+- List of clusters with center site, offset count, and permutation estimate.
+- Cluster geometry editor:
+  - add/remove offsets;
+  - enter fractional vectors or pick a site/position;
+  - show center and surrounding points in a mini 2D/3D preview;
+  - distance and range indicators;
+  - ring and duplicate warnings.
+- Permutation preview: raw count, unique count, table size, and "too large" warnings with suggestions (fewer
+  offsets, smaller particle sets).
+- Cluster identity/name and usage in parameterization templates.
+
+**Site energies**
+
+- Matrix editor: rows are sites, columns are particles (only valid combinations), cells are eV.
+- Bulk actions: set row/column to 0, copy/paste a rectangular block, import/export CSV.
+- Highlight non-zero values and unstable-site barrier values.
+- Inline validation for range and invalid particle/site combinations.
+
+**Cost preview**
+
+- A panel summarizes P1 positions, pair images, unique pairs, clusters, unique permutations, estimated rule count,
+  and memory.
+- Updates are debounced and cancellable.
+- A "compile preview" button opens the compiled model summary from spec-08.
+
+### 2. Lattice editor
+
+**Default building block**
+
+- Read-only table of stable sites with the first particle of their set, and unstable sites with void.
+- Explanation of the implicit default and how dopings modify it.
+- Links to the particle-set editor.
+
+**Occupation exchanges**
+
+- Table: name, site, source particle, target particle, charge delta, usage.
+- Add/edit/remove; source/target pickers filtered to the site's set.
+- Inline warnings for source == target, source not the default, or charged vacancy.
+
+**Dopings**
+
+- Ordered list with drag/reorder or up/down buttons; priority is explicit and unique.
+- Detail form: name, priority; primary exchange; dependent exchange and charge-compensation toggle; charge-delta
+  summary and required ratio; usage in job templates.
+- A "doping sequence" visual shows order and cumulative effect on occupations.
+- Delete shows dependents.
+
+**Doping preview**
+
+- Inputs: supercell A/B/C and doping fractions (defaults from the selected job template or 10×10×10).
+- Outputs:
+  - requested versus applied counts;
+  - dependent counts;
+  - remaining particles per site;
+  - total charge before/after and neutrality;
+  - warnings for unattainable fractions.
+- The preview calls `ILatticePreviewService.TryCreatePreview` with the current project and compiled model; the same
+  service and supercell generator produce the build's `DopingReport`, so the editor cannot diverge from the build.
+  A failed preview shows diagnostics and no partial result.
+- The editor caches the last compiled model keyed by project model/document hash. A model edit marks it stale and
+  clears the preview; the preview button recompiles through the shared compiler with debounce/cancellation, or
+  stays disabled with a "compile to preview" action. The preview service itself never compiles.
+- The job-count summary uses `JobCountPreview`; it does not recompute effective counts or pass a separate override.
+
+### 3. Simulation editor
+
+**List and detail**
+
+- Table: name, kind, temperature, MCSP, transitions, job count, status/usage.
+- Add KMC/MMC, duplicate, delete with dependent job templates.
+- Kind is immutable after creation (delete/recreate with a warning).
+
+**Common settings**
+
+- Temperature (K), target MCSP, write-out count, time limit, minimum success rate, job count, optional RNG seed,
+  execution flags, and instruction (advanced/extension).
+- Numeric expressions and unit labels.
+- A defaults command restores documented defaults.
+
+**KMC settings**
+
+- Pre-run MCSP, normalization energy (auto/fixed), max attempt frequency, electric field modulus and direction
+  (fractional vector or crystal-direction presets).
+- Field preview: normalized Cartesian direction and magnitude.
+- Warn when the field is zero but the modulus is non-zero.
+
+**MMC settings**
+
+- Break tolerance, sample length, sample interval, result sample MCSP.
+- Explanation of equilibrium detection and how to disable it (tolerance 0).
+
+**Transition assignment**
+
+- Dual-list or checkbox table of available transitions of the matching kind.
+- Shows mechanism, path length, expected rules, and usage.
+- Select all/none and search.
+- Validation: no transitions, mixed kind (not possible in a filtered list), missing mobile species.
+
+**Simulation preview**
+
+- Estimated total jobs (with template overrides), runtime hint, and memory estimate.
+- "Create job template from this simulation" shortcut.
+
+### 4. Cross-editor behavior
+
+- All editors use the shared list/detail framework, undo/redo, and the single edit coordinator.
+- Changing a site/particle transition invalidates dependent editors; show a banner and refresh.
+- Cost previews are shared with the compiler and job builder.
+- Validation errors are inline and in Problems.
+- The inspector shows summary/statistics for the selected object.
+- "Show in 3D" actions open the viewer with the object highlighted (spec-27).
+
+## Interfaces and contracts
+
+- Each editor is a master-detail document over the spec-24A framework and the spec-23B edit coordinator.
+- Energy tables are matrices or virtualized tables; the site-energy matrix uses the shared matrix control.
+- Doping preview uses the same lattice preview service and supercell generator as the build; the UI never
+  recomputes counts.
+- Simulation edits are typed model operations; kind is immutable after creation.
+- Cost previews are advisory and cancellable; they never change the project.
+- The Problems channel receives model diagnostics filtered by domain; inline entries navigate to the owning field.
+
+## Acceptance criteria
+
+- A user can define the ceria stable environment, migration-edge cluster, and site energies in the GUI.
+- Filters are editable as a table and reflected in the radial diagram.
+- Cluster geometry shows offsets and rejects rings/duplicates inline.
+- Site energies support bulk edit and CSV import/export.
+- The cost preview matches the compiler counts for the ceria sample.
+- A ceria reduction doping can be defined and previewed for charge neutrality.
+- KMC/MMC simulations can be created with all settings and transitions.
+- Zero-field/modulus mismatch and missing transitions are caught inline.
+- Undo/redo works across all edits.
+
+## Test strategy
+
+| Test | Assertion |
+| --- | --- |
+| Preview acceptance | Preview counts match the real compiler on sample projects |
+| Environments | Cutoff/filter edits, validation, preview counts |
+| Filters | Add/remove/duplicate and radial-diagram data |
+| Clusters | Offset add/remove/pick, ring/duplicate rejection |
+| Site energies | Matrix edit, bulk fill, CSV |
+| Cost preview | Matches compiler for samples |
+| Exchanges | Source/target constraints and usage |
+| Dopings | Priority reorder, compensation ratio, preview |
+| Simulations | Common/KMC/MMC forms, defaults, validation |
+| Transitions | Assignment, kind filtering, empty error |
+| Undo/redo | All operations |
+
+## Dependencies
+
+- Depends on spec-24A for the editor framework and on specs 05–06 for the energy/lattice/simulation models.
+- Uses the compiler, lattice preview service, and job-count preview from the build pipeline.
+- Constrains spec-26 (parameterization/job templates/build), spec-27 (3D), and spec-28 (run monitoring).
+- Open question: the mini cluster preview's 2D/3D split is an implementation choice; the numeric table is the
+  authoritative representation.
+
+## Risks
+
+| Risk | Mitigation |
+| --- | --- |
+| Cost preview expensive | Debounce, cancel, reuse compiled caches |
+| Cluster geometry hard to visualize | Mini preview plus numeric table; the table is authoritative |
+| Doping preview diverges from build | Shared supercell generator and preview service |
+| Simulation settings overwhelming | Grouped sections, defaults, explanations |
+| Invalid states via cascades | Dependency checks and banners |
+| Large energy tables | Virtualization, filters, and paging |

@@ -1,0 +1,285 @@
+# Spec 18 — Tracking, Statistics, and State Writer
+
+## Purpose
+
+Record enough information to evaluate conductivity, mobility, diffusion, correlations, local flow, and jump
+barriers without storing full trajectories. Write a safe, self-describing state document that .NET and Python can
+read and that Rust can resume from.
+
+## Scope
+
+In scope: global, mobile, and static trackers; tracker-order transfer; jump histograms; derived transport
+statistics; the statistics dump; the versioned MessagePack `.mcs` writer and reader; energy samples; save policy.
+Out of scope: the KMC/MMC engines (spec-16/17), collection into `.msr` (spec-20), and plotting (spec-21).
+
+### Original reference
+
+- Trackers are fractional vector accumulators:
+  - **global** per `(jump collection, particle)`; every mobile path node adds its movement;
+  - **mobile** one per potentially mobile particle (including passive species); tracker identity transfers via
+    `JumpRule.TrackerOrderCode`;
+  - **static** per `(cell, position, particle)`; every path node adds movement for its current particle.
+- Jump statistics use four histograms per global tracker: raw $\sum E_i(S1)$, positive conformation
+  $\Delta E_{conf}$, negative conformation $|\Delta E_{conf}|$, and total barrier including field.
+- Histograms have 1000 bins, default $[0,5)$ eV, under/overflow counters, and
+  `stepping_inverse = 1000/(max-min)`.
+- The original logs rejected and end-unstable cycles; accepted and start-unstable data is added through the
+  tracking advance.
+- The original `.mcs` was a raw native buffer: a 56-byte header, 80-byte metadata block, lattice, counters,
+  trackers, mapping, and 32,160-byte histograms, with no magic, version, checksum, or alignment.
+- Known quirks: unaligned sections, MMC detected by `-1` offsets, 32-bit offsets capping at 2 GiB, `RawMax` not
+  reset, and mobile trackers including passive species.
+
+## Design
+
+### 1. Tracker state
+
+```rust
+pub struct TrackerState {
+    pub global: Vec<[f64; 3]>,        // fractional displacement
+    pub mobile: Vec<[f64; 3]>,        // fractional displacement
+    pub static_: Vec<[f64; 3]>,       // fractional displacement
+    pub mobile_position: Vec<u32>,    // linear position index per mobile tracker
+    pub global_models: Vec<GlobalTrackerModel>,
+    pub static_models: Vec<StaticTrackerModel>,
+}
+```
+
+- All displacements are fractional vectors; conversion to Cartesian happens at output.
+- Global tracker index is the compiled `(collection, particle)` mapping.
+- Static tracker index is `cell_index * static_per_cell + static_mapping[position][particle]`.
+- Mobile tracker index is assigned at initialization to each potentially mobile position; the mapping updates when
+  a tracked particle moves.
+- Trackers accumulate on accepted and start-unstable transitions (state advances), never on rejected, blocked, or
+  skipped cycles.
+- For each path node `i`:
+  - `movement[i]` is the fractional displacement of the particle leaving or entering that node;
+  - add it to the global tracker for `(collection, particle_at_node)`;
+  - add it to the static tracker for `(cell, position, particle_at_node)`;
+  - transfer and accumulate the mobile tracker according to `tracker_order_code`.
+- `tracker_order_code[i]` is the compiled global tracker index that follows the mobile particle at path node `i`,
+  or `0xFF` for a non-mobile node. Its length equals the rule's path-node count.
+- Implement the transfer as a permutation of the referenced trackers before adding movement, so the tracker
+  follows the physical particle.
+- Validate order codes at load: length equals path length, and every value is below
+  `tracker_transition_count`/`global_tracker_count` or is the `0xFF` sentinel.
+
+### 2. Jump histograms
+
+```rust
+pub struct JumpHistogram {
+    pub min_ev: f64,
+    pub max_ev: f64,
+    pub inverse_step: f64,
+    pub overflow: u64,
+    pub underflow: u64,
+    pub bins: Vec<u64>, // 1000 by default
+}
+
+pub struct JumpStatistics {
+    pub edge: JumpHistogram,        // raw S1 contribution
+    pub positive_conf: JumpHistogram,
+    pub negative_conf: JumpHistogram,
+    pub total: JumpHistogram,       // total barrier incl. field
+}
+```
+
+- The default range is $[0,5)$ eV, matching the original code rather than the user guide's 10 eV. Make it
+  configurable with `--jump-log-max-ev`.
+- Bin index is `(value - min) * inverse_step`; `< 0` increments underflow; `>= bins` increments overflow.
+- Record **every attempted transition** (accepted, rejected, start/end unstable, blocked with energies) in the
+  attempt histograms, plus outcome counters. This is a deliberate improvement over rejected-only logging; the
+  evaluation API exposes both attempt and accepted-jump statistics.
+- Blocked cycles with no rule record no energy histogram (there is no barrier); only the blocked counter advances.
+- Accepted and start-unstable cycles record the barrier and increment the per-tracker accepted count.
+- `NoJumpLogging` disables allocation and recording.
+- Histograms are per global tracker; blocked/no-rule cycles are counted per particle only.
+
+### 3. Derived statistics
+
+At each dump and at the end:
+
+$$
+\begin{aligned}
+t &= \text{simulated time (s)} \\
+N_s &= \text{tracked ensemble size for species/tracker } s \\
+R_s &= \sum_i \mathbf{d}_i, \qquad R^2_{s,x} = \sum_i d_{i,x}^2 \\
+\langle R \rangle_s &= R_s / N_s, \qquad \langle R^2 \rangle_s = R^2_s / N_s \\
+D_{x,s} &= \langle R^2 \rangle_{x,s} / (2t), \quad
+D_{total,s} = \frac{\langle R^2 \rangle_{x,s}+\langle R^2 \rangle_{y,s}+\langle R^2 \rangle_{z,s}}{6t} \\
+u_{field,s} &= \frac{\langle R \rangle_s \cdot \hat{e}}{|\mathbf{E}|\,t} \\
+\sigma_s &= u_{field,s}\, z_s\, n_s\, e \\
+D_{\sigma,s} &= \frac{\sigma_s\, k_B\, T}{n_s (z_s e)^2} \\
+\dot{N}_{mig,s} &= \frac{MCS_s}{t\,N_s}
+\end{aligned}
+$$
+
+- $N_s$ is the tracked ensemble count, not the total lattice particle count; $MCS_s$ is the matching step count.
+- $\hat{e}$ is the normalized Cartesian field direction. If $|\mathbf{E}|=0$, $t=0$, or $z_s=0$, transport
+  quantities are `n/a`, not NaN. Vacancies and neutral particles are not charge carriers.
+- $z_s$ is the species charge number, $e$ the elementary charge, and $n_s = N_s/V$ the species number density in
+  m$^{-3}$.
+- $D_{\sigma,s}$ is the per-species Nernst–Einstein coefficient; $D_{tracer,s}$ is the origin-based MSD value.
+  The Haven ratio is $H_s = D_{tracer,s}/D_{\sigma,s}$.
+- Report per-species and total values; never merge species silently (see
+  [`../adr/0012-transport-and-msd-definitions.md`](../adr/0012-transport-and-msd-definitions.md)).
+- Correlation/Onsager coefficients are evaluated by spec-20 from mobile trackers; the solver writes raw trackers.
+- Do not emit `inf` or `NaN` for zero field or zero time; use `Option<f64>` / `n/a`.
+
+### 4. Statistics output
+
+Human-readable stdout with stable, parseable lines:
+
+```text
+<STATISTICS_DUMP>
+Status => Completion               : 1000000 / 2000000 (+5.000e+001%)
+Status => Pre run completion       : 100000 / 100000 (+1.000e+002%)
+Cycles => Total                    : 2500000
+Cycles => Success                  : 1000000
+Time => Program running            : P00DT00H00M12S
+Time => Completion ETA             : P00DT00H00M12S
+Time => Simulated                  : +7.366583808425e+009
+Time => Per cycle                  : +1.347572815534e-007
+Rate => Cycle                      : +7.420749279539e+006
+Rate => Mcs                        : +7.274904178674e+006
+Energy => Lattice                  : +0.000000000000e+000
+Probability => Norm. Factor        : +2.888856395003e+018
+```
+
+- Per-particle blocks include id, charge, count, cycle counters, and conductivity/mobility/diffusion/movement
+  where applicable. Keep the original labels where possible so existing analysis scripts can be adapted, but
+  document new units and attempt-histogram semantics.
+- Emit every ~1 % of MCSP and at the end.
+- Emit a final line with `ERR_CODE`, state flags, abort reason, wall time, simulated time, and output paths.
+- Machine-readable structured events go to stderr as JSON Lines when enabled; stdout remains the statistics dump.
+
+### 5. MessagePack state schema
+
+The complete schema is defined in [`data-contracts.md`](data-contracts.md). The writer serializes one `McsState`
+value with `rmp-serde` in Rust and `MessagePack-CSharp` in .NET.
+
+Top-level map:
+
+```text
+format: "mocassin.mcs"
+formatVersion: 1
+metadata: { ... }
+lattice: bin                      // u8 per linearized position
+counters: [ { particleIndex, skip, success, rejected, blocked, startUnstable, endUnstable } ]
+globalTrackers: [ [f64;3] ]       // KMC only
+mobileTrackers: [ [f64;3] ]       // KMC only
+staticTrackers: [ [f64;3] ]       // KMC only
+mobileMapping: [ u32 ]            // KMC only
+jumpStatistics: [ { ... } ]       // KMC only
+energySamples: [ { mcs, latticeEnergyEv, acceptedDeltaEv } ]
+particlePositions: [ u32 ]        // optional diagnostics
+```
+
+- `metadata` contains solver version, model signature, job id, kind/phase, lattice size, P1 position count,
+  particle count, tracker counts, cell vectors, particle charges/symbols/vacancy flags, temperature, electric
+  field, cycle/MCS counts, simulated time, normalization, lattice energy, flags, abort reason, seed hash, units,
+  and optional runner information. This makes the state self-contained for Python analysis.
+- The lattice is a MessagePack `bin`; numeric arrays use native MessagePack types.
+- MMC omits all KMC-only fields. `prerun.mcs` uses the same schema with `metadata.phase = "prerun"`.
+- There is no custom header, section table, alignment, or CRC. `format` and `formatVersion` are ordinary map
+  fields.
+- The document is expected below 4 GiB. The writer checks encoded size against a configurable cap (default
+  3.5 GiB) and fails with an actionable error instead of truncating.
+
+### 6. Writer
+
+1. Build `McsState` from the context, trackers, counters, and histograms.
+2. Serialize directly to a temp file in the target directory.
+3. Flush and fsync, verify the size cap, then atomically rename to `run.mcs` or `prerun.mcs`.
+4. Keep the previous file as `.bak` if configured; never leave a partial `.mcs`.
+5. `NoSaving` skips the write but still prints statistics.
+6. The collector computes SHA-256 and stores it in `results.run_state_sha256` in `.msr`; the state itself has no
+   checksum.
+
+### 7. Reader for resume
+
+- Deserialize with `rmp_serde::from_read` or `MessagePackSerializer.Deserialize<McsState>`.
+- Validate `format`, `formatVersion`, metadata, lattice length, particle indices, tracker counts, mobile mapping,
+  histogram bin counts, and finite numeric values.
+- Verify the model signature and lattice size against the job.
+- Ignore unknown fields for forward compatibility; reject unknown `format` or an unsupported `formatVersion`.
+- Load the full document into memory for resume; the documented workload is bounded below 4 GiB.
+- Expose a `StateReader` reusable by .NET reader tests.
+
+### 8. Determinism and integrity
+
+- Trackers and histograms update in fixed order; counters use `u64`.
+- The writer uses fixed field and array order. MessagePack is deterministic for the same writer, version, and
+  platform; byte-identical output across C# and Rust is not required.
+- Integrity comes from the `.msr` SHA-256, not a state-file container checksum.
+- A malformed or truncated MessagePack document is rejected by the decoder; a semantically invalid document is
+  rejected by schema validation.
+- Golden fixtures freeze the canonical JSON summary and counters for a small run.
+- The size cap and lattice bounds are checked before writing.
+
+## Interfaces and contracts
+
+- `TrackerState` and its index formulas are the contract between the engines and evaluation.
+- `JumpStatistics` holds four histograms per global tracker; attempts and accepted counts are separate.
+- `.mcs` is `format: "mocassin.mcs"`, `formatVersion: 1`, with the fields listed above and the validation rules in
+  [`data-contracts.md`](data-contracts.md).
+- KMC-only fields are absent in MMC states and read as empty; consumers must not infer them.
+- The writer is atomic and fails closed on size-cap or I/O errors. The reader rejects unknown major versions and
+  ignores unknown fields.
+- The collector, not the solver, computes and stores the state hash.
+
+## Acceptance criteria
+
+- A single-particle random walk produces the expected origin-based MSD, diffusion, and tracker displacements.
+- Per-species and total transport values use the tracked ensemble count, not total particles.
+- Global trackers separate transition contributions correctly.
+- Static trackers reproduce per-position flow for a simple lattice.
+- Mobile trackers follow particle identity across a 3-site migration.
+- Histograms bin values correctly, including underflow and overflow.
+- MessagePack state files round-trip through the reader and pass semantic validation.
+- Resume restores lattice, counters, trackers, histograms, RNG state, `K_fix`/`K_norm`/`RawMax`, goals, and time,
+  and continues identically.
+- Corrupt or truncated state files are rejected with actionable context.
+- Statistics output contains no NaN or infinity for zero-field MMC/KMC cases.
+
+## Test strategy
+
+| Test | Assertion |
+| --- | --- |
+| Tracker property | Random accepted transitions preserve displacement/MSD and particle identities |
+| State acceptance | Real KMC/MMC runs write `.mcs` files that .NET and Python readers parse identically |
+| Trackers | Known displacement sums for global, mobile, and static trackers |
+| Order code | Particle identity transfers across a path permutation |
+| MSD/D | Analytic 1D/3D random walk |
+| Conductivity | Nernst–Einstein consistency |
+| Histograms | Bin edges, underflow, overflow, attempts versus accepted |
+| State round-trip | Writer → reader → identical fields |
+| Species transport | Per-species and total conductivity/Haven values match hand calculations |
+| Origin MSD | Tracker displacement from the initial state matches the analytic walk |
+| Resume | Mid-run continuation |
+| Corruption | Bad MessagePack, version, array length, or size cap rejected |
+| Compatibility | Unknown fields ignored; unknown format major rejected |
+| MMC state | KMC-only fields absent or empty |
+| Output | Statistics lines remain parseable |
+
+## Dependencies
+
+- Depends on spec-16 and spec-17 for tracker updates, outcomes, and counters.
+- Defines the state contract consumed by spec-19 (solver CLI), spec-20 (reader/evaluation), spec-22 (Python
+  reader), and spec-29 (fuzzing).
+- Uses [`data-contracts.md`](data-contracts.md) for the MessagePack schema and
+  [`../adr/0010-canonical-messagepack-signatures.md`](../adr/0010-canonical-messagepack-signatures.md) for
+  canonical signatures.
+- Open question: whether extremely large campaigns need streamed serialization rather than the documented
+  in-memory bound; the release contract is the 3.5 GiB fail-closed cap and an actionable error.
+
+## Risks
+
+| Risk | Mitigation |
+| --- | --- |
+| Tracking semantics ambiguity | Document per-tracker updates; analytic tests |
+| Histogram semantics differ from the original | Expose attempt and accepted data; document |
+| State format bugs | Golden fixtures, `.msr` SHA-256, fuzz reader |
+| Large state files | Fail-closed size cap and external compression path |
+| Resume mismatch | Signature, seed hash, dimension, and mapping checks |
+| Mobile-tracker drift | Permutation-before-accumulate rule and identity tests |

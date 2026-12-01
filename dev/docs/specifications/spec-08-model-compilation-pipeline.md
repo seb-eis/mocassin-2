@@ -1,0 +1,451 @@
+# Spec 08 — Model Compilation Pipeline
+
+## Purpose
+
+The scientific heart of the model builder: turn a validated `Project` into a deterministic, densely indexed
+`CompiledModel` with a P1-extended structure, environments, pair/cluster tables, transition rules, and simulation
+encoding. The compiler must be deterministic, explainable, cacheable, and independently testable. It performs no file
+I/O, no CLI parsing, no GUI work, and no parameterization-value editing, and is consumed by parameterization, job
+expansion, the package writer, and build orchestration.
+
+## Scope
+
+In scope: a pure `IModelCompiler` returning a `CompilationResult` with the compiled model, diagnostics, counts,
+timings, signatures, and cache statistics; P1 expansion consumption, environments, pair/cluster reduction and tables,
+transition rules, simulation encoding, dense indexing, stable IDs, signatures, per-stage caching; a canonical JSON
+inspection projection; `CMP` diagnostics.
+
+Out of scope: parameterization values (spec-09), job/supercell generation and optimizers (spec-10), `.msl` writing and
+flags composition (spec-11), `build`/`compile` CLI and async orchestration (spec-12), solver execution and state
+writing, any project mutation, any file I/O, and any dependency on the packages, contracts, results, or CLI
+assemblies.
+
+### Original reference
+
+Two stages existed: lazy, event-invalidated cache ports inside `Mocassin.Model`, and `Mocassin.Model.Translator`'s
+context builder, which built structure/energy/transition/simulation contexts in parallel, assigned dense `ModelId`
+indices, and encoded arrays for the C solver. Key algorithms were P1/path extension, radial pair search with distance
+buckets and centre-stabilizer $G_0$ reduction, point-group permutation reduction, transition-rule generation, and
+energy/jump/mapping/tracker tables. Known performance issues were repeated point-group construction, linear lookups,
+$O(R^2)$ inverse/dependent pairing, and whole-cache invalidation. Known defects were post-mutation conflict handling,
+ambiguous end-state selection, and unused settings.
+
+The new compiler keeps the decomposition (structure → environments → pair/cluster reduction → rules → encoding) but
+uses content-keyed stage caches, hash-map pairing, and hard compile errors for ambiguity.
+
+## Design
+
+### 1. Compiler API and boundary
+
+```csharp
+public interface IModelCompiler
+{
+    CompilationResult Compile(
+        Project project, CompilationOptions? options = null, CancellationToken cancellationToken = default);
+}
+
+public enum CompilationStatus { Succeeded = 0, Failed = 1 }
+
+public sealed record CompilationResult(
+    CompilationStatus Status, CompiledModel? Model,
+    ImmutableArray<Diagnostic> Diagnostics, CompilationReport Report)
+{ public bool IsSuccess => Status == CompilationStatus.Succeeded && Model is not null; }
+
+public sealed record CompilationOptions
+{
+    public int MaxDegreeOfParallelism { get; init; } = Environment.ProcessorCount;
+    public bool EnableStageCache { get; init; } = true;
+    public int StageCacheCapacity { get; init; } = 256;
+    public long MaxRuleCount { get; init; } = 1_000_000;
+    public long AdvisoryRuleCount { get; init; } = 100_000;
+    public long MaxEnergyTableBytes { get; init; } = 2L * 1024 * 1024 * 1024;
+    public long AdvisoryEnergyTableBytes { get; init; } = 512L * 1024 * 1024;
+    public int MaxClusterTupleCount { get; init; } = 1_000_000;
+    public bool EmitUnusedTransitionWarnings { get; init; } = true;
+    public ICompilationCache? Cache { get; init; }
+    public static CompilationOptions Default { get; } = new();
+}
+
+public interface ICompilationCache
+{
+    bool TryGet<T>(string key, out T? value) where T : class;
+    T GetOrAdd<T>(string key, Func<T> factory) where T : class;
+    CompilationCacheStatistics Statistics { get; }
+}
+
+public sealed record CompilationCacheStatistics(int Hits, int Misses, int Capacity);
+```
+
+- **Synchronous and pure.** Compilation is CPU-bound with no I/O; `Compile` is synchronous, takes a
+  `CancellationToken`, and returns a complete result. No `Task`/`ValueTask`/`IAsyncEnumerable`/`TimeProvider`/file
+  path/serializer-to-stream API is exposed.
+- **Stateless service.** With `Cache` null the compiler holds no mutable state and may be reused concurrently;
+  `ModelCompiler` is the default. `EnableStageCache = false` disables internal caching and ignores `Cache`.
+- **Limits.** `MaxRuleCount`, `MaxEnergyTableBytes`, and `MaxClusterTupleCount` are hard limits failing with `CMP006`
+  before allocation; `MaxClusterTupleCount` cannot raise the reducer's fixed 1,000,000-tuple ceiling. Advisory limits
+  emit `CMP010`. Defaults are guardrails, not physics constants.
+- **Exceptions only for programmer errors and cancellation.** Null project, invalid options, arithmetic/contract
+  invariant violation, or a caller-cache contract violation throw; user-data problems return diagnostics with
+  `Status = Failed` and `Model = null`. `Succeeded` with a model is valid with warning-only diagnostics. Cancellation
+  never returns a partial result.
+- **No contracts dependency.** The internal model uses typed IDs and immutable records; later layers map it to
+  contract DTOs. Contracts may reference Compilation, never the reverse.
+
+### 2. Validation boundary
+
+- `Compile` assumes a project that passed the validation pipeline; it does not run validation, accept a validation
+  result, or add a validation stage (that type lives in Packages, which Compilation must not reference). Build
+  orchestration owns the build-stage adapter and maps a failure to the build error model (exit 4). `validate` never
+  compiles.
+- Compilation is still defensive: each stage calls the same narrow Core/Symmetry service the validator uses. If a
+  service rejects input, the compiler fails closed with `CMP001`, adds the source diagnostics to `Diagnostics`, and
+  their paths to `Related`. It does not re-author validation rules or emit a second validation report.
+- Compile diagnostics are a separate list from validation diagnostics; build orchestration merges the two.
+- Validation statistics remain advisory; the compilation report is authoritative for compiled counts.
+
+### 3. Pipeline stages
+
+Stages are pure functions over the immutable context; expensive independent work may run in parallel, but output order
+is canonical.
+
+| # | Stage | Output | Cache-key inputs | Diagnostics |
+| ---: | --- | --- | --- | --- |
+| 1 | Resolve | catalogue, setting, cell geometry, encoder, sorted particles/sites | not cached (cheap) | `CMP001`, `CMP002` |
+| 2 | Structure/P1 | P1 positions, site mapping, orbits, stability partition, cell vectors, interaction range | catalogue, contract, structure hash | `CMP002`; forwarded `STR` |
+| 3 | Environments | stable/unstable environments, pair-image candidates, applied filters | energy hash, structure hash, catalogue, contract | `CMP003`; forwarded `ENM` |
+| 4 | Pairs | directed geometries, shared energy IDs, chiral links, pair links | energy hash, structure hash, catalogue, contract | `CMP003` |
+| 5 | Clusters | point groups, canonical tuples/codes, tables, links | energy, structure, cluster IDs, allowed occupations | `CMP003`, `CMP006` |
+| 6 | Rules | collections, directions, state codes, forward/inverse/dependent rules | active-transition-set hash, transition closure hashes, structure hash, particle order, catalogue, contract | `CMP004`–`CMP008` |
+| 7 | Encoding | jump collections/directions/rules, count/mapping tables, tracker definitions, derived intent | simulation, rule, energy, structure hashes | `CMP006`, `CMP009`, `CMP010` |
+| 8 | Indexing | dense indices, stable IDs, lookup maps, runtime-default snapshot | structure, particle, energy, table, rule, simulation hashes | `CMP006`, `CMP011` |
+| 9 | Signing | `ModelSignature` | canonical projection bytes (runtime settings excluded) | `CMP011` |
+| 10 | Report | counts, timings, input hashes, cache statistics, summary | — | — |
+
+- `Resolve` is cheap and always runs; it is not cached by a whole-model hash, so energy/transition edits cannot force a
+  misleading reuse.
+- Structure calls the public preview service, `CellGeometry.TryCreate`, and `UnitCellVectorEncoder.TryCreate` with
+  reference sites sorted by `CellSiteId`; it never re-sorts canonical P1 order.
+- Environments, pairs, and clusters call the **same public Symmetry services as the energy preview**
+  (`IEnergyGeometrySampler`, pair reduction, point group, cluster reduction); the compiler adds table allocation,
+  canonical order, dense particle indices, and links.
+- Rules use the public path resolver and the authored transition model; point-level expansion uses
+  `TryResolvePoint`/`TryResolvePath`.
+- Encoding and indexing are the only stages assigning dense indices; signing is a pure projection; the report never
+  affects the signature.
+
+### 4. Structure, pairs, and clusters
+
+- **Particle index.** 0 = void, then ascending `ParticleId.Value`. This is deliberately not the preview's particle
+  order; tests pin the mapping so state codes cannot diverge.
+- **Position index** is the canonical P1 order; **site index** is ascending `CellSiteId.Value`, fed to the encoder so
+  `ExpandedSite.ReferenceSiteIndex` is stable (`site_index` is the reference-site index, not P).
+- Structure output: cell vectors in Å, P1 positions `[cellA, cellB, cellC, P]`, owning site index, stability,
+  allowed-particle mask, orbit membership, and the reference-site table.
+- Environments: one stable plus the effective unstable environments; each carries its selectable particle mask, pair
+  links, cluster links, and update particle ids.
+- Pair sampling calls the sampler with cell counts 1×1×1 (the model is per unit cell; counts affect only the cache
+  key). The sampler already applies cutoff, filters, 1 fm buckets, $G_0$ reduction, and chiral linking; the compiler
+  re-sorts tables by `(distanceBucket, targetP, cellA, cellB, cellC)` then centre/partner index. Geometry IDs are
+  content hashes, not table order.
+- Pair geometries carry `GeometryId` (SHA-256 over centre/partner site and P, offset, distance bucket), `EnergyId`
+  (shared table identity; equals `GeometryId` for achiral/unstable–stable, else the smaller chiral ID), and
+  `ChiralPartnerGeometryId` (reciprocal links only). Chiral directions share one table. Unstable–stable pairs are
+  asymmetric and compiled per unstable environment.
+- The pair table is $n_{particles}^2$, row-major `[centerParticle][partnerParticle]` in eV; unrealisable combinations
+  are zero and the environment mask is authoritative. One link per periodic image is emitted (the compiler expands
+  `PairShell.EquivalentImages`), so the four-field link projection signs every image; multi-image shells change the
+  signature fixtures. The solver applies the documented 0.5 pair correction.
+- **Cluster compilation.** Resolve the centre and every offset to one canonical P1 position (minimizing-shift rule),
+  and each surrounding position to its owning stable site and allowed set. Build `[center, offsets…]` and call the
+  reducer, which owns $G_0$, $G_{set}$, $G_{seq}$, $P$, canonical tuples, 6-bit codes, and the expansion map. Map its
+  invalid-input exception to `CMP003` and its bounded-enumeration exception to `CMP006`. Pre-check the raw tuple count
+  with saturating arithmetic against `MaxClusterTupleCount` and the fixed 1,000,000 ceiling.
+- Occupation codes are `ulong`, 6 bits per site, site 0 least significant, up to 9 sites, high bits zero; particle
+  indices ≤ 63.
+- A cluster table is shared by all symmetry-equivalent centres; stable ID is
+  `SHA-256("mocassin/cluster-energy-id/v1" || clusterId || centerSiteId || canonical geometry hash)`. It stores
+  `occupation_codes` ascending, `energies` (0.0 until parameterization), and `particle_table_mapping` (one row per
+  allowed centre particle, ascending compiled index). Contributions are counted at the centre only; the environment
+  link stores the table index and the owning byte position. Preserve chiral distinctions.
+
+### 5. Transition rule compilation
+
+For each kinetic/Metropolis transition referenced by at least one simulation:
+
+1. Resolve the path (kinetic) or two sites (Metropolis); errors are `CMP007` with the source `TRN` diagnostic.
+2. Build relative encodings `relative[i] = (encoding[i] − encoding[0])`; node 0 is `(0,0,0,P0)`.
+3. Expand under every setting operation, re-resolve to canonical `(P, offset)`, deduplicate exact relative encodings,
+   and reduce by the centre stabilizer $G_0$. The representative is the lexicographically smallest sequence.
+4. Emit one direction per reduced orbit; map it to every equivalent start through `jump_count`/`jump_mapping`.
+5. `movement[i]` is the fractional displacement from S0 to S2 (tracking); the compiler converts each to Cartesian,
+   sums into `pathVector`, and stores both. Directions are deterministic and field-independent.
+
+A centred space group does not emit one direction per centring image: two paths merge only when their displacement
+sequences match and their starts differ by a setting operation whose linear part is the identity (a
+centering/lattice translation). Rotational/mirror images stay distinct. Merged directions record every start in
+`EquivalentStartPositions` and map into every matching `jump_mapping` bucket; single-start directions keep the empty
+list so existing signatures are unchanged.
+
+**State triplets and conservation.** Stable nodes choose one state change (S0 donor, S2 acceptor; a void donor only for
+an authored reverse vacancy pair). Unstable nodes have S0/S2 void and S1 the single `[D, ∅]` donor; stable nodes have
+S1 void. Mass conservation: the non-void symbol multiset in S0 equals S2. Charge conservation: total S0 charge equals
+S2 within 1e-9. Rejected combinations are counted by reason and never emitted; a transition with no valid rule emits
+`CMP005` and fails.
+
+**Forward/inverse/dependent rules.** Emit one forward rule per accepted `(collection, direction, state0..2)`. Emit an
+inverse rule only when `GeneratesReverse` is true, unless the reverse is an authored explicit transition (which
+generates its own rules). A dependent rule is a symmetry-equivalent start sharing the canonical state triplet, needed
+because the solver selects by position; deduplicate by full outcome. Deduplication key:
+`(collectionIndex, state0, state1, state2, movement, chargeTransportVector, trackerOrder)`; a shared `state0` with a
+differing outcome is `CMP004`, identical outcomes merge into one rule referenced by both directions. `rule_id` is a
+dense `u32`; `RuleGeometryId` is a domain-separated SHA-256 over transition, pattern, representative direction, and the
+three states. Every rule defaults to `FrequencyHz = 1e13`; parameterization replaces it and the package writer stores
+the absolute `frequency_hz`. Derived association/dissociation/vehicle flags are inspection-only.
+
+**Charge-transport convention.** Supply a per-rule vector, not a scalar:
+
+$$\begin{aligned}
+\Delta q_i &= q(S2[i]) - q(S0[i]) &&(\text{void has charge }0)\\
+x_i &= \mathrm{ToCartesian}(\text{absolute path node }i) &&(\text{Å})\\
+\text{transport} &= \sum_i \Delta q_i x_i &&(e\cdot\text{Å})\\
+\text{pathVector} &= \sum_i \mathrm{ToCartesian}(\text{movement}_i) &&(\text{display/tracking only})\\
+\text{field} &= -\tfrac{1}{2}(|E|/kT)(\text{transport}\cdot\hat{e})
+\end{aligned}$$
+
+Unchanged-charge nodes contribute nothing; void contributes no charge. A single charge moving by $\Delta x$ gives
+$q\Delta x$; a vacancy hop has the correct sign; an identical-ion exchange is zero; a distinct-charge exchange is
+non-zero; a charge change at a fixed site contributes through the endpoint moments. The dot product is exact for
+non-collinear mechanisms. `pathVector` is never used for the field.
+
+### 6. Simulation encoding and derived intent
+
+- One KMC collection per distinct kinetic transition used by a KMC simulation, shared across simulations; carries the
+  transition ID, mobile particle mask, rule IDs, and direction IDs. One MMC collection per Metropolis transition;
+  partner cell selected uniformly by the MMC engine; no field, pre-run, S1, or trackers.
+- Directions carry `object_id` (stable SHA-256), representative `position_id`, `collection_id`, relative path,
+  fractional movement, Cartesian path vector/length, and inverse flag. Negative offsets are normalized by the solver.
+- Rules carry dense `rule_id`, stable `rule_geometry_id`, collection, the three states, default frequency, transport
+  vector, null static correction, tracker-order code, and flags. State codes use 6 bits per node, node 0 least
+  significant; `tracker_order` uses `0xFF` for non-mobile nodes.
+- `jumpCount[position][particle]` is the number of selectable directions; `jumpMapping` lists direction indices in
+  relative-slot order; a direction appears only when at least one rule can start from that particle. Zero means
+  blocked.
+- Selection optimizers are exposed as compiled masks; job expansion binds them to `(position, particle)` and computes
+  the dual-DOF predicate. Optimizers are not part of the model signature.
+- MMC interaction range is `[maxCellA, maxCellB, maxCellC, 0]`, derived from the maximum cutoff and interplanar
+  spacings plus one boundary cell.
+- `CompiledSolverIntent(Kind, UseDualDofCorrection, UsePrerun, PreRunMcsp)` is stored per simulation.
+  `UsePrerun = Kind == Kmc && PreRunMcsp > 0`; `UseDualDofCorrection = Kind == Kmc` by default (the original job
+  builder's behaviour). Job expansion may clear it only with a recorded optimizer rule. The package writer composes
+  the flag word; Compilation never references it.
+
+### 7. Compiled model and data contract
+
+```csharp
+public sealed record CompiledModel(
+    int FormatVersion, string ModelSignature, string SymmetryContractVersion,
+    string SpaceGroupDataVersion, string SpaceGroupDataSha256,
+    CompiledParticleTable Particles, CompiledStructureModel Structure,
+    CompiledEnergyModel Energy, CompiledTransitionModel Transitions,
+    ImmutableArray<CompiledSimulation> Simulations);
+```
+
+- Particles: symbols, charges, vacancy flags, count; index 0 void. Structure: cell vectors, P1 positions, site table,
+  environments, interaction range, tracker counts. Energy: pair and cluster tables — the authored site-energy
+  background is **not** compiled here; parameterization resolves it per `[position][particle]` and the writer
+  persists it. Transitions: collections, directions, rules, jump count/mapping, tracker definitions/mappings.
+  Simulations: ID, kind, active collection indices, runtime-default snapshot, solver intent, tracker models.
+- Persisted in `.msl`: geometry/rules/encoding, parameterized values, symmetry/catalogue provenance, both signatures.
+  JSON-inspectable only: stable geometry/rule IDs, expansion maps, equivalent-image lists, hashes, timings, cache
+  statistics, derived flags, compiler version, index→stable-ID mapping.
+- Data-contract clarifications: top-level `model_signature` is the compiled signature while `signature` is the
+  parameterization signature; `frequency_hz` is the absolute parameterized value (per-job factors are solver-derived);
+  direction movement/path vector/length are authoritative and the rule stores a Cartesian transport vector;
+  `tracker_models` are definitions; `interaction_range` is the MMC update cube and environments carry links/update
+  particle ids.
+
+### 8. Indexing, stable IDs, signatures, determinism
+
+- `ParticleIndex`: 0 void then ascending ID. `PositionIndex`: canonical P1. `SiteIndex`: ascending site ID.
+  `PairTableIndex`: canonical shell order then centre/partner; one table per `EnergyId`. `ClusterTableIndex`:
+  ascending cluster ID then geometry hash then code. `TransitionIndex`: kinetic then Metropolis ascending ID.
+  `JumpCollectionIndex`: transition order. `JumpDirectionIndex`: collection then canonical relative path.
+  `RuleIndex`: collection then the three states and representative direction. `GlobalTrackerIndex`:
+  `(collection, particle)` ascending, no void. `StaticTrackerIndex`: `position·(particleCount−1)+(particle−1)`.
+- All indices are dense from 0 with no gaps/reuse; lookup maps freeze after signing; dense indices are valid only
+  inside one compiled package and are recorded with the signature.
+- Stable IDs: pair `GeometryId`/`EnergyId`; cluster energy ID
+  `SHA-256("mocassin/cluster-energy-id/v1" || clusterId || centerSiteId || geometry hash)`; rule `RuleGeometryId`
+  `SHA-256("mocassin/rule-geometry-id/v1" || transitionId || pattern || representative direction || state0 || state1 ||
+  state2)`. Stable IDs are never table indices.
+- Signatures:
+
+$$\begin{aligned}
+\text{ModelSignature} &= \mathrm{SHA256}(\text{"mocassin/model-signature/v1"}\,\|\,0x00\,\|\,\text{canonical
+projection})\\
+\text{Parameterized.Signature} &= \mathrm{SHA256}(\text{"mocassin/parameterization-signature/v1"}\,\|\,0x00\,\|\,
+\text{canonical(ModelSignature, values)})
+\end{aligned}$$
+
+  The model projection covers particles, structure/P1, environments, pair/cluster geometry and table shapes, rules,
+  jump encoding, tracker definitions, active-collection selection, indexing rules, the symmetry contract, and the
+  catalogue version/SHA. It excludes runtime simulation settings, parameterization values, timings, diagnostics, file
+  names, and cache state. Layout:
+
+```text
+[ format_version, symmetry_contract_version, space_group_data_version, space_group_data_sha256,
+  particles, structure, energy, transitions, simulation_encodings ]
+```
+
+  The existing `signatures.model` (`model-v1`) entry is finalised with a golden vector; no second compiled-model entry
+  is added. The encoder is hand-coded in Compilation because it cannot reference Contracts.
+- A model-signature change invalidates templates; a parameterization-only change changes the package model signature
+  but not the compiled signature. Adding/removing a simulation or changing its active-transition set changes the
+  compiled encoding and signature; runtime-only setting changes do not.
+- Determinism: same project + options + versions ⇒ byte-identical inspection JSON and identical signature across runs
+  and supported platforms. Canonical ordering, invariant formatting, normalized doubles, and stable sorting are
+  mandatory. Distances are used only for 1 fm buckets and display; the signature records buckets and indices. All
+  projected floats are quantized to 12 decimals with round-half-away-from-zero before persistence and signing; no
+  parallel floating-point reduction, FMA-dependent accumulation, or hash-order iteration affects output. Windows/macOS
+  golden runs are manual platform gates; Ubuntu is automatic.
+
+### 9. Caching and invalidation
+
+- Default cache lifetime is one `Compile` call; the compiler creates a bounded stage cache and releases it on return.
+  An optional caller-owned cache may be kept per build/session; it is the caller's lifetime and must be thread-safe.
+  The compiler never uses a static/process-wide cache.
+- Thread safety: immutable entries, concurrent dictionary with single-flight insertion and bounded capacity;
+  insertion order never affects results.
+- Keys are `domain | catalogue version | catalogue SHA | symmetry contract | stage-specific content hashes`:
+  structure hash; energy+structure for environments/pairs; +cluster IDs+allowed occupations for clusters;
+  active-transition-set + transition closure + structure + particle order for rules; +simulation/energy for encoding;
+  +all table hashes for indexing; canonical bytes for signing.
+- `ProjectHasher.ComputeSimulationSelection` hashes simulation IDs, kinds, and authored-order transition references;
+  it is the cache input that makes a reference change alter the rule set.
+- Invalidation graph: structure/particle edits rebuild everything; energy edits rebuild environments/pairs/clusters/
+  encoding/indexing/signing but reuse structure and rules; site-energy values alone change nothing in the compiled
+  model; transition or active-set edits rebuild rules/encoding/indexing/signing; runtime-only settings rebuild
+  encoding/indexing; catalogue/contract changes rebuild all.
+- Cache statistics are never signed. A cached entry is accepted only when key echo, format version, lengths/bounds,
+  and content hash match; a mismatch recomputes and emits `CMP012`.
+
+### 10. Diagnostics, report, cancellation, performance
+
+| Code | Severity | Rule |
+| --- | --- | --- |
+| `CMP001` | Error | Required precondition failed; source diagnostics forwarded |
+| `CMP002` | Error | Structure cannot be encoded/P1-expanded |
+| `CMP003` | Error | Pair/cluster geometry cannot be resolved |
+| `CMP004` | Error | Two rules in one collection share `state0` but differ in outcome |
+| `CMP005` | Error | A transition produces no valid rules after conservation filtering |
+| `CMP006` | Error | A configured limit (rules, tuples, tables, indices, memory) is exceeded |
+| `CMP007` | Error | A path cannot be expanded into compiled directions |
+| `CMP008` | Error | Conservation cannot be evaluated (non-finite charge or missing particle) |
+| `CMP009` | Warning | An unreferenced transition was not compiled; suppressible |
+| `CMP010` | Warning | Advisory rule/table budget exceeded without the hard limit |
+| `CMP011` | Error | The model cannot be signed |
+| `CMP012` | Warning | A cached stage failed its integrity check and was recomputed |
+
+`CompilationDiagnosticCodes` owns the constants and `CompilationDiagnosticCatalog` the descriptors; the composed
+catalogue includes them. Tests prove every constant is registered once, the union has no duplicates, and docs cover
+every code. `CMP001` wraps a source diagnostic without replacing its severity/path; `CMP004` names both identities.
+
+`CompilationReport` contains compiler/model/symmetry/catalogue versions; input hashes (model, structure, energy,
+transitions, simulations, active set); counts for particles, positions, stability partition, sites, environments, pair
+images/geometries/tables, chiral pairs, clusters/tables/occupations, transitions, collections, directions, rules,
+forward/inverse/dependent and rejected-by-reason counts, trackers, and estimated bytes; per-stage status/count/elapsed;
+cache statistics; and a human summary. Timings, cache statistics, and summary are excluded from the signature and from
+golden byte comparisons.
+
+- Cancellation is checked at every stage boundary and before each top-level unit; the Symmetry services are atomic per
+  call, so the 250 ms responsiveness target applies between checks.
+- `MaxDegreeOfParallelism = 1` disables parallelism. Independent per-position pair/cluster work and per-transition
+  direction/rule enumeration may run in parallel with local buffers; merge and sort before assigning indices; never
+  parallelise floating-point reductions or signing.
+- Enforce all hard limits before allocation with saturating arithmetic; a breach is a diagnostic, not an OOM.
+- Benchmark class (8 cores, 32 GB, SSD, .NET Release, Ubuntu): ceria compiles in < 1 s; a 10k-position model in < 30 s
+  with < 2 GiB managed memory. The gating CI test asserts a 90 s shared-runner smoke bound; the measured target stays a
+  local benchmark result.
+
+### 11. Compile ownership and JSON inspection
+
+The compiler ships a library and test harness only; build orchestration owns the CLI. `CompiledModelJson.Write`
+(pure, returns UTF-8) is the canonical `compiled-inspection-v1` projection containing stable IDs, counts, index maps,
+and provenance that are not persisted; it is not a format contract. The `compile` command loads and validates, calls
+the compiler, writes the inspection if requested, and maps failures to the build error model.
+
+## Interfaces and contracts
+
+- `Compile` is synchronous, pure, and returns `CompilationResult`; invalid user data yields `Failed` with null model.
+- The stage order is fixed: Resolve always runs; Encoding/Indexing assign dense indices; Signing is canonical; Report
+  is never signed.
+- Dense index rules and stable ID formulas are package contracts.
+- The model signature excludes runtime settings and parameterization values; the parameterization signature extends
+  it with values.
+- `CMP` codes, severities, and ownership are stable API.
+- `CompiledModel` is internal to Compilation; the persisted payload is the parameterized contract DTO of spec-09/11.
+
+## Acceptance criteria
+
+Ceria compiles to the expected P1 positions, pair sets/tables, cluster sets, and oxygen migration rules. A 2-site MMC
+model compiles forward and inverse rules. A 3-site migration compiles forward/inverse rules including a chiral case and
+keeps the KMC dual-DOF default. A 5-site vehicle compiles unidirectional rules only. A 5-site interstitialcy with an
+explicit spectator self state change at its interior stable centre compiles and keeps its explicit reverse. A
+centred-group project merges only proven lattice-translation starts, keeps rotational variants distinct, maps into
+every matching bucket, and leaves single-start signatures unchanged. Rule generation enforces the stability/void
+pattern and conservation with reported rejection counts. Charge transport gives $q\Delta x$ for a single charge, the
+correct vacancy sign, zero for identical-ion exchange, and non-zero for distinct-charge or non-collinear paths. Rule
+ambiguity is `CMP004`. Every direction/rule is reachable through the jump tables and uniquely selectable per
+`(position, particle, slot)`. Trackers are emitted for KMC, absent for MMC. The model signature is stable, excludes
+runtime/parameterization values, and changes exactly with geometry/rules/encoding. Recompilation yields byte-identical
+JSON/signature on Ubuntu, with Windows/macOS manual gates. Stage caches reuse unaffected stages and never change
+output. Ceria compiles < 1 s; 10k positions < 30 s/< 2 GiB with a 90 s CI smoke bound. Cancellation returns no partial
+model and leaves the project unchanged. Every `CMP` code has a descriptor, docs anchor, and emission test.
+
+## Test strategy
+
+| Test | Assertion |
+| --- | --- |
+| P1/particle mapping | Compiled positions match the encoder; 0=void then authored-ascending indices map explicitly; preview matrix order never leaks into state codes |
+| Pairs | Counts, distances, multiplicities, chiral links, table order match brute force; equivalent images share buckets; boundary images included with the 1 fm margin; counts equal the energy cost/pair preview |
+| Clusters | Canonical tuples/codes match exhaustive oracles; expansion maps complete; rows, code order, mapping, and zero defaults exact |
+| Rules | S0/S1/S2, stability roles, conservation, rejection counts, forward/inverse/dependent counts; ambiguity fails with both identities |
+| Charge transport | Single charge → $q\Delta x$; vacancy sign; identical-ion zero; distinct-charge and non-collinear non-zero |
+| Vehicle/interstitialcy | Unidirectional only; explicit reverse kept; KMC dual-DOF default; spectator self change accepted at an interior stable centre |
+| Centred groups | Translation-equivalent starts merged, rotational variants distinct, cross-bucket mapping, single-start payload pinned |
+| Intent/MMC | KMC default true, MMC false; two-site exchanges with no S1/field/pre-run/trackers |
+| Encoding/trackers | Jump count/mapping/tracker tables dense and reachable; 3-site `tracker_order` follows particle identity |
+| Signature | Known vectors; runtime and parameterization changes do not alter the model signature |
+| Determinism | Byte-identical JSON/signature across runs; Ubuntu automatic, Windows/macOS manual golden |
+| Cache | Recording cache proves the invalidation graph after a one-domain edit |
+| Diagnostics | Every `CMP` code has severity/path/hint/catalogue/docs coverage |
+| Cancellation | Cancelled compile returns no model and does not mutate the project |
+| Performance | Ceria < 1 s; 10k < 30 s/< 2 GiB (benchmark class; 90 s shared-runner smoke bound) |
+
+## Dependencies
+
+Depends on spec-02 (P1 encoder, reduction primitives), spec-03 (structure), spec-04 (transitions/path resolver),
+spec-05 (sampler, energy hash, geometry/energy IDs), spec-06 (simulations), and spec-07 (validation boundary).
+Constrains spec-09 (`CompiledModel`, signatures), spec-10 (compiled indices), spec-11 (payload), and spec-12
+(orchestration). Depends on `../adr/0002-rust-solver-boundary.md`, `../adr/0010-canonical-messagepack-signatures.md`,
+and `../adr/0012-transport-and-msd-definitions.md`.
+
+Open question: general rotational orbit reduction beyond the translation-equivalent-start merge and full
+`DependentRules` emission is a parity item for the release gate; the current model is correct for supported
+mechanisms and the residual is tracked. Open question: the package verifier's cluster byte-position bound is a
+package-writer concern, not a compiler defect.
+
+## Risks
+
+| Risk | Mitigation |
+| --- | --- |
+| Rule combinatorics explode | Early conservation pruning, hard limits, cancellation, per-transition counts |
+| Ambiguous `state0` lookup | Compile-time uniqueness check with both identities |
+| Reduction diverges from preview | Shared sampler kernel and explicit count cross-check tests |
+| Chiral handling | Reciprocal-orbit rule, shared `EnergyId`, explicit tests |
+| Signature boundary mixes geometry and values | Separate model and parameterization signatures with proof tests |
+| Cache invalidation bugs | Content-hash keys, per-compilation default, recording-cache tests, no static cache |
+| Charge-transport convention | Endpoint-moment vector with single-charge, vacancy, exchange, and non-collinear tests |
+| Centred-group direction explosion | Merge only proven lattice-translation starts and record all equivalent starts |
+| Dense index drift | Documented rules, golden JSON, signature covers index inputs |
+| Compile-time budget | Pre-allocation estimates with saturating arithmetic and hard limits |

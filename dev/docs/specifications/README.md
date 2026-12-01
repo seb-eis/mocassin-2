@@ -1,0 +1,94 @@
+# Specifications
+
+The specifications are the normative description of the reimplementation: what each component must do, the
+contracts it exposes, and the evidence that it is complete. They replace the former planning pages.
+
+## Cross-cutting specifications
+
+| Specification | Covers |
+| --- | --- |
+| [Scope and principles](scope-and-principles.md) | Product definition, decisions, goals, non-goals, functional scope, quality attributes |
+| [Architecture](architecture.md) | Repository layout, project and crate boundaries, runtime data flow, process model, technology choices, cross-cutting concerns |
+| [Data contracts](data-contracts.md) | Identifiers, hashes, signatures, project JSON, `.msl`, `.msr`, `.mcs`, job folders, events, CLI reports |
+| [Quality strategy](quality-strategy.md) | Testing trophy, doubles policy, fixtures, property and acceptance tests, tiers, domain strategy, statistical parity |
+| [Toolchain](toolchain.md) | Required image, platform packages, language toolchains, documentation and release tooling, image strategy |
+| [Reference build](reference-build.md) | Verified original-solver and model-builder build, package generation, reproducibility |
+| [Parity matrix](parity-matrix.md) | Feature-by-feature coverage against the original |
+| [Original inventory](original-inventory.md) | Original solution layout and its mapping to the new modules |
+| [Open decisions](open-decisions.md) | Decisions still open, gated, or deferred |
+
+## Specification map
+
+A specification is implemented only when its code, tests, and user documentation exist. The detailed acceptance
+criteria live in each page.
+
+| Phase | Specification | Outcome |
+| --- | --- | --- |
+| A. Foundations | [00 — Repository, toolchain, and CI](spec-00-repository-toolchain-and-ci.md) | Monorepo, solution, CI, ADRs, docs skeleton, fixtures |
+| A. Foundations | [01 — Domain kernel and project format](spec-01-domain-kernel-and-project-format.md) | Immutable domain kernel, IDs, units, diagnostics, JSON project v1 |
+| A. Foundations | [02 — Symmetry and geometry](spec-02-symmetry-and-geometry.md) | Space groups, coordinate systems, P1 expansion, orbit reduction |
+| B. Model definition | [03 — Particle and structure models](spec-03-particle-and-structure-models.md) | Particles, sets, cell, sites, dummies, structure preview |
+| B. Model definition | [04 — Transition model](spec-04-transition-model.md) | State changes, groups, chains, KMC/MMC transitions |
+| B. Model definition | [05 — Energy model](spec-05-energy-model.md) | Environments, filters, clusters, site energies |
+| B. Model definition | [06 — Lattice and simulation models](spec-06-lattice-and-simulation-models.md) | Occupation exchanges, dopings, MMC/KMC definitions |
+| B. Model definition | [07 — Validation and diagnostics](spec-07-validation-and-diagnostics.md) | Validation pipeline, diagnostic catalog, model statistics |
+| C. Compilation | [08 — Model compilation pipeline](spec-08-model-compilation-pipeline.md) | P1 extension, environments, interactions, compiled model |
+| C. Compilation | [09 — Parameterization templates](spec-09-parameterization-templates.md) | Templates, stable identities, apply/rebase, signatures |
+| C. Compilation | [10 — Job templates and supercells](spec-10-job-templates-and-supercells.md) | Job expansion, inheritance, doping-aware supercells |
+| C. Compilation | [11 — Simulation package and `.msl` writer](spec-11-simulation-package-and-msl-writer.md) | Immutable SQLite package, payloads, verification, fixtures |
+| C. Compilation | [12 — Build orchestration and CLI](spec-12-build-orchestration-and-cli.md) | Build pipeline and the `mocassin` command surface |
+| D. Solver | [13 — Rust solver foundation and package reader](spec-13-rust-solver-foundation-and-package-reader.md) | Rust workspace, `.msl` reader, RNG, job model, dry-run CLI |
+| D. Solver | [14 — Simulation context initialization](spec-14-simulation-context-initialization.md) | Arenas, neighbour links, clusters, pools, jump status, goals |
+| D. Solver | [15 — Energy engine](spec-15-energy-engine.md) | S0/S1/S2 deltas, state application, exchange energies, field terms |
+| D. Solver | [16 — KMC engine](spec-16-kmc-engine.md) | Rejection KMC, normalization, time evolution, aborts |
+| D. Solver | [17 — MMC engine](spec-17-mmc-engine.md) | Metropolis MMC, exchanges, equilibrium break |
+| D. Solver | [18 — Tracking, statistics, and state writer](spec-18-tracking-statistics-and-state-writer.md) | Trackers, histograms, statistics, `.mcs` writer |
+| D. Solver | [19 — Solver CLI, HPC, and extensions](spec-19-solver-cli-hpc-and-extensions.md) | Production CLI, batch/HPC helpers, extension ABI |
+| E. Results | [20 — State reader and evaluation API](spec-20-state-reader-and-evaluation-api.md) | `.mcs` reader, `.msr` collection, evaluation queries |
+| E. Results | [21 — Analysis, plots, and reports](spec-21-analysis-plots-and-reports.md) | Aggregation, fits, exports, reports |
+| E. Results | [22 — Python analysis API](spec-22-python-analysis-api.md) | Read-only Python reader and evaluations |
+| F. GUI | [23A — Workspace and project lifecycle](spec-23a-workspace-and-project-lifecycle.md) | Shell, workspace, settings, project lifecycle |
+| F. GUI | [23B — Editing, diagnostics, and recovery](spec-23b-editing-diagnostics-and-recovery.md) | Edit/undo, validation surface, autosave, recovery |
+| F. GUI | [24A — Model editors: particles and structure](spec-24a-model-editors-particles-and-structure.md) | Editor framework, particles, structure, sites, dummies |
+| F. GUI | [24B — Model editors: transitions](spec-24b-model-editors-transitions.md) | State changes, chains, KMC/MMC editors, compile preview |
+| F. GUI | [25 — Energy, lattice, and simulation editors](spec-25-model-editors-energy-lattice-simulations.md) | Energy, lattice, and simulation editors |
+| F. GUI | [26 — Parameterization, job templates, and build UI](spec-26-parameterization-job-templates-and-build-ui.md) | Parameterization, job templates, build/deploy UI |
+| F. GUI | [27 — 3D viewer and visualization](spec-27-3d-viewer-and-visualization.md) | Cross-platform 3D viewer and overlays |
+| F. GUI | [28 — Run monitoring and MMCFE UI](spec-28-run-monitoring-and-mmcfe-ui.md) | Run queue, charts, analysis dashboards, MMCFE |
+| G. Release | [29 — Validation, parity, performance, and hardening](spec-29-validation-parity-and-performance.md) | Statistical parity, performance, fuzzing, hardening |
+| G. Release | [30 — Standalone documentation](spec-30-standalone-documentation.md) | Documentation completion and generated API references |
+| G. Release | [31 — Packaging and release](spec-31-packaging-and-release.md) | Binaries, packages, docs artifact, release process |
+
+## Implementation boundary
+
+Implemented through spec 15 and GUI specs 23A, 23B, and 24A. Specs 16–22, 24B, and 25–31 are specified but not
+implemented. Spec 24B is specified with its design frozen and is not implemented; no 24B code exists.
+
+The superseded combined steps 23 and 24 were split into the dependency-ordered A/B pairs shown above; no separate
+specification page exists for the combined step.
+
+## Dependency order
+
+```text
+00 ─► 01 ─► 02 ─► 03 ─► 04 ─► 05 ─► 06 ─► 07 ─► 08 ─► 09 ─► 10 ─► 11 ─► 12
+                                                        │
+                                                        └─► 13 ─► 14 ─► 15 ─► 16 ─► 17 ─► 18 ─► 19
+                                                                                          │
+                    22 ◄─ 21 ◄─ 20 ◄───────────────────────────────────────────────────────┘
+
+23A ─► 23B ─► 24A ─► 24B ─► 25 ─► 26 ─► 27 ─► 28
+                         │      │
+                         └──────┴─► 29 ─► 30 ─► 31
+
+23A can start after 01, 03–07, and 12; later GUI specifications consume 08–11 and 20 as they land.
+24B also consumes 02, 04, 05, 06, and 08 read-only. 26 consumes 09–12. 27 consumes 03–05. 28 consumes 19–21.
+29 consumes the solver and results track (16–22). 30 consumes 19, 21, 22, and 28. 31 consumes 22, 29, and 30.
+```
+
+## How a specification is refined
+
+A specification is the starting contract, not a frozen implementation script. During design review the builder
+resolves ambiguities in the page, narrows or extends acceptance criteria with the owner, and records any change
+that affects a public contract or an irreversible convention in an ADR before implementation starts. A change
+discovered during implementation updates the affected specification in the same change and, when it alters a
+format, signature, or published behaviour, is treated as a contract change rather than a silent deviation.

@@ -1,0 +1,154 @@
+# Zensical configuration for the public MOCASSIN documentation site.
+#
+# Only the published site lives in docs/. Internal engineering documentation
+# (specifications, process, ADRs, development guides) lives in dev/docs/ and is
+# not part of this site. Generated API output is copied into site/api/dotnet and
+# site/api/rust by tools/docs/build-docs.*.
+
+[project]
+docs_dir = "docs"
+site_dir = "site"
+site_url = "https://seb-eis.github.io/mocassin-2/"
+site_name = "MOCASSIN"
+site_description = "Modern cross-platform reimplementation of the MOCASSIN fixed-lattice MMC/KMC suite."
+site_author = "MOCASSIN reimplementation contributors"
+
+copyright = "Copyright &copy; 2026 MOCASSIN reimplementation contributors. MIT licensed."
+
+repo_url = "https://github.com/seb-eis/mocassin-2"
+repo_name = "seb-eis/mocassin-2"
+edit_uri = "edit/main/docs/"
+
+
+nav = [
+  { "Home" = "index.md" },
+  { "Getting started" = [
+      { "Overview" = "getting-started/index.md" },
+      { "Installation" = "getting-started/installation.md" },
+      { "Quickstart" = "getting-started/quickstart.md" },
+      { "Your first project" = "getting-started/first-project.md" },
+    ] },
+  { "User guide" = [
+      { "Overview" = "user-guide/index.md" },
+      { "Workspace, tabs, and commands" = "user-guide/workspace.md" },
+      { "Projects and lifecycle" = "user-guide/projects.md" },
+      { "Settings and appearance" = "user-guide/settings.md" },
+      { "Particles and particle sets" = "user-guide/particles.md" },
+      { "Crystal structure" = "user-guide/structure.md" },
+      { "Transitions" = "user-guide/transitions.md" },
+      { "Energy model" = "user-guide/energy.md" },
+      { "Parameterization" = "user-guide/parameterization.md" },
+      { "Lattice and doping" = "user-guide/lattice.md" },
+      { "Simulations" = "user-guide/simulations.md" },
+      { "Job templates and supercells" = "user-guide/job-templates.md" },
+      { "Building a simulation package" = "user-guide/building.md" },
+    ] },
+  { "Reference" = [
+      { "Overview" = "reference/index.md" },
+      { "Repository and file layout" = "reference/file-layout.md" },
+      { "Simulation package format" = "reference/msl-format.md" },
+      { "Project format" = "reference/project-format.md" },
+      { "Transitions" = "reference/transitions.md" },
+      { "Energy" = "reference/energy.md" },
+      { "CLI" = "reference/cli.md" },
+      { "Diagnostics" = "reference/diagnostics.md" },
+    ] },
+  { "Physics" = [
+      { "Overview" = "physics/index.md" },
+      { "Symmetry and geometry" = "physics/symmetry.md" },
+      { "Energy contributions" = "physics/energies.md" },
+      { "Monte Carlo methods" = "physics/monte-carlo.md" },
+      { "Kinetic Monte Carlo" = "physics/kmc.md" },
+      { "Metropolis Monte Carlo" = "physics/mmc.md" },
+    ] },
+  { "Tutorials" = "tutorials/index.md" },
+  { "Author the ceria model in the GUI" = "tutorials/ceria-model.md" },
+  { "Performance and HPC" = "performance/index.md" },
+  { "Troubleshooting" = [
+      { "Overview" = "troubleshooting/index.md" },
+      { "Installation and startup" = "troubleshooting/installation.md" },
+      { "Validation errors" = "troubleshooting/errors.md" },
+    ] },
+  { "Migration" = "migration/index.md" },
+  { "Examples" = "examples/index.md" },
+  { "Glossary" = [
+      { "Overview" = "glossary/index.md" },
+      { "Notation and units" = "glossary/notation.md" },
+    ] },
+  { "API" = [
+      { "Overview" = "api/index.md" },
+      { ".NET API" = "api/dotnet/api/Mocassin.Core.CoreModule.html" },
+      { "Rust API" = "api/rust/mocassin_types/index.html" },
+      { "Python API" = "api/python/index.md" },
+    ] },
+]
+extra_javascript = [
+  "javascripts/katex.js",
+  "https://unpkg.com/katex@0.19.1/dist/katex.min.js",
+  "https://unpkg.com/katex@0.19.1/dist/contrib/auto-render.min.js",
+]
+extra_css = [
+  "https://unpkg.com/katex@0.19.1/dist/katex.min.css",
+]
+
+[project.theme]
+language = "en"
+features = [
+  "content.code.annotate",
+  "content.code.copy",
+  "content.code.select",
+  "content.footnote.tooltips",
+  "content.tabs.link",
+  "content.tooltips",
+  "navigation.footer",
+  "navigation.indexes",
+  "navigation.path",
+  "navigation.sections",
+  "navigation.top",
+  "navigation.tracking",
+  "search.highlight",
+]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme)"
+toggle.icon = "lucide/sun-moon"
+toggle.name = "Switch to light mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to system preference"
+
+[project.markdown_extensions]
+admonition = {}
+attr_list = {}
+def_list = {}
+footnotes = {}
+md_in_html = {}
+toc.permalink = true
+pymdownx.arithmatex.generic = true
+pymdownx.betterem = {}
+pymdownx.caret = {}
+pymdownx.details = {}
+pymdownx.highlight.anchor_linenums = true
+pymdownx.highlight.line_spans = "__span"
+pymdownx.highlight.pygments_lang_class = true
+pymdownx.inlinehilite = {}
+pymdownx.keys = {}
+pymdownx.magiclink = {}
+pymdownx.mark = {}
+pymdownx.smartsymbols = {}
+pymdownx.superfences.custom_fences = [
+  { name = "mermaid", class = "mermaid", format = "pymdownx.superfences.fence_code_format" },
+]
+pymdownx.tabbed.alternate_style = true
+pymdownx.tabbed.combine_header_slug = true
+pymdownx.tasklist.custom_checkbox = true
+pymdownx.tilde = {}
