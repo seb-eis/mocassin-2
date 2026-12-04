@@ -1,0 +1,134 @@
+# Workflow
+
+This page is the operating manual: branches, the merge grammar, the docs-only path, the non-docs-only order, tags,
+and rollback. The merge commit is the durable artifact of a change.
+
+## 1. Roles in practice
+
+| Step | Who | What |
+| --- | --- | --- |
+| Route | Copilot or lead | Reads the request, recommends a discipline, and chooses the path (roles: [`README.md`](README.md)) |
+| Design | Builder | Writes `dev/docs/design/<slug>.md` only when the change declares `design-review` |
+| Implement | Builder | Code, tests, documentation, local gates |
+| Freeze | Builder | Merges current `main`, runs the full gate, freezes the commit |
+| Working review | Reviewer | A fresh context reviews the frozen commit and writes `.tmp/reviews/<slug>.md` |
+| Approve and merge | Owner, lead | Owner approves; lead checks the message, merges, waits for CI, deletes the branch |
+
+## 2. Branches
+
+```text
+main
+└── change/<slug>                    one change, including docs-only
+    └── change/<slug>/<part>         optional sub-branch, squashed into the change branch
+```
+
+- **Branch.** `main` is protected and advances only by merges. Every change starts from `main` on
+  `change/<slug>`, including a docs-only change.
+- **Slug.** The slug is lowercase kebab-case (`[a-z0-9]+(?:-[a-z0-9]+)*`).
+- **Sub-branch.** An optional `change/<slug>/<part>` is squashed into its change branch and never merged to `main`.
+- **Direct commits.** Direct commits on the change branch are allowed.
+- **No default artifact.** A change has no header, no per-change tag, and no review record by default.
+- **Stop and ask.** Stop when scope, a public contract, a dependency, or a platform behaviour is ambiguous.
+- **Sync.** If `main` moves, merge it into the change branch, re-run the gates, re-freeze, and review again; never
+  resolve a conflict at merge time.
+
+## 3. The merge grammar
+
+Every first-parent merge, docs-only or not, has this shape:
+
+```text
+change(<slug>): <summary>
+
+[optional free text]
+
+Scope: <one sentence>
+Verified: <command> -> <result>(; <command> -> <result>)*
+Reviewed: <40-hex>                    # non-docs-only only
+Approved-by: <owner> <YYYY-MM-DD>
+Extras: none | <extra>(, <extra>)*
+```
+
+- **Subject.** Exactly `change(<slug>): <summary>` on one line; the summary is non-empty.
+- **Scope.** One non-empty line. "One sentence" is reviewer-judged.
+- **Verified.** `; `-separated `<command> -> <result>` entries. A non-docs-only merge includes
+  `./tools/verify.sh all --require -> pass` and `python3 tools/check_record_history.py --branch -> pass`.
+  A docs-only merge includes `./tools/verify.sh docs --require -> pass`,
+  `./tools/verify.sh policy --require -> pass`, and the same branch checker. `platform-ci` adds
+  `platform-ci:<targets> -> pass`; extra entries are allowed and truth is procedural.
+- **Reviewed.** A full 40-hex frozen completion commit. Without `persisted-review` it equals the second parent.
+  With `persisted-review` it equals every completion block's frozen commit.
+- **Approved-by.** An owner token (`[A-Za-z0-9][A-Za-z0-9._-]*`), a space, and a valid ISO date. Identity and
+  timing are procedural; the approval is the durable decision.
+- **Extras.** `none` alone, or a comma-separated subset in canonical order: `design-review`, `persisted-review`,
+  `second-reviewer`, `platform-ci`. Duplicates, unknown values, and `none` combined with another value fail.
+- **Trailer block.** The five lines are last, one line each, in the order above. `Reviewed` is omitted for a
+  docs-only merge. No line follows `Extras`.
+
+## 4. Docs-only changes
+
+- **Definition.** Every changed path ends in `.md`, no path is always-code (including every
+  `dev/docs/specifications/**` path), no `dev/docs/reviews/`, `dev/docs/design/`, or `dev/docs/changes/` path changes, and no
+  `dev/docs/adr/**`, `dev/docs/research/**`, `GLOSSARY.md`, or `dev/docs/learnings.md` is deleted. The classifier reads
+  paths, never a declared type.
+- **Always-code set.** `AGENTS.md`, `GLOSSARY.md`, `SECURITY.md`, `dev/docs/learnings.md`, `dev/docs/process/**`,
+  `dev/docs/specifications/**`, `dev/docs/adr/**`, `contracts/**`, and `.opencode/**`.
+- **Path.** The copilot or the lead edits (actor rules: [`README.md`](README.md)), syncs the branch with `main`, and
+  runs the docs and policy gates plus the branch checker; the lead takes the owner's merge approval and merges with
+  `Extras: none` and no `Reviewed`. No review runs. The merge tree equals the second parent's tree, so a record,
+  design note, or header cannot appear at merge time.
+- **Examples.** A new ordinary page or a typo in `README.md` is docs-only. A change to `AGENTS.md`, a deleted
+  research note, or a new `dev/docs/reviews/<slug>.md` is not.
+
+## 5. Non-docs-only order
+
+1. The builder implements tests and documentation. Only when the owner requests `design-review`, the builder writes
+   `dev/docs/design/<slug>.md` and freezes it before implementation.
+2. The builder merges current `main` into the change branch, runs `./tools/verify.sh all --require`, and freezes.
+3. The lead spawns one fresh completion reviewer with the brief in [`reviews.md`](reviews.md) §1.
+4. The reviewer writes `.tmp/reviews/<slug>.md` and returns a verdict. A Blocker or Major blocks.
+5. After a passing review, the owner approves. The owner may still approve a default `changes-required`; that is an
+   explicit override. A persisted `changes-required` blocks.
+6. The lead writes the merge message, runs `python3 tools/check_record_history.py --branch --message <file>`, and
+   confirms `git merge-base main HEAD` equals `git rev-parse main`.
+7. The lead merges with `--no-ff`, checks that the first parent is the old `main` tip and the merge tree equals the
+   second parent, pushes `main`, and waits for the `main` CI run.
+8. The lead deletes the change branch. No tag is created.
+
+## 6. Branch readiness and merge
+
+```sh
+git switch main && git pull --ff-only
+git switch -c change/<slug>
+# implement; add dev/docs/design/<slug>.md only for design-review
+git merge --no-ff main
+./tools/verify.sh all --require
+# freeze, run the fresh review, then write the message
+python3 tools/check_record_history.py --branch --message /tmp/merge-message.txt
+test "$(git merge-base main HEAD)" = "$(git rev-parse main)"
+git switch main
+git merge --no-ff change/<slug>
+test "$(git rev-parse HEAD^1)" = "$(git rev-parse change/<slug>^1)"
+git diff --quiet HEAD^2 HEAD
+git push origin main
+# wait for main CI, then:
+git branch -d change/<slug>
+```
+
+The range check in CI is the after-the-fact backstop: `python3 tools/check_record_history.py --range
+<before>..<after>` walks `main`'s first-parent line and requires every commit to be a merge or a strict revert.
+
+## 7. Tags
+
+- **No per-change tag.** A change is identified by its merge commit, not a tag.
+- **Release tag.** A release is tagged with an annotated `v<major>.<minor>.<patch>` tag on a green post-rewrite
+  commit after owner approval. Release tags are the only future tags.
+- **Immutability.** A published tag is never moved or reused. The one history rewrite in ADR 0016 is the only
+  exception for tags that point at rewritten commits.
+
+## 8. History and rollback
+
+- **History.** Published history is never rewritten or force-pushed, except the one owner-approved rewrite recorded
+  in ADR 0016. No later rewrite is permitted.
+- **Rollback.** Revert a bad merge with a strict `git revert -m 1 <merge>`. The revert is the only commit that may
+  remove retained record content, and its tree must equal the merge's first parent.
+- **Later revert.** A revert after another commit changes the tree, so it is a normal change, not a strict revert.

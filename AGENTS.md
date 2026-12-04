@@ -1,0 +1,110 @@
+# AGENTS.md
+
+Guidance for AI coding agents and human contributors working in **MOCASSIN**.
+
+This file is the entry point, not the full manual. The normative rules live in
+[`dev/docs/process/`](dev/docs/process/README.md). If a sentence here conflicts with a process page, the process
+page wins and this summary is corrected in the same change.
+
+Published documentation lives under `docs/`. Internal engineering, process, and design documentation lives under
+`dev/docs/`; the two trees follow different math conventions.
+
+## 1. What this project is
+
+MOCASSIN (*Monte Carlo for Solid State Ionics*) is a fixed-lattice Markov-chain Monte Carlo suite for defect
+thermodynamics and transport in crystalline solids. It models particles, crystal structures, transitions, energy
+environments, lattices and dopings, MMC/KMC simulations, compiled simulation packages, and result evaluation for
+the desktop GUI, CLI, and Python analysis.
+
+This repository is a clean-break reimplementation of the original 2018–2021 Windows/.NET Framework/C application.
+It preserves the scientific model and its statistical behaviour, not the legacy file formats, unmanaged memory
+layouts, or WPF interface. New formats are versioned and are not compatible with the original `.mocprj`, `.msl`,
+or `.mcs` files.
+
+- **Stack:** .NET 11/C# for the domain, model building, CLI, and Avalonia GUI; Rust for the solver; Python for the
+  read-only `mocassin-analysis` package.
+- **Licence:** MIT for the new code and documentation. The original remains GPL-3.0-or-later and is attributed in
+  [`NOTICE.md`](NOTICE.md).
+- **Parity:** statistical, not bit-exact trajectories; deterministic seeds; the same physics on Windows, Linux,
+  and macOS.
+- **Hard constraints:** the Rust solver consumes only the compiled `.msl` package and never reads project JSON;
+  .NET never runs solver code in-process for production; scientific behaviour is never silently corrected. The
+  ADRs in [`dev/docs/adr/`](dev/docs/adr/) are authoritative.
+- **Current state:** steps 00–15 and GUI specs 23A, 23B, and 24A are implemented: the model, compilation, package,
+  and CLI; the Rust solver foundation, simulation context, and energy engine; the Avalonia shell, project lifecycle,
+  editing, diagnostics, and recovery; and the shared editor framework, particles, structure, sites, and dummies.
+  Step 16 (KMC engine) and 24B (transition editors) are the next implementation work; 24B is specified with its
+  design frozen and is not implemented. The KMC/MMC engines, results API, remaining model editors, the 3D viewer,
+  HPC tooling, and packaging are not implemented.
+
+**Operating model:** one to three people and one accountable human owner. The owner may also build; the reviewer
+must still be a fresh context, and a solo review records its limits. The engineering sequence and acceptance
+criteria are in [`dev/docs/specifications/README.md`](dev/docs/specifications/README.md); that directory is
+always-code.
+
+## 2. Read this first
+
+Before changing anything, read these in order:
+
+1. [`dev/docs/process/README.md`](dev/docs/process/README.md) — roles, write scopes, and the index.
+2. [`dev/docs/process/workflow.md`](dev/docs/process/workflow.md) — branches, the merge grammar, the docs-only
+   path, the non-docs-only order, tags, and history.
+3. The matching task discipline in §2.1.
+4. [`dev/docs/process/security.md`](dev/docs/process/security.md) — secrets, prompt injection, shell, and worktrees.
+5. The specification for the area in [`dev/docs/specifications/`](dev/docs/specifications/README.md), and the ADRs
+   it cites.
+
+Then read the merge message or working review, and the code or design under change. The repository is the
+memory, not the chat; a fresh context must be able to continue from the files alone.
+
+### 2.1 Task disciplines
+
+Read the matching discipline before starting the task.
+
+| Situation | Read |
+| --- | --- |
+| The request, scope, priority, or contract is ambiguous | [`dev/docs/process/discovery.md`](dev/docs/process/discovery.md) |
+| Naming a concept, updating `GLOSSARY.md`, or deciding on an ADR | [`dev/docs/process/domain-language.md`](dev/docs/process/domain-language.md) |
+| Shaping a module, interface, seam, or structural refactor | [`dev/docs/process/codebase-design.md`](dev/docs/process/codebase-design.md) |
+| Implementing a feature or adding a regression test | [`dev/docs/process/tdd.md`](dev/docs/process/tdd.md) |
+| Diagnosing a bug or performance regression | [`dev/docs/process/diagnosing-bugs.md`](dev/docs/process/diagnosing-bugs.md) |
+| Reviewing a design or a completion commit | [`dev/docs/process/reviews.md`](dev/docs/process/reviews.md) |
+| A design question needs a runnable answer | [`dev/docs/process/prototypes.md`](dev/docs/process/prototypes.md) |
+| An external fact, version, or source is needed | [`dev/docs/process/research.md`](dev/docs/process/research.md) |
+
+## 3. Roles and write scopes
+
+| Role | Owns | Must not |
+| --- | --- | --- |
+| **Lead** | Change coordination; routing; docs-only edits; copying a persisted review verbatim; executing an approved merge | Design, implementation, review, approval, altering reviewer text, or an unapproved merge |
+| **Builder** | Design and implementation, the design note, and the persisted copy | Review its own work, merge, tag, or push `main` |
+| **Reviewer** | The working review document | Fix a finding, edit another file, merge, tag, push `main`, or delete a branch |
+| **Human owner** | Approval of a merge, a release tag, or a history rewrite | — |
+
+The lead coordinates a gated change and spawns each role agent; the user may also talk to the copilot directly.
+The copilot is the default primary binding and the direct agent door: it follows this protocol by default, and it
+may bypass it only with explicit owner approval, recording a merged bypass in the merge body. It is not a fourth
+gate role. The full role and write-scope rules, including the lead's exact documentation allowance, are in
+[`dev/docs/process/README.md`](dev/docs/process/README.md).
+
+## 4. Where the rules live
+
+This file points to the rules; it does not restate them.
+
+| Topic | Page |
+| --- | --- |
+| Branches, the merge grammar, docs-only, the non-docs-only order, tags, history and rollback, and stop-and-ask | [`dev/docs/process/workflow.md`](dev/docs/process/workflow.md) |
+| The working review, verdicts, extras, and the persisted record | [`dev/docs/process/reviews.md`](dev/docs/process/reviews.md) |
+| Local gates, CI, hooks, and the checker boundary | [`dev/docs/process/gates.md`](dev/docs/process/gates.md) |
+| Secrets, prompt injection, the shell boundary, worktrees, and high-risk approval | [`dev/docs/process/security.md`](dev/docs/process/security.md) |
+| What replaces planning, retention, and the no-pre-seed rule | [`dev/docs/process/records.md`](dev/docs/process/records.md) |
+
+The always-code set is `AGENTS.md`, `GLOSSARY.md`, `SECURITY.md`, `contracts/**`, `.opencode/**`,
+`dev/docs/specifications/**`, `dev/docs/process/**`, `dev/docs/adr/**`, and `dev/docs/learnings.md`. A change to
+any of these takes the builder path and a completion review, never the docs-only path.
+
+## 5. Build and test
+
+Run `./tools/verify.sh all --require` before freezing a non-docs-only change. The underlying .NET, Rust, Python,
+and documentation commands are in [`README.md`](README.md#build-and-test) and
+[`CONTRIBUTING.md`](CONTRIBUTING.md). Never claim a check you did not run; a skipped gate is not a pass.
