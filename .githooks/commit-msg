@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
+#
+# A persisted review record is documentation-only and must not create a
+# workflow run. This hook checks the message, because pre-commit cannot see it.
+# On a merge or squash commit the hook allows `[skip ci]` only when the diff
+# against the first parent satisfies the docs-only path definition; a reviewed
+# merge must run CI.
+
+set -euo pipefail
+
+message_file="${1:-}"
+[[ -n "$message_file" && -f "$message_file" ]] || exit 0
+
+git rev-parse --is-inside-work-tree >/dev/null 2>&1 || exit 0
+
+is_docs_only() {
+  local status path
+  while IFS=$'\t' read -r status path; do
+    [[ -z "$path" ]] && continue
+    [[ "$path" == *.md ]] || return 1
+    case "$path" in
+      AGENTS.md|GLOSSARY.md|SECURITY.md|dev/docs/specifications/*|dev/docs/process/*|dev/docs/adr/*|dev/docs/learnings.md|contracts/*|.opencode/*) return 1 ;;
+      dev/docs/changes/*|dev/docs/reviews/*|dev/docs/design/*|docs/changes/*|docs/reviews/*|docs/design/*|docs/research/*) return 1 ;;
+    esac
+    if [[ "$status" == "D" ]]; then
+      case "$path" in
+        GLOSSARY.md|dev/docs/learnings.md|dev/docs/research/*|docs/research/*) return 1 ;;
+      esac
+    fi
+  done < <(git diff --cached --name-status HEAD)
+  return 0
+}
+
+merge=false
+if git rev-parse -q --verify MERGE_HEAD >/dev/null 2>&1; then
+  merge=true
+fi
+if [[ -f "$(git rev-parse --git-path SQUASH_MSG)" ]]; then
+  merge=true
+fi
+
+if [[ "$merge" == true ]]; then
+  if grep -qi '\[skip ci\]' "$message_file" && ! is_docs_only; then
+    echo "commit-msg: a reviewed merge must not carry '[skip ci]'." >&2
+    exit 1
+  fi
+  exit 0
+fi
+
+record=""
+while IFS= read -r path; do
+  case "$path" in
+    dev/docs/reviews/*.md) record="$path"; break ;;
+  esac
+done < <(git diff --cached --name-only)
+
+[[ -n "$record" ]] || exit 0
+
+if ! grep -qi '\[skip ci\]' "$message_file"; then
+  echo "commit-msg: persisted record commits must include '[skip ci]': $record" >&2
+  exit 1
+fi

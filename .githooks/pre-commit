@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
+#
+# Fast local guard for two rules agents get wrong under time pressure:
+# never commit directly to main, and never mix a persisted review record with
+# other files in one commit.
+#
+# Merge and squash commits legitimately carry a whole tree, including a
+# persisted record from the branch, so they are left to the history check.
+#
+# This is friction, not a sandbox: `git commit --no-verify` bypasses it.
+# The ranged history check is the backstop.
+
+set -euo pipefail
+
+git rev-parse --is-inside-work-tree >/dev/null 2>&1 || exit 0
+
+if git rev-parse -q --verify MERGE_HEAD >/dev/null 2>&1; then
+  exit 0
+fi
+
+if [[ -f "$(git rev-parse --git-path SQUASH_MSG)" ]]; then
+  exit 0
+fi
+
+branch="$(git symbolic-ref --short -q HEAD || true)"
+if [[ "$branch" == "main" ]]; then
+  echo "pre-commit: direct commits to main are not allowed." >&2
+  echo "  Use a change/<slug> branch." >&2
+  exit 1
+fi
+
+staged=0
+record=""
+while IFS= read -r path; do
+  staged=$((staged + 1))
+  case "$path" in
+    dev/docs/reviews/*.md) record="$path" ;;
+  esac
+done < <(git diff --cached --name-only)
+
+[[ -n "$record" ]] || exit 0
+
+if (( staged != 1 )); then
+  echo "pre-commit: a persisted review-record commit must touch exactly one file." >&2
+  git diff --cached --name-only | sed 's/^/  /' >&2
+  echo "  Commit the record alone, with '[skip ci]' in the message." >&2
+  exit 1
+fi
+
+exit 0

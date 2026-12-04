@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation
+    url: https://github.com/seb-eis/mocassin-2/blob/main/docs/index.md
+    about: Read the specifications, guides, and reference pages before opening an issue.
+  - name: Agent and contributor workflow
+    url: https://github.com/seb-eis/mocassin-2/blob/main/dev/docs/process/README.md
+    about: Branch, review, evidence, and approval rules for changes.

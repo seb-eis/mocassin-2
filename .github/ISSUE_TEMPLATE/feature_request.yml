@@ -1,0 +1,61 @@
+name: Feature request
+description: Propose a capability, correction, or improvement.
+title: "feature: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The specification is the source of truth. Proposals that add scope must identify the affected
+        area and whether an ADR or format change is required.
+  - type: input
+    id: area
+    attributes:
+      label: Affected area
+      description: The specification page or component this proposal changes.
+      placeholder: "Solver, package format, results API, documentation"
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What user or scientific workflow is blocked or painful today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the intended behaviour, API/format impact, and alternatives considered.
+    validations:
+      required: true
+  - type: dropdown
+    id: adr
+    attributes:
+      label: Does this require an ADR or format version bump?
+      options:
+        - "No"
+        - "Yes — architecture decision"
+        - "Yes — format/schema change"
+        - "Unsure"
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance evidence
+      description: What command, test, file, or observable result proves this works?
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I have searched existing issues and the specification for prior art.
+          required: true
+        - label: This proposal does not reintroduce legacy format compatibility.
+          required: true
+        - label: I have identified the documentation pages that would change.
+          required: false

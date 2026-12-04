@@ -1,0 +1,27 @@
+{
+  "license": "MIT",
+  "headers": {
+    "src/dotnet/*.cs": "// SPDX-License-Identifier: MIT",
+    "src/dotnet/**/*.cs": "// SPDX-License-Identifier: MIT",
+    "src/rust/*.rs": "// SPDX-License-Identifier: MIT",
+    "src/rust/**/*.rs": "// SPDX-License-Identifier: MIT",
+    "src/python/*.py": "# SPDX-License-Identifier: MIT",
+    "src/python/**/*.py": "# SPDX-License-Identifier: MIT",
+    "tools/*.py": "# SPDX-License-Identifier: MIT",
+    "tools/**/*.py": "# SPDX-License-Identifier: MIT",
+    "tools/*.sh": "# SPDX-License-Identifier: MIT",
+    "tools/**/*.sh": "# SPDX-License-Identifier: MIT",
+    "tools/*.bash": "# SPDX-License-Identifier: MIT",
+    "tools/**/*.bash": "# SPDX-License-Identifier: MIT",
+    "tools/*.ps1": "# SPDX-License-Identifier: MIT",
+    "tools/**/*.ps1": "# SPDX-License-Identifier: MIT",
+    ".githooks/*": "# SPDX-License-Identifier: MIT"
+  },
+  "exclude": [
+    "tools/reference/**",
+    "**/vendor/**",
+    "**/third_party/**",
+    "**/generated/**",
+    "**/*.min.js"
+  ]
+}

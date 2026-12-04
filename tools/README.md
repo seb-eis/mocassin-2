@@ -1,0 +1,115 @@
+# Tools
+
+Local enforcement for the MOCASSIN repository. The same commands run in CI; a
+local gate is the development loop, and the `main` run is the confirmation.
+
+## Gate runner
+
+```sh
+./tools/verify.sh all --require
+```
+
+| Mode | Gates |
+| --- | --- |
+| `all` | code, lint, test, docs, security, dependencies, history |
+| `fast` | code, lint, test |
+| `code` | code, lint, test |
+| `docs` | link check and math-delimiter check |
+| `policy` | security, dependencies, history |
+
+A gate that is empty in [`gates.env`](gates.env) is skipped and printed as `[skip]`; `--require` fails when a
+required gate is unconfigured. A skipped gate is not a pass.
+
+| Gate | Command |
+| --- | --- |
+| `GATE_CODE` | `dotnet build Mocassin.slnx -c Release` and the Rust workspace release build |
+| `GATE_LINT` | `dotnet format`, `cargo fmt --check`, `cargo clippy -D warnings`, and `compileall` for `tools` |
+| `GATE_TEST` | `dotnet test`, `cargo test`, and `pytest src/python/tests` |
+| `GATE_DOCS` | `check_docs_links.py` and `check_doc_math.py` |
+| `GATE_SECURITY` | `check_no_secrets.py` and `check_license_headers.py` |
+| `GATE_DEPENDENCIES` | `check_dependency_policy.py` |
+| `GATE_HISTORY` | `check_record_history.py --branch`, or `--range` on `main` |
+
+The history gate runs `--branch` on a change branch and `--range` on `main`; a local `main` run needs
+`RECORD_HISTORY_RANGE=<base>..<head>`, the same explicit range CI supplies.
+
+## Built-in checks
+
+| Check | Rules |
+| --- | --- |
+| [`check_record_history.py`](check_record_history.py) | Merge grammar, extras, persisted records, the docs-only classifier, and the ranged first-parent scan |
+| [`checks/docs_links.py`](checks/docs_links.py) | Relative links, site-absolute links, and anchors in `docs/`, `dev/docs/`, and `.opencode/` Markdown |
+| [`checks/secrets.py`](checks/secrets.py) | High-confidence secret patterns with a narrow allowlist |
+| [`checks/license_headers.py`](checks/license_headers.py) | SPDX headers on the configured source globs |
+| [`check_dependency_policy.py`](check_dependency_policy.py) | Audits dependencies when a manifest changed; fails when no audit is configured |
+| [`check_doc_math.py`](check_doc_math.py) | Published `docs/` math uses `\(...\)` / `$$...$$`; internal `dev/docs/` math uses `$...$` / `$$...$$` |
+| [`contracts/generate.py`](contracts/generate.py) | Contract-manifest drift, with the projection checks beside it |
+| [`symmetry/generate_space_groups.py`](symmetry/generate_space_groups.py) | Space-group catalog drift |
+
+`check_doc_math.py` and every path under `tools/contracts/`, `tools/symmetry/`,
+`tools/docfx/`, `tools/docs/`, `tools/hpc/`, `tools/reference/`, plus the API
+baseline and structure-policy files, are project-specific and are not part of
+the workflow tooling.
+
+## Dependency policy
+
+The dependency checker compares the change against the merge base with `main`
+(or `HEAD^` on `main`, or `DEPENDENCY_BASE`) and audits only when a dependency
+manifest moved. Built-in audits are:
+
+- `dotnet list Mocassin.slnx package --vulnerable --include-transitive`;
+- `cargo deny --manifest-path src/rust/Cargo.toml check`.
+
+For another ecosystem, set `DEPENDENCY_AUDIT_COMMAND` to a real audit command
+(for example `pip-audit`). A changed manifest with no available audit fails with
+a "configure the audit" message; it never passes silently. A deleted manifest
+does not trigger an audit because there is nothing left to audit.
+
+## Hooks
+
+```sh
+bash tools/setup_hooks.sh
+```
+
+The installer sets `core.hooksPath=.githooks` for the clone. The hooks are
+friction, not a sandbox.
+
+| Hook | Rule |
+| --- | --- |
+| `.githooks/pre-commit` | Blocks a direct commit on `main`, and a persisted review record mixed with any other file |
+| `.githooks/commit-msg` | Requires `[skip ci]` on a persisted-review commit, and forbids it on a reviewed merge |
+
+`dev/docs/specifications/**`, `dev/docs/process/**`, `dev/docs/adr/**`,
+`dev/docs/learnings.md`, `AGENTS.md`, `GLOSSARY.md`, `SECURITY.md`, `contracts/**`,
+and `.opencode/**` are always code for the docs-only classification. Persisted
+reviews live under `dev/docs/reviews/`, design notes under `dev/docs/design/`,
+change records under `dev/docs/changes/`, and research notes under
+`dev/docs/research/`; the published `docs/` tree is never a write target for them.
+
+## The history rule in one paragraph
+
+A persisted review commit touches one file and carries `[skip ci]`; a merge or squash commit is exempt from that
+record-commit rule. Every first-parent commit on `main` is a two-parent merge whose tree equals its second parent, or
+a strict `git revert -m 1` of a merge. Each merge message uses `change(<slug>): <summary>` with `Scope`, `Verified`,
+`Approved-by`, and `Extras`; `Reviewed` is required for a non-docs-only merge and forbidden for docs-only. A
+`persisted-review` merge adds exactly `dev/docs/reviews/<slug>.md`, which must be new at the first parent; an existing
+record for the same slug is never updated. Everything else fails the scan, and branch protection is the preventive
+control.
+
+## CI boundary
+
+`.github/workflows/ci.yml` runs automatically only on a push to `main`. A manual dispatch selects `ubuntu`,
+`windows`, `macos`, or `all`, and may supply a `history_range`. The jobs are change detection, .NET, Rust, Python,
+contracts and policy, documentation, public API compatibility, and the history gate.
+
+- No automatic branch CI and no per-change tag.
+- Docs-only commits and merges carry `[skip ci]`; a reviewed merge does not.
+- `benchmark.yml` and `nightly.yml` are manual `workflow_dispatch` only; they have no schedule.
+- The history gate fails closed when a `main` push has no usable `event.before` or when a manual dispatch has no
+  range and no reachable tag. The one-time history rewrite may make that gate fail by design.
+
+## Tests
+
+```sh
+python3 -m unittest discover -s tools/tests -t . -v
+```
