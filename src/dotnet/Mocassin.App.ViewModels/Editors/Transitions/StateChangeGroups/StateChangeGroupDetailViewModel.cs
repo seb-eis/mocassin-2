@@ -259,7 +259,8 @@ internal sealed class StateChangeGroupDetailViewModel : ModelDetailViewModel
     {
         if (memberIds.Contains(id))
         {
-            StatusMessage = "TRN005: the group already contains this state change.";
+            // Editor-owned form message: TRN005 is reserved for an empty group or an unknown member.
+            StatusMessage = "The group already contains this state change; membership is an ordered set.";
             return false;
         }
 

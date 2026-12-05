@@ -138,27 +138,6 @@ internal sealed class StateChangeEditorViewModel : ModelEditorViewModel<StateCha
     }
 
     /// <summary>
-    /// Removes one state change and its transitive dependents as one typed operation and one undo entry.
-    /// </summary>
-    /// <param name="objectId">The state-change id.</param>
-    /// <returns>The app-level result.</returns>
-    public EditApplyResult RemoveWithDependents(Guid objectId) =>
-        Coordinator.Apply(
-            "Remove state change and dependents",
-            (editor, project) => editor.RemoveStateChange(
-                project,
-                StateChangeId.Create(objectId),
-                removeDependents: true));
-
-    /// <summary>
-    /// Gets the transitive dependents of one state change for the cascade confirmation.
-    /// </summary>
-    /// <param name="objectId">The state-change id.</param>
-    /// <returns>The groups, chains, transitions, and reverse links that would be removed.</returns>
-    public ImmutableArray<ModelUsageEntry> GetCascadeDependents(Guid objectId) =>
-        Usages.GetTransitiveDependents(ModelObjectRef.StateChange(StateChangeId.Create(objectId)));
-
-    /// <summary>
     /// Formats a particle reference for the table and pickers.
     /// </summary>
     /// <param name="project">The current project.</param>

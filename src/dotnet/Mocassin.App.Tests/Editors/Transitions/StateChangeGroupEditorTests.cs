@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: MIT
 
 using System.Collections.Immutable;
+using Avalonia.Controls;
+using Avalonia.VisualTree;
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Editing;
 using Mocassin.App.ViewModels.Editors.Transitions.StateChangeGroups;
 using Mocassin.App.ViewModels.Shell;
+using Mocassin.App.Views.Editors.Transitions.StateChangeGroups;
 using Mocassin.Core.Ids;
 using Mocassin.Core.Model.Particles;
 using Mocassin.Core.Model.Transitions;
@@ -221,6 +224,57 @@ public sealed class StateChangeGroupEditorTests
 
         Assert.True(entry.Session.EditCoordinator.Undo());
         Assert.Contains(entry.Session.Project.StateChangeGroups, candidate => candidate.Id == group.Id);
+    }
+
+    [Fact]
+    public async Task DuplicateMembershipUsesAnEditorMessageNotTrn005()
+    {
+        var entry = await ProjectFixtures.LoadAsync("samples", "transitions", "ceria-kmc.mocprj");
+        using var editor = CreateEditor(entry);
+        var group = entry.Project.StateChangeGroups.Single(candidate => candidate.Name == "O vacancy");
+        Assert.True(editor.RequestSelection(group.Id.Value));
+        var detail = Assert.IsType<StateChangeGroupDetailViewModel>(editor.Detail);
+        var member = Assert.Single(detail.Members);
+
+        Assert.False(detail.AddMember(member.Id));
+
+        Assert.True(detail.HasStatusMessage);
+        Assert.DoesNotContain("TRN005", detail.StatusMessage!, StringComparison.Ordinal);
+        Assert.Contains("already contains", detail.StatusMessage!, StringComparison.OrdinalIgnoreCase);
+        Assert.Single(detail.Members);
+    }
+
+    [Fact]
+    public async Task ReadOnlyMakeGroupPanelGuardDisablesThePanelAndCommand()
+    {
+        var entry = await ProjectFixtures.LoadAsync("samples", "transitions", "ceria-kmc.mocprj");
+        var session = Mocassin.App.ViewModels.Projects.ProjectSession.CreateStandalone(
+            entry.Project,
+            entry.Path,
+            isReadOnly: true);
+        using var editor = new StateChangeGroupEditorViewModel(session, new ShellRegionsViewModel());
+        var panel = Assert.IsType<MakeStateChangeGroupPanelViewModel>(editor.AuxiliaryPanel);
+
+        Assert.False(panel.CanEdit);
+        Assert.False(panel.MakeGroupCommand.CanExecute(null));
+
+        await HeadlessSession.DispatchAsync(
+            () =>
+            {
+                var view = new MakeStateChangeGroupPanelView { DataContext = panel };
+                var window = new Window { Width = 700, Height = 220, Content = view };
+                window.Show();
+                HeadlessSession.Pump(window);
+                try
+                {
+                    var root = view.GetVisualDescendants().OfType<StackPanel>().First();
+                    Assert.False(root.IsEffectivelyEnabled);
+                }
+                finally
+                {
+                    window.Close();
+                }
+            });
     }
 
     [Fact]

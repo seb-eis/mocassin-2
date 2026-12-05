@@ -184,27 +184,6 @@ internal sealed partial class StateChangeGroupEditorViewModel : ModelEditorViewM
         return created?.Id;
     }
 
-    /// <summary>
-    /// Removes one group and its transitive dependents as one typed operation and one undo entry.
-    /// </summary>
-    /// <param name="objectId">The group id.</param>
-    /// <returns>The app-level result.</returns>
-    public EditApplyResult RemoveWithDependents(Guid objectId) =>
-        Coordinator.Apply(
-            "Remove state-change group and dependents",
-            (editor, project) => editor.RemoveStateChangeGroup(
-                project,
-                StateChangeGroupId.Create(objectId),
-                removeDependents: true));
-
-    /// <summary>
-    /// Gets the transitive dependents of one group for the cascade confirmation.
-    /// </summary>
-    /// <param name="objectId">The group id.</param>
-    /// <returns>The chains, transitions, and reverse links that would be removed.</returns>
-    public ImmutableArray<ModelUsageEntry> GetCascadeDependents(Guid objectId) =>
-        Usages.GetTransitiveDependents(ModelObjectRef.StateChangeGroup(StateChangeGroupId.Create(objectId)));
-
     private string? CreateGroupFromPanel(string name, IReadOnlyList<Guid> stateChangeIds)
     {
         var id = MakeGroupFromSelection(name, stateChangeIds);

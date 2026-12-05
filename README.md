@@ -10,8 +10,8 @@ the Windows-only WPF/DirectX application and hand-written C solver with .NET 11,
 break: new versioned formats, no compatibility with the original `.mocprj`, `.msl`, or `.mcs` files, and
 statistical rather than bit-exact parity.
 
-> **Status.** Steps 00–15 and 23A, 23B, and 24A are implemented. Step 16 (KMC engine) is the next solver work and
-> 24B (transition editors) the next GUI work; 24B is specified with its design frozen and is not implemented. The
+> **Status.** Steps 00–15 and 23A, 23B, 24A, and 24B slice 1 are implemented. Step 16 (KMC engine) is the next
+> solver work and the rest of 24B (chain builder, KMC/MMC editors, and compile preview) is the next GUI work. The
 > KMC/MMC engines, results API, remaining model editors, the 3D viewer, HPC tooling, and packaging are not
 > implemented; do not assume a documented workflow is runnable until its step is complete.
 
@@ -28,7 +28,7 @@ statistical rather than bit-exact parity.
 | Results API (20), analysis and Python API (21–22) | Not started |
 | Avalonia shell and project lifecycle (23A); editing, diagnostics, and recovery (23B) | Implemented |
 | Model editors: framework, particles, structure, sites, and dummies (24A) | Implemented |
-| Transition editors (24B) | Not started: design frozen, no code |
+| Transition editors (24B) | Slice 1 implemented: state changes and state-change groups; chain builder, KMC/MMC editors, and compile preview not started |
 | Energy, lattice, and simulation editors (25); parameterization, job templates, and build UI (26) | Not started |
 | 3D viewer (27), run monitoring (28) | Not started |
 | Parity and performance (29), documentation (30), packaging and release (31) | Not started |
