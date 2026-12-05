@@ -223,6 +223,28 @@ public sealed class StateChangeGroupEditorTests
         Assert.Contains(entry.Session.Project.StateChangeGroups, candidate => candidate.Id == group.Id);
     }
 
+    [Fact]
+    public async Task ReadOnlyDisablesTheGroupEditorAndRefusesMakeGroup()
+    {
+        var entry = await ProjectFixtures.LoadAsync("samples", "transitions", "ceria-kmc.mocprj");
+        var session = Mocassin.App.ViewModels.Projects.ProjectSession.CreateStandalone(
+            entry.Project,
+            entry.Path,
+            isReadOnly: true);
+        using var editor = new StateChangeGroupEditorViewModel(session, new ShellRegionsViewModel());
+
+        Assert.False(editor.AddCommand.CanExecute(null));
+        Assert.True(editor.RequestSelection(entry.Project.StateChangeGroups[0].Id.Value));
+        var detail = Assert.IsType<StateChangeGroupDetailViewModel>(editor.Detail);
+        Assert.False(detail.CanEditForm);
+        Assert.False(detail.ApplyCommand.CanExecute(null));
+        Assert.Null(editor.MakeGroupFromSelection(
+            "Forbidden group",
+            [entry.Project.StateChanges[0].Id.Value]));
+        Assert.Contains("read-only", editor.LastMakeGroupError!, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(entry.Project.StateChangeGroups.Length, session.Project.StateChangeGroups.Length);
+    }
+
     private static StateChangeGroupEditorViewModel CreateEditor(
         Mocassin.App.ViewModels.Projects.ProjectWorkspaceEntry entry) =>
         new(entry.Session, new ShellRegionsViewModel());

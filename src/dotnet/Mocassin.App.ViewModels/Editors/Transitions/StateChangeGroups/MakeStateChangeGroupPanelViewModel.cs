@@ -17,6 +17,7 @@ internal sealed partial class MakeStateChangeGroupPanelViewModel : ObservableObj
 {
     private readonly Func<string> nextName;
     private readonly Func<string, IReadOnlyList<Guid>, string?> makeGroup;
+    private readonly Func<bool> canEdit;
 
     [ObservableProperty]
     private string name = string.Empty;
@@ -30,15 +31,23 @@ internal sealed partial class MakeStateChangeGroupPanelViewModel : ObservableObj
     /// </summary>
     /// <param name="nextName">Supplies the next unique default name.</param>
     /// <param name="makeGroup">Creates the group and returns an error message, or <see langword="null"/> on success.</param>
+    /// <param name="canEdit">The optional read-only guard.</param>
     public MakeStateChangeGroupPanelViewModel(
         Func<string> nextName,
-        Func<string, IReadOnlyList<Guid>, string?> makeGroup)
+        Func<string, IReadOnlyList<Guid>, string?> makeGroup,
+        Func<bool>? canEdit = null)
     {
         this.nextName = nextName ?? throw new ArgumentNullException(nameof(nextName));
         this.makeGroup = makeGroup ?? throw new ArgumentNullException(nameof(makeGroup));
-        MakeGroupCommand = new RelayCommand(MakeGroup);
+        this.canEdit = canEdit ?? (static () => true);
+        MakeGroupCommand = new RelayCommand(MakeGroup, () => CanEdit);
         name = nextName();
     }
+
+    /// <summary>
+    /// Gets a value indicating whether the panel accepts input.
+    /// </summary>
+    public bool CanEdit => canEdit();
 
     /// <summary>
     /// Gets the selectable state changes.

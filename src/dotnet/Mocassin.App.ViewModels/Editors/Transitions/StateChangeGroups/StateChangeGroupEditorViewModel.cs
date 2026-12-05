@@ -43,7 +43,10 @@ internal sealed partial class StateChangeGroupEditorViewModel : ModelEditorViewM
     public StateChangeGroupEditorViewModel(ProjectSession session, IEditorPaneLayout layout)
         : base(session, ModelEditorDomains.StateChangeGroups, layout)
     {
-        makeGroupPanel = new MakeStateChangeGroupPanelViewModel(NextName, CreateGroupFromPanel);
+        makeGroupPanel = new MakeStateChangeGroupPanelViewModel(
+            NextName,
+            CreateGroupFromPanel,
+            () => CanEdit);
         AuxiliaryPanel = makeGroupPanel;
         Table.SetColumns(Columns);
         Table.IsMultiSelectEnabled = true;
