@@ -42,15 +42,18 @@ this is recorded as a workspace limitation rather than a silent omission.
 
 The switcher lists open projects with their path, lock state, dirty marker, and last active document. Activating
 a project restores its last active document. A read-only project also shows a banner above the workspace. The
-explorer currently exposes project-level nodes:
+explorer exposes these roots:
 
 - **Overview** — editable project name, description, author, and notes through the shared edit pipeline, plus
   project identity, seed, schema/symmetry information, file path, lock state, validation banner, and the explicit
   statistics panel.
 - **Data (JSON)** — the canonical indented project JSON, read-only, with copy; it refreshes after a content
   change and does not reload on a save-only event.
+- **Model** — particles, particle sets, structure, sites, and dummy positions.
+- **Transitions** — state changes and state-change groups. The chain, KMC, and MMC editors are later 24B slices and
+  are not in this build.
 
-Later steps add model, parameterization, job-template, build, and results nodes through the same provider seam.
+Later steps add parameterization, job-template, build, and results nodes through the same provider seam.
 
 ## Commands and palette
 

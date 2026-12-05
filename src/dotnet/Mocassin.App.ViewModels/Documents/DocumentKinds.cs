@@ -46,4 +46,14 @@ internal static class DocumentKinds
     /// The dummy-position editor document.
     /// </summary>
     public const string ModelDummyPositions = "model.dummyPositions";
+
+    /// <summary>
+    /// The state-change editor document.
+    /// </summary>
+    public const string ModelStateChanges = "model.stateChanges";
+
+    /// <summary>
+    /// The state-change-group editor document.
+    /// </summary>
+    public const string ModelStateChangeGroups = "model.stateChangeGroups";
 }

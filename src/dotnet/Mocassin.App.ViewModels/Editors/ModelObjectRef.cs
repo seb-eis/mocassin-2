@@ -38,14 +38,39 @@ internal readonly record struct ModelObjectRef(string Domain, Guid ObjectId)
     /// </summary>
     /// <param name="id">The state-change id.</param>
     /// <returns>The reference.</returns>
-    public static ModelObjectRef StateChange(StateChangeId id) => new("stateChange", id.Value);
+    public static ModelObjectRef StateChange(StateChangeId id) => new(ModelEditorDomains.StateChange, id.Value);
 
     /// <summary>
-    /// Creates a transition reference. The <c>transition</c> domain is registered by 24B; 24A only counts it.
+    /// Creates a state-change-group reference.
     /// </summary>
-    /// <param name="id">The transition id.</param>
+    /// <param name="id">The group id.</param>
     /// <returns>The reference.</returns>
-    public static ModelObjectRef Transition(Guid id) => new("transition", id);
+    public static ModelObjectRef StateChangeGroup(StateChangeGroupId id) =>
+        new(ModelEditorDomains.StateChangeGroup, id.Value);
+
+    /// <summary>
+    /// Creates a transition-chain reference.
+    /// </summary>
+    /// <param name="id">The chain id.</param>
+    /// <returns>The reference.</returns>
+    public static ModelObjectRef TransitionChain(TransitionChainId id) =>
+        new(ModelEditorDomains.Chain, id.Value);
+
+    /// <summary>
+    /// Creates a kinetic-transition reference.
+    /// </summary>
+    /// <param name="id">The kinetic-transition id.</param>
+    /// <returns>The reference.</returns>
+    public static ModelObjectRef KineticTransition(KineticTransitionId id) =>
+        new(ModelEditorDomains.KineticTransition, id.Value);
+
+    /// <summary>
+    /// Creates a Metropolis-transition reference.
+    /// </summary>
+    /// <param name="id">The Metropolis-transition id.</param>
+    /// <returns>The reference.</returns>
+    public static ModelObjectRef MetropolisTransition(MetropolisTransitionId id) =>
+        new(ModelEditorDomains.MetropolisTransition, id.Value);
 
     /// <summary>
     /// Creates an occupation-exchange reference.

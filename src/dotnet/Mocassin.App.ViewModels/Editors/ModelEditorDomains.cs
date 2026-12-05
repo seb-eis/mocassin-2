@@ -5,8 +5,9 @@ using Mocassin.App.ViewModels.Documents;
 namespace Mocassin.App.ViewModels.Editors;
 
 /// <summary>
-/// The five 24A model-editor domains and their descriptors. The names are the model-path domains diagnostics
-/// already use.
+/// The model-editor domains and their descriptors. The names are the model-path domains diagnostics already use.
+/// The 24A and 24B descriptor sets are disjoint so each navigation/explorer/command provider claims exactly one
+/// set; <see cref="All"/> exists only for lookups.
 /// </summary>
 internal static class ModelEditorDomains
 {
@@ -34,6 +35,34 @@ internal static class ModelEditorDomains
     /// The visual-only dummy-position domain.
     /// </summary>
     public const string CellDummyPosition = "cellDummyPosition";
+
+    /// <summary>
+    /// The state-change domain.
+    /// </summary>
+    public const string StateChange = "stateChange";
+
+    /// <summary>
+    /// The state-change-group domain.
+    /// </summary>
+    public const string StateChangeGroup = "stateChangeGroup";
+
+    /// <summary>
+    /// The kinetic-transition domain. Its editor arrives in a later slice; the domain string is already the
+    /// diagnostic and usage domain.
+    /// </summary>
+    public const string KineticTransition = "kineticTransition";
+
+    /// <summary>
+    /// The Metropolis-transition domain. Its editor arrives in a later slice; the domain string is already the
+    /// diagnostic and usage domain.
+    /// </summary>
+    public const string MetropolisTransition = "metropolisTransition";
+
+    /// <summary>
+    /// The transition-chain domain. Its editor arrives in a later slice; the domain string is already the
+    /// diagnostic and usage domain.
+    /// </summary>
+    public const string Chain = "chain";
 
     /// <summary>
     /// Gets the particle editor descriptor.
@@ -86,15 +115,56 @@ internal static class ModelEditorDomains
         "dummy position");
 
     /// <summary>
-    /// Gets every 24A descriptor in explorer order.
+    /// Gets the state-change editor descriptor.
     /// </summary>
-    public static IReadOnlyList<ModelEditorDescriptor> All { get; } =
+    public static ModelEditorDescriptor StateChanges { get; } = new(
+        StateChange,
+        DocumentKinds.ModelStateChanges,
+        "State changes",
+        "No state changes yet — add a donor/acceptor pair before building groups and chains.",
+        "state change");
+
+    /// <summary>
+    /// Gets the state-change-group editor descriptor.
+    /// </summary>
+    public static ModelEditorDescriptor StateChangeGroups { get; } = new(
+        StateChangeGroup,
+        DocumentKinds.ModelStateChangeGroups,
+        "State-change groups",
+        "No state-change groups yet — add a group or make one from selected state changes.",
+        "state-change group");
+
+    /// <summary>
+    /// Gets every 24A descriptor in explorer order. This is the set the model navigation/explorer/command
+    /// providers claim.
+    /// </summary>
+    public static IReadOnlyList<ModelEditorDescriptor> AllModel { get; } =
     [
         Particles,
         ParticleSets,
         StructureEditor,
         Sites,
         DummyPositions,
+    ];
+
+    /// <summary>
+    /// Gets every implemented transition descriptor in explorer order. Later 24B slices append chains, KMC, and
+    /// MMC descriptors here; each slice registers the matching editor factory.
+    /// </summary>
+    public static IReadOnlyList<ModelEditorDescriptor> AllTransitions { get; } =
+    [
+        StateChanges,
+        StateChangeGroups,
+    ];
+
+    /// <summary>
+    /// Gets every descriptor for lookups. Providers must claim <see cref="AllModel"/> or
+    /// <see cref="AllTransitions"/>, never this concatenation, so no domain is claimed twice.
+    /// </summary>
+    public static IReadOnlyList<ModelEditorDescriptor> All { get; } =
+    [
+        .. AllModel,
+        .. AllTransitions,
     ];
 
     /// <summary>

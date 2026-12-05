@@ -71,10 +71,45 @@ internal sealed class ModelUsageIndex
     /// <returns><see langword="true"/> when at least one dependent exists.</returns>
     public bool IsReferenced(ModelObjectRef target) => Count(target) > 0;
 
+    /// <summary>
+    /// Gets every direct and transitive dependent of one target, following the model graph without revisiting a
+    /// node. Cascade confirmations use this to list the full removal set; blocked delete still uses the direct
+    /// <see cref="GetDependents"/> edges.
+    /// </summary>
+    /// <param name="target">The target reference.</param>
+    /// <returns>The transitive dependents in breadth-first order.</returns>
+    public ImmutableArray<ModelUsageEntry> GetTransitiveDependents(ModelObjectRef target)
+    {
+        var result = new List<ModelUsageEntry>();
+        var visited = new HashSet<ModelObjectRef> { target };
+        var queue = new Queue<ModelObjectRef>();
+        queue.Enqueue(target);
+
+        while (queue.Count > 0)
+        {
+            var current = queue.Dequeue();
+            foreach (var entry in GetDependents(current))
+            {
+                if (!result.Contains(entry))
+                {
+                    result.Add(entry);
+                }
+
+                if (visited.Add(entry.Reference))
+                {
+                    queue.Enqueue(entry.Reference);
+                }
+            }
+        }
+
+        return [.. result];
+    }
+
     private void Build()
     {
         AddParticleSetMembers();
         AddStateChanges();
+        AddGroupAndChainUses();
         AddTransitionStateChangeUses();
         AddSetSiteUses();
         AddSiteUses();
@@ -110,28 +145,81 @@ internal sealed class ModelUsageIndex
         }
     }
 
+    private void AddGroupAndChainUses()
+    {
+        foreach (var group in project.StateChangeGroups)
+        {
+            var entry = new ModelUsageEntry(
+                ModelObjectRef.StateChangeGroup(group.Id),
+                ModelUsageKind.StateChangeGroup,
+                group.Name,
+                "State-change group");
+            if (group.StateChangeIds.IsDefault)
+            {
+                continue;
+            }
+
+            foreach (var stateChangeId in group.StateChangeIds)
+            {
+                Add(ModelObjectRef.StateChange(stateChangeId), entry);
+            }
+        }
+
+        foreach (var chain in project.Chains)
+        {
+            var entry = new ModelUsageEntry(
+                ModelObjectRef.TransitionChain(chain.Id),
+                ModelUsageKind.TransitionChain,
+                chain.Name,
+                "Transition chain");
+            if (chain.GroupIds.IsDefault)
+            {
+                continue;
+            }
+
+            foreach (var groupId in chain.GroupIds)
+            {
+                Add(ModelObjectRef.StateChangeGroup(groupId), entry);
+            }
+        }
+    }
+
     private void AddTransitionStateChangeUses()
     {
         foreach (var transition in project.KineticTransitions)
         {
-            AddTransitionUses(
-                transition.Id.Value,
+            var entry = new ModelUsageEntry(
+                ModelObjectRef.KineticTransition(transition.Id),
+                ModelUsageKind.Transition,
                 transition.Name,
-                transition.ChainId,
                 "Kinetic transition");
+            Add(ModelObjectRef.TransitionChain(transition.ChainId), entry);
+            if (transition.ReverseTransitionId is { } reverse)
+            {
+                Add(ModelObjectRef.KineticTransition(reverse), entry);
+            }
+
+            AddTransitionParticleUses(transition.ChainId, entry);
         }
 
         foreach (var transition in project.MetropolisTransitions)
         {
-            AddTransitionUses(
-                transition.Id.Value,
+            var entry = new ModelUsageEntry(
+                ModelObjectRef.MetropolisTransition(transition.Id),
+                ModelUsageKind.Transition,
                 transition.Name,
-                transition.ChainId,
                 "Metropolis transition");
+            Add(ModelObjectRef.TransitionChain(transition.ChainId), entry);
+            if (transition.ReverseTransitionId is { } reverse)
+            {
+                Add(ModelObjectRef.MetropolisTransition(reverse), entry);
+            }
+
+            AddTransitionParticleUses(transition.ChainId, entry);
         }
     }
 
-    private void AddTransitionUses(Guid id, string name, TransitionChainId chainId, string description)
+    private void AddTransitionParticleUses(TransitionChainId chainId, ModelUsageEntry entry)
     {
         var chain = project.Find(chainId);
         if (chain is null || chain.GroupIds.IsDefault)
@@ -139,7 +227,6 @@ internal sealed class ModelUsageIndex
             return;
         }
 
-        var entry = new ModelUsageEntry(ModelObjectRef.Transition(id), ModelUsageKind.Transition, name, description);
         foreach (var groupId in chain.GroupIds)
         {
             var group = project.Find(groupId);
@@ -186,7 +273,7 @@ internal sealed class ModelUsageIndex
         foreach (var transition in project.MetropolisTransitions)
         {
             var entry = new ModelUsageEntry(
-                ModelObjectRef.Transition(transition.Id.Value),
+                ModelObjectRef.MetropolisTransition(transition.Id),
                 ModelUsageKind.Transition,
                 transition.Name,
                 "Metropolis transition");
@@ -215,7 +302,7 @@ internal sealed class ModelUsageIndex
             }
 
             var entry = new ModelUsageEntry(
-                ModelObjectRef.Transition(transition.Id.Value),
+                ModelObjectRef.KineticTransition(transition.Id),
                 ModelUsageKind.Transition,
                 transition.Name,
                 "Kinetic transition (resolved path)");

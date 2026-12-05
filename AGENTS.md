@@ -32,10 +32,10 @@ or `.mcs` files.
   ADRs in [`dev/docs/adr/`](dev/docs/adr/) are authoritative.
 - **Current state:** steps 00–15 and GUI specs 23A, 23B, and 24A are implemented: the model, compilation, package,
   and CLI; the Rust solver foundation, simulation context, and energy engine; the Avalonia shell, project lifecycle,
-  editing, diagnostics, and recovery; and the shared editor framework, particles, structure, sites, and dummies.
-  Step 16 (KMC engine) and 24B (transition editors) are the next implementation work; 24B is specified with its
-  design frozen and is not implemented. The KMC/MMC engines, results API, remaining model editors, the 3D viewer,
-  HPC tooling, and packaging are not implemented.
+  editing, diagnostics, and recovery; the shared editor framework, particles, structure, sites, and dummies; and
+  24B slice 1 (the state-change and state-change-group editors). Step 16 (KMC engine) and the rest of 24B (chain,
+  KMC/MMC, and compile-preview editors) are the next implementation work. The KMC/MMC engines, results API,
+  remaining model editors, the 3D viewer, HPC tooling, and packaging are not implemented.
 
 **Operating model:** one to three people and one accountable human owner. The owner may also build; the reviewer
 must still be a fresh context, and a solo review records its limits. The engineering sequence and acceptance

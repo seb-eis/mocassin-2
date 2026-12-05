@@ -64,6 +64,7 @@ The document key is `(Kind, ProjectScopeId)`:
 - `project.overview`
 - `project.json`
 - `model.particles`, `model.particleSets`, `model.structure`, `model.sites`, `model.dummyPositions` (24A)
+- `model.stateChanges`, `model.stateChangeGroups` (24B slice 1)
 
 Later steps add further `model.*` and other document kinds without changing the key shape. The tab strip is one global
 collection; the project switcher activates a project's last document. The welcome document closes when the first
@@ -119,7 +120,10 @@ projection, and its detail editors.
   references to sites, and resolves KMC reference paths through
   `Mocassin.Symmetry.Transitions.TransitionPathResolver` so a site dependency is visible before an edit. It is an
   affordance and a pre-check, not a validator. An unstable environment is a dependent through its own `SiteId`
-  even when its filter list is empty (m-15).
+  even when its filter list is empty (m-15). 24B adds the transition graph edges group→state change, chain→group,
+  transition→chain, and transition→reverse transition, gives transition entries the real
+  `kineticTransition`/`metropolisTransition` domains, and exposes `GetTransitiveDependents` for cascade
+  confirmations.
 - **Reference picker and expressions.** `ReferencePickerViewModel<T>` is the one reusable searchable picker.
   `NumericExpression` is an in-house, bounded, culture-invariant recursive-descent parser: `+ - * / ^`,
   parentheses, unary minus, `pi`/`e`, and `sqrt`/`ln`/`exp`/`abs`; exponent notation is part of a number, the bare
@@ -129,18 +133,49 @@ projection, and its detail editors.
   `ShellRegionsViewModel`). One serialized writer persists it; open editors observe it and write a splitter drag
   back through the shared state, so Reset Layout and Apply reach every open editor.
 - **Services.** `AddMocassinModelEditors` registers `IStructurePreviewService` and `IStructureValidator` as
-  singletons, the navigation target provider, the explorer node provider, and the Model-menu command registrar.
-  `Mocassin.App.ViewModels` gains a direct `Mocassin.Symmetry` project reference; the editor consumes spec-02
-  services and never re-derives exact symmetry or a resolved path.
+  singletons, the editor factories, two navigation target providers, two explorer node providers, and two
+  Model-menu command registrars. `AppHost` registers every `ModelEditorCommandRegistrar` it resolves, so the 24A
+  and 24B command sets do not replace each other. `Mocassin.App.ViewModels` gains a direct `Mocassin.Symmetry`
+  project reference; the editor consumes spec-02 services and never re-derives exact symmetry or a resolved path.
+
+## Transition editors (24B slice 1)
+
+24B keeps the same master-detail framework and adds the state-change and state-change-group documents. The
+descriptor lists are disjoint:
+
+- `ModelEditorDomains.AllModel`: the five 24A descriptors, claimed by the `Model` explorer root and its navigation
+  provider/registrar.
+- `ModelEditorDomains.AllTransitions`: the implemented 24B descriptors (`stateChange`, `stateChangeGroup`), claimed
+  by the `Transitions` explorer root and its own navigation provider/registrar. Later 24B slices append chain, KMC,
+  and MMC descriptors here.
+- `ModelEditorDomains.All`: the concatenation, used only by `Find(domain)` lookups; no provider claims it, so
+  `NavigationService.ValidateProviders` never sees a duplicate domain.
+
+- **State changes.** The table shows name, donor, acceptor, the direct group count, and a severity badge. Donor and
+  acceptor are particle reference pickers that include the implicit void; the detail shows derived badges ("void
+  acceptor", "void donor (explicit reverse pair)", "charged vacancy"), the informational self-change notice, and
+  inline `TRN003`/`TRN004`/`TRN017`. The self-change row never claims `TRN002`; that code belongs to the
+  chain/position validator. Delete is blocked by direct group dependents; the explicit cascade lists the group,
+  chain, transition, and reverse-link removals and is one typed `ProjectEditor` operation and one undo entry.
+- **State-change groups.** The table shows name, member count, and direct chain count. The detail keeps the ordered
+  membership semantic (add/remove/move), pre-checks `TRN005`/`TRN006`/`TRN017`/`TRN025`, and blocks deletion by
+  direct chain dependents. The inline "make group from selection" panel assembles the name and checked order into
+  one `ProjectEditor.MakeStateChangeGroup` call and one undo entry; the group cascade is likewise one operation.
+- **Shared corrections.** `ModelEditorViewModel` exposes `IsUsageBannerVisible`, so a standalone "Show usages"
+  request shows the dependents banner without a prior blocked delete. `EditorKeyGestures.ApplyOnEnter` ignores an
+  open `ComboBox` (`IsDropDownOpen`) so `Enter` commits the highlighted item instead of the form.
+- **Not yet available.** Chains, KMC/MMC transitions, their matrix/path previews, and the compile preview are
+  later 24B slices; no editor document is registered for those domains yet.
 
 ## Navigation and commands
 
 `INavigationService` opens documents and navigates `ModelPath` targets through registered
 `INavigationTargetProvider` instances. History is a bounded 100-entry back/forward stack. An unknown domain
 writes an Application-console notice and never throws; this is what lets a spec-07 diagnostic with a model path
-remain harmless until the corresponding provider is registered. The 24A provider resolves the five editor domains
-to the registered `IModelEditorFactory` and applies `Activate`/`SelectObject`/`FocusProperty`; a stale object id
-returns `null` and the shell reports it.
+remain harmless until the corresponding provider is registered. The two model-editor providers resolve their own
+descriptor sets to the registered `IModelEditorFactory` and apply `Activate`/`SelectObject`/`FocusProperty`; a stale
+object id returns `null` and the shell reports it. Transition usage entries use the real
+`kineticTransition`/`metropolisTransition` domains, so a "Show usages" action from a particle or site resolves.
 
 Commands are explicit `ShellCommand` entries with a stable id, category, optional menu, framework-neutral
 gesture, and `ICommand`. The palette and cheat sheet read the same catalog. `Primary` maps to Control on

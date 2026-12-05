@@ -169,6 +169,26 @@ kinds. Removing a referenced object fails with an `InvalidDocument` diagnostic w
 dependents. Pass `removeDependents: true` to cascade the removal through groups, chains, and transitions.
 Duplicating a chain or transition creates a new ID, a unique name, and no copied reverse link.
 
+### Desktop editors
+
+The desktop editor currently exposes the two definition-level transition documents from the **Transitions**
+explorer root:
+
+- **State changes** show the name, donor, acceptor, and direct group count. Donor and acceptor are particle
+  pickers that include the implicit void; the detail explains the derived facts ("void acceptor", "void donor
+  (explicit reverse pair)", "charged vacancy") and flags both-void (`TRN003`), a charged acceptor from a void
+  donor (`TRN004`), and an empty or duplicate name (`TRN017`) inline. A self change is shown as an informational
+  badge; the chain/position validator decides `TRN002` when the position is wrong.
+- **State-change groups** keep the authored member order and provide add, remove, and move-up/move-down. The
+  editor flags an empty group (`TRN005`), a mixed physical/charge-state group (`TRN006`), mixed stable/unstable
+  roles (`TRN025`), and an empty or duplicate name (`TRN017`). The inline "make group from selection" panel
+  creates a group from checked state changes in one undoable operation.
+
+Deleting a referenced state change or group is blocked and lists its direct dependents. The explicit cascade
+lists the groups, chains, transitions, and reverse links it would remove and is one undo entry. Chain, KMC, and
+MMC editors, their matrices/path previews, and the compile preview are later 24B slices; until then those sections
+are edited through the JSON view or the CLI.
+
 ## Validation codes
 
 | Code | Severity | Meaning |

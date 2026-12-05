@@ -15,16 +15,35 @@ internal static class ProjectFixtures
     /// </summary>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The real loaded project entry.</returns>
-    public static async Task<ProjectWorkspaceEntry> LoadCeriaAsync(CancellationToken cancellationToken = default)
+    public static Task<ProjectWorkspaceEntry> LoadCeriaAsync(CancellationToken cancellationToken = default) =>
+        LoadAsync(cancellationToken, "samples", "ceria", "ceria.mocprj");
+
+    /// <summary>
+    /// Loads a real sample project into a workspace entry.
+    /// </summary>
+    /// <param name="relativePath">The path segments below the repository root.</param>
+    /// <returns>The real loaded project entry.</returns>
+    public static Task<ProjectWorkspaceEntry> LoadAsync(params string[] relativePath) =>
+        LoadAsync(CancellationToken.None, relativePath);
+
+    /// <summary>
+    /// Loads a real sample project into a workspace entry.
+    /// </summary>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <param name="relativePath">The path segments below the repository root.</param>
+    /// <returns>The real loaded project entry.</returns>
+    public static async Task<ProjectWorkspaceEntry> LoadAsync(
+        CancellationToken cancellationToken,
+        params string[] relativePath)
     {
-        var path = RepositoryPaths.Combine("samples", "ceria", "ceria.mocprj");
+        var path = RepositoryPaths.Combine(relativePath);
         var store = new ProjectStore(
             new ManualTimeProvider(),
             new ProjectStoreOptions { ValidateOnLoad = false });
         var result = await store.LoadAsync(path, cancellationToken);
         if (result.Project is null)
         {
-            throw new InvalidOperationException($"The ceria fixture did not load: {result.FailureKind}.");
+            throw new InvalidOperationException($"The fixture {path} did not load: {result.FailureKind}.");
         }
 
         return new ProjectWorkspaceEntry(

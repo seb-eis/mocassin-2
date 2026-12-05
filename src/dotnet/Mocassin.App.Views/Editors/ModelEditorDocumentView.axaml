@@ -6,7 +6,7 @@
              x:Class="Mocassin.App.Views.Editors.ModelEditorDocumentView"
              x:CompileBindings="False"
              x:DataType="vm:ModelEditorDocumentViewModel">
-  <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,*" Background="{DynamicResource Mocassin.WorkspaceBackground}">
+  <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,*" Background="{DynamicResource Mocassin.WorkspaceBackground}">
     <Border Grid.Row="0"
             Background="{DynamicResource Mocassin.CardBackground}"
             BorderBrush="{DynamicResource Mocassin.BorderBrush}"
@@ -35,7 +35,7 @@
     </Border>
 
     <Border Grid.Row="1"
-            IsVisible="{Binding Editor.HasBlockedDelete}"
+            IsVisible="{Binding Editor.IsUsageBannerVisible}"
             Background="{DynamicResource Mocassin.WarningBackground}"
             BorderBrush="{DynamicResource Mocassin.WarningBorderBrush}"
             BorderThickness="0,0,0,1"
@@ -114,7 +114,16 @@
       </StackPanel>
     </Border>
 
-    <Grid Grid.Row="5" x:Name="MasterDetailGrid" ColumnDefinitions="0.42*,4,0.58*">
+    <Border Grid.Row="5"
+            IsVisible="{Binding Editor.AuxiliaryPanel, Converter={x:Static ObjectConverters.IsNotNull}}"
+            Background="{DynamicResource Mocassin.CardBackground}"
+            BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+            BorderThickness="0,0,0,1"
+            Padding="10,4">
+      <ContentControl Content="{Binding Editor.AuxiliaryPanel}" />
+    </Border>
+
+    <Grid Grid.Row="6" x:Name="MasterDetailGrid" ColumnDefinitions="0.42*,4,0.58*">
       <editors:ModelTableSurface Grid.Column="0"
                                  x:Name="TableSurface"
                                  DataContext="{Binding Editor}"
