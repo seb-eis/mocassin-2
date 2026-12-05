@@ -1,0 +1,40 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Mocassin.App.ViewModels.Editors.Transitions.StateChangeGroups"
+             xmlns:automation="using:Avalonia.Automation"
+             x:Class="Mocassin.App.Views.Editors.Transitions.StateChangeGroups.MakeStateChangeGroupPanelView"
+             x:CompileBindings="False"
+             x:DataType="vm:MakeStateChangeGroupPanelViewModel">
+  <StackPanel Orientation="Horizontal" Spacing="8">
+    <TextBlock Text="Make group from selection" VerticalAlignment="Center" FontWeight="SemiBold" />
+    <TextBox Text="{Binding Name, Mode=TwoWay}"
+             Width="180"
+             PlaceholderText="New group name"
+             automation:AutomationProperties.Name="New group name" />
+    <ItemsControl ItemsSource="{Binding StateChanges}"
+                  MaxHeight="90"
+                  automation:AutomationProperties.Name="New group state changes">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <WrapPanel />
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:StateChangeSelectionViewModel">
+          <CheckBox Content="{Binding DisplayName}"
+                    IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                    Margin="0,0,8,2" />
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+    <Button Content="Make group"
+            Command="{Binding MakeGroupCommand}"
+            automation:AutomationProperties.Name="Make group from selected state changes" />
+    <TextBlock Text="{Binding Error}"
+               IsVisible="{Binding HasError}"
+               Foreground="{DynamicResource Mocassin.ErrorForeground}"
+               VerticalAlignment="Center"
+               TextWrapping="Wrap"
+               automation:AutomationProperties.Name="Make-group error" />
+  </StackPanel>
+</UserControl>

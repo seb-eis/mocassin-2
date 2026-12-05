@@ -31,14 +31,13 @@ internal abstract partial class ModelEditorViewModel : ObservableObject, IDispos
     private ModelUsageIndex? usageIndex;
     private ProjectModel? usageSnapshot;
     private ImmutableArray<Diagnostic> rejectedDiagnostics = [];
-    private ImmutableArray<ModelUsageEntry> selectedUsages = [];
-    private string? blockedDeleteMessage;
     private string? pendingFocus;
     private readonly Removal.PendingRemovalViewModel pendingRemoval;
     private string? detailMessage;
     private ModelEditorState state;
     private ModelDetailViewModel? detail;
     private ModelEditorActionBarViewModel? actionBar;
+    private object? auxiliaryPanel;
     private bool disposed;
 
     /// <summary>
@@ -164,6 +163,17 @@ internal abstract partial class ModelEditorViewModel : ObservableObject, IDispos
     }
 
     /// <summary>
+    /// Gets the optional domain-specific auxiliary panel rendered above the master-detail surface (for example the
+    /// state-change-group "make group from selection" panel). The shared document view resolves its template
+    /// through the view locator.
+    /// </summary>
+    public object? AuxiliaryPanel
+    {
+        get => auxiliaryPanel;
+        protected set => SetProperty(ref auxiliaryPanel, value);
+    }
+
+    /// <summary>
     /// Gets the read-only explanation shown when a selected row has no editable detail (for example the void
     /// particle).
     /// </summary>
@@ -177,35 +187,6 @@ internal abstract partial class ModelEditorViewModel : ObservableObject, IDispos
     /// Gets a value indicating whether the selected row is read-only (frameworks can pin a synthetic row).
     /// </summary>
     public bool IsSelectedObjectReadOnly => Table.SelectedRow is { } row && IsReadOnlyObject(row.ObjectId);
-
-    /// <summary>
-    /// Gets the usages of the latest show-usages request or blocked delete.
-    /// </summary>
-    public ImmutableArray<ModelUsageEntry> SelectedUsages
-    {
-        get => selectedUsages;
-        private set => SetProperty(ref selectedUsages, value);
-    }
-
-    /// <summary>
-    /// Gets the blocked-delete explanation, if any.
-    /// </summary>
-    public string? BlockedDeleteMessage
-    {
-        get => blockedDeleteMessage;
-        private set
-        {
-            if (SetProperty(ref blockedDeleteMessage, value))
-            {
-                OnPropertyChanged(nameof(HasBlockedDelete));
-            }
-        }
-    }
-
-    /// <summary>
-    /// Gets a value indicating whether a blocked-delete message is present.
-    /// </summary>
-    public bool HasBlockedDelete => !string.IsNullOrWhiteSpace(BlockedDeleteMessage);
 
     /// <summary>Gets a value indicating whether a removal awaits confirmation.</summary>
     public bool HasPendingRemove => pendingRemoval.IsPending;
@@ -482,42 +463,7 @@ internal abstract partial class ModelEditorViewModel : ObservableObject, IDispos
         return removable.Length > 0;
     }
 
-    private bool BlockOnDependents(IReadOnlyList<Guid> removable)
-    {
-        var usages = EnsureUsages();
-        var allDependents = new List<ModelUsageEntry>();
-        foreach (var objectId in removable)
-        {
-            allDependents.AddRange(usages.GetDependents(new ModelObjectRef(Descriptor.Domain, objectId)));
-        }
-
-        if (allDependents.Count == 0)
-        {
-            return false;
-        }
-
-        var distinct = allDependents.Distinct().ToArray();
-        SelectedUsages = [.. distinct];
-        BlockedDeleteMessage = string.Create(
-            System.Globalization.CultureInfo.InvariantCulture,
-            $"The {Descriptor.ObjectNoun} is used by {distinct.Length} object(s): {string.Join(", ", distinct.Select(static entry => entry.DisplayName))}.");
-        return true;
-    }
-
     private void ClearPendingRemove() => pendingRemoval.Clear();
-
-    /// <summary>
-    /// Shows the selected object's usages.
-    /// </summary>
-    public void ShowUsages()
-    {
-        if (Table.SelectedRow is not { } row)
-        {
-            return;
-        }
-
-        SelectedUsages = EnsureUsages().GetDependents(new ModelObjectRef(Descriptor.Domain, row.ObjectId));
-    }
 
     /// <summary>
     /// Creates the inspector content for the active selection.
@@ -704,6 +650,8 @@ internal abstract partial class ModelEditorViewModel : ObservableObject, IDispos
     {
         if (args.PropertyName is nameof(ModelTableViewModel.SelectedRow))
         {
+            SelectedUsages = [];
+            BlockedDeleteMessage = null;
             RefreshDetail();
             RefreshCommands();
         }

@@ -38,8 +38,9 @@ internal static class EditorKeyGestures
                 }
 
                 var focused = TopLevel.GetTopLevel(owner)?.FocusManager?.GetFocusedElement();
-                if (focused is TextBox { AcceptsReturn: true } || focused is not (TextBox or ComboBox))
+                if (!ShouldApplyOnEnter(focused))
                 {
+                    // An open combo commits the highlighted item itself; the document form must not apply.
                     return;
                 }
 
@@ -55,4 +56,12 @@ internal static class EditorKeyGestures
             RoutingStrategies.Tunnel,
             handledEventsToo: true);
     }
+
+    /// <summary>
+    /// Determines whether the focused control lets the document form apply on plain <c>Enter</c>.
+    /// </summary>
+    /// <param name="focused">The focused element.</param>
+    /// <returns><see langword="true"/> for a single-line text box or a closed combo box.</returns>
+    internal static bool ShouldApplyOnEnter(object? focused) =>
+        focused is TextBox { AcceptsReturn: false } or ComboBox { IsDropDownOpen: false };
 }

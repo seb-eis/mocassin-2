@@ -9,7 +9,9 @@ using Mocassin.Core.Diagnostics;
 namespace Mocassin.App.ViewModels.Editors.Navigation;
 
 /// <summary>
-/// Opens and reuses the model-editor documents for the five 24A domains and applies the navigation intent.
+/// Opens and reuses the model-editor documents for one descriptor set and applies the navigation intent. The
+/// 24A and 24B domains are registered as two providers so neither side claims the other's domains; both resolve
+/// against the full factory list.
 /// </summary>
 internal sealed class ModelEditorNavigationTargetProvider : INavigationTargetProvider
 {
@@ -17,9 +19,10 @@ internal sealed class ModelEditorNavigationTargetProvider : INavigationTargetPro
     private readonly DocumentCollectionViewModel documents;
     private readonly IReadOnlyList<IModelEditorFactory> factories;
     private readonly IEditorPaneLayout layout;
+    private readonly IReadOnlyList<ModelEditorDescriptor> descriptors;
 
     /// <summary>
-    /// Initializes the provider.
+    /// Initializes the provider for the 24A model domain set.
     /// </summary>
     /// <param name="workspace">The project workspace.</param>
     /// <param name="documents">The open documents.</param>
@@ -30,11 +33,30 @@ internal sealed class ModelEditorNavigationTargetProvider : INavigationTargetPro
         DocumentCollectionViewModel documents,
         IEnumerable<IModelEditorFactory> factories,
         IEditorPaneLayout layout)
+        : this(workspace, documents, factories, layout, ModelEditorDomains.AllModel)
+    {
+    }
+
+    /// <summary>
+    /// Initializes the provider for one descriptor set.
+    /// </summary>
+    /// <param name="workspace">The project workspace.</param>
+    /// <param name="documents">The open documents.</param>
+    /// <param name="factories">The registered domain factories.</param>
+    /// <param name="layout">The shell-owned editor pane layout.</param>
+    /// <param name="descriptors">The descriptors this provider owns.</param>
+    public ModelEditorNavigationTargetProvider(
+        IProjectWorkspace workspace,
+        DocumentCollectionViewModel documents,
+        IEnumerable<IModelEditorFactory> factories,
+        IEditorPaneLayout layout,
+        IReadOnlyList<ModelEditorDescriptor> descriptors)
     {
         this.workspace = workspace;
         this.documents = documents;
         this.factories = factories.ToList();
         this.layout = layout;
+        this.descriptors = descriptors ?? throw new ArgumentNullException(nameof(descriptors));
     }
 
     /// <inheritdoc />
@@ -42,7 +64,7 @@ internal sealed class ModelEditorNavigationTargetProvider : INavigationTargetPro
 
     /// <inheritdoc />
     public IReadOnlyCollection<string> Domains =>
-        ModelEditorDomains.All.Select(static descriptor => descriptor.Domain).ToArray();
+        descriptors.Select(static descriptor => descriptor.Domain).ToArray();
 
     /// <inheritdoc />
     public Task<DocumentViewModel?> CreateAsync(
