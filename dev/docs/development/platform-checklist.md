@@ -22,9 +22,12 @@ already in progress.
 
 | Runner | Automated headless suite | Screenshot comparison |
 | --- | --- | --- |
-| Ubuntu | Yes — full suite | Yes — checked-in light/dark/high-contrast baselines with a 5 % pixel tolerance |
+| Ubuntu | Yes — full suite | Yes — shared pixel comparer: channel delta 8, 1,024 whole-image pixels, 64 pixels per 100×100 region; volatile text/paths normalized |
 | Windows | Yes — focused platform job | No — rendering-dependent |
 | macOS | Yes — focused platform job | No — rendering-dependent |
+
+The comparison policy, the interim-baseline caveat, and the Linux regeneration command are in the
+[visual-baseline gap note](visual-baseline-gap.md).
 
 ## Automated Xvfb real-window evidence (automated, not manual)
 

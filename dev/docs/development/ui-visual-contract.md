@@ -877,3 +877,6 @@ requirement; the record supplies the implementation and evidence plan. At minimu
 | 1.5× font scale with compact density: no clipping on primary surfaces; the tab header grows above `TabHeight` | PR-fast headless |
 | Screenshot baselines for light, dark, high contrast, console tabs, settings, palette, cheat sheet, and the dark tab-hover state; the icon-pass regeneration adds the icon surfaces and open-project captures per §5.2 | PR-medium |
 | Screen-reader pass, 125 %/150 % display scaling, Windows/macOS keyboard pass | Manual; recorded as platform evidence |
+
+The checked-in screenshot baselines are a stability reference, not visual acceptance; the comparison policy and
+regeneration command are in the [visual-baseline gap note](visual-baseline-gap.md).
