@@ -555,7 +555,9 @@ support; the validator rejects a field that belongs to the other kind (`SIM023`)
 - `kind` is `kmc` or `mmc`; it must agree with the transition array and the kind-specific settings.
 - `kineticTransitionIds` and `metropolisTransitionIds` preserve authored order and may not contain duplicate
   `(kind, id)` references.
-- `writeOutCount` is the number of intermediate data-out calls (0 = final state only).
+- `writeOutCount` is the number of intermediate **main-run** data-out calls (0 = final main state only; `N > 0` =
+  `N` evenly spaced intermediate main states plus the final state). KMC `prerun.mcs` checkpoints are written at the
+  pre-run normalisation chunks and are not controlled by this count. Resume uses the latest written state.
 - `timeLimitSeconds` is the wall-clock limit; `null` means unlimited. The default is 31,536,000 s (P1Y).
 - `minSuccessRate` is in MCS/s; `null` or 0 disables the abort, and 0 canonicalizes to `null`. It is not a
   fraction.
@@ -1144,7 +1146,7 @@ Exact array lengths and invariants are validated by `mocassin-msl` before the so
 | `kind` | string | `kmc` / `mmc` |
 | `temperature_k` | f64 | |
 | `target_mcsp` | u64 | |
-| `write_out_count` | u32 | Intermediate data-out calls; 0 = final state only |
+| `write_out_count` | u32 | Intermediate main-run data-out calls; 0 = final main state only; `N > 0` = N intermediate main states plus final. KMC pre-run checkpoints are not controlled by this count. |
 | `pre_run_mcsp` | u64 | 0 = pre-run disabled |
 | `time_limit_s` | u64? | `null` = no wall-clock limit |
 | `min_success_rate` | f64? | MCS/s; `null` or 0 disables the rate abort |
@@ -1380,6 +1382,10 @@ alignment scheme, or checksum trailer.
   cap (default 3.5 GiB) with an actionable error rather than producing a truncated file.
 - **MMC** omits KMC-only fields (`globalTrackers`, `mobileTrackers`, `staticTrackers`, `mobileMapping`,
   `jumpStatistics`). `prerun.mcs` uses the same schema with `metadata.phase = "prerun"`.
+- **Write points are engine-decided (spec-16).** KMC `prerun.mcs` checkpoints are written at pre-run
+  normalisation chunks. `run.mcs` intermediate writes are governed by `writeOutCount` over the main run; the final
+  main state is written unless `NoSaving`. `writeOutCount = 0` means only the final main state. A resumed run uses
+  the latest written state and derives its next intermediate target from the restored MCS.
 - The metadata is intentionally self-contained for the Python reader: cell vectors, particle charges/symbols,
   temperature, and field are sufficient for basic displacement/diffusion/mobility/conductivity evaluations
   without opening the `.msl` or `.msr`.
@@ -1407,7 +1413,7 @@ alignment scheme, or checksum trailer.
 | `globalTrackers` | array of `[f64;3]` | KMC | Fractional displacement per global tracker |
 | `mobileTrackers` | array of `[f64;3]` | KMC | Fractional displacement per mobile particle |
 | `staticTrackers` | array of `[f64;3]` | KMC | Fractional displacement per static tracker |
-| `mobileMapping` | array of uint32 | KMC | Position index for each mobile tracker |
+| `mobileMapping` | array of uint32 | KMC | Live mobile id-to-environment mapping (`id -> absolute environment`), not a sorted list; restores tracker identity on resume |
 | `jumpStatistics` | array of maps | KMC | Jump histograms per global tracker; see 4.4 |
 | `energySamples` | array of maps | no | MMC energy trace / KMC sample series |
 | `particlePositions` | array of uint32 | no | Optional diagnostic positions of mobile particles |
@@ -1441,7 +1447,7 @@ alignment scheme, or checksum trailer.
 | `fixedNormalizationFactor` | f64 | `K_fix`; 1 when no fixed normalization is used |
 | `rawMaxJumpProbability` | f64 | Observed raw maximum; 0 for MMC |
 | `prerunGoal` | uint64 | Pre-run target cycles; 0 for MMC |
-| `totalGoal` | uint64 | Main-run target cycles; 0 for MMC |
+| `totalGoal` | uint64 | Effective main-run completion target in MCS, including the pre-run overshoot; 0 for MMC. It is not the pre-run-plus-main sum. |
 | `latticeEnergyEv` | f64 | Current total lattice energy in eV |
 | `flags` | uint64 | Solver state flags |
 | `rngAlgorithm` | string | `"chacha12-v1"`; bound to the 64-byte `RngStateV1` layout in the solver foundation §4.3 |
@@ -1508,10 +1514,13 @@ A reader must:
    `particleVacancyFlags` each have length `particleCount`; validate `electricFieldDirection` is normalized when
    the field modulus is non-zero.
 6. Validate `globalTrackers`, `mobileTrackers`, `staticTrackers`, and `mobileMapping` lengths against
-   `metadata.trackerCounts`; validate every mapping value is a valid lattice position.
+   `metadata.trackerCounts`; validate every mapping value is a valid lattice position and that `mobileMapping` is a
+   permutation of the non-void environments. It is restored as identity data, not re-derived in ascending order;
+   the spec-14 context cross-check uses the ascending environment set separately.
 7. Validate `jumpStatistics.globalTrackerIndex` values are unique and in range; validate histogram
    `bins.Length`, `minEv < maxEv`, and finite numeric values.
-8. Require KMC fields for `kind == "kmc"`; require them to be absent/empty for `kind == "mmc"`.
+8. Require KMC fields for `kind == "kmc"`; require them to be absent/empty for `kind == "mmc"`. KMC
+   `jumpStatistics` may be empty when `noJumpLogging` is set; the tracker arrays remain required.
 9. Reject NaN/Inf where the schema requires a finite value (energies, times, factors).
 10. Ignore unknown fields; reject duplicate map keys where the decoder exposes them.
 11. Reject an encoded document above the configured size cap.

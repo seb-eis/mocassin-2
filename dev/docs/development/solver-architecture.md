@@ -352,8 +352,9 @@ mocassin-sim --db <project.msl> --job <id> --dry-run [--io <dir>] [--seed <hex32
   error; the run-dump option is spec-19 work).
 - `--io` is accepted and never created; `--threads` and `--jump-log-max-ev` are validated but unused; an
   `--extension` request is rejected with exit 10 until the spec-19 ABI; `--no-extensions` is a no-op.
-- A non-dry-run invocation is a usage error until the simulation engines land; spec-16 enables a run and spec-19
-  completes the option surface (`batch`, `--validate-only`, `--no-state`, `--log-file`, extensions).
+- A non-dry-run invocation is a usage error until the production run path lands; spec-16 adds the library KMC engine
+  only, and spec-19 enables the run and completes the option surface (`batch`, `--validate-only`, `--no-state`,
+  `--log-file`, extensions).
 - Logs go to stderr (`tracing`, human or JSON; `--log-level` is the only filter and `RUST_LOG` is not
   consulted). stdout is reserved for the human report. A panic in the inspection path is caught and exits 13,
   never 10.

@@ -643,6 +643,42 @@ solver with the same binary, platform, package, and seed.
   `baselines.json` entry (`rustContext`) with the 10 % rule. The ceria fixture is table-free; the clone is the
   pair/cluster-scale measurement.
 
+### 9.13 Kinetic Monte Carlo engine
+
+- **Boundary:** the library-only `mocassin-solver::kmc` module. It consumes the spec-14 context and spec-15 energy
+  engine, owns the six-outcome cycle, live tracker/histogram updates, pre-run normalization, the block loop, aborts,
+  and the state-write decision points. It does not own `.mcs` bytes or the production CLI. The sink/progress/clock
+  traits are the test seams.
+- **Cycle:** selection over the supercell pools is uniform over selectable directions; the rule is the exact
+  `StateCode0` match for the selected path; the exact per-direction occupation check runs before the frequency
+  pre-check; outcomes are classified end-unstable, start-unstable, then accept/reject. The draw order is
+  `next_bounded`, optional frequency `next_f64`, optional acceptance `next_f64`; no other RNG call is allowed.
+  `run_cycle` is allocation-free and error-capable (exit 12/13 propagates).
+- **Normalization/time:** `RawMax` uses the original back-jump-safe rule on every energy-evaluated pre-run cycle;
+  `K_auto`/`K_norm` update after each pre-run chunk; `dt = dof*K_norm/(nu_max*selectable)` is captured at selection
+  and refreshed after a pre-run chunk or a selectable-count change; time uses a compensated sum.
+- **Pre-run/main:** chunks are `max(1, pre_run/100)` cycles; reset zeroes counters/time/trackers/histograms and
+  preserves `RawMax`; overshoot is added to the main goal. `writeOutCount` is main-run only (`0` = final main state;
+  `N > 0` = N intermediate main states plus final); `prerun.mcs` checkpoints are per pre-run chunk; `NoSaving`
+  suppresses both; the final-write guarantee covers completion, limits, cancellation, and data errors.
+- **Aborts:** cancellation, completion, predictive wall-clock timeout after at least 1 s, and MCS/s rate abort, in
+  that order, at block boundaries. Completion wins over limits; cancellation wins over all. One block of overshoot
+  is documented and tested with an injected clock.
+- **Resume:** the context restores lattice/counters/time/RNG/normalization; the KMC resume payload restores the live
+  mobile id mapping, tracker values, histograms, phase, and effective main goal. `RawMax` is never reset; a
+  complete state is `AlreadyCompleted`/exit 18.
+- **Errors/flags:** zero selectable after a state change, exact-occupation mismatch, duplicate rule code, and resume
+  mismatch are exit 12; non-finite factors/invariants are exit 13; sink I/O is exit 16. `noSaving`,
+  `noJumpLogging`, `useFastExp`, `deterministic` (disables the frequency pre-check), `usePrerun`, and dual DOF each
+  have a dedicated test.
+- **Tiers:** single-barrier residence time, 3-site conservation, selection, exact occupation, six outcomes,
+  frequency pre-check, normalization, pre-run reset, abort/overshoot, `writeOutCount`, resume, same-seed
+  determinism, flags, and the allocation proof are PR-fast; the real `step-13-populated` and `msl-v1` short runs
+  are PR-medium; the Criterion `kmc` bench is nightly/manual.
+- **Performance:** engine construction allocates once; `run_cycle` allocates zero; a same-runner-class `rustKmc`
+  entry records per-cycle medians with the 10% rule. The KMC throughput target against the original C solver is
+  recorded in the release benchmark.
+
 ## 10. Contract tests
 
 - **Project JSON**: .NET writes fixtures; a JSON Schema validator checks them in CI.
