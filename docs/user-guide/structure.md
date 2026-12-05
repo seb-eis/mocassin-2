@@ -97,8 +97,8 @@ toggle.
 - Columns: name, fractional A/B/C, stability, particle set, orbit size, multiplicity, and the representative
   Cartesian position. The fractional fields accept the numeric expression grammar; the particle set uses the
   searchable reference picker.
-- **Add** opens a new-site form (`Site 1`, `Site 2`, …) and never inserts a half-valid site. Apply requires a
-  name, a particle set, and three finite fractional coordinates.
+- **Add** (`Ctrl+N`) opens a new-site form (`Site 1`, `Site 2`, …) and never inserts a half-valid site. Apply
+  requires a name, a particle set, and three finite fractional coordinates.
 - The candidate is validated with `IStructureValidator` before Apply. An overlapping candidate (`STR007`), a
   cell violation (`STR003`), or any other error is shown inline and **Apply is disabled**. In particular, a
   candidate whose symmetry expansion overlaps another site has no preview; the editor surfaces the `STR007`
@@ -138,9 +138,10 @@ the **visual-only** status in the table and detail.
 
 - Each dummy has a name and three expression-capable fractional fields. It has no particle set, stability,
   energy, or transition meaning, and may coincide with a reference site.
-- **Add**, edit (one undo entry per Apply), and **Delete** use the same coordinator and undo rules as the other
-  model editors. The multi-field forms apply on **Enter** in a focused single-line field or on the Apply button,
-  and **Delete** asks for confirmation before it records one undo entry. Read-only sessions disable the actions.
+- **Add** (`Ctrl+N`), edit (one undo entry per Apply), and **Delete** use the same coordinator and undo rules as
+  the other model editors. The multi-field forms apply on **Enter** in a focused single-line field or on the
+  Apply button, and **Delete** asks for confirmation before it records one undo entry. Read-only sessions disable
+  the actions.
 - Dummies are persisted under `structure.dummyPositions` and round-trip through save/load unchanged. They are
   excluded from all simulation compilation.
 

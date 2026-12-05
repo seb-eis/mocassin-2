@@ -5,13 +5,17 @@ project lifecycle, editing, validation, autosave, and recovery delivered through
 
 ## Create a project
 
-1. Start the application and choose **File → New Project…** (`Ctrl+N`).
+1. Start the application and choose **File → New Project…** (`Ctrl+Shift+N`).
 2. Pick a target folder.
 3. Enter a project name. A trailing `.mocprj` is optional.
 4. Choose the **Blank** or **Ceria** starter.
 
 The project is written through the real project store and opens in a project-scoped Overview tab. New never
 overwrites an existing file; the same name, path, and message rules are used by `mocassin new`.
+
+Inside a model editor, the toolbar **Add** button and `Ctrl+N` create the editor's next object (a particle, set,
+site, dummy position, state change, or state-change group). `Ctrl+Shift+N` stays the shell-level New Project
+gesture, so the focused editor owns plain `Ctrl+N`.
 
 ## Open a project
 

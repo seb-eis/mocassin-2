@@ -87,17 +87,19 @@ Not required for spec-23A, and not recorded as executed. It remains the suggeste
 a real desktop:
 
 1. Start the app; confirm the welcome tab, menu, four regions, and status bar.
-2. `Ctrl+N`: create a blank project; confirm the Overview and JSON tabs.
-3. Create a ceria project; switch projects and confirm the last document is restored.
-4. `Ctrl+S`, `Ctrl+Shift+S`, `F5`, and Close; confirm the lock and last-saved values.
-5. Open a second instance of the same project; confirm the read-only banner and disabled Save.
-6. Change the file externally; confirm Save refuses and Reload recovers.
-7. Open Settings; change theme, density, font scale, high contrast, and reduce motion; confirm the
+2. `Ctrl+Shift+N`: create a blank project; confirm the Overview and JSON tabs.
+3. Open the Particles editor; confirm the toolbar Add and `Ctrl+N` both add a particle, and that `Ctrl+Shift+N`
+   still opens New Project.
+4. Create a ceria project; switch projects and confirm the last document is restored.
+5. `Ctrl+S`, `Ctrl+Shift+S`, `F5`, and Close; confirm the lock and last-saved values.
+6. Open a second instance of the same project; confirm the read-only banner and disabled Save.
+7. Change the file externally; confirm Save refuses and Reload recovers.
+8. Open Settings; change theme, density, font scale, high contrast, and reduce motion; confirm the
    change is visible and survives a restart.
-8. Confirm a rejected future-major settings file is preserved and reported in the settings banner.
-9. Use the command palette (`Ctrl+Shift+P`) and shortcut sheet (`F1`); reach every primary action by keyboard.
-10. Open a recent project; confirm missing entries are disabled and removable.
-11. Trigger a controlled test exception in a debug build; confirm the crash dialog, log entry, and exit code.
+9. Confirm a rejected future-major settings file is preserved and reported in the settings banner.
+10. Use the command palette (`Ctrl+Shift+P`) and shortcut sheet (`F1`); reach every primary action by keyboard.
+11. Open a recent project; confirm missing entries are disabled and removable.
+12. Trigger a controlled test exception in a debug build; confirm the crash dialog, log entry, and exit code.
 
 ## Recording
 

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 using System.Globalization;
+using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -106,6 +107,117 @@ public sealed class EditorKeyboardTests
 
                     Assert.False(editor.HasPendingRemove);
                     Assert.Equal(originalCount - 1, entry.Session.Project.Particles.Length);
+                }
+                finally
+                {
+                    window.Close();
+                }
+            });
+    }
+
+    [Fact]
+    public async Task TheToolbarAddButtonAddsAParticleAsOneUndoEntry()
+    {
+        var entry = await ProjectFixtures.LoadCeriaAsync();
+        await HeadlessSession.DispatchAsync(
+            () =>
+            {
+                using var editor = new ParticlesEditorViewModel(entry.Session, new ShellRegionsViewModel());
+                var document = new ModelEditorDocumentViewModel(ModelEditorDomains.Particles, editor);
+                var view = new ModelEditorDocumentView { DataContext = document };
+                var window = new Window { Width = 1000, Height = 700, Content = view };
+                window.Show();
+                HeadlessSession.Pump(window);
+                try
+                {
+                    var originalCount = entry.Session.Project.Particles.Length;
+                    var undoDepth = entry.Session.Document.UndoStack.Length;
+                    var add = view.GetVisualDescendants().OfType<Button>()
+                        .Single(button => AutomationProperties.GetName(button) == "Add model object");
+                    Assert.True(add.IsEffectivelyVisible);
+                    Assert.Same(editor.AddCommand, add.Command);
+                    var point = add.TranslatePoint(
+                        new Point(add.Bounds.Width / 2, add.Bounds.Height / 2),
+                        window) ?? throw new InvalidOperationException("The Add button is not attached to the window.");
+
+                    window.MouseDown(point, MouseButton.Left, RawInputModifiers.LeftMouseButton);
+                    HeadlessSession.Pump(window);
+                    window.MouseUp(point, MouseButton.Left, RawInputModifiers.LeftMouseButton);
+                    HeadlessSession.Pump(window);
+
+                    Assert.Equal(originalCount + 1, entry.Session.Project.Particles.Length);
+                    Assert.Equal(undoDepth + 1, entry.Session.Document.UndoStack.Length);
+                }
+                finally
+                {
+                    window.Close();
+                }
+            });
+    }
+
+    [Fact]
+    public async Task CtrlNAddsAParticleAsOneUndoEntry()
+    {
+        var entry = await ProjectFixtures.LoadCeriaAsync();
+        await HeadlessSession.DispatchAsync(
+            () =>
+            {
+                using var editor = new ParticlesEditorViewModel(entry.Session, new ShellRegionsViewModel());
+                var document = new ModelEditorDocumentViewModel(ModelEditorDomains.Particles, editor);
+                var view = new ModelEditorDocumentView { DataContext = document };
+                var window = new Window { Width = 1000, Height = 700, Content = view };
+                window.Show();
+                HeadlessSession.Pump(window);
+                try
+                {
+                    var originalCount = entry.Session.Project.Particles.Length;
+                    var undoDepth = entry.Session.Document.UndoStack.Length;
+                    view.Table.Rows.Focus();
+                    HeadlessSession.Pump(window);
+
+                    window.KeyPress(Key.N, RawInputModifiers.Control, PhysicalKey.N, null);
+                    HeadlessSession.Pump(window);
+
+                    Assert.Equal(originalCount + 1, entry.Session.Project.Particles.Length);
+                    Assert.Equal(undoDepth + 1, entry.Session.Document.UndoStack.Length);
+                }
+                finally
+                {
+                    window.Close();
+                }
+            });
+    }
+
+    [Fact]
+    public async Task CtrlNDoesNotAddWhileATextFieldHasFocus()
+    {
+        var entry = await ProjectFixtures.LoadCeriaAsync();
+        await HeadlessSession.DispatchAsync(
+            () =>
+            {
+                using var editor = new ParticlesEditorViewModel(entry.Session, new ShellRegionsViewModel());
+                var document = new ModelEditorDocumentViewModel(ModelEditorDomains.Particles, editor);
+                var view = new ModelEditorDocumentView { DataContext = document };
+                var window = new Window { Width = 1000, Height = 700, Content = view };
+                window.Show();
+                HeadlessSession.Pump(window);
+                try
+                {
+                    var originalCount = entry.Session.Project.Particles.Length;
+                    var undoDepth = entry.Session.Document.UndoStack.Length;
+                    var particle = entry.Project.Particles.First(candidate => candidate.Name == "O2-");
+                    Assert.True(editor.RequestSelection(particle.Id.Value));
+                    HeadlessSession.Pump(window);
+                    var name = view.GetVisualDescendants().OfType<TextBox>()
+                        .Single(box => AutomationProperties.GetName(box) == "Particle name");
+                    name.Focus();
+                    HeadlessSession.Pump(window);
+
+                    window.KeyPress(Key.N, RawInputModifiers.Control, PhysicalKey.N, null);
+                    HeadlessSession.Pump(window);
+
+                    Assert.Equal(originalCount, entry.Session.Project.Particles.Length);
+                    Assert.Equal(undoDepth, entry.Session.Document.UndoStack.Length);
                 }
                 finally
                 {

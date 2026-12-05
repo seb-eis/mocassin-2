@@ -184,6 +184,9 @@ explorer root:
   roles (`TRN025`), and an empty or duplicate name (`TRN017`). The inline "make group from selection" panel
   creates a group from checked state changes in one undoable operation.
 
+The shared toolbar **Add** (`Ctrl+N`) creates a new state change or state-change group; the detail's membership
+controls still add and remove group members.
+
 Deleting a referenced state change or group is blocked and lists its direct dependents. The explicit cascade
 lists the groups, chains, transitions, and reverse links it would remove and is one undo entry. Chain, KMC, and
 MMC editors, their matrices/path previews, and the compile preview are later 24B slices; until then those sections
