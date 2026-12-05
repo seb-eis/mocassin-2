@@ -432,9 +432,10 @@ pub struct KmcResumeState {
   `mobile()`, `static_()`, and `jump_statistics()`; the collector is not mocked.
 - The live statistics are outside the context memory plan. Before allocating, compute a planned byte count using
   `size_of` (including the `Vec` headers) plus the bin arrays:
-  `(global + mobile + static) * size_of::<[f64; 3]>() + 3 * size_of::<Vec<[f64; 3]>>()` for the tracker arrays,
-  and, when logging, `global * (size_of::<JumpStatistics>() + 4 * bins * size_of::<u64>())`. Compute in checked
-  `u64`, compare with `KmcOptions::max_statistics_bytes` (default 256 MiB), and return
+  `3 * size_of::<Vec<[f64; 3]>>() + (global + mobile + static) * size_of::<[f64; 3]>()` for the tracker arrays,
+  and, when logging, `size_of::<Vec<JumpStatistics>>() + global * (size_of::<JumpStatistics>() +
+  4 * bins * size_of::<u64>())` for the histogram vectors and their headers. Compute in checked `u64`, compare
+  with `KmcOptions::max_statistics_bytes` (default 256 MiB), and return
   `LimitExceeded { what: "KMC statistics bytes" }` (12) if over. `NoJumpLogging` drops the histogram term. This
   is a pre-run representation limit, not a run-time abort.
 - The state sink is the Step 16/18 seam:
@@ -527,7 +528,7 @@ sink, recording progress sink, `ManualClock`, recording trace sink, and the coun
 | Outcomes | Forced barriers/state codes produce each of the six outcomes with the documented counters/time |
 | Frequency pre-check | One draw and skip; `deterministic` removes it |
 | Normalization | `K_auto`, `K_fix`, combined behavior, and the back-jump-safe `RawMax`; a negative-forward cycle leaves `RawMax` unchanged, a positive-forward reverse case applies the reverse term |
-| Pre-run | Chunk floor, reset, overshoot, cumulative counters/time, `RawMax` preservation, `prerun.mcs` checkpoints |
+| Pre-run | Chunk floor, reset, overshoot, cumulative counters/time across a resumed pre-run/main boundary, `RawMax` preservation, `prerun.mcs` checkpoints |
 | Time | `dt` and compensated total for a known system |
 | Aborts | MCSP, timeout (at least 1 s, one-block overshoot), cumulative MCS/s rate, cancellation, completion precedence, pre-run + rate/ETA |
 | writeOutCount | `0`, `N`, `main <= N`, and `NoSaving` write counts; final-write guarantee; resume target |

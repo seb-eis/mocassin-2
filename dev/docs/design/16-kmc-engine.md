@@ -2,7 +2,8 @@
 
 Status: design-review, frozen before implementation. This is a **design-only** change. It changes no production
 code, no test, and no package format. The design note is deleted before the merge; the normative decisions below
-remain in the amended specification pages.
+remain in the amended specification pages. This revision is synced to current `main` at `c35bbe5` and addresses
+the design-review findings B1, B2, M1, M2, and the non-blocking notes.
 
 ## 1. Scope and non-goals
 
@@ -290,12 +291,13 @@ disabled. `jump_log_max_ev` must be finite and positive (exit 12 otherwise); Ste
 
 The live statistics are outside the context memory plan, so the engine adds a fail-closed pre-allocation check.
 The planned bytes use `size_of` for the struct and `Vec` headers, not the on-disk size:
-`(global + mobile + static) * size_of::<[f64; 3]>() + 3 * size_of::<Vec<[f64; 3]>>()` for the tracker arrays,
-plus, when logging is enabled, `global * (size_of::<JumpStatistics>() + 4 * bins * size_of::<u64>())` for four
-histogram vectors and their headers. The sum is computed in checked `u64` and compared with
-`KmcOptions::max_statistics_bytes` (default 256 MiB) before the first statistics allocation. An over-cap job
-returns `ContextError::LimitExceeded { what: "KMC statistics bytes" }` (exit 12), never a partial allocation.
-This is a data/representation error, not a run-time limit abort. `NoJumpLogging` removes the histogram term, so a
+`3 * size_of::<Vec<[f64; 3]>>() + (global + mobile + static) * size_of::<[f64; 3]>()` for the tracker arrays,
+plus, when logging is enabled, `size_of::<Vec<JumpStatistics>>() +
+global * (size_of::<JumpStatistics>() + 4 * bins * size_of::<u64>())` for the histogram vectors and their
+headers. The sum is computed in checked `u64` and compared with `KmcOptions::max_statistics_bytes` (default
+256 MiB) before the first statistics allocation. An over-cap job returns
+`ContextError::LimitExceeded { what: "KMC statistics bytes" }` (exit 12), never a partial allocation. This is a
+data/representation error, not a run-time limit abort. `NoJumpLogging` removes the histogram term, so a
 histogram-heavy job can run with logging disabled.
 
 `TransitionEnergies` gains a `raw_s1()` accessor, because the edge histogram records raw S1 (spec-15 §2):
@@ -793,7 +795,7 @@ allocator. The `StatisticsCollector` is inspected, not mocked.
 | Six outcomes | Forced barrier/state-code variants of the energy fixtures; high/low `K_norm` for accept/reject; high `nu_max` cap for skip; state0 mismatch for block | Each outcome is produced, with the §3 counter/time/tracker/histogram row | PR-fast |
 | Frequency pre-check | One rule with a cap far above its frequency; seed chosen to skip | One `next_f64` draw and `skip`; `deterministic` removes the draw and the skip | PR-fast |
 | Normalisation | Known single barrier, pre-run large enough | `RawMax` converges to `exp(-b01)` and `K_auto`/`K_norm` stabilise; a negative-forward-barrier cycle (`raw_forward > 1.0`) leaves `RawMax` unchanged, including the reverse term; a positive forward barrier below the reverse barrier applies the reverse term | PR-fast |
-| Pre-run reset | Small `pre_run_mcsp` and a state sink | Pre-run checkpoints exist, then per-particle counters/time/trackers/histograms zero while cumulative `mcs`/`cycles` and the wall clock continue; `RawMax` preserved; total accepted count is `pre_run + main_base + overshoot + rounding` (overshoot once) | PR-fast |
+| Pre-run reset | Small `pre_run_mcsp` and a state sink | Pre-run checkpoints exist, then per-particle counters/time/trackers/histograms zero while cumulative `mcs`/`cycles` and the wall clock continue; `RawMax` preserved; total accepted count is `pre_run + main_base + overshoot + rounding` (overshoot once), including across a resumed pre-run/main boundary | PR-fast |
 | Overshoot/blocks | Manual clock and a small goal | Completion, timeout, rate, and cancel trigger at the expected block boundary; at most one block overshoot; completion wins over timeout; pre-run + main rate/ETA use cumulative MCS over the run-wide clock and do not spuriously abort or bias ETA | PR-fast |
 | `writeOutCount` | `N = 0`, `N = 3`, `N = 100` on a run long enough for distinct targets, plus `main <= N` | Exactly `N` intermediate main writes plus one final when distinct; up to `N` for a short run; `0` gives only final; `NoSaving` gives none; a target at the terminal block is still an intermediate call | PR-fast |
 | Resume | A stopped pre-run/main state converted directly to `ResumeState` + `KmcResumeState` (no `.mcs` in 16) | Continuation equals the uninterrupted run; live mobile mapping and tracker ids preserved; `RawMax` and cumulative MCS/wall clock preserved; complete state is `AlreadyCompleted`; the real `.mcs` round-trip is Step 18's integration test | PR-fast |
