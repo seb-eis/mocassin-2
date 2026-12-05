@@ -8,14 +8,16 @@ using Mocassin.App.ViewModels.Projects;
 namespace Mocassin.App.ViewModels.Editors.Navigation;
 
 /// <summary>
-/// Registers the Model-menu entries that open the five 24A editor documents. The gestures that act on the focused
-/// editor stay document-local (D-7); these commands only open and activate.
+/// Registers the Model-menu entries that open one descriptor set's editor documents. The gestures that act on the
+/// focused editor stay document-local (D-7); these commands only open and activate. One registrar exists per
+/// descriptor set so the 24A commands are not dropped when 24B adds its own.
 /// </summary>
 internal sealed class ModelEditorCommandRegistrar
 {
     private readonly ICommandCatalog catalog;
     private readonly INavigationService navigation;
     private readonly IProjectWorkspace workspace;
+    private readonly IReadOnlyList<ModelEditorDescriptor> descriptors;
     private readonly List<AsyncRelayCommand> commands = [];
     private bool registered;
 
@@ -25,14 +27,17 @@ internal sealed class ModelEditorCommandRegistrar
     /// <param name="catalog">The shell command catalog.</param>
     /// <param name="navigation">The navigation service.</param>
     /// <param name="workspace">The project workspace.</param>
+    /// <param name="descriptors">The descriptors this registrar owns.</param>
     public ModelEditorCommandRegistrar(
         ICommandCatalog catalog,
         INavigationService navigation,
-        IProjectWorkspace workspace)
+        IProjectWorkspace workspace,
+        IReadOnlyList<ModelEditorDescriptor> descriptors)
     {
         this.catalog = catalog;
         this.navigation = navigation;
         this.workspace = workspace;
+        this.descriptors = descriptors ?? throw new ArgumentNullException(nameof(descriptors));
     }
 
     /// <summary>
@@ -45,7 +50,7 @@ internal sealed class ModelEditorCommandRegistrar
             return;
         }
 
-        foreach (var descriptor in ModelEditorDomains.All)
+        foreach (var descriptor in descriptors)
         {
             var captured = descriptor;
             var command = new AsyncRelayCommand(

@@ -18,6 +18,16 @@ internal enum ModelUsageKind
     StateChange,
 
     /// <summary>
+    /// A state-change group that contains a state change.
+    /// </summary>
+    StateChangeGroup,
+
+    /// <summary>
+    /// A transition chain that references a state-change group.
+    /// </summary>
+    TransitionChain,
+
+    /// <summary>
     /// A kinetic or Metropolis transition that reaches the object through its chain.
     /// </summary>
     Transition,

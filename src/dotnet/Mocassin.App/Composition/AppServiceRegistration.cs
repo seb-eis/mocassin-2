@@ -11,12 +11,15 @@ using Mocassin.App.ViewModels.Commands;
 using Mocassin.App.ViewModels.Consoles;
 using Mocassin.App.ViewModels.Dialogs;
 using Mocassin.App.ViewModels.Diagnostics;
+using Mocassin.App.ViewModels.Editors;
 using Mocassin.App.ViewModels.Editors.Navigation;
 using Mocassin.App.ViewModels.Editors.Dummies;
 using Mocassin.App.ViewModels.Editors.Particles;
 using Mocassin.App.ViewModels.Editors.Sets;
 using Mocassin.App.ViewModels.Editors.Sites;
 using Mocassin.App.ViewModels.Editors.Structure;
+using Mocassin.App.ViewModels.Editors.Transitions.StateChangeGroups;
+using Mocassin.App.ViewModels.Editors.Transitions.StateChanges;
 using Mocassin.App.ViewModels.Documents;
 using Mocassin.App.ViewModels.Navigation;
 using Mocassin.App.ViewModels.Notifications;
@@ -111,9 +114,42 @@ internal static class AppServiceRegistration
         services.AddSingleton<IModelEditorFactory, StructureEditorViewModelFactory>();
         services.AddSingleton<IModelEditorFactory, SitesEditorViewModelFactory>();
         services.AddSingleton<IModelEditorFactory, DummiesEditorViewModelFactory>();
-        services.AddSingleton<INavigationTargetProvider, ModelEditorNavigationTargetProvider>();
-        services.AddSingleton<IExplorerNodeProvider, ModelEditorExplorerNodeProvider>();
-        services.AddSingleton<ModelEditorCommandRegistrar>();
+        services.AddSingleton<IModelEditorFactory, StateChangeEditorViewModelFactory>();
+        services.AddSingleton<IModelEditorFactory, StateChangeGroupEditorViewModelFactory>();
+
+        // One navigation provider, explorer root, and command registrar per descriptor set. The sets are disjoint,
+        // so NavigationService's duplicate-domain check passes and 24A commands are registered by their own
+        // registrar.
+        services.AddSingleton<INavigationTargetProvider>(
+            provider => new ModelEditorNavigationTargetProvider(
+                provider.GetRequiredService<IProjectWorkspace>(),
+                provider.GetRequiredService<DocumentCollectionViewModel>(),
+                provider.GetServices<IModelEditorFactory>(),
+                provider.GetRequiredService<IEditorPaneLayout>(),
+                ModelEditorDomains.AllModel));
+        services.AddSingleton<INavigationTargetProvider>(
+            provider => new ModelEditorNavigationTargetProvider(
+                provider.GetRequiredService<IProjectWorkspace>(),
+                provider.GetRequiredService<DocumentCollectionViewModel>(),
+                provider.GetServices<IModelEditorFactory>(),
+                provider.GetRequiredService<IEditorPaneLayout>(),
+                ModelEditorDomains.AllTransitions));
+        services.AddSingleton<IExplorerNodeProvider>(
+            _ => new ModelEditorExplorerNodeProvider(ModelEditorDomains.AllModel, "model", "Model"));
+        services.AddSingleton<IExplorerNodeProvider>(
+            _ => new ModelEditorExplorerNodeProvider(ModelEditorDomains.AllTransitions, "transitions", "Transitions"));
+        services.AddSingleton(
+            provider => new ModelEditorCommandRegistrar(
+                provider.GetRequiredService<ICommandCatalog>(),
+                provider.GetRequiredService<INavigationService>(),
+                provider.GetRequiredService<IProjectWorkspace>(),
+                ModelEditorDomains.AllModel));
+        services.AddSingleton(
+            provider => new ModelEditorCommandRegistrar(
+                provider.GetRequiredService<ICommandCatalog>(),
+                provider.GetRequiredService<INavigationService>(),
+                provider.GetRequiredService<IProjectWorkspace>(),
+                ModelEditorDomains.AllTransitions));
         return services;
     }
 

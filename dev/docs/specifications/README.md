@@ -61,8 +61,9 @@ criteria live in each page.
 
 ## Implementation boundary
 
-Implemented through spec 15 and GUI specs 23A, 23B, and 24A. Specs 16–22, 24B, and 25–31 are specified but not
-implemented. Spec 24B is specified with its design frozen and is not implemented; no 24B code exists.
+Implemented through spec 15 and GUI specs 23A, 23B, 24A, and 24B slice 1. Spec 24B slice 1 is the state-change and
+state-change-group editors; the rest of 24B (the chain builder, KMC/MMC editors, and compile preview) is specified
+but not implemented. Specs 16–22, the remaining 24B work, and 25–31 are specified but not implemented.
 
 The superseded combined steps 23 and 24 were split into the dependency-ordered A/B pairs shown above; no separate
 specification page exists for the combined step.

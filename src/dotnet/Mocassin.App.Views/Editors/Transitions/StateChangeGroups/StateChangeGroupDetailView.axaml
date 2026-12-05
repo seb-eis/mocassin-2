@@ -1,0 +1,136 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Mocassin.App.ViewModels.Editors.Transitions.StateChangeGroups"
+             xmlns:automation="using:Avalonia.Automation"
+             x:Class="Mocassin.App.Views.Editors.Transitions.StateChangeGroups.StateChangeGroupDetailView"
+             x:CompileBindings="False"
+             x:DataType="vm:StateChangeGroupDetailViewModel">
+  <ScrollViewer Classes="scroll-gutter-right" Background="{DynamicResource Mocassin.WorkspaceBackground}">
+    <StackPanel Spacing="10" Margin="14">
+      <TextBlock Text="State-change group" FontWeight="SemiBold" FontSize="{DynamicResource Mocassin.TitleFontSize}" />
+
+      <Grid ColumnDefinitions="120,*" RowDefinitions="Auto,Auto" RowSpacing="8">
+        <TextBlock Text="Name" VerticalAlignment="Center" />
+        <TextBox Grid.Column="1"
+                 x:Name="name"
+                 Text="{Binding Name, Mode=TwoWay}"
+                 IsEnabled="{Binding CanEditForm}"
+                 automation:AutomationProperties.Name="State-change-group name" />
+        <TextBlock Grid.Row="1"
+                   Grid.Column="1"
+                   Text="{Binding NameError}"
+                   IsVisible="{Binding HasNameError}"
+                   Foreground="{DynamicResource Mocassin.ErrorForeground}"
+                   TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="State-change-group name error" />
+      </Grid>
+
+      <Grid ColumnDefinitions="*,Auto,*" RowDefinitions="Auto,*" ColumnSpacing="8" RowSpacing="6">
+        <TextBlock Grid.Row="0" Grid.Column="0" Text="Project state changes" FontWeight="SemiBold" />
+        <TextBlock Grid.Row="0" Grid.Column="2" Text="Ordered members" FontWeight="SemiBold" />
+
+        <ListBox Grid.Row="1" Grid.Column="0"
+                 x:Name="ProjectStateChanges"
+                 ItemsSource="{Binding ProjectStateChanges}"
+                 SelectedItem="{Binding SelectedProjectStateChange, Mode=TwoWay}"
+                 IsEnabled="{Binding CanEditForm}"
+                 automation:AutomationProperties.Name="Project state changes">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:StateChangeChoiceViewModel">
+              <TextBlock Text="{Binding DisplayName}" />
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+
+        <StackPanel Grid.Row="1" Grid.Column="1" Spacing="4" VerticalAlignment="Top">
+          <Button Content="Add →"
+                  Command="{Binding AddMemberCommand}"
+                  automation:AutomationProperties.Name="Add selected state change to the group" />
+          <Button Content="← Remove"
+                  Command="{Binding RemoveMemberCommand}"
+                  automation:AutomationProperties.Name="Remove selected group member" />
+          <Button Content="Move up"
+                  Command="{Binding MoveUpCommand}"
+                  automation:AutomationProperties.Name="Move selected group member up" />
+          <Button Content="Move down"
+                  Command="{Binding MoveDownCommand}"
+                  automation:AutomationProperties.Name="Move selected group member down" />
+        </StackPanel>
+
+        <ListBox Grid.Row="1" Grid.Column="2"
+                 x:Name="stateChangeIds"
+                 ItemsSource="{Binding Members}"
+                 SelectedItem="{Binding SelectedMember, Mode=TwoWay}"
+                 IsEnabled="{Binding CanEditForm}"
+                 automation:AutomationProperties.Name="Ordered group members">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:StateChangeMemberViewModel">
+              <TextBlock Text="{Binding DisplayName}" />
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </Grid>
+
+      <TextBlock Text="{Binding MembershipError}"
+                 IsVisible="{Binding HasMembershipError}"
+                 Foreground="{DynamicResource Mocassin.ErrorForeground}"
+                 TextWrapping="Wrap"
+                 automation:AutomationProperties.Name="State-change-group membership error" />
+      <TextBlock Text="{Binding StatusMessage}"
+                 IsVisible="{Binding HasStatusMessage}"
+                 Foreground="{DynamicResource Mocassin.WarningForeground}"
+                 TextWrapping="Wrap"
+                 automation:AutomationProperties.Name="State-change-group status" />
+      <TextBlock Text="{Binding ErrorMessage}"
+                 IsVisible="{Binding HasError}"
+                 Foreground="{DynamicResource Mocassin.ErrorForeground}"
+                 TextWrapping="Wrap"
+                 automation:AutomationProperties.Name="State-change-group inline error" />
+      <TextBlock Text="{Binding ConflictMessage}"
+                 IsVisible="{Binding HasConflict}"
+                 Foreground="{DynamicResource Mocassin.WarningForeground}"
+                 TextWrapping="Wrap" />
+      <TextBlock Text="{Binding MemberCount, StringFormat='{}{0} member(s)'}" Classes="caption" />
+
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <Button Content="Apply" Command="{Binding ApplyCommand}"
+                automation:AutomationProperties.Name="Apply state-change group" />
+        <Button Content="Revert" Command="{Binding RevertCommand}"
+                automation:AutomationProperties.Name="Revert state-change group" />
+      </StackPanel>
+
+      <Border Background="{DynamicResource Mocassin.CardBackground}"
+              BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+              BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+              CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+              Padding="10"
+              IsVisible="{Binding HasCascadeDependents}">
+        <StackPanel Spacing="6">
+          <TextBlock Text="Delete with dependents" FontWeight="SemiBold" />
+          <TextBlock Text="{Binding CascadeSummary}" TextWrapping="Wrap" Classes="caption" />
+          <ItemsControl ItemsSource="{Binding CascadeDependents}"
+                        automation:AutomationProperties.Name="State-change-group cascade dependents">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <TextBlock Text="{Binding DisplayName}" Margin="0,1" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding !HasPendingCascade}">
+            <Button Content="Delete group and dependents"
+                    Command="{Binding RequestCascadeCommand}"
+                    automation:AutomationProperties.Name="Request state-change-group cascade" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding HasPendingCascade}">
+            <Button Content="Confirm cascade"
+                    Command="{Binding ConfirmCascadeCommand}"
+                    automation:AutomationProperties.Name="Confirm state-change-group cascade" />
+            <Button Content="Cancel"
+                    Command="{Binding CancelCascadeCommand}"
+                    automation:AutomationProperties.Name="Cancel state-change-group cascade" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

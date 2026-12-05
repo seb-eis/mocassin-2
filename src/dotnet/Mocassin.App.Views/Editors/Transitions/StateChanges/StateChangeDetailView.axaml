@@ -1,0 +1,168 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Mocassin.App.ViewModels.Editors.Transitions.StateChanges"
+             xmlns:automation="using:Avalonia.Automation"
+             x:Class="Mocassin.App.Views.Editors.Transitions.StateChanges.StateChangeDetailView"
+             x:CompileBindings="False"
+             x:DataType="vm:StateChangeDetailViewModel">
+  <ScrollViewer Classes="scroll-gutter-right" Background="{DynamicResource Mocassin.WorkspaceBackground}">
+    <StackPanel Spacing="10" Margin="14">
+      <TextBlock Text="State change" FontWeight="SemiBold" FontSize="{DynamicResource Mocassin.TitleFontSize}" />
+
+      <Grid ColumnDefinitions="120,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="8">
+        <TextBlock Grid.Row="0" Text="Name" VerticalAlignment="Center" />
+        <TextBox Grid.Row="0" Grid.Column="1"
+                 x:Name="name"
+                 Text="{Binding Name, Mode=TwoWay}"
+                 IsEnabled="{Binding CanEditForm}"
+                 automation:AutomationProperties.Name="State-change name" />
+        <TextBlock Grid.Row="1"
+                   Grid.Column="1"
+                   Text="{Binding NameError}"
+                   IsVisible="{Binding HasNameError}"
+                   Foreground="{DynamicResource Mocassin.ErrorForeground}"
+                   TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="State-change name error" />
+
+        <TextBlock Grid.Row="2" Text="Donor" VerticalAlignment="Center" />
+        <StackPanel Grid.Row="2" Grid.Column="1" Spacing="2">
+          <TextBox Text="{Binding DonorPicker.SearchText, Mode=TwoWay}"
+                   PlaceholderText="Search donor particles"
+                   IsEnabled="{Binding CanEditForm}"
+                   automation:AutomationProperties.Name="State-change donor search" />
+          <ComboBox x:Name="donorParticleId"
+                    ItemsSource="{Binding DonorPicker.FilteredOptions}"
+                    SelectedItem="{Binding DonorPicker.Selected, Mode=TwoWay}"
+                    IsEnabled="{Binding CanEditForm}"
+                    automation:AutomationProperties.Name="State-change donor">
+            <ComboBox.ItemTemplate>
+              <DataTemplate>
+                <TextBlock Text="{Binding DisplayName}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+        </StackPanel>
+      </Grid>
+
+      <Grid ColumnDefinitions="120,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="8">
+        <TextBlock Grid.Row="0" Text="Acceptor" VerticalAlignment="Center" />
+        <StackPanel Grid.Row="0" Grid.Column="1" Spacing="2">
+          <TextBox Text="{Binding AcceptorPicker.SearchText, Mode=TwoWay}"
+                   PlaceholderText="Search acceptor particles"
+                   IsEnabled="{Binding CanEditForm}"
+                   automation:AutomationProperties.Name="State-change acceptor search" />
+          <ComboBox x:Name="acceptorParticleId"
+                    ItemsSource="{Binding AcceptorPicker.FilteredOptions}"
+                    SelectedItem="{Binding AcceptorPicker.Selected, Mode=TwoWay}"
+                    IsEnabled="{Binding CanEditForm}"
+                    automation:AutomationProperties.Name="State-change acceptor">
+            <ComboBox.ItemTemplate>
+              <DataTemplate>
+                <TextBlock Text="{Binding DisplayName}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+        </StackPanel>
+        <TextBlock Grid.Row="1" Grid.Column="1"
+                   Text="{Binding DonorError}"
+                   IsVisible="{Binding HasDonorError}"
+                   Foreground="{DynamicResource Mocassin.ErrorForeground}"
+                   TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="State-change donor error" />
+        <TextBlock Grid.Row="2" Grid.Column="1"
+                   Text="{Binding AcceptorError}"
+                   IsVisible="{Binding HasAcceptorError}"
+                   Foreground="{DynamicResource Mocassin.ErrorForeground}"
+                   TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="State-change acceptor error" />
+      </Grid>
+
+      <Border Classes="banner-warning"
+              Padding="8"
+              IsVisible="{Binding HasAcceptorWarning}">
+        <TextBlock Text="{Binding AcceptorWarning}"
+                   TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="State-change acceptor warning" />
+      </Border>
+
+      <StackPanel Spacing="4"
+                  IsVisible="{Binding IsSelfChange}">
+        <TextBlock Text="{Binding SelfChangeExplanation}"
+                   TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="State-change self-change explanation" />
+      </StackPanel>
+
+      <TextBlock Text="Derived facts (not stored fields)" FontWeight="SemiBold" />
+      <ItemsControl ItemsSource="{Binding Badges}"
+                    automation:AutomationProperties.Name="State-change derived badges">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <WrapPanel />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <Border Background="{DynamicResource Mocassin.CardBackground}"
+                    BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+                    BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+                    CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+                    Padding="6,2"
+                    Margin="0,0,6,4">
+              <TextBlock Text="{Binding}" />
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <TextBlock Text="{Binding ConflictMessage}"
+                 IsVisible="{Binding HasConflict}"
+                 Foreground="{DynamicResource Mocassin.WarningForeground}"
+                 TextWrapping="Wrap" />
+      <TextBlock Text="{Binding ErrorMessage}"
+                 IsVisible="{Binding HasError}"
+                 Foreground="{DynamicResource Mocassin.ErrorForeground}"
+                 TextWrapping="Wrap"
+                 automation:AutomationProperties.Name="State-change inline error" />
+
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <Button Content="Apply" Command="{Binding ApplyCommand}"
+                automation:AutomationProperties.Name="Apply state change" />
+        <Button Content="Revert" Command="{Binding RevertCommand}"
+                automation:AutomationProperties.Name="Revert state change" />
+      </StackPanel>
+
+      <Border Background="{DynamicResource Mocassin.CardBackground}"
+              BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+              BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+              CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+              Padding="10"
+              IsVisible="{Binding HasCascadeDependents}">
+        <StackPanel Spacing="6">
+          <TextBlock Text="Delete with dependents" FontWeight="SemiBold" />
+          <TextBlock Text="{Binding CascadeSummary}" TextWrapping="Wrap" Classes="caption" />
+          <ItemsControl ItemsSource="{Binding CascadeDependents}"
+                        automation:AutomationProperties.Name="State-change cascade dependents">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <TextBlock Text="{Binding DisplayName}" Margin="0,1" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding !HasPendingCascade}">
+            <Button Content="Delete state change and dependents"
+                    Command="{Binding RequestCascadeCommand}"
+                    automation:AutomationProperties.Name="Request state-change cascade" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding HasPendingCascade}">
+            <Button Content="Confirm cascade"
+                    Command="{Binding ConfirmCascadeCommand}"
+                    automation:AutomationProperties.Name="Confirm state-change cascade" />
+            <Button Content="Cancel"
+                    Command="{Binding CancelCascadeCommand}"
+                    automation:AutomationProperties.Name="Cancel state-change cascade" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

@@ -73,8 +73,11 @@ internal sealed class AppHost : IDisposable
             provider => new ConsoleLoggerProvider(provider.GetRequiredService<IConsoleService>()));
 
         var host = builder.Build();
-        host.Services.GetRequiredService<Mocassin.App.ViewModels.Editors.Navigation.ModelEditorCommandRegistrar>()
-            .Register();
+        foreach (var registrar in host.Services
+                     .GetServices<Mocassin.App.ViewModels.Editors.Navigation.ModelEditorCommandRegistrar>())
+        {
+            registrar.Register();
+        }
         if (settingsLoad.IsFatal)
         {
             var settingsLogger = host.Services.GetRequiredService<ILoggerFactory>().CreateLogger<AppHost>();
