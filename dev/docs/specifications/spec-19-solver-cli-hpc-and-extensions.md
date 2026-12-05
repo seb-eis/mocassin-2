@@ -46,8 +46,8 @@ mocassin-sim batch --db <project.msl> --jobs <range|file>
 - `--job` runs exactly one job and is the HPC-friendly form.
 - **Step 16 boundary.** The KMC engine is a library in `mocassin-solver` and is landed by spec-16 without this CLI
   run path. Spec-19 owns the production `mocassin-sim` run path, the job-folder mapping, and the wiring of the
-  engine's `StateSink`, `ProgressSink`, and `Clock`. Until spec-19 lands, a non-dry-run invocation remains a usage
-  error.
+  engine's `StateSink`, `StateSource`, `ProgressSink`, `Clock`, and `--jump-log-max-ev`. Until spec-19 lands, a
+  non-dry-run invocation remains a usage error.
 - `--jobs` accepts `1-100`, `1,3,5`, `1-10,15,20-30`, or `@jobs.txt`.
 - `batch` is a solver-only workstation convenience. It runs jobs in worker threads or processes, each with its
   own folder and context. Default `parallel = min(CPU count, jobs)`. The .NET `mocassin simulate` command is the

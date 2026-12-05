@@ -80,7 +80,12 @@ impl SimulationContext {
 
 pub enum InitOutcome {
     Ready(Box<SimulationContext>),
-    AlreadyCompleted { mcs: u64, total_goal: u64 },
+    AlreadyCompleted {
+        mcs: u64,
+        /// The initial rounded cumulative goal (`goals.total`) before pre-run overshoot. The effective `.mcs`
+        /// `totalGoal` is this plus the pre-run overshoot (spec-16 §4.1/§9).
+        total_goal: u64,
+    },
 }
 
 pub struct ContextOptions {
@@ -518,10 +523,13 @@ pub struct ResumeState {
   compared when present. It is deliberately not the live id-to-environment identity mapping: after a particle has
   moved, the live mapping is a permutation that this context does not own. Spec-16 restores the live mapping and
   tracker values from its own resume payload; the context cross-check proves the environment set is unchanged.
-- Not validated here: state goals, flags, and abort reason. A pre-run finish legitimately adds its overshoot to the
-  main goal, so goal equality would reject a valid pre-run state; `state_flags` is stored opaquely; abort reason
-  belongs to the run orchestration. `mcs`/`cycles`/counters/time are restored verbatim. The KMC engine's resume
-  payload carries the effective main goal and phase (spec-16 §9).
+- Not validated here: state goals, flags, and abort reason. A pre-run finish legitimately adds its overshoot to
+  the cumulative total goal, so goal equality would reject a valid pre-run state; `state_flags` is stored
+  opaquely; abort reason belongs to the run orchestration. `mcs`/`cycles`/counters/time are restored verbatim;
+  `mcs`/`cycles` are cumulative across the pre-run and main run, while `simulated_time_s` is the post-reset
+  simulated time. The KMC engine's resume payload carries the effective cumulative total goal
+  (`InitOutcome.total_goal` plus pre-run overshoot), the cumulative pre-run target, and the phase (spec-16 §9).
+  `InitOutcome.total_goal` itself is the initial rounded cumulative goal before the pre-run overshoot.
 - `Completed` returns `AlreadyCompleted`; the CLI maps it to "already completed"/exit 18, never a silent success.
   Resume preserves `RawMax`; a fresh context starts at zero time and zeroed counters.
 

@@ -89,11 +89,14 @@ pub struct JumpStatistics {
     pub positive_conf: JumpHistogram,
     pub negative_conf: JumpHistogram,
     pub total: JumpHistogram,       // total barrier incl. field
+    pub accepted_count: u64,        // accepted/start-unstable transitions for this global tracker
 }
 ```
 
-- The default range is $[0,5)$ eV, matching the original code rather than the user guide's 10 eV. Make it
-  configurable with `--jump-log-max-ev`.
+- The default range is $[0,5)$ eV, matching the original code rather than the user guide's 10 eV. It is
+  configurable with `--jump-log-max-ev`; Step 19 passes the value to the Step 16 engine's
+  `KmcOptions::jump_log_max_ev`, which validates it and sets every live histogram's maximum. The serialized
+  `maxEv` is the effective value.
 - Spec-16 owns the live recording: the attempt histograms and accepted counts are updated in the cycle. Spec-18
   serializes the values and defines the resume payload.
 - Bin index is `(value - min) * inverse_step`; `< 0` increments underflow; `>= bins` increments overflow.
@@ -190,16 +193,19 @@ particlePositions: [ u32 ]        // optional diagnostics
   particle count, tracker counts, cell vectors, particle charges/symbols/vacancy flags, temperature, electric
   field, cycle/MCS counts, simulated time, normalization, lattice energy, flags, abort reason, seed hash, units,
   and optional runner information. This makes the state self-contained for Python analysis. `metadata.prerunGoal`
-  is the pre-run target and `metadata.totalGoal` is the effective **main-run** completion target including the
-  pre-run overshoot; it is not the pre-run-plus-main sum.
+  is the pre-run target and `metadata.totalGoal` is the effective **cumulative** completion target (initial rounded
+  total plus pre-run overshoot); `mcsCount` is cumulative. For a pre-run state `totalGoal` is the initial rounded
+  total, and the engine adds the overshoot at the reset. It is not the pre-run-plus-main sum.
 - `mobileMapping[id]` is the **live** mobile id-to-environment mapping, not a sorted environment list. It is what
   restores tracker identity on resume.
+- `metadata.phase` is the string form of the spec-16 `StatePhase`: `Prerun -> "prerun"`, `Main -> "run"`.
 - The lattice is a MessagePack `bin`; numeric arrays use native MessagePack types.
 - MMC omits all KMC-only fields. `prerun.mcs` uses the same schema with `metadata.phase = "prerun"`.
 - Write points are decided by spec-16: `prerun.mcs` checkpoints at pre-run normalisation chunks; `run.mcs`
   intermediate writes governed by `writeOutCount`; and one final main write unless `NoSaving`. Spec-16's
-  `writeOutCount` is the number of **main-run** intermediate states; `0` means only the final main state. A
-  `prerun.mcs` checkpoint is a phase file, not a main-run intermediate, and is not controlled by that count.
+  `writeOutCount` is the number of main-run intermediate states (up to `N`; exactly `N` when the run has `N`
+  distinct targets); `0` means only the final main state. A `prerun.mcs` checkpoint is a phase file, not a
+  main-run intermediate, and is not controlled by that count.
 - There is no custom header, section table, alignment, or CRC. `format` and `formatVersion` are ordinary map
   fields.
 - The document is expected below 4 GiB. The writer checks encoded size against a configurable cap (default
@@ -217,19 +223,24 @@ particlePositions: [ u32 ]        // optional diagnostics
 
 ### 7. Reader for resume
 
+- The `mocassin-state` crate exposes the neutral `McsState` reader only. It does not depend on
+  `mocassin-solver` and never names `ResumeState`/`KmcResumeState`. A solver-side `FileStateSource`/
+  `ResumeAdapter` in `mocassin-solver` (Step 18) consumes the decoded neutral document and builds the two resume
+  values. A workspace dependency test asserts `mocassin-state` has no `mocassin-solver` dependency and
+  `mocassin-solver` depends on `mocassin-state`.
 - Deserialize with `rmp_serde::from_read` or `MessagePackSerializer.Deserialize<McsState>`.
 - Validate `format`, `formatVersion`, metadata, lattice length, particle indices, tracker counts, mobile mapping,
   histogram bin counts, and finite numeric values.
 - Verify the model signature and lattice size against the job.
 - Ignore unknown fields for forward compatibility; reject unknown `format` or an unsupported `formatVersion`.
 - Load the full document into memory for resume; the documented workload is bounded below 4 GiB.
-- Build the spec-14 `ResumeState` (lattice, counters, cycles/MCS, time, normalization, RNG, flags) and the spec-16
-  `KmcResumeState` (phase, goals, live mobile mapping, tracker values, histograms). Set the context
-  `mobile_positions` cross-check to the **ascending set** of non-void environments; pass the live
-  `mobileMapping` to `KmcResumeState.mobile_positions`. The KMC engine restores identity; the context does not
-  re-derive it.
+- The `FileStateSource` builds the spec-14 `ResumeState` (lattice, counters, cumulative cycles/MCS, time,
+  normalization, RNG, flags) and the spec-16 `KmcResumeState` (phase, cumulative pre-run/total goals, live mobile
+  mapping, tracker values, histograms). Set the context `mobile_positions` cross-check to the **ascending set** of
+  non-void environments; pass the live `mobileMapping` to `KmcResumeState.mobile_positions`. The KMC engine
+  restores identity; the context does not re-derive it. The stored `mcsCount` and `totalGoal` are cumulative.
 - Prefer `run.mcs` over `prerun.mcs` when both exist; a complete `run.mcs` is `AlreadyCompleted`.
-- Expose a `StateReader` reusable by .NET reader tests.
+- Expose the neutral `StateReader` reusable by .NET reader tests.
 
 ### 8. Determinism and integrity
 
@@ -246,15 +257,17 @@ particlePositions: [ u32 ]        // optional diagnostics
 
 - `TrackerState` and its index formulas are the contract between the engines and evaluation. Spec-16 implements the
   live updates; this page defines the values and the wire form.
-- `JumpStatistics` holds four histograms per global tracker; attempts and accepted counts are separate. Spec-16
-  records them; this page serializes them.
+- `JumpStatistics` holds four histograms per global tracker plus `accepted_count`; attempts and accepted counts are
+  separate. Spec-16 records them; this page serializes them.
 - `.mcs` is `format: "mocassin.mcs"`, `formatVersion: 1`, with the fields listed above and the validation rules in
   [`data-contracts.md`](data-contracts.md).
 - KMC-only fields are absent in MMC states and read as empty; consumers must not infer them.
 - The writer is atomic and fails closed on size-cap or I/O errors. The reader rejects unknown major versions and
   ignores unknown fields.
-- `mobileMapping` is the live id-to-environment mapping; the reader passes it to the spec-16 resume payload and
-  uses the ascending environment set only for the spec-14 cross-check.
+- `mobileMapping` is the live id-to-environment mapping; the solver-side `FileStateSource` passes it to the spec-16
+  resume payload and uses the ascending environment set only for the spec-14 cross-check.
+- The neutral reader is `mocassin-state`; the resume adapters are `mocassin-solver`. The dependency direction is
+  tested and never reversed.
 - The collector, not the solver, computes and stores the state hash.
 - The write points and the `writeOutCount` semantics are spec-16's; this page never invents a save cadence.
 
@@ -267,9 +280,14 @@ particlePositions: [ u32 ]        // optional diagnostics
 - Mobile trackers follow particle identity across a 3-site migration.
 - Histograms bin values correctly, including underflow and overflow.
 - MessagePack state files round-trip through the reader and pass semantic validation.
-- Resume restores lattice, counters, live trackers, histograms, RNG state, `K_fix`/`K_norm`/`RawMax`, goals, and
-  time, and continues identically; the live mobile mapping is not replaced by an ascending re-derivation.
-- The reader hands spec-16 the live mapping/tracker/histogram payload and the spec-14 state separately.
+- Resume restores lattice, cumulative counters, live trackers, histograms, RNG state, `K_fix`/`K_norm`/`RawMax`,
+  cumulative goals, and time, and continues identically; the live mobile mapping is not replaced by an ascending
+  re-derivation. The main `mcsCount`/`totalGoal` are cumulative, so a pre-run plus main run counts the overshoot
+  once.
+- The reader (`mocassin-state`) and the solver-side `FileStateSource` hand spec-16 the live
+  mapping/tracker/histogram payload and the spec-14 state separately; the state crate has no solver dependency.
+- `metadata.phase` maps `Prerun -> "prerun"` and `Main -> "run"`.
+- `JumpStatistics.accepted_count` round-trips.
 - Corrupt or truncated state files are rejected with actionable context.
 - Statistics output contains no NaN or infinity for zero-field MMC/KMC cases.
 
@@ -288,6 +306,7 @@ particlePositions: [ u32 ]        // optional diagnostics
 | Species transport | Per-species and total conductivity/Haven values match hand calculations |
 | Origin MSD | Tracker displacement from the initial state matches the analytic walk |
 | Resume | Mid-run continuation with the live mapping; complete state is already completed |
+| Reader seam | `mocassin-state` decodes only the neutral document; `FileStateSource` builds the resume values; a dependency-direction test rejects a solver dependency in the state crate |
 | Write points | `prerun.mcs` chunks; `writeOutCount` main targets; final guarantee; `NoSaving` |
 | Corruption | Bad MessagePack, version, array length, or size cap rejected |
 | Compatibility | Unknown fields ignored; unknown format major rejected |

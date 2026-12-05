@@ -556,8 +556,9 @@ support; the validator rejects a field that belongs to the other kind (`SIM023`)
 - `kineticTransitionIds` and `metropolisTransitionIds` preserve authored order and may not contain duplicate
   `(kind, id)` references.
 - `writeOutCount` is the number of intermediate **main-run** data-out calls (0 = final main state only; `N > 0` =
-  `N` evenly spaced intermediate main states plus the final state). KMC `prerun.mcs` checkpoints are written at the
-  pre-run normalisation chunks and are not controlled by this count. Resume uses the latest written state.
+  up to `N` evenly spaced intermediate main states plus the final state, with exactly `N` when the run has `N`
+  distinct targets). KMC `prerun.mcs` checkpoints are written at the pre-run normalisation chunks and are not
+  controlled by this count. Resume uses the latest written state.
 - `timeLimitSeconds` is the wall-clock limit; `null` means unlimited. The default is 31,536,000 s (P1Y).
 - `minSuccessRate` is in MCS/s; `null` or 0 disables the abort, and 0 canonicalizes to `null`. It is not a
   fraction.
@@ -1146,7 +1147,7 @@ Exact array lengths and invariants are validated by `mocassin-msl` before the so
 | `kind` | string | `kmc` / `mmc` |
 | `temperature_k` | f64 | |
 | `target_mcsp` | u64 | |
-| `write_out_count` | u32 | Intermediate main-run data-out calls; 0 = final main state only; `N > 0` = N intermediate main states plus final. KMC pre-run checkpoints are not controlled by this count. |
+| `write_out_count` | u32 | Intermediate main-run data-out calls; 0 = final main state only; `N > 0` = up to N intermediate main states plus final (exactly N for N distinct targets). KMC pre-run checkpoints are not controlled by this count. |
 | `pre_run_mcsp` | u64 | 0 = pre-run disabled |
 | `time_limit_s` | u64? | `null` = no wall-clock limit |
 | `min_success_rate` | f64? | MCS/s; `null` or 0 disables the rate abort |
@@ -1383,9 +1384,10 @@ alignment scheme, or checksum trailer.
 - **MMC** omits KMC-only fields (`globalTrackers`, `mobileTrackers`, `staticTrackers`, `mobileMapping`,
   `jumpStatistics`). `prerun.mcs` uses the same schema with `metadata.phase = "prerun"`.
 - **Write points are engine-decided (spec-16).** KMC `prerun.mcs` checkpoints are written at pre-run
-  normalisation chunks. `run.mcs` intermediate writes are governed by `writeOutCount` over the main run; the final
-  main state is written unless `NoSaving`. `writeOutCount = 0` means only the final main state. A resumed run uses
-  the latest written state and derives its next intermediate target from the restored MCS.
+  normalisation chunks. `run.mcs` intermediate writes are governed by `writeOutCount` (up to `N` over the main
+  run; exactly `N` when the run has `N` distinct targets) and the final main state is written unless `NoSaving`.
+  `writeOutCount = 0` means only the final main state. A resumed run uses the latest written state and derives its
+  next intermediate target from the restored cumulative MCS.
 - The metadata is intentionally self-contained for the Python reader: cell vectors, particle charges/symbols,
   temperature, and field are sufficient for basic displacement/diffusion/mobility/conductivity evaluations
   without opening the `.msl` or `.msr`.
@@ -1440,14 +1442,14 @@ alignment scheme, or checksum trailer.
 | `electricFieldDirection` | `[f64;3]` | Normalized Cartesian field direction; `[0,0,0]` if none |
 | `trackerCounts` | map | `{ "global": u32, "mobile": u32, "static": u32 }` |
 | `cycleCount` | uint64 | All simulation cycles/attempts |
-| `mcsCount` | uint64 | Successful Monte Carlo steps |
+| `mcsCount` | uint64 | Successful Monte Carlo steps, cumulative across the pre-run and main run |
 | `targetMcsp` | uint64 | Target successful steps per mobile particle |
-| `simulatedTimeS` | f64 | Simulated KMC time in seconds; 0 for MMC |
+| `simulatedTimeS` | f64 | Simulated KMC time in seconds since the pre-run reset; 0 for MMC |
 | `normalizationFactor` | f64 | `K_norm`; 1 for MMC |
 | `fixedNormalizationFactor` | f64 | `K_fix`; 1 when no fixed normalization is used |
 | `rawMaxJumpProbability` | f64 | Observed raw maximum; 0 for MMC |
 | `prerunGoal` | uint64 | Pre-run target cycles; 0 for MMC |
-| `totalGoal` | uint64 | Effective main-run completion target in MCS, including the pre-run overshoot; 0 for MMC. It is not the pre-run-plus-main sum. |
+| `totalGoal` | uint64 | Effective cumulative completion target in MCS (`initial rounded total + pre-run overshoot`); 0 for MMC. For a pre-run state this is the initial rounded total before the overshoot, and the engine adds the overshoot at the reset. It is not the pre-run-plus-main sum. |
 | `latticeEnergyEv` | f64 | Current total lattice energy in eV |
 | `flags` | uint64 | Solver state flags |
 | `rngAlgorithm` | string | `"chacha12-v1"`; bound to the 64-byte `RngStateV1` layout in the solver foundation §4.3 |

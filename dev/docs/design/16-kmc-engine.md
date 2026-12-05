@@ -36,7 +36,7 @@ These are fixed and are not re-opened by this design:
 | 1 | Step 16 lands first with a narrow seam to Step 18. 16 owns the engine and live tracker/histogram updates; 18 owns the `.mcs` schema, writer, reader, and completes resume. |
 | 2 | `RawMax` uses the original back-jump-safe rule (skip a raw forward value above 1.0, update with the raw value, and also update with `exp(-b10)` when the forward barrier is below the reverse barrier). The raw value is considered on every energy-evaluated pre-run cycle; `K_auto` is recomputed after each pre-run chunk. |
 | 3 | The rate abort is in **MCS/s**, not the original cycles/s. This is the deliberate correction. |
-| 4 | `writeOutCount = 0` writes only the final main state; `N > 0` writes `N` evenly spaced intermediate main states plus the final state. Resume follows the writes. Pre-run, `NoSaving`, and the final-write guarantee are specified in §5 and §6. |
+| 4 | `writeOutCount = 0` writes only the final main state; `N > 0` writes up to `N` evenly spaced intermediate main states plus the final state (exactly `N` when the run has `N` distinct targets). Resume follows the writes. Pre-run, `NoSaving`, and the final-write guarantee are specified in §5 and §6. |
 | 5 | Step 16 is library-only. It does not add the production `mocassin-sim` run path; Step 19 owns it. The state sink is designed so 19 wires file paths. |
 | 6 | The process is design-review with a persisted design block, then implementation in three reviewable slices (§9). |
 
@@ -104,12 +104,27 @@ pub struct KmcOptions<'a> {
     pub frequency_precheck: bool,
     /// Default true. Forced false when the job carries `noJumpLogging`.
     pub jump_logging: bool,
+    /// Histogram upper edge in eV; default 5.0. Must be finite and positive.
+    pub jump_log_max_ev: f64,
     /// Default 256 MiB. Checked before the live statistics allocate; over-cap is exit 12.
     pub max_statistics_bytes: u64,
     /// Off by default; a test/debug sink, never production output.
     pub trace: Option<&'a mut dyn TraceSink>,
     /// Required exactly when the context origin is `Resumed`; absent for a fresh context.
     pub resume: Option<KmcResumeState>,
+}
+
+impl<'a> Default for KmcOptions<'a> {
+    fn default() -> Self {
+        Self {
+            frequency_precheck: true,
+            jump_logging: true,
+            jump_log_max_ev: 5.0,
+            max_statistics_bytes: 256 * 1024 * 1024,
+            trace: None,
+            resume: None,
+        }
+    }
 }
 ```
 
@@ -194,9 +209,11 @@ pub enum KmcAbort {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct KmcGoals {
     pub pre_run: u64,
-    pub main: u64,
-    /// Rounded-up pre-run + pre-reset main; only the block-size source.
+    pub main_base: u64,
+    /// Rounded-up pre-run + main base; block-size source and context `InitOutcome.total_goal`.
     pub initial_total: u64,
+    /// Effective cumulative completion target (`initial_total + pre-run overshoot`).
+    pub total: u64,
     pub cycles_per_block: u64,
 }
 
@@ -224,7 +241,9 @@ impl KmcSummary {
 ```
 
 `KmcSummary::exit_code` maps `Completed -> 0`, `AlreadyCompleted -> 18`, `TimeLimit`/`RateLimit -> 14`,
-`Cancelled -> 15`. `final_state_written` is false for `NoSaving` and for `AlreadyCompleted`.
+`Cancelled -> 15`. `final_state_written` is false for `NoSaving` and for `AlreadyCompleted`. `mcs`/`cycles` are
+cumulative over pre-run and main; `simulated_time_s` is the post-reset simulated time (the pre-run reset zeroes
+it), while `wall_time_s` includes the pre-run.
 
 ### 2.3 Statistics
 
@@ -262,18 +281,21 @@ impl StatisticsCollector {
 }
 ```
 
-`StatisticsCollector::new(ctx, jump_logging)` allocates all three tracker arrays once from the context index
-space and, only when `jump_logging` is true, one `JumpStatistics` per global tracker with 1000 bins each.
-`NoJumpLogging` allocates no histogram storage and records no accepted counts. Trackers still update because
-they feed evaluation; only the jump statistics are disabled.
+`StatisticsCollector::new(ctx, jump_logging, jump_log_max_ev, max_statistics_bytes)` allocates all three tracker
+arrays once from the context index space and, only when `jump_logging` is true, one `JumpStatistics` per global
+tracker with 1000 bins on $[0,\texttt{jump\_log\_max\_ev})$. `NoJumpLogging` allocates no histogram storage and
+records no accepted counts. Trackers still update because they feed evaluation; only the jump statistics are
+disabled. `jump_log_max_ev` must be finite and positive (exit 12 otherwise); Step 19 passes
+`--jump-log-max-ev`.
 
 The live statistics are outside the context memory plan, so the engine adds a fail-closed pre-allocation check.
-The planned bytes are `24 * (global + mobile + static)` for the tracker arrays plus, when logging is enabled,
-`4 * (1000 * 8 + 40) = 32,160` bytes per global tracker (four histograms, their headers, under/overflow, and the
-accepted count). The sum is computed in checked `u64` and compared with `KmcOptions::max_statistics_bytes`
-(default 256 MiB) before the first statistics allocation. An over-cap job returns
-`ContextError::LimitExceeded { what: "KMC statistics bytes" }` (exit 12), never a partial allocation. This is a
-data/representation error, not a run-time limit abort. `NoJumpLogging` removes the histogram term, so a
+The planned bytes use `size_of` for the struct and `Vec` headers, not the on-disk size:
+`(global + mobile + static) * size_of::<[f64; 3]>() + 3 * size_of::<Vec<[f64; 3]>>()` for the tracker arrays,
+plus, when logging is enabled, `global * (size_of::<JumpStatistics>() + 4 * bins * size_of::<u64>())` for four
+histogram vectors and their headers. The sum is computed in checked `u64` and compared with
+`KmcOptions::max_statistics_bytes` (default 256 MiB) before the first statistics allocation. An over-cap job
+returns `ContextError::LimitExceeded { what: "KMC statistics bytes" }` (exit 12), never a partial allocation.
+This is a data/representation error, not a run-time limit abort. `NoJumpLogging` removes the histogram term, so a
 histogram-heavy job can run with logging disabled.
 
 `TransitionEnergies` gains a `raw_s1()` accessor, because the edge histogram records raw S1 (spec-15 §2):
@@ -313,7 +335,9 @@ pub trait StateSink {
 }
 
 pub struct StateSinkError { pub message: String }
+```
 
+```rust
 pub struct KmcProgress {
     pub phase: KmcPhase,
     pub mcs: u64,
@@ -356,14 +380,21 @@ pub trait TraceSink {
 }
 ```
 
+`StatePhase::Prerun` maps to `.mcs` `metadata.phase = "prerun"`; `StatePhase::Main` maps to `"run"`.
+
 `KmcEngine::new` rejects a `Resumed` context without `KmcOptions::resume` and a fresh context with one; both are
 `ContextError::InvalidInput` (exit 12). This prevents a silent zeroing of live statistics on resume.
 
 The state sink is the 16/18 seam. Step 16 decides **when** to write and passes a borrowed, engine-owned snapshot.
-Step 18 adds the `mocassin-state` schema/writer/reader and a `FileStateSink` adapter **inside `mocassin-solver`**
-(the state crate does not depend on the solver), which converts this snapshot to the wire document and writes it
-atomically. Step 19 constructs the adapter with the job-folder paths and owns `--no-state`, signals, and logging.
-Tests in Step 16 pass a recording sink, a failing sink, or a no-op sink; they never inspect `.mcs` bytes.
+Step 18 adds the `mocassin-state` schema/writer/reader and a **solver-side** `FileStateSink` adapter **inside
+`mocassin-solver`** (the state crate does not depend on the solver), which converts this snapshot to the wire
+document and writes it atomically. The read side is symmetric: the state crate decodes the neutral
+`mocassin_state::McsState`, and a solver-side `FileStateSource`/`ResumeAdapter` in `mocassin-solver` converts it
+to the spec-14 `ResumeState` and the spec-16 `KmcResumeState`. The state crate never names a solver type and the
+solver depends on the state crate, not the reverse. Step 19 constructs both adapters with the job-folder paths and
+owns `--no-state`, signals, and logging. A workspace dependency test must assert the crate direction
+(`mocassin-state` has no `mocassin-solver` dependency; `mocassin-solver` depends on `mocassin-state`). Tests in
+Step 16 pass a recording sink, a failing sink, or a no-op sink; they never inspect `.mcs` bytes.
 
 ## 3. One cycle
 
@@ -431,10 +462,12 @@ constructing an error value or while a caller-supplied trace sink records.
     Time advances by the `dt` captured at selection for every outcome except `StartUnstable`; the time sum is
     compensated (§4.3). `EndUnstable` advances time and changes no state.
 12. **Post-commit invariants.** After `Accepted` or `StartUnstable`, compare the selectable count before and after
-    the commit; if it changed, recompute `dt`. If the new count is zero, set `terminal_zero_selectable = true` and
-    return `Ok(outcome)` for this cycle. The next `run_cycle` returns `NoSelectableJumps`; `run` stops immediately
-    after this cycle with exit 12. This preserves the observable outcome of the transition that created the
-    absorbing state while failing closed before an undefined draw.
+    the commit. If the new count is zero, set `terminal_zero_selectable = true` and return `Ok(outcome)` for this
+    cycle **before** recomputing `dt`; recomputing with a zero count would divide by zero and turn the documented
+    exit 12 into exit 13. The next `run_cycle` returns `NoSelectableJumps`; `run` stops immediately after this
+    cycle with exit 12. If the count is non-zero and changed, recompute `dt` for the next cycle. This preserves the
+    observable outcome of the transition that created the absorbing state while failing closed before an undefined
+    draw.
 
 | Outcome | State | `mcs` | Time | Trackers | Attempt histogram | Counter |
 | --- | --- | ---: | --- | --- | --- | --- |
@@ -478,22 +511,25 @@ Let `m = ctx.lattice.mobile_count()` (the non-void environment count, validated 
 the validated context goals. The engine's effective goals are:
 
 ```text
-main = main_base                      # before pre-run reset
-main = main_base + overshoot          # after a pre-run reset
-initial_total = round_up_100(pre_run + main_base)
+initial_total = round_up_100(pre_run + main_base)   # skipped pre-run: round_up_100(main_base)
+total         = initial_total                        # before the pre-run
+total         = initial_total + overshoot            # after the pre-run reset
 cycles_per_block = max(1, initial_total / 100)
 ```
 
 `pre_run == 0` and `main_base == 0` together are rejected by the context (`InvalidInput`, 12). If the pre-run is
 skipped (`use_prerun` false or `pre_run_mcsp == 0`), the engine recomputes `initial_total` from `main_base`
-because the context's rounded total includes the skipped pre-run. A `main_base` of zero after a skipped pre-run
-is a completed run with no cycles; the engine returns `Completed` (fresh) or `AlreadyCompleted` (resumed) and
-writes the final state.
+because the context's rounded total includes the skipped pre-run; `total = initial_total` and there is no
+overshoot. A `main_base` of zero after a skipped pre-run is a completed run with no cycles; the engine returns
+`Completed` (fresh) or `AlreadyCompleted` (resumed) and writes the final state.
 
-`KmcGoals.pre_run`, `main`, `initial_total`, and `cycles_per_block` are exposed on the summary and the state
-snapshot. The `.mcs` `prerunGoal` is the pre-run target; `totalGoal` is the effective **main-run completion
-target** (`main`, including overshoot). The main goal, not the pre-run-plus-main sum, is what `mcs` is compared
-to after the reset.
+`KmcGoals.pre_run`, `main_base`, `initial_total`, `total`, and `cycles_per_block` are exposed on the summary and
+the state snapshot. `mcs` and `cycles` are **cumulative** across the whole run: the pre-run reset does not clear
+them. Completion and progress compare the cumulative `mcs` with `total`. The `.mcs` `prerunGoal` is the pre-run
+target; `totalGoal` is the effective cumulative completion target (`initial_total + overshoot`), not a
+pre-run-plus-main sum. The context's `InitOutcome.total_goal` remains the initial rounded `goals.total`
+(`initial_total`, before overshoot); the `.mcs` effective `totalGoal` is larger by the pre-run overshoot. This is
+the original cumulative model and keeps the rate/ETA numerator and denominator on the same run-wide basis.
 
 ### 4.2 `RawMax` and the normalisation factors
 
@@ -505,15 +541,17 @@ blocked):
 
 ```text
 raw_forward = acceptance_exponential(b01, use_fast_exp)
-if raw_forward <= 1.0:
-    raw_max = max(raw_max, raw_forward)
+if raw_forward > 1.0:
+    return                      # original MC_CONST_JUMPLIMIT_MAX early return: no update at all
+raw_max = max(raw_max, raw_forward)
 if b01 < b10:
     raw_max = max(raw_max, acceptance_exponential(-b10, use_fast_exp))
 ```
 
-`b01` and `b10` are the with-field barriers. The first update is skipped above 1.0, exactly as the original
-`MC_CONST_JUMPLIMIT_MAX`; the second update is the original back-jump safety and can contribute when the forward
-value was skipped above 1.0. `raw_max` is monotone. No `RawMax` update occurs in the main run.
+`b01` and `b10` are the with-field barriers. This is the original `UpdateMaxJumpProbabilityBackjumpSafe`: the
+`return_if` for `raw_forward > 1.0` is an **early return**, so the reverse term is not reached when the forward
+value is skipped. Only a forward value at or below 1.0 can reach the reverse check. `raw_max` is monotone. No
+`RawMax` update occurs in the main run.
 
 After each pre-run chunk:
 
@@ -566,15 +604,18 @@ zero-chunk hang for pre-runs below 100 cycles. After each chunk:
 On pre-run completion (`mcs >= pre_run`):
 
 1. `overshoot = mcs.saturating_sub(pre_run)`;
-2. reset the context counters (`cycles = 0`, `mcs = 0`, all per-particle counters), `ctx.time_s = 0`, the engine
-   time residual, and the collector's tracker values, histograms, and accepted counts;
-3. `main = main_base + overshoot`; keep `RawMax`, `K_auto`, and `K_Norm`; recompute `dt` for the reset state;
+2. reset the **per-particle** counters, `ctx.time_s = 0`, the engine time residual, and the collector's tracker
+   values, histograms, and accepted counts; keep the cumulative `cycles`/`mcs` accumulators and the run-wide wall
+   clock origin;
+3. `total = initial_total + overshoot`; keep `RawMax`, `K_auto`, and `K_norm`; recompute `dt` for the reset state;
 4. clear the pre-run phase flag and enter the main loop.
 
-`RawMax` is preserved by the reset. The last pre-run checkpoint remains the `prerun.mcs` source for a resumed
-pre-run. A pre-run abort (timeout, rate, cancel, error) does **not** reset: it writes a final `prerun.mcs`
-checkpoint with the current state and the terminal reason, and returns a summary with `phase = Prerun`. A resumed
-state whose `mcs >= pre_run` performs the reset immediately and enters the main loop.
+`RawMax` is preserved by the reset. The cumulative `mcs` at this point is `pre_run + overshoot`, so the main run
+adds `total - (pre_run + overshoot) = initial_total - pre_run` accepted steps, and the total accepted count is
+`initial_total + overshoot`; the overshoot is counted once. The last pre-run checkpoint remains the `prerun.mcs`
+source for a resumed pre-run. A pre-run abort (timeout, rate, cancel, error) does **not** reset: it writes a final
+`prerun.mcs` checkpoint with the current state and the terminal reason, and returns a summary with
+`phase = Prerun`. A resumed state whose `mcs >= pre_run` performs the reset immediately and enters the main loop.
 
 Pre-run checkpoints are not controlled by `writeOutCount`; they are the natural normalisation block and the
 resume granularity (at most 100 writes). `NoSaving` suppresses them. A pre-run with `pre_run = 0` or
@@ -585,12 +626,12 @@ resume granularity (at most 100 writes). `NoSaving` suppresses them. A pre-run w
 ### 5.1 Block loop
 
 The main loop runs blocks of `cycles_per_block` cycle attempts. A block is a fixed number of **attempts**, not
-accepted steps; the goal is in MCS. Completion is checked at block boundaries, so the run may overshoot the main
-goal by at most one block of attempts. At the end of each block:
+accepted steps; the goal is cumulative MCS. Completion is checked at block boundaries, so the run may overshoot
+`total` by at most one block of attempts. At the end of each block:
 
 1. run `cycles_per_block` calls to the cycle state machine; a cycle error aborts the run;
-2. read the clock once; compute `elapsed`, `block_duration`, `mcs_rate = mcs / elapsed`,
-   `cycle_rate = cycles / elapsed`, and `eta = (main - mcs) / mcs_rate` when the rate is positive;
+2. read the clock once; compute run-wide `elapsed`, `block_duration`, `mcs_rate = mcs / elapsed`,
+   `cycle_rate = cycles / elapsed`, and `eta = (total - mcs) / mcs_rate` when the rate is positive;
 3. write an intermediate `run.mcs` if a write target is crossed (§5.2);
 4. emit `ProgressSink::on_progress`;
 5. evaluate aborts in the order cancellation, completion, timeout, rate (§5.3);
@@ -600,15 +641,17 @@ The engine-side block loop allocates nothing. The sink may allocate; that is Ste
 
 ### 5.2 `writeOutCount`
 
-`write_out_count = N` from the job settings controls the **main-run** write points:
+`write_out_count = N` from the job settings controls the **main-run** write points. The main run spans the
+cumulative MCS interval `[pre_run, total]`; the pre-run target is the stable start reference, and the pre-run
+overshoot is a small head start that may coalesce the first target.
 
 - `N == 0`: no intermediate main writes; only the final state.
-- `N > 0`: for `k = 1..=N`, target `t_k = floor(k * main / (N + 1))`. At a block boundary, if
-  `mcs >= t_k` and `t_k > last_target` and `t_k < main`, write an intermediate `run.mcs` with
-  `phase = Main`, `abort_reason = "running"`, `is_final = false`. Targets that collapse to zero, to the same
-  value, or to the final goal are coalesced, so a run shorter than `N + 1` distinct MCS targets cannot produce
-  more writes than there are distinct targets. A run with `N` distinct targets produces exactly `N` intermediate
-  writes followed by the final write.
+- `N > 0`: for `k = 1..=N`, target
+  `t_k = pre_run + floor(k * (total - pre_run) / (N + 1))`. At a block boundary, if `mcs >= t_k`,
+  `t_k > last_target`, and `t_k < total`, write an intermediate `run.mcs` with `phase = Main`,
+  `abort_reason = "running"`, `is_final = false`. Targets that collapse to zero distance, to the same value, or
+  to the final goal are coalesced. A run with `N` distinct targets writes exactly `N` intermediates; a shorter
+  run writes **up to `N`** intermediates (and the final state).
 - The final write is always requested after the last block, even if the last block also crossed an intermediate
   target; it is a separate call with `is_final = true` and the terminal reason. It is the "final state" of the
   period and overwrites the same `run.mcs`.
@@ -632,13 +675,15 @@ Abort checks run at block boundaries only, in this order:
 1. **Cancelled.** The `AtomicBool` is loaded with relaxed ordering; a set flag stops before completion and writes
    the final state with reason `"cancelled"`, exit 15. Cancellation is checked between blocks, so a block may
    finish; there is no mid-block cancellation.
-2. **Completed.** `mcs >= main` stops with reason `"completed"`, exit 0.
+2. **Completed.** `mcs >= total` stops with reason `"completed"`, exit 0.
 3. **Time limit.** `time_limit_s = Some(limit)` and `elapsed >= 1.0` and `elapsed + last_block_duration > limit`
    stops with reason `"timeLimit"`, exit 14. This is the original predictive ETA rule; it aborts after at least
-   one second and can overshoot the limit by at most the block that was already running. `None` is unlimited.
+   one second and can overshoot the limit by at most the block that was already running. `None` is unlimited. The
+   wall clock is run-wide and is **not** reset by the pre-run reset.
 4. **Rate limit.** `min_success_rate = Some(rate)` and `rate > 0` and `elapsed > 0` and
    `mcs as f64 / elapsed < rate` stops with reason `"rateLimit"`, exit 14. The rate is **MCS/s**, the deliberate
-   correction of the original cycles/s comparison.
+   correction of the original cycles/s comparison. `mcs`, `cycles`, and `elapsed` are all run-wide/cumulative, so
+   the pre-run reset does not create a main-only numerator over a run-wide denominator.
 
 Completion wins over timeout and rate: the run reached its goal before the limit was evaluated. Cancellation wins
 over everything because it is an explicit stop. There is no equilibrium abort in KMC.
@@ -664,8 +709,8 @@ pub struct LiveTrackerValues {
 
 pub struct KmcResumeState {
     pub phase: ResumePhase,              // Prerun, Run, or Completed
-    pub prerun_goal: u64,
-    pub main_goal: u64,                  // effective target incl. pre-run overshoot
+    pub prerun_goal: u64,                // cumulative pre-run target
+    pub total_goal: u64,                 // effective cumulative completion target
     pub mobile_positions: Vec<u32>,      // live mobile id -> absolute environment, not sorted
     pub trackers: LiveTrackerValues,
     pub jump_statistics: Option<Vec<JumpStatistics>>,
@@ -676,24 +721,30 @@ pub struct KmcResumeState {
 `mobile_positions` is a permutation of the non-void environments, and restores `ctx.lattice.mobile_tracker`
 (environment -> id) and `ctx.trackers.mobile_positions` (id -> environment) from it. It restores the tracker
 values by id and, when jump logging is enabled, the histograms; a missing histogram set under enabled logging is
-`ResumeMismatch` (12). Under `NoJumpLogging`, histograms are ignored and no histogram storage is allocated.
+`ResumeMismatch` (12). Under `NoJumpLogging`, histograms are ignored and no histogram storage is allocated. The
+stored `prerun_goal` must equal the engine's job-derived pre-run target; a mismatch is `ResumeMismatch` (12). For
+a `Run` resume, the stored `total_goal` must be at least `initial_total`; for a `Prerun` resume it is ignored and
+recomputed at the reset.
 
 The context's `ResumeState.mobile_positions` remains an optional cross-check of the **set** of non-void
 environments in ascending order. It is not the live identity mapping; the identity mapping is the
-`KmcResumeState.mobile_positions` above. Step 18's reader sets the context cross-check from the sorted set and
-passes the live mapping to `KmcResumeState`. This keeps the Step 14 context contract (which re-derives by
-ascending environment) intact and puts identity restoration at the KMC seam where tracker values live.
+`KmcResumeState.mobile_positions` above. The solver-side `FileStateSource` (Step 18, in `mocassin-solver`) sets
+the context cross-check from the sorted set and passes the live mapping to `KmcResumeState`. This keeps the
+Step 14 context contract (which re-derives by ascending environment) intact and puts identity restoration at the
+KMC seam where tracker values live.
 
-Phase/priority rules:
+Phase/priority rules (all `mcs` values are cumulative):
 
-- `ResumePhase::Completed` or `mcs >= main_goal` in the `Run` phase -> `KmcAbort::AlreadyCompleted`, exit 18, no
+- `ResumePhase::Completed` or `mcs >= total_goal` in the `Run` phase -> `KmcAbort::AlreadyCompleted`, exit 18, no
   write.
 - `ResumePhase::Prerun` and `mcs >= prerun_goal` -> reset and continue in the main phase; the existing
-  `prerun.mcs` is the source. `main_goal` is recomputed as `main_base + overshoot`.
+  `prerun.mcs` is the source. `total_goal` is recomputed as `initial_total + overshoot`, where
+  `overshoot = mcs - prerun_goal`.
 - `ResumePhase::Prerun` and `mcs < prerun_goal` -> continue pre-run with the restored `RawMax`/`K_norm`, tracker
   values, and histograms.
-- `ResumePhase::Run` -> skip pre-run and continue the main loop from `mcs`, using the stored `main_goal`
-  (including the pre-run overshoot). A stored `main_goal` below `main_base` is `ResumeMismatch` (12).
+- `ResumePhase::Run` -> skip pre-run and continue the main loop from cumulative `mcs`, using the stored
+  `total_goal`. A stored `total_goal` below `initial_total` is `ResumeMismatch` (12). The cumulative `cycles`/`mcs`
+  and the run-wide wall clock are not reset on resume.
 - The caller (Step 19) chooses `run.mcs` over `prerun.mcs` when both exist; a complete `run.mcs` is
   `AlreadyCompleted`. Step 16 only consumes the phase and values it is given.
 
@@ -741,15 +792,15 @@ allocator. The `StatisticsCollector` is inspected, not mocked.
 | Exact occupation | Real-writer centred/populated fixtures and a hand-mutated rule | Invalid state particle at the selected direction path exits 12; void is exempt; own-direction-only rule is accepted | PR-fast |
 | Six outcomes | Forced barrier/state-code variants of the energy fixtures; high/low `K_norm` for accept/reject; high `nu_max` cap for skip; state0 mismatch for block | Each outcome is produced, with the §3 counter/time/tracker/histogram row | PR-fast |
 | Frequency pre-check | One rule with a cap far above its frequency; seed chosen to skip | One `next_f64` draw and `skip`; `deterministic` removes the draw and the skip | PR-fast |
-| Normalisation | Known single barrier, pre-run large enough | `RawMax` converges to `exp(-b01)` and `K_auto`/`K_norm` stabilise; failed back-jump term is covered by a negative-forward-barrier case | PR-fast |
-| Pre-run reset | Small `pre_run_mcsp` and a state sink | Pre-run checkpoints exist, then counters/time/trackers/histograms zero and `RawMax` is preserved | PR-fast |
-| Overshoot/blocks | Manual clock and a small goal | Completion, timeout, rate, and cancel trigger at the expected block boundary; at most one block overshoot; completion wins over timeout | PR-fast |
-| `writeOutCount` | `N = 0`, `N = 3`, `N = 100` on a run long enough for distinct targets | Exactly `N` intermediate main writes plus one final; `0` gives only final; `NoSaving` gives none; a target at the terminal block is still an intermediate call | PR-fast |
-| Resume | A stopped pre-run/main state converted to `ResumeState` + `KmcResumeState` | Continuation equals the uninterrupted run; live mobile mapping and tracker ids preserved; `RawMax` preserved; complete state is `AlreadyCompleted` | PR-fast |
+| Normalisation | Known single barrier, pre-run large enough | `RawMax` converges to `exp(-b01)` and `K_auto`/`K_norm` stabilise; a negative-forward-barrier cycle (`raw_forward > 1.0`) leaves `RawMax` unchanged, including the reverse term; a positive forward barrier below the reverse barrier applies the reverse term | PR-fast |
+| Pre-run reset | Small `pre_run_mcsp` and a state sink | Pre-run checkpoints exist, then per-particle counters/time/trackers/histograms zero while cumulative `mcs`/`cycles` and the wall clock continue; `RawMax` preserved; total accepted count is `pre_run + main_base + overshoot + rounding` (overshoot once) | PR-fast |
+| Overshoot/blocks | Manual clock and a small goal | Completion, timeout, rate, and cancel trigger at the expected block boundary; at most one block overshoot; completion wins over timeout; pre-run + main rate/ETA use cumulative MCS over the run-wide clock and do not spuriously abort or bias ETA | PR-fast |
+| `writeOutCount` | `N = 0`, `N = 3`, `N = 100` on a run long enough for distinct targets, plus `main <= N` | Exactly `N` intermediate main writes plus one final when distinct; up to `N` for a short run; `0` gives only final; `NoSaving` gives none; a target at the terminal block is still an intermediate call | PR-fast |
+| Resume | A stopped pre-run/main state converted directly to `ResumeState` + `KmcResumeState` (no `.mcs` in 16) | Continuation equals the uninterrupted run; live mobile mapping and tracker ids preserved; `RawMax` and cumulative MCS/wall clock preserved; complete state is `AlreadyCompleted`; the real `.mcs` round-trip is Step 18's integration test | PR-fast |
 | Same-seed determinism | Two fresh contexts, same package/seed/options | Identical outcomes, counters, trackers, histograms, RNG state, and time on the same host | PR-fast |
 | Flags | Populated fixture | `noSaving`, `noJumpLogging`, `useFastExp`, `deterministic`, `usePrerun`, dual DOF each have the documented effect | PR-fast |
 | Allocation | Counting allocator in its own test binary | `KmcEngine::new` allocates; a loop of successful `run_cycle` calls allocates zero | PR-fast |
-| Statistics cap | Synthetic high-global-tracker model | Over-cap `KmcEngine::new` returns exit 12 before allocation; `NoJumpLogging` avoids the histogram term | PR-fast |
+| Statistics cap | Low `max_statistics_bytes` override on a normal fixture (or a large static-tracker count) | Over-cap `KmcEngine::new` returns exit 12 before allocation; `NoJumpLogging` avoids the histogram term | PR-fast |
 | Real `.msl` acceptance | `step-13-populated` KMC job and `msl-v1` ceria KMC job, short target | Completes, writes one final snapshot (unless `NoSaving`), finite counters/time, no NaN, state sink snapshot consistent | PR-medium |
 | Benchmark | Criterion `kmc` bench on the populated 2x2x2 and 10x10x10 clone | Same-runner-class medians recorded with a `rustKmc` baseline; >10% regression is a release concern | nightly/manual |
 
@@ -763,19 +814,21 @@ slice 1 and deleted before the merge.
 
 ### Slice 1 — Cycle engine and live statistics
 
-Files: `kmc/{mod,engine,outcome,error,rules,selection,statistics,trace}.rs`; tests for the cycle; the
-`TransitionEnergies::raw_s1` addition.
+Files: `kmc/{mod,engine,outcome,error,rules,selection,statistics,trace}.rs`; `energy/mod.rs` gains
+`pub(crate) use path::resolve_rule_path;`; tests for the cycle; the `TransitionEnergies::raw_s1` addition.
 
 Owns:
 
 - `KmcEngine::new`, `run_cycle`, `KmcOutcome`, `KmcError`, the rule index, frequency factors;
 - selection, path/rule lookup, exact occupation, frequency pre-check, energies, acceptance, all six outcomes;
-- counters, state commit, pool update, zero-selectable terminal, `dt` capture/refresh, compensated time;
-- live tracker values, attempt histograms, accepted counts, `NoJumpLogging`, `useFastExp`;
+- counters, state commit, pool update, zero-selectable terminal (checked before any `dt` recompute),
+  `dt` capture/refresh, compensated time;
+- live tracker values, attempt histograms, accepted counts, `jump_log_max_ev`, the statistics-memory cap,
+  `NoJumpLogging`, `useFastExp`, `KmcOptions::default()`;
 - allocation proof for `run_cycle`, same-seed single-cycle trace, six-outcome and 3-site tests.
 
 Acceptance owned: single-barrier cycle/time step, 3-site conservation, selection, exact occupation, six outcomes,
-frequency pre-check, allocation, `NoJumpLogging`, `useFastExp`, basic trace.
+frequency pre-check, allocation, `NoJumpLogging`, `useFastExp`, `jump_log_max_ev`, statistics cap, basic trace.
 
 ### Slice 2 — Run orchestration and the write seam
 
@@ -784,28 +837,33 @@ Files: `kmc/{engine,outcome,progress,clock,sink}.rs`; `KmcSummary`, `KmcProgress
 
 Owns:
 
-- goals and pre-run chunk arithmetic, `RawMax`, `K_auto`, `K_norm`, reset/overshoot;
-- `prerun.mcs` checkpoints, `writeOutCount` targets, final-write guarantee, `NoSaving`, `usePrerun`;
-- block loop, aborts (cancel/completion/timeout/rate), progress/ETA, `AlreadyCompleted`;
+- goals and pre-run chunk arithmetic, `RawMax` (early-return back-jump-safe rule), `K_auto`, `K_norm`,
+  reset/overshoot with cumulative `mcs`/`cycles` and run-wide wall clock;
+- `prerun.mcs` checkpoints, `writeOutCount` targets (up to `N`), final-write guarantee, `NoSaving`, `usePrerun`;
+- block loop, aborts (cancel/completion/timeout/rate), cumulative rate/ETA, `AlreadyCompleted`;
 - the recording/failing sink tests and the real `.msl` short run.
 
-Acceptance owned: normalisation convergence, pre-run reset, overshoot/blocks, `writeOutCount`, final-write
+Acceptance owned: normalisation convergence (including the negative-forward early return), pre-run reset and
+total accepted count, overshoot/blocks, pre-run + rate/ETA, `writeOutCount` (including `main <= N`), final-write
 guarantee, `NoSaving`, `usePrerun`, progress/ETA, real `.msl` acceptance, `AlreadyCompleted`.
 
 ### Slice 3 — Resume, determinism, and hardening
 
 Files: `kmc/resume` hand-off (in `engine`/`statistics`), trace, benchmark, docs closeout; the `ExitCode` 18
-addition.
+addition. The solver-side `FileStateSource`/`ResumeAdapter` and the state crate writer/reader are Step 18's
+implementation; Step 16 defines the hand-off types and tests direct continuation.
 
 Owns:
 
-- `KmcResumeState` consumption, live mapping/tracker/histogram restore, phase continuation, `RawMax` preservation;
+- `KmcResumeState` consumption, live mapping/tracker/histogram restore, phase continuation, cumulative `mcs`
+  and `RawMax` preservation;
 - `deterministic`, the RNG draw-order test, same-seed full-run determinism, trace;
 - the `already completed` exit mapping;
 - the `kmc` Criterion bench and baseline entry, and the final acceptance matrix.
 
-Acceptance owned: resume, same-seed determinism, trace, flag matrix completion, benchmark entry. The real `.mcs`
-round-trip, writer, reader, and full resume validation remain Step 18, not this slice.
+Acceptance owned: direct `ResumeState` + `KmcResumeState` continuation, same-seed determinism, trace, flag matrix
+completion, benchmark entry. The real `.mcs` round-trip, writer, reader, `FileStateSource`, and full resume
+validation remain Step 18, not this slice.
 
 ## 10. Normative edits in this change
 
@@ -814,22 +872,24 @@ round-trip, writer, reader, and full resume validation remain Step 18, not this 
   design. Removes the settled `RawMax` open question and the old `run_cycle -> KmcOutcome` signature.
 - [`spec-18-tracking-statistics-and-state-writer.md`](../specifications/spec-18-tracking-statistics-and-state-writer.md):
   state that Step 16 owns live tracker/histogram values and updates; Step 18 owns the data contract's schema,
-  writer, reader, derived statistics, and resume completion; amend the mobile-identity/`tracker_order` wording
-  and the `KmcResumeState` hand-off.
+  writer, reader, derived statistics, and resume completion; add the solver-side `FileStateSource`/`ResumeAdapter`
+  read seam, the `StatePhase` string mapping, `JumpStatistics.accepted_count`, and the live mapping hand-off.
 - [`spec-14-simulation-context-initialization.md`](../specifications/spec-14-simulation-context-initialization.md)
-  §12: clarify that the context's optional `mobile_positions` cross-check is the ascending environment set, while
-  the live identity mapping is restored at the KMC seam from `KmcResumeState.mobile_positions`.
+  §12 and `InitOutcome`: clarify that the context's optional `mobile_positions` cross-check is the ascending
+  environment set, the live identity mapping is restored at the KMC seam, and `InitOutcome.total_goal` is the
+  initial rounded cumulative goal before pre-run overshoot (the `.mcs` `totalGoal` is that plus overshoot).
 - [`spec-15-energy-engine.md`](../specifications/spec-15-energy-engine.md) §1/§2: add the `raw_s1()` accessor
   needed by the attempt histogram.
 - [`spec-06-lattice-and-simulation-models.md`](../specifications/spec-06-lattice-and-simulation-models.md):
-  align the `WriteOutCount` authoring rule with the main-run intermediate + final semantics.
+  align the `WriteOutCount` authoring rule with the main-run "up to N intermediate + final" semantics.
 - [`spec-19-solver-cli-hpc-and-extensions.md`](../specifications/spec-19-solver-cli-hpc-and-extensions.md) §1/§2:
   state that Step 16 is library-only, Step 19 owns the `mocassin-sim` run path, and 19 wires the state/progress
-  sinks and job-folder paths.
+  sinks/sources and job-folder paths plus `--jump-log-max-ev`.
 - [`architecture.md`](../specifications/architecture.md) §7.3: add the solver exit row 18 (`AlreadyCompleted`) and
   note 17 is the Step 19 extension error; keep 12 versus 14 distinct.
 - [`data-contracts.md`](../specifications/data-contracts.md) §2.2, §3.4, §4.1, §4.2, §4.3, §4.5: define
-  `writeOutCount`, the pre-run/main write policy, `totalGoal`, and the live `mobileMapping`/resume semantics.
+  `writeOutCount` as up to `N`, the pre-run/main write policy, the cumulative `totalGoal`/`mcsCount`, and the
+  live `mobileMapping`/resume semantics.
 - [`quality-strategy.md`](../specifications/quality-strategy.md): add §9.13, the KMC boundary, tiers, acceptance
   oracles, allocation proof, and performance entry.
 - [`../development/solver-architecture.md`](../development/solver-architecture.md): correct the CLI foundation
@@ -848,22 +908,34 @@ There are no blocking open questions. The resolved ambiguities are:
 3. **Live mobile mapping vs the context cross-check.** A mid-run `.mcs` carries a permuted id-to-environment
    mapping; re-deriving by ascending environment would reject or corrupt it. The live mapping moves to
    `KmcResumeState`, and the context cross-check remains the ascending set.
-4. **`totalGoal` naming.** The metadata field is the effective main-run completion target including pre-run
-   overshoot, not the pre-run-plus-main sum; the block size uses the rounded initial total separately.
+4. **`totalGoal` and `mcsCount`.** The pre-run reset keeps the cumulative `mcs`/`cycles` and the run-wide wall
+   clock (original model) and adds the pre-run overshoot once to `total`. `totalGoal` is the cumulative
+   completion target; `InitOutcome.total_goal` is the initial rounded goal before overshoot. This keeps the rate
+   and ETA numerator/denominator on the same basis and avoids double-counting the overshoot.
 5. **Pre-run write policy.** `writeOutCount` controls the main run; pre-run checkpoints are per normalisation
    chunk. `NoSaving` suppresses both; the final-write guarantee is scoped to non-`NoSaving` runs.
-6. **Zero selectable after a transition.** Fail closed with exit 12 after committing the outcome; the next cycle
-   errors and `run` stops immediately.
-7. **Cross-platform determinism.** Same-host bit equality is the gate; cross-platform is statistical parity per
-   ADR 0005, not bit equality of energies.
+6. **Zero selectable after a transition.** Check zero before any `dt` recompute; fail closed with exit 12 after
+   committing the outcome; the next cycle errors and `run` stops immediately.
+7. **`RawMax`.** The original early-return rule is exact: a forward raw value above 1.0 returns before either
+   update; the reverse term is only reached for a forward value at or below 1.0.
+8. **Statistics memory.** The cap uses `size_of` for headers/structs plus the bin arrays, and the over-cap test
+   uses a low cap override or a large static-tracker count (global tracker indices are `u8`-bounded).
+9. **Reader-side seam.** `mocassin-state` exposes only the neutral `McsState` reader; `FileStateSource` in
+   `mocassin-solver` converts to `ResumeState`/`KmcResumeState`. A workspace dependency test asserts the crate
+   direction.
+10. **Cross-platform determinism.** Same-host bit equality is the gate; cross-platform is statistical parity per
+    ADR 0005, not bit equality of energies.
 
 | Risk | Mitigation |
 | --- | --- |
 | Drawing or advancing time in the wrong order | The cycle table and the fixed draw-order test |
-| `RawMax` over/under-normalisation | The exact back-jump-safe formula, a negative-forward-barrier fixture, and the analytic time test |
+| `RawMax` over/under-normalisation | The exact early-return back-jump-safe rule, a negative-forward-barrier fixture that asserts no update, a positive-forward reverse-term fixture, and the analytic time test |
+| Pre-run overshoot double count | Cumulative `mcs`/`cycles`, run-wide clock, `total = initial_total + overshoot`, and a total-accepted-count test |
+| Rate/ETA bias after pre-run | Cumulative MCS and run-wide elapsed; pre-run + rate/ETA acceptance case |
 | Tracker identity drift on resume | Live mapping in `KmcResumeState`, permutation validation, and an uninterrupted-vs-resumed comparison |
-| `writeOutCount` off-by-one or duplicate writes | Target formula, coalescing rule, exact `N + 1` sink count, and the terminal-block test |
+| `writeOutCount` off-by-one or duplicate writes | Target formula, coalescing rule, "up to N" acceptance, a `main <= N` test, and the terminal-block test |
 | Timeout/rate flakiness | Injected `ManualClock`, one clock read per block, and fixed block boundaries |
 | Allocation regression | The counting allocator in its own test binary and the Criterion baseline |
+| Statistics undercount | `size_of`-based plan including `Vec` headers; low-cap test |
 | Borrow conflict with `EnergyEngine` | The engine's own `Arc` model plus the per-call mutable context reborrow; no stored energy engine |
-| Sink coupling or 18/16 cycle | The sink trait and snapshot in 16; the adapter and state crate in 18; no state-crate dependency on the solver |
+| Sink/source coupling or 18/16 cycle | `StateSink`/`FileStateSink` and `FileStateSource`/`ResumeAdapter` in 16/18; the state crate stays neutral; a dependency-direction test |

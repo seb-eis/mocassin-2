@@ -654,19 +654,23 @@ solver with the same binary, platform, package, and seed.
   pre-check; outcomes are classified end-unstable, start-unstable, then accept/reject. The draw order is
   `next_bounded`, optional frequency `next_f64`, optional acceptance `next_f64`; no other RNG call is allowed.
   `run_cycle` is allocation-free and error-capable (exit 12/13 propagates).
-- **Normalization/time:** `RawMax` uses the original back-jump-safe rule on every energy-evaluated pre-run cycle;
-  `K_auto`/`K_norm` update after each pre-run chunk; `dt = dof*K_norm/(nu_max*selectable)` is captured at selection
-  and refreshed after a pre-run chunk or a selectable-count change; time uses a compensated sum.
-- **Pre-run/main:** chunks are `max(1, pre_run/100)` cycles; reset zeroes counters/time/trackers/histograms and
-  preserves `RawMax`; overshoot is added to the main goal. `writeOutCount` is main-run only (`0` = final main state;
-  `N > 0` = N intermediate main states plus final); `prerun.mcs` checkpoints are per pre-run chunk; `NoSaving`
-  suppresses both; the final-write guarantee covers completion, limits, cancellation, and data errors.
-- **Aborts:** cancellation, completion, predictive wall-clock timeout after at least 1 s, and MCS/s rate abort, in
-  that order, at block boundaries. Completion wins over limits; cancellation wins over all. One block of overshoot
-  is documented and tested with an injected clock.
-- **Resume:** the context restores lattice/counters/time/RNG/normalization; the KMC resume payload restores the live
-  mobile id mapping, tracker values, histograms, phase, and effective main goal. `RawMax` is never reset; a
-  complete state is `AlreadyCompleted`/exit 18.
+- **Normalization/time:** `RawMax` uses the original early-return back-jump-safe rule on every energy-evaluated
+  pre-run cycle: a forward raw value above 1.0 returns before either update; otherwise the forward value is
+  applied and, when `b01 < b10`, the reverse `exp(-b10)` term is applied. `K_auto`/`K_norm` update after each
+  pre-run chunk; `dt = dof*K_norm/(nu_max*selectable)` is captured at selection and refreshed after a pre-run
+  chunk or a selectable-count change; time uses a compensated sum.
+- **Pre-run/main:** chunks are `max(1, pre_run/100)` cycles; reset zeroes per-particle counters, simulated time,
+  trackers, and histograms, keeps cumulative `mcs`/`cycles` and the run-wide wall clock, and adds the pre-run
+  overshoot once to `total`. `writeOutCount` is main-run only (`0` = final main state; `N > 0` = up to `N`
+  intermediate main states plus final); `prerun.mcs` checkpoints are per pre-run chunk; `NoSaving` suppresses
+  both; the final-write guarantee covers completion, limits, cancellation, and data errors.
+- **Aborts:** cancellation, completion, predictive wall-clock timeout after at least 1 s, and cumulative MCS/s
+  rate abort, in that order, at block boundaries. Completion wins over limits; cancellation wins over all. One
+  block of overshoot is documented and tested with an injected clock; the pre-run does not bias the rate or ETA.
+- **Resume:** the context restores lattice/counters/time/RNG/normalization; the solver-side `FileStateSource`
+  builds the KMC resume payload with the live mobile id mapping, tracker values, histograms, phase, cumulative
+  pre-run/total goals. `RawMax` is never reset; a complete state is `AlreadyCompleted`/exit 18. The state crate
+  stays neutral; a dependency-direction test enforces the seam.
 - **Errors/flags:** zero selectable after a state change, exact-occupation mismatch, duplicate rule code, and resume
   mismatch are exit 12; non-finite factors/invariants are exit 13; sink I/O is exit 16. `noSaving`,
   `noJumpLogging`, `useFastExp`, `deterministic` (disables the frequency pre-check), `usePrerun`, and dual DOF each
