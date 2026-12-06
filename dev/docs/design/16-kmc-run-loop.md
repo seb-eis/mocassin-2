@@ -9,8 +9,8 @@ landed process change.
 This note resolves the slice-2 decisions left open by spec-16: the `KmcEngine::run` orchestration, goals and
 overshoot, the pre-run reset order, the `RawMax` update, the block loop and `writeOutCount` arithmetic, abort
 precedence, the `StateSink`/`ProgressSink`/`Clock` seams, the state-write decision points, the summary/exit
-mapping, and the named acceptance evidence. It also records the RawMax ADR `0018`, written in this design commit.
-ADR `0017` is the landed process change.
+mapping, and the named acceptance evidence. It also records the RawMax ADR `0018`, written in the design change
+(commit `352484c`). ADR `0017` is the landed process change.
 
 ## 1. Scope, slice assessment, and non-goals
 
@@ -54,7 +54,7 @@ production value. Slice 2 is therefore kept whole.
 
 ### 1.4 Normative pages in this change
 
-This design commit updates:
+The design change includes:
 
 - `dev/docs/adr/0018-rawmax-backjump-and-mcs-rate.md` and its row in `dev/docs/adr/README.md`; ADR `0017` is the
   landed process change.
@@ -64,22 +64,24 @@ The implementation commit updates:
 - `dev/docs/specifications/spec-16-kmc-engine.md` — only where this note resolves a wording ambiguity: the
   `writeOutCount` cursor rule at main start (skip targets already passed by pre-run overshoot), the pre-run
   terminal-checkpoint order, the sink-failure precedence, the `AlreadyCompleted` summary phase for slice 2, and
-  the pre-run checkpoint-count bound. The formula `chunk = max(1, pre_run / 100)` is preserved unchanged; it
-  implies up to 199 pre-run chunks for goals in `[100, 199]` and a different integer-division cadence above that.
-  The spec's "at most 100 writes" is false. The implementation commit corrects that sentence, and any mirror in
-  `spec-14-simulation-context-initialization.md`, `quality-strategy.md`, or `data-contracts.md`, to the exact
-  bound stated in §7.4. The acceptance rows themselves are unchanged.
+  the pre-run checkpoint description. The formula `chunk = max(1, pre_run / 100)` is preserved unchanged. The
+  implementation commit removes the false "at most 100 writes" sentence and replaces it with the attempt-based
+  description in §7.4: each chunk is that many **cycle attempts**, a checkpoint follows every chunk, and the
+  number of chunks/checkpoints is data-dependent because only accepted cycles advance the MCS goal. It must not
+  add a replacement upper bound. The same correction applies to any mirror in
+  `spec-14-simulation-context-initialization.md`, `quality-strategy.md`, or `data-contracts.md`. The acceptance
+  rows themselves are unchanged.
 - `dev/docs/specifications/spec-18-tracking-statistics-and-state-writer.md` — only if the implementation confirms
   a `StateSnapshot` field or reason string; no schema change.
 - `dev/docs/specifications/spec-19-solver-cli-hpc-and-extensions.md` — no change; it already owns the production
   wiring of the seams.
 - `AGENTS.md` §1 and `dev/docs/specifications/README.md` "Implementation boundary" — the stale status prose is
-  updated in the implementation commit, not in this design commit. It currently says spec 16 is next/not
+  updated in the implementation commit, not in the design change. It currently says spec 16 is next/not
   implemented; the implementation commit records spec 16 slices 1–2 as implemented and names resume as the
   remaining slice.
 - `dev/docs/development/solver-architecture.md` — only if the implementation evidence changes the KMC paragraph.
 
-The design commit contains only this note, ADR `0018`, and its index row. It does not touch the specifications,
+The design change contains only this note, ADR `0018`, and its index row. It does not touch the specifications,
 the other ADRs, or the status prose.
 
 ## 2. Settled owner decisions
@@ -93,7 +95,7 @@ These are fixed and are not reopened by this design:
 | 3 | `writeOutCount = 0` writes only the final main state. `N > 0` writes up to `N` intermediate main states at the evenly spaced cumulative-MCS targets plus the final state. Pre-run checkpoints are separate and are not controlled by `writeOutCount`. |
 | 4 | Step 16 remains library-only. The engine emits no output; Step 19 wires the sinks, clock, and job paths. |
 | 5 | Slice 2 excludes resume. `KmcEngine::new` continues to reject a `Resumed` context with exit 12 until slice 3 supplies `KmcResumeState`. |
-| 6 | The RawMax correction is recorded in ADR `0018-rawmax-backjump-and-mcs-rate.md`, written in this design commit; the process change takes `0017`. |
+| 6 | The RawMax correction is recorded in ADR `0018-rawmax-backjump-and-mcs-rate.md`, written in the design change (commit `352484c`); the process change takes `0017`. |
 
 ## 3. Module layout and public API
 
@@ -298,8 +300,10 @@ includes a skipped pre-run. `main_base` is positive for a reader-validated KMC p
 `mobile_count > 0`), so `initial_total >= 100` and `cycles_per_block >= 1` in production. The engine still uses
 `max(1, …)` and handles a zero `initial_total` defensively.
 
-`KmcEngine::new` returns `ContextError::InvalidInput { what: "goal overflow" }` (exit 12) if the recomputation or
-`initial_total + overshoot` overflows `u64`.
+`KmcEngine::new` returns `ContextError::InvalidInput { what: "goal overflow" }` (exit 12) if the **initial-total
+recomputation** overflows `u64`. It cannot check `initial_total + overshoot` because the overshoot is not known
+until the pre-run reset; the reset performs that `checked_add` and returns the same exit-12 error on overflow
+(§7.3).
 
 ### 5.2 Phase
 
@@ -455,9 +459,14 @@ if dt is not finite or <= 0: exit 13
 ```
 
 `nu_max`, `dof`, and `k_fix` are fixed at context construction. A zero selectable count is exit 12
-(`NoSelectableJumps`) before the division. `K_auto`/`K_norm` are recomputed only at chunk boundaries, not every
-cycle, so `dt` is constant inside a chunk. `K_fix` is validated by the context; the engine rechecks the combined
-`K_norm`.
+(`NoSelectableJumps`) before the division. `K_auto`/`K_norm` are recomputed only at chunk boundaries, so those
+normalization factors are constant inside a chunk. **`dt` is not constant inside a chunk:** `run_cycle` already
+refreshes it after an accepted or start-unstable state change that changes the selectable count (spec-16 §6 and
+the slice-1 engine), and the pre-run loop refreshes it after every chunk when `K_norm` changes. The cycle captures
+`dt` at selection and uses that captured value for its own time advance; the next cycle uses the refreshed value.
+Tests that need an exact time sum must add the per-cycle `time_advance_s` values (for example with a recording
+trace) or use a fixture whose selectable count does not change, not assume a constant `dt`. `K_fix` is validated
+by the context; the engine rechecks the combined `K_norm`.
 
 ### 7.3 Pre-run completion and reset
 
@@ -491,23 +500,18 @@ not reset.
 - Every chunk writes a non-final `prerun.mcs` checkpoint (`StatePhase::Prerun`, reason `"prerun"`,
   `is_final = false`) unless `NoSaving`, including the chunk that completes the pre-run. This is the resume
   granularity and is not controlled by `writeOutCount`.
-- The checkpoint count is a pure function of `pre_run` and is tested directly:
-
-  ```text
-  chunk_count(pre_run) = ceil(pre_run / max(1, pre_run / 100))
-  ```
-
-  - For `pre_run < 200` the floor gives `max(1, pre_run / 100) = 1`, so the count is exactly `pre_run`
-    (up to 199). This is the floor that prevents the below-100-cycle hang.
-  - For `pre_run >= 200` the count is `ceil(pre_run / floor(pre_run / 100))`; it is never above 199, and it is
-    exactly 100 when `pre_run` is a positive multiple of 100.
-  - The count is independent of `writeOutCount`, `NoSaving` suppresses all of the writes without changing the
-    cadence, and the implementation commit replaces the false "at most 100 writes" sentence in spec-16 and its
-    mirrors with this exact bound.
-
-  A `pre_run_checkpoint_count` helper is covered by a table test (`2 -> 2`, `99 -> 99`, `100 -> 100`,
-  `199 -> 199`, `200 -> 100`, `250 -> 125`, `299 -> 150`, `9999 -> 101`, `10_000 -> 100`) so the corrected prose
-  is testable.
+- **Chunk size and checkpoint count.** `chunk = max(1, pre_run / 100)` is an **attempt count**, not an
+  accepted-step count. Each chunk runs up to `chunk` cycle attempts; a checkpoint follows every completed chunk.
+  The pre-run target is cumulative accepted `mcs >= pre_run`. `Rejected`, `Skipped`, `SiteBlocked`,
+  `StartUnstable`, and `EndUnstable` do not advance `mcs`, so the number of chunks and checkpoints is
+  **data-dependent** and has no static upper bound derived from `pre_run` or `chunk`. The only stops are the MCS
+  target, cancellation, the time limit, the rate limit, or a cycle error.
+- `NoSaving` suppresses all of the writes; `writeOutCount` does not affect the pre-run cadence. The
+  implementation commit replaces the false "at most 100 writes" sentence in spec-16 and its mirrors with this
+  attempt-based, data-dependent description and does not add a replacement bound.
+- Tests fix a known barrier/acceptance rate, use a seed search where necessary, and assert the actual
+  checkpoint/attempt counts for that fixture (not a general formula): one mixed-rate window, one all-rejected
+  window, and one all-accepted completion.
 - Progress is emitted after the checkpoint.
 - Abort order at the chunk boundary is: cancellation, pre-run completion, time limit, rate limit. Cancellation
   wins over completion; completion wins over the limits.
@@ -567,7 +571,7 @@ Examples (used by the tests):
 | 0 | 200 | 1000 | 0, 0, 1, 1, …, 199 | duplicates coalesced; fewer than 1000 writes |
 
 The floor formula gives `t_N < total` whenever `span > 0`, because `N < N + 1`; the `t_k >= total` guard is
-defensive only. `writeOutCount` is not used for the pre-run and does not change the pre-run checkpoint count.
+defensive only. `writeOutCount` is not used for the pre-run and does not control its checkpoints.
 
 ### 8.3 Abort order
 
@@ -714,7 +718,8 @@ impl Clock for SystemClock {
 elapsed values are relative to `wall_start`, so a `SystemClock` created before `run` and a `ManualClock` starting
 at a non-zero duration both behave the same. `ManualClock` in tests uses interior mutability (`Cell<Duration>`) so
 `elapsed()` can stay `&self`; a recording progress sink advances it on a fixed schedule. This makes timeout, rate,
-and ETA deterministic without sleeping.
+and ETA deterministic without sleeping. The boundary read happens **before** `on_progress`, so an advance inside
+`on_progress` affects the next boundary; every boundary test in §11 uses that order explicitly.
 
 ## 10. Exit codes and summary
 
@@ -745,17 +750,35 @@ and ETA deterministic without sleeping.
 No mocks. Fixtures are the existing real-writer packages (`step-13-populated`, `msl-v1` ceria) and hand-built
 in-process variants (`minimal_job`, `forced_job`, the centred KMC job, and field/rule mutations).
 
-Long runs need a **reversible pair**: a forced forward direction at `(0, 2, 0)` plus the backward direction that
-the forward rule's `S2` state makes selectable at `(0, 1, ...)`. The forward accepted step changes the start
-particle from 2 to 1 and the commit swaps the pool member; the backward step restores it. This keeps
-`selectable_jump_count > 0` and advances `mcs` on every accepted cycle, so a test can run to the target without
-an absorbing zero-selectable state. The fixture sets both rules' barriers explicitly to the same known `b01`
-(the forward and backward `state1`/site energies are set together), so the `RawMax` convergence oracle is
-unambiguous and does not rely on an implicit model symmetry. A single forced direction that empties the pool is
-used only for the cycle-error and no-retry sink tests. A hand-built self-loop or absorbing rule is not used; the
-reversible pair is the real populated geometry and its real rules. Tests that assert exact counter/histogram
-counts pass `KmcOptions { frequency_precheck: false, .. }` (or set the rule frequency equal to the cap) so every
-cycle is energy-evaluated; the frequency pre-check itself is covered by slice 1.
+Long runs use a named **reversible-pair fixture**, `reversible_pair_job(barrier_kt)`:
+
+- `minimal_job(&[2, 0, 1])` (real populated geometry, one cell) with
+  `force_directions(&mut job, &[(0, 2, 0), (2, 2, 1)])`: forward direction `0` at P0 particle 2, and reverse
+  direction `1` at P2 particle 2. The populated model's direction `1` path starts at P2 (`[2, 1, 0]`), so that
+  is the reverse member the forward commit exposes. The forward accepted step changes P0 2 -> 1 and P2 1 -> 2;
+  the reverse step restores them. The pool is never empty after an accepted step, so `mcs` can advance to the
+  target.
+- The real forward and reverse rules already carry `state1 = 64` (path node 1 = particle 1) and `state2` is
+  the other endpoint. The fixture sets the P1 particle-1 site background to `barrier_kt` and leaves the P0/P2
+  site backgrounds zero, so `conf = 0` and both directions have `b01 = b10 = barrier_kt`. The `RawMax` oracle
+  is therefore exact for both directions, with no assumed model symmetry. The exact occupation pre-check still
+  validates every state against the real masks.
+- The `RawMax` convergence fixture uses `barrier_kt = 1.0 kT` and `frequency_precheck = false`; every
+  energy-evaluated cycle has `raw_forward = exp(-1)`, so `RawMax` converges to `exp(-1)`, `K_auto = exp(1)`, and
+  `K_norm = K_fix · exp(1)`. The allocation fixture uses `barrier_kt = 1e-9 kT` (accepted every cycle) and no
+  jump logging.
+- Pre-run fixtures set `SolverJobFlags::USE_PRERUN` explicitly; `pre_run_mcsp` alone is not enough because
+  `minimal_job` starts from `KMC_SIMULATION` only. They also pass `KmcOptions { frequency_precheck: false, .. }`
+  where an exact counter/histogram count is asserted, so every cycle is energy-evaluated; the frequency
+  pre-check itself is covered by slice 1.
+- A single forced direction that empties the pool is used only for the cycle-error, no-retry sink, and one-cycle
+  early-return tests; the early-return test cancels at the first chunk boundary before the next draw. A
+  hand-built self-loop or absorbing rule is not used.
+
+For the mixed-rate checkpoint test, the fixture pre-seeds `ctx.normalization.raw_max = 1.0`,
+`k_auto = 1.0`, and `k_norm = k_fix` (test-only) so the chunk-boundary normalization stays at the known factor
+during the window; otherwise the first chunk's `RawMax = 0.5` (barrier `ln 2`) would raise `K_auto` to 2 and make
+later cycles accept with probability 1.
 
 Doubles:
 
@@ -768,6 +791,8 @@ Doubles:
   advances: VecDeque<Duration> }`; `on_progress` records and advances the clock, and can set the shared cancel
   flag on the first `Main` entry.
 - `ManualClock { now: Cell<Duration> }` with `advance`.
+- The existing `RecordingTrace` to observe per-cycle outcomes and `time_advance_s` where a test must not assume a
+  constant `dt`.
 - The counting global allocator in its own test binary.
 
 The tests are grouped by seam:
@@ -776,21 +801,23 @@ The tests are grouped by seam:
 
 | Test | Fixture / setup | Assertion |
 | --- | --- | --- |
-| `pre_run_below_one_hundred_cycles_uses_a_one_cycle_chunk_and_completes` | reversible pair, `pre_run_mcsp = 1` so `pre_run = 2`, `target_mcsp = 100` (main base 200); recording sink | Exactly two non-final `prerun` writes before the reset, then a `completed` final; `summary.goals.pre_run == 2`, `initial_total == 300` (round-up of 202), `total == 300`; the run terminates (no hang) |
-| `the_pre_run_checkpoint_count_is_the_documented_bound` | pure `pre_run_checkpoint_count` table: `2, 99, 100, 199, 200, 250, 299, 9999, 10_000` | `2, 99, 100, 199, 100, 125, 150, 101, 100`; the count is `pre_run` below 200, at most 199, and exactly 100 at each positive multiple of 100 |
-| `the_pre_run_reset_zeroes_per_particle_state_and_preserves_cumulative_totals` | `minimal_job` with the reversible forward/backward pair forced (`(0,2,0)` then the backward direction that becomes selectable), `pre_run = 20`, `target_mcsp = 100` (round-up total 300, block 3), `write_out_count = 179`, `frequency_precheck = false`, cancel scheduled after the first main block | Last pre-run checkpoint's per-particle `success` sum equals its cumulative `mcs` and `mcs >= pre_run`; positive time and nonzero trackers/histograms; first main intermediate (target 21) has per-particle `success` sum = `mcs - pre_run` (3), `time_s` equal to the three main-run steps only (not the pre-run total), histogram total = 6, and small trackers; `cycles` includes the pre-run, `elapsed_s` includes the pre-run |
-| `the_pre_run_overshoot_is_added_to_the_total_exactly_once` | reversible pair; `pre_run_mcsp = 100` so `pre_run = 200`, `chunk = 2`, `target_mcsp = 100`; pre-seed `ctx.counters.mcs = pre_run - 1` before `KmcEngine::new` (test-only arithmetic setup) | The crossing chunk runs two accepted cycles and reaches `pre_run + 1`; `summary.goals.total == initial_total + 1`; `mcs` at reset is `pre_run + 1`; final `mcs` is `total` plus at most one block; no double count |
-| `raw_max_converges_and_k_norm_is_stable` | one direction, `raw_s1 = 1.0 kT`, `pre_run = 20`; recording sink | `raw_max ≈ acceptance_exponential(1.0, false)` after the first chunk, non-decreasing across checkpoints, `k_auto ≈ 1/raw_max`, `k_norm ≈ k_fix·k_auto`, `dt` stable across the last pre-run chunks |
-| `a_forward_raw_above_one_returns_before_updating_raw_max` | one forced direction with a positive no-field barrier and a field term making `b01 < 0` while `b01_noField > 0`; `pre_run = 2`, `chunk = 1`; progress sets the cancel flag after the first pre-run chunk | The single pre-run cycle is accepted; the non-final `prerun` checkpoint and the final `cancelled` snapshot both have `raw_max == 0`, `k_auto == 1.0`, `k_norm == k_fix`; the reverse term was not used |
+| `pre_run_below_one_hundred_cycles_uses_a_one_cycle_chunk_and_completes` | `reversible_pair_job(1e-9)`, `USE_PRERUN`, `pre_run_mcsp = 1` so `pre_run = 2`, `target_mcsp = 100` (main base 200); recording sink | Exactly two non-final `prerun` writes before the reset, then a `completed` final; `summary.goals.pre_run == 2`, `initial_total == 300` (round-up of 202), `total == 300`; the run terminates (no hang) |
+| `the_pre_run_writes_one_checkpoint_per_attempt_chunk_at_a_known_mixed_rate` | `reversible_pair_job(ln 2)` (both `b01 = b10 = ln 2`, so `p = 0.5`), `USE_PRERUN`, pre-seeded normalization `raw_max = 1.0, k_auto = 1.0, k_norm = k_fix`, `frequency_precheck = false`, `pre_run_mcsp = 100` (pre-run 200, chunk 2); a seed-search helper uses the known one-member draw order (`next_bounded(1)`, `next_f64` per attempt) to find a seed whose first 12 attempts contain exactly 5 acceptance draws `<= 0.5`; cancel after the 6th pre-run `on_progress` | Exactly 6 non-final `prerun` checkpoints; the last has `cycles = 12` and `mcs = 5` (7 rejected); `mcs < pre_run`; then one final `"cancelled"` snapshot; summary `phase = Prerun`, `abort = Cancelled`, exit 15. This pins the attempt-based checkpoint count and a mixed acceptance rate |
+| `rejected_cycles_do_not_advance_pre_run_mcs` | `reversible_pair_job(1000.0)` (both barriers 1000 kT, `p ≈ 0`), `USE_PRERUN`, `pre_run = 200`, chunk 2, cancel after the 3rd pre-run `on_progress` | Exactly 3 non-final `prerun` checkpoints; every checkpoint has `mcs = 0` and `cycles = 2, 4, 6`; the pre-run never completes; final `"cancelled"`, exit 15. No rejected cycle advanced MCS |
+| `a_fully_accepted_pre_run_writes_one_checkpoint_per_chunk` | `reversible_pair_job(1e-9)`, `USE_PRERUN`, `pre_run = 200`, chunk 2, run to completion | Exactly 100 non-final `prerun` checkpoints (one per 2-attempt chunk; this is the all-accepted case for this fixture, not a general bound), then the main `"completed"` final; summary `Completed` |
+| `the_pre_run_reset_zeroes_per_particle_state_and_preserves_cumulative_totals` | `reversible_pair_job(1e-9)`, `USE_PRERUN`, `pre_run = 20`, `target_mcsp = 100` (round-up total 300, block 3), `write_out_count = 179`, `frequency_precheck = false`, `RecordingTrace`, cancel scheduled after the first main block | Last pre-run checkpoint's per-particle `success` sum equals its cumulative `mcs` and `mcs >= pre_run`; positive time and nonzero trackers/histograms; first main intermediate (target 21) has per-particle `success` sum = `mcs - pre_run` (3), `time_s` equals the sum of the three main-phase traced `time_advance_s` values (not a constant `dt` and not the pre-run total), histogram total = 6, and small trackers; `cycles` includes the pre-run, `elapsed_s` includes the pre-run |
+| `the_pre_run_overshoot_is_added_to_the_total_exactly_once` | `reversible_pair_job(1e-9)`, `USE_PRERUN`; `pre_run_mcsp = 100` so `pre_run = 200`, `chunk = 2`, `target_mcsp = 100`; pre-seed `ctx.counters.mcs = pre_run - 1` before `KmcEngine::new` (test-only arithmetic setup) | The crossing chunk runs two accepted cycles and reaches `pre_run + 1`; `summary.goals.total == initial_total + 1`; `mcs` at reset is `pre_run + 1`; final `mcs` is `total` plus at most one block; no double count |
+| `raw_max_converges_and_k_norm_is_stable` | `reversible_pair_job(1.0)` (both `b01 = b10 = 1.0 kT`), `USE_PRERUN`, `pre_run = 20`, `frequency_precheck = false`; recording sink | `raw_max ≈ acceptance_exponential(1.0, false)` after the first chunk and non-decreasing across checkpoints; `k_auto ≈ 1/raw_max`; `k_norm ≈ k_fix·k_auto`; no assertion that `dt` is constant |
+| `a_forward_raw_above_one_returns_before_updating_raw_max` | one forced direction with a positive no-field barrier and a field term making `b01 < 0` while `b01_noField > 0`; `USE_PRERUN`, `pre_run = 2`, `chunk = 1`; progress sets the cancel flag after the first pre-run chunk | The single pre-run cycle is accepted; the non-final `prerun` checkpoint and the final `cancelled` snapshot both have `raw_max == 0`, `k_auto == 1.0`, `k_norm == k_fix`; the reverse term was not used |
 | `the_back_jump_rule_is_exact` | private `update_raw_max` table: `(raw, b01, b10) -> raw'` | `(0, 1, 2) -> exp(-1)` (forward dominates after the reverse branch), `(0, 2, 1) -> exp(-2)` (no reverse branch), `(0.5, 1, 2) -> 0.5`, `(0, -1, 5) -> 0.0` (early return, neither update) |
 | `a_pre_seeded_completed_context_returns_already_completed_without_writing` | fresh `minimal_job`, `pre_run = 0`, set `ctx.counters.mcs = ctx.goals.total` before `KmcEngine::new`; recording sink/progress | `summary.abort == AlreadyCompleted`, `summary.exit_code() == 18`, `phase == Main`, no sink calls, `final_state_written == false`, `on_finish` once, no `on_progress` |
 | `the_summary_maps_every_abort_to_its_exit_code` | unit table on `KmcAbort`/`KmcSummary` | `Completed -> 0`, `AlreadyCompleted -> 18`, `TimeLimit -> 14`, `RateLimit -> 14`, `Cancelled -> 15`; `KmcError::StateSink -> 16` |
-| `completion_wins_over_timeout` | `ManualClock` advances 100 s per progress; `time_limit_s = 1`; a run that completes in its first block | `summary.abort == Completed`, exit 0, final reason `"completed"`, not `TimeLimit` |
-| `cancellation_wins_over_completion` | `cancel` set before `run`; a run that completes in its first block | The first block runs, then `summary.abort == Cancelled`, exit 15, final reason `"cancelled"`; not `Completed` |
-| `the_time_limit_aborts_after_one_second_with_at_most_one_block_overshoot` | reversible pair, `pre_run = 0`, `target_mcsp = 100` so `total = 200` and block = 2; `ManualClock` advances 1 s, 2 s, 4 s on the first three progress callbacks; `time_limit_s = 5` | `TimeLimit` at the third boundary, `elapsed_s ≈ 7` (not before 1 s), `elapsed_s <= 5 + 4`, `mcs` is the block-boundary value; final reason `"timeLimit"` |
-| `the_rate_limit_uses_cumulative_mcs_over_the_run_wide_clock` | two-pass: first run with `min_success_rate = None` on a job with rejected cycles and a fixed clock schedule, measuring `mcs/elapsed` and `cycles/elapsed` at a boundary; second run with a threshold strictly between them | The second run aborts `RateLimit`; a cycles/s implementation would not. With a pre-run included, `mcs`/`elapsed` at the abort include the pre-run, and the run does not spuriously abort when the threshold is below the cumulative MCS/s |
-| `the_eta_uses_cumulative_mcs_over_the_run_wide_clock` | same two-pass fixture; recording progress | Every `KmcProgress.eta_s` equals `(goal - mcs) / (mcs / elapsed_s)` within 1e-12, or `None` when `mcs_rate == 0`; pre-run entries use `goal = pre_run`, main entries use `goal = total` |
-| `the_pre_run_does_not_bias_the_rate_or_eta` | a job run with a pre-run and a matching no-pre-run main; recording progress | The cumulative `mcs/elapsed` after the pre-run is the same basis as the main entries; the ETA at the first main block matches `(total - mcs)/mcs_rate`; no `RateLimit`/`TimeLimit` is triggered by the pre-run alone when the main rate is healthy |
+| `completion_wins_over_timeout` | `reversible_pair_job(1e-9)`, `pre_run = 0`, `target_mcsp = 100` so total 200 and block 2; pre-seed `ctx.counters.mcs = 196` before `KmcEngine::new`; `ManualClock` advances 10 s on the first `on_progress`; `time_limit_s = 5` | Boundary 1: `elapsed = 0`, `batch = 0`, `mcs = 198` (completion and timeout both false). Boundary 2: `elapsed = 10`, `batch = 10`, `mcs = 200`; completion and timeout (`10 + 10 > 5`) are **both true** at that boundary. Assert `Completed`, phase `Main`, final reason `"completed"`, exit 0, not `TimeLimit`; final write present |
+| `cancellation_wins_over_completion` | same `reversible_pair_job(1e-9)` and pre-seeded `mcs = 196`; the progress sink sets `cancel` on the **second** `on_progress` (boundary 2) | Boundary 1: `mcs = 198`, completion false, cancellation false. Boundary 2: `mcs = 200`, completion and cancellation are both true. Assert `Cancelled`, phase `Main`, final reason `"cancelled"`, exit 15, not `Completed` |
+| `the_time_limit_aborts_after_one_second_with_at_most_one_block_overshoot` | `reversible_pair_job(1e-9)`, `pre_run = 0`, total 200, block 2; `ManualClock` advances 1 s on the first `on_progress` and 6 s on the second; `time_limit_s = 5` | Boundary 1: `now = 0`, `elapsed = 0`, `batch = 0`; progress advances to 1 s. Boundary 2: `now = 1`, `elapsed = 1`, `batch = 1`, `1 + 1 = 2 <= 5`; progress advances to 7 s. Boundary 3: `now = 7`, `elapsed = 7`, `batch = 6`, `7 + 6 = 13 > 5`. Assert `TimeLimit` at boundary 3, phase `Main`, reason `"timeLimit"`, exit 14, exactly 3 progress entries, `mcs = 6`, `elapsed_s = 7`, and `elapsed_s <= 5 + 6` (one-block overshoot) |
+| `the_rate_limit_uses_cumulative_mcs_over_the_run_wide_clock` | `reversible_pair_job(ln 2)` with pre-seeded normalization `raw_max = 1.0, k_auto = 1.0, k_norm = k_fix` so `p = 0.5` stays fixed; `frequency_precheck = false`; `pre_run = 0`, total 200, block 2; a seed-search helper finds a seed whose first **four** attempts contain exactly 2 accepted and 2 rejected; `ManualClock` advances 1 s per `on_progress`. Pass 1: `min_success_rate = None`, cancel after boundary 2 (two blocks), measuring `mcs = 2`, `cycles = 4`, `elapsed = 1`, so `mcs_rate = 2`, `cycle_rate = 4`. Pass 2: `min_success_rate = 3.0` | In pass 2, boundary 1 has `elapsed = 0` (no rate abort); boundary 2 has `elapsed = 1`, `mcs/elapsed = 2 < 3`, so `RateLimit` at boundary 2. Assert phase `Main`, reason `"rateLimit"`, exit 14; a cycles/s implementation would see `4 >= 3` and not abort |
+| `the_eta_uses_cumulative_mcs_over_the_run_wide_clock` | same fixed-rate fixture and 1 s-per-progress schedule; recording progress; the run is cancelled after boundary 2 | Every `KmcProgress.eta_s` equals `(goal - mcs) / (mcs / elapsed_s)` within 1e-12, or `None` when `mcs_rate == 0`; pre-run entries use `goal = pre_run`, main entries use `goal = total`; the terminal summary is finite |
+| `the_pre_run_does_not_bias_the_rate_or_eta` | `reversible_pair_job(1e-9)`, `USE_PRERUN`, `pre_run = 20`, `target_mcsp = 100`; `ManualClock` advances 1 s per `on_progress`; recording progress | The first main progress has cumulative `mcs` including the pre-run and `mcs_rate = mcs / elapsed_s` including the pre-run; its `eta_s` matches `(total - mcs)/mcs_rate`; no `RateLimit`/`TimeLimit` abort occurs when the main rate is healthy |
 | `a_cycle_error_writes_one_final_error_state_and_returns_the_error` | a forced accepted direction that empties the selectable pool after the first accepted step; `target_mcsp` large; recording sink | The second `run_cycle` returns `NoSelectableJumps`; exactly one final write with reason `"error"` and `is_final = true`; `Err(KmcError::Context(...))` exit 12; no `on_finish` |
 | `progress_and_finish_are_emitted_with_the_documented_fields` | a short completed run; recording progress | One `on_progress` per chunk/block plus one `on_finish`; the last progress phase/goal match the terminal phase; `on_finish` receives the same summary returned; fields are finite and `eta_s` follows the formula |
 
@@ -803,8 +830,8 @@ The tests are grouped by seam:
 | `write_out_count_coalesces_duplicate_and_terminal_targets` | same, `write_out_count = 1000` (many duplicate targets); plus the private `write_target` table: `(N=3, base=0, total=200) -> 50,100,150`, `(N=199, base=0, total=200) -> last 199`, `(N=179, base=20, total=200) -> first 21`, `(N>0, base=total) -> none` | The run writes each distinct target at most once, never a target `>= total` as an intermediate, and fewer than 1000 intermediates; the helper table matches exactly |
 | `a_short_run_writes_at_most_n_intermediates_plus_the_final` | `write_out_count = 100`, cancel flag set on the first main `on_progress` | Intermediate writes `<= 100`, in ascending order, followed by one final `"cancelled"`; `mcs` is below `total` |
 | `the_final_write_guarantee_holds_for_completion_time_limit_rate_and_cancellation` | four subcases with the same recording sink | Each terminal outcome produces exactly one final write with the matching reason and phase; completion/time/rate/cancel summaries have `final_state_written = true` |
-| `no_saving_suppresses_every_write_but_keeps_progress_and_statistics` | `NoSaving` flag; pre-run + main; recording sink/progress | Zero sink calls (pre-run, intermediate, final); `final_state_written = false`; `on_progress`/`on_finish` still run; counters/time/statistics advance |
-| `a_prerun_terminal_chunk_writes_a_checkpoint_then_a_final_state` | `ManualClock`/cancel set at the first pre-run progress; recording sink | Two pre-run writes at the terminal chunk: non-final `"prerun"` and final `"cancelled"`; summary `phase = Prerun`, exit 15 |
+| `no_saving_suppresses_every_write_but_keeps_progress_and_statistics` | `reversible_pair_job(1e-9)`, `USE_PRERUN`, `pre_run = 20`, `NoSaving`; recording sink/progress | Zero sink calls (pre-run, intermediate, final); `final_state_written = false`; `on_progress`/`on_finish` still run; counters/time/statistics advance |
+| `a_prerun_terminal_chunk_writes_a_checkpoint_then_a_final_state` | `reversible_pair_job(1e-9)`, `USE_PRERUN`, `pre_run = 20`; `ManualClock`/cancel set at the first pre-run progress; recording sink | Two pre-run writes at the terminal chunk: non-final `"prerun"` and final `"cancelled"`; summary `phase = Prerun`, reason `"cancelled"`, exit 15 |
 | `a_state_sink_failure_stops_the_run_with_exit_16` | `FailingStateSink::First` on a normal run; no-op progress | `Err(KmcError::StateSink)`, exit 16; exactly one sink call; no `on_finish`; no retry |
 | `a_state_sink_failure_on_the_final_write_is_not_retried` | `FailingStateSink::Final`; a completed run | All intermediate/pre-run writes succeed, the final call fails once, the run returns exit 16, and there is no second final call or summary |
 | `a_state_sink_failure_during_error_handling_returns_exit_16` | a cycle error and `FailingStateSink::Final` | The error-path final write fails; the returned error is `StateSink` (16), not the original cycle error |
@@ -813,7 +840,7 @@ The tests are grouped by seam:
 
 | Test | Setup | Assertion |
 | --- | --- | --- |
-| `a_run_loop_to_completion_allocates_nothing` | `minimal_job`, one forced accepted direction, `pre_run = 20`, `target_mcsp = 100`, `NoopStateSink`, `NoopProgress`, `ManualClock`; engine and doubles constructed outside the measured region | After warm-up, `run` to completion allocates zero bytes (counting global allocator); the summary is completed and finite |
+| `a_run_loop_to_completion_allocates_nothing` | `reversible_pair_job(1e-9)` (both directions accepted), `USE_PRERUN`, `pre_run = 20`, `target_mcsp = 100`, `frequency_precheck = false`, `NoopStateSink`, `NoopProgress`, `ManualClock`; engine and doubles constructed outside the measured region | After warm-up, `run` to completion allocates zero bytes (counting global allocator); the summary is completed and finite |
 
 The state/progress doubles and the `ManualClock` may allocate; they are constructed and their buffers reserved
 before the measured `run`. The engine loop itself performs no `Vec`, `String`, `format!`, `Box`, or collection
@@ -831,6 +858,7 @@ growth. Errors are outside the allocation proof.
 | --- | --- |
 | Pre-run reset zeroes per-particle counters, time, trackers, histograms; preserves `RawMax` and cumulative `mcs`/`cycles`/wall clock; overshoot added once | `the_pre_run_reset_zeroes_per_particle_state_and_preserves_cumulative_totals`, `the_pre_run_overshoot_is_added_to_the_total_exactly_once` |
 | Pre-run chunk floor prevents a below-100-cycle hang | `pre_run_below_one_hundred_cycles_uses_a_one_cycle_chunk_and_completes` |
+| Pre-run checkpoints are written per attempt chunk; the count is data-dependent and rejected cycles do not advance MCS | `the_pre_run_writes_one_checkpoint_per_attempt_chunk_at_a_known_mixed_rate`, `rejected_cycles_do_not_advance_pre_run_mcs`, `a_fully_accepted_pre_run_writes_one_checkpoint_per_chunk` |
 | Normalization converges; back-jump-safe `RawMax`, including the above-1.0 early return | `raw_max_converges_and_k_norm_is_stable`, `a_forward_raw_above_one_returns_before_updating_raw_max`, `the_back_jump_rule_is_exact` |
 | Aborts at expected boundaries, one-block overshoot, completion precedence | `completion_wins_over_timeout`, `the_time_limit_aborts_after_one_second_with_at_most_one_block_overshoot`, `cancellation_wins_over_completion` |
 | Rate abort is cumulative MCS/s over the run-wide clock; pre-run does not bias rate/ETA | `the_rate_limit_uses_cumulative_mcs_over_the_run_wide_clock`, `the_eta_uses_cumulative_mcs_over_the_run_wide_clock`, `the_pre_run_does_not_bias_the_rate_or_eta` |
@@ -879,7 +907,10 @@ does not weaken them; it calls the unchanged `run_cycle`.
 
 | Risk | Mitigation | Owner |
 | --- | --- | --- |
-| `RawMax` normalization drift | Exact early-return/reverse table, real pre-run convergence test, field-driven above-1.0 test; ADR records the preserved original | Builder implements; reviewer verifies against spec 16/ADR |
+| `RawMax` normalization drift | Exact early-return/reverse table, `reversible_pair_job(1.0)` pre-run convergence test, field-driven above-1.0 test; ADR records the preserved original | Builder implements; reviewer verifies against spec 16/ADR |
+| Long-run tests use a single forced direction that empties the pool | Named `reversible_pair_job(barrier_kt)` for convergence, reset, pre-run, and allocation tests; single direction only for the cycle-error, sink-failure, and one-cycle early-return tests | Builder |
+| Pre-run checkpoint count treated as a static bound | Attempt-based, data-dependent description; mixed-rate, all-rejected, and all-accepted fixture tests; spec correction removes "at most 100" without a replacement bound | Builder; reviewer checks the spec correction and sink counts |
+| Abort-boundary tests tautological or off by one | Exact `ManualClock` schedules; completion-vs-timeout fixture has both conditions true at one boundary; each abort test asserts reason, phase, and exit | Builder |
 | Pre-run overshoot double count | Cumulative `mcs`/`cycles`, `total = initial_total + overshoot`, reset test and seeded-overshoot test | Builder |
 | Rate/ETA bias from the pre-run | Cumulative MCS over run-wide elapsed; two-pass rate test; ETA oracle | Builder |
 | Timeout/rate flakiness | Injected `ManualClock`; one clock read per boundary; deterministic schedule; no sleeping | Builder |
@@ -887,7 +918,7 @@ does not weaken them; it calls the unchanged `run_cycle`.
 | Sink failure hides a data error or is retried | Sink error wins (16), one call, no retry; error-path test | Builder |
 | Allocation regression in the block loop | Counting allocator test with no-op seams; reset uses `fill` | Builder |
 | Stale implementation status | `AGENTS.md` §1 and specs README updated in the implementation commit | Builder; lead/reviewer check the status prose |
-| ADR number collision with the process change | `0017` is the landed process change; `0018` is written in this design commit | Builder |
+| ADR number collision with the process change | `0017` is the landed process change; `0018` is written in the design change | Builder |
 | Borrow conflict with `EnergyEngine` | Engine-owned `Arc` plus per-call `EnergyEngine::new(&mut *ctx)`; no stored energy engine | Builder |
 
 ## 14. Follow-up ADR 0018 (RawMax correction)
@@ -948,6 +979,10 @@ There is one process-level open item and no blocking technical ambiguity:
    pre-seeding is test setup, not a production path.
 10. **`KmcOptions::resume`.** Resolved: not added in slice 2; slice 3 adds it with the resume restore. The
     engine continues to reject a `Resumed` context with exit 12.
+11. **Pre-run checkpoint count.** Resolved: the chunk is an attempt count and the checkpoint count is
+    data-dependent; there is no static bound. The mixed-rate, all-rejected, and all-accepted fixture tests pin
+    the actual counts, and the implementation commit removes the false "at most 100 writes" sentence without
+    adding a replacement bound.
 
-No production code or tests are part of this design commit; this note and ADR `0018` are. The implementation
+No production code or tests are part of the design change; this note and ADR `0018` are. The implementation
 starts only after the design review.
