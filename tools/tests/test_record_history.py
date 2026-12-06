@@ -586,6 +586,22 @@ class RecordHistoryTests(unittest.TestCase):
         errors = self.errors()
         self.assertTrue(any("must carry Reviewed" in error for error in errors), errors)
 
+    def test_range_reviewed_must_equal_second_parent(self) -> None:
+        built = self.build_non_docs(merge=False)
+        self.git("switch", "-q", "main")
+        self.git(
+            "merge",
+            "--no-ff",
+            "-m",
+            self.message(reviewed=self.base),
+            built["branch"],
+        )
+        errors = self.errors()
+        self.assertTrue(
+            any("Reviewed must equal the second parent" in error for error in errors),
+            errors,
+        )
+
     def test_docs_merge_with_reviewed_fails(self) -> None:
         self.build_docs(message_text=self.message(docs=True, reviewed="a" * 40))
         errors = self.errors()

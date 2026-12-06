@@ -70,10 +70,10 @@ closed.
   commit's first parent must equal the previous commit. A merge has two parents and a tree equal to its second
   parent; its message matches the grammar and `Extras`; a non-docs-only merge's `Reviewed` equals the second parent;
   a docs-only merge has `Extras: none`, no `Reviewed`, and no `dev/docs/reviews/`, `dev/docs/design/`, or
-  `dev/docs/changes/` path. A new merge must not add or edit a `dev/docs/reviews/` path and its tree must contain
-  none; the one-time deletion of an existing legacy record is allowed. For a historical merge that predates ADR
-  0017, the retired extras and the legacy record grammar are still accepted so old history keeps its meaning. A
-  single-parent commit must be a strict revert.
+  `dev/docs/changes/` path. A new merge must not add or edit a `dev/docs/reviews/` path; the one-time deletion of an
+  existing legacy record is allowed, and the retirement merge leaves no record in the tree. For a historical merge
+  that predates ADR 0017, the retired extras and the legacy record grammar are still accepted so old history keeps
+  its meaning. A single-parent commit must be a strict revert.
 - **Strict revert.** A strict revert is a `git revert -m 1` commit whose message names a merge and whose tree
   equals that merge's first parent. It may remove retained content. Any other single-parent commit, squash,
   fast-forward, bad first parent, or merge-tree difference fails.

@@ -28,4 +28,5 @@ consequences, and the alternatives considered.
 
 Use the next number and the same section shape: context, decision, consequences, alternatives. Record a decision
 only when reversing it would be expensive; routine implementation choices belong in the code or a specification.
-Do not edit an accepted record except to correct a broken link. Supersede it with a new record instead.
+Do not edit an accepted record except to correct a broken link or to add the `Status` and `Superseded by` metadata
+when a later record supersedes it. Supersede it with a new record instead.

@@ -24,9 +24,9 @@ extra, not a default gate, and it too is working-only.
   rule; it does not justify a scratch reproduction, a clone, or a mutation run.
 - **Working document.** The reviewer writes `.tmp/reviews/<slug>.md`. `.tmp/` is ignored by git, so the working
   document is uncommitted and the repository stays clean.
-- **No committed record.** The reviewer, builder, and lead never copy the working document into the tree. There is no
-  `dev/docs/reviews/` path in a change, and no placeholder is created. The `persisted-review` and `second-reviewer`
-  extras are retired.
+- **No committed record.** The reviewer, builder, and lead never copy the working document into the tree. No
+  `dev/docs/reviews/` path is added or edited, and no placeholder is created; the one-time deletion of a legacy
+  record is the only review-path change. The `persisted-review` and `second-reviewer` extras are retired.
 - **Portability.** The working document survives a context reset on the same machine. It is not portable to a fresh
   clone and is not part of history.
 - **Verdict.** A completion review returns `pass`, `pass-with-notes`, or `changes-required`; a design review returns

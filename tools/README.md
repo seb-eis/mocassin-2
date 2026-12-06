@@ -95,9 +95,9 @@ Every first-parent commit on `main` is a two-parent merge whose tree equals its 
 `Approved-by`, and `Extras`; `Reviewed` is required for a non-docs-only merge, equals the second parent, and is
 forbidden for docs-only. `Extras` is `none`, `design-review`, `platform-ci`, or a canonical combination; the retired
 `persisted-review` and `second-reviewer` values fail a new branch or message. No new merge adds or edits a
-`dev/docs/reviews/` path and no merged tree contains one; a historical merge from before ADR 0017 keeps its legacy
-record validation in `--range` mode. Everything else fails the scan, and branch protection is the preventive
-control.
+`dev/docs/reviews/` path; the one-time deletion of the legacy record leaves no record in the tree, and a historical
+merge from before ADR 0017 keeps its legacy record validation in `--range` mode. Everything else fails the scan, and
+branch protection is the preventive control.
 
 ## CI boundary
 

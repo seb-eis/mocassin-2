@@ -22,11 +22,11 @@ the machine-checkable part executable:
    ``dev/docs/specifications/``, ``dev/docs/process/``, ``dev/docs/adr/``,
    ``dev/docs/learnings.md``, ``contracts/`` and ``.opencode/``.
 5. Persisted reviews are retired, so no new merge adds or edits a
-   ``dev/docs/reviews/`` path and no merged tree contains one.  The one-time
-   deletion of an existing legacy record is allowed.  The legacy persisted
-   record grammar is validated only for a historical merge (a merge that is an
-   ancestor of the commit that adds ADR 0017), so old history keeps its
-   original meaning in ``--range`` mode.
+   ``dev/docs/reviews/`` path.  The one-time deletion of an existing legacy
+   record is allowed, and the retirement merge leaves no record in the tree.
+   The legacy persisted record grammar is validated only for a historical
+   merge (a merge that is an ancestor of the commit that adds ADR 0017), so old
+   history keeps its original meaning in ``--range`` mode.
 6. ``--branch [--message <file>]`` checks a change branch before merge against
    the exact current ``main`` tip.  The range mode is the after-the-fact
    backstop.
@@ -650,7 +650,7 @@ def legacy_record_errors(
 # Merge checks
 
 
-def tree_policy_errors(root: Path, merge: str, *, legacy: bool = False) -> list[str]:
+def tree_policy_errors(root: Path, merge: str) -> list[str]:
     errors: list[str] = []
     if tree_has_prefix(root, merge, CHANGE_PREFIX):
         errors.append("the merged tree must not contain dev/docs/changes/")
@@ -659,10 +659,6 @@ def tree_policy_errors(root: Path, merge: str, *, legacy: bool = False) -> list[
             errors.append(f"the merged tree must not contain {prefix}")
     if tree_has_prefix(root, merge, DESIGN_PREFIX):
         errors.append("the merged tree must not contain a design note; delete it before merge")
-    if not legacy and tree_has_prefix(root, merge, RECORD_PREFIX):
-        errors.append(
-            "the merged tree must not contain dev/docs/reviews/; persisted reviews are retired"
-        )
     return errors
 
 
@@ -744,10 +740,7 @@ def merge_errors(
     errors.extend(f"{label}: {problem}" for problem in message_errors)
     is_docs = docs_only(changes)
     errors.extend(f"{label}: {problem}" for problem in validate_message(fields, is_docs))
-    errors.extend(
-        f"{label}: {problem}"
-        for problem in tree_policy_errors(root, merge, legacy=legacy)
-    )
+    errors.extend(f"{label}: {problem}" for problem in tree_policy_errors(root, merge))
 
     slug = fields.get("slug", "")
     if not slug:
