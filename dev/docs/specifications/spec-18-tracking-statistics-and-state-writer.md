@@ -63,14 +63,15 @@ pub struct TrackerState {
 - For each accepted/start-unstable path node `i`, use the **pre-state** particle and the direction's movement:
   - when the pre-state particle is mobile and `movement[i]` is non-zero, add it to the static tracker for
     `(cell, position, particle)` and to the mobile tracker id of the pre-state environment;
-  - add it to the global tracker named by `tracker_order_code[i]` when that value is not `0xFF`;
+  - add it to the global tracker named by `tracker_order[i]` when that value is not `0xFF`;
   - the committed state change moves the mobile identity ids afterwards, so movement is accumulated at the
     departure point and the particle's accumulator follows it.
-- `tracker_order_code[i]` is the compiled **global** tracker index for the pre-state particle at path node `i`,
+- `tracker_order[i]` is the compiled **global** tracker index for the pre-state particle at path node `i`,
   or `0xFF` for a node without a global tracker. Its length equals the rule's path-node count. It is not a
   mobile-id permutation index; mobile identity follows the committed state-code movement.
 - Validate order codes at load: length equals path length, and every value is below
-  `tracker_transition_count`/`global_tracker_count` or is the `0xFF` sentinel.
+  `tracker_transition_count`/`global_tracker_count` or is the `0xFF` sentinel. The Step 16 engine validates the
+  same length and range at construction (exit 12).
 
 ### 2. Jump histograms
 

@@ -386,6 +386,8 @@ context naming job/model and section; `kind()` unwraps for exit mapping.
 | Run aborted by a configured limit (reserved) | 14 |
 | Cancelled (reserved) | 15 |
 | I/O error | 16 |
+| Extension error (reserved for spec-19) | 17 |
+| Already completed (target already reached) | 18 |
 
 This table is the `mocassin-sim` process contract, not the .NET CLI table. A docs-drift check keeps the solver rows in
 the CLI reference, solver-architecture page, and this specification equal to it code-for-code.

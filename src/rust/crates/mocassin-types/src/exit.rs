@@ -36,11 +36,15 @@ pub enum ExitCode {
     Cancelled = 15,
     /// 16 — I/O error: missing or unreadable path.
     IoError = 16,
+    /// 17 — extension error (spec-19; reserved until the extension run path lands).
+    ExtensionError = 17,
+    /// 18 — the requested run was already complete and performed no work.
+    AlreadyCompleted = 18,
 }
 
 impl ExitCode {
     /// Every defined code in ascending order.
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 11] = [
         Self::Completed,
         Self::PartialSuccess,
         Self::InvalidArguments,
@@ -50,6 +54,8 @@ impl ExitCode {
         Self::LimitAborted,
         Self::Cancelled,
         Self::IoError,
+        Self::ExtensionError,
+        Self::AlreadyCompleted,
     ];
 
     /// Returns the numeric process exit code.
@@ -71,6 +77,8 @@ impl ExitCode {
             Self::LimitAborted => "aborted by a configured limit",
             Self::Cancelled => "cancelled",
             Self::IoError => "I/O error",
+            Self::ExtensionError => "extension error",
+            Self::AlreadyCompleted => "already completed",
         }
     }
 }
@@ -101,6 +109,8 @@ impl TryFrom<u8> for ExitCode {
             14 => Ok(Self::LimitAborted),
             15 => Ok(Self::Cancelled),
             16 => Ok(Self::IoError),
+            17 => Ok(Self::ExtensionError),
+            18 => Ok(Self::AlreadyCompleted),
             other => Err(UnknownExitCode(other)),
         }
     }
@@ -122,7 +132,7 @@ impl fmt::Display for UnknownExitCode {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             formatter,
-            "unknown solver exit code {}; expected 0, 5, or 10-16",
+            "unknown solver exit code {}; expected 0, 5, or 10-18",
             self.0
         )
     }
@@ -192,9 +202,9 @@ mod tests {
     use super::{ErrorClass, ExitCode};
 
     #[test]
-    fn the_table_is_exactly_zero_five_and_ten_to_sixteen() {
+    fn the_table_is_exactly_zero_five_and_ten_to_eighteen() {
         let codes: Vec<u8> = ExitCode::ALL.iter().map(|code| code.code()).collect();
-        assert_eq!(codes, vec![0, 5, 10, 11, 12, 13, 14, 15, 16]);
+        assert_eq!(codes, vec![0, 5, 10, 11, 12, 13, 14, 15, 16, 17, 18]);
     }
 
     #[test]
@@ -207,7 +217,7 @@ mod tests {
 
     #[test]
     fn codes_outside_the_table_are_rejected() {
-        for code in [1, 2, 3, 4, 6, 7, 8, 9, 17, 255] {
+        for code in [1, 2, 3, 4, 6, 7, 8, 9, 19, 255] {
             let error = ExitCode::try_from(code).expect_err("code must be rejected");
             assert_eq!(error.code(), code);
             assert!(error.to_string().contains(&code.to_string()));
@@ -217,10 +227,10 @@ mod tests {
     #[test]
     fn meanings_are_unique_and_match_the_contract_phrases() {
         let mut meanings: Vec<&str> = ExitCode::ALL.iter().map(|code| code.meaning()).collect();
-        assert_eq!(meanings.len(), 9);
+        assert_eq!(meanings.len(), 11);
         meanings.sort_unstable();
         meanings.dedup();
-        assert_eq!(meanings.len(), 9, "every code needs a distinct meaning");
+        assert_eq!(meanings.len(), 11, "every code needs a distinct meaning");
 
         assert_eq!(ExitCode::Completed.meaning(), "completed");
         assert_eq!(
@@ -240,6 +250,8 @@ mod tests {
         );
         assert_eq!(ExitCode::Cancelled.meaning(), "cancelled");
         assert_eq!(ExitCode::IoError.meaning(), "I/O error");
+        assert_eq!(ExitCode::ExtensionError.meaning(), "extension error");
+        assert_eq!(ExitCode::AlreadyCompleted.meaning(), "already completed");
     }
 
     #[test]
@@ -247,6 +259,8 @@ mod tests {
         assert_eq!(ExitCode::Completed.to_string(), "0");
         assert_eq!(ExitCode::PartialSuccess.to_string(), "5");
         assert_eq!(ExitCode::IoError.to_string(), "16");
+        assert_eq!(ExitCode::ExtensionError.to_string(), "17");
+        assert_eq!(ExitCode::AlreadyCompleted.to_string(), "18");
     }
 
     #[test]

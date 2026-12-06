@@ -1102,8 +1102,10 @@ MessagePack map with snake_case keys. Top-level:
   representative direction's `path` length and the state-code node count); it is a variable-length `u8[]`, not
   a fixed eight-entry array. The compiled source is `CompiledJumpRule.TrackerOrder`, whose length the model
   signature also projects. Tracker mappings are definitions; the tracking layer owns the values and updates.
-- Within one collection, `state0` maps to at most one rule; the compiler rejects ambiguity. A direction is
-  listed in `jump_mapping` only when at least one rule can start from that `(position, particle)`.
+- Within one collection, `state0` maps to at most one rule; the compiler rejects ambiguity in newly written
+  packages. The Step 16 engine keeps the lowest rule id for a legacy duplicate key, matching the original linear
+  search and the checked-in Step 13 fixtures. A direction is listed in `jump_mapping` only when at least one rule
+  can start from that `(position, particle)`.
 - A direction is mapped into every symmetry-equivalent start bucket, not only its representative
   `direction.position_id`. `EquivalentStartPositions` is not persisted, so a reader must not require
   `direction.position_id == bucket_position`; it validates range, collection, and uniqueness, and the simulation context
@@ -1645,8 +1647,8 @@ mocassin-sim --db <project.msl> --job <id> [--io <dir>]
 - The solver never writes to the `.msl` or `.msr`; `collect` writes the `.msr`.
 - Exit codes are the canonical solver table in [`architecture.md`](architecture.md#73-error-handling-and-exit-codes):
   `0` completed, `5` batch partial success (reserved until the production solver CLI), `10` invalid arguments, `11` package,
-  `12` model/data, `13` numerical/internal invariant, `14` limit abort, `15` cancelled, `16` I/O. Parse errors
-  are `10`; help and `--version` are `0`.
+  `12` model/data, `13` numerical/internal invariant, `14` limit abort, `15` cancelled, `16` I/O, `17` extension
+  error (spec-19), `18` already completed. Parse errors are `10`; help and `--version` are `0`.
 - **Solver-foundation scope.** The foundation implements the inspection path only: `--db`, `--job`, `--dry-run`, `--seed`,
   `--log-level`, `--log-format`, `--version`, and the validated-but-unused `--threads`/`--jump-log-max-ev`.
   `--dry-run` is write-free: it does not create `--io`, does not write a log file, and rejects `--stdout` as a

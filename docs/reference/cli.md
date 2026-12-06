@@ -483,6 +483,8 @@ this table mirrors it. It is the `mocassin-sim` process contract, not the .NET `
 | 14 | Aborted by a configured limit. |
 | 15 | Cancelled. |
 | 16 | I/O error: missing or unreadable path. |
+| 17 | Extension error (spec-19; reserved until the extension run path lands). |
+| 18 | Already completed (the target was already reached; no work performed). |
 
 Parse errors are remapped to 10, not the parser library's default. Help and `--version` exit 0.
 

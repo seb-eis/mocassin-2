@@ -143,7 +143,9 @@ pub struct KmcSummary {
   stores both the context and an `EnergyEngine`.
 - `KmcEngine::new` requires `KmcOptions::resume` exactly when the context origin is `Resumed`; a mismatch is exit
   12. It builds the rule index and frequency factors, allocates the live statistics once, and rejects an invalid
-  `tracker_order` length/range, a duplicate collection `StateCode0`, or a non-KMC context with exit 12.
+  `tracker_order` length/range or a non-KMC context with exit 12. A duplicate `(collection, StateCode0)` keeps the
+  lowest rule id, matching the original linear search; the compiler's `CMP004` prevents ambiguity in newly written
+  packages, while the checked-in Step 13 fixtures still carry shadowed duplicate rules.
 - `KmcSummary.mcs` and `cycles` are cumulative across the pre-run and main run; `simulated_time_s` is the
   post-reset simulated time, while `wall_time_s` includes the pre-run. `KmcGoals.total` is the effective
   cumulative completion target.
@@ -190,7 +192,9 @@ pub struct KmcSummary {
 - Pack the path's current particles into a six-bit-per-node `StateCode0` and look up the active collection's
   `StateCode0 -> rule` index. The index is built once at engine construction and is a sorted flat
   `(collection, StateCode0) -> rule` table; lookup is `O(log R)`, not a scan. The compiler rejects ambiguous
-  `StateCode0`; the solver rejects a duplicate at construction (exit 12).
+  `StateCode0` in newly written packages. The engine keeps the lowest rule id for a duplicate key (the original
+  linear search); the checked-in Step 13 fixtures predate the compiler check and still contain shadowed
+  duplicates.
 - No matching rule means `SiteBlocked`. There is no energy work, no exact check, and no frequency draw.
 - **Exact occupation pre-check.** After the rule is found and before the frequency pre-check, resolve the rule's
   path once with the shared `resolve_rule_path` helper (the same helper the energy engine uses). The KMC module

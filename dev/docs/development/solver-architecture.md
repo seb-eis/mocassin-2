@@ -361,7 +361,8 @@ mocassin-sim --db <project.msl> --job <id> --dry-run [--io <dir>] [--seed <hex32
 - Exit codes (canonical definition: internal target architecture §7.3): 0 success, 5 partial success for
   multi-job/batch (reserved until spec-19), 10 invalid arguments, 11 package error, 12 model/data error,
   13 numerical failure or internal invariant violation (including a caught panic), 14 aborted by a configured limit, 15 cancelled,
-  16 I/O. Parse errors are remapped to 10; help and `--version` exit 0.
+  16 I/O, 17 extension error (reserved until spec-19), 18 already completed (the target was already reached).
+  Parse errors are remapped to 10; help and `--version` exit 0.
 
 The full command reference is in the [CLI reference](../../../docs/reference/cli.md).
 

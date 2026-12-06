@@ -8,6 +8,7 @@
 #![allow(dead_code)]
 
 pub mod energy;
+pub mod kmc;
 
 use std::path::Path;
 use std::sync::Arc;
