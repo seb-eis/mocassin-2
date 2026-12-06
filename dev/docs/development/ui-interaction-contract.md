@@ -247,10 +247,11 @@ and console. The shell stores **fractions**, never pixels:
 At the 900 × 600 window minimum the nominal extents are 180 px left, 198 px right, and 192 px console; the
 minima above and the window minimum keep every visible region reachable.
 
-Splitters are 6 logical pixels wide, matching the Fluent `GridSplitter` minimum, and live in `Auto` tracks so
-they collapse when their region is hidden. A splitter rebalances only its two adjacent star tracks; the third
-track keeps its fraction. Dragging left or right therefore changes the centre share, not the opposite side
-panel.
+Shell splitters are 6 logical pixels wide, matching the Fluent `GridSplitter` minimum, and live in `Auto` tracks
+so they collapse when their region is hidden. The model-editor table/detail splitter is the documented 4 px
+exception and matches the editor's 4 px card rhythm; it remains focusable and keyboard-resizable. A splitter
+rebalances only its two adjacent star tracks; the third track keeps its fraction. Dragging left or right
+therefore changes the centre share, not the opposite side panel.
 
 ### 6.2 Invariants
 
@@ -353,6 +354,9 @@ An editor added later must satisfy all of the following before it is done:
    on a focused row opens or focuses the detail, double-click is the same action, `Escape` reverts an
    uncommitted form, `Ctrl+N` adds through the selection-card footer's **Add** command, `Delete` removes after
    confirmation, and `Ctrl+D` duplicates (24A framework).
+9. The model-editor card rhythm is 4 px: the shared document tab content host and editor vertical inset give a
+   uniform 4 px outer inset, stacked cards are 4 px apart, and the table/detail splitter track is 4 px. The
+   table keeps its 280 px column minimum, and the splitter keeps its focus and keyboard behaviour.
 
 ## 9. Verification
 
@@ -364,7 +368,7 @@ An editor added later must satisfy all of the following before it is done:
 | Dialog initial focus, `Escape`, `Enter`, progress opt-out | PR-fast headless |
 | List/tree `Enter` activation, single-line commit, multiline opt-out when the first multiline editor lands | PR-fast headless |
 | Editor selection surface is one tab stop; `Home`/`End` + `Tab` reaches the Add footer then the detail; row activation | PR-fast headless |
-| Splitter names, roles, and focus indicator | PR-fast headless |
+| Splitter names, roles, focus indicator, and the 4 px model-editor splitter | PR-fast headless |
 | Shell appearance after the layout change | PR-medium screenshot baselines |
 
 Manual checks that remain: a screen reader pass on the overlays, 125 % and 150 % display scaling, and one

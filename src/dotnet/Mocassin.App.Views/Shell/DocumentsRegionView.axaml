@@ -10,7 +10,8 @@
     <TabControl automation:AutomationProperties.Name="Document tabs"
                 ItemsSource="{Binding Documents.Documents}"
                 SelectedItem="{Binding Documents.ActiveDocument}"
-                TabStripPlacement="Top">
+                TabStripPlacement="Top"
+                Padding="{DynamicResource Mocassin.DocumentTabContentInset}">
       <TabControl.ItemTemplate>
         <DataTemplate x:DataType="documents:DocumentViewModel">
           <StackPanel Orientation="Horizontal" Spacing="8">

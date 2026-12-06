@@ -69,8 +69,9 @@ internal sealed class AvaloniaThemeApplier : IThemeApplier
     private static void ApplySpacing(Application application, bool compact)
     {
         application.Resources["Mocassin.RegionGap"] = new Thickness(compact ? 4 : 6);
-        application.Resources["Mocassin.EditorCardGap"] = 2d;
-        application.Resources["Mocassin.EditorVerticalInset"] = new Thickness(0, 12, 0, 12);
+        application.Resources["Mocassin.DocumentTabContentInset"] = new Thickness(4, 0, 4, 0);
+        application.Resources["Mocassin.EditorCardGap"] = 4d;
+        application.Resources["Mocassin.EditorVerticalInset"] = new Thickness(0, 4, 0, 4);
         application.Resources["Mocassin.RegionPadding"] = new Thickness(compact ? 8 : 12);
         application.Resources["Mocassin.RegionHeaderPadding"] = compact
             ? new Thickness(8, 6)

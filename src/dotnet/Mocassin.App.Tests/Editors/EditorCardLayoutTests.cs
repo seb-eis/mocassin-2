@@ -40,7 +40,7 @@ public sealed class EditorCardLayoutTests
     ];
 
     [Fact]
-    public async Task EveryEditorSectionIsACardInOneStackWithTheRegionGap()
+    public async Task EveryEditorSectionUsesTheFourPixelCardRhythm()
     {
         var entry = await ProjectFixtures.LoadCeriaAsync();
         await HeadlessSession.DispatchAsync(
@@ -65,8 +65,9 @@ public sealed class EditorCardLayoutTests
                     var thickness = Resolve<Thickness>("Mocassin.BorderThickness");
                     var radius = Resolve<CornerRadius>("Mocassin.RadiusCard");
 
+                    Assert.Equal(new Thickness(0, 4, 0, 4), outerInset);
                     Assert.Equal(outerInset, root.Margin);
-                    Assert.Equal(2d, gap);
+                    Assert.Equal(4d, gap);
                     Assert.Equal(gap, root.RowSpacing);
                     Assert.Equal(gap, view.TopCards.Spacing);
                     Assert.Equal(0, Grid.GetRow(view.TopCards));
@@ -95,11 +96,11 @@ public sealed class EditorCardLayoutTests
                     Assert.Contains(view.Table, view.TableCard.GetVisualDescendants());
                     Assert.Contains(view.Detail, view.DetailCard.GetVisualDescendants());
 
-                    Assert.Equal(new GridLength(6), view.MasterDetail.ColumnDefinitions[1].Width);
-                    Assert.Equal(6d, view.Splitter.Bounds.Width, 1);
+                    Assert.Equal(new GridLength(4), view.MasterDetail.ColumnDefinitions[1].Width);
+                    Assert.Equal(4d, view.Splitter.Bounds.Width, 1);
                     var tableRight = Translate(view.TableCard, new Point(view.TableCard.Bounds.Width, 0), view).X;
                     var detailLeft = Translate(view.DetailCard, new Point(0, 0), view).X;
-                    Assert.Equal(6d, detailLeft - tableRight, 1);
+                    Assert.Equal(4d, detailLeft - tableRight, 1);
 
                     // The tab content supplies the left/right inset; the editor adds the matching vertical inset.
                     Assert.Equal(outerInset.Top, Translate(view.ToolbarCard, new Point(0, 0), view).Y, 1);
@@ -177,7 +178,7 @@ public sealed class EditorCardLayoutTests
     }
 
     [Fact]
-    public async Task TheUniformInsetAndSixPixelGapSurviveTheShellWindowMinimum()
+    public async Task TheFourPixelCardRhythmSurvivesTheShellWindowMinimum()
     {
         await HeadlessSession.DispatchAsync(
             async () =>
@@ -214,15 +215,18 @@ public sealed class EditorCardLayoutTests
                         view.TableCard.Bounds.Width,
                         1);
                     Assert.True(view.DetailCard.Bounds.Width > 0d);
-                    Assert.Equal(6d, view.Splitter.Bounds.Width, 1);
+                    Assert.Equal(4d, view.Splitter.Bounds.Width, 1);
 
                     var tableRight = Translate(view.TableCard, new Point(view.TableCard.Bounds.Width, 0), view).X;
                     var detailLeft = Translate(view.DetailCard, new Point(0, 0), view).X;
-                    Assert.Equal(6d, detailLeft - tableRight, 1);
+                    Assert.Equal(4d, detailLeft - tableRight, 1);
 
                     // The realized outer inset is uniform: the tab content supplies left/right, the editor adds
                     // top/bottom.
                     var tab = view.GetVisualAncestors().OfType<TabControl>().First();
+                    Assert.Equal(
+                        Resolve<Thickness>("Mocassin.DocumentTabContentInset"),
+                        tab.Padding);
                     var tabOrigin = Translate(view, new Point(0, 0), tab);
                     var toolbarOrigin = Translate(view.ToolbarCard, new Point(0, 0), view);
                     var tableOrigin = Translate(view.TableCard, new Point(0, 0), view);
@@ -236,7 +240,7 @@ public sealed class EditorCardLayoutTests
                         + (view.Bounds.Width - detailCorner.X);
                     var topInset = toolbarOrigin.Y;
                     var bottomInset = view.Bounds.Height - detailBottom.Y;
-                    Assert.Equal(12d, leftInset, 1);
+                    Assert.Equal(4d, leftInset, 1);
                     Assert.Equal(leftInset, rightInset, 1);
                     Assert.Equal(leftInset, topInset, 1);
                     Assert.Equal(leftInset, bottomInset, 1);

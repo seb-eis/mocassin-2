@@ -22,7 +22,8 @@ provenance and legal boundary are in §12.
    overrides Fluent resource keys and the app style sheet sets control properties from app tokens. Custom
    scrollbar, menu, tooltip, and context-menu templates are deferred.
 5. **The interaction contract is unchanged.** Tabs select with arrows/clicks, `Enter` on a tab strip is a no-op,
-   splitters keep their 6 px hit target and keyboard behaviour, and overlays keep their layer/focus rules.
+   the shell splitters keep their 6 px hit target and keyboard behaviour, the model-editor splitter uses its
+   4 px editor rhythm, and overlays keep their layer/focus rules.
 6. **Text and focus first.** A surface that cannot meet the contrast and focus floor in §11 is not acceptable,
    even if it matches the reference more closely.
 
@@ -341,9 +342,10 @@ set must not claim one. Adding a link surface is deferred.
 
 | Token | Comfortable | Compact | Use |
 | --- | --- | --- | --- |
-| `Mocassin.RegionGap` | `6` | `4` | gap and splitter track between cards |
-| `Mocassin.EditorCardGap` | `2` | `2` | model-editor inter-card gap |
-| `Mocassin.EditorVerticalInset` | `0,12,0,12` | `0,12,0,12` | model-editor top/bottom inset; the tab content supplies the matching horizontal 12 px inset |
+| `Mocassin.RegionGap` | `6` | `4` | shell gap and shell splitter track between cards |
+| `Mocassin.DocumentTabContentInset` | `4,0,4,0` | `4,0,4,0` | shared document-tab content host inset |
+| `Mocassin.EditorCardGap` | `4` | `4` | model-editor inter-card gap |
+| `Mocassin.EditorVerticalInset` | `0,4,0,4` | `0,4,0,4` | model-editor top/bottom inset; the document tab content supplies the matching horizontal 4 px inset |
 | `Mocassin.RegionPadding` | `12` | `8` | region content inset |
 | `Mocassin.RegionHeaderPadding` | `12,8` | `8,6` | region header inset |
 | `Mocassin.CardPadding` | `16` | `12` | palette, settings, dialog, notification inset |
@@ -365,8 +367,9 @@ set must not claim one. Adding a link surface is deferred.
 
 - Spacing follows a 4 px grid. The values above are the only permitted exceptions.
 - There is no elevation shadow. Separation comes from the chrome gap, the 1 px border, and the card radius.
-- The 6 px gap is the splitter track. The splitter remains a 6 px hit target; the gap is not padding on the
-  cards, so the regions keep their full fractions and minima.
+- The 6 px gap is the shell splitter track. A shell splitter remains a 6 px hit target; the gap is not padding
+  on the cards, so the regions keep their full fractions and minima. The model-editor table/detail splitter is
+  the documented 4 px exception in §7.9.
 - High contrast sets card and control border thickness to `2`; it does not change radius, gap, or padding except
   through density.
 - `Mocassin.TabHeight` is a minimum, not a maximum. At 1.5× font scale the header grows rather than clipping
@@ -573,6 +576,9 @@ styles; no `TabItem` control template is introduced.
 - The strip is not a separate surface: the card, the strip, and the content are `WorkspaceBackground`. The
   2 px gap that Fluent puts between the strip and the content is removed, so the selected tab's bottom edge
   meets the content's top edge.
+- The shared document content host is inset horizontally by `DocumentTabContentInset` (`4,0,4,0`) for every
+  document kind. The selected tab still meets the content top; this is a horizontal content inset, not a
+  separate strip surface.
 - `TabItem.MinHeight` is `TabHeight` (32 comfortable / 28 compact); `TabItemMinHeight` mirrors it. The header
   is a minimum, not a maximum: at 1.5× scale it grows rather than clipping.
 - Only the top corners are rounded: `CornerRadius` = `RadiusTabTop` (`4,4,0,0`). The inactive fill makes the
@@ -693,13 +699,14 @@ user can re-drag at any time; the drag persistence path is unchanged.
 Both model-editor shapes use the same card language. The master-detail editor and the structure form are one
 vertical stack of cards inside the documents tab: the toolbar, the conditional usage/read-only/pending-remove
 banners, the bulk action bar, the auxiliary panel, and the form or master/detail content. The stack has one
-**uniform outer inset** inside the tab control: the tab content supplies the 12 px left/right inset and the editor
-adds the matching `EditorVerticalInset` top/bottom, so all four sides read the same. Do not add a second horizontal
-inset inside the editor.
+**uniform 4 px outer inset** inside the tab control: the shared document tab content host supplies the 4 px
+left/right inset (`DocumentTabContentInset`) and the editor adds the matching 4 px `EditorVerticalInset`
+top/bottom. Do not add a second horizontal inset inside the editor.
 
-The inter-card gap is **2 px** (`EditorCardGap`), consistently between the toolbar, banners, action bar, auxiliary
-panel, and the content below. The table/detail splitter is not an inter-card gap: it remains the **6 px** splitter
-track and hit target. There are no full-width strip rows and no bottom-border banner treatment in either
+The inter-card gap is **4 px** (`EditorCardGap`), consistently between the toolbar, banners, action bar, auxiliary
+panel, and the content below. The table/detail splitter is not an inter-card gap: it is the **4 px** editor
+splitter track and hit target. This is the deliberate model-editor exception to the 6 px shell splitter; there is
+no hidden 6 px target. There are no full-width strip rows and no bottom-border banner treatment in either
 model-editor shape. The toolbar, banners, action bar, and auxiliary panel use `RegionHeaderPadding`; the
 master/detail table and detail cards and the structure form content card use `RegionPadding`.
 
@@ -708,11 +715,11 @@ and form content use `CardBackground` + `BorderBrush`; the warning banners are r
 `WarningBackground` + `WarningBorderBrush`. The model editor is the documented exception to the shell banner-strip
 rule in §7.7: its banners are cards in the editor stack, not full-width strips.
 
-The table and detail panes remain the two nested cards separated by the 6 px splitter track. The splitter has the
+The table and detail panes remain the two nested cards separated by the 4 px splitter track. The splitter has the
 standard 2 px `FocusBrush` focus adorner and remains keyboard-resizable; the panes keep the 0.42/0.58 fraction
-model. The Add action is the selection card's fixed footer below the row list, not a toolbar action; it keeps the
-shared Add command and `Ctrl+N` gesture. Forward `Tab` from the table reaches the Add footer and then the detail
-pane's first field.
+model. The table column minimum remains 280 px. The Add action is the selection card's fixed footer below the row
+list, not a toolbar action; it keeps the shared Add command and `Ctrl+N` gesture. Forward `Tab` from the table
+reaches the Add footer and then the detail pane's first field.
 
 ## 8. Console tab model
 
