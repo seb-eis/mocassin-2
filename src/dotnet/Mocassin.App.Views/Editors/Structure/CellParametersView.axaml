@@ -4,7 +4,7 @@
              xmlns:automation="using:Avalonia.Automation"
              x:Class="Mocassin.App.Views.Editors.Structure.CellParametersView"
              x:DataType="vm:CellParameterEditorViewModel">
-  <StackPanel Spacing="8" Margin="14">
+  <StackPanel Spacing="8">
     <TextBlock Text="Cell parameters" FontWeight="SemiBold" FontSize="{DynamicResource Mocassin.TitleFontSize}" />
     <StackPanel Orientation="Horizontal" Spacing="4">
       <TextBlock Text="Crystal system:" Classes="caption" />

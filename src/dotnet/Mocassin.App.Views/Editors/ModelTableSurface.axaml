@@ -20,15 +20,19 @@
     </Style>
   </UserControl.Styles>
 
-  <Grid RowDefinitions="Auto,Auto,*" Background="{DynamicResource Mocassin.WorkspaceBackground}">
+  <Grid RowDefinitions="Auto,Auto,*"
+        RowSpacing="4"
+        Background="Transparent">
     <Grid Grid.Row="0"
           x:Name="HeaderGrid"
           Background="{DynamicResource Mocassin.CardBackground}"
-          Margin="0,0,20,0"
+          Margin="{DynamicResource Mocassin.ScrollGutterRight}"
           MinHeight="28"
           automation:AutomationProperties.Name="Model table column headers" />
 
-    <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" Margin="8,4,20,4">
+    <Grid Grid.Row="1"
+          ColumnDefinitions="*,Auto,Auto"
+          Margin="{DynamicResource Mocassin.ScrollGutterRight}">
       <TextBox Text="{Binding Table.SearchText, Mode=TwoWay}"
                PlaceholderText="Search"
                automation:AutomationProperties.Name="Model table search"
@@ -53,6 +57,8 @@
              SelectionMode="Single"
              Focusable="True"
              IsTabStop="True"
+             Background="Transparent"
+             BorderThickness="0"
              KeyboardNavigation.TabNavigation="Once"
              automation:AutomationProperties.Name="Model table rows"
              automation:AutomationProperties.HelpText="Use the arrow keys to move, Enter to open the detail, Tab to leave the table.">
@@ -72,14 +78,12 @@
     <TextBlock Grid.Row="2"
                Text="{Binding Table.EmptyMessage}"
                IsVisible="{Binding Table.IsEmpty}"
-               Margin="16"
                TextWrapping="Wrap"
                Foreground="{DynamicResource Mocassin.ForegroundMutedBrush}"
                automation:AutomationProperties.Name="Model table empty state" />
     <TextBlock Grid.Row="2"
                Text="No rows match the filter."
                IsVisible="{Binding Table.IsFilteredEmpty}"
-               Margin="16"
                TextWrapping="Wrap"
                Foreground="{DynamicResource Mocassin.ForegroundMutedBrush}" />
   </Grid>

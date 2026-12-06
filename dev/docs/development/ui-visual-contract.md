@@ -686,6 +686,18 @@ One additive application-local layout field, `layout.defaultsRevision`, makes th
 current revision, and persists. It does not change the theme, density, recent files, or active console tab. A
 user can re-drag at any time; the drag persistence path is unchanged.
 
+### 7.9 Model-editor card layout
+
+The master table and the detail/content pane are two **nested cards** inside the documents region card. Each pane
+uses the card chrome (`CardBackground`, `BorderBrush`, `BorderThickness`, `RadiusCard`) and the shared
+`RegionPadding` inset; the toolbar, banners, action bar, and auxiliary strip stay full-width strips above them.
+The documents card and tab strip remain continuous, so the editor adds no second outer margin or padding around
+the whole surface. The table surface and detail forms rely on the card inset and add no margin of their own; the
+table header and search row align to `ScrollGutterRight` instead of a second inset.
+
+The pane boundary is a **6 px splitter track**, the same visible track and hit target as the shell splitters. The
+splitter remains focusable and keyboard-resizable, and the panes keep the 0.42/0.58 fraction model.
+
 ## 8. Console tab model
 
 The console region has exactly two fixed tabs, in this order:

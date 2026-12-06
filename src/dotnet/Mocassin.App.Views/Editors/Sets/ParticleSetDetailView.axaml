@@ -4,8 +4,8 @@
              xmlns:automation="using:Avalonia.Automation"
              x:Class="Mocassin.App.Views.Editors.Sets.ParticleSetDetailView"
              x:DataType="vm:ParticleSetDetailViewModel">
-  <ScrollViewer Classes="scroll-gutter-right" Background="{DynamicResource Mocassin.WorkspaceBackground}">
-    <StackPanel Spacing="10" Margin="14">
+  <ScrollViewer Classes="scroll-gutter-right" Background="Transparent">
+    <StackPanel Spacing="10">
       <TextBlock Text="Particle set" FontWeight="SemiBold" FontSize="{DynamicResource Mocassin.TitleFontSize}" />
 
       <Grid ColumnDefinitions="120,*">

@@ -10,7 +10,7 @@
             Background="{DynamicResource Mocassin.CardBackground}"
             BorderBrush="{DynamicResource Mocassin.BorderBrush}"
             BorderThickness="0,0,0,1"
-            Padding="10,4">
+            Padding="{DynamicResource Mocassin.RegionHeaderPadding}">
       <Grid ColumnDefinitions="*,Auto">
         <TextBlock Text="{Binding Editor.DiagnosticSummary.SummaryText}"
                    VerticalAlignment="Center"
@@ -28,18 +28,18 @@
             Background="{DynamicResource Mocassin.WarningBackground}"
             BorderBrush="{DynamicResource Mocassin.WarningBorderBrush}"
             BorderThickness="0,0,0,1"
-            Padding="10,4">
+            Padding="{DynamicResource Mocassin.RegionHeaderPadding}">
       <TextBlock Text="This project is open read-only; editor commands are disabled."
                  TextWrapping="Wrap"
                  automation:AutomationProperties.Name="Read-only project banner" />
     </Border>
 
     <ScrollViewer Grid.Row="1" Classes="scroll-gutter-right">
-      <StackPanel Spacing="16">
+      <StackPanel Spacing="16" Margin="{DynamicResource Mocassin.RegionPadding}">
         <editors:SpaceGroupEditorView DataContext="{Binding Structure.SpaceGroupEditor}" />
-        <Border Height="1" Background="{DynamicResource Mocassin.BorderBrush}" Margin="14,0" />
+        <Border Height="1" Background="{DynamicResource Mocassin.BorderBrush}" />
         <editors:CellParametersView DataContext="{Binding Structure.CellParameters}" />
-        <Border Height="1" Background="{DynamicResource Mocassin.BorderBrush}" Margin="14,0" />
+        <Border Height="1" Background="{DynamicResource Mocassin.BorderBrush}" />
         <editors:StructureSummaryView DataContext="{Binding Structure.Summary}" />
       </StackPanel>
     </ScrollViewer>
