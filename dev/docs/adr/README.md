@@ -22,6 +22,7 @@ consequences, and the alternatives considered.
 | [0014](0014-extension-abi-and-trust-boundary.md) | Extension ABI and in-process trust boundary |
 | [0015](0015-cli-parser-system-commandline.md) | `System.CommandLine` for the .NET CLI |
 | [0016](0016-adopt-streamlined-workflow.md) | Adopt the streamlined workflow |
+| [0017](0017-retire-persisted-reviews.md) | Retire persisted reviews |
 
 ## Writing a record
 

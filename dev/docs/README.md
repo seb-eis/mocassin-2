@@ -11,8 +11,9 @@ published Zensical site; `docs/` is the published, self-contained documentation 
 | Development — architecture, code structure, and testing guides | [`development/index.md`](development/index.md) |
 | Learnings — durable lessons and where each rule is enforced | [`learnings.md`](learnings.md) |
 
-Design notes, persisted reviews, research notes, and change records are created on demand under this directory
-(`design/`, `reviews/`, `research/`, and `changes/`); no placeholder files are tracked for them.
+Design notes, research notes, and change records are created on demand under this directory (`design/`, `research/`,
+and `changes/`); no placeholder files are tracked for them. Review records are retired: no `reviews/` file is
+committed, and the working review stays at `.tmp/reviews/<slug>.md`.
 
 Paths in these pages are relative to their own location. Links to the published site use `../../docs/<path>`,
 and links to root files use `../../<file>`.

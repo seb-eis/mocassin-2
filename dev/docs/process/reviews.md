@@ -1,7 +1,8 @@
 # Reviews
 
-The default change has one working completion review and no committed review artifact. A review becomes durable
-only when the owner asks for it through an extra. Design review is also an extra, not a default gate.
+Every non-docs-only change has one working completion review. No committed review record is created, ever: the
+working document stays at `.tmp/reviews/<slug>.md` and the merge commit is the durable artifact. Design review is an
+extra, not a default gate, and it too is working-only.
 
 ## 1. The working review
 
@@ -22,15 +23,19 @@ only when the owner asks for it through an extra. Design review is also an extra
   the changed tests, the changed statements, and one gate run. A Minor or Note is evidenced from the code and the
   rule; it does not justify a scratch reproduction, a clone, or a mutation run.
 - **Working document.** The reviewer writes `.tmp/reviews/<slug>.md`. `.tmp/` is ignored by git, so the working
-  document is uncommitted by default and the repository stays clean.
+  document is uncommitted and the repository stays clean.
+- **No committed record.** The reviewer, builder, and lead never copy the working document into the tree. There is no
+  `dev/docs/reviews/` path in a change, and no placeholder is created. The `persisted-review` and `second-reviewer`
+  extras are retired.
 - **Portability.** The working document survives a context reset on the same machine. It is not portable to a fresh
   clone and is not part of history.
 - **Verdict.** A completion review returns `pass`, `pass-with-notes`, or `changes-required`; a design review returns
   `pass` or `changes-required`. A Blocker or Major blocks.
-- **Default override.** A default `changes-required` is advisory to the owner, who may still approve the merge. The
-  approval is the explicit override. A persisted `changes-required` blocks.
+- **Override.** A `changes-required` is advisory to the owner, who may still approve the merge. The approval is the
+  explicit override. There is no persisted verdict to block separately.
 - **Residual risk.** Freshness, independence, the findings, and the verdict are unverifiable. `Reviewed` proves only
-  the claimed frozen SHA. Use `persisted-review` when the evidence matters.
+  the claimed frozen SHA. The owner accepts that the review evidence is not durable; the merge commit records the
+  decision and the reviewed commit.
 
 ## 2. Findings and verdicts
 
@@ -39,41 +44,34 @@ only when the owner asks for it through an extra. Design review is also an extra
   material quality, evidence, documentation, or maintainability failure; a Minor is a small defect; a Note is an
   observation.
 - **Blocking.** Blocker and Major block. Minor and Note do not buy another review round.
-- **Persisted verdict.** In a persisted record, every completion block must be passing and every design block must
-  be passing. There is no waiver trailer and no waiver-ID match in this revision; a persisted `changes-required`
-  simply blocks.
 - **Stop rule.** A round ends when no Blocker or Major remains. Finish the findings already open, but do not open a
   new line of investigation for a Note, and prefer one demonstrated finding over three speculative ones.
 
-| Severity | Meaning | Blocks a default merge | Blocks a persisted merge |
-| --- | --- | --- | --- |
-| Blocker | Correctness, safety, contract, acceptance, or missing-gate failure | Owner may override | Yes |
-| Major | Material quality, evidence, documentation, or maintainability failure | Owner may override | Yes |
-| Minor | Small defect or hygiene issue | No | No |
-| Note | Observation | No | No |
+| Severity | Meaning | Blocks a merge |
+| --- | --- | --- |
+| Blocker | Correctness, safety, contract, acceptance, or missing-gate failure | Owner may override |
+| Major | Material quality, evidence, documentation, or maintainability failure | Owner may override |
+| Minor | Small defect or hygiene issue | No |
+| Note | Observation | No |
 
 | Verdict | Meaning |
 | --- | --- |
 | `pass` | No Blocker or Major |
 | `pass-with-notes` | No Blocker or Major; notes accepted |
-| `changes-required` | A Blocker or Major remains; advisory by default, blocking when persisted |
+| `changes-required` | A Blocker or Major remains; advisory to the owner |
 
 ## 3. Extras
 
-`Extras` is `none` by default. The canonical order is `design-review`, `persisted-review`, `second-reviewer`,
-`platform-ci`.
+`Extras` is `none` by default. The canonical order is `design-review`, `platform-ci`. The retired `persisted-review`
+and `second-reviewer` values fail every new branch and message.
 
 | Value | Applies when | Adds |
 | --- | --- | --- |
-| `design-review` | The owner explicitly requests a design gate | `dev/docs/design/<slug>.md`, frozen before implementation, freshly reviewed, deleted before merge; with `persisted-review` a design block, otherwise working-only |
-| `persisted-review` | The owner wants durable evidence | The working document copied verbatim to `dev/docs/reviews/<slug>.md` |
-| `second-reviewer` | Extra assurance | A second fresh completion reviewer on the same `Reviewed` commit; requires `persisted-review` |
+| `design-review` | The owner explicitly requests a design gate | `dev/docs/design/<slug>.md`, frozen before implementation, freshly reviewed, deleted before merge; working-only |
 | `platform-ci` | A platform run is needed | One manual dispatch on the branch; the `platform-ci:<targets> -> pass` entry appears in `Verified`; no new job |
 
-`design-review` and `persisted-review` combine: the persisted record has a design block and a completion block.
-Without persistence, the design note's commit survives only in branch history and the review is working-only.
-`platform-ci` combines with any value. `second-reviewer` is deliberately not available ephemerally: without a
-tracked record the two labels cannot be checked.
+`design-review` and `platform-ci` combine. Nothing is persisted: the design note's commit survives only in branch
+history, and the review stays in `.tmp/reviews/<slug>.md`.
 
 ## 4. Design review
 
@@ -82,57 +80,24 @@ tracked record the two labels cannot be checked.
   non-goals and irreversible decisions are explicit, scope fits one change, and risks have owners.
 - **Fix.** A Blocker or Major is fixed at a new frozen design commit and a fresh review.
 - **Delete.** The builder deletes the design note before the merge. The merged tree has no `dev/docs/design/` file.
-- **Persist.** With `persisted-review`, the record's design block names the note and its frozen commit; the checker
-  requires the note at that commit. A persisted design `changes-required` blocks.
+- **Working-only.** The design review stays in `.tmp/reviews/<slug>.md`. The frozen design commit survives only in
+  branch history; no record of it is committed.
 - **ADR.** A hard-to-reverse decision is recorded in `dev/docs/adr/` as a new or superseding ADR.
 
-## 5. Persisted record format
-
-```text
-# Review: <slug>
-Change: change/<slug>
-## Design review
-Frozen commit: <40-hex> | Design note: dev/docs/design/<slug>.md | Reviewer: <label> | Verdict: <pass|changes-required>
-## Findings
-| ID | Axis | Severity | Finding | Evidence |
-## Evidence
-## Completion review
-Frozen commit: <40-hex> | Reviewer: <label> | Verdict: <pass|pass-with-notes|changes-required>
-## Findings
-| ID | Axis | Severity | Finding | Evidence |
-## Evidence
-```
-
-The design block appears only with `design-review`; the completion block always appears. The working document may
-use the same shape. The Findings table has `ID`, `Axis`, `Severity`, `Finding`, and `Evidence` columns.
-
-## 6. Persistence rules
-
-- **Copy only.** The builder or lead copies the reviewer's working document verbatim to `dev/docs/reviews/<slug>.md`,
-  never altering reviewer text. The lead's tracked-path allowance is copy-only.
-- **One file, one commit.** The copy is committed alone with `[skip ci]`. A commit that mixes the record with
-  another file is invalid.
-- **Presence.** No `dev/docs/reviews/<slug>.md` may exist for a merge that does not declare `persisted-review`. A
-  declaring merge adds exactly that file, which must be new at the first parent; an existing record for the same
-  slug is never updated, and no other `dev/docs/reviews/**` path may change.
-- **Immutability.** A merged persisted record is never edited or deleted. A correction is a new change and, if the
-  owner asks for persistence, a new record. A strict revert of a record-bearing merge is the only removal.
-- **On demand.** `dev/docs/reviews/` is created only for `persisted-review`. There is no tracked placeholder.
-
-## 7. Sequence
+## 5. Sequence
 
 1. The builder implements, merges current `main`, runs `./tools/verify.sh all --require`, and freezes.
 2. The lead spawns one fresh completion reviewer with the §1 brief.
 3. The reviewer writes `.tmp/reviews/<slug>.md` and returns the verdict.
 4. A blocking finding means a new commit, a new freeze, and a fresh review; the new reviewer gets the prior working
-   document and the delta (§1). A default `changes-required` may be overridden by the owner.
-5. With `persisted-review`, the builder or lead copies the document verbatim and commits only that file `[skip ci]`.
-6. The owner approves; the lead writes the message and runs `check_record_history.py --branch --message` before the
+   document and the delta (§1). A `changes-required` may be overridden by the owner.
+5. The owner approves; the lead writes the message and runs `check_record_history.py --branch --message` before the
    merge.
 
-## 8. Removed guards
+## 6. Removed guards
 
-This revision removes the waiver trailer and waiver-ID matching, append-only numbered rounds, the post-freeze header
-delta, and the change header. The losses are accepted: a default working review is unverifiable, a default
-`changes-required` is advisory, and `design-review` without persistence leaves only the trailer. The controls are
-the owner's judgement, `persisted-review` when evidence matters, and the merge grammar's `Reviewed` pin.
+This revision retires the persisted review and the second reviewer. A persisted record was a second immutable copy
+of the working review; it needed its own commit, `[skip ci]` rule, one-file rule, and add-only rule, and it drifted
+from the review it copied. The losses are accepted: a working review is unverifiable, `changes-required` is advisory,
+and `design-review` leaves only branch history. The controls are the owner's judgement and the merge grammar's
+`Reviewed` pin, which equals the second parent for every non-docs-only merge.

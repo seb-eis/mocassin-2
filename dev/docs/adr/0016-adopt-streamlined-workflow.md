@@ -4,6 +4,7 @@
 - **Date:** 2026-12-04
 - **Owner:** Sebastian Eisele
 - **Supersedes:** — (replaces the planning tree and its process records)
+- **Superseded by:** 0017 (the persisted-review and second-reviewer extras only)
 
 ## Context
 

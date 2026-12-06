@@ -4,7 +4,6 @@ mode: subagent
 model: opencode-go/deepseek-v4.1-flash
 permissions:
   - { action: edit, resource: "*", effect: deny }
-  - { action: edit, resource: "dev/docs/reviews/*.md", effect: allow }
   - { action: edit, resource: ".tmp/reviews/*.md", effect: allow }
   - { action: subagent, resource: "*", effect: deny }
 ---
@@ -22,8 +21,8 @@ Your job:
   irreversible decisions are explicit, scope fits one change, and risks have owners; review the Spec axis;
 - for a completion review, review the frozen commit, the diff from the merge base, tests, documentation, and the
   design note when `design-review` applies; label every finding `Spec` or `Standards`;
-- write evidence, findings, and the verdict into the working document at `.tmp/reviews/<slug>.md`; when the change
-  declares `persisted-review`, the builder or lead copies it verbatim to `dev/docs/reviews/<slug>.md`;
+- write evidence, findings, and the verdict into the working document at `.tmp/reviews/<slug>.md`; no committed
+  review record is created, ever;
 - never rewrite an earlier working document; a later round is a new review by a fresh context.
 
 Scope the review to the frozen commit and its diff from the merge base, the tests and documentation that diff

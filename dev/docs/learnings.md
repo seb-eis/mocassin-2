@@ -8,8 +8,8 @@ only when a failure suggests a rule; keep it short and concrete.
 **Failure.** A work-package tree, dashboard, closeout JSON, and cumulative approval report took eight review rounds;
 the last two audits blocked only on a stale status row.
 
-**Rule.** The merge commit is the durable artifact. Planning records are replaced by a working review, an optional
-persisted review, ADRs, and research notes.
+**Rule.** The merge commit is the durable artifact. Planning records are replaced by a working review, ADRs, and
+research notes; no review record is committed.
 
 **Enforced by.** `dev/docs/process/records.md`; the deleted planning tree.
 
@@ -18,10 +18,10 @@ persisted review, ADRs, and research notes.
 **Failure.** Code landed after the reviewed commit while the record still named the old one, so the review did not
 cover what merged.
 
-**Rule.** The reviewer pins a full 40-hex frozen commit. Without `persisted-review`, `Reviewed` equals the second
-parent; with it, `Reviewed` equals every persisted completion block's frozen commit.
+**Rule.** The reviewer pins a full 40-hex frozen commit. `Reviewed` equals the second parent for every
+non-docs-only merge.
 
-**Enforced by.** `check_record_history.py` merge and persisted-record checks; `dev/docs/process/workflow.md`.
+**Enforced by.** `check_record_history.py` merge checks; `dev/docs/process/workflow.md`.
 
 ## 3. Fresh context is the review's only real independence
 
@@ -36,10 +36,10 @@ fixes a finding.
 
 **Failure.** A later commit rewrote an earlier verdict and a merge conflict resolution dropped a finding.
 
-**Rule.** A persisted review is immutable; the only removal is a strict revert. A default working review is
-uncommitted and is not claimed as durable history.
+**Rule.** The merge commit pins the reviewed SHA. The working review is uncommitted and is not claimed as durable
+history; there is no second editable copy.
 
-**Enforced by.** `check_record_history.py` persisted-record and strict-revert checks; `dev/docs/process/reviews.md`.
+**Enforced by.** `check_record_history.py` merge and strict-revert checks; `dev/docs/process/reviews.md`.
 
 ## 5. A "type" field is a promise the checker cannot keep
 
@@ -111,9 +111,10 @@ from the new base and is checked normally. Never repeat a rewrite.
 
 **Failure.** A local review file was treated as evidence after a fresh clone, where it no longer existed.
 
-**Rule.** A working review is ignored, uncommitted, and local. Ask for `persisted-review` when the evidence matters.
+**Rule.** A working review is ignored, uncommitted, and local. The merge commit is the durable artifact; no copy is
+committed.
 
-**Enforced by.** `dev/docs/process/reviews.md` and the persisted-record checker.
+**Enforced by.** `dev/docs/process/reviews.md` and the retired review-path checks.
 
 ## 13. A view-model command test is not a UI-binding test
 
@@ -125,3 +126,15 @@ view-model test proves the behaviour behind the seam, not that the seam is reach
 
 **Enforced by.** The Add-button and `Ctrl+N` tests in `EditorKeyboardTests`, the read-only Add/Ctrl+N guard in
 `EditorReadOnlyTests`, and the New Project gesture test in `CommandCatalogTests`.
+
+## 14. A second immutable copy becomes boilerplate
+
+**Failure.** The optional persisted review copied the working review into `dev/docs/reviews/` and needed its own
+commit, `[skip ci]` rule, one-file rule, and add-only rule. The duplicate drifted from the review it copied and
+accumulated until an owner-approved cleanup deleted the legacy record.
+
+**Rule.** One working review; no committed record. The merge commit is the durable artifact, and `Reviewed` equals
+the second parent. The `persisted-review` and `second-reviewer` extras are retired.
+
+**Enforced by.** The retired-extra and review-path checks in `check_record_history.py`, `.githooks`,
+`dev/docs/process/reviews.md`, and [ADR 0017](adr/0017-retire-persisted-reviews.md).

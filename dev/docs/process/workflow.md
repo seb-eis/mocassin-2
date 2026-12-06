@@ -27,7 +27,7 @@ main
 - **Slug.** The slug is lowercase kebab-case (`[a-z0-9]+(?:-[a-z0-9]+)*`).
 - **Sub-branch.** An optional `change/<slug>/<part>` is squashed into its change branch and never merged to `main`.
 - **Direct commits.** Direct commits on the change branch are allowed.
-- **No default artifact.** A change has no header, no per-change tag, and no review record by default.
+- **No record artifact.** A change has no header, no per-change tag, and no committed review record, ever.
 - **Stop and ask.** Stop when scope, a public contract, a dependency, or a platform behaviour is ambiguous.
 - **Sync.** If `main` moves, merge it into the change branch, re-run the gates, re-freeze, and review again; never
   resolve a conflict at merge time.
@@ -55,12 +55,13 @@ Extras: none | <extra>(, <extra>)*
   A docs-only merge includes `./tools/verify.sh docs --require -> pass`,
   `./tools/verify.sh policy --require -> pass`, and the same branch checker. `platform-ci` adds
   `platform-ci:<targets> -> pass`; extra entries are allowed and truth is procedural.
-- **Reviewed.** A full 40-hex frozen completion commit. Without `persisted-review` it equals the second parent.
-  With `persisted-review` it equals every completion block's frozen commit.
+- **Reviewed.** A full 40-hex frozen completion commit, required for every non-docs-only merge; it equals the second
+  parent.
 - **Approved-by.** An owner token (`[A-Za-z0-9][A-Za-z0-9._-]*`), a space, and a valid ISO date. Identity and
   timing are procedural; the approval is the durable decision.
-- **Extras.** `none` alone, or a comma-separated subset in canonical order: `design-review`, `persisted-review`,
-  `second-reviewer`, `platform-ci`. Duplicates, unknown values, and `none` combined with another value fail.
+- **Extras.** `none` alone, or a comma-separated subset in canonical order: `design-review`, `platform-ci`.
+  Duplicates, unknown values, and `none` combined with another value fail. The retired `persisted-review` and
+  `second-reviewer` values fail every new branch and message.
 - **Trailer block.** The five lines are last, one line each, in the order above. `Reviewed` is omitted for a
   docs-only merge. No line follows `Extras`.
 
@@ -77,7 +78,7 @@ Extras: none | <extra>(, <extra>)*
   `Extras: none` and no `Reviewed`. No review runs. The merge tree equals the second parent's tree, so a record,
   design note, or header cannot appear at merge time.
 - **Examples.** A new ordinary page or a typo in `README.md` is docs-only. A change to `AGENTS.md`, a deleted
-  research note, or a new `dev/docs/reviews/<slug>.md` is not.
+  research note, or any `dev/docs/reviews/` path change is not.
 
 ## 5. Non-docs-only order
 
@@ -86,8 +87,8 @@ Extras: none | <extra>(, <extra>)*
 2. The builder merges current `main` into the change branch, runs `./tools/verify.sh all --require`, and freezes.
 3. The lead spawns one fresh completion reviewer with the brief in [`reviews.md`](reviews.md) §1.
 4. The reviewer writes `.tmp/reviews/<slug>.md` and returns a verdict. A Blocker or Major blocks.
-5. After a passing review, the owner approves. The owner may still approve a default `changes-required`; that is an
-   explicit override. A persisted `changes-required` blocks.
+5. After a passing review, the owner approves. The owner may still approve a `changes-required`; that is an
+   explicit override.
 6. The lead writes the merge message, runs `python3 tools/check_record_history.py --branch --message <file>`, and
    confirms `git merge-base main HEAD` equals `git rev-parse main`.
 7. The lead merges with `--no-ff`, checks that the first parent is the old `main` tip and the merge tree equals the
@@ -130,5 +131,5 @@ The range check in CI is the after-the-fact backstop: `python3 tools/check_recor
 - **History.** Published history is never rewritten or force-pushed, except the one owner-approved rewrite recorded
   in ADR 0016. No later rewrite is permitted.
 - **Rollback.** Revert a bad merge with a strict `git revert -m 1 <merge>`. The revert is the only commit that may
-  remove retained record content, and its tree must equal the merge's first parent.
+  remove retained content, and its tree must equal the merge's first parent.
 - **Later revert.** A revert after another commit changes the tree, so it is a normal change, not a strict revert.

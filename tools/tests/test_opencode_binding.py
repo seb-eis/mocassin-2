@@ -164,7 +164,6 @@ class BindingTests(unittest.TestCase):
             "docs/guide.md",
             "dev/docs/development/index.md",
             "dev/docs/development/code-structure.md",
-            "dev/docs/reviews/demo.md",
             "dev/docs/research/note.md",
         ):
             with self.subTest(path=path):
@@ -182,6 +181,7 @@ class BindingTests(unittest.TestCase):
             "dev/docs/learnings.md",
             "dev/docs/design/demo.md",
             "dev/docs/changes/demo.md",
+            "dev/docs/reviews/demo.md",
             "docs/design/demo.md",
             "docs/changes/demo.md",
             "docs/reviews/demo.md",
@@ -196,7 +196,7 @@ class BindingTests(unittest.TestCase):
 
     def test_review_agent_writes_only_reviews_and_cannot_spawn(self) -> None:
         rules = permission_rules(AGENTS / "review.md")
-        self.assertEqual(effective(rules, "edit", "dev/docs/reviews/demo.md"), "allow")
+        self.assertEqual(effective(rules, "edit", "dev/docs/reviews/demo.md"), "deny")
         self.assertEqual(effective(rules, "edit", ".tmp/reviews/demo.md"), "allow")
         for path in (
             "dev/docs/design/demo.md",
@@ -241,6 +241,8 @@ class BindingTests(unittest.TestCase):
             "docs/planning",
             "cross-cutting",
             "incident-and-rollback",
+            "persisted-review",
+            "second-reviewer",
             "dev-free",
             "senior",
         )
