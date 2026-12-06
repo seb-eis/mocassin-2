@@ -16,7 +16,7 @@ mod support;
 use mocassin_solver::kmc::{KmcEngine, KmcOptions};
 
 use support::initialize;
-use support::kmc::{force_direction, minimal_job, set_raw_s1_kt};
+use support::kmc::{force_direction, minimal_job, set_conf_kt, set_raw_s1_kt};
 
 struct CountingAllocator;
 
@@ -82,4 +82,26 @@ fn a_loop_of_successful_run_cycle_calls_allocates_nothing() {
         "run_cycle allocated on the success path"
     );
     assert_eq!(engine.context().counters.cycles, 1_001);
+
+    // The commit path resolves clusters, applies the state, moves trackers, and records histograms. Build the
+    // engine outside the measured region and measure the one start-unstable cycle that commits.
+    let mut commit_job = minimal_job(&[2, 0, 1]);
+    force_direction(&mut commit_job, 0, 0, 2);
+    set_conf_kt(&mut commit_job, -2.0);
+    let mut commit_context = initialize(commit_job);
+    let mut commit_engine =
+        KmcEngine::new(&mut commit_context, KmcOptions::default()).expect("commit engine");
+
+    reset();
+    let commit_outcome = commit_engine.run_cycle().expect("commit cycle");
+    assert_eq!(
+        commit_outcome.kind,
+        mocassin_solver::kmc::CycleOutcome::StartUnstable
+    );
+    let (commit_allocations, commit_bytes) = counters();
+    assert_eq!(
+        (commit_allocations, commit_bytes),
+        (0, 0),
+        "the commit path allocated"
+    );
 }

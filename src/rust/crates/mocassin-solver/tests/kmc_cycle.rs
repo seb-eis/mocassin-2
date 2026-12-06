@@ -16,10 +16,10 @@ use mocassin_solver::kmc::{CycleOutcome, KmcEngine, KmcError, KmcOptions};
 use mocassin_types::{ParticleId, SolverJobFlags};
 
 use support::kmc::{
-    RecordingTrace, acceptance_draw, all_members_match_lattice, force_direction, minimal_job,
-    particle_counts, seed_with_draw_between, seed_with_first_bounded_zero, set_cap, set_conf_kt,
-    set_flags, set_raw_s1_kt, set_rule_frequency, set_rule_state0, set_rule_state1, set_seed,
-    total_charge,
+    RecordingTrace, acceptance_draw, all_members_match_lattice, centered_kmc_job, force_direction,
+    force_directions, minimal_job, particle_counts, seed_with_draw_between,
+    seed_with_first_bounded_zero, set_cap, set_conf_kt, set_flags, set_raw_s1_kt,
+    set_rule_frequency, set_rule_state0, set_rule_state1, set_seed, set_site_kt, total_charge,
 };
 use support::{ceria, initialize, populated_kmc};
 
@@ -122,6 +122,11 @@ fn the_exact_occupation_precheck_rejects_an_invalid_state_particle() {
     let mut job = forced_job();
     set_rule_state1(&mut job, 0, &[0, 3, 0]);
     set_raw_s1_kt(&mut job, -1.0);
+    // A zero frequency factor would skip before energy if the frequency pre-check ran first. The exact check
+    // must still reject the data error, so this pins occupation-before-frequency ordering.
+    set_rule_frequency(&mut job, 0, 0.0);
+    set_cap(&mut job, 1.0);
+    set_seed(&mut job, seed_with_draw_between(0.0, 1.0));
     let mut ctx = initialize(job);
     let mut engine = KmcEngine::new(&mut ctx, KmcOptions::default()).expect("engine");
 
@@ -139,7 +144,7 @@ fn the_exact_occupation_precheck_rejects_an_invalid_state_particle() {
 }
 
 #[test]
-fn void_is_exempt_and_a_rule_valid_only_along_its_own_direction_is_accepted() {
+fn void_is_exempt_and_a_valid_rule_is_accepted() {
     let mut job = forced_job();
     set_rule_state1(&mut job, 0, &[0, 0, 0]);
     set_raw_s1_kt(&mut job, -1.0);
@@ -155,6 +160,98 @@ fn void_is_exempt_and_a_rule_valid_only_along_its_own_direction_is_accepted() {
     let mut engine = KmcEngine::new(&mut ctx, KmcOptions::default()).expect("engine");
     let outcome = engine.run_cycle().expect("own-direction rule is allowed");
     assert_eq!(outcome.kind, CycleOutcome::Accepted);
+}
+
+#[test]
+fn the_centered_fixture_rule_is_valid_only_along_its_own_direction() {
+    let mut job = centered_kmc_job();
+    force_direction(&mut job, 0, 0, 2);
+    set_site_kt(&mut job, 1, 0, 1e-9);
+    let mut ctx = initialize(job);
+    let mut engine = KmcEngine::new(&mut ctx, KmcOptions::default()).expect("engine");
+    let outcome = engine
+        .run_cycle()
+        .expect("the centered forward rule is accepted");
+    assert_eq!(outcome.kind, CycleOutcome::Accepted);
+    assert_eq!(outcome.rule, Some(mocassin_types::RuleId::new(0)));
+    assert_eq!(outcome.selected.direction.get(), 0);
+    assert_eq!(outcome.selected.position.get(), 0);
+    assert!(outcome.energies.is_some());
+}
+
+#[test]
+fn duplicate_state_codes_resolve_to_the_lowest_rule_id() {
+    let mut job = forced_job();
+    set_raw_s1_kt(&mut job, -1.0);
+    let mut ctx = initialize(job);
+    let mut engine = KmcEngine::new(&mut ctx, KmcOptions::default()).expect("engine");
+    let outcome = engine.run_cycle().expect("cycle");
+    assert_eq!(outcome.kind, CycleOutcome::EndUnstable);
+    assert_eq!(outcome.rule, Some(mocassin_types::RuleId::new(0)));
+
+    let mut job = minimal_job(&[1, 0, 2]);
+    force_direction(&mut job, 0, 0, 1);
+    set_raw_s1_kt(&mut job, -1.0);
+    let mut ctx = initialize(job);
+    let mut engine = KmcEngine::new(&mut ctx, KmcOptions::default()).expect("engine");
+    let outcome = engine.run_cycle().expect("cycle");
+    assert_eq!(outcome.kind, CycleOutcome::EndUnstable);
+    assert_eq!(outcome.rule, Some(mocassin_types::RuleId::new(2)));
+}
+
+#[test]
+fn a_selectable_count_change_refreshes_dt_for_the_next_cycle_only() {
+    let mut job = minimal_job(&[2, 0, 1]);
+    force_directions(&mut job, &[(0, 2, 0), (2, 1, 0), (2, 2, 0)]);
+    set_raw_s1_kt(&mut job, 1e-9);
+    set_seed(&mut job, seed_with_first_bounded_zero());
+    let mut ctx = initialize(job);
+    let dt_before = ctx.dt();
+    assert_eq!(ctx.pools.selectable_jump_count, 2);
+
+    let mut engine = KmcEngine::new(&mut ctx, KmcOptions::default()).expect("engine");
+    let outcome = engine.run_cycle().expect("cycle");
+    assert_eq!(outcome.kind, CycleOutcome::Accepted);
+    assert_eq!(outcome.time_advance_s, dt_before);
+    assert_eq!(engine.context().pools.selectable_jump_count, 1);
+    let dt_after = engine.context().dt();
+    assert!(
+        (dt_after - 2.0 * dt_before).abs() <= 1e-30,
+        "dt before {dt_before}, after {dt_after}"
+    );
+    assert!((engine.context().time_s() - dt_before).abs() <= 1e-30);
+}
+
+#[test]
+fn the_compensated_time_sum_matches_the_exact_total_and_beats_the_naive_sum() {
+    let mut job = forced_job();
+    set_rule_state0(&mut job, 0, &[0, 0, 0]);
+    set_rule_state0(&mut job, 1, &[0, 0, 0]);
+    set_cap(&mut job, 10.0);
+    let mut ctx = initialize(job);
+    let mut engine = KmcEngine::new(&mut ctx, KmcOptions::default()).expect("engine");
+    assert_eq!(engine.context().dt(), 0.1);
+
+    let steps: u32 = 100_000;
+    for _ in 0..steps {
+        let outcome = engine.run_cycle().expect("site-blocked cycle");
+        assert_eq!(outcome.kind, CycleOutcome::SiteBlocked);
+    }
+    let exact = f64::from(steps) * 0.1;
+    let mut naive = 0.0_f64;
+    for _ in 0..steps {
+        naive += 0.1;
+    }
+    let actual = engine.context().time_s();
+    assert!(
+        (actual - exact).abs() <= 1e-9,
+        "compensated {actual} is not the exact {exact}"
+    );
+    assert!(
+        (actual - exact).abs() < (naive - exact).abs(),
+        "compensated {actual} did not beat the naive {naive}"
+    );
+    assert_eq!(engine.context().counters.cycles, u64::from(steps));
 }
 
 #[test]

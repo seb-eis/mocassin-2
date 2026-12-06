@@ -63,6 +63,7 @@ pub struct KmcEngine<'a> {
     model: Arc<ParameterizedModel>,
     rules: RuleIndex,
     stats: StatisticsCollector,
+    time_sum: f64,
     time_compensation: f64,
     trace: Option<&'a mut dyn TraceSink>,
     terminal_zero_selectable: bool,
@@ -109,11 +110,13 @@ impl<'a> KmcEngine<'a> {
             options.max_statistics_bytes,
         )?;
 
+        let time_sum = ctx.time_s;
         let mut engine = Self {
             ctx,
             model,
             rules,
             stats,
+            time_sum,
             time_compensation: 0.0,
             trace: options.trace,
             terminal_zero_selectable: false,
@@ -422,15 +425,12 @@ impl<'a> KmcEngine<'a> {
     }
 
     /// Advances the simulated time by `dt` with a Neumaier compensated sum.
+    ///
+    /// `time_sum` is the un-compensated running sum and `time_compensation` the Neumaier correction; the
+    /// correction is never folded back into the next sum, so `ctx.time_s` exposes only `sum + compensation`.
     fn advance_time(&mut self, dt: f64) {
-        let total = self.ctx.time_s;
-        let sum = total + dt;
-        if total.abs() >= dt.abs() {
-            self.time_compensation += (total - sum) + dt;
-        } else {
-            self.time_compensation += (dt - sum) + total;
-        }
-        self.ctx.time_s = sum + self.time_compensation;
+        neumaier_add(&mut self.time_sum, &mut self.time_compensation, dt);
+        self.ctx.time_s = neumaier_total(self.time_sum, self.time_compensation);
     }
 
     /// Recomputes the time step after the selectable count or normalization changed.
@@ -468,6 +468,25 @@ impl<'a> KmcEngine<'a> {
     }
 }
 
+/// Adds one value to a running Neumaier sum and its correction.
+///
+/// The running sum stays un-compensated; callers expose `sum + compensation` at the boundary. This is the
+/// standard Neumaier loop and avoids feeding the correction back into the next addition.
+fn neumaier_add(sum: &mut f64, compensation: &mut f64, value: f64) {
+    let total = *sum + value;
+    if sum.abs() >= value.abs() {
+        *compensation += (*sum - total) + value;
+    } else {
+        *compensation += (value - total) + *sum;
+    }
+    *sum = total;
+}
+
+/// Returns the exposed compensated total.
+const fn neumaier_total(sum: f64, compensation: f64) -> f64 {
+    sum + compensation
+}
+
 /// The pre-state path occupations and mobile identities captured before a commit.
 #[derive(Clone, Copy)]
 struct PreState {
@@ -501,4 +520,32 @@ fn capture_pre_state(ctx: &SimulationContext, nodes: &[EnvId]) -> PreState {
         pre.mobile_id[index] = ctx.lattice.mobile_tracker_id(env);
     }
     pre
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{neumaier_add, neumaier_total};
+
+    #[test]
+    fn the_compensated_sum_beats_the_naive_sum_and_matches_the_exact_total() {
+        let steps = 1_000_000;
+        let step = 0.1;
+        let exact = steps as f64 * step;
+        let mut naive = 0.0_f64;
+        let mut sum = 0.0_f64;
+        let mut compensation = 0.0_f64;
+        for _ in 0..steps {
+            naive += step;
+            neumaier_add(&mut sum, &mut compensation, step);
+        }
+        let compensated = neumaier_total(sum, compensation);
+        assert!(
+            (compensated - exact).abs() <= 1e-9,
+            "compensated {compensated} is not the exact {exact}"
+        );
+        assert!(
+            (compensated - exact).abs() < (naive - exact).abs(),
+            "compensated {compensated} did not beat the naive {naive}"
+        );
+    }
 }

@@ -96,8 +96,8 @@ mocassin-sim batch --db <project.msl> --jobs <range|file>
 | 17 | Extension error |
 | 18 | Already completed |
 
-- Codes 0, 5, and 10–16 are the canonical solver/architecture table. This specification adds 17 and 18 and uses 5
-  for batch partial success. Code 13 is not redefined as "numerical only".
+- Codes 0, 5, and 10–18 are the canonical solver/architecture table. This specification uses 5 for batch partial
+  success, 17 for extension errors, and 18 for already completed. Code 13 is not redefined as "numerical only".
 - `SIGINT`/`SIGTERM` request a graceful stop: finish the current cycle/block, write state unless `NoSaving`,
   flush logs, and exit 15. A second signal exits immediately with 15.
 - `SIGUSR1` (Unix) dumps current statistics without stopping.

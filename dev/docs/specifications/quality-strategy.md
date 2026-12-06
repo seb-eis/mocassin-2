@@ -572,7 +572,8 @@ solver with the same binary, platform, package, and seed.
   records draws/s, refill cost, state round-trip, and fork cost against the documented budget; a >10 %
   regression is measured only against the same-runner-class entry in
   `tests/reference/bench/baselines.json` and is a release failure.
-- **CLI:** the dry-run golden, exit codes 0/5/10–16 with the architecture §7.3 meanings (5 reserved for the production solver CLI batch), parse-error remap,
+- **CLI:** the dry-run golden, exit codes 0/5/10–18 with the architecture §7.3 meanings (5 reserved for the
+  production solver CLI batch; 17/18 reserved for spec-19/spec-16), parse-error remap,
   help/version, logging formats, and the write-free guarantee. `--stdout` with `--dry-run` is a usage error; no
   job folder or log file is created. A doc-drift check compares the solver rows in `cli.md`,
   `solver-architecture.md`, and the solver specification with architecture §7.3.
@@ -671,10 +672,11 @@ solver with the same binary, platform, package, and seed.
   builds the KMC resume payload with the live mobile id mapping, tracker values, histograms, phase, cumulative
   pre-run/total goals. `RawMax` is never reset; a complete state is `AlreadyCompleted`/exit 18. The state crate
   stays neutral; a dependency-direction test enforces the seam.
-- **Errors/flags:** zero selectable after a state change, exact-occupation mismatch, duplicate rule code, and resume
-  mismatch are exit 12; non-finite factors/invariants are exit 13; sink I/O is exit 16. `noSaving`,
-  `noJumpLogging`, `useFastExp`, `deterministic` (disables the frequency pre-check), `usePrerun`, and dual DOF each
-  have a dedicated test.
+- **Errors/flags:** zero selectable after a state change, exact-occupation mismatch, and resume mismatch are exit
+  12; a legacy duplicate `(collection, StateCode0)` keeps the lowest rule id instead of failing (the compiler's
+  `CMP004` rejects ambiguity in newly written packages); non-finite factors/invariants are exit 13; sink I/O is
+  exit 16. `noSaving`, `noJumpLogging`, `useFastExp`, `deterministic` (disables the frequency pre-check),
+  `usePrerun`, and dual DOF each have a dedicated test.
 - **Tiers:** single-barrier residence time, 3-site conservation, selection, exact occupation, six outcomes,
   frequency pre-check, normalization, pre-run reset, abort/overshoot, `writeOutCount`, resume, same-seed
   determinism, flags, and the allocation proof are PR-fast; the real `step-13-populated` and `msl-v1` short runs

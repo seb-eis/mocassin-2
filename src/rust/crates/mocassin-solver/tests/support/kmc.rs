@@ -7,9 +7,9 @@ use std::sync::Arc;
 use mocassin_rng::Rng;
 use mocassin_solver::context::K_B_EV;
 use mocassin_solver::kmc::{CycleTrace, TraceSink};
-use mocassin_types::{JobPackage, ParticleId, SolverJobFlags, StateCode};
+use mocassin_types::{JobPackage, ParticleId, SimulationKind, SolverJobFlags, StateCode};
 
-use super::energy::{site_only_job, state_code};
+use super::energy::{clear_energies, site_only_job, state_code};
 
 /// Returns the thermal energy of a job in electronvolts.
 #[must_use]
@@ -32,20 +32,63 @@ pub fn minimal_job(particles: &[u8]) -> JobPackage {
     job
 }
 
-/// Restricts the selection space to one direction at one `(position, particle)`.
-pub fn force_direction(job: &mut JobPackage, direction: u32, position: u32, particle: u8) {
+/// Restricts the KMC selection space to the given `(position, particle, direction)` keys.
+pub fn force_directions(job: &mut JobPackage, keys: &[(u32, u8, u32)]) {
     let particles = job.model.counts.particle_count as usize;
     let positions = job.model.counts.position_count as usize;
     let mut counts = vec![0_u32; positions * particles];
-    counts[position as usize * particles + particle as usize] = 1;
+    let mut directions = vec![0_u32; positions * particles];
+    for &(position, particle, direction) in keys {
+        let key = position as usize * particles + particle as usize;
+        counts[key] = 1;
+        directions[key] = direction;
+    }
     let mut offsets = vec![0_u32; counts.len() + 1];
     for (index, count) in counts.iter().copied().enumerate() {
         offsets[index + 1] = offsets[index] + count;
     }
+    let mapping = (0..counts.len())
+        .filter(|key| counts[*key] == 1)
+        .map(|key| directions[key])
+        .collect();
     let model = Arc::make_mut(&mut job.model);
     model.transitions.jump_count = counts;
     model.transitions.jump_offsets = offsets;
-    model.transitions.jump_mapping = vec![direction];
+    model.transitions.jump_mapping = mapping;
+}
+
+/// Restricts the selection space to one direction at one `(position, particle)`.
+pub fn force_direction(job: &mut JobPackage, direction: u32, position: u32, particle: u8) {
+    force_directions(job, &[(position, particle, direction)]);
+}
+
+/// Builds a KMC job from the real-writer centered fixture geometry and masks.
+///
+/// The checked-in job is MMC; this clones the model and flips the job, simulation, and collection kind to KMC,
+/// clears the applied energies, and places particle 2 at the P0 start so the first forward rule matches.
+pub fn centered_kmc_job() -> JobPackage {
+    let mut job = super::centered();
+    job.kind = SimulationKind::Kmc;
+    job.settings.flags = SolverJobFlags::KMC_SIMULATION;
+    job.settings.target_mcsp = 100;
+    job.settings.pre_run_mcsp = 0;
+    job.settings.write_out_count = 0;
+    job.settings.max_attempt_frequency_hz = Some(1e13);
+    job.settings.normalization_energy_ev = None;
+    job.settings.electric_field_vm = 0.0;
+    job.optimizers.clear();
+
+    let simulation_index = job.settings.simulation_index as usize;
+    let model = Arc::make_mut(&mut job.model);
+    if let Some(simulation) = model.simulations.get_mut(simulation_index) {
+        simulation.kind = SimulationKind::Kmc;
+    }
+    for collection in &mut model.transitions.collections {
+        collection.kind = SimulationKind::Kmc;
+    }
+    clear_energies(model);
+    job.lattice.particles[0] = ParticleId::new(2);
+    job
 }
 
 /// Sets a rule's three six-bit state codes.
