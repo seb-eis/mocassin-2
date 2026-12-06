@@ -57,6 +57,8 @@ public sealed class EditorReadOnlyTests
 
                     var add = view.GetVisualDescendants().OfType<Button>()
                         .Single(button => AutomationProperties.GetName(button) == "Add model object");
+                    Assert.Contains(add, view.TableCard.GetVisualDescendants());
+                    Assert.DoesNotContain(add, view.ToolbarCard.GetVisualDescendants());
                     Assert.False(add.IsEffectivelyEnabled);
                     var particleCount = session.Project.Particles.Length;
                     var gestureUndoDepth = session.Document.UndoStack.Length;

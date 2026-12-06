@@ -342,6 +342,7 @@ set must not claim one. Adding a link surface is deferred.
 | Token | Comfortable | Compact | Use |
 | --- | --- | --- | --- |
 | `Mocassin.RegionGap` | `6` | `4` | gap and splitter track between cards |
+| `Mocassin.RegionGapSize` | `6` | `4` | double companion of `RegionGap` for `StackPanel.Spacing` and `Grid.RowSpacing` |
 | `Mocassin.RegionPadding` | `12` | `8` | region content inset |
 | `Mocassin.RegionHeaderPadding` | `12,8` | `8,6` | region header inset |
 | `Mocassin.CardPadding` | `16` | `12` | palette, settings, dialog, notification inset |
@@ -688,15 +689,23 @@ user can re-drag at any time; the drag persistence path is unchanged.
 
 ### 7.9 Model-editor card layout
 
-The master table and the detail/content pane are two **nested cards** inside the documents region card. Each pane
-uses the card chrome (`CardBackground`, `BorderBrush`, `BorderThickness`, `RadiusCard`) and the shared
-`RegionPadding` inset; the toolbar, banners, action bar, and auxiliary strip stay full-width strips above them.
-The documents card and tab strip remain continuous, so the editor adds no second outer margin or padding around
-the whole surface. The table surface and detail forms rely on the card inset and add no margin of their own; the
-table header and search row align to `ScrollGutterRight` instead of a second inset.
+Every model-editor content section is a **card in one vertical stack flush to the editor control edges**: the
+toolbar, the usage/read-only/pending-remove banners, the bulk action bar, the auxiliary panel, and the
+master/detail panes. The cards have no outer left, right, or top inset; only the inter-card gap separates them.
+The top stack uses `RegionGapSize` between cards, and the master/detail grid follows with one top gap. There are
+no full-width strip rows and no bottom-border banner treatment in the model editor. The toolbar, banners, action
+bar, and auxiliary panel use `RegionHeaderPadding`; the table and detail cards use `RegionPadding`, so all
+horizontal card edges and content insets line up.
 
-The pane boundary is a **6 px splitter track**, the same visible track and hit target as the shell splitters. The
-splitter remains focusable and keyboard-resizable, and the panes keep the 0.42/0.58 fraction model.
+Every card has the full `BorderThickness` on all sides and `RadiusCard`. The toolbar, action bar, and auxiliary
+panel use `CardBackground` + `BorderBrush`; the warning banners are rounded cards using
+`WarningBackground` + `WarningBorderBrush`. The model editor is the documented exception to the shell banner-strip
+rule in §7.7: its banners are cards in the editor stack, not full-width strips.
+
+The table and detail panes remain the two nested cards separated by a **6 px splitter track**, the same visible
+track and hit target as the shell splitters. The splitter has the standard 2 px `FocusBrush` focus adorner and
+remains keyboard-resizable; the panes keep the 0.42/0.58 fraction model. The Add action is the selection card's
+fixed footer below the row list, not a toolbar action; it keeps the shared Add command and `Ctrl+N` gesture.
 
 ## 8. Console tab model
 

@@ -116,7 +116,7 @@ public sealed class EditorKeyboardTests
     }
 
     [Fact]
-    public async Task TheToolbarAddButtonAddsAParticleAsOneUndoEntry()
+    public async Task TheSelectionCardFooterAddButtonAddsAParticleAsOneUndoEntry()
     {
         var entry = await ProjectFixtures.LoadCeriaAsync();
         await HeadlessSession.DispatchAsync(
@@ -136,6 +136,8 @@ public sealed class EditorKeyboardTests
                         .Single(button => AutomationProperties.GetName(button) == "Add model object");
                     Assert.True(add.IsEffectivelyVisible);
                     Assert.Same(editor.AddCommand, add.Command);
+                    Assert.Contains(add, view.TableCard.GetVisualDescendants());
+                    Assert.DoesNotContain(add, view.ToolbarCard.GetVisualDescendants());
                     var point = add.TranslatePoint(
                         new Point(add.Bounds.Width / 2, add.Bounds.Height / 2),
                         window) ?? throw new InvalidOperationException("The Add button is not attached to the window.");
