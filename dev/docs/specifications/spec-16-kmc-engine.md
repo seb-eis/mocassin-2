@@ -298,7 +298,8 @@ $$dt = \frac{dof \cdot K_{norm}}{\nu_{max} \cdot N_{selectable}}$$
   - if `raw_forward > 1.0`, return without updating `RawMax` (the original `MC_CONST_JUMPLIMIT_MAX` early
     return, so the reverse term is not reached);
   - otherwise set `RawMax = max(RawMax, raw_forward)`, then if `b01 < b10` also set
-    `RawMax = max(RawMax, acceptance_exponential(-b10, use_fast_exp))`.
+    `RawMax = max(RawMax, acceptance_exponential(b10, use_fast_exp))` (the kernel is `exp(-barrier)`, so this is
+    the reverse `exp(-b10)` term).
   This is the exact original back-jump-safe rule. `RawMax` is monotone and is never updated in the main run.
 - At pre-run completion:
   - `overshoot = mcs - pre_run_goal` (saturating);

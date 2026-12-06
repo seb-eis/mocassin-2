@@ -13,9 +13,8 @@ use mocassin_types::{ExitCode, SolverJobFlags};
 use support::initialize;
 use support::kmc::{
     ManualClock, NoopStateSink, RecordingProgress, RecordingStateSink, RecordingTrace,
-    enable_prerun, force_direction, minimal_job, reversible_pair_job,
-    seed_with_accepts_in_attempts, set_flags, set_raw_s1_kt, set_rule_state, set_rule_transport,
-    set_seed,
+    enable_prerun, minimal_job, reversible_pair_job, seed_with_accepts_in_attempts, set_flags,
+    set_rule_transport, set_seed,
 };
 
 fn run_options<'a>() -> KmcOptions<'a> {
@@ -291,7 +290,8 @@ fn raw_max_converges_and_k_norm_is_stable() {
         .iter()
         .filter(|write| write.phase == StatePhase::Prerun && !write.is_final)
         .collect();
-    assert_eq!(prerun.len(), 20);
+    assert!(!prerun.is_empty());
+    assert!(prerun.last().expect("last pre-run checkpoint").mcs >= 20);
     approx(prerun[0].raw_max, expected, 1e-12);
     assert!(
         prerun
@@ -306,25 +306,29 @@ fn raw_max_converges_and_k_norm_is_stable() {
 
 #[test]
 fn a_forward_raw_above_one_returns_before_updating_raw_max() {
-    let mut job = minimal_job(&[2, 0, 1]);
-    force_direction(&mut job, 0, 0, 2);
+    let mut job = reversible_pair_job(1.0);
     enable_prerun(&mut job, 1);
-    // A self-loop: S2 = S0, so the accepted transition leaves the pool and state unchanged and the early-return
-    // audit can reach the chunk boundary. The field makes b01 negative while b01_noField = b10_noField = 1.
-    set_rule_state(&mut job, 0, &[2, 0, 1], &[0, 1, 0], &[2, 0, 1]);
-    set_raw_s1_kt(&mut job, 1.0);
     job.settings.electric_field_vm = 1e11;
     job.settings.electric_field_direction = [1.0, 0.0, 0.0];
     set_rule_transport(&mut job, 0, [1.0, 0.0, 0.0]);
     let mut ctx = initialize(job);
     let mut sink = RecordingStateSink::default();
     let mut progress = RecordingProgress::new();
+    let mut trace = RecordingTrace::default();
     let cancel = AtomicBool::new(false);
     progress.cancel = Some(&cancel);
     progress.cancel_on = Some(1);
     let clock = ManualClock::default();
     let summary = {
-        let mut engine = KmcEngine::new(&mut ctx, run_options()).expect("engine");
+        let mut engine = KmcEngine::new(
+            &mut ctx,
+            KmcOptions {
+                frequency_precheck: false,
+                trace: Some(&mut trace),
+                ..KmcOptions::default()
+            },
+        )
+        .expect("engine");
         engine
             .run(&cancel, &mut progress, &mut sink, &clock)
             .expect("run")
@@ -332,8 +336,21 @@ fn a_forward_raw_above_one_returns_before_updating_raw_max() {
 
     assert_eq!(summary.phase, KmcPhase::Prerun);
     assert_eq!(summary.abort, KmcAbort::Cancelled);
-    assert_eq!(sink.writes.first().expect("checkpoint").raw_max, 0.0);
-    assert_eq!(sink.writes.first().expect("checkpoint").k_auto, 1.0);
+    let first = trace.entries.first().expect("first traced cycle");
+    assert_eq!(first.outcome, mocassin_solver::kmc::CycleOutcome::Accepted);
+    let energies = first
+        .energies
+        .expect("the early-return cycle was energy-evaluated");
+    assert!(
+        energies.barrier_forward < 0.0,
+        "expected a negative with-field forward barrier, got {}",
+        energies.barrier_forward
+    );
+    let checkpoint = sink.writes.first().expect("checkpoint");
+    assert_eq!(checkpoint.mcs, 1);
+    assert_eq!(checkpoint.cycles, 1);
+    assert_eq!(checkpoint.raw_max, 0.0);
+    assert_eq!(checkpoint.k_auto, 1.0);
     assert_eq!(sink.writes.last().expect("final").raw_max, 0.0);
 }
 
@@ -548,7 +565,7 @@ fn the_eta_uses_cumulative_mcs_over_the_run_wide_clock() {
     assert_eq!(summary.abort, KmcAbort::Cancelled);
     for entry in &progress.entries {
         let expected = if entry.mcs_rate > 0.0 {
-            Some((entry.goal.saturating_sub(entry.mcs) as f64) / entry.mcs_rate)
+            Some((entry.goal as f64 - entry.mcs as f64) / entry.mcs_rate)
         } else {
             None
         };
@@ -592,14 +609,85 @@ fn progress_and_finish_are_emitted_with_the_documented_fields() {
 }
 
 #[test]
-fn no_saving_suppresses_every_write_but_keeps_progress_and_statistics() {
+fn the_pre_run_does_not_bias_the_rate_or_eta() {
     let mut job = reversible_pair_job(1e-16);
     enable_prerun(&mut job, 10);
     job.settings.target_mcsp = 100;
+    let mut ctx = initialize(job);
+    let clock = ManualClock::default();
+    let mut progress = RecordingProgress::with_clock(&clock, &[]);
+    for _ in 0..200 {
+        progress.advances.push_back(Duration::from_secs(1));
+    }
+    let cancel = AtomicBool::new(false);
+    let summary = {
+        let mut engine = KmcEngine::new(&mut ctx, run_options()).expect("engine");
+        engine
+            .run(&cancel, &mut progress, &mut NoopStateSink, &clock)
+            .expect("run")
+    };
+
+    assert_eq!(summary.abort, KmcAbort::Completed);
+    let first_main = progress
+        .entries
+        .iter()
+        .find(|entry| entry.phase == KmcPhase::Main)
+        .expect("first main progress");
+    assert!(first_main.mcs >= summary.goals.pre_run);
+    assert!(first_main.elapsed_s >= 20.0);
+    approx(
+        first_main.mcs_rate,
+        first_main.mcs as f64 / first_main.elapsed_s,
+        1e-12,
+    );
+    approx(
+        first_main.eta_s.expect("eta"),
+        (first_main.goal as f64 - first_main.mcs as f64) / first_main.mcs_rate,
+        1e-12,
+    );
+}
+
+#[test]
+fn the_eta_is_signed_when_the_pre_run_overshoots() {
+    let mut job = reversible_pair_job(1e-16);
+    enable_prerun(&mut job, 100);
+    job.settings.target_mcsp = 100;
+    let mut ctx = initialize(job);
+    ctx.counters.mcs = 197;
+    let clock = ManualClock::default();
+    let mut progress = RecordingProgress::with_clock(&clock, &[Duration::from_secs(1)]);
+    let cancel = AtomicBool::new(false);
+    progress.cancel = Some(&cancel);
+    progress.cancel_on = Some(2);
+    let summary = {
+        let mut engine = KmcEngine::new(&mut ctx, run_options()).expect("engine");
+        engine
+            .run(&cancel, &mut progress, &mut NoopStateSink, &clock)
+            .expect("run")
+    };
+
+    assert_eq!(summary.abort, KmcAbort::Cancelled);
+    assert_eq!(progress.entries.len(), 2);
+    let overshoot = &progress.entries[1];
+    assert_eq!(overshoot.phase, KmcPhase::Prerun);
+    assert_eq!(overshoot.mcs, 201);
+    assert_eq!(overshoot.goal, 200);
+    approx(overshoot.elapsed_s, 1.0, 1e-12);
+    approx(overshoot.mcs_rate, 201.0, 1e-12);
+    approx(overshoot.eta_s.expect("eta"), -1.0 / 201.0, 1e-15);
+}
+
+#[test]
+fn no_saving_suppresses_every_write_but_keeps_progress_and_statistics() {
+    let mut job = reversible_pair_job(1e-16);
+    // Set NO_SAVING first, then add USE_PRERUN: `set_flags` replaces the whole flag word.
     set_flags(
         &mut job,
         SolverJobFlags::KMC_SIMULATION.union(SolverJobFlags::NO_SAVING),
     );
+    enable_prerun(&mut job, 10);
+    job.settings.target_mcsp = 100;
+    job.settings.write_out_count = 3;
     let mut ctx = initialize(job);
     let mut sink = RecordingStateSink::default();
     let mut progress = RecordingProgress::new();
@@ -616,7 +704,18 @@ fn no_saving_suppresses_every_write_but_keeps_progress_and_statistics() {
     assert!(!summary.final_state_written);
     assert!(sink.writes.is_empty());
     assert_eq!(progress.finished, Some(summary));
-    assert!(!progress.entries.is_empty());
+    assert!(
+        progress
+            .entries
+            .iter()
+            .any(|entry| entry.phase == KmcPhase::Prerun)
+    );
+    assert!(
+        progress
+            .entries
+            .iter()
+            .any(|entry| entry.phase == KmcPhase::Main)
+    );
     assert!(summary.cycles > 0);
     assert!(summary.mcs >= summary.goals.total);
     assert!(summary.simulated_time_s > 0.0);

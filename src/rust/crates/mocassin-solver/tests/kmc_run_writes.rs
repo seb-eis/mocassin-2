@@ -264,6 +264,60 @@ fn a_prerun_terminal_chunk_writes_a_checkpoint_then_a_final_state() {
 }
 
 #[test]
+fn a_cycle_error_writes_one_final_error_state_and_returns_the_error() {
+    let mut job = minimal_job(&[2, 0, 1]);
+    force_direction(&mut job, 0, 0, 2);
+    set_raw_s1_kt(&mut job, 1e-16);
+    job.settings.target_mcsp = 100;
+    let mut ctx = initialize(job);
+    let mut sink = RecordingStateSink::default();
+    let mut progress = RecordingProgress::new();
+    let clock = ManualClock::default();
+    let cancel = AtomicBool::new(false);
+    let error = {
+        let mut engine = KmcEngine::new(&mut ctx, options()).expect("engine");
+        engine
+            .run(&cancel, &mut progress, &mut sink, &clock)
+            .expect_err("cycle error")
+    };
+
+    assert_eq!(error.exit_code().code(), 12);
+    assert!(matches!(error, KmcError::Context(_)));
+    assert_eq!(sink.writes.len(), 1);
+    let final_write = &sink.writes[0];
+    assert_eq!(final_write.phase, StatePhase::Main);
+    assert_eq!(final_write.reason, "error");
+    assert!(final_write.is_final);
+    assert!(progress.finished.is_none());
+}
+
+#[test]
+fn a_normalization_error_writes_a_final_error_state() {
+    let mut job = reversible_pair_job(1e-16);
+    enable_prerun(&mut job, 10);
+    let mut ctx = initialize(job);
+    // Test-only corruption: the chunk-boundary recomputation must fail closed after the first pre-run chunk.
+    ctx.normalization.k_fix = f64::NAN;
+    let mut sink = RecordingStateSink::default();
+    let mut progress = RecordingProgress::new();
+    let clock = ManualClock::default();
+    let cancel = AtomicBool::new(false);
+    let error = {
+        let mut engine = KmcEngine::new(&mut ctx, options()).expect("engine");
+        engine
+            .run(&cancel, &mut progress, &mut sink, &clock)
+            .expect_err("normalization error")
+    };
+
+    assert_eq!(error.exit_code().code(), 13);
+    assert_eq!(sink.writes.len(), 1);
+    assert_eq!(sink.writes[0].phase, StatePhase::Prerun);
+    assert_eq!(sink.writes[0].reason, "error");
+    assert!(sink.writes[0].is_final);
+    assert!(progress.finished.is_none());
+}
+
+#[test]
 fn a_state_sink_failure_stops_the_run_with_exit_16() {
     let mut job = reversible_pair_job(1e-16);
     enable_prerun(&mut job, 10);

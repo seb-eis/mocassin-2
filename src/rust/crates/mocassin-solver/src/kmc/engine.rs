@@ -231,7 +231,9 @@ impl<'a> KmcEngine<'a> {
                 if let Err(error) = self.recompute_normalization() {
                     return self.cycle_error(error, KmcPhase::Prerun, state_sink);
                 }
-                self.write_state(state_sink, StatePhase::Prerun, "prerun", false)?;
+                if !self.settings.no_saving {
+                    self.write_state(state_sink, StatePhase::Prerun, "prerun", false)?;
+                }
                 progress.on_progress(&self.progress(
                     KmcPhase::Prerun,
                     self.goals.pre_run,
@@ -312,7 +314,9 @@ impl<'a> KmcEngine<'a> {
             );
             block_start = now;
             while targets.next(self.ctx.counters.mcs).is_some() {
-                self.write_state(state_sink, StatePhase::Main, "running", false)?;
+                if !self.settings.no_saving {
+                    self.write_state(state_sink, StatePhase::Main, "running", false)?;
+                }
             }
             progress.on_progress(&self.progress(KmcPhase::Main, self.goals.total, boundary));
 
@@ -437,7 +441,7 @@ impl<'a> KmcEngine<'a> {
 
     fn progress(&self, phase: KmcPhase, goal: u64, boundary: Boundary) -> KmcProgress {
         let eta_s = if boundary.mcs_rate > 0.0 {
-            Some(goal.saturating_sub(self.ctx.counters.mcs) as f64 / boundary.mcs_rate)
+            Some((goal as f64 - self.ctx.counters.mcs as f64) / boundary.mcs_rate)
         } else {
             None
         };
@@ -479,18 +483,12 @@ impl<'a> KmcEngine<'a> {
         let Some(energies) = outcome.energies else {
             return;
         };
-        let raw_forward = acceptance_exponential(energies.barrier_forward, self.use_fast_exp);
-        if raw_forward > 1.0 {
-            return;
-        }
-        let mut raw = self.ctx.normalization.raw_max.max(raw_forward);
-        if energies.barrier_forward < energies.barrier_backward {
-            raw = raw.max(acceptance_exponential(
-                -energies.barrier_backward,
-                self.use_fast_exp,
-            ));
-        }
-        self.ctx.normalization.raw_max = raw;
+        self.ctx.normalization.raw_max = update_raw_max(
+            self.ctx.normalization.raw_max,
+            energies.barrier_forward,
+            energies.barrier_backward,
+            self.use_fast_exp,
+        );
     }
 
     fn recompute_normalization(&mut self) -> Result<(), KmcError> {
@@ -1025,6 +1023,27 @@ fn goal_overflow() -> KmcError {
     .into()
 }
 
+/// Applies the exact original back-jump-safe `RawMax` update to one energy-evaluated pre-run cycle.
+fn update_raw_max(raw_max: f64, b01: f64, b10: f64, use_fast_exp: bool) -> f64 {
+    update_raw_max_inner(raw_max, b01, b10, use_fast_exp).0
+}
+
+/// The update and a test-visible flag that the reverse branch was entered.
+fn update_raw_max_inner(raw_max: f64, b01: f64, b10: f64, use_fast_exp: bool) -> (f64, bool) {
+    let raw_forward = acceptance_exponential(b01, use_fast_exp);
+    if raw_forward > 1.0 {
+        return (raw_max, false);
+    }
+    let mut raw = raw_max.max(raw_forward);
+    let mut reverse_applied = false;
+    if b01 < b10 {
+        reverse_applied = true;
+        // `acceptance_exponential(barrier)` is `exp(-barrier)`, so the reverse `exp(-b10)` is called with `b10`.
+        raw = raw.max(acceptance_exponential(b10, use_fast_exp));
+    }
+    (raw, reverse_applied)
+}
+
 /// Adds one value to a running Neumaier sum and its correction.
 ///
 /// The running sum stays un-compensated; callers expose `sum + compensation` at the boundary. This is the
@@ -1081,7 +1100,21 @@ fn capture_pre_state(ctx: &SimulationContext, nodes: &[EnvId]) -> PreState {
 
 #[cfg(test)]
 mod tests {
-    use super::{neumaier_add, neumaier_total};
+    use super::{neumaier_add, neumaier_total, update_raw_max, update_raw_max_inner};
+
+    #[test]
+    fn the_back_jump_rule_is_exact() {
+        let e1 = (-1.0_f64).exp();
+        let e2 = (-2.0_f64).exp();
+        let (forward_dominates, reverse) = update_raw_max_inner(0.0, 1.0, 2.0, false);
+        assert!(reverse, "b01 < b10 must enter the reverse branch");
+        assert!((forward_dominates - e1).abs() <= 1e-15);
+        let (no_reverse, reverse) = update_raw_max_inner(0.0, 2.0, 1.0, false);
+        assert!(!reverse, "b01 >= b10 must not enter the reverse branch");
+        assert!((no_reverse - e2).abs() <= 1e-15);
+        assert_eq!(update_raw_max(0.5, 1.0, 2.0, false), 0.5);
+        assert_eq!(update_raw_max(0.0, -1.0, 5.0, false), 0.0);
+    }
 
     #[test]
     fn the_compensated_sum_beats_the_naive_sum_and_matches_the_exact_total() {

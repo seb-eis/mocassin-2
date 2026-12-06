@@ -29,7 +29,8 @@ the scientific trajectory and the run contract.
   1. compute `raw_forward = acceptance_exponential(b01, use_fast_exp)`;
   2. if `raw_forward > 1.0`, return without updating `RawMax`; the reverse term is not reached;
   3. otherwise set `RawMax = max(RawMax, raw_forward)`;
-  4. then, if `b01 < b10`, set `RawMax = max(RawMax, acceptance_exponential(-b10, use_fast_exp))`.
+  4. then, if `b01 < b10`, set `RawMax = max(RawMax, acceptance_exponential(b10, use_fast_exp))` — the
+     kernel is `exp(-barrier)`, so this is the reverse `exp(-b10)` term.
 - `RawMax` is monotone, is updated only during the pre-run, is preserved through the pre-run reset, and is
   restored unchanged on resume. The main run never updates it.
 - **Preserve the early return and the reverse branch.** The early return is the original over-normalization guard:
