@@ -18,8 +18,8 @@ research notes; no review record is committed.
 **Failure.** Code landed after the reviewed commit while the record still named the old one, so the review did not
 cover what merged.
 
-**Rule.** The reviewer pins a full 40-hex frozen commit. `Reviewed` equals the second parent for every
-non-docs-only merge.
+**Rule.** The reviewer pins a full 40-hex frozen commit. Every non-docs-only merge after ADR 0017 uses `Reviewed`
+equal to the second parent; the historical persisted merge keeps its legacy completion-block pin.
 
 **Enforced by.** `check_record_history.py` merge checks; `dev/docs/process/workflow.md`.
 
@@ -134,7 +134,7 @@ commit, `[skip ci]` rule, one-file rule, and add-only rule. The duplicate drifte
 accumulated until an owner-approved cleanup deleted the legacy record.
 
 **Rule.** One working review; no committed record. The merge commit is the durable artifact, and `Reviewed` equals
-the second parent. The `persisted-review` and `second-reviewer` extras are retired.
+the second parent after ADR 0017. The `persisted-review` and `second-reviewer` extras are retired.
 
 **Enforced by.** The retired-extra, review-path, and merged-tree checks in `check_record_history.py`,
 `dev/docs/process/reviews.md`, `dev/docs/process/gates.md`, and
