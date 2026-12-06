@@ -4,7 +4,7 @@
              xmlns:automation="using:Avalonia.Automation"
              x:Class="Mocassin.App.Views.Editors.Structure.StructureSummaryView"
              x:DataType="vm:StructureSummaryViewModel">
-  <StackPanel Spacing="8" Margin="14">
+  <StackPanel Spacing="8">
     <TextBlock Text="Structure summary" FontWeight="SemiBold" FontSize="{DynamicResource Mocassin.TitleFontSize}" />
     <TextBlock Text="{Binding PreviewStatus}" Classes="caption"
                automation:AutomationProperties.Name="Structure summary preview status" />

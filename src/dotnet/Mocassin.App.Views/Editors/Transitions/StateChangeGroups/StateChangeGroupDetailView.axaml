@@ -5,8 +5,8 @@
              x:Class="Mocassin.App.Views.Editors.Transitions.StateChangeGroups.StateChangeGroupDetailView"
              x:CompileBindings="False"
              x:DataType="vm:StateChangeGroupDetailViewModel">
-  <ScrollViewer Classes="scroll-gutter-right" Background="{DynamicResource Mocassin.WorkspaceBackground}">
-    <StackPanel Spacing="10" Margin="14">
+  <ScrollViewer Classes="scroll-gutter-right" Background="Transparent">
+    <StackPanel Spacing="10">
       <TextBlock Text="State-change group" FontWeight="SemiBold" FontSize="{DynamicResource Mocassin.TitleFontSize}" />
 
       <Grid ColumnDefinitions="120,*" RowDefinitions="Auto,Auto" RowSpacing="8">

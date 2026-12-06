@@ -42,9 +42,15 @@ internal sealed partial class ModelTableSurface : UserControl
     }
 
     /// <summary>
-    /// Gets or sets the detail pane whose first actionable field receives focus on <c>Tab</c>.
+    /// Gets or sets the detail pane whose first actionable field receives focus when no footer target is available.
     /// </summary>
     public Control? DetailPane { get; set; }
+
+    /// <summary>
+    /// Gets or sets the selection-card footer control that receives focus on the first forward <c>Tab</c> from the
+    /// table. When it is null, disabled, or hidden, focus falls through to the detail pane.
+    /// </summary>
+    public Control? NextTabTarget { get; set; }
 
     /// <summary>
     /// Raised when the surface wants the host to move focus into the detail pane and no pane is assigned.
@@ -60,6 +66,25 @@ internal sealed partial class ModelTableSurface : UserControl
     /// Gets the realized header grid, used by the headless tests.
     /// </summary>
     internal Grid Header => HeaderGrid;
+
+    /// <summary>
+    /// Moves focus to the selection-card footer, or to the detail pane's first actionable field when the footer is
+    /// unavailable.
+    /// </summary>
+    /// <returns><see langword="true"/> when a control received focus.</returns>
+    public bool FocusForwardTabTarget()
+    {
+        if (NextTabTarget is { } footer
+            && footer.Focusable
+            && footer.IsEffectivelyEnabled
+            && footer.IsEffectivelyVisible)
+        {
+            footer.Focus();
+            return true;
+        }
+
+        return FocusDetailFirstField();
+    }
 
     /// <summary>
     /// Moves focus to the detail pane's first actionable field.
@@ -313,7 +338,7 @@ internal sealed partial class ModelTableSurface : UserControl
             return;
         }
 
-        if (FocusDetailFirstField())
+        if (FocusForwardTabTarget())
         {
             args.Handled = true;
         }
@@ -324,7 +349,7 @@ internal sealed partial class ModelTableSurface : UserControl
         if (args.Key == Key.Tab && (args.KeyModifiers & (KeyModifiers.Shift | KeyModifiers.Control)) == 0)
         {
             args.Handled = true;
-            FocusDetailFirstField();
+            FocusForwardTabTarget();
             return;
         }
 

@@ -116,7 +116,7 @@ public sealed class EditorKeyboardTests
     }
 
     [Fact]
-    public async Task TheToolbarAddButtonAddsAParticleAsOneUndoEntry()
+    public async Task TheSelectionCardFooterAddButtonAddsAParticleAsOneUndoEntry()
     {
         var entry = await ProjectFixtures.LoadCeriaAsync();
         await HeadlessSession.DispatchAsync(
@@ -136,6 +136,8 @@ public sealed class EditorKeyboardTests
                         .Single(button => AutomationProperties.GetName(button) == "Add model object");
                     Assert.True(add.IsEffectivelyVisible);
                     Assert.Same(editor.AddCommand, add.Command);
+                    Assert.Contains(add, view.TableCard.GetVisualDescendants());
+                    Assert.DoesNotContain(add, view.ToolbarCard.GetVisualDescendants());
                     var point = add.TranslatePoint(
                         new Point(add.Bounds.Width / 2, add.Bounds.Height / 2),
                         window) ?? throw new InvalidOperationException("The Add button is not attached to the window.");
@@ -147,6 +149,54 @@ public sealed class EditorKeyboardTests
 
                     Assert.Equal(originalCount + 1, entry.Session.Project.Particles.Length);
                     Assert.Equal(undoDepth + 1, entry.Session.Document.UndoStack.Length);
+                }
+                finally
+                {
+                    window.Close();
+                }
+            });
+    }
+
+    [Fact]
+    public async Task TabFromTheListReachesTheAddFooterThenTheDetail()
+    {
+        var entry = await ProjectFixtures.LoadCeriaAsync();
+        await HeadlessSession.DispatchAsync(
+            () =>
+            {
+                using var editor = new ParticlesEditorViewModel(entry.Session, new ShellRegionsViewModel());
+                var document = new ModelEditorDocumentViewModel(ModelEditorDomains.Particles, editor);
+                var view = new ModelEditorDocumentView { DataContext = document };
+                var window = new Window { Width = 1000, Height = 700, Content = view };
+                window.Show();
+                HeadlessSession.Pump(window);
+                try
+                {
+                    Assert.True(editor.RequestSelection(
+                        entry.Project.Particles.First(particle => particle.Name == "O2-").Id.Value));
+                    HeadlessSession.Pump(window);
+                    Assert.All(
+                        view.Table.Rows.GetVisualDescendants().OfType<ListBoxItem>(),
+                        item => Assert.False(item.IsTabStop));
+
+                    view.Table.Rows.Focus();
+                    HeadlessSession.Pump(window);
+                    window.KeyPress(Key.Tab, RawInputModifiers.None, PhysicalKey.Tab, null);
+                    HeadlessSession.Pump(window);
+                    Assert.Same(view.Add, window.FocusManager?.GetFocusedElement());
+
+                    window.KeyPress(Key.Tab, RawInputModifiers.None, PhysicalKey.Tab, null);
+                    HeadlessSession.Pump(window);
+                    var detailField = Assert.IsType<TextBox>(window.FocusManager?.GetFocusedElement());
+                    Assert.Equal("Particle name", AutomationProperties.GetName(detailField));
+                    Assert.False(view.Table.Rows.IsKeyboardFocusWithin);
+
+                    window.KeyPress(Key.Tab, RawInputModifiers.None, PhysicalKey.Tab, null);
+                    HeadlessSession.Pump(window);
+                    var next = window.FocusManager?.GetFocusedElement();
+                    Assert.NotNull(next);
+                    Assert.NotSame(detailField, next);
+                    Assert.NotSame(view.Add, next);
                 }
                 finally
                 {

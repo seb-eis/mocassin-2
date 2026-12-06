@@ -26,6 +26,7 @@ internal sealed partial class ModelEditorDocumentView : UserControl
         InitializeComponent();
         DataContextChanged += (_, _) => AttachModel();
         TableSurface.DetailPane = DetailHost;
+        TableSurface.NextTabTarget = AddButton;
         TableSurface.TabToDetailRequested += (_, _) =>
         {
             var pending = viewModel?.Editor.ConsumePendingFocus();
@@ -40,6 +41,7 @@ internal sealed partial class ModelEditorDocumentView : UserControl
         };
         EditorSplitter.AddHandler(PointerReleasedEvent, OnSplitterReleased, RoutingStrategies.Bubble);
         AddHandler(KeyDownEvent, OnEditorKeyDown, RoutingStrategies.Tunnel, handledEventsToo: true);
+        AddButton.AddHandler(KeyDownEvent, OnAddKeyDown, RoutingStrategies.Bubble, handledEventsToo: true);
         EditorKeyGestures.ApplyOnEnter(DetailHost, () => viewModel?.Editor.Detail?.ApplyCommand);
         AttachedToVisualTree += (_, _) => Dispatcher.UIThread.Post(FocusInitial);
     }
@@ -53,6 +55,36 @@ internal sealed partial class ModelEditorDocumentView : UserControl
     /// Gets the detail host, used by the headless tests.
     /// </summary>
     internal ContentControl Detail => DetailHost;
+
+    /// <summary>
+    /// Gets the vertical stack of top content cards, used by the headless card tests.
+    /// </summary>
+    internal StackPanel TopCards => TopCardStack;
+
+    /// <summary>
+    /// Gets the toolbar card, used by the headless card tests.
+    /// </summary>
+    internal Border ToolbarCard => EditorToolbarCard;
+
+    /// <summary>
+    /// Gets the selection card, used by the headless card tests.
+    /// </summary>
+    internal Border TableCard => TableCardBorder;
+
+    /// <summary>
+    /// Gets the detail card, used by the headless card tests.
+    /// </summary>
+    internal Border DetailCard => DetailCardBorder;
+
+    /// <summary>
+    /// Gets the fixed Add footer inside the selection card, used by the headless tests.
+    /// </summary>
+    internal Grid TableFooter => TableFooterGrid;
+
+    /// <summary>
+    /// Gets the Add button, used by the headless tests.
+    /// </summary>
+    internal Button Add => AddButton;
 
     /// <summary>
     /// Gets the resizable master-detail grid, used by the headless splitter test.
@@ -98,6 +130,7 @@ internal sealed partial class ModelEditorDocumentView : UserControl
         }
 
         TableSurface.DetailPane = DetailHost;
+        TableSurface.NextTabTarget = AddButton;
         ApplyEditorFraction();
         ApplyPendingFocus();
     }
@@ -158,6 +191,20 @@ internal sealed partial class ModelEditorDocumentView : UserControl
         {
             args.Handled = true;
             viewModel.Editor.DuplicateCommand.Execute(null);
+        }
+    }
+
+    private void OnAddKeyDown(object? sender, KeyEventArgs args)
+    {
+        if (args.Key != Key.Tab
+            || (args.KeyModifiers & (KeyModifiers.Shift | KeyModifiers.Control)) != 0)
+        {
+            return;
+        }
+
+        if (TableSurface.FocusDetailFirstField())
+        {
+            args.Handled = true;
         }
     }
 

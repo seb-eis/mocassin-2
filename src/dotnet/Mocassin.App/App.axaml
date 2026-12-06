@@ -23,6 +23,8 @@
       <x:Double x:Key="Mocassin.CaptionLineHeight">16</x:Double>
 
       <Thickness x:Key="Mocassin.RegionGap">6</Thickness>
+      <x:Double x:Key="Mocassin.EditorCardGap">2</x:Double>
+      <Thickness x:Key="Mocassin.EditorVerticalInset">0,12,0,12</Thickness>
       <Thickness x:Key="Mocassin.RegionPadding">12</Thickness>
       <Thickness x:Key="Mocassin.RegionHeaderPadding">12,8</Thickness>
       <Thickness x:Key="Mocassin.CardPadding">16</Thickness>

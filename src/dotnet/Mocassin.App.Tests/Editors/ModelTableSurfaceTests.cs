@@ -31,7 +31,7 @@ public sealed class ModelTableSurfaceTests
             () =>
             {
                 using var editor = new TestParticleEditor(entry.Session, new Mocassin.App.ViewModels.Shell.ShellRegionsViewModel());
-                var (window, surface, _) = CreateWindow(editor, width, 640);
+                var (window, surface, _, _) = CreateWindow(editor, width, 640);
                 try
                 {
                     Assert.Equal(TestParticleEditor.TestColumns.Count, surface.Header.ColumnDefinitions.Count);
@@ -61,14 +61,14 @@ public sealed class ModelTableSurfaceTests
     [Theory]
     [InlineData(Key.Home, PhysicalKey.Home)]
     [InlineData(Key.End, PhysicalKey.End)]
-    public async Task HomeOrEndThenTabReachesTheDetailPane(Key key, PhysicalKey physicalKey)
+    public async Task HomeOrEndThenTabReachesTheFooterThenTheDetailPane(Key key, PhysicalKey physicalKey)
     {
         var entry = await ProjectFixtures.LoadCeriaAsync();
         await HeadlessSession.DispatchAsync(
             () =>
             {
                 using var editor = new TestParticleEditor(entry.Session, new Mocassin.App.ViewModels.Shell.ShellRegionsViewModel());
-                var (window, surface, detail) = CreateWindow(editor, 900, 640);
+                var (window, surface, detail, footer) = CreateWindow(editor, 900, 640);
                 try
                 {
                     Assert.All(
@@ -87,10 +87,17 @@ public sealed class ModelTableSurfaceTests
 
                     var focused = window.FocusManager?.GetFocusedElement();
                     Assert.True(
-                        ReferenceEquals(detail, focused),
+                        ReferenceEquals(footer, focused),
                         $"Focused {focused?.GetType().Name} name='{(focused as Control)?.Name}' "
-                        + $"withinList={surface.Rows.IsKeyboardFocusWithin} detailAttached={detail.IsAttachedToVisualTree()}");
+                        + $"withinList={surface.Rows.IsKeyboardFocusWithin} footerAttached={footer.IsAttachedToVisualTree()}");
 
+                    window.KeyPress(Key.Tab, RawInputModifiers.None, PhysicalKey.Tab, null);
+                    HeadlessSession.Pump(window);
+                    var detailFocused = window.FocusManager?.GetFocusedElement();
+                    Assert.True(
+                        ReferenceEquals(detail, detailFocused),
+                        $"Focused {detailFocused?.GetType().Name} name='{(detailFocused as Control)?.Name}' "
+                        + $"withinList={surface.Rows.IsKeyboardFocusWithin} detailAttached={detail.IsAttachedToVisualTree()}");
                 }
                 finally
                 {
@@ -121,7 +128,7 @@ public sealed class ModelTableSurfaceTests
             () =>
             {
                 using var editor = new TestParticleEditor(session, new Mocassin.App.ViewModels.Shell.ShellRegionsViewModel());
-                var (window, surface, _) = CreateWindow(editor, 900, 360);
+                var (window, surface, _, _) = CreateWindow(editor, 900, 360);
                 try
                 {
                     Assert.Equal(1_000, surface.Rows.ItemCount);
@@ -173,7 +180,7 @@ public sealed class ModelTableSurfaceTests
             });
     }
 
-    private static (Window Window, ModelTableSurface Surface, TextBox Detail) CreateWindow(
+    private static (Window Window, ModelTableSurface Surface, TextBox Detail, Button Footer) CreateWindow(
         TestParticleEditor editor,
         int width,
         int height)
@@ -181,13 +188,16 @@ public sealed class ModelTableSurfaceTests
         var detail = new TextBox { Name = "name" };
         var pane = new StackPanel();
         pane.Children.Add(detail);
+        var footer = new Button { Content = "Add", Name = "footer" };
         var surface = new ModelTableSurface
         {
             DataContext = editor,
             DetailPane = pane,
+            NextTabTarget = footer,
         };
         var root = new Grid();
         root.Children.Add(surface);
+        root.Children.Add(footer);
         root.Children.Add(new Border
         {
             Child = pane,
@@ -202,7 +212,7 @@ public sealed class ModelTableSurfaceTests
         };
         window.Show();
         HeadlessSession.Pump(window);
-        return (window, surface, detail);
+        return (window, surface, detail, footer);
     }
 
     private static Grid? FirstRowGrid(ModelTableSurface surface) =>

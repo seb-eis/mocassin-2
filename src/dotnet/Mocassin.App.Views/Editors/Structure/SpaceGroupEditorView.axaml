@@ -5,7 +5,7 @@
              xmlns:automation="using:Avalonia.Automation"
              x:Class="Mocassin.App.Views.Editors.Structure.SpaceGroupEditorView"
              x:DataType="vm:SpaceGroupEditorViewModel">
-  <StackPanel Spacing="8" Margin="14">
+  <StackPanel Spacing="8">
     <TextBlock Text="Space group" FontWeight="SemiBold" FontSize="{DynamicResource Mocassin.TitleFontSize}" />
 
     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
