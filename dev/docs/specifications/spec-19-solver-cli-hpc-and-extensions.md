@@ -44,6 +44,10 @@ mocassin-sim batch --db <project.msl> --jobs <range|file>
 ```
 
 - `--job` runs exactly one job and is the HPC-friendly form.
+- **Step 16 boundary.** The KMC engine is a library in `mocassin-solver` and is landed by spec-16 without this CLI
+  run path. Spec-19 owns the production `mocassin-sim` run path, the job-folder mapping, and the wiring of the
+  engine's `StateSink`, `StateSource`, `ProgressSink`, `Clock`, and `--jump-log-max-ev`. Until spec-19 lands, a
+  non-dry-run invocation remains a usage error.
 - `--jobs` accepts `1-100`, `1,3,5`, `1-10,15,20-30`, or `@jobs.txt`.
 - `batch` is a solver-only workstation convenience. It runs jobs in worker threads or processes, each with its
   own folder and context. Default `parallel = min(CPU count, jobs)`. The .NET `mocassin simulate` command is the
@@ -92,8 +96,8 @@ mocassin-sim batch --db <project.msl> --jobs <range|file>
 | 17 | Extension error |
 | 18 | Already completed |
 
-- Codes 0, 5, and 10–16 are the canonical solver/architecture table. This specification adds 17 and 18 and uses 5
-  for batch partial success. Code 13 is not redefined as "numerical only".
+- Codes 0, 5, and 10–18 are the canonical solver/architecture table. This specification uses 5 for batch partial
+  success, 17 for extension errors, and 18 for already completed. Code 13 is not redefined as "numerical only".
 - `SIGINT`/`SIGTERM` request a graceful stop: finish the current cycle/block, write state unless `NoSaving`,
   flush logs, and exit 15. A second signal exits immediately with 15.
 - `SIGUSR1` (Unix) dumps current statistics without stopping.

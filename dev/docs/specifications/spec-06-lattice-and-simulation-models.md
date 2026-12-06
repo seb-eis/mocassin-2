@@ -209,8 +209,11 @@ public enum ExecutionFlags { None = 0, NoSaving = 1, NoJumpLogging = 2, UseFastE
 - `TransitionIds` is an authored-order array; duplicates of the same `(kind, id)` are rejected (`SIM022`). A simulation
   may reference transitions also used by other simulations.
 - `TargetMcsp` is the number of successful steps per mobile particle for the main run.
-- `WriteOutCount` is the number of intermediate data-out calls; 0 writes only the final state. It is the original
-  `ISimulation.WriteOutCount` / UI "simulation block count".
+- `WriteOutCount` is the number of intermediate **main-run** data-out calls; 0 writes only the final main state.
+  `N > 0` writes up to `N` evenly spaced intermediate main states plus the final state (exactly `N` when the run
+  has `N` distinct targets). KMC pre-run checkpoints are written at the normalisation chunks and are not
+  controlled by this count (spec-16 §7/§8). It is the original `ISimulation.WriteOutCount` / UI "simulation block
+  count", given a precise main-run meaning.
 - `TimeLimitSeconds` is the wall-clock run limit; null means no limit; the default is P1Y (31,536,000 s).
 - `MinSuccessRate` is the lower abort rate in MCS/s (the solver defines the abort); null or 0 disables it, and 0
   canonicalizes to null so equivalent settings hash identically. It is deliberately not a fraction.

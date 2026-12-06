@@ -506,6 +506,15 @@ pub struct TransitionEnergies {
 }
 
 impl TransitionEnergies {
+    /// Returns the raw S1 site+pair contribution (node 0 excluded) used by the edge histogram.
+    ///
+    /// The full S1 is `s0 + raw_s1 + 0.5 * (s2 - s0)`; this accessor recovers the raw contribution without
+    /// re-deriving that formula in the KMC engine.
+    #[must_use]
+    pub fn raw_s1(&self) -> f64 {
+        self.s1 - self.s0 - 0.5 * (self.s2 - self.s0)
+    }
+
     /// Returns the no-field forward barrier used by start-unstable classification.
     #[must_use]
     pub const fn barrier_forward_no_field(self) -> f64 {

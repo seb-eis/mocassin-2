@@ -11,4 +11,5 @@ mod path;
 mod transition;
 
 pub use exponential::acceptance_exponential;
+pub(crate) use path::{MAX_PATH_NODES, resolve_rule_path};
 pub use transition::{EnergyEngine, ExchangeEnergies, TransitionEnergies};

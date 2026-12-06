@@ -490,8 +490,10 @@ Use explicit unit types at API boundaries to prevent Å/eV/K mix-ups:
 - Rust solver: `0` completed, `5` partial success for multi-job/batch commands (at least one job failed,
   others completed; reserved for the production CLI), `10` invalid arguments, `11` package error, `12` model/data error,
   `13` numerical failure **or internal invariant violation** (a caught panic is reported here), `14` aborted by
-  limit, `15` cancelled, `16` I/O error. Parse errors (unknown option, bad enum value, missing value) are `10`,
-  not the parser library's default; help and `--version` exit 0.
+  limit, `15` cancelled, `16` I/O error, `17` extension error (spec-19), `18` already completed (spec-16 engine
+  summary; spec-19 CLI). Parse errors (unknown option, bad enum value, missing value) are `10`,
+  not the parser library's default; help and `--version` exit 0. Step 16 is library-only and emits only 0 and
+  12–16/18 through its summary/error contract; the production CLI activates 17 and the process mapping in spec-19.
 - **12 versus 14.** `14` is a **run-time** abort by a configured limit (cycle target, wall clock, minimal rate)
   raised while a run is in progress. A job whose *context* cannot be represented — a package/limit combination
   the solver cannot allocate or index exactly — is a model/data error detected before the first cycle and is
