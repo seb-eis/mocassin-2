@@ -861,6 +861,41 @@ class RecordHistoryTests(unittest.TestCase):
         )
         self.assertEqual(errors, [])
 
+    def test_branch_message_retirement_fixture_passes(self) -> None:
+        """The --branch --message path applies the scoped retirement allowance."""
+        self.build_legacy_persisted()
+        branch = self.start_change("retire-readable")
+        self.commit_file(RETIREMENT_MARKER, "# 0017\n", "docs: record the retirement")
+        self.git("rm", "-q", LEGACY_RECORD)
+        self.git("commit", "-qm", "docs: delete the legacy record")
+        tip = self.head()
+        text = self.message("retire-readable", reviewed=tip)
+        errors, _ = check_branch(
+            self.root, branch, self.message_file(text)
+        )
+        self.assertEqual(errors, [])
+
+    def test_branch_no_message_retirement_fixture_passes(self) -> None:
+        """The scoped retirement allowance also applies without a message."""
+        self.build_legacy_persisted()
+        branch = self.start_change("retire-no-message")
+        self.commit_file(RETIREMENT_MARKER, "# 0017\n", "docs: record the retirement")
+        self.git("rm", "-q", LEGACY_RECORD)
+        self.git("commit", "-qm", "docs: delete the legacy record")
+        errors, _ = check_branch(self.root, branch)
+        self.assertEqual(errors, [])
+
+    def test_branch_no_message_deleting_another_review_path_fails(self) -> None:
+        """The deletion scope is enforced without a message too."""
+        self.build_legacy_persisted()
+        self.commit_file("dev/docs/reviews/other.md", "# Other\n", "docs: add another record")
+        branch = self.start_change("retire-other-no-message")
+        self.commit_file(RETIREMENT_MARKER, "# 0017\n", "docs: record the retirement")
+        self.git("rm", "-q", "dev/docs/reviews/other.md")
+        self.git("commit", "-qm", "docs: delete the other record")
+        errors, _ = check_branch(self.root, branch)
+        self.assertTrue(any("may not be deleted" in error for error in errors), errors)
+
     def test_branch_deleting_another_review_path_fails(self) -> None:
         self.build_legacy_persisted()
         self.commit_file("dev/docs/reviews/other.md", "# Other\n", "docs: add another record")

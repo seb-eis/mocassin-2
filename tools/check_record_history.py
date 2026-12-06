@@ -925,6 +925,9 @@ def check_branch(
             "the branch tip must not contain dev/docs/reviews/; persisted reviews are retired"
         )
 
+    # The scoped retirement allowance applies whether or not a message is supplied.
+    errors.extend(review_retirement_errors(changes))
+
     if message_path is None:
         return errors, tip
 
@@ -943,7 +946,6 @@ def check_branch(
     if not slug:
         return errors, tip
 
-    errors.extend(review_retirement_errors(changes))
     if fields.get("reviewed") is not None and fields["reviewed"] != tip:
         errors.append("Reviewed must equal the branch tip")
     return errors, tip
