@@ -2,8 +2,9 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:av="using:Avalonia">
   <av:Thickness x:Key="Mocassin.RegionGap">4</av:Thickness>
-  <x:Double x:Key="Mocassin.EditorCardGap">2</x:Double>
-  <av:Thickness x:Key="Mocassin.EditorVerticalInset">0,12,0,12</av:Thickness>
+  <av:Thickness x:Key="Mocassin.DocumentTabContentInset">4,0,4,0</av:Thickness>
+  <x:Double x:Key="Mocassin.EditorCardGap">4</x:Double>
+  <av:Thickness x:Key="Mocassin.EditorVerticalInset">0,4,0,4</av:Thickness>
   <av:Thickness x:Key="Mocassin.RegionPadding">8</av:Thickness>
   <av:Thickness x:Key="Mocassin.RegionHeaderPadding">8,6</av:Thickness>
   <av:Thickness x:Key="Mocassin.CardPadding">12</av:Thickness>
