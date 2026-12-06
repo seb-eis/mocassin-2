@@ -139,7 +139,7 @@
           x:Name="MasterDetailGrid">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="0.42*" MinWidth="280" />
-        <ColumnDefinition Width="6" />
+        <ColumnDefinition Width="4" />
         <ColumnDefinition Width="0.58*" />
       </Grid.ColumnDefinitions>
       <Border Grid.Column="0"
@@ -165,6 +165,8 @@
 
       <GridSplitter Grid.Column="1"
                     x:Name="EditorSplitter"
+                    Width="4"
+                    MinWidth="4"
                     ResizeDirection="Columns"
                     Background="Transparent"
                     Focusable="True"
