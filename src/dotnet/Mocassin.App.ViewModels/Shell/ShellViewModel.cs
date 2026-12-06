@@ -376,7 +376,7 @@ internal sealed partial class ShellViewModel : ObservableObject
             "New Project…",
             "Project",
             MenuKind.File,
-            new KeyGestureDescriptor("N", GestureModifier.Primary),
+            new KeyGestureDescriptor("N", GestureModifier.Primary | GestureModifier.Shift),
             NewProjectCommand);
         catalog.Add(
             "project.open",

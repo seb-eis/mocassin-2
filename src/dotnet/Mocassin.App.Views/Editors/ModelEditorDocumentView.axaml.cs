@@ -11,8 +11,8 @@ namespace Mocassin.App.Views.Editors;
 
 /// <summary>
 /// The master-detail model-editor document view: the table selects, the splitter resizes, and the detail pane
-/// edits. <c>Enter</c> applies the focused field/form, <c>Escape</c> reverts it, <c>Delete</c> asks for confirmation
-/// before removing, and <c>Ctrl+D</c> duplicates.
+/// edits. <c>Enter</c> applies the focused field/form, <c>Escape</c> reverts it, <c>Ctrl+N</c> adds a new object,
+/// <c>Delete</c> asks for confirmation before removing, and <c>Ctrl+D</c> duplicates.
 /// </summary>
 internal sealed partial class ModelEditorDocumentView : UserControl
 {
@@ -139,6 +139,16 @@ internal sealed partial class ModelEditorDocumentView : UserControl
         {
             args.Handled = true;
             viewModel.Editor.RequestRemove();
+            return;
+        }
+
+        if (args.Key == Key.N
+            && args.KeyModifiers == KeyModifiers.Control
+            && focused is not ComboBox { IsDropDownOpen: true }
+            && viewModel.Editor.AddCommand.CanExecute(null))
+        {
+            args.Handled = true;
+            viewModel.Editor.AddCommand.Execute(null);
             return;
         }
 

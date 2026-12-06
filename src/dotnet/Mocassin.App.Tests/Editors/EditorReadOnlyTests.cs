@@ -2,6 +2,8 @@
 
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Input;
 using Avalonia.VisualTree;
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Editing;
@@ -52,6 +54,20 @@ public sealed class EditorReadOnlyTests
                             == "Read-only project banner");
                     Assert.NotNull(banner);
                     Assert.True(banner!.IsEffectivelyVisible);
+
+                    var add = view.GetVisualDescendants().OfType<Button>()
+                        .Single(button => AutomationProperties.GetName(button) == "Add model object");
+                    Assert.False(add.IsEffectivelyEnabled);
+                    var particleCount = session.Project.Particles.Length;
+                    var gestureUndoDepth = session.Document.UndoStack.Length;
+                    view.Table.Rows.Focus();
+                    HeadlessSession.Pump(window);
+
+                    window.KeyPress(Key.N, RawInputModifiers.Control, PhysicalKey.N, null);
+                    HeadlessSession.Pump(window);
+
+                    Assert.Equal(particleCount, session.Project.Particles.Length);
+                    Assert.Equal(gestureUndoDepth, session.Document.UndoStack.Length);
 
                     Assert.True(editor.RequestSelection(entry.Project.Particles[0].Id.Value));
                     var detail = Assert.IsType<ParticleDetailViewModel>(editor.Detail);

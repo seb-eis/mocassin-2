@@ -350,7 +350,8 @@ An editor added later must satisfy all of the following before it is done:
    to the detail pane's first actionable field, including immediately after `Home` or `End`. A deterministic
    tunnel `KeyDown` handler is the fallback if one-shot navigation does not produce that. `Enter` on a focused
    row opens or focuses the detail, double-click is the same action, `Escape` reverts an uncommitted form,
-   `Delete` removes after confirmation, and `Ctrl+D` duplicates (24A framework).
+   `Ctrl+N` adds through the shared toolbar's **Add** command, `Delete` removes after confirmation, and `Ctrl+D`
+   duplicates (24A framework).
 
 ## 9. Verification
 

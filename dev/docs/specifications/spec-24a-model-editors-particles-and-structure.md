@@ -329,9 +329,11 @@ inside the structure editor.
   or `cell`), so the structure provider activates and focuses regardless of id. A stale path returns `null` and the
   shell reports it; nothing throws. An unregistered domain still produces the information notice.
 - **Commands.** Document-scoped commands carry the editor gestures: `Enter` applies the focused field or form,
-  `Escape` reverts it, `Ctrl+D` duplicates the selected row, and `Delete` removes after confirmation. Global
-  catalog entries are limited to opening editors from the Model menu and "Show usages"; gestures acting on a
-  focused editor stay document-local so two editors cannot claim the same key.
+  `Escape` reverts it, `Ctrl+N` adds the editor's next object and is also the toolbar **Add** button, `Ctrl+D`
+  duplicates the selected row, and `Delete` removes after confirmation. Global catalog entries are limited to
+  opening editors from the Model menu and "Show usages"; gestures acting on a focused editor stay document-local
+  so two editors cannot claim the same key. The shell's New Project gesture is `Ctrl+Shift+N`; a focused model
+  editor keeps `Ctrl+N` for Add.
 - **Dirty state** is owned by spec-23B; there is no second dirty tracker. A committed edit marks the document dirty
   through the coordinator; an uncommitted form does not.
 

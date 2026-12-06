@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 using CommunityToolkit.Mvvm.Input;
+using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Commands;
 
 namespace Mocassin.App.Tests.Commands;
@@ -77,6 +78,21 @@ public sealed class CommandCatalogTests
         Assert.Single(provider.CreateMenuItems(MenuKind.File));
         Assert.Single(provider.CreateMenuItems(MenuKind.View));
         Assert.Empty(provider.CreateMenuItems(MenuKind.Help));
+    }
+
+    [Fact]
+    public void NewProjectUsesCtrlShiftN()
+    {
+        using var host = new ShellTestHost();
+        var command = host.Shell.Commands.Find("project.new");
+
+        Assert.NotNull(command);
+        Assert.Equal(
+            new KeyGestureDescriptor("N", GestureModifier.Primary | GestureModifier.Shift),
+            command!.Gesture);
+        Assert.Equal(
+            "Ctrl+Shift+N",
+            new GestureFormatter(GesturePlatform.Linux).Format(command.Gesture!.Value));
     }
 
     [Fact]

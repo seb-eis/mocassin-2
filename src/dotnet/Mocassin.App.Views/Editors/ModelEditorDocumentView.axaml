@@ -12,7 +12,7 @@
             BorderBrush="{DynamicResource Mocassin.BorderBrush}"
             BorderThickness="0,0,0,1"
             Padding="10,4">
-      <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+      <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto">
         <TextBlock Text="{Binding Editor.Table.MatchCountText}"
                    VerticalAlignment="Center"
                    Foreground="{DynamicResource Mocassin.ForegroundMutedBrush}" />
@@ -22,11 +22,17 @@
                    Margin="12,0"
                    automation:AutomationProperties.Name="Editor validation summary" />
         <Button Grid.Column="2"
+                Content="Add"
+                Command="{Binding Editor.AddCommand}"
+                Margin="0,0,8,0"
+                ToolTip.Tip="Add a new object (Ctrl+N)"
+                automation:AutomationProperties.Name="Add model object" />
+        <Button Grid.Column="3"
                 Content="Show usages"
                 Command="{Binding Editor.ShowUsagesCommand}"
                 Margin="0,0,8,0"
                 automation:AutomationProperties.Name="Show the selected object's usages" />
-        <Button Grid.Column="3"
+        <Button Grid.Column="4"
                 Content="Open Problems"
                 Command="{Binding Editor.DiagnosticSummary.OpenProblemsCommand}"
                 IsVisible="{Binding Editor.DiagnosticSummary.HasDiagnostics}"
