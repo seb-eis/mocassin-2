@@ -9,10 +9,11 @@
 //! this crate never reads a package, never writes a package, and never opens SQLite.
 //!
 //! Step 14 builds the context. Step 15 adds the read-only transition-energy evaluator, fixed-order state
-//! application, and acceptance-exponential kernel; MMC exchange, benchmarks, and closeout follow in later
-//! Step 15 features.
+//! application, and acceptance-exponential kernel. Step 16 adds the KMC cycle engine and its live tracker and
+//! jump-histogram values; the pre-run/block orchestration and persistence seam follow in later Step 16 slices.
 
 #![forbid(unsafe_op_in_unsafe_fn)]
 
 pub mod context;
 pub mod energy;
+pub mod kmc;

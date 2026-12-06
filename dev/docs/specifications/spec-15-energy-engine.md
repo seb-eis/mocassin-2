@@ -80,6 +80,13 @@ pub struct TransitionEnergies {
     pub field_term: f64,            // -0.5 * field_scale * (rule.charge_transport_vector · ê)
 }
 
+impl TransitionEnergies {
+    /// The raw S1 contribution (site+pair only, node 0 excluded) used by the edge histogram.
+    pub fn raw_s1(&self) -> f64 {
+        self.s1 - self.s0 - 0.5 * (self.s2 - self.s0)
+    }
+}
+
 /// The MMC two-site exchange energies, in kT. `delta = s2 - s0`.
 pub struct ExchangeEnergies { pub s0: f64, pub s2: f64 }
 
@@ -148,7 +155,8 @@ b_{10} &= (s_1 - s_2) - \mathrm{field}
 - The S0/S2 sums, the 0.5 pair convention, and the cluster-at-centre rule are frozen plan content. The **S1 midpoint
   rule** has its first normative home here; it restates the original's default
   (`S1 = S0 + RawS1 + 0.5·conf`). `s_1` is the full S1; `barrier_forward = b_01` and `barrier_backward = b_10` (with
-  field). The **no-field classification variants** $b_{01}^{noField} = s_1 - s_0$ and
+  field). `raw_s1()` recovers the raw S1 site+pair contribution for the spec-16 edge histogram without re-deriving
+  the formula in the engine. The **no-field classification variants** $b_{01}^{noField} = s_1 - s_0$ and
   $b_{10}^{noField} = s_1 - s_2$ are what the engines compare against zero for start/end-unstable; they are derivable
   from the exposed values and exposed as named accessors so the two layers cannot disagree.
 - `E[env][p]` is the **site+pair** owner vector built by the context (in kT); `C[c][p]` is the separate per-centre

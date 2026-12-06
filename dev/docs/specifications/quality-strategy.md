@@ -572,7 +572,8 @@ solver with the same binary, platform, package, and seed.
   records draws/s, refill cost, state round-trip, and fork cost against the documented budget; a >10 %
   regression is measured only against the same-runner-class entry in
   `tests/reference/bench/baselines.json` and is a release failure.
-- **CLI:** the dry-run golden, exit codes 0/5/10–16 with the architecture §7.3 meanings (5 reserved for the production solver CLI batch), parse-error remap,
+- **CLI:** the dry-run golden, exit codes 0/5/10–18 with the architecture §7.3 meanings (5 reserved for the
+  production solver CLI batch; 17/18 reserved for spec-19/spec-16), parse-error remap,
   help/version, logging formats, and the write-free guarantee. `--stdout` with `--dry-run` is a usage error; no
   job folder or log file is created. A doc-drift check compares the solver rows in `cli.md`,
   `solver-architecture.md`, and the solver specification with architecture §7.3.
@@ -642,6 +643,47 @@ solver with the same binary, platform, package, and seed.
   small fixtures; the `MemoryReport` total within budget; zero allocations in hot accessors; a same-runner-class
   `baselines.json` entry (`rustContext`) with the 10 % rule. The ceria fixture is table-free; the clone is the
   pair/cluster-scale measurement.
+
+### 9.13 Kinetic Monte Carlo engine
+
+- **Boundary:** the library-only `mocassin-solver::kmc` module. It consumes the spec-14 context and spec-15 energy
+  engine, owns the six-outcome cycle, live tracker/histogram updates, pre-run normalization, the block loop, aborts,
+  and the state-write decision points. It does not own `.mcs` bytes or the production CLI. The sink/progress/clock
+  traits are the test seams.
+- **Cycle:** selection over the supercell pools is uniform over selectable directions; the rule is the exact
+  `StateCode0` match for the selected path; the exact per-direction occupation check runs before the frequency
+  pre-check; outcomes are classified end-unstable, start-unstable, then accept/reject. The draw order is
+  `next_bounded`, optional frequency `next_f64`, optional acceptance `next_f64`; no other RNG call is allowed.
+  `run_cycle` is allocation-free and error-capable (exit 12/13 propagates).
+- **Normalization/time:** `RawMax` uses the original early-return back-jump-safe rule on every energy-evaluated
+  pre-run cycle: a forward raw value above 1.0 returns before either update; otherwise the forward value is
+  applied and, when `b01 < b10`, the reverse `exp(-b10)` term is applied. `K_auto`/`K_norm` update after each
+  pre-run chunk; `dt = dof*K_norm/(nu_max*selectable)` is captured at selection and refreshed after a pre-run
+  chunk or a selectable-count change; time uses a compensated sum.
+- **Pre-run/main:** chunks are `max(1, pre_run/100)` cycles; reset zeroes per-particle counters, simulated time,
+  trackers, and histograms, keeps cumulative `mcs`/`cycles` and the run-wide wall clock, and adds the pre-run
+  overshoot once to `total`. `writeOutCount` is main-run only (`0` = final main state; `N > 0` = up to `N`
+  intermediate main states plus final); `prerun.mcs` checkpoints are per pre-run chunk; `NoSaving` suppresses
+  both; the final-write guarantee covers completion, limits, cancellation, and data errors.
+- **Aborts:** cancellation, completion, predictive wall-clock timeout after at least 1 s, and cumulative MCS/s
+  rate abort, in that order, at block boundaries. Completion wins over limits; cancellation wins over all. One
+  block of overshoot is documented and tested with an injected clock; the pre-run does not bias the rate or ETA.
+- **Resume:** the context restores lattice/counters/time/RNG/normalization; the solver-side `FileStateSource`
+  builds the KMC resume payload with the live mobile id mapping, tracker values, histograms, phase, cumulative
+  pre-run/total goals. `RawMax` is never reset; a complete state is `AlreadyCompleted`/exit 18. The state crate
+  stays neutral; a dependency-direction test enforces the seam.
+- **Errors/flags:** zero selectable after a state change, exact-occupation mismatch, and resume mismatch are exit
+  12; a legacy duplicate `(collection, StateCode0)` keeps the lowest rule id instead of failing (the compiler's
+  `CMP004` rejects ambiguity in newly written packages); non-finite factors/invariants are exit 13; sink I/O is
+  exit 16. `noSaving`, `noJumpLogging`, `useFastExp`, `deterministic` (disables the frequency pre-check),
+  `usePrerun`, and dual DOF each have a dedicated test.
+- **Tiers:** single-barrier residence time, 3-site conservation, selection, exact occupation, six outcomes,
+  frequency pre-check, normalization, pre-run reset, abort/overshoot, `writeOutCount`, resume, same-seed
+  determinism, flags, and the allocation proof are PR-fast; the real `step-13-populated` and `msl-v1` short runs
+  are PR-medium; the Criterion `kmc` bench is nightly/manual.
+- **Performance:** engine construction allocates once; `run_cycle` allocates zero; a same-runner-class `rustKmc`
+  entry records per-cycle medians with the 10% rule. The KMC throughput target against the original C solver is
+  recorded in the release benchmark.
 
 ## 10. Contract tests
 

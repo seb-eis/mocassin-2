@@ -386,6 +386,8 @@ context naming job/model and section; `kind()` unwraps for exit mapping.
 | Run aborted by a configured limit (reserved) | 14 |
 | Cancelled (reserved) | 15 |
 | I/O error | 16 |
+| Extension error (reserved for spec-19) | 17 |
+| Already completed (target already reached) | 18 |
 
 This table is the `mocassin-sim` process contract, not the .NET CLI table. A docs-drift check keeps the solver rows in
 the CLI reference, solver-architecture page, and this specification equal to it code-for-code.
@@ -532,7 +534,8 @@ payload version changes here.
   signatures, and column/payload consistency.
 - `ReaderLimits` is an envelope; a writer-valid package above a solver cap needs raised limits and is rejected clearly.
 - `RngStateV1`, `chacha12-v1`, draw semantics, and seed/fork derivations are reproducibility contracts.
-- Solver exits 0, 5, 10–16; parse errors remap to 10; the dry run is write-free.
+- Solver exits 0, 5, 10–18; 17/18 are reserved for spec-19's extension error and spec-16's already-completed
+  outcome, parse errors remap to 10, and the dry run is write-free.
 
 ## Acceptance criteria
 

@@ -38,6 +38,7 @@ fn a_three_site_migration_matches_the_hand_computed_s0_raw_s1_and_s2() {
     // S0 = 2 + 0 + 5 = 7; raw S1 = 3 + 4 = 7; S2 = 1 + 0 + 10 = 11.
     // conf = 4, S1 = 7 + 7 + 2 = 16, b01 = 9, b10 = 5.
     assert_close(energies.s0, 7.0 * scale);
+    assert_close(energies.raw_s1(), 7.0 * scale);
     assert_close(energies.s1, 16.0 * scale);
     assert_close(energies.s2, 11.0 * scale);
     assert_close(energies.barrier_forward, 9.0 * scale);
