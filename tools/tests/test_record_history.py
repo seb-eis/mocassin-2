@@ -905,6 +905,24 @@ class RecordHistoryTests(unittest.TestCase):
             any("only by the retirement change" in error for error in errors), errors
         )
 
+    def test_second_deletion_after_retirement_fails(self) -> None:
+        self.build_legacy_persisted()
+        self.mark_retirement()
+        self.commit_file(
+            LEGACY_RECORD, self.record_text(LEGACY_SLUG), "docs: reintroduce the record"
+        )
+        branch = self.start_change("delete-again")
+        self.git("rm", "-q", LEGACY_RECORD)
+        self.git("commit", "-qm", "docs: delete the record again")
+        tip = self.head()
+        text = self.message("delete-again", reviewed=tip)
+        errors, _ = check_branch(
+            self.root, branch, self.message_file(text)
+        )
+        self.assertTrue(
+            any("only by the retirement change" in error for error in errors), errors
+        )
+
     def test_branch_reviewed_mismatch_fails(self) -> None:
         built = self.build_non_docs(merge=False)
         text = self.message(reviewed=self.base)
