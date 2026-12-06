@@ -23,7 +23,7 @@
   and rules, the tests and builder evidence, the proposed `Extras`, any design note, and the neutral risk questions,
   never a desired verdict or the lead's chat history.
 - **Working review.** `.tmp/reviews/<slug>.md` is untracked and local. It is not a durable record and may be lost on
-  a fresh clone; `persisted-review` is the explicit choice to keep it.
+  a fresh clone. No committed review record is created, ever; the merge commit is the durable artifact.
 
 ## Examples
 

@@ -12,28 +12,29 @@ the machine-checkable part executable:
    ``Scope``, ``Verified``, optional ``Reviewed``, ``Approved-by`` and
    ``Extras`` trailers.  ``Reviewed`` is required for a non-docs-only merge and
    forbidden for a docs-only merge.
-3. ``Extras`` names only the canonical values, in order, without duplicates;
-   ``second-reviewer`` requires ``persisted-review``.
+3. ``Extras`` names only the canonical values ``design-review`` and
+   ``platform-ci``, in order, without duplicates.  The retired
+   ``persisted-review`` and ``second-reviewer`` values fail every new message
+   and branch.
 4. A docs-only merge carries ``Extras: none``, no ``Reviewed`` and touches no
    ``dev/docs/reviews/``, ``dev/docs/design/`` or ``dev/docs/changes/`` path.
    The always-code set includes ``AGENTS.md``, ``GLOSSARY.md``, ``SECURITY.md``,
    ``dev/docs/specifications/``, ``dev/docs/process/``, ``dev/docs/adr/``,
    ``dev/docs/learnings.md``, ``contracts/`` and ``.opencode/``.
-5. A ``persisted-review`` merge adds exactly ``dev/docs/reviews/<slug>.md``,
-   which must be new at the first parent; no merge may change another review
-   path.  Every commit after the persisted completion block's frozen commit,
-   through the merge's second parent, may change only that record.  The
-   completion block's frozen commit equals ``Reviewed``.  A
-   ``second-reviewer`` needs two distinct completion reviewers on that commit.
-   A ``design-review`` persisted record carries a design block whose note
-   exists at the named commit.
+5. Persisted reviews are retired, so no new merge adds or edits a
+   ``dev/docs/reviews/`` path and no non-legacy merged tree contains one.  The
+   only deletion allowed is the one-time removal of
+   ``dev/docs/reviews/16-kmc-engine.md`` by the retirement change that adds ADR
+   0017.  A historical merge that does not contain the retirement commit keeps
+   the legacy persisted-record grammar and may retain the inherited record, so
+   old history keeps its original meaning in ``--range`` mode.
 6. ``--branch [--message <file>]`` checks a change branch before merge against
    the exact current ``main`` tip.  The range mode is the after-the-fact
    backstop.
 
-The checker reads git objects, paths, the merge message and the tracked
-persisted record.  Reviewer freshness, owner identity, gate execution, the
-scope sentence, platform CI and branch or tag protection stay procedural.
+The checker reads git objects, paths and the merge message.  Reviewer freshness,
+owner identity, gate execution, the scope sentence, platform CI and branch or
+tag protection stay procedural.
 """
 
 from __future__ import annotations
@@ -70,7 +71,11 @@ ALWAYS_CODE_PREFIXES = (
 RETAINED_EXACT = {"GLOSSARY.md", "dev/docs/learnings.md"}
 RETAINED_PREFIXES = ("dev/docs/research/", "docs/research/")
 
-EXTRAS_ORDER = ("design-review", "persisted-review", "second-reviewer", "platform-ci")
+CURRENT_EXTRAS = ("design-review", "platform-ci")
+LEGACY_EXTRAS = ("design-review", "persisted-review", "second-reviewer", "platform-ci")
+RETIRED_EXTRAS = frozenset({"persisted-review", "second-reviewer"})
+RETIREMENT_MARKER = "dev/docs/adr/0017-retire-persisted-reviews.md"
+LEGACY_RECORD = "dev/docs/reviews/16-kmc-engine.md"
 SKIP_CI = "[skip ci]"
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
@@ -255,8 +260,14 @@ def _blank_fields() -> dict:
     }
 
 
-def parse_merge_message(text: str) -> tuple[dict, list[str]]:
-    """Parse the merge grammar.  Context rules live in :func:`validate_message`."""
+def parse_merge_message(
+    text: str, *, allow_legacy_extras: bool = False
+) -> tuple[dict, list[str]]:
+    """Parse the merge grammar.  Context rules live in :func:`validate_message`.
+
+    ``allow_legacy_extras`` is for a historical merge scanned in range mode; a
+    new branch or message must reject the retired extras.
+    """
     fields = _blank_fields()
     errors: list[str] = []
     normalized = text.replace("\r\n", "\n").replace("\r", "\n")
@@ -347,6 +358,7 @@ def parse_merge_message(text: str) -> tuple[dict, list[str]]:
             errors.append(f"Approved-by date is not a valid ISO date: {match.group(2)!r}")
 
     value = extras_line[len("Extras: ") :].strip()
+    order = LEGACY_EXTRAS if allow_legacy_extras else CURRENT_EXTRAS
     if value == "none":
         fields["extras"] = []
     elif not value:
@@ -359,18 +371,32 @@ def parse_merge_message(text: str) -> tuple[dict, list[str]]:
             if not part:
                 errors.append("Extras contains an empty value")
                 continue
-            if part not in EXTRAS_ORDER:
+            if part in RETIRED_EXTRAS and not allow_legacy_extras:
+                if part in seen:
+                    errors.append(f"Extras repeats {part!r}")
+                else:
+                    seen.append(part)
+                    errors.append(
+                        f"Extras value {part!r} is retired; "
+                        "no persisted review or second reviewer is allowed"
+                    )
+                continue
+            if part not in order:
                 errors.append(f"Extras has an unknown value: {part!r}")
                 continue
             if part in seen:
                 errors.append(f"Extras repeats {part!r}")
                 continue
             seen.append(part)
-            indexes.append(EXTRAS_ORDER.index(part))
+            indexes.append(order.index(part))
         if indexes != sorted(indexes):
             errors.append(f"Extras are not in canonical order: {value!r}")
         fields["extras"] = seen
-        if "second-reviewer" in seen and "persisted-review" not in seen:
+        if (
+            allow_legacy_extras
+            and "second-reviewer" in seen
+            and "persisted-review" not in seen
+        ):
             errors.append("second-reviewer requires persisted-review")
 
     for line in lines[1:trailer_start]:
@@ -409,7 +435,7 @@ def validate_message(fields: dict, is_docs_only: bool) -> list[str]:
 
 
 # --------------------------------------------------------------------------
-# Persisted review record
+# Legacy review record (retired; validated only for historical merges)
 
 
 def _inline_fields(line: str) -> dict[str, str]:
@@ -512,17 +538,17 @@ def _parse_review_block(kind: str, text: str, root: Path, slug: str) -> tuple[di
     )
 
 
-def parse_persisted_record(
+def parse_legacy_record(
     text: str, slug: str, root: Path
 ) -> tuple[dict, list[str]]:
-    """Parse the compact persisted record for ``slug``."""
+    """Parse the retired compact review record for ``slug``."""
     errors: list[str] = []
     normalized = text.replace("\r\n", "\n")
     lines = normalized.splitlines()
     if not lines or lines[0].strip() != f"# Review: {slug}":
-        errors.append(f"persisted record first line must be '# Review: {slug}'")
+        errors.append(f"legacy record first line must be '# Review: {slug}'")
     if not any(line.strip() == f"Change: change/{slug}" for line in lines):
-        errors.append(f"persisted record must contain 'Change: change/{slug}'")
+        errors.append(f"legacy record must contain 'Change: change/{slug}'")
 
     matches = list(BLOCK_RE.finditer(normalized))
     design: dict | None = None
@@ -536,7 +562,7 @@ def parse_persisted_record(
         errors.extend(block_errors)
         if kind == "design":
             if design is not None:
-                errors.append("persisted record has more than one design block")
+                errors.append("legacy record has more than one design block")
             design = parsed
         elif parsed is not None:
             completions.append(parsed)
@@ -567,12 +593,12 @@ def _post_frozen_errors(root: Path, frozen: str, tip: str, record_path: str) -> 
     return []
 
 
-def persisted_errors(
+def legacy_record_errors(
     root: Path, text: str, slug: str, fields: dict, tip: str
 ) -> list[str]:
-    """Validate a persisted record against the merge message and the tip."""
+    """Validate a historical record against its legacy merge and the tip."""
     errors: list[str] = []
-    data, parse_errors = parse_persisted_record(text, slug, root)
+    data, parse_errors = parse_legacy_record(text, slug, root)
     errors.extend(parse_errors)
     completions = data["completion"]
     extras = fields.get("extras", [])
@@ -580,7 +606,7 @@ def persisted_errors(
     design = data["design"]
 
     if not completions:
-        errors.append("persisted record has no completion review")
+        errors.append("legacy record has no completion review")
     for block in completions:
         if not SHA_RE.match(block["frozen"]):
             continue
@@ -597,18 +623,18 @@ def persisted_errors(
         if reviewed is not None and block["frozen"] != reviewed:
             errors.append("Reviewed does not match every completion block's frozen commit")
         if block["verdict"] == "changes-required":
-            errors.append("a persisted changes-required completion review blocks the merge")
+            errors.append("a legacy changes-required completion review blocks the merge")
 
     if "design-review" in extras:
         if design is None:
-            errors.append("design-review requires a design block in the persisted record")
+            errors.append("design-review requires a design block in the legacy record")
         else:
             if design["verdict"] == "changes-required":
-                errors.append("a persisted changes-required design review blocks the merge")
+                errors.append("a legacy changes-required design review blocks the merge")
             if SHA_RE.match(design["frozen"]) and not is_ancestor(root, design["frozen"], tip):
                 errors.append("design frozen commit is not an ancestor of the tip")
     elif design is not None:
-        errors.append("persisted record has a design block without the design-review extra")
+        errors.append("legacy record has a design block without the design-review extra")
 
     reviewers = {block["reviewer"] for block in completions if block["reviewer"]}
     frozen = {block["frozen"] for block in completions if SHA_RE.match(block["frozen"])}
@@ -626,7 +652,7 @@ def persisted_errors(
 # Merge checks
 
 
-def tree_policy_errors(root: Path, merge: str) -> list[str]:
+def tree_policy_errors(root: Path, merge: str, *, legacy: bool = False) -> list[str]:
     errors: list[str] = []
     if tree_has_prefix(root, merge, CHANGE_PREFIX):
         errors.append("the merged tree must not contain dev/docs/changes/")
@@ -635,10 +661,63 @@ def tree_policy_errors(root: Path, merge: str) -> list[str]:
             errors.append(f"the merged tree must not contain {prefix}")
     if tree_has_prefix(root, merge, DESIGN_PREFIX):
         errors.append("the merged tree must not contain a design note; delete it before merge")
+    if not legacy and tree_has_prefix(root, merge, RECORD_PREFIX):
+        errors.append(
+            "the merged tree must not contain dev/docs/reviews/; persisted reviews are retired"
+        )
     return errors
 
 
-def _persisted_record_change_errors(
+def review_retirement_errors(changes: list[tuple[str, str]]) -> list[str]:
+    """Reject review additions/edits and any deletion but the one-time legacy file."""
+    reviews = [(status, path) for status, path in changes if is_review_path(path)]
+    deletions = [(status, path) for status, path in reviews if status == "D"]
+    adds_marker = any(
+        status == "A" and path == RETIREMENT_MARKER for status, path in changes
+    )
+    errors: list[str] = []
+    for status, path in reviews:
+        if status != "D":
+            errors.append(
+                f"{path} may not be added or edited; persisted reviews are retired"
+            )
+    if len(deletions) > 1:
+        errors.append(
+            "the retirement change may delete at most one review path; "
+            f"got {len(deletions)}"
+        )
+    for _, path in deletions:
+        if path != LEGACY_RECORD:
+            errors.append(
+                f"{path} may not be deleted; only {LEGACY_RECORD} may be deleted once"
+            )
+        elif not adds_marker:
+            errors.append(
+                f"{LEGACY_RECORD} may be deleted only by the retirement change "
+                f"that adds {RETIREMENT_MARKER}"
+            )
+    return errors
+
+
+def retirement_boundary(root: Path, head: str) -> str | None:
+    """Return the commit that added ADR 0017, the retirement boundary."""
+    for refs in ((head,), ("--all",)):
+        args = ["log", "--format=%H", "--diff-filter=A", *refs, "--", RETIREMENT_MARKER]
+        code, output = try_git(root, *args)
+        if code != 0:
+            continue
+        commits = [line for line in output.splitlines() if line.strip()]
+        if commits:
+            return commits[-1]
+    return None
+
+
+def is_legacy_merge(root: Path, sha: str, boundary: str | None) -> bool:
+    """Historical merges predate the retirement; a merge that contains it does not."""
+    return boundary is None or not is_ancestor(root, boundary, sha)
+
+
+def _legacy_record_change_errors(
     root: Path,
     base: str,
     changes: list[tuple[str, str]],
@@ -651,15 +730,15 @@ def _persisted_record_change_errors(
     if path_exists_at(root, base, record_path):
         return [
             f"{record_path} already exists at {existing_location}; "
-            "persisted records are add-only"
+            "legacy records are add-only"
         ]
     if review_changes == [("A", record_path)]:
         return []
     if not review_changes:
-        return [f"persisted-review must add {record_path}"]
+        return [f"a legacy persisted merge must add {record_path}"]
     if len(review_changes) > 1:
-        return [f"persisted-review must change only {record_path}"]
-    return [f"persisted-review must add exactly {record_path}"]
+        return [f"a legacy persisted merge must change only {record_path}"]
+    return [f"a legacy persisted merge must add exactly {record_path}"]
 
 
 def merge_errors(
@@ -668,6 +747,8 @@ def merge_errors(
     expected_first_parent: str | None,
     parents: list[str],
     changes: list[tuple[str, str]],
+    *,
+    legacy: bool = False,
 ) -> list[str]:
     errors: list[str] = []
     label = f"{merge[:7]} ({commit_message(root, merge).splitlines()[0]})"
@@ -680,11 +761,16 @@ def merge_errors(
     if not same_tree(root, merge, second):
         errors.append(f"{label}: merge tree differs from its second parent")
 
-    fields, message_errors = parse_merge_message(commit_message(root, merge))
+    fields, message_errors = parse_merge_message(
+        commit_message(root, merge), allow_legacy_extras=legacy
+    )
     errors.extend(f"{label}: {problem}" for problem in message_errors)
     is_docs = docs_only(changes)
     errors.extend(f"{label}: {problem}" for problem in validate_message(fields, is_docs))
-    errors.extend(f"{label}: {problem}" for problem in tree_policy_errors(root, merge))
+    errors.extend(
+        f"{label}: {problem}"
+        for problem in tree_policy_errors(root, merge, legacy=legacy)
+    )
 
     slug = fields.get("slug", "")
     if not slug:
@@ -700,34 +786,41 @@ def merge_errors(
             errors.append(f"{label}: a docs-only merge must not change {RECORD_PREFIX}")
         return errors
 
-    if "persisted-review" in extras:
+    if legacy and "persisted-review" in extras:
         errors.extend(
             f"{label}: {problem}"
-            for problem in _persisted_record_change_errors(
+            for problem in _legacy_record_change_errors(
                 root, parents[0], changes, record_path, "the first parent"
             )
         )
         record_text = file_at(root, merge, record_path)
         if record_text is None:
-            errors.append(f"{label}: persisted record {record_path} is missing at the merge")
+            errors.append(f"{label}: legacy record {record_path} is missing at the merge")
         else:
             errors.extend(
                 f"{label}: {problem}"
-                for problem in persisted_errors(root, record_text, slug, fields, second)
+                for problem in legacy_record_errors(
+                    root, record_text, slug, fields, second
+                )
             )
-    else:
-        if fields.get("reviewed") is not None and fields["reviewed"] != second:
-            errors.append(
-                f"{label}: without persisted-review, Reviewed must equal the second parent"
-            )
+        return errors
+
+    if fields.get("reviewed") is not None and fields["reviewed"] != second:
+        errors.append(f"{label}: Reviewed must equal the second parent")
+
+    if legacy:
         if review_changes:
             errors.append(
-                f"{label}: a merge without persisted-review must not change {RECORD_PREFIX}"
+                f"{label}: a merge without the legacy persisted-review extra must not change {RECORD_PREFIX}"
             )
         if file_at(root, merge, record_path) is not None:
             errors.append(
-                f"{label}: {record_path} exists without the persisted-review extra"
+                f"{label}: {record_path} exists without the legacy persisted-review extra"
             )
+    else:
+        errors.extend(
+            f"{label}: {problem}" for problem in review_retirement_errors(changes)
+        )
     return errors
 
 
@@ -759,6 +852,7 @@ def scan_range(root: Path, base: str, head: str) -> tuple[list[str], int, int]:
     ]
     previous = base
     merges = 0
+    boundary = retirement_boundary(root, head)
     for sha in commits:
         parents = commit_parents(root, sha)
         label = f"{sha[:7]} ({commit_message(root, sha).splitlines()[0]})"
@@ -766,7 +860,10 @@ def scan_range(root: Path, base: str, head: str) -> tuple[list[str], int, int]:
             errors.append(f"{label}: first parent is not the previous first-parent commit")
         if len(parents) == 2:
             changes = changes_between(root, parents[0], sha)
-            errors.extend(merge_errors(root, sha, previous, parents, changes))
+            legacy = is_legacy_merge(root, sha, boundary)
+            errors.extend(
+                merge_errors(root, sha, previous, parents, changes, legacy=legacy)
+            )
             if not docs_only(changes):
                 merges += 1
         elif len(parents) == 1:
@@ -789,31 +886,6 @@ def _branch_name(root: Path, branch: str) -> str:
         code, output = try_git(root, "symbolic-ref", "--short", "-q", "HEAD")
         return output.strip() if code == 0 else ""
     return branch
-
-
-def _record_change_errors(
-    root: Path,
-    base: str,
-    changes: list[tuple[str, str]],
-    record_path: str,
-    extras: list[str],
-) -> list[str]:
-    errors: list[str] = []
-    if "persisted-review" in extras:
-        errors.extend(
-            _persisted_record_change_errors(
-                root, base, changes, record_path, "main"
-            )
-        )
-    else:
-        review_changes = [
-            (status, path) for status, path in changes if is_review_path(path)
-        ]
-        if review_changes:
-            errors.append(f"a branch without persisted-review must not change {RECORD_PREFIX}")
-        if any(path == record_path for _, path in changes):
-            errors.append(f"{record_path} needs the persisted-review extra")
-    return errors
 
 
 def check_branch(
@@ -848,13 +920,15 @@ def check_branch(
             errors.append(f"the branch tip must not contain {prefix}")
     if tree_has_prefix(root, tip, DESIGN_PREFIX):
         errors.append("the branch tip must not contain a design note; delete it before merge")
+    if tree_has_prefix(root, tip, RECORD_PREFIX):
+        errors.append(
+            "the branch tip must not contain dev/docs/reviews/; persisted reviews are retired"
+        )
+
+    # The scoped retirement allowance applies whether or not a message is supplied.
+    errors.extend(review_retirement_errors(changes))
 
     if message_path is None:
-        if not is_docs and slug:
-            record_text = file_at(root, tip, f"{RECORD_PREFIX}{slug}.md")
-            if record_text is not None:
-                _, parse_errors = parse_persisted_record(record_text, slug, root)
-                errors.extend(parse_errors)
         return errors, tip
 
     message = message_path.read_text(encoding="utf-8")
@@ -872,17 +946,8 @@ def check_branch(
     if not slug:
         return errors, tip
 
-    record_path = f"{RECORD_PREFIX}{slug}.md"
-    extras = fields.get("extras", [])
-    errors.extend(_record_change_errors(root, merge_base, changes, record_path, extras))
-    if "persisted-review" in extras:
-        record_text = file_at(root, tip, record_path)
-        if record_text is None:
-            errors.append(f"persisted-review needs {record_path} at the branch tip")
-        else:
-            errors.extend(persisted_errors(root, record_text, slug, fields, tip))
-    elif fields.get("reviewed") is not None and fields["reviewed"] != tip:
-        errors.append("without persisted-review, Reviewed must equal the branch tip")
+    if fields.get("reviewed") is not None and fields["reviewed"] != tip:
+        errors.append("Reviewed must equal the branch tip")
     return errors, tip
 
 

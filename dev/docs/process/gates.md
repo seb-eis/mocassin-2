@@ -1,7 +1,8 @@
 # Gates and CI
 
 Local gates are the development loop; CI confirms the same result. The checker enforces the merge grammar and the
-tracked persisted record. Branch and tag protection remain the controls that do not depend on agent behaviour.
+docs-only classification; no committed review record exists. Branch and tag protection remain the controls that do
+not depend on agent behaviour.
 
 ## 1. Local gates
 
@@ -15,11 +16,11 @@ tracked persisted record. Branch and tag protection remain the controls that do 
 
 - **Full gate.** The builder merges current `main` into the change branch and runs `./tools/verify.sh all
   --require` before the freeze. On a change branch the history gate runs `check_record_history.py --branch`: it
-  checks the exact `main` tip, the branch name, the docs-only classification, the absence of `dev/docs/design/` and
-  `dev/docs/changes/` at the tip, and the persisted record shape when one is present.
+  checks the exact `main` tip, the branch name, the docs-only classification, the absence of `dev/docs/design/`,
+  `dev/docs/changes/`, and `dev/docs/reviews/` at the tip, and the retirement of the persisted-review extras.
 - **Message gate.** Before the merge the lead writes the message and runs
   `python3 tools/check_record_history.py --branch --message <file>`. That adds the grammar, `Extras`, `Reviewed`,
-  and persisted-record consistency checks before the merge exists.
+  and review-path checks before the merge exists.
 - **Required gate.** A gate listed in `REQUIRED_GATES` that is unconfigured fails `--require`, and a skipped gate is
   not a pass.
 - **Gate modes.** The `code` gate runs build, lint, and tests; `docs` runs the link check; `policy` runs secrets,
@@ -51,43 +52,45 @@ closed.
 
 | Control | Covers | Residual |
 | --- | --- | --- |
-| `.githooks/pre-commit` | Direct `main`; a persisted review record mixed with other files | Bypassable with `--no-verify` |
-| `.githooks/commit-msg` | `[skip ci]` on a persisted-record commit; no `[skip ci]` on a reviewed merge | Bypassable |
-| `check_record_history.py --range` | First-parent scan, merge grammar, extras, persisted records | Runs after the fact |
-| `check_record_history.py --branch` | Branch shape, docs-only path, persisted record, `--message` grammar | Local execution is procedural |
+| `.githooks/pre-commit` | A direct commit on `main` | Bypassable with `--no-verify` |
+| `.githooks/commit-msg` | No `[skip ci]` on a reviewed merge | Bypassable |
+| `check_record_history.py --range` | First-parent scan, merge grammar, extras, review-path retirement | Runs after the fact |
+| `check_record_history.py --branch` | Branch shape, docs-only path, review-path retirement, `--message` grammar | Local execution is procedural |
 | Branch and tag protection | Direct pushes, force-pushes, tag moves | Configured in the hosting provider |
 
-- **Pre-commit.** The hook blocks a direct commit on `main` and a commit that mixes a `dev/docs/reviews/*.md` file with
-  any other file. A merge or squash commit is exempt from the one-file rule because the record travels with the
-  change. There is no `ALLOW_MAIN_COMMIT` escape. The bootstrap is not a runtime escape: `bootstrap.sh` creates the
-  initial `main` commit before it installs the hooks, and `--no-commit` leaves the hooks uninstalled until the
-  user's first commit; the user then runs `tools/setup_hooks.sh` before any later commit.
-- **Commit-msg.** The hook requires `[skip ci]` on a non-merge commit that touches `dev/docs/reviews/*.md`. On a merge
-  or squash commit it allows `[skip ci]` only when the diff against the first parent is docs-only: every path
-  `.md`, none always-code, no `dev/docs/changes/`, `dev/docs/reviews/`, or `dev/docs/design/` path, and no deleted
-  `dev/docs/research/`, `GLOSSARY.md`, or `dev/docs/learnings.md`. A reviewed merge that carries `[skip ci]` fails.
+- **Pre-commit.** The hook blocks a direct commit on `main`. There is no persisted-record file rule. There is no
+  `ALLOW_MAIN_COMMIT` escape. The bootstrap is not a runtime escape: `bootstrap.sh` creates the initial `main`
+  commit before it installs the hooks, and `--no-commit` leaves the hooks uninstalled until the user's first commit;
+  the user then runs `tools/setup_hooks.sh` before any later commit.
+- **Commit-msg.** On a merge or squash commit the hook allows `[skip ci]` only when the diff against the first parent
+  is docs-only: every path `.md`, none always-code, no `dev/docs/changes/`, `dev/docs/reviews/`, or
+  `dev/docs/design/` path, and no deleted `dev/docs/research/`, `GLOSSARY.md`, or `dev/docs/learnings.md`. A
+  reviewed merge that carries `[skip ci]` fails. There is no record-commit `[skip ci]` rule.
 - **Range check.** `check_record_history.py --range <base>..<head>` walks `main`'s first-parent commits. Each
   commit's first parent must equal the previous commit. A merge has two parents and a tree equal to its second
-  parent; its message matches the grammar and `Extras`; a non-docs-only merge's `Reviewed` equals the second parent
-  or the persisted completion block; a docs-only merge has `Extras: none`, no `Reviewed`, and no
-  `dev/docs/reviews/`, `dev/docs/design/`, or `dev/docs/changes/` path. A persisted-record merge adds exactly
-  `dev/docs/reviews/<slug>.md`, which must be new at the first parent; an existing record for the same slug is never
-  updated, and every later commit may change only that record. A single-parent commit must be a strict revert.
+  parent; its message matches the grammar and `Extras`; a non-docs-only merge after ADR 0017 has `Reviewed` equal to
+  the second parent; a docs-only merge has `Extras: none`, no `Reviewed`, and no `dev/docs/reviews/`,
+  `dev/docs/design/`, or `dev/docs/changes/` path. A non-legacy merged tree must contain no `dev/docs/reviews/` path.
+  A new merge must not add or edit one; the only allowed deletion is `dev/docs/reviews/16-kmc-engine.md`, once, by
+  the change that adds ADR 0017. For a historical merge that does not contain ADR 0017, the retired extras, the
+  legacy record grammar, and the inherited record are still accepted so old history keeps its meaning. A
+  single-parent commit must be a strict revert.
 - **Strict revert.** A strict revert is a `git revert -m 1` commit whose message names a merge and whose tree
-  equals that merge's first parent. It may remove record content. Any other single-parent commit, squash,
+  equals that merge's first parent. It may remove retained content. Any other single-parent commit, squash,
   fast-forward, bad first parent, or merge-tree difference fails.
 - **Branch check.** `--branch` requires `git merge-base main HEAD` to equal `git rev-parse main`, the branch name
-  `change/<slug>`, the docs-only classification or a valid persisted record at the tip, and no `dev/docs/design/` or
-  `dev/docs/changes/` file at the tip. With `--message`, it also checks the grammar, `Extras`, `Reviewed`, and the
-  persisted record against the proposed message.
+  `change/<slug>`, the docs-only classification, and no `dev/docs/reviews/`, `dev/docs/design/`, or
+  `dev/docs/changes/` file at the tip. It rejects a new review-path addition or edit and allows deleting the one
+  legacy record only in the change that adds ADR 0017. With `--message`, it also checks the grammar, `Extras`, and
+  `Reviewed` against the proposed message.
 
 ## 4. Enforcement boundary
 
 - **Procedural boundary.** The checker cannot verify reviewer freshness or independence, owner identity or approval
-  timing, the one-sentence `Scope`, gate execution and `Verified` truth, `design-review` when it is not persisted,
-  `platform-ci`, branch protection, tag protection, or a forged message/record pair that agrees with itself.
-- **Tracked record only.** The default working review at `.tmp/reviews/<slug>.md` is untracked and unverifiable.
-  `Reviewed` proves only the claimed frozen SHA.
+  timing, the one-sentence `Scope`, gate execution and `Verified` truth, `design-review`, `platform-ci`, branch
+  protection, tag protection, or a forged message that agrees with itself.
+- **Working review only.** The review at `.tmp/reviews/<slug>.md` is untracked and unverifiable. `Reviewed` proves
+  only the claimed frozen SHA. No committed record exists to cross-check.
 - **No bypass.** A hook or checker failure is fixed by correcting the commit or the content, never by relaxing the
   check or using `--no-verify`.
 - **Bypass incident.** A hook bypass is a process failure reported to the owner. The owner's acceptance is part of

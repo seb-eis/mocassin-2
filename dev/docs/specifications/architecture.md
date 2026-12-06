@@ -56,7 +56,6 @@ mocassin/
 │       ├── development/             # architecture, code structure, design decisions, testing
 │       ├── learnings.md             # durable lessons and where each rule is enforced
 │       ├── design/                  # on-demand design notes; not tracked until used
-│       ├── reviews/                 # on-demand persisted reviews
 │       ├── research/                # on-demand research notes
 │       └── changes/                 # on-demand change records
 ├── src/

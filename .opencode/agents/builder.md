@@ -23,11 +23,10 @@ Your job:
 - merge current `main` into the change branch, run `./tools/verify.sh all --require`, freeze the completion
   commit, and report the changed paths, the normative pages the change updates, the tests the change adds or changes
   (including any that fail without a new guard), and the gate result;
-- request one fresh completion review; the reviewer writes `.tmp/reviews/<slug>.md`;
-- when the change declares `persisted-review`, copy the reviewer's working document verbatim to
-  `dev/docs/reviews/<slug>.md` as a single `[skip ci]` commit, without altering reviewer text.
+- request one fresh completion review; the reviewer writes `.tmp/reviews/<slug>.md`, and no committed review
+  record is created.
 
-A docs-only change has no design note, persisted record, or tag; the lead handles it. Never merge, tag, or push
+A docs-only change has no design note or tag; the lead handles it. Never merge, tag, or push
 `main`; the lead does that after owner approval. Never review your own work. When scope, a public contract, a
 dependency, or a platform behaviour is ambiguous, stop and report the question instead of guessing. Work in the
 worktree under `/home/node/worktrees/`, never under `/tmp`.

@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 #
-# A persisted review record is documentation-only and must not create a
-# workflow run. This hook checks the message, because pre-commit cannot see it.
 # On a merge or squash commit the hook allows `[skip ci]` only when the diff
 # against the first parent satisfies the docs-only path definition; a reviewed
-# merge must run CI.
+# merge must run CI. Persisted review records are retired, so there is no
+# record-specific message rule.
 
 set -euo pipefail
 
@@ -45,19 +44,6 @@ if [[ "$merge" == true ]]; then
     echo "commit-msg: a reviewed merge must not carry '[skip ci]'." >&2
     exit 1
   fi
-  exit 0
 fi
 
-record=""
-while IFS= read -r path; do
-  case "$path" in
-    dev/docs/reviews/*.md) record="$path"; break ;;
-  esac
-done < <(git diff --cached --name-only)
-
-[[ -n "$record" ]] || exit 0
-
-if ! grep -qi '\[skip ci\]' "$message_file"; then
-  echo "commit-msg: persisted record commits must include '[skip ci]': $record" >&2
-  exit 1
-fi
+exit 0

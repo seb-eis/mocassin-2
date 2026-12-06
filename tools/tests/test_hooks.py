@@ -80,26 +80,17 @@ class HookTests(unittest.TestCase):
         result = self.commit("code.py", "x = 1\n", "feat: code")
         self.assertEqual(result.returncode, 0, result.stderr)
 
-    def test_record_commit_with_other_files_is_blocked(self) -> None:
+    def test_record_commit_may_mix_files(self) -> None:
         self.git("switch", "-q", "-c", "change/x")
         self.write("dev/docs/reviews/x.md", "# Review\n")
         self.write("code.py", "x = 1\n")
         self.stage()
         result = self.git("commit", "-m", "docs: persist the review [skip ci]", check=False)
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("must touch exactly one file", result.stderr)
+        self.assertEqual(result.returncode, 0, result.stderr)
 
-    def test_record_commit_without_skip_ci_is_blocked(self) -> None:
+    def test_record_commit_needs_no_skip_ci(self) -> None:
         self.git("switch", "-q", "-c", "change/x")
         result = self.commit("dev/docs/reviews/x.md", "# Review\n", "docs: persist the review")
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("[skip ci]", result.stderr)
-
-    def test_record_commit_alone_is_allowed(self) -> None:
-        self.git("switch", "-q", "-c", "change/x")
-        result = self.commit(
-            "dev/docs/reviews/x.md", "# Review\n", "docs: persist the review [skip ci]"
-        )
         self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_pre_commit_allows_a_merge_commit(self) -> None:

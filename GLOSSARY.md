@@ -17,14 +17,13 @@ term in both.
 | **Specification** | The design and acceptance record for one step at `dev/docs/specifications/spec-NN-<slug>.md`. Always-code; a specification change is never docs-only. |
 | **Engineering path** | The ordered specifications 00–31 that state what to build, in what order, and how acceptance is proven. |
 | **Merge grammar** | The subject `change(<slug>): <summary>` plus the `Scope`, `Verified`, optional `Reviewed`, `Approved-by`, and `Extras` trailers. |
-| **Reviewed** | The full 40-hex frozen completion commit; the second parent by default, or every persisted completion block's frozen commit. |
+| **Reviewed** | The full 40-hex frozen completion commit; every merge after ADR 0017 uses the second parent, and the historical persisted merge keeps its legacy completion-block pin in range validation. |
 | **Docs-only change** | A path-classified change with no review, record, design note, or tag; every path is `.md`, none always-code, no `dev/docs/reviews/`, `dev/docs/design/`, or `dev/docs/changes/` path changes, and no retained artifact is deleted. |
 | **Always-code** | `AGENTS.md`, `GLOSSARY.md`, `SECURITY.md`, `dev/docs/process/**`, `dev/docs/specifications/**`, `dev/docs/adr/**`, `contracts/**`, and `.opencode/**`. A `.md` change there is non-docs-only. |
-| **Working review** | `.tmp/reviews/<slug>.md`: the reviewer's uncommitted working document. Not history. |
-| **Persisted review** | `dev/docs/reviews/<slug>.md`: an optional, immutable copy of the working review. |
-| **Extras** | The optional `design-review`, `persisted-review`, `second-reviewer`, and `platform-ci` values. |
-| **Retained artifact** | A persisted review, ADR, research note, `GLOSSARY.md`, or `dev/docs/learnings.md`; deleting one is never docs-only. |
-| **Strict revert** | A `git revert -m 1` commit whose message names a merge and whose tree equals that merge's first parent; the only commit that may remove record content. |
+| **Working review** | `.tmp/reviews/<slug>.md`: the reviewer's uncommitted working document. Not history; no committed copy exists. |
+| **Extras** | The optional `design-review` and `platform-ci` values. The retired `persisted-review` and `second-reviewer` values fail. |
+| **Retained artifact** | An ADR, research note, `GLOSSARY.md`, or `dev/docs/learnings.md`; deleting one is never docs-only. |
+| **Strict revert** | A `git revert -m 1` commit whose message names a merge and whose tree equals that merge's first parent; the only commit that may remove retained content. |
 
 ## Working terms
 
@@ -51,10 +50,9 @@ term in both.
 | --- | --- |
 | **Human owner** | The person who approves a merge, a release tag, or a history rewrite. |
 | **Copilot** | The default primary interactive binding and the user's direct agent door; follows the process by default and may bypass it only with explicit owner approval, recording a merged bypass. |
-| **Lead** | Coordinates a gated change; routes work, edits docs-only pages, copies a persisted review verbatim, executes an approved merge. |
-| **Builder** | Designs and implements a change, writes a design note only for `design-review`, and copies a persisted review; never reviews or merges. |
+| **Lead** | Coordinates a gated change; routes work, edits docs-only pages, executes an approved merge. |
+| **Builder** | Designs and implements a change and writes a design note only for `design-review`; never reviews, copies a review record, or merges. |
 | **Reviewer** | A fresh context that writes the working review and never fixes a finding. |
-| **Second reviewer** | An independent extra reviewer declared with `second-reviewer`; requires `persisted-review`, and the record carries two labels. |
 
 ## Gates and verdicts
 
@@ -62,7 +60,7 @@ term in both.
 | --- | --- |
 | **Design review** | An optional extra for a contract-bearing change; it freezes a design note before implementation and deletes it before merge. |
 | **Completion review** | The one fresh review every non-docs-only change gets before merge. |
-| **Blocker / Major** | Findings that block a persisted merge; the owner may override them on a default working review. |
+| **Blocker / Major** | Findings that block a merge; the owner may override them on the working review. |
 | **Minor / Note** | Findings that do not block and do not buy another round. |
 | **Verdict** | `pass`, `pass-with-notes`, or `changes-required`; a design review uses only `pass` or `changes-required`. |
 | **Gate mode** | `all`, `fast`, `code`, `docs`, or `policy` in `tools/verify.sh`. |

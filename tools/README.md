@@ -37,7 +37,7 @@ The history gate runs `--branch` on a change branch and `--range` on `main`; a l
 
 | Check | Rules |
 | --- | --- |
-| [`check_record_history.py`](check_record_history.py) | Merge grammar, extras, persisted records, the docs-only classifier, and the ranged first-parent scan |
+| [`check_record_history.py`](check_record_history.py) | Merge grammar, extras, the retired review paths, the docs-only classifier, and the ranged first-parent scan |
 | [`checks/docs_links.py`](checks/docs_links.py) | Relative links, site-absolute links, and anchors in `docs/`, `dev/docs/`, and `.opencode/` Markdown |
 | [`checks/secrets.py`](checks/secrets.py) | High-confidence secret patterns with a narrow allowlist |
 | [`checks/license_headers.py`](checks/license_headers.py) | SPDX headers on the configured source globs |
@@ -76,24 +76,28 @@ friction, not a sandbox.
 
 | Hook | Rule |
 | --- | --- |
-| `.githooks/pre-commit` | Blocks a direct commit on `main`, and a persisted review record mixed with any other file |
-| `.githooks/commit-msg` | Requires `[skip ci]` on a persisted-review commit, and forbids it on a reviewed merge |
+| `.githooks/pre-commit` | Blocks a direct commit on `main` |
+| `.githooks/commit-msg` | Forbids `[skip ci]` on a reviewed merge |
 
 `dev/docs/specifications/**`, `dev/docs/process/**`, `dev/docs/adr/**`,
 `dev/docs/learnings.md`, `AGENTS.md`, `GLOSSARY.md`, `SECURITY.md`, `contracts/**`,
-and `.opencode/**` are always code for the docs-only classification. Persisted
-reviews live under `dev/docs/reviews/`, design notes under `dev/docs/design/`,
-change records under `dev/docs/changes/`, and research notes under
-`dev/docs/research/`; the published `docs/` tree is never a write target for them.
+and `.opencode/**` are always code for the docs-only classification. Review
+records under `dev/docs/reviews/` are retired: a new merge may not add or edit
+one, and the one-time deletion of a legacy record is the only change allowed.
+Design notes live under `dev/docs/design/`, change records under
+`dev/docs/changes/`, and research notes under `dev/docs/research/`; the
+published `docs/` tree is never a write target for them.
 
 ## The history rule in one paragraph
 
-A persisted review commit touches one file and carries `[skip ci]`; a merge or squash commit is exempt from that
-record-commit rule. Every first-parent commit on `main` is a two-parent merge whose tree equals its second parent, or
-a strict `git revert -m 1` of a merge. Each merge message uses `change(<slug>): <summary>` with `Scope`, `Verified`,
-`Approved-by`, and `Extras`; `Reviewed` is required for a non-docs-only merge and forbidden for docs-only. A
-`persisted-review` merge adds exactly `dev/docs/reviews/<slug>.md`, which must be new at the first parent; an existing
-record for the same slug is never updated. Everything else fails the scan, and branch protection is the preventive
+Every first-parent commit on `main` is a two-parent merge whose tree equals its second parent, or a strict
+`git revert -m 1` of a merge. Each merge message uses `change(<slug>): <summary>` with `Scope`, `Verified`,
+`Approved-by`, and `Extras`; `Reviewed` is required for a non-docs-only merge, equals the second parent after ADR
+0017, and is forbidden for docs-only. `Extras` is `none`, `design-review`, `platform-ci`, or a canonical
+combination; the retired `persisted-review` and `second-reviewer` values fail a new branch or message. No new merge
+adds or edits a `dev/docs/reviews/` path; the retirement change may delete only `dev/docs/reviews/16-kmc-engine.md`
+once, a non-legacy merged tree contains no record, and a historical merge from before ADR 0017 keeps its legacy
+record validation in `--range` mode. Everything else fails the scan, and branch protection is the preventive
 control.
 
 ## CI boundary

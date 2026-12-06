@@ -22,9 +22,11 @@ consequences, and the alternatives considered.
 | [0014](0014-extension-abi-and-trust-boundary.md) | Extension ABI and in-process trust boundary |
 | [0015](0015-cli-parser-system-commandline.md) | `System.CommandLine` for the .NET CLI |
 | [0016](0016-adopt-streamlined-workflow.md) | Adopt the streamlined workflow |
+| [0017](0017-retire-persisted-reviews.md) | Retire persisted reviews |
 
 ## Writing a record
 
 Use the next number and the same section shape: context, decision, consequences, alternatives. Record a decision
 only when reversing it would be expensive; routine implementation choices belong in the code or a specification.
-Do not edit an accepted record except to correct a broken link. Supersede it with a new record instead.
+Do not edit an accepted record except to correct a broken link or to add the `Status` and `Superseded by` metadata
+when a later record supersedes it. Supersede it with a new record instead.

@@ -12,8 +12,8 @@ from tools.check_record_history import (
     check,
     check_branch,
     docs_only,
+    parse_legacy_record,
     parse_merge_message,
-    parse_persisted_record,
     strict_revert,
     validate_message,
 )
@@ -29,6 +29,9 @@ DOCS_VERIFIED = (
     "./tools/verify.sh policy --require -> pass",
     "python3 tools/check_record_history.py --branch -> pass",
 )
+RETIREMENT_MARKER = "dev/docs/adr/0017-retire-persisted-reviews.md"
+LEGACY_SLUG = "16-kmc-engine"
+LEGACY_RECORD = f"dev/docs/reviews/{LEGACY_SLUG}.md"
 
 
 class RecordHistoryTests(unittest.TestCase):
@@ -110,6 +113,7 @@ class RecordHistoryTests(unittest.TestCase):
         completions: list[dict] | None = None,
         design: dict | None = None,
     ) -> str:
+        """The retired record shape, used only to build historical fixtures."""
         lines = [f"# Review: {slug}", f"Change: change/{slug}"]
         if design is not None:
             lines += [
@@ -144,21 +148,35 @@ class RecordHistoryTests(unittest.TestCase):
             lines += ["## Evidence", "completion evidence"]
         return "\n".join(lines) + "\n"
 
+    def start_change(self, slug: str = SLUG) -> str:
+        branch = f"change/{slug}"
+        code, _ = self._try_git("rev-parse", "--verify", f"refs/heads/{branch}")
+        if code == 0:
+            self.git("branch", "-D", branch)
+        self.git("switch", "-q", "-c", branch)
+        return branch
+
+    def _try_git(self, *args: str) -> tuple[int, str]:
+        result = subprocess.run(
+            ["git", "-C", str(self.root), *args],
+            capture_output=True,
+            text=True,
+            errors="replace",
+        )
+        return result.returncode, result.stdout
+
     def build_non_docs(
         self,
         slug: str = SLUG,
         *,
         extras: tuple[str, ...] = (),
-        persisted: bool = False,
         design: bool = False,
         delete_design: bool = True,
-        completions: list[dict] | None = None,
         reviewed_override: str | None = None,
         message_text: str | None = None,
         merge: bool = True,
     ) -> dict[str, str]:
-        branch = f"change/{slug}"
-        self.git("switch", "-q", "-c", branch)
+        branch = self.start_change(slug)
         design_sha = ""
         if design:
             design_sha = self.commit_file(
@@ -170,23 +188,7 @@ class RecordHistoryTests(unittest.TestCase):
             self.git("commit", "-qm", "docs: remove the design note before merge")
         freeze = self.head()
 
-        blocks = completions
-        if blocks is None:
-            blocks = [{"frozen": freeze}]
-        if persisted:
-            design_block = (
-                {"frozen": design_sha} if design else None
-            )
-            self.commit_file(
-                f"dev/docs/reviews/{slug}.md",
-                self.record_text(slug, completions=blocks, design=design_block),
-                "docs: persist the review [skip ci]",
-            )
-            tip = self.head()
-        else:
-            tip = freeze
-
-        reviewed = reviewed_override or (freeze if persisted else tip)
+        reviewed = reviewed_override or freeze
         text = message_text or self.message(
             slug, extras=", ".join(extras) if extras else "none", reviewed=reviewed
         )
@@ -199,11 +201,61 @@ class RecordHistoryTests(unittest.TestCase):
         return {
             "branch": branch,
             "freeze": freeze,
-            "tip": tip,
+            "tip": freeze,
             "design": design_sha,
             "message": text,
             "merge": merge_sha,
         }
+
+    def build_legacy_persisted(
+        self, slug: str = LEGACY_SLUG, *, design: bool = False
+    ) -> dict[str, str]:
+        """Build a historical merge that still carries a persisted record."""
+        branch = self.start_change(slug)
+        design_sha = ""
+        if design:
+            design_sha = self.commit_file(
+                f"dev/docs/design/{slug}.md", "# Design\n", "docs: freeze the design note"
+            )
+        self.commit_file("code.py", f"value = {slug!r}\n", "feat: implement")
+        if design:
+            self.git("rm", "-q", f"dev/docs/design/{slug}.md")
+            self.git("commit", "-qm", "docs: remove the design note before merge")
+        freeze = self.head()
+        design_block = {"frozen": design_sha} if design else None
+        self.commit_file(
+            f"dev/docs/reviews/{slug}.md",
+            self.record_text(slug, completions=[{"frozen": freeze}], design=design_block),
+            "docs: persist the review [skip ci]",
+        )
+        tip = self.head()
+        extras = "design-review, persisted-review" if design else "persisted-review"
+        text = self.message(slug, extras=extras, reviewed=freeze)
+        self.git("switch", "-q", "main")
+        self.git("merge", "--no-ff", "-m", text, branch)
+        return {
+            "branch": branch,
+            "freeze": freeze,
+            "tip": tip,
+            "design": design_sha,
+            "message": text,
+            "merge": self.head(),
+        }
+
+    def mark_retirement(self) -> str:
+        """Add ADR 0017 and delete the one legacy record, then merge."""
+        branch = self.start_change("retire-persisted-reviews")
+        self.commit_file(RETIREMENT_MARKER, "# 0017\n", "docs: record the retirement")
+        if (self.root / LEGACY_RECORD).exists():
+            self.git("rm", "-q", LEGACY_RECORD)
+            self.git("commit", "-qm", "docs: delete the legacy review record")
+        tip = self.head()
+        text = self.message(
+            "retire-persisted-reviews", extras="none", reviewed=tip
+        )
+        self.git("switch", "-q", "main")
+        self.git("merge", "--no-ff", "-m", text, branch)
+        return self.head()
 
     def build_docs(
         self,
@@ -213,8 +265,7 @@ class RecordHistoryTests(unittest.TestCase):
         merge: bool = True,
         extra_paths: dict[str, str] | None = None,
     ) -> dict[str, str]:
-        branch = f"change/{slug}"
-        self.git("switch", "-q", "-c", branch)
+        branch = self.start_change(slug)
         self.commit_file("docs/note.md", "# Note\n", "docs: add a page")
         for path, text in (extra_paths or {}).items():
             self.commit_file(path, text, "docs: add a page")
@@ -245,13 +296,25 @@ class RecordHistoryTests(unittest.TestCase):
         self.assertIsNone(fields["reviewed"])
         self.assertEqual(fields["extras"], [])
 
-    def test_parse_all_extras_in_canonical_order(self) -> None:
+    def test_parse_current_extras_in_canonical_order(self) -> None:
+        fields, errors = parse_merge_message(
+            self.message(
+                reviewed="a" * 40,
+                extras="design-review, platform-ci",
+                verified=list(NON_DOCS_VERIFIED) + ["platform-ci:ubuntu -> pass"],
+            )
+        )
+        self.assertEqual(errors, [])
+        self.assertEqual(fields["extras"], ["design-review", "platform-ci"])
+
+    def test_parse_legacy_extras_are_accepted_only_for_historical_merges(self) -> None:
         fields, errors = parse_merge_message(
             self.message(
                 reviewed="a" * 40,
                 extras="design-review, persisted-review, second-reviewer, platform-ci",
                 verified=list(NON_DOCS_VERIFIED) + ["platform-ci:ubuntu -> pass"],
-            )
+            ),
+            allow_legacy_extras=True,
         )
         self.assertEqual(errors, [])
         self.assertEqual(
@@ -278,7 +341,7 @@ class RecordHistoryTests(unittest.TestCase):
         )
         self.assertTrue(any("lowercase kebab-case" in error for error in errors), errors)
 
-    def test_persisted_record_requires_a_findings_header(self) -> None:
+    def test_legacy_record_requires_a_findings_header(self) -> None:
         text = (
             "# Review: demo\n"
             "Change: change/demo\n"
@@ -290,7 +353,7 @@ class RecordHistoryTests(unittest.TestCase):
             "## Evidence\n"
             "ok\n"
         )
-        _, errors = parse_persisted_record(text, SLUG, self.root)
+        _, errors = parse_legacy_record(text, SLUG, self.root)
         self.assertTrue(any("findings table header" in error for error in errors), errors)
 
     def test_empty_summary_fails(self) -> None:
@@ -323,10 +386,10 @@ class RecordHistoryTests(unittest.TestCase):
 
     def test_extras_duplicate_unknown_and_order_fail(self) -> None:
         cases = (
-            "persisted-review, persisted-review",
+            "design-review, design-review",
             "other",
-            "persisted-review, design-review",
-            "none, persisted-review",
+            "platform-ci, design-review",
+            "none, design-review",
         )
         for extras in cases:
             with self.subTest(extras=extras):
@@ -335,9 +398,18 @@ class RecordHistoryTests(unittest.TestCase):
                 )
                 self.assertTrue(errors, extras)
 
-    def test_second_reviewer_requires_persisted_review(self) -> None:
+    def test_retired_extras_fail_a_new_message(self) -> None:
+        for extras in ("persisted-review", "second-reviewer", "design-review, persisted-review"):
+            with self.subTest(extras=extras):
+                _, errors = parse_merge_message(
+                    self.message(reviewed="a" * 40, extras=extras)
+                )
+                self.assertTrue(any("retired" in error for error in errors), errors)
+
+    def test_second_reviewer_still_requires_persisted_review_in_legacy(self) -> None:
         _, errors = parse_merge_message(
-            self.message(reviewed="a" * 40, extras="second-reviewer")
+            self.message(reviewed="a" * 40, extras="second-reviewer"),
+            allow_legacy_extras=True,
         )
         self.assertTrue(any("requires persisted-review" in error for error in errors), errors)
 
@@ -389,6 +461,7 @@ class RecordHistoryTests(unittest.TestCase):
         self.assertFalse(docs_only([("M", "dev/docs/adr/0001.md")]))
         self.assertFalse(docs_only([("M", "dev/docs/learnings.md")]))
         self.assertFalse(docs_only([("A", "dev/docs/reviews/demo.md")]))
+        self.assertFalse(docs_only([("D", "dev/docs/reviews/demo.md")]))
         self.assertFalse(docs_only([("A", "dev/docs/design/demo.md")]))
         self.assertFalse(docs_only([("A", "dev/docs/changes/demo.md")]))
         self.assertFalse(docs_only([("D", "dev/docs/research/note.md")]))
@@ -415,8 +488,7 @@ class RecordHistoryTests(unittest.TestCase):
         self.assertEqual(self.errors(), [])
 
     def test_specification_change_is_not_a_docs_only_merge(self) -> None:
-        branch = f"change/{SLUG}"
-        self.git("switch", "-q", "-c", branch)
+        branch = self.start_change()
         tip = self.commit_file(
             "dev/docs/specifications/overview.md", "# Overview\n", "docs: update the spec"
         )
@@ -426,191 +498,23 @@ class RecordHistoryTests(unittest.TestCase):
         self.assertTrue(any("must carry Reviewed" in error for error in errors), errors)
         self.assertNotEqual(tip, "")
 
-    def test_persisted_merge_passes(self) -> None:
-        self.build_non_docs(extras=("persisted-review",), persisted=True)
+    def test_design_merge_passes(self) -> None:
+        self.build_non_docs(extras=("design-review",), design=True)
         self.assertEqual(self.errors(), [])
 
-    def test_design_persisted_merge_passes(self) -> None:
-        self.build_non_docs(
-            extras=("design-review", "persisted-review"), persisted=True, design=True
-        )
+    def test_historical_persisted_merge_still_validates_in_range_mode(self) -> None:
+        self.build_legacy_persisted()
+        self.mark_retirement()
         self.assertEqual(self.errors(), [])
 
-    def test_second_reviewer_merge_passes(self) -> None:
-        built = self.build_non_docs(
-            extras=("persisted-review", "second-reviewer"), persisted=True, merge=False
-        )
-        completions = [
-            {"frozen": built["freeze"], "reviewer": "R1"},
-            {"frozen": built["freeze"], "reviewer": "R2"},
-        ]
-        self.git("switch", "-q", "main")
-        self.git("switch", "-q", built["branch"])
-        self.commit_file(
-            f"dev/docs/reviews/{SLUG}.md",
-            self.record_text(SLUG, completions=completions),
-            "docs: persist the review [skip ci]",
-        )
-        self.git("switch", "-q", "main")
-        self.git("merge", "--no-ff", "-m", built["message"], built["branch"])
-        self.assertEqual(self.errors(), [])
-
-    def test_frozen_parent_of_record_commit_passes(self) -> None:
-        built = self.build_non_docs(extras=("persisted-review",), persisted=True)
-        self.assertEqual(self.git("rev-parse", f"{built['tip']}^").strip(), built["freeze"])
-        self.assertEqual(self.errors(), [])
-
-    def test_persisted_review_frozen_before_later_code_fails(self) -> None:
-        branch = f"change/{SLUG}"
-        self.git("switch", "-q", "-c", branch)
-        code_commit = self.commit_file("code.py", "value = 'demo'\n", "feat: implement")
-        self.commit_file(
-            f"dev/docs/reviews/{SLUG}.md",
-            self.record_text(SLUG, completions=[{"frozen": self.base}]),
-            "docs: persist the review [skip ci]",
-        )
-        self.git("switch", "-q", "main")
-        self.git(
-            "merge",
-            "--no-ff",
-            "-m",
-            self.message(extras="persisted-review", reviewed=self.base),
-            branch,
-        )
-        errors = self.errors()
-        self.assertTrue(
-            any(
-                "changed after the frozen review commit" in error
-                and "code.py" in error
-                and code_commit[:7] in error
-                for error in errors
-            ),
-            errors,
-        )
-
-    def test_code_commit_after_frozen_review_fails(self) -> None:
-        branch = f"change/{SLUG}"
-        self.git("switch", "-q", "-c", branch)
-        self.commit_file("code.py", "value = 1\n", "feat: implement")
-        freeze = self.head()
-        late = self.commit_file("code.py", "value = 2\n", "feat: change after the freeze")
-        self.commit_file(
-            f"dev/docs/reviews/{SLUG}.md",
-            self.record_text(SLUG, completions=[{"frozen": freeze}]),
-            "docs: persist the review [skip ci]",
-        )
-        self.git("switch", "-q", "main")
-        self.git(
-            "merge",
-            "--no-ff",
-            "-m",
-            self.message(extras="persisted-review", reviewed=freeze),
-            branch,
-        )
-        errors = self.errors()
-        self.assertTrue(
-            any(
-                "changed after the frozen review commit" in error
-                and "code.py" in error
-                and late[:7] in error
-                for error in errors
-            ),
-            errors,
-        )
-
-    def test_post_frozen_merge_delta_fails(self) -> None:
-        branch = f"change/{SLUG}"
-        self.git("switch", "-q", "-c", branch)
-        self.commit_file("code.py", "value = 1\n", "feat: implement")
+    def test_historical_persisted_changes_required_still_blocks(self) -> None:
+        branch = self.start_change(LEGACY_SLUG)
+        self.commit_file("code.py", "value = '16-kmc-engine'\n", "feat: implement")
         freeze = self.head()
         self.commit_file(
-            f"dev/docs/reviews/{SLUG}.md",
-            self.record_text(SLUG, completions=[{"frozen": freeze}]),
-            "docs: persist the review [skip ci]",
-        )
-        self.git("switch", "-q", "main")
-        advanced = self.commit_file("main.txt", "main\n", "chore: advance main")
-        self.git("switch", "-q", branch)
-        self.git("merge", "--no-ff", "-m", "chore: sync main", "main")
-        self.git("switch", "-q", "main")
-        self.git(
-            "merge",
-            "--no-ff",
-            "-m",
-            self.message(extras="persisted-review", reviewed=freeze),
-            branch,
-        )
-        errors, _, _, _ = check(self.root, f"{advanced}..HEAD")
-        self.assertTrue(
-            any(
-                "changed after the frozen review commit" in error
-                and "main.txt" in error
-                for error in errors
-            ),
-            errors,
-        )
-
-    def test_second_merge_updating_an_existing_record_fails(self) -> None:
-        first = self.build_non_docs(extras=("persisted-review",), persisted=True)
-        self.assertEqual(self.errors(), [])
-        main_tip = self.head()
-        self.git("branch", "-D", first["branch"])
-        self.git("switch", "-q", "-c", first["branch"])
-        self.commit_file("second.py", "second = True\n", "feat: second change")
-        freeze = self.head()
-        self.commit_file(
-            f"dev/docs/reviews/{SLUG}.md",
-            self.record_text(SLUG, completions=[{"frozen": freeze}]),
-            "docs: rewrite the existing review [skip ci]",
-        )
-        self.git("switch", "-q", "main")
-        self.git(
-            "merge",
-            "--no-ff",
-            "-m",
-            self.message(extras="persisted-review", reviewed=freeze),
-            first["branch"],
-        )
-        errors, _, _, _ = check(self.root, f"{main_tip}..HEAD")
-        self.assertTrue(
-            any(
-                "already exists" in error or "add-only" in error
-                for error in errors
-            ),
-            errors,
-        )
-
-    def test_default_merge_adding_notes_txt_fails(self) -> None:
-        built = self.build_non_docs(merge=False)
-        self.git("switch", "-q", built["branch"])
-        tip = self.commit_file(
-            "dev/docs/reviews/notes.txt", "notes\n", "docs: add a stray review file"
-        )
-        self.git("switch", "-q", "main")
-        self.git("merge", "--no-ff", "-m", self.message(reviewed=tip), built["branch"])
-        errors = self.errors()
-        self.assertTrue(any("dev/docs/reviews" in error for error in errors), errors)
-
-    def test_default_merge_adding_uppercase_md_fails(self) -> None:
-        built = self.build_non_docs(merge=False)
-        self.git("switch", "-q", built["branch"])
-        tip = self.commit_file(
-            "dev/docs/reviews/X.MD", "# Review\n", "docs: add a stray review file"
-        )
-        self.git("switch", "-q", "main")
-        self.git("merge", "--no-ff", "-m", self.message(reviewed=tip), built["branch"])
-        errors = self.errors()
-        self.assertTrue(any("dev/docs/reviews" in error for error in errors), errors)
-
-    def test_persisted_changes_required_blocks(self) -> None:
-        branch = f"change/{SLUG}"
-        self.git("switch", "-q", "-c", branch)
-        self.commit_file("code.py", "value = 'demo'\n", "feat: implement")
-        freeze = self.head()
-        self.commit_file(
-            f"dev/docs/reviews/{SLUG}.md",
+            LEGACY_RECORD,
             self.record_text(
-                SLUG,
+                LEGACY_SLUG,
                 completions=[
                     {
                         "frozen": freeze,
@@ -626,75 +530,75 @@ class RecordHistoryTests(unittest.TestCase):
             "merge",
             "--no-ff",
             "-m",
-            self.message(extras="persisted-review", reviewed=freeze),
+            self.message(LEGACY_SLUG, extras="persisted-review", reviewed=freeze),
             branch,
         )
+        self.mark_retirement()
         errors = self.errors()
         self.assertTrue(any("changes-required" in error for error in errors), errors)
 
-    def test_persisted_record_missing_fails(self) -> None:
-        branch = f"change/{SLUG}"
-        self.git("switch", "-q", "-c", branch)
-        self.commit_file("code.py", "x = 1\n", "feat: code")
-        freeze = self.head()
+    def test_new_persisted_merge_after_retirement_fails(self) -> None:
+        marker = self.mark_retirement()
+        built = self.build_non_docs(merge=False)
+        tip = self.commit_file(
+            f"dev/docs/reviews/{SLUG}.md",
+            self.record_text(SLUG, completions=[{"frozen": built["freeze"]}]),
+            "docs: persist the review [skip ci]",
+        )
         self.git("switch", "-q", "main")
         self.git(
             "merge",
             "--no-ff",
             "-m",
-            self.message(extras="persisted-review", reviewed=freeze),
-            branch,
+            self.message(extras="persisted-review", reviewed=tip),
+            built["branch"],
         )
-        errors = self.errors()
+        errors, _, _, _ = check(self.root, f"{marker}..HEAD")
+        self.assertTrue(any("retired" in error for error in errors), errors)
+
+    def test_review_record_addition_in_range_fails(self) -> None:
+        marker = self.mark_retirement()
+        built = self.build_non_docs(merge=False)
+        tip = self.commit_file(
+            f"dev/docs/reviews/{SLUG}.md",
+            self.record_text(SLUG, completions=[{"frozen": built["freeze"]}]),
+            "docs: add a record",
+        )
+        self.git("switch", "-q", "main")
+        self.git("merge", "--no-ff", "-m", self.message(reviewed=tip), built["branch"])
+        errors, _, _, _ = check(self.root, f"{marker}..HEAD")
         self.assertTrue(
             any(
-                "persisted record" in error or "persisted-review must add" in error
+                "may not be added" in error or "must not contain dev/docs/reviews" in error
                 for error in errors
             ),
             errors,
         )
 
-    def test_record_without_persisted_extra_fails(self) -> None:
-        self.build_non_docs(extras=(), persisted=True)
-        # The branch record is present but the merge message says Extras: none;
-        # build_non_docs used persisted=True and extras=(), so Reviewed is the
-        # freeze while the branch tip has the record.
-        errors = self.errors()
-        self.assertTrue(errors)
+    def test_review_record_deletion_in_range_is_accepted_once(self) -> None:
+        self.build_legacy_persisted()
+        self.mark_retirement()
+        self.assertFalse((self.root / LEGACY_RECORD).exists())
+        self.assertEqual(self.errors(), [])
 
-    def test_persisted_changing_another_record_fails(self) -> None:
-        built = self.build_non_docs(
-            extras=("persisted-review",), persisted=True, merge=False
-        )
-        self.git("switch", "-q", built["branch"])
-        self.commit_file("dev/docs/reviews/other.md", "# Other\n", "docs: other record [skip ci]")
+    def test_transition_merge_retaining_the_legacy_record_fails(self) -> None:
+        self.build_legacy_persisted()
+        branch = self.start_change("retire-marker")
+        self.commit_file(RETIREMENT_MARKER, "# 0017\n", "docs: record the retirement")
+        tip = self.head()
         self.git("switch", "-q", "main")
-        self.git("merge", "--no-ff", "-m", built["message"], built["branch"])
-        errors = self.errors()
-        self.assertTrue(any("must change only" in error for error in errors), errors)
-
-    def test_design_review_without_design_block_fails(self) -> None:
-        built = self.build_non_docs(
-            extras=("design-review", "persisted-review"), persisted=True, design=False, merge=False
-        )
-        self.git("switch", "-q", "main")
-        self.git("merge", "--no-ff", "-m", built["message"], built["branch"])
-        errors = self.errors()
-        self.assertTrue(any("design-review requires a design block" in error for error in errors), errors)
-
-    def test_design_block_without_extra_fails(self) -> None:
-        self.build_non_docs(
-            extras=("persisted-review",), persisted=True, design=True
+        self.git(
+            "merge",
+            "--no-ff",
+            "-m",
+            self.message("retire-marker", reviewed=tip),
+            branch,
         )
         errors = self.errors()
-        self.assertTrue(any("design block without" in error for error in errors), errors)
-
-    def test_second_reviewer_one_label_fails(self) -> None:
-        self.build_non_docs(
-            extras=("persisted-review", "second-reviewer"), persisted=True
+        self.assertTrue(
+            any("must not contain dev/docs/reviews" in error for error in errors),
+            errors,
         )
-        errors = self.errors()
-        self.assertTrue(any("two distinct completion reviewer" in error for error in errors), errors)
 
     def test_non_docs_merge_without_reviewed_fails(self) -> None:
         text = self.message(extras="none", reviewed=None)
@@ -702,17 +606,35 @@ class RecordHistoryTests(unittest.TestCase):
         errors = self.errors()
         self.assertTrue(any("must carry Reviewed" in error for error in errors), errors)
 
+    def test_range_reviewed_must_equal_second_parent(self) -> None:
+        built = self.build_non_docs(merge=False)
+        self.git("switch", "-q", "main")
+        self.git(
+            "merge",
+            "--no-ff",
+            "-m",
+            self.message(reviewed=self.base),
+            built["branch"],
+        )
+        errors = self.errors()
+        self.assertTrue(
+            any("Reviewed must equal the second parent" in error for error in errors),
+            errors,
+        )
+
     def test_docs_merge_with_reviewed_fails(self) -> None:
         self.build_docs(message_text=self.message(docs=True, reviewed="a" * 40))
         errors = self.errors()
         self.assertTrue(any("must not carry Reviewed" in error for error in errors), errors)
 
-    def test_docs_merge_with_extras_fails(self) -> None:
+    def test_docs_merge_with_retired_extras_fails(self) -> None:
+        self.mark_retirement()
         self.build_docs(
             message_text=self.message(docs=True, extras="persisted-review")
         )
         errors = self.errors()
         self.assertTrue(any("Extras: none" in error for error in errors), errors)
+        self.assertTrue(any("retired" in error for error in errors), errors)
 
     def test_merge_without_grammar_fails(self) -> None:
         self.build_non_docs(message_text="Merge the change\n")
@@ -746,7 +668,7 @@ class RecordHistoryTests(unittest.TestCase):
         self.assertTrue(any("not a two-parent merge" in error for error in errors), errors)
 
     def test_squash_fails(self) -> None:
-        self.git("switch", "-q", "-c", f"change/{SLUG}")
+        self.start_change()
         self.commit_file("code.py", "x = 1\n", "feat: code")
         self.git("switch", "-q", "main")
         self.git("merge", "--squash", f"change/{SLUG}")
@@ -767,7 +689,7 @@ class RecordHistoryTests(unittest.TestCase):
 
     def test_range_outside_base_passes(self) -> None:
         first = self.commit_file("docs/note.md", "# Note\n", "docs: direct docs commit")
-        self.git("switch", "-q", "-c", f"change/{SLUG}")
+        self.start_change()
         self.commit_file("docs/other.md", "# Other\n", "docs: add")
         self.git("switch", "-q", "main")
         self.git("merge", "--no-ff", "-m", self.message(docs=True), f"change/{SLUG}")
@@ -826,66 +748,9 @@ class RecordHistoryTests(unittest.TestCase):
         errors, _ = check_branch(self.root, built["branch"])
         self.assertEqual(errors, [])
 
-    def test_branch_persisted_passes(self) -> None:
+    def test_branch_design_passes(self) -> None:
         built = self.build_non_docs(
-            extras=("persisted-review",), persisted=True, merge=False
-        )
-        errors, _ = check_branch(
-            self.root, built["branch"], self.message_file(built["message"])
-        )
-        self.assertEqual(errors, [])
-
-    def test_branch_message_code_after_frozen_fails(self) -> None:
-        branch = f"change/{SLUG}"
-        self.git("switch", "-q", "-c", branch)
-        self.commit_file("code.py", "value = 1\n", "feat: implement")
-        freeze = self.head()
-        late = self.commit_file("code.py", "value = 2\n", "feat: change after the freeze")
-        self.commit_file(
-            f"dev/docs/reviews/{SLUG}.md",
-            self.record_text(SLUG, completions=[{"frozen": freeze}]),
-            "docs: persist the review [skip ci]",
-        )
-        text = self.message(extras="persisted-review", reviewed=freeze)
-        errors, _ = check_branch(
-            self.root, branch, self.message_file(text)
-        )
-        self.assertTrue(
-            any(
-                "changed after the frozen review commit" in error
-                and "code.py" in error
-                and late[:7] in error
-                for error in errors
-            ),
-            errors,
-        )
-
-    def test_branch_message_reusing_an_existing_record_fails(self) -> None:
-        first = self.build_non_docs(extras=("persisted-review",), persisted=True)
-        self.git("branch", "-D", first["branch"])
-        self.git("switch", "-q", "-c", first["branch"])
-        self.commit_file("second.py", "second = True\n", "feat: second change")
-        freeze = self.head()
-        self.commit_file(
-            f"dev/docs/reviews/{SLUG}.md",
-            self.record_text(SLUG, completions=[{"frozen": freeze}]),
-            "docs: rewrite the existing review [skip ci]",
-        )
-        text = self.message(extras="persisted-review", reviewed=freeze)
-        errors, _ = check_branch(
-            self.root, first["branch"], self.message_file(text)
-        )
-        self.assertTrue(
-            any("already exists at main" in error or "add-only" in error for error in errors),
-            errors,
-        )
-
-    def test_branch_design_persisted_passes(self) -> None:
-        built = self.build_non_docs(
-            extras=("design-review", "persisted-review"),
-            persisted=True,
-            design=True,
-            merge=False,
+            extras=("design-review",), design=True, merge=False
         )
         errors, _ = check_branch(
             self.root, built["branch"], self.message_file(built["message"])
@@ -927,25 +792,179 @@ class RecordHistoryTests(unittest.TestCase):
         )
         self.assertTrue(any("docs/reviews" in error for error in errors), errors)
 
-    def test_branch_default_with_record_fails(self) -> None:
-        built = self.build_non_docs(
-            extras=("persisted-review",), persisted=True, merge=False
-        )
-        text = self.message(reviewed=built["tip"], extras="none")
+    def test_branch_persisted_review_message_fails(self) -> None:
+        built = self.build_non_docs(merge=False)
+        text = self.message(reviewed=built["tip"], extras="persisted-review")
         errors, _ = check_branch(
             self.root, built["branch"], self.message_file(text)
         )
-        self.assertTrue(any("must not change dev/docs/reviews" in error for error in errors), errors)
+        self.assertTrue(any("retired" in error for error in errors), errors)
 
-    def test_branch_persisted_reviewed_mismatch_fails(self) -> None:
-        built = self.build_non_docs(
-            extras=("persisted-review",), persisted=True, merge=False
-        )
-        text = self.message(reviewed=self.base, extras="persisted-review")
+    def test_branch_second_reviewer_message_fails(self) -> None:
+        built = self.build_non_docs(merge=False)
+        text = self.message(reviewed=built["tip"], extras="second-reviewer")
         errors, _ = check_branch(
             self.root, built["branch"], self.message_file(text)
         )
-        self.assertTrue(any("Reviewed does not match" in error for error in errors), errors)
+        self.assertTrue(any("retired" in error for error in errors), errors)
+
+    def test_branch_adding_review_record_fails(self) -> None:
+        built = self.build_non_docs(merge=False)
+        tip = self.commit_file(
+            f"dev/docs/reviews/{SLUG}.md",
+            self.record_text(SLUG, completions=[{"frozen": built["freeze"]}]),
+            "docs: add a record",
+        )
+        text = self.message(reviewed=tip)
+        errors, _ = check_branch(
+            self.root, built["branch"], self.message_file(text)
+        )
+        self.assertTrue(
+            any(
+                "may not be added" in error or "must not contain dev/docs/reviews" in error
+                for error in errors
+            ),
+            errors,
+        )
+
+    def test_branch_editing_review_record_fails(self) -> None:
+        self.build_legacy_persisted()
+        branch = self.start_change("edit-record")
+        self.commit_file(
+            LEGACY_RECORD,
+            self.record_text(LEGACY_SLUG, completions=[{"frozen": self.head()}]),
+            "docs: edit the record",
+        )
+        text = self.message("edit-record", reviewed=self.head())
+        errors, _ = check_branch(
+            self.root, branch, self.message_file(text)
+        )
+        self.assertTrue(
+            any(
+                "may not be added or edited" in error
+                or "must not contain dev/docs/reviews" in error
+                for error in errors
+            ),
+            errors,
+        )
+
+    def test_branch_deleting_a_legacy_record_passes(self) -> None:
+        self.build_legacy_persisted()
+        branch = self.start_change("retire-record")
+        self.commit_file(RETIREMENT_MARKER, "# 0017\n", "docs: record the retirement")
+        self.git("rm", "-q", LEGACY_RECORD)
+        self.git("commit", "-qm", "docs: delete the legacy record")
+        tip = self.head()
+        text = self.message("retire-record", reviewed=tip)
+        errors, _ = check_branch(
+            self.root, branch, self.message_file(text)
+        )
+        self.assertEqual(errors, [])
+
+    def test_branch_message_retirement_fixture_passes(self) -> None:
+        """The --branch --message path applies the scoped retirement allowance."""
+        self.build_legacy_persisted()
+        branch = self.start_change("retire-readable")
+        self.commit_file(RETIREMENT_MARKER, "# 0017\n", "docs: record the retirement")
+        self.git("rm", "-q", LEGACY_RECORD)
+        self.git("commit", "-qm", "docs: delete the legacy record")
+        tip = self.head()
+        text = self.message("retire-readable", reviewed=tip)
+        errors, _ = check_branch(
+            self.root, branch, self.message_file(text)
+        )
+        self.assertEqual(errors, [])
+
+    def test_branch_no_message_retirement_fixture_passes(self) -> None:
+        """The scoped retirement allowance also applies without a message."""
+        self.build_legacy_persisted()
+        branch = self.start_change("retire-no-message")
+        self.commit_file(RETIREMENT_MARKER, "# 0017\n", "docs: record the retirement")
+        self.git("rm", "-q", LEGACY_RECORD)
+        self.git("commit", "-qm", "docs: delete the legacy record")
+        errors, _ = check_branch(self.root, branch)
+        self.assertEqual(errors, [])
+
+    def test_branch_no_message_deleting_another_review_path_fails(self) -> None:
+        """The deletion scope is enforced without a message too."""
+        self.build_legacy_persisted()
+        self.commit_file("dev/docs/reviews/other.md", "# Other\n", "docs: add another record")
+        branch = self.start_change("retire-other-no-message")
+        self.commit_file(RETIREMENT_MARKER, "# 0017\n", "docs: record the retirement")
+        self.git("rm", "-q", "dev/docs/reviews/other.md")
+        self.git("commit", "-qm", "docs: delete the other record")
+        errors, _ = check_branch(self.root, branch)
+        self.assertTrue(any("may not be deleted" in error for error in errors), errors)
+
+    def test_branch_deleting_another_review_path_fails(self) -> None:
+        self.build_legacy_persisted()
+        self.commit_file("dev/docs/reviews/other.md", "# Other\n", "docs: add another record")
+        branch = self.start_change("retire-other")
+        self.commit_file(RETIREMENT_MARKER, "# 0017\n", "docs: record the retirement")
+        self.git("rm", "-q", "dev/docs/reviews/other.md")
+        self.git("commit", "-qm", "docs: delete the other record")
+        tip = self.head()
+        text = self.message("retire-other", reviewed=tip)
+        errors, _ = check_branch(
+            self.root, branch, self.message_file(text)
+        )
+        self.assertTrue(any("may not be deleted" in error for error in errors), errors)
+
+    def test_branch_deleting_two_review_paths_fails(self) -> None:
+        self.build_legacy_persisted()
+        self.commit_file("dev/docs/reviews/other.md", "# Other\n", "docs: add another record")
+        branch = self.start_change("retire-two")
+        self.commit_file(RETIREMENT_MARKER, "# 0017\n", "docs: record the retirement")
+        self.git("rm", "-q", LEGACY_RECORD, "dev/docs/reviews/other.md")
+        self.git("commit", "-qm", "docs: delete both records")
+        tip = self.head()
+        text = self.message("retire-two", reviewed=tip)
+        errors, _ = check_branch(
+            self.root, branch, self.message_file(text)
+        )
+        self.assertTrue(
+            any("at most one review path" in error for error in errors), errors
+        )
+
+    def test_branch_deleting_the_legacy_record_without_the_marker_fails(self) -> None:
+        self.build_legacy_persisted()
+        branch = self.start_change("retire-no-marker")
+        self.git("rm", "-q", LEGACY_RECORD)
+        self.git("commit", "-qm", "docs: delete the legacy record")
+        tip = self.head()
+        text = self.message("retire-no-marker", reviewed=tip)
+        errors, _ = check_branch(
+            self.root, branch, self.message_file(text)
+        )
+        self.assertTrue(
+            any("only by the retirement change" in error for error in errors), errors
+        )
+
+    def test_second_deletion_after_retirement_fails(self) -> None:
+        self.build_legacy_persisted()
+        self.mark_retirement()
+        self.commit_file(
+            LEGACY_RECORD, self.record_text(LEGACY_SLUG), "docs: reintroduce the record"
+        )
+        branch = self.start_change("delete-again")
+        self.git("rm", "-q", LEGACY_RECORD)
+        self.git("commit", "-qm", "docs: delete the record again")
+        tip = self.head()
+        text = self.message("delete-again", reviewed=tip)
+        errors, _ = check_branch(
+            self.root, branch, self.message_file(text)
+        )
+        self.assertTrue(
+            any("only by the retirement change" in error for error in errors), errors
+        )
+
+    def test_branch_reviewed_mismatch_fails(self) -> None:
+        built = self.build_non_docs(merge=False)
+        text = self.message(reviewed=self.base)
+        errors, _ = check_branch(
+            self.root, built["branch"], self.message_file(text)
+        )
+        self.assertTrue(any("Reviewed must equal the branch tip" in error for error in errors), errors)
 
     def test_branch_rejects_a_design_note_at_the_tip(self) -> None:
         built = self.build_non_docs(
@@ -955,17 +974,6 @@ class RecordHistoryTests(unittest.TestCase):
             self.root, built["branch"], self.message_file(built["message"])
         )
         self.assertTrue(any("design note" in error for error in errors), errors)
-
-    def test_branch_second_reviewer_one_label_fails(self) -> None:
-        built = self.build_non_docs(
-            extras=("persisted-review", "second-reviewer"),
-            persisted=True,
-            merge=False,
-        )
-        errors, _ = check_branch(
-            self.root, built["branch"], self.message_file(built["message"])
-        )
-        self.assertTrue(any("two distinct completion reviewer" in error for error in errors), errors)
 
 
 if __name__ == "__main__":

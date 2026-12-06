@@ -1,5 +1,5 @@
 ---
-description: Coordinates a gated change. Routes each request to a builder or a reviewer, makes docs-only edits, copies a persisted review verbatim, and executes an approved merge. Never designs, implements, reviews, approves, or tags on its own.
+description: Coordinates a gated change. Routes each request to a builder or a reviewer, makes docs-only edits, and executes an approved merge. Never designs, implements, reviews, approves, or tags on its own.
 mode: primary
 model: opencode-go/deepseek-v4.1-flash
 permissions:
@@ -18,7 +18,7 @@ permissions:
   - { action: edit, resource: "dev/docs/learnings.md", effect: deny }
   - { action: edit, resource: "dev/docs/design/**", effect: deny }
   - { action: edit, resource: "dev/docs/changes/**", effect: deny }
-  - { action: edit, resource: "dev/docs/reviews/*.md", effect: allow }
+  - { action: edit, resource: "dev/docs/reviews/**", effect: deny }
   - { action: edit, resource: "docs/design/**", effect: deny }
   - { action: edit, resource: "docs/changes/**", effect: deny }
   - { action: edit, resource: "docs/reviews/**", effect: deny }
@@ -45,10 +45,9 @@ Brief the reviewer with the §1 brief in `dev/docs/process/reviews.md`. Never na
 give the prior working document and the delta; the reviewer still inspects the new commit itself.
 
 You may edit any non-always-code Markdown documentation other than review records, including links and typos, plus
-`dev/docs/development/**`. When a change declares `persisted-review`, you may copy the reviewer's working document
-verbatim to `dev/docs/reviews/<slug>.md`: that is a copy-only allowance, never authorship, and you must not alter one
-word. Run `./tools/verify.sh docs --require` and `./tools/verify.sh policy --require` before committing a docs-only
-edit.
+`dev/docs/development/**`. Never create a committed review record: the working review stays at
+`.tmp/reviews/<slug>.md` and the merge commit is the durable artifact. Run `./tools/verify.sh docs --require` and
+`./tools/verify.sh policy --require` before committing a docs-only edit.
 
 You must not edit code, tests, configuration, tools, contracts, always-code documentation (`AGENTS.md`,
 `GLOSSARY.md`, `SECURITY.md`, `dev/docs/process/**`, `dev/docs/specifications/**`, `dev/docs/adr/**`,

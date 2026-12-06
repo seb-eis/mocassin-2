@@ -13,7 +13,8 @@ copilot, the default interactive agent; a gated change is coordinated by the lea
   `contracts/**`) takes the builder path.
 - **A feature, fix, dependency, or configuration change** is a default non-docs-only change: the builder
   implements, freezes, and requests one fresh completion review. The owner approves and the lead merges.
-- **An extra** is an owner choice: `design-review`, `persisted-review`, `second-reviewer`, or `platform-ci`.
+- **An extra** is an owner choice: `design-review` or `platform-ci`. The retired `persisted-review` and
+  `second-reviewer` values fail.
 
 ## The default non-docs-only change
 
@@ -27,8 +28,8 @@ copilot, the default interactive agent; a gated change is coordinated by the lea
    `python3 tools/check_record_history.py --branch --message <file>`, merges with `--no-ff`, waits for `main` CI,
    and deletes the branch.
 
-A default change creates no tag, header, or tracked review record. With `persisted-review`, copy the working
-document verbatim to `dev/docs/reviews/<slug>.md` and commit only that file with `[skip ci]`.
+A change creates no tag, header, or tracked review record. The reviewer's working document stays at
+`.tmp/reviews/<slug>.md`; no committed copy is ever created.
 
 ## Local gates
 
@@ -47,7 +48,8 @@ change. The underlying .NET, Rust, Python, and documentation commands are in [`R
 - `change/<slug>` — one change, including docs-only.
 - `change/<slug>/<part>` — an optional sub-branch, squashed before merge.
 - Use lowercase kebab-case and imperative commit messages scoped to the change.
-- Never commit directly to `main`. A persisted review commit touches one file and carries `[skip ci]`.
+- Never commit directly to `main`. Never add or edit a `dev/docs/reviews/` path; only the retirement change deletes
+  `dev/docs/reviews/16-kmc-engine.md` once.
 - The merge subject is `change(<slug>): <summary>`; the trailers are in
   [`dev/docs/process/workflow.md`](dev/docs/process/workflow.md).
 
