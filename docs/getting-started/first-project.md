@@ -1,7 +1,7 @@
 # Your First Project
 
 This page walks through the workspace, editing, validation, and recovery surfaces. The project-level Overview is
-editable and undoable; model editors, full statistics panels, and result views belong to later releases.
+editable and undoable; full statistics panels and result views belong to later releases.
 
 ## Starters
 
@@ -55,7 +55,8 @@ Common gestures:
 
 | Action | Gesture |
 | --- | --- |
-| New project | `Primary+N` |
+| New project | `Primary+Shift+N` |
+| Add an object in the active model editor | `Ctrl+N` |
 | Open project | `Primary+O` |
 | Save project | `Primary+S` |
 | Save project as | `Primary+Shift+S` |

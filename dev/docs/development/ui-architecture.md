@@ -108,7 +108,8 @@ projection, and its detail editors.
 - **Focus and keyboard.** The selection surface is exactly one tab stop: row containers are not tab stops and the
   list uses one-shot tab navigation, with a deterministic tunnel `Tab` handler that moves focus to the detail
   pane's first actionable field after `Home`/`End`. `Enter` and double-click activate the detail; arrows keep the
-  selection; `Delete`, `Ctrl+D`, `Enter`, and `Escape` are document-scoped commands.
+  selection; `Ctrl+N` (the toolbar **Add** button), `Delete`, `Ctrl+D`, `Enter`, and `Escape` are document-scoped
+  commands.
 - **Detail and write path.** `ModelDetailViewModel` owns the editable fields (`ObservableValidator`) and assembles
   one typed `ProjectEditor` operation. It commits through `ProjectEditCoordinator.Apply(description,
   Func<ProjectEditor, Project, ProjectEditResult>)`; the coordinator remains the only write path and the Core

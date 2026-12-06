@@ -114,3 +114,14 @@ from the new base and is checked normally. Never repeat a rewrite.
 **Rule.** A working review is ignored, uncommitted, and local. Ask for `persisted-review` when the evidence matters.
 
 **Enforced by.** `dev/docs/process/reviews.md` and the persisted-record checker.
+
+## 13. A view-model command test is not a UI-binding test
+
+**Failure.** Every model editor exposed `AddCommand`, so tests executed it directly and passed. No view or gesture
+was bound to it, and users could not add a particle, set, site, dummy, state change, or state-change group.
+
+**Rule.** A user-facing command needs a headless test through the rendered control or the real key gesture. A
+view-model test proves the behaviour behind the seam, not that the seam is reachable.
+
+**Enforced by.** The Add-button and `Ctrl+N` tests in `EditorKeyboardTests`, the read-only Add/Ctrl+N guard in
+`EditorReadOnlyTests`, and the New Project gesture test in `CommandCatalogTests`.

@@ -6,8 +6,8 @@ at once; each project has its own tabs and lock. The file format is documented i
 
 ## New project
 
-**File → New Project…** asks for a target directory, a name, and a starter (`Blank` or `Ceria`). The shared
-`ProjectPathRules` apply the same rules as `mocassin new`:
+**File → New Project…** (`Ctrl+Shift+N`) asks for a target directory, a name, and a starter (`Blank` or `Ceria`).
+The shared `ProjectPathRules` apply the same rules as `mocassin new`:
 
 - the name is trimmed; one trailing `.mocprj` is removed;
 - the name must not be empty, longer than 128 characters, contain path separators, contain `..`, contain control
