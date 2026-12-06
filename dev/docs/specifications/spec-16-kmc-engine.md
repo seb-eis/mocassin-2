@@ -313,8 +313,11 @@ $$dt = \frac{dof \cdot K_{norm}}{\nu_{max} \cdot N_{selectable}}$$
   the terminal reason and returns a summary with phase `Prerun`. A resumed state whose `mcs >= pre_run_goal`
   performs the reset and enters the main loop.
 - If `pre_run_goal` is 0 or `usePrerun` is off, there is no pre-run, no reset, and no `prerun.mcs`.
-- Pre-run checkpoints are not controlled by `writeOutCount`; they are the normalisation/resume granularity (at
-  most 100 writes). `NoSaving` suppresses them.
+- Pre-run checkpoints are not controlled by `writeOutCount`; a checkpoint follows each attempt-based pre-run
+  chunk of `max(1, pre_run / 100)` cycle attempts. Only accepted cycles advance the MCS target, so the number of
+  chunks and checkpoints depends on the realised accepted/skipped/rejected outcomes and has no static upper
+  bound. The pre-run stops at the MCS target, cancellation, the time limit, the rate limit, or a cycle error.
+  `NoSaving` suppresses the checkpoints.
 
 ### 8. Main loop, blocks, write-out, and aborts
 

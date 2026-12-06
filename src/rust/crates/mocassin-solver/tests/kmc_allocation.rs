@@ -9,14 +9,18 @@
 
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::hint::black_box;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 mod support;
 
 use mocassin_solver::kmc::{KmcEngine, KmcOptions};
 
 use support::initialize;
-use support::kmc::{force_direction, minimal_job, set_conf_kt, set_raw_s1_kt};
+use support::kmc::{
+    ManualClock, NoopProgress, NoopStateSink, enable_prerun, force_direction, minimal_job,
+    reversible_pair_job, set_conf_kt, set_raw_s1_kt,
+};
 
 struct CountingAllocator;
 
@@ -44,6 +48,9 @@ unsafe impl GlobalAlloc for CountingAllocator {
 #[global_allocator]
 static GLOBAL: CountingAllocator = CountingAllocator;
 
+/// The allocator is process-global; serialize the measured tests so their allocations cannot interleave.
+static MEASURED_TEST_LOCK: Mutex<()> = Mutex::new(());
+
 fn reset() {
     ALLOCATIONS.store(0, Ordering::Relaxed);
     BYTES.store(0, Ordering::Relaxed);
@@ -58,6 +65,7 @@ fn counters() -> (u64, u64) {
 
 #[test]
 fn a_loop_of_successful_run_cycle_calls_allocates_nothing() {
+    let _guard = MEASURED_TEST_LOCK.lock().expect("alloc test lock");
     let mut job = minimal_job(&[2, 0, 1]);
     force_direction(&mut job, 0, 0, 2);
     set_raw_s1_kt(&mut job, -1.0);
@@ -104,4 +112,33 @@ fn a_loop_of_successful_run_cycle_calls_allocates_nothing() {
         (0, 0),
         "the commit path allocated"
     );
+}
+
+#[test]
+fn a_run_loop_to_completion_allocates_nothing() {
+    let _guard = MEASURED_TEST_LOCK.lock().expect("alloc test lock");
+    let mut job = reversible_pair_job(1e-16);
+    enable_prerun(&mut job, 10);
+    job.settings.target_mcsp = 100;
+    let mut context = initialize(job);
+    let mut engine = KmcEngine::new(
+        &mut context,
+        KmcOptions {
+            frequency_precheck: false,
+            ..KmcOptions::default()
+        },
+    )
+    .expect("run engine");
+    let mut sink = NoopStateSink;
+    let mut progress = NoopProgress;
+    let clock = ManualClock::default();
+    let cancel = AtomicBool::new(false);
+
+    reset();
+    let summary = engine
+        .run(&cancel, &mut progress, &mut sink, &clock)
+        .expect("run");
+    let (allocations, bytes) = counters();
+    assert_eq!((allocations, bytes), (0, 0), "the run loop allocated");
+    assert_eq!(summary.abort, mocassin_solver::kmc::KmcAbort::Completed);
 }

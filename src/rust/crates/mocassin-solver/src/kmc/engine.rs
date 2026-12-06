@@ -3,6 +3,8 @@
 //! The KMC engine and its single-cycle state machine.
 
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
 
 use mocassin_rng::RngStateV1;
 use mocassin_types::{
@@ -10,19 +12,34 @@ use mocassin_types::{
     SolverJobFlags, StateCode,
 };
 
-use crate::context::{ContextError, ContextOrigin, EnvId, SimulationContext};
+use crate::context::{ContextError, ContextOrigin, EnvId, ParticleCounters, SimulationContext};
 use crate::energy::{
     EnergyEngine, MAX_PATH_NODES, TransitionEnergies, acceptance_exponential, resolve_rule_path,
 };
 
+use super::clock::Clock;
 use super::error::KmcError;
-use super::outcome::{CycleOutcome, KmcOutcome, SelectedJump};
+use super::outcome::{
+    CycleOutcome, KmcAbort, KmcGoals, KmcOutcome, KmcPhase, KmcSummary, SelectedJump,
+};
+use super::progress::{KmcProgress, ProgressSink};
 use super::rules::RuleIndex;
 use super::selection::draw_selection;
+use super::sink::{StatePhase, StateSink, StateSnapshot};
 use super::statistics::StatisticsCollector;
 use super::trace::{CycleTrace, TraceSink};
 
 const NO_GLOBAL_TRACKER: u8 = 0xFF;
+
+/// The immutable run settings copied from the job at construction.
+#[derive(Clone, Copy, Debug)]
+struct KmcRunSettings {
+    use_prerun: bool,
+    no_saving: bool,
+    write_out_count: u32,
+    time_limit_s: Option<u64>,
+    min_success_rate: Option<f64>,
+}
 
 /// The options of one KMC engine construction.
 ///
@@ -63,6 +80,8 @@ pub struct KmcEngine<'a> {
     model: Arc<ParameterizedModel>,
     rules: RuleIndex,
     stats: StatisticsCollector,
+    goals: KmcGoals,
+    settings: KmcRunSettings,
     time_sum: f64,
     time_compensation: f64,
     trace: Option<&'a mut dyn TraceSink>,
@@ -101,6 +120,15 @@ impl<'a> KmcEngine<'a> {
             options.frequency_precheck && !flags.contains(SolverJobFlags::DETERMINISTIC);
         let jump_logging = options.jump_logging && !flags.contains(SolverJobFlags::NO_JUMP_LOGGING);
         let use_fast_exp = flags.contains(SolverJobFlags::USE_FAST_EXP);
+        let settings = KmcRunSettings {
+            use_prerun: flags.contains(SolverJobFlags::USE_PRERUN)
+                && ctx.job.settings.pre_run_mcsp > 0,
+            no_saving: flags.contains(SolverJobFlags::NO_SAVING),
+            write_out_count: ctx.job.settings.write_out_count,
+            time_limit_s: ctx.job.settings.time_limit_s,
+            min_success_rate: ctx.job.settings.min_success_rate,
+        };
+        let goals = compute_goals(ctx, &settings)?;
 
         let rules = RuleIndex::build(ctx, &model)?;
         let stats = StatisticsCollector::new(
@@ -116,6 +144,8 @@ impl<'a> KmcEngine<'a> {
             model,
             rules,
             stats,
+            goals,
+            settings,
             time_sum,
             time_compensation: 0.0,
             trace: options.trace,
@@ -137,6 +167,385 @@ impl<'a> KmcEngine<'a> {
     #[must_use]
     pub fn statistics(&self) -> &StatisticsCollector {
         &self.stats
+    }
+
+    /// Returns the effective cumulative goals of this run.
+    #[must_use]
+    pub const fn goals(&self) -> KmcGoals {
+        self.goals
+    }
+
+    /// Runs the pre-run and main loop, writing state and progress through the supplied seams.
+    ///
+    /// # Errors
+    ///
+    /// A context data/numerical error or an engine invariant stops the run with its own exit code and attempts
+    /// one final `"error"` state write. A sink failure stops the run with exit 16 and is never retried. A
+    /// completed run, a configured limit, and cancellation are normal summaries, not errors.
+    pub fn run(
+        &mut self,
+        cancel: &AtomicBool,
+        progress: &mut dyn ProgressSink,
+        state_sink: &mut dyn StateSink,
+        clock: &dyn Clock,
+    ) -> Result<KmcSummary, KmcError> {
+        if self.ctx.kind != SimulationKind::Kmc {
+            return Err(ContextError::InvalidInput {
+                what: "KMC run",
+                detail: "the context is not a KMC simulation".to_owned(),
+            }
+            .into());
+        }
+
+        let wall_start = clock.elapsed();
+        let mut block_start = wall_start;
+        let mut last_boundary = Boundary::zero();
+        let mut final_written = false;
+
+        if self.ctx.counters.mcs >= self.goals.total {
+            return self.entry_completed(state_sink, progress);
+        }
+
+        if self.goals.pre_run > 0 {
+            let chunk = self.goals.pre_run.saturating_div(100).max(1);
+            loop {
+                for _ in 0..chunk {
+                    match self.run_cycle() {
+                        Ok(outcome) => self.observe_raw_max(&outcome),
+                        Err(error) => {
+                            return self.cycle_error(error, KmcPhase::Prerun, state_sink);
+                        }
+                    }
+                }
+
+                let now = clock.elapsed();
+                let boundary = Boundary::new(
+                    now,
+                    wall_start,
+                    block_start,
+                    self.ctx.counters.mcs,
+                    self.ctx.counters.cycles,
+                );
+                block_start = now;
+                last_boundary = boundary;
+                if let Err(error) = self.recompute_normalization() {
+                    return self.cycle_error(error, KmcPhase::Prerun, state_sink);
+                }
+                self.write_state(state_sink, StatePhase::Prerun, "prerun", false)?;
+                progress.on_progress(&self.progress(
+                    KmcPhase::Prerun,
+                    self.goals.pre_run,
+                    boundary,
+                ));
+
+                if cancel.load(Ordering::Relaxed) {
+                    return self.finish(
+                        KmcAbort::Cancelled,
+                        KmcPhase::Prerun,
+                        boundary,
+                        state_sink,
+                        progress,
+                        &mut final_written,
+                    );
+                }
+                if self.ctx.counters.mcs >= self.goals.pre_run {
+                    if let Err(error) = self.reset_pre_run() {
+                        return self.cycle_error(error, KmcPhase::Prerun, state_sink);
+                    }
+                    break;
+                }
+                if self.time_limit_triggered(boundary) {
+                    return self.finish(
+                        KmcAbort::TimeLimit,
+                        KmcPhase::Prerun,
+                        boundary,
+                        state_sink,
+                        progress,
+                        &mut final_written,
+                    );
+                }
+                if self.rate_limit_triggered(boundary) {
+                    return self.finish(
+                        KmcAbort::RateLimit,
+                        KmcPhase::Prerun,
+                        boundary,
+                        state_sink,
+                        progress,
+                        &mut final_written,
+                    );
+                }
+            }
+        }
+
+        // The cursor skips targets already reached by the pre-run overshoot.
+        let mut targets = TargetCursor::new(
+            self.goals.pre_run,
+            self.goals.total,
+            self.settings.write_out_count,
+            self.ctx.counters.mcs,
+        );
+        if self.ctx.counters.mcs >= self.goals.total {
+            return self.finish(
+                KmcAbort::Completed,
+                KmcPhase::Main,
+                last_boundary,
+                state_sink,
+                progress,
+                &mut final_written,
+            );
+        }
+
+        loop {
+            for _ in 0..self.goals.cycles_per_block {
+                if let Err(error) = self.run_cycle() {
+                    return self.cycle_error(error, KmcPhase::Main, state_sink);
+                }
+            }
+
+            let now = clock.elapsed();
+            let boundary = Boundary::new(
+                now,
+                wall_start,
+                block_start,
+                self.ctx.counters.mcs,
+                self.ctx.counters.cycles,
+            );
+            block_start = now;
+            while targets.next(self.ctx.counters.mcs).is_some() {
+                self.write_state(state_sink, StatePhase::Main, "running", false)?;
+            }
+            progress.on_progress(&self.progress(KmcPhase::Main, self.goals.total, boundary));
+
+            if cancel.load(Ordering::Relaxed) {
+                return self.finish(
+                    KmcAbort::Cancelled,
+                    KmcPhase::Main,
+                    boundary,
+                    state_sink,
+                    progress,
+                    &mut final_written,
+                );
+            }
+            if self.ctx.counters.mcs >= self.goals.total {
+                return self.finish(
+                    KmcAbort::Completed,
+                    KmcPhase::Main,
+                    boundary,
+                    state_sink,
+                    progress,
+                    &mut final_written,
+                );
+            }
+            if self.time_limit_triggered(boundary) {
+                return self.finish(
+                    KmcAbort::TimeLimit,
+                    KmcPhase::Main,
+                    boundary,
+                    state_sink,
+                    progress,
+                    &mut final_written,
+                );
+            }
+            if self.rate_limit_triggered(boundary) {
+                return self.finish(
+                    KmcAbort::RateLimit,
+                    KmcPhase::Main,
+                    boundary,
+                    state_sink,
+                    progress,
+                    &mut final_written,
+                );
+            }
+        }
+    }
+
+    fn entry_completed(
+        &self,
+        state_sink: &mut dyn StateSink,
+        progress: &mut dyn ProgressSink,
+    ) -> Result<KmcSummary, KmcError> {
+        let zero_length = self.goals.total == 0 && self.ctx.counters.mcs == 0;
+        let abort = if zero_length {
+            KmcAbort::Completed
+        } else {
+            KmcAbort::AlreadyCompleted
+        };
+        let mut final_written = false;
+        if abort == KmcAbort::Completed && !self.settings.no_saving {
+            self.write_state(state_sink, StatePhase::Main, "completed", true)?;
+            final_written = true;
+        }
+        let summary = self.summary(abort, KmcPhase::Main, Boundary::zero(), final_written);
+        progress.on_finish(&summary);
+        Ok(summary)
+    }
+
+    fn cycle_error(
+        &self,
+        error: KmcError,
+        phase: KmcPhase,
+        state_sink: &mut dyn StateSink,
+    ) -> Result<KmcSummary, KmcError> {
+        if !self.settings.no_saving {
+            self.write_state(state_sink, state_phase(phase), "error", true)?;
+        }
+        Err(error)
+    }
+
+    fn finish(
+        &self,
+        abort: KmcAbort,
+        phase: KmcPhase,
+        boundary: Boundary,
+        state_sink: &mut dyn StateSink,
+        progress: &mut dyn ProgressSink,
+        final_written: &mut bool,
+    ) -> Result<KmcSummary, KmcError> {
+        if !self.settings.no_saving {
+            self.write_state(state_sink, state_phase(phase), abort.reason(), true)?;
+            *final_written = true;
+        }
+        let summary = self.summary(abort, phase, boundary, *final_written);
+        progress.on_finish(&summary);
+        Ok(summary)
+    }
+
+    fn summary(
+        &self,
+        abort: KmcAbort,
+        phase: KmcPhase,
+        boundary: Boundary,
+        final_state_written: bool,
+    ) -> KmcSummary {
+        KmcSummary {
+            abort,
+            phase,
+            cycles: self.ctx.counters.cycles,
+            mcs: self.ctx.counters.mcs,
+            simulated_time_s: self.ctx.time_s,
+            wall_time_s: boundary.elapsed_s,
+            mcs_rate: boundary.mcs_rate,
+            cycle_rate: boundary.cycle_rate,
+            goals: self.goals,
+            k_fix: self.ctx.normalization.k_fix,
+            k_auto: self.ctx.normalization.k_auto,
+            k_norm: self.ctx.normalization.k_norm,
+            raw_max: self.ctx.normalization.raw_max,
+            final_state_written,
+        }
+    }
+
+    fn progress(&self, phase: KmcPhase, goal: u64, boundary: Boundary) -> KmcProgress {
+        let eta_s = if boundary.mcs_rate > 0.0 {
+            Some(goal.saturating_sub(self.ctx.counters.mcs) as f64 / boundary.mcs_rate)
+        } else {
+            None
+        };
+        KmcProgress {
+            phase,
+            mcs: self.ctx.counters.mcs,
+            goal,
+            cycles: self.ctx.counters.cycles,
+            elapsed_s: boundary.elapsed_s,
+            simulated_time_s: self.ctx.time_s,
+            mcs_rate: boundary.mcs_rate,
+            cycle_rate: boundary.cycle_rate,
+            eta_s,
+            k_norm: self.ctx.normalization.k_norm,
+            raw_max: self.ctx.normalization.raw_max,
+        }
+    }
+
+    fn write_state(
+        &self,
+        state_sink: &mut dyn StateSink,
+        phase: StatePhase,
+        abort_reason: &'static str,
+        is_final: bool,
+    ) -> Result<(), KmcError> {
+        state_sink
+            .write(StateSnapshot {
+                phase,
+                abort_reason,
+                is_final,
+                goals: self.goals,
+                context: &*self.ctx,
+                statistics: &self.stats,
+            })
+            .map_err(KmcError::StateSink)
+    }
+
+    fn observe_raw_max(&mut self, outcome: &KmcOutcome) {
+        let Some(energies) = outcome.energies else {
+            return;
+        };
+        let raw_forward = acceptance_exponential(energies.barrier_forward, self.use_fast_exp);
+        if raw_forward > 1.0 {
+            return;
+        }
+        let mut raw = self.ctx.normalization.raw_max.max(raw_forward);
+        if energies.barrier_forward < energies.barrier_backward {
+            raw = raw.max(acceptance_exponential(
+                -energies.barrier_backward,
+                self.use_fast_exp,
+            ));
+        }
+        self.ctx.normalization.raw_max = raw;
+    }
+
+    fn recompute_normalization(&mut self) -> Result<(), KmcError> {
+        let raw_max = self.ctx.normalization.raw_max;
+        let k_auto = if raw_max.is_finite() && raw_max > 0.0 {
+            1.0 / raw_max
+        } else {
+            1.0
+        };
+        let k_fix = self.ctx.normalization.k_fix;
+        let k_norm = k_fix * k_auto;
+        let k_norm = if k_norm.is_finite() && k_norm > 0.0 {
+            k_norm
+        } else {
+            k_fix
+        };
+        if !k_norm.is_finite() || k_norm <= 0.0 {
+            return Err(ContextError::NonFiniteFactor { what: "K_norm" }.into());
+        }
+        self.ctx.normalization.k_auto = k_auto;
+        self.ctx.normalization.k_norm = k_norm;
+        self.refresh_dt()
+    }
+
+    fn reset_pre_run(&mut self) -> Result<(), KmcError> {
+        let overshoot = self.ctx.counters.mcs.saturating_sub(self.goals.pre_run);
+        self.goals.total = self
+            .goals
+            .initial_total
+            .checked_add(overshoot)
+            .ok_or_else(|| ContextError::InvalidInput {
+                what: "goal overflow",
+                detail: "the pre-run overshoot exceeds the cumulative goal capacity".to_owned(),
+            })?;
+        for counter in &mut self.ctx.counters.per_particle {
+            *counter = ParticleCounters::default();
+        }
+        self.ctx.time_s = 0.0;
+        self.time_sum = 0.0;
+        self.time_compensation = 0.0;
+        self.stats.reset();
+        self.terminal_zero_selectable = false;
+        self.refresh_dt()
+    }
+
+    fn time_limit_triggered(&self, boundary: Boundary) -> bool {
+        self.settings.time_limit_s.is_some_and(|limit| {
+            boundary.elapsed_s >= 1.0 && boundary.elapsed_s + boundary.batch_s > limit as f64
+        })
+    }
+
+    fn rate_limit_triggered(&self, boundary: Boundary) -> bool {
+        self.settings
+            .min_success_rate
+            .is_some_and(|rate| rate > 0.0 && boundary.elapsed_s > 0.0 && boundary.mcs_rate < rate)
     }
 
     /// Runs one deterministic, allocation-free-on-success KMC cycle.
@@ -466,6 +875,154 @@ impl<'a> KmcEngine<'a> {
             mcs: self.ctx.counters.mcs,
         });
     }
+}
+
+/// One computed boundary used for progress, ETA, and the abort checks.
+#[derive(Clone, Copy, Debug)]
+struct Boundary {
+    elapsed_s: f64,
+    batch_s: f64,
+    mcs_rate: f64,
+    cycle_rate: f64,
+}
+
+impl Boundary {
+    const fn zero() -> Self {
+        Self {
+            elapsed_s: 0.0,
+            batch_s: 0.0,
+            mcs_rate: 0.0,
+            cycle_rate: 0.0,
+        }
+    }
+
+    fn new(
+        now: Duration,
+        wall_start: Duration,
+        block_start: Duration,
+        mcs: u64,
+        cycles: u64,
+    ) -> Self {
+        let elapsed_s = now.saturating_sub(wall_start).as_secs_f64();
+        let batch_s = now.saturating_sub(block_start).as_secs_f64();
+        let (mcs_rate, cycle_rate) = if elapsed_s > 0.0 {
+            (mcs as f64 / elapsed_s, cycles as f64 / elapsed_s)
+        } else {
+            (0.0, 0.0)
+        };
+        Self {
+            elapsed_s,
+            batch_s,
+            mcs_rate,
+            cycle_rate,
+        }
+    }
+}
+
+/// The cumulative-MCS cursor over the `writeOutCount` targets.
+#[derive(Clone, Copy, Debug)]
+struct TargetCursor {
+    next_index: u64,
+    count: u64,
+    base: u64,
+    span: u64,
+    total: u64,
+    last: u64,
+}
+
+impl TargetCursor {
+    fn new(base: u64, total: u64, write_out_count: u32, mcs: u64) -> Self {
+        let count = u64::from(write_out_count);
+        let mut cursor = Self {
+            next_index: 1,
+            count,
+            base,
+            span: total.saturating_sub(base),
+            total,
+            last: mcs,
+        };
+        while cursor.next_index <= cursor.count {
+            let target = cursor.value(cursor.next_index);
+            if target >= cursor.total {
+                cursor.next_index = cursor.count.saturating_add(1);
+                break;
+            }
+            if target > mcs {
+                break;
+            }
+            cursor.last = target;
+            cursor.next_index += 1;
+        }
+        cursor
+    }
+
+    fn next(&mut self, mcs: u64) -> Option<u64> {
+        loop {
+            if self.next_index > self.count {
+                return None;
+            }
+            let target = self.value(self.next_index);
+            if target >= self.total {
+                self.next_index = self.count.saturating_add(1);
+                return None;
+            }
+            if target > mcs {
+                return None;
+            }
+            self.next_index += 1;
+            if target <= self.last {
+                continue;
+            }
+            self.last = target;
+            return Some(target);
+        }
+    }
+
+    fn value(&self, index: u64) -> u64 {
+        let numerator = u128::from(index) * u128::from(self.span);
+        let denominator = u128::from(self.count) + 1;
+        self.base + (numerator / denominator) as u64
+    }
+}
+
+fn state_phase(phase: KmcPhase) -> StatePhase {
+    match phase {
+        KmcPhase::Prerun => StatePhase::Prerun,
+        KmcPhase::Main => StatePhase::Main,
+    }
+}
+
+fn compute_goals(ctx: &SimulationContext, settings: &KmcRunSettings) -> Result<KmcGoals, KmcError> {
+    let pre_run = if settings.use_prerun {
+        ctx.goals.prerun
+    } else {
+        0
+    };
+    let main_base = ctx.goals.main;
+    let initial_total = if pre_run > 0 {
+        ctx.goals.total
+    } else {
+        round_up_100(main_base).ok_or_else(goal_overflow)?
+    };
+    Ok(KmcGoals {
+        pre_run,
+        main_base,
+        initial_total,
+        total: initial_total,
+        cycles_per_block: initial_total.saturating_div(100).max(1),
+    })
+}
+
+fn round_up_100(value: u64) -> Option<u64> {
+    value.checked_add(99)?.checked_div(100)?.checked_mul(100)
+}
+
+fn goal_overflow() -> KmcError {
+    ContextError::InvalidInput {
+        what: "goal overflow",
+        detail: "the KMC goal arithmetic exceeds u64".to_owned(),
+    }
+    .into()
 }
 
 /// Adds one value to a running Neumaier sum and its correction.

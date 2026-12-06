@@ -6,10 +6,12 @@ use mocassin_types::ExitCode;
 
 use crate::context::ContextError;
 
+use super::sink::StateSinkError;
+
 /// A failure while constructing or running the KMC engine.
 ///
-/// A context data/numerical error is delegated unchanged. An engine invariant violation is exit 13. The
-/// state-sink variant arrives with the Step 16/18 persistence seam; slice 1 has no sink.
+/// A context data/numerical error is delegated unchanged. An engine invariant violation is exit 13. A state-sink
+/// failure is exit 16 and stops the run without a summary.
 #[derive(Debug, thiserror::Error)]
 pub enum KmcError {
     /// A Step 14 context or Step 15 energy error (exit 12, 13, or 15).
@@ -21,6 +23,9 @@ pub enum KmcError {
         /// The invariant that failed.
         what: &'static str,
     },
+    /// The state sink failed (exit 16).
+    #[error("state sink failed: {0}")]
+    StateSink(#[from] StateSinkError),
 }
 
 impl KmcError {
@@ -30,6 +35,7 @@ impl KmcError {
         match self {
             Self::Context(error) => error.exit_code(),
             Self::Invariant { .. } => ExitCode::InternalError,
+            Self::StateSink(_) => ExitCode::IoError,
         }
     }
 }

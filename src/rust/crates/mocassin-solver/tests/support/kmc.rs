@@ -2,11 +2,18 @@
 
 //! Real-fixture builders and recording doubles for the Step 16 slice-1 KMC tests.
 
+use std::cell::Cell;
+use std::collections::VecDeque;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
 
 use mocassin_rng::Rng;
-use mocassin_solver::context::K_B_EV;
-use mocassin_solver::kmc::{CycleTrace, TraceSink};
+use mocassin_solver::context::{K_B_EV, SimulationContext};
+use mocassin_solver::kmc::{
+    Clock, CycleTrace, JumpStatistics, KmcGoals, KmcPhase, KmcProgress, KmcSummary, ProgressSink,
+    StatePhase, StateSink, StateSinkError, StateSnapshot, StatisticsCollector, TraceSink,
+};
 use mocassin_types::{JobPackage, ParticleId, SimulationKind, SolverJobFlags, StateCode};
 
 use super::energy::{clear_energies, site_only_job, state_code};
@@ -60,6 +67,26 @@ pub fn force_directions(job: &mut JobPackage, keys: &[(u32, u8, u32)]) {
 /// Restricts the selection space to one direction at one `(position, particle)`.
 pub fn force_direction(job: &mut JobPackage, direction: u32, position: u32, particle: u8) {
     force_directions(job, &[(position, particle, direction)]);
+}
+
+/// Builds the reversible two-direction KMC fixture with both barriers set to `barrier_kt`.
+///
+/// The forward direction is `(P0, particle 2, direction 0)`; the reverse direction is `(P2, particle 2,
+/// direction 1)`, the populated model's real reverse path. The real rules carry `state1 = 64` (midpoint
+/// particle 1), so setting the P1 particle-1 site background to `barrier_kt` and leaving the P0/P2 backgrounds
+/// zero gives `b01 = b10 = barrier_kt` and `conf = 0` in both directions. Use `1e-16` for an in-principle
+/// all-accepted fixture: `exp(-1e-16)` rounds to exactly `1.0`, so no acceptance draw can reject.
+pub fn reversible_pair_job(barrier_kt: f64) -> JobPackage {
+    let mut job = minimal_job(&[2, 0, 1]);
+    force_directions(&mut job, &[(0, 2, 0), (2, 2, 1)]);
+    set_site_kt(&mut job, 1, 1, barrier_kt);
+    job
+}
+
+/// Enables the KMC pre-run with the given MCSP target.
+pub fn enable_prerun(job: &mut JobPackage, pre_run_mcsp: u64) {
+    job.settings.flags = job.settings.flags.union(SolverJobFlags::USE_PRERUN);
+    job.settings.pre_run_mcsp = pre_run_mcsp;
 }
 
 /// Builds a KMC job from the real-writer centered fixture geometry and masks.
@@ -119,6 +146,11 @@ pub fn set_rule_frequency(job: &mut JobPackage, rule: usize, frequency_hz: f64) 
 /// Sets the job's attempt-frequency cap.
 pub fn set_cap(job: &mut JobPackage, cap: f64) {
     job.settings.max_attempt_frequency_hz = Some(cap);
+}
+
+/// Sets one rule's compiled charge-transport vector.
+pub fn set_rule_transport(job: &mut JobPackage, rule: usize, transport: [f64; 3]) {
+    Arc::make_mut(&mut job.model).transitions.rules[rule].charge_transport_vector = transport;
 }
 
 /// Replaces the composed job flags.
@@ -248,4 +280,277 @@ pub fn packed_state(nodes: &[u8]) -> StateCode {
 #[must_use]
 pub fn particle(value: u8) -> ParticleId {
     ParticleId::new(value)
+}
+
+/// Finds a seed whose first `attempts` draws at acceptance probability `p` contain exactly `accepted` accepts.
+///
+/// The reversible-pair fixture has one selectable member throughout, so each attempt consumes
+/// `next_bounded(1)` for selection and `next_f64()` for the acceptance decision.
+#[must_use]
+pub fn seed_with_accepts_in_attempts(attempts: u32, accepted: u32, p: f64) -> [u8; 32] {
+    for value in 0_u32..4_000_000 {
+        let mut seed = [0_u8; 32];
+        seed[..4].copy_from_slice(&value.to_le_bytes());
+        let mut rng = Rng::from_seed(seed);
+        let mut count = 0_u32;
+        for _ in 0..attempts {
+            let _ = rng.next_bounded(1);
+            let draw = rng.next_f64();
+            if p >= draw {
+                count += 1;
+            }
+        }
+        if count == accepted {
+            return seed;
+        }
+    }
+    panic!("no seed with {accepted} accepts in {attempts} attempts at p={p}");
+}
+
+/// One recorded state write.
+#[derive(Clone, Debug)]
+pub struct RecordedWrite {
+    pub phase: StatePhase,
+    pub reason: &'static str,
+    pub is_final: bool,
+    pub goals: KmcGoals,
+    pub mcs: u64,
+    pub cycles: u64,
+    pub time_s: f64,
+    pub k_auto: f64,
+    pub k_norm: f64,
+    pub raw_max: f64,
+    pub histogram_total: u64,
+}
+
+impl RecordedWrite {
+    fn from_snapshot(snapshot: &StateSnapshot<'_>) -> Self {
+        Self {
+            phase: snapshot.phase,
+            reason: snapshot.abort_reason,
+            is_final: snapshot.is_final,
+            goals: snapshot.goals,
+            mcs: snapshot.context.counters.mcs,
+            cycles: snapshot.context.counters.cycles,
+            time_s: snapshot.context.time_s(),
+            k_auto: snapshot.context.normalization.k_auto,
+            k_norm: snapshot.context.normalization.k_norm,
+            raw_max: snapshot.context.normalization.raw_max,
+            histogram_total: histogram_total(snapshot.statistics),
+        }
+    }
+}
+
+/// Sums the attempt counts of the total-barrier histograms in a collector.
+#[must_use]
+pub fn histogram_total(statistics: &StatisticsCollector) -> u64 {
+    statistics
+        .jump_statistics()
+        .map(|jump| {
+            jump.iter()
+                .map(|entry| {
+                    entry.total.bins.iter().sum::<u64>()
+                        + entry.total.underflow
+                        + entry.total.overflow
+                })
+                .sum()
+        })
+        .unwrap_or(0)
+}
+
+/// A recording state sink.
+#[derive(Default)]
+pub struct RecordingStateSink {
+    pub writes: Vec<RecordedWrite>,
+}
+
+impl StateSink for RecordingStateSink {
+    fn write(&mut self, snapshot: StateSnapshot<'_>) -> Result<(), StateSinkError> {
+        self.writes.push(RecordedWrite::from_snapshot(&snapshot));
+        Ok(())
+    }
+}
+
+/// Which state-write call fails.
+#[derive(Clone, Copy, Debug)]
+pub enum FailOn {
+    /// Fail on the first call.
+    First,
+    /// Fail on the Nth call (1-based).
+    Call(usize),
+    /// Fail on the final call.
+    Final,
+}
+
+/// A state sink that fails once at a selected call and then succeeds.
+pub struct FailingStateSink {
+    pub fail_on: FailOn,
+    pub calls: usize,
+    pub attempted_final: bool,
+    pub writes: Vec<RecordedWrite>,
+}
+
+impl FailingStateSink {
+    #[must_use]
+    pub fn new(fail_on: FailOn) -> Self {
+        Self {
+            fail_on,
+            calls: 0,
+            attempted_final: false,
+            writes: Vec::new(),
+        }
+    }
+}
+
+impl StateSink for FailingStateSink {
+    fn write(&mut self, snapshot: StateSnapshot<'_>) -> Result<(), StateSinkError> {
+        self.calls += 1;
+        self.attempted_final |= snapshot.is_final;
+        let fail = match self.fail_on {
+            FailOn::First => self.calls == 1,
+            FailOn::Call(call) => self.calls == call,
+            FailOn::Final => snapshot.is_final,
+        };
+        if fail {
+            return Err(StateSinkError::new(format!(
+                "sink failure at call {} (final={})",
+                self.calls, snapshot.is_final
+            )));
+        }
+        self.writes.push(RecordedWrite::from_snapshot(&snapshot));
+        Ok(())
+    }
+}
+
+/// A no-op state sink.
+#[derive(Default)]
+pub struct NoopStateSink;
+
+impl StateSink for NoopStateSink {
+    fn write(&mut self, _snapshot: StateSnapshot<'_>) -> Result<(), StateSinkError> {
+        Ok(())
+    }
+}
+
+/// A manually advanced monotonic clock.
+#[derive(Debug, Default)]
+pub struct ManualClock {
+    now: Cell<Duration>,
+}
+
+impl ManualClock {
+    #[must_use]
+    pub fn new(initial: Duration) -> Self {
+        Self {
+            now: Cell::new(initial),
+        }
+    }
+
+    pub fn advance(&self, duration: Duration) {
+        self.now.set(self.now.get() + duration);
+    }
+}
+
+impl Clock for ManualClock {
+    fn elapsed(&self) -> Duration {
+        self.now.get()
+    }
+}
+
+/// A recording progress sink with an optional clock-advance schedule and cancellation trigger.
+pub struct RecordingProgress<'a> {
+    pub entries: Vec<KmcProgress>,
+    pub finished: Option<KmcSummary>,
+    pub clock: Option<&'a ManualClock>,
+    pub advances: VecDeque<Duration>,
+    pub cancel: Option<&'a AtomicBool>,
+    pub cancel_on: Option<usize>,
+}
+
+impl<'a> RecordingProgress<'a> {
+    #[must_use]
+    pub fn new() -> Self {
+        Self {
+            entries: Vec::new(),
+            finished: None,
+            clock: None,
+            advances: VecDeque::new(),
+            cancel: None,
+            cancel_on: None,
+        }
+    }
+
+    #[must_use]
+    pub fn with_clock(clock: &'a ManualClock, advances: &[Duration]) -> Self {
+        let mut progress = Self::new();
+        progress.clock = Some(clock);
+        progress.advances = advances.iter().copied().collect();
+        progress
+    }
+}
+
+impl Default for RecordingProgress<'_> {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl ProgressSink for RecordingProgress<'_> {
+    fn on_progress(&mut self, progress: &KmcProgress) {
+        self.entries.push(*progress);
+        if let Some(clock) = self.clock
+            && let Some(advance) = self.advances.pop_front()
+        {
+            clock.advance(advance);
+        }
+        if let (Some(cancel), Some(index)) = (self.cancel, self.cancel_on)
+            && self.entries.len() == index
+        {
+            cancel.store(true, Ordering::Relaxed);
+        }
+    }
+
+    fn on_finish(&mut self, summary: &KmcSummary) {
+        self.finished = Some(*summary);
+    }
+}
+
+/// A no-op progress sink.
+#[derive(Default)]
+pub struct NoopProgress;
+
+impl ProgressSink for NoopProgress {
+    fn on_progress(&mut self, _progress: &KmcProgress) {}
+
+    fn on_finish(&mut self, _summary: &KmcSummary) {}
+}
+
+/// Returns the total attempt counts of the first `count` histogram entries (test helper).
+#[must_use]
+pub fn entry_total(entry: &JumpStatistics) -> u64 {
+    entry.total.bins.iter().sum::<u64>() + entry.total.underflow + entry.total.overflow
+}
+
+/// Returns the live tracker values of a context as a flat vector (test helper).
+#[must_use]
+pub fn global_trackers(statistics: &StatisticsCollector) -> Vec<[f64; 3]> {
+    statistics.global().to_vec()
+}
+
+/// Returns the mobile tracker values of a context as a flat vector (test helper).
+#[must_use]
+pub fn mobile_trackers(statistics: &StatisticsCollector) -> Vec<[f64; 3]> {
+    statistics.mobile().to_vec()
+}
+
+/// Test helper: the number of non-void environments in a context.
+#[must_use]
+pub fn mobile_count(context: &SimulationContext) -> u32 {
+    context.lattice.mobile_count()
+}
+
+/// Test helper: the `KmcPhase` of a summary.
+#[must_use]
+pub fn phase(summary: &KmcSummary) -> KmcPhase {
+    summary.phase
 }

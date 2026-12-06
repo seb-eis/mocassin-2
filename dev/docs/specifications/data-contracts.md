@@ -557,8 +557,9 @@ support; the validator rejects a field that belongs to the other kind (`SIM023`)
   `(kind, id)` references.
 - `writeOutCount` is the number of intermediate **main-run** data-out calls (0 = final main state only; `N > 0` =
   up to `N` evenly spaced intermediate main states plus the final state, with exactly `N` when the run has `N`
-  distinct targets). KMC `prerun.mcs` checkpoints are written at the pre-run normalisation chunks and are not
-  controlled by this count. Resume uses the latest written state.
+  distinct targets). KMC `prerun.mcs` checkpoints follow the attempt-based pre-run chunks and are not controlled
+  by this count; only accepted cycles advance MCS, so their count is data-dependent and has no static upper
+  bound. Resume uses the latest written state.
 - `timeLimitSeconds` is the wall-clock limit; `null` means unlimited. The default is 31,536,000 s (P1Y).
 - `minSuccessRate` is in MCS/s; `null` or 0 disables the abort, and 0 canonicalizes to `null`. It is not a
   fraction.
@@ -1385,9 +1386,10 @@ alignment scheme, or checksum trailer.
   cap (default 3.5 GiB) with an actionable error rather than producing a truncated file.
 - **MMC** omits KMC-only fields (`globalTrackers`, `mobileTrackers`, `staticTrackers`, `mobileMapping`,
   `jumpStatistics`). `prerun.mcs` uses the same schema with `metadata.phase = "prerun"`.
-- **Write points are engine-decided (spec-16).** KMC `prerun.mcs` checkpoints are written at pre-run
-  normalisation chunks. `run.mcs` intermediate writes are governed by `writeOutCount` (up to `N` over the main
-  run; exactly `N` when the run has `N` distinct targets) and the final main state is written unless `NoSaving`.
+- **Write points are engine-decided (spec-16).** KMC `prerun.mcs` checkpoints follow the attempt-based pre-run
+  chunks; their count is data-dependent because only accepted cycles advance MCS, and there is no static upper
+  bound. `run.mcs` intermediate writes are governed by `writeOutCount` (up to `N` over the main run; exactly `N`
+  when the run has `N` distinct targets) and the final main state is written unless `NoSaving`.
   `writeOutCount = 0` means only the final main state. A resumed run uses the latest written state and derives its
   next intermediate target from the restored cumulative MCS.
 - The metadata is intentionally self-contained for the Python reader: cell vectors, particle charges/symbols,
