@@ -17,7 +17,7 @@ term in both.
 | **Specification** | The design and acceptance record for one step at `dev/docs/specifications/spec-NN-<slug>.md`. Always-code; a specification change is never docs-only. |
 | **Engineering path** | The ordered specifications 00–31 that state what to build, in what order, and how acceptance is proven. |
 | **Merge grammar** | The subject `change(<slug>): <summary>` plus the `Scope`, `Verified`, optional `Reviewed`, `Approved-by`, and `Extras` trailers. |
-| **Reviewed** | The full 40-hex frozen completion commit; it equals the second parent for every non-docs-only merge. |
+| **Reviewed** | The full 40-hex frozen completion commit; every merge after ADR 0017 uses the second parent, and the historical persisted merge keeps its legacy completion-block pin in range validation. |
 | **Docs-only change** | A path-classified change with no review, record, design note, or tag; every path is `.md`, none always-code, no `dev/docs/reviews/`, `dev/docs/design/`, or `dev/docs/changes/` path changes, and no retained artifact is deleted. |
 | **Always-code** | `AGENTS.md`, `GLOSSARY.md`, `SECURITY.md`, `dev/docs/process/**`, `dev/docs/specifications/**`, `dev/docs/adr/**`, `contracts/**`, and `.opencode/**`. A `.md` change there is non-docs-only. |
 | **Working review** | `.tmp/reviews/<slug>.md`: the reviewer's uncommitted working document. Not history; no committed copy exists. |

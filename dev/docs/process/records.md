@@ -16,9 +16,9 @@ extra asks for it. Status is derived from git, not a header or a dashboard.
   `dev/docs/learnings.md`, and incidents and rollback to `dev/docs/process/workflow.md`.
 - **No old artifacts.** No work package, feature list, assurance profile, closeout, audit, dashboard, change header,
   or cross-cutting record is created.
-- **No review record.** No `dev/docs/reviews/` file is added or edited; the one-time deletion removes the legacy
-  record. The working review is uncommitted and local, no copy is committed, and no placeholder is created. The
-  `persisted-review` and `second-reviewer` extras are retired.
+- **No review record.** No `dev/docs/reviews/` file is added or edited; the retirement change deletes
+  `dev/docs/reviews/16-kmc-engine.md` once. The working review is uncommitted and local, no copy is committed, and
+  no placeholder is created. The `persisted-review` and `second-reviewer` extras are retired.
 - **Working review.** The working document is not history. It may be lost on a fresh clone; the merge commit and the
   `Reviewed` pin are the durable record of the change.
 - **Design note.** A design note is a working design artifact, not a record. It is deleted before merge; the merge

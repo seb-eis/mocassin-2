@@ -136,5 +136,7 @@ accumulated until an owner-approved cleanup deleted the legacy record.
 **Rule.** One working review; no committed record. The merge commit is the durable artifact, and `Reviewed` equals
 the second parent. The `persisted-review` and `second-reviewer` extras are retired.
 
-**Enforced by.** The retired-extra and review-path checks in `check_record_history.py`, `.githooks`,
-`dev/docs/process/reviews.md`, and [ADR 0017](adr/0017-retire-persisted-reviews.md).
+**Enforced by.** The retired-extra, review-path, and merged-tree checks in `check_record_history.py`,
+`dev/docs/process/reviews.md`, `dev/docs/process/gates.md`, and
+[ADR 0017](adr/0017-retire-persisted-reviews.md). The hooks keep only the direct-`main` and reviewed-merge
+`[skip ci]` rules.

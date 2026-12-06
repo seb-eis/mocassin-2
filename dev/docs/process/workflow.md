@@ -55,8 +55,9 @@ Extras: none | <extra>(, <extra>)*
   A docs-only merge includes `./tools/verify.sh docs --require -> pass`,
   `./tools/verify.sh policy --require -> pass`, and the same branch checker. `platform-ci` adds
   `platform-ci:<targets> -> pass`; extra entries are allowed and truth is procedural.
-- **Reviewed.** A full 40-hex frozen completion commit, required for every non-docs-only merge; it equals the second
-  parent.
+- **Reviewed.** A full 40-hex frozen completion commit, required for every non-docs-only merge; every merge after
+  ADR 0017 uses the second parent. The historical persisted merge `2305e71` predates ADR 0017 and keeps its legacy
+  completion-block pin in range validation.
 - **Approved-by.** An owner token (`[A-Za-z0-9][A-Za-z0-9._-]*`), a space, and a valid ISO date. Identity and
   timing are procedural; the approval is the durable decision.
 - **Extras.** `none` alone, or a comma-separated subset in canonical order: `design-review`, `platform-ci`.

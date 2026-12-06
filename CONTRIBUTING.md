@@ -48,8 +48,8 @@ change. The underlying .NET, Rust, Python, and documentation commands are in [`R
 - `change/<slug>` — one change, including docs-only.
 - `change/<slug>/<part>` — an optional sub-branch, squashed before merge.
 - Use lowercase kebab-case and imperative commit messages scoped to the change.
-- Never commit directly to `main`. Never add or edit a `dev/docs/reviews/` path; the one-time deletion of a legacy
-  record is the only exception.
+- Never commit directly to `main`. Never add or edit a `dev/docs/reviews/` path; only the retirement change deletes
+  `dev/docs/reviews/16-kmc-engine.md` once.
 - The merge subject is `change(<slug>): <summary>`; the trailers are in
   [`dev/docs/process/workflow.md`](dev/docs/process/workflow.md).
 

@@ -92,12 +92,13 @@ published `docs/` tree is never a write target for them.
 
 Every first-parent commit on `main` is a two-parent merge whose tree equals its second parent, or a strict
 `git revert -m 1` of a merge. Each merge message uses `change(<slug>): <summary>` with `Scope`, `Verified`,
-`Approved-by`, and `Extras`; `Reviewed` is required for a non-docs-only merge, equals the second parent, and is
-forbidden for docs-only. `Extras` is `none`, `design-review`, `platform-ci`, or a canonical combination; the retired
-`persisted-review` and `second-reviewer` values fail a new branch or message. No new merge adds or edits a
-`dev/docs/reviews/` path; the one-time deletion of the legacy record leaves no record in the tree, and a historical
-merge from before ADR 0017 keeps its legacy record validation in `--range` mode. Everything else fails the scan, and
-branch protection is the preventive control.
+`Approved-by`, and `Extras`; `Reviewed` is required for a non-docs-only merge, equals the second parent after ADR
+0017, and is forbidden for docs-only. `Extras` is `none`, `design-review`, `platform-ci`, or a canonical
+combination; the retired `persisted-review` and `second-reviewer` values fail a new branch or message. No new merge
+adds or edits a `dev/docs/reviews/` path; the retirement change may delete only `dev/docs/reviews/16-kmc-engine.md`
+once, a non-legacy merged tree contains no record, and a historical merge from before ADR 0017 keeps its legacy
+record validation in `--range` mode. Everything else fails the scan, and branch protection is the preventive
+control.
 
 ## CI boundary
 

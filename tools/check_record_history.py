@@ -22,11 +22,12 @@ the machine-checkable part executable:
    ``dev/docs/specifications/``, ``dev/docs/process/``, ``dev/docs/adr/``,
    ``dev/docs/learnings.md``, ``contracts/`` and ``.opencode/``.
 5. Persisted reviews are retired, so no new merge adds or edits a
-   ``dev/docs/reviews/`` path.  The one-time deletion of an existing legacy
-   record is allowed, and the retirement merge leaves no record in the tree.
-   The legacy persisted record grammar is validated only for a historical
-   merge (a merge that is an ancestor of the commit that adds ADR 0017), so old
-   history keeps its original meaning in ``--range`` mode.
+   ``dev/docs/reviews/`` path and no non-legacy merged tree contains one.  The
+   only deletion allowed is the one-time removal of
+   ``dev/docs/reviews/16-kmc-engine.md`` by the retirement change that adds ADR
+   0017.  A historical merge that does not contain the retirement commit keeps
+   the legacy persisted-record grammar and may retain the inherited record, so
+   old history keeps its original meaning in ``--range`` mode.
 6. ``--branch [--message <file>]`` checks a change branch before merge against
    the exact current ``main`` tip.  The range mode is the after-the-fact
    backstop.
@@ -74,6 +75,7 @@ CURRENT_EXTRAS = ("design-review", "platform-ci")
 LEGACY_EXTRAS = ("design-review", "persisted-review", "second-reviewer", "platform-ci")
 RETIRED_EXTRAS = frozenset({"persisted-review", "second-reviewer"})
 RETIREMENT_MARKER = "dev/docs/adr/0017-retire-persisted-reviews.md"
+LEGACY_RECORD = "dev/docs/reviews/16-kmc-engine.md"
 SKIP_CI = "[skip ci]"
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
@@ -650,7 +652,7 @@ def legacy_record_errors(
 # Merge checks
 
 
-def tree_policy_errors(root: Path, merge: str) -> list[str]:
+def tree_policy_errors(root: Path, merge: str, *, legacy: bool = False) -> list[str]:
     errors: list[str] = []
     if tree_has_prefix(root, merge, CHANGE_PREFIX):
         errors.append("the merged tree must not contain dev/docs/changes/")
@@ -659,16 +661,40 @@ def tree_policy_errors(root: Path, merge: str) -> list[str]:
             errors.append(f"the merged tree must not contain {prefix}")
     if tree_has_prefix(root, merge, DESIGN_PREFIX):
         errors.append("the merged tree must not contain a design note; delete it before merge")
+    if not legacy and tree_has_prefix(root, merge, RECORD_PREFIX):
+        errors.append(
+            "the merged tree must not contain dev/docs/reviews/; persisted reviews are retired"
+        )
     return errors
 
 
 def review_retirement_errors(changes: list[tuple[str, str]]) -> list[str]:
-    """Reject any review-path addition or edit; allow a legacy deletion."""
+    """Reject review additions/edits and any deletion but the one-time legacy file."""
+    reviews = [(status, path) for status, path in changes if is_review_path(path)]
+    deletions = [(status, path) for status, path in reviews if status == "D"]
+    adds_marker = any(
+        status == "A" and path == RETIREMENT_MARKER for status, path in changes
+    )
     errors: list[str] = []
-    for status, path in changes:
-        if is_review_path(path) and status != "D":
+    for status, path in reviews:
+        if status != "D":
             errors.append(
                 f"{path} may not be added or edited; persisted reviews are retired"
+            )
+    if len(deletions) > 1:
+        errors.append(
+            "the retirement change may delete at most one review path; "
+            f"got {len(deletions)}"
+        )
+    for _, path in deletions:
+        if path != LEGACY_RECORD:
+            errors.append(
+                f"{path} may not be deleted; only {LEGACY_RECORD} may be deleted once"
+            )
+        elif not adds_marker:
+            errors.append(
+                f"{LEGACY_RECORD} may be deleted only by the retirement change "
+                f"that adds {RETIREMENT_MARKER}"
             )
     return errors
 
@@ -687,7 +713,8 @@ def retirement_boundary(root: Path, head: str) -> str | None:
 
 
 def is_legacy_merge(root: Path, sha: str, boundary: str | None) -> bool:
-    return boundary is not None and is_ancestor(root, sha, boundary)
+    """Historical merges predate the retirement; a merge that contains it does not."""
+    return boundary is None or not is_ancestor(root, boundary, sha)
 
 
 def _legacy_record_change_errors(
@@ -740,7 +767,10 @@ def merge_errors(
     errors.extend(f"{label}: {problem}" for problem in message_errors)
     is_docs = docs_only(changes)
     errors.extend(f"{label}: {problem}" for problem in validate_message(fields, is_docs))
-    errors.extend(f"{label}: {problem}" for problem in tree_policy_errors(root, merge))
+    errors.extend(
+        f"{label}: {problem}"
+        for problem in tree_policy_errors(root, merge, legacy=legacy)
+    )
 
     slug = fields.get("slug", "")
     if not slug:

@@ -30,6 +30,8 @@ DOCS_VERIFIED = (
     "python3 tools/check_record_history.py --branch -> pass",
 )
 RETIREMENT_MARKER = "dev/docs/adr/0017-retire-persisted-reviews.md"
+LEGACY_SLUG = "16-kmc-engine"
+LEGACY_RECORD = f"dev/docs/reviews/{LEGACY_SLUG}.md"
 
 
 class RecordHistoryTests(unittest.TestCase):
@@ -206,7 +208,7 @@ class RecordHistoryTests(unittest.TestCase):
         }
 
     def build_legacy_persisted(
-        self, slug: str = SLUG, *, design: bool = False
+        self, slug: str = LEGACY_SLUG, *, design: bool = False
     ) -> dict[str, str]:
         """Build a historical merge that still carries a persisted record."""
         branch = self.start_change(slug)
@@ -241,12 +243,11 @@ class RecordHistoryTests(unittest.TestCase):
         }
 
     def mark_retirement(self) -> str:
-        """Add ADR 0017 and delete any legacy record, then merge."""
+        """Add ADR 0017 and delete the one legacy record, then merge."""
         branch = self.start_change("retire-persisted-reviews")
         self.commit_file(RETIREMENT_MARKER, "# 0017\n", "docs: record the retirement")
-        reviews = self.root / "dev/docs/reviews"
-        if reviews.exists():
-            self.git("rm", "-q", "-r", "dev/docs/reviews")
+        if (self.root / LEGACY_RECORD).exists():
+            self.git("rm", "-q", LEGACY_RECORD)
             self.git("commit", "-qm", "docs: delete the legacy review record")
         tip = self.head()
         text = self.message(
@@ -507,13 +508,13 @@ class RecordHistoryTests(unittest.TestCase):
         self.assertEqual(self.errors(), [])
 
     def test_historical_persisted_changes_required_still_blocks(self) -> None:
-        branch = self.start_change()
-        self.commit_file("code.py", "value = 'demo'\n", "feat: implement")
+        branch = self.start_change(LEGACY_SLUG)
+        self.commit_file("code.py", "value = '16-kmc-engine'\n", "feat: implement")
         freeze = self.head()
         self.commit_file(
-            f"dev/docs/reviews/{SLUG}.md",
+            LEGACY_RECORD,
             self.record_text(
-                SLUG,
+                LEGACY_SLUG,
                 completions=[
                     {
                         "frozen": freeze,
@@ -529,7 +530,7 @@ class RecordHistoryTests(unittest.TestCase):
             "merge",
             "--no-ff",
             "-m",
-            self.message(extras="persisted-review", reviewed=freeze),
+            self.message(LEGACY_SLUG, extras="persisted-review", reviewed=freeze),
             branch,
         )
         self.mark_retirement()
@@ -577,8 +578,27 @@ class RecordHistoryTests(unittest.TestCase):
     def test_review_record_deletion_in_range_is_accepted_once(self) -> None:
         self.build_legacy_persisted()
         self.mark_retirement()
-        self.assertFalse((self.root / "dev/docs/reviews").exists())
+        self.assertFalse((self.root / LEGACY_RECORD).exists())
         self.assertEqual(self.errors(), [])
+
+    def test_transition_merge_retaining_the_legacy_record_fails(self) -> None:
+        self.build_legacy_persisted()
+        branch = self.start_change("retire-marker")
+        self.commit_file(RETIREMENT_MARKER, "# 0017\n", "docs: record the retirement")
+        tip = self.head()
+        self.git("switch", "-q", "main")
+        self.git(
+            "merge",
+            "--no-ff",
+            "-m",
+            self.message("retire-marker", reviewed=tip),
+            branch,
+        )
+        errors = self.errors()
+        self.assertTrue(
+            any("must not contain dev/docs/reviews" in error for error in errors),
+            errors,
+        )
 
     def test_non_docs_merge_without_reviewed_fails(self) -> None:
         text = self.message(extras="none", reviewed=None)
@@ -608,6 +628,7 @@ class RecordHistoryTests(unittest.TestCase):
         self.assertTrue(any("must not carry Reviewed" in error for error in errors), errors)
 
     def test_docs_merge_with_retired_extras_fails(self) -> None:
+        self.mark_retirement()
         self.build_docs(
             message_text=self.message(docs=True, extras="persisted-review")
         )
@@ -810,8 +831,8 @@ class RecordHistoryTests(unittest.TestCase):
         self.build_legacy_persisted()
         branch = self.start_change("edit-record")
         self.commit_file(
-            f"dev/docs/reviews/{SLUG}.md",
-            self.record_text(SLUG, completions=[{"frozen": self.head()}]),
+            LEGACY_RECORD,
+            self.record_text(LEGACY_SLUG, completions=[{"frozen": self.head()}]),
             "docs: edit the record",
         )
         text = self.message("edit-record", reviewed=self.head())
@@ -830,7 +851,8 @@ class RecordHistoryTests(unittest.TestCase):
     def test_branch_deleting_a_legacy_record_passes(self) -> None:
         self.build_legacy_persisted()
         branch = self.start_change("retire-record")
-        self.git("rm", "-q", "-r", "dev/docs/reviews")
+        self.commit_file(RETIREMENT_MARKER, "# 0017\n", "docs: record the retirement")
+        self.git("rm", "-q", LEGACY_RECORD)
         self.git("commit", "-qm", "docs: delete the legacy record")
         tip = self.head()
         text = self.message("retire-record", reviewed=tip)
@@ -838,6 +860,50 @@ class RecordHistoryTests(unittest.TestCase):
             self.root, branch, self.message_file(text)
         )
         self.assertEqual(errors, [])
+
+    def test_branch_deleting_another_review_path_fails(self) -> None:
+        self.build_legacy_persisted()
+        self.commit_file("dev/docs/reviews/other.md", "# Other\n", "docs: add another record")
+        branch = self.start_change("retire-other")
+        self.commit_file(RETIREMENT_MARKER, "# 0017\n", "docs: record the retirement")
+        self.git("rm", "-q", "dev/docs/reviews/other.md")
+        self.git("commit", "-qm", "docs: delete the other record")
+        tip = self.head()
+        text = self.message("retire-other", reviewed=tip)
+        errors, _ = check_branch(
+            self.root, branch, self.message_file(text)
+        )
+        self.assertTrue(any("may not be deleted" in error for error in errors), errors)
+
+    def test_branch_deleting_two_review_paths_fails(self) -> None:
+        self.build_legacy_persisted()
+        self.commit_file("dev/docs/reviews/other.md", "# Other\n", "docs: add another record")
+        branch = self.start_change("retire-two")
+        self.commit_file(RETIREMENT_MARKER, "# 0017\n", "docs: record the retirement")
+        self.git("rm", "-q", LEGACY_RECORD, "dev/docs/reviews/other.md")
+        self.git("commit", "-qm", "docs: delete both records")
+        tip = self.head()
+        text = self.message("retire-two", reviewed=tip)
+        errors, _ = check_branch(
+            self.root, branch, self.message_file(text)
+        )
+        self.assertTrue(
+            any("at most one review path" in error for error in errors), errors
+        )
+
+    def test_branch_deleting_the_legacy_record_without_the_marker_fails(self) -> None:
+        self.build_legacy_persisted()
+        branch = self.start_change("retire-no-marker")
+        self.git("rm", "-q", LEGACY_RECORD)
+        self.git("commit", "-qm", "docs: delete the legacy record")
+        tip = self.head()
+        text = self.message("retire-no-marker", reviewed=tip)
+        errors, _ = check_branch(
+            self.root, branch, self.message_file(text)
+        )
+        self.assertTrue(
+            any("only by the retirement change" in error for error in errors), errors
+        )
 
     def test_branch_reviewed_mismatch_fails(self) -> None:
         built = self.build_non_docs(merge=False)

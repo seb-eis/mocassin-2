@@ -19,14 +19,17 @@ commit already records the change, the owner approval, the gate result, and the 
   `.tmp/reviews/<slug>.md`. It stays untracked and local.
 - **No committed record.** No `dev/docs/reviews/` file is created, added, or edited. The `persisted-review` and
   `second-reviewer` extras are retired; `Extras` allows only `design-review` and `platform-ci`.
-- **`Reviewed`.** For every non-docs-only merge, `Reviewed` equals the second parent. The legacy persisted-record
-  validation remains in `check_record_history.py` only for historical merges scanned in `--range` mode.
+- **`Reviewed`.** Every non-docs-only merge after this ADR uses `Reviewed` equal to the second parent. The
+  historical persisted merge `2305e71` predates the retirement and keeps its legacy completion-block pin; the legacy
+  persisted-record validation remains in `check_record_history.py` only for historical merges scanned in `--range`
+  mode.
 - **Durable artifacts.** The merge commit is the durable artifact. The working review is the reviewer's evidence
   while the change is open; it is not history. A design note under `design-review` is frozen, reviewed, and deleted
   before the merge, so only branch history and the merge commit survive.
 - **One-time removal.** The single existing record `dev/docs/reviews/16-kmc-engine.md` is deleted in this change. Its
-  text remains in git history. No placeholder is created. The deletion is allowed exactly once; the checker rejects
-  any later addition or edit, and the branch and merged tree must contain no `dev/docs/reviews/` file.
+  text remains in git history. No placeholder is created. The checker allows exactly that path to be deleted once,
+  only by the change that adds this ADR; it rejects any other review-path deletion and any addition or edit, and a
+  non-legacy merged tree must contain no `dev/docs/reviews/` file.
 - **Enforcement.** `check_record_history.py` rejects the retired extras and any review-path addition or edit in
   `--branch` and `--message` mode; in `--range` mode it keeps the legacy shape for merges that predate this change.
   The hooks keep the direct-`main` block and the reviewed-merge `[skip ci]` rule.

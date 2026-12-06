@@ -68,19 +68,21 @@ closed.
   reviewed merge that carries `[skip ci]` fails. There is no record-commit `[skip ci]` rule.
 - **Range check.** `check_record_history.py --range <base>..<head>` walks `main`'s first-parent commits. Each
   commit's first parent must equal the previous commit. A merge has two parents and a tree equal to its second
-  parent; its message matches the grammar and `Extras`; a non-docs-only merge's `Reviewed` equals the second parent;
-  a docs-only merge has `Extras: none`, no `Reviewed`, and no `dev/docs/reviews/`, `dev/docs/design/`, or
-  `dev/docs/changes/` path. A new merge must not add or edit a `dev/docs/reviews/` path; the one-time deletion of an
-  existing legacy record is allowed, and the retirement merge leaves no record in the tree. For a historical merge
-  that predates ADR 0017, the retired extras and the legacy record grammar are still accepted so old history keeps
-  its meaning. A single-parent commit must be a strict revert.
+  parent; its message matches the grammar and `Extras`; a non-docs-only merge after ADR 0017 has `Reviewed` equal to
+  the second parent; a docs-only merge has `Extras: none`, no `Reviewed`, and no `dev/docs/reviews/`,
+  `dev/docs/design/`, or `dev/docs/changes/` path. A non-legacy merged tree must contain no `dev/docs/reviews/` path.
+  A new merge must not add or edit one; the only allowed deletion is `dev/docs/reviews/16-kmc-engine.md`, once, by
+  the change that adds ADR 0017. For a historical merge that does not contain ADR 0017, the retired extras, the
+  legacy record grammar, and the inherited record are still accepted so old history keeps its meaning. A
+  single-parent commit must be a strict revert.
 - **Strict revert.** A strict revert is a `git revert -m 1` commit whose message names a merge and whose tree
   equals that merge's first parent. It may remove retained content. Any other single-parent commit, squash,
   fast-forward, bad first parent, or merge-tree difference fails.
 - **Branch check.** `--branch` requires `git merge-base main HEAD` to equal `git rev-parse main`, the branch name
   `change/<slug>`, the docs-only classification, and no `dev/docs/reviews/`, `dev/docs/design/`, or
-  `dev/docs/changes/` file at the tip. It rejects a new review-path addition or edit and allows deleting a legacy
-  record. With `--message`, it also checks the grammar, `Extras`, and `Reviewed` against the proposed message.
+  `dev/docs/changes/` file at the tip. It rejects a new review-path addition or edit and allows deleting the one
+  legacy record only in the change that adds ADR 0017. With `--message`, it also checks the grammar, `Extras`, and
+  `Reviewed` against the proposed message.
 
 ## 4. Enforcement boundary
 

@@ -25,8 +25,9 @@ extra, not a default gate, and it too is working-only.
 - **Working document.** The reviewer writes `.tmp/reviews/<slug>.md`. `.tmp/` is ignored by git, so the working
   document is uncommitted and the repository stays clean.
 - **No committed record.** The reviewer, builder, and lead never copy the working document into the tree. No
-  `dev/docs/reviews/` path is added or edited, and no placeholder is created; the one-time deletion of a legacy
-  record is the only review-path change. The `persisted-review` and `second-reviewer` extras are retired.
+  `dev/docs/reviews/` path is added or edited, and no placeholder is created; the one-time deletion of
+  `dev/docs/reviews/16-kmc-engine.md` in the change that adds ADR 0017 is the only review-path change. The
+  `persisted-review` and `second-reviewer` extras are retired.
 - **Portability.** The working document survives a context reset on the same machine. It is not portable to a fresh
   clone and is not part of history.
 - **Verdict.** A completion review returns `pass`, `pass-with-notes`, or `changes-required`; a design review returns
@@ -100,4 +101,5 @@ This revision retires the persisted review and the second reviewer. A persisted 
 of the working review; it needed its own commit, `[skip ci]` rule, one-file rule, and add-only rule, and it drifted
 from the review it copied. The losses are accepted: a working review is unverifiable, `changes-required` is advisory,
 and `design-review` leaves only branch history. The controls are the owner's judgement and the merge grammar's
-`Reviewed` pin, which equals the second parent for every non-docs-only merge.
+`Reviewed` pin, which equals the second parent for every non-docs-only merge after ADR 0017; the historical persisted
+merge keeps its legacy completion-block pin in range validation.
