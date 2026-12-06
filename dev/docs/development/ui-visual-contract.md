@@ -342,7 +342,8 @@ set must not claim one. Adding a link surface is deferred.
 | Token | Comfortable | Compact | Use |
 | --- | --- | --- | --- |
 | `Mocassin.RegionGap` | `6` | `4` | gap and splitter track between cards |
-| `Mocassin.RegionGapSize` | `6` | `4` | double companion of `RegionGap` for `StackPanel.Spacing` and `Grid.RowSpacing` |
+| `Mocassin.EditorCardGap` | `2` | `2` | model-editor inter-card gap |
+| `Mocassin.EditorVerticalInset` | `0,12,0,12` | `0,12,0,12` | model-editor top/bottom inset; the tab content supplies the matching horizontal 12 px inset |
 | `Mocassin.RegionPadding` | `12` | `8` | region content inset |
 | `Mocassin.RegionHeaderPadding` | `12,8` | `8,6` | region header inset |
 | `Mocassin.CardPadding` | `16` | `12` | palette, settings, dialog, notification inset |
@@ -689,23 +690,29 @@ user can re-drag at any time; the drag persistence path is unchanged.
 
 ### 7.9 Model-editor card layout
 
-Every model-editor content section is a **card in one vertical stack flush to the editor control edges**: the
-toolbar, the usage/read-only/pending-remove banners, the bulk action bar, the auxiliary panel, and the
-master/detail panes. The cards have no outer left, right, or top inset; only the inter-card gap separates them.
-The top stack uses `RegionGapSize` between cards, and the master/detail grid follows with one top gap. There are
-no full-width strip rows and no bottom-border banner treatment in the model editor. The toolbar, banners, action
-bar, and auxiliary panel use `RegionHeaderPadding`; the table and detail cards use `RegionPadding`, so all
-horizontal card edges and content insets line up.
+Both model-editor shapes use the same card language. The master-detail editor and the structure form are one
+vertical stack of cards inside the documents tab: the toolbar, the conditional usage/read-only/pending-remove
+banners, the bulk action bar, the auxiliary panel, and the form or master/detail content. The stack has one
+**uniform outer inset** inside the tab control: the tab content supplies the 12 px left/right inset and the editor
+adds the matching `EditorVerticalInset` top/bottom, so all four sides read the same. Do not add a second horizontal
+inset inside the editor.
 
-Every card has the full `BorderThickness` on all sides and `RadiusCard`. The toolbar, action bar, and auxiliary
-panel use `CardBackground` + `BorderBrush`; the warning banners are rounded cards using
+The inter-card gap is **2 px** (`EditorCardGap`), consistently between the toolbar, banners, action bar, auxiliary
+panel, and the content below. The table/detail splitter is not an inter-card gap: it remains the **6 px** splitter
+track and hit target. There are no full-width strip rows and no bottom-border banner treatment in either
+model-editor shape. The toolbar, banners, action bar, and auxiliary panel use `RegionHeaderPadding`; the
+master/detail table and detail cards and the structure form content card use `RegionPadding`.
+
+Every card has the full `BorderThickness` on all sides and `RadiusCard`. The toolbar, action bar, auxiliary panel,
+and form content use `CardBackground` + `BorderBrush`; the warning banners are rounded cards using
 `WarningBackground` + `WarningBorderBrush`. The model editor is the documented exception to the shell banner-strip
 rule in §7.7: its banners are cards in the editor stack, not full-width strips.
 
-The table and detail panes remain the two nested cards separated by a **6 px splitter track**, the same visible
-track and hit target as the shell splitters. The splitter has the standard 2 px `FocusBrush` focus adorner and
-remains keyboard-resizable; the panes keep the 0.42/0.58 fraction model. The Add action is the selection card's
-fixed footer below the row list, not a toolbar action; it keeps the shared Add command and `Ctrl+N` gesture.
+The table and detail panes remain the two nested cards separated by the 6 px splitter track. The splitter has the
+standard 2 px `FocusBrush` focus adorner and remains keyboard-resizable; the panes keep the 0.42/0.58 fraction
+model. The Add action is the selection card's fixed footer below the row list, not a toolbar action; it keeps the
+shared Add command and `Ctrl+N` gesture. Forward `Tab` from the table reaches the Add footer and then the detail
+pane's first field.
 
 ## 8. Console tab model
 

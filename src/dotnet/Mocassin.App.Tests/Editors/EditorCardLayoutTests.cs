@@ -10,12 +10,15 @@ using Mocassin.App.Composition;
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Editors;
 using Mocassin.App.ViewModels.Editors.Particles;
+using Mocassin.App.ViewModels.Editors.Structure;
 using Mocassin.App.ViewModels.Navigation;
 using Mocassin.App.ViewModels.Shell;
 using Mocassin.App.Views.Editors;
 using Mocassin.App.Views.Editors.Particles;
+using Mocassin.App.Views.Editors.Structure;
 using Mocassin.App.Views.Shell;
 using Mocassin.Core.Diagnostics;
+using Mocassin.Symmetry.Structure;
 
 namespace Mocassin.App.Tests.Editors;
 
@@ -55,13 +58,15 @@ public sealed class EditorCardLayoutTests
                     HeadlessSession.Pump(window);
 
                     var root = Assert.IsType<Grid>(view.Content);
-                    var gap = Resolve<double>("Mocassin.RegionGapSize");
+                    var gap = Resolve<double>("Mocassin.EditorCardGap");
+                    var outerInset = Resolve<Thickness>("Mocassin.EditorVerticalInset");
                     var regionPadding = Resolve<Thickness>("Mocassin.RegionPadding");
                     var headerPadding = Resolve<Thickness>("Mocassin.RegionHeaderPadding");
                     var thickness = Resolve<Thickness>("Mocassin.BorderThickness");
                     var radius = Resolve<CornerRadius>("Mocassin.RadiusCard");
 
-                    Assert.Equal(default, root.Margin);
+                    Assert.Equal(outerInset, root.Margin);
+                    Assert.Equal(2d, gap);
                     Assert.Equal(gap, root.RowSpacing);
                     Assert.Equal(gap, view.TopCards.Spacing);
                     Assert.Equal(0, Grid.GetRow(view.TopCards));
@@ -86,6 +91,7 @@ public sealed class EditorCardLayoutTests
                     AssertCardChrome(view.DetailCard, "Mocassin.CardBackground", "Mocassin.BorderBrush");
                     Assert.Equal(regionPadding, view.TableCard.Padding);
                     Assert.Equal(regionPadding, view.DetailCard.Padding);
+                    Assert.Equal(280d, view.MasterDetail.ColumnDefinitions[0].MinWidth);
                     Assert.Contains(view.Table, view.TableCard.GetVisualDescendants());
                     Assert.Contains(view.Detail, view.DetailCard.GetVisualDescendants());
 
@@ -95,7 +101,12 @@ public sealed class EditorCardLayoutTests
                     var detailLeft = Translate(view.DetailCard, new Point(0, 0), view).X;
                     Assert.Equal(6d, detailLeft - tableRight, 1);
 
-                    // The cards are flush to the control edges; only the inter-card gap separates them.
+                    // The tab content supplies the left/right inset; the editor adds the matching vertical inset.
+                    Assert.Equal(outerInset.Top, Translate(view.ToolbarCard, new Point(0, 0), view).Y, 1);
+                    Assert.Equal(
+                        view.Bounds.Height - outerInset.Bottom,
+                        Translate(view.DetailCard, new Point(0, view.DetailCard.Bounds.Height), view).Y,
+                        1);
                     Assert.Equal(0d, Translate(view.ToolbarCard, new Point(0, 0), root).X, 1);
                     Assert.Equal(0d, Translate(view.TableCard, new Point(0, 0), root).X, 1);
                     Assert.Equal(
@@ -166,7 +177,7 @@ public sealed class EditorCardLayoutTests
     }
 
     [Fact]
-    public async Task TheSixPixelCardGapSurvivesTheShellWindowMinimum()
+    public async Task TheUniformInsetAndSixPixelGapSurviveTheShellWindowMinimum()
     {
         await HeadlessSession.DispatchAsync(
             async () =>
@@ -196,9 +207,12 @@ public sealed class EditorCardLayoutTests
                     HeadlessSession.Pump(window);
                     HeadlessSession.Pump(window);
 
-                    Assert.Equal(0d, view.TableCard.MinWidth);
-                    Assert.Equal(0d, view.DetailCard.MinWidth);
-                    Assert.True(view.TableCard.Bounds.Width > 0d);
+                    Assert.Equal(280d, view.MasterDetail.ColumnDefinitions[0].MinWidth);
+                    Assert.True(view.TableCard.Bounds.Width >= 280d);
+                    Assert.Equal(
+                        view.MasterDetail.ColumnDefinitions[0].ActualWidth,
+                        view.TableCard.Bounds.Width,
+                        1);
                     Assert.True(view.DetailCard.Bounds.Width > 0d);
                     Assert.Equal(6d, view.Splitter.Bounds.Width, 1);
 
@@ -206,8 +220,108 @@ public sealed class EditorCardLayoutTests
                     var detailLeft = Translate(view.DetailCard, new Point(0, 0), view).X;
                     Assert.Equal(6d, detailLeft - tableRight, 1);
 
+                    // The realized outer inset is uniform: the tab content supplies left/right, the editor adds
+                    // top/bottom.
+                    var tab = view.GetVisualAncestors().OfType<TabControl>().First();
+                    var tabOrigin = Translate(view, new Point(0, 0), tab);
+                    var toolbarOrigin = Translate(view.ToolbarCard, new Point(0, 0), view);
+                    var tableOrigin = Translate(view.TableCard, new Point(0, 0), view);
+                    var detailCorner = Translate(view.DetailCard, new Point(view.DetailCard.Bounds.Width, 0), view);
+                    var detailBottom = Translate(
+                        view.DetailCard,
+                        new Point(0, view.DetailCard.Bounds.Height),
+                        view);
+                    var leftInset = tabOrigin.X + tableOrigin.X;
+                    var rightInset = tab.Bounds.Width - (tabOrigin.X + view.Bounds.Width)
+                        + (view.Bounds.Width - detailCorner.X);
+                    var topInset = toolbarOrigin.Y;
+                    var bottomInset = view.Bounds.Height - detailBottom.Y;
+                    Assert.Equal(12d, leftInset, 1);
+                    Assert.Equal(leftInset, rightInset, 1);
+                    Assert.Equal(leftInset, topInset, 1);
+                    Assert.Equal(leftInset, bottomInset, 1);
+
+                    // The small table minimum keeps the search field and the leading columns realized at 900 px.
+                    var search = view.Table.GetVisualDescendants().OfType<TextBox>()
+                        .Single(box => AutomationProperties.GetName(box) == "Model table search");
+                    Assert.True(search.Bounds.Width > 0d);
+                    Assert.True(search.IsEffectivelyVisible);
+                    Assert.True(
+                        search.TranslatePoint(new Point(0, 0), view)!.Value.X
+                        >= view.TableCard.TranslatePoint(new Point(0, 0), view)!.Value.X);
+                    var firstHeader = view.Table.GetVisualDescendants().OfType<Button>()
+                        .First(button => AutomationProperties.GetName(button) == "Name column header");
+                    Assert.True(firstHeader.Bounds.Width > 0d);
+                    Assert.True(firstHeader.IsEffectivelyVisible);
+
                     var detailView = view.Detail.GetVisualDescendants().OfType<ParticleDetailView>().Single();
                     Assert.NotEmpty(detailView.GetVisualDescendants().OfType<ScrollViewer>());
+                }
+                finally
+                {
+                    window.Close();
+                }
+            });
+    }
+
+    [Fact]
+    public async Task TheStructureFormUsesTheSameCardStackAndUniformInset()
+    {
+        var entry = await ProjectFixtures.LoadCeriaAsync();
+        await HeadlessSession.DispatchAsync(
+            () =>
+            {
+                using var editor = new StructureEditorViewModel(
+                    entry.Session,
+                    new ShellRegionsViewModel(),
+                    new StructurePreviewService(),
+                    new StructureValidator());
+                var document = new StructureEditorDocumentViewModel(
+                    ModelEditorDomains.StructureEditor,
+                    editor);
+                var view = new StructureEditorDocumentView { DataContext = document };
+                var window = new Window { Width = 1000, Height = 800, Content = view };
+                window.Show();
+                HeadlessSession.Pump(window);
+                try
+                {
+                    var root = Assert.IsType<Grid>(view.Content);
+                    var gap = Resolve<double>("Mocassin.EditorCardGap");
+                    var outerInset = Resolve<Thickness>("Mocassin.EditorVerticalInset");
+                    var regionPadding = Resolve<Thickness>("Mocassin.RegionPadding");
+                    var headerPadding = Resolve<Thickness>("Mocassin.RegionHeaderPadding");
+
+                    Assert.Equal(outerInset, root.Margin);
+                    Assert.Equal(gap, root.RowSpacing);
+                    var topStack = Assert.IsType<StackPanel>(root.Children.Single(child => Grid.GetRow(child) == 0));
+                    Assert.Equal(gap, topStack.Spacing);
+                    var toolbar = Assert.IsType<Border>(topStack.Children[0]);
+                    var banner = Assert.IsType<Border>(topStack.Children[1]);
+                    Assert.Equal("StructureToolbarCard", toolbar.Name);
+                    Assert.Equal("StructureReadOnlyBannerCard", banner.Name);
+                    AssertCardChrome(toolbar, "Mocassin.CardBackground", "Mocassin.BorderBrush");
+                    AssertCardChrome(banner, "Mocassin.WarningBackground", "Mocassin.WarningBorderBrush");
+                    Assert.Equal(headerPadding, toolbar.Padding);
+                    Assert.Equal(headerPadding, banner.Padding);
+                    Assert.Equal(outerInset.Top, Translate(toolbar, new Point(0, 0), view).Y, 1);
+
+                    var content = Assert.IsType<Border>(root.Children.Single(child => Grid.GetRow(child) == 1));
+                    Assert.Equal("StructureContentCard", content.Name);
+                    AssertCardChrome(content, "Mocassin.CardBackground", "Mocassin.BorderBrush");
+                    Assert.Equal(regionPadding, content.Padding);
+                    Assert.Equal(
+                        view.Bounds.Height - outerInset.Bottom,
+                        Translate(content, new Point(0, content.Bounds.Height), view).Y,
+                        1);
+                    Assert.Contains(
+                        view.GetVisualDescendants().OfType<SpaceGroupEditorView>().Single(),
+                        content.GetVisualDescendants());
+                    Assert.Contains(
+                        view.GetVisualDescendants().OfType<CellParametersView>().Single(),
+                        content.GetVisualDescendants());
+                    Assert.Contains(
+                        view.GetVisualDescendants().OfType<StructureSummaryView>().Single(),
+                        content.GetVisualDescendants());
                 }
                 finally
                 {

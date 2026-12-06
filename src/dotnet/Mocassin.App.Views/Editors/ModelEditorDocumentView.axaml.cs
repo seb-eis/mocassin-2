@@ -26,6 +26,7 @@ internal sealed partial class ModelEditorDocumentView : UserControl
         InitializeComponent();
         DataContextChanged += (_, _) => AttachModel();
         TableSurface.DetailPane = DetailHost;
+        TableSurface.NextTabTarget = AddButton;
         TableSurface.TabToDetailRequested += (_, _) =>
         {
             var pending = viewModel?.Editor.ConsumePendingFocus();
@@ -40,6 +41,7 @@ internal sealed partial class ModelEditorDocumentView : UserControl
         };
         EditorSplitter.AddHandler(PointerReleasedEvent, OnSplitterReleased, RoutingStrategies.Bubble);
         AddHandler(KeyDownEvent, OnEditorKeyDown, RoutingStrategies.Tunnel, handledEventsToo: true);
+        AddButton.AddHandler(KeyDownEvent, OnAddKeyDown, RoutingStrategies.Bubble, handledEventsToo: true);
         EditorKeyGestures.ApplyOnEnter(DetailHost, () => viewModel?.Editor.Detail?.ApplyCommand);
         AttachedToVisualTree += (_, _) => Dispatcher.UIThread.Post(FocusInitial);
     }
@@ -128,6 +130,7 @@ internal sealed partial class ModelEditorDocumentView : UserControl
         }
 
         TableSurface.DetailPane = DetailHost;
+        TableSurface.NextTabTarget = AddButton;
         ApplyEditorFraction();
         ApplyPendingFocus();
     }
@@ -188,6 +191,20 @@ internal sealed partial class ModelEditorDocumentView : UserControl
         {
             args.Handled = true;
             viewModel.Editor.DuplicateCommand.Execute(null);
+        }
+    }
+
+    private void OnAddKeyDown(object? sender, KeyEventArgs args)
+    {
+        if (args.Key != Key.Tab
+            || (args.KeyModifiers & (KeyModifiers.Shift | KeyModifiers.Control)) != 0)
+        {
+            return;
+        }
+
+        if (TableSurface.FocusDetailFirstField())
+        {
+            args.Handled = true;
         }
     }
 

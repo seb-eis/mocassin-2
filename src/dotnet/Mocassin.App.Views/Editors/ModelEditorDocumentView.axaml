@@ -8,9 +8,10 @@
              x:DataType="vm:ModelEditorDocumentViewModel">
   <Grid x:Name="EditorRoot"
         RowDefinitions="Auto,*"
-        RowSpacing="{DynamicResource Mocassin.RegionGapSize}"
+        RowSpacing="{DynamicResource Mocassin.EditorCardGap}"
+        Margin="{DynamicResource Mocassin.EditorVerticalInset}"
         Background="{DynamicResource Mocassin.WorkspaceBackground}">
-    <StackPanel x:Name="TopCardStack" Spacing="{DynamicResource Mocassin.RegionGapSize}">
+    <StackPanel x:Name="TopCardStack" Spacing="{DynamicResource Mocassin.EditorCardGap}">
       <Border x:Name="EditorToolbarCard"
               Background="{DynamicResource Mocassin.CardBackground}"
               BorderBrush="{DynamicResource Mocassin.BorderBrush}"
@@ -135,8 +136,12 @@
     </StackPanel>
 
     <Grid Grid.Row="1"
-          x:Name="MasterDetailGrid"
-          ColumnDefinitions="0.42*,6,0.58*">
+          x:Name="MasterDetailGrid">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="0.42*" MinWidth="280" />
+        <ColumnDefinition Width="6" />
+        <ColumnDefinition Width="0.58*" />
+      </Grid.ColumnDefinitions>
       <Border Grid.Column="0"
               x:Name="TableCardBorder"
               Background="{DynamicResource Mocassin.CardBackground}"

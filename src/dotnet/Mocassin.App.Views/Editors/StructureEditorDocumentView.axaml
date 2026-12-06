@@ -5,43 +5,59 @@
              xmlns:editors="using:Mocassin.App.Views.Editors.Structure"
              x:Class="Mocassin.App.Views.Editors.StructureEditorDocumentView"
              x:DataType="vm:StructureEditorDocumentViewModel">
-  <Grid RowDefinitions="Auto,*" Background="{DynamicResource Mocassin.WorkspaceBackground}">
-    <Border Grid.Row="0"
-            Background="{DynamicResource Mocassin.CardBackground}"
-            BorderBrush="{DynamicResource Mocassin.BorderBrush}"
-            BorderThickness="0,0,0,1"
-            Padding="{DynamicResource Mocassin.RegionHeaderPadding}">
-      <Grid ColumnDefinitions="*,Auto">
-        <TextBlock Text="{Binding Editor.DiagnosticSummary.SummaryText}"
-                   VerticalAlignment="Center"
-                   automation:AutomationProperties.Name="Structure validation summary" />
-        <Button Grid.Column="1"
-                Content="Open Problems"
-                Command="{Binding Editor.DiagnosticSummary.OpenProblemsCommand}"
-                IsVisible="{Binding Editor.DiagnosticSummary.HasDiagnostics}"
-                automation:AutomationProperties.Name="Open the Problems channel" />
-      </Grid>
-    </Border>
+  <Grid x:Name="StructureEditorRoot"
+        RowDefinitions="Auto,*"
+        RowSpacing="{DynamicResource Mocassin.EditorCardGap}"
+        Margin="{DynamicResource Mocassin.EditorVerticalInset}"
+        Background="{DynamicResource Mocassin.WorkspaceBackground}">
+    <StackPanel x:Name="StructureTopCardStack" Spacing="{DynamicResource Mocassin.EditorCardGap}">
+      <Border x:Name="StructureToolbarCard"
+              Background="{DynamicResource Mocassin.CardBackground}"
+              BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+              BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+              CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+              Padding="{DynamicResource Mocassin.RegionHeaderPadding}">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Text="{Binding Editor.DiagnosticSummary.SummaryText}"
+                     VerticalAlignment="Center"
+                     automation:AutomationProperties.Name="Structure validation summary" />
+          <Button Grid.Column="1"
+                  Content="Open Problems"
+                  Command="{Binding Editor.DiagnosticSummary.OpenProblemsCommand}"
+                  IsVisible="{Binding Editor.DiagnosticSummary.HasDiagnostics}"
+                  automation:AutomationProperties.Name="Open the Problems channel" />
+        </Grid>
+      </Border>
+
+      <Border x:Name="StructureReadOnlyBannerCard"
+              IsVisible="{Binding Editor.IsReadOnly}"
+              Background="{DynamicResource Mocassin.WarningBackground}"
+              BorderBrush="{DynamicResource Mocassin.WarningBorderBrush}"
+              BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+              CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+              Padding="{DynamicResource Mocassin.RegionHeaderPadding}">
+        <TextBlock Text="This project is open read-only; editor commands are disabled."
+                   TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Read-only project banner" />
+      </Border>
+    </StackPanel>
 
     <Border Grid.Row="1"
-            IsVisible="{Binding Editor.IsReadOnly}"
-            Background="{DynamicResource Mocassin.WarningBackground}"
-            BorderBrush="{DynamicResource Mocassin.WarningBorderBrush}"
-            BorderThickness="0,0,0,1"
-            Padding="{DynamicResource Mocassin.RegionHeaderPadding}">
-      <TextBlock Text="This project is open read-only; editor commands are disabled."
-                 TextWrapping="Wrap"
-                 automation:AutomationProperties.Name="Read-only project banner" />
+            x:Name="StructureContentCard"
+            Background="{DynamicResource Mocassin.CardBackground}"
+            BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+            BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+            CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+            Padding="{DynamicResource Mocassin.RegionPadding}">
+      <ScrollViewer Classes="scroll-gutter-right">
+        <StackPanel Spacing="16">
+          <editors:SpaceGroupEditorView DataContext="{Binding Structure.SpaceGroupEditor}" />
+          <Border Height="1" Background="{DynamicResource Mocassin.BorderBrush}" />
+          <editors:CellParametersView DataContext="{Binding Structure.CellParameters}" />
+          <Border Height="1" Background="{DynamicResource Mocassin.BorderBrush}" />
+          <editors:StructureSummaryView DataContext="{Binding Structure.Summary}" />
+        </StackPanel>
+      </ScrollViewer>
     </Border>
-
-    <ScrollViewer Grid.Row="1" Classes="scroll-gutter-right">
-      <StackPanel Spacing="16" Margin="{DynamicResource Mocassin.RegionPadding}">
-        <editors:SpaceGroupEditorView DataContext="{Binding Structure.SpaceGroupEditor}" />
-        <Border Height="1" Background="{DynamicResource Mocassin.BorderBrush}" />
-        <editors:CellParametersView DataContext="{Binding Structure.CellParameters}" />
-        <Border Height="1" Background="{DynamicResource Mocassin.BorderBrush}" />
-        <editors:StructureSummaryView DataContext="{Binding Structure.Summary}" />
-      </StackPanel>
-    </ScrollViewer>
   </Grid>
 </UserControl>
