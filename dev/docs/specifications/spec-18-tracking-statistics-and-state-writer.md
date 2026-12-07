@@ -192,8 +192,11 @@ particlePositions: [ u32 ]        // optional diagnostics
 
 - `metadata` contains solver version, model signature, job id, kind/phase, lattice size, P1 position count,
   particle count, tracker counts, cell vectors, particle charges/symbols/vacancy flags, temperature, electric
-  field, cycle/MCS counts, simulated time, normalization, lattice energy, flags, abort reason, seed hash, units,
-  and optional runner information. This makes the state self-contained for Python analysis. `metadata.prerunGoal`
+  field, cycle/MCS counts, simulated time, cumulative wall time (`wallTimeS`), normalization, lattice energy,
+  flags, abort reason, seed hash, units, and optional runner information. This makes the state self-contained for
+  Python analysis. `metadata.wallTimeS` is written from `StateSnapshot.wall_time_s` and restored into
+  `KmcResumeState.wall_time_s`; an old state that omits the field is rejected fail-closed under ADR 0013 unless
+  the owner separately approves a documented compatibility default. `metadata.prerunGoal`
   is the pre-run target and `metadata.totalGoal` is the effective **cumulative** completion target (initial rounded
   total plus pre-run overshoot); `mcsCount` is cumulative. For a pre-run state `totalGoal` is the initial rounded
   total, and the engine adds the overshoot at the reset. It is not the pre-run-plus-main sum.
@@ -231,7 +234,9 @@ particlePositions: [ u32 ]        // optional diagnostics
   `mocassin-solver` depends on `mocassin-state`.
 - Deserialize with `rmp_serde::from_read` or `MessagePackSerializer.Deserialize<McsState>`.
 - Validate `format`, `formatVersion`, metadata, lattice length, particle indices, tracker counts, mobile mapping,
-  histogram bin counts, and finite numeric values.
+  histogram bin counts, finite numeric values, and the presence of `metadata.wallTimeS`. An old state that omits
+  `wallTimeS` is rejected fail-closed under ADR 0013 unless the owner separately approves a documented
+  compatibility default; it is never defaulted silently.
 - Verify the model signature and lattice size against the job.
 - Ignore unknown fields for forward compatibility; reject unknown `format` or an unsupported `formatVersion`.
 - Load the full document into memory for resume; the documented workload is bounded below 4 GiB.

@@ -656,7 +656,7 @@ fn the_optional_trace_records_the_pre_draw_state_and_the_cycle() {
 }
 
 #[test]
-fn the_engine_fails_closed_on_a_resumed_context_until_the_resume_seam_lands() {
+fn the_engine_rejects_a_resumed_context_without_the_resume_payload() {
     let fresh = initialize(forced_job());
     let resume = ResumeState {
         phase: ResumePhase::Run,
@@ -693,7 +693,7 @@ fn the_engine_fails_closed_on_a_resumed_context_until_the_resume_seam_lands() {
         InitOutcome::AlreadyCompleted { .. } => panic!("a Run state is not completed"),
     };
     let error = match KmcEngine::new(&mut resumed, KmcOptions::default()) {
-        Ok(_) => panic!("a resumed context needs the slice-3 hand-off"),
+        Ok(_) => panic!("a resumed context needs the resume payload"),
         Err(error) => error,
     };
     assert_eq!(error.exit_code().code(), 12);
