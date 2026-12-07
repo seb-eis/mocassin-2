@@ -1,0 +1,130 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Mocassin.App.ViewModels.Editors.Energy"
+             xmlns:editors="using:Mocassin.App.Views.Editors"
+             xmlns:automation="using:Avalonia.Automation"
+             x:Class="Mocassin.App.Views.Editors.Energy.EnergyFilterTableView"
+             x:CompileBindings="False"
+             x:DataType="vm:EnergyFilterTableViewModel"
+             editors:NestedEditorScope.IsScope="True">
+  <StackPanel Spacing="6">
+    <Grid ColumnDefinitions="70,70,*,*,58,*" ColumnSpacing="4" Margin="0,0,20,0">
+      <TextBlock Text="Start" FontWeight="SemiBold" />
+      <TextBlock Grid.Column="1" Text="End" FontWeight="SemiBold" />
+      <TextBlock Grid.Column="2" Text="Site A" FontWeight="SemiBold" />
+      <TextBlock Grid.Column="3" Text="Site B" FontWeight="SemiBold" />
+      <TextBlock Grid.Column="4" Text="Enabled" FontWeight="SemiBold" />
+      <TextBlock Grid.Column="5" Text="Status" FontWeight="SemiBold" />
+    </Grid>
+
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+      <ListBox x:Name="filterRows"
+               ItemsSource="{Binding Rows}"
+               SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
+               SelectionMode="Single"
+               Height="150"
+               Classes="scroll-gutter-right"
+               KeyboardNavigation.TabNavigation="Once"
+               automation:AutomationProperties.Name="Interaction filters"
+               automation:AutomationProperties.HelpText="Use the arrow keys to move, Enter to edit, Tab to leave the list.">
+        <ListBox.Styles>
+          <Style Selector="ListBoxItem">
+            <Setter Property="IsTabStop" Value="False" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="MinHeight" Value="24" />
+          </Style>
+          <Style Selector="ListBoxItem:selected /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Mocassin.SelectedBackground}" />
+            <Setter Property="Foreground" Value="{DynamicResource Mocassin.SelectedForeground}" />
+          </Style>
+        </ListBox.Styles>
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:EnergyFilterRowViewModel">
+            <Grid ColumnDefinitions="70,70,*,*,58,*" ColumnSpacing="4" MinHeight="24">
+              <TextBlock Text="{Binding StartText}" Margin="4,3" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Text="{Binding EndText}" Margin="4,3" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="2" Text="{Binding SiteAText}" Margin="4,3" VerticalAlignment="Center"
+                         TextTrimming="CharacterEllipsis" />
+              <TextBlock Grid.Column="3" Text="{Binding SiteBText}" Margin="4,3" VerticalAlignment="Center"
+                         TextTrimming="CharacterEllipsis" />
+              <TextBlock Grid.Column="4" Text="{Binding IsEnabled}" Margin="4,3" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="5" Text="{Binding Error, FallbackValue=''}" Margin="4,3"
+                         VerticalAlignment="Center" Foreground="{DynamicResource Mocassin.ErrorForeground}"
+                         TextTrimming="CharacterEllipsis" />
+            </Grid>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+
+      <StackPanel Grid.Column="1" Orientation="Vertical" Spacing="4" VerticalAlignment="Top">
+        <Button x:Name="addFilter"
+                Content="Add"
+                Command="{Binding AddCommand}"
+                IsEnabled="{Binding CanMutate}"
+                automation:AutomationProperties.Name="Add interaction filter" />
+        <Button Content="Remove"
+                Command="{Binding RemoveCommand}"
+                automation:AutomationProperties.Name="Remove selected interaction filter" />
+        <Button Content="Duplicate"
+                Command="{Binding DuplicateCommand}"
+                automation:AutomationProperties.Name="Duplicate selected interaction filter" />
+      </StackPanel>
+    </Grid>
+
+    <TextBlock Text="{Binding StatusMessage}"
+               IsVisible="{Binding HasStatusMessage}"
+               Foreground="{DynamicResource Mocassin.WarningForeground}"
+               TextWrapping="Wrap" />
+
+    <Border Background="{DynamicResource Mocassin.CardBackground}"
+            BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+            BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+            CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+            Padding="8"
+            IsVisible="{Binding SelectedRow, Converter={x:Static ObjectConverters.IsNotNull}}">
+      <Grid ColumnDefinitions="70,120,120,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="6" ColumnSpacing="6"
+            DataContext="{Binding SelectedRow}">
+        <TextBlock Text="Start (Å)" VerticalAlignment="Center" />
+        <TextBox Grid.Column="1" x:Name="filterStartText" Text="{Binding StartText, Mode=TwoWay}"
+                 IsEnabled="{Binding DataContext.CanMutate, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                 automation:AutomationProperties.Name="Filter start distance" />
+        <TextBlock Grid.Column="2" Text="End (Å)" VerticalAlignment="Center" />
+        <TextBox Grid.Column="3" x:Name="filterEndText" Text="{Binding EndText, Mode=TwoWay}"
+                 IsEnabled="{Binding DataContext.CanMutate, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                 automation:AutomationProperties.Name="Filter end distance" />
+
+        <TextBlock Grid.Row="1" Text="Site A" VerticalAlignment="Center" />
+        <ComboBox Grid.Row="1" Grid.Column="1" x:Name="filterSiteA"
+                  ItemsSource="{Binding SiteAPicker.FilteredOptions}"
+                  SelectedItem="{Binding SiteAPicker.Selected, Mode=TwoWay}"
+                  IsEnabled="{Binding SiteAPicker.IsEnabled}"
+                  automation:AutomationProperties.Name="Filter centre site">
+          <ComboBox.ItemTemplate>
+            <DataTemplate><TextBlock Text="{Binding DisplayName}" /></DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+        <TextBlock Grid.Row="1" Grid.Column="2" Text="Site B" VerticalAlignment="Center" />
+        <ComboBox Grid.Row="1" Grid.Column="3" x:Name="filterSiteB"
+                  ItemsSource="{Binding SiteBPicker.FilteredOptions}"
+                  SelectedItem="{Binding SiteBPicker.Selected, Mode=TwoWay}"
+                  automation:AutomationProperties.Name="Filter partner site">
+          <ComboBox.ItemTemplate>
+            <DataTemplate><TextBlock Text="{Binding DisplayName}" /></DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+
+        <CheckBox Grid.Row="2" Grid.Column="1" Content="Enabled"
+                  IsChecked="{Binding IsEnabled, Mode=TwoWay}"
+                  automation:AutomationProperties.Name="Include this filter" />
+        <TextBlock Grid.Row="2" Grid.Column="2" Grid.ColumnSpan="2"
+                   Text="{Binding Error}"
+                   IsVisible="{Binding HasError}"
+                   Foreground="{DynamicResource Mocassin.ErrorForeground}"
+                   TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Filter error" />
+      </Grid>
+    </Border>
+
+    <TextBlock Text="{Binding Rows.Count, StringFormat='{}{0} filter(s)'}" Classes="caption" />
+  </StackPanel>
+</UserControl>

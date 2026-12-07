@@ -150,7 +150,14 @@ internal sealed partial class ModelEditorDocumentView : UserControl
 
     private void OnEditorKeyDown(object? sender, KeyEventArgs args)
     {
-        if (viewModel is null)
+        if (viewModel is null || args.Handled)
+        {
+            return;
+        }
+
+        var focused = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() as Control;
+        var source = args.Source as Control ?? focused;
+        if (NestedEditorScope.IsWithin(source) || NestedEditorScope.IsWithin(focused))
         {
             return;
         }
@@ -162,7 +169,6 @@ internal sealed partial class ModelEditorDocumentView : UserControl
             return;
         }
 
-        var focused = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
         if (focused is TextBox)
         {
             return;

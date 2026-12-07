@@ -1,0 +1,52 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Mocassin.App.ViewModels.Editors.Energy"
+             xmlns:local="using:Mocassin.App.Views.Editors.Energy"
+             xmlns:automation="using:Avalonia.Automation"
+             x:Class="Mocassin.App.Views.Editors.Energy.EnergyStableEditorDocumentView"
+             x:CompileBindings="False"
+             x:DataType="vm:EnergyStableEditorDocumentViewModel">
+  <Grid RowDefinitions="Auto,*"
+        RowSpacing="{DynamicResource Mocassin.EditorCardGap}"
+        Margin="{DynamicResource Mocassin.EditorVerticalInset}"
+        Background="{DynamicResource Mocassin.WorkspaceBackground}">
+    <StackPanel x:Name="StableTopCards" Spacing="{DynamicResource Mocassin.EditorCardGap}">
+      <Border Background="{DynamicResource Mocassin.CardBackground}"
+              BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+              BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+              CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+              Padding="{DynamicResource Mocassin.RegionHeaderPadding}">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Text="{Binding Editor.DiagnosticSummary.SummaryText}"
+                     VerticalAlignment="Center"
+                     automation:AutomationProperties.Name="Stable-environment validation summary" />
+          <Button Grid.Column="1"
+                  Content="Open Problems"
+                  Command="{Binding Editor.DiagnosticSummary.OpenProblemsCommand}"
+                  IsVisible="{Binding Editor.DiagnosticSummary.HasDiagnostics}"
+                  automation:AutomationProperties.Name="Open the Problems channel" />
+        </Grid>
+      </Border>
+
+      <Border Background="{DynamicResource Mocassin.WarningBackground}"
+              BorderBrush="{DynamicResource Mocassin.WarningBorderBrush}"
+              BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+              CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+              Padding="{DynamicResource Mocassin.RegionHeaderPadding}"
+              IsVisible="{Binding Editor.IsReadOnly}">
+        <TextBlock Text="This project is open read-only; editor commands are disabled."
+                   TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Read-only project banner" />
+      </Border>
+    </StackPanel>
+
+    <Border Grid.Row="1"
+            Background="{DynamicResource Mocassin.CardBackground}"
+            BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+            BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+            CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+            Padding="{DynamicResource Mocassin.RegionPadding}">
+      <local:StableEnvironmentFormView x:Name="stableForm" DataContext="{Binding Editor.Stable}" />
+    </Border>
+  </Grid>
+</UserControl>

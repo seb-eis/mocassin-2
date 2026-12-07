@@ -570,3 +570,44 @@ Mocassin.Symmetry.Energy.PairInteractionPreview.EquivalentImages.get -> System.C
 Mocassin.Symmetry.Energy.PairInteractionPreview.EquivalentImages.init -> void
 Mocassin.Symmetry.Energy.PairInteractionPreview.Deconstruct(out string! GeometryId, out string! EnergyId, out Mocassin.Core.Ids.CellSiteId SiteAId, out int CenterP, out Mocassin.Core.Ids.CellSiteId SiteBId, out int PartnerP, out double DistanceAngstrom, out bool IsChiral, out string? ChiralPartnerGeometryId, out System.Collections.Immutable.ImmutableArray<Mocassin.Core.Geometry.Vector4I> EquivalentImages) -> void
 Mocassin.Symmetry.Energy.PairInteractionPreview.PairInteractionPreview(string! GeometryId, string! EnergyId, Mocassin.Core.Ids.CellSiteId SiteAId, int CenterP, Mocassin.Core.Ids.CellSiteId SiteBId, int PartnerP, double DistanceAngstrom, bool IsChiral, string? ChiralPartnerGeometryId, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Geometry.Vector4I> EquivalentImages = default(System.Collections.Immutable.ImmutableArray<Mocassin.Core.Geometry.Vector4I>)) -> void
+Mocassin.Symmetry.Energy.EnergyGeometryPreviewService
+Mocassin.Symmetry.Energy.EnergyGeometryPreviewService.EnergyGeometryPreviewService(Mocassin.Symmetry.SpaceGroups.SpaceGroupCatalog? catalog = null) -> void
+Mocassin.Symmetry.Energy.EnergyGeometryPreviewService.TryCreateShell(Mocassin.Core.Model.ModelDefinition! model, Mocassin.Core.Ids.CellSiteId centerSiteId, int cellCountA, int cellCountB, int cellCountC, out System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> diagnostics) -> Mocassin.Symmetry.Energy.EnergyNeighbourShell?
+Mocassin.Symmetry.Energy.EnergyNeighbourPoint
+Mocassin.Symmetry.Energy.EnergyNeighbourPoint.<Clone>$() -> Mocassin.Symmetry.Energy.EnergyNeighbourPoint!
+Mocassin.Symmetry.Energy.EnergyNeighbourPoint.CenterP.get -> int
+Mocassin.Symmetry.Energy.EnergyNeighbourPoint.CenterP.init -> void
+Mocassin.Symmetry.Energy.EnergyNeighbourPoint.Deconstruct(out int CenterP, out Mocassin.Core.Ids.CellSiteId SiteId, out int PartnerP, out double DistanceAngstrom, out System.Collections.Immutable.ImmutableArray<int> FilterIndices) -> void
+Mocassin.Symmetry.Energy.EnergyNeighbourPoint.DistanceAngstrom.get -> double
+Mocassin.Symmetry.Energy.EnergyNeighbourPoint.DistanceAngstrom.init -> void
+Mocassin.Symmetry.Energy.EnergyNeighbourPoint.EnergyNeighbourPoint(int CenterP, Mocassin.Core.Ids.CellSiteId SiteId, int PartnerP, double DistanceAngstrom, System.Collections.Immutable.ImmutableArray<int> FilterIndices) -> void
+Mocassin.Symmetry.Energy.EnergyNeighbourPoint.Equals(Mocassin.Symmetry.Energy.EnergyNeighbourPoint? other) -> bool
+Mocassin.Symmetry.Energy.EnergyNeighbourPoint.FilterIndices.get -> System.Collections.Immutable.ImmutableArray<int>
+Mocassin.Symmetry.Energy.EnergyNeighbourPoint.FilterIndices.init -> void
+Mocassin.Symmetry.Energy.EnergyNeighbourPoint.PartnerP.get -> int
+Mocassin.Symmetry.Energy.EnergyNeighbourPoint.PartnerP.init -> void
+Mocassin.Symmetry.Energy.EnergyNeighbourPoint.SiteId.get -> Mocassin.Core.Ids.CellSiteId
+Mocassin.Symmetry.Energy.EnergyNeighbourPoint.SiteId.init -> void
+Mocassin.Symmetry.Energy.EnergyNeighbourShell
+Mocassin.Symmetry.Energy.EnergyNeighbourShell.<Clone>$() -> Mocassin.Symmetry.Energy.EnergyNeighbourShell!
+Mocassin.Symmetry.Energy.EnergyNeighbourShell.CenterPs.get -> System.Collections.Immutable.ImmutableArray<int>
+Mocassin.Symmetry.Energy.EnergyNeighbourShell.CenterPs.init -> void
+Mocassin.Symmetry.Energy.EnergyNeighbourShell.CenterSiteId.get -> Mocassin.Core.Ids.CellSiteId
+Mocassin.Symmetry.Energy.EnergyNeighbourShell.CenterSiteId.init -> void
+Mocassin.Symmetry.Energy.EnergyNeighbourShell.Deconstruct(out Mocassin.Core.Ids.CellSiteId CenterSiteId, out System.Collections.Immutable.ImmutableArray<int> CenterPs, out System.Collections.Immutable.ImmutableArray<Mocassin.Symmetry.Energy.EnergyNeighbourPoint!> Points) -> void
+Mocassin.Symmetry.Energy.EnergyNeighbourShell.EnergyNeighbourShell(Mocassin.Core.Ids.CellSiteId CenterSiteId, System.Collections.Immutable.ImmutableArray<int> CenterPs, System.Collections.Immutable.ImmutableArray<Mocassin.Symmetry.Energy.EnergyNeighbourPoint!> Points) -> void
+Mocassin.Symmetry.Energy.EnergyNeighbourShell.Equals(Mocassin.Symmetry.Energy.EnergyNeighbourShell? other) -> bool
+Mocassin.Symmetry.Energy.EnergyNeighbourShell.Points.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Symmetry.Energy.EnergyNeighbourPoint!>
+Mocassin.Symmetry.Energy.EnergyNeighbourShell.Points.init -> void
+Mocassin.Symmetry.Energy.IEnergyGeometryPreviewService
+Mocassin.Symmetry.Energy.IEnergyGeometryPreviewService.TryCreateShell(Mocassin.Core.Model.ModelDefinition! model, Mocassin.Core.Ids.CellSiteId centerSiteId, int cellCountA, int cellCountB, int cellCountC, out System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> diagnostics) -> Mocassin.Symmetry.Energy.EnergyNeighbourShell?
+override Mocassin.Symmetry.Energy.EnergyNeighbourPoint.Equals(object? obj) -> bool
+override Mocassin.Symmetry.Energy.EnergyNeighbourPoint.GetHashCode() -> int
+override Mocassin.Symmetry.Energy.EnergyNeighbourPoint.ToString() -> string!
+override Mocassin.Symmetry.Energy.EnergyNeighbourShell.Equals(object? obj) -> bool
+override Mocassin.Symmetry.Energy.EnergyNeighbourShell.GetHashCode() -> int
+override Mocassin.Symmetry.Energy.EnergyNeighbourShell.ToString() -> string!
+static Mocassin.Symmetry.Energy.EnergyNeighbourPoint.operator !=(Mocassin.Symmetry.Energy.EnergyNeighbourPoint? left, Mocassin.Symmetry.Energy.EnergyNeighbourPoint? right) -> bool
+static Mocassin.Symmetry.Energy.EnergyNeighbourPoint.operator ==(Mocassin.Symmetry.Energy.EnergyNeighbourPoint? left, Mocassin.Symmetry.Energy.EnergyNeighbourPoint? right) -> bool
+static Mocassin.Symmetry.Energy.EnergyNeighbourShell.operator !=(Mocassin.Symmetry.Energy.EnergyNeighbourShell? left, Mocassin.Symmetry.Energy.EnergyNeighbourShell? right) -> bool
+static Mocassin.Symmetry.Energy.EnergyNeighbourShell.operator ==(Mocassin.Symmetry.Energy.EnergyNeighbourShell? left, Mocassin.Symmetry.Energy.EnergyNeighbourShell? right) -> bool

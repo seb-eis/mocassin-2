@@ -65,3 +65,18 @@ mocassin validate samples/ceria/ceria.mocprj
 
 The particle, structure, and site diagnostics should be clean; `SIM003` and the transition-related messages are
 expected until the transition half is authored in 24B.
+
+## 6. Energy environments (25A1)
+
+Open **Energy → Stable environment** from the explorer. The ceria sample loads a `2.7 Å` cutoff. Change it only
+when the sampling range should change; the live totals update after the short debounce and the advisory cost panel
+reports the shared pair/cluster estimates. Add filters from the filter card if a specific site pair must be
+excluded; the radial shell marks the points the selected filter would remove.
+
+Open **Energy → Unstable environments**. The `O transition` site is `Custom` with its `1.5 Å` cutoff. The detail
+shows the sampled unstable–stable pair count. **Inherit stable cutoff** removes the authored environment; a
+cluster centred on the site then needs a custom environment (`ENM007`), so fix or remove that cluster first.
+**Copy from** another custom site is available when more than one unstable environment exists.
+
+Apply commits one undo entry. The site-energy matrix, clusters, and the explicit compile preview are the next
+25A2 slice; the current sample values remain editable through the existing project/CLI workflow.

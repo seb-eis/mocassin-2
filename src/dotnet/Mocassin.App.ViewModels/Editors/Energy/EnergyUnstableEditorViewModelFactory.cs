@@ -1,0 +1,37 @@
+// SPDX-License-Identifier: MIT
+
+using Mocassin.App.ViewModels.Editors.Navigation;
+using Mocassin.App.ViewModels.Projects;
+using Mocassin.App.ViewModels.Shell;
+using Mocassin.Symmetry.Energy;
+
+namespace Mocassin.App.ViewModels.Editors.Energy;
+
+/// <summary>
+/// Creates the unstable-environments master-detail editor.
+/// </summary>
+internal sealed class EnergyUnstableEditorViewModelFactory : IModelEditorFactory
+{
+    private readonly IEnergyPreviewService previewService;
+    private readonly EnergyGeometryValidator geometryValidator;
+
+    /// <summary>
+    /// Initializes the factory.
+    /// </summary>
+    /// <param name="previewService">The shared pair preview service.</param>
+    /// <param name="geometryValidator">The shared geometry validator.</param>
+    public EnergyUnstableEditorViewModelFactory(
+        IEnergyPreviewService previewService,
+        EnergyGeometryValidator geometryValidator)
+    {
+        this.previewService = previewService ?? throw new ArgumentNullException(nameof(previewService));
+        this.geometryValidator = geometryValidator ?? throw new ArgumentNullException(nameof(geometryValidator));
+    }
+
+    /// <inheritdoc />
+    public ModelEditorDescriptor Descriptor => ModelEditorDomains.UnstableEnvironmentsEditor;
+
+    /// <inheritdoc />
+    public ModelEditorViewModel Create(ProjectSession session, IEditorPaneLayout layout) =>
+        new EnergyUnstableEditorViewModel(session, layout, previewService, geometryValidator);
+}

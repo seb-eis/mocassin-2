@@ -22,6 +22,11 @@ internal sealed record ModelEditorDescriptor(
     string ObjectNoun)
 {
     /// <summary>
+    /// Gets the document shape; the default is master-detail.
+    /// </summary>
+    public ModelEditorDocumentShape Shape { get; init; } = ModelEditorDocumentShape.MasterDetail;
+
+    /// <summary>
     /// Creates the document key for a project scope.
     /// </summary>
     /// <param name="projectId">The project id.</param>

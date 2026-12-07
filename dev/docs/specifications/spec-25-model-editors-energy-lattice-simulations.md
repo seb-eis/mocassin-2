@@ -26,8 +26,9 @@ validation. Out of scope: parameterization templates, job templates, and build U
 
 ## Design
 
-All list/table surfaces use the master-detail framework of spec-24A. The site-energy matrix is the dedicated matrix
-control, not a general table. No Avalonia `DataGrid`, `TreeDataGrid` Pro, or third-party grid is introduced.
+All list/table surfaces use the master-detail framework of spec-24A; single-object editors (the stable
+environment and the site-energy matrix) may use the form document shape. The site-energy matrix is the dedicated
+matrix control, not a general table. No Avalonia `DataGrid`, `TreeDataGrid` Pro, or third-party grid is introduced.
 
 ### 1. Energy editor
 
@@ -160,7 +161,9 @@ control, not a general table. No Avalonia `DataGrid`, `TreeDataGrid` Pro, or thi
 
 ## Interfaces and contracts
 
-- Each editor is a master-detail document over the spec-24A framework and the spec-23B edit coordinator.
+- Each editor is a master-detail **or form** document over the spec-24A framework and the spec-23B edit
+  coordinator. List/table surfaces use master-detail; single-object editors (the stable environment and the
+  site-energy matrix) may use the form shape.
 - Energy tables are matrices or virtualized tables; the site-energy matrix uses the shared matrix control.
 - Doping preview uses the same lattice preview service and supercell generator as the build; the UI never
   recomputes counts.

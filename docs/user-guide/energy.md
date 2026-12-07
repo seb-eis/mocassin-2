@@ -79,3 +79,22 @@ The preview also reports the stable P1 position count, pair-image count, unique 
 See the [ceria sample](https://github.com/seb-eis/mocassin-2/blob/main/samples/ceria/README.md) for a stable
 environment plus an oxygen migration-edge cluster. The complete diagnostic catalog and consolidated
 troubleshooting guidance are added with validation.
+
+## Authoring environments in the GUI (25A1)
+
+The Energy explorer root opens **Stable environment** and **Unstable environments**. The stable form edits the
+cutoff, a staged filter list, a radial shell, and the live stable totals; the advisory cost panel shows the shared
+preview counts. The unstable table lists every unstable reference site as `Custom` or `Inherited`; the detail
+customizes, inherits, or copies an environment and reports the sampled unstable–stable pair count.
+
+- A filter row's **Enabled** flag is staged in the form. Disabled rows remain visible for comparison but are not
+  saved; only enabled rows are committed.
+- Selecting a filter highlights the affected site pair in the radial shell. The numeric filter table, not the
+  diagram, is the authoritative representation.
+- The cutoff warning (`ENM002`) is advisory; a non-positive cutoff or an invalid filter blocks Apply.
+- Apply commits one undo entry. Foreign structure, particle, or site edits refresh the forms; an environment edit
+  from another document marks an open unstable detail as conflicted.
+
+The cluster and site-energy editors, the editable matrix/CSV workflow, and the explicit compile preview are the
+25A2 slice and are not part of this GUI revision. Use the existing CLI/build path for those model sections until
+25A2 lands.
