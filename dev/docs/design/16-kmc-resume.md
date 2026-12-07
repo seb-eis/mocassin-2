@@ -45,8 +45,8 @@ Slice 3 fits one reviewable change. It adds one resume module and a small set of
 plus the statistics restore method, the `KmcOptions` field, and focused direct-resume tests. It is comparable to
 slice 2 and does not need a further split: pre-run, run, and completed resume share the same validation and
 restore path, and splitting them would duplicate the payload contract and leave a half-resumed engine that no
-caller can use. The wall-time field and the `.mcs` schema hand-off are a Step 18 contract dependency, not a
-separate slice-3 implementation.
+caller can use. The wall-time field and the `.mcs` schema hand-off are an owner-approved, resolved Step 18
+contract dependency, not a separate slice-3 implementation.
 
 ### 1.4 Normative pages in the implementation change
 
@@ -56,9 +56,10 @@ The implementation commit updates:
   and restore order, the phase continuation, the saved/restored tracker/mapping payload, and the
   `StateSnapshot.wall_time_s` field. It also corrects the pre-run/wall-time wording where needed.
 - `dev/docs/specifications/spec-18-tracking-statistics-and-state-writer.md` and `data-contracts.md` **only as a
-  Step 18 requirement note**: the `.mcs` metadata must gain a cumulative wall-time field (proposed
-  `metadata.wallTimeS`) so the Step 18 `FileStateSource` can populate `KmcResumeState.wall_time_s`. Slice 3 does
-  not define bytes or implement this field.
+  Step 18 requirement note**: the owner has approved the additive `.mcs` metadata field `metadata.wallTimeS`, and
+  Step 18 owns the writer/reader and schema text. Step 18's `FileStateSource` populates
+  `KmcResumeState.wall_time_s` from it; old states without the field use Step 18's documented default. Slice 3
+  does not define bytes, inspect bytes, or implement this field.
 - `AGENTS.md` §1 and `dev/docs/specifications/README.md` only if the implementation completes the engine-side
   spec-16 work: report spec 16 slices 1–3 implemented, with the Step 18 `.mcs` writer/reader and Step 19 CLI/HPC
   still open. Do not claim full spec 16 or full `.mcs` resume.
@@ -80,7 +81,7 @@ These are fixed and are not reopened by this design:
 | 3 | A run resume skips the pre-run and continues from the stored cumulative MCS and `total_goal`. |
 | 4 | `ResumePhase::Completed`, or a run-phase `mcs >= total_goal`, returns `AlreadyCompleted` (exit 18) with no sink write. The context's `InitOutcome::AlreadyCompleted` is the primary completed-state path; the engine branch is the defensive/direct path. |
 | 5 | Cumulative cycles/MCS, simulated time, `RawMax`/`K_auto`/`K_norm`, RNG, trackers/histograms/accepted counts, and the live mobile identity are restored, never reset by resume. Only the pre-run reset (when due) resets the per-particle counters, simulated time, residual, and statistics; cumulative counters and the wall clock are kept. |
-| 6 | `KmcResumeState` carries the cumulative wall time before the current invocation, and `StateSnapshot` carries the cumulative wall time at a write. The engine adds the invocation's injected-clock delta to that base. `KmcSummary.wall_time_s`, `KmcProgress.elapsed_s`, the MCS/s rate, the rate abort, ETA, and the time limit are cumulative. |
+| 6 | `KmcResumeState` carries the cumulative wall time before the current invocation, and `StateSnapshot` carries the cumulative wall time at a write. The engine adds the invocation's injected-clock delta to that base. `KmcSummary.wall_time_s`, `KmcProgress.elapsed_s`, the MCS/s rate, the rate abort, ETA, and the time limit are cumulative. The owner approved the additive `.mcs` `metadata.wallTimeS` field on 2026-12-07; Step 18 owns the writer/reader and schema text, and old states without it use Step 18's documented default. |
 | 7 | Resume validation is fail-closed with exit 12 (`ResumeMismatch`); no partial restore mutates the context before every payload check has passed. |
 | 8 | The `.mcs` schema, bytes, writer/reader, and `FileStateSource` remain Step 18. Slice 3 freezes only the solver-side payload and snapshot fields. |
 
@@ -155,8 +156,9 @@ pub struct StateSnapshot<'a> {
 }
 ```
 
-This is an additive seam field. Step 18's writer persists it (proposed `metadata.wallTimeS`) and its reader
-populates `KmcResumeState.wall_time_s`. Slice 3 tests use a recording sink and direct values; they do not inspect
+This is an additive seam field. The owner has approved the `.mcs` `metadata.wallTimeS` field; Step 18 owns the
+writer, reader, schema text, and the default for old states that omit it. Step 18's `FileStateSource` populates
+`KmcResumeState.wall_time_s` from it. Slice 3 tests use a recording sink and direct values; they do not inspect
 `.mcs` bytes.
 
 ### 3.2 Engine fields and construction
@@ -357,12 +359,11 @@ Exact continuation rules:
 - `KmcSummary.wall_time_s`, `KmcProgress.elapsed_s`, `mcs_rate`, `cycle_rate`, ETA, the rate abort, and the
   time limit all use the cumulative wall time. `mcs_rate = cumulative_mcs / cumulative_elapsed`; ETA is
   `(goal - mcs) / mcs_rate` (signed, as corrected in slice 2). The pre-run reset does not reset the wall base.
-- The cumulative wall clock is preserved only when the caller supplies the prior value. The current `.mcs`
-  schema has no wall-time field; Step 18 must add `metadata.wallTimeS` and populate
-  `KmcResumeState.wall_time_s` from it. Until that Step 18 field exists, a Step 18/19 adapter can pass 0, in
-  which case wall time/rates/time limits are per invocation. Slice 3 tests supply the field directly and pin
-  the cumulative behaviour; the Step 18 schema addition is a recorded cross-slice requirement, not implemented
-  here.
+- The cumulative wall clock is preserved through the `KmcResumeState.wall_time_s` value supplied by the caller.
+  The owner approved the additive `.mcs` `metadata.wallTimeS` field; Step 18 owns its writer, reader, schema text,
+  and the documented default for old states that omit it. Step 18's `FileStateSource` supplies the value; slice 3
+  tests supply it directly and pin the cumulative behaviour. Slice 3 does not inspect `.mcs` bytes and does not
+  define the field's encoding.
 - Simulated time is separate: `ctx.time_s` is restored from `ResumeState`; it is not derived from the wall clock.
   The engine's `time_sum`/`time_compensation` residual starts at that restored value and zero, not at a stored
   residual.
@@ -463,15 +464,16 @@ field, and asserts that `KmcEngine::new` returns the named mismatch without muta
 3. **Run resume uses the stored effective `total_goal`.** The stored goal is not recomputed from the current
    mobile count; it is the cumulative target written at the checkpoint.
 4. **Cumulative wall time is an explicit payload field.** `KmcResumeState.wall_time_s` and
-   `StateSnapshot.wall_time_s` are the solver-side contract; Step 18 must persist the metadata field. Falling
-   back to per-invocation wall time would be a separate contract decision and spec correction.
+   `StateSnapshot.wall_time_s` are the solver-side contract. The owner approved the additive `.mcs`
+   `metadata.wallTimeS` field on 2026-12-07; Step 18 owns its writer, reader, schema text, and the default for
+   old states. A per-invocation wall-time fallback is rejected for slice 3.
 5. **Fail-closed validation.** No partial restore on a malformed payload; exit 12 is the only resume-data error.
 
 ### 10.2 Risks and owners
 
 | Risk | Mitigation | Owner |
 | --- | --- | --- |
-| Wall-time field absent from the current `.mcs` schema | Slice 3 freezes the solver-side fields and direct tests; Step 18 must add `metadata.wallTimeS` and populate them. Until then, a caller passing 0 gets per-invocation wall rates/limits. | Builder for slice 3; Step 18 owner for the schema |
+| Wall-time field is new to the `.mcs` schema | Owner approved the additive `metadata.wallTimeS` field; Step 18 owns the writer/reader, schema text, and the default for old states. Slice 3 freezes the solver-side fields and direct tests; it does not inspect bytes. | Builder for slice 3; Step 18 owner for the schema |
 | Live mapping permutation/identity corruption | Validate length, non-void/range/uniqueness, sorted-set equality; restore the inverse and live list; compare uninterrupted vs resumed tracker movements | Builder; reviewer checks the negative tests |
 | Tracker/histogram mismatch | Length/finite/range validation; accepted counts restored with the histograms; `NoJumpLogging` ignores histograms | Builder |
 | Pre-run overshoot double count | Reset at the resume boundary; `total = initial_total + overshoot`; cumulative counters kept; overshoot test | Builder |
@@ -481,12 +483,13 @@ field, and asserts that `KmcEngine::new` returns the named mismatch without muta
 | Wall-clock/rate bias after resume | Cumulative MCS over cumulative wall time; base restored; time-limit test | Builder |
 | Residual double count | `time_sum = ctx.time_s`, compensation 0 on resume; uninterrupted-vs-resumed time equality | Builder |
 
-## 11. Open questions and resolutions
+## 11. Resolved decisions and residual notes
 
-1. **Wall time in `.mcs`.** Resolved by the additive solver-side fields in §3 and the Step 18 requirement note in
-   §7. The current `.mcs` has no wall-time field; Step 18 must add `metadata.wallTimeS`. If Step 18 is not
-   allowed to add it, the fallback is per-invocation wall time/rates/time limits and a spec correction; that
-   would be a separate owner decision. This is a cross-slice dependency, not a slice-3 implementation detail.
+1. **Wall time in `.mcs` (resolved).** The owner approved the additive `.mcs` `metadata.wallTimeS` field on
+   2026-12-07. Step 18 owns the writer/reader, schema text, and the default for old states that omit it.
+   `StateSnapshot.wall_time_s` supplies the value to Step 18; `FileStateSource` populates
+   `KmcResumeState.wall_time_s`; slice 3 tests supply it directly and do not inspect `.mcs` bytes. A
+   per-invocation wall-time fallback is rejected.
 2. **Completed phase direct engine construction.** Normal callers get spec-14's `InitOutcome::AlreadyCompleted`
    before an engine exists. `KmcEngine::new` also accepts a direct `Completed` payload on a resumed context and
    marks the engine completed, so the documented branch is not unreachable in a direct test. This is defensive;
