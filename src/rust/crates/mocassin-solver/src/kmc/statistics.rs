@@ -61,6 +61,13 @@ impl JumpHistogram {
         }
     }
 
+    /// Resets every count, preserving the bin layout and edges.
+    pub(crate) fn reset(&mut self) {
+        self.underflow = 0;
+        self.overflow = 0;
+        self.bins.fill(0);
+    }
+
     /// Records one value in electronvolts.
     pub fn record(&mut self, value_ev: f64) {
         if value_ev < self.min_ev {
@@ -114,6 +121,14 @@ impl JumpStatistics {
         if accepted {
             self.accepted_count = self.accepted_count.saturating_add(1);
         }
+    }
+
+    fn reset(&mut self) {
+        self.edge.reset();
+        self.positive_conf.reset();
+        self.negative_conf.reset();
+        self.total.reset();
+        self.accepted_count = 0;
     }
 }
 
@@ -212,6 +227,18 @@ impl StatisticsCollector {
     #[must_use]
     pub fn jump_statistics(&self) -> Option<&[JumpStatistics]> {
         self.jump.as_deref()
+    }
+
+    /// Zeroes every tracker value, histogram, and accepted count for the pre-run reset.
+    pub(crate) fn reset(&mut self) {
+        self.global.fill([0.0; 3]);
+        self.mobile.fill([0.0; 3]);
+        self.static_.fill([0.0; 3]);
+        if let Some(jump) = &mut self.jump {
+            for statistics in jump {
+                statistics.reset();
+            }
+        }
     }
 
     /// Adds one departure-point movement vector to the present tracker targets.

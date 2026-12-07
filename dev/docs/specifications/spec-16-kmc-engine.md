@@ -298,7 +298,8 @@ $$dt = \frac{dof \cdot K_{norm}}{\nu_{max} \cdot N_{selectable}}$$
   - if `raw_forward > 1.0`, return without updating `RawMax` (the original `MC_CONST_JUMPLIMIT_MAX` early
     return, so the reverse term is not reached);
   - otherwise set `RawMax = max(RawMax, raw_forward)`, then if `b01 < b10` also set
-    `RawMax = max(RawMax, acceptance_exponential(-b10, use_fast_exp))`.
+    `RawMax = max(RawMax, acceptance_exponential(b10, use_fast_exp))` (the kernel is `exp(-barrier)`, so this is
+    the reverse `exp(-b10)` term).
   This is the exact original back-jump-safe rule. `RawMax` is monotone and is never updated in the main run.
 - At pre-run completion:
   - `overshoot = mcs - pre_run_goal` (saturating);
@@ -313,8 +314,11 @@ $$dt = \frac{dof \cdot K_{norm}}{\nu_{max} \cdot N_{selectable}}$$
   the terminal reason and returns a summary with phase `Prerun`. A resumed state whose `mcs >= pre_run_goal`
   performs the reset and enters the main loop.
 - If `pre_run_goal` is 0 or `usePrerun` is off, there is no pre-run, no reset, and no `prerun.mcs`.
-- Pre-run checkpoints are not controlled by `writeOutCount`; they are the normalisation/resume granularity (at
-  most 100 writes). `NoSaving` suppresses them.
+- Pre-run checkpoints are not controlled by `writeOutCount`; a checkpoint follows each attempt-based pre-run
+  chunk of `max(1, pre_run / 100)` cycle attempts. Only accepted cycles advance the MCS target, so the number of
+  chunks and checkpoints depends on the realised accepted/skipped/rejected outcomes and has no static upper
+  bound. The pre-run stops at the MCS target, cancellation, the time limit, the rate limit, or a cycle error.
+  `NoSaving` suppresses the checkpoints.
 
 ### 8. Main loop, blocks, write-out, and aborts
 

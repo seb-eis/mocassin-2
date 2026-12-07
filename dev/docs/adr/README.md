@@ -23,6 +23,7 @@ consequences, and the alternatives considered.
 | [0015](0015-cli-parser-system-commandline.md) | `System.CommandLine` for the .NET CLI |
 | [0016](0016-adopt-streamlined-workflow.md) | Adopt the streamlined workflow |
 | [0017](0017-retire-persisted-reviews.md) | Retire persisted reviews |
+| [0018](0018-rawmax-backjump-and-mcs-rate.md) | Preserve the KMC `RawMax` back-jump rule and abort on MCS/s |
 
 ## Writing a record
 

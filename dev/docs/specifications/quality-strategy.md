@@ -660,11 +660,13 @@ solver with the same binary, platform, package, and seed.
   applied and, when `b01 < b10`, the reverse `exp(-b10)` term is applied. `K_auto`/`K_norm` update after each
   pre-run chunk; `dt = dof*K_norm/(nu_max*selectable)` is captured at selection and refreshed after a pre-run
   chunk or a selectable-count change; time uses a compensated sum.
-- **Pre-run/main:** chunks are `max(1, pre_run/100)` cycles; reset zeroes per-particle counters, simulated time,
+- **Pre-run/main:** chunks are `max(1, pre_run/100)` cycle attempts; reset zeroes per-particle counters, simulated time,
   trackers, and histograms, keeps cumulative `mcs`/`cycles` and the run-wide wall clock, and adds the pre-run
   overshoot once to `total`. `writeOutCount` is main-run only (`0` = final main state; `N > 0` = up to `N`
-  intermediate main states plus final); `prerun.mcs` checkpoints are per pre-run chunk; `NoSaving` suppresses
-  both; the final-write guarantee covers completion, limits, cancellation, and data errors.
+  intermediate main states plus final); `prerun.mcs` checkpoints follow the attempt-based pre-run chunks and
+  their count is data-dependent because only accepted cycles advance MCS, so there is no static upper bound;
+  `NoSaving` suppresses both; the final-write guarantee covers completion, limits, cancellation, and data
+  errors.
 - **Aborts:** cancellation, completion, predictive wall-clock timeout after at least 1 s, and cumulative MCS/s
   rate abort, in that order, at block boundaries. Completion wins over limits; cancellation wins over all. One
   block of overshoot is documented and tested with an injected clock; the pre-run does not bias the rate or ETA.
