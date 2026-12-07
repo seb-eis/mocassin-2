@@ -154,7 +154,7 @@ internal sealed class EnergyCostPreviewViewModel : ObservableObject
         DiagnosticsText = diagnostics.IsDefaultOrEmpty
             ? string.Empty
             : string.Join(
-                Environment.NewLine,
+                "\n",
                 diagnostics.Select(static diagnostic => $"{diagnostic.Code}: {diagnostic.Message}"));
         HasDiagnostics = !diagnostics.IsDefaultOrEmpty;
         OnPropertyChanged(nameof(MemoryText));
