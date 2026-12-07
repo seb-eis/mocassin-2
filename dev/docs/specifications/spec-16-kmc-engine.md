@@ -328,7 +328,7 @@ $$dt = \frac{dof \cdot K_{norm}}{\nu_{max} \cdot N_{selectable}}$$
 - At the end of each block: read the wall clock once; compute run-wide elapsed, block duration, MCS/s, cycles/s,
   and ETA (`(total - mcs) / mcs_rate`); write an intermediate state if a target is crossed; emit progress;
   evaluate aborts; on a terminal abort write the final state and return. The wall clock is not reset by the
-  pre-run reset.
+  pre-run reset or by resume; `KmcResumeState.wall_time_s` supplies the cumulative base.
 - **`writeOutCount`.** Let `N = job.settings.write_out_count`; the main run spans cumulative MCS
   `[pre_run, total]`.
   - `N == 0`: no intermediate main writes; only the final state.
@@ -382,25 +382,37 @@ pub struct KmcResumeState {
     pub phase: ResumePhase,              // Prerun, Run, or Completed
     pub prerun_goal: u64,                // cumulative pre-run target
     pub total_goal: u64,                 // effective cumulative completion target
+    pub wall_time_s: f64,                // cumulative wall time before this invocation
     pub mobile_positions: Vec<u32>,      // live mobile id -> absolute environment, not sorted
     pub trackers: LiveTrackerValues,
     pub jump_statistics: Option<Vec<JumpStatistics>>,
 }
 ```
 
-- Validate tracker lengths against the context index space, the live mobile mapping as a permutation of the
-  non-void environments, and the phase/goal consistency. Mismatches are `ResumeMismatch` (exit 12). The stored
-  `prerun_goal` must equal the job-derived pre-run target. For a `Run` resume, the stored `total_goal` must be at
-  least `initial_total`; for a `Prerun` resume it is recomputed at the reset. A missing histogram set when jump
-  logging is enabled is a mismatch; under `NoJumpLogging`, histograms are ignored.
+- Validate the origin/`resume` presence pairing, tracker lengths against the context index space, the live mobile
+  mapping as a permutation of the non-void environments, the phase/goal consistency, and the wall time (finite,
+  non-negative). Mismatches are `ResumeMismatch` (exit 12). The stored `prerun_goal` must equal the job-derived
+  pre-run target. For a `Run` resume, the stored `total_goal` must be at least `initial_total`; for a `Prerun`
+  resume it is recomputed at the reset. A missing histogram set when jump logging is enabled is a mismatch; under
+  `NoJumpLogging`, histograms are ignored. A restored histogram's `inverse_step` must equal
+  `JUMP_HISTOGRAM_BINS / (max_ev - min_ev)` within a relative tolerance of `1e-12` (scaled by at least 1); a
+  non-finite field is a value error and is checked before the range/step comparison.
+- Validate the whole payload before allocating the live statistics or mutating the context. `jump_log_max_ev` is
+  a constructor option check before the payload comparison, so an invalid option is not reported as a resume
+  histogram error; the statistics byte cap is checked after payload validation and cannot preempt a malformed
+  resume.
 - Restore `ctx.lattice.mobile_tracker` (environment -> id) and `ctx.trackers.mobile_positions` (id -> environment)
   from `mobile_positions`, tracker values by id, and histograms. The live mapping is **not** the ascending
   environment list; `ResumeState.mobile_positions` remains the optional ascending-set cross-check in spec-14.
-  Cumulative `cycles`/`mcs` and the run-wide wall clock are not reset on resume.
-- `ResumePhase::Completed` or a run-phase `mcs >= total_goal` -> `AlreadyCompleted`, exit 18, no write.
-- A pre-run state with `mcs >= prerun_goal` resets (using its overshoot, `total_goal = initial_total + overshoot`)
-  and enters the main loop. A pre-run state below the goal continues the pre-run with the restored
-  `RawMax`/`K_norm`, trackers, and histograms.
+  Cumulative `cycles`/`mcs`, simulated time, normalization factors, RNG, and the run-wide wall clock are not reset
+  on resume; only the derived `dt` is refreshed. `time_sum` restarts at the restored `ctx.time_s` with zero
+  compensation.
+- `ResumePhase::Completed` or a run-phase `mcs >= total_goal` -> `AlreadyCompleted`, exit 18, no write. A fresh
+  zero-length context (`total == 0`, `mcs == 0`) remains the defensive `Completed` path; a directly seeded fresh
+  context at/above its total is `AlreadyCompleted`.
+- A pre-run state with `mcs >= prerun_goal` resets immediately (using its overshoot,
+  `total = initial_total.checked_add(overshoot)`, exit 12 on overflow) and enters the main loop. A pre-run state
+  below the goal continues the pre-run with the restored `RawMax`/`K_norm`, trackers, and histograms.
 - A run state skips the pre-run and continues with the stored `total_goal`; a stored goal below `initial_total` is
   exit 12.
 - `RawMax` is preserved through every resume and through the pre-run reset. The caller (spec-19) chooses
@@ -455,6 +467,7 @@ pub struct StateSnapshot<'a> {
     pub phase: StatePhase,
     pub abort_reason: &'static str, // running, prerun, completed, timeLimit, rateLimit, cancelled, error
     pub is_final: bool,
+    pub wall_time_s: f64,           // cumulative run wall time at this write
     pub goals: KmcGoals,
     pub context: &'a SimulationContext,
     pub statistics: &'a StatisticsCollector,
@@ -468,7 +481,11 @@ pub struct StateSinkError { pub message: String }
 ```
 
 - Step 16 decides **when** to write and passes a borrowed snapshot. `StatePhase::Prerun` writes
-  `metadata.phase = "prerun"`; `StatePhase::Main` writes `"run"`. Step 18 adds the `.mcs` schema, writer, reader,
+  `metadata.phase = "prerun"`; `StatePhase::Main` writes `"run"`. `StateSnapshot.wall_time_s` is the cumulative
+  wall time at the write point; Step 18 persists it as `metadata.wallTimeS` and populates
+  `KmcResumeState.wall_time_s` from it. An old state that omits the field must be rejected fail-closed under
+  ADR 0013 unless the owner separately approves a documented compatibility default; Step 16 assumes none.
+  Step 18 adds the `.mcs` schema, writer, reader,
   a `FileStateSink` adapter, and a `FileStateSource`/`ResumeAdapter` read adapter, all inside `mocassin-solver`
   (the state crate exposes only the neutral `McsState` document and does not depend on the solver). Step 19 wires
   both adapters to job-folder paths and owns `--no-state`, `--jump-log-max-ev`, signals, and logging. Step 16
@@ -507,12 +524,17 @@ pub struct StateSinkError { pub message: String }
   `RawMax` and the cumulative `mcs`/`cycles`/wall clock; the pre-run overshoot is added to `total` exactly once.
 - The pre-run chunk floor prevents a below-100-cycle hang.
 - Abort conditions trigger at the expected boundaries, including one-block overshoot and completion precedence.
-- The rate abort is MCS/s using cumulative MCS over the run-wide clock, so a pre-run does not bias it or the ETA.
+- The rate abort is MCS/s using cumulative MCS over the run-wide clock, so a pre-run does not bias it or the ETA;
+  a resumed run restores the cumulative wall-time base and uses the same cumulative rate for the rate abort and
+  ETA.
 - `writeOutCount` produces exactly `N` intermediate main writes plus the final state when the run has `N` distinct
   targets, up to `N` plus the final state for a shorter run; `0` gives only the final state; `NoSaving` gives
   none; the final-write guarantee holds for completion, limits, and cancellation.
 - Direct Step 16 resume (`ResumeState` + `KmcResumeState`) continues correctly and preserves `RawMax`, cumulative
-  MCS/wall clock, and the live tracker identity; the real `.mcs` round-trip is Step 18's integration test.
+  MCS/wall clock, simulated time, normalization, RNG, tracker values/histograms/accepted counts, and the live
+  tracker identity; the real `.mcs` round-trip is Step 18's integration test. The `wall_time_s` payload field is
+  restored and added to the invocation clock, and a resumed run uses the cumulative base for rates, ETA, the rate
+  abort, and the time limit.
 - The same seed produces identical counters, trackers, histograms, and state on the same platform.
 - The cycle loop performs no heap allocation.
 - An over-cap live-statistics plan fails with exit 12 before allocation; `NoJumpLogging` removes the histogram
@@ -525,7 +547,8 @@ Fixtures: the existing real-writer packages are consumed unchanged (`msl-v1` cer
 and MMC fixture, the centered fixture, the cluster-code-expansion fixture, the multi-centre fixture, and the
 10x10x10 ceria fixture). No new committed package: hand-built rule/lattice variants are constructed in-process as
 the context and energy tests do. There are no mocks; the accepted doubles are the recording/failing/no-op state
-sink, recording progress sink, `ManualClock`, recording trace sink, and the counting global allocator.
+sink, recording progress sink, `ManualClock`, `StepClock`, recording trace sink, and the counting global
+allocator.
 
 | Test | Assertion |
 | --- | --- |
@@ -538,9 +561,9 @@ sink, recording progress sink, `ManualClock`, recording trace sink, and the coun
 | Normalization | `K_auto`, `K_fix`, combined behavior, and the back-jump-safe `RawMax`; a negative-forward cycle leaves `RawMax` unchanged, a positive-forward reverse case applies the reverse term |
 | Pre-run | Chunk floor, reset, overshoot, cumulative counters/time across a resumed pre-run/main boundary, `RawMax` preservation, `prerun.mcs` checkpoints |
 | Time | `dt` and compensated total for a known system |
-| Aborts | MCSP, timeout (at least 1 s, one-block overshoot), cumulative MCS/s rate, cancellation, completion precedence, pre-run + rate/ETA |
+| Aborts | MCSP, timeout (at least 1 s, one-block overshoot), cumulative MCS/s rate, cancellation, completion precedence, pre-run + rate/ETA, resumed cumulative rate/time |
 | writeOutCount | `0`, `N`, `main <= N`, and `NoSaving` write counts; final-write guarantee; resume target |
-| Resume | Direct `ResumeState` + `KmcResumeState` state/counters/trackers/histograms/identity restored, cumulative MCS/wall clock and `RawMax` preserved, completed is 18; `.mcs` round-trip is Step 18 |
+| Resume | Direct `ResumeState` + `KmcResumeState` state/counters/trackers/histograms/identity restored, cumulative MCS/wall clock and `RawMax` preserved, pre-run/main/completed continuation, resumed cumulative rate/time, completed is 18; `.mcs` round-trip is Step 18 |
 | Determinism | Identical trace and counters for a seed on the same platform |
 | Flags | `noSaving`, `noJumpLogging`, `useFastExp`, `deterministic`, `usePrerun`, dual DOF |
 | Conservation | Mass and charge after every accepted step |

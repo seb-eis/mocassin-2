@@ -12,7 +12,9 @@ use mocassin_types::{
     SolverJobFlags, StateCode,
 };
 
-use crate::context::{ContextError, ContextOrigin, EnvId, ParticleCounters, SimulationContext};
+use crate::context::{
+    ContextError, ContextOrigin, EnvId, ParticleCounters, ResumePhase, SimulationContext,
+};
 use crate::energy::{
     EnergyEngine, MAX_PATH_NODES, TransitionEnergies, acceptance_exponential, resolve_rule_path,
 };
@@ -23,10 +25,11 @@ use super::outcome::{
     CycleOutcome, KmcAbort, KmcGoals, KmcOutcome, KmcPhase, KmcSummary, SelectedJump,
 };
 use super::progress::{KmcProgress, ProgressSink};
+use super::resume::{self, KmcResumeState};
 use super::rules::RuleIndex;
 use super::selection::draw_selection;
 use super::sink::{StatePhase, StateSink, StateSnapshot};
-use super::statistics::StatisticsCollector;
+use super::statistics::{JUMP_HISTOGRAM_BINS, StatisticsCollector};
 use super::trace::{CycleTrace, TraceSink};
 
 const NO_GLOBAL_TRACKER: u8 = 0xFF;
@@ -44,7 +47,7 @@ struct KmcRunSettings {
 /// The options of one KMC engine construction.
 ///
 /// The job flags force the frequency pre-check off (`deterministic`) and jump logging off (`noJumpLogging`) even
-/// when the option says otherwise. `resume` belongs to the slice-3 hand-off and is not part of this slice.
+/// when the option says otherwise. `resume` must be present exactly when the context origin is `Resumed`.
 pub struct KmcOptions<'a> {
     /// Run the frequency pre-check. Default true; forced false by the `deterministic` job flag.
     pub frequency_precheck: bool,
@@ -56,6 +59,8 @@ pub struct KmcOptions<'a> {
     pub max_statistics_bytes: u64,
     /// An optional per-cycle trace sink; off by default and never production output.
     pub trace: Option<&'a mut dyn TraceSink>,
+    /// The solver-side resume payload; required for a `Resumed` context and absent for a fresh one.
+    pub resume: Option<KmcResumeState>,
 }
 
 impl Default for KmcOptions<'_> {
@@ -66,6 +71,7 @@ impl Default for KmcOptions<'_> {
             jump_log_max_ev: 5.0,
             max_statistics_bytes: 256 * 1024 * 1024,
             trace: None,
+            resume: None,
         }
     }
 }
@@ -82,6 +88,10 @@ pub struct KmcEngine<'a> {
     stats: StatisticsCollector,
     goals: KmcGoals,
     settings: KmcRunSettings,
+    start_phase: KmcPhase,
+    resume_phase: Option<ResumePhase>,
+    already_completed: bool,
+    wall_time_base_s: f64,
     time_sum: f64,
     time_compensation: f64,
     trace: Option<&'a mut dyn TraceSink>,
@@ -95,10 +105,19 @@ impl<'a> KmcEngine<'a> {
     ///
     /// # Errors
     ///
-    /// Returns exit 12 for a non-KMC context, an invalid rule index/tracker order, an invalid statistics
-    /// option, an over-cap live-statistics plan, or a zero selectable count at construction; exit 13 for an
-    /// invalid recomputed time step.
+    /// Returns exit 12 for a non-KMC context, a resume origin/payload mismatch or malformed resume payload, an
+    /// invalid rule index/tracker order, an invalid statistics option, an over-cap live-statistics plan, or a
+    /// zero selectable count at construction; exit 13 for an invalid recomputed time step.
     pub fn new(ctx: &'a mut SimulationContext, options: KmcOptions<'a>) -> Result<Self, KmcError> {
+        let KmcOptions {
+            frequency_precheck: option_frequency,
+            jump_logging: option_jump_logging,
+            jump_log_max_ev,
+            max_statistics_bytes,
+            trace,
+            resume,
+        } = options;
+
         if ctx.kind != SimulationKind::Kmc {
             return Err(ContextError::InvalidInput {
                 what: "KMC engine",
@@ -106,19 +125,18 @@ impl<'a> KmcEngine<'a> {
             }
             .into());
         }
-        if ctx.origin == ContextOrigin::Resumed {
-            return Err(ContextError::InvalidInput {
-                what: "KMC engine",
-                detail: "resume support is not part of this slice".to_owned(),
+        let resumed = ctx.origin == ContextOrigin::Resumed;
+        if resumed != resume.is_some() {
+            return Err(ContextError::ResumeMismatch {
+                what: "resume presence",
             }
             .into());
         }
 
         let model = Arc::clone(&ctx.job.model);
         let flags = ctx.job.settings.flags;
-        let frequency_precheck =
-            options.frequency_precheck && !flags.contains(SolverJobFlags::DETERMINISTIC);
-        let jump_logging = options.jump_logging && !flags.contains(SolverJobFlags::NO_JUMP_LOGGING);
+        let frequency_precheck = option_frequency && !flags.contains(SolverJobFlags::DETERMINISTIC);
+        let jump_logging = option_jump_logging && !flags.contains(SolverJobFlags::NO_JUMP_LOGGING);
         let use_fast_exp = flags.contains(SolverJobFlags::USE_FAST_EXP);
         let settings = KmcRunSettings {
             use_prerun: flags.contains(SolverJobFlags::USE_PRERUN)
@@ -128,15 +146,41 @@ impl<'a> KmcEngine<'a> {
             time_limit_s: ctx.job.settings.time_limit_s,
             min_success_rate: ctx.job.settings.min_success_rate,
         };
-        let goals = compute_goals(ctx, &settings)?;
+        let mut goals = compute_goals(ctx, &settings)?;
 
         let rules = RuleIndex::build(ctx, &model)?;
-        let stats = StatisticsCollector::new(
-            ctx,
-            jump_logging,
-            options.jump_log_max_ev,
-            options.max_statistics_bytes,
-        )?;
+        validate_jump_log_max_ev(jump_log_max_ev)?;
+        let resume_plan = match resume.as_ref() {
+            Some(payload) => Some(resume::validate(
+                ctx,
+                payload,
+                &goals,
+                jump_logging,
+                jump_log_max_ev,
+            )?),
+            None => None,
+        };
+        let mut stats =
+            StatisticsCollector::new(ctx, jump_logging, jump_log_max_ev, max_statistics_bytes)?;
+
+        let (start_phase, resume_phase, already_completed, wall_time_base_s) =
+            if let Some(plan) = resume_plan {
+                resume::restore(ctx, &mut stats, resume.as_ref().expect("validated payload"));
+                goals.total = plan.total;
+                (
+                    plan.start_phase,
+                    Some(plan.resume_phase),
+                    plan.already_completed,
+                    plan.wall_time_s,
+                )
+            } else {
+                let phase = if goals.pre_run > 0 {
+                    KmcPhase::Prerun
+                } else {
+                    KmcPhase::Main
+                };
+                (phase, None, false, 0.0)
+            };
 
         let time_sum = ctx.time_s;
         let mut engine = Self {
@@ -146,9 +190,13 @@ impl<'a> KmcEngine<'a> {
             stats,
             goals,
             settings,
+            start_phase,
+            resume_phase,
+            already_completed,
+            wall_time_base_s,
             time_sum,
             time_compensation: 0.0,
-            trace: options.trace,
+            trace,
             terminal_zero_selectable: false,
             frequency_precheck,
             use_fast_exp,
@@ -199,82 +247,159 @@ impl<'a> KmcEngine<'a> {
 
         let wall_start = clock.elapsed();
         let mut block_start = wall_start;
-        let mut last_boundary = Boundary::zero();
+        let entry_boundary = Boundary::new(
+            wall_start,
+            wall_start,
+            block_start,
+            self.ctx.counters.mcs,
+            self.ctx.counters.cycles,
+            self.wall_time_base_s,
+        );
+        let mut last_boundary = entry_boundary;
         let mut final_written = false;
 
-        if self.ctx.counters.mcs >= self.goals.total {
-            return self.entry_completed(state_sink, progress);
+        if self.already_completed {
+            return self.entry_completed(
+                KmcAbort::AlreadyCompleted,
+                entry_boundary,
+                state_sink,
+                progress,
+            );
+        }
+        if self.resume_phase == Some(ResumePhase::Run) && self.ctx.counters.mcs >= self.goals.total
+        {
+            return self.entry_completed(
+                KmcAbort::AlreadyCompleted,
+                entry_boundary,
+                state_sink,
+                progress,
+            );
+        }
+        if self.resume_phase.is_none()
+            && self.start_phase == KmcPhase::Main
+            && self.ctx.counters.mcs >= self.goals.total
+        {
+            // Preserve the slice-2 defensive entry: only the fresh zero-length case is `Completed`; a
+            // directly seeded fresh context at/above its total is `AlreadyCompleted` with no write.
+            let abort = if self.goals.total == 0 && self.ctx.counters.mcs == 0 {
+                KmcAbort::Completed
+            } else {
+                KmcAbort::AlreadyCompleted
+            };
+            return self.entry_completed(abort, entry_boundary, state_sink, progress);
         }
 
-        if self.goals.pre_run > 0 {
-            let chunk = self.goals.pre_run.saturating_div(100).max(1);
-            loop {
-                for _ in 0..chunk {
-                    match self.run_cycle() {
-                        Ok(outcome) => self.observe_raw_max(&outcome),
-                        Err(error) => {
-                            return self.cycle_error(error, KmcPhase::Prerun, state_sink);
+        if self.start_phase == KmcPhase::Prerun {
+            if self.ctx.counters.mcs >= self.goals.pre_run {
+                last_boundary = entry_boundary;
+                if let Err(error) = self.reset_pre_run() {
+                    return self.cycle_error(
+                        error,
+                        KmcPhase::Prerun,
+                        state_sink,
+                        entry_boundary.elapsed_s,
+                    );
+                }
+            } else {
+                let chunk = self.goals.pre_run.saturating_div(100).max(1);
+                loop {
+                    for _ in 0..chunk {
+                        match self.run_cycle() {
+                            Ok(outcome) => self.observe_raw_max(&outcome),
+                            Err(error) => {
+                                let error_boundary = Boundary::new(
+                                    clock.elapsed(),
+                                    wall_start,
+                                    block_start,
+                                    self.ctx.counters.mcs,
+                                    self.ctx.counters.cycles,
+                                    self.wall_time_base_s,
+                                );
+                                return self.cycle_error(
+                                    error,
+                                    KmcPhase::Prerun,
+                                    state_sink,
+                                    error_boundary.elapsed_s,
+                                );
+                            }
                         }
                     }
-                }
 
-                let now = clock.elapsed();
-                let boundary = Boundary::new(
-                    now,
-                    wall_start,
-                    block_start,
-                    self.ctx.counters.mcs,
-                    self.ctx.counters.cycles,
-                );
-                block_start = now;
-                last_boundary = boundary;
-                if let Err(error) = self.recompute_normalization() {
-                    return self.cycle_error(error, KmcPhase::Prerun, state_sink);
-                }
-                if !self.settings.no_saving {
-                    self.write_state(state_sink, StatePhase::Prerun, "prerun", false)?;
-                }
-                progress.on_progress(&self.progress(
-                    KmcPhase::Prerun,
-                    self.goals.pre_run,
-                    boundary,
-                ));
-
-                if cancel.load(Ordering::Relaxed) {
-                    return self.finish(
-                        KmcAbort::Cancelled,
-                        KmcPhase::Prerun,
-                        boundary,
-                        state_sink,
-                        progress,
-                        &mut final_written,
+                    let now = clock.elapsed();
+                    let boundary = Boundary::new(
+                        now,
+                        wall_start,
+                        block_start,
+                        self.ctx.counters.mcs,
+                        self.ctx.counters.cycles,
+                        self.wall_time_base_s,
                     );
-                }
-                if self.ctx.counters.mcs >= self.goals.pre_run {
-                    if let Err(error) = self.reset_pre_run() {
-                        return self.cycle_error(error, KmcPhase::Prerun, state_sink);
+                    block_start = now;
+                    last_boundary = boundary;
+                    if let Err(error) = self.recompute_normalization() {
+                        return self.cycle_error(
+                            error,
+                            KmcPhase::Prerun,
+                            state_sink,
+                            boundary.elapsed_s,
+                        );
                     }
-                    break;
-                }
-                if self.time_limit_triggered(boundary) {
-                    return self.finish(
-                        KmcAbort::TimeLimit,
+                    if !self.settings.no_saving {
+                        self.write_state(
+                            state_sink,
+                            StatePhase::Prerun,
+                            "prerun",
+                            false,
+                            boundary.elapsed_s,
+                        )?;
+                    }
+                    progress.on_progress(&self.progress(
                         KmcPhase::Prerun,
+                        self.goals.pre_run,
                         boundary,
-                        state_sink,
-                        progress,
-                        &mut final_written,
-                    );
-                }
-                if self.rate_limit_triggered(boundary) {
-                    return self.finish(
-                        KmcAbort::RateLimit,
-                        KmcPhase::Prerun,
-                        boundary,
-                        state_sink,
-                        progress,
-                        &mut final_written,
-                    );
+                    ));
+
+                    if cancel.load(Ordering::Relaxed) {
+                        return self.finish(
+                            KmcAbort::Cancelled,
+                            KmcPhase::Prerun,
+                            boundary,
+                            state_sink,
+                            progress,
+                            &mut final_written,
+                        );
+                    }
+                    if self.ctx.counters.mcs >= self.goals.pre_run {
+                        if let Err(error) = self.reset_pre_run() {
+                            return self.cycle_error(
+                                error,
+                                KmcPhase::Prerun,
+                                state_sink,
+                                boundary.elapsed_s,
+                            );
+                        }
+                        break;
+                    }
+                    if self.time_limit_triggered(boundary) {
+                        return self.finish(
+                            KmcAbort::TimeLimit,
+                            KmcPhase::Prerun,
+                            boundary,
+                            state_sink,
+                            progress,
+                            &mut final_written,
+                        );
+                    }
+                    if self.rate_limit_triggered(boundary) {
+                        return self.finish(
+                            KmcAbort::RateLimit,
+                            KmcPhase::Prerun,
+                            boundary,
+                            state_sink,
+                            progress,
+                            &mut final_written,
+                        );
+                    }
                 }
             }
         }
@@ -300,7 +425,20 @@ impl<'a> KmcEngine<'a> {
         loop {
             for _ in 0..self.goals.cycles_per_block {
                 if let Err(error) = self.run_cycle() {
-                    return self.cycle_error(error, KmcPhase::Main, state_sink);
+                    let error_boundary = Boundary::new(
+                        clock.elapsed(),
+                        wall_start,
+                        block_start,
+                        self.ctx.counters.mcs,
+                        self.ctx.counters.cycles,
+                        self.wall_time_base_s,
+                    );
+                    return self.cycle_error(
+                        error,
+                        KmcPhase::Main,
+                        state_sink,
+                        error_boundary.elapsed_s,
+                    );
                 }
             }
 
@@ -311,11 +449,18 @@ impl<'a> KmcEngine<'a> {
                 block_start,
                 self.ctx.counters.mcs,
                 self.ctx.counters.cycles,
+                self.wall_time_base_s,
             );
             block_start = now;
             while targets.next(self.ctx.counters.mcs).is_some() {
                 if !self.settings.no_saving {
-                    self.write_state(state_sink, StatePhase::Main, "running", false)?;
+                    self.write_state(
+                        state_sink,
+                        StatePhase::Main,
+                        "running",
+                        false,
+                        boundary.elapsed_s,
+                    )?;
                 }
             }
             progress.on_progress(&self.progress(KmcPhase::Main, self.goals.total, boundary));
@@ -365,21 +510,23 @@ impl<'a> KmcEngine<'a> {
 
     fn entry_completed(
         &self,
+        abort: KmcAbort,
+        boundary: Boundary,
         state_sink: &mut dyn StateSink,
         progress: &mut dyn ProgressSink,
     ) -> Result<KmcSummary, KmcError> {
-        let zero_length = self.goals.total == 0 && self.ctx.counters.mcs == 0;
-        let abort = if zero_length {
-            KmcAbort::Completed
-        } else {
-            KmcAbort::AlreadyCompleted
-        };
         let mut final_written = false;
         if abort == KmcAbort::Completed && !self.settings.no_saving {
-            self.write_state(state_sink, StatePhase::Main, "completed", true)?;
+            self.write_state(
+                state_sink,
+                StatePhase::Main,
+                "completed",
+                true,
+                boundary.elapsed_s,
+            )?;
             final_written = true;
         }
-        let summary = self.summary(abort, KmcPhase::Main, Boundary::zero(), final_written);
+        let summary = self.summary(abort, KmcPhase::Main, boundary, final_written);
         progress.on_finish(&summary);
         Ok(summary)
     }
@@ -389,9 +536,10 @@ impl<'a> KmcEngine<'a> {
         error: KmcError,
         phase: KmcPhase,
         state_sink: &mut dyn StateSink,
+        wall_time_s: f64,
     ) -> Result<KmcSummary, KmcError> {
         if !self.settings.no_saving {
-            self.write_state(state_sink, state_phase(phase), "error", true)?;
+            self.write_state(state_sink, state_phase(phase), "error", true, wall_time_s)?;
         }
         Err(error)
     }
@@ -406,7 +554,13 @@ impl<'a> KmcEngine<'a> {
         final_written: &mut bool,
     ) -> Result<KmcSummary, KmcError> {
         if !self.settings.no_saving {
-            self.write_state(state_sink, state_phase(phase), abort.reason(), true)?;
+            self.write_state(
+                state_sink,
+                state_phase(phase),
+                abort.reason(),
+                true,
+                boundary.elapsed_s,
+            )?;
             *final_written = true;
         }
         let summary = self.summary(abort, phase, boundary, *final_written);
@@ -466,12 +620,14 @@ impl<'a> KmcEngine<'a> {
         phase: StatePhase,
         abort_reason: &'static str,
         is_final: bool,
+        wall_time_s: f64,
     ) -> Result<(), KmcError> {
         state_sink
             .write(StateSnapshot {
                 phase,
                 abort_reason,
                 is_final,
+                wall_time_s,
                 goals: self.goals,
                 context: &*self.ctx,
                 statistics: &self.stats,
@@ -885,23 +1041,15 @@ struct Boundary {
 }
 
 impl Boundary {
-    const fn zero() -> Self {
-        Self {
-            elapsed_s: 0.0,
-            batch_s: 0.0,
-            mcs_rate: 0.0,
-            cycle_rate: 0.0,
-        }
-    }
-
     fn new(
         now: Duration,
         wall_start: Duration,
         block_start: Duration,
         mcs: u64,
         cycles: u64,
+        wall_time_base_s: f64,
     ) -> Self {
-        let elapsed_s = now.saturating_sub(wall_start).as_secs_f64();
+        let elapsed_s = wall_time_base_s + now.saturating_sub(wall_start).as_secs_f64();
         let batch_s = now.saturating_sub(block_start).as_secs_f64();
         let (mcs_rate, cycle_rate) = if elapsed_s > 0.0 {
             (mcs as f64 / elapsed_s, cycles as f64 / elapsed_s)
@@ -988,6 +1136,22 @@ fn state_phase(phase: KmcPhase) -> StatePhase {
         KmcPhase::Prerun => StatePhase::Prerun,
         KmcPhase::Main => StatePhase::Main,
     }
+}
+
+fn validate_jump_log_max_ev(value: f64) -> Result<(), ContextError> {
+    if !value.is_finite() || value <= 0.0 {
+        return Err(ContextError::InvalidInput {
+            what: "jump_log_max_ev",
+            detail: format!("the histogram upper edge must be finite and positive, found {value}"),
+        });
+    }
+    if !(JUMP_HISTOGRAM_BINS as f64 / value).is_finite() {
+        return Err(ContextError::InvalidInput {
+            what: "jump_log_max_ev",
+            detail: format!("the histogram upper edge {value} does not yield a finite bin width"),
+        });
+    }
+    Ok(())
 }
 
 fn compute_goals(ctx: &SimulationContext, settings: &KmcRunSettings) -> Result<KmcGoals, KmcError> {

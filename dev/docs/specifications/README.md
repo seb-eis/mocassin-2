@@ -61,11 +61,12 @@ criteria live in each page.
 
 ## Implementation boundary
 
-Implemented through spec 15, spec 16 slices 1–2, and GUI specs 23A, 23B, 24A, and 24B slice 1. Spec 16 slices 1–2
-are the KMC cycle engine, pre-run, main run loop, aborts, and live statistics; spec 16 slice 3 (KMC resume and the
-Step 18 `.mcs` hand-off) is specified but not implemented. Spec 24B slice 1 is the state-change and
-state-change-group editors; the rest of 24B (the chain builder, KMC/MMC editors, and compile preview) is specified
-but not implemented. Specs 17–22, the remaining 24B work, and 25–31 are specified but not implemented.
+Implemented through spec 15, spec 16 slices 1–3, and GUI specs 23A, 23B, 24A, and 24B slice 1. Spec 16 slices 1–3
+are the KMC cycle engine, pre-run, main run loop, aborts, live statistics, and the direct solver-side KMC resume
+contract. The Step 18 `.mcs` writer/reader, `FileStateSource`/`ResumeAdapter`, and the Step 19 CLI/HPC run path are
+specified but not implemented. Spec 24B slice 1 is the state-change and state-change-group editors; the rest of 24B
+(the chain builder, KMC/MMC editors, and compile preview) is specified but not implemented. Specs 17–22, the
+remaining 24B work, and 25–31 are specified but not implemented.
 
 The superseded combined steps 23 and 24 were split into the dependency-ordered A/B pairs shown above; no separate
 specification page exists for the combined step.
