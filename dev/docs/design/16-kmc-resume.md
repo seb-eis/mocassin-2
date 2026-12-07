@@ -58,9 +58,9 @@ The implementation commit updates:
 - `dev/docs/specifications/spec-18-tracking-statistics-and-state-writer.md` and `data-contracts.md` **only as a
   Step 18 requirement note**: the owner has approved the additive `.mcs` metadata field `metadata.wallTimeS`, and
   Step 18 owns the writer/reader and schema text. Step 18's `FileStateSource` populates
-  `KmcResumeState.wall_time_s` from it; old states without the field use Step 18's explicit compatibility default
-  of `0`, documented as per-invocation wall-time/limits. Slice 3 does not define bytes, inspect bytes, or
-  implement this field.
+  `KmcResumeState.wall_time_s` from it. Old states without the field are a Step 18 decision: the safe rule is to
+  reject them fail-closed under ADR 0013 unless the owner separately approves a documented compatibility default;
+  slice 3 does not assume such a default. Slice 3 does not define bytes, inspect bytes, or implement this field.
 - `AGENTS.md` §1 and `dev/docs/specifications/README.md` only if the implementation completes the engine-side
   spec-16 work: report spec 16 slices 1–3 implemented, with the Step 18 `.mcs` writer/reader and Step 19 CLI/HPC
   still open. Do not claim full spec 16 or full `.mcs` resume.
@@ -82,7 +82,7 @@ These are fixed and are not reopened by this design:
 | 3 | A run resume skips the pre-run and continues from the stored cumulative MCS and `total_goal`. |
 | 4 | The entry completion check is phase-aware. `ResumePhase::Completed`, or a **run-phase** `mcs >= total_goal`, returns `AlreadyCompleted` (exit 18) with no sink write. A pre-run resume at/above `prerun_goal` always resets first, adds the overshoot once, and only then checks completion; it never takes the pre-reset `AlreadyCompleted` branch. The context's `InitOutcome::AlreadyCompleted` is the primary completed-state path; the engine branch is the defensive/direct path. |
 | 5 | Cumulative cycles/MCS, simulated time, `RawMax`/`K_auto`/`K_norm`, RNG, trackers/histograms/accepted counts, and the live mobile identity are restored, never reset by resume. Only the pre-run reset (when due) resets the per-particle counters, simulated time, residual, and statistics; cumulative counters and the wall clock are kept. |
-| 6 | `KmcResumeState` carries the cumulative wall time before the current invocation, and `StateSnapshot` carries the cumulative wall time at a write. The engine adds the invocation's injected-clock delta to that base. `KmcSummary.wall_time_s`, `KmcProgress.elapsed_s`, the MCS/s rate, the rate abort, ETA, and the time limit are cumulative. The owner approved the additive `.mcs` `metadata.wallTimeS` field on 2026-12-07; Step 18 owns the writer/reader and schema text. An old state without the field defaults to `0` under Step 18's explicit compatibility rule, with the documented per-invocation wall-time/limit effect. |
+| 6 | `KmcResumeState` carries the cumulative wall time before the current invocation, and `StateSnapshot` carries the cumulative wall time at a write. The engine adds the invocation's injected-clock delta to that base. `KmcSummary.wall_time_s`, `KmcProgress.elapsed_s`, the MCS/s rate, the rate abort, ETA, and the time limit are cumulative. The owner approved the additive `.mcs` `metadata.wallTimeS` field on 2026-12-07; Step 18 owns the writer/reader and schema text. An old state without the field is not given an assumed default by slice 3: Step 18 must reject it fail-closed unless the owner separately approves a documented compatibility default. |
 | 7 | Resume validation is fail-closed with exit 12 (`ResumeMismatch`); no partial restore mutates the context before every payload check has passed. |
 | 8 | The `.mcs` schema, bytes, writer/reader, and `FileStateSource` remain Step 18. Slice 3 freezes only the solver-side payload and snapshot fields. |
 
@@ -158,9 +158,8 @@ pub struct StateSnapshot<'a> {
 ```
 
 This is an additive seam field. The owner has approved the `.mcs` `metadata.wallTimeS` field; Step 18 owns the
-writer, reader, schema text, and the default for old states that omit it. Step 18's `FileStateSource` populates
-`KmcResumeState.wall_time_s` from it. Slice 3 tests use a recording sink and direct values; they do not inspect
-`.mcs` bytes.
+writer, reader, and schema text. Step 18's `FileStateSource` populates `KmcResumeState.wall_time_s` from it.
+Slice 3 tests use a recording sink and direct values; they do not inspect `.mcs` bytes.
 
 ### 3.2 Engine fields and construction
 
@@ -182,7 +181,9 @@ wall_time_s: f64,                  // latest cumulative boundary value for snaps
 2. Copy the model `Arc`, flags, frequency-precheck/logging/fast-exp options, and run settings.
 3. Compute the job-derived `KmcGoals` (`pre_run`, `main_base`, `initial_total`, `total = initial_total`,
    `cycles_per_block`) exactly as slice 2.
-4. Build the rule index.
+4. Build the rule index and validate `jump_log_max_ev` (finite, positive, finite bin width) before any resume
+   histogram comparison. This is the constructor option check; an invalid option returns its `InvalidInput`
+   (12) even when a resume payload is also malformed.
 5. If resuming, validate the whole payload (section 4) and produce a prevalidated `ResumeRestore`:
    `start_phase`, `resume_phase`, `already_completed`, effective `total`, wall-time base. No context mutation and
    no statistics allocation happens here, so a malformed resume returns its `ResumeMismatch` before the
@@ -229,25 +230,30 @@ the first failure is deterministic:
      set) **before** the uniqueness check. A set mismatch is `"mobile mapping"`.
    - Uniqueness is then checked as a defensive invariant; for a full-length non-void list that already equals
      the context set, it is implied and cannot be independently violated. Any failure is `"mobile mapping"`.
-   The set check is therefore independently observable by replacing one id with a different non-void
-   environment: the sorted set differs before the duplicate branch is reached. The duplicate-specific test
-   documents the same mapping rejection; it is not evidence of a separately reachable uniqueness branch. The
-   context's optional
-   `ResumeState.mobile_positions` cross-check is the ascending set and has already been validated by spec-14; the
-   engine's sorted comparison is the independent live-map/set cross-check. The two lists are intentionally not
-   equal: one is id -> environment, the other is ascending environment -> position.
+   The set-vs-uniqueness **order is not separately observable** through the public error because both branches
+   return the same `"mobile mapping"`; the replacement test proves the mapping is rejected, not which branch
+   fired. If distinct diagnostics are wanted, they are internal and do not change the contract. The duplicate
+   test documents the same mapping rejection; it is not evidence of a separately reachable uniqueness branch.
+   The context's optional
+   `ResumeState.mobile_positions` cross-check is the ascending non-void environment set and has already been
+   validated by spec-14. `ctx.trackers.mobile_positions` is the context's id -> environment vector; because
+   `TrackerIndex::build` assigns ids in ascending environment order, it is also ascending before the engine
+   replaces it. The sorted live list is compared with that id -> environment vector; there is no separate
+   "environment -> position" array.
 8. **Histograms.**
    - If jump logging is enabled for the engine, `jump_statistics` must be `Some`; a missing value or a vector
      length different from `ctx.trackers.global_tracker_count` is `"jump statistics length"`.
-   - Every entry must contain four `JumpHistogram`s with exactly `JUMP_HISTOGRAM_BINS` bins, `min_ev == 0`,
-     `max_ev == options.jump_log_max_ev`, and a finite positive `inverse_step` consistent with the bin count and
-     range; a mismatch is `"jump statistics range"`.
-   - A non-finite numeric field is `"jump statistics value"`.
+   - For each entry, validate numeric finiteness **first** (`min_ev`, `max_ev`, `inverse_step`, and the other
+     f64 fields); a non-finite value is `"jump statistics value"`.
+   - Then validate the four histograms' bin counts, `min_ev == 0`, `max_ev == options.jump_log_max_ev`, and a
+     finite positive `inverse_step` consistent with the bin count and range; a mismatch is
+     `"jump statistics range"`. This order means a NaN/Inf edge cannot be misreported as a range error.
    - If jump logging is disabled (`NoJumpLogging` or the option), any `jump_statistics` value is ignored,
      including a malformed one. The tracker values are still required and restored.
-9. **Constructor checks after resume validation.** The ordinary live-statistics cap and `jump_log_max_ev` checks
-   run when the collector is allocated (after §3.2 step 5 validation); an over-cap job is `LimitExceeded` (12).
-   They are not resume-payload checks and cannot preempt a malformed-resume `ResumeMismatch`.
+9. **Constructor checks.** `jump_log_max_ev` is validated at §3.2 step 4, before the resume histogram comparison,
+   so an invalid option is never reported as a histogram-range resume error. The ordinary live-statistics cap
+   runs when the collector is allocated (after §3.2 step 5 validation); an over-cap job is `LimitExceeded` (12).
+   Neither is a resume-payload check; the cap cannot preempt a malformed-resume `ResumeMismatch`.
 
 The payload check completes before statistics allocation and restore; a validation error must not leave a
 partially remapped context. The tests in §8 mutate one field at a time from a known-good payload.
@@ -318,12 +324,12 @@ run:
                                   mcs, cycles, wall_time_base_s)
     last_boundary = entry_boundary
     if already_completed:
-        return entry_completed(AlreadyCompleted, ...)        # no sink write
+        return entry_completed(AlreadyCompleted, entry_boundary, ...)  # no sink write
     if resume_phase == Some(Run) && mcs >= goals.total:
-        return entry_completed(AlreadyCompleted, ...)        # run-phase only
+        return entry_completed(AlreadyCompleted, entry_boundary, ...)  # run-phase only
     if resume_phase.is_none() && start_phase == Main && mcs >= goals.total:
         if goals.total == 0 && mcs == 0:
-            return entry_completed(Completed, ...)           # fresh zero-length; final write
+            return entry_completed(Completed, entry_boundary, ...)     # fresh zero-length; final write
         return finish(Completed, Main, entry_boundary, ...)  # defensive direct case
 
     phase = start_phase
@@ -351,7 +357,9 @@ the `AlreadyCompleted` branch. A pre-run resume never does: if it is at or above
 adds the overshoot to `total`, and any subsequent `mcs >= total` is a normal `Completed` with a final write.
 No path uses `Boundary::zero()` for a resumed/last boundary: the entry/reset boundary carries the cumulative
 wall-time base, a normal pre-run completion uses the last chunk boundary, and the first main progress uses the
-first main block boundary computed from `block_start` after the reset.
+first main block boundary computed from `block_start` after the reset. `entry_completed` takes the entry
+boundary: `AlreadyCompleted`/fresh zero-length summaries use its cumulative `elapsed_s` for `KmcSummary.wall_time_s`
+and its cumulative MCS/cycle rates; no `on_progress` is emitted.
 
 Exact continuation rules:
 
@@ -409,11 +417,10 @@ Exact continuation rules:
   time limit all use the cumulative wall time. `mcs_rate = cumulative_mcs / cumulative_elapsed`; ETA is
   `(goal - mcs) / mcs_rate` (signed, as corrected in slice 2). The pre-run reset does not reset the wall base.
 - The cumulative wall clock is preserved through the `KmcResumeState.wall_time_s` value supplied by the caller.
-  The owner approved the additive `.mcs` `metadata.wallTimeS` field; Step 18 owns its writer, reader, schema text,
-  and the documented default for old states that omit it. The Step 18 default is an explicit compatibility
-  value of `0` for an absent `metadata.wallTimeS`; the resumed invocation then has a per-invocation wall-time
-  base, so its rate/time-limit behaviour is documented as per invocation and no cumulative time is invented.
-  Step 18's `FileStateSource` supplies the value; slice 3 tests supply it directly and pin the cumulative
+  The owner approved the additive `.mcs` `metadata.wallTimeS` field; Step 18 owns its writer, reader, and schema
+  text. An old state that omits the field is not given an assumed value by slice 3: Step 18 must reject it
+  fail-closed under ADR 0013 unless the owner separately approves a documented compatibility default. Step 18's
+  `FileStateSource` supplies the value when present; slice 3 tests supply it directly and pin the cumulative
   behaviour. Slice 3 does not inspect `.mcs` bytes and does not define the field's encoding.
 - On a cycle/normalization error, the final `"error"` snapshot computes a fresh boundary from the injected clock
   at the error write, including the cumulative wall-time base and the current partial invocation; it does not
@@ -426,10 +433,16 @@ Exact continuation rules:
 ## 8. Tests and acceptance evidence
 
 No mocks. The fixtures are the slice-2 `reversible_pair_job(barrier_kt)` and the existing real packages. Direct
-resume values are built from the context/statistics; no `.mcs` bytes are inspected. Doubles:
+resume values are built from the context/statistics; no `.mcs` bytes are inspected. Every exact-MCS row
+(pre-run checkpoint counts, the 400->402 case, the run-resume `mcs = 23/26` trace, the rate `mcs = 103`, and the
+zero-main case) passes `KmcOptions { frequency_precheck: false, .. }`, matching the slice-2 `run_options` and the
+`deterministic` intent; otherwise a frequency skip could change the exact accepted counts. Doubles:
 
 - `RecordingStateSink`/`FailingStateSink`/`NoopStateSink`, extended to record `StateSnapshot.wall_time_s`.
 - `RecordingProgress`/`NoopProgress` and `ManualClock`, as in slice 2.
+- A `StepClock` test double for the error-boundary test: it owns a `Cell<Duration>` and a fixed step, returns the
+  current value from `elapsed()` and then advances by one step. This makes the fresh error-path clock read
+  observable even though the error emits no progress callback.
 - A resume fixture helper that builds `ResumeState` from the context (lattice particles, counters, cumulative
   cycles/MCS, time, normalization, RNG, state flags, ascending environment set) and `KmcResumeState` from the
   engine (phase, goals, cumulative wall time, live mobile mapping, tracker values, histograms).
@@ -442,20 +455,20 @@ resume values are built from the context/statistics; no `.mcs` bytes are inspect
 | Test | Fixture / setup | Assertion |
 | --- | --- | --- |
 | `a_pre_run_resume_below_the_goal_continues_to_completion` | `reversible_pair_job(1e-16)`, `USE_PRERUN`, `pre_run_mcsp = 10` (pre-run 20), `target_mcsp = 100`; interrupt after the first pre-run `on_progress` with a recording sink/progress; build direct resume values; resume and run | No reset at resume entry; the pre-run continues from the restored `mcs`/`cycles`; integer counters/trackers/histograms/RNG state and the draw sequence match the uninterrupted same-seed run exactly; f64 tracker state and `ctx.time_s` match within the slice-2 tolerance; wall/rate fields are compared only under the injected clock schedule; `Completed` |
-| `a_pre_run_resume_at_the_goal_resets_and_enters_main` | `pre_run_mcsp = 1` (pre-run 2), interrupt after the second pre-run progress before the reset; resume phase `Prerun` | The restore keeps cumulative `mcs`/`cycles` and `RawMax`; `run` resets immediately; per-particle counters/time/trackers/histograms are zeroed; `total = initial_total + overshoot`; final counters/RNG/trackers match the uninterrupted run (floating fields within tolerance); no extra `prerun.mcs` write for the reset |
+| `a_pre_run_resume_at_the_goal_resets_and_enters_main` | `pre_run_mcsp = 1` (pre-run 2), interrupt after the second pre-run progress before the reset; `KmcResumeState.wall_time_s = 10`; sentinel per-particle counters/time/trackers/histograms; resume phase `Prerun` | The restore keeps cumulative `mcs`/`cycles` and `RawMax`; `run` resets immediately; the sentinel per-particle counters/time/trackers/histograms are replaced by main-only state (or equal the uninterrupted run); `total = initial_total + overshoot`; final counters/RNG/trackers match the uninterrupted run (floating fields within tolerance); no extra `prerun.mcs` write for the reset |
 | `a_pre_run_resume_with_overshoot_adds_it_once` | Direct `ResumeState` with `mcs = prerun_goal + 1`, phase `Prerun`; `KmcResumeState.prerun_goal` = goal, `total_goal = initial_total` | `reset_pre_run` at run entry uses overshoot 1; `summary.goals.total == initial_total + 1`; final `mcs` equals the uninterrupted total (or one-block overshoot); cumulative counters are not reset |
-| `a_pre_run_resume_overshoot_reaching_the_pre_reset_total_resets_and_completes` | Valid `reversible_pair_job(1e-16)` shape with `mobile_count = 2`, `pre_run_mcsp = 199` (pre-run 398), `target_mcsp = 1` (main 2), `initial_total = 400`, `cycles_per_block = 4`; direct resumed pre-run state at `mcs = 400` (overshoot 2), phase `Prerun`, `prerun_goal = 398`, `total_goal = 400`; recording sink/progress | Entry does **not** return `AlreadyCompleted`; it resets, zeroes per-particle counters/time/trackers/histograms, sets `total = 402`, and continues to `Completed` with `mcs >= 402` and at most one block of overshoot; summary phase `Main`; final write; `wall_time_s` includes the cumulative base |
-| `a_direct_zero_main_pre_run_reset_finishes_completed_with_the_reset_boundary` | Direct in-process job with `target_mcsp = 0` (not a reader-valid `.msl` job), `pre_run_mcsp = 50` (mobile 2, pre-run 100), `initial_total = 100`; direct resumed pre-run state at `mcs = 100`, phase `Prerun` | After reset `mcs = total = 100`; the engine returns `Completed` (not `AlreadyCompleted`) with the reset/entry boundary, phase `Main`, one final write; `wall_time_s` is the cumulative base; no main block runs |
-| `a_run_resume_skips_the_pre_run_and_continues_main` | `reversible_pair_job(1e-16)`, `pre_run = 20`, `target_mcsp = 100` (main 200, initial_total 300, block 3), `write_out_count = 100`; interrupt after the first main `on_progress` at `mcs = 23`, where target `t_1 = 22` was written; resume phase `Run` with `total_goal = 300` | No pre-run progress/checkpoint after resume; `start_phase == Main`; the restored cursor skips `t_1 = 22` and writes the next target `t_2 = 25` at the next main boundary (`mcs = 26`); the resumed sink has exactly one `"running"` intermediate, at `mcs = 26`, not `mcs = 23`; final counters/RNG/trackers match the uninterrupted run (floating fields within tolerance); `Completed` |
+| `a_pre_run_resume_overshoot_reaching_the_pre_reset_total_resets_and_completes` | Valid `reversible_pair_job(1e-16)` shape with `mobile_count = 2`, `pre_run_mcsp = 199` (pre-run 398), `target_mcsp = 1` (main 2), `initial_total = 400`, `cycles_per_block = 4`, `frequency_precheck = false`; direct resumed pre-run state at `mcs = 400` (overshoot 2), `wall_time_s = 10`, phase `Prerun`, `prerun_goal = 398`, `total_goal = 400`; sentinel per-particle counters/time/tracker/histogram values that cannot occur in the main block; recording sink/progress | Entry does **not** return `AlreadyCompleted`; it resets, zeroes the sentinel per-particle counters/time/trackers/histograms, sets `total = 402`, and continues to `Completed` with `mcs >= 402` and at most one block of overshoot; the final per-particle/tracker/histogram state contains only the 4-attempt main-block contribution (or equals the uninterrupted run); summary phase `Main`; final write; `wall_time_s >= 10 + invocation` |
+| `a_direct_zero_main_pre_run_reset_finishes_completed_with_the_reset_boundary` | Direct in-process job with `target_mcsp = 0` (not a reader-valid `.msl` job), `pre_run_mcsp = 50` (mobile 2, pre-run 100), `initial_total = 100`; direct resumed pre-run state at `mcs = 100`, `wall_time_s = 10`, phase `Prerun` | After reset `mcs = total = 100`; the engine returns `Completed` (not `AlreadyCompleted`) with the reset/entry boundary, phase `Main`, one final write; `wall_time_s = 10` (base plus zero invocation); no main block runs |
+| `a_run_resume_skips_earlier_targets_and_writes_the_remaining_sequence` | `reversible_pair_job(1e-16)`, `pre_run = 20`, `target_mcsp = 100` (main 200, initial_total 300, block 3), `write_out_count = 100`, `frequency_precheck = false`; interrupt at the first main `on_progress` entry 21 (`RecordingProgress.cancel_on = 21`; 20 pre-run entries precede it) when `mcs = 23` and target `t_1 = 22` was written; resume phase `Run` with `total_goal = 300` | No pre-run progress/checkpoint after resume; `start_phase == Main`. `RecordingStateSink` for the interrupted run has exactly one `"running"` write at `mcs = 23` (`t_1 = 22`). The resumed sink has exactly 99 `"running"` writes for `t_2..t_100`: the first at `mcs = 26` (`t_2 = 25`), the last at `mcs = 299` (`t_100 = 297`), none at `mcs = 23`, and 100 would indicate `t_1` was rewritten; then one `"completed"` final. Final counters/RNG/trackers match the uninterrupted run (floating fields within tolerance); `Completed` |
 | `a_completed_resume_returns_already_completed_before_the_engine` | `ResumeState { phase: Completed, mcs >= total, .. }` | `SimulationContext::initialize` returns `InitOutcome::AlreadyCompleted { mcs, total_goal }`; no engine is constructed; exit 18 mapping is the Step 19 path |
-| `a_direct_completed_resume_engine_returns_already_completed` | Resumed context plus direct `KmcResumeState { phase: Completed, .. }`; recording sink/progress | `KmcEngine::new` succeeds; `run` returns `AlreadyCompleted`, phase `Main`, exit 18, no sink write, `final_state_written = false`, one `on_finish`, no `on_progress`; `wall_time_s` is the stored wall base |
+| `a_direct_completed_resume_engine_returns_already_completed` | A Run or Prerun resumed context paired with a direct `KmcResumeState { phase: Completed, .. }`; recording sink/progress. This is a defensive direct case: the context stores only Fresh/Resumed, so it cannot cross-check the KmcResumeState phase pair; Step 19 uses the context `InitOutcome` instead. | `KmcEngine::new` succeeds; `run` returns `AlreadyCompleted`, phase `Main`, exit 18, no sink write, `final_state_written = false`, one `on_finish`, no `on_progress`; `wall_time_s` is the stored wall base |
 | `a_run_phase_at_the_total_returns_already_completed_without_writing` | Direct resumed context with phase `Run`, `mcs >= total_goal`; recording sink/progress | `run` returns `AlreadyCompleted`, phase `Main`, exit 18, no sink write, `final_state_written = false`, one `on_finish`, no `on_progress`; `wall_time_s` is the stored wall base |
 | `a_resumed_run_uses_the_cumulative_wall_clock` | Run resume with `wall_time_s = 10`, `ManualClock` starting at 0, `time_limit_s = 11`; first boundary advances 1 s | First progress `elapsed_s >= 10`; the time limit is evaluated on the cumulative elapsed + batch; rates/ETA use cumulative MCS/cumulative elapsed; the resumed summary wall time includes the base; without the base the limit would trigger a boundary later |
-| `a_resumed_run_rate_abort_uses_cumulative_mcs_and_wall_time` | `reversible_pair_job(1e-16)` Run resume with `pre_run = 20`, `target_mcsp = 100` (total 300, block 3), restored `mcs = 100`, `wall_time_s = 10`, `min_success_rate = 10.4`, `ManualClock` starting at 0 | The first main block reaches `mcs = 103` at `elapsed = 10`; cumulative `mcs_rate = 10.3 < 10.4`, so the boundary returns `RateLimit`, phase `Main`, exit 14, one final `"rateLimit"` write, and `mcs_rate`/summary wall time use the cumulative base |
+| `a_resumed_run_rate_abort_uses_cumulative_mcs_and_wall_time` | `reversible_pair_job(1e-16)` Run resume with `pre_run = 20`, `target_mcsp = 100` (total 300, block 3), `write_out_count = 0`, restored `mcs = 100`, `wall_time_s = 10`, `min_success_rate = 10.4`, `ManualClock` starting at 0 | The first main block reaches `mcs = 103` at `elapsed = 10`; cumulative `mcs_rate = 10.3 < 10.4`, so the boundary returns `RateLimit`, phase `Main`, exit 14, one final `"rateLimit"` write (no intermediate), and `mcs_rate`/summary wall time use the cumulative base |
 | `resume_preserves_cumulative_counters_time_normalization_rng_and_identity` | Interrupted pre-run or run state; inspect the resumed engine before running | Context `counters` (per-particle, cycles, mcs), `time_s`, `normalization` (`RawMax`, `K_auto`, `K_norm`, `dof`, `nu_max`, `dt`), RNG state, and `state_flags` equal the interrupted context; tracker values/histograms/accepted counts equal the captured `LiveTrackerValues`/`JumpStatistics`; live `mobile_positions` and the inverse `lattice.mobile_tracker` ids equal the captured mapping |
 | `resume_ignores_histograms_under_no_jump_logging` | `NoJumpLogging` engine; `KmcResumeState.jump_statistics = Some(malformed sentinel)`; tracker values valid | `KmcEngine::new` succeeds; `statistics().jump_statistics() == None`; tracker values are still restored; a later accepted cycle still updates trackers |
 | `a_resumed_run_preserves_the_compensated_time_sum` | Interrupt and resume a time-accumulating run; compare the final `ctx.time_s` with the uninterrupted run | Equal within the slice-2 tolerance; the resume starts the residual at `ctx.time_s` with zero compensation, and no time is double-counted |
-| `a_resumed_cycle_error_snapshot_uses_the_error_boundary_wall_time` | Run resume with `wall_time_s = 10`; a single forced direction that empties the pool after the first accepted cycle; `ManualClock` advances during the run; recording sink/progress | The final `"error"` snapshot is `is_final = true` and carries the cumulative base plus the current partial-invocation wall time; no progress; the original cycle error is returned (unless the sink itself fails) |
+| `a_resumed_cycle_error_snapshot_uses_the_error_boundary_wall_time` | Run resume with `wall_time_s = 10`; a single forced direction that empties the pool after the first accepted cycle; `StepClock` starts at 0 with a 1 s step (entry read 0, error read 1); recording sink/progress | The final `"error"` snapshot is `is_final = true` with `wall_time_s = 11` (base 10 + 1 s partial invocation); no progress; the original cycle error is returned (unless the sink itself fails) |
 
 ### 8.2 Negative validation
 
@@ -489,10 +502,10 @@ field, and asserts that `KmcEngine::new` returns the named mismatch without muta
 
 | Spec-16 acceptance row | Named evidence |
 | --- | --- |
-| Direct `ResumeState` + `KmcResumeState` continues correctly and preserves `RawMax`, cumulative MCS/wall clock, live tracker identity | `a_pre_run_resume_below_the_goal_continues_to_completion`, `a_pre_run_resume_at_the_goal_resets_and_enters_main`, `a_pre_run_resume_with_overshoot_adds_it_once`, `a_run_resume_skips_the_pre_run_and_continues_main`, `resume_preserves_cumulative_counters_time_normalization_rng_and_identity`, `a_resumed_run_uses_the_cumulative_wall_clock` |
+| Direct `ResumeState` + `KmcResumeState` continues correctly and preserves `RawMax`, cumulative MCS/wall clock, live tracker identity | `a_pre_run_resume_below_the_goal_continues_to_completion`, `a_pre_run_resume_at_the_goal_resets_and_enters_main`, `a_pre_run_resume_with_overshoot_adds_it_once`, `a_run_resume_skips_earlier_targets_and_writes_the_remaining_sequence`, `resume_preserves_cumulative_counters_time_normalization_rng_and_identity`, `a_resumed_run_uses_the_cumulative_wall_clock` |
 | Pre-run overshoot is added once at the reset; a pre-run state at/above the pre-reset total still resets instead of returning `AlreadyCompleted` | `a_pre_run_resume_at_the_goal_resets_and_enters_main`, `a_pre_run_resume_with_overshoot_adds_it_once`, `a_pre_run_resume_overshoot_reaching_the_pre_reset_total_resets_and_completes` |
-| Run resume skips the pre-run and uses the stored total | `a_run_resume_skips_the_pre_run_and_continues_main` |
-| Complete state is already completed; no write | `a_completed_resume_returns_already_completed_before_the_engine`, `a_run_phase_at_the_total_returns_already_completed_without_writing` |
+| Run resume skips the pre-run, skips earlier write targets, and uses the stored total | `a_run_resume_skips_earlier_targets_and_writes_the_remaining_sequence` |
+| Complete state is already completed; no write | `a_completed_resume_returns_already_completed_before_the_engine`, `a_direct_completed_resume_engine_returns_already_completed`, `a_run_phase_at_the_total_returns_already_completed_without_writing` |
 | Tracker values, histograms, accepted counts, and live identity restored | `resume_preserves_cumulative_counters_time_normalization_rng_and_identity`, `resume_ignores_histograms_under_no_jump_logging` |
 | Validation errors are exit 12 | all §8.2 tests |
 | `.mcs` round-trip | Step 18; not tested here (no bytes) |
@@ -529,21 +542,22 @@ field, and asserts that `KmcEngine::new` returns the named mismatch without muta
    mobile count; it is the cumulative target written at the checkpoint.
 4. **Cumulative wall time is an explicit payload field.** `KmcResumeState.wall_time_s` and
    `StateSnapshot.wall_time_s` are the solver-side contract. The owner approved the additive `.mcs`
-   `metadata.wallTimeS` field on 2026-12-07; Step 18 owns its writer, reader, schema text, and the default for
-   old states. The old-state default is `0`, with the documented per-invocation wall-time/limit effect. A
-   per-invocation wall-time fallback for new states is rejected for slice 3.
+   `metadata.wallTimeS` field on 2026-12-07; Step 18 owns its writer, reader, and schema text. An old state that
+   omits the field is rejected fail-closed under ADR 0013 unless the owner separately approves a documented
+   compatibility default; slice 3 does not assume one. A per-invocation wall-time fallback for new states is
+   rejected for slice 3.
 5. **Fail-closed validation.** No partial restore on a malformed payload; exit 12 is the only resume-data error.
 
 ### 10.2 Risks and owners
 
 | Risk | Mitigation | Owner |
 | --- | --- | --- |
-| Wall-time field is new to the `.mcs` schema | Owner approved the additive `metadata.wallTimeS` field; Step 18 owns the writer/reader, schema text, and the default for old states. Slice 3 freezes the solver-side fields and direct tests; it does not inspect bytes. | Builder for slice 3; Step 18 owner for the schema |
+| Wall-time field is new to the `.mcs` schema | Owner approved the additive `metadata.wallTimeS` field; Step 18 owns the writer/reader, schema text, and the old-state absence rule (fail closed unless the owner approves a documented default). Slice 3 freezes the solver-side fields and direct tests; it does not inspect bytes. | Builder for slice 3; Step 18 owner for the schema |
 | Live mapping permutation/identity corruption | Validate length, non-void/range, sorted-set equality, then uniqueness; restore the inverse and live list; compare uninterrupted vs resumed tracker movements | Builder; reviewer checks the negative tests |
 | Tracker/histogram mismatch | Length/finite/range validation; accepted counts restored with the histograms; `NoJumpLogging` ignores histograms | Builder |
 | Pre-run overshoot preempted by the completion check | Phase-aware entry; a Prerun state always resets before any completion check; `total = initial_total + overshoot`; exact 398/1/400/402 test and a direct zero-main test | Builder; reviewer checks the state machine |
 | Wrong phase/goal continuation | Explicit state machine; run-phase `mcs >= pre_run`; stored total validation; per-phase tests | Builder |
-| Run-resume target skip not observable | Large `write_out_count` fixture with `t_1 = 22`, interrupt at `mcs = 23`, assert no rewrite and next target `25` at `mcs = 26` | Builder; reviewer checks the target test |
+| Run-resume target skip not observable | `write_out_count = 100` fixture with `t_1 = 22`, interrupt at `mcs = 23`, assert the resumed sink writes exactly 99 running targets (`t_2..t_100`), first at `mcs = 26` and last at `mcs = 299`; a rewritten `t_1` would produce 100 | Builder; reviewer checks the target test |
 | Resume equivalence overclaimed | Exact counters/RNG/draws; integer tracker/histogram counts; floating tracker/time within slice-2 tolerance; wall fields tested with the injected clock | Builder |
 | `.mcs`/Step 18 coupling | Solver-side payload only; no state bytes; dependency direction unchanged; Step 18 adapter listed as the hand-off | Builder; Step 18 owner |
 | Completed-state silent success | Context `InitOutcome::AlreadyCompleted` and engine `AlreadyCompleted` exit 18, no write | Builder |
@@ -553,10 +567,10 @@ field, and asserts that `KmcEngine::new` returns the named mismatch without muta
 ## 11. Resolved decisions and residual notes
 
 1. **Wall time in `.mcs` (resolved).** The owner approved the additive `.mcs` `metadata.wallTimeS` field on
-   2026-12-07. Step 18 owns the writer/reader, schema text, and the default for old states that omit it; the
-   explicit compatibility default is `0`, with the documented per-invocation wall-time/limit effect, never a
-   guessed cumulative value. `StateSnapshot.wall_time_s` supplies the value to Step 18; `FileStateSource`
-   populates `KmcResumeState.wall_time_s`; slice 3 tests supply it directly and do not inspect `.mcs` bytes. A
+   2026-12-07. Step 18 owns the writer/reader and schema text. An old state that omits the field is rejected
+   fail-closed under ADR 0013 unless the owner separately approves a documented compatibility default; slice 3
+   does not assume one. `StateSnapshot.wall_time_s` supplies the value to Step 18; `FileStateSource` populates
+   `KmcResumeState.wall_time_s`; slice 3 tests supply it directly and do not inspect `.mcs` bytes. A
    per-invocation wall-time fallback for new states is rejected.
 2. **Completed phase direct engine construction.** Normal callers get spec-14's `InitOutcome::AlreadyCompleted`
    before an engine exists. `KmcEngine::new` also accepts a direct `Completed` payload on a resumed context and
