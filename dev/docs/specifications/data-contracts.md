@@ -1449,6 +1449,7 @@ alignment scheme, or checksum trailer.
 | `mcsCount` | uint64 | Successful Monte Carlo steps, cumulative across the pre-run and main run |
 | `targetMcsp` | uint64 | Target successful steps per mobile particle |
 | `simulatedTimeS` | f64 | Simulated KMC time in seconds since the pre-run reset; 0 for MMC |
+| `wallTimeS` | f64 | Cumulative wall-clock run time in seconds at this write; Step 18 rejects a state that omits the field fail-closed unless the owner separately approves a documented compatibility default |
 | `normalizationFactor` | f64 | `K_norm`; 1 for MMC |
 | `fixedNormalizationFactor` | f64 | `K_fix`; 1 when no fixed normalization is used |
 | `rawMaxJumpProbability` | f64 | Observed raw maximum; 0 for MMC |

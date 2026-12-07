@@ -9,8 +9,9 @@
 //! this crate never reads a package, never writes a package, and never opens SQLite.
 //!
 //! Step 14 builds the context. Step 15 adds the read-only transition-energy evaluator, fixed-order state
-//! application, and acceptance-exponential kernel. Step 16 adds the KMC cycle engine and its live tracker and
-//! jump-histogram values; the pre-run/block orchestration and persistence seam follow in later Step 16 slices.
+//! application, and acceptance-exponential kernel. Step 16 adds the KMC cycle engine, its live tracker and
+//! jump-histogram values, the pre-run/block orchestration, the state-write seam, and the direct solver-side resume
+//! contract; the persistent `.mcs` writer/reader remains Step 18 and the CLI/HPC run path remains Step 19.
 
 #![forbid(unsafe_op_in_unsafe_fn)]
 

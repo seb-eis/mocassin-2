@@ -313,6 +313,7 @@ pub struct RecordedWrite {
     pub phase: StatePhase,
     pub reason: &'static str,
     pub is_final: bool,
+    pub wall_time_s: f64,
     pub goals: KmcGoals,
     pub mcs: u64,
     pub cycles: u64,
@@ -329,6 +330,7 @@ impl RecordedWrite {
             phase: snapshot.phase,
             reason: snapshot.abort_reason,
             is_final: snapshot.is_final,
+            wall_time_s: snapshot.wall_time_s,
             goals: snapshot.goals,
             mcs: snapshot.context.counters.mcs,
             cycles: snapshot.context.counters.cycles,
@@ -454,6 +456,35 @@ impl ManualClock {
 impl Clock for ManualClock {
     fn elapsed(&self) -> Duration {
         self.now.get()
+    }
+}
+
+/// A clock that returns the current value and then advances by a fixed step.
+///
+/// Unlike `ManualClock`, this makes every clock read observable without a progress callback, which the
+/// error path does not emit.
+#[derive(Debug)]
+pub struct StepClock {
+    now: Cell<Duration>,
+    step: Duration,
+}
+
+impl StepClock {
+    /// Creates a clock at zero that advances by `step` on every read.
+    #[must_use]
+    pub fn new(step: Duration) -> Self {
+        Self {
+            now: Cell::new(Duration::ZERO),
+            step,
+        }
+    }
+}
+
+impl Clock for StepClock {
+    fn elapsed(&self) -> Duration {
+        let value = self.now.get();
+        self.now.set(value + self.step);
+        value
     }
 }
 

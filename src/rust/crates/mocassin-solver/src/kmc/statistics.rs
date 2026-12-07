@@ -11,6 +11,8 @@ use core::mem::size_of;
 
 use crate::context::{ContextError, SimulationContext};
 
+use super::resume::LiveTrackerValues;
+
 /// The default number of jump-histogram bins.
 pub const JUMP_HISTOGRAM_BINS: usize = 1000;
 
@@ -237,6 +239,27 @@ impl StatisticsCollector {
         if let Some(jump) = &mut self.jump {
             for statistics in jump {
                 statistics.reset();
+            }
+        }
+    }
+
+    /// Restores validated live tracker values and histograms by id.
+    ///
+    /// Lengths and histogram ranges are validated by the resume module. Under `NoJumpLogging` the collector has
+    /// no histogram storage and the supplied list is ignored.
+    pub(crate) fn restore(
+        &mut self,
+        values: &LiveTrackerValues,
+        histograms: Option<&[JumpStatistics]>,
+    ) {
+        self.global.clone_from(&values.global);
+        self.mobile.clone_from(&values.mobile);
+        self.static_.clone_from(&values.static_);
+        if let Some(target) = &mut self.jump
+            && let Some(source) = histograms
+        {
+            for (target, source) in target.iter_mut().zip(source) {
+                *target = source.clone();
             }
         }
     }

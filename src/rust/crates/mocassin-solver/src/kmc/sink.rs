@@ -28,6 +28,8 @@ pub struct StateSnapshot<'a> {
     pub abort_reason: &'static str,
     /// Whether this is the run's final state write.
     pub is_final: bool,
+    /// The cumulative run wall time in seconds at this write.
+    pub wall_time_s: f64,
     /// The effective cumulative goals.
     pub goals: KmcGoals,
     /// The live context, including counters and normalization.
