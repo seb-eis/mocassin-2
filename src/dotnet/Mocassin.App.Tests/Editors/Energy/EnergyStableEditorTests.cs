@@ -4,7 +4,6 @@ using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Editing;
 using Mocassin.App.ViewModels.Editors.Energy;
 using Mocassin.App.ViewModels.Shell;
-using Mocassin.Core.Model.Energy;
 using Mocassin.Symmetry.Energy;
 
 namespace Mocassin.App.Tests.Editors.Energy;

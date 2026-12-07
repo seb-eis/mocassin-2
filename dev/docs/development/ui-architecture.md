@@ -188,8 +188,10 @@ master-detail document otherwise. The structure document and the stable-environm
 - **Geometry preview.** `IEnergyGeometryPreviewService`/`EnergyGeometryPreviewService` returns the unfiltered
   shell from the shared `EnergyGeometryContext` and marks filter membership. The ring control is read-only and the
   numeric filter table is authoritative.
-- **Deferred.** The cluster and site-energy documents, the editable matrix/CSV workflow, and the explicit
-  compile preview are 25A2. Parameterization usage, 3D, and build UI remain later specifications.
+- **Deferred.** The cluster and site-energy documents, the editable matrix/CSV workflow, the explicit compile
+  preview, the per-request document-owned compile CTS, and `EnergyCompileCancellationTests` are 25A2; 25A1 has no
+  compile request. The 25A1 Symmetry service exposes the shell preview only; the cluster geometry DTOs/methods are
+  added additively in 25A2. Parameterization usage, 3D, and build UI remain later specifications.
 
 ## Navigation and commands
 

@@ -49,7 +49,7 @@ public interface IEnergyGeometryPreviewService
     /// <param name="cellCountC">The supercell size along c.</param>
     /// <param name="diagnostics">The structured diagnostics on failure.</param>
     /// <returns>The shell, or <see langword="null"/> when the structure, cell, or centre cannot be resolved.</returns>
-    EnergyNeighbourShell? TryCreateShell(
+    public EnergyNeighbourShell? TryCreateShell(
         ModelDefinition model,
         CellSiteId centerSiteId,
         int cellCountA,

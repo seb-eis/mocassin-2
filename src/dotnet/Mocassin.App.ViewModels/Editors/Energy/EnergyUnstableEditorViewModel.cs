@@ -8,8 +8,6 @@ using Mocassin.App.ViewModels.Navigation;
 using Mocassin.App.ViewModels.Projects;
 using Mocassin.App.ViewModels.Shell;
 using Mocassin.Core.Diagnostics;
-using Mocassin.Core.Editing;
-using Mocassin.Core.Ids;
 using Mocassin.Core.Model.Energy;
 using Mocassin.Core.Model.Structure;
 using Mocassin.Symmetry.Energy;

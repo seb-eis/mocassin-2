@@ -1,10 +1,8 @@
 // SPDX-License-Identifier: MIT
 
 using System.Collections.Immutable;
-using Mocassin.App.ViewModels.Editors.Energy;
 using Mocassin.App.ViewModels.Editors.ModelTable;
 using Mocassin.App.ViewModels.Navigation;
-using Mocassin.App.ViewModels.Editors.Navigation;
 using Mocassin.App.ViewModels.Projects;
 using Mocassin.App.ViewModels.Shell;
 using Mocassin.Core.Diagnostics;

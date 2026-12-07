@@ -2,7 +2,6 @@
 
 using Avalonia.Automation;
 using Avalonia.Controls;
-using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using Mocassin.App.Tests.TestSupport;

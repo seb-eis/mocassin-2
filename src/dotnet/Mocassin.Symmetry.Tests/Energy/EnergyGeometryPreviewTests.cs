@@ -6,7 +6,6 @@ using Mocassin.Core.Model.Structure;
 using Mocassin.Core.Project;
 using Mocassin.Core.Units;
 using Mocassin.Symmetry.Energy;
-using Mocassin.Symmetry.Tests.TestSupport;
 
 namespace Mocassin.Symmetry.Tests.Energy;
 

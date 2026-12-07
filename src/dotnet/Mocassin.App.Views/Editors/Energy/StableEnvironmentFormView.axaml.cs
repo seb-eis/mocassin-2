@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 
 using Avalonia.Controls;
-using Avalonia.Input;
 using Avalonia.VisualTree;
 
 namespace Mocassin.App.Views.Editors.Energy;
