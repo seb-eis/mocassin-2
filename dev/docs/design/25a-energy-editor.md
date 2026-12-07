@@ -1,9 +1,12 @@
 # Design 25A — Energy editor
 
-Status: **design-review, frozen before implementation.** This is a design-only change for
-`change/25a-energy-editor`. It adds no production code, no tests, and no project/format/package change. This change
-declares `design-review` only; the working review is `.tmp/reviews/25a-energy-editor.md`; no committed review record
-is created; the design note is deleted before the merge. The freeze is on top of `main` at `5e5a306`.
+Status: **design-review, revised after round 1, frozen before implementation.** This is the revised design for
+`change/25a-energy-editor` after the round-1 `changes-required` review. It is a new design commit on top of the
+round-1 frozen design `f00df45`, not an amend; the branch base remains `main` at `5e5a306`. It adds no production
+code, no tests, and no project/format/package change. This change declares `design-review` only; the working review
+is `.tmp/reviews/25a-energy-editor.md`; no committed review record is created; the design note is deleted before
+the merge. The round-1 review document is available to the fresh reviewer as the round-1 working document; the delta
+is the §13 resolution table.
 
 This note resolves the energy-editor decisions left open by spec 25: the document/view-model architecture, the
 stable and unstable environment surfaces, the filter/enable semantics, the cluster geometry and mini-preview
@@ -82,7 +85,8 @@ storage/clipboard boundary methods, framework extensions, cross-editor invalidat
 24A change was five editors plus the framework; 25A is comparable or larger and carries two new public seams.
 A single 50-file review would be weak on the matrix, CSV, and preview evidence.
 
-Recommendation: deliver 25A as two reviewable changes on the same branch or as two branches:
+Accepted plan: deliver 25A as two reviewable changes on the same branch or as two branches, with 25A3 as the
+fallback if 25A2 is still large (§13):
 
 | Sub-slice | Scope | Acceptance |
 | --- | --- | --- |
@@ -90,9 +94,9 @@ Recommendation: deliver 25A as two reviewable changes on the same branch or as t
 | **25A2 — Clusters, site energies, and cost/compile preview** | Cluster table/detail/geometry/mini preview/permutation preview, site-energy matrix/bulk/CSV, full cost panel, `EnergyCompilePreviewService`/controller, usage/inspector integration | Spec-25 Clusters/Site-energies/Cost-preview rows; CSV; preview-vs-compiler; undo/redo; screenshots |
 
 If 25A2 is still too large after 25A1 lands, split at the matrix control: 25A2 clusters and cost/compile preview,
-25A3 site energies and matrix/CSV. The owner chooses between the two-change and three-change plan. This note
-designs both sub-slices because they share the document architecture; it does not silently narrow the requested
-25A scope.
+25A3 site energies and matrix/CSV. The owner accepted this two-change plan with the 25A3 fallback (§13). This
+note designs both sub-slices because they share the document architecture; it does not silently narrow the
+requested 25A scope.
 
 ### 1.5 Normative pages in the implementation change
 
@@ -102,8 +106,18 @@ The implementation commit updates:
   navigation/explorer/command sets, the matrix control, the energy preview controller, and the boundary
   additions.
 - `dev/docs/development/ui-interaction-contract.md` §8: record the filter-table and matrix exceptions to the
-  one-tab-stop rule, the matrix roving active cell, `Enter`/`Escape` cell editing, and the tab path from the
-  selection surface to the detail.
+  one-tab-stop rule, the matrix roving active cell, `Enter`/`Escape` cell editing, the nested-editor gesture
+  scope, and the tab path from the selection surface to the detail.
+- `dev/docs/specifications/spec-25-model-editors-energy-lattice-simulations.md` "Interfaces and contracts":
+  amend "Each editor is a master-detail document over the spec-24A framework and the spec-23B edit coordinator."
+  to "Each editor is a master-detail **or form** document over the spec-24A framework and the spec-23B edit
+  coordinator. List/table surfaces use master-detail; single-object editors (the stable environment and the
+  site-energy matrix) may use the form shape." This is the owner-approved implementation-page amendment
+  (2026-12-07) recorded in [D-21](#2-settled-decisions).
+- `dev/docs/specifications/spec-24b-model-editors-transitions.md` §4: amend the matrix-control paragraph to
+  "renders read-only by default; an optional edit handler enables cell editing for the site-energy matrix; the
+  24B previews use the read-only mode." This is the owner-approved wording change recorded in
+  [D-21](#2-settled-decisions).
 - `docs/user-guide/energy.md`: author the stable/unstable environments, filters, clusters, site energies, and
   the cost/compile preview from the GUI; describe the matrix and CSV workflows.
 - `docs/reference/energy.md`: add the matrix/CSV input shape and the preview/compile-preview outputs that are
@@ -144,6 +158,12 @@ These are fixed and are not reopened by this design.
 | D-18 | **The pre-apply gate is the shared `EnergyGeometryValidator`**, run synchronously on the candidate model before commit; the Core `ProjectEditor` continues to run `ProjectValidator`. This catches the Symmetry-owned `ENM002`/`ENM009`–`ENM013`/`ENM017`/`ENM019` before the coordinator accepts the edit. |
 | D-19 | **No new App UI dependency.** The matrix, ring diagram, and 2D preview are first-party controls. CSV and paste use Avalonia's existing storage/clipboard through new app-local contract methods. |
 | D-20 | **One new diagnostic navigation provider owns all six energy domains.** `interactionFilter` and `siteEnergyEntry` route to the owning environment/site best-effort because `ModelPath` carries no item index; the message names the item and the editor-owned check marks the exact row/cell. |
+| D-21 | **Spec-25 form amendment (owner-approved 2026-12-07).** List/table surfaces use the master-detail framework; single-object editors (the stable environment and the site-energy matrix) may use the form document shape. The implementation change amends spec-25 "Interfaces and contracts" as quoted in §1.5 and updates `spec-24b` §4 to "read-only by default; optional edit handler." |
+| D-22 | **Compile-preview cancellation is per request and document-owned.** Each energy document's panel owns its CTS and task; the singleton cache/runner accepts the token and never owns a CTS or a shared in-flight task. Closing a document or switching/replacing its project scope cancels only that document's request. |
+| D-23 | **Nested-editor gesture scope.** The shared document view yields `Escape`/`Delete`/`Ctrl+N`/`Ctrl+D` when focus is inside a `NestedEditorScope` (filter table, offset list, matrix) and always honors `args.Handled`; the nested surface owns the key. |
+| D-24 | **Form-navigation seam.** `ModelEditorViewModel.TryNavigate(ModelPath, NavigationIntent)` is virtual; `ModelEditorDocumentViewModel` delegates to it. The master-detail base uses the table; the form editors resolve `siteEnergySet` (site id) to a matrix row/page and `siteEnergyEntry` (particle id) to a matrix column/first matching row, and `stableEnvironment` properties to the form fields. |
+| D-25 | **Unstable row model.** The unstable editor is `ModelEditorViewModel<UnstableSiteRowModel>` where the row carries the `CellSite` and its `UnstableEnvironment?`; a foreign environment edit changes the row value and marks an open detail conflicted. |
+| D-26 | **Pair images and pair geometries are distinct quantities.** `EnergyCostPreview.PairImageCount` is sampled radial images (advisory-only); `TryCreatePairPreview().Length` and `CompiledEnergyModel.PairGeometries.Length` are reduced directed geometries; distinct `EnergyId`/`PairTables.Length` are unique pair tables. The compiled DTO exposes `PairGeometryCount`/`PairTableCount`, not an image count. |
 
 ## 3. Architecture and document/view-model layout
 
@@ -170,6 +190,15 @@ These are fixed and are not reopened by this design.
 - The energy navigation provider owns `stableEnvironment`, `unstableEnvironment`, `interactionFilter`,
   `cluster`, `siteEnergySet`, and `siteEnergyEntry`. It shares the session/workspace/document/factory/layout
   dependencies of the existing provider and applies `Activate`/`SelectObject`/`FocusProperty`.
+- **Form navigation seam (D-24).** `ModelEditorViewModel` gains
+  `public virtual bool TryNavigate(ModelPath path, NavigationIntent intent)`; the master-detail base reproduces
+  the current `ObjectId`-based select/focus behavior, and `ModelEditorDocumentViewModel.TryNavigate` delegates to
+  it instead of calling the non-virtual `RequestSelection` directly. The form editors override it:
+  - stable form: `stableEnvironment` + `Guid.Empty` focuses the cutoff/filter section named by `path.Property`;
+  - site-energy form: `siteEnergySet` (path object id = site id) resets the site filter/page as needed, selects
+    the matrix row, and focuses the matrix; `siteEnergyEntry` (path object id = particle id) selects the particle
+    column and the first row with an entry for that particle (or the first row) and focuses the matrix cell. The
+    matrix selection is `MatrixViewModel.ActiveRow`/`ActiveColumn`, not a table row.
 - The form documents are still `ModelEditorDocumentViewModel` subclasses, so the document key, dirty marker,
   inspector, and close/dispose path are unchanged.
 
@@ -180,8 +209,9 @@ View models (`src/dotnet/Mocassin.App.ViewModels/Editors/Energy/`):
 ```text
 EnergyStableEditorViewModel.cs                 form editor; owns StableEnvironmentFormViewModel + preview
 EnergyStableEditorViewModelFactory.cs
-EnergyUnstableEditorViewModel.cs               master-detail over unstable CellSite rows
+EnergyUnstableEditorViewModel.cs               master-detail over UnstableSiteRowModel rows
 EnergyUnstableEditorViewModelFactory.cs
+UnstableSiteRowModel.cs                        (CellSite Site, UnstableEnvironment? Environment)
 EnergyClustersEditorViewModel.cs               master-detail over Cluster rows
 EnergyClustersEditorViewModelFactory.cs
 EnergySiteEnergiesEditorViewModel.cs           form editor; owns SiteEnergyMatrixViewModel + preview
@@ -200,8 +230,8 @@ EnergyFilterTableViewModel.cs                  nested filter list/selection/form
 EnergyFilterRowViewModel.cs
 SiteEnergyMatrixViewModel.cs                   matrix data, paging, edit/paste/CSV commands
 SiteEnergyMatrixCsv.cs                         CSV parse/write (pure)
-EnergyCostPreviewViewModel.cs                  shared cost/compile panel VM
-EnergyPreviewController.cs                     advisory scheduler + compile cache/source seam
+EnergyCostPreviewViewModel.cs                  per-document cost/compile panel VM; owns the compile CTS/task
+EnergyPreviewController.cs                     completed compile cache + internal source seam (owns no CTS)
 ```
 
 Symmetry (`src/dotnet/Mocassin.Symmetry/Energy/`):
@@ -213,6 +243,7 @@ EnergyNeighbourShell.cs
 EnergyNeighbourPoint.cs
 ClusterGeometryPreview.cs
 ClusterGeometryPoint.cs
+Internal/ClusterGeometryClassifier.cs          shared duplicate/ring classification
 ```
 
 Packages (`src/dotnet/Mocassin.Packages/Energy/`):
@@ -236,6 +267,7 @@ Energy/EnergyRingDiagramControl.axaml(.cs)
 Energy/ClusterMiniPreviewControl.axaml(.cs)
 Energy/EnergyCostPreviewView.axaml(.cs)
 Matrix/MatrixControl.axaml(.cs)                shared read-only/editable matrix presentation
+NestedEditorScope.cs                           attached focus-scope marker for nested editors
 ```
 
 Shared view-model additions:
@@ -264,11 +296,21 @@ Editors/Sites/SiteProjection.cs                extracted from CellSiteDetailView
   form/detail.
 - **Matrix control (D-9).** The 24B slice 2 matrix control was planned but is not implemented. 25A introduces the
   shared `MatrixViewModel`/`MatrixControl` with an optional `IMatrixEditHandler`; the 24B previews later pass
-  `null` and render read-only. Spec-24B §4's "read-only" sentence is amended in the 24B slice 2 change (or in
-  25A if that change lands first) to "read-only by default; an optional edit handler enables cell editing."
-- **Storage and clipboard (D-10/D-19).** `IStorageService` gains `OpenTextAsync`/`SaveTextAsync` for a picked text
-  file; `IClipboardService` gains `GetTextAsync`. Implementations live in `AvaloniaStorageService`/
-  `AvaloniaClipboardService` and use Avalonia's storage/clipboard APIs. View models stay `System.IO`-free.
+  `null` and render read-only. Spec-24B §4's "read-only" sentence is amended in this implementation change to
+  "read-only by default; an optional edit handler enables cell editing for the site-energy matrix; the 24B
+  previews use the read-only mode" (§1.5, D-21).
+- **Form navigation (D-24).** `ModelEditorViewModel.TryNavigate(ModelPath, NavigationIntent)` is virtual; the
+  master-detail base uses the table, and the form editors resolve matrix row/column and form-field targets. The
+  document view delegates to the editor, so a form with an empty `Table` is navigable by `siteEnergySet`,
+  `siteEnergyEntry`, and `stableEnvironment` paths.
+- **Nested gesture scope (D-23).** `NestedEditorScope` is an attached focus-scope marker on the filter table,
+  offset list, and matrix root. The shared `ModelEditorDocumentView` tunnel handler returns without acting when
+  `args.Handled` is true or the focused element is inside a scope; the nested control then owns
+  `Escape`/`Delete`/`Ctrl+N`/`Ctrl+D`. This is a framework extension recorded in `ui-interaction-contract.md` §8.
+- **Storage and clipboard (D-10/D-19).** `IStorageService` gains `OpenTextAsync`/`SaveTextAsync` with the exact
+  result records in §10.3; `IClipboardService` gains `GetTextAsync`. Implementations live in
+  `AvaloniaStorageService`/`AvaloniaClipboardService` and use Avalonia's storage/clipboard APIs. View models stay
+  `System.IO`-free.
 - **Usage index (D-16).** `ModelObjectRef` gains stable refs for cluster, site-energy set, stable environment,
   unstable environment, and parameterization template; `ModelUsageKind` gains `ParameterizationTemplate`. The
   index walks site-energy entries and parameterization template energy sets.
@@ -293,9 +335,14 @@ Editors/Sites/SiteProjection.cs                extracted from CellSiteDetailView
   pipeline. Inline errors from `ProjectEditor` rejections and the form's own checks are routed through
   `ErrorMessage`; warnings stay `WarningMessage`.
 - Selection: the master-detail documents use the shared `ModelTableViewModel`/`ModelTableSurface` (one tab
-  stop, `Enter`/double-click, `Ctrl+N`/`Delete`/`Ctrl+D`). The form documents have no row selection; their
-  first actionable field is the cutoff/matrix. The stable form's filter list is a nested selection surface with
-  its own one-tab-stop rule.
+  stop, `Enter`/double-click, `Ctrl+N`/`Delete`/`Ctrl+D`). The form documents have no table selection; their
+  first actionable field is the cutoff/matrix. The stable form's filter list and the site-energy matrix have
+  their own one-tab-stop selection surfaces; navigation uses `TryNavigate` (D-24), not `Table.SelectObject`.
+- Nested gestures (D-23): when focus is inside the filter table, offset list, or matrix, the document view does
+  not run its document-scoped `Escape`/`Delete`/`Ctrl+N`/`Ctrl+D`; the nested control handles the key. The
+  document handler also returns when `args.Handled` is already true. The result is that `Delete` removes the
+  selected filter/offset, not the parent environment/cluster, and `Escape` cancels a matrix cell rather than
+  reverting the whole detail.
 - Read-only sessions: every Add/Remove/Duplicate/Apply/Import/Paste command is disabled; the form/detail shows the
   shared read-only banner. A forced coordinator call returns `ReadOnly` and changes nothing.
 
@@ -306,10 +353,12 @@ Editors/Sites/SiteProjection.cs                extracted from CellSiteDetailView
   level. The four tabs are opened from the `Energy` explorer root, matching the `Model`/`Transitions` roots.
 - **Forms where the domain is singleton/matrix** match the delivered structure form and the matrix spec. A
   synthetic one-row table would waste the master pane and abuse Add/Remove; a nested section selector would
-  repeat the rejected 24B shape.
+  repeat the rejected 24B shape. This is not a silent contradiction of spec-25: the owner approved the
+  implementation-page amendment (D-21) "list/table surfaces use master-detail; single-object editors may use the
+  form shape", and §1.5 lists the spec-25 update.
 - **The filter list is a child** of the stable/unstable environment, not a model domain; a full
   `ModelEditorViewModel` for it would be a shallow second editor. Its interaction rules are still shared and
-  tested.
+  tested, including the `NestedEditorScope` gesture precedence.
 
 ## 4. Stable environment
 
@@ -320,8 +369,8 @@ Editors/Sites/SiteProjection.cs                extracted from CellSiteDetailView
 
 - cutoff field in Å (the shared `NumericExpression` grammar, invariant culture, positive finite); the candidate
   is the current project's stable environment with the edited cutoff;
-- a live totals summary: stable P1 positions, pair images, unique pair tables, estimated memory (the stable-only
-  subset of the shared pair preview, §4.3);
+- a live totals summary: stable P1 positions, stable pair images and pair geometries, unique pair tables,
+  estimated memory (the stable-only subset of the shared pair preview, §4.3);
 - the filter list and detail (§4.1.1);
 - the radial diagram (§4.2);
 - the cost/compile panel (§8).
@@ -353,6 +402,11 @@ Apply builds `new StableEnvironment(cutoff, enabledFilters)` and calls
 - Enabled semantics (D-5): unchecked rows remain visible for comparison and preview but are excluded from the
   committed `Filters` array. After Apply, the committed model has only enabled rows, so a disabled row disappears
   on reload. Revert restores the authored rows (all enabled).
+- **Staged index and two candidate models.** Each row carries its staged index in the full form list. The
+  **shell** request uses a model copy with the full staged filter list (enabled + disabled), so a disabled row
+  can still be highlighted and `EnergyNeighbourPoint.FilterIndices` refer to the staged list. The
+  **cost/totals** request uses the enabled-only candidate model. The selected row highlights the shell points
+  whose `FilterIndices` contain its staged index; the totals ignore disabled rows.
 - Inline checks: `start >= 0`, `start <= end`, `end <= cutoff` (`ENM003`); distinct known sites (`ENM004`);
   duplicate/mirrored stable filter (`ENM005`, warning); unstable Site A equals the environment site (`ENM004`).
   The exact row/field is marked. Validator diagnostics that name a `start`/`siteAId`/`siteBId` property focus
@@ -374,11 +428,11 @@ Apply builds `new StableEnvironment(cutoff, enabledFilters)` and calls
 The stable form has a `Diagram centre` picker over stable sites above the control; selecting a filter sets it
 to that filter's Site A. The unstable form fixes it to the environment site.
 
-Data source: `IEnergyGeometryPreviewService.TryCreateShell(model, centerSiteId, 1, 1, 1, out diagnostics)` for
-the selected centre. The service samples the shell
-with the same kernel as compilation and marks filter membership; it does not compile or re-derive symmetry. The
-totals summary uses `IEnergyPreviewService.TryCreatePairPreview(...,1,1,1)` filtered to stable–stable pairs, and
-`TryCreatePreview` for the total memory; see §4.3.
+Data source: `IEnergyGeometryPreviewService.TryCreateShell(shellModel, centerSiteId, 1, 1, 1, out diagnostics)`
+for the selected centre, where `shellModel` carries the **full staged filter list** (§4.1.1). The service samples
+the shell with the same kernel as compilation and marks filter membership; it does not compile or re-derive
+symmetry. The totals summary uses `IEnergyPreviewService.TryCreatePairPreview(enabledModel, 1, 1, 1)` filtered to
+stable–stable pairs, and `TryCreatePreview(enabledModel, 1, 1, 1)` for the total memory; see §4.3.
 
 The control is a first-party `UserControl` with a `Canvas`/drawing pass and a `Mocassin.*` token palette. It is
 not a focus stop; the filter list drives the selection. High contrast and font scale use the token roles and the
@@ -391,14 +445,16 @@ The summary shows:
 | Quantity | Source |
 | --- | --- |
 | Stable P1 positions | `EnergyCostPreview.StableP1PositionCount`, or the stable subset of the compiled positions after a compile |
-| Pair images | `PairInteractionPreview` array filtered to stable–stable, `.Length`; the total `EnergyCostPreview.PairImageCount` is labelled "all environments" if shown |
+| Stable pair images | `Σ max(1, preview.EquivalentImages.Length)` over stable–stable `PairInteractionPreview`s. This is a presentation count over the shared pair preview; it is not the preview array length. |
+| Stable pair geometries | the number of stable–stable `PairInteractionPreview`s (reduced directed shells) |
 | Unique pair tables | distinct `EnergyId` in the stable–stable filtered preview |
 | Estimated table memory | unique stable tables × (authored particle count + 1)² × 8 bytes (the spec-05 formula; +1 is the implicit void), plus the cluster total from `EnergyCostPreview` in the full panel |
 | Selected shell | the selected centre's shell point count and distinct sites |
 
-The stable-only filter is a presentation filter over the shared preview; it does not re-sample. The total cost
-panel uses `EnergyCostPreview` unchanged. The panel labels the supercell as `(1,1,1) per unit cell`; 25A has no
-supercell input.
+The stable-only filter is a presentation filter over the shared enabled preview; it does not re-sample. The
+total cost panel uses `EnergyCostPreview` for the global `PairImageCount` (sampled radial images) and adds a
+separate `PairGeometryCount` from `TryCreatePairPreview().Length` (the reduced directed shells); the two are
+never equated. The panel labels the supercell as `(1,1,1) per unit cell`; 25A has no supercell input.
 
 ### 4.4 Cutoff warning
 
@@ -420,10 +476,16 @@ diagnostics.
 
 ### 5.1 Table rows, custom and inherited
 
-`EnergyUnstableEditorViewModel : ModelEditorViewModel<CellSite>` projects **every unstable reference site**, not
-only authored environments:
+`EnergyUnstableEditorViewModel : ModelEditorViewModel<UnstableSiteRowModel>` projects **every unstable reference
+site**, not only authored environments. `UnstableSiteRowModel` is the immutable view-model pair
+`(CellSite Site, UnstableEnvironment? Environment)`:
 
-`GetModels(project) = project.Structure.Sites.Where(Stability == Unstable)`; `GetId(site) = site.Id.Value`.
+`GetModels(project) =` for each unstable `CellSite`, `new UnstableSiteRowModel(site, project.FindEnvironment(site.Id))`;
+`GetId(row) = row.Site.Id.Value`; `ToRow` and `CreateDetailFor` use both parts. `IsValueChanged` compares the
+row model, so a foreign edit to the environment's cutoff/filters changes the row value and the base
+`OnProjectChanged` marks the open detail conflicted (F9). The detail additionally compares its attached
+environment snapshot in `RefreshOptions` and calls `MarkConflict` if it changed; the row model is the primary
+seam.
 
 | Column | Meaning |
 | --- | --- |
@@ -438,8 +500,8 @@ only authored environments:
   entry), or for the first inherited site when no site is selected. If every site is custom, it reports that no
   inherited site remains.
 - `Remove`/`Delete` removes the authored environment for a custom row and reverts the site to inherited; for an
-  inherited row the row is read-only (`IsReadOnlyObject` returns true) so Remove/Duplicate are disabled and the
-  detail offers `Customize`.
+  inherited row the row is read-only (`IsReadOnlyObject` looks up the row model and returns true when
+  `Environment is null`) so Remove/Duplicate are disabled and the detail offers `Customize`.
 - `Duplicate` copies the selected custom environment to the next inherited site (if any) as one undo entry;
   otherwise it reports that no inherited site remains. The detail's copy action is the primary path.
 - The table's severity comes from the `unstableEnvironment`/`interactionFilter` diagnostics for the site id.
@@ -461,6 +523,10 @@ only authored environments:
   site the shared preview already includes the effective inherited pairs, so the count is the compiler's count.
 - The detail's `CanApply` requires a valid cutoff and valid enabled filters; the geometry preview shows the
   `EnergyGeometryValidator` errors, and the synchronous pre-apply gate in §4.5 blocks Apply on any error.
+- **Foreign-edit conflict (F9)**: the base `OnProjectChanged` compares the `UnstableSiteRowModel` (site +
+  environment), so an environment cutoff/filter edit from another document produces a value-changed row and the
+  open detail's conflict banner. The detail's `RefreshOptions` also compares its attached environment snapshot.
+  `EnergyRefreshTests` pins this case.
 
 ### 5.3 Ring diagram
 
@@ -510,6 +576,8 @@ filter's Site A is fixed; the diagram highlights the matching stable partners. T
   environment, the detail shows `ENM007` and disables Apply.
 - **Offset list**: an ordered list of `ClusterOffsetRowViewModel` (Index, A/B/C, Resolved site, Distance, Status).
   Add appends a zero offset; Remove removes the selected; Move up/down reorders (the order is semantic).
+  `Ctrl+N` adds, `Delete` removes the selected offset, and `Ctrl+D` duplicates the selected offset; the offset
+  list is a `NestedEditorScope` so the document view yields these keys.
 - **Offset fields**: three expression-capable fractional fields (the shared `NumericExpression`), plus `Pick
   site`. Picking a site sets the offset to `target.Fractional - centre.Fractional` without trimming; the service
   resolves the nearest periodic image. The numeric row is authoritative.
@@ -710,6 +778,10 @@ internal sealed class MatrixViewModel
   corners, `Shift+arrows` extend a rectangular selection, `Enter` opens the inline cell editor, `Escape` cancels,
   `Tab` leaves the matrix. `Ctrl+C`/`Ctrl+V` use the handler and clipboard. The inline editor is a single-line
   `TextBox` parsed by `NumericExpression`; it commits on `Enter`/focus loss and cancels on `Escape`.
+- **Nested-editor scope (D-23).** The matrix root is a `NestedEditorScope`. `Delete` clears the active cell to
+  0 in the form (it does not remove a site-energy document object); `Ctrl+N`/`Ctrl+D` are no-ops in the matrix;
+  `Escape` cancels an open cell editor and otherwise leaves the matrix, never reverts the whole form. The shared
+  document view yields these keys because the focused element is inside the scope and it honors `args.Handled`.
 - Accessibility: the matrix has a table role and a name; row/column counts and the active cell
   ("Site O, particle Vc, energy -0.5 eV") are announced; a disabled cell is announced as "not available"; an
   invalid cell carries its error. The control's focus ring uses `FocusBrush` with thickness; the active cell is
@@ -720,10 +792,15 @@ internal sealed class MatrixViewModel
 
 ### 7.3 Bulk actions
 
+- **Bulk no-op rule.** Each bulk action builds its typed step list first. If the list is empty, it returns an
+  accepted no-change `ProjectEditResult(project, null, [])` and does **not** call `BulkEditComposer.Compose`,
+  which throws on an empty sequence. If the list has one step, it calls that step directly; two or more steps use
+  `BulkEditComposer.Compose`. The coordinator then raises no `ProjectChanged` and records no undo entry; the
+  panel shows "No changes."
 - **Zero row**: clears every entry for the active row's site (`SetSiteEnergies` with an empty/cleared set or
-  `ClearSiteEnergies`), one undo entry. If already zero, the command is a no-op.
+  `ClearSiteEnergies`), one undo entry. If already zero, the step list is empty and the no-op rule applies.
 - **Zero column**: clears the active particle's entry across every site; one `BulkEditComposer` fold and one undo
-  entry.
+  entry. If no site has an entry for the column, the step list is empty and the no-op rule applies.
 - **Copy**: the rectangular selection (default the active cell) is written to the clipboard as TSV, invariant
   round-trip values, row-major, no header. **Paste**: reads TSV at the active cell's top-left; each cell is
   parsed; a value outside `[-100, 100] eV`, a non-finite value, a disabled/invalid cell, or a rectangle that
@@ -740,7 +817,7 @@ internal sealed class MatrixViewModel
 
 ```text
 Site,O2-,Vacancy
-Ce,
+Ce,,
 O,-0.5,0
 O transition,,1.25
 ```
@@ -755,8 +832,10 @@ O transition,,1.25
   `[-100, 100] eV` is an error with the line/row/column/name. Empty means 0.
 - **Error handling**: parse the whole file and collect every error; if any error exists, change nothing, show the
   error list, and create no undo entry. On success, replace all authored site energies (clear sites with no
-  entries, set the rest) as one `BulkEditComposer` fold and one undo entry. The button/label says
-  "Import (replace all)" and the panel explains that the undo restores the previous matrix.
+  entries, set the rest) using the §7.3 bulk no-op rule: an empty step list is an accepted no-change ("No
+  changes"), one step is applied directly, and two or more are one `BulkEditComposer` fold and one undo entry.
+  The button/label says "Import (replace all)" and the panel explains that the undo restores the previous
+  matrix.
 - Round-trip: export → import with no edits produces the same model values. A renamed site/particle makes the old
   header fail with a clear message; the user re-exports. Site and particle names are unique in a valid project
   (the Core validators reject duplicates), so the header is unambiguous; a loaded invalid project with a
@@ -764,9 +843,10 @@ O transition,,1.25
 - Encoding/units are explicit in the user guide and the import error text. The CSV is user data, not a project
   format; it is not in `contracts/manifest.json`.
 
-File access goes through the new `IStorageService.OpenTextAsync`/`SaveTextAsync`; the parse/write logic lives in
-the pure `SiteEnergyMatrixCsv` class and is unit-tested without a UI. The file size is bounded (for example, a
-32 MiB cap and a row/column cap matching the model limits) before parsing; an over-limit file is an error.
+File access goes through the new `IStorageService.OpenTextAsync`/`SaveTextAsync` with the exact result records
+and cancellation/error contract in §10.3; the parse/write logic lives in the pure `SiteEnergyMatrixCsv` class and
+is unit-tested without a UI. The open call passes a 32 MiB cap; the parser also checks the text length and the
+row/column caps matching the model limits. An over-limit file is an inline error and changes nothing.
 
 ### 7.5 Inline validation and highlighting
 
@@ -777,8 +857,9 @@ the pure `SiteEnergyMatrixCsv` class and is unit-tested without a UI. The file s
 - Unstable-site rows carry the `barrier` marker; a non-zero barrier cell is highlighted with the marker and its
   value.
 - Apply builds the sparse `SiteEnergySet` entries for every site with non-zero values, runs the Core editor
-  `SetSiteEnergies` per affected site in one `BulkEditComposer` fold (or `ClearSiteEnergies` for cleared sets),
-  and records one undo entry. `ENM014`/`ENM015` reject; `ENM016` is a warning and does not block.
+  `SetSiteEnergies` per affected site (or `ClearSiteEnergies` for cleared sets) using the §7.3 bulk no-op rule,
+  and records one undo entry when at least one step changes. `ENM014`/`ENM015` reject; `ENM016` is a warning and
+  does not block.
 
 ### 7.6 Invalid entries
 
@@ -793,21 +874,24 @@ undoable instead of hiding it.
 
 ### 8.1 Advisory panel
 
-`EnergyCostPreviewViewModel` wraps a shared `EnergyPreviewController` and renders:
+`EnergyCostPreviewViewModel` is the per-document panel over `IEnergyPreviewService` and the shared
+`EnergyPreviewController` (completed compile cache) and renders:
 
 | Row | Source |
 | --- | --- |
 | Stable P1 positions | `EnergyCostPreview.StableP1PositionCount` |
-| Pair images | `EnergyCostPreview.PairImageCount` |
-| Unique pair tables | `EnergyCostPreview.UniquePairInteractionCount` |
+| Pair images (all environments) | `EnergyCostPreview.PairImageCount` — sampled radial images; advisory only (no compiled image count) |
+| Pair geometries | `TryCreatePairPreview(...,1,1,1).Length` — reduced directed shells |
+| Unique pair tables | `EnergyCostPreview.UniquePairInteractionCount` (distinct `EnergyId`) |
 | Clusters | `EnergyCostPreview.ClusterCosts.Length` |
 | Unique permutations | sum of `ClusterCosts[].UniquePermutationCount` (and per-cluster rows) |
 | Estimated memory | `EnergyCostPreview.EstimatedMemoryBytes` (human-readable) |
-| Estimated rules | `—` until a compile; then the compiled `RuleCount` (labelled compiled) |
+| Estimated rules | `—`: no energy-only rule estimate. The spec-07 `EstimatedRuleCount` belongs to the transition preview/25C; the compiled panel shows the **actual** `RuleCount` after a compile (labelled actual, not estimated). |
 
-The panel labels the advisory counts "advisory, per unit cell (1,1,1)"; it never claims a compiled count. The
-cluster per-row raw/unique counts are shown in the cluster detail; the panel shows the totals and the largest
-clusters. A null preview shows the diagnostics and "Preview unavailable", not zeros.
+The panel labels the advisory counts "advisory, per unit cell (1,1,1)"; it never claims a compiled pair-image
+count or a compiled rule estimate. The cluster per-row raw/unique counts are shown in the cluster detail; the
+panel shows the totals and the largest clusters. A null preview shows the diagnostics and "Preview unavailable",
+not zeros.
 
 ### 8.2 Debounce and cancellation
 
@@ -816,12 +900,15 @@ clusters. A null preview shows the diagnostics and "Preview unavailable", not ze
   result through `IUiDispatcher`. A newer edit increments the version token and discards the older result. The
   preview service's own cache is keyed by the energy/structure/model hashes and cell counts, so repeated calls
   are cheap and deterministic.
-- Compile: an explicit `Compile preview` command creates a `CancellationTokenSource`, runs the controller off the
-  UI thread with an indeterminate progress/cancel state, and posts the result. Cancel throws
-  `OperationCanceledException` through the source; the panel says "Cancelled" and clears the compiled summary
-  (see §8.4). No partial result is shown.
-- Both schedulers are disposed on document close; the compile CTS is cancelled on dispose. The harness's
-  handler-count baseline catches leaks.
+- Compile: the `EnergyCostPreviewViewModel` (one per energy document) owns a per-request
+  `CancellationTokenSource` and task. The explicit `Compile preview` command cancels only its panel's previous
+  request, starts a new CTS, and runs the singleton runner off the UI thread with an indeterminate progress/cancel
+  state. The panel posts the result; cancel throws `OperationCanceledException` through the runner and the panel
+  says "Cancelled" and clears the compiled summary (see §8.4). No partial result is shown.
+- Document close, the panel's `Replaced`/project-scope switch, and a new request from the same panel cancel only
+  that panel's CTS. Another panel's request is untouched. The singleton runner/cache owns no CTS and no shared
+  in-flight task; it accepts the panel token. Both schedulers are disposed on document close; the panel's CTS is
+  cancelled on dispose. The harness's handler-count baseline catches leaks.
 
 ### 8.3 Compile preview service and DTO
 
@@ -833,7 +920,7 @@ namespace Mocassin.Packages.Energy;
 public sealed record EnergyCompilePreview(
     string? ModelSignature,
     long StablePositionCount,
-    long PairImageCount,
+    int PairGeometryCount,
     int PairTableCount,
     int ClusterTableCount,
     int ClusterOccupationCount,
@@ -854,9 +941,12 @@ public sealed class EnergyCompilePreviewService
   `ModelSignature = null`, zero counts, and the diagnostics, and does not invoke the compiler.
 - On success it compiles the whole project with a stateless `ModelCompiler` (through the internal
   `CompilePreviewRunner`) and maps the compiled model counts. It writes nothing, applies no parameterization,
-  returns no `Compilation` type, and is deterministic for a snapshot.
+  returns no `Compilation` type, and is deterministic for a snapshot. `PairGeometryCount` is
+  `CompiledEnergyModel.PairGeometries.Length`; `PairTableCount` is `PairTables.Length`. The DTO deliberately has
+  **no pair-image count**: the compiled model stores reduced directed geometries, not sampled radial images.
 - Cancellation passes to the compiler and throws `OperationCanceledException`; no partial DTO is returned. A
-  compiler failure returns a null signature with the compiler diagnostics.
+  compiler failure returns a null signature with the compiler diagnostics. The runner accepts the caller's token;
+  it owns no token source.
 - The internal `CompilePreviewRunner` (validate + compile) is shared with 24B slice 5's transition preview later;
   it is internal and not a public interface. The app's `IEnergyCompilePreviewSource` production adapter calls the
   public service; the internal controller uses it for tests.
@@ -865,26 +955,32 @@ public sealed class EnergyCompilePreviewService
 - Spec 25's "compiled model summary from spec-08" is this DTO plus the spec-08 count projection; the panel does
   not link to a raw JSON view (the app has no Compilation reference).
 
-### 8.4 Cache and staleness
+### 8.4 Cache, request ownership, and staleness
 
-- One app-internal `EnergyPreviewController` (singleton) owns the compiled LRU and the compile
-  `CancellationTokenSource`/in-flight task. It does not own the advisory scheduler: each
-  `EnergyCostPreviewViewModel` owns one `PreviewScheduler` and calls the controller's advisory method, so the
-  debounce is per visible panel.
-  - The compiled LRU is bounded to four `EnergyCompilePreview` entries keyed by
-    `ProjectHasher.ComputeDocument(project)` (the spec says "last compiled model keyed by document hash").
-  - The compile CTS/task is shared by all panels; a new request joins the in-flight task or cancels it when the
-    document hash changed.
-- `EnergyCostPreviewViewModel.IsStale` compares the current document hash to the cached entry's hash. `Edited`,
+- **Ownership (D-22).** Each `EnergyCostPreviewViewModel` owns its per-request `CancellationTokenSource` and
+  task. It is the only owner and subscriber of that request. The singleton `EnergyPreviewController` is a
+  completed-result LRU only: it stores up to four `EnergyCompilePreview` entries keyed by
+  `ProjectHasher.ComputeDocument(project)` and never owns a CTS or a shared in-flight task. The singleton
+  `EnergyCompilePreviewService`/`IEnergyCompilePreviewSource` runner accepts the panel token and compiles with it.
+- **Request flow.** The panel checks the LRU for the current document hash first. On a hit it shows the cached
+  DTO without a compile. On a miss it creates a CTS, calls the source with `(project, token)`, and on success
+  stores the DTO in the LRU. A cancelled or failed request is not cached.
+- **Cancellation.** Closing the document cancels only that panel's CTS. A `Replaced`/project-scope switch cancels
+  that panel's CTS and clears its compiled result; a new request from the same panel cancels its previous CTS.
+  Another panel's request is never cancelled. Two panels may compile the same hash concurrently; each owns its
+  token, and the completed LRU is last-writer-wins by hash (the DTOs are deterministic for that hash).
+- `EnergyCostPreviewViewModel.IsStale` compares the current document hash to the displayed entry's hash. `Edited`,
   `Undo`, `Redo`, and `Replaced` refresh the hash; `Saved` does not. A stale panel **clears the compiled counts**
   and shows "Stale — compile again", so it never presents old counts as current. The advisory panel recomputes
   automatically.
 - The cache is keyed by the document hash, not the `Project` reference, so a reload/recovery with the same content
-  reuses the entry and a new content does not. A hash collision is cryptographically negligible; a cache hit also
+  reuses the entry and new content does not. A hash collision is cryptographically negligible; a cache hit also
   checks the signature/count fields for sanity.
-- The controller serializes compiles: a second request while one is in flight awaits/returns the same task; a new
-  document hash cancels the old compile and starts the new one. The production source is injectable for the
-  counting test.
+- **Tests.** `EnergyPreviewTests`/`EnergyCompileCancellationTests`: two panels compile independently and one
+  cancel does not cancel the other; closing one panel while compiling leaves the other's request running;
+  `Replaced`/project-scope switch cancels the old request and starts the new hash; a cancelled request is not
+  cached; a completed hash is served from the LRU without a second source call; the source receives the panel
+  token.
 
 ### 8.5 Diagnostics and no partial result
 
@@ -899,19 +995,22 @@ public sealed class EnergyCompilePreviewService
 
 The acceptance test (and the panel after a compile) uses the mapping:
 
-| Advisory | Compiled |
-| --- | --- |
-| `StableP1PositionCount` | stable positions in `CompiledModel.Structure.Positions` |
-| `PairImageCount` | `CompiledEnergyModel.PairGeometries.Length` (equal to `TryCreatePairPreview().Length`, the spec-08 cross-check) |
-| `UniquePairInteractionCount` | `CompiledEnergyModel.PairTables.Length` (distinct `EnergyId`) |
-| `ClusterCosts[i].UniquePermutationCount` | the matching `CompiledClusterTable.OccupationCount` |
-| `EstimatedMemoryBytes` | advisory only; no compiled equivalent |
-| `—` (advisory) | `CompiledEnergyModel.ClusterTables.Length`, `ClusterOccupationCount`, `RuleCount`, `CollectionCount`, `SimulationCount` |
+| Advisory quantity | Compiled counterpart | Assertion |
+| --- | --- | --- |
+| `StableP1PositionCount` | stable positions in `CompiledModel.Structure.Positions` | equal |
+| `PairImageCount` (`EnergyCostPreview`, sampled radial images) | **none**; the compiler stores reduced geometries, not images | advisory-only; do not compare |
+| `PairGeometryCount` = `TryCreatePairPreview().Length` (reduced directed shells) | `CompiledEnergyModel.PairGeometries.Length` | equal (the existing spec-08 cross-check) |
+| `UniquePairInteractionCount` = distinct preview `EnergyId` | `CompiledEnergyModel.PairTables.Length` | equal |
+| `ClusterCosts[i].UniquePermutationCount` | the matching `CompiledClusterTable.OccupationCount` | equal |
+| `EstimatedMemoryBytes` | advisory only | no compiled equivalent |
+| `—` (advisory) | `ClusterTables.Length`, `ClusterOccupationCount`, `RuleCount`, `CollectionCount`, `SimulationCount` | compiled-only; the actual rule count is not an estimate |
 
-The existing `PairPreviewCrossCheckTests`/`ClusterCompilationTests` pin the first four; 25A adds a GUI acceptance
-test that runs the real compiler on `samples/ceria/ceria.mocprj` (and `barium-zirconate`) and compares the panel's
-DTO values, not a hard-coded count. The panel shows both columns after a compile, so a reader can see the
-agreement.
+The existing `PairPreviewCrossCheckTests`/`ClusterCompilationTests` pin the geometry/table/cluster equalities;
+25A adds a GUI acceptance test that runs the real compiler on `samples/ceria/ceria.mocprj` and
+`barium-zirconate/barium-zirconate.mocprj` and asserts the exact rows above. It asserts the advisory
+`PairImageCount` equals `EnergyCostPreview.PairImageCount` and the stable summary's stable images are the
+`EquivalentImages` sum; it never asserts that an image count equals a geometry count. The panel shows the
+advisory image count and the compiled geometry/table counts as separate labelled rows.
 
 ## 9. Cross-editor behavior
 
@@ -927,7 +1026,7 @@ agreement.
   invalidate an unstable environment (`ENM006`) or a cluster centre (`ENM007`); the affected document shows the
   diagnostic and the row badge after the validation debounce.
 - Energy edits update the other open energy documents because they share the session/coordinator; the shared
-  controller's cache is invalidated by the document hash.
+  compile cache is keyed by the document hash, so a new hash is a miss and the panel clears the stale preview.
 - The usage banner and "Show usages" are the shared base behavior; the energy editors add the usage-index
   entries in §9.4.
 
@@ -947,11 +1046,18 @@ agreement.
     unstable environment site; otherwise the stable document. Focus the filter table; select the first row
     matching the diagnostic's site/property. The message names the filter index (the path has no index).
   - `cluster` → cluster document, select the cluster id, focus the property;
-  - `siteEnergySet` → site-energy document, focus the matrix row/columns for the site id;
-  - `siteEnergyEntry` → site-energy document; select the first site with an entry for the path's particle id and
-    focus the matching cell; if none, focus the matrix and show the diagnostic. The message names the site when
-    the validator has it. This is the same path-granularity limitation 24B recorded; the editor-owned checks mark
-    the exact cell.
+  - `siteEnergySet` → site-energy document; the form's virtual `TryNavigate` (D-24) selects the site's matrix
+    row (resetting the site filter/page when the row is off-page) and focuses the matrix. The path object id is
+    the site id from `EnergyModelValidator`.
+  - `siteEnergyEntry` → site-energy document; the form's `TryNavigate` sets the active particle column from the
+    path object id and selects the first row with an entry for that particle (or the first row), then focuses the
+    matrix cell. It does not use `Table.SelectObject`. The message names the site when the validator has it;
+    this is the same path-granularity limitation 24B recorded, and the editor-owned checks mark the exact cell.
+- **Navigation tests** (`EnergyNavigationTests`): open the real site-energy form document through the real
+  provider for `siteEnergySet/<siteId>` and assert the matrix row/page and focus; for `siteEnergyEntry/<particleId>`
+  assert the active column and first matching row; open the stable form for `stableEnvironment` + `cutoff` and
+  assert the cutoff focus; a stale id returns `false`/`null`. The usage-index `SiteEnergySet(siteId)` "Go" path
+  uses the same seam. The existing master-detail domains keep the table path.
 - A stale path returns `null`; the shell reports it. An unknown domain still writes the existing information
   notice.
 
@@ -1000,6 +1106,10 @@ usage/severity summary is unchanged.
 - 27: 3D viewer and "Show in 3D"; 25A's mini preview is 2D.
 - 24B slices 2–5: chain builder, KMC/MMC editors, their matrix previews, and the transition compile preview. 25A
   introduces the matrix control and `SiteProjection` helper they will reuse; it does not implement their editors.
+- **Estimated rule count** (spec-25 cost-preview row): deferred to 25C/the transition preview (24B), because the
+  energy-only model has no rule estimate and 25A does not invent one. The compile preview shows the compiler's
+  **actual** `RuleCount` after an explicit compile; the advisory panel shows `—`. The transition preview's
+  spec-07 `EstimatedRuleCount` is the eventual source and is not available in 25A.
 - 24A follow-ups: row drop and initial-focus assertions stay with the framework follow-up/spec 25 per spec 24B
   §8; 25A adds the filter/matrix focus tests it needs.
 
@@ -1023,24 +1133,60 @@ usage/severity summary is unchanged.
 
 ### 10.3 App-local boundaries
 
-- `IStorageService`: `OpenTextAsync(title, extension, cancellationToken)` and
-  `SaveTextAsync(suggestedName, extension, text, cancellationToken)`, implemented by `AvaloniaStorageService`.
-- `IClipboardService`: `GetTextAsync(cancellationToken)` for paste, implemented by
-  `AvaloniaClipboardService`; `SetTextAsync` already exists.
-- Tests use recording storage/clipboard fakes; the view models stay `System.IO`-free and the architecture token
-  test stays green.
+Exact signatures and result records:
+
+```csharp
+internal sealed record TextFileOpenResult(string? Path, string? Text, string? Error);
+internal sealed record TextFileSaveResult(string? Path, string? Error);
+
+internal interface IStorageService
+{
+    Task<TextFileOpenResult> OpenTextAsync(
+        string title,
+        string extension,
+        long maxBytes,
+        CancellationToken cancellationToken = default);
+
+    Task<TextFileSaveResult> SaveTextAsync(
+        string suggestedName,
+        string extension,
+        string text,
+        CancellationToken cancellationToken = default);
+}
+
+internal interface IClipboardService
+{
+    Task SetTextAsync(string text, CancellationToken cancellationToken = default);
+    Task<string?> GetTextAsync(CancellationToken cancellationToken = default);
+}
+```
+
+- `OpenTextAsync`: user cancel → `(null, null, null)`; success → `(path, text, null)`; I/O error or text longer
+  than `maxBytes` → `(null, null, message)`. The CSV panel passes 32 MiB.
+- `SaveTextAsync`: user cancel → `(null, null)`; success → `(path, null)`; I/O error → `(null, message)`.
+- `GetTextAsync`: `null` when the clipboard has no text; the paste command then reports "Clipboard is empty".
+- Implementations live in `AvaloniaStorageService`/`AvaloniaClipboardService`; tests use recording fakes; the
+  view models stay `System.IO`-free and the architecture token test stays green.
 
 ### 10.4 Framework extensions
 
-- `ModelEditorDocumentShape` + `ModelEditorDescriptor.Shape` + `ModelEditorDocumentViewModelFactory`.
+- `ModelEditorDocumentShape` + `ModelEditorDescriptor.Shape` + `ModelEditorDocumentViewModelFactory`, with the
+  owner-approved spec-25 amendment (D-21): list/table surfaces use master-detail; single-object editors may use
+  the form shape.
+- `ModelEditorViewModel.TryNavigate(ModelPath, NavigationIntent)` virtual form-navigation seam (D-24);
+  `ModelEditorDocumentViewModel` delegates to it.
 - `ModelEditorViewModel.GetInspectorDetails` hooks.
+- `NestedEditorScope` attached focus-scope marker plus the `ModelEditorDocumentView` `args.Handled`/scope check
+  (D-23).
 - `Editors/PreviewScheduler` extraction (same behavior/name update in the structure editor).
 - `MatrixViewModel`/`MatrixControl` with the optional edit handler (the 24B read-only preview uses no handler).
 - `ModelObjectRef`/`ModelUsageKind` additions and the usage-index walk.
+- `UnstableSiteRowModel` and the row-model comparison for the unstable editor (D-25).
 - `SiteProjection` extraction from `CellSiteDetailViewModel.Preview.cs`.
 
 Each extension has a regression test; existing 24A/24B tests stay green. No marker type or public app API changes;
-`Mocassin.App.ViewModels`/`Mocassin.App.Views` stay internal-only.
+`Mocassin.App.ViewModels`/`Mocassin.App.Views` stay internal-only. The spec-25 and spec-24B amendments are
+always-code documentation updates in the implementation change (§1.5), not a library change.
 
 ### 10.5 No format, schema, CLI, or dependency change
 
@@ -1049,6 +1195,8 @@ Each extension has a regression test; existing 24A/24B tests stay green. No mark
 - No new or changed diagnostic code; no manifest change.
 - No CLI or solver change; no new package or third-party control.
 - The project remains pre-release; the additive public APIs follow the existing spec-05/08 contracts.
+- The implementation updates the always-code spec-25/spec-24B wording in §1.5; those are documentation
+  amendments for the owner-approved form/matrix shapes, not a project-format or behaviour change.
 
 ## 11. Tests and acceptance evidence
 
@@ -1062,15 +1210,17 @@ suites:
 | `EnergyStableEditorTests` | Cutoff edits commit one undo entry; filter add/remove/duplicate/enable; `ENM001`/`ENM003`/`ENM004`/`ENM005`/`ENM002` inline; Revert restores; filter table one tab stop and `Home`/`End`+`Tab` reaches the filter detail; the radial data matches the shell service; the ring highlight follows the selected filter. |
 | `EnergyUnstableEditorTests` | The table lists every unstable site with custom/inherited mode; Customize adds an environment with the stable cutoff; Inherit removes it; copy-from-site copies cutoff/filters; sampled-pair counts equal the filtered pair preview; Remove disabled for inherited; one undo entry per action. |
 | `EnergyClusterEditorTests` | Add opens an uncommitted form and applies only a 2–8-offset valid cluster; offset add/remove/move; fractional and pick-site entry agree; duplicate/ring/filtered offsets show `ENM009`/`ENM010`/`ENM011` and block Apply; the centre picker rejects an unstable centre with no environment (`ENM007`); raw/unique permutation counts equal the preview; apply/undo one entry; duplicate copies. |
-| `EnergySiteEnergyMatrixTests` | Matrix rows/columns/valid cells; non-zero and unstable-barrier highlighting; row/column zero; rectangular copy/paste; invalid/disabled-cell rejection; invalid entries card; one undo entry per bulk action; paging/filter; matrix table role/name/active-cell announcement. |
-| `EnergySiteEnergyCsvTests` | Export/import round-trip equals the model; header/name/row/column/range/invalid-combination errors are all reported and change nothing; replace-all is one undo entry; UTF-8/BOM/CRLF; over-limit file rejected. |
-| `EnergyPreviewTests` (or `EnergyCostPreviewTests`) | Advisory counts equal `IEnergyPreviewService`; compile DTO counts equal the real compiler on ceria/barium zirconate; one compile per document hash; stale after edit, `Saved` does not stale; cancellation leaves the project and panel unchanged; failure shows diagnostics and no counts. |
-| `EnergyGeometryPreviewTests` (Symmetry) | Shell points match the pair preview/compiled pair geometries; filter membership matches `IsFiltered`; cluster preview resolves the ceria cluster; duplicate/ring/filtered points; invalid data returns diagnostics/null. |
-| `EnergyCompilePreviewServiceTests` (Packages) | Real compiler counts; validation first; no Compilation type in the public surface; deterministic; writes nothing; pre-cancelled token throws; failure returns null signature + diagnostics. |
-| `EnergyNavigationTests` | Each energy domain opens/selects/focuses; `interactionFilter` routes stable/unstable; `siteEnergyEntry` selects the first matching site/cell; stale id returns null; the energy documents are registered once. |
+| `EnergySiteEnergyMatrixTests` | Matrix rows/columns/valid cells; non-zero and unstable-barrier highlighting; row/column zero (including the empty-step no-op); rectangular copy/paste; invalid/disabled-cell rejection; invalid entries card; one undo entry per changing bulk action; paging/filter; matrix table role/name/active-cell announcement. |
+| `EnergySiteEnergyCsvTests` | Export/import round-trip equals the model; header/name/row/column/range/invalid-combination errors are all reported and change nothing; replace-all is one undo entry, and an all-zero file with no existing entries is the accepted no-change/no-undo case; UTF-8/BOM/CRLF; over-limit file rejected. |
+| `EnergyPreviewTests`/`EnergyCostPreviewTests` | Advisory counts equal `IEnergyPreviewService`; the advisory `PairImageCount` is asserted as images only and the `PairGeometryCount` equals `TryCreatePairPreview().Length`; compile DTO `PairGeometryCount`/`PairTableCount`/cluster counts equal the real compiler on ceria/barium zirconate; one compile per completed hash; stale after edit, `Saved` does not stale; cancellation leaves the project and panel unchanged; failure shows diagnostics and no counts. |
+| `EnergyCompileCancellationTests` | Per-request document-owned CTS: two panels compile independently and one cancel does not cancel the other; closing one panel while compiling leaves the other running; `Replaced`/project-scope switch cancels the old request and starts the new hash; a cancelled request is not cached; a completed hash is served from the LRU; the source receives the panel token. |
+| `EnergyGeometryPreviewTests` (Symmetry) | Shell points match the pair preview's `EquivalentImages`/shell data, not the geometry length; filter membership matches `IsFiltered`; cluster preview resolves the ceria cluster; duplicate/ring/filtered points; invalid data returns diagnostics/null. |
+| `EnergyCompilePreviewServiceTests` (Packages) | Real compiler counts; validation first; no Compilation type in the public surface; deterministic; writes nothing; pre-cancelled token throws; the runner accepts the caller token; failure returns null signature + diagnostics. |
+| `EnergyNavigationTests` | Each energy domain opens/selects/focuses; `interactionFilter` routes stable/unstable; the **form seam** resolves `siteEnergySet/<siteId>` to the matrix row/page and focus and `siteEnergyEntry/<particleId>` to the active column/first matching row; `stableEnvironment` + `cutoff` focuses the form field; stale id returns null; the energy documents are registered once. |
+| `EnergyKeyboardRoutingTests` | Focus in the filter list: `Delete`/`Ctrl+N`/`Ctrl+D` act on the filter, not the parent environment; focus in the offset list: the same keys act on the offset, not the cluster; focus in the matrix: `Escape` cancels the cell editor (not the form), `Delete` clears the active cell, `Ctrl+N`/`Ctrl+D` are no-ops; the document view honors `args.Handled` and yields inside the `NestedEditorScope`. |
 | `EnergyUndoTests` | Undo/redo across every environment/filter/cluster/site-energy/matrix/CSV edit; save point intact; bulk actions one entry; `Replaced` discards forms and rebuilds. |
 | `EnergyReadOnlyTests` | Add/Remove/Duplicate/Apply/Import/Paste disabled; banner rendered; coordinator never called; forced Apply returns `ReadOnly`. |
-| `EnergyRefreshTests` | Foreign structure/particle/site edits refresh pickers/matrix; the open object shows conflict/removed; `Saved` does not rebuild; `Replaced` rebuilds; a stale compile is cleared. |
+| `EnergyRefreshTests` | Foreign structure/particle/site edits refresh pickers/matrix; a foreign **unstable-environment cutoff/filter** edit changes the `UnstableSiteRowModel` and marks the open unstable detail conflicted (F9); the open object shows conflict/removed; `Saved` does not rebuild; `Replaced` rebuilds; a stale compile is cleared. |
 | `EnergyAccessibilityTests` | Names on every control; matrix table role/active cell; filter table list role; ring/preview text alternative; stability/barrier glyph plus word; splitter named; 4 px card rhythm; one tab stop on each selection surface. |
 | `EnergyScreenshotTests` | Light/dark/high-contrast captures of the stable form, filter/diagram, unstable detail, cluster detail/mini preview, site-energy matrix, cost/compile panel, narrow window. |
 | `EnergyPerformanceTests` | 1,000-site matrix pages bounded; filter/cluster preview debounced and superseded; compile preview cancels; no absolute-duration assertion. |
@@ -1078,13 +1228,23 @@ suites:
 
 ### 11.2 Preview-vs-compiler acceptance
 
-`EnergyPreviewAcceptanceTests` loads `samples/ceria/ceria.mocprj` and `samples/barium-zirconate/barium-zirconate.mocprj`,
-opens the energy documents, and asserts the panel's advisory DTO equals the `IEnergyPreviewService` values and the
-panel's compiled DTO equals the real compiler through `EnergyCompilePreviewService` (stable positions, pair
-geometries/tables, cluster tables/occupations, rules/collections/simulations). It does not hard-code ceria counts;
-it asserts equality and uses the existing `PairPreviewCrossCheckTests`/`ClusterCompilationTests` as the independent
-oracle. A second case edits the ceria cutoff/filters and re-runs the compile; the counts change and the
-advisory/compiled equality still holds.
+`EnergyPreviewAcceptanceTests` loads `samples/ceria/ceria.mocprj` and
+`samples/barium-zirconate/barium-zirconate.mocprj`, opens the energy documents, and asserts:
+
+- advisory `EnergyCostPreview.StableP1PositionCount`, `PairImageCount` (sampled radial images),
+  `UniquePairInteractionCount` (distinct `EnergyId`), and cluster costs equal `IEnergyPreviewService`;
+- advisory `PairGeometryCount` (`TryCreatePairPreview().Length`) equals compiled
+  `CompiledEnergyModel.PairGeometries.Length`;
+- advisory `UniquePairInteractionCount` equals compiled `PairTables.Length`;
+- each advisory `ClusterCostPreview.UniquePermutationCount` equals the matching
+  `CompiledClusterTable.OccupationCount`;
+- the advisory `PairImageCount` is **not** compared to a compiled count (the compiler stores geometries, not
+  images); the stable summary's stable images equal the `EquivalentImages` sum.
+
+It does not hard-code ceria counts; it asserts equality and uses the existing
+`PairPreviewCrossCheckTests`/`ClusterCompilationTests` as the independent oracle. A second case edits the ceria
+cutoff/filters and re-runs the compile; the geometry/table/cluster equalities still hold and the image count
+updates as an advisory-only value.
 
 ### 11.3 Filters, clusters, and CSV
 
@@ -1094,7 +1254,8 @@ advisory/compiled equality still holds.
 - Clusters: 2–8 offsets; duplicate offset (`ENM009`), centre-equivalent (`ENM011`), filtered/out-of-range
   (`ENM010`) block Apply; the mini preview and numeric table agree; permutation counts match the preview; the
   cluster add form never commits a half-valid cluster.
-- CSV: matrix round-trip; every error class; no partial apply; one undo entry; the clipboard TSV rectangle
+- CSV: matrix round-trip; every error class; no partial apply; one undo entry when the import changes something;
+  the all-zero/no-existing-entry case is an accepted no-change with no undo entry; the clipboard TSV rectangle
   matches the matrix values.
 
 ### 11.4 Undo/redo and save point
@@ -1110,6 +1271,11 @@ point remains correct. `Replaced` discards uncommitted forms and rebuilds from t
   rule with the Add footer; the matrix uses the roving active cell and leaves on `Tab`.
 - Matrix: arrow/`Home`/`End`/`Ctrl+Home`/`Ctrl+End`/`Shift+arrows`/`Enter`/`Escape`/`Ctrl+C`/`Ctrl+V`; the active
   cell and errors are announced; the table role and row/column labels are present.
+- **Nested gesture routing (D-23).** The filter list, offset list, and matrix are `NestedEditorScope`s. The
+  document view's tunnel handler returns without acting when `args.Handled` is true or focus is inside a scope,
+  so `Delete` removes the nested row, `Ctrl+N` adds the nested row, `Ctrl+D` duplicates the nested row, and
+  `Escape` cancels a matrix cell rather than reverting the whole detail. `EnergyKeyboardRoutingTests` pins all
+  four keys in the filter list, offset list, and matrix.
 - The ring diagram and mini preview are read-only and have text equivalents; stability/barrier state is a glyph
   plus a word, never colour-only.
 - The splitter is the 4 px editor splitter with the shared focus adorner and keyboard resizing.
@@ -1129,7 +1295,8 @@ tests.
 | Filters editable as a table and reflected in the radial diagram | `EnergyStableEditorTests`/`EnergyUnstableEditorTests` |
 | Cluster geometry shows offsets and rejects rings/duplicates inline | `EnergyClusterEditorTests` |
 | Site energies bulk and CSV | `EnergySiteEnergyMatrixTests`/`EnergySiteEnergyCsvTests` |
-| Cost preview matches the compiler for ceria | `EnergyPreviewAcceptanceTests` |
+| Cost preview matches the compiler for ceria (pair geometries/tables and cluster occupations; the image count is advisory-only) | `EnergyPreviewAcceptanceTests` |
+| Cost preview's "estimated rule count" | The compiled panel shows the **actual** `RuleCount` after an explicit compile; the **estimated** count is deferred to 25C/the transition preview (24B) because the energy-only model has no rule estimate (§8.1, §9.5). |
 | Undo/redo across all edits | `EnergyUndoTests` |
 | (25B/25C) doping neutrality, simulations, zero-field/missing transitions | Not in this change; designed in 25B/25C |
 
@@ -1141,64 +1308,78 @@ tests.
   `EnergyGeometryPreviewService`, and `EnergyCompilePreviewService` (which runs the real `ModelCompiler`).
 - Fakes limited to the UI/OS boundaries: `RecordingDialogService`, `RecordingStorageService` (new text methods),
   `RecordingClipboardService` (get/set), `RecordingUiDispatcher`, `ManualTimeProvider`, `InMemorySettingsStore`.
-- The counting `IEnergyCompilePreviewSource` proves the one-compile-per-hash cache. The headless session pumps
-  the real window; no mocking of the editor view models.
+- The counting `IEnergyCompilePreviewSource` and the `EnergyPreviewController` cache prove the completed-hash
+  hit and the per-request token; the cancellation tests use two panels and a controllable source. The headless
+  session pumps the real window; no mocking of the editor view models.
 
 ## 12. Risks and owners
 
 | Risk | Mitigation | Owner |
 | --- | --- | --- |
-| 25A too large for one review | Two/three sub-slices in §1.4; 25A1 first; the design note is frozen before implementation | Owner/lead decides; builder implements |
-| Matrix control diverges from the 24B preview contract | One `MatrixViewModel` with an optional edit handler; 24B previews pass null; spec-24B §4 wording amended in the 24B slice 2 change; a read-only matrix role test | Builder; 24B slice 2 owner |
+| 25A too large for one review | Two-change plan recorded in §13 (25A1 first, 25A2 second, 25A3 fallback); the design note is frozen before implementation | Builder implements the accepted plan |
+| Matrix control diverges from the 24B preview contract | One `MatrixViewModel` with an optional edit handler; 24B previews pass null; spec-24B §4 wording is amended in this implementation change (D-21/§1.5); a read-only matrix role test | Builder; 24B slice 2 owner |
 | Symmetry re-derived in the app | The new `IEnergyGeometryPreviewService` owns shell/cluster resolution; the app never encodes symmetry; review checks no symmetry calls in `App.ViewModels` | Builder/reviewer |
 | Cost preview disagrees with the compiler | Both use the spec-05/08 kernels; `EnergyPreviewAcceptanceTests` compares the panel DTO to the real compiler on ceria/BaZrO₃; the existing cross-check tests remain the oracle | Builder/reviewer |
 | CSV loses or corrupts data | Whole-file validation, no partial apply, one undo entry, round-trip test, explicit encoding/units/error text, size/row caps | Builder |
 | Large matrices block the UI | 50-row paging, site filter, bounded columns, matrix not virtualized; performance test bounded, no absolute duration | Builder |
 | Invalid loaded data silently dropped | Invalid-entries card; `ENM014`/`ENM016` visible; clear action; no silent rewrite | Builder |
-| Compile preview slow | Explicit button, off-thread, cancel, one compile per hash, stale clearing, compiler hard limits, no partial result | Builder |
+| Compile preview slow | Explicit button, off-thread, per-request document CTS, completed-hash cache, stale clearing, compiler hard limits, no partial result; concurrent duplicate compiles are accepted | Builder |
 | Template usage/delete confusion | Informational usage; template editor is spec 26; delete warns and is undoable; no invented blocking rule | Builder; 26 owner |
 | Document-shape/framework regression | Descriptor default `MasterDetail`; structure form regression test; existing 24A/24B suites stay green | Builder |
 | Cluster offsets are not usage-index dependents | Documented 24A limit; geometry preview shows `ENM010`; the site-delete cascade never claims an offset-only cluster | Builder/reviewer |
+| Form navigation cannot reach the site-energy matrix | `ModelEditorViewModel.TryNavigate` virtual seam (D-24); `siteEnergySet`/`siteEnergyEntry` resolve the matrix row/column/page; `EnergyNavigationTests` use the real provider/document | Builder/reviewer |
+| Nested filter/offset/matrix keys collide with the document gestures | `NestedEditorScope` + `args.Handled` check (D-23); `EnergyKeyboardRoutingTests` cover `Delete`/`Escape`/`Ctrl+N`/`Ctrl+D` in each nested surface | Builder/reviewer |
+| Compile cancellation crosses panels or projects | Per-request document-owned CTS (D-22); the singleton cache owns no CTS; two-panel/close/`Replaced` tests | Builder/reviewer |
+| Pair image count and pair geometry count are conflated | D-26 separate quantities; advisory image count is advisory-only; `EnergyPreviewAcceptanceTests` compares geometries/tables/clusters exactly | Builder/reviewer |
+| Unstable detail misses a foreign environment edit | `UnstableSiteRowModel` (D-25) compares site + environment; `EnergyRefreshTests` pins the conflict banner | Builder/reviewer |
+| Spec-25/spec-24B documentation drift | Owner-approved amendments in §1.5 and D-21; both spec pages are in the implementation-page list and the freeze checklist | Builder/reviewer |
 
-## 13. Open questions and owner decisions
+## 13. Owner decisions recorded
 
-These need the owner's confirmation before implementation; each has a recommended resolution.
+All round-1 owner decisions are settled; this section is the record, not a question list. There is no open
+question blocking implementation.
 
-1. **Slice split.** Accept 25A1/25A2 (recommended) or one 25A change; if 25A2 is still large, 25A3 at the matrix.
-   The design note covers both; the branch implements 25A1 first.
-2. **Matrix control delivery order.** 25A introduces the shared matrix control because 24B slice 2 is not
-   implemented. Confirm the 24B §4 "read-only" wording is amended (read-only by default, optional edit handler)
-   in the 24B slice 2 change or in 25A. Recommended: 25A introduces it and 24B slice 2 consumes it.
-3. **Filter enabled semantics.** Confirm the form-local staging flag (disabled rows are not persisted) rather
-   than a model/schema `enabled` field. Recommended: form-local; a model field is a format change and is rejected.
-4. **CSV identity.** Confirm rectangular CSV by display names and replace-all import, rather than a long-form
-   CSV by stable ids. Recommended: names, with a clear stale-header error; the alternative is a later id-based
-   format.
-5. **Public API names.** Confirm `IEnergyGeometryPreviewService` (Symmetry) and
-   `Mocassin.Packages.Energy.EnergyCompilePreviewService`/`EnergyCompilePreview` (Packages), including the internal
-   `CompilePreviewRunner` shared with 24B slice 5. Recommended: as stated.
-6. **Parameterization usage.** Confirm template usage is informational/non-blocking and non-navigable in 25A
-   (spec 26 adds the editor). Recommended: informational; the shell's unknown-domain notice is acceptable.
-7. **3D deferral.** Confirm no `Show in 3D` action in 25A (spec 27 adds it), or a disabled placeholder.
-   Recommended: no action; the 2D mini preview is the deliverable.
-8. **Paging vs virtualization.** Confirm 50-row paging plus a site filter is acceptable for the 1,000-site
-   maximum, rather than a virtualized 2D grid. Recommended: paging; it satisfies the spec's risk mitigation and
-   is testable.
-9. **Document shape seam.** Confirm the small `ModelEditorDescriptor.Shape`/factory extension is acceptable
-   rather than keeping a structure string check and adding energy string checks. Recommended: the seam.
+| Date | Decision | Record |
+| --- | --- | --- |
+| 2026-12-07 | Keep the stable-environment and site-energy **form documents** and add the explicit spec-25 implementation-page amendment: list/table surfaces use master-detail; single-object editors may use the form shape. | D-21; §1.5; §3.5; §14 |
+| 2026-12-07 | Compile-preview cancellation is **per-request, document-owned CTS**; the singleton runner/cache accepts the token and owns no CTS; closing a document or switching/replacing its project scope cancels only that document's request. | D-22; §8.2; §8.4; §11.1 |
+| 2026-12-07 (retained) | Two-change plan: 25A1 environments/filters first, 25A2 clusters/site energies/compile preview; 25A3 at the matrix control if 25A2 is still too large. | §1.4; §14 |
+| 2026-12-07 (retained) | Form-local `Enabled` staging; CSV by display names with replace-all; 50-row paging + site filter; template usage informational; no `Show in 3D` until spec 27; duplicate names rejected; approved public seams (`IEnergyGeometryPreviewService`, `EnergyCompilePreviewService`/`EnergyCompilePreview`, internal `CompilePreviewRunner`, `MatrixViewModel`/`MatrixControl`, `ModelEditorDescriptor.Shape`). | D-5, D-8, D-9, D-10, D-11, D-16, D-21; §10 |
+
+The round-1 findings are resolved by this revision:
+
+| Finding | Resolution in this revision |
+| --- | --- |
+| F1 pair image vs compiled geometry | D-26; §4.3 stable images from `EquivalentImages`; §8.1 separate image/geometry/table rows; §8.3 DTO `PairGeometryCount`; §8.6 exact mapping; §11.2 assertions |
+| F2 site-energy form navigation | D-24; §3.1/§3.3/§3.4 virtual `TryNavigate`; §9.2 `siteEnergySet`/`siteEnergyEntry` mapping; §10.4 seam; §11.1 `EnergyNavigationTests` |
+| F3 spec-25 master-detail contract | D-21/§1.5/§3.5/§13/§14 owner-approved amendment: list/table surfaces master-detail; single-object editors may be forms |
+| F4 nested gesture collision | D-23; §3.3/§3.4 `NestedEditorScope` + `args.Handled`; §7.2/§6.2 nested keys; §11.1 `EnergyKeyboardRoutingTests`; §11.5 |
+| F5 compile CTS ownership | D-22; §8.2/§8.4 per-request document-owned CTS, singleton cache/runner accepts the token; §11.1 `EnergyCompileCancellationTests` |
+| F6 24B §4 amendment missing | §1.5 exact wording; D-21; §3.3/§7.2; §14 |
+| F7 §13 stale open questions | §13 replaced with the recorded owner decisions; no open list |
+| F8 CSV/no-op/storage signatures | §7.3 bulk no-op; §7.4 `Ce,,` example + no-op; §10.3 exact records/signatures |
+| F9 unstable environment conflict | D-25; §3.2/§5.1/§5.2 `UnstableSiteRowModel`; §11.1 `EnergyRefreshTests` |
+| F10 estimated rule count | §8.1 advisory `—`; §9.5 explicit deferral to 25C/transition preview; §11.7 |
+
+The fresh design reviewer gets the round-1 working document and this delta; no review record is committed.
 
 ## 14. Implementation order and freeze checklist
 
-1. Finish and freeze this design note (this commit).
-2. Owner confirms the open questions; if the split is accepted, implement 25A1 first.
-3. 25A1: Symmetry shell preview + geometry DTOs; preview scheduler extraction; descriptor/document factory;
-   stable form/filter/diagram; unstable table/detail; cost advisory panel; tests/docs.
-4. 25A2: cluster detail/geometry/mini preview; site-energy matrix/editor/CSV; Packages compile service/controller;
-   full cost/compile panel; usage/inspector; tests/docs/screenshots.
-5. Merge current `main` (including any landed KMC-resume change), run `./tools/verify.sh all --require`, freeze.
-6. The lead spawns one fresh completion review at `.tmp/reviews/25a-energy-editor.md`; a Blocker/Major means a
-   new freeze/review. No committed review record is created.
-7. Delete this design note before the merge. No merge/tag/push is performed by the builder.
+1. Finish and freeze this **revised** design note as a new commit (do not amend `f00df45`).
+2. Owner decisions are recorded in §13; implement 25A1 first.
+3. 25A1: Symmetry shell preview + geometry DTOs; preview scheduler extraction; descriptor/document factory; the
+   owner-approved spec-25 form amendment; form-navigation seam; nested gesture scope; stable
+   form/filter/diagram; unstable `UnstableSiteRowModel` table/detail; cost advisory panel; tests/docs.
+4. 25A2: cluster detail/geometry/mini preview; site-energy matrix/editor/CSV; the spec-24B §4 amendment;
+   Packages compile service; per-request document-owned CTS/cache; full cost/compile panel; usage/inspector;
+   tests/docs/screenshots.
+5. If the lead combines the sub-slices into one 25A change, both spec amendments and all tests land before the
+   single freeze; the accepted scope is unchanged.
+6. Merge current `main` (including any landed KMC-resume change), run `./tools/verify.sh all --require`, freeze.
+7. The lead spawns one fresh **design** reviewer with the round-1 working document and this delta; a Blocker/Major
+   means a new design freeze/review. The completion review follows implementation. No committed review record is
+   created.
+8. Delete this design note before the merge. No merge/tag/push is performed by the builder.
 
 No production code or tests are part of this design commit; the note is the working design artifact. The
-implementation starts only after the design review and the owner's decisions.
+implementation starts only after the fresh design review.
