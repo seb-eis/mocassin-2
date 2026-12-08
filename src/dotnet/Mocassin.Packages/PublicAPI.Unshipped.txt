@@ -1601,3 +1601,36 @@ static Mocassin.Packages.Projects.Templates.ProjectTargetResult.operator ==(Moca
 ~override Mocassin.Packages.Projects.Templates.ProjectTargetResult.Equals(object obj) -> bool
 ~override Mocassin.Packages.Projects.Templates.ProjectTargetResult.ToString() -> string
 static Mocassin.Packages.Projects.ProjectStore.DeleteAutosaveFile(string! autosavePath) -> bool
+Mocassin.Packages.Energy.EnergyCompilePreview
+Mocassin.Packages.Energy.EnergyCompilePreview.<Clone>$() -> Mocassin.Packages.Energy.EnergyCompilePreview!
+Mocassin.Packages.Energy.EnergyCompilePreview.ClusterOccupationCount.get -> int
+Mocassin.Packages.Energy.EnergyCompilePreview.ClusterOccupationCount.init -> void
+Mocassin.Packages.Energy.EnergyCompilePreview.ClusterTableCount.get -> int
+Mocassin.Packages.Energy.EnergyCompilePreview.ClusterTableCount.init -> void
+Mocassin.Packages.Energy.EnergyCompilePreview.CollectionCount.get -> int
+Mocassin.Packages.Energy.EnergyCompilePreview.CollectionCount.init -> void
+Mocassin.Packages.Energy.EnergyCompilePreview.Deconstruct(out string? ModelSignature, out long StablePositionCount, out int PairGeometryCount, out int PairTableCount, out int ClusterTableCount, out int ClusterOccupationCount, out int RuleCount, out int CollectionCount, out int SimulationCount, out System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> Diagnostics) -> void
+Mocassin.Packages.Energy.EnergyCompilePreview.Diagnostics.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!>
+Mocassin.Packages.Energy.EnergyCompilePreview.Diagnostics.init -> void
+Mocassin.Packages.Energy.EnergyCompilePreview.EnergyCompilePreview(string? ModelSignature, long StablePositionCount, int PairGeometryCount, int PairTableCount, int ClusterTableCount, int ClusterOccupationCount, int RuleCount, int CollectionCount, int SimulationCount, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> Diagnostics) -> void
+Mocassin.Packages.Energy.EnergyCompilePreview.Equals(Mocassin.Packages.Energy.EnergyCompilePreview? other) -> bool
+Mocassin.Packages.Energy.EnergyCompilePreview.ModelSignature.get -> string?
+Mocassin.Packages.Energy.EnergyCompilePreview.ModelSignature.init -> void
+Mocassin.Packages.Energy.EnergyCompilePreview.PairGeometryCount.get -> int
+Mocassin.Packages.Energy.EnergyCompilePreview.PairGeometryCount.init -> void
+Mocassin.Packages.Energy.EnergyCompilePreview.PairTableCount.get -> int
+Mocassin.Packages.Energy.EnergyCompilePreview.PairTableCount.init -> void
+Mocassin.Packages.Energy.EnergyCompilePreview.RuleCount.get -> int
+Mocassin.Packages.Energy.EnergyCompilePreview.RuleCount.init -> void
+Mocassin.Packages.Energy.EnergyCompilePreview.SimulationCount.get -> int
+Mocassin.Packages.Energy.EnergyCompilePreview.SimulationCount.init -> void
+Mocassin.Packages.Energy.EnergyCompilePreview.StablePositionCount.get -> long
+Mocassin.Packages.Energy.EnergyCompilePreview.StablePositionCount.init -> void
+Mocassin.Packages.Energy.EnergyCompilePreviewService
+Mocassin.Packages.Energy.EnergyCompilePreviewService.Create(Mocassin.Core.Project.Project! project, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Mocassin.Packages.Energy.EnergyCompilePreview!
+Mocassin.Packages.Energy.EnergyCompilePreviewService.EnergyCompilePreviewService() -> void
+override Mocassin.Packages.Energy.EnergyCompilePreview.Equals(object? obj) -> bool
+override Mocassin.Packages.Energy.EnergyCompilePreview.GetHashCode() -> int
+override Mocassin.Packages.Energy.EnergyCompilePreview.ToString() -> string!
+static Mocassin.Packages.Energy.EnergyCompilePreview.operator !=(Mocassin.Packages.Energy.EnergyCompilePreview? left, Mocassin.Packages.Energy.EnergyCompilePreview? right) -> bool
+static Mocassin.Packages.Energy.EnergyCompilePreview.operator ==(Mocassin.Packages.Energy.EnergyCompilePreview? left, Mocassin.Packages.Energy.EnergyCompilePreview? right) -> bool

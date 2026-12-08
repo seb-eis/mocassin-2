@@ -66,4 +66,14 @@ internal static class DocumentKinds
     /// The unstable-environments editor document.
     /// </summary>
     public const string ModelEnergyUnstable = "model.energyUnstable";
+
+    /// <summary>
+    /// The cluster editor document.
+    /// </summary>
+    public const string ModelEnergyClusters = "model.energyClusters";
+
+    /// <summary>
+    /// The site-energy form document.
+    /// </summary>
+    public const string ModelEnergySiteEnergies = "model.energySiteEnergies";
 }

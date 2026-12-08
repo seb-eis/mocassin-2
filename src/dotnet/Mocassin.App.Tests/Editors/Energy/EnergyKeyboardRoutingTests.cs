@@ -4,12 +4,15 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.VisualTree;
+using Mocassin.App.Composition;
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Editors;
 using Mocassin.App.ViewModels.Editors.Energy;
+using Mocassin.App.ViewModels.Editors.Energy.Clusters;
 using Mocassin.App.ViewModels.Shell;
 using Mocassin.App.Views.Editors;
 using Mocassin.App.Views.Editors.Energy;
+using Mocassin.Packages.Energy;
 using Mocassin.Symmetry.Energy;
 
 namespace Mocassin.App.Tests.Editors.Energy;
@@ -109,6 +112,58 @@ public sealed class EnergyKeyboardRoutingTests
 
                     Assert.Empty(detail.Filters.Rows);
                     Assert.Single(entry.Session.Project.Model.UnstableEnvironments);
+                }
+                finally
+                {
+                    window.Close();
+                }
+            });
+    }
+
+
+    [Fact]
+    public async Task ClusterOffsetListOwnsDeleteAddAndDuplicate()
+    {
+        var entry = await ProjectFixtures.LoadCeriaAsync();
+        await HeadlessSession.DispatchAsync(
+            () =>
+            {
+                using var editor = new EnergyClustersEditorViewModel(
+                    entry.Session,
+                    new ShellRegionsViewModel(),
+                    new EnergyPreviewService(),
+                    new EnergyGeometryPreviewService(),
+                    new EnergyGeometryValidator(),
+                    TimeProvider.System,
+                    new RecordingUiDispatcher(),
+                    new EnergyCompilePreviewSource(new EnergyCompilePreviewService()),
+                    new EnergyPreviewController(),
+            new ProjectDocumentHasher());
+                var cluster = entry.Project.Model.Clusters.Single();
+                Assert.True(editor.RequestSelection(cluster.Id.Value));
+                var detail = Assert.IsType<ClusterDetailViewModel>(editor.Detail);
+                var document = new ModelEditorDocumentViewModel(
+                    ModelEditorDomains.ClustersEditor,
+                    editor);
+                var view = new ModelEditorDocumentView { DataContext = document };
+                var window = new Window { Width = 1000, Height = 900, Content = view };
+                window.Show();
+                HeadlessSession.Pump(window);
+                try
+                {
+                    var list = window.GetVisualDescendants()
+                        .OfType<ListBox>()
+                        .Single(candidate => candidate.Name == "offsetRows");
+                    Assert.Equal(2, detail.OffsetRows.Count);
+                    RaiseKey(list, Key.Delete, KeyModifiers.None);
+                    HeadlessSession.Pump(window);
+                    Assert.Single(detail.OffsetRows);
+                    RaiseKey(list, Key.N, KeyModifiers.Control);
+                    HeadlessSession.Pump(window);
+                    Assert.Equal(2, detail.OffsetRows.Count);
+                    RaiseKey(list, Key.D, KeyModifiers.Control);
+                    HeadlessSession.Pump(window);
+                    Assert.Equal(3, detail.OffsetRows.Count);
                 }
                 finally
                 {

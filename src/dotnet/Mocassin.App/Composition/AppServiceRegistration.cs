@@ -15,6 +15,7 @@ using Mocassin.App.ViewModels.Editors;
 using Mocassin.App.ViewModels.Editors.Navigation;
 using Mocassin.App.ViewModels.Editors.Dummies;
 using Mocassin.App.ViewModels.Editors.Energy;
+using Mocassin.App.ViewModels.Editors.Energy.Clusters;
 using Mocassin.App.ViewModels.Editors.Particles;
 using Mocassin.App.ViewModels.Editors.Sets;
 using Mocassin.App.ViewModels.Editors.Sites;
@@ -30,6 +31,7 @@ using Mocassin.App.ViewModels.Recovery;
 using Mocassin.App.ViewModels.Settings;
 using Mocassin.App.ViewModels.Settings.Dialog;
 using Mocassin.Symmetry.Energy;
+using Mocassin.Packages.Energy;
 using Mocassin.Packages.Projects;
 using Mocassin.Packages.Projects.Validation;
 using Mocassin.App.ViewModels.Shell;
@@ -114,6 +116,10 @@ internal static class AppServiceRegistration
         services.AddSingleton<IEnergyPreviewService, EnergyPreviewService>();
         services.AddSingleton<IEnergyGeometryPreviewService, EnergyGeometryPreviewService>();
         services.AddSingleton<EnergyGeometryValidator>();
+        services.AddSingleton<EnergyCompilePreviewService>();
+        services.AddSingleton<EnergyPreviewController>();
+        services.AddSingleton<IEnergyCompilePreviewSource, EnergyCompilePreviewSource>();
+        services.AddSingleton<IProjectDocumentHasher, ProjectDocumentHasher>();
         services.AddSingleton<IModelEditorFactory, ParticlesEditorViewModelFactory>();
         services.AddSingleton<IModelEditorFactory, ParticleSetsEditorViewModelFactory>();
         services.AddSingleton<IModelEditorFactory, StructureEditorViewModelFactory>();
@@ -123,6 +129,7 @@ internal static class AppServiceRegistration
         services.AddSingleton<IModelEditorFactory, StateChangeGroupEditorViewModelFactory>();
         services.AddSingleton<IModelEditorFactory, EnergyStableEditorViewModelFactory>();
         services.AddSingleton<IModelEditorFactory, EnergyUnstableEditorViewModelFactory>();
+        services.AddSingleton<IModelEditorFactory, EnergyClustersEditorViewModelFactory>();
 
         // One navigation provider, explorer root, and command registrar per descriptor set. The sets are disjoint,
         // so NavigationService's duplicate-domain check passes and 24A commands are registered by their own

@@ -611,3 +611,65 @@ static Mocassin.Symmetry.Energy.EnergyNeighbourPoint.operator !=(Mocassin.Symmet
 static Mocassin.Symmetry.Energy.EnergyNeighbourPoint.operator ==(Mocassin.Symmetry.Energy.EnergyNeighbourPoint? left, Mocassin.Symmetry.Energy.EnergyNeighbourPoint? right) -> bool
 static Mocassin.Symmetry.Energy.EnergyNeighbourShell.operator !=(Mocassin.Symmetry.Energy.EnergyNeighbourShell? left, Mocassin.Symmetry.Energy.EnergyNeighbourShell? right) -> bool
 static Mocassin.Symmetry.Energy.EnergyNeighbourShell.operator ==(Mocassin.Symmetry.Energy.EnergyNeighbourShell? left, Mocassin.Symmetry.Energy.EnergyNeighbourShell? right) -> bool
+Mocassin.Symmetry.Energy.ClusterGeometryPointStatus
+Mocassin.Symmetry.Energy.ClusterGeometryPointStatus.CentreEquivalent = 6 -> Mocassin.Symmetry.Energy.ClusterGeometryPointStatus
+Mocassin.Symmetry.Energy.ClusterGeometryPointStatus.Duplicate = 5 -> Mocassin.Symmetry.Energy.ClusterGeometryPointStatus
+Mocassin.Symmetry.Energy.ClusterGeometryPointStatus.Filtered = 4 -> Mocassin.Symmetry.Energy.ClusterGeometryPointStatus
+Mocassin.Symmetry.Energy.ClusterGeometryPointStatus.OutOfRange = 3 -> Mocassin.Symmetry.Energy.ClusterGeometryPointStatus
+Mocassin.Symmetry.Energy.ClusterGeometryPointStatus.Resolved = 0 -> Mocassin.Symmetry.Energy.ClusterGeometryPointStatus
+Mocassin.Symmetry.Energy.ClusterGeometryPointStatus.Unresolved = 1 -> Mocassin.Symmetry.Energy.ClusterGeometryPointStatus
+Mocassin.Symmetry.Energy.ClusterGeometryPointStatus.Unstable = 2 -> Mocassin.Symmetry.Energy.ClusterGeometryPointStatus
+Mocassin.Symmetry.Energy.ClusterGeometryPoint
+Mocassin.Symmetry.Energy.ClusterGeometryPoint.<Clone>$() -> Mocassin.Symmetry.Energy.ClusterGeometryPoint!
+Mocassin.Symmetry.Energy.ClusterGeometryPoint.Cartesian.get -> Mocassin.Core.Geometry.Cartesian3?
+Mocassin.Symmetry.Energy.ClusterGeometryPoint.Cartesian.init -> void
+Mocassin.Symmetry.Energy.ClusterGeometryPoint.ClusterGeometryPoint(int OffsetIndex, Mocassin.Core.Geometry.Fractional3 Offset, Mocassin.Symmetry.Energy.ClusterGeometryPointStatus Status, int P, Mocassin.Core.Ids.CellSiteId? SiteId, Mocassin.Core.Geometry.Cartesian3? Cartesian, double? DistanceAngstrom, bool IsFiltered, bool IsDuplicate, bool IsCentreEquivalent) -> void
+Mocassin.Symmetry.Energy.ClusterGeometryPoint.Deconstruct(out int OffsetIndex, out Mocassin.Core.Geometry.Fractional3 Offset, out Mocassin.Symmetry.Energy.ClusterGeometryPointStatus Status, out int P, out Mocassin.Core.Ids.CellSiteId? SiteId, out Mocassin.Core.Geometry.Cartesian3? Cartesian, out double? DistanceAngstrom, out bool IsFiltered, out bool IsDuplicate, out bool IsCentreEquivalent) -> void
+Mocassin.Symmetry.Energy.ClusterGeometryPoint.DistanceAngstrom.get -> double?
+Mocassin.Symmetry.Energy.ClusterGeometryPoint.DistanceAngstrom.init -> void
+Mocassin.Symmetry.Energy.ClusterGeometryPoint.Equals(Mocassin.Symmetry.Energy.ClusterGeometryPoint? other) -> bool
+Mocassin.Symmetry.Energy.ClusterGeometryPoint.IsCentreEquivalent.get -> bool
+Mocassin.Symmetry.Energy.ClusterGeometryPoint.IsCentreEquivalent.init -> void
+Mocassin.Symmetry.Energy.ClusterGeometryPoint.IsDuplicate.get -> bool
+Mocassin.Symmetry.Energy.ClusterGeometryPoint.IsDuplicate.init -> void
+Mocassin.Symmetry.Energy.ClusterGeometryPoint.IsFiltered.get -> bool
+Mocassin.Symmetry.Energy.ClusterGeometryPoint.IsFiltered.init -> void
+Mocassin.Symmetry.Energy.ClusterGeometryPoint.Offset.get -> Mocassin.Core.Geometry.Fractional3
+Mocassin.Symmetry.Energy.ClusterGeometryPoint.Offset.init -> void
+Mocassin.Symmetry.Energy.ClusterGeometryPoint.OffsetIndex.get -> int
+Mocassin.Symmetry.Energy.ClusterGeometryPoint.OffsetIndex.init -> void
+Mocassin.Symmetry.Energy.ClusterGeometryPoint.P.get -> int
+Mocassin.Symmetry.Energy.ClusterGeometryPoint.P.init -> void
+Mocassin.Symmetry.Energy.ClusterGeometryPoint.SiteId.get -> Mocassin.Core.Ids.CellSiteId?
+Mocassin.Symmetry.Energy.ClusterGeometryPoint.SiteId.init -> void
+Mocassin.Symmetry.Energy.ClusterGeometryPoint.Status.get -> Mocassin.Symmetry.Energy.ClusterGeometryPointStatus
+Mocassin.Symmetry.Energy.ClusterGeometryPoint.Status.init -> void
+Mocassin.Symmetry.Energy.ClusterGeometryPreview
+Mocassin.Symmetry.Energy.ClusterGeometryPreview.<Clone>$() -> Mocassin.Symmetry.Energy.ClusterGeometryPreview!
+Mocassin.Symmetry.Energy.ClusterGeometryPreview.CenterCartesian.get -> Mocassin.Core.Geometry.Cartesian3
+Mocassin.Symmetry.Energy.ClusterGeometryPreview.CenterCartesian.init -> void
+Mocassin.Symmetry.Energy.ClusterGeometryPreview.CenterFractional.get -> Mocassin.Core.Geometry.Fractional3
+Mocassin.Symmetry.Energy.ClusterGeometryPreview.CenterFractional.init -> void
+Mocassin.Symmetry.Energy.ClusterGeometryPreview.CenterP.get -> int
+Mocassin.Symmetry.Energy.ClusterGeometryPreview.CenterP.init -> void
+Mocassin.Symmetry.Energy.ClusterGeometryPreview.CenterSiteId.get -> Mocassin.Core.Ids.CellSiteId
+Mocassin.Symmetry.Energy.ClusterGeometryPreview.CenterSiteId.init -> void
+Mocassin.Symmetry.Energy.ClusterGeometryPreview.ClusterGeometryPreview(Mocassin.Core.Ids.CellSiteId CenterSiteId, int CenterP, Mocassin.Core.Geometry.Fractional3 CenterFractional, Mocassin.Core.Geometry.Cartesian3 CenterCartesian, System.Collections.Immutable.ImmutableArray<Mocassin.Symmetry.Energy.ClusterGeometryPoint!> Points) -> void
+Mocassin.Symmetry.Energy.ClusterGeometryPreview.Deconstruct(out Mocassin.Core.Ids.CellSiteId CenterSiteId, out int CenterP, out Mocassin.Core.Geometry.Fractional3 CenterFractional, out Mocassin.Core.Geometry.Cartesian3 CenterCartesian, out System.Collections.Immutable.ImmutableArray<Mocassin.Symmetry.Energy.ClusterGeometryPoint!> Points) -> void
+Mocassin.Symmetry.Energy.ClusterGeometryPreview.Equals(Mocassin.Symmetry.Energy.ClusterGeometryPreview? other) -> bool
+Mocassin.Symmetry.Energy.ClusterGeometryPreview.Points.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Symmetry.Energy.ClusterGeometryPoint!>
+Mocassin.Symmetry.Energy.ClusterGeometryPreview.Points.init -> void
+Mocassin.Symmetry.Energy.EnergyGeometryPreviewService.TryPreviewCluster(Mocassin.Core.Model.ModelDefinition! model, Mocassin.Core.Ids.ClusterId clusterId, out System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> diagnostics) -> Mocassin.Symmetry.Energy.ClusterGeometryPreview?
+Mocassin.Symmetry.Energy.EnergyGeometryPreviewService.TryPreviewOffsets(Mocassin.Core.Model.ModelDefinition! model, Mocassin.Core.Ids.CellSiteId centerSiteId, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Geometry.Fractional3> offsets, out System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> diagnostics) -> Mocassin.Symmetry.Energy.ClusterGeometryPreview?
+Mocassin.Symmetry.Energy.IEnergyGeometryPreviewService.TryPreviewCluster(Mocassin.Core.Model.ModelDefinition! model, Mocassin.Core.Ids.ClusterId clusterId, out System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> diagnostics) -> Mocassin.Symmetry.Energy.ClusterGeometryPreview?
+Mocassin.Symmetry.Energy.IEnergyGeometryPreviewService.TryPreviewOffsets(Mocassin.Core.Model.ModelDefinition! model, Mocassin.Core.Ids.CellSiteId centerSiteId, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Geometry.Fractional3> offsets, out System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> diagnostics) -> Mocassin.Symmetry.Energy.ClusterGeometryPreview?
+override Mocassin.Symmetry.Energy.ClusterGeometryPoint.Equals(object? obj) -> bool
+override Mocassin.Symmetry.Energy.ClusterGeometryPoint.GetHashCode() -> int
+override Mocassin.Symmetry.Energy.ClusterGeometryPoint.ToString() -> string!
+override Mocassin.Symmetry.Energy.ClusterGeometryPreview.Equals(object? obj) -> bool
+override Mocassin.Symmetry.Energy.ClusterGeometryPreview.GetHashCode() -> int
+override Mocassin.Symmetry.Energy.ClusterGeometryPreview.ToString() -> string!
+static Mocassin.Symmetry.Energy.ClusterGeometryPoint.operator !=(Mocassin.Symmetry.Energy.ClusterGeometryPoint? left, Mocassin.Symmetry.Energy.ClusterGeometryPoint? right) -> bool
+static Mocassin.Symmetry.Energy.ClusterGeometryPoint.operator ==(Mocassin.Symmetry.Energy.ClusterGeometryPoint? left, Mocassin.Symmetry.Energy.ClusterGeometryPoint? right) -> bool
+static Mocassin.Symmetry.Energy.ClusterGeometryPreview.operator !=(Mocassin.Symmetry.Energy.ClusterGeometryPreview? left, Mocassin.Symmetry.Energy.ClusterGeometryPreview? right) -> bool
+static Mocassin.Symmetry.Energy.ClusterGeometryPreview.operator ==(Mocassin.Symmetry.Energy.ClusterGeometryPreview? left, Mocassin.Symmetry.Energy.ClusterGeometryPreview? right) -> bool

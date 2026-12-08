@@ -103,7 +103,11 @@ internal sealed partial class CellSiteDetailViewModel
         }
 
         var points = preview.CartesianPositions
-            .Select((position, index) => (P: index, U: Project(position.X, position.Y, position.Z).U, V: Project(position.X, position.Y, position.Z).V))
+            .Select((position, index) =>
+            {
+                var (u, v) = SiteProjection.Project(position.X, position.Y, position.Z, SelectedPlane);
+                return (P: index, U: u, V: v);
+            })
             .ToArray();
         if (points.Length == 0)
         {
@@ -114,24 +118,13 @@ internal sealed partial class CellSiteDetailViewModel
         var maxU = points.Max(static point => point.U);
         var minV = points.Min(static point => point.V);
         var maxV = points.Max(static point => point.V);
-        var span = projectionCanvas - (2 * projectionMargin);
+        var span = SiteProjection.Canvas - (2 * SiteProjection.Margin);
         foreach (var point in points)
         {
-            var x = Normalize(point.U, minU, maxU, span);
-            var y = projectionCanvas - Normalize(point.V, minV, maxV, span);
+            var x = SiteProjection.Normalize(point.U, minU, maxU, span);
+            var y = SiteProjection.Canvas - SiteProjection.Normalize(point.V, minV, maxV, span);
             ProjectionPoints.Add(new SiteProjectionPointViewModel(point.P, x, y));
         }
     }
 
-    private (double U, double V) Project(double x, double y, double z) => SelectedPlane switch
-    {
-        "a–c" => (x, z),
-        "b–c" => (y, z),
-        _ => (x, y),
-    };
-
-    private static double Normalize(double value, double min, double max, double span) =>
-        max - min <= 1e-12
-            ? projectionMargin + (span / 2d)
-            : projectionMargin + (((value - min) / (max - min)) * span);
 }

@@ -7,6 +7,7 @@ using Mocassin.App.Composition;
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Editors;
 using Mocassin.App.ViewModels.Editors.Energy;
+using Mocassin.App.ViewModels.Editors.Energy.Clusters;
 using Mocassin.App.ViewModels.Navigation;
 using Mocassin.App.ViewModels.Shell;
 using Mocassin.App.Views.Shell;
@@ -39,6 +40,7 @@ public sealed class EnergyNavigationTests
                     HeadlessSession.Pump(window);
                     var unstable = entry.Project.Structure.Sites.Single(
                         candidate => candidate.Stability == Core.Model.Structure.SiteStability.Unstable);
+                    var cluster = entry.Project.Model.Clusters.Single();
 
                     Assert.True(await shell.Navigation.NavigateToAsync(
                         new ModelPath(ModelEditorDomains.StableEnvironment, Guid.Empty, "cutoff"),
@@ -71,6 +73,14 @@ public sealed class EnergyNavigationTests
                     Assert.True(filterList.Focusable);
                     var filterFocus = Assert.IsType<ListBox>(window.FocusManager?.GetFocusedElement());
                     Assert.Same(filterList, filterFocus);
+
+                    Assert.True(await shell.Navigation.NavigateToAsync(
+                        new ModelPath(ModelEditorDomains.Cluster, cluster.Id.Value),
+                        NavigationIntent.SelectObject));
+                    var clusterDocument = Assert.IsType<ModelEditorDocumentViewModel>(
+                        shell.Documents.ActiveDocument);
+                    Assert.IsType<EnergyClustersEditorViewModel>(clusterDocument.Editor);
+                    Assert.Equal(cluster.Id.Value, clusterDocument.Editor.Table.SelectedRow?.ObjectId);
 
                     Assert.False(await shell.Navigation.NavigateToAsync(
                         new ModelPath(ModelEditorDomains.UnstableEnvironment, Guid.NewGuid()),

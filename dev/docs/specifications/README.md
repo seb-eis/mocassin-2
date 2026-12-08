@@ -67,8 +67,9 @@ solver-side KMC resume contract. The Step 18 `.mcs` writer/reader, `FileStateSou
 19 CLI/HPC run path are specified but not implemented. Spec 24B slice 1 is the state-change and
 state-change-group editors; the rest of 24B (the chain builder, KMC/MMC editors, and compile preview) is specified
 but not implemented. Spec 25 slice 25A1 is the stable/unstable energy environments, filters, radial shell, and
-advisory cost-panel foundation; 25A2 (clusters, site energies, matrix/CSV, compile preview), 25B (lattice), and
-25C (simulations) are specified but not implemented. Specs 17–22 and 26–31 are specified but not implemented.
+advisory cost-panel foundation; 25A2 is the cluster editor, cluster geometry/mini preview, permutation preview, and
+the shared advisory/compiled cost preview. 25A3 (site energies/matrix/CSV), 25B (lattice), and 25C (simulations)
+are specified but not implemented. Specs 17–22 and 26–31 are specified but not implemented.
 
 The superseded combined steps 23 and 24 were split into the dependency-ordered A/B pairs shown above; no separate
 specification page exists for the combined step.

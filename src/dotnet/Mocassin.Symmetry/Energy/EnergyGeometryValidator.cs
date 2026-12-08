@@ -223,95 +223,25 @@ public sealed class EnergyGeometryValidator
             }
 
             var offsets = cluster.OffsetVectors.IsDefault ? [] : cluster.OffsetVectors;
-            var centerEncoding = new Vector4I(0, 0, 0, centerP);
-            var seenEncodings = new HashSet<Vector4I>();
-            var centerEquivalentReported = false;
-            var targets = new List<CellSite>(offsets.Length);
-            var geometryValid = true;
-            foreach (var offset in offsets)
+            var evaluations = ClusterGeometryClassifier.Evaluate(
+                context,
+                center,
+                centerP,
+                offsets,
+                cutoff,
+                filters,
+                symmetric,
+                cluster.Id.Value);
+            foreach (var evaluation in evaluations)
             {
-                if (!context.TryResolveOffset(center, offset, out var encoding, out var targetP))
-                {
-                    bag.Add(Error(
-                        EnergyDiagnosticCodes.InvalidClusterPosition,
-                        "Cluster offset does not resolve to exactly one canonical P1 position.",
-                        "cluster",
-                        cluster.Id.Value,
-                        "offsetVectors"));
-                    geometryValid = false;
-                    continue;
-                }
-
-                var target = context.GetSiteAt(targetP);
-                if (target.Stability != SiteStability.Stable)
-                {
-                    bag.Add(Error(
-                        EnergyDiagnosticCodes.InvalidClusterPosition,
-                        $"Cluster surrounding position resolves to unstable site '{target.Id:D}'.",
-                        "cluster",
-                        cluster.Id.Value,
-                        "offsetVectors"));
-                    geometryValid = false;
-                    continue;
-                }
-
-                var image = context.GetMinimumImage(centerP, encoding);
-                if (image.DistanceAngstrom >
-                    cutoff.Value + GeometryTolerances.DistanceEqualityTolerance)
-                {
-                    bag.Add(Error(
-                        EnergyDiagnosticCodes.InvalidClusterPosition,
-                        $"Cluster surrounding position is {image.DistanceAngstrom} Å from the centre; the " +
-                        $"cutoff is {cutoff.Value} Å.",
-                        "cluster",
-                        cluster.Id.Value,
-                        "offsetVectors"));
-                    geometryValid = false;
-                    continue;
-                }
-
-                if (EnergyGeometryContext.IsFiltered(
-                        filters,
-                        center,
-                        target,
-                        image.DistanceAngstrom,
-                        symmetric))
-                {
-                    bag.Add(Error(
-                        EnergyDiagnosticCodes.InvalidClusterPosition,
-                        $"Cluster surrounding position is removed by a filter of the centre environment.",
-                        "cluster",
-                        cluster.Id.Value,
-                        "offsetVectors"));
-                    geometryValid = false;
-                    continue;
-                }
-
-                if (!seenEncodings.Add(encoding))
-                {
-                    bag.Add(Error(
-                        EnergyDiagnosticCodes.DuplicateClusterOffset,
-                        "Cluster contains a duplicate surrounding position after periodic encoding.",
-                        "cluster",
-                        cluster.Id.Value,
-                        "offsetVectors"));
-                }
-
-                if (encoding == centerEncoding && !centerEquivalentReported)
-                {
-                    centerEquivalentReported = true;
-                    bag.Add(Error(
-                        EnergyDiagnosticCodes.DuplicateClusterGeometry,
-                        "Cluster contains a position equivalent to its centre.",
-                        "cluster",
-                        cluster.Id.Value,
-                        "offsetVectors"));
-                }
-
-                targets.Add(target);
+                bag.AddRange(evaluation.Diagnostics);
             }
 
-            if (geometryValid)
+            var targets = evaluations
+                .Where(static evaluation => evaluation.P >= 0)
+                .Select(evaluation => context.GetSiteAt(evaluation.P))
+                .ToList();
+            if (evaluations.All(static evaluation => evaluation.IsPermutationCandidate))
             {
                 ValidateClusterPermutations(context, cluster, center, targets, bag);
             }

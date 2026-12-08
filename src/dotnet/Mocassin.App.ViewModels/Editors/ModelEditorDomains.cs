@@ -81,6 +81,21 @@ internal static class ModelEditorDomains
     public const string InteractionFilter = "interactionFilter";
 
     /// <summary>
+    /// The cluster domain.
+    /// </summary>
+    public const string Cluster = "cluster";
+
+    /// <summary>
+    /// The site-energy-set domain.
+    /// </summary>
+    public const string SiteEnergySet = "siteEnergySet";
+
+    /// <summary>
+    /// The site-energy-entry diagnostic/usage domain.
+    /// </summary>
+    public const string SiteEnergyEntry = "siteEnergyEntry";
+
+    /// <summary>
     /// Gets the particle editor descriptor.
     /// </summary>
     public static ModelEditorDescriptor Particles { get; } = new(
@@ -200,13 +215,23 @@ internal static class ModelEditorDomains
     ];
 
     /// <summary>
-    /// Gets the implemented energy descriptors in explorer order. The 25A2 cluster and site-energy descriptors
-    /// are appended later.
+    /// Gets the cluster editor descriptor.
+    /// </summary>
+    public static ModelEditorDescriptor ClustersEditor { get; } = new(
+        Cluster,
+        DocumentKinds.ModelEnergyClusters,
+        "Clusters",
+        "No clusters yet — add a cluster and choose its centre and offsets.",
+        "cluster");
+
+    /// <summary>
+    /// Gets the implemented energy descriptors in explorer order.
     /// </summary>
     public static IReadOnlyList<ModelEditorDescriptor> AllEnergy { get; } =
     [
         StableEnvironmentEditor,
         UnstableEnvironmentsEditor,
+        ClustersEditor,
     ];
 
     /// <summary>

@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: MIT
 
+using Mocassin.App.Composition;
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Editing;
 using Mocassin.App.ViewModels.Editors.Energy;
+using Mocassin.App.ViewModels.Editors.Energy.Clusters;
 using Mocassin.App.ViewModels.Projects;
 using Mocassin.App.ViewModels.Shell;
 using Mocassin.Core.Units;
+using Mocassin.Packages.Energy;
 using Mocassin.Symmetry.Energy;
 
 namespace Mocassin.App.Tests.Editors.Energy;
@@ -59,5 +62,27 @@ public sealed class EnergyReadOnlyTests
             session.EditCoordinator.Apply(
                 "Attempt edit",
                 (editor, project) => editor.SetStableEnvironmentCutoff(project, new LengthAngstrom(2.8))).Outcome);
+
+        using var clusters = new EnergyClustersEditorViewModel(
+            session,
+            new ShellRegionsViewModel(),
+            new EnergyPreviewService(),
+            new EnergyGeometryPreviewService(),
+            new EnergyGeometryValidator(),
+            TimeProvider.System,
+            new InlineUiDispatcher(),
+            new EnergyCompilePreviewSource(new EnergyCompilePreviewService()),
+            new EnergyPreviewController(),
+            new ProjectDocumentHasher());
+        Assert.True(clusters.IsReadOnly);
+        Assert.False(clusters.AddCommand.CanExecute(null));
+        Assert.False(clusters.RemoveCommand.CanExecute(null));
+        Assert.False(clusters.DuplicateCommand.CanExecute(null));
+        var cluster = entry.Project.Model.Clusters.Single();
+        Assert.True(clusters.RequestSelection(cluster.Id.Value));
+        var clusterDetail = Assert.IsType<ClusterDetailViewModel>(clusters.Detail);
+        Assert.False(clusterDetail.CanApply);
+        Assert.False(clusterDetail.ApplyCommand.CanExecute(null));
+        Assert.False(clusterDetail.AddOffsetCommand.CanExecute(null));
     }
 }

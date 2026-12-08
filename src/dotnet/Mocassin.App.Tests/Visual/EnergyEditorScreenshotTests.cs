@@ -11,6 +11,7 @@ using Mocassin.App.Composition;
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Editors;
 using Mocassin.App.ViewModels.Editors.Energy;
+using Mocassin.App.ViewModels.Editors.Energy.Clusters;
 using Mocassin.App.ViewModels.Navigation;
 using Mocassin.App.ViewModels.Settings;
 using Mocassin.App.ViewModels.Shell;
@@ -72,6 +73,8 @@ public sealed class EnergyEditorScreenshotTests
                     ModelEditorDomains.UnstableEnvironment,
                     width: 760,
                     height: 900);
+                await CaptureAsync("energy-cluster-light", Light(), ModelEditorDomains.Cluster);
+                await CaptureAsync("energy-cluster-dark", Dark(), ModelEditorDomains.Cluster);
             });
 
     private static AppSettings Light() => new() { Theme = ThemeSelection.Light };
@@ -151,6 +154,18 @@ public sealed class EnergyEditorScreenshotTests
                 HeadlessSession.Pump(window);
                 Assert.True(detail.SampledImages > 0, "The unstable sampled pair count is empty.");
                 Assert.True(detail.Ring.Points.Count > 0, "The unstable radial shell is empty.");
+            }
+            else if (shell.Documents.ActiveDocument is ModelEditorDocumentViewModel clusterDocument
+                && clusterDocument.Editor is EnergyClustersEditorViewModel clusterEditor)
+            {
+                var cluster = entry.Project.Model.Clusters.Single();
+                Assert.True(clusterEditor.RequestSelection(cluster.Id.Value));
+                HeadlessSession.Pump(window);
+                var detail = Assert.IsType<ClusterDetailViewModel>(clusterEditor.Detail);
+                detail.RefreshPreviewNow();
+                HeadlessSession.Pump(window);
+                Assert.True(detail.MiniPreview.Points.Count > 0, "The cluster mini preview is empty.");
+                Assert.True(detail.RawPermutationCount > 0, "The cluster permutation preview is empty.");
             }
 
             using var frame = window.CaptureRenderedFrame()

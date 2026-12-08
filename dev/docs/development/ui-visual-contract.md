@@ -719,7 +719,9 @@ The table and detail panes remain the two nested cards separated by the 4 px spl
 standard 2 px `FocusBrush` focus adorner and remains keyboard-resizable; the panes keep the 0.42/0.58 fraction
 model. The table column minimum remains 280 px. The Add action is the selection card's fixed footer below the row
 list, not a toolbar action; it keeps the shared Add command and `Ctrl+N` gesture. Forward `Tab` from the table
-reaches the Add footer and then the detail pane's first field.
+reaches the Add footer and then the detail pane's first field. The cluster mini preview and the compiled/advisory
+preview cards use the same `CardBackground`/`RadiusCard`/4 px rhythm; both previews are read-only, not focus
+stops, and carry text equivalents. The 25A3 matrix will use the same card and focus-ring rules when it lands.
 
 ## 8. Console tab model
 

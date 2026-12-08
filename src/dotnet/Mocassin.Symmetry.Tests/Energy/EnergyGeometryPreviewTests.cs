@@ -76,6 +76,52 @@ public sealed class EnergyGeometryPreviewTests
             point => Assert.Contains(0, point.FilterIndices));
     }
 
+
+    [Fact]
+    public void CeriaClusterPreviewResolvesEveryAuthoredOffset()
+    {
+        var project = ProjectJson.Deserialize(
+            File.ReadAllBytes(RepositoryPaths.Combine("samples", "ceria", "ceria.mocprj")));
+        var cluster = project.Model.Clusters.Single();
+
+        var preview = new EnergyGeometryPreviewService().TryPreviewCluster(
+            project.Model,
+            cluster.Id,
+            out var diagnostics);
+
+        Assert.NotNull(preview);
+        Assert.Empty(diagnostics.Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error));
+        Assert.Equal(cluster.CenterSiteId, preview.CenterSiteId);
+        Assert.Equal(cluster.OffsetVectors.Length, preview.Points.Length);
+        Assert.All(preview.Points, static point =>
+        {
+            Assert.Equal(ClusterGeometryPointStatus.Resolved, point.Status);
+            Assert.NotNull(point.SiteId);
+            Assert.NotNull(point.DistanceAngstrom);
+            Assert.NotNull(point.Cartesian);
+        });
+    }
+
+    [Fact]
+    public void ClusterPreviewMarksDuplicateAndCentreEquivalentOffsets()
+    {
+        var project = ProjectJson.Deserialize(
+            File.ReadAllBytes(RepositoryPaths.Combine("samples", "ceria", "ceria.mocprj")));
+        var center = project.Structure.Sites.First(static site => site.Stability == SiteStability.Stable);
+
+        var preview = new EnergyGeometryPreviewService().TryPreviewOffsets(
+            project.Model,
+            center.Id,
+            [default, default],
+            out var diagnostics);
+
+        Assert.NotNull(preview);
+        Assert.Contains(preview.Points, static point => point.Status == ClusterGeometryPointStatus.CentreEquivalent);
+        Assert.Contains(preview.Points, static point => point.Status == ClusterGeometryPointStatus.Duplicate);
+        Assert.Contains(diagnostics, static diagnostic => diagnostic.Code == EnergyDiagnosticCodes.DuplicateClusterOffset);
+        Assert.Contains(diagnostics, static diagnostic => diagnostic.Code == EnergyDiagnosticCodes.DuplicateClusterGeometry);
+    }
+
     [Fact]
     public void UnknownCentreReturnsDiagnostics()
     {
