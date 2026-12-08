@@ -31,16 +31,18 @@ or `.mcs` files.
   .NET never runs solver code in-process for production; scientific behaviour is never silently corrected. The
   ADRs in [`dev/docs/adr/`](dev/docs/adr/) are authoritative.
 - **Current state:** steps 00–15, spec 16 slices 1–3 (the KMC cycle engine, pre-run, main run loop, aborts, live
-  statistics, and direct KMC resume), GUI specs 23A, 23B, 24A, and 24B slice 1, and spec 25 slice 25A1 are
-  implemented: the model, compilation, package, and CLI; the Rust solver foundation, simulation context, energy
-  engine, KMC run loop, and solver-side resume contract; the Avalonia shell, project lifecycle, editing,
+  statistics, and direct KMC resume), spec 17 slice 17A (the MMC cycle engine), GUI specs 23A, 23B, 24A, and 24B
+  slice 1, and spec 25 slice 25A1 are implemented: the model, compilation, package, and CLI; the Rust solver
+  foundation, simulation context, energy engine, KMC run loop, and solver-side resume contract; the MMC
+  cycle/selection/two-site exchange/acceptance/counter engine; the Avalonia shell, project lifecycle, editing,
   diagnostics, and recovery; the shared editor framework, particles, structure, sites, and dummies; the 24B
   state-change and state-change-group editors; and the 25A1 stable/unstable energy environments, filters, radial
-  shell, and advisory cost panel. Spec 17 onward, the Step 18 `.mcs` writer/reader and `FileStateSource` adapter,
-  the Step 19 CLI/HPC run path, the rest of 24B (chain, KMC/MMC, and compile-preview editors), and the rest of
-  spec 25 (25A2 clusters/site energies/compile preview, 25B lattice, and 25C simulations) are the next
-  implementation work. The MMC engine, `.mcs` state writer/reader, results API, remaining model editors, 3D
-  viewer, HPC tooling, and packaging are not implemented.
+  shell, and advisory cost panel. Spec 17 slices 17B/17C onward, the Step 18 `.mcs` writer/reader and
+  `FileStateSource` adapter, the Step 19 CLI/HPC run path, the rest of 24B (chain, KMC/MMC, and compile-preview
+  editors), and the rest of spec 25 (25A2 clusters/site energies/compile preview, 25B lattice, and 25C
+  simulations) are the next implementation work. The MMC run loop, break check, energy samples, statistics, state
+  sink, `.mcs` state writer/reader, results API, remaining model editors, 3D viewer, HPC tooling, and packaging
+  are not implemented.
 
 **Operating model:** one to three people and one accountable human owner. The owner may also build; the reviewer
 must still be a fresh context, and a solo review records its limits. The engineering sequence and acceptance
