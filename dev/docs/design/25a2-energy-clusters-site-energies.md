@@ -57,7 +57,7 @@ The owner-accepted 25A3 fallback is at the matrix control:
 | Sub-slice | Scope | Acceptance |
 | --- | --- | --- |
 | **25A2** (full) | clusters, site energies, cost/compile preview, matrix/CSV, usage/navigation/inspector | spec-25 Clusters/Site-energies/Cost-preview rows; preview-vs-compiler; undo/read-only/refresh; screenshots |
-| **25A3** (only if 25A2 is too large) | site energies, matrix/CSV, site-energy usage/navigation | site-energy matrix/CSV acceptance; 24B read-only matrix integration |
+| **25A3** (split fallback per §1.3) | site energies, matrix/CSV, site-energy usage/navigation | site-energy matrix/CSV acceptance; 24B read-only matrix integration |
 
 The first row is the default; the second row is the fallback. When the split is taken, the first row is read as the
 reduced 25A2 described below: 25A2 keeps clusters, the cluster geometry preview, the full cost/compile preview,
@@ -66,6 +66,12 @@ matrix tests, TSV/CSV, site-energy navigation/usage/inspector, and the 24B read-
 seams and the cost panel do not change between the two plans. No contract depends on which plan is taken.
 
 The design note covers the full 25A2. The split is a delivery decision, not a scope reduction.
+
+**Delivery trigger.** After the first implementation diff (the two library seams plus the framework/boundary
+changes), the lead and the design reviewer decide from measured size. If the remaining work would exceed 50 changed
+non-baseline paths or 3,000 added non-baseline lines, or if the matrix/CSV evidence cannot be reviewed together with
+the cluster/compile evidence, take the 25A3 split. Either role may invoke the fallback; no contract changes.
+Screenshot binaries and generated files are excluded from the count.
 
 ### 1.4 Normative pages updated by the implementation
 
@@ -107,9 +113,9 @@ places where the merged 25A1 code differs from the umbrella text.
 | D-28 | **The cluster preview returns a status for every offset.** `ClusterGeometryPointStatus` plus independent `IsFiltered`/`IsDuplicate`/`IsCentreEquivalent` flags let the detail mark the exact row. The preview service and `EnergyGeometryValidator` share one internal `ClusterGeometryClassifier`; the status order and diagnostic codes are the spec-05 order. |
 | D-29 | **The site-energy matrix is a staged form.** Every cell edit, zero-row/zero-column action, paste, and CSV import changes form state only. One Apply commits all changed sites as one `BulkEditComposer` fold and one undo entry. An empty change set is an accepted no-change with no event, no undo entry, and a "No changes." status. |
 | D-30 | **Matrix columns are the union of used particles.** Columns are the distinct particles referenced by any site's particle set or any existing site-energy entry, in canonical particle order: authored particles ascending by `ParticleId`, implicit void last. A void column appears when a set contains the implicit void or an entry references it; the implicit void is normally not in an authored set, so it is absent unless a loaded entry uses it. |
-| D-31 | **CSV uses display names; duplicate display names are rejected.** Site and particle names are unique in a valid project (the Core validators reject duplicates); a loaded invalid project with duplicate names is rejected with the validator's name error rather than guessed. Cluster names remain non-unique per the umbrella; the cluster id is the identity. See §11 for the owner confirmation on that reading. |
+| D-31 | **CSV uses display names; duplicate display names are rejected.** Site and particle names are unique in a valid project (the Core validators reject duplicates); a loaded invalid project with duplicate names is rejected with the validator's name error rather than guessed. Cluster names are non-unique: two clusters may share a display name and the `ClusterId` is the identity. The owner confirmed this reading on 2026-12-08; no Core cluster-name rule or diagnostic is added. |
 | D-32 | **Parameterization-template usage is non-blocking and non-navigable.** `ModelUsageEntry` gains `IsBlocking` and `IsNavigable`; the new `ModelUsageKind.ParameterizationTemplate` entries set both false. The usage list still shows them; the "Go" command is disabled with "Template editor arrives in spec 26." Deleting a cluster/site energy is not blocked by template usage. |
-| D-33 | **All energy Apply paths use the shared geometry validator.** The candidate model is checked with `EnergyGeometryValidator` synchronously in addition to the coordinator's Core validator. A site-energy repair therefore clears all invalid entries before Apply; an unrelated geometry error blocks Apply and is shown in the summary. This is the 25A1-consistent reading of D-18. |
+| D-33 | **All energy Apply paths use the shared geometry validator; site-energy warnings are not errors.** The candidate model is checked with `EnergyGeometryValidator` synchronously in addition to the coordinator's Core validator. A site-energy Apply blocks only on `ENM014`/`ENM015` and other Core errors; loaded `ENM016` warnings do not block and are preserved unless the user clears them. An unrelated geometry error blocks Apply and is shown in the summary. This is the 25A1-consistent reading of D-18 and the parent 25A design §7.5/§7.6. |
 | D-34 | **The compile preview is per-panel CTS plus a completed-result LRU.** Each energy document owns its request CTS/task. The singleton `EnergyPreviewController` stores up to four completed `EnergyCompilePreview` values keyed by `ProjectHasher.ComputeDocument` and owns no CTS or in-flight task. A same-panel new request cancels the previous request; a late cancellation cannot clear the new result. |
 | D-35 | **Advisory is automatic; compiled is explicit.** The advisory panel remains debounced at 250 ms and recomputes automatically. The compiled panel runs only on "Compile preview". `Edited`, `Undo`, `Redo`, and `Replaced` refresh the document hash and clear a stale compiled result; `Saved` does not. |
 | D-36 | **No new dependency.** The matrix and mini preview are first-party Avalonia compositions; CSV/TSV use the existing app-local text boundaries; no data grid, third-party control, or new package is introduced. |
@@ -210,7 +216,10 @@ places where the merged 25A1 code differs from the umbrella text.
   `EnergyPerformanceTests.cs`; extend the existing `EnergyNavigationTests`, `EnergyKeyboardRoutingTests`,
   `EnergyUndoTests`, `EnergyReadOnlyTests`, `EnergyRefreshTests`, `EnergyAccessibilityTests`,
   `EnergyCostPreviewTests`, and `EnergyEditorScreenshotTests`.
-- `Mocassin.Symmetry.Tests/Energy/EnergyGeometryPreviewTests.cs` for the cluster preview.
+- `Mocassin.Symmetry.Tests/Energy/EnergyGeometryPreviewTests.cs` for the pure cluster geometry/status/diagnostic
+  assertions.
+- `Mocassin.Compilation.Tests/Compiler/StructureAndPairCompilationTests.cs` (extend `ClusterCompilationTests`) for
+  the compiler-oracle cluster-position check against `CompiledClusterTable`.
 - `Mocassin.Packages.Tests/Energy/EnergyCompilePreviewServiceTests.cs`.
 - New screenshot baselines for the cluster table/detail/mini preview, site-energy matrix, cost/compile panel,
   read-only matrix fixture, and the narrow variants.
@@ -240,8 +249,9 @@ places where the merged 25A1 code differs from the umbrella text.
 
 - The cluster add form is a `ModelDetailViewModel` with `IsNew=true` and the new `ClusterId`. Nothing is written
   before Apply. The detail's `CanApply` is false until the centre resolves, 2–8 offsets resolve, and the candidate
-  has no geometry error. On Apply, `ClusterDetailViewModel` calls `ProjectEditor.AddCluster` and the editor selects
-  the new id through a commit callback. Revert resets the draft; a half-valid cluster never commits.
+  passes the Core cluster rules (`ENM007`/`ENM008`/`ENM020`/`ENM021`) and the geometry validator. On Apply,
+  `ClusterDetailViewModel` calls `ProjectEditor.AddCluster` and the editor selects the new id through a commit
+  callback. Revert resets the draft; a half-valid cluster never commits.
 - The cluster update path calls `ProjectEditor.UpdateCluster`; duplicate calls `AddCluster` with a new id and a
   generated display name; remove calls `RemoveCluster`. Each is one undo entry.
 - The site-energy form stages matrix state and calls one `BulkEditComposer` fold on Apply. Steps are
@@ -397,7 +407,9 @@ list, never for the preview.
   `ENM007`/`ENM008`/`ENM009`/`ENM010`/`ENM011`/`ENM013`/`ENM021` error, and a candidate model with no
   `EnergyGeometryValidator` error. `ENM012`/`ENM020` warnings do not block.
 - The pre-apply gate runs `geometryValidator.Validate(candidate.Model)` synchronously; the coordinator's
-  `ProjectEditor` runs the Core validator and records one change. A rejected gate creates no undo entry.
+  `ProjectEditor` runs the Core validator and records one change. The Core validator is authoritative for the
+  cluster rules `ENM007` (centre), `ENM008` (2–8 offsets), and `ENM020`/`ENM021` (clusters per centre); the
+  detail mirrors those rules for inline feedback. A rejected gate creates no undo entry.
 - A foreign cluster edit changes the `Cluster` record; the base generic comparison marks the open detail
   conflicted. A removed cluster marks the detail removed. `Saved` does not rebuild. `Replaced` discards the draft.
 - Read-only disables Add/Remove/Duplicate/Apply and the offset edit controls; the draft form never opens.
@@ -491,16 +503,18 @@ internal sealed class MatrixViewModel
 - Every cell edit, zero action, paste, and CSV import updates the form's staged matrix. `HasUncommittedChanges` is
   true while staged values differ from `loadedProject`.
 - Apply builds a step list:
-  - for each site whose staged entries differ from the committed `SiteEnergySet`, one `SetSiteEnergies` with the
-    non-zero staged entries, or one `ClearSiteEnergies` when the staged set is empty;
-  - the invalid entries that are staged for clear are removed from the candidate; the steps reflect the remaining
-    entries.
+  - for each site, the final set is the staged valid entries plus the loaded `ENM016` warning entries that are not
+    staged for clear; a site whose final set differs from the committed `SiteEnergySet` contributes one
+    `SetSiteEnergies` with the non-zero final entries, or one `ClearSiteEnergies` when the final set is empty;
+  - a loaded `ENM014`/`ENM015` error entry cannot be part of a final set; it must be cleared or Apply is disabled;
+  - a loaded `ENM016` warning remains in the final set unless the user clears it.
 - If the list is empty, `ApplyCore` returns `new ProjectEditResult(project, null, [])` directly and does not call
   `BulkEditComposer.Compose`; the coordinator records no event/undo, and the form shows "No changes." If one step,
   call it directly; two or more use `BulkEditComposer.Compose`. The result is one undo entry.
 - `CanApply` requires `CanEditForm`, no cell parse/range errors, no staged invalid cell, and no remaining loaded
-  invalid entry. The invalid-entries card explains what to clear. The shared `EnergyGeometryValidator` gate runs on
-  the candidate before commit; any error blocks and is shown.
+  `ENM014`/`ENM015` error entry. A loaded `ENM016` warning does not block. The invalid-entries card explains what to
+  clear. The shared `EnergyGeometryValidator` gate runs on the candidate before commit; any geometry error blocks
+  and is shown.
 - Revert restores the committed matrix and clears staged edits. `Replaced` reloads. A foreign edit while staged
   keeps the staged values, refreshes columns/rows, and shows the conflict; Revert loads the committed values.
   `Saved` does not rebuild or clear staged edits.
@@ -542,9 +556,9 @@ O transition,,1.25
   or newline is quoted per RFC 4180.
 - Rows: the site name then one cell per column. A non-zero entry exports as an invariant round-trip value (`R`); a
   zero/missing entry exports empty. A valid `0` is indistinguishable from missing (both are 0 eV). An invalid
-  combination exports empty; loaded invalid entries are not exported and are listed in the invalid-entries card.
-  Because import is replace-all, an export/import round-trip clears invalid entries that the file does not carry;
-  the user guide and the card state this.
+  combination exports empty; loaded `ENM014`/`ENM015`/`ENM016` entries are not exported and are listed in the
+  invalid-entries card. A normal Apply preserves loaded `ENM016` warnings; the CSV import is a replace-all user
+  action that clears entries the file does not carry. The user guide and the card state this.
 - Import: the header must match the current matrix columns and site names exactly; unknown/duplicate/missing
   names, a wrong cell count, a non-empty value for an invalid combination, a non-finite value, or a value outside
   `[-100, 100] eV` is an error with the line/row/column/name. Empty means 0. The parser collects every error; if
@@ -562,18 +576,19 @@ O transition,,1.25
 
 ### 5.7 Invalid entries
 
-`SiteEnergyInvalidEntryViewModel` lists loaded entries whose site/particle is unknown, whose combination is
-invalid, or whose site/particle pair is duplicated. It shows the raw id/name, the diagnostic (`ENM014`/`ENM016`), and
-a `Clear` action. A `Clear all invalid entries` action stages removal of every invalid entry in one change. The
-form's Apply is disabled until the staged matrix has no remaining invalid entry; the Core validator also rejects an
-unknown/duplicate entry. This keeps loaded invalid data visible and undoable instead of hiding it.
+`SiteEnergyInvalidEntryViewModel` lists loaded entries whose site/particle is unknown, whose `ENM014`/`ENM015`
+value is an error, or whose `ENM016` combination is a warning. It shows the raw id/name, the diagnostic, the
+severity, and a `Clear` action. A `Clear all invalid entries` action stages removal of every listed entry in one
+change. Apply is disabled while an `ENM014`/`ENM015` error remains; a loaded `ENM016` warning does not block and is
+preserved in the candidate unless the user clears it. The Core validator rejects unknown/duplicate/out-of-range
+errors; the warning is accepted. This keeps loaded invalid data visible and undoable instead of hiding it.
 
 ### 5.8 Inline validation and highlighting
 
 - Cell parse errors, range errors (`ENM015`), and invalid-combination errors are shown on the cell (`Error`,
   accessible name) and in the form summary.
 - `ENM016` from loaded data is a warning on the invalid-entries card; a newly authored invalid cell is prevented,
-  not warned.
+  not warned. Apply preserves the warning unless the user clears it.
 - Unstable-site rows carry the `barrier` marker; a non-zero barrier cell is highlighted with the marker and its
   value.
 - Apply builds the sparse entries for every site with non-zero values, runs the Core editor per affected site with
@@ -638,8 +653,10 @@ public sealed class EnergyCompilePreviewService
 - `Create` runs `ProjectValidationService.Validate(project)` first. On errors it returns
   `ModelSignature = null`, zero counts, and the diagnostics, and does not invoke the compiler.
 - On success it compiles the whole project with the stateless `ModelCompiler` through the internal
-  `CompilePreviewRunner` and maps the compiled counts. It writes nothing, applies no parameterization, returns no
-  `Compilation` type, and is deterministic for a snapshot. The DTO deliberately has no pair-image count.
+  `CompilePreviewRunner` and maps the compiled counts. `ModelSignature` is the successful
+  `CompilationResult.Report.ModelSignature`; it is null on validation failure and on compiler failure. It writes
+  nothing, applies no parameterization, returns no `Compilation` type, and is deterministic for a snapshot. The DTO
+  deliberately has no pair-image count.
 - Cancellation passes to the compiler and throws `OperationCanceledException`; no partial DTO is returned. A
   compiler failure returns a null signature with the compiler diagnostics. The runner accepts the caller's token;
   it owns no token source.
@@ -669,7 +686,8 @@ public sealed class EnergyCompilePreviewService
   counts and shows "Stale — compile again", so it never presents old counts as current. The advisory panel
   recomputes automatically.
 - The cache is keyed by the document hash, not the `Project` reference, so a reload/recovery with the same content
-  reuses the entry and new content does not. A cache hit also checks the signature/count fields for sanity.
+  reuses the entry and new content does not. A cache hit requires a non-null `ModelSignature` and non-negative
+  count fields on a successful entry; a malformed/mismatched entry is ignored.
 - The panel's CTS is cancelled on dispose; the advisory scheduler is disposed. The harness's handler-count
   baseline catches leaks.
 
@@ -856,13 +874,14 @@ internal interface IClipboardService
 
 | Test class | Assertions |
 | --- | --- |
-| `EnergyClusterEditorTests` | Add opens an uncommitted form; a half-valid cluster never commits; 2–8 offsets; offset add/remove/move; fractional and pick-site entry agree; duplicate/centre-equivalent/filtered offsets show `ENM009`/`ENM010`/`ENM011` and block Apply; unstable centre without environment shows `ENM007`; raw/unique permutations equal the preview; apply/undo one entry; duplicate copies with a new id; template usage is informational and non-blocking; read-only and conflict/removed cases. |
-| `EnergySiteEnergyMatrixTests` | Rows all sites/columns union of used particles; valid cells editable, invalid cells disabled; non-zero and unstable-barrier highlighting; paging 50 rows and site filter; row/column zero (including the empty-step no-op); rectangular TSV copy/paste; disabled/invalid/cross-page rejection; invalid-entries card and clear-all; one undo entry per changing Apply; table role/name/active-cell announcement; navigation to `siteEnergySet`/`siteEnergyEntry`. |
-| `EnergySiteEnergyCsvTests` | Export/import round-trip equals the model; header/name/row/column/range/invalid-combination/duplicate-name errors are all reported and change nothing; replace-all is one undo entry on Apply; the all-zero/no-existing-entry case is an accepted no-change/no-undo case; UTF-8/BOM/CRLF; over-limit file rejected; invalid entries are not exported and the card states the replace-all consequence. |
+| `EnergyClusterEditorTests` | Add opens an uncommitted form; a half-valid cluster never commits; 2–8 offsets; offset add/remove/move; fractional and pick-site entry agree; duplicate/centre-equivalent/filtered offsets show `ENM009`/`ENM010`/`ENM011` and block Apply; unstable centre without environment shows `ENM007`; raw/unique permutations equal the preview; apply/undo one entry; duplicate copies with a new id; two clusters may share a display name, both remain listed/applied, and `ClusterId` is the identity; template usage is informational and non-blocking; read-only and conflict/removed cases. |
+| `EnergySiteEnergyMatrixTests` | Rows all sites/columns union of used particles; valid cells editable, invalid cells disabled; non-zero and unstable-barrier highlighting; paging 50 rows and site filter; row/column zero (including the empty-step no-op); rectangular TSV copy/paste; disabled/invalid/cross-page rejection; invalid-entries card and clear-all; `LoadedWarningEntryDoesNotBlockApplyAndIsPreserved` pins a loaded `ENM016` warning as non-blocking, preserved by Apply, one undo entry, and separately clearable; one undo entry per changing Apply; table role/name/active-cell announcement; navigation to `siteEnergySet`/`siteEnergyEntry`. |
+| `EnergySiteEnergyCsvTests` | Export/import round-trip equals the model; header/name/row/column/range/invalid-combination/duplicate-name errors are all reported and change nothing; replace-all is one undo entry on Apply; the all-zero/no-existing-entry case is an accepted no-change/no-undo case; UTF-8/BOM/CRLF; over-limit file rejected; loaded `ENM014`/`ENM015`/`ENM016` entries are not exported and the card states that import (replace all) is an explicit clear. |
 | `EnergyPreviewAcceptanceTests` | Ceria/BaZrO₃ advisory counts equal `IEnergyPreviewService`; advisory pair geometries equal compiled `PairGeometries.Length`; unique pair interactions equal `PairTables.Length`; each cluster unique permutation equals `CompiledClusterTable.OccupationCount`; stable P1 positions equal compiled stable positions; pair images are advisory-only and are not compared to a compiled count; a second case edits ceria cutoff/filters and recompiles. |
-| `EnergyCompilePreviewServiceTests` (Packages) | Real compiler counts on ceria/BaZrO₃; validation first; no `Compilation` type in the public surface; deterministic; writes nothing; pre-cancelled token throws; the runner accepts the caller token; failure returns null signature + diagnostics. |
+| `EnergyCompilePreviewServiceTests` (Packages) | Real compiler counts on ceria/BaZrO₃; validation first; no `Compilation` type in the public surface; deterministic; writes nothing; pre-cancelled token throws; the runner accepts the caller token; `ModelSignature` equals the successful `CompilationReport.ModelSignature`; validation/compiler failure returns null signature + diagnostics. |
 | `EnergyCompileCancellationTests` (App) | Per-request document-owned CTS: two panels compile independently and one cancel does not cancel the other; closing one panel while compiling leaves the other running; `Replaced`/project-scope switch cancels the old request and starts the new hash; a same-panel new request cancels the previous request and a late result cannot clear the new result; a cancelled/failed request is not cached; a completed hash is served from the LRU without a second source call; the source receives the panel token. |
-| `EnergyGeometryPreviewTests` (Symmetry) | Shell points match the pair preview's `EquivalentImages`/shell data; filter membership matches `IsFiltered`; cluster preview resolves the ceria cluster; duplicate/centre-equivalent/filtered/unresolved statuses and diagnostics are exact; invalid data returns null + diagnostics; preview positions match the compiled cluster geometry. |
+| `EnergyGeometryPreviewTests` (Symmetry) | Shell points match the pair preview's `EquivalentImages`/shell data; filter membership matches `IsFiltered`; cluster preview resolves the ceria cluster; duplicate/centre-equivalent/filtered/unresolved statuses and diagnostics are exact; invalid data returns null + diagnostics. Pure geometry/status/diagnostic assertions only. |
+| `ClusterCompilationTests` (Compilation) | The ceria authored-cluster preview positions (`CenterP`, `SitePIndices`, geometry encodings) match `CompiledClusterTable`; the advisory cluster unique permutation already equals `OccupationCount`. This is the compiler-oracle check that cannot live in Symmetry.Tests. |
 | `EnergyNavigationTests` | Every energy domain opens/selects/focuses; `interactionFilter` routes stable/unstable; `cluster` selects the cluster; `siteEnergySet/<siteId>` selects the matrix row/page and focuses; `siteEnergyEntry/<particleId>` selects the active column/first matching row; stale ids return false/null; the energy documents are registered once. |
 | `EnergyKeyboardRoutingTests` | Filter list (25A1) still yields; offset list `Ctrl+N`/`Delete`/`Ctrl+D` act on the offset, not the cluster; matrix `Escape` cancels the cell editor, `Delete` clears the active cell, `Ctrl+N`/`Ctrl+D` are no-ops; the form/matrix guard honors `args.Handled` and yields inside the `NestedEditorScope`. |
 | `EnergyUndoTests` | Clusters add/update/remove/duplicate and offset reorder are one entry; site-energy cell/bulk/CSV Apply is one entry; a rejected gate or invalid import creates no entry; the empty-step no-op creates no entry; save point intact; `Replaced` discards forms and rebuilds. |
@@ -899,7 +918,8 @@ updates as an advisory-only value.
   out-of-range (`ENM010`) block Apply; the mini preview and numeric table agree; permutation counts match the
   preview; the add form never commits a half-valid cluster.
 - Matrix: rows/columns/cells; paging/filter; zero row/column; rectangular copy/paste; invalid/disabled rejection;
-  invalid-entries card; one undo entry per changing Apply; no-op no entry.
+  invalid-entries card; a loaded `ENM016` warning does not block and is preserved by Apply; one undo entry per
+  changing Apply; no-op no entry.
 - CSV: matrix round-trip; every error class; no partial apply; one undo entry when the import changes something;
   the all-zero/no-existing-entry case is an accepted no-change; the clipboard TSV rectangle matches the matrix
   values.
@@ -934,7 +954,9 @@ the narrow-window stack. The new captures are cluster table, cluster detail/mini
 advisory/compiled panel, and a read-only matrix fixture. The visual contract's token roles, 4 px card rhythm, 20 px
 scroll gutters, focus rings, and 1.5× compact no-clipping rule apply. Screenshots are PR-medium, not a substitute
 for the headless interaction tests. The test asserts content (cells/points/counts) before capture and compares
-pixels with the existing 5% tolerance, not only `PixelSize`.
+pixels with the existing 5% tolerance, not only `PixelSize`. The shared-panel rebind changes the 25A1
+`energy-stable-*`/`energy-unstable-*` screenshots; regenerate and inspect those baselines in the same change, and
+regenerate the project/editor baselines only if the shared panel actually changes their pixels.
 
 ### 9.7 Acceptance mapping
 
@@ -942,7 +964,7 @@ pixels with the existing 5% tolerance, not only `PixelSize`.
 | --- | --- |
 | Ceria stable environment, migration-edge cluster, site energies in the GUI | `EnergyClusterEditorTests`, `EnergySiteEnergyMatrixTests`, `EnergyPreviewAcceptanceTests` |
 | Filters editable as a table and reflected in the radial diagram | 25A1 `EnergyStableEditorTests`/`EnergyUnstableEditorTests` remain green |
-| Cluster geometry shows offsets and rejects rings/duplicates inline | `EnergyClusterEditorTests`, `EnergyGeometryPreviewTests` |
+| Cluster geometry shows offsets and rejects rings/duplicates inline | `EnergyClusterEditorTests`, `EnergyGeometryPreviewTests`, `ClusterCompilationTests` |
 | Site energies bulk and CSV | `EnergySiteEnergyMatrixTests`, `EnergySiteEnergyCsvTests` |
 | Cost preview matches the compiler for ceria/BaZrO₃ | `EnergyPreviewAcceptanceTests`, `EnergyCompilePreviewServiceTests` |
 | Cost preview's "estimated rule count" | Advisory shows `—` with the reason; compiled shows the actual `RuleCount` |
@@ -960,19 +982,21 @@ pixels with the existing 5% tolerance, not only `PixelSize`.
 - The counting `IEnergyCompilePreviewSource` and the `EnergyPreviewController` cache prove the completed-hash hit
   and the per-request token; the cancellation tests use two panels and a controllable source. The headless session
   pumps the real window; no mocking of the editor view models.
-- The `EnergyGeometryPreviewTests` and `EnergyPreviewAcceptanceTests` use the real compiler/service as the oracle;
-  the tests do not reimplement geometry or counts.
+- The `EnergyGeometryPreviewTests` use real geometry; `ClusterCompilationTests` and
+  `EnergyPreviewAcceptanceTests` use the real compiler/service as the oracle. The tests do not reimplement geometry
+  or counts.
 
 ## 10. Risks and owners
 
 | Risk | Mitigation | Owner |
 | --- | --- | --- |
-| 25A2 is too large for one review | Design freezes the full slice with the 25A3 split at the matrix control; library seams and tests land first | Builder; reviewer |
+| 25A2 is too large for one review | Design freezes the full slice with the 25A3 split at the matrix control; the first-diff trigger in §1.3 is concrete; library seams and tests land first | Builder; reviewer |
 | Cluster preview disagrees with the validator | One internal `ClusterGeometryClassifier`; both call it; status/row tests | Builder/reviewer |
 | Matrix control drifts from 24B's read-only contract | One control/handler; 24B passes no handler; read-only role test; spec-24B §4 already amended | Builder; 24B slice owner |
+| Pinned Avalonia cannot expose a matrix table role through the custom peer | Stop and report; do not ship a different role; owner decides whether to wait for the platform fix or drop the editable matrix from the slice | Owner/lead; builder |
 | CSV loses or corrupts data | Whole-file validation, no partial apply, one Apply entry, round-trip, caps, explicit encoding/units | Builder |
 | Large matrices block the UI | 50-row paging, site filter, bounded columns, no 2D virtualization; bounded performance test | Builder |
-| Invalid loaded data is silently dropped | Invalid-entries card, clear-all, `ENM014`/`ENM016` visible, no silent rewrite | Builder |
+| Invalid loaded data is silently dropped or a warning blocks Apply | Invalid-entries card; `ENM014`/`ENM015` block, `ENM016` warnings are preserved unless cleared; no silent rewrite | Builder |
 | Compile preview is slow or leaks | Explicit command, off-thread, per-panel CTS, completed-hash LRU, stale clearing, cancel/no partial | Builder |
 | Compile cancellation crosses panels/projects | Per-request document-owned CTS; controller owns no CTS; two-panel/close/Replaced/same-panel tests | Builder/reviewer |
 | Stale compiled counts shown as current | `IsStale` by document hash; clear on Edited/Undo/Redo/Replaced; `Saved` does not stale | Builder/reviewer |
@@ -984,7 +1008,7 @@ pixels with the existing 5% tolerance, not only `PixelSize`.
 | Screenshot evidence is size-only or blank | Content assertions plus pixel comparison; select the cluster/site surfaces before capture | Builder/reviewer |
 | Spec/docs drift | Implementation updates the pages in §1.4; no new spec amendment unless a contract gap is found | Builder/reviewer |
 
-## 11. Owner decisions and open questions
+## 11. Owner decisions
 
 ### 11.1 Recorded owner decisions
 
@@ -995,24 +1019,18 @@ pixels with the existing 5% tolerance, not only `PixelSize`.
 | 2026-12-08 | Per-request, document-owned compile CTS; the singleton runner/cache owns no CTS. | D-34, §6.3 |
 | 2026-12-08 | CSV by display names with replace-all; 50-row paging + site filter; template usage informational/non-blocking/non-navigable; no `Show in 3D` until spec 27; duplicate names rejected; 24B §4 wording already amended in 25A1. | D-30–D-32, §5.1, §5.6, §7.3 |
 | 2026-12-08 | Advisory and compiled quantities stay distinct: sampled radial images, reduced directed pair geometries, unique pair tables, cluster perturbations. | D-26, §6.1, §6.5 |
+| 2026-12-08 | Cluster names are non-unique; two clusters may share a display name and `ClusterId` is the identity. CSV duplicate site/particle display names are rejected. No Core cluster-name rule or diagnostic is added. | D-31, §5.6, `EnergyClusterEditorTests` |
 
-### 11.2 Open question for the owner
-
-**Q1 — Does "duplicate names rejected" also apply to cluster names?** The design applies it to CSV site/particle
-display names, which identify matrix rows/columns, and keeps cluster names non-unique per the umbrella (the
-`ClusterId` is the identity). The Core model currently has no cluster-name-uniqueness rule or diagnostic. If the
-owner intends unique cluster names, the implementation needs a small Core validation rule and a diagnostic code,
-which is a model-contract change not otherwise in 25A2. Please confirm the reading. No implementation starts on
-this point until it is confirmed.
-
-No other owner question blocks the design. The `TryCreateShell` no-cell-count signature, the staged site-energy
-form, the all-invalid-entry clear-all, the shareable classifier, and the 25A3 split are resolved in this note.
+No open owner questions remain. The `TryCreateShell` no-cell-count signature, the staged site-energy form, the
+`ENM014`/`ENM015` error versus `ENM016` warning gate, the preserved-warning clear action, the shareable classifier,
+and the 25A3 split are resolved in this note.
 
 ## 12. Implementation order and freeze checklist
 
 1. Freeze this design note as a new commit; do not amend `f752e23` or any 25A1 commit.
 2. Symmetry: add the cluster DTOs/status/classifier and the two preview methods; update the validator to the shared
-   classifier; add `PublicAPI.Unshipped.txt` and `EnergyGeometryPreviewTests`.
+   classifier; add `PublicAPI.Unshipped.txt`, `EnergyGeometryPreviewTests`, and the `ClusterCompilationTests`
+   compiler-oracle check.
 3. Packages: add `EnergyCompilePreview`/`EnergyCompilePreviewService` and the internal `CompilePreviewRunner`; add
    `PublicAPI.Unshipped.txt` and `EnergyCompilePreviewServiceTests`.
 4. App boundaries/framework: add the text storage/clipboard methods, `SiteProjection`, `MatrixViewModel`/
