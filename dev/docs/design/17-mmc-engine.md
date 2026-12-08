@@ -1,10 +1,11 @@
 # Design 17 — Metropolis Monte Carlo engine
 
 Status: **design-review, frozen before implementation.** This is a design-only change for
-`change/17-mmc-engine`, based on `main` at `533360a` (the KMC cycle/run path and direct resume). It adds no
-production code, tests, format/schema/package change, or ADR. This change declares `design-review` only; the
-working review is `.tmp/reviews/17-mmc-engine.md`; no committed review record is created; this note is deleted
-before the merge. The freeze is on top of `main` at `533360a`.
+`change/17-mmc-engine`, based on `main` at `c436dc9` (the 25A1 energy-editor merge; the design was first written
+against `533360a`, the KMC cycle/run path and direct resume). It adds no production code, tests,
+format/schema/package change, or ADR. This change declares `design-review` only; the working review is
+`.tmp/reviews/17-mmc-engine.md`; no committed review record is created; this note is deleted before the merge.
+The re-freeze is on top of `main` at `c436dc9`.
 
 This note resolves the MMC engine decisions left open by
 [spec 17](../specifications/spec-17-mmc-engine.md): the engine and seam shapes, selection and proposal
@@ -33,8 +34,8 @@ orchestration, and the `.mcs` persistence owned by Step 18.
 
 | Slice | Scope | Hard dependencies | Acceptance mapping (spec 17) |
 | --- | --- | --- | --- |
-| **17A — MMC cycle** (first target) | `MmcEngine` construction and `run_cycle`; MMC selection pool; `StateCode0` rule index; two-site path and exchange energy; Metropolis acceptance; `apply_exchange`; counters; error/outcome types; determinism and allocation proofs | Current `SimulationContext`, `EnergyEngine::exchange_energies`/`apply_exchange`, `SelectionPools`, `Rng`; shared `Clock`/pool-draw refactor (§4.4) | Two-state Boltzmann ratio; detailed balance; low-temperature ground state; boundaries; determinism; energy conservation; cycle allocation; real ceria acceptance |
-| **17B — run and equilibrium instrumentation** | `run` block loop; `MmcGoals`; time/rate/cancel/equilibrium aborts; `BreakCheck`; energy samples; `MmcStatistics`; progress/ETA; `MmcStateSink`/`MmcStateSnapshot`; summary | 17A; `Clock`; `TargetCursor` shared with KMC | Break-check tolerance/interval/zero-energy guard; blocks/goals/aborts; statistics/state shape; progress/ETA; state-write decisions |
+| **17A — MMC cycle** (first target) | `MmcEngine` construction and `run_cycle`; MMC selection pool; `StateCode0` rule index; two-site path and exchange energy; Metropolis acceptance; `apply_exchange`; counters; error/outcome types; the small public run types `MmcGoals`/`MmcAbort`/`MmcSummary` (landed early so the public types do not move between slices); determinism and allocation proofs | Current `SimulationContext`, `EnergyEngine::exchange_energies`/`apply_exchange`, `SelectionPools`, `Rng`; shared `Clock`/pool-draw refactor (§4.4) | Two-state Boltzmann ratio; detailed balance; low-temperature ground state; boundaries; determinism; energy conservation; cycle allocation; real ceria acceptance |
+| **17B — run and equilibrium instrumentation** | `run` block loop using the 17A `MmcGoals`/`MmcAbort`/`MmcSummary`; time/rate/cancel/equilibrium aborts; `BreakCheck`; energy samples; `MmcStatistics`; progress/ETA; `MmcStateSink`/`MmcStateSnapshot`; final/intermediate write decisions | 17A; `Clock`; `TargetCursor` shared with KMC | Break-check tolerance/interval/zero-sum and zero-energy guards; blocks/goals/aborts; statistics/state shape; progress/ETA; state-write decisions |
 | **17C — MMC `.mcs` shape/reader (Step 18)** | `mocassin-state` MMC document, writer/reader, `FileStateSink`/`FileStateSource`, `.NET`/Python readers | 17B snapshot; spec 18/data contracts | MMC state file layout and round-trip; KMC fields absent |
 
 **17C is out of this engine change.** The engine can be implemented and accepted against a recording/failing/no-op
@@ -104,11 +105,11 @@ owner decisions O-1–O-9 are recorded as resolved in §12; there is no open que
 | D-5 | **The MMC exchange is a swap, not a rule-driven assignment.** `new0 = particle1`, `new1 = particle0`; the matched rule's `state2` must equal that swap. A non-swap MMC rule is exit 12. The populated MMC rules are swaps (owner-resolved O-2). |
 | D-6 | **Rule lookup is by `(direction.collection_id, StateCode0)`**, packed six bits per node for the two sites. Duplicate keys keep the lowest rule id, matching KMC and the populated fixture's duplicate rules. |
 | D-7 | **Acceptance is `P = min(1, exp(-(S2-S0)))`, no normalization, no field, no S1.** The draw is one `next_f64` only when `delta_kt > 0`; accept when `P >= U[0,1)` (the KMC convention and spec-17's original-reference wording; the spec-17 §3 `<` sketch is amended to `>=`). `useFastExp` is honored through the shared `acceptance_exponential` kernel. |
-| D-8 | **The engine samples configurations, not macrostates.** A symmetric proposal gives the Boltzmann distribution over configurations; a macrostate with `g` configurations has total occupation `g·exp(-βE)/Z`, so the `(g_new/g_old)` factor is observed, not applied as an extra acceptance weight. An asymmetric proposal gives the actual ratio `(q_reverse/q_forward)·exp(-βΔE)`; the engine does not silently correct it (owner-resolved O-1). |
+| D-8 | **The engine samples configurations, not macrostates.** A symmetric proposal gives the Boltzmann distribution over configurations; a macrostate with `g` configurations has total occupation `g·exp(-βE)/Z`, so the `(g_new/g_old)` factor is observed, not applied as an extra acceptance weight. An asymmetric proposal gives the actual ratio `(q_old→new/q_new→old)·exp(-βΔE)` (the review brief writes this as `(q_reverse/q_forward)·exp(-βΔE)` with `q_reverse := q_old→new` and `q_forward := q_new→old`); the engine does not silently correct it (owner-resolved O-1). |
 | D-9 | **No-op boundaries are rejected without energy work.** `p0 == p1` or `particle0 == particle1` increments `rejected` and `cycles`, changes nothing, and draws no acceptance number. `p0 == p1` is reachable with a one-cell lattice and a self-target direction. |
 | D-10 | **Counters use the existing six-field layout.** `success` = accepted swaps, `rejected` = rejected/no-op, `blocked` = no rule; `skip`, `start_unstable`, `end_unstable` stay zero. `cycles` increments per attempt; `mcs` per accepted swap; the counter is keyed by the pre-state `p0` particle. |
 | D-11 | **The break check is a fixed, allocation-free ring buffer** over the last `L` accepted ΔE values in eV; `L = break_sample_length_mcsp × mobile_count`. Checks run at `break_sample_interval_mcsp × mobile_count` accepted swaps; zero/absent interval means one check per window. The window/sum/inequality convention is §7. |
-| D-12 | **The zero-energy and zero-sum guards are documented deviations.** If `|lattice_energy_ev| < zero_energy_floor_ev` (default `1e-12`, configurable, 0 disables), or the accepted-delta sum is exactly zero, the check is skipped for that window; each guard emits one `tracing::warn!`. The zero-sum guard is the owner-resolved O-4 addition for the flat-landscape acceptance. |
+| D-12 | **The zero-energy and zero-sum guards are documented deviations.** If `|lattice_energy_ev| < zero_energy_floor_ev` (default `1e-12`, configurable, 0 disables), or the accepted-delta sum is exactly zero, the check is skipped for that window. Each guard emits one `tracing::warn!` from the next `run` block boundary, never from `run_cycle`; `MmcSummary.break_warnings` counts it. The zero-sum guard is the owner-resolved O-4 addition for the flat-landscape acceptance. |
 | D-13 | **Energy samples are preallocated and emitted at block boundaries**, never inside `run_cycle`. `result_sample_mcsp × mobile_count` accepted swaps between samples; zero/absent means no periodic samples but a final sample. `MmcEnergySample { mcs, lattice_energy_ev, mean_accepted_delta_ev }`. |
 | D-14 | **The run uses the same cumulative target/write grammar as KMC.** `target_mcs = round_up_100(target_mcsp × mobile_count)`; `cycles_per_block = max(1, target_mcs / 100)`; blocks are attempts; completion is checked at block boundaries with at most one block of overshoot. `writeOutCount` controls intermediate writes; the final write is always requested unless `NoSaving` (owner-resolved O-5). |
 | D-15 | **No pre-run and no simulated time.** `ctx.time_s` stays 0; no `prerun.mcs`; `pre_run_mcsp` is zero by the reader. `MmcSummary` has no simulated-time field; state metadata writes 0. |
@@ -138,11 +139,12 @@ The design is checked against the current tree:
   1 (`O`) and 2 (`Vc`) with `state1=0`; duplicate `state0` values keep the lowest rule id. This is the contract
   fixture for the target mapping, the two-node constraint, the swap rule, and selection symmetry.
 - **The shipped MMC lattice is a mapping fixture, not a runnable equilibrium state.** Its per-cell occupation is
-  `[1,0,1]` (O, void, O) with no `Vc`, while its MMC rules require a `Vc`/`O` pair. Running the shipped lattice
-  as-is produces only `SiteBlocked` cycles and never advances `mcs`; the time limit is the only stop. The 17A
-  real-package tests seed a `Vc`/`O` mixture in-process (the real model/rules/energies), and the design does not
-  convert particles or invent a rule. The owner resolved O-9 to keep this change code-only; a runnable sample
-  MMC package is a separate data item if it is needed later.
+  `[1,0,1]` (O, void, O) with no `Vc`, while its MMC rules require a `Vc`/`O` pair. The only MMC pairs the
+  shipped lattice can present are O/O, so D-9/§5.1 reject every cycle as an identical-particle no-op before rule
+  lookup; the shipped lattice never advances `mcs`, and the time limit is the only stop. These are `Rejected`
+  no-ops, not `SiteBlocked`. The 17A real-package tests seed a `Vc`/`O` mixture in-process (the real
+  model/rules/energies), and the design does not convert particles or invent a rule. The owner resolved O-9 to
+  keep this change code-only; a runnable sample MMC package is a separate data item if it is needed later.
 - The context's `LatticeState::mobile_count` counts every non-void environment, including passive species; MMC
   reuses that definition for the target multiplier.
 - `Rng` exposes `next_bounded`, `next_f64`, and `export_state`; the draw-order test can replay the bounded draws
@@ -171,6 +173,11 @@ src/rust/crates/mocassin-solver/src/lib.rs          pub mod mmc; pub mod clock; 
 17B adds `mmc/{break_check,statistics,progress,sink,run}.rs` and keeps `engine.rs` under the code-structure
 limit by moving the block loop to `run.rs`.
 
+**Type boundary.** 17A defines the small public run types `MmcGoals`, `MmcAbort`, and `MmcSummary` in
+`outcome.rs` even though the `run` behaviour that uses them lands in 17B. This is an early type landing, not a
+17B behaviour claim: `MmcEngine::new` already computes `MmcGoals`, and moving the public types later would be a
+needless API churn. The §1.1 table records the same boundary.
+
 ### 4.2 `MmcEngine` and options
 
 ```rust
@@ -182,6 +189,8 @@ pub struct MmcEngine<'a> {
     settings: MmcRunSettings,
     stats: MmcStatistics,
     break_check: Option<BreakCheck>,
+    pending_break_warning: Option<BreakWarning>,
+    break_warnings: u8,
     goals: MmcGoals,
     already_completed: bool,
     terminal_equilibrium: bool,
@@ -211,13 +220,14 @@ impl<'a> MmcEngine<'a> {
     pub fn goals(&self) -> MmcGoals;
     pub fn selectable_count(&self) -> u64;
     pub fn equilibrium_reached(&self) -> bool;
+    pub fn break_warnings(&self) -> u8;
 }
 ```
 
 - **17A/17B fields.** The struct above is the 17B shape. 17A constructs `rules`, `selection`, `settings`,
-  `goals`, `already_completed`, and `terminal_zero_selectable`; `stats` and `break_check` arrive in 17B. 17A's
-  cycle stops after the counter/state update in §5.4; 17B adds the accepted-delta statistics and break-check
-  record.
+  `goals`, `already_completed`, and `terminal_zero_selectable`; `stats`, `break_check`, `pending_break_warning`,
+  and `break_warnings` arrive in 17B. 17A's cycle stops after the counter/state update in §5.4; 17B adds the
+  accepted-delta statistics, break-check record, and block-boundary warning drain.
 - **Error-capable cycle.** `run_cycle` returns `Result` because path/rule/energy/commit errors exist and a
   non-`Result` signature would panic or hide them. This refines the spec-17 API sketch in the same way spec 16
   refined its KMC sketch.
@@ -228,6 +238,11 @@ impl<'a> MmcEngine<'a> {
   non-two-node active MMC direction, a non-swap MMC rule, an invalid break configuration, an over-cap
   sample/window plan, and a zero selectable count. It mutates nothing in the context.
 - **No RNG in `new`.** Construction is deterministic and does not touch the stream; the first cycle draws.
+- **No cancel probe in `new` (F-8 choice).** `MmcEngine::new` has no cancel argument, matching `KmcEngine::new`;
+  it passes `CancelProbe::new(None)` to `SelectionPools::build`. The engine-side pool build is bounded by the
+  context's `max_positions` and `max_pool_bytes`; a caller that needs cancellation cancels the context
+  initialization before constructing the engine. A future construction-cancel flag is an additive API change,
+  not a missing path.
 - **Library-only.** No file path, schema, bytes, CLI, tracing of per-cycle data, or OS time except through the
   injected `Clock`.
 
@@ -285,6 +300,7 @@ pub struct MmcSummary {
     pub lattice_energy_ev: f64,
     pub mean_lattice_energy_ev: f64,
     pub energy_sample_count: u64,
+    pub break_warnings: u8,
     pub final_state_written: bool,
 }
 ```
@@ -479,7 +495,8 @@ matching the spec-17 "per start particle" wording. The global `cycles`/`mcs` are
 - A failed `exchange_energies`/`apply_exchange` leaves the context unchanged and returns the context error; no
   counters/statistics/break-check update is made.
 - `run_cycle` is allocation-free on its success path: the selection pool, rule index, break buffer, and sample
-  vector are preallocated; the outcome is a `Copy` value; only error paths may allocate a `String`.
+  vector are preallocated; the outcome is a `Copy` value; only error paths may allocate a `String`. It never
+  calls `tracing`; a break-check guard warning is queued and emitted by `run` at the next block boundary.
 
 ## 6. Run loop, goals, aborts, and state writes (17B)
 
@@ -578,9 +595,21 @@ The sample is taken at a block boundary
 when `mcs >= next_sample_mcs`; `next_sample_mcs` advances to the next interval strictly above the current `mcs`
 (coalescing), and the delta accumulator resets. The final sample is appended at the terminal boundary if the
 last sample is not at the final `mcs`; it uses the delta accumulator since the last sample (or the whole run when
-there are no periodic samples). The planned capacity is
+there are no periodic samples). `MmcEngine::run` appends the final sample before building the final
+`MmcStateSnapshot` and summary; an `"error"` write carries the samples already collected and is not required to
+append a final sample. The planned capacity is
 `(target_mcs + cycles_per_block).div_ceil(sample_interval_mcs) + 2` when periodic samples are enabled, else 1;
 it is checked against `max_energy_samples` (exit 12) before allocation, so sample pushes never reallocate.
+
+**Zero-accepted mean (F-1).** If `accepted_since_sample == 0`, `mean_accepted_delta_ev = 0.0`; the sample is
+still emitted with the current `lattice_energy_ev`. The division is guarded, so `acceptedDeltaEv` in the Step 18
+snapshot is always finite and never `NaN` or infinity. This is reachable on the shipped `[1,0,1]` lattice (all
+identical-particle `Rejected` no-ops, `mcs = 0`) at a time/cancel terminal boundary; the named
+`mmc_energy_samples_zero_accepted_stay_finite` test covers both the final sample and a periodic sample with no
+accepted deltas. The `MmcSummary`/`MmcProgress` `mean_lattice_energy_ev` is always an `f64`: when the statistics
+has no samples at all (for example an `AlreadyCompleted` entry), the engine uses `ctx.lattice_energy_ev` as the
+documented fallback. `MmcStatistics::mean_lattice_energy_ev()` returns `None` only for that no-sample case.
+
 `acceptance_rate = accepted / attempts` (0 when attempts = 0); `mean_lattice_energy_ev` is the arithmetic mean of
 the emitted samples, or the current lattice energy when there are none.
 
@@ -613,7 +642,12 @@ pub enum BreakStatus {
     ZeroSumSkipped,
 }
 
-pub struct BreakCheck { /* ring buffer, counters, two warning flags */ }
+pub enum BreakWarning {
+    ZeroEnergy,
+    ZeroSum,
+}
+
+pub struct BreakCheck { /* ring buffer, counters, two warning flags, pending warning */ }
 
 impl BreakCheck {
     pub fn new(
@@ -624,6 +658,7 @@ impl BreakCheck {
         max_window_mcs: u64,
     ) -> Result<Self, ContextError>;
     pub fn record(&mut self, delta_ev: f64, lattice_energy_ev: f64) -> BreakStatus;
+    pub fn take_pending_warning(&mut self) -> Option<BreakWarning>;
     pub fn equilibrium(&self) -> bool;
     pub fn zero_energy_warned(&self) -> bool;
     pub fn zero_sum_warned(&self) -> bool;
@@ -637,18 +672,25 @@ impl BreakCheck {
 2. Increment the accepted count and the since-check counter.
 3. A check is due when the buffer is full and `accepted_since_check >= I`. If not due, return `Collecting`.
    On every due check (including a skipped one), reset the since-check counter after the evaluation.
-4. If `|lattice_energy_ev| < zero_energy_floor_ev`, return `ZeroEnergySkipped` and emit the one-time
+4. If `|lattice_energy_ev| < zero_energy_floor_ev`, return `ZeroEnergySkipped` and queue the one-time
    zero-energy warning; do not declare equilibrium.
 5. Otherwise sum the buffer oldest-to-newest in a fixed order (no incremental drift). If the sum is **exactly**
-   zero (`sum == 0.0`, including `-0.0`), return `ZeroSumSkipped` and emit the one-time zero-sum warning; do not
-   declare equilibrium. This is the second documented deviation (owner-resolved O-4).
+   zero (`sum == 0.0`, including `-0.0`), return `ZeroSumSkipped` and queue the one-time zero-sum warning; do
+   not declare equilibrium. This is the second documented deviation (owner-resolved O-4).
 6. Otherwise set `threshold = |lattice_energy_ev × tolerance|` and `equilibrium = threshold >= |sum|`. Return
    `Checked { sum_ev, threshold_ev, equilibrium }`.
 
 - The inequality is the original `|LatticeEnergy × tolerance| >= |Σ ΔE|`; the sign of `sum` is irrelevant
   because both sides use absolute values. A negative accepted delta reduces the sum.
-- The zero-energy guard floor defaults to `1e-12` eV and is an `MmcOptions` value; 0 disables it. Each guard's
-  warning is one `tracing::warn!` per engine, guarded by its own flag; neither stops the run.
+- The zero-energy guard floor defaults to `1e-12` eV and is an `MmcOptions` value; 0 disables it. Each guard has
+  one one-time warning per engine, guarded by its own flag; neither stops the run.
+- **Warning emission point (F-4).** `BreakCheck::record` is pure and never calls `tracing`; it sets the guard
+  flag and a `pending_warning`. `MmcEngine::run_cycle` moves that pending warning to the engine and returns; it
+  does not log. `MmcEngine::run` drains the pending warning at every block boundary before the abort checks,
+  emits exactly one `tracing::warn!`, and increments `MmcSummary.break_warnings`/`MmcEngine::break_warnings()`;
+  a terminal boundary still emits the pending warning before `finish`; the cycle-error path drains it before the
+  `"error"` write. A direct `run_cycle` caller sees the status and flags but no log. This keeps the per-cycle
+  success path free of subscriber-side allocation; a subscriber may allocate at the boundary, outside the cycle.
 - **Flat-landscape deviation.** The original inequality declares equilibrium immediately when the accepted-delta
   sum is exactly zero, even at a nonzero lattice energy. That is the original quirk, not a physical equilibrium
   result. The zero-energy guard (deviation 1) and the zero-sum guard (deviation 2) both skip the check instead;
@@ -701,9 +743,11 @@ derive the metadata from these without inventing KMC data.
 - **Draw-order test:** export `ctx.rng.export_state()` before a cycle, run it, and replay the same
   `next_bounded` bounds (and the optional `next_f64` when the delta is positive) from a restored `Rng`; the
   exported state after the replay equals the engine's. The zero-delta accepted case proves no acceptance draw.
-- **Allocation:** `run_cycle` is zero-allocation on the success path (counting allocator, own test binary). The
-  run loop with no-op sinks/progress and a preallocated sample vector is also zero-allocation; a recording sink
-  may allocate outside the engine.
+- **Allocation:** `run_cycle` is zero-allocation on the success path (counting allocator, own test binary) and
+  never logs. The run loop with no-op sinks/progress, a warning-free lattice, and a preallocated sample vector is
+  also zero-allocation; a recording sink or a `tracing` subscriber may allocate outside the cycle. A
+  break-check guard warning is emitted at the block boundary and is tested separately by
+  `mmc_break_warning_is_emitted_at_block_boundary`, not folded into the cycle-allocation claim.
 - **Engine-scoped memory caps.** The engine's selection pool, break ring, and sample vector are outside the
   context plan and each has a checked cap before allocation: pool bytes ≤ `max_pool_bytes` (planned from
   `pool_shape`), ring ≤ `max_break_window_mcs` × 8 B, samples ≤ `max_energy_samples` × `size_of::<MmcEnergySample>()`.
@@ -736,7 +780,8 @@ real contexts, and the recording/failing/no-op seams; the counting allocator is 
 | `mmc_same_seed_produces_identical_trajectories` | Two same-seed engines produce identical outcome sequences, final particles, counters, and samples. |
 | `mmc_cycle_allocates_nothing` | A counting allocator observes zero allocations for 1,000 `run_cycle` successes after construction, including an accepted commit. |
 | `mmc_energy_conservation_incremental_equals_full` | After every accepted swap on a multi-cell pair/cluster MMC fixture, `lattice_energy_ev` equals `recompute_lattice_energy_kt() * kt_ev()` within tolerance (the debug check plus the explicit assertion). |
-| `mmc_detailed_balance_two_state` | For random two-state gaps and temperatures, the forward and reverse transition rates computed from the Boltzmann weights and the Metropolis acceptance satisfy detailed balance; a minimal in-test driver confirms the ratio. |
+| `mmc_detailed_balance_two_state` | For random two-state gaps/temperatures, compute `q_old→new = d(p0,pos1)/S` and `q_new→old = d(p1,pos0)/S'` from the selectable-direction counts `d` and totals `S`/`S'` (the uniform offset-cell `1/C` cancels) and assert the exact detailed-balance equation `π_old q_old→new P_old→new = π_new q_new→old P_new→old` with `π ∝ exp(-βE)`. A symmetric case reduces to the Boltzmann ratio; an asymmetric case yields `π_new/π_old = (q_old→new/q_new→old)·exp(-βΔE)`. |
+| `mmc_asymmetric_proposal_ratio` | A two-site toy with one MMC direction 0→1 and two distinct selectable directions 1→0 (same target P1/energy, same total selectable count before and after the swap) gives `q_old→new/q_new→old = 1/2`; a long engine run measures `π1/π0 = 0.5·exp(-βΔE)` within the statistical tolerance, not `exp(-βΔE)`. |
 | `mmc_boltzmann_ratio_two_state` | The real populated-MMC two-site subsystem (positions 0/2, O/Vc) reaches `exp(-ΔE/kT)` within the statistical tolerance; the gap is computed by `exchange_energies`, not hard-coded. |
 | `mmc_degeneracy_macrostate_ratio` | A three-site toy with one state and two equivalent target configurations yields total occupation `2 × exp(-ΔE/kT)`; the per-configuration proposal is symmetric and no extra weight is applied. |
 | `mmc_low_temperature_ground_state` | A three-site chain with nearest-neighbour pair interactions and one A/two B at low T reaches the known B-A-B ground state and the hand-computed ground-state energy. |
@@ -761,15 +806,17 @@ real contexts, and the recording/failing/no-op seams; the counting allocator is 
 | `mmc_progress_eta_uses_mcs_rate` | With a `ManualClock`, progress/ETA equal `(target - mcs)/mcs_rate`; the final summary is delivered once. |
 | `mmc_break_check_fires_at_tolerance` | A synthetic accepted-delta sequence reaches `|L × tol| == |Σ ΔE|` at the expected accepted count and `Checked { equilibrium: true }`. |
 | `mmc_break_check_does_not_fire_below_tolerance` | A smaller sum does not fire; the next window is collected. |
-| `mmc_break_check_zero_energy_guard_warns_once` | `|L| < 1e-12` skips the check, does not fire, and emits one zero-energy warning; `zero_energy_warned()` is true. |
-| `mmc_break_check_zero_sum_guard_skips_exactly_zero` | A nonzero lattice energy with accepted deltas summing exactly to zero returns `ZeroSumSkipped`, does not fire, consumes the check, and emits one zero-sum warning; a tiny nonzero sum is not guarded and is compared with the tolerance. |
+| `mmc_break_check_zero_energy_guard_warns_once` | `|L| < 1e-12` skips the check, does not fire, and sets one pending zero-energy warning; `zero_energy_warned()` is true. |
+| `mmc_break_check_zero_sum_guard_skips_exactly_zero` | A nonzero lattice energy with accepted deltas summing exactly to zero returns `ZeroSumSkipped`, does not fire, consumes the check, and sets one pending zero-sum warning; a tiny nonzero sum is not guarded and is compared with the tolerance. |
+| `mmc_break_warning_is_emitted_at_block_boundary` | A warning-triggering lattice run through `run` reports `summary.break_warnings == 1` (and `engine.break_warnings() == 1`); after `run_cycle` alone queues the warning, `engine.break_warnings() == 0`; the first block boundary drains it and increments the count exactly once. |
 | `mmc_break_check_interval_zero_checks_each_window` | `I = 0` -> one check per `L` accepted swaps, at the expected counts. |
 | `mmc_break_check_interval_slides` | `L = 4`, `I = 2` -> checks at 4, 6, 8 over the last four deltas; the sums are the expected sliding sums. |
 | `mmc_break_check_flat_landscape_has_no_false_positive` | Both a zero-lattice-energy flat sequence and a nonzero-lattice-energy exact-zero-sum sequence are guarded (no equilibrium); the corresponding warning flag is set; a nonzero-sum flat-like sequence still follows the original inequality. |
 | `mmc_energy_samples_are_monotonic_and_mean_correct` | Samples have increasing `mcs`, the declared interval, the correct mean accepted delta, and a final sample; the sample vector capacity is preallocated. |
+| `mmc_energy_samples_zero_accepted_stay_finite` | The shipped `[1,0,1]` lattice under a short `ManualClock` time limit (or cancel) reaches a terminal boundary with `mcs = 0` and only identical-particle `Rejected` no-ops; the final `MmcEnergySample.mean_accepted_delta_ev` is exactly `0.0`, its `lattice_energy_ev` is finite, a periodic sample with no accepted deltas also records `0.0`, and `MmcSummary.mean_lattice_energy_ev` is finite. No `NaN` or infinity reaches the snapshot/Step 18 `acceptedDeltaEv`. |
 | `mmc_statistics_acceptance_rate_and_state_shape` | `acceptance_rate = mcs/cycles`, statistics attempts/accepted/rejected/blocked equal the context and per-particle sums, and there are no KMC trackers/histograms. |
 | `mmc_state_snapshot_has_no_kmc_fields` | A recording sink sees `kind = Mmc`, `time_s = 0`, empty pools/trackers, the MMC goals, energy samples, and no KMC `StatisticsCollector`; the final reason is the terminal reason. |
-| `mmc_run_allocates_nothing_with_noop_seams` | A run with no-op sink/progress, a `ManualClock`, a nonzero-energy lattice, and a preallocated sample vector observes zero allocations. The engine's own run loop, target cursor, sample pushes, summary, and progress values allocate nothing; only a recording sink or an error path may allocate outside the engine. |
+| `mmc_run_allocates_nothing_with_noop_seams` | A run with no-op sink/progress, a `ManualClock`, a warning-free lattice, and a preallocated sample vector observes zero allocations. The engine's own run loop, target cursor, sample pushes, summary, and progress values allocate nothing; only a recording sink, a `tracing` subscriber at a guard-warning boundary, or an error path may allocate outside the cycle. |
 
 ### 10.3 Acceptance mapping
 
@@ -777,11 +824,13 @@ real contexts, and the recording/failing/no-op seams; the counting allocator is 
 | --- | --- |
 | Two-state system converges to the expected Boltzmann ratio | `mmc_boltzmann_ratio_two_state` |
 | Small Ising-like lattice reaches the known ground state at low T | `mmc_low_temperature_ground_state` |
-| Detailed balance holds for random pair exchanges | `mmc_detailed_balance_two_state` |
+| Detailed balance holds for random pair exchanges | `mmc_detailed_balance_two_state` (exact proposal-count equation) |
+| The uniform-direction + uniform-offset proposal is tested for symmetry; an asymmetric proposal's actual ratio is documented | `mmc_detailed_balance_two_state`, `mmc_asymmetric_proposal_ratio` |
 | Break check stops a converging system at the configured tolerance | `mmc_break_check_fires_at_tolerance`, `mmc_run_equilibrium_stops_early` |
 | Zero/near-zero lattice energy does not cause immediate false equilibrium; warning | `mmc_break_check_zero_energy_guard_warns_once` |
 | A flat landscape does not cause a false equilibrium | `mmc_break_check_zero_sum_guard_skips_exactly_zero`, `mmc_break_check_flat_landscape_has_no_false_positive`; the zero-sum guard is the second documented deviation |
 | MMC state files contain lattice and counters only, no time/KMC trackers | `mmc_state_snapshot_has_no_kmc_fields`; the wire round-trip is 17C/Step 18 |
+| Spec-18 statistics contain no `NaN`/infinity, including a zero-accepted MMC run | `mmc_energy_samples_zero_accepted_stay_finite`, `mmc_state_snapshot_has_no_kmc_fields`; the zero-accepted mean is `0.0` and the summary fallback is finite |
 | Same seed produces identical trajectories | `mmc_same_seed_produces_identical_trajectories` |
 | Cycle loop performs no heap allocation | `mmc_cycle_allocates_nothing` |
 | Acceptance rate and energy trace are physically sensible across temperatures | `mmc_real_ceria_acceptance_energy_distribution` |
@@ -800,7 +849,7 @@ real contexts, and the recording/failing/no-op seams; the counting allocator is 
 
 | Risk | Mitigation | Owner |
 | --- | --- | --- |
-| Proposal asymmetry makes the stationary distribution non-Boltzmann | Preserve the original; test the actual `(q_reverse/q_forward) × exp(-βΔE)` ratio; the symmetric fixture proves the Boltzmann case | Resolved O-1; builder implements the test |
+| Proposal asymmetry makes the stationary distribution non-Boltzmann | Preserve the original; assert the detailed-balance equation with the exact `q_old→new`/`q_new→old` proposal counts and measure the actual `(q_old→new/q_new→old) × exp(-βΔE)` ratio on an asymmetric toy; the symmetric fixture proves the Boltzmann case | Resolved O-1; builder implements the tests |
 | Degeneracy mishandled | Sample configurations; test the macrostate `g` ratio; do not add a silent weight | Resolved O-1; builder tests |
 | Break check too aggressive or a flat-landscape false positive | Zero-energy and exact-zero-sum guards, explicit sliding interval, synthetic sequence tests; both deviations documented | Resolved O-3/O-4; builder tests |
 | Break-check ring or sample vector allocation | Fixed ring; preallocated sample vector with a checked cap; counting allocator | Builder |
@@ -822,7 +871,7 @@ The owner resolved every question on 2026-12-08. None remains open for 17A/17B.
 
 | ID | Resolved decision |
 | --- | --- |
-| O-1 | **Preserve the original proposal.** Uniform direction + uniform offset, Metropolis acceptance on the energy only; no Hastings correction and no degeneracy weight in 17A. A symmetric proposal is Boltzmann over configurations; an asymmetric direction set gives the actual `(q_reverse/q_forward) × exp(-βΔE)` ratio, and a macrostate degeneracy is observed as `(g_new/g_old)` in the total occupation. The tests document the actual ratio. A future correction is a scientific change and needs an ADR. |
+| O-1 | **Preserve the original proposal.** Uniform direction + uniform offset, Metropolis acceptance on the energy only; no Hastings correction and no degeneracy weight in 17A. A symmetric proposal is Boltzmann over configurations; an asymmetric direction set gives the actual ratio `(q_old→new/q_new→old) × exp(-βΔE)` (the review brief's `(q_reverse/q_forward)` with the arrow notation defined in §10.1), and a macrostate degeneracy is observed as `(g_new/g_old)` in the total occupation. The tests document the actual ratio on an asymmetric toy, not only symmetric fixtures. A future correction is a scientific change and needs an ADR. |
 | O-2 | **Swap-only `state2`.** The proposal is `new0 = particle1`, `new1 = particle0`; the matched rule's `state2` must equal that swap. A non-swap MMC rule is exit 12. The populated fixture is swap-only. |
 | O-3 | **Sliding break window.** Use the last `L = break_sample_length_mcsp × mobile_count` accepted deltas and check every `I = break_sample_interval_mcsp × mobile_count` accepted swaps; `I = 0` means one check per window. The original fields were unused; this is the new convention. |
 | O-4 | **Zero-sum guard.** In addition to the zero-lattice-energy guard, skip the check when the accepted-delta sum is **exactly** zero, even at a nonzero lattice energy. This is the second documented deviation; it fixes the original quirk where a flat landscape declared equilibrium immediately, and it meets spec-17's no-false-positive acceptance. The test asserts `ZeroSumSkipped`, the one-time zero-sum warning, and no equilibrium. |
@@ -843,10 +892,10 @@ implementation commit (17A/17B) updates:
 - `dev/docs/specifications/spec-17-mmc-engine.md`: the engine API, the `path[1].P` mapping, the two-node/swap
   rule contract, the acceptance comparator and fast-exp, the proposal-symmetry/degeneracy convention, the
   sliding break-check interval, the **zero-lattice-energy and exact-zero-sum guards** (both documented deviations
-  and the original quirk they replace), the counter mapping, the goal/abort/state-write cadence, the separate
-  state/progress seams, the determinism draw order, and the 17C/Step 18 boundary. The spec-17 acceptance
-  wording for the flat landscape is updated to the zero-sum guard. This is always-code and gets the normal
-  completion review.
+  and the original quirk they replace), the **block-boundary warning emission** that keeps `run_cycle`
+  allocation-free, the counter mapping, the goal/abort/state-write cadence, the separate state/progress seams,
+  the determinism draw order, and the 17C/Step 18 boundary. The spec-17 acceptance wording for the flat
+  landscape is updated to the zero-sum guard. This is always-code and gets the normal completion review.
 - `AGENTS.md` §1: the current-state sentence after 17A/17B (the MMC engine is implemented; the `.mcs` MMC
   writer/reader and Step 19 run path are still next).
 - `dev/docs/development/solver-architecture.md`: the MMC engine paragraph, the module layout, the shared
@@ -858,9 +907,16 @@ implementation commit (17A/17B) updates:
 - The KMC documentation/comments for the shared `Clock` re-export and the pool-draw helper; no KMC behaviour
   change.
 - `dev/docs/specifications/spec-18-tracking-statistics-and-state-writer.md` is **not** changed by this engine
-  change; the MMC `.mcs` shape/reader amendment belongs to 17C/Step 18.
+  change; the MMC `.mcs` shape/reader amendment belongs to 17C/Step 18. The Step 18 `acceptedDeltaEv` field
+  consumes the finite sample mean; the zero-accepted convention (`0.0`) is the engine contract, so spec-18's
+  no-NaN/no-infinity acceptance is satisfied without a spec-18 change here.
 
-No new ADR is required for the preserved original scheme (resolved O-1). A future Hastings correction or a
+No new ADR is required for the preserved original scheme (resolved O-1). The zero-sum guard (O-4) is also not an
+ADR-level decision: it is a break-check stop-policy deviation, not a change to the energy model, proposal, state
+format, or per-cycle transition. It only changes the stop decision on a flat window. It is reversible (removing
+the guard restores the original inequality), fully specified in spec-17 §5 with the original quirk and the
+flat-landscape acceptance, and pinned by the named zero-sum/flat-landscape tests. A future change to the
+inequality itself (for example a nonzero tolerance floor) would need an ADR. A future Hastings correction or
 degeneracy weight would be a scientific change and needs a new ADR/superseding decision; the design does not
 implement one.
 
@@ -873,8 +929,8 @@ implement one.
    documentation updates.
 4. 17B: `BreakCheck`, `MmcStatistics`, `MmcProgress`/`MmcStateSink`, the block loop, goals/aborts/write targets;
    named 17B tests; the remaining spec-17/development updates.
-5. Merge current `main` (including any landed 25A1 GUI change), run `./tools/verify.sh all --require`, freeze
-   the completion commit.
+5. The design branch is synced to `main` at `c436dc9` (the 25A1 energy-editor merge); re-merge current `main` if
+   it moves, run `./tools/verify.sh all --require`, and freeze the completion commit.
 6. One fresh completion review at `.tmp/reviews/17-mmc-engine.md`; a Blocker/Major means a new commit, a new
    freeze, and a fresh review. No committed review record.
 7. Delete this design note before the merge. No merge/tag/push is performed by the builder.
