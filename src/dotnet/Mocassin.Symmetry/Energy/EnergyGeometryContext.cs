@@ -185,15 +185,28 @@ internal sealed class EnergyGeometryContext
         CellSite center,
         CellSite target,
         double distance,
+        bool symmetric) =>
+        !MatchingFilterIndices(filters, center, target, distance, symmetric).IsEmpty;
+
+    /// <summary>
+    /// Gets the indices of every filter that removes a pair at the given distance.
+    /// </summary>
+    public static ImmutableArray<int> MatchingFilterIndices(
+        ImmutableArray<InteractionFilter> filters,
+        CellSite center,
+        CellSite target,
+        double distance,
         bool symmetric)
     {
         if (filters.IsDefaultOrEmpty)
         {
-            return false;
+            return [];
         }
 
-        foreach (var filter in filters)
+        var builder = ImmutableArray.CreateBuilder<int>();
+        for (var index = 0; index < filters.Length; index++)
         {
+            var filter = filters[index];
             if (distance < filter.Start.Value - GeometryTolerances.DistanceEqualityTolerance ||
                 distance > filter.End.Value + GeometryTolerances.DistanceEqualityTolerance)
             {
@@ -204,11 +217,11 @@ internal sealed class EnergyGeometryContext
             var reverse = symmetric && filter.SiteAId == target.Id && filter.SiteBId == center.Id;
             if (forward || reverse)
             {
-                return true;
+                builder.Add(index);
             }
         }
 
-        return false;
+        return builder.ToImmutable();
     }
 
     public long CountPairImages(

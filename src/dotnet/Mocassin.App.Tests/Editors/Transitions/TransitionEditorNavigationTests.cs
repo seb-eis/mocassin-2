@@ -25,13 +25,17 @@ public sealed class TransitionEditorNavigationTests
     {
         var model = ModelEditorDomains.AllModel.Select(static descriptor => descriptor.Domain).ToArray();
         var transitions = ModelEditorDomains.AllTransitions.Select(static descriptor => descriptor.Domain).ToArray();
+        var energy = ModelEditorDomains.AllEnergy.Select(static descriptor => descriptor.Domain).ToArray();
 
         Assert.Equal(5, model.Length);
         Assert.Equal(
             ["stateChange", "stateChangeGroup"],
             transitions);
+        Assert.Equal(["stableEnvironment", "unstableEnvironment"], energy);
         Assert.Empty(model.Intersect(transitions, StringComparer.Ordinal));
-        Assert.Equal(model.Length + transitions.Length, ModelEditorDomains.All.Count);
+        Assert.Empty(model.Intersect(energy, StringComparer.Ordinal));
+        Assert.Empty(transitions.Intersect(energy, StringComparer.Ordinal));
+        Assert.Equal(model.Length + transitions.Length + energy.Length, ModelEditorDomains.All.Count);
         Assert.Equal(
             ModelEditorDomains.All.Count,
             ModelEditorDomains.All.Select(static descriptor => descriptor.Domain).Distinct(StringComparer.Ordinal).Count());

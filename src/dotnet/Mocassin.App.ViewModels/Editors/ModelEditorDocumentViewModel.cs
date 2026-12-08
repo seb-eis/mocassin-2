@@ -60,27 +60,7 @@ internal class ModelEditorDocumentViewModel : DocumentViewModel, IInspectorContr
     public bool TryNavigate(ModelPath path, NavigationIntent intent)
     {
         ArgumentNullException.ThrowIfNull(path);
-        switch (intent)
-        {
-            case NavigationIntent.Activate:
-                return true;
-            case NavigationIntent.SelectObject:
-                return path.ObjectId == Guid.Empty || Editor.RequestSelection(path.ObjectId);
-            case NavigationIntent.FocusProperty:
-                if (path.ObjectId != Guid.Empty && !Editor.RequestSelection(path.ObjectId))
-                {
-                    return false;
-                }
-
-                if (!string.IsNullOrWhiteSpace(path.Property))
-                {
-                    Editor.RequestFocus(path.Property);
-                }
-
-                return true;
-            default:
-                return true;
-        }
+        return Editor.TryNavigate(path, intent);
     }
 
     /// <inheritdoc />

@@ -8,6 +8,7 @@ using Mocassin.App.ViewModels.Editing;
 using Mocassin.App.ViewModels.Editors.Diagnostics;
 using Mocassin.App.ViewModels.Editors.ModelTable;
 using Mocassin.App.ViewModels.Editors.Usage;
+using Mocassin.App.ViewModels.Navigation;
 using Mocassin.App.ViewModels.Projects;
 using Mocassin.App.ViewModels.Shell;
 using Mocassin.Core.Diagnostics;
@@ -357,6 +358,39 @@ internal abstract partial class ModelEditorViewModel : ObservableObject, IDispos
     }
 
     /// <summary>
+    /// Applies a navigation intent. The master-detail base uses the table; form editors override this to resolve
+    /// their own fields and matrix/child selections without a table row.
+    /// </summary>
+    /// <param name="path">The model path.</param>
+    /// <param name="intent">The navigation intent.</param>
+    /// <returns><see langword="false"/> when the target object does not exist.</returns>
+    public virtual bool TryNavigate(ModelPath path, NavigationIntent intent)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        switch (intent)
+        {
+            case NavigationIntent.Activate:
+                return true;
+            case NavigationIntent.SelectObject:
+                return path.ObjectId == Guid.Empty || RequestSelection(path.ObjectId);
+            case NavigationIntent.FocusProperty:
+                if (path.ObjectId != Guid.Empty && !RequestSelection(path.ObjectId))
+                {
+                    return false;
+                }
+
+                if (!string.IsNullOrWhiteSpace(path.Property))
+                {
+                    RequestFocus(path.Property);
+                }
+
+                return true;
+            default:
+                return true;
+        }
+    }
+
+    /// <summary>
     /// Requests focus for one property.
     /// </summary>
     /// <param name="property">The property name.</param>
@@ -473,9 +507,13 @@ internal abstract partial class ModelEditorViewModel : ObservableObject, IDispos
     {
         if (Table.SelectedRow is not { } row)
         {
-            return new InspectorSummaryViewModel(
-                Descriptor.Title,
-                [Table.MatchCountText, DiagnosticSummary.SummaryText]);
+            var noRowDetails = new List<string>
+            {
+                Table.MatchCountText,
+                DiagnosticSummary.SummaryText,
+            };
+            noRowDetails.AddRange(GetInspectorDetails());
+            return new InspectorSummaryViewModel(Descriptor.Title, noRowDetails);
         }
 
         var name = row.Cells.Length > 0 ? row.Cells[0].Text : Descriptor.ObjectNoun;
@@ -485,9 +523,23 @@ internal abstract partial class ModelEditorViewModel : ObservableObject, IDispos
             $"{dependents.Length} usage(s)",
             DiagnosticSummary.SummaryText,
         };
+        details.AddRange(GetInspectorDetails(row));
         details.AddRange(dependents.Select(static entry => $"{entry.DisplayName} — {entry.Description}"));
         return new InspectorSummaryViewModel(name, details);
     }
+
+    /// <summary>
+    /// Gets domain-specific inspector facts for the selected row.
+    /// </summary>
+    /// <param name="row">The selected row.</param>
+    /// <returns>The additional facts, or an empty list.</returns>
+    protected virtual IReadOnlyList<string> GetInspectorDetails(ModelTableRow row) => [];
+
+    /// <summary>
+    /// Gets domain-specific inspector facts for a form document with no selected row.
+    /// </summary>
+    /// <returns>The additional facts, or an empty list.</returns>
+    protected virtual IReadOnlyList<string> GetInspectorDetails() => [];
 
     /// <inheritdoc />
     public void Dispose()

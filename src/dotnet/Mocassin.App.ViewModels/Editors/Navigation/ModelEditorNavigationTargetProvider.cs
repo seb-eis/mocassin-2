@@ -92,9 +92,7 @@ internal sealed class ModelEditorNavigationTargetProvider : INavigationTargetPro
         if (document is null)
         {
             var editor = factory.Create(project.Session, layout);
-            document = string.Equals(factory.Descriptor.Domain, ModelEditorDomains.Structure, StringComparison.Ordinal)
-                ? new StructureEditorDocumentViewModel(factory.Descriptor, editor)
-                : new ModelEditorDocumentViewModel(factory.Descriptor, editor);
+            document = ModelEditorDocumentViewModelFactory.Create(factory.Descriptor, editor);
         }
 
         return Task.FromResult<DocumentViewModel?>(

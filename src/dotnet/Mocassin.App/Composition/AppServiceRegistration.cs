@@ -14,6 +14,7 @@ using Mocassin.App.ViewModels.Diagnostics;
 using Mocassin.App.ViewModels.Editors;
 using Mocassin.App.ViewModels.Editors.Navigation;
 using Mocassin.App.ViewModels.Editors.Dummies;
+using Mocassin.App.ViewModels.Editors.Energy;
 using Mocassin.App.ViewModels.Editors.Particles;
 using Mocassin.App.ViewModels.Editors.Sets;
 using Mocassin.App.ViewModels.Editors.Sites;
@@ -28,6 +29,7 @@ using Mocassin.App.ViewModels.Scheduling;
 using Mocassin.App.ViewModels.Recovery;
 using Mocassin.App.ViewModels.Settings;
 using Mocassin.App.ViewModels.Settings.Dialog;
+using Mocassin.Symmetry.Energy;
 using Mocassin.Packages.Projects;
 using Mocassin.Packages.Projects.Validation;
 using Mocassin.App.ViewModels.Shell;
@@ -109,6 +111,9 @@ internal static class AppServiceRegistration
     {
         services.AddSingleton<IStructurePreviewService, StructurePreviewService>();
         services.AddSingleton<IStructureValidator, StructureValidator>();
+        services.AddSingleton<IEnergyPreviewService, EnergyPreviewService>();
+        services.AddSingleton<IEnergyGeometryPreviewService, EnergyGeometryPreviewService>();
+        services.AddSingleton<EnergyGeometryValidator>();
         services.AddSingleton<IModelEditorFactory, ParticlesEditorViewModelFactory>();
         services.AddSingleton<IModelEditorFactory, ParticleSetsEditorViewModelFactory>();
         services.AddSingleton<IModelEditorFactory, StructureEditorViewModelFactory>();
@@ -116,6 +121,8 @@ internal static class AppServiceRegistration
         services.AddSingleton<IModelEditorFactory, DummiesEditorViewModelFactory>();
         services.AddSingleton<IModelEditorFactory, StateChangeEditorViewModelFactory>();
         services.AddSingleton<IModelEditorFactory, StateChangeGroupEditorViewModelFactory>();
+        services.AddSingleton<IModelEditorFactory, EnergyStableEditorViewModelFactory>();
+        services.AddSingleton<IModelEditorFactory, EnergyUnstableEditorViewModelFactory>();
 
         // One navigation provider, explorer root, and command registrar per descriptor set. The sets are disjoint,
         // so NavigationService's duplicate-domain check passes and 24A commands are registered by their own
@@ -134,10 +141,18 @@ internal static class AppServiceRegistration
                 provider.GetServices<IModelEditorFactory>(),
                 provider.GetRequiredService<IEditorPaneLayout>(),
                 ModelEditorDomains.AllTransitions));
+        services.AddSingleton<INavigationTargetProvider>(
+            provider => new EnergyModelEditorNavigationTargetProvider(
+                provider.GetRequiredService<IProjectWorkspace>(),
+                provider.GetRequiredService<DocumentCollectionViewModel>(),
+                provider.GetServices<IModelEditorFactory>(),
+                provider.GetRequiredService<IEditorPaneLayout>()));
         services.AddSingleton<IExplorerNodeProvider>(
             _ => new ModelEditorExplorerNodeProvider(ModelEditorDomains.AllModel, "model", "Model"));
         services.AddSingleton<IExplorerNodeProvider>(
             _ => new ModelEditorExplorerNodeProvider(ModelEditorDomains.AllTransitions, "transitions", "Transitions"));
+        services.AddSingleton<IExplorerNodeProvider>(
+            _ => new ModelEditorExplorerNodeProvider(ModelEditorDomains.AllEnergy, "energy", "Energy"));
         services.AddSingleton(
             provider => new ModelEditorCommandRegistrar(
                 provider.GetRequiredService<ICommandCatalog>(),
@@ -150,6 +165,12 @@ internal static class AppServiceRegistration
                 provider.GetRequiredService<INavigationService>(),
                 provider.GetRequiredService<IProjectWorkspace>(),
                 ModelEditorDomains.AllTransitions));
+        services.AddSingleton(
+            provider => new ModelEditorCommandRegistrar(
+                provider.GetRequiredService<ICommandCatalog>(),
+                provider.GetRequiredService<INavigationService>(),
+                provider.GetRequiredService<IProjectWorkspace>(),
+                ModelEditorDomains.AllEnergy));
         return services;
     }
 

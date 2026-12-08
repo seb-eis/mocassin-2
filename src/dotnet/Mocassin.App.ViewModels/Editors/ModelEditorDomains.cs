@@ -65,6 +65,22 @@ internal static class ModelEditorDomains
     public const string Chain = "chain";
 
     /// <summary>
+    /// The stable-environment domain. Its diagnostics carry <see cref="Guid.Empty"/> plus a property.
+    /// </summary>
+    public const string StableEnvironment = "stableEnvironment";
+
+    /// <summary>
+    /// The unstable-environment domain. It is keyed by the owning reference-site id.
+    /// </summary>
+    public const string UnstableEnvironment = "unstableEnvironment";
+
+    /// <summary>
+    /// The interaction-filter diagnostic domain. It is not a descriptor domain; the energy navigation provider
+    /// maps it to the stable or unstable document by the filter's centre site.
+    /// </summary>
+    public const string InteractionFilter = "interactionFilter";
+
+    /// <summary>
     /// Gets the particle editor descriptor.
     /// </summary>
     public static ModelEditorDescriptor Particles { get; } = new(
@@ -92,7 +108,10 @@ internal static class ModelEditorDomains
         DocumentKinds.ModelStructure,
         "Structure",
         "Choose a space group and cell parameters to describe the structure.",
-        "structure");
+        "structure")
+    {
+        Shape = ModelEditorDocumentShape.Form,
+    };
 
     /// <summary>
     /// Gets the site editor descriptor.
@@ -135,6 +154,29 @@ internal static class ModelEditorDomains
         "state-change group");
 
     /// <summary>
+    /// Gets the stable-environment editor descriptor.
+    /// </summary>
+    public static ModelEditorDescriptor StableEnvironmentEditor { get; } = new(
+        StableEnvironment,
+        DocumentKinds.ModelEnergyStable,
+        "Stable environment",
+        "Set a cutoff and optional filters for stable-site pair sampling.",
+        "stable environment")
+    {
+        Shape = ModelEditorDocumentShape.Form,
+    };
+
+    /// <summary>
+    /// Gets the unstable-environments editor descriptor.
+    /// </summary>
+    public static ModelEditorDescriptor UnstableEnvironmentsEditor { get; } = new(
+        UnstableEnvironment,
+        DocumentKinds.ModelEnergyUnstable,
+        "Unstable environments",
+        "No unstable sites yet — add an unstable reference site before giving it a custom environment.",
+        "custom environment");
+
+    /// <summary>
     /// Gets every 24A descriptor in explorer order. This is the set the model navigation/explorer/command
     /// providers claim.
     /// </summary>
@@ -158,13 +200,25 @@ internal static class ModelEditorDomains
     ];
 
     /// <summary>
-    /// Gets every descriptor for lookups. Providers must claim <see cref="AllModel"/> or
-    /// <see cref="AllTransitions"/>, never this concatenation, so no domain is claimed twice.
+    /// Gets the implemented energy descriptors in explorer order. The 25A2 cluster and site-energy descriptors
+    /// are appended later.
+    /// </summary>
+    public static IReadOnlyList<ModelEditorDescriptor> AllEnergy { get; } =
+    [
+        StableEnvironmentEditor,
+        UnstableEnvironmentsEditor,
+    ];
+
+    /// <summary>
+    /// Gets every descriptor for lookups. Providers must claim <see cref="AllModel"/>,
+    /// <see cref="AllTransitions"/>, or <see cref="AllEnergy"/>, never this concatenation, so no domain is
+    /// claimed twice.
     /// </summary>
     public static IReadOnlyList<ModelEditorDescriptor> All { get; } =
     [
         .. AllModel,
         .. AllTransitions,
+        .. AllEnergy,
     ];
 
     /// <summary>

@@ -174,14 +174,16 @@ One small presentation control:
 
 - `MatrixViewModel` (`Mocassin.App.ViewModels/Editors/Matrix`) carries a title, row labels, column labels, and a
   grid of `MatrixCellViewModel` values with optional highlight and tooltip.
-- `MatrixControl` (`Mocassin.App.Views/Editors/Matrix`) renders it read-only with bordered cells, an automation
-  name, and a **table** role through a custom automation peer. It is reused unchanged by the MMC exchange preview
-  and by spec-25's site-energy matrices.
-- It is not a table surface: no selection, sorting, editing, or `ModelTableSurface`. No package or control
-  dependency is added.
-- A headless test asserts the table role, name, row/column labels, and read-only cells. If the pinned Avalonia
-  version cannot expose the table role through a custom peer, implementation stops rather than shipping a
-  different role.
+- `MatrixControl` (`Mocassin.App.Views/Editors/Matrix`) renders read-only by default with bordered cells, an
+  automation name, and a **table** role through a custom automation peer. The MMC exchange preview and the 24B
+  read-only matrix previews use that mode. Spec-25's site-energy matrix supplies an optional edit handler; it
+  reuses the same control and adds a roving active cell and rectangular selection for cell editing.
+- It is not a general table surface: the read-only previews have no selection, sorting, or editing; the editable
+  site-energy mode has cell selection/editing but still no sorting or column policy and does not use
+  `ModelTableSurface`. No package or control dependency is added.
+- A headless test asserts the table role, name, row/column labels, and read-only cells; the editable mode adds
+  active-cell, edit, and selection tests. If the pinned Avalonia version cannot expose the table role through a
+  custom peer, implementation stops rather than shipping a different role.
 
 ### 5. KMC reference-path editor
 
