@@ -166,10 +166,22 @@ crates/mocassin-solver/
   src/context/limits.rs          # ContextLimits, MemoryPlan, MemoryReport
   src/context/limits/tests.rs    # unit tests for the limits and the phase-0 plan
   src/context/error.rs
+  src/energy/mod.rs              # spec-15 energy engine, exchange, apply_state_change
+  src/kmc/                       # spec-16 KMC engine and seams
+  src/mmc/mod.rs                 # spec-17 17A MMC cycle module
+  src/mmc/engine.rs              # MmcEngine::new/run_cycle, goals, counters
+  src/mmc/outcome.rs             # MmcCycleOutcome/MmcOutcome/SelectedExchange and 17B run types
+  src/mmc/rules.rs               # active-MMC (collection, StateCode0) rule index
+  src/mmc/selection.rs           # member/direction + offset-cell draw
+  src/mmc/error.rs
   tests/context_acceptance.rs
   tests/allocation.rs            # own test binary with the counting global allocator
   benches/context.rs
 ```
+
+The `mmc/` module is separate from `kmc/`: it reuses the shared context, `EnergyEngine`, and helper seams but has
+no time, field, normalization, tracker, or histogram state. 17A owns `engine.rs`/`rules.rs`/`selection.rs`; 17B
+will add `break_check.rs`, `statistics.rs`, `progress.rs`, `sink.rs`, and the run block loop.
 
 - `context/` is the concept; the submodules name the data they own, not a type kind. `energy` here is the
   *runtime tables and vectors*, not the spec-15 delta engine; spec-15 adds `energy/` as its own concept module.
