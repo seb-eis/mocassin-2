@@ -3,7 +3,6 @@
 using System.Collections.Immutable;
 using System.Globalization;
 using Mocassin.App.ViewModels.Editing;
-using Mocassin.App.ViewModels.Editors;
 using Mocassin.App.ViewModels.Editors.ModelTable;
 using Mocassin.App.ViewModels.Projects;
 using Mocassin.App.ViewModels.Shell;

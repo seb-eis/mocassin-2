@@ -5,7 +5,6 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.Input;
 using Mocassin.App.ViewModels.Editing;
-using Mocassin.App.ViewModels.Editors;
 using Mocassin.App.ViewModels.Editors.ReferencePicker;
 using Mocassin.App.ViewModels.Projects;
 using Mocassin.App.ViewModels.Shell;

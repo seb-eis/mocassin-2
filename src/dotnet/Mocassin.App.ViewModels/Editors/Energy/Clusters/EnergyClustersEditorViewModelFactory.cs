@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-using Mocassin.App.ViewModels.Editors;
 using Mocassin.App.ViewModels.Editors.Navigation;
 using Mocassin.App.ViewModels.Projects;
 using Mocassin.App.ViewModels.Shell;

@@ -12,5 +12,5 @@ internal interface IProjectDocumentHasher
     /// <summary>
     /// Computes the canonical document hash.
     /// </summary>
-    string ComputeDocument(Project project);
+    public string ComputeDocument(Project project);
 }
