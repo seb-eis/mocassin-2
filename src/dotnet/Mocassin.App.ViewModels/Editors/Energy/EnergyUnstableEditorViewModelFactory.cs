@@ -13,18 +13,22 @@ namespace Mocassin.App.ViewModels.Editors.Energy;
 internal sealed class EnergyUnstableEditorViewModelFactory : IModelEditorFactory
 {
     private readonly IEnergyPreviewService previewService;
+    private readonly IEnergyGeometryPreviewService geometryService;
     private readonly EnergyGeometryValidator geometryValidator;
 
     /// <summary>
     /// Initializes the factory.
     /// </summary>
     /// <param name="previewService">The shared pair preview service.</param>
+    /// <param name="geometryService">The shell geometry service.</param>
     /// <param name="geometryValidator">The shared geometry validator.</param>
     public EnergyUnstableEditorViewModelFactory(
         IEnergyPreviewService previewService,
+        IEnergyGeometryPreviewService geometryService,
         EnergyGeometryValidator geometryValidator)
     {
         this.previewService = previewService ?? throw new ArgumentNullException(nameof(previewService));
+        this.geometryService = geometryService ?? throw new ArgumentNullException(nameof(geometryService));
         this.geometryValidator = geometryValidator ?? throw new ArgumentNullException(nameof(geometryValidator));
     }
 
@@ -33,5 +37,5 @@ internal sealed class EnergyUnstableEditorViewModelFactory : IModelEditorFactory
 
     /// <inheritdoc />
     public ModelEditorViewModel Create(ProjectSession session, IEditorPaneLayout layout) =>
-        new EnergyUnstableEditorViewModel(session, layout, previewService, geometryValidator);
+        new EnergyUnstableEditorViewModel(session, layout, previewService, geometryService, geometryValidator);
 }

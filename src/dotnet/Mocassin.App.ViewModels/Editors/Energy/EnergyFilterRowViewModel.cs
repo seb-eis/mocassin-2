@@ -31,12 +31,14 @@ internal sealed class EnergyFilterRowViewModel : ObservableObject
     /// Initializes a filter row.
     /// </summary>
     /// <param name="filter">The authored filter to load.</param>
-    /// <param name="stableSites">The stable sites offered by the pickers.</param>
+    /// <param name="siteAOptions">The centre-site options, including a fixed unstable centre.</param>
+    /// <param name="siteBOptions">The stable partner-site options.</param>
     /// <param name="stableEnvironment">Whether this is a symmetric stable-environment row.</param>
     /// <param name="fixedSiteA">The fixed centre site for an unstable environment, or null.</param>
     public EnergyFilterRowViewModel(
         InteractionFilter filter,
-        IReadOnlyList<CellSite> stableSites,
+        IReadOnlyList<CellSite> siteAOptions,
+        IReadOnlyList<CellSite> siteBOptions,
         bool stableEnvironment,
         CellSiteId? fixedSiteA)
     {
@@ -50,7 +52,7 @@ internal sealed class EnergyFilterRowViewModel : ObservableObject
         SiteBPicker = new ReferencePickerViewModel<CellSiteId>("Select the partner site");
         SiteAPicker.PropertyChanged += OnPickerChanged;
         SiteBPicker.PropertyChanged += OnPickerChanged;
-        SetOptions(stableSites);
+        SetOptions(siteAOptions, siteBOptions);
         Select(SiteAPicker, fixedSiteA ?? filter.SiteAId);
         Select(SiteBPicker, filter.SiteBId);
     }
@@ -65,7 +67,6 @@ internal sealed class EnergyFilterRowViewModel : ObservableObject
         {
             if (SetProperty(ref startText, value ?? string.Empty))
             {
-                OnPropertyChanged(nameof(HasUncommittedChanges));
             }
         }
     }
@@ -80,7 +81,6 @@ internal sealed class EnergyFilterRowViewModel : ObservableObject
         {
             if (SetProperty(ref endText, value ?? string.Empty))
             {
-                OnPropertyChanged(nameof(HasUncommittedChanges));
             }
         }
     }
@@ -95,7 +95,6 @@ internal sealed class EnergyFilterRowViewModel : ObservableObject
         {
             if (SetProperty(ref isEnabled, value))
             {
-                OnPropertyChanged(nameof(HasUncommittedChanges));
             }
         }
     }
@@ -149,8 +148,8 @@ internal sealed class EnergyFilterRowViewModel : ObservableObject
     /// <summary>Gets a value indicating whether the row is valid.</summary>
     public bool IsValid => !HasError;
 
-    /// <summary>Gets a value indicating whether the row has uncommitted form state.</summary>
-    public bool HasUncommittedChanges => isEnabled || startText.Length > 0 || endText.Length > 0;
+    /// <summary>Gets the index of this row in the last built staged filter array, or null when it was not buildable.</summary>
+    public int? StagedIndex { get; internal set; }
 
     /// <summary>Gets the display text of the centre site.</summary>
     public string SiteAText => SiteAPicker.Selected?.DisplayName ?? "—";
@@ -161,14 +160,16 @@ internal sealed class EnergyFilterRowViewModel : ObservableObject
     /// <summary>
     /// Replaces the picker options after a foreign project change.
     /// </summary>
-    /// <param name="stableSites">The current stable sites.</param>
-    public void SetOptions(IReadOnlyList<CellSite> stableSites)
+    /// <param name="siteAOptions">The centre-site options, including a fixed unstable centre.</param>
+    /// <param name="siteBOptions">The stable partner-site options.</param>
+    public void SetOptions(IReadOnlyList<CellSite> siteAOptions, IReadOnlyList<CellSite> siteBOptions)
     {
-        var options = stableSites
+        SiteAPicker.SetOptions(siteAOptions
             .Select(static site => new ReferenceOption<CellSiteId>(site.Id, site.Name))
-            .ToArray();
-        SiteAPicker.SetOptions(options);
-        SiteBPicker.SetOptions(options);
+            .ToArray());
+        SiteBPicker.SetOptions(siteBOptions
+            .Select(static site => new ReferenceOption<CellSiteId>(site.Id, site.Name))
+            .ToArray());
         if (fixedSiteA.HasValue)
         {
             Select(SiteAPicker, fixedSiteA.Value);
@@ -224,31 +225,31 @@ internal sealed class EnergyFilterRowViewModel : ObservableObject
 
         if (start < 0d)
         {
-            message = "Start must be non-negative.";
+            message = "ENM003: start must be non-negative.";
             return false;
         }
 
         if (start > end)
         {
-            message = "Start must not exceed end.";
+            message = "ENM003: start must not exceed end.";
             return false;
         }
 
         if (end > cutoff + GeometryTolerances.DistanceEqualityTolerance)
         {
-            message = "End must stay within the environment cutoff.";
+            message = "ENM003: end must stay within the environment cutoff.";
             return false;
         }
 
         if (SiteAPicker.Selected is not { } siteA || SiteBPicker.Selected is not { } siteB)
         {
-            message = "Select both the centre and partner sites.";
+            message = "ENM004: select both the centre and partner sites.";
             return false;
         }
 
         if (siteA.Value == siteB.Value)
         {
-            message = "The filter must reference two distinct sites.";
+            message = "ENM004: the filter must reference two distinct sites.";
             return false;
         }
 
@@ -303,7 +304,6 @@ internal sealed class EnergyFilterRowViewModel : ObservableObject
         {
             OnPropertyChanged(nameof(SiteAText));
             OnPropertyChanged(nameof(SiteBText));
-            OnPropertyChanged(nameof(HasUncommittedChanges));
         }
     }
 

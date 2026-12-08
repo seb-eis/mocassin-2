@@ -145,6 +145,9 @@ internal sealed partial class ModelEditorDocumentView : UserControl
             case nameof(ModelEditorViewModel.IsReadOnly):
                 ApplyEditorFraction();
                 break;
+            case nameof(ModelEditorViewModel.Detail):
+                ApplyPendingFocus();
+                break;
         }
     }
 
@@ -241,5 +244,15 @@ internal sealed partial class ModelEditorDocumentView : UserControl
             });
     }
 
-    private void FocusInitial() => TableSurface.Rows.Focus();
+    private void FocusInitial()
+    {
+        if (viewModel?.Editor.PendingFocus is { Length: > 0 } pending
+            && TableSurface.FocusDetailField(pending))
+        {
+            viewModel.Editor.ConsumePendingFocus();
+            return;
+        }
+
+        TableSurface.Rows.Focus();
+    }
 }

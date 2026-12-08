@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: MIT
 
+using System.Runtime.InteropServices;
+using Avalonia;
 using Avalonia.Headless;
 using Avalonia.Media.Imaging;
 using Microsoft.Extensions.DependencyInjection;
 using Mocassin.App.Composition;
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Editors;
+using Mocassin.App.ViewModels.Editors.Energy;
 using Mocassin.App.ViewModels.Navigation;
 using Mocassin.App.ViewModels.Settings;
 using Mocassin.App.ViewModels.Shell;
@@ -16,7 +19,7 @@ using Mocassin.Core.Diagnostics;
 namespace Mocassin.App.Tests.Visual;
 
 /// <summary>
-/// Light, dark, and high-contrast captures of the 25A1 energy editors.
+/// Light, dark, and high-contrast captures of the 25A1 energy editors, with content and pixel-similarity checks.
 /// </summary>
 [Trait("Tier", "PR-medium")]
 public sealed class EnergyEditorScreenshotTests
@@ -39,6 +42,11 @@ public sealed class EnergyEditorScreenshotTests
                     "energy-stable-highcontrast",
                     HighContrast(),
                     ModelEditorDomains.StableEnvironment);
+                await CaptureAsync(
+                    "energy-stable-filter-light",
+                    Light(),
+                    ModelEditorDomains.StableEnvironment,
+                    configureFilter: true);
                 await CaptureAsync("energy-unstable-light", Light(), ModelEditorDomains.UnstableEnvironment);
                 await CaptureAsync("energy-unstable-dark", Dark(), ModelEditorDomains.UnstableEnvironment);
                 await CaptureAsync(
@@ -49,6 +57,12 @@ public sealed class EnergyEditorScreenshotTests
                     "energy-stable-narrow-light",
                     Light(),
                     ModelEditorDomains.StableEnvironment,
+                    width: 760,
+                    height: 900);
+                await CaptureAsync(
+                    "energy-unstable-narrow-light",
+                    Light(),
+                    ModelEditorDomains.UnstableEnvironment,
                     width: 760,
                     height: 900);
             });
@@ -70,7 +84,8 @@ public sealed class EnergyEditorScreenshotTests
         AppSettings settings,
         string domain,
         double width = 1280,
-        double height = 900)
+        double height = 900,
+        bool configureFilter = false)
     {
         using var workspace = new TempWorkspace();
         using var host = AppHost.Build(new AppStartupOptions { DataDirectory = workspace.Path });
@@ -84,6 +99,11 @@ public sealed class EnergyEditorScreenshotTests
         {
             var shell = Assert.IsType<ShellViewModel>(window.DataContext);
             var entry = await ProjectFixtures.LoadCeriaAsync();
+            var directPairs = new Mocassin.Symmetry.Energy.EnergyPreviewService()
+                .TryCreatePairPreview(entry.Project.Model, 1, 1, 1, out var directDiagnostics);
+            Assert.NotNull(directPairs);
+            Assert.NotEmpty(directPairs!.Value);
+            Assert.Empty(directDiagnostics.Where(diagnostic => diagnostic.Severity == Core.Diagnostics.DiagnosticSeverity.Error));
             shell.Workspace.Add(entry);
             HeadlessSession.Pump(window);
             Assert.True(await shell.Navigation.NavigateToAsync(
@@ -91,6 +111,35 @@ public sealed class EnergyEditorScreenshotTests
                 NavigationIntent.Activate));
             HeadlessSession.Pump(window);
             HeadlessSession.Pump(window);
+
+            if (shell.Documents.ActiveDocument is EnergyStableEditorDocumentViewModel stableDocument)
+            {
+                var stable = stableDocument.Stable;
+                if (configureFilter)
+                {
+                    ConfigureFilter(stable);
+                }
+
+                stable.Stable.SelectedDiagramSite ??= stable.Stable.DiagramSites.FirstOrDefault();
+                stable.Stable.RefreshPreviewNow();
+                HeadlessSession.Pump(window);
+                Assert.True(
+                    stable.Stable.Summary.PairImages > 0,
+                    $"The stable preview is empty: {stable.Stable.Summary.DiagnosticsText}");
+            }
+            else if (shell.Documents.ActiveDocument is ModelEditorDocumentViewModel unstableDocument
+                && unstableDocument.Editor is EnergyUnstableEditorViewModel unstable)
+            {
+                var site = entry.Project.Structure.Sites.First(
+                    candidate => candidate.Stability == Core.Model.Structure.SiteStability.Unstable);
+                Assert.True(unstable.RequestSelection(site.Id.Value));
+                HeadlessSession.Pump(window);
+                var detail = Assert.IsType<UnstableEnvironmentDetailViewModel>(unstable.Detail);
+                detail.RefreshPreviewNow();
+                HeadlessSession.Pump(window);
+                Assert.True(detail.SampledImages > 0, "The unstable sampled pair count is empty.");
+                Assert.True(detail.Ring.Points.Count > 0, "The unstable radial shell is empty.");
+            }
 
             using var frame = window.CaptureRenderedFrame()
                 ?? throw new InvalidOperationException("The headless window did not produce a frame.");
@@ -103,12 +152,83 @@ public sealed class EnergyEditorScreenshotTests
             }
 
             Assert.True(File.Exists(path), $"Missing screenshot baseline {path}. Set {regenerateVariable}=1 to create it.");
-            using var baseline = new Bitmap(path);
-            Assert.Equal(baseline.PixelSize, frame.PixelSize);
+            AssertSimilar(path, frame);
         }
         finally
         {
             window.Close();
+        }
+    }
+
+    private static void ConfigureFilter(EnergyStableEditorViewModel stable)
+    {
+        stable.Stable.SelectedDiagramSite = stable.Stable.DiagramSites.First();
+        stable.Stable.RefreshPreviewNow();
+        var point = stable.Stable.Ring.Points.First();
+        var center = stable.Stable.SelectedDiagramSite!.Value;
+        stable.Stable.Filters.AddCommand.Execute(null);
+        var row = Assert.IsType<EnergyFilterRowViewModel>(stable.Stable.Filters.SelectedRow);
+        row.StartText = (point.Distance - 0.01).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+        row.EndText = (point.Distance + 0.01).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+        row.SiteAPicker.Selected = row.SiteAPicker.FilteredOptions.First(option => option.Value == center);
+        row.SiteBPicker.Selected = row.SiteBPicker.FilteredOptions.First(option => option.Value == point.SiteId);
+        row.IsEnabled = false;
+        stable.Stable.RefreshPreviewNow();
+        Assert.Contains(stable.Stable.Ring.Points, candidate => candidate.IsFilteredBySelection);
+    }
+
+    private static void AssertSimilar(string baselinePath, WriteableBitmap actual)
+    {
+        using var expected = new Bitmap(baselinePath);
+        using var stream = new MemoryStream();
+        actual.Save(stream, PngBitmapEncoderOptions.Default);
+        stream.Position = 0;
+        using var actualBitmap = new Bitmap(stream);
+        Assert.Equal(expected.PixelSize, actualBitmap.PixelSize);
+        var width = expected.PixelSize.Width;
+        var height = expected.PixelSize.Height;
+        var stride = width * 4;
+        var expectedPixels = CopyPixels(expected, stride);
+        var actualPixels = CopyPixels(actualBitmap, stride);
+        var changed = 0;
+        for (var y = 0; y < height; y++)
+        {
+            for (var x = 0; x < width; x++)
+            {
+                var offset = (y * stride) + (x * 4);
+                if (Math.Abs(expectedPixels[offset] - actualPixels[offset]) > 8
+                    || Math.Abs(expectedPixels[offset + 1] - actualPixels[offset + 1]) > 8
+                    || Math.Abs(expectedPixels[offset + 2] - actualPixels[offset + 2]) > 8)
+                {
+                    changed++;
+                }
+            }
+        }
+
+        var total = width * height;
+        Assert.True(
+            changed <= total / 20,
+            $"The {Path.GetFileName(baselinePath)} screenshot changed in {changed} pixels (>{total / 20}).");
+    }
+
+    private static byte[] CopyPixels(Bitmap bitmap, int stride)
+    {
+        var size = stride * bitmap.PixelSize.Height;
+        var pointer = Marshal.AllocHGlobal(size);
+        try
+        {
+            bitmap.CopyPixels(
+                new PixelRect(0, 0, bitmap.PixelSize.Width, bitmap.PixelSize.Height),
+                pointer,
+                size,
+                stride);
+            var bytes = new byte[size];
+            Marshal.Copy(pointer, bytes, 0, size);
+            return bytes;
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(pointer);
         }
     }
 

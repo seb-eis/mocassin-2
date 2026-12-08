@@ -62,6 +62,7 @@ public sealed class EnergyAccessibilityTests
                     entry.Session,
                     new ShellRegionsViewModel(),
                     new EnergyPreviewService(),
+                    new EnergyGeometryPreviewService(),
                     new EnergyGeometryValidator());
                 var site = entry.Project.Structure.Sites.Single(
                     candidate => candidate.Stability == Core.Model.Structure.SiteStability.Unstable);

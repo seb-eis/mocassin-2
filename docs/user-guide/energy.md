@@ -85,7 +85,10 @@ troubleshooting guidance are added with validation.
 The Energy explorer root opens **Stable environment** and **Unstable environments**. The stable form edits the
 cutoff, a staged filter list, a radial shell, and the live stable totals; the advisory cost panel shows the shared
 preview counts. The unstable table lists every unstable reference site as `Custom` or `Inherited`; the detail
-customizes, inherits, or copies an environment and reports the sampled unstable–stable pair count.
+customizes, inherits, or copies an environment, shows the fixed-centre radial shell, and reports the sampled
+unstable–stable pair count for the effective custom or inherited environment. Copying from another site stages
+the values; **Apply** creates the environment in one undo entry. **Inherit stable cutoff** asks for confirmation
+before removing the custom environment.
 
 - A filter row's **Enabled** flag is staged in the form. Disabled rows remain visible for comparison but are not
   saved; only enabled rows are committed.

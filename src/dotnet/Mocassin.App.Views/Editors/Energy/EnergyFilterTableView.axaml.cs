@@ -27,11 +27,11 @@ internal sealed partial class EnergyFilterTableView : UserControl
         InitializeComponent();
         NestedEditorScope.SetIsScope(this, true);
         DataContextChanged += (_, _) => AttachModel();
-        filterRows.SelectionChanged += OnSelectionChanged;
-        filterRows.AddHandler(KeyDownEvent, OnListKeyDown, RoutingStrategies.Tunnel, handledEventsToo: true);
+        filters.SelectionChanged += OnSelectionChanged;
+        filters.AddHandler(KeyDownEvent, OnListKeyDown, RoutingStrategies.Tunnel, handledEventsToo: true);
         addFilter.AddHandler(KeyDownEvent, OnAddKeyDown, RoutingStrategies.Bubble, handledEventsToo: true);
-        filterRows.DoubleTapped += (_, _) => FocusFirstField();
-        AutomationProperties.SetName(filterRows, "Interaction filters");
+        filters.DoubleTapped += (_, _) => FocusFirstField();
+        AutomationProperties.SetName(filters, "Interaction filters");
     }
 
     private void AttachModel()
@@ -65,7 +65,7 @@ internal sealed partial class EnergyFilterTableView : UserControl
             return;
         }
 
-        viewModel.SelectedRow = filterRows.SelectedItem as EnergyFilterRowViewModel;
+        viewModel.SelectedRow = filters.SelectedItem as EnergyFilterRowViewModel;
     }
 
     private void SyncSelection()
@@ -78,9 +78,9 @@ internal sealed partial class EnergyFilterTableView : UserControl
         syncingSelection = true;
         try
         {
-            if (!ReferenceEquals(filterRows.SelectedItem, viewModel.SelectedRow))
+            if (!ReferenceEquals(filters.SelectedItem, viewModel.SelectedRow))
             {
-                filterRows.SelectedItem = viewModel.SelectedRow;
+                filters.SelectedItem = viewModel.SelectedRow;
             }
         }
         finally
@@ -151,6 +151,12 @@ internal sealed partial class EnergyFilterTableView : UserControl
             FocusFirstField();
         }
     }
+
+    /// <summary>
+    /// Focuses the nested filter list.
+    /// </summary>
+    /// <returns><see langword="true"/> when the list received focus.</returns>
+    public bool FocusList() => filters.Focus();
 
     private void FocusFirstField()
     {

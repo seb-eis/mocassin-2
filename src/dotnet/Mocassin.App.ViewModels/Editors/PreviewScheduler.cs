@@ -58,6 +58,16 @@ internal class PreviewScheduler : IDisposable
     }
 
     /// <summary>
+    /// Cancels a pending computation without disposing the scheduler.
+    /// </summary>
+    public void CancelPending()
+    {
+        Interlocked.Increment(ref version);
+        timer?.Dispose();
+        timer = null;
+    }
+
+    /// <summary>
     /// Gets the debounce delay.
     /// </summary>
     public TimeSpan Delay => delay;

@@ -361,7 +361,8 @@ An editor added later must satisfy all of the following before it is done:
     its root with `NestedEditorScope`. The shared document view checks `args.Handled` and the event source/focus
     scope before running a document gesture, so the nested control receives the key first. Form document views
     that install no document key handler already satisfy the rule; a form that adds one must use the same guard.
-    Headless tests pin `Delete`/`Ctrl+N`/`Ctrl+D` in the filter list and `Escape` in a matrix cell editor.
+    Headless tests pin `Delete`/`Ctrl+N`/`Ctrl+D` in the 25A1 filter list; the matrix cell editor's `Escape`
+    case is added with the 25A2 matrix.
 11. **Form document shape.** The stable-environment and site-energy surfaces are form documents: no table
     selection, a named first field, and the same `Enter`/`Escape`/focus rules at the form level. The
     site-energy matrix's roving active cell is one tab stop; its cell editor owns `Enter`/`Escape` inside the

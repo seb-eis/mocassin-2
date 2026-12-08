@@ -100,6 +100,149 @@ public sealed class EnergyStableEditorTests
         Assert.True(editor.Stable.CostPreview.IsAvailable);
     }
 
+    [Fact]
+    public async Task AppStyleEditorStartsWithNoFilterRows()
+    {
+        var entry = await ProjectFixtures.LoadCeriaAsync();
+        using var editor = new EnergyStableEditorViewModel(
+            entry.Session,
+            new ShellRegionsViewModel(),
+            new EnergyPreviewService(),
+            new EnergyGeometryPreviewService(),
+            new EnergyGeometryValidator(),
+            TimeProvider.System,
+            new Mocassin.App.Tests.TestSupport.InlineUiDispatcher());
+        Assert.Empty(editor.Stable.Filters.Rows);
+    }
+
+    private static EnergyStableEditorViewModel CreateEditor(
+        Mocassin.App.ViewModels.Projects.ProjectWorkspaceEntry entry) =>
+        new(
+            entry.Session,
+            new ShellRegionsViewModel(),
+            new EnergyPreviewService(),
+            new EnergyGeometryPreviewService(),
+            new EnergyGeometryValidator());
+}
+
+/// <summary>
+/// Pins the 25A1 stable form's staged filters, radial highlight, revert, and inline diagnostics.
+/// </summary>
+[Trait("Tier", "PR-fast")]
+public sealed class EnergyStableFilterTests
+{
+    [Fact]
+    public async Task DisabledFilterIsNotCommittedAndShellStillSeesIt()
+    {
+        var entry = await ProjectFixtures.LoadCeriaAsync();
+        using var editor = CreateEditor(entry);
+        editor.Stable.Filters.AddCommand.Execute(null);
+        var row = Assert.IsType<EnergyFilterRowViewModel>(editor.Stable.Filters.SelectedRow);
+
+        row.IsEnabled = false;
+        Assert.Single(editor.Stable.Filters.BuildFilters(2.7, includeDisabled: true));
+        var result = editor.Stable.Commit();
+
+        Assert.Equal(Mocassin.App.ViewModels.Editing.EditApplyOutcome.Applied, result.Outcome);
+        Assert.Empty(entry.Session.Project.Model.StableEnvironment!.Filters);
+        Assert.Single(editor.Stable.Filters.Rows);
+
+        row.IsEnabled = true;
+        editor.Stable.Commit();
+        Assert.Single(entry.Session.Project.Model.StableEnvironment!.Filters);
+    }
+
+    [Fact]
+    public async Task RadialDataAndSelectedFilterHighlightArePopulated()
+    {
+        var entry = await ProjectFixtures.LoadCeriaAsync();
+        using var editor = CreateEditor(entry);
+        editor.Stable.SelectedDiagramSite = editor.Stable.DiagramSites.First();
+        editor.Stable.RefreshPreviewNow();
+        var center = Assert.IsType<Mocassin.App.ViewModels.Editors.ReferencePicker.ReferenceOption<Mocassin.Core.Ids.CellSiteId>>(
+            editor.Stable.SelectedDiagramSite);
+        var point = editor.Stable.Ring.Points.FirstOrDefault(candidate => candidate.SiteId != center.Value);
+        Assert.NotNull(point);
+
+        editor.Stable.Filters.AddCommand.Execute(null);
+        var row = Assert.IsType<EnergyFilterRowViewModel>(editor.Stable.Filters.SelectedRow);
+        row.StartText = "0";
+        row.EndText = "2.7";
+        row.SiteAPicker.Selected = row.SiteAPicker.FilteredOptions.First(option => option.Value == center.Value);
+        row.SiteBPicker.Selected = row.SiteBPicker.FilteredOptions.First(option => option.Value == point!.SiteId);
+        editor.Stable.SelectedDiagramSite = center;
+        editor.Stable.RefreshPreviewNow();
+
+        Assert.True(editor.Stable.Ring.Points.Count > 0);
+        Assert.Contains(
+            editor.Stable.Ring.Points,
+            candidate => candidate.SiteId == point!.SiteId
+                && Math.Abs(candidate.Distance - point.Distance) < 1e-9
+                && candidate.IsFilteredBySelection);
+    }
+
+    [Fact]
+    public async Task RevertRestoresTheCommittedCutoff()
+    {
+        var entry = await ProjectFixtures.LoadCeriaAsync();
+        using var editor = CreateEditor(entry);
+        editor.Stable.CutoffText = "3.0";
+
+        editor.Stable.RevertCommand.Execute(null);
+
+        Assert.Equal("2.7", editor.Stable.CutoffText);
+        Assert.Equal(2.7, entry.Session.Project.Model.StableEnvironment!.Cutoff.Value, 6);
+    }
+
+    [Fact]
+    public async Task FilterRangeSiteAndDuplicateDiagnosticsAreInline()
+    {
+        var entry = await ProjectFixtures.LoadCeriaAsync();
+        using var editor = CreateEditor(entry);
+        editor.Stable.Filters.AddCommand.Execute(null);
+        var row = Assert.IsType<EnergyFilterRowViewModel>(editor.Stable.Filters.SelectedRow);
+
+        row.StartText = "2";
+        row.EndText = "1";
+        editor.Stable.RefreshPreviewNow();
+        Assert.True(row.HasError);
+        Assert.Contains("ENM003", row.Error, StringComparison.Ordinal);
+
+        row.StartText = "0";
+        row.EndText = "1";
+        row.SiteBPicker.Selected = row.SiteAPicker.Selected;
+        editor.Stable.RefreshPreviewNow();
+        Assert.True(row.HasError);
+        Assert.Contains("ENM004", row.Error, StringComparison.Ordinal);
+
+        row.SiteBPicker.Selected = row.SiteBPicker.FilteredOptions.First(
+            option => option.Value != row.SiteAPicker.Selected?.Value);
+        editor.Stable.Filters.AddCommand.Execute(null);
+        var duplicate = Assert.IsType<EnergyFilterRowViewModel>(editor.Stable.Filters.SelectedRow);
+        duplicate.StartText = row.StartText;
+        duplicate.EndText = row.EndText;
+        duplicate.SiteAPicker.Selected = row.SiteAPicker.Selected;
+        duplicate.SiteBPicker.Selected = row.SiteBPicker.Selected;
+        editor.Stable.RefreshPreviewNow();
+        var warning = Assert.Single(editor.Stable.Filters.Rows, candidate => candidate.HasWarning);
+        Assert.Contains("ENM005", warning.Warning, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AppStyleEditorStartsWithNoFilterRows()
+    {
+        var entry = await ProjectFixtures.LoadCeriaAsync();
+        using var editor = new EnergyStableEditorViewModel(
+            entry.Session,
+            new ShellRegionsViewModel(),
+            new EnergyPreviewService(),
+            new EnergyGeometryPreviewService(),
+            new EnergyGeometryValidator(),
+            TimeProvider.System,
+            new Mocassin.App.Tests.TestSupport.InlineUiDispatcher());
+        Assert.Empty(editor.Stable.Filters.Rows);
+    }
+
     private static EnergyStableEditorViewModel CreateEditor(
         Mocassin.App.ViewModels.Projects.ProjectWorkspaceEntry entry) =>
         new(

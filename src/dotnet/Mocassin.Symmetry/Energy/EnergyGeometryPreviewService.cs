@@ -126,7 +126,7 @@ public sealed class EnergyGeometryPreviewService : IEnergyGeometryPreviewService
                     continue;
                 }
 
-                var filterIndices = MatchingFilterIndices(
+                var filterIndices = EnergyGeometryContext.MatchingFilterIndices(
                     filters,
                     center,
                     target,
@@ -170,36 +170,4 @@ public sealed class EnergyGeometryPreviewService : IEnergyGeometryPreviewService
         return null;
     }
 
-    private static ImmutableArray<int> MatchingFilterIndices(
-        ImmutableArray<InteractionFilter> filters,
-        CellSite center,
-        CellSite target,
-        double distance,
-        bool symmetric)
-    {
-        if (filters.IsDefaultOrEmpty)
-        {
-            return [];
-        }
-
-        var builder = ImmutableArray.CreateBuilder<int>();
-        for (var index = 0; index < filters.Length; index++)
-        {
-            var filter = filters[index];
-            if (distance < filter.Start.Value - GeometryTolerances.DistanceEqualityTolerance ||
-                distance > filter.End.Value + GeometryTolerances.DistanceEqualityTolerance)
-            {
-                continue;
-            }
-
-            var forward = filter.SiteAId == center.Id && filter.SiteBId == target.Id;
-            var reverse = symmetric && filter.SiteAId == target.Id && filter.SiteBId == center.Id;
-            if (forward || reverse)
-            {
-                builder.Add(index);
-            }
-        }
-
-        return builder.ToImmutable();
-    }
 }

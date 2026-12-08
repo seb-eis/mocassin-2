@@ -37,7 +37,7 @@
       </Border>
 
       <TextBlock Text="Filters" FontWeight="SemiBold" />
-      <local:EnergyFilterTableView x:Name="filters" DataContext="{Binding Filters}" />
+      <local:EnergyFilterTableView x:Name="filterSection" DataContext="{Binding Filters}" />
       <TextBlock Text="Disabled filters stay in this form for comparison but are not saved."
                  Classes="caption" TextWrapping="Wrap" />
 
@@ -107,7 +107,13 @@
               Padding="10">
         <StackPanel Spacing="4">
           <TextBlock Text="Advisory cost preview" FontWeight="SemiBold" />
-          <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="2">
+          <TextBlock Text="{Binding CostPreview.AvailabilityText}" Classes="caption" />
+          <TextBlock Text="Preview unavailable; fix the environment diagnostics to see the advisory counts."
+                     IsVisible="{Binding !CostPreview.IsAvailable}"
+                     TextWrapping="Wrap"
+                     Foreground="{DynamicResource Mocassin.WarningForeground}" />
+          <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="2"
+                IsVisible="{Binding CostPreview.IsAvailable}">
             <TextBlock Text="Stable P1 positions" />
             <TextBlock Grid.Column="1" Text="{Binding CostPreview.StableP1Positions}" />
             <TextBlock Grid.Row="1" Text="Pair images (all environments)" />

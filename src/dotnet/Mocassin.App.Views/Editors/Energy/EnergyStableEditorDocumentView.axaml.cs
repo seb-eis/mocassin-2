@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 using Avalonia.Controls;
+using Avalonia.Threading;
 using Mocassin.App.ViewModels.Editors.Energy;
 
 namespace Mocassin.App.Views.Editors.Energy;
@@ -32,6 +33,20 @@ internal sealed partial class EnergyStableEditorDocumentView : UserControl
         if (viewModel is not null)
         {
             viewModel.Editor.FocusRequested += OnFocusRequested;
+            var pending = viewModel.Editor.PendingFocus;
+            if (!string.IsNullOrWhiteSpace(pending))
+            {
+                Dispatcher.UIThread.Post(
+                    () =>
+                    {
+                        if (viewModel is not null
+                            && string.Equals(viewModel.Editor.PendingFocus, pending, StringComparison.Ordinal))
+                        {
+                            viewModel.Stable.Stable.FocusProperty(pending);
+                            viewModel.Editor.ConsumePendingFocus();
+                        }
+                    });
+            }
         }
     }
 

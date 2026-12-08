@@ -180,8 +180,9 @@ master-detail document otherwise. The structure document and the stable-environm
   `Ctrl+N`/`Ctrl+D` to it.
 - **Unstable environments** (`model.energyUnstable`) is a master-detail over `UnstableSiteRowModel` (site +
   effective authored environment), so a foreign environment edit changes the row value and marks the open detail
-  conflicted. The detail stages cutoff/filters, customizes/inherits, copies from another site, and reports the
-  sampled pair count.
+  conflicted. The detail stages cutoff/filters, customizes/inherits (with confirmation), copies from another site
+  as a staged form, shows the fixed-centre radial shell, and reports the sampled pair count for the effective
+  custom or inherited environment.
 - **Form navigation.** `ModelEditorViewModel.TryNavigate` is virtual; the document delegates to it. The form
   resolves `stableEnvironment` properties and `interactionFilter` rows without a table row. The energy navigation
   provider maps `interactionFilter` to the stable or unstable document by the filter's centre site.

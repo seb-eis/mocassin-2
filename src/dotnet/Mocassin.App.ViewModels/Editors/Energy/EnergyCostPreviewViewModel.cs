@@ -106,8 +106,10 @@ internal sealed class EnergyCostPreviewViewModel : ObservableObject
     private readonly string compilePreviewNote = "Compile preview arrives with 25A2; this panel is advisory.";
     private readonly string estimatedRulesText = "— (transition preview/25C)";
 
-    /// <summary>Gets whether the compile preview is available in this slice.</summary>
-    public bool IsCompilePreviewAvailable => isAvailable && false;
+    /// <summary>Gets the advisory/unavailable label.</summary>
+    public string AvailabilityText => IsAvailable
+        ? "Advisory, per unit cell (1,1,1)"
+        : "Preview unavailable";
 
     /// <summary>Gets the compile-preview deferral text.</summary>
     public string CompilePreviewNote => compilePreviewNote;
@@ -158,5 +160,6 @@ internal sealed class EnergyCostPreviewViewModel : ObservableObject
                 diagnostics.Select(static diagnostic => $"{diagnostic.Code}: {diagnostic.Message}"));
         HasDiagnostics = !diagnostics.IsDefaultOrEmpty;
         OnPropertyChanged(nameof(MemoryText));
+        OnPropertyChanged(nameof(AvailabilityText));
     }
 }

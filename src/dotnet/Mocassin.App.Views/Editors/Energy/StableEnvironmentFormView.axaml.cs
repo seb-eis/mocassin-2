@@ -40,11 +40,18 @@ internal sealed partial class StableEnvironmentFormView : UserControl
         var target = property switch
         {
             "cutoff" => this.FindControl<TextBox>("cutoff"),
-            "filters" => this.FindControl<EnergyFilterTableView>("filters"),
+            "filters" => this.FindControl<EnergyFilterTableView>("filterSection"),
             _ => this.GetVisualDescendants()
                 .OfType<Control>()
                 .FirstOrDefault(control => control.Name == property || control.Tag as string == property),
         };
-        target?.Focus();
+        if (target is EnergyFilterTableView filterView && property == "filters")
+        {
+            filterView.FocusList();
+        }
+        else
+        {
+            target?.Focus();
+        }
     }
 }

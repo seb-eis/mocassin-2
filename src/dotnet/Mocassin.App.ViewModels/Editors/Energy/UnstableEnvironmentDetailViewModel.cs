@@ -27,6 +27,7 @@ internal sealed class UnstableEnvironmentDetailViewModel : ModelDetailViewModel
 {
     private readonly ProjectSession session;
     private readonly IEnergyPreviewService previewService;
+    private readonly IEnergyGeometryPreviewService geometryService;
     private readonly EnergyGeometryValidator geometryValidator;
     private readonly CellSite site;
     private ProjectModel project;
@@ -38,6 +39,8 @@ internal sealed class UnstableEnvironmentDetailViewModel : ModelDetailViewModel
     private long sampledImages;
     private long sampledTables;
     private bool loading;
+    private bool draftCustom;
+    private bool hasPendingInherit;
 
     /// <summary>
     /// Initializes an unstable-environment detail.
@@ -45,27 +48,36 @@ internal sealed class UnstableEnvironmentDetailViewModel : ModelDetailViewModel
     /// <param name="row">The selected site row.</param>
     /// <param name="session">The project session.</param>
     /// <param name="previewService">The shared pair preview service.</param>
+    /// <param name="geometryService">The shell geometry service.</param>
     /// <param name="geometryValidator">The shared geometry validator.</param>
     public UnstableEnvironmentDetailViewModel(
         UnstableSiteRowModel row,
         ProjectSession session,
         IEnergyPreviewService previewService,
+        IEnergyGeometryPreviewService geometryService,
         EnergyGeometryValidator geometryValidator)
         : base(row.Site.Id.Value)
     {
         ArgumentNullException.ThrowIfNull(row);
         this.session = session ?? throw new ArgumentNullException(nameof(session));
         this.previewService = previewService ?? throw new ArgumentNullException(nameof(previewService));
+        this.geometryService = geometryService ?? throw new ArgumentNullException(nameof(geometryService));
         this.geometryValidator = geometryValidator ?? throw new ArgumentNullException(nameof(geometryValidator));
         site = row.Site;
         project = session.Project;
         Filters = new EnergyFilterTableViewModel(stableEnvironment: false, fixedSiteA: site.Id);
         Filters.Changed += OnFiltersChanged;
+        Filters.PropertyChanged += OnFiltersPropertyChanged;
         AddFilterCommand = Filters.AddCommand;
         RemoveFilterCommand = Filters.RemoveCommand;
         DuplicateFilterCommand = Filters.DuplicateCommand;
-        CustomizeCommand = new RelayCommand(Customize, () => CanEditForm && !IsCustom);
-        InheritCommand = new RelayCommand(Inherit, () => CanEditForm && IsCustom);
+        Ring = new EnergyRingDiagramViewModel();
+        CustomizeCommand = new RelayCommand(Customize, () => CanEditForm && !IsCustomMode);
+        RequestInheritCommand = new RelayCommand(
+            () => HasPendingInherit = true,
+            () => CanEditForm && IsCustom && !HasPendingInherit);
+        ConfirmInheritCommand = new RelayCommand(ConfirmInherit, () => HasPendingInherit && CanEditForm);
+        CancelInheritCommand = new RelayCommand(() => HasPendingInherit = false, () => HasPendingInherit);
         CopyCommand = new RelayCommand(CopyFrom, () => CanEditForm && CopySource is not null);
         LoadFrom(row);
     }
@@ -85,8 +97,17 @@ internal sealed class UnstableEnvironmentDetailViewModel : ModelDetailViewModel
     /// <summary>Gets the customize command.</summary>
     public IRelayCommand CustomizeCommand { get; }
 
-    /// <summary>Gets the inherit command.</summary>
-    public IRelayCommand InheritCommand { get; }
+    /// <summary>Gets the command that arms the inherit confirmation.</summary>
+    public IRelayCommand RequestInheritCommand { get; }
+
+    /// <summary>Gets the command that confirms inheriting the stable cutoff.</summary>
+    public IRelayCommand ConfirmInheritCommand { get; }
+
+    /// <summary>Gets the command that cancels the inherit confirmation.</summary>
+    public IRelayCommand CancelInheritCommand { get; }
+
+    /// <summary>Gets the radial shell state.</summary>
+    public EnergyRingDiagramViewModel Ring { get; }
 
     /// <summary>Gets the copy command.</summary>
     public IRelayCommand CopyCommand { get; }
@@ -94,11 +115,32 @@ internal sealed class UnstableEnvironmentDetailViewModel : ModelDetailViewModel
     /// <summary>Gets the site name.</summary>
     public string SiteName => site.Name;
 
-    /// <summary>Gets a value indicating whether the site has a custom environment.</summary>
+    /// <summary>Gets a value indicating whether the site has a committed custom environment.</summary>
     public bool IsCustom => loadedEnvironment is not null;
 
+    /// <summary>Gets a value indicating whether the form is editing a custom environment, including a staged copy.</summary>
+    public bool IsCustomMode => IsCustom || draftCustom;
+
     /// <summary>Gets the custom/inherited mode text.</summary>
-    public string ModeText => IsCustom ? "Custom" : "Inherited";
+    public string ModeText => IsCustomMode ? "Custom" : "Inherited";
+
+    /// <summary>Gets or sets a value indicating whether the inherit confirmation is armed.</summary>
+    public bool HasPendingInherit
+    {
+        get => hasPendingInherit;
+        private set
+        {
+            if (SetProperty(ref hasPendingInherit, value))
+            {
+                RequestInheritCommand.NotifyCanExecuteChanged();
+                ConfirmInheritCommand.NotifyCanExecuteChanged();
+                CancelInheritCommand.NotifyCanExecuteChanged();
+            }
+        }
+    }
+
+    /// <summary>Gets a value indicating whether a copy source exists.</summary>
+    public bool HasCopySources => CopySources.Count > 0;
 
     /// <summary>Gets or sets the cutoff text.</summary>
     public string CutoffText
@@ -176,11 +218,9 @@ internal sealed class UnstableEnvironmentDetailViewModel : ModelDetailViewModel
     }
 
     /// <summary>Gets the sampled-pair summary text.</summary>
-    public string SampledText => IsCustom
-        ? string.Create(
-            CultureInfo.InvariantCulture,
-            $"{SampledImages} image(s), {SampledTables} unique pair table(s) for the effective unstable environment.")
-        : "Inherited: samples unstable–stable pairs with the stable cutoff and no filters.";
+    public string SampledText => string.Create(
+        CultureInfo.InvariantCulture,
+        $"{SampledImages} image(s), {SampledTables} unique pair table(s) for the {(IsCustomMode ? "custom" : "inherited")} effective environment.");
 
     /// <summary>Gets a status message.</summary>
     public string? StatusMessage
@@ -203,7 +243,7 @@ internal sealed class UnstableEnvironmentDetailViewModel : ModelDetailViewModel
 
     /// <inheritdoc />
     public override bool CanApply =>
-        base.CanApply && IsCustom && !HasCutoffError && Filters.IsFormValid;
+        base.CanApply && IsCustomMode && !HasCutoffError && Filters.IsFormValid;
 
     /// <inheritdoc />
     protected override string Description => "Update unstable environment";
@@ -222,12 +262,17 @@ internal sealed class UnstableEnvironmentDetailViewModel : ModelDetailViewModel
         {
             LoadFrom(new UnstableSiteRowModel(site, current));
         }
-        else if (markConflict && current != loadedEnvironment)
+        else
         {
-            MarkConflict();
-        }
+            ValidateCutoff();
+            if (markConflict && current != loadedEnvironment)
+            {
+                MarkConflict();
+            }
 
-        RefreshSampledPairs();
+            RefreshRing();
+            RefreshSampledPairs();
+        }
     }
 
     /// <summary>
@@ -236,6 +281,16 @@ internal sealed class UnstableEnvironmentDetailViewModel : ModelDetailViewModel
     /// <param name="siteAId">The centre-site id.</param>
     /// <returns><see langword="true"/> when a row was selected.</returns>
     public bool SelectFilterByCentre(Guid siteAId) => Filters.SelectBySiteA(siteAId);
+
+    /// <summary>
+    /// Recomputes the cutoff validation, radial shell, and sampled count synchronously.
+    /// </summary>
+    public void RefreshPreviewNow()
+    {
+        ValidateCutoff();
+        RefreshRing();
+        RefreshSampledPairs();
+    }
 
     /// <inheritdoc />
     protected override ProjectEditResult ApplyCore(ProjectEditor editor, ProjectModel projectSnapshot)
@@ -262,7 +317,9 @@ internal sealed class UnstableEnvironmentDetailViewModel : ModelDetailViewModel
             return new ProjectEditResult(projectSnapshot, null, diagnostics);
         }
 
-        return editor.UpdateUnstableEnvironment(projectSnapshot, environment);
+        return IsCustom
+            ? editor.UpdateUnstableEnvironment(projectSnapshot, environment)
+            : editor.AddUnstableEnvironment(projectSnapshot, environment);
     }
 
     /// <inheritdoc />
@@ -289,8 +346,10 @@ internal sealed class UnstableEnvironmentDetailViewModel : ModelDetailViewModel
         OnPropertyChanged(nameof(CanEditForm));
         Filters.CanMutate = CanEditForm;
         Filters.RefreshCommands();
-        NotifyCanApplyChanged();
+        ValidateCutoff();
+        RefreshRing();
         RefreshSampledPairs();
+        NotifyCanApplyChanged();
     }
 
     /// <inheritdoc />
@@ -299,7 +358,9 @@ internal sealed class UnstableEnvironmentDetailViewModel : ModelDetailViewModel
         Filters.CanMutate = CanEditForm;
         Filters.RefreshCommands();
         CustomizeCommand.NotifyCanExecuteChanged();
-        InheritCommand.NotifyCanExecuteChanged();
+        RequestInheritCommand.NotifyCanExecuteChanged();
+        ConfirmInheritCommand.NotifyCanExecuteChanged();
+        CancelInheritCommand.NotifyCanExecuteChanged();
         CopyCommand.NotifyCanExecuteChanged();
     }
 
@@ -309,6 +370,8 @@ internal sealed class UnstableEnvironmentDetailViewModel : ModelDetailViewModel
         try
         {
             loadedEnvironment = row.Environment;
+            draftCustom = false;
+            hasPendingInherit = false;
             cutoffText = (row.Environment?.Cutoff.Value
                 ?? (project.Model.StableEnvironment ?? StableEnvironment.Default).Cutoff.Value)
                 .ToString("0.######", CultureInfo.InvariantCulture);
@@ -316,6 +379,7 @@ internal sealed class UnstableEnvironmentDetailViewModel : ModelDetailViewModel
             StatusMessage = null;
             RefreshSiteOptions();
             Filters.Load(row.Environment?.Filters ?? []);
+            ValidateCutoff();
             HasUncommittedChanges = false;
             OnPropertyChanged(nameof(CutoffText));
             OnPropertyChanged(nameof(IsCustom));
@@ -329,6 +393,7 @@ internal sealed class UnstableEnvironmentDetailViewModel : ModelDetailViewModel
             loading = false;
         }
 
+        RefreshRing();
         RefreshSampledPairs();
     }
 
@@ -356,6 +421,7 @@ internal sealed class UnstableEnvironmentDetailViewModel : ModelDetailViewModel
         CopySource = selected is { } id
             ? CopySources.FirstOrDefault(option => option.Value == id)
             : CopySources.FirstOrDefault();
+        OnPropertyChanged(nameof(HasCopySources));
         CopyCommand.NotifyCanExecuteChanged();
     }
 
@@ -375,6 +441,16 @@ internal sealed class UnstableEnvironmentDetailViewModel : ModelDetailViewModel
 
         CutoffError = null;
         Filters.Validate(cutoff);
+        RefreshRing();
+        RefreshSampledPairs();
+    }
+
+    private void OnFiltersPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
+    {
+        if (args.PropertyName == nameof(EnergyFilterTableViewModel.SelectedRow))
+        {
+            Ring.SelectFilter(Filters.SelectedRow?.StagedIndex);
+        }
     }
 
     private void OnFiltersChanged(object? sender, EventArgs args)
@@ -390,6 +466,8 @@ internal sealed class UnstableEnvironmentDetailViewModel : ModelDetailViewModel
             Filters.Validate(cutoff);
         }
 
+        RefreshRing();
+        RefreshSampledPairs();
         NotifyCanApplyChanged();
     }
 
@@ -412,9 +490,9 @@ internal sealed class UnstableEnvironmentDetailViewModel : ModelDetailViewModel
         }
     }
 
-    private void Inherit()
+    private void ConfirmInherit()
     {
-        if (!CanEditForm || !IsCustom)
+        if (!HasPendingInherit || !CanEditForm || !IsCustom)
         {
             return;
         }
@@ -424,6 +502,7 @@ internal sealed class UnstableEnvironmentDetailViewModel : ModelDetailViewModel
             (editor, projectSnapshot) => editor.RemoveUnstableEnvironment(projectSnapshot, site.Id));
         if (result.Outcome == EditApplyOutcome.Applied)
         {
+            HasPendingInherit = false;
             StatusMessage = "The site now inherits the stable cutoff.";
         }
     }
@@ -442,31 +521,22 @@ internal sealed class UnstableEnvironmentDetailViewModel : ModelDetailViewModel
             return;
         }
 
-        if (!IsCustom)
-        {
-            var result = CommitOperation(
-                "Copy unstable environment",
-                (editor, projectSnapshot) => editor.AddUnstableEnvironment(
-                    projectSnapshot,
-                    sourceEnvironment with { SiteId = site.Id }));
-            if (result.Outcome != EditApplyOutcome.Applied)
-            {
-                return;
-            }
-
-            project = Coordinator!.Document.Project;
-        }
-
         loading = true;
         try
         {
-            loadedEnvironment = project.FindEnvironment(site.Id) ?? sourceEnvironment with { SiteId = site.Id };
+            if (!IsCustom)
+            {
+                draftCustom = true;
+                loadedEnvironment = null;
+            }
+
             cutoffText = sourceEnvironment.Cutoff.Value.ToString("0.######", CultureInfo.InvariantCulture);
             Filters.Load(sourceEnvironment.Filters);
-            CutoffError = null;
+            ValidateCutoff();
             HasUncommittedChanges = true;
             OnPropertyChanged(nameof(CutoffText));
             OnPropertyChanged(nameof(IsCustom));
+            OnPropertyChanged(nameof(IsCustomMode));
             OnPropertyChanged(nameof(ModeText));
             OnPropertyChanged(nameof(SampledText));
             NotifyCanApplyChanged();
@@ -476,21 +546,14 @@ internal sealed class UnstableEnvironmentDetailViewModel : ModelDetailViewModel
             loading = false;
         }
 
+        RefreshRing();
         RefreshSampledPairs();
-        StatusMessage = $"Copied the environment from {CopySource.DisplayName}.";
+        StatusMessage = $"Copied the environment from {CopySource.DisplayName}; Apply creates the environment.";
     }
 
     private void RefreshSampledPairs()
     {
-        var environment = loadedEnvironment;
-        if (environment is null)
-        {
-            SampledImages = 0;
-            SampledTables = 0;
-            return;
-        }
-
-        var pairs = previewService.TryCreatePairPreview(project.Model, 1, 1, 1, out _);
+        var pairs = previewService.TryCreatePairPreview(BuildCandidateModel().Model, 1, 1, 1, out _);
         if (pairs is null)
         {
             SampledImages = 0;
@@ -505,6 +568,59 @@ internal sealed class UnstableEnvironmentDetailViewModel : ModelDetailViewModel
             static pair => (long)Math.Max(1, pair.EquivalentImages.IsDefault ? 0 : pair.EquivalentImages.Length));
         SampledTables = own.Select(static pair => pair.EnergyId).Distinct(StringComparer.Ordinal).LongCount();
         OnPropertyChanged(nameof(SampledText));
+    }
+
+    private void RefreshRing()
+    {
+        var cutoff = EffectiveCutoff();
+        var shellFilters = Filters.BuildFilters(cutoff, includeDisabled: true);
+        var shellModel = IsCustomMode
+            ? project.Model with
+            {
+                UnstableEnvironments = Replace(
+                    project.Model.UnstableEnvironments,
+                    new UnstableEnvironment(site.Id, new LengthAngstrom(cutoff), shellFilters)),
+            }
+            : project.Model;
+        var shell = geometryService.TryCreateShell(shellModel, site.Id, 1, 1, 1, out _);
+        var names = project.Structure.Sites.IsDefault
+            ? new Dictionary<Guid, string>()
+            : project.Structure.Sites.ToDictionary(static candidate => candidate.Id.Value, static candidate => candidate.Name);
+        Ring.Update(shell, cutoff, names);
+        Ring.SelectFilter(Filters.SelectedRow?.StagedIndex);
+    }
+
+    private ProjectModel BuildCandidateModel()
+    {
+        if (!IsCustomMode)
+        {
+            return project;
+        }
+
+        var cutoff = EffectiveCutoff();
+        return project with
+        {
+            Model = project.Model with
+            {
+                UnstableEnvironments = Replace(
+                    project.Model.UnstableEnvironments,
+                    new UnstableEnvironment(
+                        site.Id,
+                        new LengthAngstrom(cutoff),
+                        Filters.BuildFilters(cutoff, includeDisabled: false))),
+            },
+        };
+    }
+
+    private double EffectiveCutoff()
+    {
+        if (NumericExpression.TryParse(CutoffText, out var cutoff, out _) && cutoff > 0d)
+        {
+            return cutoff;
+        }
+
+        return (loadedEnvironment?.Cutoff.Value
+            ?? (project.Model.StableEnvironment ?? StableEnvironment.Default).Cutoff.Value);
     }
 
     private bool IsStable(CellSiteId siteId) =>

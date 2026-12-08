@@ -77,6 +77,7 @@ internal sealed class StableEnvironmentFormViewModel : ModelDetailViewModel
         LoadFrom(project);
     }
 
+
     /// <summary>Gets the filter table.</summary>
     public EnergyFilterTableViewModel Filters { get; }
 
@@ -215,9 +216,25 @@ internal sealed class StableEnvironmentFormViewModel : ModelDetailViewModel
     public void FocusProperty(string property) => FocusField(property);
 
     /// <summary>
-    /// Recomputes the preview synchronously; used by tests and the no-scheduler path.
+    /// Recomputes the preview synchronously; used by tests and the visual harness.
     /// </summary>
-    public void RefreshPreviewNow() => SchedulePreview();
+    public void RefreshPreviewNow()
+    {
+        previewScheduler?.CancelPending();
+        ValidateCutoff();
+        if (!NumericExpression.TryParse(CutoffText, out var cutoff, out _))
+        {
+            cutoff = loadedEnvironment.Cutoff.Value;
+        }
+
+        var center = SelectedDiagramSite?.Value
+            ?? project.Structure.Sites.FirstOrDefault(static site => site.Stability == SiteStability.Stable)?.Id;
+        var enabled = new StableEnvironment(
+            new LengthAngstrom(Math.Max(cutoff, 0d)),
+            Filters.BuildFilters(Math.Max(cutoff, 0d), includeDisabled: false));
+        var staged = Filters.BuildFilters(Math.Max(cutoff, 0d), includeDisabled: true);
+        ApplySnapshot(ComputeSnapshot(project, enabled, staged, center));
+    }
 
     /// <inheritdoc />
     protected override ProjectEditResult ApplyCore(ProjectEditor editor, ProjectModel projectSnapshot)
@@ -471,8 +488,7 @@ internal sealed class StableEnvironmentFormViewModel : ModelDetailViewModel
             ? parsed
             : (project.Model.StableEnvironment ?? StableEnvironment.Default).Cutoff.Value;
         Ring.Update(snapshot.Shell, cutoff, snapshot.SiteNames);
-        var selectedIndex = Filters.SelectedRow is { } row ? Filters.Rows.IndexOf(row) : -1;
-        Ring.SelectFilter(selectedIndex < 0 ? null : selectedIndex);
+        Ring.SelectFilter(Filters.SelectedRow?.StagedIndex);
         CutoffWarning = snapshot.Diagnostics
             .Where(static diagnostic => diagnostic.Code == EnergyDiagnosticCodes.PeriodicAmbiguity)
             .Select(static diagnostic => $"{diagnostic.Code}: {diagnostic.Message}")

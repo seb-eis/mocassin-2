@@ -20,6 +20,7 @@ internal sealed partial class EnergyFilterTableViewModel : ObservableObject
     private readonly bool stableEnvironment;
     private readonly CellSiteId? fixedSiteA;
     private ImmutableArray<CellSite> stableSites = [];
+    private ImmutableArray<CellSite> siteAOptions = [];
     private EnergyFilterRowViewModel? selectedRow;
     private bool isFormValid = true;
     private string? statusMessage;
@@ -120,9 +121,15 @@ internal sealed partial class EnergyFilterTableViewModel : ObservableObject
             stableSites = project.Structure.Sites.IsDefault
                 ? []
                 : [.. project.Structure.Sites.Where(static site => site.Stability == SiteStability.Stable)];
+            var fixedSite = fixedSiteA is { } fixedId && !project.Structure.Sites.IsDefault
+                ? project.Structure.Sites.FirstOrDefault(site => site.Id == fixedId)
+                : null;
+            siteAOptions = fixedSite is null
+                ? stableSites
+                : [.. stableSites.Where(site => site.Id != fixedSite.Id), fixedSite];
             foreach (var row in Rows)
             {
-                row.SetOptions(stableSites);
+                row.SetOptions(siteAOptions, stableSites);
             }
         }
         finally
@@ -144,22 +151,6 @@ internal sealed partial class EnergyFilterTableViewModel : ObservableObject
             {
                 AddLoaded(filter);
             }
-        }
-
-        SelectedRow = Rows.FirstOrDefault();
-        Validate();
-    }
-
-    /// <summary>
-    /// Replaces the rows from all staged filters, preserving enabled values when the same count is present.
-    /// </summary>
-    /// <param name="filters">The staged filters.</param>
-    public void LoadStaged(IReadOnlyList<InteractionFilter> filters)
-    {
-        ClearRows();
-        foreach (var filter in filters)
-        {
-            AddLoaded(filter);
         }
 
         SelectedRow = Rows.FirstOrDefault();
@@ -209,8 +200,8 @@ internal sealed partial class EnergyFilterTableViewModel : ObservableObject
             {
                 row.SetDuplicateWarning(
                     stableEnvironment
-                        ? "Duplicate or mirrored filter; stable filters already apply in both directions."
-                        : "Duplicate filter.");
+                        ? "ENM005: duplicate or mirrored filter; stable filters already apply in both directions."
+                        : "ENM005: duplicate filter.");
             }
         }
 
@@ -226,6 +217,11 @@ internal sealed partial class EnergyFilterTableViewModel : ObservableObject
     /// <returns>The buildable filters in row order.</returns>
     public ImmutableArray<InteractionFilter> BuildFilters(double cutoff, bool includeDisabled)
     {
+        foreach (var row in Rows)
+        {
+            row.StagedIndex = null;
+        }
+
         var builder = ImmutableArray.CreateBuilder<InteractionFilter>();
         foreach (var row in Rows)
         {
@@ -236,6 +232,7 @@ internal sealed partial class EnergyFilterTableViewModel : ObservableObject
 
             if (row.TryBuild(cutoff, out var filter, out _))
             {
+                row.StagedIndex = builder.Count;
                 builder.Add(filter);
             }
         }
@@ -270,6 +267,7 @@ internal sealed partial class EnergyFilterTableViewModel : ObservableObject
 
         var row = new EnergyFilterRowViewModel(
             new InteractionFilter(new Mocassin.Core.Units.LengthAngstrom(0d), new Mocassin.Core.Units.LengthAngstrom(0d), siteA.Value, siteB.Value),
+            siteAOptions,
             stableSites,
             stableEnvironment,
             fixedSiteA);
@@ -283,7 +281,7 @@ internal sealed partial class EnergyFilterTableViewModel : ObservableObject
 
     private void AddLoaded(InteractionFilter filter)
     {
-        var row = new EnergyFilterRowViewModel(filter, stableSites, stableEnvironment, fixedSiteA);
+        var row = new EnergyFilterRowViewModel(filter, siteAOptions, stableSites, stableEnvironment, fixedSiteA);
         Attach(row);
         Rows.Add(row);
     }
@@ -312,6 +310,7 @@ internal sealed partial class EnergyFilterTableViewModel : ObservableObject
 
         var copy = new EnergyFilterRowViewModel(
             new InteractionFilter(new Mocassin.Core.Units.LengthAngstrom(0d), new Mocassin.Core.Units.LengthAngstrom(0d), source.SiteAPicker.Selected?.Value ?? default, source.SiteBPicker.Selected?.Value ?? default),
+            siteAOptions,
             stableSites,
             stableEnvironment,
             fixedSiteA);

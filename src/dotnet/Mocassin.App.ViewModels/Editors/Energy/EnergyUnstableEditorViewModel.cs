@@ -35,7 +35,9 @@ internal sealed class EnergyUnstableEditorViewModel : ModelEditorViewModel<Unsta
     ];
 
     private readonly IEnergyPreviewService previewService;
+    private readonly IEnergyGeometryPreviewService geometryService;
     private readonly EnergyGeometryValidator geometryValidator;
+    private readonly EnergyUnstableStatusViewModel status = new();
     private ProjectModel? pairSnapshot;
     private Dictionary<Guid, (long Images, long Tables)> pairCounts = [];
 
@@ -45,20 +47,29 @@ internal sealed class EnergyUnstableEditorViewModel : ModelEditorViewModel<Unsta
     /// <param name="session">The project session.</param>
     /// <param name="layout">The shell-owned editor pane layout.</param>
     /// <param name="previewService">The shared pair preview service.</param>
+    /// <param name="geometryService">The shell geometry service.</param>
     /// <param name="geometryValidator">The shared geometry validator.</param>
     public EnergyUnstableEditorViewModel(
         ProjectSession session,
         IEditorPaneLayout layout,
         IEnergyPreviewService previewService,
+        IEnergyGeometryPreviewService geometryService,
         EnergyGeometryValidator geometryValidator)
         : base(session, ModelEditorDomains.UnstableEnvironmentsEditor, layout)
     {
         this.previewService = previewService ?? throw new ArgumentNullException(nameof(previewService));
+        this.geometryService = geometryService ?? throw new ArgumentNullException(nameof(geometryService));
         this.geometryValidator = geometryValidator ?? throw new ArgumentNullException(nameof(geometryValidator));
         Table.SetColumns(Columns);
         pairSnapshot = null;
         RebuildRows();
     }
+
+    /// <summary>Gets the last table-action status message.</summary>
+    public string? StatusMessage => status.Text;
+
+    /// <summary>Gets a value indicating whether a status message is present.</summary>
+    public bool HasStatusMessage => !string.IsNullOrWhiteSpace(StatusMessage);
 
     /// <inheritdoc />
     protected override IReadOnlyCollection<string> Domains =>
@@ -98,8 +109,7 @@ internal sealed class EnergyUnstableEditorViewModel : ModelEditorViewModel<Unsta
                         ?? (Project.Model.StableEnvironment ?? StableEnvironment.Default).Cutoff.Value)
                     .ToString("0.###", CultureInfo.InvariantCulture)),
                 ModelTableCell.OfNumber(environment?.Filters.IsDefault == false ? environment.Filters.Length : 0),
-                ModelTableCell.OfText(
-                    environment is null ? "inherited" : $"{counts.Images} / {counts.Tables}"),
+                ModelTableCell.OfText($"{counts.Images} / {counts.Tables}"),
                 ModelTableCell.OfText(severity == ModelRowSeverity.None ? string.Empty : severity.ToString()),
             ],
             severity,
@@ -108,7 +118,7 @@ internal sealed class EnergyUnstableEditorViewModel : ModelEditorViewModel<Unsta
 
     /// <inheritdoc />
     protected override ModelDetailViewModel? CreateDetailFor(UnstableSiteRowModel model) =>
-        new UnstableEnvironmentDetailViewModel(model, Session, previewService, geometryValidator);
+        new UnstableEnvironmentDetailViewModel(model, Session, previewService, geometryService, geometryValidator);
 
     /// <inheritdoc />
     protected override bool IsReadOnlyObject(Guid objectId)
@@ -131,9 +141,11 @@ internal sealed class EnergyUnstableEditorViewModel : ModelEditorViewModel<Unsta
             ?? GetModels(Project).FirstOrDefault(static candidate => candidate.Environment is null);
         if (target is null)
         {
+            SetStatus("No inherited unstable site remains; every unstable site already has a custom environment.");
             return;
         }
 
+        SetStatus(null);
         var cutoff = (Project.Model.StableEnvironment ?? StableEnvironment.Default).Cutoff;
         var result = Coordinator.Apply(
             "Add unstable environment",
@@ -159,9 +171,11 @@ internal sealed class EnergyUnstableEditorViewModel : ModelEditorViewModel<Unsta
             .FirstOrDefault(candidate => candidate.Environment is null && candidate.Site.Id != source.Site.Id);
         if (target is null)
         {
+            SetStatus("No inherited unstable site remains to receive the copied environment.");
             return;
         }
 
+        SetStatus(null);
         var result = Coordinator.Apply(
             "Copy unstable environment",
             (editor, project) => editor.AddUnstableEnvironment(
@@ -219,6 +233,14 @@ internal sealed class EnergyUnstableEditorViewModel : ModelEditorViewModel<Unsta
             $"Filters: {model.Environment?.Filters.Length ?? 0}",
             $"Sampled pairs: {counts.Images} image(s), {counts.Tables} table(s)",
         ];
+    }
+
+    private void SetStatus(string? message)
+    {
+        status.Text = message ?? string.Empty;
+        AuxiliaryPanel = string.IsNullOrWhiteSpace(message) ? null : status;
+        OnPropertyChanged(nameof(StatusMessage));
+        OnPropertyChanged(nameof(HasStatusMessage));
     }
 
     private void EnsurePairCounts(ProjectModel project)
