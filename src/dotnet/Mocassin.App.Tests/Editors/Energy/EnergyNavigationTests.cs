@@ -3,7 +3,6 @@
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.VisualTree;
-using Mocassin.App.Views.Editors;
 using Mocassin.App.Composition;
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Editors;
@@ -69,13 +68,9 @@ public sealed class EnergyNavigationTests
                     var filterList = window.GetVisualDescendants().OfType<ListBox>()
                         .Single(list => AutomationProperties.GetName(list) == "Interaction filters");
                     Assert.Equal("filters", filterList.Name);
-                    Assert.True(filterList.Focusable, $"Focusable={filterList.Focusable}, enabled={filterList.IsEnabled}, visible={filterList.IsVisible}");
-                    var documentView = window.GetVisualDescendants().OfType<ModelEditorDocumentView>().Single();
-                    Assert.Contains(filterList, documentView.TableSurface.DetailPane!.GetVisualDescendants());
-                    Assert.True(documentView.TableSurface.FocusDetailField("filters"));
-                    HeadlessSession.Pump(window);
+                    Assert.True(filterList.Focusable);
                     var filterFocus = Assert.IsType<ListBox>(window.FocusManager?.GetFocusedElement());
-                    Assert.Equal("Interaction filters", AutomationProperties.GetName(filterFocus));
+                    Assert.Same(filterList, filterFocus);
 
                     Assert.False(await shell.Navigation.NavigateToAsync(
                         new ModelPath(ModelEditorDomains.UnstableEnvironment, Guid.NewGuid()),

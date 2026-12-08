@@ -44,19 +44,10 @@ public interface IEnergyGeometryPreviewService
     /// </summary>
     /// <param name="model">The model to preview.</param>
     /// <param name="centerSiteId">The centre reference site.</param>
-    /// <param name="cellCountA">
-    /// The requested supercell size along a. The 25A1 shell is the canonical P1 unit-cell shell; the counts are
-    /// validated for API symmetry with the future supercell cluster preview and do not replicate cells.
-    /// </param>
-    /// <param name="cellCountB">The requested supercell size along b; validated but not replicated in 25A1.</param>
-    /// <param name="cellCountC">The requested supercell size along c; validated but not replicated in 25A1.</param>
     /// <param name="diagnostics">The structured diagnostics on failure.</param>
     /// <returns>The shell, or <see langword="null"/> when the structure, cell, or centre cannot be resolved.</returns>
     public EnergyNeighbourShell? TryCreateShell(
         ModelDefinition model,
         CellSiteId centerSiteId,
-        int cellCountA,
-        int cellCountB,
-        int cellCountC,
         out ImmutableArray<Diagnostic> diagnostics);
 }

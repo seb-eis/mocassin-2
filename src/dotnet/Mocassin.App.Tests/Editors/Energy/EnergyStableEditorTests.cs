@@ -182,6 +182,38 @@ public sealed class EnergyStableFilterTests
     }
 
     [Fact]
+    public async Task InvalidRowBeforeTheSelectedRowDoesNotShiftTheHighlightIndex()
+    {
+        var entry = await ProjectFixtures.LoadCeriaAsync();
+        using var editor = CreateEditor(entry);
+        editor.Stable.SelectedDiagramSite = editor.Stable.DiagramSites.First();
+        editor.Stable.RefreshPreviewNow();
+        var centerOption = editor.Stable.SelectedDiagramSite!;
+        var center = centerOption.Value;
+        var point = editor.Stable.Ring.Points.First(candidate => candidate.SiteId != center);
+
+        editor.Stable.Filters.AddCommand.Execute(null);
+        var invalid = Assert.IsType<EnergyFilterRowViewModel>(editor.Stable.Filters.SelectedRow);
+        invalid.StartText = "2";
+        invalid.EndText = "1";
+        editor.Stable.Filters.AddCommand.Execute(null);
+        var valid = Assert.IsType<EnergyFilterRowViewModel>(editor.Stable.Filters.SelectedRow);
+        valid.StartText = (point.Distance - 0.01).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+        valid.EndText = (point.Distance + 0.01).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+        valid.SiteAPicker.Selected = valid.SiteAPicker.FilteredOptions.First(option => option.Value == center);
+        valid.SiteBPicker.Selected = valid.SiteBPicker.FilteredOptions.First(option => option.Value == point.SiteId);
+        editor.Stable.SelectedDiagramSite = centerOption;
+        editor.Stable.RefreshPreviewNow();
+
+        Assert.Equal(0, valid.StagedIndex);
+        Assert.Contains(
+            editor.Stable.Ring.Points,
+            candidate => candidate.SiteId == point.SiteId
+                && Math.Abs(candidate.Distance - point.Distance) < 1e-9
+                && candidate.IsFilteredBySelection);
+    }
+
+    [Fact]
     public async Task RevertRestoresTheCommittedCutoff()
     {
         var entry = await ProjectFixtures.LoadCeriaAsync();

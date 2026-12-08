@@ -226,6 +226,24 @@ public sealed class EnergyUnstableFilterTests
     }
 
     [Fact]
+    public async Task RemoveIsDisabledForAnInheritedSite()
+    {
+        var entry = await ProjectFixtures.LoadAsync("samples", "transitions", "interstitialcy5.mocprj");
+        using var editor = CreateEditor(entry);
+        var site = entry.Project.Structure.Sites.Last(
+            candidate => candidate.Stability == Core.Model.Structure.SiteStability.Unstable);
+        Assert.True(editor.RequestSelection(site.Id.Value));
+        var detail = Assert.IsType<UnstableEnvironmentDetailViewModel>(editor.Detail);
+
+        Assert.False(detail.IsCustom);
+        Assert.False(editor.RemoveCommand.CanExecute(null));
+
+        detail.CustomizeCommand.Execute(null);
+        Assert.True(detail.IsCustom);
+        Assert.True(editor.RemoveCommand.CanExecute(null));
+    }
+
+    [Fact]
     public async Task InheritRequiresConfirmation()
     {
         var entry = await ProjectFixtures.LoadCeriaAsync();

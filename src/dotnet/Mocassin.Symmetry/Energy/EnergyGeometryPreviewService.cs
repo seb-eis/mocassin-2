@@ -37,25 +37,9 @@ public sealed class EnergyGeometryPreviewService : IEnergyGeometryPreviewService
     public EnergyNeighbourShell? TryCreateShell(
         ModelDefinition model,
         CellSiteId centerSiteId,
-        int cellCountA,
-        int cellCountB,
-        int cellCountC,
         out ImmutableArray<Diagnostic> diagnostics)
     {
         ArgumentNullException.ThrowIfNull(model);
-        if (cellCountA <= 0 || cellCountB <= 0 || cellCountC <= 0)
-        {
-            diagnostics =
-            [
-                new Diagnostic(
-                    ProjectDiagnosticCodes.InvalidDocument,
-                    DiagnosticSeverity.Error,
-                    "Energy geometry preview requires positive cell counts.",
-                    new ModelPath("model", Guid.Empty, "cellCounts")),
-            ];
-            return null;
-        }
-
         if (!EnergyGeometryContext.TryCreate(model, catalog, out var context, out diagnostics) ||
             context is null)
         {

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 using Mocassin.App.Tests.TestSupport;
+using Mocassin.App.ViewModels.Editing;
 using Mocassin.App.ViewModels.Editors.Energy;
 using Mocassin.App.ViewModels.Shell;
 using Mocassin.Symmetry.Energy;
@@ -33,6 +34,43 @@ public sealed class EnergyUndoTests
         Assert.Equal(2.7, entry.Session.Project.Model.StableEnvironment!.Cutoff.Value, 6);
         Assert.True(entry.Session.EditCoordinator.Redo());
         Assert.Equal(3.0, entry.Session.Project.Model.StableEnvironment!.Cutoff.Value, 6);
+    }
+
+    [Fact]
+    public async Task StableFilterApplyUndoRedoAndSavePointAreOneEntry()
+    {
+        var entry = await ProjectFixtures.LoadCeriaAsync();
+        using var editor = new EnergyStableEditorViewModel(
+            entry.Session,
+            new ShellRegionsViewModel(),
+            new EnergyPreviewService(),
+            new EnergyGeometryPreviewService(),
+            new EnergyGeometryValidator());
+        editor.Stable.SelectedDiagramSite = editor.Stable.DiagramSites.First();
+        editor.Stable.RefreshPreviewNow();
+        var center = editor.Stable.SelectedDiagramSite!.Value;
+        var point = editor.Stable.Ring.Points.First(candidate => candidate.SiteId != center);
+        editor.Stable.Filters.AddCommand.Execute(null);
+        var row = Assert.IsType<EnergyFilterRowViewModel>(editor.Stable.Filters.SelectedRow);
+        row.StartText = "0";
+        row.EndText = "2.7";
+        row.SiteAPicker.Selected = row.SiteAPicker.FilteredOptions.First(option => option.Value == center);
+        row.SiteBPicker.Selected = row.SiteBPicker.FilteredOptions.First(option => option.Value == point.SiteId);
+        var undoDepth = entry.Session.Document.UndoStack.Length;
+
+        Assert.Equal(EditApplyOutcome.Applied, editor.Stable.Commit().Outcome);
+        Assert.Single(entry.Session.Project.Model.StableEnvironment!.Filters);
+        Assert.Equal(undoDepth + 1, entry.Session.Document.UndoStack.Length);
+
+        entry.Session.Document.MarkSaved();
+        entry.Session.EditCoordinator.NotifySaved();
+        Assert.False(entry.Session.Document.IsDirty);
+        Assert.True(entry.Session.EditCoordinator.Undo());
+        Assert.Empty(entry.Session.Project.Model.StableEnvironment!.Filters);
+        Assert.True(entry.Session.Document.IsDirty);
+        Assert.True(entry.Session.EditCoordinator.Redo());
+        Assert.Single(entry.Session.Project.Model.StableEnvironment!.Filters);
+        Assert.False(entry.Session.Document.IsDirty);
     }
 
     [Fact]

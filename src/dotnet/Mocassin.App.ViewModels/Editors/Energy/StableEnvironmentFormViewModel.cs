@@ -77,7 +77,6 @@ internal sealed class StableEnvironmentFormViewModel : ModelDetailViewModel
         LoadFrom(project);
     }
 
-
     /// <summary>Gets the filter table.</summary>
     public EnergyFilterTableViewModel Filters { get; }
 
@@ -456,9 +455,6 @@ internal sealed class StableEnvironmentFormViewModel : ModelDetailViewModel
             shell = geometryService.TryCreateShell(
                 shellModel,
                 centerId,
-                1,
-                1,
-                1,
                 out shellDiagnostics);
         }
 

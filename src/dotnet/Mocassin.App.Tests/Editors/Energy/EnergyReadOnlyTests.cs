@@ -35,6 +35,9 @@ public sealed class EnergyReadOnlyTests
         Assert.False(stable.Stable.CanApply);
         Assert.False(stable.Stable.Filters.CanMutate);
         Assert.False(stable.Stable.ApplyCommand.CanExecute(null));
+        Assert.False(stable.Stable.Filters.AddCommand.CanExecute(null));
+        Assert.False(stable.Stable.Filters.RemoveCommand.CanExecute(null));
+        Assert.False(stable.Stable.Filters.DuplicateCommand.CanExecute(null));
 
         using var unstable = new EnergyUnstableEditorViewModel(
             session,
@@ -48,6 +51,9 @@ public sealed class EnergyReadOnlyTests
         var detail = Assert.IsType<UnstableEnvironmentDetailViewModel>(unstable.Detail);
         Assert.False(detail.CanApply);
         Assert.False(detail.Filters.CanMutate);
+        Assert.False(unstable.AddCommand.CanExecute(null));
+        Assert.False(detail.Filters.AddCommand.CanExecute(null));
+        Assert.False(detail.ApplyCommand.CanExecute(null));
         Assert.Equal(
             EditApplyOutcome.ReadOnly,
             session.EditCoordinator.Apply(

@@ -25,9 +25,6 @@ public sealed class EnergyGeometryPreviewTests
         var shell = new EnergyGeometryPreviewService().TryCreateShell(
             project.Model,
             oxygen.Id,
-            1,
-            1,
-            1,
             out var diagnostics);
 
         Assert.NotNull(shell);
@@ -54,9 +51,6 @@ public sealed class EnergyGeometryPreviewTests
         var first = new EnergyGeometryPreviewService().TryCreateShell(
             project.Model,
             center.Id,
-            1,
-            1,
-            1,
             out _);
         Assert.NotNull(first);
         Assert.NotEmpty(first.Points);
@@ -74,7 +68,7 @@ public sealed class EnergyGeometryPreviewTests
             },
         };
 
-        var shell = new EnergyGeometryPreviewService().TryCreateShell(model, center.Id, 1, 1, 1, out _);
+        var shell = new EnergyGeometryPreviewService().TryCreateShell(model, center.Id, out _);
 
         Assert.NotNull(shell);
         Assert.All(
@@ -91,9 +85,6 @@ public sealed class EnergyGeometryPreviewTests
         var shell = new EnergyGeometryPreviewService().TryCreateShell(
             project.Model,
             Mocassin.Core.Ids.CellSiteId.Create(Guid.NewGuid()),
-            1,
-            1,
-            1,
             out var diagnostics);
 
         Assert.Null(shell);

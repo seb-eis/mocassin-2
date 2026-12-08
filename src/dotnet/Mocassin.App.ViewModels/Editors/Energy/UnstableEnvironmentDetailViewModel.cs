@@ -582,7 +582,7 @@ internal sealed class UnstableEnvironmentDetailViewModel : ModelDetailViewModel
                     new UnstableEnvironment(site.Id, new LengthAngstrom(cutoff), shellFilters)),
             }
             : project.Model;
-        var shell = geometryService.TryCreateShell(shellModel, site.Id, 1, 1, 1, out _);
+        var shell = geometryService.TryCreateShell(shellModel, site.Id, out _);
         var names = project.Structure.Sites.IsDefault
             ? new Dictionary<Guid, string>()
             : project.Structure.Sites.ToDictionary(static candidate => candidate.Id.Value, static candidate => candidate.Name);

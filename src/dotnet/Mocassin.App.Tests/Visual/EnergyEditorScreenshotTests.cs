@@ -2,7 +2,9 @@
 
 using System.Runtime.InteropServices;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Headless;
+using Avalonia.VisualTree;
 using Avalonia.Media.Imaging;
 using Microsoft.Extensions.DependencyInjection;
 using Mocassin.App.Composition;
@@ -47,6 +49,11 @@ public sealed class EnergyEditorScreenshotTests
                     Light(),
                     ModelEditorDomains.StableEnvironment,
                     configureFilter: true);
+                await CaptureAsync(
+                    "energy-stable-advisory-light",
+                    Light(),
+                    ModelEditorDomains.StableEnvironment,
+                    scrollToCost: true);
                 await CaptureAsync("energy-unstable-light", Light(), ModelEditorDomains.UnstableEnvironment);
                 await CaptureAsync("energy-unstable-dark", Dark(), ModelEditorDomains.UnstableEnvironment);
                 await CaptureAsync(
@@ -85,7 +92,8 @@ public sealed class EnergyEditorScreenshotTests
         string domain,
         double width = 1280,
         double height = 900,
-        bool configureFilter = false)
+        bool configureFilter = false,
+        bool scrollToCost = false)
     {
         using var workspace = new TempWorkspace();
         using var host = AppHost.Build(new AppStartupOptions { DataDirectory = workspace.Path });
@@ -99,11 +107,6 @@ public sealed class EnergyEditorScreenshotTests
         {
             var shell = Assert.IsType<ShellViewModel>(window.DataContext);
             var entry = await ProjectFixtures.LoadCeriaAsync();
-            var directPairs = new Mocassin.Symmetry.Energy.EnergyPreviewService()
-                .TryCreatePairPreview(entry.Project.Model, 1, 1, 1, out var directDiagnostics);
-            Assert.NotNull(directPairs);
-            Assert.NotEmpty(directPairs!.Value);
-            Assert.Empty(directDiagnostics.Where(diagnostic => diagnostic.Severity == Core.Diagnostics.DiagnosticSeverity.Error));
             shell.Workspace.Add(entry);
             HeadlessSession.Pump(window);
             Assert.True(await shell.Navigation.NavigateToAsync(
@@ -126,6 +129,15 @@ public sealed class EnergyEditorScreenshotTests
                 Assert.True(
                     stable.Stable.Summary.PairImages > 0,
                     $"The stable preview is empty: {stable.Stable.Summary.DiagnosticsText}");
+                Assert.True(stable.Stable.CostPreview.IsAvailable, stable.Stable.CostPreview.AvailabilityText);
+                Assert.True(stable.Stable.CostPreview.PairImages > 0);
+                if (scrollToCost)
+                {
+                    var scroll = window.GetVisualDescendants().OfType<ScrollViewer>()
+                        .Single(candidate => candidate.Name == "formScroll");
+                    scroll.ScrollToEnd();
+                    HeadlessSession.Pump(window);
+                }
             }
             else if (shell.Documents.ActiveDocument is ModelEditorDocumentViewModel unstableDocument
                 && unstableDocument.Editor is EnergyUnstableEditorViewModel unstable)

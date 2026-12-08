@@ -572,7 +572,7 @@ Mocassin.Symmetry.Energy.PairInteractionPreview.Deconstruct(out string! Geometry
 Mocassin.Symmetry.Energy.PairInteractionPreview.PairInteractionPreview(string! GeometryId, string! EnergyId, Mocassin.Core.Ids.CellSiteId SiteAId, int CenterP, Mocassin.Core.Ids.CellSiteId SiteBId, int PartnerP, double DistanceAngstrom, bool IsChiral, string? ChiralPartnerGeometryId, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Geometry.Vector4I> EquivalentImages = default(System.Collections.Immutable.ImmutableArray<Mocassin.Core.Geometry.Vector4I>)) -> void
 Mocassin.Symmetry.Energy.EnergyGeometryPreviewService
 Mocassin.Symmetry.Energy.EnergyGeometryPreviewService.EnergyGeometryPreviewService(Mocassin.Symmetry.SpaceGroups.SpaceGroupCatalog? catalog = null) -> void
-Mocassin.Symmetry.Energy.EnergyGeometryPreviewService.TryCreateShell(Mocassin.Core.Model.ModelDefinition! model, Mocassin.Core.Ids.CellSiteId centerSiteId, int cellCountA, int cellCountB, int cellCountC, out System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> diagnostics) -> Mocassin.Symmetry.Energy.EnergyNeighbourShell?
+Mocassin.Symmetry.Energy.EnergyGeometryPreviewService.TryCreateShell(Mocassin.Core.Model.ModelDefinition! model, Mocassin.Core.Ids.CellSiteId centerSiteId, out System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> diagnostics) -> Mocassin.Symmetry.Energy.EnergyNeighbourShell?
 Mocassin.Symmetry.Energy.EnergyNeighbourPoint
 Mocassin.Symmetry.Energy.EnergyNeighbourPoint.<Clone>$() -> Mocassin.Symmetry.Energy.EnergyNeighbourPoint!
 Mocassin.Symmetry.Energy.EnergyNeighbourPoint.CenterP.get -> int
@@ -600,7 +600,7 @@ Mocassin.Symmetry.Energy.EnergyNeighbourShell.Equals(Mocassin.Symmetry.Energy.En
 Mocassin.Symmetry.Energy.EnergyNeighbourShell.Points.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Symmetry.Energy.EnergyNeighbourPoint!>
 Mocassin.Symmetry.Energy.EnergyNeighbourShell.Points.init -> void
 Mocassin.Symmetry.Energy.IEnergyGeometryPreviewService
-Mocassin.Symmetry.Energy.IEnergyGeometryPreviewService.TryCreateShell(Mocassin.Core.Model.ModelDefinition! model, Mocassin.Core.Ids.CellSiteId centerSiteId, int cellCountA, int cellCountB, int cellCountC, out System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> diagnostics) -> Mocassin.Symmetry.Energy.EnergyNeighbourShell?
+Mocassin.Symmetry.Energy.IEnergyGeometryPreviewService.TryCreateShell(Mocassin.Core.Model.ModelDefinition! model, Mocassin.Core.Ids.CellSiteId centerSiteId, out System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> diagnostics) -> Mocassin.Symmetry.Energy.EnergyNeighbourShell?
 override Mocassin.Symmetry.Energy.EnergyNeighbourPoint.Equals(object? obj) -> bool
 override Mocassin.Symmetry.Energy.EnergyNeighbourPoint.GetHashCode() -> int
 override Mocassin.Symmetry.Energy.EnergyNeighbourPoint.ToString() -> string!

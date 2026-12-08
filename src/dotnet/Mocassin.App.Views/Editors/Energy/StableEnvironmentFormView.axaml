@@ -6,7 +6,7 @@
              x:Class="Mocassin.App.Views.Editors.Energy.StableEnvironmentFormView"
              x:CompileBindings="False"
              x:DataType="vm:StableEnvironmentFormViewModel">
-  <ScrollViewer Classes="scroll-gutter-right" Background="Transparent">
+  <ScrollViewer x:Name="formScroll" Classes="scroll-gutter-right" Background="Transparent">
     <StackPanel Spacing="10">
       <TextBlock Text="Stable environment" FontWeight="SemiBold" FontSize="{DynamicResource Mocassin.TitleFontSize}" />
 
