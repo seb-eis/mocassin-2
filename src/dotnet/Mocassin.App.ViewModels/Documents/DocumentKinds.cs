@@ -56,4 +56,14 @@ internal static class DocumentKinds
     /// The state-change-group editor document.
     /// </summary>
     public const string ModelStateChangeGroups = "model.stateChangeGroups";
+
+    /// <summary>
+    /// The stable-environment form document.
+    /// </summary>
+    public const string ModelEnergyStable = "model.energyStable";
+
+    /// <summary>
+    /// The unstable-environments editor document.
+    /// </summary>
+    public const string ModelEnergyUnstable = "model.energyUnstable";
 }

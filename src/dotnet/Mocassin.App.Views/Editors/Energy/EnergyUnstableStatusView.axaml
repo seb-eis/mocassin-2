@@ -1,0 +1,11 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Mocassin.App.ViewModels.Editors.Energy"
+             xmlns:automation="using:Avalonia.Automation"
+             x:Class="Mocassin.App.Views.Editors.Energy.EnergyUnstableStatusView"
+             x:CompileBindings="False"
+             x:DataType="vm:EnergyUnstableStatusViewModel">
+  <TextBlock Text="{Binding Text}" TextWrapping="Wrap"
+             Foreground="{DynamicResource Mocassin.WarningForeground}"
+             automation:AutomationProperties.Name="Unstable-environment status" />
+</UserControl>

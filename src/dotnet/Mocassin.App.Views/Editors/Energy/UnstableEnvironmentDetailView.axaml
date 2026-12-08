@@ -1,0 +1,122 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Mocassin.App.ViewModels.Editors.Energy"
+             xmlns:local="using:Mocassin.App.Views.Editors.Energy"
+             xmlns:automation="using:Avalonia.Automation"
+             x:Class="Mocassin.App.Views.Editors.Energy.UnstableEnvironmentDetailView"
+             x:CompileBindings="False"
+             x:DataType="vm:UnstableEnvironmentDetailViewModel">
+  <ScrollViewer Classes="scroll-gutter-right" Background="Transparent">
+    <StackPanel Spacing="10">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+        <StackPanel Spacing="2">
+          <TextBlock Text="Unstable environment" FontWeight="SemiBold"
+                     FontSize="{DynamicResource Mocassin.TitleFontSize}" />
+          <TextBlock Text="{Binding SiteName, StringFormat='Site: {0}'}" Classes="caption" />
+        </StackPanel>
+        <TextBlock Grid.Column="1" Text="{Binding ModeText}" FontWeight="SemiBold" VerticalAlignment="Center" />
+      </Grid>
+
+      <StackPanel Spacing="6">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Button Content="Customize" Command="{Binding CustomizeCommand}"
+                  IsVisible="{Binding !IsCustomMode}"
+                  automation:AutomationProperties.Name="Create a custom unstable environment" />
+          <Button Content="Inherit stable cutoff" Command="{Binding RequestInheritCommand}"
+                  IsVisible="{Binding IsCustom}"
+                  IsEnabled="{Binding !HasPendingInherit}"
+                  automation:AutomationProperties.Name="Remove the custom unstable environment" />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding HasPendingInherit}">
+          <TextBlock Text="Remove the custom environment and inherit the stable cutoff?"
+                     VerticalAlignment="Center" TextWrapping="Wrap" />
+          <Button Content="Confirm inherit" Command="{Binding ConfirmInheritCommand}"
+                  automation:AutomationProperties.Name="Confirm inheriting the stable cutoff" />
+          <Button Content="Cancel" Command="{Binding CancelInheritCommand}"
+                  automation:AutomationProperties.Name="Cancel inheriting the stable cutoff" />
+        </StackPanel>
+      </StackPanel>
+
+      <Grid ColumnDefinitions="120,160,*" RowDefinitions="Auto,Auto" RowSpacing="4" ColumnSpacing="8"
+            IsVisible="{Binding IsCustomMode}">
+        <TextBlock Text="Cutoff (Å)" VerticalAlignment="Center" />
+        <TextBox Grid.Column="1" x:Name="cutoff"
+                 Text="{Binding CutoffText, Mode=TwoWay}"
+                 IsEnabled="{Binding CanEditForm}"
+                 automation:AutomationProperties.Name="Unstable-environment cutoff" />
+        <TextBlock Grid.Column="2" Text="Samples unstable–stable pairs only."
+                   Classes="caption" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2"
+                   Text="{Binding CutoffError}"
+                   IsVisible="{Binding HasCutoffError}"
+                   Foreground="{DynamicResource Mocassin.ErrorForeground}"
+                   TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Unstable-environment cutoff error" />
+      </Grid>
+
+      <TextBlock Text="{Binding SampledText}" TextWrapping="Wrap"
+                 automation:AutomationProperties.Name="Sampled unstable pairs" />
+
+      <StackPanel Spacing="4" IsVisible="{Binding IsCustomMode}">
+        <TextBlock Text="Filters" FontWeight="SemiBold" />
+        <local:EnergyFilterTableView x:Name="filterSection" DataContext="{Binding Filters}" />
+      </StackPanel>
+
+      <Grid ColumnDefinitions="Auto,240,Auto,*" ColumnSpacing="8" IsVisible="{Binding HasCopySources}">
+        <TextBlock Text="Copy from" VerticalAlignment="Center" />
+        <ComboBox Grid.Column="1"
+                  ItemsSource="{Binding CopySources}"
+                  SelectedItem="{Binding CopySource, Mode=TwoWay}"
+                  IsEnabled="{Binding CanEditForm}"
+                  automation:AutomationProperties.Name="Copy environment from another unstable site">
+          <ComboBox.ItemTemplate>
+            <DataTemplate><TextBlock Text="{Binding DisplayName}" /></DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+        <Button Grid.Column="2" Content="Copy" Command="{Binding CopyCommand}"
+                automation:AutomationProperties.Name="Copy the selected unstable environment" />
+      </Grid>
+
+      <Grid ColumnDefinitions="2*,1*" ColumnSpacing="10">
+        <Border Background="{DynamicResource Mocassin.CardBackground}"
+                BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+                BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+                CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+                Height="220"
+                Padding="6">
+          <local:EnergyRingDiagramControl DataContext="{Binding Ring}" />
+        </Border>
+        <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+          <TextBlock Text="Radial shell" FontWeight="SemiBold" />
+          <TextBlock Text="{Binding Ring.SummaryText}" TextWrapping="Wrap"
+                     automation:AutomationProperties.Name="Unstable radial shell summary" />
+          <TextBlock Text="The numeric filter table is authoritative." Classes="caption" TextWrapping="Wrap" />
+        </StackPanel>
+      </Grid>
+
+      <TextBlock Text="{Binding StatusMessage}"
+                 IsVisible="{Binding HasStatusMessage}"
+                 Foreground="{DynamicResource Mocassin.WarningForeground}"
+                 TextWrapping="Wrap" />
+      <TextBlock Text="{Binding ConflictMessage}"
+                 IsVisible="{Binding HasConflict}"
+                 Foreground="{DynamicResource Mocassin.WarningForeground}"
+                 TextWrapping="Wrap" />
+      <TextBlock Text="{Binding ErrorMessage}"
+                 IsVisible="{Binding HasError}"
+                 Foreground="{DynamicResource Mocassin.ErrorForeground}"
+                 TextWrapping="Wrap" />
+      <TextBlock Text="{Binding WarningMessage}"
+                 IsVisible="{Binding HasWarning}"
+                 Foreground="{DynamicResource Mocassin.WarningForeground}"
+                 TextWrapping="Wrap" />
+
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <Button Content="Apply" Command="{Binding ApplyCommand}"
+                automation:AutomationProperties.Name="Apply unstable environment" />
+        <Button Content="Revert" Command="{Binding RevertCommand}"
+                automation:AutomationProperties.Name="Revert unstable environment" />
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>
