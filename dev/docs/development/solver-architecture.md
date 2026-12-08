@@ -308,6 +308,17 @@ member) is void has no canonical occupation row: the link/code is absent and the
 cluster). The energy engine must not call `cluster_lookup` for a void-member tuple; it uses the zero row. The
 amendment-2 `code_expansions` fail-closed behavior is unchanged for non-canonical non-void tuples.
 
+**MMC engine (spec 17, 17A).** `mocassin-solver::mmc` implements the 17A cycle: `MmcEngine::new` builds an
+engine-owned `SelectionPools` (`apply_optimizers = false`, planned against `max_pool_bytes`), an active-MMC
+`(collection, StateCode0)` rule index, and `MmcGoals`; `run_cycle` draws a selectable member/direction and a
+uniform offset cell, uses `direction.path[1].P` for `p1`, evaluates the shared
+`EnergyEngine::exchange_energies`, applies Metropolis acceptance with the shared `acceptance_exponential`, commits
+through `EnergyEngine::apply_exchange`, updates the engine pool with the two-call `set_selectable` form, and
+increments the context counters. The cycle has no simulated time, field, normalization, trackers, histograms,
+break check, energy samples, or state sink. `SelectionPools::draw_slot` is the single pool-draw implementation
+shared with KMC. MMC resume is rejected in 17A. The run loop, break check, samples, statistics, progress, state
+snapshot, and `.mcs` shape/reader remain 17B/17C/Step 18.
+
 ## RNG
 
 The algorithm is ChaCha12 with SHA-256-derived seeds (ADR 0005). Job-level parallelism only; a trajectory is

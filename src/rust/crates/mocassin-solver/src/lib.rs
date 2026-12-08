@@ -11,10 +11,14 @@
 //! Step 14 builds the context. Step 15 adds the read-only transition-energy evaluator, fixed-order state
 //! application, and acceptance-exponential kernel. Step 16 adds the KMC cycle engine, its live tracker and
 //! jump-histogram values, the pre-run/block orchestration, the state-write seam, and the direct solver-side resume
-//! contract; the persistent `.mcs` writer/reader remains Step 18 and the CLI/HPC run path remains Step 19.
+//! contract; the persistent `.mcs` writer/reader remains Step 18 and the CLI/HPC run path remains Step 19. Step 17
+//! slice 17A adds the MMC cycle engine: selection, the two-site path/rule/energy, Metropolis acceptance, the shared
+//! exchange commit, and counters. The MMC run loop, break check, samples, statistics, and state sink remain 17B;
+//! the MMC `.mcs` shape/reader remains 17C/Step 18.
 
 #![forbid(unsafe_op_in_unsafe_fn)]
 
 pub mod context;
 pub mod energy;
 pub mod kmc;
+pub mod mmc;

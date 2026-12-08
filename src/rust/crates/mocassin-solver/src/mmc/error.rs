@@ -1,0 +1,74 @@
+// SPDX-License-Identifier: MIT
+
+//! The MMC error contract and its exit-code mapping.
+
+use mocassin_types::ExitCode;
+
+use crate::context::ContextError;
+
+/// A failure while constructing or running the MMC cycle engine.
+///
+/// A context data/numerical error is delegated unchanged. A zero-selectable state is a model/data error; an
+/// engine invariant is exit 13. The 17B state-sink variant is added with the run path.
+#[derive(Debug, thiserror::Error)]
+pub enum MmcError {
+    /// A Step 14 context or Step 15 energy error (exit 12, 13, or 15).
+    #[error(transparent)]
+    Context(#[from] ContextError),
+    /// No MMC direction is selectable before a cycle or after a state change (exit 12).
+    #[error("the MMC job has no selectable exchange directions")]
+    NoSelectableDirections,
+    /// The engine's own internal invariant (exit 13).
+    #[error("MMC invariant violated: {what}")]
+    Invariant {
+        /// The invariant that failed.
+        what: &'static str,
+    },
+}
+
+impl MmcError {
+    /// Returns the canonical solver process exit code for this error.
+    #[must_use]
+    pub const fn exit_code(&self) -> ExitCode {
+        match self {
+            Self::Context(error) => error.exit_code(),
+            Self::NoSelectableDirections => ExitCode::ModelError,
+            Self::Invariant { .. } => ExitCode::InternalError,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use mocassin_types::ExitCode;
+
+    use super::MmcError;
+    use crate::context::ContextError;
+
+    #[test]
+    fn context_errors_delegate_their_exit_code() {
+        let error = MmcError::Context(ContextError::InvalidInput {
+            what: "MMC direction",
+            detail: "not two nodes".to_owned(),
+        });
+        assert_eq!(error.exit_code(), ExitCode::ModelError);
+        assert_eq!(error.exit_code().code(), 12);
+    }
+
+    #[test]
+    fn a_zero_selectable_state_is_a_model_error() {
+        assert_eq!(
+            MmcError::NoSelectableDirections.exit_code(),
+            ExitCode::ModelError
+        );
+    }
+
+    #[test]
+    fn invariants_map_to_exit_13() {
+        let error = MmcError::Invariant {
+            what: "selection pool walk",
+        };
+        assert_eq!(error.exit_code(), ExitCode::InternalError);
+        assert_eq!(error.exit_code().code(), 13);
+    }
+}

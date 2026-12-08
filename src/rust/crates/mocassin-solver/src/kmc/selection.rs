@@ -5,11 +5,12 @@
 //! The pools are stored in ascending `direction_count` order. Within one pool a member is an absolute
 //! environment and every one of its selectable directions is equally likely, so a member occupies
 //! `direction_count` contiguous slots. The draw is exactly one `next_bounded` call on the normal path; a stale
-//! pool member is repaired and the draw is retried (an invariant repair, not normal behaviour).
+//! pool member is repaired and the draw is retried (an invariant repair, not normal behaviour). The pool walk
+//! itself lives in `SelectionPools::draw_slot` and is shared with the MMC engine.
 
 use mocassin_types::PositionId;
 
-use crate::context::{ContextError, SimulationContext};
+use crate::context::SimulationContext;
 
 use super::error::KmcError;
 use super::outcome::SelectedJump;
@@ -18,49 +19,12 @@ use super::outcome::SelectedJump;
 ///
 /// # Errors
 ///
-/// Returns [`ContextError::NoSelectableJumps`] (12) for a zero count before or after a repair, a
-/// [`ContextError::LimitExceeded`] (12) when the checked `u32` conversion fails, or
+/// Returns `ContextError::NoSelectableJumps` (12) for a zero count before or after a repair,
+/// `ContextError::LimitExceeded` (12) when the checked `u32` conversion fails, or
 /// [`KmcError::Invariant`] (13) when the pool walk or the direction mapping cannot resolve.
 pub(crate) fn draw_selection(ctx: &mut SimulationContext) -> Result<SelectedJump, KmcError> {
     loop {
-        let selectable_count = ctx.pools.selectable_jump_count;
-        if selectable_count == 0 {
-            return Err(ContextError::NoSelectableJumps.into());
-        }
-        let selectable =
-            u32::try_from(selectable_count).map_err(|_| ContextError::LimitExceeded {
-                what: "selectable jump count",
-                value: selectable_count,
-                limit: u64::from(u32::MAX),
-            })?;
-        let mut draw = ctx.rng.next_bounded(selectable);
-        let mut chosen = None;
-
-        for pool in ctx.pools.as_slice() {
-            let directions = pool.direction_count;
-            if directions == 0 {
-                return Err(KmcError::Invariant {
-                    what: "empty selection pool",
-                });
-            }
-            let weight = u64::from(directions) * pool.members.len() as u64;
-            if u64::from(draw) < weight {
-                let index = (u64::from(draw) / u64::from(directions)) as usize;
-                let relative = (u64::from(draw) % u64::from(directions)) as u32;
-                let member = pool.members[index];
-                chosen = Some((member, relative));
-                break;
-            }
-            draw -= u32::try_from(weight).map_err(|_| KmcError::Invariant {
-                what: "selection pool weight",
-            })?;
-        }
-
-        let Some((member, relative)) = chosen else {
-            return Err(KmcError::Invariant {
-                what: "selection pool walk",
-            });
-        };
+        let (member, relative) = ctx.pools.draw_slot(&mut ctx.rng)?;
 
         if ctx.lattice.particle(member.env) != member.particle {
             // The pool holds a combination the lattice no longer carries. Removing it is the invariant repair;

@@ -69,6 +69,7 @@ pub use lattice::{
 pub use limits::{ContextLimits, MemoryEntry, MemoryPlan, MemoryReport};
 pub use links::{ClusterAssoc, IncomingLink, Link, LinkArena};
 pub use mocassin_types::{ParticleId, PositionId};
+pub(crate) use pools::pool_shape;
 pub use pools::{NO_SLOT, PoolMember, SelectionPool, SelectionPools};
 pub use resume::{ResumePhase, ResumeState};
 

@@ -16,6 +16,7 @@
 
 use std::collections::BTreeMap;
 
+use mocassin_rng::Rng;
 use mocassin_types::{JobPackage, ParticleId, PositionId};
 
 use super::CancelProbe;
@@ -162,6 +163,53 @@ impl SelectionPools {
     #[must_use]
     pub fn member_count(&self) -> usize {
         self.pools.iter().map(|pool| pool.members.len()).sum()
+    }
+
+    /// Draws one selectable `(member, relative direction)` slot uniformly.
+    ///
+    /// The walk is over the ascending direction-count pools; a member occupies `direction_count` contiguous
+    /// slots. The caller resolves the direction and repairs a stale member (a lattice/pool disagreement) and
+    /// retries. This is the single pool-draw implementation shared by KMC and MMC.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ContextError::NoSelectableJumps`] when the count is zero, [`ContextError::LimitExceeded`] when
+    /// the count does not fit `u32`, and [`ContextError::Invariant`] for an empty pool or a bad walk.
+    pub(crate) fn draw_slot(&self, rng: &mut Rng) -> Result<(PoolMember, u32), ContextError> {
+        let selectable_count = self.selectable_jump_count;
+        if selectable_count == 0 {
+            return Err(ContextError::NoSelectableJumps);
+        }
+        let selectable =
+            u32::try_from(selectable_count).map_err(|_| ContextError::LimitExceeded {
+                what: "selectable jump count",
+                value: selectable_count,
+                limit: u64::from(u32::MAX),
+            })?;
+        let mut draw = rng.next_bounded(selectable);
+
+        for pool in &self.pools {
+            let directions = pool.direction_count;
+            if directions == 0 {
+                return Err(ContextError::Invariant {
+                    what: "empty selection pool",
+                });
+            }
+            let weight = u64::from(directions) * pool.members.len() as u64;
+            if u64::from(draw) < weight {
+                let index = (u64::from(draw) / u64::from(directions)) as usize;
+                let relative = (u64::from(draw) % u64::from(directions)) as u32;
+                let member = pool.members[index];
+                return Ok((member, relative));
+            }
+            draw -= u32::try_from(weight).map_err(|_| ContextError::Invariant {
+                what: "selection pool weight",
+            })?;
+        }
+
+        Err(ContextError::Invariant {
+            what: "selection pool walk",
+        })
     }
 
     /// Sets the selectability of one `(environment, particle)` after a state change.
