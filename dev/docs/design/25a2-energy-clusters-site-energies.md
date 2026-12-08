@@ -73,8 +73,11 @@ The design note covers the full 25A2. The split is a delivery decision, not a sc
   preview panel/controller, the usage/navigation additions, and the cluster geometry service.
 - `dev/docs/development/ui-interaction-contract.md` §8: the editable matrix exception, the roving active cell,
   `Enter`/`Escape` cell editing, the matrix nested-editor scope, and the 24B read-only mode.
-- `dev/docs/development/ui-visual-contract.md` only if the implementation adds a new card/control role that the
-  existing model-editor card rhythm does not cover; the matrix, mini preview, and ring use the existing tokens.
+- `dev/docs/development/ui-visual-contract.md`: record the matrix cell states (normal, non-zero, unstable
+  barrier, invalid, disabled, selected), the active-cell ring, and the read-only mini-preview/ring role; reuse the
+  existing tokens, 4 px card rhythm, and focus-ring rules.
+- `dev/docs/development/compilation-pipeline.md`: add one sentence that the energy compile preview runs the same
+  validation and `ModelCompiler` and adds no compilation stage.
 - `dev/docs/specifications/spec-25-model-editors-energy-lattice-simulations.md`: no further amendment is expected.
   25A1 already landed the owner-approved form/matrix wording. The estimated-rule-count deferral is a display
   decision recorded here and in the user guide, not a new spec contract.
