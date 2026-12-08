@@ -628,8 +628,9 @@ impl BreakCheck {
 `BreakCheck::record(delta_ev, lattice_energy_ev)`:
 
 1. Write `delta_ev` into the ring buffer (overwrite the oldest when full).
-2. Increment the accepted count.
+2. Increment the accepted count and the since-check counter.
 3. A check is due when the buffer is full and `accepted_since_check >= I`. If not due, return `Collecting`.
+   On every due check (including a skipped one), reset the since-check counter after the evaluation.
 4. If `|lattice_energy_ev| < zero_energy_floor_ev`, consume the check (reset the since-check counter so the
    guard does not check every subsequent accepted swap), return `ZeroEnergySkipped`, and emit the one-time
    warning; do not declare equilibrium.
