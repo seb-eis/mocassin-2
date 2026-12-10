@@ -107,7 +107,7 @@ cluster. Template usage is informational and does not block deletion. **Duplicat
 id and a generated display name; cluster names are not uniqueness keys.
 
 The cluster document also hosts the compiled-model panel. **Compile preview** runs the shared validation and the
-real `ModelCompiler` and shows the compiled counts and actual rule count; a failed or stale request shows
-diagnostics and no partial counts. The advisory panel remains the per-unit-cell preview. The site-energy form,
+real `ModelCompiler` and shows the compiled counts and actual rule count; a failed request shows diagnostics and
+no partial counts, and a stale request shows "Stale — compile again." without old counts. The advisory panel remains the per-unit-cell preview. The site-energy form,
 editable matrix/CSV workflow, and the 24B read-only matrix integration are the 25A3 slice and are not part of this
 GUI revision; use the existing CLI/build path for site energies until 25A3 lands.

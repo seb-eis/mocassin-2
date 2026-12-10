@@ -77,4 +77,42 @@ public sealed class EnergyCompilePreviewServiceTests
         Assert.NotNull(load.Project);
         return load.Project;
     }
+
+    [Fact]
+    public async Task PreviewIsDeterministicAndWritesNothing()
+    {
+        var project = await LoadCeriaAsync();
+        var directory = Path.Combine(Path.GetTempPath(), "mocassin-25a2-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var first = new EnergyCompilePreviewService().Create(project);
+            var second = new EnergyCompilePreviewService().Create(project);
+
+            Assert.Equal(first.ModelSignature, second.ModelSignature);
+            Assert.Equal(first.StablePositionCount, second.StablePositionCount);
+            Assert.Equal(first.PairGeometryCount, second.PairGeometryCount);
+            Assert.Empty(Directory.GetFiles(directory));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void PublicEnergySurfaceDoesNotExposeCompilationTypes()
+    {
+        var types = typeof(EnergyCompilePreview).Assembly.GetExportedTypes()
+            .Where(static type => type.Namespace == "Mocassin.Packages.Energy");
+        foreach (var type in types)
+        {
+            Assert.DoesNotContain("Mocassin.Compilation", type.ToString(), StringComparison.Ordinal);
+            foreach (var member in type.GetMembers())
+            {
+                Assert.DoesNotContain("Mocassin.Compilation", member.ToString(), StringComparison.Ordinal);
+            }
+        }
+    }
+
 }

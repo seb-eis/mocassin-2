@@ -91,9 +91,15 @@ internal abstract partial class ModelEditorViewModel
 
         var distinct = allDependents.Distinct().ToArray();
         SelectedUsages = [.. distinct];
+        var blocking = distinct.Where(static entry => entry.IsBlocking).ToArray();
+        if (blocking.Length == 0)
+        {
+            return false;
+        }
+
         BlockedDeleteMessage = string.Create(
             System.Globalization.CultureInfo.InvariantCulture,
-            $"The {Descriptor.ObjectNoun} is used by {distinct.Length} object(s): {string.Join(", ", distinct.Select(static entry => entry.DisplayName))}.");
+            $"The {Descriptor.ObjectNoun} is used by {blocking.Length} object(s): {string.Join(", ", blocking.Select(static entry => entry.DisplayName))}.");
         return true;
     }
 }

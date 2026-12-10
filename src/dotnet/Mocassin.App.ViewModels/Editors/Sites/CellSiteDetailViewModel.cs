@@ -26,9 +26,6 @@ namespace Mocassin.App.ViewModels.Editors.Sites;
 /// </summary>
 internal sealed partial class CellSiteDetailViewModel : ModelDetailViewModel
 {
-    private const double projectionCanvas = 300d;
-    private const double projectionMargin = 12d;
-
     private readonly IStructurePreviewService previewService;
     private readonly IStructureValidator validator;
     private ProjectModel project;

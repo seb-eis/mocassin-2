@@ -40,8 +40,9 @@ or `.mcs` files.
   filters, radial shell, and advisory cost panel; and the 25A2 cluster editor, cluster geometry/mini preview,
   permutation preview, and the shared advisory/compiled cost preview. Spec 17 slices 17B/17C onward, the Step 18
   `.mcs` writer/reader and `FileStateSource` adapter, the Step 19 CLI/HPC run path, the rest of 24B (chain,
-  KMC/MMC, and compile-preview editors), and the rest of spec 25 (25A3 site energies/matrix/CSV, 25B lattice, and
-  25C simulations) are the next implementation work. The MMC run loop, break check, energy samples, statistics,
+  KMC/MMC, and compile-preview editors), and the rest of spec 25 (25A3 site energies/matrix/CSV, site-energy
+  navigation/usage/inspector, and the 24B read-only matrix; 25B lattice; and 25C simulations) are the next
+  implementation work. The MMC run loop, break check, energy samples, statistics,
   state sink, `.mcs` state writer/reader, results API, remaining model editors, 3D viewer, HPC tooling, and
   packaging are not implemented.
 

@@ -53,7 +53,7 @@ internal sealed partial class ClusterDetailViewModel
     {
         if (snapshot is null || disposed)
         {
-            ResetPreview("The centre or offset fields are incomplete.");
+            ResetPreview("Preview unavailable: the centre or offset fields are incomplete.");
             return;
         }
 
@@ -62,6 +62,7 @@ internal sealed partial class ClusterDetailViewModel
         var clusterCost = snapshot.Cost?.ClusterCosts.IsDefault == false
             ? snapshot.Cost.ClusterCosts.FirstOrDefault(item => item.ClusterId.Value == ObjectId)
             : null;
+        HasPermutationPreview = clusterCost is not null;
         RawPermutationCount = clusterCost?.RawPermutationCount ?? 0;
         UniquePermutationCount = clusterCost?.UniquePermutationCount ?? 0;
         EstimatedBytes = clusterCost?.EstimatedBytes ?? 0;
@@ -109,6 +110,7 @@ internal sealed partial class ClusterDetailViewModel
     private void ResetPreview(string message)
     {
         MiniPreview.Update(null, SiteNames(), null);
+        HasPermutationPreview = false;
         PreviewStatus = message;
         RawPermutationCount = 0;
         UniquePermutationCount = 0;

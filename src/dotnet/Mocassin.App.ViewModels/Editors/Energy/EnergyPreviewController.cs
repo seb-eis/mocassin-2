@@ -10,6 +10,7 @@ namespace Mocassin.App.ViewModels.Editors.Energy;
 internal sealed class EnergyPreviewController
 {
     private readonly int capacity;
+    private readonly object gate = new();
     private readonly LinkedList<(string Hash, EnergyCompilePreview Preview)> entries = [];
     private readonly Dictionary<string, LinkedListNode<(string Hash, EnergyCompilePreview Preview)>> byHash = [];
 
@@ -28,12 +29,15 @@ internal sealed class EnergyPreviewController
     /// </summary>
     public bool TryGet(string documentHash, out EnergyCompilePreview preview)
     {
-        if (byHash.TryGetValue(documentHash, out var node))
+        lock (gate)
         {
-            entries.Remove(node);
-            entries.AddFirst(node);
-            preview = node.Value.Preview;
-            return true;
+            if (byHash.TryGetValue(documentHash, out var node) && IsCacheable(node.Value.Preview))
+            {
+                entries.Remove(node);
+                entries.AddFirst(node);
+                preview = node.Value.Preview;
+                return true;
+            }
         }
 
         preview = null!;
@@ -47,19 +51,38 @@ internal sealed class EnergyPreviewController
     {
         ArgumentNullException.ThrowIfNull(documentHash);
         ArgumentNullException.ThrowIfNull(preview);
-        if (byHash.TryGetValue(documentHash, out var existing))
+        if (!IsCacheable(preview))
         {
-            entries.Remove(existing);
-            byHash.Remove(documentHash);
+            return;
         }
 
-        var node = entries.AddFirst((documentHash, preview));
-        byHash[documentHash] = node;
-        while (entries.Count > capacity)
+        lock (gate)
         {
-            var last = entries.Last!;
-            entries.RemoveLast();
-            byHash.Remove(last.Value.Hash);
+            if (byHash.TryGetValue(documentHash, out var existing))
+            {
+                entries.Remove(existing);
+                byHash.Remove(documentHash);
+            }
+
+            var node = entries.AddFirst((documentHash, preview));
+            byHash[documentHash] = node;
+            while (entries.Count > capacity)
+            {
+                var last = entries.Last!;
+                entries.RemoveLast();
+                byHash.Remove(last.Value.Hash);
+            }
         }
     }
+
+    private static bool IsCacheable(EnergyCompilePreview preview) =>
+        preview.ModelSignature is not null
+        && preview.StablePositionCount >= 0
+        && preview.PairGeometryCount >= 0
+        && preview.PairTableCount >= 0
+        && preview.ClusterTableCount >= 0
+        && preview.ClusterOccupationCount >= 0
+        && preview.RuleCount >= 0
+        && preview.CollectionCount >= 0
+        && preview.SimulationCount >= 0;
 }

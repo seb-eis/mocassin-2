@@ -71,7 +71,7 @@ internal abstract partial class ModelEditorViewModel : ObservableObject, IDispos
         ShowUsagesCommand = new RelayCommand(ShowUsages, () => Table.SelectedRow is not null);
         OpenUsageCommand = new RelayCommand<ModelUsageEntry>(
             entry => RequestNavigation(entry!.Reference.ToPath()),
-            entry => entry is not null);
+            entry => entry is { IsNavigable: true });
         pendingRemoval = new Removal.PendingRemovalViewModel(
             objectIds => RemoveManyCore(objectIds));
         pendingRemoval.PropertyChanged += OnPendingRemovalChanged;
@@ -619,67 +619,6 @@ internal abstract partial class ModelEditorViewModel : ObservableObject, IDispos
         RefreshDiagnostics();
         RefreshDetail();
         RefreshCommands();
-    }
-
-    private void OnProjectChanged(object? sender, ProjectChangedEventArgs args)
-    {
-        rejectedDiagnostics = [];
-        ClearPendingRemove();
-        var previous = args.Previous;
-        var current = args.Current;
-        var selectedId = Table.SelectedRow?.ObjectId;
-
-        if (args.Kind == ProjectChangeKind.Saved)
-        {
-            RefreshDiagnostics();
-            RefreshCommands();
-            return;
-        }
-
-        if (args.Kind == ProjectChangeKind.Replaced)
-        {
-            if (Detail is not null)
-            {
-                Detail.NavigationRequested -= OnDetailNavigationRequested;
-            }
-
-            Detail = null;
-        }
-
-        if (args.Kind is ProjectChangeKind.Edited or ProjectChangeKind.Undo or ProjectChangeKind.Redo)
-        {
-            var openDetail = Detail;
-            var openId = openDetail?.ObjectId;
-            var changed = openId is { } id && IsValueChanged(previous, current, id);
-            Reload(selectedId);
-            RefreshOptions(current);
-            if (openDetail is not null && openId is { } detailId)
-            {
-                if (!RowExists(detailId))
-                {
-                    openDetail.MarkRemoved();
-                    ShowDetail(openDetail);
-                }
-                else if (ReferenceEquals(Detail, openDetail))
-                {
-                    if (changed)
-                    {
-                        openDetail.MarkConflict();
-                    }
-
-                    openDetail.RefreshOptions(current);
-                }
-                else if (selectedId == detailId)
-                {
-                    ShowDetail(openDetail);
-                }
-            }
-
-            return;
-        }
-
-        Reload(selectedId);
-        RefreshOptions(current);
     }
 
     private void OnEditRejected(object? sender, EditRejectedEventArgs args)

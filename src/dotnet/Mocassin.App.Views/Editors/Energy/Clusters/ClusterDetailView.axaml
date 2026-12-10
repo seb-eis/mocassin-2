@@ -8,7 +8,7 @@
              x:Class="Mocassin.App.Views.Editors.Energy.Clusters.ClusterDetailView"
              x:CompileBindings="False"
              x:DataType="vm:ClusterDetailViewModel">
-  <ScrollViewer Classes="scroll-gutter-right" Background="Transparent">
+  <ScrollViewer x:Name="detailScroll" Classes="scroll-gutter-right" Background="Transparent">
     <StackPanel Spacing="10">
       <TextBlock Text="Cluster" FontWeight="SemiBold" FontSize="{DynamicResource Mocassin.TitleFontSize}" />
       <TextBlock Text="This is an uncommitted new cluster. Apply is disabled until the geometry is valid."
@@ -132,7 +132,8 @@
         <StackPanel Spacing="4">
           <TextBlock Text="Permutation preview" FontWeight="SemiBold" />
           <TextBlock Text="{Binding PreviewStatus}" automation:AutomationProperties.Name="Cluster preview status" />
-          <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="2">
+          <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="2"
+                IsVisible="{Binding HasPermutationPreview}">
             <TextBlock Text="Raw permutations" />
             <TextBlock Grid.Column="1" Text="{Binding RawPermutationCount}" />
             <TextBlock Grid.Row="1" Text="Unique permutations" />
@@ -140,6 +141,10 @@
             <TextBlock Grid.Row="2" Text="Estimated table size" />
             <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding EstimatedBytesText}" />
           </Grid>
+          <TextBlock Text="Permutation counts are unavailable; fix the geometry diagnostics to preview them."
+                     IsVisible="{Binding !HasPermutationPreview}"
+                     Classes="caption" TextWrapping="Wrap"
+                     Foreground="{DynamicResource Mocassin.WarningForeground}" />
           <TextBlock Text="{Binding PermutationWarning}"
                      IsVisible="{Binding HasPermutationWarning}"
                      Foreground="{DynamicResource Mocassin.WarningForeground}"

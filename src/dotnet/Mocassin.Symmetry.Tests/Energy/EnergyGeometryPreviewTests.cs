@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 
 using Mocassin.Core.Diagnostics;
+using Mocassin.Core.Geometry;
+using Mocassin.Core.Ids;
 using Mocassin.Core.Model.Energy;
 using Mocassin.Core.Model.Structure;
 using Mocassin.Core.Project;
@@ -120,6 +122,79 @@ public sealed class EnergyGeometryPreviewTests
         Assert.Contains(preview.Points, static point => point.Status == ClusterGeometryPointStatus.Duplicate);
         Assert.Contains(diagnostics, static diagnostic => diagnostic.Code == EnergyDiagnosticCodes.DuplicateClusterOffset);
         Assert.Contains(diagnostics, static diagnostic => diagnostic.Code == EnergyDiagnosticCodes.DuplicateClusterGeometry);
+    }
+
+
+    [Fact]
+    public void ClusterPreviewReportsFilteredUnstableOutOfRangeAndUnresolvedStatuses()
+    {
+        var project = ProjectJson.Deserialize(
+            File.ReadAllBytes(RepositoryPaths.Combine("samples", "ceria", "ceria.mocprj")));
+        var cluster = project.Model.Clusters.Single();
+        var service = new EnergyGeometryPreviewService();
+        var baseline = service.TryPreviewOffsets(
+            project.Model,
+            cluster.CenterSiteId,
+            cluster.OffsetVectors,
+            out _);
+        Assert.NotNull(baseline);
+        var target = Assert.IsType<CellSiteId>(baseline.Points[0].SiteId);
+        var environment = project.Model.UnstableEnvironments.Single(candidate =>
+            candidate.SiteId == cluster.CenterSiteId);
+        var filteredProject = project with
+        {
+            Model = project.Model with
+            {
+                UnstableEnvironments =
+                [
+                    environment with
+                    {
+                        Filters =
+                        [
+                            new InteractionFilter(
+                                new LengthAngstrom(0d),
+                                new LengthAngstrom(10d),
+                                cluster.CenterSiteId,
+                                target),
+                        ],
+                    },
+                ],
+            },
+        };
+        var filtered = service.TryPreviewOffsets(
+            filteredProject.Model,
+            cluster.CenterSiteId,
+            cluster.OffsetVectors,
+            out _);
+
+        Assert.NotNull(filtered);
+        Assert.Equal(ClusterGeometryPointStatus.Filtered, filtered.Points[0].Status);
+
+        var stableCenter = project.Structure.Sites.First(static site => site.Stability == SiteStability.Stable);
+        var unstableSite = project.Structure.Sites.First(static site => site.Stability == SiteStability.Unstable);
+        var unstable = service.TryPreviewOffsets(
+            project.Model,
+            stableCenter.Id,
+            [unstableSite.Fractional - stableCenter.Fractional],
+            out _);
+        Assert.NotNull(unstable);
+        Assert.Equal(ClusterGeometryPointStatus.Unstable, unstable.Points[0].Status);
+
+        var outOfRange = service.TryPreviewOffsets(
+            project.Model,
+            stableCenter.Id,
+            [new Fractional3(5d, 0d, 0d)],
+            out _);
+        Assert.NotNull(outOfRange);
+        Assert.Equal(ClusterGeometryPointStatus.OutOfRange, outOfRange.Points[0].Status);
+
+        var unresolved = service.TryPreviewOffsets(
+            project.Model,
+            stableCenter.Id,
+            [new Fractional3(double.NaN, 0d, 0d)],
+            out _);
+        Assert.NotNull(unresolved);
+        Assert.Equal(ClusterGeometryPointStatus.Unresolved, unresolved.Points[0].Status);
     }
 
     [Fact]

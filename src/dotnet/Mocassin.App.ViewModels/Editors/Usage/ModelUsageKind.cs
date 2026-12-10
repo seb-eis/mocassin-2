@@ -51,4 +51,9 @@ internal enum ModelUsageKind
     /// A stable or unstable environment, a filter, a cluster centre, or a site-energy set.
     /// </summary>
     EnergyReference,
+
+    /// <summary>
+    /// A parameterization template that references an energy object. Informational and non-blocking in 25A2.
+    /// </summary>
+    ParameterizationTemplate,
 }

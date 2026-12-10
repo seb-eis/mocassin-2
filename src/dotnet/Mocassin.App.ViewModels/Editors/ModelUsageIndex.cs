@@ -395,6 +395,22 @@ internal sealed class ModelUsageIndex
                 ModelObjectRef.CellSite(siteEnergies.SiteId),
                 EnergyEntry("Site energies", "Site-energy set"));
         }
+
+        foreach (var template in project.Parameterizations)
+        {
+            foreach (var group in template.GroupSets)
+            {
+                Add(
+                    ModelObjectRef.Cluster(group.ClusterId),
+                    new ModelUsageEntry(
+                        ModelObjectRef.ParameterizationTemplate(template.Id),
+                        ModelUsageKind.ParameterizationTemplate,
+                        template.Name,
+                        "Parameterization template",
+                        IsBlocking: false,
+                        IsNavigable: false));
+            }
+        }
     }
 
     private void AddEnergyFilterUse(Mocassin.Core.Model.Energy.InteractionFilter filter, string description)

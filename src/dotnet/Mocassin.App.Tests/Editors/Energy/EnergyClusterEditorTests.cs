@@ -109,6 +109,172 @@ public sealed class EnergyClusterEditorTests
         Assert.Equal(2, entry.Project.Model.Clusters.Select(cluster => cluster.Name).Distinct().Count());
     }
 
+
+
+    [Fact]
+    public async Task HalfValidAddFormNeverCommits()
+    {
+        var entry = await ProjectFixtures.LoadCeriaAsync();
+        using var editor = CreateEditor(entry);
+        var undoDepth = entry.Session.Document.UndoStack.Length;
+        editor.AddCommand.Execute(null);
+        var detail = Assert.IsType<ClusterDetailViewModel>(editor.Detail);
+        Assert.False(detail.CanApply);
+
+        var result = detail.Commit();
+
+        Assert.Single(entry.Project.Model.Clusters);
+        Assert.Equal(undoDepth, entry.Session.Document.UndoStack.Length);
+        Assert.False(result.HasChange);
+    }
+
+    [Fact]
+    public async Task DuplicateOffsetsBlockApply()
+    {
+        var entry = await ProjectFixtures.LoadCeriaAsync();
+        using var editor = CreateEditor(entry);
+        editor.AddCommand.Execute(null);
+        var detail = Assert.IsType<ClusterDetailViewModel>(editor.Detail);
+        detail.CenterSite = detail.CenterSites.First();
+        detail.AddOffsetCommand.Execute(null);
+        detail.AddOffsetCommand.Execute(null);
+        var row = Assert.IsType<ClusterOffsetRowViewModel>(detail.OffsetRows[0]);
+        row.AText = "0.1";
+        row.BText = "0.1";
+        row.CText = "0.1";
+        detail.OffsetRows[1].AText = "0.1";
+        detail.OffsetRows[1].BText = "0.1";
+        detail.OffsetRows[1].CText = "0.1";
+        detail.RefreshPreviewNow();
+
+        Assert.False(detail.CanApply);
+        Assert.Contains(detail.OffsetRows, static offsetRow => offsetRow.HasError);
+    }
+
+    [Fact]
+    public async Task UnstableCentreWithoutEnvironmentBlocksApply()
+    {
+        var entry = await ProjectFixtures.LoadCeriaAsync();
+        var project = entry.Project with
+        {
+            Model = entry.Project.Model with { UnstableEnvironments = [] },
+        };
+        var session = ProjectSession.CreateStandalone(project, entry.Path, entry.LastWrittenUtc);
+        var modified = new ProjectWorkspaceEntry(session);
+        using var editor = CreateEditor(modified);
+        var cluster = modified.Project.Model.Clusters.Single();
+        Assert.True(editor.RequestSelection(cluster.Id.Value));
+        var detail = Assert.IsType<ClusterDetailViewModel>(editor.Detail);
+        detail.RefreshPreviewNow();
+
+        Assert.False(detail.CanApply);
+        Assert.Contains("unavailable", detail.PreviewStatus, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task ForeignChangePreservesAStagedOffsetAndMarksConflict()
+    {
+        var entry = await ProjectFixtures.LoadCeriaAsync();
+        using var editor = CreateEditor(entry);
+        var cluster = entry.Project.Model.Clusters.Single();
+        Assert.True(editor.RequestSelection(cluster.Id.Value));
+        var detail = Assert.IsType<ClusterDetailViewModel>(editor.Detail);
+        detail.OffsetRows[0].AText = "0.1";
+        Assert.True(detail.HasUncommittedChanges);
+
+        entry.Session.EditCoordinator.Apply(
+            "Change cluster elsewhere",
+            (projectEditor, project) => projectEditor.UpdateCluster(
+                project,
+                cluster with { Name = "Changed elsewhere" }));
+
+        Assert.False(detail.IsRemoved);
+        Assert.Equal("0.1", detail.OffsetRows[0].AText);
+        Assert.False(string.IsNullOrWhiteSpace(detail.ConflictMessage));
+    }
+
+    [Fact]
+    public async Task ForeignChangeKeepsTheUncommittedAddFormUsable()
+    {
+        var entry = await ProjectFixtures.LoadCeriaAsync();
+        using var editor = CreateEditor(entry);
+        var source = entry.Project.Model.Clusters.Single();
+        editor.AddCommand.Execute(null);
+        var detail = Assert.IsType<ClusterDetailViewModel>(editor.Detail);
+        detail.CenterSite = detail.CenterSites.Single(option => option.Value == source.CenterSiteId);
+        detail.AddOffsetCommand.Execute(null);
+        detail.AddOffsetCommand.Execute(null);
+        detail.OffsetRows[0].AText = "-0.25";
+        detail.OffsetRows[1].AText = "0.25";
+        detail.RefreshPreviewNow();
+        Assert.True(detail.CanApply);
+
+        entry.Session.EditCoordinator.Apply(
+            "Change cluster elsewhere",
+            (projectEditor, project) => projectEditor.UpdateCluster(
+                project,
+                source with { Name = "Changed elsewhere" }));
+
+        Assert.False(detail.IsRemoved);
+        Assert.True(detail.CanApply);
+        Assert.Equal(2, detail.OffsetRows.Count);
+        Assert.Equal("-0.25", detail.OffsetRows[0].AText);
+    }
+
+    [Fact]
+    public async Task UnavailablePermutationPreviewDoesNotPresentZeroCounts()
+    {
+        var entry = await ProjectFixtures.LoadCeriaAsync();
+        using var editor = CreateEditor(entry);
+        var cluster = entry.Project.Model.Clusters.Single();
+        Assert.True(editor.RequestSelection(cluster.Id.Value));
+        var detail = Assert.IsType<ClusterDetailViewModel>(editor.Detail);
+        detail.OffsetRows[0].AText = "not-a-number";
+        detail.RefreshPreviewNow();
+
+        Assert.False(detail.HasPermutationPreview);
+        Assert.Contains("unavailable", detail.PreviewStatus, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task TemplateUsageIsInformationalAndDoesNotBlockClusterDeletion()
+    {
+        var entry = await ProjectFixtures.LoadCeriaAsync();
+        var cluster = entry.Project.Model.Clusters.Single();
+        var template = new Mocassin.Core.Model.ParameterizationTemplate(
+            ParameterizationId.New(),
+            "Energy template",
+            new string('a', 64),
+            DateTimeOffset.UtcNow,
+            groupSets:
+            [
+                new Mocassin.Core.Model.GroupEnergySet(
+                    new string('a', 64),
+                    cluster.Id,
+                    cluster.CenterSiteId,
+                    []),
+            ]);
+        var session = ProjectSession.CreateStandalone(
+            entry.Project with { Parameterizations = [template] },
+            entry.Path,
+            entry.LastWrittenUtc);
+        var templatedEntry = new ProjectWorkspaceEntry(session);
+        using var editor = CreateEditor(templatedEntry);
+        Assert.True(editor.RequestSelection(cluster.Id.Value));
+        var detail = Assert.IsType<ClusterDetailViewModel>(editor.Detail);
+        Assert.Contains("Energy template", detail.TemplateUsageText, StringComparison.Ordinal);
+
+        editor.ShowUsagesCommand.Execute(null);
+
+        var usage = Assert.Single(editor.SelectedUsages);
+        Assert.Equal(Mocassin.App.ViewModels.Editors.Usage.ModelUsageKind.ParameterizationTemplate, usage.Kind);
+        Assert.False(usage.IsBlocking);
+        Assert.False(usage.IsNavigable);
+
+        editor.RemoveCommand.Execute(null);
+        Assert.Empty(templatedEntry.Project.Model.Clusters);
+    }
+
     private static EnergyClustersEditorViewModel CreateEditor(ProjectWorkspaceEntry entry) =>
         new(
             entry.Session,

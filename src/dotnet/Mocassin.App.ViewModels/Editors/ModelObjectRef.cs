@@ -87,6 +87,37 @@ internal readonly record struct ModelObjectRef(string Domain, Guid ObjectId)
     public static ModelObjectRef Doping(DopingId id) => new("doping", id.Value);
 
     /// <summary>
+    /// Creates a cluster reference.
+    /// </summary>
+    /// <param name="id">The cluster id.</param>
+    /// <returns>The reference.</returns>
+    public static ModelObjectRef Cluster(ClusterId id) => new(ModelEditorDomains.Cluster, id.Value);
+
+    /// <summary>
+    /// Creates a site-energy-set reference.
+    /// </summary>
+    /// <param name="id">The site id.</param>
+    /// <returns>The reference.</returns>
+    public static ModelObjectRef SiteEnergySet(CellSiteId id) => new(ModelEditorDomains.SiteEnergySet, id.Value);
+
+    /// <summary>
+    /// Creates a site-energy-entry reference.
+    /// </summary>
+    /// <param name="siteId">The site id.</param>
+    /// <param name="particleId">The particle id.</param>
+    /// <returns>The reference.</returns>
+    public static ModelObjectRef SiteEnergyEntry(CellSiteId siteId, ParticleId particleId) =>
+        new(ModelEditorDomains.SiteEnergyEntry, particleId.Value);
+
+    /// <summary>
+    /// Creates a parameterization-template reference.
+    /// </summary>
+    /// <param name="id">The template id.</param>
+    /// <returns>The reference.</returns>
+    public static ModelObjectRef ParameterizationTemplate(ParameterizationId id) =>
+        new("parameterizationTemplate", id.Value);
+
+    /// <summary>
     /// Creates an anonymous energy-reference marker. Energy objects have no stable navigation id in 24A.
     /// </summary>
     /// <returns>The reference.</returns>

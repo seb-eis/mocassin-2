@@ -42,6 +42,7 @@ internal sealed partial class ClusterDetailViewModel : ModelDetailViewModel, IDi
     private long rawPermutationCount;
     private long uniquePermutationCount;
     private long estimatedBytes;
+    private bool hasPermutationPreview;
     private string previewStatus = "Preview unavailable.";
     private string? permutationWarning;
     private string diagnosticsText = string.Empty;
@@ -163,6 +164,9 @@ internal sealed partial class ClusterDetailViewModel : ModelDetailViewModel, IDi
     /// <summary>Gets a value indicating whether this is the uncommitted add form.</summary>
     public bool IsNew => isNew;
 
+    /// <inheritdoc />
+    public override bool IsNewDetail => IsNew;
+
     /// <summary>Gets a value indicating whether the form can edit.</summary>
     public bool CanEditForm => Coordinator?.CanEdit == true && !IsRemoved;
 
@@ -196,6 +200,13 @@ internal sealed partial class ClusterDetailViewModel : ModelDetailViewModel, IDi
     /// <summary>Gets the formatted table size.</summary>
     public string EstimatedBytesText =>
         EstimatedBytes == 0 ? "—" : string.Create(CultureInfo.InvariantCulture, $"{EstimatedBytes:N0} B");
+
+    /// <summary>Gets a value indicating whether the permutation counts are available.</summary>
+    public bool HasPermutationPreview
+    {
+        get => hasPermutationPreview;
+        private set => SetProperty(ref hasPermutationPreview, value);
+    }
 
     /// <summary>Gets the preview status.</summary>
     public string PreviewStatus
@@ -309,7 +320,7 @@ internal sealed partial class ClusterDetailViewModel : ModelDetailViewModel, IDi
         previewScheduler?.CancelPending();
         if (!TryGetCenterSite(out var center) || !TryBuildOffsets(out var offsets))
         {
-            ResetPreview("The centre or offset fields are incomplete.");
+            ResetPreview("Preview unavailable: the centre or offset fields are incomplete.");
             return;
         }
 
@@ -327,6 +338,7 @@ internal sealed partial class ClusterDetailViewModel : ModelDetailViewModel, IDi
         var clusterCost = cost?.ClusterCosts.IsDefault == false
             ? cost.ClusterCosts.FirstOrDefault(item => item.ClusterId.Value == ObjectId)
             : null;
+        HasPermutationPreview = clusterCost is not null;
         RawPermutationCount = clusterCost?.RawPermutationCount ?? 0;
         UniquePermutationCount = clusterCost?.UniquePermutationCount ?? 0;
         EstimatedBytes = clusterCost?.EstimatedBytes ?? 0;
@@ -428,6 +440,12 @@ internal sealed partial class ClusterDetailViewModel : ModelDetailViewModel, IDi
         project = projectSnapshot;
         RebuildCenterOptions();
         RefreshRowContext();
+        if (isNew)
+        {
+            RefreshTemplateUsage();
+            return;
+        }
+
         if (!HasUncommittedChanges)
         {
             var current = projectSnapshot.Model.Clusters.IsDefault
@@ -483,7 +501,7 @@ internal sealed partial class ClusterDetailViewModel : ModelDetailViewModel, IDi
             OnPropertyChanged(nameof(CenterSite));
             OnPropertyChanged(nameof(SelectedOffsetRow));
             OnPropertyChanged(nameof(CanApply));
-            HasUncommittedChanges = false;
+            HasUncommittedChanges = isNew;
         }
         finally
         {
@@ -525,7 +543,7 @@ internal sealed partial class ClusterDetailViewModel : ModelDetailViewModel, IDi
 
     private void AddRow(int index, Fractional3 offset)
     {
-        var row = new ClusterOffsetRowViewModel(index, offset, SchedulePreview);
+        var row = new ClusterOffsetRowViewModel(index, offset, OnOffsetChanged);
         row.PickRequested += (_, request) =>
         {
             var target = project.Structure.Sites.IsDefault
@@ -537,6 +555,18 @@ internal sealed partial class ClusterDetailViewModel : ModelDetailViewModel, IDi
             }
         };
         OffsetRows.Add(row);
+    }
+
+    private void OnOffsetChanged()
+    {
+        if (loading)
+        {
+            return;
+        }
+
+        HasUncommittedChanges = true;
+        SchedulePreview();
+        ApplyCommand.NotifyCanExecuteChanged();
     }
 
     private void AddOffset()

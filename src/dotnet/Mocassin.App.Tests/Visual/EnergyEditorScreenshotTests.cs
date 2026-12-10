@@ -22,7 +22,7 @@ using Mocassin.Core.Diagnostics;
 namespace Mocassin.App.Tests.Visual;
 
 /// <summary>
-/// Light, dark, and high-contrast captures of the 25A1 energy editors, with content and pixel-similarity checks.
+/// Light, dark, and high-contrast captures of the 25A1/25A2 energy editors, with content and pixel-similarity checks.
 /// </summary>
 [Trait("Tier", "PR-medium")]
 public sealed class EnergyEditorScreenshotTests
@@ -75,6 +75,21 @@ public sealed class EnergyEditorScreenshotTests
                     height: 900);
                 await CaptureAsync("energy-cluster-light", Light(), ModelEditorDomains.Cluster);
                 await CaptureAsync("energy-cluster-dark", Dark(), ModelEditorDomains.Cluster);
+                await CaptureAsync(
+                    "energy-cluster-highcontrast",
+                    HighContrast(),
+                    ModelEditorDomains.Cluster);
+                await CaptureAsync(
+                    "energy-cluster-narrow-light",
+                    Light(),
+                    ModelEditorDomains.Cluster,
+                    width: 760,
+                    height: 900);
+                await CaptureAsync(
+                    "energy-cluster-compiled-light",
+                    Light(),
+                    ModelEditorDomains.Cluster,
+                    scrollToCompiled: true);
             });
 
     private static AppSettings Light() => new() { Theme = ThemeSelection.Light };
@@ -96,7 +111,8 @@ public sealed class EnergyEditorScreenshotTests
         double width = 1280,
         double height = 900,
         bool configureFilter = false,
-        bool scrollToCost = false)
+        bool scrollToCost = false,
+        bool scrollToCompiled = false)
     {
         using var workspace = new TempWorkspace();
         using var host = AppHost.Build(new AppStartupOptions { DataDirectory = workspace.Path });
@@ -166,6 +182,14 @@ public sealed class EnergyEditorScreenshotTests
                 HeadlessSession.Pump(window);
                 Assert.True(detail.MiniPreview.Points.Count > 0, "The cluster mini preview is empty.");
                 Assert.True(detail.RawPermutationCount > 0, "The cluster permutation preview is empty.");
+                Assert.True(detail.CompilePreview is not null, "The compiled preview panel is missing.");
+                if (scrollToCompiled)
+                {
+                    var scroll = window.GetVisualDescendants().OfType<ScrollViewer>()
+                        .Single(candidate => candidate.Name == "detailScroll");
+                    scroll.ScrollToEnd();
+                    HeadlessSession.Pump(window);
+                }
             }
 
             using var frame = window.CaptureRenderedFrame()

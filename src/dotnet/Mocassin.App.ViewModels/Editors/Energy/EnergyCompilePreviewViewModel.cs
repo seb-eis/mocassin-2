@@ -183,7 +183,15 @@ internal sealed class EnergyCompilePreviewViewModel : ObservableObject, IDisposa
     public void RefreshDocument(Project value)
     {
         project = value ?? throw new ArgumentNullException(nameof(value));
-        currentHash = hasher.ComputeDocument(value);
+        var nextHash = hasher.ComputeDocument(value);
+        var hashChanged = currentHash is not null
+            && !string.Equals(currentHash, nextHash, StringComparison.Ordinal);
+        currentHash = nextHash;
+        if (hashChanged)
+        {
+            cts?.Cancel();
+        }
+
         if (compiledHash is not null && !string.Equals(compiledHash, currentHash, StringComparison.Ordinal))
         {
             ClearCompiled();
@@ -249,7 +257,11 @@ internal sealed class EnergyCompilePreviewViewModel : ObservableObject, IDisposa
                 return;
             }
 
-            controller.Store(hash, result);
+            if (result.ModelSignature is not null)
+            {
+                controller.Store(hash, result);
+            }
+
             await ApplyAsync(result, hash);
         }
         catch (OperationCanceledException)
@@ -257,8 +269,7 @@ internal sealed class EnergyCompilePreviewViewModel : ObservableObject, IDisposa
             if (request == Interlocked.Read(ref version))
             {
                 ClearCompiled();
-                StatusText = "Cancelled.";
-                IsStale = false;
+                StatusText = IsStale ? "Stale — compile again." : "Cancelled.";
             }
         }
         catch (Exception exception)
@@ -302,7 +313,10 @@ internal sealed class EnergyCompilePreviewViewModel : ObservableObject, IDisposa
                 ? string.Empty
                 : string.Join(
                     "\n",
-                    preview.Diagnostics.Select(static diagnostic => $"{diagnostic.Code}: {diagnostic.Message}"));
+                    preview.Diagnostics.Select(static diagnostic =>
+                        diagnostic.Path is null
+                            ? $"{diagnostic.Code}: {diagnostic.Message}"
+                            : $"{diagnostic.Code}: {diagnostic.Message} ({diagnostic.Path})"));
             HasDiagnostics = !preview.Diagnostics.IsDefaultOrEmpty;
             IsAvailable = preview.ModelSignature is not null;
             IsStale = !string.Equals(hash, currentHash, StringComparison.Ordinal);
