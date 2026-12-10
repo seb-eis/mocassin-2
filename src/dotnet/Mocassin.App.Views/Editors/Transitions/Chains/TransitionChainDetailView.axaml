@@ -1,0 +1,199 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Mocassin.App.ViewModels.Editors.Transitions.Chains"
+             xmlns:matrix="using:Mocassin.App.Views.Editors.Matrix"
+             xmlns:matrixvm="using:Mocassin.App.ViewModels.Editors.Matrix"
+             xmlns:automation="using:Avalonia.Automation"
+             x:Class="Mocassin.App.Views.Editors.Transitions.Chains.TransitionChainDetailView"
+             x:CompileBindings="False"
+             x:DataType="vm:TransitionChainDetailViewModel">
+  <ScrollViewer x:Name="detailScroll" Classes="scroll-gutter-right" Background="Transparent">
+    <StackPanel Spacing="10">
+      <TextBlock Text="Transition chain" FontWeight="SemiBold" FontSize="{DynamicResource Mocassin.TitleFontSize}" />
+
+      <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="8">
+        <TextBlock Text="Name" VerticalAlignment="Center" />
+        <TextBox Grid.Column="1" x:Name="name"
+                 Text="{Binding Name, Mode=TwoWay}"
+                 IsEnabled="{Binding CanEditForm}"
+                 automation:AutomationProperties.Name="Transition-chain name" />
+        <TextBlock Grid.Row="1" Text="Pattern" VerticalAlignment="Center" />
+        <ComboBox Grid.Row="1" Grid.Column="1" x:Name="pattern"
+                  ItemsSource="{Binding PatternChoices}"
+                  SelectedItem="{Binding SelectedPattern, Mode=TwoWay}"
+                  IsEnabled="{Binding CanEditForm}"
+                  automation:AutomationProperties.Name="Transition-chain pattern" />
+        <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding PatternSummary}"
+                   Classes="caption" TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Pattern confirmation" />
+      </Grid>
+
+      <TextBlock Text="{Binding NameError}" IsVisible="{Binding HasNameError}"
+                 Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap"
+                 automation:AutomationProperties.Name="Transition-chain name error" />
+
+      <Border Background="{DynamicResource Mocassin.CardBackground}"
+              BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+              BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+              CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+              Padding="10">
+        <StackPanel Spacing="4">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <TextBlock Text="Automatic inverse" FontWeight="SemiBold" VerticalAlignment="Center" />
+            <Button Grid.Column="1" Content="Set derived value"
+                    Command="{Binding RepairInverseCommand}"
+                    Tag="generatesReverse"
+                    automation:AutomationProperties.Name="Set the derived automatic inverse" />
+          </Grid>
+          <TextBlock Text="{Binding InverseText}" TextWrapping="Wrap"
+                     automation:AutomationProperties.Name="Automatic-inverse explanation" />
+          <TextBlock Text="{Binding InverseError}" IsVisible="{Binding HasInverseError}"
+                     Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap"
+                     automation:AutomationProperties.Name="Automatic-inverse error" />
+        </StackPanel>
+      </Border>
+
+      <StackPanel Spacing="4">
+        <TextBlock Text="Positions" FontWeight="SemiBold" />
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <Button Content="Add" Command="{Binding AddPositionCommand}"
+                  automation:AutomationProperties.Name="Add chain position" />
+          <Button Content="Remove" Command="{Binding RemovePositionCommand}"
+                  automation:AutomationProperties.Name="Remove chain position" />
+          <Button Content="Up" Command="{Binding MoveUpCommand}"
+                  automation:AutomationProperties.Name="Move chain position up" />
+          <Button Content="Down" Command="{Binding MoveDownCommand}"
+                  automation:AutomationProperties.Name="Move chain position down" />
+        </StackPanel>
+      </StackPanel>
+
+      <ListBox ItemsSource="{Binding Positions}"
+               SelectedItem="{Binding SelectedPosition, Mode=TwoWay}"
+               IsEnabled="{Binding CanEditForm}"
+               MaxHeight="280"
+               AutoScrollToSelectedItem="False"
+               Tag="groupIds"
+               automation:AutomationProperties.Name="Chain positions">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:ChainPositionViewModel">
+            <Grid ColumnDefinitions="40,120,*" ColumnSpacing="6">
+              <TextBlock Text="{Binding Index, StringFormat='{}{0}.'}" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Text="{Binding RoleLabel}" VerticalAlignment="Center"
+                         automation:AutomationProperties.Name="Derived position role" />
+              <StackPanel Grid.Column="2" Spacing="2">
+                <TextBox Text="{Binding GroupPicker.SearchText, Mode=TwoWay}"
+                         PlaceholderText="Search groups"
+                         automation:AutomationProperties.Name="Search chain position groups" />
+                <ComboBox ItemsSource="{Binding GroupPicker.FilteredOptions}"
+                          SelectedItem="{Binding GroupPicker.Selected, Mode=TwoWay}"
+                          automation:AutomationProperties.Name="Chain position group">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate><TextBlock Text="{Binding DisplayName}" /></DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+              </StackPanel>
+            </Grid>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+
+      <TextBlock Text="{Binding GroupError}" IsVisible="{Binding HasGroupError}"
+                 Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap"
+                 automation:AutomationProperties.Name="Chain position group error" />
+      <TextBlock Text="{Binding CountError}" IsVisible="{Binding HasCountError}"
+                 Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap"
+                 automation:AutomationProperties.Name="Chain position/linker count error" />
+      <TextBlock Text="{Binding PatternError}" IsVisible="{Binding HasPatternError}"
+                 Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap"
+                 automation:AutomationProperties.Name="Chain pattern position-count error" />
+
+      <TextBlock Text="Linkers" FontWeight="SemiBold" />
+      <ItemsControl ItemsSource="{Binding Linkers}"
+                    IsEnabled="{Binding CanEditForm}"
+                    automation:AutomationProperties.Name="Chain linkers">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:ChainLinkerViewModel">
+            <Grid ColumnDefinitions="40,140,*" ColumnSpacing="6" Margin="0,2">
+              <TextBlock Text="{Binding Index}" VerticalAlignment="Center" />
+              <ComboBox Grid.Column="1"
+                        ItemsSource="{Binding Choices}"
+                        SelectedItem="{Binding Linker, Mode=TwoWay}"
+                        IsEnabled="{Binding IsEditable}"
+                        Tag="linkers"
+                        automation:AutomationProperties.Name="Chain linker" />
+              <TextBlock Grid.Column="2" Text="Dynamic = exchange; Static = geometric offset."
+                         Classes="caption" VerticalAlignment="Center" TextWrapping="Wrap" />
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <TextBlock Text="{Binding LinkerError}" IsVisible="{Binding HasLinkerError}"
+                 Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap"
+                 automation:AutomationProperties.Name="Chain linker error" />
+
+      <Border Background="{DynamicResource Mocassin.CardBackground}"
+              BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+              BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+              CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+              Padding="10">
+        <StackPanel Spacing="6">
+          <TextBlock Text="Position matrices" FontWeight="SemiBold" />
+          <Border Background="{DynamicResource Mocassin.WarningBackground}"
+                  BorderBrush="{DynamicResource Mocassin.WarningBorderBrush}"
+                  BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+                  CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+                  Padding="6"
+                  IsVisible="{Binding !HasMatrices}">
+            <StackPanel Spacing="4">
+              <TextBlock Text="{Binding MatrixExplanation}" TextWrapping="Wrap"
+                         automation:AutomationProperties.Name="Matrix preview explanation" />
+              <TextBlock Text="Group-role skeleton" FontWeight="SemiBold" />
+              <ItemsControl ItemsSource="{Binding PositionSkeleton}"
+                            automation:AutomationProperties.Name="Chain group-role skeleton">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate><TextBlock Text="{Binding}" Classes="caption" /></DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+          <Grid ColumnDefinitions="Auto,240" ColumnSpacing="8" IsVisible="{Binding HasBoundTransitions}">
+            <TextBlock Text="Bound transition" VerticalAlignment="Center" />
+            <ComboBox Grid.Column="1"
+                      ItemsSource="{Binding BoundTransitions}"
+                      SelectedItem="{Binding SelectedBoundTransition, Mode=TwoWay}"
+                      automation:AutomationProperties.Name="Bound transition picker">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:ChainBoundTransitionViewModel">
+                  <TextBlock Text="{Binding DisplayName}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+          </Grid>
+          <ItemsControl ItemsSource="{Binding Matrices}"
+                        automation:AutomationProperties.Name="Chain position matrices">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="matrixvm:MatrixViewModel">
+                <matrix:MatrixControl Margin="0,4" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <Button Content="Apply" Command="{Binding ApplyCommand}"
+                automation:AutomationProperties.Name="Apply transition chain" />
+        <Button Content="Revert" Command="{Binding RevertCommand}"
+                automation:AutomationProperties.Name="Revert transition chain" />
+        <TextBlock Text="Inspector and Problems show the dependents."
+                   VerticalAlignment="Center" Classes="caption" />
+      </StackPanel>
+
+      <TextBlock Text="{Binding ConflictMessage}" IsVisible="{Binding HasConflict}"
+                 Foreground="{DynamicResource Mocassin.WarningForeground}" TextWrapping="Wrap" />
+      <TextBlock Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}"
+                 Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap"
+                 automation:AutomationProperties.Name="Transition-chain inline error" />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

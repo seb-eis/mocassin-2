@@ -721,7 +721,9 @@ model. The table column minimum remains 280 px. The Add action is the selection 
 list, not a toolbar action; it keeps the shared Add command and `Ctrl+N` gesture. Forward `Tab` from the table
 reaches the Add footer and then the detail pane's first field. The cluster mini preview and the compiled/advisory
 preview cards use the same `CardBackground`/`RadiusCard`/4 px rhythm; both previews are read-only, not focus
-stops, and carry text equivalents. The 25A3 matrix will use the same card and focus-ring rules when it lands.
+stops, and carry text equivalents. The read-only 24B matrix preview is also a card with the same rhythm and
+`BorderBrush` cell borders; it is a single `Table` automation object rather than a focus stop, and the later 25A3
+editable matrix reuses the control and adds the focus ring and roving active cell.
 
 ## 8. Console tab model
 

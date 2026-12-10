@@ -4,6 +4,7 @@ using Mocassin.App.Composition;
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Editors;
 using Mocassin.App.ViewModels.Editors.Navigation;
+using Mocassin.App.ViewModels.Editors.Transitions.Chains;
 using Mocassin.App.ViewModels.Editors.Transitions.StateChangeGroups;
 using Mocassin.App.ViewModels.Editors.Transitions.StateChanges;
 using Mocassin.App.ViewModels.Navigation;
@@ -14,8 +15,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Mocassin.App.Tests.Editors.Transitions;
 
 /// <summary>
-/// Pins the descriptor split, the explorer/navigation/command registration of the two slice-1 transition domains,
-/// and the fact that the 24A commands survive the second registrar.
+/// Pins the descriptor split, the explorer/navigation/command registration of the transition domains, and the
+/// fact that the 24A commands survive the second registrar.
 /// </summary>
 [Trait("Tier", "PR-fast")]
 public sealed class TransitionEditorNavigationTests
@@ -29,7 +30,7 @@ public sealed class TransitionEditorNavigationTests
 
         Assert.Equal(5, model.Length);
         Assert.Equal(
-            ["stateChange", "stateChangeGroup"],
+            ["stateChange", "stateChangeGroup", "chain"],
             transitions);
         Assert.Equal(["stableEnvironment", "unstableEnvironment", "cluster"], energy);
         Assert.Empty(model.Intersect(transitions, StringComparer.Ordinal));
@@ -42,7 +43,7 @@ public sealed class TransitionEditorNavigationTests
     }
 
     [Fact]
-    public Task TheShellOpensBothTransitionDocumentsAndKeepsThe24ACommands() =>
+    public Task TheShellOpensEveryTransitionDocumentAndKeepsThe24ACommands() =>
         HeadlessSession.DispatchAsync(
             async () =>
             {
@@ -61,6 +62,7 @@ public sealed class TransitionEditorNavigationTests
                     Assert.NotNull(shell.Commands.Find("model.open.particle"));
                     Assert.NotNull(shell.Commands.Find("model.open.stateChange"));
                     Assert.NotNull(shell.Commands.Find("model.open.stateChangeGroup"));
+                    Assert.NotNull(shell.Commands.Find("model.open.chain"));
 
                     var stateChange = entry.Project.StateChanges[0];
                     Assert.True(await shell.Navigation.NavigateToAsync(
@@ -86,8 +88,24 @@ public sealed class TransitionEditorNavigationTests
                         NavigationIntent.SelectObject));
                     Assert.Equal(group.Id.Value, groupDocument.Editor.Table.SelectedRow?.ObjectId);
 
+                    var chain = entry.Project.Chains.Single();
+                    Assert.True(await shell.Navigation.NavigateToAsync(
+                        new ModelPath(ModelEditorDomains.Chain, chain.Id.Value),
+                        NavigationIntent.Activate));
+                    var chainDocument = Assert.IsType<ModelEditorDocumentViewModel>(
+                        shell.Documents.ActiveDocument);
+                    var chainEditor = Assert.IsType<TransitionChainEditorViewModel>(chainDocument.Editor);
+                    Assert.True(await shell.Navigation.NavigateToAsync(
+                        new ModelPath(ModelEditorDomains.Chain, chain.Id.Value, "name"),
+                        NavigationIntent.FocusProperty));
+                    Assert.Equal(chain.Id.Value, chainDocument.Editor.Table.SelectedRow?.ObjectId);
+                    Assert.IsType<TransitionChainDetailViewModel>(chainEditor.Detail);
+
                     Assert.False(await shell.Navigation.NavigateToAsync(
                         new ModelPath(ModelEditorDomains.StateChange, Guid.NewGuid()),
+                        NavigationIntent.SelectObject));
+                    Assert.False(await shell.Navigation.NavigateToAsync(
+                        new ModelPath(ModelEditorDomains.Chain, Guid.NewGuid()),
                         NavigationIntent.SelectObject));
                 }
                 finally
@@ -120,5 +138,24 @@ public sealed class TransitionEditorNavigationTests
             transitions.ChildNodes,
             node => node.Key == "model.stateChangeGroup"
                 && node.Path?.Domain == ModelEditorDomains.StateChangeGroup);
+        Assert.Contains(
+            transitions.ChildNodes,
+            node => node.Key == "model.chain" && node.Path?.Domain == ModelEditorDomains.Chain);
+    }
+
+    [Fact]
+    public async Task ChainDiagnosticsAreOwnedByTheChainDocument()
+    {
+        var entry = await ProjectFixtures.LoadAsync("samples", "transitions", "ceria-kmc.mocprj");
+        using var editor = new TransitionChainEditorViewModel(
+            entry.Session,
+            new ShellRegionsViewModel(),
+            new Mocassin.Symmetry.Transitions.TransitionPreviewService());
+        var chain = entry.Project.Chains.Single();
+
+        var path = new ModelPath(ModelEditorDomains.Chain, chain.Id.Value, "generatesReverse");
+
+        Assert.True(editor.TryNavigate(path, NavigationIntent.FocusProperty));
+        Assert.Equal("generatesReverse", editor.PendingFocus);
     }
 }
