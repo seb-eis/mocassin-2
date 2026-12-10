@@ -1,0 +1,188 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Mocassin.App.ViewModels.Editors.Energy.Clusters"
+             xmlns:local="using:Mocassin.App.Views.Editors.Energy.Clusters"
+             xmlns:energy="using:Mocassin.App.Views.Editors.Energy"
+             xmlns:editors="using:Mocassin.App.Views.Editors"
+             xmlns:automation="using:Avalonia.Automation"
+             x:Class="Mocassin.App.Views.Editors.Energy.Clusters.ClusterDetailView"
+             x:CompileBindings="False"
+             x:DataType="vm:ClusterDetailViewModel">
+  <ScrollViewer x:Name="detailScroll" Classes="scroll-gutter-right" Background="Transparent">
+    <StackPanel Spacing="10">
+      <TextBlock Text="Cluster" FontWeight="SemiBold" FontSize="{DynamicResource Mocassin.TitleFontSize}" />
+      <TextBlock Text="This is an uncommitted new cluster. Apply is disabled until the geometry is valid."
+                 IsVisible="{Binding IsNew}"
+                 Classes="caption"
+                 TextWrapping="Wrap" />
+
+      <Grid ColumnDefinitions="120,240,*" RowDefinitions="Auto,Auto" RowSpacing="4" ColumnSpacing="8">
+        <TextBlock Text="Name" VerticalAlignment="Center" />
+        <TextBox Grid.Column="1" x:Name="name"
+                 Text="{Binding Name, Mode=TwoWay}"
+                 IsEnabled="{Binding CanEditForm}"
+                 automation:AutomationProperties.Name="Cluster name" />
+        <TextBlock Grid.Row="1" Text="Centre" VerticalAlignment="Center" />
+        <ComboBox Grid.Row="1" Grid.Column="1" x:Name="center"
+                  ItemsSource="{Binding CenterSites}"
+                  SelectedItem="{Binding CenterSite, Mode=TwoWay}"
+                  IsEnabled="{Binding CanEditForm}"
+                  automation:AutomationProperties.Name="Cluster centre site">
+          <ComboBox.ItemTemplate>
+            <DataTemplate><TextBlock Text="{Binding DisplayName}" /></DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+        <TextBlock Grid.Row="1" Grid.Column="2" Text="Only surrounding positions must be stable."
+                   Classes="caption" VerticalAlignment="Center" TextWrapping="Wrap" />
+      </Grid>
+
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+        <TextBlock Text="Offsets" FontWeight="SemiBold" VerticalAlignment="Center" />
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+          <Button Content="Add" Command="{Binding AddOffsetCommand}"
+                  automation:AutomationProperties.Name="Add cluster offset" />
+          <Button Content="Duplicate" Command="{Binding DuplicateOffsetCommand}"
+                  automation:AutomationProperties.Name="Duplicate cluster offset" />
+          <Button Content="Remove" Command="{Binding RemoveOffsetCommand}"
+                  automation:AutomationProperties.Name="Remove cluster offset" />
+          <Button Content="Up" Command="{Binding MoveUpCommand}"
+                  automation:AutomationProperties.Name="Move cluster offset up" />
+          <Button Content="Down" Command="{Binding MoveDownCommand}"
+                  automation:AutomationProperties.Name="Move cluster offset down" />
+        </StackPanel>
+      </Grid>
+
+      <ListBox x:Name="offsetRows"
+               ItemsSource="{Binding OffsetRows}"
+               SelectedItem="{Binding SelectedOffsetRow, Mode=TwoWay}"
+               MaxHeight="250"
+               editors:NestedEditorScope.IsScope="True"
+               automation:AutomationProperties.Name="Cluster offsets">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:ClusterOffsetRowViewModel">
+            <Grid ColumnDefinitions="36,90,90,90,130,90,*" ColumnSpacing="6">
+              <TextBlock Text="{Binding Index}" />
+              <TextBlock Grid.Column="1" Text="{Binding AText}" />
+              <TextBlock Grid.Column="2" Text="{Binding BText}" />
+              <TextBlock Grid.Column="3" Text="{Binding CText}" />
+              <TextBlock Grid.Column="4" Text="{Binding ResolvedSiteText}" />
+              <TextBlock Grid.Column="5" Text="{Binding DistanceText}" />
+              <TextBlock Grid.Column="6" Text="{Binding StatusText}" />
+            </Grid>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+
+      <Grid ColumnDefinitions="Auto,120,120,120,*" ColumnSpacing="8"
+            IsVisible="{Binding SelectedOffsetRow, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <TextBlock Text="Offset a/b/c" VerticalAlignment="Center" />
+        <TextBox Grid.Column="1" Text="{Binding SelectedOffsetRow.AText, Mode=TwoWay}"
+                 IsEnabled="{Binding CanEditForm}"
+                 automation:AutomationProperties.Name="Offset fractional a" />
+        <TextBox Grid.Column="2" Text="{Binding SelectedOffsetRow.BText, Mode=TwoWay}"
+                 IsEnabled="{Binding CanEditForm}"
+                 automation:AutomationProperties.Name="Offset fractional b" />
+        <TextBox Grid.Column="3" Text="{Binding SelectedOffsetRow.CText, Mode=TwoWay}"
+                 IsEnabled="{Binding CanEditForm}"
+                 automation:AutomationProperties.Name="Offset fractional c" />
+        <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="6">
+          <TextBlock Text="Pick site" VerticalAlignment="Center" />
+          <ComboBox Width="200"
+                    ItemsSource="{Binding SelectedOffsetRow.SitePicker.FilteredOptions}"
+                    SelectedItem="{Binding SelectedOffsetRow.SitePicker.Selected, Mode=TwoWay}"
+                    IsEnabled="{Binding CanEditForm}"
+                    automation:AutomationProperties.Name="Pick cluster offset site">
+            <ComboBox.ItemTemplate>
+              <DataTemplate><TextBlock Text="{Binding DisplayName}" /></DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+        </StackPanel>
+      </Grid>
+
+      <TextBlock Text="{Binding SelectedOffsetRow.Error}"
+                 IsVisible="{Binding SelectedOffsetRow.HasError}"
+                 Foreground="{DynamicResource Mocassin.ErrorForeground}"
+                 TextWrapping="Wrap" />
+
+      <Grid ColumnDefinitions="2*,1*" ColumnSpacing="10">
+        <Border Background="{DynamicResource Mocassin.CardBackground}"
+                BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+                BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+                CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+                Height="300" Padding="6">
+          <local:ClusterMiniPreviewControl DataContext="{Binding MiniPreview}" />
+        </Border>
+        <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Center">
+          <TextBlock Text="Mini preview" FontWeight="SemiBold" />
+          <TextBlock Text="{Binding MiniPreview.SummaryText}" TextWrapping="Wrap"
+                     automation:AutomationProperties.Name="Cluster mini preview summary" />
+          <TextBlock Text="Plane" VerticalAlignment="Center" />
+          <ComboBox ItemsSource="{Binding MiniPreview.PlaneChoices}"
+                    SelectedItem="{Binding MiniPreview.SelectedPlane, Mode=TwoWay}"
+                    automation:AutomationProperties.Name="Cluster projection plane" />
+          <TextBlock Text="The numeric offset table is authoritative." Classes="caption" TextWrapping="Wrap" />
+        </StackPanel>
+      </Grid>
+
+      <Border Background="{DynamicResource Mocassin.CardBackground}"
+              BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+              BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+              CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+              Padding="10">
+        <StackPanel Spacing="4">
+          <TextBlock Text="Permutation preview" FontWeight="SemiBold" />
+          <TextBlock Text="{Binding PreviewStatus}" automation:AutomationProperties.Name="Cluster preview status" />
+          <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="2"
+                IsVisible="{Binding HasPermutationPreview}">
+            <TextBlock Text="Raw permutations" />
+            <TextBlock Grid.Column="1" Text="{Binding RawPermutationCount}" />
+            <TextBlock Grid.Row="1" Text="Unique permutations" />
+            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding UniquePermutationCount}" />
+            <TextBlock Grid.Row="2" Text="Estimated table size" />
+            <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding EstimatedBytesText}" />
+          </Grid>
+          <TextBlock Text="Permutation counts are unavailable; fix the geometry diagnostics to preview them."
+                     IsVisible="{Binding !HasPermutationPreview}"
+                     Classes="caption" TextWrapping="Wrap"
+                     Foreground="{DynamicResource Mocassin.WarningForeground}" />
+          <TextBlock Text="{Binding PermutationWarning}"
+                     IsVisible="{Binding HasPermutationWarning}"
+                     Foreground="{DynamicResource Mocassin.WarningForeground}"
+                     TextWrapping="Wrap" />
+          <TextBlock Text="{Binding DiagnosticsText}"
+                     IsVisible="{Binding HasDiagnostics}"
+                     Classes="caption" TextWrapping="Wrap"
+                     Foreground="{DynamicResource Mocassin.WarningForeground}" />
+        </StackPanel>
+      </Border>
+
+      <Border Background="{DynamicResource Mocassin.CardBackground}"
+              BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+              BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+              CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+              Padding="10">
+        <TextBlock Text="{Binding TemplateUsageText}" TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Cluster template usage" />
+      </Border>
+
+      <energy:EnergyCompilePreviewView DataContext="{Binding CompilePreview}" />
+
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <Button Content="Apply" Command="{Binding ApplyCommand}"
+                automation:AutomationProperties.Name="Apply cluster" />
+        <Button Content="Revert" Command="{Binding RevertCommand}"
+                automation:AutomationProperties.Name="Revert cluster" />
+        <TextBlock Text="Inspector and Problems show the dependents." VerticalAlignment="Center" Classes="caption" />
+      </StackPanel>
+
+      <TextBlock Text="{Binding ConflictMessage}"
+                 IsVisible="{Binding HasConflict}"
+                 Foreground="{DynamicResource Mocassin.WarningForeground}"
+                 TextWrapping="Wrap" />
+      <TextBlock Text="{Binding ErrorMessage}"
+                 IsVisible="{Binding HasError}"
+                 Foreground="{DynamicResource Mocassin.ErrorForeground}"
+                 TextWrapping="Wrap" />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

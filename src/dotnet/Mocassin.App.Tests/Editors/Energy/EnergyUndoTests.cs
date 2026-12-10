@@ -1,15 +1,18 @@
 // SPDX-License-Identifier: MIT
 
+using Mocassin.App.Composition;
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Editing;
 using Mocassin.App.ViewModels.Editors.Energy;
+using Mocassin.App.ViewModels.Editors.Energy.Clusters;
 using Mocassin.App.ViewModels.Shell;
+using Mocassin.Packages.Energy;
 using Mocassin.Symmetry.Energy;
 
 namespace Mocassin.App.Tests.Editors.Energy;
 
 /// <summary>
-/// Pins undo/redo across the 25A1 stable and unstable environment edits.
+/// Pins undo/redo across the 25A1/25A2 stable, unstable, and cluster edits.
 /// </summary>
 [Trait("Tier", "PR-fast")]
 public sealed class EnergyUndoTests
@@ -102,4 +105,54 @@ public sealed class EnergyUndoTests
         Assert.True(entry.Session.EditCoordinator.Redo());
         Assert.Null(entry.Session.Project.FindEnvironment(site.Id));
     }
+
+    [Fact]
+    public async Task ClusterUpdateReorderAndRemoveAreOneEntryEach()
+    {
+        var entry = await ProjectFixtures.LoadCeriaAsync();
+        using var editor = CreateClusterEditor(entry);
+        var cluster = entry.Project.Model.Clusters.Single();
+        Assert.True(editor.RequestSelection(cluster.Id.Value));
+        var detail = Assert.IsType<ClusterDetailViewModel>(editor.Detail);
+        var undoDepth = entry.Session.Document.UndoStack.Length;
+
+        detail.Name = "Renamed cluster";
+        Assert.Equal(EditApplyOutcome.Applied, detail.Commit().Outcome);
+        Assert.Equal("Renamed cluster", entry.Project.Model.Clusters.Single().Name);
+        Assert.Equal(undoDepth + 1, entry.Session.Document.UndoStack.Length);
+        Assert.True(entry.Session.EditCoordinator.Undo());
+        Assert.Equal(cluster.Name, entry.Project.Model.Clusters.Single().Name);
+        Assert.True(entry.Session.EditCoordinator.Redo());
+
+        Assert.True(editor.RequestSelection(cluster.Id.Value));
+        detail = Assert.IsType<ClusterDetailViewModel>(editor.Detail);
+        detail.SelectedOffsetRow = detail.OffsetRows[0];
+        var before = entry.Project.Model.Clusters.Single().OffsetVectors[0];
+        detail.MoveDownCommand.Execute(null);
+        Assert.Equal(EditApplyOutcome.Applied, detail.Commit().Outcome);
+        Assert.NotEqual(before, entry.Project.Model.Clusters.Single().OffsetVectors[0]);
+        Assert.True(entry.Session.EditCoordinator.Undo());
+        Assert.Equal(before, entry.Project.Model.Clusters.Single().OffsetVectors[0]);
+
+        Assert.True(editor.RequestSelection(cluster.Id.Value));
+        editor.RemoveCommand.Execute(null);
+        Assert.Empty(entry.Project.Model.Clusters);
+        Assert.True(entry.Session.EditCoordinator.Undo());
+        Assert.Single(entry.Project.Model.Clusters);
+    }
+
+    private static EnergyClustersEditorViewModel CreateClusterEditor(
+        Mocassin.App.ViewModels.Projects.ProjectWorkspaceEntry entry) =>
+        new(
+            entry.Session,
+            new ShellRegionsViewModel(),
+            new EnergyPreviewService(),
+            new EnergyGeometryPreviewService(),
+            new EnergyGeometryValidator(),
+            TimeProvider.System,
+            new InlineUiDispatcher(),
+            new EnergyCompilePreviewSource(new EnergyCompilePreviewService()),
+            new EnergyPreviewController(),
+            new ProjectDocumentHasher());
+
 }

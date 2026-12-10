@@ -168,7 +168,7 @@ descriptor lists are disjoint:
 - **Not yet available.** Chains, KMC/MMC transitions, their matrix/path previews, and the compile preview are
   later 24B slices; no editor document is registered for those domains yet.
 
-## Energy editors (25A1)
+## Energy editors (25A1/25A2)
 
 The energy editor is a descriptor set over the same document/factory seam. `ModelEditorDescriptor` now carries a
 `Shape`; `ModelEditorDocumentViewModelFactory` creates a form document for `Form` descriptors and the shared
@@ -183,16 +183,27 @@ master-detail document otherwise. The structure document and the stable-environm
   conflicted. The detail stages cutoff/filters, customizes/inherits (with confirmation), copies from another site
   as a staged form, shows the fixed-centre radial shell, and reports the sampled pair count for the effective
   custom or inherited environment.
+- **Clusters** (`model.energyClusters`) is a master-detail over `Cluster`: name, centre, ordered 2–8 offsets,
+  fractional/pick-site entry, resolved geometry, duplicate/centre-equivalent/filtered status, a deterministic 2D
+  mini preview, raw/unique permutation counts, and informational parameterization-template usage. The add form is
+  uncommitted until Apply; the Core cluster rules and the Symmetry geometry validator gate the commit.
 - **Form navigation.** `ModelEditorViewModel.TryNavigate` is virtual; the document delegates to it. The form
   resolves `stableEnvironment` properties and `interactionFilter` rows without a table row. The energy navigation
-  provider maps `interactionFilter` to the stable or unstable document by the filter's centre site.
+  provider maps `interactionFilter` to the stable or unstable document by the filter's centre site and maps
+  `cluster` to the cluster document.
 - **Geometry preview.** `IEnergyGeometryPreviewService`/`EnergyGeometryPreviewService` returns the unfiltered
-  shell from the shared `EnergyGeometryContext` and marks filter membership. The ring control is read-only and the
-  numeric filter table is authoritative.
-- **Deferred.** The cluster and site-energy documents, the editable matrix/CSV workflow, the explicit compile
-  preview, the per-request document-owned compile CTS, and `EnergyCompileCancellationTests` are 25A2; 25A1 has no
-  compile request. The 25A1 Symmetry service exposes the shell preview only; the cluster geometry DTOs/methods are
-  added additively in 25A2. Parameterization usage, 3D, and build UI remain later specifications.
+  shell and cluster geometry from the shared `EnergyGeometryContext`, marks filter membership, and classifies
+  duplicate/centre-equivalent/filtered/unresolved offsets through one shared classifier. The ring/mini-preview
+  controls are read-only; the numeric tables are authoritative.
+- **Cost preview.** `EnergyCompilePreviewService` in Packages validates and compiles the whole project, returning a
+  Packages-owned DTO with no Compilation type. The app's per-document panel owns its request CTS; the singleton
+  `EnergyPreviewController` is a four-entry completed-hash LRU only. `ModelSignature` is the successful
+  `CompilationReport.ModelSignature`; a validation/compiler failure returns no signature and diagnostics. The
+  cluster document hosts the shared advisory/compiled panel; the 25A1 stable/unstable forms keep the advisory
+  foundation.
+- **Deferred.** The site-energy form, editable matrix/CSV workflow, site-energy navigation/usage, and the 24B
+  read-only matrix integration are 25A3. Parameterization-template editing, 3D, and build UI remain later
+  specifications.
 
 ## Navigation and commands
 

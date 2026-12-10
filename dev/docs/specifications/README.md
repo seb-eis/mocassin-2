@@ -62,16 +62,18 @@ criteria live in each page.
 ## Implementation boundary
 
 Implemented through spec 15, spec 16 slices 1–3, spec 17 slice 17A, GUI specs 23A, 23B, 24A, and 24B slice 1,
-and spec 25 slice 25A1. Spec 16 slices 1–3 are the KMC cycle engine, pre-run, main run loop, aborts, live
-statistics, and the direct solver-side KMC resume contract. Spec 17 slice 17A is the MMC cycle engine: selection,
-two-site path/rule/energy, Metropolis acceptance, the shared exchange commit, and counters. Spec 17 slices 17B
-(run loop, break check, samples, statistics, progress, state snapshot) and 17C (MMC `.mcs` shape/reader) are
-specified but not implemented; the Step 18 `.mcs` writer/reader, `FileStateSource`/`ResumeAdapter`, and the Step
-19 CLI/HPC run path are also not implemented. Spec 24B slice 1 is the state-change and state-change-group editors;
-the rest of 24B (the chain builder, KMC/MMC editors, and compile preview) is specified but not implemented. Spec
-25 slice 25A1 is the stable/unstable energy environments, filters, radial shell, and advisory cost-panel
-foundation; 25A2 (clusters, site energies, matrix/CSV, compile preview), 25B (lattice), and 25C (simulations) are
-specified but not implemented. Specs 18–22 and 26–31 are specified but not implemented.
+spec 25 slice 25A1, and the 25A2 cluster/cost-preview part. Spec 16 slices 1–3 are the KMC cycle engine, pre-run,
+main run loop, aborts, live statistics, and the direct solver-side KMC resume contract. Spec 17 slice 17A is the
+MMC cycle engine: selection, two-site path/rule/energy, Metropolis acceptance, the shared exchange commit, and
+counters. Spec 17 slices 17B (run loop, break check, samples, statistics, progress, state snapshot) and 17C (MMC
+`.mcs` shape/reader) are specified but not implemented; the Step 18 `.mcs` writer/reader,
+`FileStateSource`/`ResumeAdapter`, and the Step 19 CLI/HPC run path are also not implemented. Spec 24B slice 1 is
+the state-change and state-change-group editors; the rest of 24B (the chain builder, KMC/MMC editors, and compile
+preview) is specified but not implemented. Spec 25 slice 25A1 is the stable/unstable energy environments, filters,
+radial shell, and advisory cost-panel foundation; 25A2 is the cluster editor, cluster geometry/mini preview,
+permutation preview, and the shared advisory/compiled cost preview. 25A3 (site energies/matrix/CSV, site-energy
+navigation/usage/inspector, and the 24B read-only matrix), 25B (lattice), and 25C (simulations) are specified but
+not implemented. Specs 18–22 and 26–31 are specified but not implemented.
 
 The superseded combined steps 23 and 24 were split into the dependency-ordered A/B pairs shown above; no separate
 specification page exists for the combined step.

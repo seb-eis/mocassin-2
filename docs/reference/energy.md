@@ -81,7 +81,12 @@ The compiler uses `EnergyId` as the compiled `object_id`; parameterization store
 ## API surface
 
 - `Mocassin.Core.Model.Energy` owns the records, `EnergyLimits`, and `IEnergyQuery`.
-- `Mocassin.Symmetry.Energy` owns the sampler, geometry validator, cost preview, and pair preview.
+- `Mocassin.Symmetry.Energy` owns the sampler, geometry validator, cost preview, pair preview, and cluster
+  geometry preview.
+- `Mocassin.Packages.Energy.EnergyCompilePreviewService.Create(project, cancellationToken)` validates and compiles
+  the whole project and returns a Packages-owned summary. `ModelSignature` is the successful compiler report
+  signature; a validation/compiler failure returns null with diagnostics; cancellation throws and never returns a
+  partial summary.
 - `IEnergyPreviewService.TryCreatePreview(..., out diagnostics)` returns `null` on invalid user data and never
   throws for user data.
 - The preview cache key includes the energy hash, structure hash, full canonical model hash (so particle and

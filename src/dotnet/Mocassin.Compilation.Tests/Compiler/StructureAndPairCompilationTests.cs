@@ -154,6 +154,26 @@ public sealed class ClusterCompilationTests
                 link => link.ClusterTableIndex == table.Index && link.SiteSlot == 0));
     }
 
+
+    [Fact]
+    public async Task CeriaClusterPreviewPositionsMatchCompiledGeometry()
+    {
+        var project = await StageTestSupport.LoadProjectAsync("samples/ceria/ceria.mocprj");
+        var (context, diagnostics) = StageTestSupport.Run(project, StageTestSupport.ClusterStages());
+        Assert.Empty(diagnostics.Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error));
+        var table = Assert.Single(context.Energy!.ClusterTables);
+        var preview = new Mocassin.Symmetry.Energy.EnergyGeometryPreviewService()
+            .TryPreviewCluster(project.Model, table.ClusterId, out _);
+
+        Assert.NotNull(preview);
+        Assert.Equal(table.CenterP, preview.CenterP);
+        Assert.Equal(table.SitePIndices.Length, preview.Points.Length + 1);
+        for (var index = 0; index < preview.Points.Length; index++)
+        {
+            Assert.Equal(table.SitePIndices[index + 1], preview.Points[index].P);
+        }
+    }
+
     [Fact]
     public async Task ClusterTupleLimitFailsWithCmp006()
     {

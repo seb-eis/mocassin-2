@@ -118,6 +118,11 @@ internal abstract partial class ModelDetailViewModel : ObservableValidator
     }
 
     /// <summary>
+    /// Gets a value indicating whether this is an uncommitted new-object form that is not yet in the table.
+    /// </summary>
+    public virtual bool IsNewDetail => false;
+
+    /// <summary>
     /// Gets a value indicating whether the object no longer exists.
     /// </summary>
     public bool IsRemoved

@@ -2,6 +2,7 @@
 
 using System.Collections.Immutable;
 using Mocassin.Core.Diagnostics;
+using Mocassin.Core.Geometry;
 using Mocassin.Core.Ids;
 using Mocassin.Core.Model;
 
@@ -49,5 +50,31 @@ public interface IEnergyGeometryPreviewService
     public EnergyNeighbourShell? TryCreateShell(
         ModelDefinition model,
         CellSiteId centerSiteId,
+        out ImmutableArray<Diagnostic> diagnostics);
+
+    /// <summary>
+    /// Creates the drawable geometry of one authored cluster.
+    /// </summary>
+    /// <param name="model">The model to preview.</param>
+    /// <param name="clusterId">The authored cluster id.</param>
+    /// <param name="diagnostics">The structured diagnostics on failure or malformed geometry.</param>
+    /// <returns>The preview, or <see langword="null"/> when the cluster or centre cannot be resolved.</returns>
+    public ClusterGeometryPreview? TryPreviewCluster(
+        ModelDefinition model,
+        ClusterId clusterId,
+        out ImmutableArray<Diagnostic> diagnostics);
+
+    /// <summary>
+    /// Creates the drawable geometry of a draft centre/offset list.
+    /// </summary>
+    /// <param name="model">The model to preview.</param>
+    /// <param name="centerSiteId">The draft centre reference site.</param>
+    /// <param name="offsets">The surrounding offsets in definition order.</param>
+    /// <param name="diagnostics">The structured diagnostics on failure or malformed geometry.</param>
+    /// <returns>The preview, or <see langword="null"/> when the centre cannot be resolved.</returns>
+    public ClusterGeometryPreview? TryPreviewOffsets(
+        ModelDefinition model,
+        CellSiteId centerSiteId,
+        ImmutableArray<Fractional3> offsets,
         out ImmutableArray<Diagnostic> diagnostics);
 }

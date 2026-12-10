@@ -80,7 +80,7 @@ See the [ceria sample](https://github.com/seb-eis/mocassin-2/blob/main/samples/c
 environment plus an oxygen migration-edge cluster. The complete diagnostic catalog and consolidated
 troubleshooting guidance are added with validation.
 
-## Authoring environments in the GUI (25A1)
+## Authoring environments and clusters in the GUI (25A1/25A2)
 
 The Energy explorer root opens **Stable environment** and **Unstable environments**. The stable form edits the
 cutoff, a staged filter list, a radial shell, and the live stable totals; the advisory cost panel shows the shared
@@ -99,6 +99,15 @@ asks for confirmation before removing the custom environment.
 - Apply commits one undo entry. Foreign structure, particle, or site edits refresh the forms; an environment edit
   from another document marks an open unstable detail as conflicted.
 
-The cluster and site-energy editors, the editable matrix/CSV workflow, and the explicit compile preview are the
-25A2 slice and are not part of this GUI revision. Use the existing CLI/build path for those model sections until
-25A2 lands.
+**Clusters** opens the cluster table. The detail edits the name, centre, and ordered 2–8 offsets; offsets accept
+fractional expressions or a picked site, and the table shows the resolved site, distance, and duplicate/ring/
+filter status. The 2D mini preview is read-only and the numeric offset table is authoritative. The permutation
+preview shows raw/unique counts, table size, and too-large suggestions; the add form never commits a half-valid
+cluster. Template usage is informational and does not block deletion. **Duplicate** copies the cluster with a new
+id and a generated display name; cluster names are not uniqueness keys.
+
+The cluster document also hosts the compiled-model panel. **Compile preview** runs the shared validation and the
+real `ModelCompiler` and shows the compiled counts and actual rule count; a failed request shows diagnostics and
+no partial counts, and a stale request shows "Stale — compile again." without old counts. The advisory panel remains the per-unit-cell preview. The site-energy form,
+editable matrix/CSV workflow, and the 24B read-only matrix integration are the 25A3 slice and are not part of this
+GUI revision; use the existing CLI/build path for site energies until 25A3 lands.

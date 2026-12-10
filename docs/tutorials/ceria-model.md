@@ -66,7 +66,7 @@ mocassin validate samples/ceria/ceria.mocprj
 The particle, structure, and site diagnostics should be clean; `SIM003` and the transition-related messages are
 expected until the transition half is authored in 24B.
 
-## 6. Energy environments (25A1)
+## 6. Energy environments and clusters (25A1/25A2)
 
 Open **Energy → Stable environment** from the explorer. The ceria sample loads a `2.7 Å` cutoff. Change it only
 when the sampling range should change; the live totals update after the short debounce and the advisory cost panel
@@ -78,5 +78,9 @@ shows the sampled unstable–stable pair count. **Inherit stable cutoff** remove
 cluster centred on the site then needs a custom environment (`ENM007`), so fix or remove that cluster first.
 **Copy from** another custom site is available when more than one unstable environment exists.
 
-Apply commits one undo entry. The site-energy matrix, clusters, and the explicit compile preview are the next
-25A2 slice; the current sample values remain editable through the existing project/CLI workflow.
+Apply commits one undo entry. Open **Energy → Clusters** to see the ceria `Oxygen migration edge` cluster. The
+detail shows its two offsets, resolved distances, mini preview, and raw/unique permutation counts; edit or add a
+cluster only when its centre/offsets pass the Core and geometry gates. The cluster document also offers the
+explicit **Compile preview** panel, which validates and compiles the sample and shows the compiled counts.
+The site-energy matrix and CSV workflow are the 25A3 slice; the current sample site energies remain editable
+through the existing project/CLI workflow until then.

@@ -1,0 +1,52 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Mocassin.App.ViewModels.Editors.Energy"
+             xmlns:automation="using:Avalonia.Automation"
+             x:Class="Mocassin.App.Views.Editors.Energy.EnergyCompilePreviewView"
+             x:CompileBindings="False"
+             x:DataType="vm:EnergyCompilePreviewViewModel">
+  <Border Background="{DynamicResource Mocassin.CardBackground}"
+          BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+          BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+          CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+          Padding="10">
+    <StackPanel Spacing="4">
+      <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+        <TextBlock Text="Compiled model" FontWeight="SemiBold" VerticalAlignment="Center" />
+        <Button Grid.Column="1" Content="Compile preview"
+                Command="{Binding CompileCommand}"
+                automation:AutomationProperties.Name="Compile the model preview" />
+        <Button Grid.Column="2" Content="Cancel"
+                Command="{Binding CancelCommand}"
+                automation:AutomationProperties.Name="Cancel the compiled preview" />
+      </Grid>
+      <TextBlock Text="{Binding StatusText}" automation:AutomationProperties.Name="Compile preview status" />
+      <TextBlock Text="{Binding ModelSignature, StringFormat='Signature: {0}'}"
+                 IsVisible="{Binding IsAvailable}"
+                 Classes="caption" TextWrapping="Wrap" />
+      <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
+            ColumnSpacing="12" RowSpacing="2" IsVisible="{Binding HasCompiled}">
+        <TextBlock Text="Stable positions" />
+        <TextBlock Grid.Column="1" Text="{Binding StablePositionCount}" />
+        <TextBlock Grid.Row="1" Text="Pair geometries" />
+        <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding PairGeometryCount}" />
+        <TextBlock Grid.Row="2" Text="Pair tables" />
+        <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding PairTableCount}" />
+        <TextBlock Grid.Row="3" Text="Cluster tables" />
+        <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding ClusterTableCount}" />
+        <TextBlock Grid.Row="4" Text="Cluster occupations" />
+        <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding ClusterOccupationCount}" />
+        <TextBlock Grid.Row="5" Text="Rules (actual)" />
+        <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding RuleCount}" />
+        <TextBlock Grid.Row="6" Text="Collections" />
+        <TextBlock Grid.Row="6" Grid.Column="1" Text="{Binding CollectionCount}" />
+        <TextBlock Grid.Row="7" Text="Simulations" />
+        <TextBlock Grid.Row="7" Grid.Column="1" Text="{Binding SimulationCount}" />
+      </Grid>
+      <TextBlock Text="{Binding DiagnosticsText}"
+                 IsVisible="{Binding HasDiagnostics}"
+                 Classes="caption" TextWrapping="Wrap"
+                 Foreground="{DynamicResource Mocassin.WarningForeground}" />
+    </StackPanel>
+  </Border>
+</UserControl>

@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: MIT
 
+using Mocassin.App.Composition;
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Editors.Energy;
+using Mocassin.App.ViewModels.Editors.Energy.Clusters;
 using Mocassin.App.ViewModels.Shell;
 using Mocassin.Core.Editing;
 using Mocassin.Core.Model.Particles;
 using Mocassin.Core.Units;
+using Mocassin.Packages.Energy;
 using Mocassin.Symmetry.Energy;
 
 namespace Mocassin.App.Tests.Editors.Energy;
@@ -135,6 +138,37 @@ public sealed class EnergyRefreshTests
                 environment with { Cutoff = new LengthAngstrom(1.6) }));
 
         Assert.Equal("1.7", detail.CutoffText);
+        Assert.False(string.IsNullOrWhiteSpace(detail.ConflictMessage));
+    }
+
+
+    [Fact]
+    public async Task ForeignClusterEditMarksTheOpenDetailConflicted()
+    {
+        var entry = await ProjectFixtures.LoadCeriaAsync();
+        using var editor = new EnergyClustersEditorViewModel(
+            entry.Session,
+            new ShellRegionsViewModel(),
+            new EnergyPreviewService(),
+            new EnergyGeometryPreviewService(),
+            new EnergyGeometryValidator(),
+            TimeProvider.System,
+            new InlineUiDispatcher(),
+            new EnergyCompilePreviewSource(new EnergyCompilePreviewService()),
+            new EnergyPreviewController(),
+            new ProjectDocumentHasher());
+        var cluster = entry.Project.Model.Clusters.Single();
+        Assert.True(editor.RequestSelection(cluster.Id.Value));
+        var detail = Assert.IsType<ClusterDetailViewModel>(editor.Detail);
+        detail.Name = "Draft name";
+
+        entry.Session.EditCoordinator.Apply(
+            "Change cluster elsewhere",
+            (projectEditor, project) => projectEditor.UpdateCluster(
+                project,
+                cluster with { Name = "Changed elsewhere" }));
+
+        Assert.Equal("Draft name", detail.Name);
         Assert.False(string.IsNullOrWhiteSpace(detail.ConflictMessage));
     }
 

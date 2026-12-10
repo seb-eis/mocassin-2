@@ -136,6 +136,183 @@ public sealed class EnergyGeometryPreviewService : IEnergyGeometryPreviewService
                 .ThenBy(static point => point.PartnerP)]);
     }
 
+
+    /// <summary>
+    /// Creates the drawable geometry of one authored cluster.
+    /// </summary>
+    /// <param name="model">The model to preview.</param>
+    /// <param name="clusterId">The authored cluster id.</param>
+    /// <param name="diagnostics">The structured diagnostics on failure or malformed geometry.</param>
+    /// <returns>The preview, or <see langword="null"/> when the cluster or centre cannot be resolved.</returns>
+    public ClusterGeometryPreview? TryPreviewCluster(
+        ModelDefinition model,
+        ClusterId clusterId,
+        out ImmutableArray<Diagnostic> diagnostics)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        var clusters = model.Clusters.IsDefault ? [] : model.Clusters;
+        var cluster = clusters.FirstOrDefault(candidate => candidate.Id == clusterId);
+        if (cluster is null)
+        {
+            diagnostics =
+            [
+                new Diagnostic(
+                    EnergyDiagnosticCodes.InvalidClusterCenter,
+                    DiagnosticSeverity.Error,
+                    $"Cluster '{clusterId:D}' does not exist.",
+                    new ModelPath("cluster", clusterId.Value, "id"),
+                    EnergyDiagnosticCodes.HelpFor(EnergyDiagnosticCodes.InvalidClusterCenter)),
+            ];
+            return null;
+        }
+
+        return TryPreviewOffsetsCore(
+            model,
+            cluster.CenterSiteId,
+            cluster.OffsetVectors,
+            cluster.Id.Value,
+            out diagnostics);
+    }
+
+    /// <summary>
+    /// Creates the drawable geometry of a draft centre/offset list.
+    /// </summary>
+    /// <param name="model">The model to preview.</param>
+    /// <param name="centerSiteId">The draft centre reference site.</param>
+    /// <param name="offsets">The surrounding offsets in definition order.</param>
+    /// <param name="diagnostics">The structured diagnostics on failure or malformed geometry.</param>
+    /// <returns>The preview, or <see langword="null"/> when the centre cannot be resolved.</returns>
+    public ClusterGeometryPreview? TryPreviewOffsets(
+        ModelDefinition model,
+        CellSiteId centerSiteId,
+        ImmutableArray<Fractional3> offsets,
+        out ImmutableArray<Diagnostic> diagnostics)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        return TryPreviewOffsetsCore(model, centerSiteId, offsets, Guid.Empty, out diagnostics);
+    }
+
+    private ClusterGeometryPreview? TryPreviewOffsetsCore(
+        ModelDefinition model,
+        CellSiteId centerSiteId,
+        ImmutableArray<Fractional3> offsets,
+        Guid objectId,
+        out ImmutableArray<Diagnostic> diagnostics)
+    {
+        if (!EnergyGeometryContext.TryCreate(model, catalog, out var context, out diagnostics) ||
+            context is null)
+        {
+            return null;
+        }
+
+        if (!context.TryGetSite(centerSiteId, out var center))
+        {
+            diagnostics =
+            [
+                new Diagnostic(
+                    EnergyDiagnosticCodes.InvalidClusterCenter,
+                    DiagnosticSeverity.Error,
+                    $"Reference site '{centerSiteId:D}' does not exist.",
+                    new ModelPath("cluster", objectId, "centerSiteId"),
+                    EnergyDiagnosticCodes.HelpFor(EnergyDiagnosticCodes.InvalidClusterCenter)),
+            ];
+            return null;
+        }
+
+        if (!context.TryGetCenterP(center, out var centerP))
+        {
+            diagnostics =
+            [
+                new Diagnostic(
+                    EnergyDiagnosticCodes.InvalidClusterPosition,
+                    DiagnosticSeverity.Error,
+                    "Cluster centre cannot be resolved to a canonical P1 position.",
+                    new ModelPath("cluster", objectId, "centerSiteId"),
+                    EnergyDiagnosticCodes.HelpFor(EnergyDiagnosticCodes.InvalidClusterPosition)),
+            ];
+            return null;
+        }
+
+        LengthAngstrom cutoff;
+        ImmutableArray<InteractionFilter> filters;
+        bool symmetric;
+        if (center.Stability == SiteStability.Stable)
+        {
+            var stable = model.StableEnvironment ?? StableEnvironment.Default;
+            cutoff = stable.Cutoff;
+            filters = stable.Filters.IsDefault ? [] : stable.Filters;
+            symmetric = true;
+        }
+        else
+        {
+            var environment = FindEnvironment(model, centerSiteId);
+            if (environment is null)
+            {
+                diagnostics =
+                [
+                    new Diagnostic(
+                        EnergyDiagnosticCodes.InvalidClusterCenter,
+                        DiagnosticSeverity.Error,
+                        $"Unstable cluster centre '{centerSiteId:D}' has no unstable environment.",
+                        new ModelPath("cluster", objectId, "centerSiteId"),
+                        EnergyDiagnosticCodes.HelpFor(EnergyDiagnosticCodes.InvalidClusterCenter)),
+                ];
+                return null;
+            }
+
+            cutoff = environment.Cutoff;
+            filters = environment.Filters.IsDefault ? [] : environment.Filters;
+            symmetric = false;
+        }
+
+        if (!double.IsFinite(cutoff.Value) || cutoff.Value <= 0d)
+        {
+            diagnostics =
+            [
+                new Diagnostic(
+                    EnergyDiagnosticCodes.InvalidCutoff,
+                    DiagnosticSeverity.Error,
+                    "The environment cutoff must be positive and finite.",
+                    new ModelPath("cluster", objectId, "centerSiteId"),
+                    EnergyDiagnosticCodes.HelpFor(EnergyDiagnosticCodes.InvalidCutoff)),
+            ];
+            return null;
+        }
+
+        var evaluations = ClusterGeometryClassifier.Evaluate(
+            context,
+            center,
+            centerP,
+            offsets,
+            cutoff,
+            filters,
+            symmetric,
+            objectId);
+        var bag = new DiagnosticBag();
+        foreach (var evaluation in evaluations)
+        {
+            bag.AddRange(evaluation.Diagnostics);
+        }
+
+        diagnostics = bag.Sorted;
+        return new ClusterGeometryPreview(
+            centerSiteId,
+            centerP,
+            center.Fractional,
+            context.Cell.ToCartesian(context.Encoder.Positions[centerP]),
+            [.. evaluations.Select(static evaluation => new ClusterGeometryPoint(
+                evaluation.OffsetIndex,
+                evaluation.Offset,
+                evaluation.Status,
+                evaluation.P,
+                evaluation.SiteId,
+                evaluation.Cartesian,
+                evaluation.DistanceAngstrom,
+                evaluation.IsFiltered,
+                evaluation.IsDuplicate,
+                evaluation.IsCentreEquivalent))]);
+    }
+
     private static UnstableEnvironment? FindEnvironment(ModelDefinition model, CellSiteId siteId)
     {
         if (model.UnstableEnvironments.IsDefault)

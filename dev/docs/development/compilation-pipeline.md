@@ -49,6 +49,9 @@ public interface IModelCompiler
   Build validation stage and maps compilation failures to the build error model.
 - Stage services may reject invalid input defensively; the compiler then emits `CMP001` and copies the source
   `STR`/`TRN`/`ENM`/`SIM` diagnostics into `Related` instead of re-authoring them.
+- The GUI energy compile preview (`Mocassin.Packages.Energy.EnergyCompilePreviewService`) runs
+  `ProjectValidationService.Validate` first and then this same `ModelCompiler`; it adds no stage, writes nothing,
+  and returns the compiler's `CompilationReport.ModelSignature` (or null with diagnostics on failure).
 
 ## Stage details
 
