@@ -58,6 +58,11 @@ internal static class DocumentKinds
     public const string ModelStateChangeGroups = "model.stateChangeGroups";
 
     /// <summary>
+    /// The transition-chain editor document.
+    /// </summary>
+    public const string ModelChains = "model.chains";
+
+    /// <summary>
     /// The stable-environment form document.
     /// </summary>
     public const string ModelEnergyStable = "model.energyStable";

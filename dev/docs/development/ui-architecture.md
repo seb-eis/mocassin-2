@@ -64,7 +64,7 @@ The document key is `(Kind, ProjectScopeId)`:
 - `project.overview`
 - `project.json`
 - `model.particles`, `model.particleSets`, `model.structure`, `model.sites`, `model.dummyPositions` (24A)
-- `model.stateChanges`, `model.stateChangeGroups` (24B slice 1)
+- `model.stateChanges`, `model.stateChangeGroups`, `model.chains` (24B slices 1–2)
 
 Later steps add further `model.*` and other document kinds without changing the key shape. The tab strip is one global
 collection; the project switcher activates a project's last document. The welcome document closes when the first
@@ -133,22 +133,23 @@ projection, and its detail editors.
 - **Editor fraction.** `layout.editorFraction` is shell-owned layout state (`IEditorPaneLayout`, implemented by
   `ShellRegionsViewModel`). One serialized writer persists it; open editors observe it and write a splitter drag
   back through the shared state, so Reset Layout and Apply reach every open editor.
-- **Services.** `AddMocassinModelEditors` registers `IStructurePreviewService` and `IStructureValidator` as
-  singletons, the editor factories, two navigation target providers, two explorer node providers, and two
-  Model-menu command registrars. `AppHost` registers every `ModelEditorCommandRegistrar` it resolves, so the 24A
-  and 24B command sets do not replace each other. `Mocassin.App.ViewModels` gains a direct `Mocassin.Symmetry`
-  project reference; the editor consumes spec-02 services and never re-derives exact symmetry or a resolved path.
+- **Services.** `AddMocassinModelEditors` registers `IStructurePreviewService`, `IStructureValidator`, and
+  `ITransitionPreviewService` as singletons, the editor factories, two navigation target providers, two explorer
+  node providers, and two Model-menu command registrars. `AppHost` registers every
+  `ModelEditorCommandRegistrar` it resolves, so the 24A and 24B command sets do not replace each other.
+  `Mocassin.App.ViewModels` gains a direct `Mocassin.Symmetry` project reference; the editor consumes spec-02
+  services and never re-derives exact symmetry or a resolved path.
 
-## Transition editors (24B slice 1)
+## Transition editors (24B slices 1–2)
 
-24B keeps the same master-detail framework and adds the state-change and state-change-group documents. The
-descriptor lists are disjoint:
+24B keeps the same master-detail framework and adds the state-change, state-change-group, and transition-chain
+documents. The descriptor lists are disjoint:
 
 - `ModelEditorDomains.AllModel`: the five 24A descriptors, claimed by the `Model` explorer root and its navigation
   provider/registrar.
-- `ModelEditorDomains.AllTransitions`: the implemented 24B descriptors (`stateChange`, `stateChangeGroup`), claimed
-  by the `Transitions` explorer root and its own navigation provider/registrar. Later 24B slices append chain, KMC,
-  and MMC descriptors here.
+- `ModelEditorDomains.AllTransitions`: the implemented 24B descriptors (`stateChange`, `stateChangeGroup`,
+  `chain`), claimed by the `Transitions` explorer root and its own navigation provider/registrar. Later 24B slices
+  append the KMC and MMC descriptors here.
 - `ModelEditorDomains.All`: the concatenation, used only by `Find(domain)` lookups; no provider claims it, so
   `NavigationService.ValidateProviders` never sees a duplicate domain.
 
@@ -162,11 +163,25 @@ descriptor lists are disjoint:
   membership semantic (add/remove/move), pre-checks `TRN005`/`TRN006`/`TRN017`/`TRN025`, and blocks deletion by
   direct chain dependents. The inline "make group from selection" panel assembles the name and checked order into
   one `ProjectEditor.MakeStateChangeGroup` call and one undo entry; the group cascade is likewise one operation.
+- **Transition chains.** The table shows the pattern, position and linker shape, the derived automatic-inverse
+  value, and the domain severity. The detail is the visual builder: a pattern picker with an inline confirmation,
+  ordered position cards with a group reference picker and a derived `start`/`end`/`spectator`/`unstable`/
+  `custom position` role, and dynamic/static linkers that are read-only for built-ins and editable for `Custom`.
+  The automatic inverse is derived, never a toggle; a loaded mismatch offers the explicit "Set derived value"
+  repair. The read-only matrix panel calls `ITransitionPreviewService` for one bound KMC/MMC transition (a picker
+  when several bind), labels both axes by `TransitionPreview.ParticleOrder` with void last, and shows the
+  group-role skeleton and an explanation when no transition is bound. Changing a pattern never pads or drops cards;
+  Apply stays disabled until the card and linker counts match. Each mutation is one typed `ProjectEditor`
+  operation and one undo entry.
+- **Shared matrix control.** `MatrixViewModel`/`MatrixControl` live in `Editors/Matrix` and render a title,
+  both axis labels, highlighted cells, tooltips, and an explanatory note. The read-only preview exposes the
+  `Table` automation role through a custom peer and is not a focus stop. The later 25A3 site-energy editor reuses
+  the same control for editable cells; the preview adds no selection, sorting, or editing.
 - **Shared corrections.** `ModelEditorViewModel` exposes `IsUsageBannerVisible`, so a standalone "Show usages"
   request shows the dependents banner without a prior blocked delete. `EditorKeyGestures.ApplyOnEnter` ignores an
   open `ComboBox` (`IsDropDownOpen`) so `Enter` commits the highlighted item instead of the form.
-- **Not yet available.** Chains, KMC/MMC transitions, their matrix/path previews, and the compile preview are
-  later 24B slices; no editor document is registered for those domains yet.
+- **Not yet available.** The KMC/MMC transition editors, their path and exchange previews, and the compile
+  preview are later 24B slices; no editor document is registered for those domains yet.
 
 ## Energy editors (25A1/25A2)
 
@@ -201,9 +216,9 @@ master-detail document otherwise. The structure document and the stable-environm
   `CompilationReport.ModelSignature`; a validation/compiler failure returns no signature and diagnostics. The
   cluster document hosts the shared advisory/compiled panel; the 25A1 stable/unstable forms keep the advisory
   foundation.
-- **Deferred.** The site-energy form, editable matrix/CSV workflow, site-energy navigation/usage, and the 24B
-  read-only matrix integration are 25A3. Parameterization-template editing, 3D, and build UI remain later
-  specifications.
+- **Deferred.** The site-energy form, editable matrix/CSV workflow, and site-energy navigation/usage are 25A3;
+  the 24B read-only matrix now shares the `MatrixViewModel`/`MatrixControl` with that later editable mode.
+  Parameterization-template editing, 3D, and build UI remain later specifications.
 
 ## Navigation and commands
 

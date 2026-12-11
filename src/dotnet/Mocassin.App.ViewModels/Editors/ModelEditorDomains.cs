@@ -59,8 +59,7 @@ internal static class ModelEditorDomains
     public const string MetropolisTransition = "metropolisTransition";
 
     /// <summary>
-    /// The transition-chain domain. Its editor arrives in a later slice; the domain string is already the
-    /// diagnostic and usage domain.
+    /// The transition-chain domain. The domain string is also the diagnostic and usage domain.
     /// </summary>
     public const string Chain = "chain";
 
@@ -205,13 +204,24 @@ internal static class ModelEditorDomains
     ];
 
     /// <summary>
-    /// Gets every implemented transition descriptor in explorer order. Later 24B slices append chains, KMC, and
-    /// MMC descriptors here; each slice registers the matching editor factory.
+    /// Gets the transition-chain editor descriptor.
+    /// </summary>
+    public static ModelEditorDescriptor Chains { get; } = new(
+        Chain,
+        DocumentKinds.ModelChains,
+        "Transition chains",
+        "No transition chains yet — add a chain and choose its pattern and state-change groups.",
+        "transition chain");
+
+    /// <summary>
+    /// Gets every implemented transition descriptor in explorer order. Later 24B slices append KMC and MMC
+    /// descriptors here; each slice registers the matching editor factory.
     /// </summary>
     public static IReadOnlyList<ModelEditorDescriptor> AllTransitions { get; } =
     [
         StateChanges,
         StateChangeGroups,
+        Chains,
     ];
 
     /// <summary>

@@ -1,0 +1,10 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Mocassin.App.ViewModels.Editors.Matrix"
+             x:Class="Mocassin.App.Views.Editors.Matrix.MatrixControl"
+             x:CompileBindings="False"
+             x:DataType="vm:MatrixViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+    <StackPanel x:Name="matrixHost" Spacing="4" />
+  </ScrollViewer>
+</UserControl>
