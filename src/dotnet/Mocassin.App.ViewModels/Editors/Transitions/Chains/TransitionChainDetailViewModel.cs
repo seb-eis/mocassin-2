@@ -19,7 +19,7 @@ namespace Mocassin.App.ViewModels.Editors.Transitions.Chains;
 /// The chain detail: the pattern picker and confirmation, ordered position cards, dynamic/static linkers, the
 /// derived automatic inverse with its repair, and the read-only per-position donor/acceptor matrix preview.
 /// </summary>
-internal sealed class TransitionChainDetailViewModel : ModelDetailViewModel
+internal sealed partial class TransitionChainDetailViewModel : ModelDetailViewModel
 {
     private ProjectModel project;
     private readonly ITransitionPreviewService previewService;

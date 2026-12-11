@@ -7,6 +7,7 @@ using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.VisualTree;
 using Mocassin.App.Tests.TestSupport;
+using Mocassin.App.ViewModels.Editing;
 using Mocassin.App.ViewModels.Editors.Matrix;
 using Mocassin.App.ViewModels.Editors.Transitions.Chains;
 using Mocassin.App.ViewModels.Projects;
@@ -30,6 +31,134 @@ namespace Mocassin.App.Tests.Editors.Transitions;
 [Trait("Tier", "PR-fast")]
 public sealed class ChainMatrixPreviewTests
 {
+
+    [Fact]
+    public async Task NameOnlyCommitRefreshesTheCommittedMatrix()
+    {
+        var entry = await ProjectFixtures.LoadAsync("samples", "transitions", "ceria-kmc.mocprj");
+        using var editor = CreateEditor(entry, new TransitionPreviewService());
+        var chain = entry.Project.Chains.Single();
+        Assert.True(editor.RequestSelection(chain.Id.Value));
+        var detail = Assert.IsType<TransitionChainDetailViewModel>(editor.Detail);
+        Assert.True(detail.HasMatrices);
+        var undoDepth = entry.Session.Document.UndoStack.Length;
+
+        detail.Name = "Renamed after matrix";
+        var result = detail.Commit();
+
+        Assert.Equal(EditApplyOutcome.Applied, result.Outcome);
+        Assert.False(detail.HasUncommittedChanges);
+        Assert.True(detail.HasMatrices);
+        Assert.Equal(3, detail.Matrices.Count);
+        Assert.Contains("3 position matrix(es) for O migration (KMC)", detail.MatrixExplanation, StringComparison.Ordinal);
+        Assert.DoesNotContain("unapplied changes", detail.MatrixExplanation, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(undoDepth + 1, entry.Session.Document.UndoStack.Length);
+    }
+
+    [Fact]
+    public async Task CommittedPatternEditRefreshesTheMatrixFromTheCommittedChain()
+    {
+        var entry = await ProjectFixtures.LoadAsync("samples", "transitions", "vehicle5.mocprj");
+        using var editor = CreateEditor(entry, new TransitionPreviewService());
+        var chain = entry.Project.Chains.Single(candidate => candidate.Name == "Vehicle5");
+        Assert.True(editor.RequestSelection(chain.Id.Value));
+        var detail = Assert.IsType<TransitionChainDetailViewModel>(editor.Detail);
+        Assert.Equal(5, detail.Matrices.Count);
+
+        detail.SelectedPattern = TransitionPattern.Custom;
+        Assert.True(detail.CanApply);
+        var result = detail.Commit();
+
+        Assert.Equal(EditApplyOutcome.Applied, result.Outcome);
+        Assert.False(detail.HasUncommittedChanges);
+        Assert.True(detail.HasMatrices);
+        Assert.Equal(5, detail.Matrices.Count);
+        Assert.Contains("5 position matrix(es) for Vehicle forward (KMC)", detail.MatrixExplanation, StringComparison.Ordinal);
+        Assert.DoesNotContain("unapplied changes", detail.MatrixExplanation, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(TransitionPattern.Custom, entry.Session.Project.Find(chain.Id)!.Pattern);
+    }
+
+    [Fact]
+    public async Task CommittedLinkerEditRefreshesTheMatrix()
+    {
+        var entry = await ProjectFixtures.LoadAsync("samples", "transitions", "vehicle5.mocprj");
+        using var editor = CreateEditor(entry, new TransitionPreviewService());
+        var chain = entry.Project.Chains.Single(candidate => candidate.Name == "Vehicle5");
+        Assert.True(editor.RequestSelection(chain.Id.Value));
+        var detail = Assert.IsType<TransitionChainDetailViewModel>(editor.Detail);
+        detail.SelectedPattern = TransitionPattern.Custom;
+        Assert.Equal(EditApplyOutcome.Applied, detail.Commit().Outcome);
+
+        detail.Linkers[1].Linker = TransitionLinker.Dynamic;
+        var result = detail.Commit();
+
+        Assert.Equal(EditApplyOutcome.Applied, result.Outcome);
+        Assert.False(detail.HasUncommittedChanges);
+        Assert.True(detail.HasMatrices);
+        Assert.Equal(5, detail.Matrices.Count);
+        Assert.DoesNotContain("unapplied changes", detail.MatrixExplanation, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task InverseRepairRefreshesTheCommittedMatrix()
+    {
+        var entry = await ProjectFixtures.LoadAsync("samples", "transitions", "ceria-kmc.mocprj");
+        var chain = entry.Project.Chains.Single();
+        var session = ProjectSession.CreateStandalone(
+            entry.Project with
+            {
+                Model = entry.Project.Model with { Chains = [chain with { GeneratesReverse = false }] },
+            },
+            entry.Path,
+            entry.LastWrittenUtc);
+        var modified = new ProjectWorkspaceEntry(session);
+        using var editor = CreateEditor(modified, new TransitionPreviewService());
+        Assert.True(editor.RequestSelection(chain.Id.Value));
+        var detail = Assert.IsType<TransitionChainDetailViewModel>(editor.Detail);
+        Assert.True(detail.HasInverseMismatch);
+        Assert.False(detail.HasMatrices);
+        var undoDepth = modified.Session.Document.UndoStack.Length;
+
+        detail.RepairInverseCommand.Execute(null);
+
+        Assert.False(detail.HasInverseMismatch);
+        Assert.False(detail.HasUncommittedChanges);
+        Assert.True(detail.HasMatrices);
+        Assert.Equal(3, detail.Matrices.Count);
+        Assert.Contains("3 position matrix(es) for O migration (KMC)", detail.MatrixExplanation, StringComparison.Ordinal);
+        Assert.DoesNotContain("unapplied changes", detail.MatrixExplanation, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(undoDepth + 1, modified.Session.Document.UndoStack.Length);
+    }
+
+    [Fact]
+    public async Task NoBoundCommitKeepsTheCommittedNoBoundExplanation()
+    {
+        var entry = await ProjectFixtures.LoadAsync("samples", "transitions", "ceria-kmc.mocprj");
+        var chain = entry.Project.Chains.Single();
+        var session = ProjectSession.CreateStandalone(
+            entry.Project with
+            {
+                Model = entry.Project.Model with { KineticTransitions = [] },
+            },
+            entry.Path,
+            entry.LastWrittenUtc);
+        var modified = new ProjectWorkspaceEntry(session);
+        using var editor = CreateEditor(modified, new TransitionPreviewService());
+        Assert.True(editor.RequestSelection(chain.Id.Value));
+        var detail = Assert.IsType<TransitionChainDetailViewModel>(editor.Detail);
+        Assert.False(detail.HasBoundTransitions);
+        Assert.False(detail.HasMatrices);
+
+        detail.Name = "Renamed without a bound transition";
+        var result = detail.Commit();
+
+        Assert.Equal(EditApplyOutcome.Applied, result.Outcome);
+        Assert.False(detail.HasUncommittedChanges);
+        Assert.False(detail.HasMatrices);
+        Assert.Contains("Bind a KMC or MMC transition", detail.MatrixExplanation, StringComparison.Ordinal);
+        Assert.DoesNotContain("unapplied changes", detail.MatrixExplanation, StringComparison.OrdinalIgnoreCase);
+    }
+
     [Fact]
     public async Task CraftedPreviewRendersOneMatrixPerPositionWithExactAxesAndValues()
     {
