@@ -52,6 +52,10 @@ public sealed class ChainMatrixPreviewTests
         Assert.Equal(3, detail.Matrices.Count);
         Assert.Contains("3 position matrix(es) for O migration (KMC)", detail.MatrixExplanation, StringComparison.Ordinal);
         Assert.DoesNotContain("unapplied changes", detail.MatrixExplanation, StringComparison.OrdinalIgnoreCase);
+        var kinetic = entry.Session.Project.Model.KineticTransitions.Single();
+        var preview = new TransitionPreviewService().TryCreatePreview(kinetic, entry.Session.Project, 1, 1, 1, out _);
+        Assert.NotNull(preview);
+        AssertMatricesMatch(detail, preview!, entry.Session.Project);
         Assert.Equal(undoDepth + 1, entry.Session.Document.UndoStack.Length);
     }
 
@@ -76,6 +80,10 @@ public sealed class ChainMatrixPreviewTests
         Assert.Contains("5 position matrix(es) for Vehicle forward (KMC)", detail.MatrixExplanation, StringComparison.Ordinal);
         Assert.DoesNotContain("unapplied changes", detail.MatrixExplanation, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(TransitionPattern.Custom, entry.Session.Project.Find(chain.Id)!.Pattern);
+        var kinetic = entry.Session.Project.Model.KineticTransitions.Single(candidate => candidate.Name == "Vehicle forward");
+        var preview = new TransitionPreviewService().TryCreatePreview(kinetic, entry.Session.Project, 1, 1, 1, out _);
+        Assert.NotNull(preview);
+        AssertMatricesMatch(detail, preview!, entry.Session.Project);
     }
 
     [Fact]
@@ -97,6 +105,10 @@ public sealed class ChainMatrixPreviewTests
         Assert.True(detail.HasMatrices);
         Assert.Equal(5, detail.Matrices.Count);
         Assert.DoesNotContain("unapplied changes", detail.MatrixExplanation, StringComparison.OrdinalIgnoreCase);
+        var kinetic = entry.Session.Project.Model.KineticTransitions.Single(candidate => candidate.Name == "Vehicle forward");
+        var preview = new TransitionPreviewService().TryCreatePreview(kinetic, entry.Session.Project, 1, 1, 1, out _);
+        Assert.NotNull(preview);
+        AssertMatricesMatch(detail, preview!, entry.Session.Project);
     }
 
     [Fact]
@@ -127,6 +139,10 @@ public sealed class ChainMatrixPreviewTests
         Assert.Equal(3, detail.Matrices.Count);
         Assert.Contains("3 position matrix(es) for O migration (KMC)", detail.MatrixExplanation, StringComparison.Ordinal);
         Assert.DoesNotContain("unapplied changes", detail.MatrixExplanation, StringComparison.OrdinalIgnoreCase);
+        var kinetic = modified.Session.Project.Model.KineticTransitions.Single();
+        var preview = new TransitionPreviewService().TryCreatePreview(kinetic, modified.Session.Project, 1, 1, 1, out _);
+        Assert.NotNull(preview);
+        AssertMatricesMatch(detail, preview!, modified.Session.Project);
         Assert.Equal(undoDepth + 1, modified.Session.Document.UndoStack.Length);
     }
 
@@ -355,6 +371,31 @@ public sealed class ChainMatrixPreviewTests
                 }
             });
 
+
+    private static void AssertMatricesMatch(
+        TransitionChainDetailViewModel detail,
+        TransitionPreview preview,
+        ProjectModel project)
+    {
+        var names = Names(project, preview.ParticleOrder);
+        Assert.Equal(preview.StateChangeMatrices.Length, detail.Matrices.Count);
+        for (var position = 0; position < detail.Matrices.Count; position++)
+        {
+            var matrix = detail.Matrices[position];
+            Assert.Equal(names, matrix.ColumnLabels.ToArray());
+            for (var donor = 0; donor < names.Length; donor++)
+            {
+                Assert.Equal(names[donor], matrix.Rows[donor].Label);
+                for (var acceptor = 0; acceptor < names.Length; acceptor++)
+                {
+                    Assert.Equal(
+                        preview.StateChangeMatrices[position][(donor * names.Length) + acceptor]
+                            .ToString(CultureInfo.InvariantCulture),
+                        matrix.Rows[donor].Cells[acceptor].Text);
+                }
+            }
+        }
+    }
 
     private static TransitionPreview CraftPreview(ProjectModel project, TransitionChain chain)
     {
