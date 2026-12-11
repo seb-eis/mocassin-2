@@ -22,6 +22,7 @@ using Mocassin.App.ViewModels.Editors.Sites;
 using Mocassin.App.ViewModels.Editors.Structure;
 using Mocassin.App.ViewModels.Editors.Transitions.StateChangeGroups;
 using Mocassin.App.ViewModels.Editors.Transitions.Chains;
+using Mocassin.App.ViewModels.Editors.Transitions.Kmc;
 using Mocassin.App.ViewModels.Editors.Transitions.StateChanges;
 using Mocassin.App.ViewModels.Documents;
 using Mocassin.App.ViewModels.Navigation;
@@ -130,7 +131,9 @@ internal static class AppServiceRegistration
         services.AddSingleton<IModelEditorFactory, StateChangeEditorViewModelFactory>();
         services.AddSingleton<IModelEditorFactory, StateChangeGroupEditorViewModelFactory>();
         services.AddSingleton<ITransitionPreviewService, TransitionPreviewService>();
+        services.AddSingleton<TransitionPathValidator>();
         services.AddSingleton<IModelEditorFactory, TransitionChainEditorViewModelFactory>();
+        services.AddSingleton<IModelEditorFactory, KineticTransitionEditorViewModelFactory>();
         services.AddSingleton<IModelEditorFactory, EnergyStableEditorViewModelFactory>();
         services.AddSingleton<IModelEditorFactory, EnergyUnstableEditorViewModelFactory>();
         services.AddSingleton<IModelEditorFactory, EnergyClustersEditorViewModelFactory>();
