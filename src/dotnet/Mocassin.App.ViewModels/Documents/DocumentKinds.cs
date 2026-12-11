@@ -63,6 +63,11 @@ internal static class DocumentKinds
     public const string ModelChains = "model.chains";
 
     /// <summary>
+    /// The kinetic-transition (KMC) editor document.
+    /// </summary>
+    public const string ModelKmcTransitions = "model.kmcTransitions";
+
+    /// <summary>
     /// The stable-environment form document.
     /// </summary>
     public const string ModelEnergyStable = "model.energyStable";

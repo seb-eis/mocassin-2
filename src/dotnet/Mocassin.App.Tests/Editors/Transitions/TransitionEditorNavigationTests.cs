@@ -5,6 +5,7 @@ using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Editors;
 using Mocassin.App.ViewModels.Editors.Navigation;
 using Mocassin.App.ViewModels.Editors.Transitions.Chains;
+using Mocassin.App.ViewModels.Editors.Transitions.Kmc;
 using Mocassin.App.ViewModels.Editors.Transitions.StateChangeGroups;
 using Mocassin.App.ViewModels.Editors.Transitions.StateChanges;
 using Mocassin.App.ViewModels.Navigation;
@@ -30,7 +31,7 @@ public sealed class TransitionEditorNavigationTests
 
         Assert.Equal(5, model.Length);
         Assert.Equal(
-            ["stateChange", "stateChangeGroup", "chain"],
+            ["stateChange", "stateChangeGroup", "chain", "kineticTransition"],
             transitions);
         Assert.Equal(["stableEnvironment", "unstableEnvironment", "cluster"], energy);
         Assert.Empty(model.Intersect(transitions, StringComparer.Ordinal));
@@ -63,6 +64,7 @@ public sealed class TransitionEditorNavigationTests
                     Assert.NotNull(shell.Commands.Find("model.open.stateChange"));
                     Assert.NotNull(shell.Commands.Find("model.open.stateChangeGroup"));
                     Assert.NotNull(shell.Commands.Find("model.open.chain"));
+                    Assert.NotNull(shell.Commands.Find("model.open.kineticTransition"));
 
                     var stateChange = entry.Project.StateChanges[0];
                     Assert.True(await shell.Navigation.NavigateToAsync(
@@ -101,11 +103,27 @@ public sealed class TransitionEditorNavigationTests
                     Assert.Equal(chain.Id.Value, chainDocument.Editor.Table.SelectedRow?.ObjectId);
                     Assert.IsType<TransitionChainDetailViewModel>(chainEditor.Detail);
 
+                    var kinetic = entry.Project.KineticTransitions.Single();
+                    Assert.True(await shell.Navigation.NavigateToAsync(
+                        new ModelPath(ModelEditorDomains.KineticTransition, kinetic.Id.Value),
+                        NavigationIntent.Activate));
+                    var kineticDocument = Assert.IsType<ModelEditorDocumentViewModel>(
+                        shell.Documents.ActiveDocument);
+                    var kineticEditor = Assert.IsType<KineticTransitionEditorViewModel>(kineticDocument.Editor);
+                    Assert.True(await shell.Navigation.NavigateToAsync(
+                        new ModelPath(ModelEditorDomains.KineticTransition, kinetic.Id.Value, "referencePath"),
+                        NavigationIntent.FocusProperty));
+                    Assert.Equal(kinetic.Id.Value, kineticDocument.Editor.Table.SelectedRow?.ObjectId);
+                    Assert.IsType<KineticTransitionDetailViewModel>(kineticEditor.Detail);
+
                     Assert.False(await shell.Navigation.NavigateToAsync(
                         new ModelPath(ModelEditorDomains.StateChange, Guid.NewGuid()),
                         NavigationIntent.SelectObject));
                     Assert.False(await shell.Navigation.NavigateToAsync(
                         new ModelPath(ModelEditorDomains.Chain, Guid.NewGuid()),
+                        NavigationIntent.SelectObject));
+                    Assert.False(await shell.Navigation.NavigateToAsync(
+                        new ModelPath(ModelEditorDomains.KineticTransition, Guid.NewGuid()),
                         NavigationIntent.SelectObject));
                 }
                 finally
@@ -141,6 +159,10 @@ public sealed class TransitionEditorNavigationTests
         Assert.Contains(
             transitions.ChildNodes,
             node => node.Key == "model.chain" && node.Path?.Domain == ModelEditorDomains.Chain);
+        Assert.Contains(
+            transitions.ChildNodes,
+            node => node.Key == "model.kineticTransition"
+                && node.Path?.Domain == ModelEditorDomains.KineticTransition);
     }
 
     [Fact]

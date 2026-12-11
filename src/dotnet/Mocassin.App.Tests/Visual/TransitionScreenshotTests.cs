@@ -11,10 +11,12 @@ using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Editors;
 using Mocassin.App.ViewModels.Editors.Matrix;
 using Mocassin.App.ViewModels.Editors.Transitions.Chains;
+using Mocassin.App.ViewModels.Editors.Transitions.Kmc;
 using Mocassin.App.ViewModels.Navigation;
 using Mocassin.App.ViewModels.Settings;
 using Mocassin.App.ViewModels.Shell;
 using Mocassin.App.Views.Editors.Matrix;
+using Mocassin.App.Views.Editors.Transitions.Kmc;
 using Mocassin.App.Views.Shell;
 using Mocassin.App.Views.Theming;
 using Mocassin.Core.Diagnostics;
@@ -48,6 +50,12 @@ public sealed class TransitionScreenshotTests
                     "transition-chain-matrix-highcontrast",
                     HighContrast(),
                     scrollToMatrix: true);
+                await CaptureKmcAsync("kinetic-transition-light", Light());
+                await CaptureKmcAsync("kinetic-transition-dark", Dark());
+                await CaptureKmcAsync("kinetic-transition-highcontrast", HighContrast());
+                await CaptureKmcAsync("kinetic-path-light", Light(), scrollToPath: true);
+                await CaptureKmcAsync("kinetic-path-dark", Dark(), scrollToPath: true);
+                await CaptureKmcAsync("kinetic-path-highcontrast", HighContrast(), scrollToPath: true);
             });
 
 
@@ -129,6 +137,67 @@ public sealed class TransitionScreenshotTests
                 var scroll = window.GetVisualDescendants().OfType<ScrollViewer>()
                     .First(candidate => candidate.Name == "detailScroll");
                 scroll.ScrollToEnd();
+                HeadlessSession.Pump(window);
+            }
+
+            HeadlessSession.Pump(window);
+            using var frame = window.CaptureRenderedFrame()
+                ?? throw new InvalidOperationException("The headless window did not produce a frame.");
+            var path = BaselinePath(name);
+            if (Environment.GetEnvironmentVariable(regenerateVariable) == "1")
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                frame.Save(path, PngBitmapEncoderOptions.Default);
+                return;
+            }
+
+            Assert.True(File.Exists(path), $"Missing screenshot baseline {path}. Set {regenerateVariable}=1 to create it.");
+            using var baseline = new Bitmap(path);
+            Assert.Equal(baseline.PixelSize, frame.PixelSize);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+
+    private static async Task CaptureKmcAsync(
+        string name,
+        AppSettings settings,
+        bool scrollToPath = false)
+    {
+        using var workspace = new TempWorkspace();
+        using var host = AppHost.Build(new AppStartupOptions { DataDirectory = workspace.Path });
+        var window = host.Services.GetRequiredService<ShellWindow>();
+        new AvaloniaThemeApplier().Apply(settings);
+        window.Width = 1280;
+        window.Height = 900;
+        window.Show();
+        HeadlessSession.Pump(window);
+        try
+        {
+            var shell = Assert.IsType<ShellViewModel>(window.DataContext);
+            var entry = await ProjectFixtures.LoadAsync("samples", "transitions", "ceria-kmc.mocprj");
+            shell.Workspace.Add(entry);
+            HeadlessSession.Pump(window);
+            Assert.True(await shell.Navigation.NavigateToAsync(
+                new ModelPath(ModelEditorDomains.KineticTransition, Guid.Empty),
+                NavigationIntent.Activate));
+            HeadlessSession.Pump(window);
+
+            var document = Assert.IsType<ModelEditorDocumentViewModel>(shell.Documents.ActiveDocument);
+            var editor = Assert.IsType<KineticTransitionEditorViewModel>(document.Editor);
+            var transition = entry.Project.KineticTransitions.Single();
+            Assert.True(editor.RequestSelection(transition.Id.Value));
+            HeadlessSession.Pump(window);
+            var detail = Assert.IsType<KineticTransitionDetailViewModel>(editor.Detail);
+            Assert.True(detail.HasProjection);
+
+            if (scrollToPath)
+            {
+                var projection = window.GetVisualDescendants().OfType<KineticPathProjectionControl>().Single();
+                projection.BringIntoView();
                 HeadlessSession.Pump(window);
             }
 

@@ -723,7 +723,9 @@ reaches the Add footer and then the detail pane's first field. The cluster mini 
 preview cards use the same `CardBackground`/`RadiusCard`/4 px rhythm; both previews are read-only, not focus
 stops, and carry text equivalents. The read-only 24B matrix preview is also a card with the same rhythm and
 `BorderBrush` cell borders; it is a single `Table` automation object rather than a focus stop, and the later 25A3
-editable matrix reuses the control and adds the focus ring and roving active cell.
+editable matrix reuses the control and adds the focus ring and roving active cell. The KMC path editor and 2D
+projection use the same card rhythm; projection points carry a glyph plus an index, with a text alternative below,
+so stability is never colour-only.
 
 ## 8. Console tab model
 

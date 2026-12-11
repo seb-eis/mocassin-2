@@ -64,7 +64,7 @@ The document key is `(Kind, ProjectScopeId)`:
 - `project.overview`
 - `project.json`
 - `model.particles`, `model.particleSets`, `model.structure`, `model.sites`, `model.dummyPositions` (24A)
-- `model.stateChanges`, `model.stateChangeGroups`, `model.chains` (24B slices 1–2)
+- `model.stateChanges`, `model.stateChangeGroups`, `model.chains`, `model.kmcTransitions` (24B slices 1–3)
 
 Later steps add further `model.*` and other document kinds without changing the key shape. The tab strip is one global
 collection; the project switcher activates a project's last document. The welcome document closes when the first
@@ -133,23 +133,23 @@ projection, and its detail editors.
 - **Editor fraction.** `layout.editorFraction` is shell-owned layout state (`IEditorPaneLayout`, implemented by
   `ShellRegionsViewModel`). One serialized writer persists it; open editors observe it and write a splitter drag
   back through the shared state, so Reset Layout and Apply reach every open editor.
-- **Services.** `AddMocassinModelEditors` registers `IStructurePreviewService`, `IStructureValidator`, and
-  `ITransitionPreviewService` as singletons, the editor factories, two navigation target providers, two explorer
-  node providers, and two Model-menu command registrars. `AppHost` registers every
+- **Services.** `AddMocassinModelEditors` registers `IStructurePreviewService`, `IStructureValidator`,
+  `ITransitionPreviewService`, and `TransitionPathValidator` as singletons, the editor factories, two navigation
+  target providers, two explorer node providers, and two Model-menu command registrars. `AppHost` registers every
   `ModelEditorCommandRegistrar` it resolves, so the 24A and 24B command sets do not replace each other.
   `Mocassin.App.ViewModels` gains a direct `Mocassin.Symmetry` project reference; the editor consumes spec-02
   services and never re-derives exact symmetry or a resolved path.
 
-## Transition editors (24B slices 1–2)
+## Transition editors (24B slices 1–3)
 
-24B keeps the same master-detail framework and adds the state-change, state-change-group, and transition-chain
-documents. The descriptor lists are disjoint:
+24B keeps the same master-detail framework and adds the state-change, state-change-group, transition-chain, and
+KMC-transition documents. The descriptor lists are disjoint:
 
 - `ModelEditorDomains.AllModel`: the five 24A descriptors, claimed by the `Model` explorer root and its navigation
   provider/registrar.
 - `ModelEditorDomains.AllTransitions`: the implemented 24B descriptors (`stateChange`, `stateChangeGroup`,
-  `chain`), claimed by the `Transitions` explorer root and its own navigation provider/registrar. Later 24B slices
-  append the KMC and MMC descriptors here.
+  `chain`, `kineticTransition`), claimed by the `Transitions` explorer root and its own navigation
+  provider/registrar. The later 24B slice appends the MMC descriptor here.
 - `ModelEditorDomains.All`: the concatenation, used only by `Find(domain)` lookups; no provider claims it, so
   `NavigationService.ValidateProviders` never sees a duplicate domain.
 
@@ -177,11 +177,21 @@ documents. The descriptor lists are disjoint:
   both axis labels, highlighted cells, tooltips, and an explanatory note. The read-only preview exposes the
   `Table` automation role through a custom peer and is not a focus stop. The later 25A3 site-energy editor reuses
   the same control for editable cells; the preview adds no selection, sorting, or editing.
+- **KMC transitions.** The table shows name, chain, path length, advisory expanded count, stability summary,
+  and reverse-link count. The detail restricts the chain to kinetic-compatible patterns, offers an optional
+  same-kind reverse link (`TRN018`/`TRN027`), and edits the ordered reference path: three expression fields or
+  "Use site" per point, add/remove/insert, derive-from-chain length, and ordered auto-fill from selected reference
+  sites. Each point shows a stability glyph and word plus its resolved owning site; the 2D projection uses the
+  shared `SiteProjection` helper and carries the same text alternative. Expanded count and expected rules come
+  from `ITransitionPreviewService` at `(1,1,1)`; resolved positions come from `TransitionPathResolver`/the shared
+  preview, never a re-derived symmetry calculation. `TransitionPathValidator.Validate(candidate.Model)` runs
+  synchronously before commit, so an invalid candidate changes nothing; Core validation still runs through
+  `ProjectEditor`.
 - **Shared corrections.** `ModelEditorViewModel` exposes `IsUsageBannerVisible`, so a standalone "Show usages"
   request shows the dependents banner without a prior blocked delete. `EditorKeyGestures.ApplyOnEnter` ignores an
   open `ComboBox` (`IsDropDownOpen`) so `Enter` commits the highlighted item instead of the form.
-- **Not yet available.** The KMC/MMC transition editors, their path and exchange previews, and the compile
-  preview are later 24B slices; no editor document is registered for those domains yet.
+- **Not yet available.** The MMC transition editor, exchange preview, summary/compile preview, and the final
+  slice-6 checks are later 24B work; no MMC editor document is registered yet.
 
 ## Energy editors (25A1/25A2)
 

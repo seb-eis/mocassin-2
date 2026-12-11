@@ -47,8 +47,7 @@ internal static class ModelEditorDomains
     public const string StateChangeGroup = "stateChangeGroup";
 
     /// <summary>
-    /// The kinetic-transition domain. Its editor arrives in a later slice; the domain string is already the
-    /// diagnostic and usage domain.
+    /// The kinetic-transition domain. The domain string is also the diagnostic and usage domain.
     /// </summary>
     public const string KineticTransition = "kineticTransition";
 
@@ -214,14 +213,25 @@ internal static class ModelEditorDomains
         "transition chain");
 
     /// <summary>
-    /// Gets every implemented transition descriptor in explorer order. Later 24B slices append KMC and MMC
-    /// descriptors here; each slice registers the matching editor factory.
+    /// Gets the kinetic-transition editor descriptor.
+    /// </summary>
+    public static ModelEditorDescriptor KineticTransitions { get; } = new(
+        KineticTransition,
+        DocumentKinds.ModelKmcTransitions,
+        "KMC transitions",
+        "No kinetic transitions yet — add one after a kinetic-compatible chain exists.",
+        "kinetic transition");
+
+    /// <summary>
+    /// Gets every implemented transition descriptor in explorer order. Later 24B slices append the MMC
+    /// descriptor here; each slice registers the matching editor factory.
     /// </summary>
     public static IReadOnlyList<ModelEditorDescriptor> AllTransitions { get; } =
     [
         StateChanges,
         StateChangeGroups,
         Chains,
+        KineticTransitions,
     ];
 
     /// <summary>
