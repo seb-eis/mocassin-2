@@ -18,6 +18,7 @@ using Mocassin.App.ViewModels.Settings;
 using Mocassin.App.ViewModels.Shell;
 using Mocassin.App.Views.Editors.Matrix;
 using Mocassin.App.Views.Editors.Transitions.Kmc;
+using Mocassin.App.Views.Editors.Transitions.Preview;
 using Mocassin.App.Views.Shell;
 using Mocassin.App.Views.Theming;
 using Mocassin.Core.Diagnostics;
@@ -63,6 +64,9 @@ public sealed class TransitionScreenshotTests
                 await CaptureMmcAsync("mmc-matrix-light", Light(), scrollToMatrix: true);
                 await CaptureMmcAsync("mmc-matrix-dark", Dark(), scrollToMatrix: true);
                 await CaptureMmcAsync("mmc-matrix-highcontrast", HighContrast(), scrollToMatrix: true);
+                await CaptureCompileAsync("kinetic-compile-light", Light());
+                await CaptureCompileAsync("kinetic-compile-dark", Dark());
+                await CaptureCompileAsync("kinetic-compile-highcontrast", HighContrast());
             });
 
 
@@ -270,6 +274,62 @@ public sealed class TransitionScreenshotTests
             }
 
             HeadlessSession.Pump(window);
+            using var frame = window.CaptureRenderedFrame()
+                ?? throw new InvalidOperationException("The headless window did not produce a frame.");
+            var path = BaselinePath(name);
+            if (Environment.GetEnvironmentVariable(regenerateVariable) == "1")
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                frame.Save(path, PngBitmapEncoderOptions.Default);
+                return;
+            }
+
+            Assert.True(File.Exists(path), $"Missing screenshot baseline {path}. Set {regenerateVariable}=1 to create it.");
+            using var baseline = new Bitmap(path);
+            Assert.Equal(baseline.PixelSize, frame.PixelSize);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+
+    private static async Task CaptureCompileAsync(string name, AppSettings settings)
+    {
+        using var workspace = new TempWorkspace();
+        using var host = AppHost.Build(new AppStartupOptions { DataDirectory = workspace.Path });
+        var window = host.Services.GetRequiredService<ShellWindow>();
+        new AvaloniaThemeApplier().Apply(settings);
+        window.Width = 1280;
+        window.Height = 900;
+        window.Show();
+        HeadlessSession.Pump(window);
+        try
+        {
+            var shell = Assert.IsType<ShellViewModel>(window.DataContext);
+            var entry = await ProjectFixtures.LoadAsync("samples", "simulations", "ceria-kmc.mocprj");
+            shell.Workspace.Add(entry);
+            HeadlessSession.Pump(window);
+            Assert.True(await shell.Navigation.NavigateToAsync(
+                new ModelPath(ModelEditorDomains.KineticTransition, Guid.Empty),
+                NavigationIntent.Activate));
+            HeadlessSession.Pump(window);
+
+            var document = Assert.IsType<ModelEditorDocumentViewModel>(shell.Documents.ActiveDocument);
+            var editor = Assert.IsType<KineticTransitionEditorViewModel>(document.Editor);
+            var transition = entry.Project.KineticTransitions.Single();
+            Assert.True(editor.RequestSelection(transition.Id.Value));
+            HeadlessSession.Pump(window);
+            var detail = Assert.IsType<KineticTransitionDetailViewModel>(editor.Detail);
+            var panel = detail.CompilePreview;
+            Assert.NotNull(panel);
+            await panel.RunCommand.ExecuteAsync(null);
+            Assert.True(panel.HasPreview);
+            var view = window.GetVisualDescendants().OfType<TransitionCompilePreviewPanelView>().Single();
+            view.BringIntoView();
+            HeadlessSession.Pump(window);
+
             using var frame = window.CaptureRenderedFrame()
                 ?? throw new InvalidOperationException("The headless window did not produce a frame.");
             var path = BaselinePath(name);

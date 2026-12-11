@@ -135,13 +135,14 @@ projection, and its detail editors.
   `ShellRegionsViewModel`). One serialized writer persists it; open editors observe it and write a splitter drag
   back through the shared state, so Reset Layout and Apply reach every open editor.
 - **Services.** `AddMocassinModelEditors` registers `IStructurePreviewService`, `IStructureValidator`,
-  `ITransitionPreviewService`, and `TransitionPathValidator` as singletons, the editor factories, two navigation
-  target providers, two explorer node providers, and two Model-menu command registrars. `AppHost` registers every
+  `ITransitionPreviewService`, `TransitionPathValidator`, `TransitionRulePreviewService`, and the app-internal
+  `ITransitionRulePreviewSource` as singletons, the editor factories, two navigation target providers, two explorer
+  node providers, and two Model-menu command registrars. `AppHost` registers every
   `ModelEditorCommandRegistrar` it resolves, so the 24A and 24B command sets do not replace each other.
   `Mocassin.App.ViewModels` gains a direct `Mocassin.Symmetry` project reference; the editor consumes spec-02
   services and never re-derives exact symmetry or a resolved path.
 
-## Transition editors (24B slices 1–4)
+## Transition editors (24B slices 1–5)
 
 24B keeps the same master-detail framework and adds the state-change, state-change-group, transition-chain,
 KMC-transition, and MMC-transition documents. The descriptor lists are disjoint:
@@ -198,8 +199,16 @@ KMC-transition, and MMC-transition documents. The descriptor lists are disjoint:
   is the shared `TransitionPreview` output rendered by `MatrixControl`, with `ParticleOrder` on both axes; an
   unavailable preview shows the explanation rather than zeros. The synchronous path gate and the Core `TRN012`
   group-stability rule block a candidate with an error.
-- **Not yet available.** The summary panel, real-compiler compile preview, and the final slice-6 checks are later
-  24B work.
+- **Summary and compiler preview.** KMC and MMC details host the shared transition summary: chain and position
+  count, `TransitionPreview.ExpandedPaths.Length`, `ExpectedRuleCount` labelled before conservation filtering, the
+  derived automatic inverse, the reverse-link state, and the transition-filtered validation state. The real
+  compiler preview is an explicit, cancellable run through the additive `Mocassin.Packages.Transitions`
+  `TransitionRulePreviewService`; the app's per-document `TransitionCompilePreviewController` caches one preview per
+  immutable `Project` reference, filters collections/rules by the selected `TransitionRef`, and marks the cache
+  stale on edit/undo/redo/replace but not on save. The panel shows decoded S0/S1/S2 nodes (void as ∅), movement,
+  charge-transport vectors, inverse flags, project-wide rejection counters, `CMP009` only when emitted, and the
+  no-simulation/no-collection explanations. The run is off the UI thread and a failure leaves the project unchanged.
+- **Not yet available.** The final slice-6 tutorial/release checks are later 24B work.
 
 ## Energy editors (25A1/25A2)
 

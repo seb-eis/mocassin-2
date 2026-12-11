@@ -6,6 +6,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.Input;
 using Mocassin.App.ViewModels.Editors.Matrix;
 using Mocassin.App.ViewModels.Editors.ReferencePicker;
+using Mocassin.App.ViewModels.Editors.Transitions.Preview;
 using Mocassin.App.ViewModels.Editors.Transitions.Chains;
 using Mocassin.Core.Diagnostics;
 using Mocassin.Core.Editing;
@@ -22,7 +23,7 @@ namespace Mocassin.App.ViewModels.Editors.Transitions.Mmc;
 /// The MMC-transition detail: Metropolis-compatible chain, stable site A/B reference pickers, optional same-kind
 /// reverse link, same-site explanation, exchange-matrix preview, and the synchronous path gate.
 /// </summary>
-internal sealed partial class MetropolisTransitionDetailViewModel : ModelDetailViewModel
+internal sealed partial class MetropolisTransitionDetailViewModel : ModelDetailViewModel, IDisposable
 {
     private ProjectModel project;
     private readonly ITransitionPreviewService previewService;
@@ -38,6 +39,7 @@ internal sealed partial class MetropolisTransitionDetailViewModel : ModelDetailV
     private string? definitionError;
     private string matrixExplanation = string.Empty;
     private ImmutableArray<Diagnostic> validationDiagnostics = [];
+    private TransitionPreview? currentPreview;
 
     /// <summary>
     /// Initializes an MMC-transition detail.
@@ -46,16 +48,22 @@ internal sealed partial class MetropolisTransitionDetailViewModel : ModelDetailV
     /// <param name="project">The current project snapshot.</param>
     /// <param name="previewService">The shared transition preview service.</param>
     /// <param name="pathValidator">The symmetry path validator.</param>
+    /// <param name="compileController">The optional per-document compiler-preview controller.</param>
     public MetropolisTransitionDetailViewModel(
         MetropolisTransition transition,
         ProjectModel project,
         ITransitionPreviewService previewService,
-        TransitionPathValidator pathValidator)
+        TransitionPathValidator pathValidator,
+        TransitionCompilePreviewController? compileController = null)
         : base(transition.Id.Value)
     {
         this.project = project ?? throw new ArgumentNullException(nameof(project));
         this.previewService = previewService ?? throw new ArgumentNullException(nameof(previewService));
         this.pathValidator = pathValidator ?? throw new ArgumentNullException(nameof(pathValidator));
+        Summary = new TransitionSummaryViewModel();
+        CompilePreview = compileController is null
+            ? null
+            : new TransitionCompilePreviewPanelViewModel(compileController);
         name = transition.Name;
         ChainPicker = new ReferencePickerViewModel<TransitionChainId>("Select a transition chain");
         SiteAPicker = new ReferencePickerViewModel<CellSiteId>("Select stable site A");
@@ -95,6 +103,12 @@ internal sealed partial class MetropolisTransitionDetailViewModel : ModelDetailV
             }
         }
     }
+
+    /// <summary>Gets the shared transition summary.</summary>
+    public TransitionSummaryViewModel Summary { get; }
+
+    /// <summary>Gets the compiler preview panel, or null in lightweight tests.</summary>
+    public TransitionCompilePreviewPanelViewModel? CompilePreview { get; }
 
     /// <summary>Gets the exchange matrices.</summary>
     public ObservableCollection<MatrixViewModel> Matrices { get; } = [];
@@ -316,7 +330,14 @@ internal sealed partial class MetropolisTransitionDetailViewModel : ModelDetailV
         RefreshPickers();
         RefreshValidation();
         RefreshPreview();
+        UpdateCompilePreview();
     }
+
+    /// <inheritdoc />
+    public void Dispose() => CompilePreview?.Dispose();
+
+    private void UpdateCompilePreview() =>
+        CompilePreview?.Update(project, TransitionRef.From(MetropolisTransitionId.Create(ObjectId)));
 
     /// <inheritdoc />
     protected override void OnCanApplyChanged() => ClearReverseCommand.NotifyCanExecuteChanged();
@@ -342,6 +363,7 @@ internal sealed partial class MetropolisTransitionDetailViewModel : ModelDetailV
 
         RefreshValidation();
         RefreshPreview();
+        UpdateCompilePreview();
         OnPropertyChanged(nameof(IsSameSite));
         OnPropertyChanged(nameof(SameSiteExplanation));
         OnPropertyChanged(nameof(HasSameSiteExplanation));
@@ -393,6 +415,13 @@ internal sealed partial class MetropolisTransitionDetailViewModel : ModelDetailV
             ReversePicker.Selected?.Value);
         return true;
     }
+
+    private void RefreshSummary() =>
+        Summary.Update(
+            CurrentChain,
+            currentPreview,
+            ReversePicker.Selected is not null,
+            validationDiagnostics);
 
     private void RefreshPickers()
     {
@@ -476,6 +505,7 @@ internal sealed partial class MetropolisTransitionDetailViewModel : ModelDetailV
             ReverseError = ValidateReverse(ReversePicker.Selected?.Value);
             ReverseWarning = null;
             OnPropertyChanged(nameof(ValidationDiagnostics));
+            RefreshSummary();
             NotifyCanApplyChanged();
             return;
         }
@@ -507,6 +537,7 @@ internal sealed partial class MetropolisTransitionDetailViewModel : ModelDetailV
             .Where(diagnostic => !IsOwned(diagnostic))
             .ToArray();
         DefinitionError = unowned.Length == 0 ? null : FormatDiagnostics(unowned);
+        RefreshSummary();
         NotifyCanApplyChanged();
     }
 
@@ -516,12 +547,15 @@ internal sealed partial class MetropolisTransitionDetailViewModel : ModelDetailV
         if (!TryBuildTransition(out var transition))
         {
             MatrixExplanation = "Complete the transition fields to see the exchange matrices.";
+            currentPreview = null;
+            RefreshSummary();
             OnPropertyChanged(nameof(HasMatrices));
             return;
         }
 
         var candidate = BuildCandidateProject(project, transition);
         var preview = previewService.TryCreatePreview(transition, candidate, 1, 1, 1, out var diagnostics);
+        currentPreview = preview;
         if (preview is null)
         {
             MatrixExplanation = diagnostics.IsDefaultOrEmpty
@@ -532,6 +566,7 @@ internal sealed partial class MetropolisTransitionDetailViewModel : ModelDetailV
                 MatrixExplanation = "The exchange matrix is unavailable for this transition.";
             }
 
+            RefreshSummary();
             OnPropertyChanged(nameof(HasMatrices));
             return;
         }
@@ -539,6 +574,7 @@ internal sealed partial class MetropolisTransitionDetailViewModel : ModelDetailV
         if (!TransitionChainMatrixBuilder.TryBuild(preview, project, out var matrices, out var error))
         {
             MatrixExplanation = error ?? "The exchange matrix cannot be displayed.";
+            RefreshSummary();
             OnPropertyChanged(nameof(HasMatrices));
             return;
         }
@@ -551,6 +587,7 @@ internal sealed partial class MetropolisTransitionDetailViewModel : ModelDetailV
         MatrixExplanation = string.Create(
             CultureInfo.InvariantCulture,
             $"{Matrices.Count} position matrix(es) for {transition.Name}; rows are donors, columns are acceptors.");
+        RefreshSummary();
         OnPropertyChanged(nameof(HasMatrices));
     }
 

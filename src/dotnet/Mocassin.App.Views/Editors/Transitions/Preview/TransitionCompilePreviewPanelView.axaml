@@ -1,0 +1,81 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Mocassin.App.ViewModels.Editors.Transitions.Preview"
+             xmlns:automation="using:Avalonia.Automation"
+             x:Class="Mocassin.App.Views.Editors.Transitions.Preview.TransitionCompilePreviewPanelView"
+             x:CompileBindings="False"
+             x:DataType="vm:TransitionCompilePreviewPanelViewModel">
+  <Border Background="{DynamicResource Mocassin.CardBackground}"
+          BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+          BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+          CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+          Padding="10">
+    <StackPanel Spacing="6">
+      <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+        <TextBlock Text="Real compiler preview" FontWeight="SemiBold" VerticalAlignment="Center" />
+        <Button Grid.Column="1" Content="Run preview" Command="{Binding RunCommand}"
+                automation:AutomationProperties.Name="Run compiler preview" />
+        <Button Grid.Column="2" Content="Cancel" Command="{Binding CancelCommand}"
+                automation:AutomationProperties.Name="Cancel compiler preview" />
+      </Grid>
+      <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsRunning}"
+                   automation:AutomationProperties.Name="Compiler preview progress" />
+      <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap"
+                 automation:AutomationProperties.Name="Compiler preview status" />
+      <TextBlock Text="The project changed; run the preview again."
+                 IsVisible="{Binding HasStaleMessage}"
+                 Foreground="{DynamicResource Mocassin.WarningForeground}"
+                 automation:AutomationProperties.Name="Compiler preview stale warning" />
+      <TextBlock Text="{Binding ModelSignatureText}" IsVisible="{Binding HasModelSignature}"
+                 Classes="caption" TextWrapping="Wrap"
+                 automation:AutomationProperties.Name="Compiler model signature" />
+      <TextBlock Text="{Binding ProjectCounterText}" IsVisible="{Binding HasProjectCounterText}"
+                 TextWrapping="Wrap"
+                 automation:AutomationProperties.Name="Project-wide rejection counters" />
+      <TextBlock Text="{Binding NoSimulationText}" IsVisible="{Binding HasNoSimulationText}"
+                 TextWrapping="Wrap"
+                 automation:AutomationProperties.Name="No simulation explanation" />
+      <TextBlock Text="{Binding Cmp009Text}" IsVisible="{Binding HasCmp009}"
+                 Foreground="{DynamicResource Mocassin.WarningForeground}" TextWrapping="Wrap"
+                 automation:AutomationProperties.Name="CMP009 warning" />
+      <TextBlock Text="{Binding NoCollectionText}" IsVisible="{Binding HasNoCollectionText}"
+                 TextWrapping="Wrap"
+                 automation:AutomationProperties.Name="No collection explanation" />
+
+      <TextBlock Text="Collections" FontWeight="SemiBold" IsVisible="{Binding HasPreview}" />
+      <ItemsControl ItemsSource="{Binding Collections}"
+                    automation:AutomationProperties.Name="Compiled transition collections">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate><TextBlock Text="{Binding Text}" TextWrapping="Wrap" /></DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <TextBlock Text="Rules" FontWeight="SemiBold" IsVisible="{Binding HasPreview}" />
+      <ItemsControl ItemsSource="{Binding Rules}"
+                    automation:AutomationProperties.Name="Compiled transition rules">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:TransitionCompileRuleRowViewModel">
+            <StackPanel Spacing="1" Margin="0,3">
+              <TextBlock Text="{Binding HeaderText}" FontWeight="SemiBold" TextWrapping="Wrap" />
+              <TextBlock Text="{Binding NodeText}" TextWrapping="Wrap" />
+              <TextBlock Text="{Binding MovementText}" Classes="caption" TextWrapping="Wrap" />
+              <TextBlock Text="{Binding ChargeTransportText}" Classes="caption" TextWrapping="Wrap" />
+            </StackPanel>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <ItemsControl ItemsSource="{Binding Diagnostics}"
+                    automation:AutomationProperties.Name="Compiler preview diagnostics">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:TransitionCompileDiagnosticRowViewModel">
+            <StackPanel Spacing="1">
+              <TextBlock Text="{Binding Code}" FontWeight="SemiBold" />
+              <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Classes="caption" />
+            </StackPanel>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+  </Border>
+</UserControl>

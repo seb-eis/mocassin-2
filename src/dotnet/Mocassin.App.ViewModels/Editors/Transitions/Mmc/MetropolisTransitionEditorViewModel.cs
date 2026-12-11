@@ -4,12 +4,14 @@ using System.Collections.Immutable;
 using System.Globalization;
 using Mocassin.App.ViewModels.Editing;
 using Mocassin.App.ViewModels.Editors.ModelTable;
+using Mocassin.App.ViewModels.Editors.Transitions.Preview;
 using Mocassin.App.ViewModels.Projects;
 using Mocassin.App.ViewModels.Shell;
 using Mocassin.Core.Diagnostics;
 using Mocassin.Core.Ids;
 using Mocassin.Core.Model.Structure;
 using Mocassin.Core.Model.Transitions;
+using Mocassin.Packages.Transitions;
 using Mocassin.Symmetry.Transitions;
 using ProjectModel = Mocassin.Core.Project.Project;
 
@@ -35,6 +37,7 @@ internal sealed class MetropolisTransitionEditorViewModel : ModelEditorViewModel
 
     private readonly ITransitionPreviewService previewService;
     private readonly TransitionPathValidator pathValidator;
+    private readonly TransitionCompilePreviewController compileController;
     private string? lastEditError;
 
     /// <summary>
@@ -44,15 +47,19 @@ internal sealed class MetropolisTransitionEditorViewModel : ModelEditorViewModel
     /// <param name="layout">The shell-owned editor pane layout.</param>
     /// <param name="previewService">The shared transition preview service.</param>
     /// <param name="pathValidator">The symmetry path validator.</param>
+    /// <param name="rulePreviewSource">The optional app-internal compiler-preview source.</param>
     public MetropolisTransitionEditorViewModel(
         ProjectSession session,
         IEditorPaneLayout layout,
         ITransitionPreviewService previewService,
-        TransitionPathValidator pathValidator)
+        TransitionPathValidator pathValidator,
+        ITransitionRulePreviewSource? rulePreviewSource = null)
         : base(session, ModelEditorDomains.MetropolisTransitions, layout)
     {
         this.previewService = previewService ?? throw new ArgumentNullException(nameof(previewService));
         this.pathValidator = pathValidator ?? throw new ArgumentNullException(nameof(pathValidator));
+        compileController = new TransitionCompilePreviewController(
+            rulePreviewSource ?? new TransitionRulePreviewSource(new TransitionRulePreviewService()));
         Table.SetColumns(Columns);
         RebuildRows();
     }
@@ -108,7 +115,7 @@ internal sealed class MetropolisTransitionEditorViewModel : ModelEditorViewModel
 
     /// <inheritdoc />
     protected override ModelDetailViewModel? CreateDetailFor(MetropolisTransition model) =>
-        new MetropolisTransitionDetailViewModel(model, Project, previewService, pathValidator);
+        new MetropolisTransitionDetailViewModel(model, Project, previewService, pathValidator, compileController);
 
     /// <inheritdoc />
     protected override void AddCore()
@@ -212,6 +219,15 @@ internal sealed class MetropolisTransitionEditorViewModel : ModelEditorViewModel
         }
 
         RequestSelection(transition.Id.Value);
+    }
+
+    /// <inheritdoc />
+    protected override void OnDisposed()
+    {
+        if (Detail is IDisposable disposable)
+        {
+            disposable.Dispose();
+        }
     }
 
     private int TotalTransitionCount()

@@ -111,6 +111,7 @@ internal sealed partial class KineticTransitionDetailViewModel
         }
 
         resolvedPositions = computation.ResolvedPath;
+        currentPreview = computation.Preview;
         ExpandedPathCount = computation.Preview?.ExpandedPaths.Length ?? 0;
         ExpectedRuleCount = computation.Preview?.ExpectedRuleCount ?? 0;
         StabilitySummary = KineticTransitionRules.StabilitySummary(resolvedPositions);
@@ -124,6 +125,7 @@ internal sealed partial class KineticTransitionDetailViewModel
                 ? $"{error.Code}: {error.Message}"
                 : "Preview unavailable.";
         RebuildProjection();
+        RefreshSummary();
         OnPropertyChanged(nameof(PathLength));
         OnPropertyChanged(nameof(ProjectionPoints));
         OnPropertyChanged(nameof(ExpandedPathCountText));
@@ -138,13 +140,22 @@ internal sealed partial class KineticTransitionDetailViewModel
         }
 
         resolvedPositions = [];
+        currentPreview = null;
         ExpandedPathCount = 0;
         ExpectedRuleCount = 0;
         StabilitySummary = "—";
         PreviewStatus = status;
         RebuildProjection();
+        RefreshSummary();
         OnPropertyChanged(nameof(ProjectionPoints));
     }
+
+    private void RefreshSummary() =>
+        Summary.Update(
+            CurrentChain,
+            currentPreview,
+            ReversePicker.Selected is not null,
+            validationDiagnostics);
 
     private void RebuildProjection()
     {

@@ -35,6 +35,7 @@ internal sealed partial class KineticTransitionDetailViewModel
             OnPropertyChanged(nameof(HasPathError));
             OnPropertyChanged(nameof(ValidationDiagnostics));
             OnPropertyChanged(nameof(PathLength));
+            RefreshSummary();
             NotifyCanApplyChanged();
             return;
         }

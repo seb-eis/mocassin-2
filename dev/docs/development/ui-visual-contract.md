@@ -726,7 +726,9 @@ stops, and carry text equivalents. The read-only 24B matrix preview is also a ca
 editable matrix reuses the control and adds the focus ring and roving active cell. The KMC path editor and 2D
 projection use the same card rhythm; projection points carry a glyph plus an index, with a text alternative below,
 so stability is never colour-only. The MMC same-site explanation uses the success card role; the exchange matrices
-reuse the read-only matrix card and table role.
+reuse the read-only matrix card and table role. The summary and compiler-preview cards use the same card rhythm;
+the preview is read-only, carries a visible progress state while running, and keeps project-wide counters visually
+distinct from the selected transition's own counts.
 
 ## 8. Console tab model
 
