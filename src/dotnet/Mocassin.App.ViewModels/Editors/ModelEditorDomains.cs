@@ -52,8 +52,7 @@ internal static class ModelEditorDomains
     public const string KineticTransition = "kineticTransition";
 
     /// <summary>
-    /// The Metropolis-transition domain. Its editor arrives in a later slice; the domain string is already the
-    /// diagnostic and usage domain.
+    /// The Metropolis-transition domain. The domain string is also the diagnostic and usage domain.
     /// </summary>
     public const string MetropolisTransition = "metropolisTransition";
 
@@ -223,8 +222,17 @@ internal static class ModelEditorDomains
         "kinetic transition");
 
     /// <summary>
-    /// Gets every implemented transition descriptor in explorer order. Later 24B slices append the MMC
-    /// descriptor here; each slice registers the matching editor factory.
+    /// Gets the Metropolis-transition editor descriptor.
+    /// </summary>
+    public static ModelEditorDescriptor MetropolisTransitions { get; } = new(
+        MetropolisTransition,
+        DocumentKinds.ModelMmcTransitions,
+        "MMC transitions",
+        "No Metropolis transitions yet — add one after a Metropolis-compatible chain exists.",
+        "metropolis transition");
+
+    /// <summary>
+    /// Gets every implemented transition descriptor in explorer order.
     /// </summary>
     public static IReadOnlyList<ModelEditorDescriptor> AllTransitions { get; } =
     [
@@ -232,6 +240,7 @@ internal static class ModelEditorDomains
         StateChangeGroups,
         Chains,
         KineticTransitions,
+        MetropolisTransitions,
     ];
 
     /// <summary>

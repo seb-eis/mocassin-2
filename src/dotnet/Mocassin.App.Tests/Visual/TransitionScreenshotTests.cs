@@ -12,6 +12,7 @@ using Mocassin.App.ViewModels.Editors;
 using Mocassin.App.ViewModels.Editors.Matrix;
 using Mocassin.App.ViewModels.Editors.Transitions.Chains;
 using Mocassin.App.ViewModels.Editors.Transitions.Kmc;
+using Mocassin.App.ViewModels.Editors.Transitions.Mmc;
 using Mocassin.App.ViewModels.Navigation;
 using Mocassin.App.ViewModels.Settings;
 using Mocassin.App.ViewModels.Shell;
@@ -56,6 +57,12 @@ public sealed class TransitionScreenshotTests
                 await CaptureKmcAsync("kinetic-path-light", Light(), scrollToPath: true);
                 await CaptureKmcAsync("kinetic-path-dark", Dark(), scrollToPath: true);
                 await CaptureKmcAsync("kinetic-path-highcontrast", HighContrast(), scrollToPath: true);
+                await CaptureMmcAsync("mmc-transition-light", Light());
+                await CaptureMmcAsync("mmc-transition-dark", Dark());
+                await CaptureMmcAsync("mmc-transition-highcontrast", HighContrast());
+                await CaptureMmcAsync("mmc-matrix-light", Light(), scrollToMatrix: true);
+                await CaptureMmcAsync("mmc-matrix-dark", Dark(), scrollToMatrix: true);
+                await CaptureMmcAsync("mmc-matrix-highcontrast", HighContrast(), scrollToMatrix: true);
             });
 
 
@@ -198,6 +205,67 @@ public sealed class TransitionScreenshotTests
             {
                 var projection = window.GetVisualDescendants().OfType<KineticPathProjectionControl>().Single();
                 projection.BringIntoView();
+                HeadlessSession.Pump(window);
+            }
+
+            HeadlessSession.Pump(window);
+            using var frame = window.CaptureRenderedFrame()
+                ?? throw new InvalidOperationException("The headless window did not produce a frame.");
+            var path = BaselinePath(name);
+            if (Environment.GetEnvironmentVariable(regenerateVariable) == "1")
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                frame.Save(path, PngBitmapEncoderOptions.Default);
+                return;
+            }
+
+            Assert.True(File.Exists(path), $"Missing screenshot baseline {path}. Set {regenerateVariable}=1 to create it.");
+            using var baseline = new Bitmap(path);
+            Assert.Equal(baseline.PixelSize, frame.PixelSize);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+
+    private static async Task CaptureMmcAsync(
+        string name,
+        AppSettings settings,
+        bool scrollToMatrix = false)
+    {
+        using var workspace = new TempWorkspace();
+        using var host = AppHost.Build(new AppStartupOptions { DataDirectory = workspace.Path });
+        var window = host.Services.GetRequiredService<ShellWindow>();
+        new AvaloniaThemeApplier().Apply(settings);
+        window.Width = 1280;
+        window.Height = 900;
+        window.Show();
+        HeadlessSession.Pump(window);
+        try
+        {
+            var shell = Assert.IsType<ShellViewModel>(window.DataContext);
+            var entry = await ProjectFixtures.LoadAsync("samples", "transitions", "ceria-mmc.mocprj");
+            shell.Workspace.Add(entry);
+            HeadlessSession.Pump(window);
+            Assert.True(await shell.Navigation.NavigateToAsync(
+                new ModelPath(ModelEditorDomains.MetropolisTransition, Guid.Empty),
+                NavigationIntent.Activate));
+            HeadlessSession.Pump(window);
+
+            var document = Assert.IsType<ModelEditorDocumentViewModel>(shell.Documents.ActiveDocument);
+            var editor = Assert.IsType<MetropolisTransitionEditorViewModel>(document.Editor);
+            var transition = entry.Project.MetropolisTransitions.Single();
+            Assert.True(editor.RequestSelection(transition.Id.Value));
+            HeadlessSession.Pump(window);
+            var detail = Assert.IsType<MetropolisTransitionDetailViewModel>(editor.Detail);
+            Assert.True(detail.HasMatrices);
+
+            if (scrollToMatrix)
+            {
+                var matrix = window.GetVisualDescendants().OfType<MatrixControl>().First();
+                matrix.BringIntoView();
                 HeadlessSession.Pump(window);
             }
 

@@ -64,7 +64,8 @@ The document key is `(Kind, ProjectScopeId)`:
 - `project.overview`
 - `project.json`
 - `model.particles`, `model.particleSets`, `model.structure`, `model.sites`, `model.dummyPositions` (24A)
-- `model.stateChanges`, `model.stateChangeGroups`, `model.chains`, `model.kmcTransitions` (24B slices 1–3)
+- `model.stateChanges`, `model.stateChangeGroups`, `model.chains`, `model.kmcTransitions`,
+  `model.mmcTransitions` (24B slices 1–4)
 
 Later steps add further `model.*` and other document kinds without changing the key shape. The tab strip is one global
 collection; the project switcher activates a project's last document. The welcome document closes when the first
@@ -140,16 +141,16 @@ projection, and its detail editors.
   `Mocassin.App.ViewModels` gains a direct `Mocassin.Symmetry` project reference; the editor consumes spec-02
   services and never re-derives exact symmetry or a resolved path.
 
-## Transition editors (24B slices 1–3)
+## Transition editors (24B slices 1–4)
 
-24B keeps the same master-detail framework and adds the state-change, state-change-group, transition-chain, and
-KMC-transition documents. The descriptor lists are disjoint:
+24B keeps the same master-detail framework and adds the state-change, state-change-group, transition-chain,
+KMC-transition, and MMC-transition documents. The descriptor lists are disjoint:
 
 - `ModelEditorDomains.AllModel`: the five 24A descriptors, claimed by the `Model` explorer root and its navigation
   provider/registrar.
 - `ModelEditorDomains.AllTransitions`: the implemented 24B descriptors (`stateChange`, `stateChangeGroup`,
-  `chain`, `kineticTransition`), claimed by the `Transitions` explorer root and its own navigation
-  provider/registrar. The later 24B slice appends the MMC descriptor here.
+  `chain`, `kineticTransition`, `metropolisTransition`), claimed by the `Transitions` explorer root and its own
+  navigation provider/registrar.
 - `ModelEditorDomains.All`: the concatenation, used only by `Find(domain)` lookups; no provider claims it, so
   `NavigationService.ValidateProviders` never sees a duplicate domain.
 
@@ -190,8 +191,15 @@ KMC-transition documents. The descriptor lists are disjoint:
 - **Shared corrections.** `ModelEditorViewModel` exposes `IsUsageBannerVisible`, so a standalone "Show usages"
   request shows the dependents banner without a prior blocked delete. `EditorKeyGestures.ApplyOnEnter` ignores an
   open `ComboBox` (`IsDropDownOpen`) so `Enter` commits the highlighted item instead of the form.
-- **Not yet available.** The MMC transition editor, exchange preview, summary/compile preview, and the final
-  slice-6 checks are later 24B work; no MMC editor document is registered yet.
+- **MMC transitions.** The table shows name, chain, site A, site B, and reverse-link count. The detail restricts
+  the chain to `Metropolis2` or a two-position `Custom` (`TRN015`) and the sites to existing stable reference sites
+  (`TRN016`). A same-site exchange is legal and is explained in place, never warned. The optional same-kind reverse
+  picker mirrors the KMC `TRN018`/`TRN027` handling and preserves loaded invalid/self values. The exchange matrix
+  is the shared `TransitionPreview` output rendered by `MatrixControl`, with `ParticleOrder` on both axes; an
+  unavailable preview shows the explanation rather than zeros. The synchronous path gate and the Core `TRN012`
+  group-stability rule block a candidate with an error.
+- **Not yet available.** The summary panel, real-compiler compile preview, and the final slice-6 checks are later
+  24B work.
 
 ## Energy editors (25A1/25A2)
 

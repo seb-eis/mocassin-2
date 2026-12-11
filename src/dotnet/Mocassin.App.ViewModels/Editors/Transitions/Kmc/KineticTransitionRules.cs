@@ -19,24 +19,14 @@ internal static class KineticTransitionRules
     /// <param name="chain">The chain, or null when the reference is unresolved.</param>
     /// <returns><see langword="true"/> when the chain is kinetic-compatible.</returns>
     public static bool IsKineticCompatible(TransitionChain? chain) =>
-        chain is not null
-        && chain.Pattern != TransitionPattern.Metropolis2
-        && !(chain.Pattern == TransitionPattern.Custom &&
-             !chain.GroupIds.IsDefault &&
-             chain.GroupIds.Length == 2);
+        TransitionPatternRules.IsKineticCompatible(chain);
 
     /// <summary>
     /// Gets whether a pattern is complex for the explicit-reverse requirement.
     /// </summary>
     /// <param name="chain">The chain, or null.</param>
     /// <returns><see langword="true"/> when the pattern requires an explicit reverse.</returns>
-    public static bool IsComplex(TransitionChain? chain) =>
-        chain is not null
-        && chain.Pattern is TransitionPattern.Interstitialcy5
-            or TransitionPattern.Interstitialcy7
-            or TransitionPattern.Vehicle5
-            or TransitionPattern.Vehicle6
-            or TransitionPattern.Custom;
+    public static bool IsComplex(TransitionChain? chain) => TransitionPatternRules.IsComplex(chain);
 
     /// <summary>
     /// Formats a stability sequence as a non-colour summary.
