@@ -1,0 +1,153 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Mocassin.App.ViewModels.Editors.Transitions.Mmc"
+             xmlns:matrix="using:Mocassin.App.Views.Editors.Matrix"
+             xmlns:matrixvm="using:Mocassin.App.ViewModels.Editors.Matrix"
+             xmlns:automation="using:Avalonia.Automation"
+             x:Class="Mocassin.App.Views.Editors.Transitions.Mmc.MetropolisTransitionDetailView"
+             x:CompileBindings="False"
+             x:DataType="vm:MetropolisTransitionDetailViewModel">
+  <ScrollViewer x:Name="detailScroll" Classes="scroll-gutter-right" Background="Transparent">
+    <StackPanel Spacing="10">
+      <TextBlock Text="MMC transition" FontWeight="SemiBold" FontSize="{DynamicResource Mocassin.TitleFontSize}" />
+
+      <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="8">
+        <TextBlock Text="Name" VerticalAlignment="Center" />
+        <TextBox Grid.Column="1" x:Name="name"
+                 Text="{Binding Name, Mode=TwoWay}"
+                 IsEnabled="{Binding CanEditForm}"
+                 automation:AutomationProperties.Name="Metropolis-transition name" />
+
+        <TextBlock Grid.Row="1" Text="Chain" VerticalAlignment="Center" />
+        <StackPanel Grid.Row="1" Grid.Column="1" Spacing="2">
+          <TextBox Text="{Binding ChainPicker.SearchText, Mode=TwoWay}"
+                   PlaceholderText="Search chains"
+                   IsEnabled="{Binding CanEditForm}"
+                   automation:AutomationProperties.Name="Search Metropolis transition chains" />
+          <ComboBox ItemsSource="{Binding ChainPicker.FilteredOptions}"
+                    SelectedItem="{Binding ChainPicker.Selected, Mode=TwoWay}"
+                    IsEnabled="{Binding CanEditForm}"
+                    Tag="chainId"
+                    automation:AutomationProperties.Name="Metropolis transition chain">
+            <ComboBox.ItemTemplate>
+              <DataTemplate><TextBlock Text="{Binding DisplayName}" /></DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+        </StackPanel>
+
+        <TextBlock Grid.Row="2" Text="Site A" VerticalAlignment="Center" />
+        <ComboBox Grid.Row="2" Grid.Column="1"
+                  ItemsSource="{Binding SiteAPicker.FilteredOptions}"
+                  SelectedItem="{Binding SiteAPicker.Selected, Mode=TwoWay}"
+                  IsEnabled="{Binding CanEditForm}"
+                  Tag="siteAId"
+                  automation:AutomationProperties.Name="Metropolis transition site A">
+          <ComboBox.ItemTemplate>
+            <DataTemplate><TextBlock Text="{Binding DisplayName}" /></DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+
+        <TextBlock Grid.Row="3" Text="Site B" VerticalAlignment="Center" />
+        <ComboBox Grid.Row="3" Grid.Column="1"
+                  ItemsSource="{Binding SiteBPicker.FilteredOptions}"
+                  SelectedItem="{Binding SiteBPicker.Selected, Mode=TwoWay}"
+                  IsEnabled="{Binding CanEditForm}"
+                  Tag="siteBId"
+                  automation:AutomationProperties.Name="Metropolis transition site B">
+          <ComboBox.ItemTemplate>
+            <DataTemplate><TextBlock Text="{Binding DisplayName}" /></DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+
+        <TextBlock Grid.Row="4" Text="Reverse" VerticalAlignment="Center" />
+        <Grid Grid.Row="4" Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="6">
+          <ComboBox ItemsSource="{Binding ReversePicker.FilteredOptions}"
+                    SelectedItem="{Binding ReversePicker.Selected, Mode=TwoWay}"
+                    IsEnabled="{Binding CanEditForm}"
+                    Tag="reverseTransitionId"
+                    automation:AutomationProperties.Name="Metropolis transition reverse link">
+            <ComboBox.ItemTemplate>
+              <DataTemplate><TextBlock Text="{Binding DisplayName}" /></DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+          <Button Grid.Column="1" Content="Clear" Command="{Binding ClearReverseCommand}"
+                  automation:AutomationProperties.Name="Clear Metropolis reverse link" />
+        </Grid>
+      </Grid>
+
+      <Border Background="{DynamicResource Mocassin.SuccessBackground}"
+              BorderBrush="{DynamicResource Mocassin.SuccessBorderBrush}"
+              BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+              CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+              Padding="8"
+              IsVisible="{Binding HasSameSiteExplanation}">
+        <TextBlock Text="{Binding SameSiteExplanation}" TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Same-site exchange explanation" />
+      </Border>
+
+      <TextBlock Text="{Binding NameError}" IsVisible="{Binding HasNameError}"
+                 Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap"
+                 automation:AutomationProperties.Name="Metropolis-transition name error" />
+      <TextBlock Text="{Binding ChainError}" IsVisible="{Binding HasChainError}"
+                 Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap"
+                 automation:AutomationProperties.Name="Metropolis chain error" />
+      <TextBlock Text="{Binding SiteAError}" IsVisible="{Binding HasSiteAError}"
+                 Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap"
+                 automation:AutomationProperties.Name="Metropolis site A error" />
+      <TextBlock Text="{Binding SiteBError}" IsVisible="{Binding HasSiteBError}"
+                 Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap"
+                 automation:AutomationProperties.Name="Metropolis site B error" />
+      <TextBlock Text="{Binding ReverseError}" IsVisible="{Binding HasReverseError}"
+                 Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap"
+                 automation:AutomationProperties.Name="Metropolis reverse error" />
+      <TextBlock Text="{Binding ReverseWarning}" IsVisible="{Binding HasReverseWarning}"
+                 Foreground="{DynamicResource Mocassin.WarningForeground}" TextWrapping="Wrap"
+                 automation:AutomationProperties.Name="Metropolis reverse warning" />
+      <TextBlock Text="{Binding DefinitionError}" IsVisible="{Binding HasDefinitionError}"
+                 Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap"
+                 automation:AutomationProperties.Name="Metropolis definition error" />
+
+      <Border Background="{DynamicResource Mocassin.CardBackground}"
+              BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+              BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+              CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+              Padding="10">
+        <StackPanel Spacing="6">
+          <TextBlock Text="Exchange matrices" FontWeight="SemiBold" />
+          <Border Background="{DynamicResource Mocassin.WarningBackground}"
+                  BorderBrush="{DynamicResource Mocassin.WarningBorderBrush}"
+                  BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+                  CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+                  Padding="6"
+                  IsVisible="{Binding !HasMatrices}">
+            <TextBlock Text="{Binding MatrixExplanation}" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Exchange matrix explanation" />
+          </Border>
+          <TextBlock Text="{Binding MatrixExplanation}" Classes="caption" TextWrapping="Wrap"
+                     IsVisible="{Binding HasMatrices}" />
+          <ItemsControl ItemsSource="{Binding Matrices}"
+                        automation:AutomationProperties.Name="Exchange matrices">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="matrixvm:MatrixViewModel">
+                <matrix:MatrixControl Margin="0,4" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <Button Content="Apply" Command="{Binding ApplyCommand}"
+                automation:AutomationProperties.Name="Apply Metropolis transition" />
+        <Button Content="Revert" Command="{Binding RevertCommand}"
+                automation:AutomationProperties.Name="Revert Metropolis transition" />
+      </StackPanel>
+
+      <TextBlock Text="{Binding ConflictMessage}" IsVisible="{Binding HasConflict}"
+                 Foreground="{DynamicResource Mocassin.WarningForeground}" TextWrapping="Wrap" />
+      <TextBlock Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}"
+                 Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap"
+                 automation:AutomationProperties.Name="Metropolis-transition inline error" />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

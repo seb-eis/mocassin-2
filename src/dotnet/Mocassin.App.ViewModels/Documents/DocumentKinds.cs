@@ -68,6 +68,11 @@ internal static class DocumentKinds
     public const string ModelKmcTransitions = "model.kmcTransitions";
 
     /// <summary>
+    /// The Metropolis-transition (MMC) editor document.
+    /// </summary>
+    public const string ModelMmcTransitions = "model.mmcTransitions";
+
+    /// <summary>
     /// The stable-environment form document.
     /// </summary>
     public const string ModelEnergyStable = "model.energyStable";

@@ -6,6 +6,7 @@ using Mocassin.App.ViewModels.Editors;
 using Mocassin.App.ViewModels.Editors.Navigation;
 using Mocassin.App.ViewModels.Editors.Transitions.Chains;
 using Mocassin.App.ViewModels.Editors.Transitions.Kmc;
+using Mocassin.App.ViewModels.Editors.Transitions.Mmc;
 using Mocassin.App.ViewModels.Editors.Transitions.StateChangeGroups;
 using Mocassin.App.ViewModels.Editors.Transitions.StateChanges;
 using Mocassin.App.ViewModels.Navigation;
@@ -31,7 +32,7 @@ public sealed class TransitionEditorNavigationTests
 
         Assert.Equal(5, model.Length);
         Assert.Equal(
-            ["stateChange", "stateChangeGroup", "chain", "kineticTransition"],
+            ["stateChange", "stateChangeGroup", "chain", "kineticTransition", "metropolisTransition"],
             transitions);
         Assert.Equal(["stableEnvironment", "unstableEnvironment", "cluster"], energy);
         Assert.Empty(model.Intersect(transitions, StringComparer.Ordinal));
@@ -65,6 +66,7 @@ public sealed class TransitionEditorNavigationTests
                     Assert.NotNull(shell.Commands.Find("model.open.stateChangeGroup"));
                     Assert.NotNull(shell.Commands.Find("model.open.chain"));
                     Assert.NotNull(shell.Commands.Find("model.open.kineticTransition"));
+                    Assert.NotNull(shell.Commands.Find("model.open.metropolisTransition"));
 
                     var stateChange = entry.Project.StateChanges[0];
                     Assert.True(await shell.Navigation.NavigateToAsync(
@@ -116,6 +118,26 @@ public sealed class TransitionEditorNavigationTests
                     Assert.Equal(kinetic.Id.Value, kineticDocument.Editor.Table.SelectedRow?.ObjectId);
                     Assert.IsType<KineticTransitionDetailViewModel>(kineticEditor.Detail);
 
+                    var mmcEntry = await ProjectFixtures.LoadAsync("samples", "transitions", "ceria-mmc.mocprj");
+                    shell.Workspace.Add(mmcEntry);
+                    shell.Workspace.Activate(mmcEntry);
+                    HeadlessSession.Pump(window);
+                    var metropolis = mmcEntry.Project.MetropolisTransitions.Single();
+                    Assert.True(await shell.Navigation.NavigateToAsync(
+                        new ModelPath(ModelEditorDomains.MetropolisTransition, metropolis.Id.Value),
+                        NavigationIntent.Activate));
+                    var mmcDocument = Assert.IsType<ModelEditorDocumentViewModel>(
+                        shell.Documents.ActiveDocument);
+                    var mmcEditor = Assert.IsType<MetropolisTransitionEditorViewModel>(mmcDocument.Editor);
+                    Assert.True(await shell.Navigation.NavigateToAsync(
+                        new ModelPath(ModelEditorDomains.MetropolisTransition, metropolis.Id.Value),
+                        NavigationIntent.SelectObject));
+                    Assert.True(mmcEditor.TryNavigate(
+                        new ModelPath(ModelEditorDomains.MetropolisTransition, metropolis.Id.Value, "siteAId"),
+                        NavigationIntent.FocusProperty));
+                    Assert.Equal(metropolis.Id.Value, mmcDocument.Editor.Table.SelectedRow?.ObjectId);
+                    Assert.IsType<MetropolisTransitionDetailViewModel>(mmcEditor.Detail);
+
                     Assert.False(await shell.Navigation.NavigateToAsync(
                         new ModelPath(ModelEditorDomains.StateChange, Guid.NewGuid()),
                         NavigationIntent.SelectObject));
@@ -124,6 +146,9 @@ public sealed class TransitionEditorNavigationTests
                         NavigationIntent.SelectObject));
                     Assert.False(await shell.Navigation.NavigateToAsync(
                         new ModelPath(ModelEditorDomains.KineticTransition, Guid.NewGuid()),
+                        NavigationIntent.SelectObject));
+                    Assert.False(await shell.Navigation.NavigateToAsync(
+                        new ModelPath(ModelEditorDomains.MetropolisTransition, Guid.NewGuid()),
                         NavigationIntent.SelectObject));
                 }
                 finally
@@ -163,6 +188,10 @@ public sealed class TransitionEditorNavigationTests
             transitions.ChildNodes,
             node => node.Key == "model.kineticTransition"
                 && node.Path?.Domain == ModelEditorDomains.KineticTransition);
+        Assert.Contains(
+            transitions.ChildNodes,
+            node => node.Key == "model.metropolisTransition"
+                && node.Path?.Domain == ModelEditorDomains.MetropolisTransition);
     }
 
     [Fact]

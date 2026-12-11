@@ -61,17 +61,18 @@ criteria live in each page.
 
 ## Implementation boundary
 
-Implemented through spec 15, spec 16 slices 1–3, spec 17 slice 17A, GUI specs 23A, 23B, 24A, and 24B slices 1–3,
+Implemented through spec 15, spec 16 slices 1–3, spec 17 slice 17A, GUI specs 23A, 23B, 24A, and 24B slices 1–4,
 spec 25 slice 25A1, and the 25A2 cluster/cost-preview part. Spec 16 slices 1–3 are the KMC cycle engine, pre-run,
 main run loop, aborts, live statistics, and the direct solver-side KMC resume contract. Spec 17 slice 17A is the
 MMC cycle engine: selection, two-site path/rule/energy, Metropolis acceptance, the shared exchange commit, and
 counters. Spec 17 slices 17B (run loop, break check, samples, statistics, progress, state snapshot) and 17C (MMC
 `.mcs` shape/reader) are specified but not implemented; the Step 18 `.mcs` writer/reader,
 `FileStateSource`/`ResumeAdapter`, and the Step 19 CLI/HPC run path are also not implemented. Spec 24B slices
-1–3 are the state-change and state-change-group editors, the transition-chain builder with the derived automatic
-inverse and the read-only per-position matrix control, and the KMC-transition editor with the ordered reference
-path, resolved stability coding, 2D projection, and synchronous path gate; the rest of 24B (the MMC editor, the
-summary/compile preview, and the final slice) is specified but not implemented. Spec 25 slice 25A1 is the stable/unstable energy environments, filters,
+1–4 are the state-change and state-change-group editors, the transition-chain builder with the derived automatic
+inverse and the read-only per-position matrix control, the KMC-transition editor with the ordered reference path,
+resolved stability coding, 2D projection, and synchronous path gate, and the MMC-transition editor with the
+same-site explanation and exchange-matrix preview; the rest of 24B (the summary/compile preview and the final
+slice) is specified but not implemented. Spec 25 slice 25A1 is the stable/unstable energy environments, filters,
 radial shell, and advisory cost-panel foundation; 25A2 is the cluster editor, cluster geometry/mini preview,
 permutation preview, and the shared advisory/compiled cost preview. 25A3 (site energies/matrix/CSV and site-energy
 navigation/usage/inspector), 25B (lattice), and 25C (simulations) are specified but not implemented; the 24B
