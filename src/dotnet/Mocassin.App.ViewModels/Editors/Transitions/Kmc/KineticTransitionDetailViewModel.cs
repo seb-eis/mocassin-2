@@ -5,6 +5,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.Input;
 using Mocassin.App.ViewModels.Editors.ReferencePicker;
+using Mocassin.App.ViewModels.Editors.Transitions.Preview;
 using Mocassin.Core.Diagnostics;
 using Mocassin.Core.Editing;
 using Mocassin.Core.Ids;
@@ -20,12 +21,13 @@ namespace Mocassin.App.ViewModels.Editors.Transitions.Kmc;
 /// expression/site path editor, resolved stability coding, advisory preview counts, and the synchronous
 /// path-validation gate.
 /// </summary>
-internal sealed partial class KineticTransitionDetailViewModel : ModelDetailViewModel
+internal sealed partial class KineticTransitionDetailViewModel : ModelDetailViewModel, IDisposable
 {
     private ProjectModel project;
     private readonly ITransitionPreviewService previewService;
     private readonly TransitionPathValidator pathValidator;
     private readonly PreviewScheduler? previewScheduler;
+    private TransitionPreview? currentPreview;
     private string name;
     private bool loading;
     private string? nameError;
@@ -53,18 +55,24 @@ internal sealed partial class KineticTransitionDetailViewModel : ModelDetailView
     /// <param name="previewService">The shared transition preview service.</param>
     /// <param name="pathValidator">The symmetry path validator.</param>
     /// <param name="previewScheduler">The optional debounced preview scheduler.</param>
+    /// <param name="compileController">The optional per-document compiler-preview controller.</param>
     public KineticTransitionDetailViewModel(
         KineticTransition transition,
         ProjectModel project,
         ITransitionPreviewService previewService,
         TransitionPathValidator pathValidator,
-        PreviewScheduler? previewScheduler = null)
+        PreviewScheduler? previewScheduler = null,
+        TransitionCompilePreviewController? compileController = null)
         : base(transition.Id.Value)
     {
         this.project = project ?? throw new ArgumentNullException(nameof(project));
         this.previewService = previewService ?? throw new ArgumentNullException(nameof(previewService));
         this.pathValidator = pathValidator ?? throw new ArgumentNullException(nameof(pathValidator));
         this.previewScheduler = previewScheduler;
+        Summary = new TransitionSummaryViewModel();
+        CompilePreview = compileController is null
+            ? null
+            : new TransitionCompilePreviewPanelViewModel(compileController);
         name = transition.Name;
         ChainPicker = new ReferencePickerViewModel<TransitionChainId>("Select a transition chain");
         ReversePicker = new ReferencePickerViewModel<KineticTransitionId>("No reverse transition");
@@ -116,6 +124,12 @@ internal sealed partial class KineticTransitionDetailViewModel : ModelDetailView
             }
         }
     }
+
+    /// <summary>Gets the shared transition summary.</summary>
+    public TransitionSummaryViewModel Summary { get; }
+
+    /// <summary>Gets the compiler preview panel, or null in lightweight tests.</summary>
+    public TransitionCompilePreviewPanelViewModel? CompilePreview { get; }
 
     /// <summary>Gets the ordered path points.</summary>
     public ObservableCollection<KineticPathPointViewModel> Points { get; } = [];
@@ -445,7 +459,14 @@ internal sealed partial class KineticTransitionDetailViewModel : ModelDetailView
         RefreshPickers();
         RefreshValidation();
         SchedulePreview();
+        UpdateCompilePreview();
     }
+
+    /// <inheritdoc />
+    public void Dispose() => CompilePreview?.Dispose();
+
+    private void UpdateCompilePreview() =>
+        CompilePreview?.Update(project, TransitionRef.From(KineticTransitionId.Create(ObjectId)));
 
     /// <inheritdoc />
     protected override void OnCanApplyChanged()
@@ -502,6 +523,7 @@ internal sealed partial class KineticTransitionDetailViewModel : ModelDetailView
 
         RefreshValidation();
         RefreshPreviewNow();
+        UpdateCompilePreview();
     }
 
     private void OnPickerChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args)

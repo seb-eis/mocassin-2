@@ -367,7 +367,9 @@ An editor added later must satisfy all of the following before it is done:
     surface with named Add/Insert/Remove/Derive/Refresh actions; each point exposes three named expression fields
     and a named "Use site" action, and its stability is conveyed by a glyph and word, never colour alone. The MMC
     detail names the chain, both stable-site pickers, the reverse picker, and the read-only exchange matrices; the
-    same-site explanation is a text alternative and never a warning.
+    same-site explanation is a text alternative and never a warning. The summary and compiler-preview panel exposes
+    named Run/Cancel actions, a progress indicator, status/stale text, and read-only collection/rule/diagnostic
+    lists; project-wide counters are labelled as project-wide.
 11. **Form document shape.** The stable-environment and site-energy surfaces are form documents: no table
     selection, a named first field, and the same `Enter`/`Escape`/focus rules at the form level. The
     site-energy matrix's roving active cell is one tab stop; its cell editor owns `Enter`/`Escape` inside the
