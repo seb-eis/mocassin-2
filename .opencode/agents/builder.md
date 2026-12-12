@@ -20,9 +20,11 @@ Your job:
   `design-review`; freeze it before implementation and delete it before the merge;
 - implement only the approved scope, with a test for every behaviour or bug, and update the affected docs in the
   same change;
-- merge current `main` into the change branch, run `./tools/verify.sh all --require`, freeze the completion
-  commit, and report the changed paths, the normative pages the change updates, the tests the change adds or changes
-  (including any that fail without a new guard), and the gate result;
+- iterate with the narrowest affected test or lint command (a .NET project with `--filter`, a Rust crate `--lib` or
+  test binary, one Python file, or `./tools/verify.sh docs --require`; see `dev/docs/process/gates.md`), then merge
+  current `main` into the change branch, run `./tools/verify.sh all --require` exactly once at the final freeze,
+  freeze the completion commit, and report the changed paths, the normative pages the change updates, the tests the
+  change adds or changes (including any that fail without a new guard), and the gate result;
 - request one fresh completion review; the reviewer writes `.tmp/reviews/<slug>.md`, and no committed review
   record is created.
 

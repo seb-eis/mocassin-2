@@ -33,8 +33,9 @@ Match the depth to the change. A gate, checker, hook, permission rule set, or se
 cases, a patched copy to prove a new test fails without its guard, and at most one live probe where static evidence
 cannot settle a permission question. A prose or instruction change to a role-binding file is a standard review; only
 a change to its permission rules is deep. Ordinary code, tests, and process pages get the diff, the changed tests,
-the changed statements, and one gate run. Do not build a scratch reproduction, clone the repository, or mutate code
-for a Minor or Note.
+the changed statements, the new or affected tests, and one gate (`docs` or `policy`). Run the full `all` gate only
+when the change touches a gate, checker, hook, or security control, or the final acceptance explicitly requires it.
+Do not build a scratch reproduction, clone the repository, or mutate code for a Minor or Note.
 
 Stop when no Blocker or Major remains. Finish the findings you already have, but do not open a new line of
 investigation for a Note. Prefer one demonstrated finding over three speculative ones.

@@ -33,6 +33,9 @@ When the interface shape is unclear, use [`codebase-design.md`](codebase-design.
 Do not write all the tests first and then all the implementation. That is horizontal slicing: it tests imagined
 behaviour, locks in a structure before you understand it, and produces tests that are insensitive to real change.
 
+Run only the focused test for the slice ([`gates.md`](gates.md#focused-verification)); the full `all` gate is a
+freeze step, not the red/green loop.
+
 ## 3. What makes a good test
 
 - It describes behaviour a caller or user cares about.

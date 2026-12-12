@@ -8,16 +8,22 @@ not depend on agent behaviour.
 
 | Mode | Gates |
 | --- | --- |
-| `all` | code, docs, and policy (use before the completion review) |
+| `all` | code, docs, and policy (the final freeze gate) |
 | `fast` | code, lint, and test |
 | `code` | build, lint, and test |
 | `docs` | link check |
 | `policy` | secrets, licence headers, dependency policy, and history |
 
 - **Full gate.** The builder merges current `main` into the change branch and runs `./tools/verify.sh all
-  --require` before the freeze. On a change branch the history gate runs `check_record_history.py --branch`: it
-  checks the exact `main` tip, the branch name, the docs-only classification, the absence of `dev/docs/design/`,
-  `dev/docs/changes/`, and `dev/docs/reviews/` at the tip, and the retirement of the persisted-review extras.
+  --require` exactly once at the final freeze. On a change branch the history gate runs
+  `check_record_history.py --branch`: it checks the exact `main` tip, the branch name, the docs-only
+  classification, the absence of `dev/docs/design/`, `dev/docs/changes/`, and `dev/docs/reviews/` at the tip, and
+  the retirement of the persisted-review extras.
+- **Serialization.** `all`, `fast`, and `code` take one host-wide exclusive lock across worktrees
+  (`${TMPDIR:-/tmp}/mocassin-verify.lock`, override `MOCASSIN_VERIFY_LOCK`) because they run the full test suite;
+  two agents cannot run them at the same time. `docs` and `policy` stay unlocked, so focused work is never
+  serialized. A waiting run prints one line. The lock releases on success, failure, or interrupt; `flock` is used
+  where available, with an atomic-directory fallback and stale-owner cleanup where it is not.
 - **Message gate.** Before the merge the lead writes the message and runs
   `python3 tools/check_record_history.py --branch --message <file>`. That adds the grammar, `Extras`, `Reviewed`,
   and review-path checks before the merge exists.
@@ -28,6 +34,35 @@ not depend on agent behaviour.
 - **Dependency.** A new dependency needs a recorded justification in the merge message's `Scope` or free text, or an
   ADR, and a passing dependency gate.
 - **CI sync.** A CI check missing from `tools/gates.env` is a process defect fixed in the same change.
+
+### Focused verification
+
+Red/green iteration and intermediate fixes use the narrowest affected command, not the full gate:
+
+| Scope | Focused command |
+| --- | --- |
+| One .NET project and test | `dotnet test src/dotnet/Mocassin.App.Tests/Mocassin.App.Tests.csproj -c Release --filter FullyQualifiedName~<TestOrClass>` |
+| One Rust crate or test binary | `cargo test --manifest-path src/rust/Cargo.toml -p <crate> --lib`; `cargo test --manifest-path src/rust/Cargo.toml -p <crate> --test <binary>` |
+| One Python test file | `python3 -m pytest src/python/tests/<file>.py` |
+| Documentation | `./tools/verify.sh docs --require` |
+| Policy, history, or secrets | `./tools/verify.sh policy --require` |
+| Targeted format or lint | `dotnet format Mocassin.slnx --verify-no-changes --include <path>`; `cargo fmt --manifest-path src/rust/Cargo.toml -p <crate> -- --check`; `cargo clippy --manifest-path src/rust/Cargo.toml -p <crate> --all-targets -- -D warnings` |
+
+- **Freeze gate.** Run `./tools/verify.sh all --require` exactly once at the final freeze, after merging current
+  `main`. Do not run `all` after every edit or fix. If it fails, fix the failure, run only the failing test or
+  check, then run one final `all --require` on the corrected tree.
+- **Reviewer.** A completion reviewer runs the new or affected tests plus one gate (`docs` or `policy`) appropriate
+  to the diff. Run `all` only when the change touches a gate, checker, hook, security control, or the final
+  acceptance explicitly requires it.
+- **Not a substitute.** Focused tests and a reviewer's single gate do not replace the builder's freeze gate. A
+  skipped gate is not a pass.
+- **Known flakes.** `EnergyCompileCancellationTests.TwoPanelsCompileIndependentlyAndOneCancelLeavesTheOtherRunning`
+  (timing-sensitive) and the Rust `kmc_allocation` tests (allocation-count and timing-sensitive) have failed
+  intermittently without a product defect. Run the isolated test, not the full suite:
+  `dotnet test src/dotnet/Mocassin.App.Tests/Mocassin.App.Tests.csproj -c Release --filter
+  FullyQualifiedName~EnergyCompileCancellationTests` or `cargo test --manifest-path src/rust/Cargo.toml -p
+  mocassin-solver --test kmc_allocation`. A flake is not a waiver: the final freeze still requires one passing
+  `all --require`.
 
 `tools/gates.env` runs the history gate in both modes: `--branch` on a change branch and `--range` on `main`.
 `verify.sh` selects the mode from the current branch, so a local main run needs an explicit
