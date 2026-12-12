@@ -56,13 +56,20 @@ Add three path points with these fractional coordinates:
 | 2 | `0` | `0.25` | `0.25` |
 | 3 | `0.25` | `0.25` | `0.75` |
 
-The fields accept expressions. Alternatively, choose the `O`, `O transition`, and `O` reference sites in order and
-use **Use site** or **Auto-fill from sites**. The points must resolve to stable, unstable, stable; the stability
-column shows a glyph, the word, and the owning site. A ring, a repeated encoding, consecutive unstable positions,
-an unstable endpoint, or a wrong length blocks Apply with `TRN010`–`TRN014`, `TRN020`, or `TRN028`.
+The fields accept expressions. Alternatively, use the site pickers: choose `O` and press **Use site** for point 1,
+choose `O transition` and press **Use site** for point 2, and choose `O` and press **Use site** for point 3. The
+sample stores neighbouring periodic images, so change point 2's `a` from `0.5` to `0` and point 3's `c` from
+`0.25` to `0.75`; point 3 must not stay identical to point 1, which is `TRN014`. You can also add `O` and
+`O transition` to the source-site list and press **Auto-fill from sites**, but that fills only the unique sites;
+add the third point yourself and enter `0.25, 0.25, 0.75`. The source list is add-ordered, has no reorder command,
+and ignores a duplicate site.
 
-Check the summary: three positions, one expanded path, the expected rules labelled before conservation filtering,
-and automatic inverse yes. Apply.
+The points must resolve to stable, unstable, stable; the stability column shows a glyph, the word, and the owning
+site. A ring, a repeated encoding, consecutive unstable positions, an unstable endpoint, or a wrong length blocks
+Apply with `TRN010`–`TRN014`, `TRN020`, or `TRN028`.
+
+Check the summary: three positions, **96 expanded paths**, **96 expected rules before conservation filtering**, and
+automatic inverse **yes**. The 96 is the sample's symmetry-expanded count, not one path. Apply.
 
 ## 6. Compare and undo
 
@@ -75,9 +82,10 @@ the KMC transition, chain, groups, and state changes. The project returns to the
 The transitions-only sample has no simulations, so the compiler preview explains that no simulation references a
 transition and produces no rules. To exercise the real compile, open or copy
 `samples/simulations/ceria-kmc.mocprj`, select **KMC transitions → O migration**, and press **Run preview** in the
-summary panel. The sample produces one KMC collection with four rules and two automatic-inverse rules. The
-unreferenced Metropolis transition in that sample is reported with `CMP009`; the project-wide mass, charge, and
-invalid-state counters are labelled as project-wide.
+summary panel. That simulations sample uses a different reference path: its summary is one expanded path and four
+expected rules before conservation filtering. The compiler returns one KMC collection with four rules, two of them
+automatic inverses. The unreferenced Metropolis transition in that sample is reported with `CMP009`; the
+project-wide mass, charge, and invalid-state counters are labelled as project-wide.
 
 ## 8. Optional MMC check
 

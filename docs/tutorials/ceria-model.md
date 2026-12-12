@@ -64,8 +64,8 @@ Save the project and run:
 mocassin validate samples/ceria/ceria.mocprj
 ```
 
-The particle, structure, and site diagnostics should be clean; transition-related messages remain until the
-transition half is authored in [the KMC tutorial](ceria-kmc.md).
+The particle, structure, and site diagnostics should be clean. This project has no transitions and no simulations,
+so there are no transition or simulation diagnostics to fix; add them in [the KMC tutorial](ceria-kmc.md).
 
 ## 6. Energy environments and clusters (25A1/25A2)
 

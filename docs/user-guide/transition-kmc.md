@@ -26,8 +26,10 @@ site's authored fractional position.
 - **Add**, **Insert**, and **Remove** change the ordered list.
 - **Derive** changes the point count to the selected chain's position count. New points start at zero; use the
   fields or auto-fill to provide geometry.
-- **Auto-fill from sites** builds the points from the ordered source-site list. Add, remove, clear, or reorder sites
-  in that list before filling.
+- **Auto-fill from sites** replaces the path with one point per unique source site, in the order you added the
+  sites. Use the picker to add a site, select a row to remove it, or clear the list; the list has no reorder
+  command and ignores a duplicate site. Because a site can appear only once, auto-fill cannot produce a path that
+  visits the same site twice; add the repeated position as a separate point and give it the other periodic image.
 - The path length must equal the chain position count (`TRN010`).
 
 ## Stability and 2D preview
