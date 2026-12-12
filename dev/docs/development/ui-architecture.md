@@ -220,7 +220,8 @@ master-detail document otherwise. The structure document and the stable-environm
 - **Stable environment** (`model.energyStable`) is a form: cutoff, staged filter list/detail, radial shell,
   live stable totals, and the advisory cost-panel foundation. The filter list is a nested editor surface, not a
   second document table; `NestedEditorScope` makes the shared document gesture handler yield `Escape`/`Delete`/
-  `Ctrl+N`/`Ctrl+D` to it.
+  `Ctrl+N`/`Ctrl+D` to it. A same-site (A–A) filter is valid; a large cutoff is not flagged merely for exceeding
+  half the cell because `ENM002` is retired and the sampling-count guard reports the actual position count.
 - **Unstable environments** (`model.energyUnstable`) is a master-detail over `UnstableSiteRowModel` (site +
   effective authored environment), so a foreign environment edit changes the row value and marks the open detail
   conflicted. The detail stages cutoff/filters, customizes/inherits (with confirmation), copies from another site

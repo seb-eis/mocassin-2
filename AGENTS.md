@@ -44,9 +44,12 @@ or `.mcs` files.
   permutation preview, and the shared advisory/compiled cost preview. Spec 17 slices 17B/17C onward, the Step 18
   `.mcs` writer/reader and `FileStateSource` adapter, the Step 19 CLI/HPC run path, and the rest of spec 25 (25A3
   site energies/matrix/CSV and site-energy navigation/usage/inspector; 25B lattice; and 25C simulations) are the
-  next implementation work. Spec 24B slices 1–6 are complete. The MMC run loop, break check, energy samples,
-  statistics, state sink, `.mcs` state writer/reader, results API, remaining model editors, 3D viewer, HPC tooling,
-  and packaging are not implemented.
+  next implementation work. Spec 24B slices 1–6 are complete. The 25A1/25A2 energy surfaces also include the
+  filter/cluster corrections: same-site filters are valid, `ENM002` is retired, duplicate/ring checks use raw
+  geometry while periodic images stay distinct, cluster offsets are direct fractional entries with inferred sites,
+  and Add clears the stale table selection. The MMC run loop, break check, energy samples, statistics, state sink,
+  `.mcs` state writer/reader, results API, remaining model editors, 3D viewer, HPC tooling, and packaging are not
+  implemented.
 
 **Operating model:** one to three people and one accountable human owner. The owner may also build; the reviewer
 must still be a fresh context, and a solo review records its limits. The engineering sequence and acceptance
