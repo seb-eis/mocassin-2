@@ -156,6 +156,30 @@ public sealed class ClusterCompilationTests
 
 
     [Fact]
+    public async Task RawPeriodicImageClusterCompiles()
+    {
+        var project = await StageTestSupport.LoadProjectAsync("samples/ceria/ceria.mocprj");
+        var center = project.Structure.Sites.Single(static site => site.Name == "Ce");
+        var cluster = new Mocassin.Core.Model.Energy.Cluster(
+            Mocassin.Core.Ids.ClusterId.New(),
+            "Raw periodic image",
+            center.Id,
+            [
+                new Mocassin.Core.Geometry.Fractional3(1, 0, 0),
+                new Mocassin.Core.Geometry.Fractional3(-1, 0, 0),
+            ]);
+        var modified = project with
+        {
+            Model = project.Model with { Clusters = [.. project.Model.Clusters, cluster] },
+        };
+
+        var (context, diagnostics) = StageTestSupport.Run(modified, StageTestSupport.ClusterStages());
+
+        Assert.Empty(diagnostics.Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error));
+        Assert.Contains(context.Energy!.ClusterTables, table => table.ClusterId == cluster.Id);
+    }
+
+    [Fact]
     public async Task CeriaClusterPreviewPositionsMatchCompiledGeometry()
     {
         var project = await StageTestSupport.LoadProjectAsync("samples/ceria/ceria.mocprj");

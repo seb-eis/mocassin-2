@@ -141,6 +141,48 @@ public static class ClusterReduction
         ImmutableArray<ImmutableArray<int>> allowedParticles)
     {
         ArgumentNullException.ThrowIfNull(setting);
+        var pointGroup = SpaceGroupOperations.GetPointGroup(setting, center, clusterSites);
+        return ReduceCore(pointGroup, clusterSites, allowedParticles);
+    }
+
+    /// <summary>
+    /// Reduces raw authored cluster geometry into canonical clusters.
+    /// </summary>
+    /// <remarks>
+    /// <paramref name="rawClusterSites"/> is the raw absolute fractional geometry of the surrounding positions and
+    /// may lie outside <c>[0, 1)</c>. Periodic images stay distinct; only raw positions equal within the model
+    /// fractional tolerance are duplicates.
+    /// </remarks>
+    /// <param name="setting">The resolved space-group setting.</param>
+    /// <param name="center">The raw center site.</param>
+    /// <param name="rawClusterSites">The ordered raw surrounding positions.</param>
+    /// <param name="allowedParticles">The allowed particle indices per site.</param>
+    /// <returns>The reduced clusters and point group.</returns>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="setting"/> or <paramref name="allowedParticles"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="ArgumentException">The input lengths or occupations are invalid.</exception>
+    /// <exception cref="InvalidOperationException">The tuple enumeration exceeds the bound.</exception>
+    internal static ClusterReductionResult ReduceRaw(
+        SpaceGroupSetting setting,
+        Fractional3 center,
+        ImmutableArray<Fractional3> rawClusterSites,
+        ImmutableArray<ImmutableArray<int>> allowedParticles)
+    {
+        ArgumentNullException.ThrowIfNull(setting);
+        var pointGroup = SpaceGroupOperations.GetPointGroupForRawSequence(
+            setting,
+            center,
+            rawClusterSites,
+            Mocassin.Core.Geometry.GeometryTolerances.PathMatchTolerance);
+        return ReduceCore(pointGroup, rawClusterSites, allowedParticles);
+    }
+
+    private static ClusterReductionResult ReduceCore(
+        PointGroup pointGroup,
+        ImmutableArray<Fractional3> clusterSites,
+        ImmutableArray<ImmutableArray<int>> allowedParticles)
+    {
         if (clusterSites.IsDefault || allowedParticles.IsDefault || clusterSites.Length != allowedParticles.Length)
         {
             throw new ArgumentException("Cluster sites and allowed particles must have the same length.");
@@ -151,7 +193,6 @@ public static class ClusterReduction
             throw new ArgumentException("A cluster may contain at most 9 sites.", nameof(clusterSites));
         }
 
-        var pointGroup = SpaceGroupOperations.GetPointGroup(setting, center, clusterSites);
         var allowed = allowedParticles
             .Select(static particles => particles
                 .Distinct()

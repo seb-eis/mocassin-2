@@ -8,8 +8,8 @@ apply. It is geometric and symbolic: parameter values are supplied later by para
 The stable environment defines one cutoff and optional filters for every stable site.
 
 - The default cutoff is `1.0 Å` with no filters when a project has no `stableEnvironment` section.
-- The cutoff must be positive and finite. A cutoff above half the smallest cell dimension is a periodic-
-  ambiguity warning (`ENM002`), not an error.
+- The cutoff must be positive and finite. Large cutoffs are allowed; sampling-count warnings (`ENM017`) and the
+  hard sampling limit (`ENM019`) guard the actual position count, so filters can keep a large cutoff practical.
 - The environment defines the maximum distance for stable–stable pair sampling.
 
 ## Unstable environments
@@ -24,6 +24,7 @@ A filter removes pair interactions whose centre-to-partner distance lies in the 
 `[start, end]`:
 
 - stable filters are symmetric: `(A, B)` removes both `A → B` and `B → A`;
+- a filter may use the same site for `siteAId` and `siteBId`, including the physical A–A case;
 - unstable filters are one-directional: `siteAId` must equal the environment site, and `siteBId` is the
   partner;
 - filter boundaries use the `1e-5 Å` distance-equality tolerance;
@@ -37,10 +38,11 @@ A cluster is a multi-body interaction centred on one reference site.
 - `offsetVectors` contains only the surrounding positions, in definition order. The centre is implicit.
 - A cluster must have 2–8 surrounding offsets (3–9 positions including the centre); one or more than eight is
   `ENM008`.
-- Offsets may lie outside `[0, 1)`. They are resolved with the same nearest-image rule as transition paths.
-- Every surrounding position must resolve to a distinct stable position (full periodic encoding), must not be
-  removed by a filter of the centre environment, and must stay inside the centre environment cutoff
-  (`ENM009`–`ENM011`).
+- Offsets are raw fractional vectors and may lie outside `[0, 1)`. Periodic images remain distinct positions and
+  are not duplicates merely because they describe the same periodic image. The site is inferred from the offset.
+- Every surrounding position must resolve to a stable position, must not be removed by a filter of the centre
+  environment, and must stay inside the centre environment cutoff (`ENM010`). Two offsets that name the same raw
+  surrounding position are `ENM009`; an offset that is the same raw position as the centre is `ENM011`.
 - A cluster contributes to the energy of its centre only. To model the same geometry from another site,
   create another cluster with that site as centre.
 - Raw permutations are `centreParticleCount × Π(surroundingParticleSetSize)`. More than 500 raw permutations
@@ -95,16 +97,17 @@ asks for confirmation before removing the custom environment.
   saved; only enabled rows are committed.
 - Selecting a filter highlights the affected site pair in the radial shell. The numeric filter table, not the
   diagram, is the authoritative representation.
-- The cutoff warning (`ENM002`) is advisory; a non-positive cutoff or an invalid filter blocks Apply.
+- A non-positive cutoff or an invalid filter blocks Apply; large cutoffs are accepted, and the sampling-count
+  guard reports the actual position count.
 - Apply commits one undo entry. Foreign structure, particle, or site edits refresh the forms; an environment edit
   from another document marks an open unstable detail as conflicted.
 
-**Clusters** opens the cluster table. The detail edits the name, centre, and ordered 2–8 offsets; offsets accept
-fractional expressions or a picked site, and the table shows the resolved site, distance, and duplicate/ring/
-filter status. The 2D mini preview is read-only and the numeric offset table is authoritative. The permutation
-preview shows raw/unique counts, table size, and too-large suggestions; the add form never commits a half-valid
-cluster. Template usage is informational and does not block deletion. **Duplicate** copies the cluster with a new
-id and a generated display name; cluster names are not uniqueness keys.
+**Clusters** opens the cluster table. The detail edits the name, centre, and ordered 2–8 offsets; offsets are
+entered directly as fractional expressions, and the table shows the inferred resolved site, distance, and
+duplicate/ring/filter status. The 2D mini preview is read-only and the numeric offset table is authoritative. The
+permutation preview shows raw/unique counts, table size, and too-large suggestions; the add form never commits a
+half-valid cluster. Template usage is informational and does not block deletion. **Duplicate** copies the cluster
+with a new id and a generated display name; cluster names are not uniqueness keys.
 
 The cluster document also hosts the compiled-model panel. **Compile preview** runs the shared validation and the
 real `ModelCompiler` and shows the compiled counts and actual rule count; a failed request shows diagnostics and

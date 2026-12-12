@@ -58,8 +58,7 @@ internal static class ClusterGeometryClassifier
         ArgumentNullException.ThrowIfNull(center);
 
         var values = offsets.IsDefault ? [] : offsets;
-        var centerEncoding = new Vector4I(0, 0, 0, centerP);
-        var seenEncodings = new HashSet<Vector4I>();
+        var seenPositions = new List<Fractional3>();
         var centreEquivalentReported = false;
         var builder = ImmutableArray.CreateBuilder<ClusterOffsetEvaluation>(values.Length);
         for (var index = 0; index < values.Length; index++)
@@ -159,16 +158,20 @@ internal static class ClusterGeometryClassifier
                 continue;
             }
 
-            var duplicate = !seenEncodings.Add(encoding);
+            // Duplicate and ring identity use the raw authored geometry, matching the original group validator.
+            // Periodic images of one position are not duplicates: offsets outside [0, 1) remain distinct when
+            // their fractional vectors differ. The model tolerance is the fractional match tolerance.
+            var absolute = center.Fractional + offset;
+            var duplicate = seenPositions.Any(position => NearlyEqual(position, absolute));
             if (duplicate)
             {
                 diagnostics.Add(Error(
                     EnergyDiagnosticCodes.DuplicateClusterOffset,
-                    "Cluster contains a duplicate surrounding position after periodic encoding.",
+                    "Cluster contains two offsets that name the same surrounding position.",
                     objectId));
             }
 
-            var centreEquivalent = encoding == centerEncoding;
+            var centreEquivalent = NearlyEqual(center.Fractional, absolute);
             if (centreEquivalent)
             {
                 if (!centreEquivalentReported)
@@ -176,11 +179,12 @@ internal static class ClusterGeometryClassifier
                     centreEquivalentReported = true;
                     diagnostics.Add(Error(
                         EnergyDiagnosticCodes.DuplicateClusterGeometry,
-                        "Cluster contains a position equivalent to its centre.",
+                        "Cluster offset is the same raw position as its centre.",
                         objectId));
                 }
             }
 
+            seenPositions.Add(absolute);
             builder.Add(new ClusterOffsetEvaluation(
                 index,
                 offset,
@@ -201,6 +205,11 @@ internal static class ClusterGeometryClassifier
 
         return builder.ToImmutable();
     }
+
+    private static bool NearlyEqual(Fractional3 left, Fractional3 right) =>
+        Math.Abs(left.A - right.A) <= GeometryTolerances.PathMatchTolerance &&
+        Math.Abs(left.B - right.B) <= GeometryTolerances.PathMatchTolerance &&
+        Math.Abs(left.C - right.C) <= GeometryTolerances.PathMatchTolerance;
 
     private static Diagnostic Error(string code, string message, Guid objectId) =>
         new(

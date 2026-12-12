@@ -426,7 +426,7 @@ parameterization, and lattice signatures use the MessagePack projection (section
 ```
 
 - `cutoff` and filter radii are in Å. Every environment cutoff (stable and unstable) must be positive and
-  finite; a cutoff above half the smallest cell dimension warns about periodic ambiguity.
+  finite; the sampling-count guards warn or fail on the actual sampled positions.
 - A missing `stableEnvironment` loads the default cutoff `1.0 Å` with no filters. The default environment is
   omitted on write when it equals the default. The empty `unstableEnvironments`, `clusters`, and
   `siteEnergies` arrays are omitted when empty, so a model without authored energy data keeps its previous
@@ -438,8 +438,10 @@ parameterization, and lattice signatures use the MessagePack projection (section
   filters serialize by `(start, end, siteAId, siteBId)`.
 - Cluster offsets are absolute fractional vectors relative to the cluster centre, in definition order.
   `offsetVectors` contains the surrounding positions only: 2 to 8 offsets (3 to 9 positions including the
-  centre). The `offsetVectors` array is semantic and is never re-sorted. Periodic identity uses the symmetry layer
-  `UnitCellVectorEncoder`; duplicate or centre-equivalent encoded positions are rejected.
+  centre). The `offsetVectors` array is semantic and is never re-sorted. Duplicate and centre-equivalence
+  checks compare the raw offsets/full raw geometry with the model fractional tolerance; periodic images of one
+  position are distinct and are not rejected merely for being periodic images. The symmetry layer still resolves
+  each offset to a canonical P1 position to find its stable site, filter, and minimum-image distance.
 - Site energies are in eV; missing entries default to 0. Energy entries are sorted by `particleId` when
   serialized. A `(siteId, particleId)` pair may appear at most once.
 - Unstable environments are sorted by `siteId`, clusters by `id`, and site-energy sets by `siteId`. Each

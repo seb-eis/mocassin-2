@@ -256,12 +256,14 @@ default stable environment plus empty collections are omitted on write so pre-en
 - A missing `stableEnvironment` loads a `1.0 Å` cutoff with no filters. The default environment is omitted on
   write when it equals the default; empty `unstableEnvironments`, `clusters`, and `siteEnergies` arrays are
   also omitted.
-- `cutoff` and filter radii are in ångström. Every environment cutoff must be positive and finite; a cutoff
-  above half the smallest cell dimension is a periodic-ambiguity warning.
+- `cutoff` and filter radii are in ångström. Every environment cutoff must be positive and finite; the
+  sampling-count guards report the actual sampled positions.
 - Filters remove distances in the inclusive `[start, end]` range with the `1e-5 Å` tolerance. Stable filters
-  are symmetric; unstable filters are one-directional and must start at the environment site.
+  are symmetric and may use the same site for both ends; unstable filters are one-directional and must start at
+  the environment site.
 - `offsetVectors` is semantic and never re-sorted. It contains the surrounding positions only: 2–8 offsets
-  (3–9 positions including the centre).
+  (3–9 positions including the centre). Duplicate and centre-equivalence checks compare the raw offsets/full raw
+  geometry with the model fractional tolerance; periodic images are distinct.
 - `unstableEnvironments` sort by `siteId`, `clusters` by `id`, `siteEnergies` by `siteId`, filters by
   `(start, end, siteAId, siteBId)`, and site-energy entries by `particleId`.
 - Site energies are sparse; a missing entry is `0 eV`. A `(siteId, particleId)` pair may appear once and the
