@@ -136,6 +136,54 @@ public sealed class TransitionCompilePreviewTests
         Assert.Contains("Incomplete", detail.Summary.ValidationText, StringComparison.Ordinal);
     }
 
+
+    [Fact]
+    public async Task SummaryReportsValidatorErrorOnACompleteFormInsteadOfIncomplete()
+    {
+        var entry = await ProjectFixtures.LoadAsync("samples", "transitions", "ceria-kmc.mocprj");
+        var transition = entry.Project.KineticTransitions.Single();
+        using var editor = new KineticTransitionEditorViewModel(
+            entry.Session,
+            new ShellRegionsViewModel(),
+            new TransitionPreviewService(),
+            new TransitionPathValidator());
+        Assert.True(editor.RequestSelection(transition.Id.Value));
+        var detail = Assert.IsType<KineticTransitionDetailViewModel>(editor.Detail);
+
+        detail.Points[0].AText = "0.1";
+        Assert.True(detail.HasPathError);
+        Assert.Contains("TRN020", detail.PathError!, StringComparison.Ordinal);
+        Assert.DoesNotContain("Incomplete", detail.Summary.ValidationText, StringComparison.Ordinal);
+        Assert.Contains("error", detail.Summary.ValidationText, StringComparison.Ordinal);
+        Assert.False(detail.CanApply);
+    }
+
+    [Fact]
+    public async Task MmcSummaryReportsValidatorErrorOnACompleteFormInsteadOfIncomplete()
+    {
+        var entry = await ProjectFixtures.LoadAsync("samples", "transitions", "ceria-kmc.mocprj");
+        var chain = entry.Project.Chains.Single(candidate => candidate.Pattern == TransitionPattern.Migration3);
+        var site = entry.Project.Structure.Sites.Single(candidate => candidate.Name == "O").Id;
+        var transition = new MetropolisTransition(
+            MetropolisTransitionId.New(),
+            "Invalid chain",
+            chain.Id,
+            site,
+            site,
+            null);
+        var detail = new MetropolisTransitionDetailViewModel(
+            transition,
+            entry.Project,
+            new TransitionPreviewService(),
+            new TransitionPathValidator());
+
+        Assert.True(detail.HasChainError);
+        Assert.Contains("TRN015", detail.ChainError!, StringComparison.Ordinal);
+        Assert.DoesNotContain("Incomplete", detail.Summary.ValidationText, StringComparison.Ordinal);
+        Assert.Contains("error", detail.Summary.ValidationText, StringComparison.Ordinal);
+        Assert.False(detail.CanApply);
+    }
+
     [Fact]
     public async Task PanelExplainsNoCollectionForTheSelectedTransition()
     {

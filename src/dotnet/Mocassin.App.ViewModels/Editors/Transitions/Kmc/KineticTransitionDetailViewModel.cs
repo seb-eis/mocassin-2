@@ -38,6 +38,7 @@ internal sealed partial class KineticTransitionDetailViewModel : ModelDetailView
     private string? pathError;
     private string? previewStatus;
     private bool hasPathError;
+    private bool hasIncompleteForm;
     private KineticPathPointViewModel? selectedPoint;
     private KineticSiteChoiceViewModel? selectedSourceSite;
     private string selectedPlane = "a–b";

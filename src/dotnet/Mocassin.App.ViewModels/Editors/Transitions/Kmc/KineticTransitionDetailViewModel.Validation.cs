@@ -22,6 +22,7 @@ internal sealed partial class KineticTransitionDetailViewModel
     {
         if (!TryBuildTransition(out var transition))
         {
+            hasIncompleteForm = true;
             validationDiagnostics = [];
             NameError = ValidateName();
             ChainError = ValidateChain(CurrentChain);
@@ -40,6 +41,7 @@ internal sealed partial class KineticTransitionDetailViewModel
             return;
         }
 
+        hasIncompleteForm = false;
         var candidate = BuildCandidateProject(project, transition);
         var coreDiagnostics = ProjectValidator.Validate(candidate);
         var pathDiagnostics = pathValidator.Validate(candidate.Model);

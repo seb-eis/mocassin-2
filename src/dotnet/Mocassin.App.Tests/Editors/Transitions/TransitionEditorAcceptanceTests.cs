@@ -93,6 +93,9 @@ public sealed class TransitionEditorAcceptanceTests
             kmc.Points[index].CText = path[index].C.ToString(System.Globalization.CultureInfo.InvariantCulture);
         }
 
+        Assert.Equal("96", kmc.Summary.ExpandedPathsText);
+        Assert.Equal("96", kmc.Summary.ExpectedRulesText);
+        Assert.Equal("OK", kmc.Summary.ValidationText);
         Assert.True(kmc.CanApply);
         Assert.Equal(EditApplyOutcome.Applied, kmc.Commit().Outcome);
         var authored = entry.Session.Project;
