@@ -113,7 +113,6 @@ internal sealed partial class ClusterDetailViewModel : ModelDetailViewModel, IDi
             if (SetProperty(ref centerSite, value) && !loading)
             {
                 HasUncommittedChanges = true;
-                RefreshRowContext();
                 SchedulePreview();
             }
         }
@@ -439,7 +438,6 @@ internal sealed partial class ClusterDetailViewModel : ModelDetailViewModel, IDi
     {
         project = projectSnapshot;
         RebuildCenterOptions();
-        RefreshRowContext();
         if (isNew)
         {
             RefreshTemplateUsage();
@@ -473,7 +471,6 @@ internal sealed partial class ClusterDetailViewModel : ModelDetailViewModel, IDi
     protected override void OnAttached()
     {
         RebuildCenterOptions();
-        RefreshRowContext();
         RefreshPreviewNow();
     }
 
@@ -495,7 +492,6 @@ internal sealed partial class ClusterDetailViewModel : ModelDetailViewModel, IDi
             SelectedOffsetRow = OffsetRows.FirstOrDefault();
             RebuildCenterOptions();
             CenterSite = CenterSites.FirstOrDefault(option => option.Value == cluster.CenterSiteId);
-            RefreshRowContext();
             OnPropertyChanged(nameof(Name));
             OnPropertyChanged(nameof(IsNew));
             OnPropertyChanged(nameof(CenterSite));
@@ -531,30 +527,9 @@ internal sealed partial class ClusterDetailViewModel : ModelDetailViewModel, IDi
             : CenterSites.FirstOrDefault();
     }
 
-    private void RefreshRowContext()
-    {
-        var sites = project.Structure.Sites.IsDefault ? [] : project.Structure.Sites;
-        TryGetCenterSite(out var center);
-        foreach (var row in OffsetRows)
-        {
-            row.SetContext(center, sites);
-        }
-    }
-
     private void AddRow(int index, Fractional3 offset)
     {
-        var row = new ClusterOffsetRowViewModel(index, offset, OnOffsetChanged);
-        row.PickRequested += (_, request) =>
-        {
-            var target = project.Structure.Sites.IsDefault
-                ? null
-                : project.Structure.Sites.FirstOrDefault(site => site.Id == request.SiteId);
-            if (target is not null)
-            {
-                row.ApplyPickedSite(target, request.Centre);
-            }
-        };
-        OffsetRows.Add(row);
+        OffsetRows.Add(new ClusterOffsetRowViewModel(index, offset, OnOffsetChanged));
     }
 
     private void OnOffsetChanged()
@@ -577,7 +552,6 @@ internal sealed partial class ClusterDetailViewModel : ModelDetailViewModel, IDi
         }
 
         AddRow(OffsetRows.Count, default);
-        RefreshRowContext();
         SelectedOffsetRow = OffsetRows[^1];
         HasUncommittedChanges = true;
         SchedulePreview();
@@ -598,7 +572,6 @@ internal sealed partial class ClusterDetailViewModel : ModelDetailViewModel, IDi
         var index = OffsetRows.IndexOf(selected) + 1;
         AddRow(index, offset);
         OffsetRows.Move(OffsetRows.Count - 1, index);
-        RefreshRowContext();
         SelectedOffsetRow = OffsetRows[index];
         HasUncommittedChanges = true;
         SchedulePreview();

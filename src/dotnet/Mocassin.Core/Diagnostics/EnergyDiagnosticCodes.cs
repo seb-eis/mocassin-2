@@ -18,7 +18,9 @@ public static class EnergyDiagnosticCodes
     public const string InvalidCutoff = "ENM001";
 
     /// <summary>
-    /// An environment cutoff exceeds half the smallest cell dimension.
+    /// Reserved: the half-cell cutoff warning was removed because the original validator has no such guard.
+    /// The sampling-count guards <see cref="EnvironmentSamplingWarning"/> and <see cref="EnvironmentSamplingLimit"/>
+    /// enforce the original positions-per-environment limits.
     /// </summary>
     public const string PeriodicAmbiguity = "ENM002";
 
@@ -28,7 +30,7 @@ public static class EnergyDiagnosticCodes
     public const string InvalidFilterRange = "ENM003";
 
     /// <summary>
-    /// A filter references an unknown or identical site, or an unstable filter is not centred on its site.
+    /// A filter references an unknown site, or an unstable filter is not centred on its site.
     /// </summary>
     public const string InvalidFilterSites = "ENM004";
 
@@ -53,7 +55,7 @@ public static class EnergyDiagnosticCodes
     public const string InvalidClusterSize = "ENM008";
 
     /// <summary>
-    /// Two cluster offsets resolve to the same encoded surrounding position.
+    /// Two cluster offsets name the same raw surrounding position.
     /// </summary>
     public const string DuplicateClusterOffset = "ENM009";
 
@@ -63,7 +65,7 @@ public static class EnergyDiagnosticCodes
     public const string InvalidClusterPosition = "ENM010";
 
     /// <summary>
-    /// A cluster full geometry contains a centre-equivalent or otherwise duplicate position.
+    /// A cluster full geometry contains a centre-equivalent or otherwise duplicate raw position.
     /// </summary>
     public const string DuplicateClusterGeometry = "ENM011";
 
@@ -129,14 +131,14 @@ public static class EnergyDiagnosticCodes
     public static string? HelpFor(string code) => code switch
     {
         InvalidCutoff => "Set every stable and unstable environment cutoff to a positive finite value.",
-        PeriodicAmbiguity => "Reduce the cutoff below half the smallest cell dimension or accept the ambiguity knowingly.",
+        PeriodicAmbiguity => "Reserved: the half-cell cutoff warning is retired; the sampling-count guard reports the actual position count.",
         InvalidFilterRange => "Use 0 <= start <= end and keep the end within the environment cutoff.",
-        InvalidFilterSites => "Reference existing distinct sites; an unstable filter must start at its environment site.",
+        InvalidFilterSites => "Reference existing sites; a same-site filter is allowed, and an unstable filter must start at its environment site.",
         DuplicateFilter => "Remove the duplicate filter; stable filters already apply in both directions.",
         InvalidUnstableEnvironment => "Create at most one unstable environment per unstable site.",
         InvalidClusterCenter => "Use an existing reference site and add an unstable environment for an unstable centre.",
         InvalidClusterSize => "Use 2 to 8 surrounding offsets; the centre is implicit.",
-        DuplicateClusterOffset => "Remove offsets that encode to the same periodic position.",
+        DuplicateClusterOffset => "Remove offsets that name the same raw surrounding position.",
         InvalidClusterPosition => "Use distinct stable surrounding sites inside the centre cutoff and outside its filters.",
         DuplicateClusterGeometry => "Remove centre-equivalent or otherwise duplicate full-geometry positions.",
         ClusterPermutationWarning => "Reduce the cluster size or the occupation sets to lower the permutation count.",

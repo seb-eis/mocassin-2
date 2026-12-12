@@ -35,9 +35,10 @@ matrix control, not a general table. No Avalonia `DataGrid`, `TreeDataGrid` Pro,
 **Stable environment**
 
 - Cutoff field in Å with a live "neighbor shells" summary: image count, unique pairs, estimated table size.
-- Filter table: start/end radius, site A/B, enabled flag, remove/duplicate.
+- Filter table: start/end radius, site A/B, enabled flag, remove/duplicate. A same-site (A–A) filter is allowed.
 - A radial ring diagram shows cutoff and filter shells; selecting a filter highlights the affected site pair.
-- Warn when the cutoff exceeds half the smallest cell dimension.
+- A large cutoff is not flagged merely for exceeding half the cell; the sampling-count guard reports the actual
+  position count.
 
 **Unstable environments**
 
@@ -50,10 +51,11 @@ matrix control, not a general table. No Avalonia `DataGrid`, `TreeDataGrid` Pro,
 - List of clusters with center site, offset count, and permutation estimate.
 - Cluster geometry editor:
   - add/remove offsets;
-  - enter fractional vectors or pick a site/position;
+  - enter raw fractional offsets directly; the resolved site is inferred and displayed (the model stores offsets
+    only, and there is no per-offset site field);
   - show center and surrounding points in a mini 2D/3D preview;
   - distance and range indicators;
-  - ring and duplicate warnings.
+  - raw duplicate and centre-equivalent warnings (periodic images are distinct raw positions);
 - Permutation preview: raw count, unique count, table size, and "too large" warnings with suggestions (fewer
   offsets, smaller particle sets).
 - Cluster identity/name and usage in parameterization templates.

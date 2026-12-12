@@ -247,12 +247,7 @@ internal sealed class EnergyFilterRowViewModel : ObservableObject
             return false;
         }
 
-        if (siteA.Value == siteB.Value)
-        {
-            message = "ENM004: the filter must reference two distinct sites.";
-            return false;
-        }
-
+        // A same-site filter is valid; a radial shell may remove interactions between members of one site.
         filter = new InteractionFilter(
             new LengthAngstrom(start),
             new LengthAngstrom(end),

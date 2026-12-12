@@ -154,7 +154,6 @@ internal sealed class EnergyClustersEditorViewModel : ModelEditorViewModel<Clust
             NextName(project),
             center.Value,
             []);
-        Table.SelectedRow = null;
         ShowDetail(new ClusterDetailViewModel(
             cluster,
             isNew: true,

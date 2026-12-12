@@ -30,7 +30,6 @@ public sealed class EnergyGeometryTests
         Assert.DoesNotContain(
             diagnostics,
             static diagnostic => diagnostic.Code is
-                EnergyDiagnosticCodes.PeriodicAmbiguity or
                 EnergyDiagnosticCodes.DuplicateClusterOffset or
                 EnergyDiagnosticCodes.InvalidClusterPosition or
                 EnergyDiagnosticCodes.DuplicateClusterGeometry or
@@ -39,20 +38,21 @@ public sealed class EnergyGeometryTests
     }
 
     [Fact]
-    public void CutoffAboveHalfSmallestCellDimensionProducesEnm002()
+    public void CutoffAboveHalfSmallestCellDimensionProducesNoCutoffWarning()
     {
         var model = CreateValidModel() with
         {
             StableEnvironment = new StableEnvironment(new LengthAngstrom(2.6), []),
         };
 
-        Assert.Contains(
-            validator.Validate(model),
-            static diagnostic => diagnostic.Code == EnergyDiagnosticCodes.PeriodicAmbiguity);
+        var diagnostics = validator.Validate(model);
+
+        Assert.DoesNotContain(diagnostics, static diagnostic => diagnostic.Code == EnergyDiagnosticCodes.InvalidCutoff);
+        Assert.DoesNotContain(diagnostics, static diagnostic => diagnostic.Code == "ENM002");
     }
 
     [Fact]
-    public void DuplicatePeriodicOffsetProducesEnm009()
+    public void DuplicateRawOffsetProducesEnm009()
     {
         var model = CreateValidModel() with
         {
@@ -69,6 +69,60 @@ public sealed class EnergyGeometryTests
         Assert.Contains(
             validator.Validate(model),
             static diagnostic => diagnostic.Code == EnergyDiagnosticCodes.DuplicateClusterOffset);
+    }
+
+    [Fact]
+    public void RawOffsetsDifferingByALatticeVectorAreAccepted()
+    {
+        var model = CreateValidModel() with
+        {
+            StableEnvironment = new StableEnvironment(new LengthAngstrom(5.0), []),
+            Clusters =
+            [
+                new Cluster(
+                    ClusterId.New(),
+                    "Stick along a",
+                    TransitionTestModels.SiteId(TransitionTestModels.Site1),
+                    [new Fractional3(1.0, 0.0, 0.0), new Fractional3(-1.0, 0.0, 0.0)]),
+                new Cluster(
+                    ClusterId.New(),
+                    "Periodic image of one target",
+                    TransitionTestModels.SiteId(TransitionTestModels.Site1),
+                    [new Fractional3(0.75, 0.25, 0.25), new Fractional3(-0.25, 0.25, 0.25)]),
+            ],
+        };
+
+        var diagnostics = validator.Validate(model);
+
+        Assert.DoesNotContain(
+            diagnostics,
+            static diagnostic => diagnostic.Code is
+                EnergyDiagnosticCodes.DuplicateClusterOffset or
+                EnergyDiagnosticCodes.DuplicateClusterGeometry or
+                EnergyDiagnosticCodes.InvalidClusterPosition);
+    }
+
+    [Fact]
+    public void ClusterWithPeriodicImageOffsetsProducesCostPreviewWithoutThrowing()
+    {
+        var model = CreateValidModel() with
+        {
+            StableEnvironment = new StableEnvironment(new LengthAngstrom(4.0), []),
+            Clusters =
+            [
+                new Cluster(
+                    ClusterId.New(),
+                    "Stick along a",
+                    TransitionTestModels.SiteId(TransitionTestModels.Site1),
+                    [new Fractional3(1.0, 0.0, 0.0), new Fractional3(-1.0, 0.0, 0.0)]),
+            ],
+        };
+
+        var preview = new EnergyPreviewService().TryCreatePreview(model, 1, 1, 1, out var diagnostics);
+
+        Assert.NotNull(preview);
+        Assert.DoesNotContain(diagnostics, static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+        Assert.True(preview.ClusterCosts.Single().RawPermutationCount > 0);
     }
 
     [Fact]
@@ -271,6 +325,82 @@ public sealed class EnergyGeometryTests
         Assert.False(sampler.TrySamplePairs(invalid, 1, 1, 1, out var invalidPairs, out var invalidDiagnostics));
         Assert.Empty(invalidPairs);
         Assert.NotEmpty(invalidDiagnostics);
+    }
+
+    [Fact]
+    public void SameSiteStableFilterIsAppliedToSameSitePairs()
+    {
+        var unfiltered = CreateValidModel() with
+        {
+            StableEnvironment = new StableEnvironment(new LengthAngstrom(6.0), []),
+        };
+        var site = TransitionTestModels.SiteId(TransitionTestModels.Site2);
+        var filtered = unfiltered with
+        {
+            StableEnvironment = new StableEnvironment(
+                new LengthAngstrom(6.0),
+                [new InteractionFilter(new LengthAngstrom(4.9), new LengthAngstrom(5.1), site, site)]),
+        };
+        var sampler = new EnergyGeometrySampler();
+
+        Assert.True(sampler.TrySamplePairs(unfiltered, 1, 1, 1, out var unfilteredPairs, out _));
+        Assert.Contains(
+            unfilteredPairs,
+            pair => pair.SiteAId == site && pair.SiteBId == site);
+
+        Assert.True(sampler.TrySamplePairs(filtered, 1, 1, 1, out var filteredPairs, out _));
+        Assert.DoesNotContain(
+            filteredPairs,
+            pair => pair.SiteAId == site && pair.SiteBId == site);
+    }
+
+    [Fact]
+    public void RawReductionAcceptsPeriodicImageOffsets()
+    {
+        var model = CreateValidModel() with
+        {
+            StableEnvironment = new StableEnvironment(new LengthAngstrom(4.0), []),
+        };
+        Assert.True(EnergyGeometryContext.TryCreate(model, SpaceGroupCatalog.Default, out var context, out _));
+        var center = context!.GetSiteAt(context.GetSitePIndices(TransitionTestModels.SiteId(
+            TransitionTestModels.Site1))[0]);
+        var offsets = ImmutableArray.Create(new Fractional3(1.0, 0.0, 0.0), new Fractional3(-1.0, 0.0, 0.0));
+        var rawPoints = offsets.Select(offset => center.Fractional + offset).ToImmutableArray();
+        var allowed = ImmutableArray.Create(
+            ImmutableArray.Create(0),
+            ImmutableArray.Create(0));
+
+        var result = Mocassin.Symmetry.Reduction.ClusterReduction.ReduceRaw(
+            context.Setting,
+            center.Fractional,
+            rawPoints,
+            allowed);
+
+        Assert.NotEmpty(result.Clusters);
+        Assert.Equal(2, result.PointGroup.InducedPermutations[0].Count);
+    }
+
+    [Fact]
+    public void RawReductionRejectsGenuineDuplicateOffsets()
+    {
+        var model = CreateValidModel() with
+        {
+            StableEnvironment = new StableEnvironment(new LengthAngstrom(4.0), []),
+        };
+        Assert.True(EnergyGeometryContext.TryCreate(model, SpaceGroupCatalog.Default, out var context, out _));
+        var center = context!.GetSiteAt(context.GetSitePIndices(TransitionTestModels.SiteId(
+            TransitionTestModels.Site1))[0]);
+        var offsets = ImmutableArray.Create(new Fractional3(0.25, 0.0, 0.0), new Fractional3(0.25, 0.0, 0.0));
+        var rawPoints = offsets.Select(offset => center.Fractional + offset).ToImmutableArray();
+        var allowed = ImmutableArray.Create(
+            ImmutableArray.Create(0),
+            ImmutableArray.Create(0));
+
+        Assert.Throws<ArgumentException>(() => Mocassin.Symmetry.Reduction.ClusterReduction.ReduceRaw(
+            context.Setting,
+            center.Fractional,
+            rawPoints,
+            allowed));
     }
 
     private static ModelDefinition CreateValidModel() =>

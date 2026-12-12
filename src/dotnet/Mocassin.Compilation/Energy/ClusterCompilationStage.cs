@@ -110,7 +110,7 @@ internal sealed class ClusterCompilationStage : ICompilationStage
                         new ModelPath("cluster", cluster.Id.Value, "offsetVectors"));
                 }
 
-                surroundingPoints.Add(encoder(context, resolved.P));
+                surroundingPoints.Add(point);
                 surroundingSiteIndices.Add(resolved.SiteId == default ? -1 : siteById[resolved.SiteId].Index);
                 geometryEncodings.Add(resolved.Encoding);
                 sitePIndices.Add(resolved.P);
@@ -149,7 +149,7 @@ internal sealed class ClusterCompilationStage : ICompilationStage
             ClusterReductionResult reduction;
             try
             {
-                reduction = ClusterReduction.Reduce(
+                reduction = ClusterReduction.ReduceRaw(
                     context.Setting,
                     centrePoint,
                     surroundingPoints.MoveToImmutable(),
@@ -265,8 +265,6 @@ internal sealed class ClusterCompilationStage : ICompilationStage
         var energy = context.Energy with { ClusterTables = tables.MoveToImmutable() };
         return new CompilationStageOutcome(context with { Structure = structure, Energy = energy }, []);
     }
-
-    private static Fractional3 encoder(CompilationContext context, int p) => context.Encoder!.GetPosition(p);
 
     private static ImmutableArray<int> MaskIndices(CompiledSite site, CompiledStructureModel structure)
     {

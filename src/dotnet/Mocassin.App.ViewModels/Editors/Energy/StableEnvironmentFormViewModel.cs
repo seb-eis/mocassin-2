@@ -35,7 +35,6 @@ internal sealed class StableEnvironmentFormViewModel : ModelDetailViewModel
     private StableEnvironment loadedEnvironment = StableEnvironment.Default;
     private string cutoffText = string.Empty;
     private string? cutoffError;
-    private string? cutoffWarning;
     private bool loading;
     private bool disposed;
 
@@ -148,24 +147,8 @@ internal sealed class StableEnvironmentFormViewModel : ModelDetailViewModel
         }
     }
 
-    /// <summary>Gets the cutoff warning, for example <c>ENM002</c>.</summary>
-    public string? CutoffWarning
-    {
-        get => cutoffWarning;
-        private set
-        {
-            if (SetProperty(ref cutoffWarning, value))
-            {
-                OnPropertyChanged(nameof(HasCutoffWarning));
-            }
-        }
-    }
-
     /// <summary>Gets a value indicating whether the cutoff has an error.</summary>
     public bool HasCutoffError => !string.IsNullOrWhiteSpace(CutoffError);
-
-    /// <summary>Gets a value indicating whether the cutoff has an advisory warning.</summary>
-    public bool HasCutoffWarning => !string.IsNullOrWhiteSpace(CutoffWarning);
 
     /// <summary>Gets a value indicating whether the form is editable.</summary>
     public bool CanEditForm => Coordinator?.CanEdit == true && !IsRemoved;
@@ -317,7 +300,6 @@ internal sealed class StableEnvironmentFormViewModel : ModelDetailViewModel
             loadedEnvironment = projectSnapshot.Model.StableEnvironment ?? StableEnvironment.Default;
             cutoffText = loadedEnvironment.Cutoff.Value.ToString("0.######", CultureInfo.InvariantCulture);
             CutoffError = null;
-            CutoffWarning = null;
             RefreshSiteOptions();
             Filters.Load(loadedEnvironment.Filters);
             if (!selectedDiagramSiteInitialized || SelectedDiagramSite is null)
@@ -485,10 +467,6 @@ internal sealed class StableEnvironmentFormViewModel : ModelDetailViewModel
             : (project.Model.StableEnvironment ?? StableEnvironment.Default).Cutoff.Value;
         Ring.Update(snapshot.Shell, cutoff, snapshot.SiteNames);
         Ring.SelectFilter(Filters.SelectedRow?.StagedIndex);
-        CutoffWarning = snapshot.Diagnostics
-            .Where(static diagnostic => diagnostic.Code == EnergyDiagnosticCodes.PeriodicAmbiguity)
-            .Select(static diagnostic => $"{diagnostic.Code}: {diagnostic.Message}")
-            .FirstOrDefault();
     }
 
     private static ProjectEditResult NoOp(ProjectModel project) => new(project, null, []);

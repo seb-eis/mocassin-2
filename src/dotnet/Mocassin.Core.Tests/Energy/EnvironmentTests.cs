@@ -80,7 +80,7 @@ public sealed class EnvironmentTests
     }
 
     [Fact]
-    public void UnknownIdenticalAndMiscenteredFiltersProduceEnm004()
+    public void UnknownAndMiscenteredFiltersProduceEnm004()
     {
         var model = EnergyTestModels.CreateCombinedModel();
         var unknown = model with
@@ -93,20 +93,6 @@ public sealed class EnvironmentTests
                         new LengthAngstrom(0.0),
                         new LengthAngstrom(2.0),
                         CellSiteId.New(),
-                        EnergyTestModels.OxygenSiteId),
-                ],
-            },
-        };
-        var identical = model with
-        {
-            StableEnvironment = model.StableEnvironment with
-            {
-                Filters =
-                [
-                    new InteractionFilter(
-                        new LengthAngstrom(0.0),
-                        new LengthAngstrom(2.0),
-                        EnergyTestModels.OxygenSiteId,
                         EnergyTestModels.OxygenSiteId),
                 ],
             },
@@ -130,8 +116,32 @@ public sealed class EnvironmentTests
         };
 
         Assert.Contains(Validate(unknown), Code(EnergyDiagnosticCodes.InvalidFilterSites));
-        Assert.Contains(Validate(identical), Code(EnergyDiagnosticCodes.InvalidFilterSites));
         Assert.Contains(Validate(miscentered), Code(EnergyDiagnosticCodes.InvalidFilterSites));
+    }
+
+    [Fact]
+    public void SameSiteStableFilterIsAllowed()
+    {
+        var model = EnergyTestModels.CreateCombinedModel();
+        var sameSite = model with
+        {
+            StableEnvironment = model.StableEnvironment with
+            {
+                Filters =
+                [
+                    new InteractionFilter(
+                        new LengthAngstrom(0.0),
+                        new LengthAngstrom(2.0),
+                        EnergyTestModels.OxygenSiteId,
+                        EnergyTestModels.OxygenSiteId),
+                ],
+            },
+        };
+
+        var diagnostics = Validate(sameSite);
+
+        Assert.DoesNotContain(diagnostics, Code(EnergyDiagnosticCodes.InvalidFilterSites));
+        Assert.DoesNotContain(diagnostics, static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
     }
 
     [Fact]

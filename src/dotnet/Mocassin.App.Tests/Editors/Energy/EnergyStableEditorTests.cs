@@ -72,7 +72,7 @@ public sealed class EnergyStableEditorTests
     }
 
     [Fact]
-    public async Task PeriodicAmbiguityWarningIsShownAndDoesNotBlock()
+    public async Task CutoffAboveHalfTheCellIsAcceptedWithoutAWarning()
     {
         var entry = await ProjectFixtures.LoadCeriaAsync();
         using var editor = CreateEditor(entry);
@@ -80,10 +80,10 @@ public sealed class EnergyStableEditorTests
         editor.Stable.CutoffText = "3.0";
         editor.Stable.RefreshPreviewNow();
 
-        Assert.True(editor.Stable.HasCutoffWarning);
-        Assert.Contains("ENM002", editor.Stable.CutoffWarning, StringComparison.Ordinal);
+        Assert.False(editor.Stable.HasCutoffError);
         var result = editor.Stable.Commit();
         Assert.Equal(EditApplyOutcome.Applied, result.Outcome);
+        Assert.Equal(3.0, entry.Session.Project.Model.StableEnvironment!.Cutoff.Value, 6);
     }
 
     [Fact]
@@ -244,8 +244,8 @@ public sealed class EnergyStableFilterTests
         row.EndText = "1";
         row.SiteBPicker.Selected = row.SiteAPicker.Selected;
         editor.Stable.RefreshPreviewNow();
-        Assert.True(row.HasError);
-        Assert.Contains("ENM004", row.Error, StringComparison.Ordinal);
+        Assert.False(row.HasError);
+        Assert.Null(row.Error);
 
         row.SiteBPicker.Selected = row.SiteBPicker.FilteredOptions.First(
             option => option.Value != row.SiteAPicker.Selected?.Value);

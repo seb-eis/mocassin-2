@@ -198,6 +198,73 @@ public sealed class EnergyGeometryPreviewTests
     }
 
     [Fact]
+    public void PeriodicImageOffsetsAreRawGeometryNotDuplicates()
+    {
+        var project = ProjectJson.Deserialize(
+            File.ReadAllBytes(RepositoryPaths.Combine("samples", "ceria", "ceria.mocprj")));
+        var center = project.Structure.Sites.Single(static site => site.Name == "Ce");
+        var service = new EnergyGeometryPreviewService();
+
+        var stick = service.TryPreviewOffsets(
+            project.Model,
+            center.Id,
+            [new Fractional3(1, 0, 0), new Fractional3(-1, 0, 0)],
+            out var stickDiagnostics);
+
+        Assert.NotNull(stick);
+        Assert.Equal(2, stick.Points.Length);
+        Assert.All(stick.Points, static point => Assert.Equal(ClusterGeometryPointStatus.Resolved, point.Status));
+        Assert.DoesNotContain(stickDiagnostics, static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+
+        var wide = project.Model with
+        {
+            StableEnvironment = (project.Model.StableEnvironment ?? StableEnvironment.Default) with
+            {
+                Cutoff = new LengthAngstrom(5.0),
+            },
+        };
+        var diagonal = service.TryPreviewOffsets(
+            wide,
+            center.Id,
+            [new Fractional3(-0.5, -0.5, 0), new Fractional3(0.5, 0.5, 0)],
+            out var diagonalDiagnostics);
+
+        Assert.NotNull(diagonal);
+        Assert.Equal(2, diagonal.Points.Length);
+        Assert.All(diagonal.Points, static point => Assert.Equal(ClusterGeometryPointStatus.Resolved, point.Status));
+        Assert.DoesNotContain(diagonalDiagnostics, static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+    }
+
+    [Fact]
+    public void GenuineRawDuplicateAndCentreEquivalentOffsetsAreRejected()
+    {
+        var project = ProjectJson.Deserialize(
+            File.ReadAllBytes(RepositoryPaths.Combine("samples", "ceria", "ceria.mocprj")));
+        var center = project.Structure.Sites.Single(static site => site.Name == "Ce");
+        var service = new EnergyGeometryPreviewService();
+
+        var duplicate = service.TryPreviewOffsets(
+            project.Model,
+            center.Id,
+            [new Fractional3(0.25, 0.25, 0.25), new Fractional3(0.25, 0.25, 0.25)],
+            out var duplicateDiagnostics);
+        Assert.NotNull(duplicate);
+        Assert.Equal(ClusterGeometryPointStatus.Duplicate, duplicate.Points[1].Status);
+        Assert.Contains(duplicateDiagnostics, static diagnostic =>
+            diagnostic.Code == EnergyDiagnosticCodes.DuplicateClusterOffset);
+
+        var centreEquivalent = service.TryPreviewOffsets(
+            project.Model,
+            center.Id,
+            [new Fractional3(0, 0, 0), new Fractional3(0.25, 0.25, 0.25)],
+            out var centreDiagnostics);
+        Assert.NotNull(centreEquivalent);
+        Assert.Equal(ClusterGeometryPointStatus.CentreEquivalent, centreEquivalent.Points[0].Status);
+        Assert.Contains(centreDiagnostics, static diagnostic =>
+            diagnostic.Code == EnergyDiagnosticCodes.DuplicateClusterGeometry);
+    }
+
+    [Fact]
     public void UnknownCentreReturnsDiagnostics()
     {
         var project = ProjectJson.Deserialize(

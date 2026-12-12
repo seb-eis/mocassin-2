@@ -3,16 +3,14 @@
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Mocassin.App.ViewModels.Editors.Expressions;
-using Mocassin.App.ViewModels.Editors.ReferencePicker;
 using Mocassin.Core.Geometry;
-using Mocassin.Core.Ids;
-using Mocassin.Core.Model.Structure;
 using Mocassin.Symmetry.Energy;
 
 namespace Mocassin.App.ViewModels.Editors.Energy.Clusters;
 
 /// <summary>
-/// One ordered cluster offset row. The fractional fields are authoritative; the site picker is a convenience.
+/// One ordered cluster offset row. The fractional fields are authoritative; the model stores only offsets and the
+/// resolved site is inferred and displayed.
 /// </summary>
 internal sealed class ClusterOffsetRowViewModel : ObservableObject
 {
@@ -25,7 +23,6 @@ internal sealed class ClusterOffsetRowViewModel : ObservableObject
     private string? error;
     private bool hasError;
     private bool isSelected;
-    private CellSite? center;
 
     /// <summary>
     /// Initializes an offset row.
@@ -43,16 +40,6 @@ internal sealed class ClusterOffsetRowViewModel : ObservableObject
         bText = Format(offset.B);
         cText = Format(offset.C);
         Changed = onChanged;
-        SitePicker = new ReferencePickerViewModel<CellSiteId>("Pick a site");
-        SitePicker.PropertyChanged += (_, args) =>
-        {
-            if (args.PropertyName == nameof(ReferencePickerViewModel<CellSiteId>.Selected)
-                && SitePicker.Selected is { } option
-                && center is { } site)
-            {
-                ApplyPick(option.Value, site);
-            }
-        };
     }
 
     /// <summary>Gets or sets the display index.</summary>
@@ -78,9 +65,6 @@ internal sealed class ClusterOffsetRowViewModel : ObservableObject
         get => cText;
         set => SetField(ref cText, value);
     }
-
-    /// <summary>Gets the site picker.</summary>
-    public ReferencePickerViewModel<CellSiteId> SitePicker { get; }
 
     /// <summary>Gets the resolved site text.</summary>
     public string ResolvedSiteText
@@ -128,15 +112,6 @@ internal sealed class ClusterOffsetRowViewModel : ObservableObject
     public Action? Changed { get; }
 
     /// <summary>
-    /// Sets the current centre and picker options.
-    /// </summary>
-    public void SetContext(CellSite? value, IReadOnlyList<CellSite> sites)
-    {
-        center = value;
-        SitePicker.SetOptions(sites.Select(static site => new ReferenceOption<CellSiteId>(site.Id, site.Name)));
-    }
-
-    /// <summary>
     /// Parses the current expression fields.
     /// </summary>
     public bool TryGetOffset(out Fractional3 offset, out string? message)
@@ -173,14 +148,16 @@ internal sealed class ClusterOffsetRowViewModel : ObservableObject
             ClusterGeometryPointStatus.Unstable => "ENM010: the offset resolves to an unstable site.",
             ClusterGeometryPointStatus.OutOfRange => "ENM010: the offset is outside the centre cutoff.",
             ClusterGeometryPointStatus.Filtered => "ENM010: the offset is removed by a centre filter.",
-            ClusterGeometryPointStatus.Duplicate => "ENM009: duplicate surrounding position.",
-            ClusterGeometryPointStatus.CentreEquivalent => "ENM011: position equivalent to the centre.",
+            ClusterGeometryPointStatus.Duplicate => "ENM009: another offset names the same surrounding position.",
+            ClusterGeometryPointStatus.CentreEquivalent => "ENM011: the offset is the same raw position as the centre.",
             _ => null,
         };
         HasError = point.Status != ClusterGeometryPointStatus.Resolved;
         StatusText = point.Status switch
         {
-            ClusterGeometryPointStatus.Resolved => "Resolved",
+            ClusterGeometryPointStatus.Resolved => IsPeriodicImage(point.Offset)
+                ? "Resolved (periodic image)"
+                : "Resolved",
             ClusterGeometryPointStatus.Unresolved => "Unresolved",
             ClusterGeometryPointStatus.Unstable => "Unstable",
             ClusterGeometryPointStatus.OutOfRange => "Out of range",
@@ -203,28 +180,13 @@ internal sealed class ClusterOffsetRowViewModel : ObservableObject
         HasError = message is not null;
     }
 
-    private void ApplyPick(CellSiteId siteId, CellSite centre)
-    {
-        // The picker resolves a reference site, not a P1 image. The detail resolves the site and writes the
-        // raw fractional difference; the geometry preview resolves the nearest periodic image.
-        PickRequested?.Invoke(this, new ClusterPickRequest(siteId, centre));
-    }
-
-    /// <summary>
-    /// Raised when the picker selects a site.
-    /// </summary>
-    public event EventHandler<ClusterPickRequest>? PickRequested;
-
-    /// <summary>
-    /// Applies the picked site's fractional offset.
-    /// </summary>
-    public void ApplyPickedSite(CellSite target, CellSite centre)
-    {
-        var offset = target.Fractional - centre.Fractional;
-        AText = Format(offset.A);
-        BText = Format(offset.B);
-        CText = Format(offset.C);
-    }
+    private static bool IsPeriodicImage(Fractional3 offset) =>
+        offset.A < -GeometryTolerances.FractionalTrimTolerance ||
+        offset.A >= 1.0 - GeometryTolerances.FractionalTrimTolerance ||
+        offset.B < -GeometryTolerances.FractionalTrimTolerance ||
+        offset.B >= 1.0 - GeometryTolerances.FractionalTrimTolerance ||
+        offset.C < -GeometryTolerances.FractionalTrimTolerance ||
+        offset.C >= 1.0 - GeometryTolerances.FractionalTrimTolerance;
 
     private void SetField(ref string field, string? value)
     {
@@ -236,8 +198,3 @@ internal sealed class ClusterOffsetRowViewModel : ObservableObject
 
     private static string Format(double value) => value.ToString("0.######", CultureInfo.InvariantCulture);
 }
-
-/// <summary>
-/// A request to resolve one picked reference site in a cluster offset row.
-/// </summary>
-internal sealed record ClusterPickRequest(CellSiteId SiteId, CellSite Centre);

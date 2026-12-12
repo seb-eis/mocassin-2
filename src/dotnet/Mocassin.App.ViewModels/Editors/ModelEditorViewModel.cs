@@ -429,6 +429,13 @@ internal abstract partial class ModelEditorViewModel : ObservableObject, IDispos
     /// <param name="detail">The detail, or <see langword="null"/> to clear it.</param>
     protected void ShowDetail(ModelDetailViewModel? detail)
     {
+        // A new-object form is not tied to a table row. Clear the whole selection, not just SelectedRow, so a
+        // stale multi-select entry cannot re-select the previously open object and replace the add form.
+        if (detail?.IsNewDetail == true)
+        {
+            Table.UpdateSelection([]);
+        }
+
         if (Detail is not null)
         {
             Detail.NavigationRequested -= OnDetailNavigationRequested;
