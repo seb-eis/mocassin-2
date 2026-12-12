@@ -196,18 +196,18 @@ internal static class EnergyModelValidator
 
             var startKnown = siteById.ContainsKey(filter.SiteAId);
             var endKnown = siteById.ContainsKey(filter.SiteBId);
-            var sameSite = filter.SiteAId == filter.SiteBId;
             var wrongCenter = environmentSite is { } siteId && filter.SiteAId != siteId;
 
-            if (!startKnown || !endKnown || sameSite || wrongCenter)
+            // A same-site filter is valid: a radial shell can remove interactions between members of one
+            // crystallographic site, including the physical A-A case. The original StableInteractionFilter
+            // has no identical-site rejection; it validates range and uniqueness only.
+            if (!startKnown || !endKnown || wrongCenter)
             {
                 bag.Add(Error(
                     EnergyDiagnosticCodes.InvalidFilterSites,
-                    sameSite
-                        ? "Filter must reference two distinct sites."
-                        : wrongCenter
-                            ? "An unstable-environment filter must start at the environment site."
-                            : "Filter references an unknown site.",
+                    wrongCenter
+                        ? "An unstable-environment filter must start at the environment site."
+                        : "Filter references an unknown site.",
                     "interactionFilter",
                     filter.SiteAId.Value,
                     wrongCenter ? "siteAId" : "siteBId"));

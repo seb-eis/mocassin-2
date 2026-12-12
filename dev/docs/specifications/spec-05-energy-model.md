@@ -98,14 +98,17 @@ public sealed record InteractionFilter(
   no filters.
 - Each unstable site has an optional environment; if omitted, it inherits the stable cutoff but samples
   unstable-stable pairs only.
-- `Cutoff` must be positive and finite for **every** environment. A cutoff above half the smallest cell dimension is a
-  periodic-ambiguity warning, not an error.
+- `Cutoff` must be positive and finite for **every** environment. There is no half-cell size guard; the original
+  validator has none. Large cutoffs are allowed, and the sampled-position warning/hard limits (`ENM017`/`ENM019`)
+  guard the actual position count so filters can keep a large cutoff practical.
 - A filter removes pair interactions whose centre-to-partner distance is inside the inclusive range $[Start, End]$.
   Boundary comparisons use `GeometryTolerances.DistanceEqualityTolerance` (1e-5 Å), matching the original inclusive
   behaviour. `Start` must be non-negative and `End` must not exceed the owning environment's cutoff.
 - Stable-environment filters are symmetric: `(SiteA, SiteB)` removes both `A→B` and `B→A`. Unstable-environment
   filters are one-directional: `SiteAId` must equal the environment's `SiteId` (the centre is implicit) and
   `SiteBId` is the partner. The same `InteractionFilter` record stores both cases.
+- A filter may use the same site for `SiteAId` and `SiteBId`, including the physical A–A case; the original
+  `StableInteractionFilter` has no identical-site rejection and validates range and uniqueness only.
 - Filters must lie within the cutoff; overlapping filters are allowed but redundant ones (identical after canonical
   sorting) warn. Filter order is not semantic.
 - Filters are part of the model signature; changing one invalidates pair/cluster parameterizations.
@@ -124,13 +127,17 @@ public sealed record Cluster(
   One offset is rejected as degenerate; more than eight is rejected because the 6-bit occupation code supports at most
   nine sites.
 - Offsets may be outside $[0,1)$.
-- Periodic identity uses the `UnitCellVectorEncoder`, not `Fractional3.TrimToUnitCell()`. Each offset resolves to
-  exactly one encoded position $(c_A, c_B, c_C, P)$ with the transition minimizing-shift rule (ties toward zero). Two
-  offsets are duplicates when their full encoded positions are equal.
-- `ENM009` rejects duplicate surrounding offsets. `ENM011` rejects centre-equivalent positions and any other duplicate
-  in the full geometry (centre + offsets), including a zero offset or an offset that resolves to the centre's encoded
-  position. The two codes do not double-report: `ENM009` owns a surrounding-surrounding duplicate pair, and `ENM011`
-  adds centre-involving cases. This is the operational definition of the original "ring" check; a star of distinct
+- Duplicate and centre-equivalence checks use the **raw** authored geometry, matching the original
+  `GroupInteractionValidator.AddGeometricDuplicateValidation` and `GeometryGroupAnalyzer.ContainsRing`: compare the
+  raw offsets and the full raw geometry (centre plus offsets) with `GeometryTolerances.PathMatchTolerance`. Do not use
+  `UnitCellVectorEncoder` periodic identity for duplicates. Periodic images of one position are distinct raw
+  positions and are not duplicates merely because they describe the same periodic image.
+- The symmetry layer still resolves each offset to one canonical P1 position to determine its stable reference site,
+  its filters, and its minimum-image distance from the centre. Resolution is not the duplicate identity.
+- `ENM009` rejects two offsets that name the same raw surrounding position. `ENM011` rejects centre-equivalent
+  positions and any other duplicate in the full raw geometry (centre + offsets), including a zero offset. The two
+  codes do not double-report: `ENM009` owns a surrounding-surrounding duplicate pair, and `ENM011` adds
+  centre-involving cases. This is the operational definition of the original "ring" check; a star of distinct raw
   positions is valid.
 - Every surrounding position must resolve to an existing **stable** site and must not be removed by a filter of the
   centre's environment. Unresolvable, unstable, or filtered surrounding positions are `ENM010` geometry errors.
@@ -238,16 +245,15 @@ at least one site, so a placeholder 1 Å cell does not warn.
 | Code | Severity | Owner | Rule |
 | --- | --- | --- | --- |
 | `ENM001` | Error | Core | Any environment cutoff ≤ 0 or non-finite |
-| `ENM002` | Warning | Symmetry | Any cutoff above half the smallest cell dimension when the model has at least one site |
 | `ENM003` | Error | Core | Filter start < 0, start > end, or end outside the owning cutoff |
-| `ENM004` | Error | Core | Filter references an unknown site, identical sites, or (unstable) a `SiteAId` other than the environment site |
+| `ENM004` | Error | Core | Filter references an unknown site, or (unstable) a `SiteAId` other than the environment site; a same-site filter is allowed |
 | `ENM005` | Warning | Core | Duplicate/redundant filter after canonical sorting |
 | `ENM006` | Error | Core | Unstable environment on a stable site or duplicate environment per site |
 | `ENM007` | Error | Core | Cluster centre unknown, not a reference site, or an unstable centre without an unstable environment |
 | `ENM008` | Error | Core | Fewer than 2 or more than 8 surrounding offsets |
-| `ENM009` | Error | Symmetry | Duplicate surrounding offset after periodic encoding |
+| `ENM009` | Error | Symmetry | Duplicate raw surrounding offset after the model fractional-tolerance comparison |
 | `ENM010` | Error | Symmetry | Surrounding position unknown, unstable, or removed by a centre filter, or cluster exceeds the centre cutoff |
-| `ENM011` | Error | Symmetry | Full geometry has a centre-equivalent position or another duplicate not reported by `ENM009` |
+| `ENM011` | Error | Symmetry | Full raw geometry has a centre-equivalent position or another duplicate not reported by `ENM009` |
 | `ENM012` | Warning | Symmetry | Cluster raw permutation count > 500 |
 | `ENM013` | Error | Symmetry | Cluster raw permutation count > 5000 |
 | `ENM014` | Error | Core | Site energy references an unknown site/particle or repeats a `(siteId, particleId)` entry |
@@ -260,14 +266,14 @@ at least one site, so a placeholder 1 Å cell does not warn.
 | `ENM021` | Error | Core | More than 10 clusters share one centre site |
 
 - `Mocassin.Core.Model.Energy.EnergyModelValidator` owns `ENM001`, `ENM003`–`ENM008`, `ENM014`–`ENM016`, `ENM020`,
-  `ENM021`. `Mocassin.Symmetry.Energy.EnergyGeometryValidator` owns `ENM002`, `ENM009`–`ENM013`, `ENM017`, `ENM019`.
+  `ENM021`. `Mocassin.Symmetry.Energy.EnergyGeometryValidator` owns `ENM009`–`ENM013`, `ENM017`, `ENM019`.
   `ProjectValidationService` composes both. `ProjectEditor` is constructed with that composed validator when energy
   editing needs geometry errors to block an edit.
 - The `ENM` codes are defined once in `Mocassin.Core.Diagnostics.EnergyDiagnosticCodes`; Symmetry references that
   class.
 - `ENM018` is emitted by the cross-domain stage (spec-07) because it relates transition paths to energy cutoffs. This
   specification defines the constant and help anchor only.
-- `ENM002` and the sampling warnings are suppressed while the model has no sites.
+- The sampling warnings are suppressed while the model has no sites.
 
 #### Deliberate deviations from the original
 
@@ -278,15 +284,14 @@ fail closed instead of proceeding with unusable energy data. Advisory and perfor
 | Condition | Original | Here | Rationale |
 | --- | --- | --- | --- |
 | Environment cutoff non-positive/non-finite | no rule | `ENM001` error | every environment needs a usable range |
-| Cutoff > half the smallest cell dimension | not checked | `ENM002` warning | periodic ambiguity is possible but not always wrong |
 | Filter range outside the cutoff | warning | `ENM003` error | the filter cannot be applied deterministically |
-| Unknown/identical filter sites, or unstable filter not centred on the environment site | warning / not checked | `ENM004` error | the filter cannot be resolved or applied in the intended direction |
+| Unknown filter site, or unstable filter not centred on the environment site | warning / not checked | `ENM004` error | the filter cannot be resolved or applied in the intended direction; a same-site filter is allowed |
 | Unstable environment on a stable site / duplicate per site | warning | `ENM006` error | unusable or ambiguous |
 | Unknown cluster centre or missing unstable environment | warning | `ENM007` error | no owner or no applicable environment |
 | Offset count outside 2..8 | warning | `ENM008` error | degenerate or exceeds the 6-bit/9-site code |
-| Duplicate surrounding offsets | warning | `ENM009` error | ambiguous geometry |
+| Duplicate raw surrounding offsets | warning | `ENM009` error | ambiguous geometry |
 | Invalid surrounding position or cluster outside the cutoff | warning | `ENM010` error | invalid geometry |
-| Full-geometry duplicate or centre-equivalent position | warning | `ENM011` error | the original "ring" check finds degenerate geometry |
+| Full raw-geometry duplicate or centre-equivalent position | warning | `ENM011` error | the original "ring" check finds degenerate geometry |
 | Cluster raw permutations > 5000 | warning | `ENM013` error | the original maximum is exceeded |
 | Duplicate site-energy entry | warning | `ENM014` error | ambiguous |
 | Site energy for a forbidden particle | warning | `ENM016` warning | invalid state but not structurally ambiguous |
@@ -297,7 +302,8 @@ fail closed instead of proceeding with unusable energy data. Advisory and perfor
 | More than 10 clusters per centre | warning | `ENM021` error | budget exceeded |
 
 The inclusive filter boundary, the 2..8 surrounding-offset range, and the stable-or-unstable centre rule match the
-original semantics; they are not deviations.
+original semantics; they are not deviations. The raw-geometry duplicate/ring comparison and the absence of a
+half-cell cutoff guard also match the original; they are corrections, not deviations.
 
 ### 8. Editing operations
 
@@ -405,12 +411,16 @@ public interface IEnergyPreviewService
 ## Acceptance criteria
 
 - Ceria's stable environment and oxygen migration-edge cluster validate.
-- A stable filter that removes a specific sublattice pair is applied symmetrically; an unstable filter is
-  one-directional and keeps `SiteAId` equal to the environment site.
+- A stable filter that removes a specific sublattice pair is applied symmetrically; a same-site filter, including
+  the physical A–A case, is accepted; an unstable filter is one-directional and keeps `SiteAId` equal to the
+  environment site.
 - Filter boundaries are inclusive and use the 1e-5 Å distance tolerance.
 - A cluster with 2 or 8 offsets is accepted; 1 or 9 offsets are rejected (`ENM008`).
-- Duplicate, centre-equivalent, unknown/unstable/filtered-surrounding, ring/degenerate, and out-of-range clusters are
-  rejected with paths (`ENM009`–`ENM011`).
+- Raw offsets that differ, including periodic images such as `[1,0,0]`/`[-1,0,0]` and
+  `[-0.5,-0.5,0]`/`[0.5,0.5,0]` around the origin, are accepted. Genuine raw duplicates, centre-equivalent,
+  unknown/unstable/filtered-surrounding, ring/degenerate, and out-of-range clusters are rejected with paths
+  (`ENM009`–`ENM011`).
+- A cutoff above half the smallest cell dimension is accepted; the actual sampling count drives `ENM017`/`ENM019`.
 - The cost preview reports pair counts and permutation counts matching a brute-force oracle, including the
   centre-particle factor and `long` overflow-safe limits.
 - `GeometryId` includes `centerP`/`partnerP`, so distinct P1 shells with the same site pair, offset, and distance
@@ -421,7 +431,8 @@ public interface IEnergyPreviewService
   no-filter default; empty sections are omitted; semantic arrays preserve order.
 - Canonical ordering and `ComputeEnergy` are stable under array shuffles and change when energy data changes.
 - The generated project schema accepts the energy sections, and fixtures cover empty and populated models.
-- Every `ENM001`–`ENM021` code has a positive or negative test as applicable, including the `ENM018` boundary.
+- Every active `ENM` code has a positive or negative test as applicable, including the `ENM018` boundary.
+  `ENM002` is retired and is not emitted.
 - Public API files and the ApiCompat baseline are current.
 
 ## Test strategy
@@ -432,11 +443,11 @@ cost-preview benchmark, large-cell stress, and overflow/limit tests.
 
 | Test | Assertion | Tier |
 | --- | --- | --- |
-| Filters | Inclusive boundaries with 1e-5 Å tolerance, stable symmetry, unstable one-directionality, overlap warnings | PR-fast |
-| Cluster geometry | 2/8 accepted; 1/9 rejected; periodic duplicates, centre-equivalent zero offset, unknown/unstable/filtered surroundings, cutoff | PR-medium |
+| Filters | Inclusive boundaries with 1e-5 Å tolerance, stable symmetry, same-site acceptance, unstable one-directionality, overlap warnings | PR-fast |
+| Cluster geometry | 2/8 accepted; 1/9 rejected; raw duplicate/periodic-image distinction, centre-equivalent zero offset, unknown/unstable/filtered surroundings, cutoff | PR-medium |
 | Site energies | Sparse defaults, range, unknown site/particle, duplicate `(site, particle)`, forbidden occupancy | PR-fast |
 | Core diagnostics | Positive/negative coverage for `ENM001`, `ENM003`–`ENM008`, `ENM014`–`ENM016`, `ENM020`, `ENM021` | PR-fast |
-| Symmetry diagnostics | Positive/negative coverage for `ENM002`, `ENM009`–`ENM013`, `ENM017`, `ENM019` | PR-medium |
+| Symmetry diagnostics | Positive/negative coverage for `ENM009`–`ENM013`, `ENM017`, `ENM019` | PR-medium |
 | ENM018 boundary | The cross-domain path warning is documented; this model defines the constant and help anchor | PR-fast |
 | Default environment | Missing/`{}` model loads the 1.0 Å/no-filter default; default omitted on write; empty sections omitted | PR-fast |
 | Model envelope | Empty, energy-only, and combined models round-trip; offset order preserved; sorted collections stable | PR-fast |
@@ -473,5 +484,5 @@ cost-preview benchmark, large-cell stress, and overflow/limit tests.
 | Cost preview overflows or undercounts permutations | `long` counts, explicit centre factor, Burnside unique count, $63^9$ tests |
 | Preview and compiler sampling diverge | One sampler kernel used by both; explicit preview/compiler count cross-check |
 | Cluster explosion | Hard limits, preview, UI warnings before compilation |
-| Periodic cutoff ambiguity | Warn when cutoff exceeds half the smallest cell dimension; suppressed for the empty default |
+| Duplicate detection diverges from the original raw geometry | Compare raw offsets/full geometry with the model fractional tolerance; test periodic-image acceptance and genuine duplicates |
 | Energy sections change existing project hashes | Omit the default environment and empty sections; hash-stability test |

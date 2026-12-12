@@ -265,10 +265,8 @@ public sealed class EnergyPreviewService : IEnergyPreviewService
             }
 
             var offsets = cluster.OffsetVectors.IsDefault ? [] : cluster.OffsetVectors;
-            var geometry = ImmutableArray.CreateBuilder<Fractional3>(offsets.Length + 1);
-            var allowed = ImmutableArray.CreateBuilder<ImmutableArray<ParticleId>>(offsets.Length + 1);
-            geometry.Add(center.Fractional.TrimToUnitCell());
-            allowed.Add(GetParticleIds(context.Model, center));
+            var geometry = ImmutableArray.CreateBuilder<Fractional3>(offsets.Length);
+            var allowed = ImmutableArray.CreateBuilder<ImmutableArray<ParticleId>>(offsets.Length);
             var valid = true;
             foreach (var offset in offsets)
             {
@@ -279,7 +277,9 @@ public sealed class EnergyPreviewService : IEnergyPreviewService
                 }
 
                 var target = context.GetSiteAt(targetP);
-                geometry.Add(context.Encoder.Positions[targetP]);
+                // The point group uses the raw authored surrounding geometry. Periodic images stay distinct;
+                // offsets outside [0, 1) are not collapsed to their canonical P1 position.
+                geometry.Add(center.Fractional + offset);
                 allowed.Add(GetParticleIds(context.Model, target));
             }
 
@@ -294,7 +294,8 @@ public sealed class EnergyPreviewService : IEnergyPreviewService
                 continue;
             }
 
-            var raw = GetParticleCount(context.Model, center);
+            var centerParticleCount = GetParticleCount(context.Model, center);
+            var raw = centerParticleCount;
             foreach (var targetP in offsets
                          .Select(offset => context.TryResolveOffset(center, offset, out _, out var p) ? p : -1)
                          .Where(static p => p >= 0))
@@ -305,10 +306,11 @@ public sealed class EnergyPreviewService : IEnergyPreviewService
             PointGroup pointGroup;
             try
             {
-                pointGroup = SpaceGroupOperations.GetPointGroup(
+                pointGroup = SpaceGroupOperations.GetPointGroupForRawSequence(
                     context.Setting,
-                    center.Fractional.TrimToUnitCell(),
-                    geometry.MoveToImmutable());
+                    center.Fractional,
+                    geometry.MoveToImmutable(),
+                    GeometryTolerances.PathMatchTolerance);
             }
             catch (ArgumentException exception)
             {
@@ -321,7 +323,9 @@ public sealed class EnergyPreviewService : IEnergyPreviewService
                 continue;
             }
 
-            var unique = BurnsideCount(pointGroup.InducedPermutations, allowed.MoveToImmutable());
+            var unique = SaturatingMultiply(
+                centerParticleCount,
+                BurnsideCount(pointGroup.InducedPermutations, allowed.ToImmutable()));
             builder.Add(new ClusterCostPreview(
                 cluster.Id,
                 raw,
@@ -329,7 +333,7 @@ public sealed class EnergyPreviewService : IEnergyPreviewService
                 SaturatingMultiply(unique, bytesPerEnergyEntry)));
         }
 
-        costs = builder.MoveToImmutable();
+        costs = builder.ToImmutable();
         diagnostics = bag.Sorted;
         return !bag.HasErrors;
     }

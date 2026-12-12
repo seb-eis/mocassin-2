@@ -26,16 +26,6 @@
                    automation:AutomationProperties.Name="Stable-environment cutoff error" />
       </Grid>
 
-      <Border Background="{DynamicResource Mocassin.WarningBackground}"
-              BorderBrush="{DynamicResource Mocassin.WarningBorderBrush}"
-              BorderThickness="{DynamicResource Mocassin.BorderThickness}"
-              CornerRadius="{DynamicResource Mocassin.RadiusCard}"
-              Padding="8"
-              IsVisible="{Binding HasCutoffWarning}">
-        <TextBlock Text="{Binding CutoffWarning}" TextWrapping="Wrap"
-                   automation:AutomationProperties.Name="Stable-environment cutoff warning" />
-      </Border>
-
       <TextBlock Text="Filters" FontWeight="SemiBold" />
       <local:EnergyFilterTableView x:Name="filterSection" DataContext="{Binding Filters}" />
       <TextBlock Text="Disabled filters stay in this form for comparison but are not saved."

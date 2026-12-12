@@ -227,9 +227,10 @@ master-detail document otherwise. The structure document and the stable-environm
   as a staged form, shows the fixed-centre radial shell, and reports the sampled pair count for the effective
   custom or inherited environment.
 - **Clusters** (`model.energyClusters`) is a master-detail over `Cluster`: name, centre, ordered 2–8 offsets,
-  fractional/pick-site entry, resolved geometry, duplicate/centre-equivalent/filtered status, a deterministic 2D
-  mini preview, raw/unique permutation counts, and informational parameterization-template usage. The add form is
-  uncommitted until Apply; the Core cluster rules and the Symmetry geometry validator gate the commit.
+  direct fractional entry with an inferred resolved site, resolved geometry, raw duplicate/centre-equivalent/
+  filtered status, a deterministic 2D mini preview, raw/unique permutation counts, and informational
+  parameterization-template usage. The add form is uncommitted until Apply; the Core cluster rules and the
+  Symmetry geometry validator gate the commit.
 - **Form navigation.** `ModelEditorViewModel.TryNavigate` is virtual; the document delegates to it. The form
   resolves `stableEnvironment` properties and `interactionFilter` rows without a table row. The energy navigation
   provider maps `interactionFilter` to the stable or unstable document by the filter's centre site and maps

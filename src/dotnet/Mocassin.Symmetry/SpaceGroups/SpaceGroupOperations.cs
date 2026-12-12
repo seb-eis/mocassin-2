@@ -143,6 +143,134 @@ public static class SpaceGroupOperations
     }
 
     /// <summary>
+    /// Decomposes the point group for a center and an ordered raw surrounding geometry sequence.
+    /// </summary>
+    /// <remarks>
+    /// The raw sequence is the authored fractional geometry (center plus relative offsets) and may lie outside
+    /// <c>[0, 1)</c>. The whole sequence is translated so the center lands in the unit cell; periodic images are
+    /// then distinct raw points rather than being collapsed. This mirrors the original group analyzer and lets a
+    /// cluster retain offsets such as <c>[1,0,0]</c> or <c>[-0.5,-0.5,0]</c>.
+    /// </remarks>
+    /// <param name="setting">The resolved setting.</param>
+    /// <param name="center">The raw center site.</param>
+    /// <param name="geometry">The ordered raw surrounding positions, excluding the center.</param>
+    /// <param name="tolerance">The fractional position-match tolerance.</param>
+    /// <returns>The exact <c>G0</c>, <c>Gset</c>, <c>Gseq</c>, and induced permutations.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="setting"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException">
+    /// A coordinate is invalid, or the raw geometry repeats a point or a centre-equivalent point.
+    /// </exception>
+    internal static PointGroup GetPointGroupForRawSequence(
+        SpaceGroupSetting setting,
+        Fractional3 center,
+        ImmutableArray<Fractional3> geometry,
+        double tolerance)
+    {
+        ArgumentNullException.ThrowIfNull(setting);
+        if (geometry.IsDefault)
+        {
+            throw new ArgumentException("The geometry sequence is required.", nameof(geometry));
+        }
+
+        if (!center.IsFinite || geometry.Any(static point => !point.IsFinite))
+        {
+            throw new ArgumentException("A symmetry coordinate must be finite.", nameof(geometry));
+        }
+
+        // One common translation puts the center in [0, 1) while preserving the raw relative geometry.
+        var shift = center.TrimToUnitCell() - center;
+        var shiftedCenter = center + shift;
+        var points = new Fractional3[geometry.Length];
+        for (var index = 0; index < geometry.Length; index++)
+        {
+            points[index] = geometry[index] + shift;
+        }
+
+        for (var index = 0; index < points.Length; index++)
+        {
+            if (NearlyEqual(points[index], shiftedCenter, tolerance))
+            {
+                throw new ArgumentException("The geometry sequence contains a centre-equivalent site.", nameof(geometry));
+            }
+
+            for (var other = index + 1; other < points.Length; other++)
+            {
+                if (NearlyEqual(points[index], points[other], tolerance))
+                {
+                    throw new ArgumentException("The geometry sequence contains duplicate sites.", nameof(geometry));
+                }
+            }
+        }
+
+        var centerGrid = ToGrid(shiftedCenter, nameof(center));
+        var centerStabilizer = GetStabilizerCore(setting, centerGrid);
+        var setwise = ImmutableArray.CreateBuilder<SymmetryOperation>(centerStabilizer.Length);
+        var pointwise = ImmutableArray.CreateBuilder<SymmetryOperation>(centerStabilizer.Length);
+        var permutations = new List<SitePermutation>();
+        var seenPermutations = new HashSet<string>(StringComparer.Ordinal);
+
+        foreach (var operation in centerStabilizer)
+        {
+            // The operation may fix the center only modulo a lattice translation. Apply that same translation to
+            // the whole transformed sequence so the raw relative geometry is compared consistently.
+            var correction = shiftedCenter - operation.Transform(shiftedCenter);
+            var mapping = new int[points.Length];
+            var used = new bool[points.Length];
+            var isSetwise = true;
+            for (var index = 0; index < points.Length; index++)
+            {
+                var image = operation.Transform(points[index]) + correction;
+                var match = -1;
+                for (var candidate = 0; candidate < points.Length; candidate++)
+                {
+                    if (!used[candidate] && NearlyEqual(points[candidate], image, tolerance))
+                    {
+                        match = candidate;
+                        break;
+                    }
+                }
+
+                if (match < 0)
+                {
+                    isSetwise = false;
+                    break;
+                }
+
+                used[match] = true;
+                mapping[index] = match;
+            }
+
+            if (!isSetwise)
+            {
+                continue;
+            }
+
+            setwise.Add(operation);
+            var permutation = new SitePermutation([.. mapping]);
+            if (permutation.IsIdentity)
+            {
+                pointwise.Add(operation);
+            }
+
+            if (seenPermutations.Add(PermutationKey(permutation)))
+            {
+                permutations.Add(permutation);
+            }
+        }
+
+        return new PointGroup(
+            centerStabilizer,
+            setwise.ToImmutable(),
+            pointwise.ToImmutable(),
+            [.. permutations]);
+    }
+
+    private static bool NearlyEqual(Fractional3 left, Fractional3 right, double tolerance) =>
+        Math.Abs(left.A - right.A) <= tolerance &&
+        Math.Abs(left.B - right.B) <= tolerance &&
+        Math.Abs(left.C - right.C) <= tolerance;
+
+    /// <summary>
     /// Returns the ordered site orbit <c>G0·S</c>.
     /// </summary>
     /// <param name="setting">The resolved setting.</param>

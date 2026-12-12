@@ -2,7 +2,6 @@
 
 using System.Collections.Immutable;
 using Mocassin.Core.Diagnostics;
-using Mocassin.Core.Geometry;
 using Mocassin.Core.Ids;
 using Mocassin.Core.Model;
 using Mocassin.Core.Model.Energy;
@@ -15,9 +14,9 @@ namespace Mocassin.Symmetry.Energy;
 /// Validates the catalog, cell-geometry, periodic-encoding, and sampling energy rules.
 /// </summary>
 /// <remarks>
-/// Core owns the definition-level rules; this validator adds <c>ENM002</c>, <c>ENM009</c>–<c>ENM013</c>,
-/// <c>ENM017</c>, and <c>ENM019</c>. Invalid structures return an empty result because the structure validator
-/// already reports the underlying catalog or encoder failure.
+/// Core owns the definition-level rules; this validator adds <c>ENM009</c>–<c>ENM013</c>, <c>ENM017</c>, and
+/// <c>ENM019</c>. Invalid structures return an empty result because the structure validator already reports the
+/// underlying catalog or encoder failure.
 /// </remarks>
 public sealed class EnergyGeometryValidator
 {
@@ -50,49 +49,11 @@ public sealed class EnergyGeometryValidator
         var sites = context.Sites;
         if (sites.Length > 0)
         {
-            ValidatePeriodicAmbiguity(context, bag);
             ValidateSampling(context, bag);
         }
 
         ValidateClusters(context, bag);
         return bag.Sorted;
-    }
-
-    private static void ValidatePeriodicAmbiguity(
-        EnergyGeometryContext context,
-        DiagnosticBag bag)
-    {
-        var halfMinimum = Math.Min(
-            Math.Min(context.Cell.A.Length, context.Cell.B.Length),
-            context.Cell.C.Length) / 2.0;
-        var environment = context.Model.StableEnvironment ?? StableEnvironment.Default;
-        if (environment.Cutoff.Value > halfMinimum + GeometryTolerances.DistanceEqualityTolerance)
-        {
-            bag.Add(Warning(
-                EnergyDiagnosticCodes.PeriodicAmbiguity,
-                $"Stable environment cutoff {environment.Cutoff.Value} Å exceeds half the smallest cell " +
-                $"dimension ({halfMinimum} Å).",
-                "stableEnvironment",
-                Guid.Empty,
-                "cutoff"));
-        }
-
-        var unstableEnvironments = context.Model.UnstableEnvironments.IsDefault
-            ? []
-            : context.Model.UnstableEnvironments;
-        foreach (var unstable in unstableEnvironments)
-        {
-            if (unstable.Cutoff.Value > halfMinimum + GeometryTolerances.DistanceEqualityTolerance)
-            {
-                bag.Add(Warning(
-                    EnergyDiagnosticCodes.PeriodicAmbiguity,
-                    $"Unstable environment cutoff {unstable.Cutoff.Value} Å exceeds half the smallest cell " +
-                    $"dimension ({halfMinimum} Å).",
-                    "unstableEnvironment",
-                    unstable.SiteId.Value,
-                    "cutoff"));
-            }
-        }
     }
 
     private static void ValidateSampling(EnergyGeometryContext context, DiagnosticBag bag)

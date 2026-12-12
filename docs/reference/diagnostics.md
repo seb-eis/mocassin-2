@@ -35,16 +35,16 @@ has no diagnostic code. No GUI-specific codes are added.
 | [`CLI008`](#cli008) | error | Build orchestration and CLI | Reserved for a later release | Use the command or option in the release named in the message. |
 | [`CLI009`](#cli009) | error | Build orchestration and CLI | The input cannot be inspected as a simulation package | Run "mocassin verify <package>" for package-specific detail, or rebuild the package. |
 | [`ENM001`](#enm001) | error | Energy model | An environment cutoff is not positive and finite | Review the referenced model object, correct the reported condition, and revalidate. |
-| [`ENM002`](#enm002) | warning | Energy model | An environment cutoff exceeds half the smallest cell dimension | Review the referenced model object, correct the reported condition, and revalidate. |
+| [`ENM002`](#enm002) | warning | Energy model | Reserved (retired): the half-cell cutoff warning is not emitted | Review the referenced model object, correct the reported condition, and revalidate. |
 | [`ENM003`](#enm003) | error | Energy model | A filter range is inverted or extends beyond the owning environment cutoff | Review the referenced model object, correct the reported condition, and revalidate. |
-| [`ENM004`](#enm004) | error | Energy model | A filter references an unknown or identical site, or an unstable filter is not centred on its site | Review the referenced model object, correct the reported condition, and revalidate. |
+| [`ENM004`](#enm004) | error | Energy model | A filter references an unknown site, or an unstable filter is not centred on its site | Review the referenced model object, correct the reported condition, and revalidate. |
 | [`ENM005`](#enm005) | warning | Energy model | A filter duplicates or redundantly mirrors an earlier filter in the same environment | Review the referenced model object, correct the reported condition, and revalidate. |
 | [`ENM006`](#enm006) | error | Energy model | An unstable environment references an unknown or stable site, or duplicates another environment | Review the referenced model object, correct the reported condition, and revalidate. |
 | [`ENM007`](#enm007) | error | Energy model | A cluster centre is unknown or an unstable centre has no unstable environment | Review the referenced model object, correct the reported condition, and revalidate. |
 | [`ENM008`](#enm008) | error | Energy model | A cluster has fewer than two or more than eight surrounding offsets | Review the referenced model object, correct the reported condition, and revalidate. |
-| [`ENM009`](#enm009) | error | Energy model | Two cluster offsets resolve to the same encoded surrounding position | Review the referenced model object, correct the reported condition, and revalidate. |
+| [`ENM009`](#enm009) | error | Energy model | Two cluster offsets name the same raw surrounding position | Review the referenced model object, correct the reported condition, and revalidate. |
 | [`ENM010`](#enm010) | error | Energy model | A cluster surrounding position is unknown, unstable, filtered, or outside the centre cutoff | Review the referenced model object, correct the reported condition, and revalidate. |
-| [`ENM011`](#enm011) | error | Energy model | A cluster full geometry contains a centre-equivalent or otherwise duplicate position | Review the referenced model object, correct the reported condition, and revalidate. |
+| [`ENM011`](#enm011) | error | Energy model | A cluster full geometry contains a centre-equivalent or otherwise duplicate raw position | Review the referenced model object, correct the reported condition, and revalidate. |
 | [`ENM012`](#enm012) | warning | Energy model | A cluster raw-permutation count exceeds the warning limit | Review the referenced model object, correct the reported condition, and revalidate. |
 | [`ENM013`](#enm013) | error | Energy model | A cluster raw-permutation count exceeds the hard limit | Review the referenced model object, correct the reported condition, and revalidate. |
 | [`ENM014`](#enm014) | error | Energy model | A site-energy entry references an unknown site or particle, or repeats a site/particle pair | Review the referenced model object, correct the reported condition, and revalidate. |
@@ -312,7 +312,7 @@ has no diagnostic code. No GUI-specific codes are added.
 
 ### ENM002
 
-**An environment cutoff exceeds half the smallest cell dimension.** Review the referenced model object, correct the reported condition, and revalidate.
+**Reserved (retired): the half-cell cutoff warning is not emitted.** Large cutoffs are accepted; the sampling-count guard reports the actual position count.
 
 ### ENM003
 
@@ -320,7 +320,7 @@ has no diagnostic code. No GUI-specific codes are added.
 
 ### ENM004
 
-**A filter references an unknown or identical site, or an unstable filter is not centred on its site.** Review the referenced model object, correct the reported condition, and revalidate.
+**A filter references an unknown site, or an unstable filter is not centred on its site.** A same-site filter is valid. Review the referenced model object, correct the reported condition, and revalidate.
 
 ### ENM005
 
@@ -340,7 +340,7 @@ has no diagnostic code. No GUI-specific codes are added.
 
 ### ENM009
 
-**Two cluster offsets resolve to the same encoded surrounding position.** Review the referenced model object, correct the reported condition, and revalidate.
+**Two cluster offsets name the same raw surrounding position.** Periodic images of one position are not duplicates. Review the referenced model object, correct the reported condition, and revalidate.
 
 ### ENM010
 
@@ -348,7 +348,7 @@ has no diagnostic code. No GUI-specific codes are added.
 
 ### ENM011
 
-**A cluster full geometry contains a centre-equivalent or otherwise duplicate position.** Review the referenced model object, correct the reported condition, and revalidate.
+**A cluster full geometry contains a centre-equivalent or otherwise duplicate raw position.** Review the referenced model object, correct the reported condition, and revalidate.
 
 ### ENM012
 
