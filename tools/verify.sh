@@ -12,6 +12,8 @@ cd "$ROOT"
 
 # shellcheck disable=SC1091
 source tools/gates.env
+# shellcheck disable=SC1091
+source tools/verify_lock.sh
 
 usage() {
   cat <<'EOF'
@@ -108,6 +110,15 @@ if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
     exit 1
   fi
 fi
+
+# The modes that run the full test suite share one host-wide lock so two agents
+# cannot run expensive gates concurrently. docs and policy stay unlocked.
+case "$mode" in
+  all|fast|code)
+    verify_lock_acquire
+    verify_lock_install_traps
+    ;;
+esac
 
 echo "== Local gates: mode=$mode =="
 while IFS= read -r gate; do

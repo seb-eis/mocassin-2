@@ -119,6 +119,9 @@ any of these takes the builder path and a completion review, never the docs-only
 
 ## 5. Build and test
 
-Run `./tools/verify.sh all --require` before freezing a non-docs-only change. The underlying .NET, Rust, Python,
-and documentation commands are in [`README.md`](README.md#build-and-test) and
+During red/green iteration and intermediate fixes, run only the narrowest affected command (a .NET project with
+`--filter`, a Rust crate `--lib` or test binary, one Python file, or `./tools/verify.sh docs --require`). Run
+`./tools/verify.sh all --require` exactly once at the final freeze, not after every edit or fix. The rule and the
+known-flake list are in [`dev/docs/process/gates.md`](dev/docs/process/gates.md#focused-verification); the underlying
+.NET, Rust, Python, and documentation commands are in [`README.md`](README.md#build-and-test) and
 [`CONTRIBUTING.md`](CONTRIBUTING.md). Never claim a check you did not run; a skipped gate is not a pass.

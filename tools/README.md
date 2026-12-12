@@ -33,6 +33,27 @@ required gate is unconfigured. A skipped gate is not a pass.
 The history gate runs `--branch` on a change branch and `--range` on `main`; a local `main` run needs
 `RECORD_HISTORY_RANGE=<base>..<head>`, the same explicit range CI supplies.
 
+## Focused verification
+
+Red/green iteration and intermediate fixes run only the narrowest affected command. Run
+`./tools/verify.sh all --require` exactly once at the final freeze; the normative rule and the known-flake list are
+in [`dev/docs/process/gates.md`](../dev/docs/process/gates.md#focused-verification).
+
+```sh
+dotnet test src/dotnet/Mocassin.App.Tests/Mocassin.App.Tests.csproj -c Release --filter FullyQualifiedName~<Test>
+cargo test --manifest-path src/rust/Cargo.toml -p mocassin-solver --lib
+cargo test --manifest-path src/rust/Cargo.toml -p mocassin-solver --test kmc_allocation
+python3 -m pytest src/python/tests/test_smoke.py
+./tools/verify.sh docs --require
+./tools/verify.sh policy --require
+```
+
+`all`, `fast`, and `code` take one host-wide exclusive lock across worktrees because they run the full test
+suite, so two agents cannot run them at once. The default lock path is `${TMPDIR:-/tmp}/mocassin-verify.lock`; override it with
+`MOCASSIN_VERIFY_LOCK`. A waiting run prints one line. The lock is released on success, failure, or interrupt.
+`flock` is used when available, with an atomic-directory fallback that reclaims a stale owner on hosts without it.
+`docs` and `policy` stay unlocked.
+
 ## Built-in checks
 
 | Check | Rules |
