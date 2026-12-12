@@ -202,10 +202,8 @@
               CornerRadius="{DynamicResource Mocassin.RadiusCard}"
               Padding="10">
         <StackPanel Spacing="4">
-          <TextBlock Text="Advisory summary" FontWeight="SemiBold" />
+          <TextBlock Text="Path preview summary" FontWeight="SemiBold" />
           <TextBlock Text="{Binding PathLength, StringFormat='Path points: {0}'}" />
-          <TextBlock Text="{Binding ExpandedPathCountText, StringFormat='Expanded paths: {0}'}" />
-          <TextBlock Text="{Binding ExpectedRuleCountText, StringFormat='Expected rules before conservation filtering: {0}'}" />
           <TextBlock Text="{Binding StabilitySummary, StringFormat='Stability sequence: {0}'}" />
           <TextBlock Text="{Binding PreviewStatus}" TextWrapping="Wrap"
                      automation:AutomationProperties.Name="Path preview status" />

@@ -26,6 +26,10 @@ The user guide covers the complete workflow, from project creation to analysis.
 - [Particles and particle sets](particles.md)
 - [Crystal structure](structure.md)
 - [Transitions](transitions.md)
+  - [Transition chains](transition-chains.md)
+  - [KMC transitions](transition-kmc.md)
+  - [MMC transitions](transition-mmc.md)
+  - [Summary and compiler preview](transition-preview.md)
 - [Energy model](energy.md)
 - [Parameterization](parameterization.md)
 - [Lattice and doping](lattice.md)
@@ -38,5 +42,5 @@ The user guide covers the complete workflow, from project creation to analysis.
 - Results, plots, and reports
 - 3D visualization and MMCFE
 
-Until those pages are written, see the [tutorials](../tutorials/index.md) and [reference](../reference/index.md)
-sections.
+See the [tutorials](../tutorials/index.md) for executable workflows and the [reference](../reference/index.md)
+for field, diagnostic, and format details.

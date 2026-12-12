@@ -40,6 +40,7 @@ internal sealed partial class MetropolisTransitionDetailViewModel : ModelDetailV
     private string matrixExplanation = string.Empty;
     private ImmutableArray<Diagnostic> validationDiagnostics = [];
     private TransitionPreview? currentPreview;
+    private bool hasIncompleteForm;
 
     /// <summary>
     /// Initializes an MMC-transition detail.
@@ -421,7 +422,8 @@ internal sealed partial class MetropolisTransitionDetailViewModel : ModelDetailV
             CurrentChain,
             currentPreview,
             ReversePicker.Selected is not null,
-            validationDiagnostics);
+            validationDiagnostics,
+            hasIncompleteForm);
 
     private void RefreshPickers()
     {
@@ -496,6 +498,7 @@ internal sealed partial class MetropolisTransitionDetailViewModel : ModelDetailV
     {
         if (!TryBuildTransition(out var transition))
         {
+            hasIncompleteForm = true;
             validationDiagnostics = [];
             definitionError = null;
             NameError = ValidateName();
@@ -510,6 +513,7 @@ internal sealed partial class MetropolisTransitionDetailViewModel : ModelDetailV
             return;
         }
 
+        hasIncompleteForm = false;
         var candidate = BuildCandidateProject(project, transition);
         var core = ProjectValidator.Validate(candidate);
         var path = pathValidator.Validate(candidate.Model);

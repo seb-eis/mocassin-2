@@ -104,6 +104,34 @@ public sealed class TransitionRulePreviewServiceTests
             () => new TransitionRulePreviewService().Create(project, source.Token));
     }
 
+
+    [Fact]
+    public async Task PreviewIsDeterministicAndWritesNothing()
+    {
+        var path = RepositoryPaths.Combine("samples", "simulations", "ceria-kmc.mocprj");
+        var before = Directory.GetFiles(Path.GetDirectoryName(path)!, "*", SearchOption.AllDirectories)
+            .ToDictionary(file => file, file => File.GetLastWriteTimeUtc(file), StringComparer.Ordinal);
+        var project = await LoadAsync("samples", "simulations", "ceria-kmc.mocprj");
+        var service = new TransitionRulePreviewService();
+
+        var first = service.Create(project);
+        var second = service.Create(project);
+
+        Assert.Equal(first.ModelSignature, second.ModelSignature);
+        Assert.Equal(first.Collections.Length, second.Collections.Length);
+        Assert.Equal(first.Rules.Length, second.Rules.Length);
+        Assert.Equal(
+            first.Rules.Select(static rule => (rule.Index, rule.RuleGeometryId, rule.IsInverse)),
+            second.Rules.Select(static rule => (rule.Index, rule.RuleGeometryId, rule.IsInverse)));
+        Assert.Equal(first.ProjectRejectedByMass, second.ProjectRejectedByMass);
+        Assert.Equal(first.ProjectRejectedByCharge, second.ProjectRejectedByCharge);
+        Assert.Equal(first.ProjectRejectedByInvalidState, second.ProjectRejectedByInvalidState);
+
+        var after = Directory.GetFiles(Path.GetDirectoryName(path)!, "*", SearchOption.AllDirectories)
+            .ToDictionary(file => file, file => File.GetLastWriteTimeUtc(file), StringComparer.Ordinal);
+        Assert.Equal(before, after);
+    }
+
     [Fact]
     public void PublicTransitionSurfaceMentionsNoCompilationType()
     {

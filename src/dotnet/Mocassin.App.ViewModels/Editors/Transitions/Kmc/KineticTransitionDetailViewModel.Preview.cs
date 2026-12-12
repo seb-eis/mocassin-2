@@ -155,7 +155,8 @@ internal sealed partial class KineticTransitionDetailViewModel
             CurrentChain,
             currentPreview,
             ReversePicker.Selected is not null,
-            validationDiagnostics);
+            validationDiagnostics,
+            hasIncompleteForm);
 
     private void RebuildProjection()
     {

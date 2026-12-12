@@ -10,10 +10,11 @@ the Windows-only WPF/DirectX application and hand-written C solver with .NET 11,
 break: new versioned formats, no compatibility with the original `.mocprj`, `.msl`, or `.mcs` files, and
 statistical rather than bit-exact parity.
 
-> **Status.** Steps 00–15 and 23A, 23B, 24A, and 24B slice 1 are implemented. Step 16 (KMC engine) is the next
-> solver work and the rest of 24B (chain builder, KMC/MMC editors, and compile preview) is the next GUI work. The
-> KMC/MMC engines, results API, remaining model editors, the 3D viewer, HPC tooling, and packaging are not
-> implemented; do not assume a documented workflow is runnable until its step is complete.
+> **Status.** Steps 00–15, GUI specifications 23A, 23B, 24A, and 24B, spec 25 slice 25A1, and the 25A2
+> cluster/cost-preview part are implemented, including the energy filter/cluster corrections. Step 16 (KMC
+> engine) is the next solver work and the rest of spec 25 is the next GUI work. The MMC/KMC run engines, results
+> API, remaining model editors, the 3D viewer, HPC tooling, and packaging are not implemented; do not assume a
+> documented workflow is runnable until its step is complete.
 
 ## Current state
 
@@ -28,8 +29,9 @@ statistical rather than bit-exact parity.
 | Results API (20), analysis and Python API (21–22) | Not started |
 | Avalonia shell and project lifecycle (23A); editing, diagnostics, and recovery (23B) | Implemented |
 | Model editors: framework, particles, structure, sites, and dummies (24A) | Implemented |
-| Transition editors (24B) | Slice 1 implemented: state changes and state-change groups; chain builder, KMC/MMC editors, and compile preview not started |
-| Energy, lattice, and simulation editors (25); parameterization, job templates, and build UI (26) | Not started |
+| Transition editors (24B) | Implemented: state changes, groups, chain builder, KMC/MMC editors, summary and real-compiler preview |
+| Energy editors (25A1/25A2) | Implemented, including the filter/cluster corrections; 25A3/25B/25C pending |
+| Lattice and simulation editors (25B/25C); parameterization, job templates, and build UI (26) | Not started |
 | 3D viewer (27), run monitoring (28) | Not started |
 | Parity and performance (29), documentation (30), packaging and release (31) | Not started |
 

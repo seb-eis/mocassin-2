@@ -50,8 +50,8 @@ explorer exposes these roots:
 - **Data (JSON)** — the canonical indented project JSON, read-only, with copy; it refreshes after a content
   change and does not reload on a save-only event.
 - **Model** — particles, particle sets, structure, sites, and dummy positions.
-- **Transitions** — state changes and state-change groups. The chain, KMC, and MMC editors are later 24B slices and
-  are not in this build.
+- **Transitions** — state changes, state-change groups, transition chains, KMC transitions, MMC transitions, and
+  the transition summary/compiler preview.
 
 Later steps add parameterization, job-template, build, and results nodes through the same provider seam.
 

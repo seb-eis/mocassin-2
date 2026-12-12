@@ -164,6 +164,33 @@ public sealed class KineticTransitionEditorTests
         Assert.False(detail.CanApply);
     }
 
+
+    [Fact]
+    public async Task SitePickerRouteMatchesTheSamplePathAfterPeriodicImageEdits()
+    {
+        var entry = await ProjectFixtures.LoadAsync("samples", "transitions", "ceria-kmc.mocprj");
+        using var editor = CreateEditor(entry);
+        var transition = entry.Project.KineticTransitions.Single();
+        Assert.True(editor.RequestSelection(transition.Id.Value));
+        var detail = Assert.IsType<KineticTransitionDetailViewModel>(editor.Detail);
+
+        UseSite(detail.Points[0], "O");
+        UseSite(detail.Points[1], "O transition");
+        UseSite(detail.Points[2], "O");
+        detail.Points[1].AText = "0";
+        detail.Points[2].CText = "0.75";
+
+        Assert.Equal(transition.ReferencePath.ToArray(), detail.Points
+            .Select(point => new Fractional3(
+                double.Parse(point.AText, System.Globalization.CultureInfo.InvariantCulture),
+                double.Parse(point.BText, System.Globalization.CultureInfo.InvariantCulture),
+                double.Parse(point.CText, System.Globalization.CultureInfo.InvariantCulture)))
+            .ToArray());
+        Assert.True(detail.CanApply);
+        Assert.Equal("96", detail.Summary.ExpandedPathsText);
+        Assert.Equal("96", detail.Summary.ExpectedRulesText);
+    }
+
     [Fact]
     public async Task PathMechanicsAddInsertRemoveDeriveAndAutoFill()
     {
@@ -568,6 +595,12 @@ public sealed class KineticTransitionEditorTests
             $"{code}: chain={detail.ChainError}; point={detail.PointError}; path={detail.PathError}; name={detail.NameError}");
         Assert.Contains(code, detail.PathError!, StringComparison.Ordinal);
         Assert.False(detail.CanApply);
+    }
+
+    private static void UseSite(KineticPathPointViewModel point, string siteName)
+    {
+        point.SitePicker.Selected = point.SitePicker.FilteredOptions.Single(option => option.DisplayName == siteName);
+        point.UseSiteCommand.Execute(null);
     }
 
     private static KineticTransitionEditorViewModel CreateEditor(ProjectWorkspaceEntry entry) =>
