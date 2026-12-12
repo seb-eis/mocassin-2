@@ -1,12 +1,18 @@
 // SPDX-License-Identifier: MIT
 
 using System.Collections.Immutable;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.VisualTree;
 using Mocassin.App.Tests.TestSupport;
+using Mocassin.App.ViewModels.Editing;
 using Mocassin.App.ViewModels.Editors.Transitions.Kmc;
 using Mocassin.App.ViewModels.Editors.Transitions.Mmc;
 using Mocassin.App.ViewModels.Editors.Transitions.Preview;
+using Mocassin.App.Views.Editors.Transitions.Preview;
 using Mocassin.App.ViewModels.Shell;
 using Mocassin.Core.Diagnostics;
+using Mocassin.Core.Editing;
 using Mocassin.Core.Geometry;
 using Mocassin.Core.Ids;
 using Mocassin.Core.Model.Simulations;
@@ -59,7 +65,13 @@ public sealed class TransitionCompilePreviewTests
         Assert.Contains("CMP009", panel.Cmp009Text!, StringComparison.Ordinal);
         Assert.Single(panel.Collections);
         Assert.Single(panel.Rules);
-        Assert.Contains("Project-wide", panel.ProjectCounterText!, StringComparison.Ordinal);
+        Assert.Contains("mass: 1", panel.ProjectCounterText!, StringComparison.Ordinal);
+        Assert.Contains("charge: 2", panel.ProjectCounterText!, StringComparison.Ordinal);
+        Assert.Contains("invalid state: 3", panel.ProjectCounterText!, StringComparison.Ordinal);
+        Assert.Contains("inverse", panel.Rules[0].HeaderText, StringComparison.Ordinal);
+        Assert.Contains("∅/∅/∅", panel.Rules[0].NodeText, StringComparison.Ordinal);
+        Assert.Contains("Movement", panel.Rules[0].MovementText, StringComparison.Ordinal);
+        Assert.Contains("Charge transport", panel.Rules[0].ChargeTransportText, StringComparison.Ordinal);
         Assert.Equal(1, source.Calls);
     }
 
@@ -104,6 +116,26 @@ public sealed class TransitionCompilePreviewTests
     }
 
 
+
+    [Fact]
+    public async Task SummaryDoesNotClaimOkWhenTheFormIsIncomplete()
+    {
+        var entry = await ProjectFixtures.LoadAsync("samples", "transitions", "ceria-kmc.mocprj");
+        var transition = entry.Project.KineticTransitions.Single();
+        using var editor = new KineticTransitionEditorViewModel(
+            entry.Session,
+            new ShellRegionsViewModel(),
+            new TransitionPreviewService(),
+            new TransitionPathValidator());
+        Assert.True(editor.RequestSelection(transition.Id.Value));
+        var detail = Assert.IsType<KineticTransitionDetailViewModel>(editor.Detail);
+
+        detail.Points[0].AText = "not-an-expression";
+        Assert.True(detail.HasPointError);
+        Assert.DoesNotContain("OK", detail.Summary.ValidationText, StringComparison.Ordinal);
+        Assert.Contains("Incomplete", detail.Summary.ValidationText, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task PanelExplainsNoCollectionForTheSelectedTransition()
     {
@@ -129,6 +161,82 @@ public sealed class TransitionCompilePreviewTests
         Assert.True(panel.HasPreview);
         Assert.True(panel.HasNoCollectionText);
         Assert.Contains("no collection", panel.NoCollectionText!, StringComparison.OrdinalIgnoreCase);
+    }
+
+
+    [Fact]
+    public async Task CoordinatorSaveKeepsTheCacheAndEditUndoRedoMarkItStale()
+    {
+        var entry = await ProjectFixtures.LoadAsync("samples", "simulations", "ceria-kmc.mocprj");
+        var transition = entry.Project.KineticTransitions.Single(transition => transition.Name == "O migration");
+        var source = new CountingSource(CreatePreview(entry.Project));
+        using var editor = new KineticTransitionEditorViewModel(
+            entry.Session,
+            new ShellRegionsViewModel(),
+            new TransitionPreviewService(),
+            new TransitionPathValidator(),
+            previewScheduler: null,
+            rulePreviewSource: source);
+        Assert.True(editor.RequestSelection(transition.Id.Value));
+        var detail = Assert.IsType<KineticTransitionDetailViewModel>(editor.Detail);
+        var panel = detail.CompilePreview;
+        Assert.NotNull(panel);
+        await panel.RunCommand.ExecuteAsync(null);
+        Assert.True(panel.HasPreview);
+        var calls = source.Calls;
+
+        entry.Session.EditCoordinator.NotifySaved();
+        Assert.True(panel.HasPreview);
+        Assert.Equal(calls, source.Calls);
+
+        var chain = entry.Project.Chains.Single(candidate => candidate.Id == transition.ChainId);
+        var renamed = chain with { Name = "Renamed chain" };
+        var edit = entry.Session.EditCoordinator.Apply(
+            "Rename chain",
+            (domainEditor, project) => domainEditor.UpdateTransitionChain(project, renamed));
+        Assert.Equal(EditApplyOutcome.Applied, edit.Outcome);
+        Assert.True(panel.HasStaleMessage);
+        Assert.False(panel.HasPreview);
+
+        Assert.True(entry.Session.EditCoordinator.Undo());
+        Assert.True(panel.HasStaleMessage);
+
+        await panel.RunCommand.ExecuteAsync(null);
+        Assert.True(panel.HasPreview);
+        Assert.True(entry.Session.EditCoordinator.Redo());
+        Assert.True(panel.HasStaleMessage);
+        Assert.False(panel.HasPreview);
+    }
+
+
+    [Fact]
+    public async Task ReplacingTheDocumentStartsThePanelStaleRatherThanWithTheOldPreview()
+    {
+        var entry = await ProjectFixtures.LoadAsync("samples", "simulations", "ceria-kmc.mocprj");
+        var transition = entry.Project.KineticTransitions.Single(transition => transition.Name == "O migration");
+        var source = new CountingSource(CreatePreview(entry.Project));
+        using var editor = new KineticTransitionEditorViewModel(
+            entry.Session,
+            new ShellRegionsViewModel(),
+            new TransitionPreviewService(),
+            new TransitionPathValidator(),
+            previewScheduler: null,
+            rulePreviewSource: source);
+        Assert.True(editor.RequestSelection(transition.Id.Value));
+        var first = Assert.IsType<KineticTransitionDetailViewModel>(editor.Detail);
+        Assert.NotNull(first.CompilePreview);
+        await first.CompilePreview.RunCommand.ExecuteAsync(null);
+        Assert.True(first.CompilePreview.HasPreview);
+
+        var changed = entry.Project with { Model = entry.Project.Model with { } };
+        var document = new ProjectDocument(changed);
+        entry.Session.Document = document;
+        entry.Session.EditCoordinator.ReplaceDocument(document, canEdit: true);
+        Assert.True(editor.RequestSelection(transition.Id.Value));
+        var second = Assert.IsType<KineticTransitionDetailViewModel>(editor.Detail);
+        Assert.NotNull(second.CompilePreview);
+        Assert.True(second.CompilePreview.HasStaleMessage, second.CompilePreview.StatusText);
+        Assert.False(second.CompilePreview.HasPreview);
     }
 
     [Fact]
@@ -161,8 +269,12 @@ public sealed class TransitionCompilePreviewTests
         await panel.RunCommand.ExecuteAsync(null);
 
         Assert.False(panel.HasPreview);
-        Assert.Contains("failed", panel.StatusText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("No preview", panel.StatusText, StringComparison.Ordinal);
+        Assert.Contains("diagnostics", panel.StatusText, StringComparison.Ordinal);
+        Assert.DoesNotContain("compiler preview failed", panel.StatusText, StringComparison.OrdinalIgnoreCase);
         Assert.NotEmpty(panel.Diagnostics);
+        Assert.Contains("project/", panel.Diagnostics[0].Path!, StringComparison.Ordinal);
+        Assert.Null(panel.ProjectCounterText);
         Assert.Same(entry.Project, entry.Session.Project);
     }
 
@@ -228,6 +340,40 @@ public sealed class TransitionCompilePreviewTests
         Assert.NotNull(mmcDetail.CompilePreview);
     }
 
+
+    [Fact]
+    public Task PanelExposesNamedRunCancelAndStatusControls() =>
+        HeadlessSession.DispatchAsync(
+            async () =>
+            {
+                var entry = await ProjectFixtures.LoadAsync("samples", "simulations", "ceria-kmc.mocprj");
+                var kinetic = entry.Project.KineticTransitions.Single();
+                var panel = new TransitionCompilePreviewPanelViewModel(
+                    new TransitionCompilePreviewController(new CountingSource(CreatePreview(entry.Project))));
+                panel.Update(entry.Project, TransitionRef.From(kinetic.Id));
+                var view = new TransitionCompilePreviewPanelView { DataContext = panel };
+                var window = new Window { Width = 900, Height = 700, Content = view };
+                window.Show();
+                HeadlessSession.Pump(window);
+                try
+                {
+                    var buttons = view.GetVisualDescendants().OfType<Button>().ToArray();
+                    Assert.Contains(buttons, button => AutomationProperties.GetName(button) == "Run compiler preview");
+                    Assert.Contains(buttons, button => AutomationProperties.GetName(button) == "Cancel compiler preview");
+                    Assert.All(buttons, button => Assert.True(button.Focusable));
+                    Assert.Contains(
+                        view.GetVisualDescendants().OfType<TextBlock>(),
+                        block => AutomationProperties.GetName(block) == "Compiler preview status");
+                    Assert.Contains(
+                        view.GetVisualDescendants().OfType<ProgressBar>(),
+                        bar => AutomationProperties.GetName(bar) == "Compiler preview progress");
+                }
+                finally
+                {
+                    window.Close();
+                }
+            });
+
     private static TransitionRulePreview CreatePreview(Project project, bool includeCmp009 = true)
     {
         var kinetic = project.KineticTransitions.FirstOrDefault();
@@ -245,9 +391,9 @@ public sealed class TransitionCompilePreviewTests
                 0,
                 [0],
                 [new TransitionRulePreviewNode(ParticleId.Void, ParticleId.Void, ParticleId.Void)],
-                [Fractional3.Zero],
-                Cartesian3.Zero,
-                false),
+                [new Fractional3(0.1, 0.2, 0.3)],
+                new Cartesian3(1, 2, 3),
+                true),
             new TransitionRulePreviewRule(
                 1,
                 "rule-1",
@@ -255,9 +401,9 @@ public sealed class TransitionCompilePreviewTests
                 0,
                 [0],
                 [new TransitionRulePreviewNode(ParticleId.Void, ParticleId.Void, ParticleId.Void)],
-                [Fractional3.Zero],
-                Cartesian3.Zero,
-                false));
+                [new Fractional3(0.2, 0.3, 0.4)],
+                new Cartesian3(4, 5, 6),
+                true));
         var diagnostics = includeCmp009 && other is not null
             ? ImmutableArray.Create(new Diagnostic(
                 "CMP009",
@@ -273,7 +419,11 @@ public sealed class TransitionCompilePreviewTests
             null,
             [],
             [],
-            [new Diagnostic("CMP001", DiagnosticSeverity.Error, "Compilation failed.")],
+            [new Diagnostic(
+                "CMP001",
+                DiagnosticSeverity.Error,
+                "Compilation failed.",
+                new ModelPath("project", Guid.NewGuid(), "name"))],
             0,
             0,
             0);

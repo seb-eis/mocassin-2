@@ -72,6 +72,7 @@
             <StackPanel Spacing="1">
               <TextBlock Text="{Binding Code}" FontWeight="SemiBold" />
               <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Classes="caption" />
+              <TextBlock Text="{Binding Path}" TextWrapping="Wrap" Classes="caption" />
             </StackPanel>
           </DataTemplate>
         </ItemsControl.ItemTemplate>

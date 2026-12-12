@@ -65,7 +65,7 @@ The document key is `(Kind, ProjectScopeId)`:
 - `project.json`
 - `model.particles`, `model.particleSets`, `model.structure`, `model.sites`, `model.dummyPositions` (24A)
 - `model.stateChanges`, `model.stateChangeGroups`, `model.chains`, `model.kmcTransitions`,
-  `model.mmcTransitions` (24B slices 1–4)
+  `model.mmcTransitions` (24B slices 1–6)
 
 Later steps add further `model.*` and other document kinds without changing the key shape. The tab strip is one global
 collection; the project switcher activates a project's last document. The welcome document closes when the first
@@ -142,7 +142,7 @@ projection, and its detail editors.
   `Mocassin.App.ViewModels` gains a direct `Mocassin.Symmetry` project reference; the editor consumes spec-02
   services and never re-derives exact symmetry or a resolved path.
 
-## Transition editors (24B slices 1–5)
+## Transition editors (24B slices 1–6)
 
 24B keeps the same master-detail framework and adds the state-change, state-change-group, transition-chain,
 KMC-transition, and MMC-transition documents. The descriptor lists are disjoint:
@@ -208,7 +208,8 @@ KMC-transition, and MMC-transition documents. The descriptor lists are disjoint:
   stale on edit/undo/redo/replace but not on save. The panel shows decoded S0/S1/S2 nodes (void as ∅), movement,
   charge-transport vectors, inverse flags, project-wide rejection counters, `CMP009` only when emitted, and the
   no-simulation/no-collection explanations. The run is off the UI thread and a failure leaves the project unchanged.
-- **Not yet available.** The final slice-6 tutorial/release checks are later 24B work.
+- **Complete.** 24B's transition editors, summary, compiler preview, acceptance tutorial, and release checks are
+  implemented. Later model-editor work belongs to spec 25.
 
 ## Energy editors (25A1/25A2)
 

@@ -32,7 +32,7 @@ internal sealed record TransitionCompileRuleRowViewModel(
 /// <summary>
 /// One displayed compiler diagnostic.
 /// </summary>
-internal sealed record TransitionCompileDiagnosticRowViewModel(string Code, string Message);
+internal sealed record TransitionCompileDiagnosticRowViewModel(string Code, string Message, string? Path);
 
 /// <summary>
 /// The KMC/MMC compiler preview panel. The run is explicit, cancellable, off the UI thread, and cached by
@@ -234,9 +234,11 @@ internal sealed partial class TransitionCompilePreviewPanelViewModel : Observabl
         if (changed)
         {
             controller.MarkStale(projectSnapshot);
-            ClearResult(initial ? "Run the compiler preview for this project snapshot."
+            var staleFromCache = controller.IsStale;
+            ClearResult(initial && !staleFromCache
+                ? "Run the compiler preview for this project snapshot."
                 : "The project changed; run the compiler preview again.");
-            IsStale = !initial;
+            IsStale = !initial || staleFromCache;
         }
         else if (transitionChanged)
         {
@@ -318,11 +320,9 @@ internal sealed partial class TransitionCompilePreviewPanelViewModel : Observabl
         if (preview.ModelSignature is null)
         {
             HasPreview = false;
-            StatusText = "The compiler preview failed.";
+            StatusText = "No preview is available; see the diagnostics.";
             AddDiagnostics(preview.Diagnostics);
-            ProjectCounterText =
-                $"Project-wide rejected combinations — mass: {preview.ProjectRejectedByMass}, " +
-                $"charge: {preview.ProjectRejectedByCharge}, invalid state: {preview.ProjectRejectedByInvalidState}.";
+            ProjectCounterText = null;
             return;
         }
 
@@ -425,7 +425,10 @@ internal sealed partial class TransitionCompilePreviewPanelViewModel : Observabl
 
         foreach (var diagnostic in diagnostics)
         {
-            Diagnostics.Add(new TransitionCompileDiagnosticRowViewModel(diagnostic.Code, diagnostic.Message));
+            Diagnostics.Add(new TransitionCompileDiagnosticRowViewModel(
+                diagnostic.Code,
+                diagnostic.Message,
+                diagnostic.Path?.ToString()));
         }
     }
 

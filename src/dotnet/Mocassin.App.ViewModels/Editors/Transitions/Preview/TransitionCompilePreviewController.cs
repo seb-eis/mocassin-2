@@ -15,6 +15,7 @@ internal sealed class TransitionCompilePreviewController
     private readonly object gate = new();
     private Project? cachedProject;
     private TransitionRulePreview? cachedPreview;
+    private bool isStale;
 
     /// <summary>
     /// Initializes the controller.
@@ -24,6 +25,9 @@ internal sealed class TransitionCompilePreviewController
     {
         this.source = source ?? throw new ArgumentNullException(nameof(source));
     }
+
+    /// <summary>Gets a value indicating whether a previous reference was invalidated.</summary>
+    public bool IsStale => isStale;
 
     /// <summary>
     /// Gets a cached preview for the same project reference, or creates and caches one.
@@ -48,6 +52,7 @@ internal sealed class TransitionCompilePreviewController
         {
             cachedProject = project;
             cachedPreview = preview;
+            isStale = false;
         }
 
         return preview;
@@ -84,6 +89,7 @@ internal sealed class TransitionCompilePreviewController
         {
             if (!ReferenceEquals(cachedProject, project))
             {
+                isStale = cachedPreview is not null;
                 cachedProject = null;
                 cachedPreview = null;
             }

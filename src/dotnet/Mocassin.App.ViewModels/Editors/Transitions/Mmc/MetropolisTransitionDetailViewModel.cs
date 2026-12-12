@@ -421,7 +421,8 @@ internal sealed partial class MetropolisTransitionDetailViewModel : ModelDetailV
             CurrentChain,
             currentPreview,
             ReversePicker.Selected is not null,
-            validationDiagnostics);
+            validationDiagnostics,
+            HasNameError || HasChainError || HasSiteAError || HasSiteBError || HasReverseError || HasDefinitionError);
 
     private void RefreshPickers()
     {

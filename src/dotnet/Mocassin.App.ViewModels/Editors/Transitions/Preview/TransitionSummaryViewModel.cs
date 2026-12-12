@@ -79,11 +79,13 @@ internal sealed class TransitionSummaryViewModel : ObservableObject
     /// <param name="preview">The shared transition preview, or null.</param>
     /// <param name="hasReverse">Whether an explicit reverse link is present.</param>
     /// <param name="diagnostics">The current transition validation diagnostics.</param>
+    /// <param name="formIncomplete">Whether exact-field or section checks currently block the form.</param>
     public void Update(
         TransitionChain? chain,
         TransitionPreview? preview,
         bool hasReverse,
-        IReadOnlyList<Diagnostic> diagnostics)
+        IReadOnlyList<Diagnostic> diagnostics,
+        bool formIncomplete = false)
     {
         ChainText = chain is null ? "—" : $"{chain.Name} ({chain.Pattern})";
         PositionCount = chain is null || chain.GroupIds.IsDefault ? 0 : chain.GroupIds.Length;
@@ -99,10 +101,12 @@ internal sealed class TransitionSummaryViewModel : ObservableObject
         ReverseText = hasReverse ? "explicit reverse link" : "no explicit reverse link";
         var errors = diagnostics.Count(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
         var warnings = diagnostics.Count(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Warning);
-        ValidationText = errors == 0 && warnings == 0
-            ? "OK"
-            : string.Create(
-                CultureInfo.InvariantCulture,
-                $"{errors} error(s), {warnings} warning(s)");
+        ValidationText = formIncomplete
+            ? "Incomplete form; fix the highlighted fields."
+            : errors == 0 && warnings == 0
+                ? "OK"
+                : string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"{errors} error(s), {warnings} warning(s)");
     }
 }

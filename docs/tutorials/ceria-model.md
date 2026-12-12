@@ -1,7 +1,8 @@
 # Author the ceria model in the GUI
 
 This tutorial authors the particle and structure half of the ceria sample entirely in the desktop editors. The
-transitions and the transition editor are the 24B half; add those in the transition-editor tutorial.
+transitions and the transition editor are covered by
+[Author the ceria KMC migration in the GUI](ceria-kmc.md).
 
 The reference project is `samples/ceria/ceria.mocprj`; the empty starting point is `samples/blank/blank.mocprj`.
 
@@ -63,8 +64,8 @@ Save the project and run:
 mocassin validate samples/ceria/ceria.mocprj
 ```
 
-The particle, structure, and site diagnostics should be clean; `SIM003` and the transition-related messages are
-expected until the transition half is authored in 24B.
+The particle, structure, and site diagnostics should be clean; transition-related messages remain until the
+transition half is authored in [the KMC tutorial](ceria-kmc.md).
 
 ## 6. Energy environments and clusters (25A1/25A2)
 

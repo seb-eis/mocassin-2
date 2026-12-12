@@ -17,7 +17,7 @@ KineticTransition (reference path)  or  MetropolisTransition (two sites)
 ```
 
 The model stores one reference path or site pair. Compilation expands symmetry-equivalent paths later; the
-The transition-model preview is advisory and the compiled model is authoritative.
+transition-model preview is advisory and the compiled model is authoritative.
 
 ## State changes
 
@@ -171,26 +171,25 @@ Duplicating a chain or transition creates a new ID, a unique name, and no copied
 
 ### Desktop editors
 
-The desktop editor currently exposes the two definition-level transition documents from the **Transitions**
-explorer root:
+The **Transitions** explorer root exposes five master-detail documents:
 
-- **State changes** show the name, donor, acceptor, and direct group count. Donor and acceptor are particle
-  pickers that include the implicit void; the detail explains the derived facts ("void acceptor", "void donor
-  (explicit reverse pair)", "charged vacancy") and flags both-void (`TRN003`), a charged acceptor from a void
-  donor (`TRN004`), and an empty or duplicate name (`TRN017`) inline. A self change is shown as an informational
-  badge; the chain/position validator decides `TRN002` when the position is wrong.
-- **State-change groups** keep the authored member order and provide add, remove, and move-up/move-down. The
-  editor flags an empty group (`TRN005`), a mixed physical/charge-state group (`TRN006`), mixed stable/unstable
-  roles (`TRN025`), and an empty or duplicate name (`TRN017`). The inline "make group from selection" panel
-  creates a group from checked state changes in one undoable operation.
+- **State changes** — name, donor/acceptor particle pickers including the implicit void, direct group count, and
+  derived facts (`TRN003`/`TRN004`/`TRN017`; self-change is informational because `TRN002` belongs to the
+  chain/position rule).
+- **State-change groups** — ordered members with add/remove/move, make-group-from-selection, `TRN005`/`TRN006`/
+  `TRN017`/`TRN025`, and blocked/cascade delete.
+- **Transition chains** — pattern picker, position cards, dynamic/static linkers, derived automatic inverse with
+  `TRN024` repair, and the read-only per-position matrix preview. See [Transition chains](transition-chains.md).
+- **KMC transitions** — kinetic-compatible chain, optional same-kind reverse, ordered reference path,
+  stability/2D preview, and the synchronous path gate. See [KMC transitions](transition-kmc.md).
+- **MMC transitions** — Metropolis-compatible chain, stable site A/B, legal same-site explanation, reverse link,
+  and the exchange matrix. See [MMC transitions](transition-mmc.md).
 
-The shared toolbar **Add** (`Ctrl+N`) creates a new state change or state-change group; the detail's membership
-controls still add and remove group members.
-
-Deleting a referenced state change or group is blocked and lists its direct dependents. The explicit cascade
-lists the groups, chains, transitions, and reverse links it would remove and is one undo entry. Chain, KMC, and
-MMC editors, their matrices/path previews, and the compile preview are later 24B slices; until then those sections
-are edited through the JSON view or the CLI.
+The KMC and MMC documents host the shared transition summary and the explicit real-compiler preview; the chain
+document hosts the per-position matrix preview. See [Summary and compiler preview](transition-preview.md).
+Delete is blocked with direct dependents; the explicit
+cascade is one undo entry. The shared toolbar **Add** (`Ctrl+N`) creates a new object, and each committed edit is
+one typed `ProjectEditor` operation and one undo entry.
 
 ## Validation codes
 

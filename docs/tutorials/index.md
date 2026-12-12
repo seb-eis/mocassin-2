@@ -6,7 +6,7 @@ Each tutorial is executable against the checked-in samples and is validated in C
 | --- | --- |
 | Create a blank project | Project lifecycle and validation |
 | [Author the ceria model in the GUI](ceria-model.md) | Particles, sets, space group, cell, sites, P1 preview, dummies, summary |
-| Author the ceria KMC migration in the GUI | State changes, groups, chain builder, KMC path, compile preview |
+| [Author the ceria KMC migration in the GUI](ceria-kmc.md) | State changes, groups, chain builder, KMC path, summary, compile preview |
 | Build and validate the ceria model | Particles, structure, transitions, energy, simulations |
 | Parameterize and build a KMC package | Templates, supercells, `.msl` writer |
 | Run and collect a KMC job | Solver, job folders, `.msr` collection |

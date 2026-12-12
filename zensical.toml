@@ -35,7 +35,13 @@ nav = [
       { "Settings and appearance" = "user-guide/settings.md" },
       { "Particles and particle sets" = "user-guide/particles.md" },
       { "Crystal structure" = "user-guide/structure.md" },
-      { "Transitions" = "user-guide/transitions.md" },
+      { "Transitions" = [
+          { "Overview" = "user-guide/transitions.md" },
+          { "Transition chains" = "user-guide/transition-chains.md" },
+          { "KMC transitions" = "user-guide/transition-kmc.md" },
+          { "MMC transitions" = "user-guide/transition-mmc.md" },
+          { "Summary and compiler preview" = "user-guide/transition-preview.md" },
+        ] },
       { "Energy model" = "user-guide/energy.md" },
       { "Parameterization" = "user-guide/parameterization.md" },
       { "Lattice and doping" = "user-guide/lattice.md" },
@@ -63,6 +69,7 @@ nav = [
     ] },
   { "Tutorials" = "tutorials/index.md" },
   { "Author the ceria model in the GUI" = "tutorials/ceria-model.md" },
+  { "Author the ceria KMC migration in the GUI" = "tutorials/ceria-kmc.md" },
   { "Performance and HPC" = "performance/index.md" },
   { "Troubleshooting" = [
       { "Overview" = "troubleshooting/index.md" },

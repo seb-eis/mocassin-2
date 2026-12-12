@@ -56,6 +56,22 @@ have different jobs:
 - A stability change warning is advisory. The Problems channel reports the `TRN012`/`TRN020` diagnostics after
   the edit; the warning does not block the edit.
 
+### Transition-editor troubleshooting
+
+| Symptom | Likely cause | Fix |
+| --- | --- | --- |
+| Chain Apply is disabled with `TRN007`/`TRN008` | Pattern position count and card/linker count disagree | Add or remove position cards explicitly; built-in patterns do not pad or drop cards. |
+| Chain Apply is disabled with `TRN009` | Custom linker sequence is not all-`D` or `D+ S+ D+` | Edit the linkers; the single `D S D` middle is invalid. |
+| Chain shows `TRN024` | Loaded `generatesReverse` disagrees with the pattern | Use **Set derived value**; the editor never rewrites it on load. |
+| KMC path shows `TRN010`–`TRN014`, `TRN020`, or `TRN028` | Path length, endpoint, group role, consecutive unstable, repeated encoding, unmatched point, or stability sequence is invalid | Correct the named path index; Apply runs the same path validator synchronously and commits nothing while an error remains. |
+| KMC/MMC reverse shows `TRN018` | A complex pattern has no explicit reverse | Add a same-kind reverse link, or accept the warning when the mechanism has no inverse. |
+| KMC/MMC reverse shows `TRN027` | The link is self, missing, cross-kind, or asymmetric | Clear it or select the matching same-kind reverse that points back. |
+| MMC chain shows `TRN015` or a site shows `TRN016` | Chain is not `Metropolis2`/two-position `Custom`, or a site is unstable/missing | Correct the chain or select an existing stable site. A same-site exchange is legal. |
+| Add is refused with `TRN019` | The project already has 100 kinetic and Metropolis transitions | Remove an unused transition before adding another. |
+| Compiler preview says `CMP009` | No simulation references the selected transition | Add it to a simulation if it should compile; the preview itself does not change the project. |
+| Compiler preview says no simulation references any transition | The project has no simulations; the compiler short-circuits before `CMP009` | Add a simulation with a transition reference, then rerun. |
+| Compiler preview has no collection for the selected transition | The project has simulations but the selected transition is unreferenced, or the compiler returned diagnostics | Check the diagnostics; `CMP009` is shown only when emitted. |
+
 ## Common failures
 
 | Symptom | Likely cause | Fix |
