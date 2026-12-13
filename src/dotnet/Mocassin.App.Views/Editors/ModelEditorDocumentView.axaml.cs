@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MIT
 
 using System.ComponentModel;
+using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
@@ -16,7 +18,11 @@ namespace Mocassin.App.Views.Editors;
 /// </summary>
 internal sealed partial class ModelEditorDocumentView : UserControl
 {
+    private const double masterMinimumHeight = 180d;
+    private const double auxiliaryMinimumHeight = 140d;
+
     private ModelEditorDocumentViewModel? viewModel;
+    private ScrollViewer? auxiliaryScrollViewer;
 
     /// <summary>
     /// Initializes the document view.
@@ -97,6 +103,27 @@ internal sealed partial class ModelEditorDocumentView : UserControl
     internal GridSplitter Splitter => EditorSplitter;
 
     /// <summary>
+    /// Gets the editor root grid, used by the headless doping-layout test.
+    /// </summary>
+    internal Grid EditorRootGrid => EditorRoot;
+
+    /// <summary>
+    /// Gets the horizontal splitter between the master-detail surface and a bottom auxiliary panel, used by the
+    /// headless doping-layout test.
+    /// </summary>
+    internal GridSplitter AuxiliarySplitterControl => AuxiliarySplitter;
+
+    /// <summary>
+    /// Gets the host of a bottom auxiliary panel, used by the headless doping-layout test.
+    /// </summary>
+    internal Grid AuxiliaryHost => AuxiliaryBottomHost;
+
+    /// <summary>
+    /// Gets the auxiliary card, used by the headless doping-layout test.
+    /// </summary>
+    internal Border AuxiliaryCardBorder => AuxiliaryCard;
+
+    /// <summary>
     /// Commits the current splitter ratio to the shell-owned layout state. The pointer-release handler calls it; the
     /// headless test calls it after realizing a layout so the drag commit path is exercised without a real pointer.
     /// </summary>
@@ -131,6 +158,7 @@ internal sealed partial class ModelEditorDocumentView : UserControl
 
         TableSurface.DetailPane = DetailHost;
         TableSurface.NextTabTarget = AddButton;
+        ApplyAuxiliaryPlacement();
         ApplyEditorFraction();
         ApplyPendingFocus();
     }
@@ -147,6 +175,9 @@ internal sealed partial class ModelEditorDocumentView : UserControl
                 break;
             case nameof(ModelEditorViewModel.Detail):
                 ApplyPendingFocus();
+                break;
+            case nameof(ModelEditorViewModel.AuxiliaryPanel):
+                ApplyAuxiliaryVisibility();
                 break;
         }
     }
@@ -218,6 +249,93 @@ internal sealed partial class ModelEditorDocumentView : UserControl
     }
 
     private void OnSplitterReleased(object? sender, PointerReleasedEventArgs args) => CommitSplitterFraction();
+
+    /// <summary>
+    /// Applies the editor's auxiliary placement. The default keeps the auxiliary card in the top auto-sized stack;
+    /// the bottom placement moves it into a star-sized region below the master-detail surface and shows the
+    /// horizontal splitter. Reparenting the same card preserves its bindings and view state. The bottom placement
+    /// owns the scroll wrapper and the row minima, so top-placement editors keep their previous surface unchanged.
+    /// </summary>
+    private void ApplyAuxiliaryPlacement()
+    {
+        var bottom = viewModel?.Editor.AuxiliaryPlacement == ModelEditorAuxiliaryPlacement.Bottom;
+        if (AuxiliaryCard.Parent is Panel parent)
+        {
+            parent.Children.Remove(AuxiliaryCard);
+        }
+
+        if (bottom)
+        {
+            AuxiliaryBottomHost.Children.Add(AuxiliaryCard);
+            var rows = new RowDefinitions("Auto,*,Auto,*");
+            rows[1].MinHeight = masterMinimumHeight;
+            rows[3].MinHeight = auxiliaryMinimumHeight;
+            EditorRoot.RowDefinitions = rows;
+        }
+        else
+        {
+            TopCardStack.Children.Add(AuxiliaryCard);
+            EditorRoot.RowDefinitions = new RowDefinitions("Auto,*");
+        }
+
+        ApplyAuxiliaryScroll(bottom);
+        ApplyAuxiliaryVisibility();
+    }
+
+    /// <summary>
+    /// Wraps the auxiliary content in the gutter-bearing ScrollViewer for the bottom placement only. The default
+    /// top placement keeps the original direct content host, so no other editor gains a scroll surface.
+    /// </summary>
+    /// <param name="bottom">Whether the editor uses the bottom auxiliary region.</param>
+    private void ApplyAuxiliaryScroll(bool bottom)
+    {
+        if (bottom)
+        {
+            if (auxiliaryScrollViewer is null)
+            {
+                auxiliaryScrollViewer = new ScrollViewer
+                {
+                    HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                    VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                };
+                auxiliaryScrollViewer.Classes.Add("scroll-gutter-right");
+                AutomationProperties.SetName(auxiliaryScrollViewer, "Editor auxiliary panel");
+            }
+
+            if (!ReferenceEquals(AuxiliaryCard.Child, auxiliaryScrollViewer))
+            {
+                AuxiliaryCard.Child = null;
+                auxiliaryScrollViewer.Content = AuxiliaryContent;
+                AuxiliaryCard.Child = auxiliaryScrollViewer;
+            }
+        }
+        else if (auxiliaryScrollViewer is { } scroll
+            && ReferenceEquals(AuxiliaryCard.Child, scroll))
+        {
+            scroll.Content = null;
+            AuxiliaryCard.Child = AuxiliaryContent;
+        }
+    }
+
+    /// <summary>
+    /// Shows the horizontal splitter and the bottom auxiliary row only when the bottom placement has an auxiliary
+    /// panel. A hidden auxiliary panel collapses both rows so the master-detail surface keeps the full height.
+    /// </summary>
+    private void ApplyAuxiliaryVisibility()
+    {
+        var bottom = viewModel?.Editor.AuxiliaryPlacement == ModelEditorAuxiliaryPlacement.Bottom;
+        var visible = bottom && viewModel?.Editor.AuxiliaryPanel is not null;
+        AuxiliarySplitter.IsVisible = visible;
+        AuxiliaryBottomHost.IsVisible = visible;
+        if (bottom && EditorRoot.RowDefinitions.Count >= 4)
+        {
+            EditorRoot.RowDefinitions[2].Height = visible ? GridLength.Auto : new GridLength(0d);
+            EditorRoot.RowDefinitions[3].Height = visible
+                ? new GridLength(1d, GridUnitType.Star)
+                : new GridLength(0d);
+            EditorRoot.RowDefinitions[3].MinHeight = visible ? auxiliaryMinimumHeight : 0d;
+        }
+    }
 
     private void ApplyEditorFraction()
     {

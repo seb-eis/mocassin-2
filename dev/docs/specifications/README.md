@@ -88,7 +88,7 @@ stale table selection. Spec 25A is complete. 25B1 is implemented: the read-only 
 master-detail document and the editable occupation-exchange master-detail document, the `AllLattice` descriptor
 set and `Lattice` explorer root, raw-id filtered pickers, derived charge delta/usage, `LAT001`–`LAT005`/`LAT011`
 evidence, advisories, undo/redo, and read-only gates. 25B2 is implemented: the priority-ordered dopings editor
-with reorder, sequence, job-template usage, blocked delete, the full-width preview card over the shared
+with reorder, sequence, job-template usage, blocked delete, the below-editor sequence/preview panel over the shared
 `ILatticePreviewService`/compiler, model-hash staleness, `JobCountPreview`, and the ceria doping acceptance; 25B
 is complete. 25C (simulations) is specified but not implemented; the 24B read-only matrix shares the
 `MatrixViewModel`/`MatrixControl` with the 25A3 editable mode. Spec 18 slice 18C, specs 19–22, and 26–31 are

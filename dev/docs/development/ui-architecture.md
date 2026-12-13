@@ -292,8 +292,13 @@ registration. The documents are master-detail; no `Form` shape or spec-24A/25 ex
   name, priority, primary/dependent exchange, and the compensation toggle with raw-id pickers and inline
   `LAT006`–`LAT011`; the derived primary/dependent deltas and required ratio are display only. Add picks the next
   unused priority, duplicate picks a new id/name/priority, up/down calls `ReorderDopings` (renumber `0..n-1`), and
-  delete is blocked by a job template and names it. A full-width auxiliary card hosts the read-only sequence and
-  the preview panel: template-driven A/B/C and fraction defaults, explicit **Compile to preview** over the shared
+  delete is blocked by a job template and names it. A resizable auxiliary region below the master-detail editor
+  hosts the read-only sequence and the preview panel: the two star rows default to 50/50, a 5 px horizontal
+  splitter with `ResizeDirection=Rows` and `ResizeBehavior=PreviousAndNext` separates them, the row definitions
+  enforce 180 px editor and 140 px auxiliary minima, and the auxiliary content scrolls behind the standard
+  `scroll-gutter-right` gutter. This below-editor placement is selected by the doping editor's
+  `ModelEditorAuxiliaryPlacement.Bottom`; every other editor keeps its auxiliary card in the top auto-sized stack.
+  The panel: template-driven A/B/C and fraction defaults, explicit **Compile to preview** over the shared
   validation/compiler, debounced previews over `ILatticePreviewService`, requested/applied/dependent counts,
   remaining populations, charge/neutrality, service warnings, failed-preview diagnostics with no partial result,
   model-hash staleness, and the simulation-scoped `JobCountPreview`. The panel never computes a count or charge.
@@ -308,9 +313,10 @@ registration. The documents are master-detail; no `Form` shape or spec-24A/25 ex
   count. A doping referenced by a job template is undeletable from the GUI until spec 26 adds template repair.
 - **Navigation and tests.** The `AllLattice` navigation provider/registrar, explorer root, and document kinds are
   registered beside the 24A/24B/25A sets. The evidence is in `DefaultBuildingBlockTests`,
-  `OccupationExchange*Tests`, `Doping*Tests`, `LatticePreviewHostTests`, `LatticeDiagnosticEvidenceTests`,
-  `LatticeEditorRefreshTests`, `LatticeEditorGuardTests`, `LatticeUsageIndexTests`, `LatticeNavigationTests`,
-  `LatticeAccessibilityTests`, and `LatticeEditorAcceptanceTests`.
+  `OccupationExchange*Tests`, `Doping*Tests`, `DopingLayoutTests`, `LatticePreviewHostTests`,
+  `LatticeDiagnosticEvidenceTests`, `LatticeEditorRefreshTests`, `LatticeEditorGuardTests`,
+  `LatticeUsageIndexTests`, `LatticeNavigationTests`, `LatticeAccessibilityTests`, and
+  `LatticeEditorAcceptanceTests`.
 - **Status.** 25B1 and 25B2 are implemented; 25B is complete. 25C (simulations) remains a later specification.
 
 ## Navigation and commands

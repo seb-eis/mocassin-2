@@ -131,7 +131,8 @@
               BorderThickness="{DynamicResource Mocassin.BorderThickness}"
               CornerRadius="{DynamicResource Mocassin.RadiusCard}"
               Padding="{DynamicResource Mocassin.RegionHeaderPadding}">
-        <ContentControl Content="{Binding Editor.AuxiliaryPanel}" />
+        <ContentControl x:Name="AuxiliaryContent"
+                        Content="{Binding Editor.AuxiliaryPanel}" />
       </Border>
     </StackPanel>
 
@@ -201,5 +202,32 @@
         </Grid>
       </Border>
     </Grid>
+
+    <GridSplitter Grid.Row="2"
+                  x:Name="AuxiliarySplitter"
+                  Height="5"
+                  MinHeight="5"
+                  ResizeDirection="Rows"
+                  ResizeBehavior="PreviousAndNext"
+                  KeyboardIncrement="16"
+                  Background="Transparent"
+                  Focusable="True"
+                  IsVisible="False"
+                  automation:AutomationProperties.Name="Resize editor and auxiliary panel"
+                  automation:AutomationProperties.HelpText="Use the arrow keys to resize the auxiliary panel">
+      <GridSplitter.FocusAdorner>
+        <Template>
+          <Border BorderBrush="{DynamicResource Mocassin.FocusBrush}"
+                  BorderThickness="{DynamicResource Mocassin.FocusThickness}"
+                  CornerRadius="1"
+                  Focusable="False"
+                  IsTabStop="False" />
+        </Template>
+      </GridSplitter.FocusAdorner>
+    </GridSplitter>
+
+    <Grid Grid.Row="3"
+          x:Name="AuxiliaryBottomHost"
+          IsVisible="False" />
   </Grid>
 </UserControl>
