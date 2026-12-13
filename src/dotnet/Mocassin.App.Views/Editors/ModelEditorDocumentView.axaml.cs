@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MIT
 
 using System.ComponentModel;
+using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
@@ -16,7 +18,11 @@ namespace Mocassin.App.Views.Editors;
 /// </summary>
 internal sealed partial class ModelEditorDocumentView : UserControl
 {
+    private const double masterMinimumHeight = 180d;
+    private const double auxiliaryMinimumHeight = 140d;
+
     private ModelEditorDocumentViewModel? viewModel;
+    private ScrollViewer? auxiliaryScrollViewer;
 
     /// <summary>
     /// Initializes the document view.
@@ -247,7 +253,8 @@ internal sealed partial class ModelEditorDocumentView : UserControl
     /// <summary>
     /// Applies the editor's auxiliary placement. The default keeps the auxiliary card in the top auto-sized stack;
     /// the bottom placement moves it into a star-sized region below the master-detail surface and shows the
-    /// horizontal splitter. Reparenting the same card preserves its bindings and view state.
+    /// horizontal splitter. Reparenting the same card preserves its bindings and view state. The bottom placement
+    /// owns the scroll wrapper and the row minima, so top-placement editors keep their previous surface unchanged.
     /// </summary>
     private void ApplyAuxiliaryPlacement()
     {
@@ -260,7 +267,10 @@ internal sealed partial class ModelEditorDocumentView : UserControl
         if (bottom)
         {
             AuxiliaryBottomHost.Children.Add(AuxiliaryCard);
-            EditorRoot.RowDefinitions = new RowDefinitions("Auto,*,Auto,*");
+            var rows = new RowDefinitions("Auto,*,Auto,*");
+            rows[1].MinHeight = masterMinimumHeight;
+            rows[3].MinHeight = auxiliaryMinimumHeight;
+            EditorRoot.RowDefinitions = rows;
         }
         else
         {
@@ -268,7 +278,43 @@ internal sealed partial class ModelEditorDocumentView : UserControl
             EditorRoot.RowDefinitions = new RowDefinitions("Auto,*");
         }
 
+        ApplyAuxiliaryScroll(bottom);
         ApplyAuxiliaryVisibility();
+    }
+
+    /// <summary>
+    /// Wraps the auxiliary content in the gutter-bearing ScrollViewer for the bottom placement only. The default
+    /// top placement keeps the original direct content host, so no other editor gains a scroll surface.
+    /// </summary>
+    /// <param name="bottom">Whether the editor uses the bottom auxiliary region.</param>
+    private void ApplyAuxiliaryScroll(bool bottom)
+    {
+        if (bottom)
+        {
+            if (auxiliaryScrollViewer is null)
+            {
+                auxiliaryScrollViewer = new ScrollViewer
+                {
+                    HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                    VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                };
+                auxiliaryScrollViewer.Classes.Add("scroll-gutter-right");
+                AutomationProperties.SetName(auxiliaryScrollViewer, "Editor auxiliary panel");
+            }
+
+            if (!ReferenceEquals(AuxiliaryCard.Child, auxiliaryScrollViewer))
+            {
+                AuxiliaryCard.Child = null;
+                auxiliaryScrollViewer.Content = AuxiliaryContent;
+                AuxiliaryCard.Child = auxiliaryScrollViewer;
+            }
+        }
+        else if (auxiliaryScrollViewer is { } scroll
+            && ReferenceEquals(AuxiliaryCard.Child, scroll))
+        {
+            scroll.Content = null;
+            AuxiliaryCard.Child = AuxiliaryContent;
+        }
     }
 
     /// <summary>
@@ -287,6 +333,7 @@ internal sealed partial class ModelEditorDocumentView : UserControl
             EditorRoot.RowDefinitions[3].Height = visible
                 ? new GridLength(1d, GridUnitType.Star)
                 : new GridLength(0d);
+            EditorRoot.RowDefinitions[3].MinHeight = visible ? auxiliaryMinimumHeight : 0d;
         }
     }
 

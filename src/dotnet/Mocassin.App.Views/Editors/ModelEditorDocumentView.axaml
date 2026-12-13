@@ -131,17 +131,13 @@
               BorderThickness="{DynamicResource Mocassin.BorderThickness}"
               CornerRadius="{DynamicResource Mocassin.RadiusCard}"
               Padding="{DynamicResource Mocassin.RegionHeaderPadding}">
-        <ScrollViewer HorizontalScrollBarVisibility="Disabled"
-                      VerticalScrollBarVisibility="Auto"
-                      automation:AutomationProperties.Name="Editor auxiliary panel">
-          <ContentControl Content="{Binding Editor.AuxiliaryPanel}" />
-        </ScrollViewer>
+        <ContentControl x:Name="AuxiliaryContent"
+                        Content="{Binding Editor.AuxiliaryPanel}" />
       </Border>
     </StackPanel>
 
     <Grid Grid.Row="1"
-          x:Name="MasterDetailGrid"
-          MinHeight="180">
+          x:Name="MasterDetailGrid">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="0.42*" MinWidth="280" />
         <ColumnDefinition Width="4" />
@@ -232,7 +228,6 @@
 
     <Grid Grid.Row="3"
           x:Name="AuxiliaryBottomHost"
-          MinHeight="140"
           IsVisible="False" />
   </Grid>
 </UserControl>

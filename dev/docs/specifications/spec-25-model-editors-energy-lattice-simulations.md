@@ -206,8 +206,9 @@ blocked dependent delete, undo/redo, read-only). The exchange evidence is
 reorder, name/priority/primary/dependent/compensation detail, derived charge deltas and required ratio, the
 read-only sequence visual, job-template usage, and delete blocked by a job template (named, with Core `JOB006`
 agreeing). A resizable auxiliary region below the master-detail editor hosts the read-only sequence and the
-preview: the two star rows default to 50/50 behind a 5 px focusable horizontal splitter, and the auxiliary
-content scrolls. The preview covers supercell A/B/C and per-doping fractions with template defaults, explicit
+preview: the two star rows default to 50/50 behind a 5 px focusable horizontal splitter, the row definitions
+carry 180 px editor and 140 px auxiliary minima, and the auxiliary content scrolls with the standard right
+gutter. The preview covers supercell A/B/C and per-doping fractions with template defaults, explicit
 **Compile to preview** over the shared validation/compiler, debounced previews over the shared
 `ILatticePreviewService`, requested/applied/dependent counts, remaining populations, charge before/after and
 neutrality, service warnings, failed-preview diagnostics with no partial result, model-hash staleness, and the

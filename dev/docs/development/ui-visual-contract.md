@@ -704,7 +704,9 @@ left/right inset (`DocumentTabContentInset`) and the editor adds the matching 4 
 top/bottom. Do not add a second horizontal inset inside the editor. The 25B2 doping document is the one layout
 exception: its toolbar/banners/action-bar stack stays above, the master-detail surface is the upper star row, and
 the sequence/preview auxiliary card is the lower star row below a 5 px horizontal splitter (1:1 default). The
-auxiliary card scrolls so the sequence and preview stay reachable at the default share and after a resize.
+row definitions carry 180 px editor and 140 px auxiliary minima, and the auxiliary card scrolls behind the
+standard `scroll-gutter-right` gutter so the sequence and preview stay reachable at the default share and after a
+resize.
 
 The inter-card gap is **4 px** (`EditorCardGap`), consistently between the toolbar, banners, action bar, auxiliary
 panel, and the content below. The table/detail splitter is not an inter-card gap: it is the **4 px** editor

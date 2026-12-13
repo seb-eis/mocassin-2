@@ -255,9 +255,10 @@ therefore changes the centre share, not the opposite side panel.
 
 The 25B2 doping document adds one horizontal splitter: a 5 px row splitter between the master-detail editor (the
 upper star row) and the sequence/preview auxiliary panel (the lower star row). The two star rows default to 1:1,
-and `ResizeDirection="Rows"` with `ResizeBehavior="PreviousAndNext"` rebalances only those two rows. It is
-focusable, keyboard-resizable, and uses the same focus adorner as the column splitter. Every other editor keeps
-its auxiliary panel in the top auto-sized card stack with no horizontal splitter.
+and `ResizeDirection="Rows"` with `ResizeBehavior="PreviousAndNext"` rebalances only those two rows. The row
+definitions carry 180 px editor and 140 px auxiliary minima, so the splitter clamps at those bounds instead of
+overflowing a row. It is focusable, keyboard-resizable, and uses the same focus adorner as the column splitter.
+Every other editor keeps its auxiliary panel in the top auto-sized card stack with no horizontal splitter.
 
 ### 6.2 Invariants
 
@@ -396,7 +397,7 @@ An editor added later must satisfy all of the following before it is done:
 | Editor selection surface is one tab stop; `Home`/`End` + `Tab` reaches the Add footer then the detail; row activation | PR-fast headless |
 | Site-energy matrix is one tab stop; `Enter`/`F2`/`Escape`, arrows, copy/paste, and cell focus | PR-fast headless |
 | Lattice tables are one tab stop; the read-only building-block `Enter` focuses its first enabled link; exchange raw-id pickers focus by diagnostic property | PR-fast headless |
-| Doping editor is above a 1:1 auxiliary row with a named, focusable row splitter; both regions resize and scroll | PR-fast headless |
+| Doping editor is above a 1:1 auxiliary row with a named, focusable row splitter; both regions drag- and keyboard-resize, clamp at the row minima, collapse when absent, and scroll with a gutter | PR-fast headless |
 | Splitter names, roles, focus indicator, and the 4 px model-editor splitter | PR-fast headless |
 | Shell appearance after the layout change | PR-medium screenshot baselines |
 

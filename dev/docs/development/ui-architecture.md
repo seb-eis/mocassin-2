@@ -290,8 +290,9 @@ registration. The documents are master-detail; no `Form` shape or spec-24A/25 ex
   unused priority, duplicate picks a new id/name/priority, up/down calls `ReorderDopings` (renumber `0..n-1`), and
   delete is blocked by a job template and names it. A resizable auxiliary region below the master-detail editor
   hosts the read-only sequence and the preview panel: the two star rows default to 50/50, a 5 px horizontal
-  splitter with `ResizeDirection=Rows` and `ResizeBehavior=PreviousAndNext` separates them, and the auxiliary
-  content scrolls. This below-editor placement is selected by the doping editor's
+  splitter with `ResizeDirection=Rows` and `ResizeBehavior=PreviousAndNext` separates them, the row definitions
+  enforce 180 px editor and 140 px auxiliary minima, and the auxiliary content scrolls behind the standard
+  `scroll-gutter-right` gutter. This below-editor placement is selected by the doping editor's
   `ModelEditorAuxiliaryPlacement.Bottom`; every other editor keeps its auxiliary card in the top auto-sized stack.
   The panel: template-driven A/B/C and fraction defaults, explicit **Compile to preview** over the shared
   validation/compiler, debounced previews over `ILatticePreviewService`, requested/applied/dependent counts,
