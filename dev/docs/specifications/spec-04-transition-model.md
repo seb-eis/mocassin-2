@@ -348,7 +348,8 @@ public sealed record ResolvedTransitionPath(ImmutableArray<ResolvedPathPosition>
   "remove dependents" as an explicit operation.
 - Duplicating a chain/transition creates new IDs, keeps references consistent, and does not copy reverse links by
   accident; the duplicate starts with no reverse link until the user links it.
-- "Make group from selected state changes" is a UI convenience backed by a single editor operation.
+- `ProjectEditor.MakeStateChangeGroup` is a single editor operation; the state-change-group editor's Add command
+  invokes it.
 - Transition editing lives in partial `ProjectEditor` aspect files under `Editing/` so no editor file approaches the
   800-line limit.
 

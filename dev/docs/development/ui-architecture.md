@@ -167,8 +167,8 @@ KMC-transition, and MMC-transition documents. The descriptor lists are disjoint:
   chain, transition, and reverse-link removals and is one typed `ProjectEditor` operation and one undo entry.
 - **State-change groups.** The table shows name, member count, and direct chain count. The detail keeps the ordered
   membership semantic (add/remove/move), pre-checks `TRN005`/`TRN006`/`TRN017`/`TRN025`, and blocks deletion by
-  direct chain dependents. The inline "make group from selection" panel assembles the name and checked order into
-  one `ProjectEditor.MakeStateChangeGroup` call and one undo entry; the group cascade is likewise one operation.
+  direct chain dependents. The toolbar **Add** creates a group through one `ProjectEditor.MakeStateChangeGroup`
+  operation and one undo entry; the group cascade is likewise one operation.
 - **Transition chains.** The table shows the pattern, position and linker shape, the derived automatic-inverse
   value, and the domain severity. The detail is the visual builder: a pattern picker with an inline confirmation,
   ordered position cards with a group reference picker and a derived `start`/`end`/`spectator`/`unstable`/

@@ -17,7 +17,7 @@ namespace Mocassin.App.ViewModels.Editors.Transitions.StateChangeGroups;
 
 /// <summary>
 /// The state-change-group master-detail editor. The table shows member and direct chain counts; the detail edits
-/// the ordered membership. A group can also be made from a multi-selection of state changes as one typed
+/// the ordered membership, and the toolbar Add command creates a new group as one typed
 /// <see cref="ProjectEditor"/> operation and one undo entry.
 /// </summary>
 internal sealed partial class StateChangeGroupEditorViewModel : ModelEditorViewModel<StateChangeGroup>
@@ -33,8 +33,6 @@ internal sealed partial class StateChangeGroupEditorViewModel : ModelEditorViewM
         new("Status", ModelColumnWidth.Fixed(90d), IsSortable: false),
     ];
 
-    private readonly MakeStateChangeGroupPanelViewModel makeGroupPanel;
-
     /// <summary>
     /// Initializes the state-change-group editor.
     /// </summary>
@@ -43,15 +41,9 @@ internal sealed partial class StateChangeGroupEditorViewModel : ModelEditorViewM
     public StateChangeGroupEditorViewModel(ProjectSession session, IEditorPaneLayout layout)
         : base(session, ModelEditorDomains.StateChangeGroups, layout)
     {
-        makeGroupPanel = new MakeStateChangeGroupPanelViewModel(
-            NextName,
-            CreateGroupFromPanel,
-            () => CanEdit);
-        AuxiliaryPanel = makeGroupPanel;
         Table.SetColumns(Columns);
         Table.IsMultiSelectEnabled = true;
         RebuildRows();
-        RefreshOptions(Project);
     }
 
     /// <summary>
@@ -137,12 +129,6 @@ internal sealed partial class StateChangeGroupEditorViewModel : ModelEditorViewM
         return result.Outcome == EditApplyOutcome.Applied && result.HasChange;
     }
 
-    /// <inheritdoc />
-    protected override void RefreshOptions(ProjectModel project)
-    {
-        makeGroupPanel.Refresh(project);
-    }
-
     /// <summary>
     /// Makes a group from an ordered state-change selection in one typed operation and one undo entry.
     /// </summary>
@@ -182,12 +168,6 @@ internal sealed partial class StateChangeGroupEditorViewModel : ModelEditorViewM
         }
 
         return created?.Id;
-    }
-
-    private string? CreateGroupFromPanel(string name, IReadOnlyList<Guid> stateChangeIds)
-    {
-        var id = MakeGroupFromSelection(name, stateChangeIds);
-        return id is null ? LastMakeGroupError ?? "The group was refused." : null;
     }
 
     private int DirectChainCount(StateChangeGroupId id) =>
