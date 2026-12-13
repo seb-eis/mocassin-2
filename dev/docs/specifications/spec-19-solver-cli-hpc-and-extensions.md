@@ -95,11 +95,12 @@ job_prefix = format!("{job_id:0width$}")
 - `--io <shard-dir>` is the exact shard folder, used verbatim. `--io-root <jobs-root>` computes
   `<jobs-root>/<shard_name>/`. Exactly one is required for a run; both conflict. `--dry-run` and
   `--validate-only` need neither and never create either.
-- A shard contains the files of many jobs. Each job's files are distinguished by a job-id prefix `p` (the job
-  id zero-padded to the same width as the shard name):
+- A shard (the explicit `--io` directory or the computed `<jobs-root>/<shard_name>`) contains the files of many
+  jobs. Each job's files are distinguished by a job-id prefix `p` (the job id zero-padded to the same width as
+  the shard name):
 
 ```text
-<jobs-root>/<shard_name>/
+<shard-dir>/
 ├── <p>-run.mcs            # final/main MessagePack state; required on success
 ├── <p>-prerun.mcs         # KMC pre-run state; optional
 ├── <p>-stdout.log         # human-readable statistics dump; append-only

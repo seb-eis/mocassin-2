@@ -287,10 +287,11 @@ job_prefix   = format!("{job_id:0width$}")
 
 ### 3.3 Files inside a shard
 
-For job id `j` with prefix `p`:
+For job id `j` with prefix `p`, in a shard (the explicit `--io` directory or the computed
+`<jobs-root>/<shard_name>`):
 
 ```text
-<jobs-root>/<shard_name>/
+<shard-dir>/
 ├── <p>-run.mcs            # final/main MessagePack state; required on success
 ├── <p>-prerun.mcs         # KMC pre-run state; optional
 ├── <p>-stdout.log         # human statistics dump; append-only

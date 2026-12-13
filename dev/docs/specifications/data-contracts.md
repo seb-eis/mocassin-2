@@ -1712,11 +1712,11 @@ job_prefix = format!("{job_id:0width$}")
   depend on invocation flags. `--io` may name an explicit shard folder, but that is a location choice.
 - `--io <shard-dir>` is the exact shard folder, used verbatim. `--io-root <jobs-root>` computes
   `<jobs-root>/<shard_name>/`. Exactly one is required for a run; both conflict.
-- A shard contains the files of many jobs. Each job's files use the job-id prefix `p` (the job id zero-padded to
-  the same width as the shard name):
+- A shard (the explicit `--io` directory or the computed `<jobs-root>/<shard_name>`) contains the files of many
+  jobs. Each job's files use the job-id prefix `p` (the job id zero-padded to the same width as the shard name):
 
 ```text
-<jobs-root>/<shard_name>/
+<shard-dir>/
 ├── <p>-run.mcs            # final/main state; required on success
 ├── <p>-prerun.mcs         # KMC pre-run state; optional
 ├── <p>-stdout.log         # human-readable statistics dump; append-only
