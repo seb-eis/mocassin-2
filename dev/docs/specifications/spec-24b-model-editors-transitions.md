@@ -114,10 +114,9 @@ cover group→state-change, chain→group, transition→chain, reverse-link, and
 **Groups document** (`model.stateChangeGroups`)
 
 - Columns: name, member count, direct chain count.
-- Detail: ordered members (order is semantic and never re-sorted), add/remove/move up/down, and make-group from a
-  multi-select of state changes. The name and selected order are assembled into one
-  `ProjectEditor.MakeStateChangeGroup(..., name, stateChangeIds)` call and one undo entry; no modal dialog is
-  required.
+- Detail: ordered members (order is semantic and never re-sorted), add/remove/move up/down. The toolbar **Add**
+  creates a group through one `ProjectEditor.MakeStateChangeGroup(..., name, stateChangeIds)` call and one undo
+  entry; no modal dialog is required.
 - Mixed physical and charge-exchange members → error `TRN006`; mixed stable-role and unstable-role members → error
   `TRN025`; empty group → error `TRN005`; duplicate name → error `TRN017`.
 - Delete is blocked with direct chain dependents; the `removeDependents` cascade is offered only with a confirmation
