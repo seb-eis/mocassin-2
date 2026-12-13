@@ -66,13 +66,14 @@ Packages `LatticePreviewHost`. The existing generator/compiler remains the singl
 - `src/dotnet/Mocassin.App.ViewModels/Editors/Lattice/` — `DopingEditorViewModel`, `DopingDetailViewModel`,
   `DopingEditorViewModelFactory`, `DopingEditorAuxiliaryViewModel`, `DopingSequenceViewModel`,
   `DopingSequenceRowViewModel`, `DopingPreviewViewModel`, `DopingPreviewRows`, `ILatticePreviewSource`,
-  `LatticePreviewSource`.
+  `LatticePreviewSource`, and the new `IProjectModelHasher`.
+- `src/dotnet/Mocassin.App/Composition/ProjectModelHasher.cs` (new App-side adapter over `ProjectHasher.Compute`).
 - `src/dotnet/Mocassin.App.ViewModels/Editors/ModelEditorDomains.cs` (constant/descriptor/`AllLattice`),
   `ModelObjectRef.cs` (use the constant), `Editors/ModelUsageIndex.cs` (doping navigable, template blocking),
   `Documents/DocumentKinds.cs` (`model.dopings`).
 - `src/dotnet/Mocassin.App.Views/Editors/Lattice/DopingDetailView.axaml(.cs)` and
   `DopingEditorAuxiliaryView.axaml(.cs)` (new).
-- `src/dotnet/Mocassin.App/Composition/AppServiceRegistration.cs` (service, source, factory).
+- `src/dotnet/Mocassin.App/Composition/AppServiceRegistration.cs` (model hasher, preview service, source, factory).
 - `src/dotnet/Mocassin.App.Tests/Editors/Lattice/Doping*.cs` (new) plus the two updated 25B1 usage/navigation tests.
 - `dev/docs/development/ui-architecture.md` (25B2 section and the 25B1 usage paragraph),
   `dev/docs/specifications/spec-25-model-editors-energy-lattice-simulations.md` (status), and `AGENTS.md`
@@ -109,9 +110,10 @@ Packages `LatticePreviewHost`. The existing generator/compiler remains the singl
   or registrar is registered. The command is `model.open.doping`; the explorer child key is `model.doping`.
 - `ModelObjectRef.Doping` uses `ModelEditorDomains.Doping` instead of the literal `"doping"`.
 - New factory `DopingEditorViewModelFactory : IModelEditorFactory`; registered in `AddMocassinModelEditors`.
-  `DopingEditorViewModel(ProjectSession, IEditorPaneLayout, ILatticePreviewSource, TimeProvider, IUiDispatcher)`
-  receives the preview source, clock, and dispatcher; `DopingPreviewViewModel(Project, ILatticePreviewSource,
-  TimeProvider, IUiDispatcher)` constructs the panel and its `PreviewScheduler`.
+  `DopingEditorViewModel(ProjectSession, IEditorPaneLayout, ILatticePreviewSource, IProjectModelHasher, TimeProvider,
+  IUiDispatcher)` receives the preview source, model hasher, clock, and dispatcher;
+  `DopingPreviewViewModel(Project, ILatticePreviewSource, IProjectModelHasher, TimeProvider, IUiDispatcher)`
+  constructs the panel and its `PreviewScheduler`.
 
 ### Layout
 
@@ -357,25 +359,47 @@ previewService.TryCreateJobCountPreview(
     project, jobTemplate, simulationId, out diagnostics);
 ```
 
-The app-internal seam is `ILatticePreviewSource` with the same three methods, implemented by `LatticePreviewSource`
-over `LatticePreviewHost` and registered in `Mocassin.App`. It exists so the panel can be tested with a fake source;
-the production adapter is a pass-through. `AppServiceRegistration` adds:
+The app-internal preview seam is `ILatticePreviewSource` with the same three methods, implemented by
+`LatticePreviewSource` over `LatticePreviewHost` and registered in `Mocassin.App`. It exists so the panel can be
+tested with a fake source; the production adapter is a pass-through. The model hash is a **separate** app-local seam
+that mirrors the energy panel's `IProjectDocumentHasher`:
 
 ```csharp
+namespace Mocassin.App.ViewModels.Editors.Lattice;
+
+internal interface IProjectModelHasher
+{
+    string ComputeModel(Project project);
+}
+```
+
+`ProjectModelHasher` in `Mocassin.App/Composition` implements it with `ProjectHasher.Compute` and is registered beside
+`ProjectDocumentHasher`. This is required because `AppBoundaryTests.TheViewModelSourcesDoNotHashProjects` scans
+`Mocassin.App.ViewModels` for the literal `ProjectHasher` token and `GATE_TEST` runs it; the design must not put that
+token in the view-model project. `LatticePreviewSource` stays a preview pass-through and does not hash.
+`AppServiceRegistration` adds:
+
+```csharp
+services.AddSingleton<IProjectModelHasher, ProjectModelHasher>();
 services.AddSingleton<ILatticePreviewService, LatticePreviewService>();
 services.AddSingleton<LatticePreviewHost>();
 services.AddSingleton<ILatticePreviewSource, LatticePreviewSource>();
 ```
 
-The new public Packages surface is recorded in `PublicAPI.Unshipped.txt`, and the ApiCompat baseline is refreshed
-with `tools/update-api-baseline.sh` as part of implementation. No public API in Compilation, Core, or ViewModels
-changes.
+**Public API decision — no ADR.** `LatticePreviewHost` and `LatticePreviewCompilation` are additive public types in
+the preview Packages surface, and they wrap existing public behavior (validation, `ModelCompiler`,
+`ILatticePreviewService`) without adding a file format, schema, dependency, or platform contract. ADR 0013 permits a
+preview package to break with documentation, so the pair is reversible before a released major; the
+`PublicAPI.Unshipped.txt` entries and the ApiCompat baseline refresh are the mechanical record. If the host later
+becomes a released compatibility surface, a future ADR can record its support policy. No ADR is required for this
+additive preview seam.
 
 ### Compiled-model state and staleness
 
-`DopingPreviewViewModel` keeps one compiled handle:
+`DopingPreviewViewModel` keeps one compiled handle and receives `IProjectModelHasher`:
 
-- `currentHash = ProjectHasher.Compute(project)` (the **model** hash, not the document hash);
+- `currentHash = modelHasher.ComputeModel(project)` (the **model** hash, not the document hash; the interface keeps
+  `ProjectHasher` out of `Mocassin.App.ViewModels`);
 - `compiled: LatticePreviewCompilation?` and `compiledHash: string?`;
 - `preview: LatticePreview?`.
 
@@ -387,8 +411,8 @@ changes.
   `preview`, every output collection, and sets `IsStale = true` with "Model changed — compile to preview again.";
 - reconciles fraction rows, templates, and the selected template/simulation by id.
 
-The model hash matches the key component of the service's preview LRU (`ProjectHasher.Compute`), so an old preview
-can never be served for an edited model. The document does not clear or duplicate the service LRU.
+The service's preview LRU keys on the same `ProjectHasher.Compute` model hash, so an old preview can never be served
+for an edited model. The document does not clear or duplicate the service LRU.
 
 ### Preview calls, cancellation, and debounce
 
@@ -450,6 +474,12 @@ stale banner never labels an old report as current.
   dangling reference with `JOB006`; the flipped flag makes the UI pre-check agree and names the template in the
   deletion banner. Spec 26 may add navigation and a cascade/repair when template editing exists.
 
+**Temporary dead end (explicit).** A doping referenced by a job template is undeletable from the 25B2 GUI until
+spec 26 adds template editing/repair. This is deliberate: the alternatives are a silent dangling reference or a 25B2
+template cascade that would exceed this slice. The banner names the blocking template, so the user sees why; removing
+the reference currently requires a future template editor (or a manual project edit outside this UI), not a 25B2
+action. Spec 26 must add the repair/cascade.
+
 The direct doping → exchange relationship is outbound, not a dependent; the detail shows it, and the exchange's
 usage list already names the doping. The doping's usage column and detail count job templates. The inspector shows
 the required ratio and the template names. "Show usages" on a doping lists the templates; the "Go" action is
@@ -475,7 +505,8 @@ acceptance that a referenced exchange delete is blocked by a doping is unchanged
 - `src/dotnet/Mocassin.App.Tests/Editors/Lattice/DopingEditorTests.cs`
   - `AddCreatesADopingAtTheNextPriorityAndSelectsItAsOneUndoEntry`
   - `AddRefusesWithoutAnOccupationExchangeAndLeavesTheUndoStackUnchanged`
-  - `DuplicateCopiesTheModelWithANewIdentityUniqueNameAndNextPriority`
+  - `DuplicateCopiesTheModelWithANewIdentityUniqueNameAndNextPriorityAsOneUndoEntry` (asserts the undo stack grows
+    by one and undo removes exactly the copy)
   - `ApplyEditsNamePriorityPrimaryDependentAndCompensationAsOneUndoEntry`
   - `PriorityChangeReordersOnlyAfterApplyAndPreservesSelection`
   - `MoveUpAndMoveDownRenumberPrioritiesAsOneUndoEntryAndPreserveSelection`
@@ -489,13 +520,23 @@ acceptance that a referenced exchange delete is blocked by a doping is unchanged
   - `LoadedDependentWithCompensationOffShowsLat008UntilCleared`
   - `ZeroOrSameSignDependentDeltaShowsLat009AndDisablesApply`
   - `UnknownExchangeIdKeepsItsRawValueAndShowsLat007`
+  - `AddAndDuplicateRefuseWhenAllTenThousandPrioritiesAreUsed` (a saturated snapshot built with `WithDopings`;
+    asserts `LastEditError`, no new doping, and an unchanged undo stack)
   - `DopingDeleteIsBlockedByAJobTemplateAndNamesIt`
   - `DopingDeletePreCheckAgreesWithCoreJob006`
 - `src/dotnet/Mocassin.App.Tests/Editors/Lattice/DopingDiagnosticEvidenceTests.cs`
-  - one positive/negative inline + Problems case for each of `LAT006`–`LAT011`;
+  - `Lat006DuplicatePriorityFocusesThePriorityField`
+  - `Lat007UnknownPrimaryFocusesThePrimaryPicker`
+  - `Lat007UnknownDependentFocusesTheDependentPicker`
+  - `Lat008ShapeFocusesTheDependentPicker`
+  - `Lat009ChargeFocusesTheDependentPicker`
+  - `Lat010RangeFocusesThePriorityField`
+  - `Lat011NameFocusesTheNameField`
   - `DopingDiagnosticSummaryCountsEveryLoadedLatDiagnostic`.
+  Each focus case asserts the loaded inline field, the `DiagnosticSummary` `Path.Property`, and
+  `TryNavigate(..., FocusProperty)` raising the named field, not only the class-level summary.
 - `src/dotnet/Mocassin.App.Tests/Editors/Lattice/DopingUndoTests.cs`
-  - `AddEditReorderRemoveUndoRedoKeepOneEntryEach`
+  - `AddEditReorderDuplicateRemoveUndoRedoKeepOneEntryEach`
   - `EditingPreservesSelectionAndOpenDetail`
   - `UndoRedoRestoresPriorityOrderAndSelection`
 - `src/dotnet/Mocassin.App.Tests/Editors/Lattice/DopingReadOnlyTests.cs`
@@ -511,7 +552,8 @@ acceptance that a referenced exchange delete is blocked by a doping is unchanged
   - `SameModelAndInputsReuseTheCompiledModelAndServicePreview`
   - `InputChangeIsDebouncedAndSupersedesTheEarlierPreview`
   - `PreviewNeverRunsWithoutACompiledModel`
-  - `JobCountPreviewUsesTheServiceDefaultEffectiveAndTotalCounts`
+  - `JobCountPreviewMatchesTheRealServiceForTheSampleTemplate`
+  - `JobCountPreviewDisplaysTheFakeSourceCountsWithoutRecomputing`
   - `JobCountPreviewFailureShowsDiagnosticsAndNoCounts`
 - `src/dotnet/Mocassin.App.Tests/Editors/Lattice/DopingPreviewAcceptanceTests.cs`
   - `CeriaReductionDopingIsChargeNeutralAtOnePercentInTenCubed`
@@ -526,6 +568,8 @@ acceptance that a referenced exchange delete is blocked by a doping is unchanged
   - `DopingInspectorShowsTheRequiredRatioAndJobTemplateCount`
 - `src/dotnet/Mocassin.App.Tests/Editors/Lattice/DopingNavigationTests.cs`
   - `LatticeDopingDomainOpensSelectsAndFocusesPriority`
+  - `LatticeDopingDomainFocusesNamePriorityPrimaryAndDependent` (property theory over the four `ModelPath`
+    properties)
   - `StaleDopingIdReturnsNull`
   - `ExchangeUsageNavigatesToTheDopingEditor`
 - `src/dotnet/Mocassin.App.Tests/Editors/Lattice/DopingAccessibilityTests.cs`
@@ -538,6 +582,9 @@ acceptance that a referenced exchange delete is blocked by a doping is unchanged
   - `FailedCompilationCannotCreateAPreview`
   - `TryCreatePreviewDelegatesToTheSharedServiceAndEchoesTheRequest`
   - `TryCreateJobCountPreviewDelegatesToTheSharedService`
+- Existing `src/dotnet/Mocassin.Architecture.Tests/AppBoundaryChecks/AppBoundaryTests.cs`
+  - `TheViewModelSourcesDoNotHashProjects` stays green: the new model-hash seam is an app-local interface, and the
+    `ProjectHasher` token lives only in the `Mocassin.App` adapter.
 - Update the existing `LatticeUsageIndexTests` and `LatticeNavigationTests` for the changed flags and the new domain.
 
 ### Focused commands
@@ -552,8 +599,10 @@ dotnet test src/dotnet/Mocassin.App.Tests/Mocassin.App.Tests.csproj -c Release -
 dotnet test src/dotnet/Mocassin.App.Tests/Mocassin.App.Tests.csproj -c Release --filter "FullyQualifiedName~DopingPreviewAcceptanceTests"
 dotnet test src/dotnet/Mocassin.App.Tests/Mocassin.App.Tests.csproj -c Release --filter "FullyQualifiedName~DopingEditorRefreshTests"
 dotnet test src/dotnet/Mocassin.App.Tests/Mocassin.App.Tests.csproj -c Release --filter "FullyQualifiedName~DopingUsageIndexTests|FullyQualifiedName~DopingNavigationTests|FullyQualifiedName~DopingAccessibilityTests"
+dotnet test src/dotnet/Mocassin.App.Tests/Mocassin.App.Tests.csproj -c Release --filter "FullyQualifiedName~LatticeUsageIndexTests|FullyQualifiedName~LatticeNavigationTests"
 dotnet test src/dotnet/Mocassin.Packages.Tests/Mocassin.Packages.Tests.csproj -c Release --filter "FullyQualifiedName~LatticePreviewHostTests"
 dotnet test src/dotnet/Mocassin.Packages.Tests/Mocassin.Packages.Tests.csproj -c Release --filter "FullyQualifiedName~LatticePreviewServiceTests"
+dotnet test src/dotnet/Mocassin.Architecture.Tests/Mocassin.Architecture.Tests.csproj -c Release --filter "FullyQualifiedName~TheViewModelSourcesDoNotHashProjects"
 ./tools/verify.sh docs --require
 ```
 
@@ -587,6 +636,11 @@ For `samples/jobs/ceria-temperature-sweep.mocprj`, the template's collections ar
   the test asserts Apply is disabled and the coordinator sees no rejection.
 - `ReducedAppliedCountMatchesTheSharedGeneratorNotFloor` fails if the panel computes counts instead of projecting the
   shared report.
+- `JobCountPreviewDisplaysTheFakeSourceCountsWithoutRecomputing` uses a fake source returning 7/3/9 while the selected
+  sample template would yield 12/6/6; it fails if the panel recomputes instead of displaying the source's
+  `JobCountPreview`.
+- `TheViewModelSourcesDoNotHashProjects` fails if the model-hash seam is implemented in `Mocassin.App.ViewModels`
+  instead of the `Mocassin.App` adapter; the staleness tests above then prove the injected hasher still works.
 
 ## 8. Non-goals and risks
 
@@ -597,8 +651,9 @@ For `samples/jobs/ceria-temperature-sweep.mocprj`, the template's collections ar
 | Priority reorder surprises | Builder | Unsortable priority-ordered table, up/down with deterministic renumber, one undo, selection by id, no silent re-sort. |
 | Compiled cache stale | Builder | Model-hash key, clear on change, stale banner, service LRU keyed by the same model hash plus request/doping/provenance. |
 | Compensation math duplicated | Builder | The detail only displays the ratio from authored deltas; integer realizability and applied counts come only from the service report; `LAT009` stays in Core. |
-| Delete leaves dangling references | Builder | UI pre-check blocks on job templates and names them; Core `JOB006` independently rejects the dangling reference; no cascade until spec 26. |
-| New public API grows the Packages surface | Builder / Reviewer | Only `LatticePreviewCompilation` and `LatticePreviewHost`; no Compilation reference in ViewModels; PublicAPI and ApiCompat baseline updated; checked in review. |
+| Delete leaves dangling references | Builder | UI pre-check blocks on job templates and names them; Core `JOB006` independently rejects the dangling reference; no cascade until spec 26. Accepted temporary dead end: a referenced doping is undeletable from the 25B2 GUI until spec 26 adds template repair. |
+| New public API grows the Packages surface | Builder / Reviewer | Only `LatticePreviewCompilation` and `LatticePreviewHost`; no Compilation or `ProjectHasher` token in ViewModels; PublicAPI and ApiCompat baseline updated; no ADR because the additive preview types are reversible under ADR 0013's preview-package rule, with the baseline refresh as the record. |
+| Model hash computed in the view-model layer | Builder | `IProjectModelHasher` interface in ViewModels with the `ProjectHasher` call only in the `Mocassin.App` adapter; `AppBoundaryTests.TheViewModelSourcesDoNotHashProjects` runs in `GATE_TEST`. |
 | Dense preview harms accessibility | Builder | Named controls, read-only text sequence/outputs, no colour-only status, single-tab-stop table. |
 | Large remaining populations | Builder | Read-only scrollable text/items, not a grid; no virtualization requirement until the real model sizes are measured. |
 
@@ -607,19 +662,21 @@ parameterization/job-template/build editors, template navigation, and a doping-d
 (spec 26); 3D "show in 3D" (spec 27); solver execution and package writing (spec 19); drag-and-drop reorder; a
 per-step cumulative charge; a global compiled-model LRU; persisted previews.
 
-## 9. Reviewer checks
+## 9. Settled decisions and review resolutions
 
-These are settled decisions, listed for the design reviewer to challenge rather than deferrals:
-
-1. **Packages seam.** Is `LatticePreviewHost` + `LatticePreviewCompilation` the right minimal way to keep
-   `CompiledModel` out of `Mocassin.App.ViewModels`, or should the preview service itself expose an opaque compile
-   handle? The design chooses the host so the service keeps its "never compiles" contract.
-2. **Blocking job-template usage.** Is flipping the doping → job-template usage entry from non-blocking to blocking
-   the right 25B2 behaviour, given that Core already rejects the dangling reference with `JOB006` and spec 26 will
-   add template editing? The design chooses blocking and non-navigable.
-3. **Model-hash staleness.** Is `ProjectHasher.Compute` (model hash), rather than `ComputeDocument`, the right
-   compiled-model key? The design chooses the model hash so metadata edits and saves do not clear a valid preview;
-   the service LRU already keys on the model hash.
-4. **Sequence charge.** Is it acceptable that the sequence shows applied counts and the final charge but not a
-   per-step cumulative charge? The design chooses no per-step charge because `DopingReport` does not expose it and
-   recomputing would duplicate the applier.
+1. **Packages seam.** `LatticePreviewHost` + `LatticePreviewCompilation` is the minimal way to keep `CompiledModel`
+   out of `Mocassin.App.ViewModels`; the preview service keeps its "never compiles" contract.
+2. **Model-hash seam (B-1).** The staleness key is the model hash, but it is computed only through the app-local
+   `IProjectModelHasher` interface; `ProjectModelHasher` in `Mocassin.App` calls `ProjectHasher.Compute`.
+   `TheViewModelSourcesDoNotHashProjects` proves no `ProjectHasher` token is in `Mocassin.App.ViewModels`, and the
+   two staleness tests prove the injected hasher keeps metadata/save non-invalidating and model-edit clearing.
+3. **Blocking job-template usage.** Blocking and non-navigable is correct because Core already rejects the dangling
+   reference with `JOB006` and the 25B2 UI cannot repair a template. The temporary dead end (a referenced doping is
+   undeletable until spec 26) is accepted and stated in §6 and §8.
+4. **Job-count evidence (M-1).** The fake-source test with 7/3/9 is the no-recompute evidence; the real-service test
+   with 12/6/6 proves integration and agrees with `LatticePreviewServiceTests`.
+5. **Sequence charge.** The sequence shows applied counts and the final charge, not a per-step cumulative charge;
+   `DopingReport` does not expose one and recomputing would duplicate the applier.
+6. **Public API reversibility.** No ADR: the two additive preview types are reversible under ADR 0013's
+   preview-package rule, and the `PublicAPI.Unshipped.txt` plus ApiCompat baseline refresh is the record. If the
+   host becomes a released compatibility surface, a later ADR records its support policy.
