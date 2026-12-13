@@ -309,23 +309,39 @@ public sealed class EditorCardLayoutTests
                     Assert.Equal(headerPadding, banner.Padding);
                     Assert.Equal(outerInset.Top, Translate(toolbar, new Point(0, 0), view).Y, 1);
 
-                    var content = Assert.IsType<Border>(root.Children.Single(child => Grid.GetRow(child) == 1));
-                    Assert.Equal("StructureContentCard", content.Name);
-                    AssertCardChrome(content, "Mocassin.CardBackground", "Mocassin.BorderBrush");
-                    Assert.Equal(regionPadding, content.Padding);
+                    var columns = Assert.IsType<Grid>(root.Children.Single(child => Grid.GetRow(child) == 1));
+                    Assert.Equal("StructureColumns", columns.Name);
+                    Assert.Equal(2, columns.ColumnDefinitions.Count);
+                    Assert.Equal(gap, columns.ColumnSpacing);
                     Assert.Equal(
                         view.Bounds.Height - outerInset.Bottom,
-                        Translate(content, new Point(0, content.Bounds.Height), view).Y,
+                        Translate(columns, new Point(0, columns.Bounds.Height), view).Y,
                         1);
+
+                    Assert.Same(view.EditableCard, columns.Children.Single(child => Grid.GetColumn(child) == 0));
+                    Assert.Same(view.DerivedCard, columns.Children.Single(child => Grid.GetColumn(child) == 1));
+                    AssertCardChrome(view.EditableCard, "Mocassin.CardBackground", "Mocassin.BorderBrush");
+                    AssertCardChrome(view.DerivedCard, "Mocassin.CardBackground", "Mocassin.BorderBrush");
+                    Assert.Equal(regionPadding, view.EditableCard.Padding);
+                    Assert.Equal(regionPadding, view.DerivedCard.Padding);
+                    Assert.IsType<ScrollViewer>(view.EditableCard.Child);
+                    Assert.IsType<ScrollViewer>(view.DerivedCard.Child);
+
                     Assert.Contains(
                         view.GetVisualDescendants().OfType<SpaceGroupEditorView>().Single(),
-                        content.GetVisualDescendants());
+                        view.EditableCard.GetVisualDescendants());
                     Assert.Contains(
                         view.GetVisualDescendants().OfType<CellParametersView>().Single(),
-                        content.GetVisualDescendants());
+                        view.EditableCard.GetVisualDescendants());
+                    Assert.Contains(
+                        view.GetVisualDescendants().OfType<SpaceGroupInformationView>().Single(),
+                        view.DerivedCard.GetVisualDescendants());
+                    Assert.Contains(
+                        view.GetVisualDescendants().OfType<CellParametersInformationView>().Single(),
+                        view.DerivedCard.GetVisualDescendants());
                     Assert.Contains(
                         view.GetVisualDescendants().OfType<StructureSummaryView>().Single(),
-                        content.GetVisualDescendants());
+                        view.DerivedCard.GetVisualDescendants());
                 }
                 finally
                 {
