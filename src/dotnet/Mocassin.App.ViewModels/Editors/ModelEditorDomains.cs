@@ -93,6 +93,16 @@ internal static class ModelEditorDomains
     public const string SiteEnergyEntry = "siteEnergyEntry";
 
     /// <summary>
+    /// The read-only default-building-block domain. It has no diagnostics of its own.
+    /// </summary>
+    public const string BuildingBlock = "buildingBlock";
+
+    /// <summary>
+    /// The occupation-exchange domain. The domain string is also the diagnostic and usage domain.
+    /// </summary>
+    public const string OccupationExchange = "occupationExchange";
+
+    /// <summary>
     /// Gets the particle editor descriptor.
     /// </summary>
     public static ModelEditorDescriptor Particles { get; } = new(
@@ -278,15 +288,45 @@ internal static class ModelEditorDomains
     ];
 
     /// <summary>
+    /// Gets the default-building-block editor descriptor. Its detail is derived and read-only.
+    /// </summary>
+    public static ModelEditorDescriptor DefaultBuildingBlockEditor { get; } = new(
+        BuildingBlock,
+        DocumentKinds.ModelLattice,
+        "Default building block",
+        "No sites yet — add a site and a particle set before the default building block can be shown.",
+        "site");
+
+    /// <summary>
+    /// Gets the occupation-exchange editor descriptor.
+    /// </summary>
+    public static ModelEditorDescriptor OccupationExchangesEditor { get; } = new(
+        OccupationExchange,
+        DocumentKinds.ModelOccupationExchanges,
+        "Occupation exchanges",
+        "No occupation exchanges yet — add one after a stable site has a two-particle set.",
+        "occupation exchange");
+
+    /// <summary>
+    /// Gets the implemented lattice descriptors in explorer order.
+    /// </summary>
+    public static IReadOnlyList<ModelEditorDescriptor> AllLattice { get; } =
+    [
+        DefaultBuildingBlockEditor,
+        OccupationExchangesEditor,
+    ];
+
+    /// <summary>
     /// Gets every descriptor for lookups. Providers must claim <see cref="AllModel"/>,
-    /// <see cref="AllTransitions"/>, or <see cref="AllEnergy"/>, never this concatenation, so no domain is
-    /// claimed twice.
+    /// <see cref="AllTransitions"/>, <see cref="AllEnergy"/>, or <see cref="AllLattice"/>, never this
+    /// concatenation, so no domain is claimed twice.
     /// </summary>
     public static IReadOnlyList<ModelEditorDescriptor> All { get; } =
     [
         .. AllModel,
         .. AllTransitions,
         .. AllEnergy,
+        .. AllLattice,
     ];
 
     /// <summary>

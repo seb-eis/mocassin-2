@@ -91,4 +91,14 @@ internal static class DocumentKinds
     /// The site-energy form document.
     /// </summary>
     public const string ModelEnergySiteEnergies = "model.energySiteEnergies";
+
+    /// <summary>
+    /// The read-only default-building-block document.
+    /// </summary>
+    public const string ModelLattice = "model.lattice";
+
+    /// <summary>
+    /// The occupation-exchange editor document.
+    /// </summary>
+    public const string ModelOccupationExchanges = "model.occupationExchanges";
 }

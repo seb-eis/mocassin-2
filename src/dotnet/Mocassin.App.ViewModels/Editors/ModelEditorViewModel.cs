@@ -61,7 +61,7 @@ internal abstract partial class ModelEditorViewModel : ObservableObject, IDispos
         Table = new ModelTableViewModel { EmptyMessage = descriptor.EmptyMessage };
         DiagnosticSummary = new ModelDiagnosticSummaryViewModel(openProblems);
 
-        AddCommand = new RelayCommand(Add, () => CanEdit);
+        AddCommand = new RelayCommand(Add, () => CanAdd);
         RemoveCommand = new RelayCommand(
             () => TryRemoveSelected(),
             () => CanMutateSelection);
@@ -133,6 +133,12 @@ internal abstract partial class ModelEditorViewModel : ObservableObject, IDispos
     /// Gets the shell-owned editor pane layout.
     /// </summary>
     public IEditorPaneLayout PaneLayout => layout;
+
+    /// <summary>
+    /// Gets a value indicating whether the document can add a new object. A read-only-by-nature document
+    /// overrides this to false; the default preserves the historical <see cref="CanEdit"/> predicate.
+    /// </summary>
+    protected virtual bool CanAdd => CanEdit;
 
     /// <summary>
     /// Gets a value indicating whether the selected row can be mutated.

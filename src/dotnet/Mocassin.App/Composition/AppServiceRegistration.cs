@@ -17,6 +17,7 @@ using Mocassin.App.ViewModels.Editors.Dummies;
 using Mocassin.App.ViewModels.Editors.Energy;
 using Mocassin.App.ViewModels.Editors.Energy.Clusters;
 using Mocassin.App.ViewModels.Editors.Energy.SiteEnergies;
+using Mocassin.App.ViewModels.Editors.Lattice;
 using Mocassin.App.ViewModels.Editors.Particles;
 using Mocassin.App.ViewModels.Editors.Sets;
 using Mocassin.App.ViewModels.Editors.Sites;
@@ -145,6 +146,8 @@ internal static class AppServiceRegistration
         services.AddSingleton<IModelEditorFactory, EnergyUnstableEditorViewModelFactory>();
         services.AddSingleton<IModelEditorFactory, EnergyClustersEditorViewModelFactory>();
         services.AddSingleton<IModelEditorFactory, EnergySiteEnergiesEditorViewModelFactory>();
+        services.AddSingleton<IModelEditorFactory, DefaultBuildingBlockEditorViewModelFactory>();
+        services.AddSingleton<IModelEditorFactory, OccupationExchangeEditorViewModelFactory>();
 
         // One navigation provider, explorer root, and command registrar per descriptor set. The sets are disjoint,
         // so NavigationService's duplicate-domain check passes and 24A commands are registered by their own
@@ -169,12 +172,21 @@ internal static class AppServiceRegistration
                 provider.GetRequiredService<DocumentCollectionViewModel>(),
                 provider.GetServices<IModelEditorFactory>(),
                 provider.GetRequiredService<IEditorPaneLayout>()));
+        services.AddSingleton<INavigationTargetProvider>(
+            provider => new ModelEditorNavigationTargetProvider(
+                provider.GetRequiredService<IProjectWorkspace>(),
+                provider.GetRequiredService<DocumentCollectionViewModel>(),
+                provider.GetServices<IModelEditorFactory>(),
+                provider.GetRequiredService<IEditorPaneLayout>(),
+                ModelEditorDomains.AllLattice));
         services.AddSingleton<IExplorerNodeProvider>(
             _ => new ModelEditorExplorerNodeProvider(ModelEditorDomains.AllModel, "model", "Model"));
         services.AddSingleton<IExplorerNodeProvider>(
             _ => new ModelEditorExplorerNodeProvider(ModelEditorDomains.AllTransitions, "transitions", "Transitions"));
         services.AddSingleton<IExplorerNodeProvider>(
             _ => new ModelEditorExplorerNodeProvider(ModelEditorDomains.AllEnergy, "energy", "Energy"));
+        services.AddSingleton<IExplorerNodeProvider>(
+            _ => new ModelEditorExplorerNodeProvider(ModelEditorDomains.AllLattice, "lattice", "Lattice"));
         services.AddSingleton(
             provider => new ModelEditorCommandRegistrar(
                 provider.GetRequiredService<ICommandCatalog>(),
@@ -193,6 +205,12 @@ internal static class AppServiceRegistration
                 provider.GetRequiredService<INavigationService>(),
                 provider.GetRequiredService<IProjectWorkspace>(),
                 ModelEditorDomains.AllEnergy));
+        services.AddSingleton(
+            provider => new ModelEditorCommandRegistrar(
+                provider.GetRequiredService<ICommandCatalog>(),
+                provider.GetRequiredService<INavigationService>(),
+                provider.GetRequiredService<IProjectWorkspace>(),
+                ModelEditorDomains.AllLattice));
         return services;
     }
 

@@ -77,7 +77,8 @@ internal readonly record struct ModelObjectRef(string Domain, Guid ObjectId)
     /// </summary>
     /// <param name="id">The exchange id.</param>
     /// <returns>The reference.</returns>
-    public static ModelObjectRef OccupationExchange(OccupationExchangeId id) => new("occupationExchange", id.Value);
+    public static ModelObjectRef OccupationExchange(OccupationExchangeId id) =>
+        new(ModelEditorDomains.OccupationExchange, id.Value);
 
     /// <summary>
     /// Creates a doping reference.
@@ -85,6 +86,13 @@ internal readonly record struct ModelObjectRef(string Domain, Guid ObjectId)
     /// <param name="id">The doping id.</param>
     /// <returns>The reference.</returns>
     public static ModelObjectRef Doping(DopingId id) => new("doping", id.Value);
+
+    /// <summary>
+    /// Creates a job-template reference. Job templates have no editor in 25B1; the reference is usage-only.
+    /// </summary>
+    /// <param name="id">The job-template id.</param>
+    /// <returns>The reference.</returns>
+    public static ModelObjectRef JobTemplate(JobTemplateId id) => new("jobTemplate", id.Value);
 
     /// <summary>
     /// Creates a cluster reference.

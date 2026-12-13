@@ -185,15 +185,24 @@ matrix control, not a general table. No Avalonia `DataGrid`, `TreeDataGrid` Pro,
 - Zero-field/modulus mismatch and missing transitions are caught inline.
 - Undo/redo works across all edits.
 
-## Implementation status (25A3)
+## Implementation status (25A3 and 25B1)
 
 25A1, 25A2, and 25A3 are implemented. 25A is complete: the stable/unstable environments, clusters, and the
 site-energy form with the shared editable matrix control, 50-site paging/filters, row/column zero, TSV paste,
 full-snapshot CSV import/export, non-zero/unstable-barrier highlighting, `ENM014`/`ENM015`/`ENM016` validation,
 the invalid-entries card (including duplicate sets and void), the explicit remove-all repair, descriptor/
 navigation/Problems focus, `ModelUsageIndex` template usage, and inspector statistics. The 25A3 acceptance is
-`SiteEnergyEditorAcceptanceTests` on the ceria sample. 25B (lattice) and 25C (simulations) remain specified but
-not implemented; the 25A test-strategy table is unchanged by this status note.
+`SiteEnergyEditorAcceptanceTests` on the ceria sample.
+
+25B1 is implemented: the read-only **Default building block** master-detail document (derived rows, read-only
+detail, particle-set/site links, `AllLattice` root) and the editable **Occupation exchanges** master-detail
+document (stable-site/source/target raw-id pickers filtered to the site's set, derived charge delta, usage,
+inline `LAT001`–`LAT005`/`LAT011`, source-not-default and charged-vacancy advisories, duplicate/new identity,
+blocked dependent delete, undo/redo, read-only). The exchange evidence is
+`LatticeEditorAcceptanceTests.CeriaReductionExchangesCanBeAuthoredInspectedAndUndone`; the
+`LatticeDiagnosticEvidenceTests` cover the loaded `LAT` evidence. 25B2 (dopings, priority/reorder, sequence
+visual, lattice preview, `JobCountPreview`, and the ceria doping acceptance) and 25C (simulations) remain
+specified but not implemented; the 25A test-strategy table is unchanged by this status note.
 
 ## Test strategy
 

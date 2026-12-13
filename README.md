@@ -12,11 +12,12 @@ statistical rather than bit-exact parity.
 
 > **Status.** Steps 00–15, spec 16 slices 1–3 (KMC cycle, run loop, and direct resume), spec 17 slices 17A and
 > 17B (MMC cycle and run/instrumentation), GUI specifications 23A, 23B, 24A, and 24B, and spec 25 slices 25A1,
-> 25A2, and 25A3 are implemented, including the energy filter/cluster corrections and the complete 25A energy
-> editor. Spec 25A is complete. The Step 18 `.mcs` writer/reader, spec 17C MMC persistence, and the Step 19
-> CLI/HPC run path are the next solver work, and spec 25B/25C are the next GUI work. The results API, remaining
-> model editors, the 3D viewer, HPC tooling, and packaging are not implemented; do not assume a documented
-> workflow is runnable until its step is complete.
+> 25A2, 25A3, and 25B1 are implemented, including the energy filter/cluster corrections, the complete 25A energy
+> editor, and the default-building-block/occupation-exchange lattice editors. Spec 25A is complete and 25B1 is
+> implemented. The Step 18 `.mcs` writer/reader, spec 17C MMC persistence, and the Step 19 CLI/HPC run path are
+> the next solver work; spec 25B2 (dopings/lattice preview) and 25C (simulations) are the next GUI work. The
+> results API, remaining model editors, the 3D viewer, HPC tooling, and packaging are not implemented; do not
+> assume a documented workflow is runnable until its step is complete.
 
 ## Current state
 
@@ -33,7 +34,8 @@ statistical rather than bit-exact parity.
 | Model editors: framework, particles, structure, sites, and dummies (24A) | Implemented |
 | Transition editors (24B) | Implemented: state changes, groups, chain builder, KMC/MMC editors, summary and real-compiler preview |
 | Energy editors (25A1/25A2/25A3) | Implemented: environments, filters, clusters, site-energy matrix/CSV, invalid-card repair, navigation/usage/inspector; 25A complete |
-| Lattice and simulation editors (25B/25C); parameterization, job templates, and build UI (26) | Not started |
+| Lattice editors (25B1) | Implemented: default building block (read-only) and occupation exchanges (raw-id pickers, charge delta, usage, `LAT001`–`LAT005`/`LAT011`, undo/redo, read-only); 25B2 dopings/preview not started |
+| Simulation editor (25C); parameterization, job templates, and build UI (26) | Not started |
 | 3D viewer (27), run monitoring (28) | Not started |
 | Parity and performance (29), documentation (30), packaging and release (31) | Not started |
 

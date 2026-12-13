@@ -56,4 +56,9 @@ internal enum ModelUsageKind
     /// A parameterization template that references an energy object. Informational and non-blocking in 25A2.
     /// </summary>
     ParameterizationTemplate,
+
+    /// <summary>
+    /// A job template that references a doping. Informational and non-navigable until spec 26.
+    /// </summary>
+    JobTemplate,
 }

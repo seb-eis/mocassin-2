@@ -80,7 +80,11 @@ form, shared editable matrix, paging/filters, row/column zero, TSV paste, full-s
 repair, Problems navigation, usage, and inspector. 25A1/25A2/25A3 also include the energy-editor corrections:
 same-site filters are valid, `ENM002` is retired, duplicate/ring checks compare raw geometry while periodic images
 remain distinct, cluster offsets are direct fractional entries with inferred sites, and the add form clears the
-stale table selection. Spec 25A is complete. 25B (lattice) and 25C (simulations) are specified but not
+stale table selection. Spec 25A is complete. 25B1 is implemented: the read-only default-building-block
+master-detail document and the editable occupation-exchange master-detail document, the `AllLattice` descriptor
+set and `Lattice` explorer root, raw-id filtered pickers, derived charge delta/usage, `LAT001`–`LAT005`/`LAT011`
+evidence, advisories, undo/redo, and read-only gates. 25B2 (dopings, priority/reorder, sequence visual, lattice
+preview, `JobCountPreview`, and the ceria doping acceptance) and 25C (simulations) are specified but not
 implemented; the 24B read-only matrix shares the `MatrixViewModel`/`MatrixControl` with the 25A3 editable mode.
 Specs 18–22 and 26–31 are specified but not implemented.
 

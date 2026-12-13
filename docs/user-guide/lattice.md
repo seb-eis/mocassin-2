@@ -136,6 +136,29 @@ request hash, the canonical doping list, and the catalog/symmetry provenance, so
 data. The cache stores the report and populations, not the generated particle bytes. See the
 [CLI reference](../reference/cli.md) and the [job-template guide](job-templates.md).
 
+## Authoring in the desktop GUI
+
+Open **Lattice → Default building block** for the derived starting occupations and **Lattice → Occupation
+exchanges** for the editable exchange pool.
+
+- **Default building block** is read-only. Each stable site shows the first particle of its ordered particle set;
+  an unstable site shows the void particle. A stable site with a missing or empty set shows `—` with a
+  `No default` status. The read-only detail explains that dopings replace particles starting from this default,
+  and links to the owning particle set and site. Change the default by changing the first member of the particle
+  set; the value is never stored.
+- **Occupation exchanges** lists name, site, source, target, derived charge delta (`target.charge −
+  source.charge`, in elementary charges), usage, and status. The detail edits the name and the stable site; the
+  source and target pickers show only that site's particle set. `Apply` commits one undoable edit; `Revert`
+  restores the committed values. `Ctrl+N` adds a valid default exchange when a stable site has a two-particle
+  set; `Ctrl+D` duplicates with a new identity; `Delete` removes an unused exchange. A referenced exchange is
+  blocked with the owning doping named.
+- Inline `LAT001`–`LAT005` and `LAT011` errors block Apply. Source-not-default and charged-vacancy are
+  advisories and do not block a legal exchange. Undo/redo works for add, edit, duplicate, and remove, and a
+  read-only project disables every edit path.
+
+The doping editor, priority reorder/sequence visual, and doping preview belong to the later 25B2 slice; the
+current GUI shows exchange usage in existing dopings and job templates but does not edit them.
+
 ## Editing operations
 
 `ProjectEditor` supports adding, updating, and removing occupation exchanges and dopings, deterministic priority
