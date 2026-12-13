@@ -155,9 +155,27 @@ exchanges** for the editable exchange pool.
 - Inline `LAT001`–`LAT005` and `LAT011` errors block Apply. Source-not-default and charged-vacancy are
   advisories and do not block a legal exchange. Undo/redo works for add, edit, duplicate, and remove, and a
   read-only project disables every edit path.
+- **Dopings** (`Lattice → Dopings`) is an ordered master-detail list. The table order is priority order and is
+  never changed by a view sort. The detail edits name, priority, primary exchange, the charge-compensation toggle,
+  and the dependent exchange; the derived primary/dependent charge deltas and the required compensation ratio are
+  shown below the form. Inline `LAT006`–`LAT011` errors block Apply. `Ctrl+N` adds a doping at the next unused
+  priority; `Ctrl+D` duplicates it with a new identity and priority; the up/down buttons renumber the priorities
+  from zero; `Delete` is blocked when a job template references the doping, and the template is named in the
+  banner. Undo/redo is one entry per action, and a read-only project keeps the preview but disables edits.
+- **Doping sequence** is the read-only card above the master-detail surface. It lists the dopings in priority
+  order with their exchanges, deltas, compensation ratio, and, after a preview, the applied counts from the same
+  report the build uses. It never computes a count or charge.
+- **Doping preview** takes supercell A/B/C and one fraction per doping; selecting a job template prefills them from
+  its first configuration (otherwise the defaults are 10×10×10 and zero fractions). Click **Compile to preview**
+  once; after that, input changes are previewed after a short debounce and can be cancelled. The preview shows
+  requested/applied/dependent counts, remaining populations, charge before/after and neutrality, and service
+  warnings such as `JOB010`/`JOB011`. A failed compile or preview shows its diagnostics and no partial result. A
+  model edit clears the preview and asks you to compile again; a metadata edit or save does not. The job-count
+  section reports the selected template/simulation's default, effective, and whole-template totals without
+  generating a lattice.
 
-The doping editor, priority reorder/sequence visual, and doping preview belong to the later 25B2 slice; the
-current GUI shows exchange usage in existing dopings and job templates but does not edit them.
+A doping referenced by a job template cannot be deleted from the 25B2 GUI; job-template editing arrives in a later
+slice.
 
 ## Editing operations
 

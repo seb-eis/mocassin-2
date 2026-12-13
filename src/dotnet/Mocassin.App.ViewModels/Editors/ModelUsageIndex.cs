@@ -331,13 +331,13 @@ internal sealed class ModelUsageIndex
 
         foreach (var doping in project.Dopings)
         {
-            // The doping editor arrives in 25B2; until then the entry names the dependent but cannot navigate.
+            // The 25B2 doping editor makes this entry navigable; it stays blocking, so a referenced exchange
+            // cannot be deleted.
             var entry = new ModelUsageEntry(
                 ModelObjectRef.Doping(doping.Id),
                 ModelUsageKind.Doping,
                 doping.Name,
-                "Doping",
-                IsNavigable: false);
+                "Doping");
             AddDopingUse(doping.PrimaryExchangeId, entry);
             if (doping.DependentExchangeId is { } dependent)
             {
@@ -389,7 +389,7 @@ internal sealed class ModelUsageIndex
                         ModelUsageKind.JobTemplate,
                         template.Name,
                         "Job template (via doping)",
-                        IsBlocking: false,
+                        IsBlocking: true,
                         IsNavigable: false));
             }
         }
