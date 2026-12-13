@@ -352,6 +352,7 @@ public sealed class ChainMatrixPreviewTests
                     Assert.Equal(AutomationControlType.Table, peer!.GetAutomationControlType());
                     Assert.Equal("Chain position 1 donor/acceptor matrix", AutomationProperties.GetName(control));
                     Assert.True(matrix.IsReadOnly);
+                    Assert.False(control.Focusable);
                     Assert.Empty(control.GetVisualDescendants().OfType<TextBox>());
                     Assert.Empty(control.GetVisualDescendants().OfType<Button>());
 

@@ -28,6 +28,11 @@ public sealed class SiteEnergyReadOnlyTests
         Assert.False(editor.Matrix.CanBulkEdit);
         Assert.False(editor.Matrix.RemoveAllInvalidCommand.CanExecute(null));
         Assert.True(editor.Matrix.ExportCommand.CanExecute(null));
+        var undoDepth = session.Document.UndoStack.Length;
+        editor.Matrix.ClearRowCommand.Execute(null);
+        editor.Matrix.ClearColumnCommand.Execute(null);
+        editor.Matrix.RemoveAllInvalidCommand.Execute(null);
+        Assert.Equal(undoDepth, session.Document.UndoStack.Length);
     }
 
     [Fact]

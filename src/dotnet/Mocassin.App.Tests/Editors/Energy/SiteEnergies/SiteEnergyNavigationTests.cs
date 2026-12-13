@@ -183,6 +183,30 @@ public sealed class SiteEnergyNavigationTests
         Assert.Equal(oSite.Id.Value, editor.Matrix.SelectedSiteId);
         Assert.True(editor.Matrix.Matrix.IsReadOnly);
         Assert.True(editor.Matrix.HasInvalidEntries);
+        Assert.Contains("Read-only:", editor.Matrix.StatusMessage, StringComparison.Ordinal);
+        Assert.NotNull(editor.Matrix.SelectedInvalidEntry);
+        Assert.Equal(oSite.Id.Value, editor.Matrix.SelectedInvalidEntry!.Entry.SiteId!.Value.Value);
+        Assert.Equal(oxygen, editor.Matrix.SelectedInvalidEntry.Entry.ParticleId);
+    }
+
+    [Fact]
+    public async Task StaleAndMalformedPathsReturnPredictably()
+    {
+        var entry = await ProjectFixtures.LoadCeriaAsync();
+        using var editor = new EnergySiteEnergiesEditorViewModel(
+            entry.Session,
+            new ShellRegionsViewModel(),
+            new RecordingClipboardService(),
+            new FakeStorageService());
+        var oSite = entry.Project.Structure.Sites.Single(site => site.Name == "O");
+
+        Assert.False(editor.TryNavigate(
+            new ModelPath(ModelEditorDomains.SiteEnergySet, Guid.NewGuid()),
+            NavigationIntent.SelectObject));
+        Assert.True(editor.TryNavigate(
+            new ModelPath(ModelEditorDomains.SiteEnergyEntry, oSite.Id.Value, "entry:not-a-guid"),
+            NavigationIntent.FocusProperty));
+        Assert.Equal(oSite.Id.Value, editor.Matrix.SelectedSiteId);
     }
 
     [Fact]

@@ -1,8 +1,12 @@
 // SPDX-License-Identifier: MIT
 
 using System.Globalization;
+using System.Text;
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Editors.Energy.SiteEnergies;
+using Mocassin.App.ViewModels.Settings;
+using Mocassin.App.ViewModels.Shell;
+using Mocassin.App.Views.Platform;
 using Mocassin.Core.Ids;
 
 namespace Mocassin.App.Tests.Editors.Energy.SiteEnergies;
@@ -164,5 +168,64 @@ public sealed class SiteEnergyCsvTests
         var ceFields = lines[ceLine].Split(',');
         ceFields[3] = "1.0";
         Assert.False(SiteEnergyCsv.Parse(string.Join('\n', [.. lines.Take(ceLine), string.Join(',', ceFields), .. lines.Skip(ceLine + 1)]), entry.Project).IsSuccess);
+    }
+
+    [Fact]
+    public async Task ImportPreviewCanBeCancelledAndExportWritesTheSnapshot()
+    {
+        var entry = await ProjectFixtures.LoadCeriaAsync();
+        var storage = new FakeStorageService
+        {
+            OpenPath = "in.csv",
+            SavePath = "out.csv",
+            Files = { ["in.csv"] = SiteEnergyCsv.Format(entry.Project) },
+        };
+        using var editor = new EnergySiteEnergiesEditorViewModel(
+            entry.Session,
+            new ShellRegionsViewModel(),
+            new RecordingClipboardService(),
+            storage);
+
+        await editor.Matrix.ImportCommand.ExecuteAsync(null);
+        Assert.NotNull(editor.Matrix.PendingImport);
+        editor.Matrix.CancelImportCommand.Execute(null);
+        Assert.Null(editor.Matrix.PendingImport);
+
+        await editor.Matrix.ExportCommand.ExecuteAsync(null);
+        Assert.NotNull(storage.LastWritten);
+        Assert.StartsWith("siteId,siteName,", storage.LastWritten!, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task InvalidUtf8IsRejectedByTheStorageBoundary()
+    {
+        using var workspace = new TempWorkspace();
+        var path = Path.Combine(workspace.Path, "bad.csv");
+        await File.WriteAllBytesAsync(path, [0xC3, 0x28]);
+        var storage = new AvaloniaStorageService(
+            new SettingsService(new InMemorySettingsStore(), AppSettingsLoadResult.Missing()));
+
+        await Assert.ThrowsAsync<DecoderFallbackException>(() => storage.ReadTextAsync(path));
+    }
+
+    [Fact]
+    public async Task EditorImportSurfacesAnInvalidUtf8Error()
+    {
+        var entry = await ProjectFixtures.LoadCeriaAsync();
+        var storage = new FakeStorageService
+        {
+            OpenPath = "bad.csv",
+            ReadException = new DecoderFallbackException("invalid bytes"),
+        };
+        using var editor = new EnergySiteEnergiesEditorViewModel(
+            entry.Session,
+            new ShellRegionsViewModel(),
+            new RecordingClipboardService(),
+            storage);
+
+        await editor.Matrix.ImportCommand.ExecuteAsync(null);
+
+        Assert.Null(editor.Matrix.PendingImport);
+        Assert.Contains("UTF-8", editor.Matrix.ImportError, StringComparison.Ordinal);
     }
 }

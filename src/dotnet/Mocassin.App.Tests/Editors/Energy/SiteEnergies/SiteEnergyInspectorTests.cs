@@ -4,6 +4,9 @@ using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Editors.Energy.SiteEnergies;
 using Mocassin.App.ViewModels.Projects;
 using Mocassin.App.ViewModels.Shell;
+using Mocassin.Core.Ids;
+using Mocassin.Core.Model;
+using Mocassin.Core.Units;
 
 namespace Mocassin.App.Tests.Editors.Energy.SiteEnergies;
 
@@ -40,6 +43,38 @@ public sealed class SiteEnergyInspectorTests
         Assert.Contains(inspector.Details, detail => detail == "Reference sites: 3");
         Assert.Contains(inspector.Details, detail => detail == "Non-zero entries: 1");
         Assert.Contains(inspector.Details, detail => detail == "Invalid entries: 0");
+    }
+
+    [Fact]
+    public async Task SelectedSiteInspectorListsTemplateOverrides()
+    {
+        var entry = await ProjectFixtures.LoadCeriaAsync();
+        var oSite = entry.Project.Structure.Sites.Single(site => site.Name == "O");
+        var oxygen = entry.Project.Particles.Single(particle => particle.Name == "O2-").Id;
+        var project = entry.Project with
+        {
+            Parameterizations =
+            [
+                new ParameterizationTemplate(
+                    ParameterizationId.New(),
+                    "Ceria site template",
+                    "signature",
+                    DateTimeOffset.UnixEpoch,
+                    siteEnergyOverrides:
+                    [
+                        new SiteEnergyOverride(oSite.Id, oxygen, new EnergyEv(0.2)),
+                    ]),
+            ],
+        };
+        var session = ProjectSession.CreateStandalone(project, entry.Path);
+        using var editor = Create(new ProjectWorkspaceEntry(session));
+        Assert.True(editor.RequestSelection(oSite.Id.Value));
+
+        var inspector = Assert.IsType<InspectorSummaryViewModel>(editor.CreateInspector());
+
+        Assert.Contains(
+            inspector.Details,
+            detail => detail.Contains("Ceria site template", StringComparison.Ordinal));
     }
 
     private static EnergySiteEnergiesEditorViewModel Create(ProjectWorkspaceEntry entry) =>

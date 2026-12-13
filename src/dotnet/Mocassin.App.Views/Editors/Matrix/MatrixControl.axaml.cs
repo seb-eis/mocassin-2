@@ -25,6 +25,8 @@ internal sealed partial class MatrixControl : UserControl
     private TextBox? cellEditor;
     private Border? activeBorder;
     private bool cancelEditor;
+    private bool isDragging;
+    private MatrixCellAddress dragAnchor;
 
     /// <summary>
     /// Initializes the matrix control.
@@ -36,6 +38,8 @@ internal sealed partial class MatrixControl : UserControl
         DataContextChanged += (_, _) => AttachModel();
         AttachedToVisualTree += (_, _) => Rebuild();
         KeyDown += OnKeyDown;
+        PointerMoved += OnPointerMoved;
+        PointerReleased += OnPointerReleased;
     }
 
     /// <inheritdoc />
@@ -98,6 +102,7 @@ internal sealed partial class MatrixControl : UserControl
         }
 
         ApplyCell(border, cell);
+        UpdateSelectionVisuals();
         if (address == viewModel.ActiveCell)
         {
             UpdateActiveName();
@@ -260,6 +265,7 @@ internal sealed partial class MatrixControl : UserControl
         };
         Grid.SetColumn(border, column);
         Grid.SetRow(border, row);
+        border.Tag = address;
         ApplyCell(border, cell);
 
         if (editable)
@@ -273,6 +279,9 @@ internal sealed partial class MatrixControl : UserControl
 
                 Focus();
                 viewModel?.Select(address, (args.KeyModifiers & KeyModifiers.Shift) != 0);
+                dragAnchor = address;
+                isDragging = true;
+                args.Pointer.Capture(border);
                 args.Handled = true;
             };
             border.DoubleTapped += (_, args) =>
@@ -363,9 +372,17 @@ internal sealed partial class MatrixControl : UserControl
         cancelEditor = true;
         cellEditor.IsVisible = false;
         cancelEditor = false;
-        Focus();
-        activeBorder?.BringIntoView();
+        ReturnFocusToMatrix();
         UpdateActiveName();
+    }
+
+    private void ReturnFocusToMatrix()
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            Focus();
+            activeBorder?.BringIntoView();
+        });
     }
 
     private void OnEditorKeyDown(object? sender, KeyEventArgs args)
@@ -380,7 +397,7 @@ internal sealed partial class MatrixControl : UserControl
             }
 
             cancelEditor = false;
-            Focus();
+            ReturnFocusToMatrix();
             args.Handled = true;
             return;
         }
@@ -405,6 +422,7 @@ internal sealed partial class MatrixControl : UserControl
             cellEditor.IsVisible = false;
             cancelEditor = false;
             MoveSelection(args.KeyModifiers.HasFlag(KeyModifiers.Shift) ? -1 : 1, 0, extend: false);
+            ReturnFocusToMatrix();
             args.Handled = true;
         }
     }
@@ -514,6 +532,36 @@ internal sealed partial class MatrixControl : UserControl
         }
     }
 
+    private void OnPointerMoved(object? sender, PointerEventArgs args)
+    {
+        if (!isDragging || viewModel is null)
+        {
+            return;
+        }
+
+        var hit = this.InputHitTest(args.GetPosition(this)) as Control;
+        while (hit is not null && hit.Tag is not MatrixCellAddress)
+        {
+            hit = hit.Parent as Control;
+        }
+
+        if (hit?.Tag is MatrixCellAddress address && address != viewModel.ActiveCell)
+        {
+            viewModel.Select(address, extend: true);
+        }
+    }
+
+    private void OnPointerReleased(object? sender, PointerReleasedEventArgs args)
+    {
+        if (!isDragging)
+        {
+            return;
+        }
+
+        isDragging = false;
+        args.Pointer.Capture(null);
+    }
+
     private void MoveSelection(int rowDelta, int columnDelta, bool extend)
     {
         if (viewModel is null || viewModel.Rows.Count == 0 || viewModel.ColumnCount == 0)
@@ -545,6 +593,10 @@ internal sealed partial class MatrixControl : UserControl
             if (viewModel.Selection.Contains(address))
             {
                 border.Background = FindBrush("Mocassin.SelectedBackground", Brushes.Transparent);
+                if (border.Child is TextBlock selectedBlock && cell is not null)
+                {
+                    AutomationProperties.SetName(selectedBlock, $"{cell.AccessibleName}, selected");
+                }
             }
         }
 
@@ -570,9 +622,10 @@ internal sealed partial class MatrixControl : UserControl
         }
 
         var cell = viewModel.GetCell(viewModel.ActiveCell);
-        AutomationProperties.SetName(
+        AutomationProperties.SetName(this, viewModel.AccessibleName);
+        AutomationProperties.SetHelpText(
             this,
-            cell is null ? viewModel.AccessibleName : $"{viewModel.AccessibleName}: {cell.AccessibleName}");
+            cell is null ? string.Empty : $"Active cell: {cell.AccessibleName}");
     }
 
     private void ApplyCell(Border border, MatrixCellViewModel cell)

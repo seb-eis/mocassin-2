@@ -9,18 +9,48 @@ internal sealed partial class SiteEnergyMatrixViewModel
 {
     private void ClearRows()
     {
+        if (!CanClearRows)
+        {
+            StatusMessage = CanBulkEdit
+                ? "Select a visible site row before clearing."
+                : GateMessage;
+            return;
+        }
+
         var siteIds = Enumerable.Range(Matrix.Selection.MinRow, Matrix.Selection.RowCount)
             .Select(row => pageIndex * PageSize + row)
             .Where(index => index < filteredSites.Count)
-            .Select(index => filteredSites[index].Id);
+            .Select(index => filteredSites[index].Id)
+            .ToArray();
+        if (siteIds.Length == 0)
+        {
+            StatusMessage = "Select a visible site row before clearing.";
+            return;
+        }
+
         ApplyTable(SiteEnergyTable.ClearRows(project, siteIds), "Clear site-energy rows");
     }
 
     private void ClearColumns()
     {
+        if (!CanClearColumns)
+        {
+            StatusMessage = CanBulkEdit
+                ? "Select a visible particle column before clearing."
+                : GateMessage;
+            return;
+        }
+
         var particles = Enumerable.Range(Matrix.Selection.MinColumn, Matrix.Selection.ColumnCount)
-            .Where(index => index < usedParticles.Length)
-            .Select(index => usedParticles[index]);
+            .Where(index => index >= 0 && index < usedParticles.Length)
+            .Select(index => usedParticles[index])
+            .ToArray();
+        if (particles.Length == 0)
+        {
+            StatusMessage = "Select a visible particle column before clearing.";
+            return;
+        }
+
         ApplyTable(SiteEnergyTable.ClearColumns(project, particles), "Clear site-energy columns");
     }
 
@@ -58,6 +88,11 @@ internal sealed partial class SiteEnergyMatrixViewModel
             ImportError = null;
             PendingImport = new SiteEnergyImportPreviewViewModel(FileName(path), result.Cells);
             StatusMessage = PendingImport.Summary;
+        }
+        catch (System.Text.DecoderFallbackException error)
+        {
+            ImportError = $"The CSV is not valid UTF-8: {error.Message}";
+            PendingImport = null;
         }
         catch (Exception error)
         {

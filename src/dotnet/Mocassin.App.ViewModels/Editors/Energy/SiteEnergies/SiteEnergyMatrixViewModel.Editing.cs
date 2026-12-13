@@ -198,9 +198,11 @@ internal sealed partial class SiteEnergyMatrixViewModel
     /// <inheritdoc />
     public void Clear(MatrixSelection selection)
     {
-        if (!CanBulkEdit)
+        if (!CanBulkEdit || Matrix.Rows.Count == 0 || Matrix.ColumnCount == 0)
         {
-            StatusMessage = GateMessage;
+            StatusMessage = CanBulkEdit
+                ? "Select a visible matrix cell before clearing."
+                : GateMessage;
             return;
         }
 

@@ -67,6 +67,57 @@ public sealed class SiteEnergyRefreshTests
     }
 
     [Fact]
+    public async Task EditedUndoAndRedoPreserveTheSelectedSiteAndParticle()
+    {
+        var entry = await ProjectFixtures.LoadCeriaAsync();
+        using var editor = Create(entry);
+        var oSite = entry.Project.Structure.Sites.Single(site => site.Name == "O");
+        var oxygen = entry.Project.Particles.Single(particle => particle.Name == "O2-").Id;
+        editor.Matrix.SelectSite(oSite.Id.Value, oxygen, focus: false);
+
+        entry.Session.EditCoordinator.Apply(
+            "Change cutoff",
+            (projectEditor, project) => projectEditor.SetStableEnvironmentCutoff(
+                project,
+                new Mocassin.Core.Units.LengthAngstrom(3.1)));
+        Assert.Equal(oSite.Id.Value, editor.Matrix.SelectedSiteId);
+        Assert.Equal(oxygen, editor.Matrix.ActiveParticleId);
+
+        Assert.True(entry.Session.EditCoordinator.Undo());
+        Assert.Equal(oSite.Id.Value, editor.Matrix.SelectedSiteId);
+        Assert.Equal(oxygen, editor.Matrix.ActiveParticleId);
+
+        Assert.True(entry.Session.EditCoordinator.Redo());
+        Assert.Equal(oSite.Id.Value, editor.Matrix.SelectedSiteId);
+        Assert.Equal(oxygen, editor.Matrix.ActiveParticleId);
+    }
+
+    [Fact]
+    public async Task PendingImportIsDiscardedByALocalCellCommit()
+    {
+        var entry = await ProjectFixtures.LoadCeriaAsync();
+        var storage = new FakeStorageService
+        {
+            OpenPath = "in.csv",
+            Files = { ["in.csv"] = SiteEnergyCsv.Format(entry.Project) },
+        };
+        using var editor = new EnergySiteEnergiesEditorViewModel(
+            entry.Session,
+            new ShellRegionsViewModel(),
+            new RecordingClipboardService(),
+            storage);
+        await editor.Matrix.ImportCommand.ExecuteAsync(null);
+        Assert.NotNull(editor.Matrix.PendingImport);
+        var oSite = entry.Project.Structure.Sites.Single(site => site.Name == "O");
+        var oxygen = entry.Project.Particles.Single(particle => particle.Name == "O2-").Id;
+        editor.Matrix.SelectSite(oSite.Id.Value, oxygen, focus: false);
+
+        Assert.True(editor.Matrix.Commit(editor.Matrix.Matrix.ActiveCell, "0.25").IsSuccess);
+
+        Assert.Null(editor.Matrix.PendingImport);
+    }
+
+    [Fact]
     public async Task PendingImportIsDiscardedByAForeignEdit()
     {
         var entry = await ProjectFixtures.LoadCeriaAsync();

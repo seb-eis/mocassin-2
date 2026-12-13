@@ -22,6 +22,9 @@ internal sealed class FakeStorageService : IStorageService
     /// <summary>Gets the last written text.</summary>
     public string? LastWritten { get; private set; }
 
+    /// <summary>Gets or sets an exception thrown by <see cref="ReadTextAsync"/>.</summary>
+    public Exception? ReadException { get; set; }
+
     /// <inheritdoc />
     public Task<string?> PickOpenProjectAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult<string?>(null);
@@ -51,7 +54,9 @@ internal sealed class FakeStorageService : IStorageService
 
     /// <inheritdoc />
     public Task<string> ReadTextAsync(string path, CancellationToken cancellationToken = default) =>
-        Task.FromResult(Files.TryGetValue(path, out var text) ? text : string.Empty);
+        ReadException is not null
+            ? Task.FromException<string>(ReadException)
+            : Task.FromResult(Files.TryGetValue(path, out var text) ? text : string.Empty);
 
     /// <inheritdoc />
     public Task WriteTextAsync(string path, string text, CancellationToken cancellationToken = default)

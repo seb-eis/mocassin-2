@@ -64,4 +64,26 @@ public sealed class SiteEnergyUndoTests
 
         Assert.False(entry.Session.Document.IsDirty);
     }
+
+    [Fact]
+    public async Task CommittingTheSameValueIsANoOpWithNoUndoEntry()
+    {
+        var entry = await ProjectFixtures.LoadCeriaAsync();
+        using var editor = new EnergySiteEnergiesEditorViewModel(
+            entry.Session,
+            new ShellRegionsViewModel(),
+            new RecordingClipboardService(),
+            new FakeStorageService());
+        var oSite = entry.Project.Structure.Sites.Single(site => site.Name == "O");
+        var oxygen = entry.Project.Particles.Single(particle => particle.Name == "O2-").Id;
+        editor.Matrix.SelectSite(oSite.Id.Value, oxygen, focus: false);
+        var undoDepth = entry.Session.Document.UndoStack.Length;
+
+        var result = editor.Matrix.Commit(editor.Matrix.Matrix.ActiveCell, "-0.5");
+
+        Assert.True(result.IsSuccess);
+        Assert.False(result.HasChange);
+        Assert.Equal(undoDepth, entry.Session.Document.UndoStack.Length);
+        Assert.Equal(-0.5, SiteEnergyTable.Value(entry.Project, oSite.Id, oxygen), 10);
+    }
 }

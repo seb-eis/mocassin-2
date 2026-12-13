@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 using Mocassin.App.Tests.TestSupport;
+using Mocassin.App.ViewModels.Editors;
 using Mocassin.App.ViewModels.Editors.Energy.SiteEnergies;
 using Mocassin.App.ViewModels.Editors.Matrix;
 using Mocassin.App.ViewModels.Projects;
@@ -9,6 +10,8 @@ using Mocassin.Core.Diagnostics;
 using Mocassin.Core.Ids;
 using Mocassin.Core.Model.Energy;
 using Mocassin.Core.Units;
+using Mocassin.Packages.Projects;
+using Mocassin.Packages.Projects.Validation;
 
 namespace Mocassin.App.Tests.Editors.Energy.SiteEnergies;
 
@@ -115,6 +118,11 @@ public sealed class SiteEnergyEditorTests
         editor.Matrix.SelectSite(oSite.Id.Value, oxygen, focus: false);
         Assert.False(editor.Matrix.IsCellEditable(editor.Matrix.Matrix.ActiveCell));
 
+        var before = session.Project.Model.SiteEnergies;
+        editor.Matrix.ClearRowCommand.Execute(null);
+        editor.Matrix.ClearColumnCommand.Execute(null);
+        Assert.Equal(before.ToArray(), session.Project.Model.SiteEnergies.ToArray());
+
         var undoDepth = session.Document.UndoStack.Length;
         editor.Matrix.RemoveAllInvalidCommand.Execute(null);
         Assert.Equal(undoDepth + 1, session.Document.UndoStack.Length);
@@ -158,9 +166,136 @@ public sealed class SiteEnergyEditorTests
         Assert.Equal("particleSet", navigated!.Domain);
 
         Assert.False(editor.Matrix.CanBulkEdit);
+        Assert.False(editor.Matrix.RemoveAllInvalidCommand.CanExecute(null));
+        var undoDepth = session.Document.UndoStack.Length;
+        editor.Matrix.RemoveAllInvalidCommand.Execute(null);
+        Assert.Equal(undoDepth, session.Document.UndoStack.Length);
+        Assert.True(editor.Matrix.HasInvalidEntries);
+    }
+
+    [Fact]
+    public async Task EmptyFilteredPageDisablesRowAndColumnZeroAndTheHandlerIsNoOp()
+    {
+        var entry = await ProjectFixtures.LoadCeriaAsync();
+        using var editor = CreateEditor(entry);
+        editor.Matrix.SearchText = "no such site";
+        Assert.Empty(editor.Matrix.Matrix.Rows);
+        Assert.False(editor.Matrix.ClearRowCommand.CanExecute(null));
+        Assert.False(editor.Matrix.ClearColumnCommand.CanExecute(null));
+        var before = entry.Project.Model.SiteEnergies;
+
+        editor.Matrix.ClearColumnCommand.Execute(null);
+        editor.Matrix.ClearRowCommand.Execute(null);
+
+        Assert.Equal(before.ToArray(), entry.Project.Model.SiteEnergies.ToArray());
+    }
+
+    [Fact]
+    public async Task DuplicateSiteSetIsCardedAndRemoveAllMergesFirstValues()
+    {
+        var entry = await ProjectFixtures.LoadCeriaAsync();
+        var oSite = entry.Project.Structure.Sites.Single(site => site.Name == "O");
+        var oxygen = entry.Project.Particles.Single(particle => particle.Name == "O2-").Id;
+        var vacancy = entry.Project.Particles.Single(particle => particle.Name == "Vacancy").Id;
+        var duplicate = entry.Project with
+        {
+            Model = entry.Project.Model with
+            {
+                SiteEnergies =
+                [
+                    new SiteEnergySet(oSite.Id, [new SiteEnergyEntry(oxygen, new EnergyEv(-0.5))]),
+                    new SiteEnergySet(
+                        oSite.Id,
+                        [
+                            new SiteEnergyEntry(oxygen, new EnergyEv(0.1)),
+                            new SiteEnergyEntry(vacancy, new EnergyEv(0.2)),
+                        ]),
+                ],
+            },
+        };
+        var session = ProjectSession.CreateStandalone(duplicate, entry.Path);
+        using var editor = CreateEditor(session, entry);
+
+        Assert.Contains(editor.Matrix.InvalidEntries, item => item.Entry.Kind == SiteEnergyInvalidKind.DuplicateSet);
         Assert.True(editor.Matrix.RemoveAllInvalidCommand.CanExecute(null));
         editor.Matrix.RemoveAllInvalidCommand.Execute(null);
-        Assert.True(editor.Matrix.HasInvalidEntries);
+
+        var set = Assert.Single(session.Project.Model.SiteEnergies);
+        Assert.Equal(-0.5, set.Entries.Single(entryValue => entryValue.ParticleId == oxygen).Energy.Value, 10);
+        Assert.Equal(0.2, set.Entries.Single(entryValue => entryValue.ParticleId == vacancy).Energy.Value, 10);
+        Assert.Empty(SiteEnergyTable.InvalidEntries(session.Project));
+    }
+
+    [Fact]
+    public async Task SeededEnm015AppearsInTheEditorDiagnosticSummary()
+    {
+        var entry = await ProjectFixtures.LoadCeriaAsync();
+        var oSite = entry.Project.Structure.Sites.Single(site => site.Name == "O");
+        var oxygen = entry.Project.Particles.Single(particle => particle.Name == "O2-").Id;
+        var invalid = entry.Project with
+        {
+            Model = entry.Project.Model with
+            {
+                SiteEnergies =
+                [
+                    new SiteEnergySet(oSite.Id, [new SiteEnergyEntry(oxygen, new EnergyEv(101))]),
+                ],
+            },
+        };
+        var session = ProjectSession.CreateFromLoad(
+            new ProjectLoadResult(invalid, []),
+            entry.Path,
+            null,
+            isReadOnly: false,
+            lockPath: null,
+            new ProjectValidationPipeline());
+        using var editor = CreateEditor(session, entry);
+
+        Assert.Contains(
+            editor.DiagnosticSummary.Diagnostics,
+            diagnostic => diagnostic.Code == EnergyDiagnosticCodes.SiteEnergyOutOfRange);
+    }
+
+    [Fact]
+    public async Task NoSitesAndNoUsedParticlesExposeTheHintsAndLinks()
+    {
+        var entry = await ProjectFixtures.LoadCeriaAsync();
+        var noSites = entry.Project with
+        {
+            Model = entry.Project.Model with
+            {
+                Structure = entry.Project.Model.Structure with { Sites = [] },
+                SiteEnergies = [],
+            },
+        };
+        var noSitesSession = ProjectSession.CreateStandalone(noSites, entry.Path);
+        using var noSitesEditor = CreateEditor(noSitesSession, entry);
+        ModelPath? navigated = null;
+        noSitesEditor.NavigationRequested += (_, path) => navigated = path;
+        Assert.False(noSitesEditor.HasSites);
+        noSitesEditor.OpenSitesCommand.Execute(null);
+        Assert.Equal(ModelEditorDomains.CellSite, navigated!.Domain);
+
+        var emptySets = entry.Project with
+        {
+            Model = entry.Project.Model with
+            {
+                ParticleSets =
+                [
+                    .. entry.Project.Model.ParticleSets.Select(set => set with { ParticleIds = [] }),
+                ],
+                SiteEnergies = [],
+            },
+        };
+        var emptySession = ProjectSession.CreateStandalone(emptySets, entry.Path);
+        using var emptyEditor = CreateEditor(emptySession, entry);
+        ModelPath? particlePath = null;
+        emptyEditor.NavigationRequested += (_, path) => particlePath = path;
+        Assert.True(emptyEditor.HasSites);
+        Assert.False(emptyEditor.HasUsedParticles);
+        Assert.True(emptyEditor.NeedsParticleSetsHint);
+        emptyEditor.OpenParticleSetsCommand.Execute(null);
+        Assert.Equal(ModelEditorDomains.ParticleSet, particlePath!.Domain);
     }
 
     [Fact]

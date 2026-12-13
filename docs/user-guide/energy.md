@@ -138,7 +138,7 @@ Navigation from Problems selects the site and the exact particle cell.
 - **Import CSV** reads a full snapshot: `siteId,siteName,<particle names>` with positional metadata, UTF-8,
   invariant `.` decimals, and blank/`0` for no entry. Every current site and used particle must appear exactly
   once. The preview asks before replacing the complete table; malformed input changes nothing. **Export CSV**
-  writes the same full snapshot and is disabled while the invalid card is non-empty. Both are available in a
-  read-only session only while the card is empty.
+  writes the same full snapshot and is disabled while the invalid card is non-empty. Import is available only in
+  a writable session; Export is available in a read-only session only while the card is empty.
 - The 24B read-only exchange matrices use the same control and remain read-only; only the site-energy matrix is
   editable.

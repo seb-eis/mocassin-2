@@ -11,6 +11,10 @@ namespace Mocassin.App.Views.Platform;
 /// </summary>
 internal sealed class AvaloniaStorageService : IStorageService
 {
+    private static readonly System.Text.UTF8Encoding strictUtf8 = new(
+        encoderShouldEmitUTF8Identifier: false,
+        throwOnInvalidBytes: true);
+
     private static readonly FilePickerFileType projectFileType = new("MOCASSIN project")
     {
         Patterns = ["*.mocprj"],
@@ -171,10 +175,15 @@ internal sealed class AvaloniaStorageService : IStorageService
     }
 
     /// <inheritdoc />
-    public Task<string> ReadTextAsync(string path, CancellationToken cancellationToken = default)
+    public async Task<string> ReadTextAsync(string path, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        return File.ReadAllTextAsync(path, System.Text.Encoding.UTF8, cancellationToken);
+        await using var stream = File.OpenRead(path);
+        using var reader = new StreamReader(
+            stream,
+            strictUtf8,
+            detectEncodingFromByteOrderMarks: true);
+        return await reader.ReadToEndAsync(cancellationToken);
     }
 
     /// <inheritdoc />

@@ -59,8 +59,10 @@ internal sealed partial class SiteEnergyMatrixViewModel : ObservableObject, IMat
     private string? statusMessage;
     private string? importError;
     private SiteEnergyImportPreviewViewModel? pendingImport;
+    private SiteEnergyInvalidEntryViewModel? selectedInvalidEntry;
     private Guid? pendingLocalSiteId;
     private ParticleId? pendingLocalParticleId;
+    private bool syncingSelection;
     private ImmutableArray<Diagnostic> diagnostics = [];
 
     /// <summary>Initializes the site-energy matrix state.</summary>
@@ -80,8 +82,8 @@ internal sealed partial class SiteEnergyMatrixViewModel : ObservableObject, IMat
         project = session.Project;
         PreviousPageCommand = new RelayCommand(() => MovePage(-1), () => pageIndex > 0);
         NextPageCommand = new RelayCommand(() => MovePage(1), () => pageIndex + 1 < PageCount);
-        ClearRowCommand = new RelayCommand(ClearRows, () => CanBulkEdit);
-        ClearColumnCommand = new RelayCommand(ClearColumns, () => CanBulkEdit);
+        ClearRowCommand = new RelayCommand(ClearRows, () => CanClearRows);
+        ClearColumnCommand = new RelayCommand(ClearColumns, () => CanClearColumns);
         CopyCommand = new AsyncRelayCommand(() => CopyAsync(Matrix.Selection), () => CanEdit && Matrix.Rows.Count > 0);
         PasteCommand = new AsyncRelayCommand(() => PasteAsync(Matrix.ActiveCell), () => CanBulkEdit);
         ImportCommand = new AsyncRelayCommand(ImportAsync, () => CanBulkEdit);
@@ -212,6 +214,13 @@ internal sealed partial class SiteEnergyMatrixViewModel : ObservableObject, IMat
     /// <summary>Gets a value indicating whether a parsed import is pending.</summary>
     public bool HasPendingImport => PendingImport is not null;
 
+    /// <summary>Gets or sets the selected invalid-card row.</summary>
+    public SiteEnergyInvalidEntryViewModel? SelectedInvalidEntry
+    {
+        get => selectedInvalidEntry;
+        set => SetProperty(ref selectedInvalidEntry, value);
+    }
+
     /// <summary>Gets a value indicating whether the session may edit.</summary>
     public bool CanEdit => coordinator.CanEdit;
 
@@ -221,11 +230,18 @@ internal sealed partial class SiteEnergyMatrixViewModel : ObservableObject, IMat
     /// <summary>Gets a value indicating whether a normal cell/bulk edit is allowed.</summary>
     public bool CanBulkEdit => CanEdit && !HasInvalidEntries;
 
+    /// <summary>Gets a value indicating whether the visible page has a row selection.</summary>
+    public bool CanClearRows => CanBulkEdit && filteredSites.Count > 0 && Matrix.Rows.Count > 0;
+
+    /// <summary>Gets a value indicating whether the visible page has a column selection.</summary>
+    public bool CanClearColumns => CanClearRows && Matrix.ColumnCount > 0;
+
     /// <summary>Gets a value indicating whether export is allowed.</summary>
     public bool CanExport => !HasInvalidEntries;
 
     /// <summary>Gets a value indicating whether the remove-all repair action is allowed.</summary>
-    public bool CanRemoveAllInvalid => CanEdit && HasInvalidEntries;
+    public bool CanRemoveAllInvalid => CanEdit
+        && InvalidEntries.Any(static entry => entry.Entry.Kind != SiteEnergyInvalidKind.VoidSet);
 
     /// <summary>Gets the selected site id.</summary>
     public Guid? SelectedSiteId => selectedSiteId;
@@ -275,6 +291,7 @@ internal sealed partial class SiteEnergyMatrixViewModel : ObservableObject, IMat
         ArgumentNullException.ThrowIfNull(value);
         project = value;
         PendingImport = null;
+        SelectedInvalidEntry = null;
         InvalidEntries.Clear();
         invalidPairs = [];
         foreach (var entry in SiteEnergyTable.InvalidEntries(project))
@@ -295,6 +312,8 @@ internal sealed partial class SiteEnergyMatrixViewModel : ObservableObject, IMat
         OnPropertyChanged(nameof(CanEdit));
         OnPropertyChanged(nameof(HasInvalidEntries));
         OnPropertyChanged(nameof(CanBulkEdit));
+        OnPropertyChanged(nameof(CanClearRows));
+        OnPropertyChanged(nameof(CanClearColumns));
         OnPropertyChanged(nameof(CanExport));
         OnPropertyChanged(nameof(CanRemoveAllInvalid));
         RefreshCommands();
@@ -346,6 +365,23 @@ internal sealed partial class SiteEnergyMatrixViewModel : ObservableObject, IMat
     }
 
     /// <summary>
+    /// Reports the read-only navigation target: select the matching card row and name the site/particle, because
+    /// the read-only matrix cannot focus a cell.
+    /// </summary>
+    public void ReportReadOnlyNavigation(Guid siteId, ParticleId? particleId)
+    {
+        var site = Sites().FirstOrDefault(candidate => candidate.Id.Value == siteId);
+        var particleName = particleId is { } particle ? ParticleName(particle) : "any particle";
+        StatusMessage = string.Create(
+            CultureInfo.InvariantCulture,
+            $"Read-only: the diagnostic targets site {site?.Name ?? siteId.ToString("D")}, particle {particleName}; the matrix cannot focus a cell.");
+        SelectedInvalidEntry = InvalidEntries.FirstOrDefault(entry =>
+            entry.Entry.SiteId?.Value == siteId
+            && (particleId is null || entry.Entry.ParticleId == particleId))
+            ?? InvalidEntries.FirstOrDefault(entry => entry.Entry.SiteId?.Value == siteId);
+    }
+
+    /// <summary>
     /// Applies the diagnostics summary to the matrix cell error state. The project-derived invalid card remains
     /// authoritative; this only enriches cell tooltips/codes.
     /// </summary>
@@ -378,9 +414,45 @@ internal sealed partial class SiteEnergyMatrixViewModel : ObservableObject, IMat
         }
 
         project = value;
-        Matrix.UpdateCell(new MatrixCellAddress(row - pageIndex * PageSize, column), BuildCell(site, particleId));
-        UpdateActiveNames();
+        PendingImport = null;
+        selectedSiteId = site.Id.Value;
+        activeParticleId = particleId;
+        syncingSelection = true;
+        try
+        {
+            Matrix.UpdateCell(
+                new MatrixCellAddress(row - pageIndex * PageSize, column),
+                BuildCell(site, particleId));
+            Matrix.Select(new MatrixCellAddress(row - pageIndex * PageSize, column), extend: false);
+        }
+        finally
+        {
+            syncingSelection = false;
+        }
+
+        OnPropertyChanged(nameof(SelectedSiteId));
+        OnPropertyChanged(nameof(ActiveParticleId));
+        selectSite?.Invoke(site.Id.Value);
         return true;
+    }
+
+    private void OnMatrixSelectionChanged(object? sender, EventArgs args)
+    {
+        if (syncingSelection || !TryMap(Matrix.ActiveCell, out var site, out var particle))
+        {
+            return;
+        }
+
+        if (selectedSiteId == site.Id.Value && activeParticleId == particle)
+        {
+            return;
+        }
+
+        selectedSiteId = site.Id.Value;
+        activeParticleId = particle;
+        OnPropertyChanged(nameof(SelectedSiteId));
+        OnPropertyChanged(nameof(ActiveParticleId));
+        selectSite?.Invoke(site.Id.Value);
     }
 
     private void MovePage(int delta)
@@ -469,36 +541,44 @@ internal sealed partial class SiteEnergyMatrixViewModel : ObservableObject, IMat
             });
         }
 
-        Matrix.Set(
-            "Site energies",
-            "Site-energy matrix",
-            "Site \\ Particle",
-            usedParticles.Select(ParticleName),
-            rows,
-            "Rows are reference sites; columns are used particles. Values are eV; a disabled cell is not "
-                + "occupiable. Bold = non-zero; amber = unstable-site barrier. Invalid stored data is in the card.",
-            usedParticles.Select(particle => $"Particle {ParticleName(particle)}"));
-
-        if (selectedSiteId is { } selected)
+        syncingSelection = true;
+        try
         {
-            var site = filteredSites.FirstOrDefault(candidate => candidate.Id.Value == selected);
-            if (site is not null)
-            {
-                var row = filteredSites.IndexOf(site) - start;
-                var column = activeParticleId is { } active
-                    ? usedParticles.IndexOf(active)
-                    : -1;
-                if (column < 0)
-                {
-                    column = FirstValidParticleIndex(site);
-                }
+            Matrix.Set(
+                "Site energies",
+                $"Site-energy matrix, {filteredSites.Count} sites, {usedParticles.Length} particles",
+                "Site \\ Particle",
+                usedParticles.Select(ParticleName),
+                rows,
+                "Rows are reference sites; columns are used particles. Values are eV; a disabled cell is not "
+                    + "occupiable. Bold = non-zero; amber = unstable-site barrier. Invalid stored data is in the card.",
+                usedParticles.Select(particle => $"Particle {ParticleName(particle)}"));
 
-                if (row >= 0 && row < rows.Count && column >= 0)
+            if (selectedSiteId is { } selected)
+            {
+                var site = filteredSites.FirstOrDefault(candidate => candidate.Id.Value == selected);
+                if (site is not null)
                 {
-                    Matrix.Select(new MatrixCellAddress(row, column), extend: false);
-                    activeParticleId = usedParticles[column];
+                    var row = filteredSites.IndexOf(site) - start;
+                    var column = activeParticleId is { } active
+                        ? usedParticles.IndexOf(active)
+                        : -1;
+                    if (column < 0)
+                    {
+                        column = FirstValidParticleIndex(site);
+                    }
+
+                    if (row >= 0 && row < rows.Count && column >= 0)
+                    {
+                        Matrix.Select(new MatrixCellAddress(row, column), extend: false);
+                        activeParticleId = usedParticles[column];
+                    }
                 }
             }
+        }
+        finally
+        {
+            syncingSelection = false;
         }
 
         OnPropertyChanged(nameof(PageText));
@@ -522,25 +602,28 @@ internal sealed partial class SiteEnergyMatrixViewModel : ObservableObject, IMat
         {
             state = MatrixCellState.Disabled;
             tooltip = $"Particle {ParticleName(particle)} cannot occupy site {site.Name} (ENM016).";
-            name += ", not occupiable";
+            name += ", not occupiable by this site";
         }
-        else if (invalid is not null)
+        else
         {
-            state = MatrixCellState.Invalid;
-            errorCode = invalid.Code;
-            tooltip = $"{invalid.Code}: {invalid.Message}";
-            name += $", {invalid.Code}";
-        }
-        else if (value != 0d && site.Stability == SiteStability.Unstable)
-        {
-            state = MatrixCellState.Barrier;
-            tooltip = $"Unstable-site barrier offset: {value.ToString("G", CultureInfo.InvariantCulture)} eV.";
-            name += ", unstable-site barrier";
-        }
-        else if (value != 0d)
-        {
-            state = MatrixCellState.Highlighted;
-            name += ", non-zero";
+            name += editable ? ", editable" : string.Empty;
+            if (invalid is not null)
+            {
+                state = MatrixCellState.Invalid;
+                errorCode = invalid.Code;
+                tooltip = $"{invalid.Code}: {invalid.Message}";
+                name += $", {invalid.Code}";
+            }
+            else if (value != 0d && site.Stability == SiteStability.Unstable)
+            {
+                state = MatrixCellState.Barrier;
+                tooltip = $"Unstable-site barrier offset: {value.ToString("G", CultureInfo.InvariantCulture)} eV.";
+                name += ", unstable-site barrier";
+            }
+            else if (value != 0d)
+            {
+                state = MatrixCellState.Highlighted;
+            }
         }
 
         return new MatrixCellViewModel(
@@ -652,35 +735,10 @@ internal sealed partial class SiteEnergyMatrixViewModel : ObservableObject, IMat
         CancelImportCommand.NotifyCanExecuteChanged();
         RemoveAllInvalidCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(CanBulkEdit));
+        OnPropertyChanged(nameof(CanClearRows));
+        OnPropertyChanged(nameof(CanClearColumns));
         OnPropertyChanged(nameof(CanExport));
         OnPropertyChanged(nameof(CanRemoveAllInvalid));
-    }
-
-    private void UpdateActiveNames()
-    {
-        if (selectedSiteId is not { } siteId)
-        {
-            return;
-        }
-
-        var site = Sites().FirstOrDefault(candidate => candidate.Id.Value == siteId);
-        if (site is null)
-        {
-            return;
-        }
-
-        var index = filteredSites.IndexOf(site);
-        if (index < 0)
-        {
-            return;
-        }
-
-        var row = index - pageIndex * PageSize;
-        var column = activeParticleId is { } active ? usedParticles.IndexOf(active) : -1;
-        if (row >= 0 && row < Matrix.Rows.Count && column >= 0)
-        {
-            Matrix.Select(new MatrixCellAddress(row, column), extend: false);
-        }
     }
 
     private static string FileName(string path)

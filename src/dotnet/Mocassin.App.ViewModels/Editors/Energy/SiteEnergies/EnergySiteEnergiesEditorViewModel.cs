@@ -2,6 +2,7 @@
 
 using System.Collections.Immutable;
 using System.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using System.Globalization;
 using Mocassin.App.ViewModels.Dialogs;
 using Mocassin.App.ViewModels.Editing;
@@ -40,6 +41,10 @@ internal sealed class EnergySiteEnergiesEditorViewModel : ModelEditorViewModel<C
         : base(session, ModelEditorDomains.SiteEnergiesEditor, layout)
     {
         Table.SetColumns(Columns);
+        OpenSitesCommand = new RelayCommand(
+            () => RequestNavigation(new ModelPath(ModelEditorDomains.CellSite, Guid.Empty)));
+        OpenParticleSetsCommand = new RelayCommand(
+            () => RequestNavigation(new ModelPath(ModelEditorDomains.ParticleSet, Guid.Empty)));
         Matrix = new SiteEnergyMatrixViewModel(session, clipboard, storage, SelectSiteFromMatrix, RequestNavigation);
         Table.PropertyChanged += OnTablePropertyChanged;
         DiagnosticSummary.PropertyChanged += OnDiagnosticSummaryChanged;
@@ -54,6 +59,21 @@ internal sealed class EnergySiteEnergiesEditorViewModel : ModelEditorViewModel<C
 
     /// <summary>Gets the matrix/form state.</summary>
     public SiteEnergyMatrixViewModel Matrix { get; }
+
+    /// <summary>Gets a value indicating whether the project has reference sites.</summary>
+    public bool HasSites => GetModels(Project).Length > 0;
+
+    /// <summary>Gets a value indicating whether the matrix has a used-particle column.</summary>
+    public bool HasUsedParticles => Matrix.Matrix.ColumnCount > 0;
+
+    /// <summary>Gets a value indicating whether the no-occupation-set hint is needed.</summary>
+    public bool NeedsParticleSetsHint => HasSites && !HasUsedParticles;
+
+    /// <summary>Gets the command that opens the Sites document.</summary>
+    public IRelayCommand OpenSitesCommand { get; }
+
+    /// <summary>Gets the command that opens the Particle sets document.</summary>
+    public IRelayCommand OpenParticleSetsCommand { get; }
 
     /// <inheritdoc />
     protected override IReadOnlyCollection<string> Domains =>
@@ -112,6 +132,9 @@ internal sealed class EnergySiteEnergiesEditorViewModel : ModelEditorViewModel<C
         }
 
         Matrix.ApplyDiagnostics(DiagnosticSummary.Diagnostics);
+        OnPropertyChanged(nameof(HasSites));
+        OnPropertyChanged(nameof(HasUsedParticles));
+        OnPropertyChanged(nameof(NeedsParticleSetsHint));
     }
 
     /// <inheritdoc />
@@ -133,9 +156,13 @@ internal sealed class EnergySiteEnergiesEditorViewModel : ModelEditorViewModel<C
             if (path.ObjectId != Guid.Empty)
             {
                 Matrix.SelectSite(path.ObjectId, null, intent == NavigationIntent.FocusProperty);
+                if (IsReadOnly)
+                {
+                    Matrix.ReportReadOnlyNavigation(path.ObjectId, null);
+                }
             }
 
-            if (intent == NavigationIntent.FocusProperty)
+            if (intent == NavigationIntent.FocusProperty && !IsReadOnly)
             {
                 RequestFocus("matrix");
             }
@@ -157,7 +184,11 @@ internal sealed class EnergySiteEnergiesEditorViewModel : ModelEditorViewModel<C
 
             var particle = ParseEntryProperty(path.Property);
             Matrix.SelectSite(path.ObjectId, particle, intent == NavigationIntent.FocusProperty);
-            if (intent == NavigationIntent.FocusProperty)
+            if (IsReadOnly)
+            {
+                Matrix.ReportReadOnlyNavigation(path.ObjectId, particle);
+            }
+            else if (intent == NavigationIntent.FocusProperty)
             {
                 RequestFocus("matrix");
             }

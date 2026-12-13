@@ -87,5 +87,17 @@ public sealed class SiteEnergyEditorAcceptanceTests
 
         Assert.False(entry.Session.Document.IsDirty);
         Assert.Equal(-0.5, SiteEnergyTable.Value(entry.Project, oSite.Id, oxygen), 10);
+
+        var expected = await ProjectFixtures.LoadCeriaAsync();
+        foreach (var site in expected.Project.Structure.Sites)
+        {
+            foreach (var particle in SiteEnergyTable.UsedParticles(expected.Project))
+            {
+                Assert.Equal(
+                    SiteEnergyTable.Value(expected.Project, site.Id, particle),
+                    SiteEnergyTable.Value(entry.Project, site.Id, particle),
+                    10);
+            }
+        }
     }
 }
