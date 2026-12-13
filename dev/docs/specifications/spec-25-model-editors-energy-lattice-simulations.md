@@ -205,17 +205,19 @@ blocked dependent delete, undo/redo, read-only). The exchange evidence is
 25B2 is implemented: the **Dopings** master-detail document with a priority-ordered unsortable list, up/down
 reorder, name/priority/primary/dependent/compensation detail, derived charge deltas and required ratio, the
 read-only sequence visual, job-template usage, and delete blocked by a job template (named, with Core `JOB006`
-agreeing). The full-width auxiliary card hosts the preview: supercell A/B/C and per-doping fractions with template
-defaults, explicit **Compile to preview** over the shared validation/compiler, debounced previews over the shared
+agreeing). A resizable auxiliary region below the master-detail editor hosts the read-only sequence and the
+preview: the two star rows default to 50/50 behind a 5 px focusable horizontal splitter, and the auxiliary
+content scrolls. The preview covers supercell A/B/C and per-doping fractions with template defaults, explicit
+**Compile to preview** over the shared validation/compiler, debounced previews over the shared
 `ILatticePreviewService`, requested/applied/dependent counts, remaining populations, charge before/after and
 neutrality, service warnings, failed-preview diagnostics with no partial result, model-hash staleness, and the
 simulation-scoped `JobCountPreview`. The app-local `IProjectModelHasher` keeps `ProjectHasher` out of
 `Mocassin.App.ViewModels`. Evidence: `DopingPreviewAcceptanceTests` (ceria reduction at 10×10×10 and 1 % Ce, plus
 the reduced-applied shared-generator case), `DopingEditorTests`, `DopingEditorGuardTests`,
 `DopingDiagnosticEvidenceTests`, `DopingPreviewTests`, `DopingUndoTests`, `DopingReadOnlyTests`,
-`DopingEditorRefreshTests`, `DopingUsageIndexTests`, `DopingNavigationTests`, `DopingAccessibilityTests`, and
-`LatticePreviewHostTests`. 25B is complete. 25C (simulations) remains specified but not implemented; the 25A
-test-strategy table is unchanged by this status note.
+`DopingEditorRefreshTests`, `DopingUsageIndexTests`, `DopingNavigationTests`, `DopingAccessibilityTests`,
+`DopingLayoutTests`, and `LatticePreviewHostTests`. 25B is complete. 25C (simulations) remains specified but not
+implemented; the 25A test-strategy table is unchanged by this status note.
 
 ## Test strategy
 

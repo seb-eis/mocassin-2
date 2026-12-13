@@ -97,6 +97,27 @@ internal sealed partial class ModelEditorDocumentView : UserControl
     internal GridSplitter Splitter => EditorSplitter;
 
     /// <summary>
+    /// Gets the editor root grid, used by the headless doping-layout test.
+    /// </summary>
+    internal Grid EditorRootGrid => EditorRoot;
+
+    /// <summary>
+    /// Gets the horizontal splitter between the master-detail surface and a bottom auxiliary panel, used by the
+    /// headless doping-layout test.
+    /// </summary>
+    internal GridSplitter AuxiliarySplitterControl => AuxiliarySplitter;
+
+    /// <summary>
+    /// Gets the host of a bottom auxiliary panel, used by the headless doping-layout test.
+    /// </summary>
+    internal Grid AuxiliaryHost => AuxiliaryBottomHost;
+
+    /// <summary>
+    /// Gets the auxiliary card, used by the headless doping-layout test.
+    /// </summary>
+    internal Border AuxiliaryCardBorder => AuxiliaryCard;
+
+    /// <summary>
     /// Commits the current splitter ratio to the shell-owned layout state. The pointer-release handler calls it; the
     /// headless test calls it after realizing a layout so the drag commit path is exercised without a real pointer.
     /// </summary>
@@ -131,6 +152,7 @@ internal sealed partial class ModelEditorDocumentView : UserControl
 
         TableSurface.DetailPane = DetailHost;
         TableSurface.NextTabTarget = AddButton;
+        ApplyAuxiliaryPlacement();
         ApplyEditorFraction();
         ApplyPendingFocus();
     }
@@ -147,6 +169,9 @@ internal sealed partial class ModelEditorDocumentView : UserControl
                 break;
             case nameof(ModelEditorViewModel.Detail):
                 ApplyPendingFocus();
+                break;
+            case nameof(ModelEditorViewModel.AuxiliaryPanel):
+                ApplyAuxiliaryVisibility();
                 break;
         }
     }
@@ -218,6 +243,52 @@ internal sealed partial class ModelEditorDocumentView : UserControl
     }
 
     private void OnSplitterReleased(object? sender, PointerReleasedEventArgs args) => CommitSplitterFraction();
+
+    /// <summary>
+    /// Applies the editor's auxiliary placement. The default keeps the auxiliary card in the top auto-sized stack;
+    /// the bottom placement moves it into a star-sized region below the master-detail surface and shows the
+    /// horizontal splitter. Reparenting the same card preserves its bindings and view state.
+    /// </summary>
+    private void ApplyAuxiliaryPlacement()
+    {
+        var bottom = viewModel?.Editor.AuxiliaryPlacement == ModelEditorAuxiliaryPlacement.Bottom;
+        if (AuxiliaryCard.Parent is Panel parent)
+        {
+            parent.Children.Remove(AuxiliaryCard);
+        }
+
+        if (bottom)
+        {
+            AuxiliaryBottomHost.Children.Add(AuxiliaryCard);
+            EditorRoot.RowDefinitions = new RowDefinitions("Auto,*,Auto,*");
+        }
+        else
+        {
+            TopCardStack.Children.Add(AuxiliaryCard);
+            EditorRoot.RowDefinitions = new RowDefinitions("Auto,*");
+        }
+
+        ApplyAuxiliaryVisibility();
+    }
+
+    /// <summary>
+    /// Shows the horizontal splitter and the bottom auxiliary row only when the bottom placement has an auxiliary
+    /// panel. A hidden auxiliary panel collapses both rows so the master-detail surface keeps the full height.
+    /// </summary>
+    private void ApplyAuxiliaryVisibility()
+    {
+        var bottom = viewModel?.Editor.AuxiliaryPlacement == ModelEditorAuxiliaryPlacement.Bottom;
+        var visible = bottom && viewModel?.Editor.AuxiliaryPanel is not null;
+        AuxiliarySplitter.IsVisible = visible;
+        AuxiliaryBottomHost.IsVisible = visible;
+        if (bottom && EditorRoot.RowDefinitions.Count >= 4)
+        {
+            EditorRoot.RowDefinitions[2].Height = visible ? GridLength.Auto : new GridLength(0d);
+            EditorRoot.RowDefinitions[3].Height = visible
+                ? new GridLength(1d, GridUnitType.Star)
+                : new GridLength(0d);
+        }
+    }
 
     private void ApplyEditorFraction()
     {
