@@ -708,14 +708,23 @@ row definitions carry 180 px editor and 140 px auxiliary minima, and the auxilia
 standard `scroll-gutter-right` gutter so the sequence and preview stay reachable at the default share and after a
 resize.
 
+The structure form's content is two side-by-side cards separated by the 4 px `EditorCardGap` at a **0.45/0.55
+editable/derived split**. The left card holds the settable space-group and cell-parameter controls, their
+apply/revert/reset actions, and the inline lock/validation text next to each field; the right card holds the
+derived space-group details, the resolved cell crystal system, cell vectors/volume/geometry diagnostics, and the
+structure summary. The toolbar and read-only banner stay above both cards, and each card owns its own
+`ScrollViewer`, so the editable controls never scroll away behind the derived lists. The operation, orbit, summary,
+search-result, and action rows wrap or compact, and the cell inputs use a star width, so the recorded 684 px and
+510 px editor widths do not clip content.
+
 The inter-card gap is **4 px** (`EditorCardGap`), consistently between the toolbar, banners, action bar, auxiliary
 panel, and the content below. The table/detail splitter is not an inter-card gap: it is the **4 px** editor
 splitter track and hit target. This is the deliberate model-editor exception to the 6 px shell splitter; there is
 no hidden 6 px target. The doping horizontal splitter is also not an inter-card gap: it is a **5 px** row track and
 hit target, and the auxiliary card keeps the standard card chrome below it. There are no full-width strip rows and
 no bottom-border banner treatment in either model-editor shape. The toolbar, banners, action bar, and auxiliary
-panel use `RegionHeaderPadding`; the master/detail table and detail cards and the structure form content card use
-`RegionPadding`.
+panel use `RegionHeaderPadding`; the master/detail table and detail cards and the two structure-form content cards
+use `RegionPadding`.
 
 Every card has the full `BorderThickness` on all sides and `RadiusCard`. The toolbar, action bar, auxiliary panel,
 and form content use `CardBackground` + `BorderBrush`; the warning banners are rounded cards using
