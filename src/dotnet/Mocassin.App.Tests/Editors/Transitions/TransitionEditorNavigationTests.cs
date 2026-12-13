@@ -38,7 +38,7 @@ public sealed class TransitionEditorNavigationTests
         Assert.Equal(
             ["stableEnvironment", "unstableEnvironment", "cluster", "siteEnergySet"],
             energy);
-        Assert.Equal(["buildingBlock", "occupationExchange"], lattice);
+        Assert.Equal(["buildingBlock", "occupationExchange", "doping"], lattice);
         Assert.Empty(model.Intersect(transitions, StringComparer.Ordinal));
         Assert.Empty(model.Intersect(energy, StringComparer.Ordinal));
         Assert.Empty(model.Intersect(lattice, StringComparer.Ordinal));

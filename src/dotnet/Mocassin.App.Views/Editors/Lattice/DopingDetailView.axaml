@@ -1,0 +1,155 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Mocassin.App.ViewModels.Editors.Lattice"
+             xmlns:automation="using:Avalonia.Automation"
+             x:Class="Mocassin.App.Views.Editors.Lattice.DopingDetailView"
+             x:CompileBindings="False"
+             x:DataType="vm:DopingDetailViewModel">
+  <ScrollViewer Classes="scroll-gutter-right" Background="Transparent">
+    <StackPanel Spacing="10">
+      <TextBlock Text="Doping"
+                 FontWeight="SemiBold"
+                 FontSize="{DynamicResource Mocassin.TitleFontSize}" />
+
+      <Grid ColumnDefinitions="130,*" RowDefinitions="Auto,Auto" RowSpacing="6">
+        <TextBlock Grid.Row="0" Text="Name" VerticalAlignment="Center" />
+        <TextBox Grid.Row="0" Grid.Column="1"
+                 x:Name="name"
+                 Text="{Binding Name, Mode=TwoWay}"
+                 IsEnabled="{Binding CanEditForm}"
+                 automation:AutomationProperties.Name="Doping name" />
+        <TextBlock Grid.Row="1" Grid.Column="1"
+                   Text="{Binding NameError}"
+                   IsVisible="{Binding HasNameError}"
+                   Foreground="{DynamicResource Mocassin.ErrorForeground}"
+                   TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Doping name error" />
+      </Grid>
+
+      <Grid ColumnDefinitions="130,*" RowDefinitions="Auto,Auto" RowSpacing="6">
+        <TextBlock Grid.Row="0" Text="Priority" VerticalAlignment="Center" />
+        <TextBox Grid.Row="0" Grid.Column="1"
+                 x:Name="priority"
+                 Text="{Binding PriorityText, Mode=TwoWay}"
+                 IsEnabled="{Binding CanEditForm}"
+                 automation:AutomationProperties.Name="Doping priority" />
+        <TextBlock Grid.Row="1" Grid.Column="1"
+                   Text="{Binding PriorityError}"
+                   IsVisible="{Binding HasPriorityError}"
+                   Foreground="{DynamicResource Mocassin.ErrorForeground}"
+                   TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Doping priority error" />
+      </Grid>
+
+      <Grid ColumnDefinitions="130,*" RowDefinitions="Auto,Auto" RowSpacing="6">
+        <TextBlock Grid.Row="0" Text="Primary exchange" VerticalAlignment="Center" />
+        <StackPanel Grid.Row="0" Grid.Column="1" Spacing="2">
+          <TextBox Text="{Binding PrimaryPicker.SearchText, Mode=TwoWay}"
+                   PlaceholderText="Search occupation exchanges"
+                   IsEnabled="{Binding CanEditForm}"
+                   automation:AutomationProperties.Name="Doping primary exchange search" />
+          <ComboBox x:Name="primaryExchangeId"
+                    ItemsSource="{Binding PrimaryPicker.FilteredOptions}"
+                    SelectedItem="{Binding PrimaryPicker.Selected, Mode=TwoWay}"
+                    IsEnabled="{Binding CanEditForm}"
+                    automation:AutomationProperties.Name="Doping primary exchange">
+            <ComboBox.ItemTemplate>
+              <DataTemplate>
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <TextBlock Text="{Binding DisplayName}" />
+                  <TextBlock Text="{Binding Details}" Classes="caption" />
+                </StackPanel>
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+        </StackPanel>
+        <TextBlock Grid.Row="1" Grid.Column="1"
+                   Text="{Binding PrimaryError}"
+                   IsVisible="{Binding HasPrimaryError}"
+                   Foreground="{DynamicResource Mocassin.ErrorForeground}"
+                   TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Doping primary exchange error" />
+      </Grid>
+
+      <CheckBox x:Name="chargeCompensation"
+                Content="Charge compensation"
+                IsChecked="{Binding ChargeCompensation, Mode=TwoWay}"
+                IsEnabled="{Binding CanEditForm}"
+                automation:AutomationProperties.Name="Doping charge compensation" />
+
+      <Grid ColumnDefinitions="130,*" RowDefinitions="Auto,Auto" RowSpacing="6">
+        <TextBlock Grid.Row="0" Text="Dependent exchange" VerticalAlignment="Center" />
+        <StackPanel Grid.Row="0" Grid.Column="1" Spacing="2">
+          <TextBox Text="{Binding DependentPicker.SearchText, Mode=TwoWay}"
+                   PlaceholderText="Search occupation exchanges"
+                   IsEnabled="{Binding CanEditDependent}"
+                   automation:AutomationProperties.Name="Doping dependent exchange search" />
+          <ComboBox x:Name="dependentExchangeId"
+                    ItemsSource="{Binding DependentPicker.FilteredOptions}"
+                    SelectedItem="{Binding DependentPicker.Selected, Mode=TwoWay}"
+                    IsEnabled="{Binding CanEditDependent}"
+                    automation:AutomationProperties.Name="Doping dependent exchange">
+            <ComboBox.ItemTemplate>
+              <DataTemplate>
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <TextBlock Text="{Binding DisplayName}" />
+                  <TextBlock Text="{Binding Details}" Classes="caption" />
+                </StackPanel>
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+          <Button Content="Clear dependent"
+                  Command="{Binding ClearDependentCommand}"
+                  IsVisible="{Binding CanClearDependent}"
+                  HorizontalAlignment="Left"
+                  automation:AutomationProperties.Name="Clear doping dependent exchange" />
+        </StackPanel>
+        <TextBlock Grid.Row="1" Grid.Column="1"
+                   Text="{Binding DependentError}"
+                   IsVisible="{Binding HasDependentError}"
+                   Foreground="{DynamicResource Mocassin.ErrorForeground}"
+                   TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Doping dependent exchange error" />
+      </Grid>
+
+      <Grid ColumnDefinitions="130,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6">
+        <TextBlock Grid.Row="0" Text="Primary Δq" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="0" Grid.Column="1"
+                   Text="{Binding PrimaryDeltaText}"
+                   automation:AutomationProperties.Name="Doping primary charge delta" />
+        <TextBlock Grid.Row="1" Text="Dependent Δq" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="1" Grid.Column="1"
+                   Text="{Binding DependentDeltaText}"
+                   automation:AutomationProperties.Name="Doping dependent charge delta" />
+        <TextBlock Grid.Row="2" Text="Required ratio" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="2" Grid.Column="1"
+                   Text="{Binding RatioText}"
+                   TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Doping required compensation ratio" />
+        <TextBlock Grid.Row="3" Text="Usage" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="3" Grid.Column="1"
+                   Text="{Binding UsageText}"
+                   automation:AutomationProperties.Name="Doping usage" />
+      </Grid>
+
+      <TextBlock Text="{Binding ConflictMessage}"
+                 IsVisible="{Binding HasConflict}"
+                 Foreground="{DynamicResource Mocassin.WarningForeground}"
+                 TextWrapping="Wrap" />
+      <TextBlock Text="{Binding ErrorMessage}"
+                 IsVisible="{Binding HasError}"
+                 Foreground="{DynamicResource Mocassin.ErrorForeground}"
+                 TextWrapping="Wrap"
+                 automation:AutomationProperties.Name="Doping inline error" />
+
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <Button Content="Apply"
+                Command="{Binding ApplyCommand}"
+                automation:AutomationProperties.Name="Apply doping changes" />
+        <Button Content="Revert"
+                Command="{Binding RevertCommand}"
+                automation:AutomationProperties.Name="Revert doping changes" />
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

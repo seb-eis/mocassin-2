@@ -34,7 +34,7 @@ public sealed class LatticeUsageIndexTests
     }
 
     [Fact]
-    public async Task DopingUsageIsNonNavigableUntilTheDopingEditorExists()
+    public async Task ExchangeDopingUsageNavigatesToTheDopingEditor()
     {
         var entry = await LatticeTestSupport.LoadCeriaReductionAsync();
         var exchange = LatticeTestSupport.CeriumExchange(entry.Project);
@@ -43,12 +43,12 @@ public sealed class LatticeUsageIndexTests
         var dopingUsage = Assert.Single(
             index.GetDependents(ModelObjectRef.OccupationExchange(exchange.Id)),
             usage => usage.Kind == ModelUsageKind.Doping);
-        Assert.False(dopingUsage.IsNavigable);
+        Assert.True(dopingUsage.IsNavigable);
         Assert.True(dopingUsage.IsBlocking);
     }
 
     [Fact]
-    public async Task JobTemplateUsageIsNonBlocking()
+    public async Task JobTemplateUsageBlocksDopingDeleteAndRemainsNonNavigable()
     {
         var entry = await ProjectFixtures.LoadAsync(
             "samples",
@@ -62,7 +62,7 @@ public sealed class LatticeUsageIndexTests
         var templateUsage = Assert.Single(
             index.GetDependents(ModelObjectRef.Doping(doping.Id)),
             usage => usage.Kind == ModelUsageKind.JobTemplate);
-        Assert.False(templateUsage.IsBlocking);
+        Assert.True(templateUsage.IsBlocking);
         Assert.False(templateUsage.IsNavigable);
     }
 

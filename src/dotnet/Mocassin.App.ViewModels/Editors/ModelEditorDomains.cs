@@ -103,6 +103,11 @@ internal static class ModelEditorDomains
     public const string OccupationExchange = "occupationExchange";
 
     /// <summary>
+    /// The doping domain. The domain string is also the diagnostic and usage domain.
+    /// </summary>
+    public const string Doping = "doping";
+
+    /// <summary>
     /// Gets the particle editor descriptor.
     /// </summary>
     public static ModelEditorDescriptor Particles { get; } = new(
@@ -308,12 +313,23 @@ internal static class ModelEditorDomains
         "occupation exchange");
 
     /// <summary>
+    /// Gets the doping editor descriptor.
+    /// </summary>
+    public static ModelEditorDescriptor DopingsEditor { get; } = new(
+        Doping,
+        DocumentKinds.ModelDopings,
+        "Dopings",
+        "No dopings yet — add one after an occupation exchange exists.",
+        "doping");
+
+    /// <summary>
     /// Gets the implemented lattice descriptors in explorer order.
     /// </summary>
     public static IReadOnlyList<ModelEditorDescriptor> AllLattice { get; } =
     [
         DefaultBuildingBlockEditor,
         OccupationExchangesEditor,
+        DopingsEditor,
     ];
 
     /// <summary>

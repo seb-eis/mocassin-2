@@ -85,7 +85,7 @@ internal readonly record struct ModelObjectRef(string Domain, Guid ObjectId)
     /// </summary>
     /// <param name="id">The doping id.</param>
     /// <returns>The reference.</returns>
-    public static ModelObjectRef Doping(DopingId id) => new("doping", id.Value);
+    public static ModelObjectRef Doping(DopingId id) => new(ModelEditorDomains.Doping, id.Value);
 
     /// <summary>
     /// Creates a job-template reference. Job templates have no editor in 25B1; the reference is usage-only.

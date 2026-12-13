@@ -185,7 +185,7 @@ matrix control, not a general table. No Avalonia `DataGrid`, `TreeDataGrid` Pro,
 - Zero-field/modulus mismatch and missing transitions are caught inline.
 - Undo/redo works across all edits.
 
-## Implementation status (25A3 and 25B1)
+## Implementation status (25A3, 25B1, and 25B2)
 
 25A1, 25A2, and 25A3 are implemented. 25A is complete: the stable/unstable environments, clusters, and the
 site-energy form with the shared editable matrix control, 50-site paging/filters, row/column zero, TSV paste,
@@ -200,9 +200,22 @@ document (stable-site/source/target raw-id pickers filtered to the site's set, d
 inline `LAT001`–`LAT005`/`LAT011`, source-not-default and charged-vacancy advisories, duplicate/new identity,
 blocked dependent delete, undo/redo, read-only). The exchange evidence is
 `LatticeEditorAcceptanceTests.CeriaReductionExchangesCanBeAuthoredInspectedAndUndone`; the
-`LatticeDiagnosticEvidenceTests` cover the loaded `LAT` evidence. 25B2 (dopings, priority/reorder, sequence
-visual, lattice preview, `JobCountPreview`, and the ceria doping acceptance) and 25C (simulations) remain
-specified but not implemented; the 25A test-strategy table is unchanged by this status note.
+`LatticeDiagnosticEvidenceTests` cover the loaded `LAT` evidence.
+
+25B2 is implemented: the **Dopings** master-detail document with a priority-ordered unsortable list, up/down
+reorder, name/priority/primary/dependent/compensation detail, derived charge deltas and required ratio, the
+read-only sequence visual, job-template usage, and delete blocked by a job template (named, with Core `JOB006`
+agreeing). The full-width auxiliary card hosts the preview: supercell A/B/C and per-doping fractions with template
+defaults, explicit **Compile to preview** over the shared validation/compiler, debounced previews over the shared
+`ILatticePreviewService`, requested/applied/dependent counts, remaining populations, charge before/after and
+neutrality, service warnings, failed-preview diagnostics with no partial result, model-hash staleness, and the
+simulation-scoped `JobCountPreview`. The app-local `IProjectModelHasher` keeps `ProjectHasher` out of
+`Mocassin.App.ViewModels`. Evidence: `DopingPreviewAcceptanceTests` (ceria reduction at 10×10×10 and 1 % Ce, plus
+the reduced-applied shared-generator case), `DopingEditorTests`, `DopingEditorGuardTests`,
+`DopingDiagnosticEvidenceTests`, `DopingPreviewTests`, `DopingUndoTests`, `DopingReadOnlyTests`,
+`DopingEditorRefreshTests`, `DopingUsageIndexTests`, `DopingNavigationTests`, `DopingAccessibilityTests`, and
+`LatticePreviewHostTests`. 25B is complete. 25C (simulations) remains specified but not implemented; the 25A
+test-strategy table is unchanged by this status note.
 
 ## Test strategy
 

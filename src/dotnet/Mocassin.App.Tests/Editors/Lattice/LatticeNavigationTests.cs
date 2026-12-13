@@ -38,6 +38,7 @@ public sealed class LatticeNavigationTests
 
                     Assert.NotNull(shell.Commands.Find("model.open.buildingBlock"));
                     Assert.NotNull(shell.Commands.Find("model.open.occupationExchange"));
+                    Assert.NotNull(shell.Commands.Find("model.open.doping"));
                     var nodes = new ModelEditorExplorerNodeProvider(
                         ModelEditorDomains.AllLattice,
                         "lattice",
@@ -48,6 +49,9 @@ public sealed class LatticeNavigationTests
                     Assert.Contains(
                         nodes.ChildNodes,
                         node => node.Path?.Domain == ModelEditorDomains.OccupationExchange);
+                    Assert.Contains(
+                        nodes.ChildNodes,
+                        node => node.Path?.Domain == ModelEditorDomains.Doping);
 
                     Assert.True(await shell.Navigation.NavigateToAsync(
                         new ModelPath(ModelEditorDomains.BuildingBlock, Guid.Empty),

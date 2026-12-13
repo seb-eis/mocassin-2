@@ -62,7 +62,7 @@ criteria live in each page.
 ## Implementation boundary
 
 Implemented through spec 15, spec 16 slices 1–3, spec 17 slices 17A and 17B, spec 18 slice 18A, GUI specs 23A,
-23B, 24A, and 24B slices 1–6, and spec 25 slices 25A1, 25A2, and 25A3. Spec 16 slices 1–3 are the KMC cycle
+23B, 24A, and 24B slices 1–6, and spec 25 slices 25A1, 25A2, 25A3, 25B1, and 25B2. Spec 16 slices 1–3 are the KMC cycle
 engine, pre-run, main run loop, aborts, live statistics, and the direct solver-side KMC resume contract. Spec 17
 slice 17A is the MMC cycle engine: selection, two-site path/rule/energy, Metropolis acceptance, the shared
 exchange commit, and counters. Spec 17 slice 17B adds the MMC run loop, break check, energy samples, statistics,
@@ -85,10 +85,12 @@ remain distinct, cluster offsets are direct fractional entries with inferred sit
 stale table selection. Spec 25A is complete. 25B1 is implemented: the read-only default-building-block
 master-detail document and the editable occupation-exchange master-detail document, the `AllLattice` descriptor
 set and `Lattice` explorer root, raw-id filtered pickers, derived charge delta/usage, `LAT001`–`LAT005`/`LAT011`
-evidence, advisories, undo/redo, and read-only gates. 25B2 (dopings, priority/reorder, sequence visual, lattice
-preview, `JobCountPreview`, and the ceria doping acceptance) and 25C (simulations) are specified but not
-implemented; the 24B read-only matrix shares the `MatrixViewModel`/`MatrixControl` with the 25A3 editable mode.
-Spec 18 slices 18B/18C, specs 19–22, and 26–31 are specified but not implemented.
+evidence, advisories, undo/redo, and read-only gates. 25B2 is implemented: the priority-ordered dopings editor
+with reorder, sequence, job-template usage, blocked delete, the full-width preview card over the shared
+`ILatticePreviewService`/compiler, model-hash staleness, `JobCountPreview`, and the ceria doping acceptance; 25B
+is complete. 25C (simulations) is specified but not implemented; the 24B read-only matrix shares the
+`MatrixViewModel`/`MatrixControl` with the 25A3 editable mode. Spec 18 slices 18B/18C, specs 19–22, and 26–31 are
+specified but not implemented.
 
 The superseded combined steps 23 and 24 were split into the dependency-ordered A/B pairs shown above; no separate
 specification page exists for the combined step.
