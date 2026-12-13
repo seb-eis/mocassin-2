@@ -1,6 +1,6 @@
 # 19A — Single-job `mocassin-sim` KMC run path and sharded job folders
 
-**Slug:** `19a-solver-cli`. **Base:** `main` `192e61bf9923de369f03c60b3b8e0595d94126fa`. **Extras:** `design-review`.
+**Slug:** `19a-solver-cli`. **Base:** `main` `8813140fb661e8e6d536e679c8c0fe93c3c7aa86`. **Extras:** `design-review`.
 This note is frozen before implementation, reviewed working-only, and deleted before the merge. It is not a review
 record.
 
@@ -34,11 +34,15 @@ Normative pages read for this design: [`AGENTS.md`](../../../AGENTS.md), [`proce
 - The KMC run path: package/job loading, seed override, context initialization, `KmcEngine`, `FileStateSink`,
   `FileStateSource`/`ResumeAdapter`, `ProgressSink`, `Clock`, `--jump-log-max-ev`, `--no-state`, and
   `--validate-only`.
-- Exit codes 0, 10, 11, 12, 13, 14, 15, 16, and 18; `AlreadyCompleted` 18; the `run.mcs`-first resume rule.
-- First- and second-signal handling, Unix `SIGUSR1`, Windows Ctrl+C, the human statistics dump, structured logs,
-  and the exact `solver.json` schema and atomic write.
-- The normative edits to `spec-19` §1–§2, §4–§5, acceptance, and test strategy, and `data-contracts.md` §5.2,
-  §5.3, the `collect` sentence, and the job-folder fixture sentence.
+- The prefix-capable state seam: `FileStateSink`/`FileStateSource` gain prefixed constructors so a run writes
+  `<p>-run.mcs`/`<p>-prerun.mcs` and resume probes the same names. This is a file-name/constructor change in
+  `mocassin-solver/src/state`; the `.mcs` schema, writer, reader, and resume payloads are unchanged.
+- Exit codes 0, 10, 11, 12, 13, 14, 15, 16, and 18; `AlreadyCompleted` 18; the `<p>-run.mcs`-first resume rule.
+- First- and second-signal handling (SIGINT and SIGTERM; Unix `SIGUSR1`), Windows Ctrl+C, the human statistics
+  dump, structured logs, and the exact `solver.json` schema and atomic write.
+- The normative edits to `spec-19` §1–§2, §4–§5, §7, interfaces, dependencies, acceptance, and test strategy;
+  `data-contracts.md` §5.2, §5.3, the `collect` and `clean` sentences, and the job-folder fixture sentence; and
+  the new ADR 0019.
 
 ### Out of scope / deferred
 
@@ -57,14 +61,15 @@ Normative pages read for this design: [`AGENTS.md`](../../../AGENTS.md), [`proce
 
 ### Why one reviewable change
 
-The KMC engine, the state sink/source, and the state document already exist and are tested. 19A is the first
-production composition of those seams with a process contract, so the CLI, the shard mapping, the signal guard,
-the log/statistics streams, and `solver.json` must land together: a run path without the shard contract would
-write the wrong file names; a shard contract without the run path would be dead code; splitting signals from the
-run path would make the cancellation acceptance untestable. The change is reviewable because every new behaviour
-crosses one of four seams: the clap surface, the pure shard-path function, the engine composition (context +
-sink/source + progress + clock), or the process boundary (signals, logs, `solver.json`, exit code). The existing
-engine and state crates remain the single scientific and wire implementations.
+The KMC engine, the state sink/source, and the state document already exist and are tested. 19A adds prefixed
+constructors to the solver-side adapters and is the first production composition of those seams with a process
+contract, so the CLI, the shard mapping, the signal guard, the log/statistics streams, and `solver.json` must land
+together: a run path without the shard contract would write the wrong file names; a shard contract without the
+run path would be dead code; splitting signals from the run path would make the cancellation acceptance
+untestable. The change is reviewable because every new behaviour crosses one of four seams: the clap surface, the
+pure shard-path function, the engine composition (context + prefixed sink/source + progress + clock), or the
+process boundary (signals, logs, `solver.json`, exit code). The existing engine and state crates remain the single
+scientific and wire implementations.
 
 ### Planned paths
 
@@ -72,13 +77,21 @@ engine and state crates remain the single scientific and wire implementations.
   `dry_run.rs` (unchanged summary), and new `run.rs`, `shard.rs`, `signal.rs`, `solver_json.rs`, `statistics.rs`.
 - `src/rust/crates/mocassin-cli/tests/cli.rs` (option/help/version/usage), new `tests/shard.rs`,
   `tests/run.rs`, `tests/signals.rs`, `tests/exit_codes.rs`, and `tests/support/mod.rs`.
+- `src/rust/crates/mocassin-solver/src/state/file_sink.rs`, `source.rs`, and `mod.rs` for the prefixed
+  `FileStateSink`/`FileStateSource` constructors; new
+  `src/rust/crates/mocassin-solver/tests/state_prefixed_names.rs`. The existing unprefixed constructors and
+  default `run.mcs`/`prerun.mcs` names remain and delegate to the same code.
 - `src/rust/crates/mocassin-solver/src/context/mod.rs` and `build.rs` for the validate-only entry point; the
-  existing `kmc`, `state`, and `clock` modules are otherwise unchanged.
+  existing `kmc` and `clock` modules are otherwise unchanged.
 - `src/rust/crates/mocassin-msl/src/lib.rs` for the public supported-format constant used by `--version`.
-- `src/rust/Cargo.toml` and `src/rust/crates/mocassin-cli/Cargo.toml` for the dependencies in §2.6.
+- `src/rust/Cargo.toml`, `src/rust/crates/mocassin-cli/Cargo.toml`, and
+  `src/rust/crates/mocassin-solver/Cargo.toml` as needed for §2.6. The CLI gains `mocassin-state` only as a
+  dev-dependency for reading the written `.mcs` in tests; it does not gain `mocassin-state` or `StateWriter` as a
+  production dependency.
 - `docs/reference/cli.md` (published `mocassin-sim` reference), `AGENTS.md` (current-state paragraph),
-  `dev/docs/specifications/spec-19-solver-cli-hpc-and-extensions.md`, and
-  `dev/docs/specifications/data-contracts.md`.
+  `dev/docs/specifications/spec-19-solver-cli-hpc-and-extensions.md`,
+  `dev/docs/specifications/data-contracts.md`, and new `dev/docs/adr/0019-job-output-sharding.md` plus the ADR
+  index row.
 - No .NET project, no package writer, no `.mcs` schema, and no results-store path changes.
 
 ### Acceptance delivered here
@@ -90,15 +103,19 @@ engine and state crates remain the single scientific and wire implementations.
    `1000-1999`, sparse 1500 → `1000-1999`, and a package with a 10000+ job widens every shard name to five digits.
 3. A completed job exits 18 on rerun, writes a fresh `solver.json` with `exitCode = 18`, and does not rewrite the
    completed state.
-4. `SIGINT` during a run finishes the current block, writes a resumable state unless `--no-state`, flushes the
-   logs, writes `solver.json` with `exitCode = 15`, and exits 15; a second signal exits 15 immediately.
-5. `--no-state` performs no `.mcs` read or write; `--validate-only` writes nothing and reports validation;
+4. `SIGINT` or `SIGTERM` during a run finishes the current block, writes a resumable `<p>-run.mcs` or
+   `<p>-prerun.mcs` unless `--no-state`, flushes the logs, writes `solver.json` with `exitCode = 15`, and exits
+   15; a second signal exits 15 immediately.
+5. `--no-state` performs no `.mcs` read or write, including ignoring an existing completed `<p>-run.mcs` and
+   starting fresh; `--validate-only` writes nothing and reports validation with its documented limits;
    `--dry-run` keeps the frozen write-free summary.
 6. `--seed` is the effective seed in the state metadata and `solver.json.seedHash`; `--jump-log-max-ev` changes
    the serialized histogram range.
-7. Path traversal, absolute redirect names, and symlinked job files are rejected; no file is written outside the
-   shard.
+7. Path traversal, absolute/reserved/cross-stream redirect names, and symlinked job files are rejected; no file
+   is written outside the shard.
 8. Same package, binary, platform, and seed produce identical counters, tracker values, histograms, and RNG state.
+9. The prefixed state source resumes from `<p>-run.mcs`/`<p>-prerun.mcs`, and the prefixed sink writes those exact
+   names; the unprefixed default names are used only by the still-supported unprefixed constructors.
 
 ### Deferred acceptance (not claimed by 19A)
 
@@ -135,7 +152,7 @@ unknown argument and exits 10.
 | `--job <id>` | required | 1-based `u32`; `0` is a value error (10); an absent id is 10. |
 | `--io <shard-dir>` | — | The exact shard folder, used verbatim. Required with `--job` unless `--io-root` is given. Created only for a run. Conflicts with `--io-root`. |
 | `--io-root <jobs-root>` | — | The jobs root; the shard is `<jobs-root>/<range>/`. Created only for a run. Conflicts with `--io`. |
-| `--stdout <file>` | process stdout (tee) | Run only. A bare job-prefixed file name in the shard; redirects the process human dump. The job-folder `<job>-stdout.log` is always written. Conflicts with `--dry-run`/`--validate-only`. |
+| `--stdout <file>` | process stdout (tee) | Run only. A bare job-prefixed file name in the shard that is not a reserved output or the other stream's log; redirects the process human dump. The job-folder `<job>-stdout.log` is always written. Conflicts with `--dry-run`/`--validate-only`. |
 | `--seed <hex32>` | package seed | Exactly 64 hex characters, case-insensitive. Applies to a fresh run; a resume must match the state's seed hash or fails 12. |
 | `--threads <n>` | `1` | `1..=256`. Only 1 is effective in 19A: the Monte Carlo trajectory is single-threaded and deterministic. `n > 1` is accepted, logged, and does not parallelize initialization because 19A has no parallel initializer. |
 | `--jump-log-max-ev <f64>` | `5.0` | Finite and `> 0`; passed to `KmcOptions::jump_log_max_ev`; serialized as the histogram maximum. |
@@ -144,7 +161,7 @@ unknown argument and exits 10.
 | `--no-extensions` | true behavior | Accepted and logged as a no-op; 19A never loads an extension. |
 | `--log-level <level>` | `info` | `error`, `warn`, `info`, `debug`, `trace`; the only filter. `RUST_LOG` is ignored. |
 | `--log-format <format>` | `human` | `human` or `json`; affects structured logs, not the statistics dump. |
-| `--log-file <file>` | process stderr (tee) | Run only. A bare job-prefixed file name in the shard; redirects the process structured log. The job-folder `<job>-stderr.log` is always written. Conflicts with `--dry-run`/`--validate-only`. |
+| `--log-file <file>` | process stderr (tee) | Run only. A bare job-prefixed file name in the shard that is not a reserved output or the other stream's log; redirects the process structured log. The job-folder `<job>-stderr.log` is always written. Conflicts with `--dry-run`/`--validate-only`. |
 | `--dry-run` | off | Loads and validates the package/job, prints the frozen dry-run summary, writes nothing, exits 0. No `--io` creation. Conflicts with `--validate-only`, `--stdout`, `--log-file`, and `--no-state`. |
 | `--validate-only` | off | Loads/validates the package/job and the context input/resume binding without building a full context; writes nothing; exits 0 when valid. Accepts `--io`/`--io-root` only to find the resume state; does not create them. Accepts `--no-state` to validate a fresh run. Conflicts with `--dry-run`, `--stdout`, and `--log-file`. |
 | `--no-state` | off | For a run, skips resume selection and forces `NoSaving`: no `.mcs` read or write. For `--validate-only`, validates the fresh path. Rejected with `--dry-run`. |
@@ -160,6 +177,11 @@ unknown argument and exits 10.
   `./jobs/1000-1999/1500-run.mcs`. The bucket is computed by `job_id / 1000`, not by the selected set.
 - **No shard-size option.** The 1000-job bucket is fixed by the contract. 19A adds no `--shard-size`,
   `--jobs-per-folder`, or equivalent; those would make folder names depend on invocation flags and break resume.
+- **Reserved redirect names.** `--stdout` may not name `<p>-run.mcs`, `<p>-prerun.mcs`, `<p>-solver.json`,
+  `<p>-mmcfe.db`, `<p>-stderr.log`, or either `.bak` state sidecar; `--log-file` may not name those state/summary
+  files, `<p>-stdout.log`, or either `.bak` sidecar. The two options also may not name the same file. These are
+  10 before the shard is opened; no reserved file is touched. Naming the corresponding stream's own job log
+  (`--stdout <p>-stdout.log`, `--log-file <p>-stderr.log`) is allowed and deduplicates to one sink.
 
 ### 2.3 `--dry-run` versus `--validate-only`
 
@@ -167,14 +189,21 @@ unknown argument and exits 10.
   lattice, signature, indexes, job settings), and print the frozen `dry-run-v1` summary from
   `tests/contracts/packages/msl-v1/dry-run-v1.txt`. It does not build a `SimulationContext`, does not inspect a
   resume state, does not create a shard, and does not write a log or `solver.json`. It accepts an MMC job.
-- `--validate-only` is the pre-flight run check: open/load the job with the seed override, select and adapt the
-  resume state when an I/O location is given and `--no-state` is absent, and run the new
-  `SimulationContext::validate` entry point. A missing state file is fresh, not an error; a probe/read failure is
-  16. That entry point performs the phase-0 memory plan and phase-1 input validation (including the resume
-  binding, goals, and completion classification) without allocating the lattice, link, cluster, energy, pool, or
-  jump arenas. It prints a stable `validation: ok` line, plus `validation: already-completed` when the resume is
-  complete (exit 0; a run would be 18). It writes no shard, log, state, or `solver.json`. An MMC job validates
-  successfully; only a run rejects MMC.
+- `--validate-only` is the phase-0 + phase-1 pre-flight check: open/load the job with the seed override, use
+  `FileStateSource::with_prefix(...).select()` to find the prefixed resume file when an I/O location is given and
+  `--no-state` is absent, and run the new `SimulationContext::validate` entry point. A missing state file is
+  fresh, not an error; a probe/read failure is 16. That entry point performs the phase-0 memory plan and phase-1
+  input validation (including the resume binding, goals, and completion classification) without allocating the
+  lattice, link, cluster, energy, pool, or jump arenas. It prints `validation: ok` plus the explicit caveat
+  `validation: phase-0/1 only; a run may still fail in engine/resume checks or later context phases`, and
+  `validation: already-completed` when the resume is complete (exit 0; a run would be 18).
+  **Limits:** phase 0+1 does not run the engine-only resume checks (histogram range/step, tracker permutation,
+  live mobile mapping) or the later context phases (links, clusters, site/cluster vectors, energy, pools, jump
+  status). A `validation: ok` therefore does not guarantee that `SimulationContext::initialize` or
+  `KmcEngine::new` will succeed; it is not a full pre-flight. It writes no shard, log, state, or `solver.json`.
+  An MMC job validates successfully only when there is no MMC resume state; `FileStateSource::load_kmc`/
+  `ResumeAdapter::adapt_kmc` are KMC-only, and MMC resume is 17C/19D. `--validate-only` does not adapt an MMC
+  resume for an MMC job.
 - The two modes conflict. A validation failure returns the same class code as a run: 11 for a package/schema
   error, 12 for a model/resume error, 15 if cancelled, 16 for an I/O error. A missing `--io` is not an error for
   either mode.
@@ -188,11 +217,20 @@ unknown argument and exits 10.
 - `--stdout <file>` redirects the process human dump to `<shard>/<file>`; the job-folder `<job>-stdout.log` is
   still written. `--log-file <file>` redirects the process structured log to `<shard>/<file>`; the job-folder
   `<job>-stderr.log` is still written. If the named file is the corresponding job log, the CLI opens one sink and
-  writes once.
+  writes once. The job logs are opened in append mode, so a redirect never truncates them.
 - `<file>` must be one bare path component: no `/`, no `\`, no `.` or `..`, no drive prefix, no leading `/`, and
   it must start with `<job>-` (the same decimal job id and width as the shard prefix). Anything else is 10. The
   effective path is `shard.join(file)`; it cannot escape the shard. `--dry-run` and `--validate-only` reject both
   options with 10.
+- **Reserved names:** `--stdout` rejects `<job>-run.mcs`, `<job>-prerun.mcs`, `<job>-solver.json`,
+  `<job>-mmcfe.db`, `<job>-stderr.log`, `<job>-run.mcs.bak`, and `<job>-prerun.mcs.bak`; `--log-file` rejects the
+  same state/summary names plus `<job>-stdout.log`. `--stdout` and `--log-file` may not name the same file. A
+  reserved or cross-stream name is 10 before the shard is opened, and no state/summary file is touched.
+  Same-stream names (`--stdout <job>-stdout.log`, `--log-file <job>-stderr.log`) are allowed and deduplicate.
+- **Positive tee contract:** with `--stdout <job>-extra-stats.log`, the process dump goes to that file while
+  `<job>-stdout.log` still receives the dump and is not truncated; with `--log-file <job>-extra.log`, the process
+  structured log goes to that file while `<job>-stderr.log` still receives it. A positive integration test asserts
+  both.
 - A redirect/open failure before the run is 16. A mid-run log write failure is reported once to the other stream
   and does not abort the physics; the authoritative summary is `solver.json`.
 
@@ -223,14 +261,16 @@ recorded in the merge `Scope`/free text:
 
 | Dependency | Scope | Why |
 | --- | --- | --- |
-| `serde_json` | `mocassin-cli` | Exact `solver.json` serialization/deserialization in tests. |
+| `serde_json` | `mocassin-cli` | Exact `solver.json` serialization in production and parsing in tests. |
 | `fs4` | `mocassin-cli` | Portable `available_space`/`total_space` for the 90 % free-space warning without unsafe FFI. |
 | `ctrlc` (feature `termination`) | `mocassin-cli` | Portable first/second SIGINT/SIGTERM (and Windows Ctrl+C) handler running on a thread, so the second signal can call `std::process::exit(15)` safely. |
 | `signal-hook` | `mocassin-cli`, `cfg(unix)` only | `SIGUSR1` atomic flag; no Windows behavior is claimed. |
 | `libc` | `mocassin-cli`, `cfg(unix)` dev-dependency | The signal integration tests send `SIGINT`/`SIGTERM`/`SIGUSR1`; `libc` is already a transitive dependency. |
+| `mocassin-state` | `mocassin-cli`, dev-dependency only | The CLI process tests read the written `<p>-run.mcs`/`<p>-prerun.mcs` to assert seed/histogram/counter values. It is not a production CLI dependency; the prefixed adapters live in `mocassin-solver`, which already depends on `mocassin-state`. |
 
-No new dependency is added to `mocassin-solver`, `mocassin-state`, or `mocassin-msl` except the small public
-`SUPPORTED_FORMAT_VERSION` constant.
+No new production dependency is added to `mocassin-solver`, `mocassin-state`, or `mocassin-msl`. The solver's
+`mocassin-state` dependency already exists; the `mocassin-state` crate itself is unchanged, and only the
+solver-side adapters gain prefixed constructors.
 
 ## 3. Sharded job folders and I/O
 
@@ -316,7 +356,7 @@ For a run without `--no-state`, after resolving the shard folder:
 
 1. Probe `<p>-run.mcs`. If present, it wins. It is decoded and bound to the job. A complete state
    (`abortReason = completed`, phase `run`) exits 18 without a state write. A corrupt, mismatched, or
-   incompatible `run.mcs` fails with its class code; the CLI never falls back to `prerun.mcs`.
+   incompatible `<p>-run.mcs` fails with its class code; the CLI never falls back to `<p>-prerun.mcs`.
 2. Otherwise probe `<p>-prerun.mcs`. If present, decode and bind it; a pre-run state continues the pre-run or
    resets into the main run through the existing engine rules.
 3. Otherwise start fresh from the package lattice.
@@ -413,10 +453,13 @@ For a run without `--no-state`, after resolving the shard folder:
 4. If `--dry-run`, print the existing summary and return 0. If `--validate-only`, perform §2.3 and return.
 5. Reject an MMC job with 10: "the 19A run path implements KMC only; MMC resume is 17C and the MMC run path is
    19D". `--dry-run`/`--validate-only` remain allowed.
-6. Query `package.job_ids()` for `package_max_job_id`, compute the shard and prefix (§3.1), resolve the location,
-   create the shard for a run, and check free space. A missing `--io`/`--io-root` is 10; an unusable path is 16.
-7. Unless `--no-state`, select and adapt a resume with `FileStateSource::load_kmc(&job)`. No state file is not
-   an error (fresh); `run.mcs` wins. `StateSourceError::exit_code()` supplies 12/13/16.
+6. Query `package.job_ids()` for `package_max_job_id`, compute the shard and prefix `p` (§3.1), resolve the
+   location, create the shard for a run, and check free space. A missing `--io`/`--io-root` is 10; an unusable
+   path is 16.
+7. Unless `--no-state`, create `FileStateSource::with_prefix(shard, &p)`, call `select()`; if it returns `None`,
+   the run is fresh. If it returns a path, call `load_kmc(&job)` to bind it. This probes `<p>-run.mcs` first and
+   `<p>-prerun.mcs` second. `StateSourceError::exit_code()` supplies 12/13/16; `NoStateFile` is not used as the
+   fresh signal.
 8. If `--no-state`, OR `SolverJobFlags::NO_SAVING` into `job.settings.flags` and leave `ContextOptions::resume`
    `None`.
 9. `SimulationContext::initialize(job, &ContextOptions { resume, ..default }, Some(&cancel))`:
@@ -425,9 +468,10 @@ For a run without `--no-state`, after resolving the shard folder:
 10. `KmcEngine::new(&mut context, KmcOptions { jump_log_max_ev, resume: loaded.map(|r| r.kmc), ..default })`.
     `jump_logging` stays at its default true and the engine still forces it off for `noJumpLogging`;
     `frequency_precheck` stays true and the engine forces it off for `deterministic`.
-11. Create `FileStateSink::with_writer(shard, StateWriter::new())` (default backup policy) inside a recording
-    wrapper that remembers which phases were written this invocation. Create `CliProgress` (stats dump +
-    tracing + `SIGUSR1` flag) and `SystemClock::new()`.
+11. Create `FileStateSink::with_prefix(shard, &p)` (default writer and backup policy) inside a recording wrapper
+    that remembers which `<p>-` files were written this invocation. The unprefixed `FileStateSink::new`/`with_writer`
+    and `FileStateSource::new`/`with_reader` remain as compatibility constructors. Create `CliProgress` (stats
+    dump + tracing + `SIGUSR1` flag) and `SystemClock::new()`.
 12. `engine.run(&cancel, &mut progress, &mut sink, &clock)`.
 13. Map the result: `Ok(summary)` uses `summary.exit_code()`; `Err(KmcError)` uses the error's exit code, with
     sink failures 16, invariants 13, and context/data errors 12.
@@ -440,7 +484,7 @@ For a run without `--no-state`, after resolving the shard folder:
 | ---: | --- |
 | 0 | Completed KMC run; successful `--dry-run`; successful `--validate-only`. |
 | 5 | Never emitted. Batch partial success is 19B. |
-| 10 | Parse/value errors; unknown job; missing/conflicting I/O; MMC run; `--extension`/`--extension-config`; traversal/absolute redirect; `--stdout`/`--log-file` with a write-free mode. |
+| 10 | Parse/value errors; unknown job; missing/conflicting I/O; MMC run; `--extension`/`--extension-config`; traversal/absolute/reserved/cross-stream redirect; `--stdout`/`--log-file` with a write-free mode. |
 | 11 | Package/schema/decode/frame/size error, including `job_ids()` failure. |
 | 12 | Model/data inconsistency; invalid index/signature; resume binding/goal/seed mismatch; context input/limit error. |
 | 13 | Numerical failure or internal invariant, including the existing caught-panic path. |
@@ -448,7 +492,7 @@ For a run without `--no-state`, after resolving the shard folder:
 | 15 | Cancelled by a signal, or context initialization cancelled. |
 | 16 | I/O error: package open/read, shard creation, log open, state sink, resume read, `solver.json` write. |
 | 17 | Never emitted in 19A; extension execution is 19C. |
-| 18 | `run.mcs` (or a resumed context) is already complete; no state write. |
+| 18 | `<p>-run.mcs` (or a resumed context) is already complete; no state write. |
 
 - `KmcSummary::exit_code()` is authoritative for 0/14/15/18. `KmcError::exit_code()` is used for 12/13/16.
 - A `solver.json` write failure overrides the run outcome with 16; the contract treats the summary as required
@@ -474,10 +518,11 @@ updated from "disables `.mcs` writes" to "disables `.mcs` read and write" in spe
 - `signal-hook::flag::register(SIGUSR1, dump)` registers an atomic flag. The progress sink checks
   `dump.swap(false)` at every pre-run chunk and main block boundary (and before the final summary); when set it
   writes one `<STATISTICS_DUMP>` block to the human dump without stopping the run.
-- The engine checks `cancel` at block/chunk boundaries. A cancellation finishes the current cycle/block, writes
-  the final `prerun.mcs` or `run.mcs` with reason `cancelled` unless `NoSaving`, flushes logs, writes
-  `<p>-solver.json` with `exitCode = 15`, and returns 15. A pre-run cancellation is resumable from `prerun.mcs`;
-  a main-run cancellation is resumable from `run.mcs`.
+- The engine checks `cancel` at block/chunk boundaries. A SIGINT or SIGTERM cancellation finishes the current
+  cycle/block, writes the final `<p>-prerun.mcs` or `<p>-run.mcs` with reason `cancelled` unless `NoSaving`,
+  flushes the job and process logs, writes `<p>-solver.json` with `exitCode = 15` and
+  `abortReason = "cancelled"`, and returns 15. A pre-run cancellation is resumable from `<p>-prerun.mcs`; a
+  main-run cancellation is resumable from `<p>-run.mcs`.
 - The handler is installed before package loading. A signal during load sets the flag; the CLI checks it after
   load and before context initialization and returns 15 without a run. A signal before the shard exists produces
   no `solver.json`; a signal after it exists produces the summary.
@@ -496,6 +541,11 @@ updated from "disables `.mcs` writes" to "disables `.mcs` read and write" in spe
 - Unix-only integration tests are marked `#[cfg(unix)]` and use `libc::kill` on the child process. They spawn a
   long KMC job (a copied package with a large `target_mcsp`), wait for the first progress line or
   `<p>-prerun.mcs`, send the signal, and assert state/log/summary/exit behavior.
+- The SIGINT and SIGTERM tests share one `assert_graceful_signal(signal)` helper. Each asserts: exit 15; a
+  resumable `<p>-run.mcs` or `<p>-prerun.mcs`; the logs contain the final `<STATISTICS_DUMP>`/finish record;
+  `<p>-solver.json` has `exitCode = 15`, `abortReason = "cancelled"`, and the correct `state` path; and a second
+  run selects the prefixed state. `sigterm_finishes_the_block_writes_resumable_state_and_exits_15` is named
+  explicitly, not covered only by the SIGINT test.
 - The Windows handler has a unit test for the first/second decision function plus a compile check; no Windows
   process test runs in 19A. This is recorded as a risk with an owner in §8.
 
@@ -564,6 +614,8 @@ STATE_PRERUN => <p>-prerun.mcs or null>
   `10000-10999`)
 - `file_prefix_uses_the_shard_width`
 - `traversal_and_absolute_redirect_names_are_rejected` (`.`, `..`, `a/b`, `/x`, `C:\x`, `x` without the prefix)
+- `reserved_and_cross_stream_redirect_names_are_rejected` (state/summary/`.bak`, the other stream's log, and
+  `--stdout`/`--log-file` naming the same file)
 - `low_space_warning_is_true_at_ninety_percent`
 
 `src/rust/crates/mocassin-cli/src/solver_json.rs`:
@@ -577,6 +629,14 @@ STATE_PRERUN => <p>-prerun.mcs or null>
 
 - `first_signal_sets_cancel_and_second_requests_immediate_exit` (decision function)
 - `sigusr1_flag_is_consumed_once` (Unix)
+
+`src/rust/crates/mocassin-solver/tests/state_prefixed_names.rs`:
+
+- `prefixed_sink_writes_prefixed_run_and_prerun_files`
+- `prefixed_source_selects_run_before_prerun`
+- `prefixed_source_loads_a_cancelled_prefixed_state`
+- `prefixed_source_rejects_a_phase_file_mismatch`
+- `unprefixed_constructors_keep_the_default_names`
 
 `src/rust/crates/mocassin-solver/src/context/`:
 
@@ -595,6 +655,8 @@ STATE_PRERUN => <p>-prerun.mcs or null>
 - `the_dry_run_writes_nothing`
 - `dry_run_rejects_stdout_log_file_no_state_and_validate_only`
 - `io_and_io_root_conflict_and_a_run_needs_one`
+- `without_dry_run_is_a_usage_error` (rewritten: no `--io`, asserts exit 10 and the
+  "a run needs --io <shard-dir> or --io-root <jobs-root>" message, not the old "engines not implemented")
 - `threads_above_one_is_accepted_and_logged_as_single_threaded`
 - `extension_and_extension_config_are_usage_errors`
 - `no_extensions_alone_is_a_no_op`
@@ -612,16 +674,24 @@ STATE_PRERUN => <p>-prerun.mcs or null>
 
 `src/rust/crates/mocassin-cli/tests/run.rs` (new):
 
-- `a_kmc_run_writes_run_prerun_logs_and_solver_json`
-- `completed_rerun_exits_18_without_rewriting_the_state` (guard-removal test for the 18 mapping)
-- `completed_rerun_writes_a_fresh_solver_json_with_exit_code_18`
+- `a_kmc_run_writes_prefixed_run_prerun_logs_and_solver_json`
+- `solver_json_state_names_match_the_prefixed_state_files`
+- `completed_prefixed_rerun_exits_18_without_rewriting_the_state` (guard-removal test for the 18 mapping)
+- `completed_prefixed_rerun_writes_a_fresh_solver_json_with_exit_code_18`
+- `resumes_from_a_prefixed_prerun_state`
 - `no_state_writes_no_mcs_and_null_state_paths`
+- `no_state_ignores_a_completed_run_mcs_and_runs_fresh` (pre-creates a completed `<p>-run.mcs`, asserts exit 0,
+  not 18, and no state rewrite)
 - `validate_only_writes_nothing_and_does_not_create_the_shard`
 - `seed_override_is_recorded_in_solver_json_and_state`
 - `jump_log_max_ev_sets_the_serialized_histogram_max`
 - `same_seed_produces_identical_counters_trackers_histograms_and_rng`
 - `a_run_does_not_modify_the_package_or_create_a_msr`
 - `solver_json_and_state_writes_leave_no_temporary_files`
+- `stdout_and_log_file_redirect_only_the_process_copy` (pre-seeds `<p>-stdout.log`/`<p>-stderr.log`, runs with
+  redirects, asserts the sentinels remain, both job logs still receive content, and the named process files
+  contain only their own stream)
+- `reserved_and_cross_stream_redirect_names_are_rejected_without_touching_state`
 - `mmc_job_run_exits_10_but_dry_run_and_validate_only_are_allowed`
 
 `src/rust/crates/mocassin-cli/tests/exit_codes.rs` (new):
@@ -633,25 +703,28 @@ STATE_PRERUN => <p>-prerun.mcs or null>
 - `exit_13_caught_panic`
 - `exit_14_time_limit_abort` (mutated package: large target, `time_limit_s = 1`)
 - `exit_15_cancelled_by_sigint` (Unix)
+- `exit_15_cancelled_by_sigterm` (Unix)
 - `exit_16_missing_package_or_unusable_shard`
 - `exit_17_and_05_are_not_emitted` (extension request is 10; no batch subcommand)
 
 `src/rust/crates/mocassin-cli/tests/signals.rs` (new, `#[cfg(unix)]`):
 
 - `sigint_finishes_the_block_writes_resumable_state_and_exits_15`
-- `a_resumed_cancelled_run_selects_run_or_prerun_mcs`
+- `sigterm_finishes_the_block_writes_resumable_state_and_exits_15`
+- `a_resumed_cancelled_run_selects_prefixed_run_or_prerun_mcs`
 - `second_signal_exits_15_immediately`
 - `sigusr1_dumps_statistics_and_does_not_stop`
 
 ### 7.3 Focused commands
 
 ```sh
-cargo test --manifest-path src/rust/Cargo.toml -p mocassin-cli --lib
+cargo test --manifest-path src/rust/Cargo.toml -p mocassin-cli --bins
 cargo test --manifest-path src/rust/Cargo.toml -p mocassin-cli --test cli
 cargo test --manifest-path src/rust/Cargo.toml -p mocassin-cli --test shard
 cargo test --manifest-path src/rust/Cargo.toml -p mocassin-cli --test run
 cargo test --manifest-path src/rust/Cargo.toml -p mocassin-cli --test exit_codes
 cargo test --manifest-path src/rust/Cargo.toml -p mocassin-cli --test signals
+cargo test --manifest-path src/rust/Cargo.toml -p mocassin-solver --test state_prefixed_names
 cargo test --manifest-path src/rust/Cargo.toml -p mocassin-solver --lib context::tests::validate
 cargo fmt --manifest-path src/rust/Cargo.toml -p mocassin-cli -- --check
 cargo clippy --manifest-path src/rust/Cargo.toml -p mocassin-cli --all-targets -- -D warnings
@@ -666,8 +739,12 @@ The design freeze runs only `./tools/verify.sh docs --require`; the implementati
 - Removing the shard formula produces a failing `shard_for_999/1000/1001` or `sparse_1500` test.
 - Removing the traversal check makes `path_traversal_redirect_is_rejected_and_writes_nothing_outside` create a
   file outside the shard and fail its `assert!(!outside.exists())`.
-- Removing the `run.mcs`-first/18 precedence makes `completed_rerun_exits_18_without_rewriting_the_state` fail
-  because the rerun would write a new state or return 0.
+- Removing the reserved/cross-stream check makes `reserved_and_cross_stream_redirect_names_are_rejected_without_touching_state`
+  overwrite or truncate the state/summary and fail.
+- Removing the `run.mcs`-first/18 precedence makes `completed_prefixed_rerun_exits_18_without_rewriting_the_state`
+  fail because the rerun would write a new state or return 0.
+- Removing the prefix from the state sink/source makes
+  `prefixed_sink_writes_prefixed_run_and_prerun_files` and `resumes_from_a_prefixed_prerun_state` fail.
 - Removing the atomic `solver.json` rename or its temp guard makes the no-temp/atomic tests fail.
 - Removing the `SIGUSR1` flag consumption makes the dump-once test fail.
 
@@ -679,27 +756,32 @@ The design freeze runs only `./tools/verify.sh docs --require`; the implementati
 | Shard width/formula drift between the CLI, 19B, and downstream readers | Builder / reviewer | One pure `shard.rs` function with 999/1000/1001, sparse, last-bucket, and 5-digit tests; the spec/data-contract text states the same formula; downstream specs are updated only when their implementation lands. |
 | Path traversal or a symlinked log/state target escaping the shard | Builder / reviewer | Bare, job-prefixed names only; `Path::join`; `symlink_metadata` rejection; an integration test proves an outside file is not created. |
 | Atomicity regression or a partial `.mcs`/`solver.json` | Builder / reviewer | Reuse `StateWriter`; new temp+fsync+rename summary writer with a guard; no-temp and injected-failure tests. |
-| Resume mismatch or a silent fallback from a corrupt `run.mcs` | Builder / reviewer | `run.mcs` wins even when corrupt; `StateSourceError` exit mapping; seed-hash binding; tests for corrupt/completed/wrong-seed states. |
+| State adapters hardcode `run.mcs`/`prerun.mcs`, so the shard contract is not written or resumed | Builder / reviewer | Prefixed `FileStateSink::with_prefix`/`FileStateSource::with_prefix` constructors in `mocassin-solver/src/state`; the default constructors keep the old names; solver and CLI tests prove `<p>-` writes and prefix-aware resume. |
+| Resume mismatch or a silent fallback from a corrupt `<p>-run.mcs` | Builder / reviewer | `<p>-run.mcs` wins even when corrupt; `StateSourceError` exit mapping; seed-hash binding; tests for corrupt/completed/wrong-seed states. |
 | Large state memory or the 3.5 GiB writer cap | Builder / reviewer | The state crate already fails closed at its cap; the CLI maps the failure to 16; no new buffering beyond the reader's documented bound. |
 | Logging volume at `--log-level trace` | Builder / reviewer | Trace is explicit-only; default `info`; per-cycle trace only through the existing `TraceSink`; no trace in the default acceptance or benchmarks. |
 | Windows Ctrl+C behavior is not exercised on Linux | Lead / owner | The Windows branch uses `ctrlc` on a thread, shares the first/second decision function, and is deferred to 19B's `platform-ci` extra; 19A records the manual check. |
 | Dependency policy or licence failure for the four new crates | Builder | Versions pinned in the workspace; all MIT/Apache-2.0 and on the allow list; `check_dependency_policy.py` and `cargo deny` run in the freeze gate. |
 | Downstream spec-20/28/31 readers still assume `Job%05d` | Lead / owner | 19A updates only spec-19 and the data contract; the design note names the follow-up changes required in those consumers, and they are not implemented here. |
 
-### Open questions for the design reviewer
+### Resolved by the design review
 
-1. Is `--no-state` correctly resolved as "no `.mcs` read and no write" rather than only `NoSaving`? The owner's
-   benchmark intent and the completed-rerun edge case favor the stronger reading; the normative sentence is
-   updated accordingly.
-2. Is `--validate-only`'s new `SimulationContext::validate` (phase 0 + phase 1 only) the intended meaning of
-   "without initializing a full context", or should it build and drop the full context?
-3. Is the process-stream tee (job logs always written, stdout/stderr also copied by default) the intended job
-   folder contract, with `--stdout`/`--log-file` redirecting only the process copy?
+1. **`--no-state`** is resolved as no `.mcs` read and no write, not write suppression alone. A benchmark with an
+   existing completed `<p>-run.mcs` starts fresh and must not exit 18; the named test pre-creates that state.
+2. **`--validate-only`** is resolved as phase 0 + phase 1 only, with the explicit limit in §2.3: it does not run
+   engine-only resume checks or later context phases, so `validation: ok` is not a full pre-flight. An MMC job
+   validates only without an MMC resume state.
+3. **The tee** is resolved as the contract: job logs are always written, process stdout/stderr are copies by
+   default, and `--stdout`/`--log-file` redirect only the process copy. Reserved/cross-stream names are rejected
+   and a positive tee test is named.
 
 ### Normative pages this change updates
 
 - `spec-19` §1 (single-job usage, `--io`/`--io-root`, fixed buckets), §2 (shard layout, file names, resume,
-  atomicity, free space, no per-job folder), §4 (batch wording), §5 (HPC mapping), acceptance, and test strategy.
+  atomicity, free space, reserved redirect names, no per-job folder), §4 (batch wording), §5 (HPC mapping),
+  §7 (`solver.json` once the shard exists), Interfaces and contracts, Dependencies, acceptance, and test
+  strategy.
 - `data-contracts.md` §5.2 (`mocassin-sim` usage and semantics), §5.3 (shard folder and `solver.json` state
-  paths), the `collect` sentence, and the job-folder fixture sentence.
+  paths), the `collect` and `clean` sentences, and the job-folder fixture sentence.
+- New `dev/docs/adr/0019-job-output-sharding.md` and the ADR index row.
 - `docs/reference/cli.md` (published reference) and `AGENTS.md` (current-state paragraph) at implementation.

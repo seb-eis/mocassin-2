@@ -60,8 +60,9 @@ mocassin-sim batch --db <project.msl> --jobs <range|file>
   `1` is effective; a value above 1 is logged as a no-op rather than rejected.
 - `--seed` overrides the package seed for debugging and is recorded in state metadata, `solver.json`, and logs.
 - `--dry-run` loads and validates the package/job, prints the frozen summary, writes nothing, and exits.
-- `--validate-only` validates the package/job and the context input/resume binding without initializing a full
-  context or writing anything.
+- `--validate-only` validates the package/job and the phase-0/phase-1 context input/resume binding without
+  initializing a full context or writing anything. It does not run engine-only resume checks or later context
+  phases; a valid result is not a full pre-flight. MMC validation is without an MMC resume state (17C/19D).
 - `--no-state` disables `.mcs` reads and writes for benchmarks: it starts fresh and forces `NoSaving`, so a
   previous completed state is not silently resumed.
 - `--version` prints semver, git SHA, supported package-format range, and build profile.
@@ -116,11 +117,16 @@ job_prefix = format!("{job_id:0width$}")
 - Writes are atomic (temp plus rename) and never leave a partially written `.mcs` or `solver.json`. Logs are
   append streams, are flushed, and are never truncated or removed by the solver.
 - On resume, `<p>-run.mcs` is preferred over `<p>-prerun.mcs` in the same shard. A corrupt or mismatched
-  `run.mcs` fails; it never falls back to `prerun.mcs` or to another shard. A completed `run.mcs` exits 18 and
-  performs no state write.
+  `<p>-run.mcs` fails; it never falls back to `<p>-prerun.mcs` or to another shard. A completed `<p>-run.mcs`
+  exits 18 and performs no state write. The solver-side state sink/source are constructed with the `<p>` prefix; the
+  unprefixed `run.mcs`/`prerun.mcs` constructors are library compatibility paths and are not used by the 19A run.
 - `--stdout <file>` and `--log-file <file>` are one bare job-prefixed file name in the shard; they redirect the
   process statistics/structured stream. The job-folder `<p>-stdout.log`/`<p>-stderr.log` are always written.
-  Absolute paths, parent components, and separators are rejected.
+  Absolute paths, parent components, separators, reserved state/summary names, the other stream's log, and a
+  shared name for both options are rejected with exit 10 before the shard is opened. Both options reject
+  `<p>-run.mcs`, `<p>-prerun.mcs`, `<p>-solver.json`, `<p>-mmcfe.db`, and the `.mcs` `.bak` sidecars;
+  `--stdout` additionally rejects `<p>-stderr.log`, and `--log-file` additionally rejects `<p>-stdout.log`.
+  Same-stream names (`--stdout <p>-stdout.log`, `--log-file <p>-stderr.log`) deduplicate to one sink.
 - The solver never writes to `.msl` or `.msr`.
 - The solver never deletes shards, job files, logs, or state files. `mocassin clean` is the explicit removal
   path; it requires a selection, prints a dry run by default, and confirms before deleting shards or `.msr` rows.
@@ -294,7 +300,7 @@ Rules:
 | --- | --- |
 | CLI | Arguments, defaults, version, help, and invalid input |
 | Sharded job folder | 999/1000/1001 bucket names, width widening, sparse ids, job-prefixed file names, atomic writes, resume, no writes outside the shard |
-| Signals | Graceful stop saves state; second signal force-exits |
+| Signals | SIGINT and SIGTERM graceful stop saves prefixed state/log/summary and exits 15; second signal force-exits; SIGUSR1 dumps |
 | Batch | Parallelism, failure policy, exit codes, independent seeds |
 | HPC scripts | Generated submit commands and job lists are valid |
 | Extension | ABI version, config bounds, error handling, panic containment |
@@ -309,8 +315,9 @@ Rules:
 - Consumes the package/job and shard-folder contracts in [`data-contracts.md`](data-contracts.md).
 - Constrains spec-20 (collection reads shard folders and job-prefixed `solver.json`), spec-28 (GUI run queue
   parses events and `solver.json`), and spec-31 (release artifacts include `mocassin-sim`).
-- Follows [`../adr/0014-extension-abi-and-trust-boundary.md`](../adr/0014-extension-abi-and-trust-boundary.md)
-  and [`../adr/0013-format-compatibility-and-api-versioning.md`](../adr/0013-format-compatibility-and-api-versioning.md).
+- Follows [`../adr/0014-extension-abi-and-trust-boundary.md`](../adr/0014-extension-abi-and-trust-boundary.md),
+  [`../adr/0013-format-compatibility-and-api-versioning.md`](../adr/0013-format-compatibility-and-api-versioning.md),
+  and [`../adr/0019-job-output-sharding.md`](../adr/0019-job-output-sharding.md).
 - Open question: whether remote deploy or a subprocess extension host is added after the first release; neither is
   part of this contract.
 

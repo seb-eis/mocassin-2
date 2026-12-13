@@ -1612,7 +1612,7 @@ mocassin clean <project.msl> [--results <file.msr>] [--dir <dir>]
   default results path is `<package>.msr`; `--results` overrides it.
 - `evaluate` requires a `.msr` store (or an explicit `--results` path) in addition to the package.
 - `collect --external-states` stores large `.mcs` files next to `.msr` with relative paths/hashes.
-- `clean` removes job folders and/or result rows only with an explicit selection and confirmation; `--dry-run`
+- `clean` removes shards and/or result rows only with an explicit selection and confirmation; `--dry-run`
   reports what would be removed. the build CLI implements **only** the dry run; deletion is the run monitoring. With `--json`,
   a missing `--dry-run` is a usage error that still emits `clean-v1` with `dryRun = false`, `removedCount = 0`,
   and `CLI008`; it never deletes.
@@ -1663,11 +1663,14 @@ mocassin-sim --db <project.msl> --job <id>
 - For a run, exactly one of `--io` (the exact shard folder) and `--io-root` (the jobs root) is required and
   created if missing; they conflict. A dry run and `--validate-only` need neither and create neither. Output is
   sharded by 1000-job bucket; see §5.3. There is no per-job directory.
-- `--stdout` redirects the process human statistics dump; the job-folder `<job>-stdout.log` is still written.
-  `--log-file` similarly redirects the process structured log; `<job>-stderr.log` is still written.
+- `--stdout` redirects the process human statistics dump; the shard's `<p>-stdout.log` is still written.
+  `--log-file` similarly redirects the process structured log; `<p>-stderr.log` is still written. Both name one
+  bare job-prefixed file in the shard and reject reserved state/summary names, the other stream's log, and the
+  same file for both options (exit 10).
 - `--no-state` disables `.mcs` reads and writes for a benchmark (fresh start plus `NoSaving`).
-- `--validate-only` validates the package/job and the context input/resume binding without a full context and
-  writes nothing.
+- `--validate-only` validates the package/job and the phase-0/phase-1 context input/resume binding without a full
+  context and writes nothing. It does not run engine-only resume checks or later context phases, so a valid result
+  is not a full pre-flight; MMC validation is without an MMC resume state (17C/19D).
 - The solver never writes to the `.msl` or `.msr`; `collect` writes the `.msr`.
 - Exit codes are the canonical solver table in [`architecture.md`](architecture.md#73-error-handling-and-exit-codes):
   `0` completed, `5` batch partial success (reserved until the production solver CLI), `10` invalid arguments, `11` package,
@@ -1741,7 +1744,7 @@ owns duplicate prevention.
 | `abortReason` | string | yes | Same vocabulary as `.mcs` `metadata.abortReason` |
 | `wallTimeS` | f64 | yes | Wall-clock run time |
 | `simulatedTimeS` | f64 | yes | KMC time; 0 for MMC |
-| `state` | map | yes | `{ "run": "<p>-run.mcs" | null, "prerun": "<p>-prerun.mcs" | null }`, relative to the shard |
+| `state` | map | yes | `{ "run": "<p>-run.mcs" \| null, "prerun": "<p>-prerun.mcs" \| null }`, relative to the shard |
 | `seedHash` | string | yes | SHA-256 of the job seed, not the seed |
 | `counters` | map | no | `cycles`, `mcs`, `success`, `rejected`, `blocked` |
 | `error` | string? | no | Human-readable failure message |
@@ -2140,8 +2143,9 @@ oversized `@file`) are the same usage class: `CLI001`/2, not `CLI002`/3.
   change; the implementor adds it from a committed sample with the standard regeneration command.
 - `tests/contracts/package-v1.msl` and `package-v1.msr` are produced by the real writers and read by all
   readers; previous-major fixtures are retained for the compatibility window.
-- `tests/contracts/job-folder/` contains a real shard folder with job-prefixed `solver.json`, `run.mcs`,
-  `prerun.mcs`, logs, and an optional `mmcfe.db`; .NET and Python parse them.
+- `tests/contracts/job-folder/` contains a real shard folder with `<p>-solver.json`, `<p>-run.mcs`,
+  `<p>-prerun.mcs`, `<p>-stdout.log`/`<p>-stderr.log`, and an optional `<p>-mmcfe.db`; .NET and Python parse
+  them.
 - `tests/contracts/events-v1.jsonl` is accepted by the CLI schema validator; the build UI GUI event parser
   will accept it when that parser exists. the build CLI adds a real build sequence (started, stage, progress,
   diagnostic, finished).
