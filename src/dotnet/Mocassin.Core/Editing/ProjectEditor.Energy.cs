@@ -256,6 +256,26 @@ public sealed partial class ProjectEditor
     }
 
     /// <summary>
+    /// Replaces the complete sparse site-energy table.
+    /// </summary>
+    /// <param name="project">The current project.</param>
+    /// <param name="siteEnergies">The replacement canonical sets; empty means no authored site energies.</param>
+    /// <returns>The edit result.</returns>
+    public ProjectEditResult ReplaceSiteEnergies(
+        ProjectModel project,
+        ImmutableArray<SiteEnergySet> siteEnergies)
+    {
+        ArgumentNullException.ThrowIfNull(project);
+        return Apply(project, "Replace site energies", current => current with
+        {
+            Model = current.Model with
+            {
+                SiteEnergies = siteEnergies.IsDefault ? [] : siteEnergies,
+            },
+        });
+    }
+
+    /// <summary>
     /// Clears all site energies of one reference site.
     /// </summary>
     /// <param name="project">The current project.</param>

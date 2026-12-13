@@ -359,8 +359,8 @@ internal static class EnergyModelValidator
                         EnergyDiagnosticCodes.InvalidSiteEnergy,
                         $"Site-energy entry references unknown particle '{entry.ParticleId:D}'.",
                         "siteEnergyEntry",
-                        entry.ParticleId.Value,
-                        "particleId"));
+                        siteEnergySet.SiteId.Value,
+                        $"entry:{entry.ParticleId.Value:D}"));
                 }
 
                 if (!seenEntries.Add((siteEnergySet.SiteId, entry.ParticleId)))
@@ -370,8 +370,8 @@ internal static class EnergyModelValidator
                         $"Site '{siteEnergySet.SiteId:D}' repeats the site energy for particle " +
                         $"'{entry.ParticleId:D}'.",
                         "siteEnergyEntry",
-                        entry.ParticleId.Value,
-                        "particleId"));
+                        siteEnergySet.SiteId.Value,
+                        $"entry:{entry.ParticleId.Value:D}"));
                 }
 
                 if (!double.IsFinite(entry.Energy.Value) ||
@@ -383,8 +383,8 @@ internal static class EnergyModelValidator
                         $"Site energy must be finite and within {EnergyLimits.MinEnergy.Value}.." +
                         $"{EnergyLimits.MaxEnergy.Value} eV.",
                         "siteEnergyEntry",
-                        entry.ParticleId.Value,
-                        "energyEv"));
+                        siteEnergySet.SiteId.Value,
+                        $"entry:{entry.ParticleId.Value:D}"));
                 }
 
                 if (siteKnown &&
@@ -396,8 +396,8 @@ internal static class EnergyModelValidator
                         EnergyDiagnosticCodes.ForbiddenSiteEnergy,
                         $"Particle '{entry.ParticleId:D}' cannot occupy site '{site.Id:D}'.",
                         "siteEnergyEntry",
-                        entry.ParticleId.Value,
-                        "particleId"));
+                        siteEnergySet.SiteId.Value,
+                        $"entry:{entry.ParticleId.Value:D}"));
                 }
             }
         }

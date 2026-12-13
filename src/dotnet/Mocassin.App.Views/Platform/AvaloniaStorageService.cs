@@ -122,6 +122,80 @@ internal sealed class AvaloniaStorageService : IStorageService
         return path;
     }
 
+    /// <inheritdoc />
+    public async Task<string?> PickOpenTextAsync(
+        string title,
+        string extension,
+        CancellationToken cancellationToken = default)
+    {
+        if (StorageProvider is null)
+        {
+            return null;
+        }
+
+        var files = await StorageProvider.OpenFilePickerAsync(
+            new FilePickerOpenOptions
+            {
+                Title = title,
+                AllowMultiple = false,
+                FileTypeFilter = [TextFileType(extension)],
+            });
+
+        cancellationToken.ThrowIfCancellationRequested();
+        return files.Count == 0 ? null : files[0].TryGetLocalPath();
+    }
+
+    /// <inheritdoc />
+    public async Task<string?> PickSaveTextAsync(
+        string title,
+        string suggestedName,
+        string extension,
+        CancellationToken cancellationToken = default)
+    {
+        if (StorageProvider is null)
+        {
+            return null;
+        }
+
+        var file = await StorageProvider.SaveFilePickerAsync(
+            new FilePickerSaveOptions
+            {
+                Title = title,
+                SuggestedFileName = suggestedName,
+                DefaultExtension = extension,
+                FileTypeChoices = [TextFileType(extension)],
+            });
+
+        cancellationToken.ThrowIfCancellationRequested();
+        return file?.TryGetLocalPath();
+    }
+
+    /// <inheritdoc />
+    public Task<string> ReadTextAsync(string path, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        return File.ReadAllTextAsync(path, System.Text.Encoding.UTF8, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task WriteTextAsync(string path, string text, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        ArgumentNullException.ThrowIfNull(text);
+        return File.WriteAllTextAsync(
+            path,
+            text,
+            new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: false),
+            cancellationToken);
+    }
+
+    private static FilePickerFileType TextFileType(string extension) =>
+        new($"{extension.ToUpperInvariant()} text")
+        {
+            Patterns = [$"*.{extension}"],
+            MimeTypes = ["text/csv", "text/plain"],
+        };
+
     private async Task<IStorageFolder?> GetStartFolderAsync(
         string? directory,
         CancellationToken cancellationToken)

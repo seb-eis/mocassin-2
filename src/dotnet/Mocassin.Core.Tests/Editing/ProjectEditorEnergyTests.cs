@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 using System.Collections.Immutable;
+using Mocassin.Core.Diagnostics;
 using Mocassin.Core.Editing;
 using Mocassin.Core.Geometry;
 using Mocassin.Core.Ids;
@@ -101,6 +102,55 @@ public sealed class ProjectEditorEnergyTests
 
         var cleared = Apply(editor.ClearSiteEnergies(updated, EnergyTestModels.OxygenSiteId));
         Assert.DoesNotContain(cleared.Model.SiteEnergies, candidate => candidate.SiteId == EnergyTestModels.OxygenSiteId);
+    }
+
+    [Fact]
+    public void ReplaceSiteEnergiesReplacesTheWholeTableAsOneChange()
+    {
+        var editor = new ProjectEditor();
+        var project = EnergyTestModels.CreateProject(EnergyTestModels.CreateCombinedModel());
+        ImmutableArray<SiteEnergySet> replacement =
+        [
+            new SiteEnergySet(
+                EnergyTestModels.OxygenSiteId,
+                [new SiteEnergyEntry(EnergyTestModels.OxygenId, new EnergyEv(-0.75))]),
+        ];
+
+        var result = editor.ReplaceSiteEnergies(project, replacement);
+
+        Assert.True(result.IsSuccess);
+        Assert.NotNull(result.Change);
+        Assert.Equal(replacement.ToArray(), result.Project.Model.SiteEnergies.ToArray());
+        Assert.Same(project, result.Change!.Before);
+        Assert.Same(result.Project, result.Change.After);
+
+        var noOp = editor.ReplaceSiteEnergies(project, project.Model.SiteEnergies);
+        Assert.True(noOp.IsSuccess);
+        Assert.Null(noOp.Change);
+    }
+
+    [Fact]
+    public void ReplaceSiteEnergiesRejectsInvalidDataWithoutAChange()
+    {
+        var editor = new ProjectEditor();
+        var project = EnergyTestModels.CreateProject(EnergyTestModels.CreateCombinedModel());
+        ImmutableArray<SiteEnergySet> invalid =
+        [
+            new SiteEnergySet(
+                EnergyTestModels.OxygenSiteId,
+                [
+                    new SiteEnergyEntry(EnergyTestModels.OxygenId, new EnergyEv(0.1)),
+                    new SiteEnergyEntry(EnergyTestModels.OxygenId, new EnergyEv(0.2)),
+                ]),
+        ];
+
+        var result = editor.ReplaceSiteEnergies(project, invalid);
+
+        Assert.False(result.IsSuccess);
+        Assert.Null(result.Change);
+        Assert.Contains(result.Diagnostics, static item =>
+            item.Code == EnergyDiagnosticCodes.InvalidSiteEnergy);
+        Assert.Equal(project.Model.SiteEnergies.ToArray(), result.Project.Model.SiteEnergies.ToArray());
     }
 
     [Fact]

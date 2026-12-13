@@ -32,7 +32,7 @@ or `.mcs` files.
   ADRs in [`dev/docs/adr/`](dev/docs/adr/) are authoritative.
 - **Current state:** steps 00–15, spec 16 slices 1–3 (the KMC cycle engine, pre-run, main run loop, aborts, live
   statistics, and direct KMC resume), spec 17 slice 17A (the MMC cycle engine), GUI specs 23A, 23B, 24A, and 24B
-  slices 1–6, spec 25 slice 25A1, and the 25A2 cluster/cost-preview part are implemented: the model, compilation,
+  slices 1–6, and spec 25 slices 25A1, 25A2, and 25A3 are implemented: the model, compilation,
   package, and CLI; the Rust solver foundation, simulation context, energy engine, KMC run loop, and solver-side
   resume contract; the MMC cycle/selection/two-site exchange/acceptance/counter engine; the Avalonia shell, project
   lifecycle, editing, diagnostics, and recovery; the shared editor framework, particles, structure, sites, and
@@ -40,12 +40,13 @@ or `.mcs` files.
   including the derived automatic inverse, the read-only per-position matrix control, the ordered reference-path
   editor with resolved stability coding and the synchronous path gate, the same-site exchange explanation, and the
   summary plus real-compiler transition-rule preview; the 25A1 stable/unstable energy environments,
-  filters, radial shell, and advisory cost panel; and the 25A2 cluster editor, cluster geometry/mini preview,
-  permutation preview, and the shared advisory/compiled cost preview. Spec 17 slices 17B/17C onward, the Step 18
-  `.mcs` writer/reader and `FileStateSource` adapter, the Step 19 CLI/HPC run path, and the rest of spec 25 (25A3
-  site energies/matrix/CSV and site-energy navigation/usage/inspector; 25B lattice; and 25C simulations) are the
-  next implementation work. Spec 24B slices 1–6 are complete. The 25A1/25A2 energy surfaces also include the
-  filter/cluster corrections: same-site filters are valid, `ENM002` is retired, duplicate/ring checks use raw
+  filters, radial shell, and advisory cost panel; the 25A2 cluster editor, cluster geometry/mini preview,
+  permutation preview, and the shared advisory/compiled cost preview; and the 25A3 site-energy form with the
+  shared editable matrix, paging/filters, row/column zero, TSV paste, full-snapshot CSV, invalid-card repair,
+  Problems cell focus, usage, and inspector. Spec 17 slices 17B/17C onward, the Step 18 `.mcs` writer/reader and
+  `FileStateSource` adapter, the Step 19 CLI/HPC run path, and spec 25B (lattice) and 25C (simulations) are the
+  next implementation work. Spec 25A is complete. Spec 24B slices 1–6 are complete. The 25A energy surfaces also
+  include the filter/cluster corrections: same-site filters are valid, `ENM002` is retired, duplicate/ring checks use raw
   geometry while periodic images stay distinct, cluster offsets are direct fractional entries with inferred sites,
   and Add clears the stale table selection. The MMC run loop, break check, energy samples, statistics, state sink,
   `.mcs` state writer/reader, results API, remaining model editors, 3D viewer, HPC tooling, and packaging are not

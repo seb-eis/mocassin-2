@@ -9,6 +9,15 @@ namespace Mocassin.App.ViewModels.Editors;
 /// </summary>
 internal abstract partial class ModelEditorViewModel
 {
+    /// <summary>
+    /// Determines whether a project change rebuilds the table/page. The default is true. A form that applies a
+    /// known single-cell change in place overrides this to return false for that one change; the base handler still
+    /// refreshes diagnostics and commands.
+    /// </summary>
+    /// <param name="args">The project-change event.</param>
+    /// <returns><see langword="true"/> when the table/page should be reloaded.</returns>
+    protected virtual bool ShouldReload(ProjectChangedEventArgs args) => true;
+
     private void OnProjectChanged(object? sender, ProjectChangedEventArgs args)
     {
         rejectedDiagnostics = [];
@@ -39,7 +48,18 @@ internal abstract partial class ModelEditorViewModel
             var openDetail = Detail;
             var openId = openDetail?.ObjectId;
             var changed = openId is { } id && IsValueChanged(previous, current, id);
-            Reload(selectedId);
+            if (ShouldReload(args))
+            {
+                Reload(selectedId);
+            }
+            else
+            {
+                // A local single-cell commit updates its own cell and skips the structural row/page rebuild, but
+                // the inline Diagnostics and command enablement must still follow the project change.
+                RefreshDiagnostics();
+                RefreshCommands();
+            }
+
             RefreshOptions(current);
             if (openDetail is not null && openId is { } detailId)
             {

@@ -111,6 +111,34 @@ with a new id and a generated display name; cluster names are not uniqueness key
 
 The cluster document also hosts the compiled-model panel. **Compile preview** runs the shared validation and the
 real `ModelCompiler` and shows the compiled counts and actual rule count; a failed request shows diagnostics and
-no partial counts, and a stale request shows "Stale — compile again." without old counts. The advisory panel remains the per-unit-cell preview. The site-energy form,
-editable matrix/CSV workflow, and the 24B read-only matrix integration are the 25A3 slice and are not part of this
-GUI revision; use the existing CLI/build path for site energies until 25A3 lands.
+no partial counts, and a stale request shows "Stale — compile again." without old counts. The advisory panel remains the per-unit-cell preview.
+
+## Authoring site energies in the GUI (25A3)
+
+Open **Energy → Site energies**. Rows are reference sites, columns are the custom particles used by at least one
+site's occupation set, and values are electronvolt. The form pages 50 sites at a time; the site-name search, the
+`All`/`Stable`/`Unstable` filter, and the **Non-zero only** toggle narrow the page without changing the model.
+Navigation from Problems selects the site and the exact particle cell.
+
+- A cell is editable only when the particle can occupy that site; other cells show an em dash with a text reason.
+- `Enter`/`F2` edits, `Enter` commits and moves down, `Escape` cancels, and arrow keys move the roving active
+  cell. `Delete` clears the selected block. `Ctrl+C`/`Ctrl+V` copy and paste a rectangular TSV block; blank or `0`
+  clears a sparse entry. A paste must fit the visible page and is all-or-nothing.
+- **Row → 0** and **Column → 0** clear the selected rows or columns. A cell, row, column, paste, or import is one
+  undo entry.
+- Bold cells are non-zero. Amber cells are non-zero site energies on unstable sites — the model's fixed
+  migration-barrier offsets. The value is the site-energy offset, not a computed total barrier.
+- Non-zero values must be finite and within `-100..100 eV` (`ENM015`); a stored particle that cannot occupy the
+  site is `ENM016`; a duplicate entry or duplicate set is `ENM014`.
+- The **Invalid site-energy entries** card lists every stored item that cannot be a matrix cell, including
+  duplicate sets and a particle set that contains the implicit void. While it is non-empty, every matrix edit and
+  Export are disabled. Use its single **Remove all invalid site-energy entries** action to drop the listed
+  invalid items in one undo entry; a void-set row links to the **Particle sets** document, where the set membership
+  is repaired.
+- **Import CSV** reads a full snapshot: `siteId,siteName,<particle names>` with positional metadata, UTF-8,
+  invariant `.` decimals, and blank/`0` for no entry. Every current site and used particle must appear exactly
+  once. The preview asks before replacing the complete table; malformed input changes nothing. **Export CSV**
+  writes the same full snapshot and is disabled while the invalid card is non-empty. Both are available in a
+  read-only session only while the card is empty.
+- The 24B read-only exchange matrices use the same control and remain read-only; only the site-energy matrix is
+  editable.

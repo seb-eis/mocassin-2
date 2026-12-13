@@ -26,4 +26,11 @@ internal sealed class AvaloniaClipboardService : IClipboardService
 
         await Clipboard.SetTextAsync(text);
     }
+
+    /// <inheritdoc />
+    public async Task<string?> GetTextAsync(CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Clipboard is null ? null : await Clipboard.TryGetTextAsync();
+    }
 }

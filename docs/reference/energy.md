@@ -60,6 +60,37 @@ The energy model is flat under `model`:
 Site energies must be finite and within `-100..100 eV`. All cost counts are `long`; the largest legal
 cluster (`63⁹`) fits without overflow.
 
+## Site-energy matrix and CSV exchange
+
+The site-energy form is a matrix: rows are reference sites, columns are the custom particles used by at least one
+site's occupation set, and values are eV. The implicit void particle is never a column or a used-particle member.
+The form pages 50 sites and narrows the page with a site-name filter, a stability filter, and a non-zero filter.
+
+Cell, row/column-zero, rectangular paste, and CSV import operations are one undo entry each. A cell is editable
+only for a valid site/particle combination; the invalid card lists duplicate sets/entries, unknown references,
+out-of-range values, forbidden occupations, and a set containing void. While that card is non-empty, matrix edits
+and export are disabled; the card's single remove-all action drops the listed invalid site-energy entries in one
+undo entry. A void set is repaired in the **Particle sets** document, not by the site-energy remove-all.
+
+The CSV is a full snapshot with two positional metadata columns and one column per used custom particle:
+
+```text
+siteId,siteName,<particle name 1>,<particle name 2>,...
+<site GUID>,<site name>,<value or blank>,<value or blank>,...
+```
+
+- The first two fields are positional metadata; later fields are particles by position, so a particle legally
+  named `siteId` or `siteName` is an ordinary later column. Duplicate particle columns are rejected.
+- Every current reference site and every used custom particle must appear exactly once; a missing, extra, or
+  duplicate row/column rejects the whole file.
+- Values use invariant `.` decimals, optional sign/exponent, no thousands separators; `0` or blank means no entry.
+  A non-zero value on an invalid site/particle combination is `ENM016` and rejects the file; an out-of-range or
+  non-finite value is `ENM015`.
+- Export is UTF-8 without a BOM with `\n` line endings and RFC 4180 quoting; import accepts a BOM and
+  `\n`/`\r\n`/`\r`. The file has no unit column; every value is eV.
+- Import replaces the complete authored site-energy table after confirmation; it is all-or-nothing. Export is
+  disabled while the invalid card is non-empty.
+
 ## Identities
 
 For every directed pair candidate:

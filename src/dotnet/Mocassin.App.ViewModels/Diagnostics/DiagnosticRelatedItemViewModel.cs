@@ -21,8 +21,11 @@ internal sealed class DiagnosticRelatedItemViewModel
         ArgumentNullException.ThrowIfNull(path);
         ArgumentNullException.ThrowIfNull(navigation);
         Display = path.ToString();
+        var intent = path.Property is null
+            ? NavigationIntent.SelectObject
+            : NavigationIntent.FocusProperty;
         NavigateCommand = new AsyncRelayCommand(
-            () => navigation.NavigateToAsync(path, NavigationIntent.SelectObject));
+            () => navigation.NavigateToAsync(path, intent));
     }
 
     /// <summary>

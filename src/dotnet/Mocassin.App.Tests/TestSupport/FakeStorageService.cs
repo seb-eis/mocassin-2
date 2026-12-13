@@ -1,0 +1,63 @@
+// SPDX-License-Identifier: MIT
+
+using Mocassin.App.ViewModels.Dialogs;
+
+namespace Mocassin.App.Tests.TestSupport;
+
+/// <summary>
+/// In-memory text-file boundary for the site-energy CSV tests. The pickers return the configured paths and the
+/// file contents are held in a dictionary.
+/// </summary>
+internal sealed class FakeStorageService : IStorageService
+{
+    /// <summary>Gets the virtual files.</summary>
+    public Dictionary<string, string> Files { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>Gets or sets the path returned by the open picker.</summary>
+    public string? OpenPath { get; set; }
+
+    /// <summary>Gets or sets the path returned by the save picker.</summary>
+    public string? SavePath { get; set; }
+
+    /// <summary>Gets the last written text.</summary>
+    public string? LastWritten { get; private set; }
+
+    /// <inheritdoc />
+    public Task<string?> PickOpenProjectAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult<string?>(null);
+
+    /// <inheritdoc />
+    public Task<string?> PickSaveProjectAsync(string suggestedName, CancellationToken cancellationToken = default) =>
+        Task.FromResult<string?>(null);
+
+    /// <inheritdoc />
+    public Task<string?> PickFolderAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult<string?>(null);
+
+    /// <inheritdoc />
+    public Task<string?> PickOpenTextAsync(
+        string title,
+        string extension,
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult(OpenPath);
+
+    /// <inheritdoc />
+    public Task<string?> PickSaveTextAsync(
+        string title,
+        string suggestedName,
+        string extension,
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult(SavePath);
+
+    /// <inheritdoc />
+    public Task<string> ReadTextAsync(string path, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Files.TryGetValue(path, out var text) ? text : string.Empty);
+
+    /// <inheritdoc />
+    public Task WriteTextAsync(string path, string text, CancellationToken cancellationToken = default)
+    {
+        Files[path] = text;
+        LastWritten = text;
+        return Task.CompletedTask;
+    }
+}

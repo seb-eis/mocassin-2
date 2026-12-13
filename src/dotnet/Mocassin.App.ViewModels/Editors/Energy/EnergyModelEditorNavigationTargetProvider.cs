@@ -51,6 +51,8 @@ internal sealed class EnergyModelEditorNavigationTargetProvider : INavigationTar
         ModelEditorDomains.UnstableEnvironment,
         ModelEditorDomains.InteractionFilter,
         ModelEditorDomains.Cluster,
+        ModelEditorDomains.SiteEnergySet,
+        ModelEditorDomains.SiteEnergyEntry,
     ];
 
     /// <inheritdoc />
@@ -108,6 +110,8 @@ internal sealed class EnergyModelEditorNavigationTargetProvider : INavigationTar
             ModelEditorDomains.UnstableEnvironment => ModelEditorDomains.UnstableEnvironmentsEditor,
             ModelEditorDomains.InteractionFilter => ResolveFilterDescriptor(project, path),
             ModelEditorDomains.Cluster => ModelEditorDomains.ClustersEditor,
+            ModelEditorDomains.SiteEnergySet => ModelEditorDomains.SiteEnergiesEditor,
+            ModelEditorDomains.SiteEnergyEntry => ModelEditorDomains.SiteEnergiesEditor,
             _ => null,
         };
     }

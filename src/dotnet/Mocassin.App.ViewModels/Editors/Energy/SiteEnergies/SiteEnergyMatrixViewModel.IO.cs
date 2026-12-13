@@ -1,0 +1,149 @@
+// SPDX-License-Identifier: MIT
+
+using Mocassin.App.ViewModels.Editing;
+
+namespace Mocassin.App.ViewModels.Editors.Energy.SiteEnergies;
+
+/// <summary>Bulk/CSV half of the site-energy matrix state.</summary>
+internal sealed partial class SiteEnergyMatrixViewModel
+{
+    private void ClearRows()
+    {
+        var siteIds = Enumerable.Range(Matrix.Selection.MinRow, Matrix.Selection.RowCount)
+            .Select(row => pageIndex * PageSize + row)
+            .Where(index => index < filteredSites.Count)
+            .Select(index => filteredSites[index].Id);
+        ApplyTable(SiteEnergyTable.ClearRows(project, siteIds), "Clear site-energy rows");
+    }
+
+    private void ClearColumns()
+    {
+        var particles = Enumerable.Range(Matrix.Selection.MinColumn, Matrix.Selection.ColumnCount)
+            .Where(index => index < usedParticles.Length)
+            .Select(index => usedParticles[index]);
+        ApplyTable(SiteEnergyTable.ClearColumns(project, particles), "Clear site-energy columns");
+    }
+
+    [System.Diagnostics.CodeAnalysis.SuppressMessage(
+        "Design",
+        "CA1031:Do not catch general exception types",
+        Justification = "The file-picker and text-file boundary failures must become an inline status, not a crash.")]
+    private async Task ImportAsync()
+    {
+        if (!CanBulkEdit)
+        {
+            StatusMessage = GateMessage;
+            return;
+        }
+
+        try
+        {
+            var path = await storage.PickOpenTextAsync("Import site energies", "csv");
+            if (path is null)
+            {
+                return;
+            }
+
+            var text = await storage.ReadTextAsync(path);
+            var result = SiteEnergyCsv.Parse(text, project);
+            if (!result.IsSuccess)
+            {
+                ImportError = result.Line is { } line && result.Column is { } column
+                    ? $"Line {line}, column {column}: {result.Error}"
+                    : result.Error;
+                PendingImport = null;
+                return;
+            }
+
+            ImportError = null;
+            PendingImport = new SiteEnergyImportPreviewViewModel(FileName(path), result.Cells);
+            StatusMessage = PendingImport.Summary;
+        }
+        catch (Exception error)
+        {
+            ImportError = $"The CSV could not be read: {error.Message}";
+            PendingImport = null;
+        }
+    }
+
+    private void ApplyImport()
+    {
+        if (PendingImport is not { } pending || !CanBulkEdit)
+        {
+            return;
+        }
+
+        ApplyTable(SiteEnergyTable.ReplaceAll(project, pending.Cells), "Import site energies");
+        PendingImport = null;
+    }
+
+    [System.Diagnostics.CodeAnalysis.SuppressMessage(
+        "Design",
+        "CA1031:Do not catch general exception types",
+        Justification = "The file-picker and text-file boundary failures must become an inline status, not a crash.")]
+    private async Task ExportAsync()
+    {
+        if (!CanExport)
+        {
+            StatusMessage = "Repair invalid site-energy entries before exporting.";
+            return;
+        }
+
+        try
+        {
+            var text = SiteEnergyCsv.Format(project);
+            var path = await storage.PickSaveTextAsync("Export site energies", "site-energies.csv", "csv");
+            if (path is null)
+            {
+                return;
+            }
+
+            await storage.WriteTextAsync(path, text);
+            StatusMessage = $"Exported {FileName(path)}.";
+        }
+        catch (Exception error)
+        {
+            StatusMessage = $"The CSV could not be written: {error.Message}";
+        }
+    }
+
+    private void RemoveAllInvalid()
+    {
+        if (!CanRemoveAllInvalid)
+        {
+            StatusMessage = "There are no invalid entries to remove, or the project is read-only.";
+            return;
+        }
+
+        var repaired = SiteEnergyTable.BuildRepairedTable(project);
+        var result = coordinator.Apply(
+            "Remove all invalid site energy entries",
+            (editor, candidate) => editor.ReplaceSiteEnergies(candidate, repaired));
+        StatusMessage = result.Outcome switch
+        {
+            EditApplyOutcome.Applied when result.HasChange => "Removed the listed invalid site-energy entries.",
+            EditApplyOutcome.Applied => "No changes.",
+            _ => result.Message ?? "The invalid entries could not be removed.",
+        };
+    }
+
+    private void ApplyTable(SiteEnergyTableResult table, string description)
+    {
+        if (!table.IsSuccess)
+        {
+            StatusMessage = table.Error ?? "The site-energy table operation was refused.";
+            return;
+        }
+
+        var result = coordinator.Apply(
+            description,
+            (editor, candidate) => editor.ReplaceSiteEnergies(candidate, table.Sets));
+        StatusMessage = result.Outcome switch
+        {
+            EditApplyOutcome.Applied when result.HasChange => null,
+            EditApplyOutcome.Applied => "No changes.",
+            _ => result.Message ?? "The site-energy table operation was refused.",
+        };
+    }
+
+}

@@ -1,0 +1,153 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Mocassin.App.ViewModels.Editors.Energy.SiteEnergies"
+             xmlns:matrix="using:Mocassin.App.Views.Editors.Matrix"
+             xmlns:automation="using:Avalonia.Automation"
+             x:Class="Mocassin.App.Views.Editors.Energy.SiteEnergies.EnergySiteEnergiesEditorDocumentView"
+             x:CompileBindings="False"
+             x:DataType="vm:EnergySiteEnergiesEditorDocumentViewModel">
+  <Grid RowDefinitions="Auto,Auto,*"
+        RowSpacing="{DynamicResource Mocassin.EditorCardGap}"
+        Margin="{DynamicResource Mocassin.EditorVerticalInset}"
+        Background="{DynamicResource Mocassin.WorkspaceBackground}">
+    <StackPanel x:Name="topCards" Spacing="{DynamicResource Mocassin.EditorCardGap}">
+      <Border Background="{DynamicResource Mocassin.CardBackground}"
+              BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+              BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+              CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+              Padding="{DynamicResource Mocassin.RegionHeaderPadding}">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Text="{Binding Editor.DiagnosticSummary.SummaryText}"
+                     VerticalAlignment="Center"
+                     automation:AutomationProperties.Name="Site-energy validation summary" />
+          <Button Grid.Column="1"
+                  Content="Open Problems"
+                  Command="{Binding Editor.DiagnosticSummary.OpenProblemsCommand}"
+                  IsVisible="{Binding Editor.DiagnosticSummary.HasDiagnostics}"
+                  automation:AutomationProperties.Name="Open the Problems channel" />
+        </Grid>
+      </Border>
+
+      <Border Background="{DynamicResource Mocassin.WarningBackground}"
+              BorderBrush="{DynamicResource Mocassin.WarningBorderBrush}"
+              BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+              CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+              Padding="{DynamicResource Mocassin.RegionHeaderPadding}"
+              IsVisible="{Binding Editor.IsReadOnly}">
+        <TextBlock Text="This project is open read-only; editor commands are disabled."
+                   TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Read-only project banner" />
+      </Border>
+    </StackPanel>
+
+    <StackPanel Grid.Row="1" Spacing="6">
+      <Grid ColumnDefinitions="Auto,180,Auto,120,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
+            ColumnSpacing="6">
+        <TextBlock Text="Search" VerticalAlignment="Center" />
+        <TextBox Grid.Column="1"
+                 Text="{Binding SiteEnergies.SearchText, Mode=TwoWay}"
+                 automation:AutomationProperties.Name="Site-name filter" />
+        <TextBlock Grid.Column="2" Text="Stability" VerticalAlignment="Center" />
+        <ComboBox Grid.Column="3"
+                  ItemsSource="{Binding SiteEnergies.StabilityFilters}"
+                  SelectedItem="{Binding SiteEnergies.StabilityFilter, Mode=TwoWay}"
+                  automation:AutomationProperties.Name="Site stability filter" />
+        <CheckBox Grid.Column="4"
+                  Content="Non-zero only"
+                  IsChecked="{Binding SiteEnergies.NonZeroOnly, Mode=TwoWay}"
+                  automation:AutomationProperties.Name="Show only sites with non-zero entries" />
+        <Button Grid.Column="5" Content="Previous" Command="{Binding SiteEnergies.PreviousPageCommand}" />
+        <TextBlock Grid.Column="6" Text="{Binding SiteEnergies.PageText}" VerticalAlignment="Center" />
+        <Button Grid.Column="7" Content="Next" Command="{Binding SiteEnergies.NextPageCommand}" />
+        <Button Grid.Column="8" Content="Row → 0" Command="{Binding SiteEnergies.ClearRowCommand}"
+                automation:AutomationProperties.Name="Set selected site rows to 0 eV" />
+        <Button Grid.Column="9" Content="Column → 0" Command="{Binding SiteEnergies.ClearColumnCommand}"
+                automation:AutomationProperties.Name="Set selected particle columns to 0 eV" />
+        <Button Grid.Column="10" Content="Copy" Command="{Binding SiteEnergies.CopyCommand}" />
+        <Button Grid.Column="11" Content="Paste" Command="{Binding SiteEnergies.PasteCommand}" />
+      </Grid>
+      <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,*" ColumnSpacing="6">
+        <Button Content="Import CSV" Command="{Binding SiteEnergies.ImportCommand}"
+                automation:AutomationProperties.Name="Import the full site-energy CSV" />
+        <Button Grid.Column="1" Content="Export CSV" Command="{Binding SiteEnergies.ExportCommand}"
+                automation:AutomationProperties.Name="Export the full site-energy CSV" />
+        <Button Grid.Column="2" Content="Remove invalid entries"
+                Command="{Binding SiteEnergies.RemoveAllInvalidCommand}"
+                IsVisible="{Binding SiteEnergies.HasInvalidEntries}"
+                automation:AutomationProperties.Name="Remove all invalid site-energy entries" />
+        <TextBlock Grid.Column="3" Text="{Binding SiteEnergies.StatusMessage}"
+                   IsVisible="{Binding SiteEnergies.HasStatus}"
+                   TextWrapping="Wrap"
+                   Foreground="{DynamicResource Mocassin.WarningForeground}" />
+        <TextBlock Grid.Column="4" Text="{Binding SiteEnergies.ImportError}"
+                   IsVisible="{Binding SiteEnergies.HasImportError}"
+                   TextWrapping="Wrap"
+                   Foreground="{DynamicResource Mocassin.ErrorForeground}" />
+      </Grid>
+    </StackPanel>
+
+    <Grid Grid.Row="2" RowDefinitions="*,Auto,Auto" RowSpacing="6">
+      <Border Background="{DynamicResource Mocassin.CardBackground}"
+              BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+              BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+              CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+              Padding="{DynamicResource Mocassin.RegionPadding}">
+        <StackPanel Spacing="4">
+          <TextBlock Text="{Binding Editor.Descriptor.EmptyMessage}"
+                     IsVisible="{Binding !SiteEnergies.Matrix.HasData}"
+                     TextWrapping="Wrap" />
+          <TextBlock Text="Bold = non-zero; amber = unstable-site barrier; a disabled cell is not occupiable."
+                     Classes="caption"
+                     TextWrapping="Wrap" />
+          <matrix:MatrixControl x:Name="matrix"
+                                DataContext="{Binding SiteEnergies.Matrix.Matrix}" />
+        </StackPanel>
+      </Border>
+
+      <Border Grid.Row="1"
+              Background="{DynamicResource Mocassin.CardBackground}"
+              BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+              BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+              CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+              Padding="{DynamicResource Mocassin.RegionPadding}"
+              IsVisible="{Binding SiteEnergies.HasInvalidEntries}">
+        <StackPanel Spacing="4">
+          <TextBlock Text="Invalid site-energy entries" FontWeight="SemiBold" />
+          <ItemsControl ItemsSource="{Binding SiteEnergies.InvalidEntries}"
+                        automation:AutomationProperties.Name="Invalid site-energy entries">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:SiteEnergyInvalidEntryViewModel">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
+                  <TextBlock Text="{Binding Code}" FontWeight="SemiBold" />
+                  <TextBlock Grid.Column="1" Text="{Binding DisplayText}" TextWrapping="Wrap" />
+                  <Button Grid.Column="2" Content="Repair"
+                          Command="{Binding OpenRepairCommand}"
+                          IsVisible="{Binding HasRepair}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
+      <Border Grid.Row="2"
+              Background="{DynamicResource Mocassin.CardBackground}"
+              BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+              BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+              CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+              Padding="{DynamicResource Mocassin.RegionPadding}"
+              IsVisible="{Binding SiteEnergies.HasPendingImport}"
+              VerticalAlignment="Top">
+        <StackPanel Spacing="4">
+          <TextBlock Text="CSV import preview" FontWeight="SemiBold" />
+          <TextBlock Text="{Binding SiteEnergies.PendingImport.Summary}" TextWrapping="Wrap" />
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <Button Content="Replace all site energies"
+                    Command="{Binding SiteEnergies.ApplyImportCommand}" />
+            <Button Content="Cancel" Command="{Binding SiteEnergies.CancelImportCommand}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Grid>
+  </Grid>
+</UserControl>
