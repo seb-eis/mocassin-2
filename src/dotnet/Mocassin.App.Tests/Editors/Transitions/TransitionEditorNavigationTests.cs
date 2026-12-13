@@ -29,6 +29,7 @@ public sealed class TransitionEditorNavigationTests
         var model = ModelEditorDomains.AllModel.Select(static descriptor => descriptor.Domain).ToArray();
         var transitions = ModelEditorDomains.AllTransitions.Select(static descriptor => descriptor.Domain).ToArray();
         var energy = ModelEditorDomains.AllEnergy.Select(static descriptor => descriptor.Domain).ToArray();
+        var lattice = ModelEditorDomains.AllLattice.Select(static descriptor => descriptor.Domain).ToArray();
 
         Assert.Equal(5, model.Length);
         Assert.Equal(
@@ -37,10 +38,16 @@ public sealed class TransitionEditorNavigationTests
         Assert.Equal(
             ["stableEnvironment", "unstableEnvironment", "cluster", "siteEnergySet"],
             energy);
+        Assert.Equal(["buildingBlock", "occupationExchange"], lattice);
         Assert.Empty(model.Intersect(transitions, StringComparer.Ordinal));
         Assert.Empty(model.Intersect(energy, StringComparer.Ordinal));
+        Assert.Empty(model.Intersect(lattice, StringComparer.Ordinal));
         Assert.Empty(transitions.Intersect(energy, StringComparer.Ordinal));
-        Assert.Equal(model.Length + transitions.Length + energy.Length, ModelEditorDomains.All.Count);
+        Assert.Empty(transitions.Intersect(lattice, StringComparer.Ordinal));
+        Assert.Empty(energy.Intersect(lattice, StringComparer.Ordinal));
+        Assert.Equal(
+            model.Length + transitions.Length + energy.Length + lattice.Length,
+            ModelEditorDomains.All.Count);
         Assert.Equal(
             ModelEditorDomains.All.Count,
             ModelEditorDomains.All.Select(static descriptor => descriptor.Domain).Distinct(StringComparer.Ordinal).Count());

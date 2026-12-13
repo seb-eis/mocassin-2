@@ -1,0 +1,164 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Mocassin.App.ViewModels.Editors.Lattice"
+             xmlns:automation="using:Avalonia.Automation"
+             x:Class="Mocassin.App.Views.Editors.Lattice.OccupationExchangeDetailView"
+             x:CompileBindings="False"
+             x:DataType="vm:OccupationExchangeDetailViewModel">
+  <ScrollViewer Classes="scroll-gutter-right" Background="Transparent">
+    <StackPanel Spacing="10">
+      <TextBlock Text="Occupation exchange"
+                 FontWeight="SemiBold"
+                 FontSize="{DynamicResource Mocassin.TitleFontSize}" />
+
+      <Grid ColumnDefinitions="130,*" RowDefinitions="Auto,Auto" RowSpacing="6">
+        <TextBlock Grid.Row="0" Text="Name" VerticalAlignment="Center" />
+        <TextBox Grid.Row="0" Grid.Column="1"
+                 x:Name="name"
+                 Text="{Binding Name, Mode=TwoWay}"
+                 IsEnabled="{Binding CanEditForm}"
+                 automation:AutomationProperties.Name="Occupation-exchange name" />
+        <TextBlock Grid.Row="1" Grid.Column="1"
+                   Text="{Binding NameError}"
+                   IsVisible="{Binding HasNameError}"
+                   Foreground="{DynamicResource Mocassin.ErrorForeground}"
+                   TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Occupation-exchange name error" />
+      </Grid>
+
+      <Grid ColumnDefinitions="130,*" RowDefinitions="Auto,Auto" RowSpacing="6">
+        <TextBlock Grid.Row="0" Text="Site" VerticalAlignment="Center" />
+        <StackPanel Grid.Row="0" Grid.Column="1" Spacing="2">
+          <TextBox Text="{Binding SitePicker.SearchText, Mode=TwoWay}"
+                   PlaceholderText="Search stable sites"
+                   IsEnabled="{Binding CanEditForm}"
+                   automation:AutomationProperties.Name="Occupation-exchange site search" />
+          <ComboBox x:Name="siteId"
+                    ItemsSource="{Binding SitePicker.FilteredOptions}"
+                    SelectedItem="{Binding SitePicker.Selected, Mode=TwoWay}"
+                    IsEnabled="{Binding CanEditForm}"
+                    automation:AutomationProperties.Name="Occupation-exchange site">
+            <ComboBox.ItemTemplate>
+              <DataTemplate>
+                <TextBlock Text="{Binding DisplayName}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+        </StackPanel>
+        <TextBlock Grid.Row="1" Grid.Column="1"
+                   Text="{Binding SiteError}"
+                   IsVisible="{Binding HasSiteError}"
+                   Foreground="{DynamicResource Mocassin.ErrorForeground}"
+                   TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Occupation-exchange site error" />
+      </Grid>
+
+      <Grid ColumnDefinitions="130,*" RowDefinitions="Auto,Auto" RowSpacing="6">
+        <TextBlock Grid.Row="0" Text="Source particle" VerticalAlignment="Center" />
+        <StackPanel Grid.Row="0" Grid.Column="1" Spacing="2">
+          <TextBox Text="{Binding SourcePicker.SearchText, Mode=TwoWay}"
+                   PlaceholderText="Search the site's particles"
+                   IsEnabled="{Binding CanEditForm}"
+                   automation:AutomationProperties.Name="Occupation-exchange source search" />
+          <ComboBox x:Name="sourceParticleId"
+                    ItemsSource="{Binding SourcePicker.FilteredOptions}"
+                    SelectedItem="{Binding SourcePicker.Selected, Mode=TwoWay}"
+                    IsEnabled="{Binding CanEditForm}"
+                    automation:AutomationProperties.Name="Occupation-exchange source particle">
+            <ComboBox.ItemTemplate>
+              <DataTemplate>
+                <TextBlock Text="{Binding DisplayName}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+        </StackPanel>
+        <TextBlock Grid.Row="1" Grid.Column="1"
+                   Text="{Binding SourceError}"
+                   IsVisible="{Binding HasSourceError}"
+                   Foreground="{DynamicResource Mocassin.ErrorForeground}"
+                   TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Occupation-exchange source error" />
+      </Grid>
+
+      <Grid ColumnDefinitions="130,*" RowDefinitions="Auto,Auto" RowSpacing="6">
+        <TextBlock Grid.Row="0" Text="Target particle" VerticalAlignment="Center" />
+        <StackPanel Grid.Row="0" Grid.Column="1" Spacing="2">
+          <TextBox Text="{Binding TargetPicker.SearchText, Mode=TwoWay}"
+                   PlaceholderText="Search the site's particles"
+                   IsEnabled="{Binding CanEditForm}"
+                   automation:AutomationProperties.Name="Occupation-exchange target search" />
+          <ComboBox x:Name="targetParticleId"
+                    ItemsSource="{Binding TargetPicker.FilteredOptions}"
+                    SelectedItem="{Binding TargetPicker.Selected, Mode=TwoWay}"
+                    IsEnabled="{Binding CanEditForm}"
+                    automation:AutomationProperties.Name="Occupation-exchange target particle">
+            <ComboBox.ItemTemplate>
+              <DataTemplate>
+                <TextBlock Text="{Binding DisplayName}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+        </StackPanel>
+        <TextBlock Grid.Row="1" Grid.Column="1"
+                   Text="{Binding TargetError}"
+                   IsVisible="{Binding HasTargetError}"
+                   Foreground="{DynamicResource Mocassin.ErrorForeground}"
+                   TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Occupation-exchange target error" />
+      </Grid>
+
+      <Grid ColumnDefinitions="130,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="6">
+        <TextBlock Grid.Row="0" Text="Site default" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="0" Grid.Column="1"
+                   x:Name="siteDefault"
+                   Text="{Binding SiteDefaultText}"
+                   automation:AutomationProperties.Name="Occupation-exchange site default" />
+        <TextBlock Grid.Row="1" Text="Charge delta" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="1" Grid.Column="1"
+                   x:Name="chargeDelta"
+                   Text="{Binding ChargeDeltaText}"
+                   automation:AutomationProperties.Name="Occupation-exchange charge delta" />
+        <TextBlock Grid.Row="2" Text="Usage" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="2" Grid.Column="1"
+                   x:Name="usage"
+                   Text="{Binding UsageText}"
+                   automation:AutomationProperties.Name="Occupation-exchange usage" />
+      </Grid>
+
+      <Border Classes="banner-warning"
+              Padding="8"
+              IsVisible="{Binding HasSourceDefaultWarning}">
+        <TextBlock Text="{Binding SourceDefaultWarning}"
+                   TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Occupation-exchange source-not-default advisory" />
+      </Border>
+
+      <Border Classes="banner-warning"
+              Padding="8"
+              IsVisible="{Binding HasChargedVacancyWarning}">
+        <TextBlock Text="{Binding ChargedVacancyWarning}"
+                   TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Occupation-exchange charged-vacancy advisory" />
+      </Border>
+
+      <TextBlock Text="{Binding ConflictMessage}"
+                 IsVisible="{Binding HasConflict}"
+                 Foreground="{DynamicResource Mocassin.WarningForeground}"
+                 TextWrapping="Wrap" />
+      <TextBlock Text="{Binding ErrorMessage}"
+                 IsVisible="{Binding HasError}"
+                 Foreground="{DynamicResource Mocassin.ErrorForeground}"
+                 TextWrapping="Wrap"
+                 automation:AutomationProperties.Name="Occupation-exchange inline error" />
+
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <Button Content="Apply"
+                Command="{Binding ApplyCommand}"
+                automation:AutomationProperties.Name="Apply occupation-exchange changes" />
+        <Button Content="Revert"
+                Command="{Binding RevertCommand}"
+                automation:AutomationProperties.Name="Revert occupation-exchange changes" />
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

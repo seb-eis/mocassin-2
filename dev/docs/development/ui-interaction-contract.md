@@ -353,7 +353,9 @@ An editor added later must satisfy all of the following before it is done:
    deterministic tunnel `KeyDown` handler is the fallback if one-shot navigation does not produce that. `Enter`
    on a focused row opens or focuses the detail, double-click is the same action, `Escape` reverts an
    uncommitted form, `Ctrl+N` adds through the selection-card footer's **Add** command, `Delete` removes after
-   confirmation, and `Ctrl+D` duplicates (24A framework).
+   confirmation, and `Ctrl+D` duplicates (24A framework). A read-only-by-nature master-detail document disables
+   those paths through `CanAdd`/`IsReadOnlyObject`; the 25B1 default building block keeps the shared Add footer
+   disabled and `Enter` opens/focuses its read-only detail's first enabled link.
 9. The model-editor card rhythm is 4 px: the shared document tab content host and editor vertical inset give a
    uniform 4 px outer inset, stacked cards are 4 px apart, and the table/detail splitter track is 4 px. The
    table keeps its 280 px column minimum, and the splitter keeps its focus and keyboard behaviour.
@@ -387,6 +389,7 @@ An editor added later must satisfy all of the following before it is done:
 | List/tree `Enter` activation, single-line commit, multiline opt-out when the first multiline editor lands | PR-fast headless |
 | Editor selection surface is one tab stop; `Home`/`End` + `Tab` reaches the Add footer then the detail; row activation | PR-fast headless |
 | Site-energy matrix is one tab stop; `Enter`/`F2`/`Escape`, arrows, copy/paste, and cell focus | PR-fast headless |
+| Lattice tables are one tab stop; the read-only building-block `Enter` focuses its first enabled link; exchange raw-id pickers focus by diagnostic property | PR-fast headless |
 | Splitter names, roles, focus indicator, and the 4 px model-editor splitter | PR-fast headless |
 | Shell appearance after the layout change | PR-medium screenshot baselines |
 

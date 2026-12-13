@@ -114,6 +114,7 @@ internal sealed class ModelUsageIndex
         AddSetSiteUses();
         AddSiteUses();
         AddEnergyUses();
+        AddJobTemplateUses();
     }
 
     private void AddParticleSetMembers()
@@ -330,15 +331,66 @@ internal sealed class ModelUsageIndex
 
         foreach (var doping in project.Dopings)
         {
+            // The doping editor arrives in 25B2; until then the entry names the dependent but cannot navigate.
             var entry = new ModelUsageEntry(
                 ModelObjectRef.Doping(doping.Id),
                 ModelUsageKind.Doping,
                 doping.Name,
-                "Doping");
+                "Doping",
+                IsNavigable: false);
             AddDopingUse(doping.PrimaryExchangeId, entry);
             if (doping.DependentExchangeId is { } dependent)
             {
                 AddDopingUse(dependent, entry);
+            }
+        }
+    }
+
+    private void AddJobTemplateUses()
+    {
+        foreach (var template in project.JobTemplates)
+        {
+            var referencedDopings = new HashSet<DopingId>();
+            if (template.Collections is not { IsDefaultOrEmpty: false } collections)
+            {
+                continue;
+            }
+
+            foreach (var collection in collections)
+            {
+                if (collection?.Configs is not { IsDefaultOrEmpty: false } configs)
+                {
+                    continue;
+                }
+
+                foreach (var config in configs)
+                {
+                    if (config?.Dopings is not { IsDefaultOrEmpty: false } dopings)
+                    {
+                        continue;
+                    }
+
+                    foreach (var value in dopings)
+                    {
+                        if (value is not null)
+                        {
+                            referencedDopings.Add(value.DopingId);
+                        }
+                    }
+                }
+            }
+
+            foreach (var dopingId in referencedDopings)
+            {
+                Add(
+                    ModelObjectRef.Doping(dopingId),
+                    new ModelUsageEntry(
+                        ModelObjectRef.JobTemplate(template.Id),
+                        ModelUsageKind.JobTemplate,
+                        template.Name,
+                        "Job template (via doping)",
+                        IsBlocking: false,
+                        IsNavigable: false));
             }
         }
     }

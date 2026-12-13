@@ -33,7 +33,7 @@ or `.mcs` files.
 - **Current state:** steps 00–15, spec 16 slices 1–3 (the KMC cycle engine, pre-run, main run loop, aborts, live
   statistics, and direct KMC resume), spec 17 slices 17A and 17B (the MMC cycle and run/instrumentation), spec 18
   slice 18A (the neutral `.mcs` document, reader/writer, validation, atomic writer, and solver file sinks), GUI
-  specs 23A, 23B, 24A, and 24B slices 1–6, and spec 25 slices 25A1, 25A2, and 25A3 are implemented: the model,
+  specs 23A, 23B, 24A, and 24B slices 1–6, and spec 25 slices 25A1, 25A2, 25A3, and 25B1 are implemented: the model,
   compilation, package, and CLI; the Rust solver foundation, simulation context, energy engine, KMC run loop, and solver-side
   resume contract; the MMC cycle/selection/two-site exchange/acceptance/counter engine and the MMC run loop,
   break check, energy samples, statistics, progress, and in-memory state snapshot; the neutral `.mcs` state
@@ -47,9 +47,11 @@ or `.mcs` files.
   filters, radial shell, and advisory cost panel; the 25A2 cluster editor, cluster geometry/mini preview,
   permutation preview, and the shared advisory/compiled cost preview; and the 25A3 site-energy form with the
   shared editable matrix, paging/filters, row/column zero, TSV paste, full-snapshot CSV, invalid-card repair,
-  Problems cell focus, usage, and inspector. Spec 17 slice 17C MMC resume, spec 18B
-  `FileStateSource`/resume adapters and 18C derived transport statistics/output, the Step 19 CLI/HPC run path, and
-  spec 25B (lattice) and 25C (simulations) are the next implementation work. Spec 25A is complete. Spec 24B slices
+  Problems cell focus, usage, and inspector; and the 25B1 read-only default building block plus the editable
+  occupation exchanges with filtered raw-id pickers, charge delta, usage, inline lattice diagnostics, and
+  undo/redo. Spec 17 slice 17C MMC resume, spec 18B `FileStateSource`/resume adapters and 18C derived transport
+  statistics/output, the Step 19 CLI/HPC run path, spec 25B2 (dopings/lattice preview), and 25C (simulations) are
+  the next implementation work. Spec 25A is complete and 25B1 is implemented. Spec 24B slices
   1–6 are complete. The 25A energy surfaces also
   include the filter/cluster corrections: same-site filters are valid, `ENM002` is retired, duplicate/ring checks
   use raw geometry while periodic images stay distinct, cluster offsets are direct fractional entries with inferred
