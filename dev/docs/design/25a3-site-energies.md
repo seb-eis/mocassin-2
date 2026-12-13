@@ -165,8 +165,9 @@ Alternatives rejected:
   `ParticleSetId` if desired. The site row still shows cells for its valid custom members. The maximum legal
   custom-particle count is 63, so a page is at most 50 × 63 cells. `SiteEnergyCsvTests.VoidSetIsNeverAColumn`
   exercises the pure formatter directly for the no-`∅` header (export is disabled while the card is non-empty)
-  and separately asserts the export command is disabled; `SiteEnergyNavigationTests.VoidSetCardLinksToParticleSets`
-  asserts the repair document.
+  and separately asserts the export command is disabled. `SiteEnergyEditorTests` asserts the site row and its
+  valid custom member remain in the matrix; only the void member is excluded from the union/CSV.
+  `SiteEnergyNavigationTests.VoidSetCardLinksToParticleSets` asserts the repair document.
 - **Selection and navigation:** the selected site is the base `Table.SelectedRow`; the matrix derives its row
   selection from it. The active particle is separate. A navigation request clears the name/stability/non-zero
   filters when they would hide the target site, pages to it, selects the site, chooses the requested particle if
@@ -269,15 +270,21 @@ Expected file additions/changes:
   It returns false only for its own `PendingLocalCellCommit`; every other `Edited`/`Undo`/`Redo` returns true.
   This is the seam that lets a cell commit skip the structural matrix/table rebuild while the coordinator's
   single write path and `ProjectChanged(Edited)` notification stay unchanged. When the hook is false the base
-  handler still calls `RefreshDiagnostics`/`RefreshCommands`; it skips only `Reload`.
+  handler calls the private `RefreshDiagnostics`/`RefreshCommands` directly in the `ProjectChanged` partial
+  (same class) and skips only `Reload`;
+  `SiteEnergyRefreshTests.LocalCellCommitRefreshesDiagnosticsAndCommandsWithoutReload` pins that refresh so a
+  removed call fails.
 - A cell commit calls `Coordinator.Apply("Set site energy", (editor, project) =>
   editor.SetSiteEnergies(project, replacementSet))` inside that scope. The replacement is the site's current
   sparse set with the target particle replaced or removed, sorted by particle id. The scope is cleared in a
-  `finally`. Because the coordinator validates the whole project, a cell edit is disabled while the Invalid
-  entries card is non-empty: `ENM014`/`ENM015` entries are errors and would reject the edit, and an `ENM016`
-  warning would be accepted and could be silently dropped by the site replacement. `IMatrixEditHandler.IsCellEditable`
-  returns false for every cell in that state, and the card's remove-all is the only enabled edit. After the card
-  is clear, the edit is available.
+  `finally`. A cell edit is disabled while the Invalid entries card is non-empty. The reason differs by code:
+  `ENM014`/`ENM015` entries are errors and would reject the coordinator candidate if left in place; an `ENM016`
+  warning is not rejected, and `SetSiteEnergies` stores the site's replacement set unchanged, so an `ENM016`
+  entry for another particle is preserved by a cell edit. The forbidden cell itself is disabled, so a cell edit
+  cannot target it. `ENM016` is still in the card and the gate because the card is the single explicit repair
+  surface and a full-array bulk/canonical replacement would omit the warning; the uniform matrix gate keeps that
+  removal explicit. `IMatrixEditHandler.IsCellEditable` returns false for every cell in that state, and the
+  card's remove-all is the only enabled edit. After the card is clear, the edit is available.
 - A bulk action builds the complete canonical `ImmutableArray<SiteEnergySet>` in `SiteEnergyTable` and calls
   `Coordinator.Apply(description, (editor, project) => editor.ReplaceSiteEnergies(project, array))`. Every
   full-array bulk command (`ClearRow`, `ClearColumn`, paste, import) is disabled while the Invalid entries card is
@@ -652,8 +659,8 @@ The form hosts a read-only card above/below the matrix listing every stored entr
 - forbidden-occupancy entry (site, particle, value, `ENM016`);
 - invalid occupation set containing the implicit void (site, set members; primary link to the Particle sets
   document `model.particleSets`, `ModelEditorDomains.ParticleSet` object id = the set id, secondary link to the
-  Sites document for the site's set reference; the set is excluded from the used-particle union and CSV header,
-  and its site row still shows its valid custom cells).
+  Sites document for the site's set reference; only the void member is excluded from the used-particle union and
+  CSV header, and its site row still shows its valid custom cells).
 
 The card is informational except for one action, **Remove all invalid site-energy entries**. The action is
 enabled only when `CanEdit` is true and at least one invalid site-energy entry exists (a void-set-only card
@@ -869,7 +876,7 @@ coordinator headlessly.
 | `App.Tests/Editors/Energy/SiteEnergyUsageIndexTests.cs` | template override attributed to `SiteEnergySet(siteId)`, non-blocking/non-navigable, site deletion still blocked, no-set default override visible |
 | `App.Tests/Editors/Energy/SiteEnergyInspectorTests.cs` | selected-site and whole-table stats, barrier count, template names, invalid count |
 | `App.Tests/Editors/Energy/SiteEnergyUndoTests.cs` | one entry per cell/row/column/paste/import, undo/redo values, save point, no-op |
-| `App.Tests/Editors/Energy/SiteEnergyRefreshTests.cs` | `Saved` no rebuild; `Edited`/`Undo`/`Redo` selection preservation; local cell commit updates one cell and skips the structural reload; `Replaced` clear; pending import/open editor discarded on foreign change |
+| `App.Tests/Editors/Energy/SiteEnergyRefreshTests.cs` | `Saved` no rebuild; `Edited`/`Undo`/`Redo` selection preservation; local cell commit updates one cell and skips the structural reload; `LocalCellCommitRefreshesDiagnosticsAndCommandsWithoutReload` proves the skip branch still refreshes diagnostics/commands; `Replaced` clear; pending import/open editor discarded on foreign change |
 | `App.Tests/Editors/Energy/SiteEnergyReadOnlyTests.cs` | edit/paste/clear/import and the invalid-card remove-all disabled, matrix read-only/not focusable, coordinator not called; export allowed only when the invalid card is empty and disabled with invalid data; banner |
 | `App.Tests/Editors/Energy/SiteEnergyAccessibilityTests.cs` | names on matrix/rows/columns/cells, text legend, keyboard-only cell edit, no colour-only state |
 | `App.Tests/Editors/Energy/SiteEnergyEditorAcceptanceTests.cs` | ceria end-to-end, undo/redo across cell, row/column, paste, import |
@@ -974,3 +981,19 @@ These are decided, not deferred; the reviewer should check they are the right tr
    is non-empty; the card's single remove-all action is the explicit repair surface and lists what it removes. A
    per-entry clear cannot be allowed while another invalid entry exists because the coordinator validates the
    whole project. Editing resumes after the card is clear.
+
+## 13. Implementation clarifications (round-3 review)
+
+- **`ShouldReload` skip branch.** The private `RefreshDiagnostics`/`RefreshCommands` are called directly from the
+  `ModelEditorViewModel.ProjectChanged` partial when `ShouldReload` is false; only `Reload` is skipped. The named
+  `SiteEnergyRefreshTests.LocalCellCommitRefreshesDiagnosticsAndCommandsWithoutReload` fails if that refresh is
+  removed.
+- **`ENM016` rationale.** `ENM016` is a warning, not a rejection. `SetSiteEnergies` stores the replacement set
+  unchanged, and `SiteEnergyTable.SetCell` copies the site's other entries, so a cell edit preserves an `ENM016`
+  entry for another particle; the forbidden cell is disabled so a cell edit cannot target it. The card includes
+  `ENM016` and the gate covers it because the card is the single explicit repair surface and a full-array
+  bulk/canonical replacement would omit the warning. The uniform gate keeps that removal explicit rather than
+  claiming a cell edit would drop it.
+- **Void wording.** Only the void member is excluded from the used-particle union and CSV header; the site row
+  and its valid custom members remain. The void test asserts the row/custom member, not just the missing `∅`
+  column.
