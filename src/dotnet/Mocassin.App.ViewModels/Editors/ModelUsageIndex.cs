@@ -410,6 +410,19 @@ internal sealed class ModelUsageIndex
                         IsBlocking: false,
                         IsNavigable: false));
             }
+
+            foreach (var siteOverride in template.SiteEnergyOverrides)
+            {
+                Add(
+                    ModelObjectRef.SiteEnergySet(siteOverride.SiteId),
+                    new ModelUsageEntry(
+                        ModelObjectRef.ParameterizationTemplate(template.Id),
+                        ModelUsageKind.ParameterizationTemplate,
+                        template.Name,
+                        "Parameterization template (site-energy override)",
+                        IsBlocking: false,
+                        IsNavigable: false));
+            }
         }
     }
 

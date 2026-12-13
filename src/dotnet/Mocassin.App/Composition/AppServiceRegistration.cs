@@ -16,6 +16,7 @@ using Mocassin.App.ViewModels.Editors.Navigation;
 using Mocassin.App.ViewModels.Editors.Dummies;
 using Mocassin.App.ViewModels.Editors.Energy;
 using Mocassin.App.ViewModels.Editors.Energy.Clusters;
+using Mocassin.App.ViewModels.Editors.Energy.SiteEnergies;
 using Mocassin.App.ViewModels.Editors.Particles;
 using Mocassin.App.ViewModels.Editors.Sets;
 using Mocassin.App.ViewModels.Editors.Sites;
@@ -143,6 +144,7 @@ internal static class AppServiceRegistration
         services.AddSingleton<IModelEditorFactory, EnergyStableEditorViewModelFactory>();
         services.AddSingleton<IModelEditorFactory, EnergyUnstableEditorViewModelFactory>();
         services.AddSingleton<IModelEditorFactory, EnergyClustersEditorViewModelFactory>();
+        services.AddSingleton<IModelEditorFactory, EnergySiteEnergiesEditorViewModelFactory>();
 
         // One navigation provider, explorer root, and command registrar per descriptor set. The sets are disjoint,
         // so NavigationService's duplicate-domain check passes and 24A commands are registered by their own

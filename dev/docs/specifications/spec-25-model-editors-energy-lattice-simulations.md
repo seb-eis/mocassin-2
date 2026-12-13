@@ -185,6 +185,16 @@ matrix control, not a general table. No Avalonia `DataGrid`, `TreeDataGrid` Pro,
 - Zero-field/modulus mismatch and missing transitions are caught inline.
 - Undo/redo works across all edits.
 
+## Implementation status (25A3)
+
+25A1, 25A2, and 25A3 are implemented. 25A is complete: the stable/unstable environments, clusters, and the
+site-energy form with the shared editable matrix control, 50-site paging/filters, row/column zero, TSV paste,
+full-snapshot CSV import/export, non-zero/unstable-barrier highlighting, `ENM014`/`ENM015`/`ENM016` validation,
+the invalid-entries card (including duplicate sets and void), the explicit remove-all repair, descriptor/
+navigation/Problems focus, `ModelUsageIndex` template usage, and inspector statistics. The 25A3 acceptance is
+`SiteEnergyEditorAcceptanceTests` on the ceria sample. 25B (lattice) and 25C (simulations) remain specified but
+not implemented; the 25A test-strategy table is unchanged by this status note.
+
 ## Test strategy
 
 | Test | Assertion |

@@ -75,13 +75,14 @@ resolved stability coding, 2D projection, and synchronous path gate, the MMC-tra
 explanation and exchange-matrix preview, the transition summary plus real-compiler rule preview, and the final
 acceptance tutorial and release checks. Spec 24B is complete. Spec 25 slice 25A1 is the stable/unstable energy
 environments, filters, radial shell, and advisory cost-panel foundation; 25A2 is the cluster editor, cluster
-geometry/mini preview, permutation preview, and the shared advisory/compiled cost preview. 25A1/25A2 also include
-the energy-editor corrections: same-site filters are valid, `ENM002` is retired, duplicate/ring checks compare raw
-geometry while periodic images remain distinct, cluster offsets are direct fractional entries with inferred sites,
-and the add form clears the stale table selection. 25A3 (site energies/matrix/CSV and site-energy
-navigation/usage/inspector), 25B (lattice), and 25C (simulations) are specified but not implemented; the 24B
-read-only matrix now shares the `MatrixViewModel`/`MatrixControl` with the later 25A3 editable mode. Specs 18–22
-and 26–31 are specified but not implemented.
+geometry/mini preview, permutation preview, and the shared advisory/compiled cost preview; 25A3 is the site-energy
+form, shared editable matrix, paging/filters, row/column zero, TSV paste, full-snapshot CSV, invalid-card gate and
+repair, Problems navigation, usage, and inspector. 25A1/25A2/25A3 also include the energy-editor corrections:
+same-site filters are valid, `ENM002` is retired, duplicate/ring checks compare raw geometry while periodic images
+remain distinct, cluster offsets are direct fractional entries with inferred sites, and the add form clears the
+stale table selection. Spec 25A is complete. 25B (lattice) and 25C (simulations) are specified but not
+implemented; the 24B read-only matrix shares the `MatrixViewModel`/`MatrixControl` with the 25A3 editable mode.
+Specs 18–22 and 26–31 are specified but not implemented.
 
 The superseded combined steps 23 and 24 were split into the dependency-ordered A/B pairs shown above; no separate
 specification page exists for the combined step.

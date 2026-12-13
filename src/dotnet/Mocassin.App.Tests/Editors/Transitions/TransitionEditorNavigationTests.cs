@@ -34,7 +34,9 @@ public sealed class TransitionEditorNavigationTests
         Assert.Equal(
             ["stateChange", "stateChangeGroup", "chain", "kineticTransition", "metropolisTransition"],
             transitions);
-        Assert.Equal(["stableEnvironment", "unstableEnvironment", "cluster"], energy);
+        Assert.Equal(
+            ["stableEnvironment", "unstableEnvironment", "cluster", "siteEnergySet"],
+            energy);
         Assert.Empty(model.Intersect(transitions, StringComparer.Ordinal));
         Assert.Empty(model.Intersect(energy, StringComparer.Ordinal));
         Assert.Empty(transitions.Intersect(energy, StringComparer.Ordinal));

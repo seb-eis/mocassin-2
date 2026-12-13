@@ -254,6 +254,19 @@ internal static class ModelEditorDomains
         "cluster");
 
     /// <summary>
+    /// Gets the site-energy editor descriptor.
+    /// </summary>
+    public static ModelEditorDescriptor SiteEnergiesEditor { get; } = new(
+        SiteEnergySet,
+        DocumentKinds.ModelEnergySiteEnergies,
+        "Site energies",
+        "No sites yet — add reference sites before assigning site energies.",
+        "site-energy set")
+    {
+        Shape = ModelEditorDocumentShape.Form,
+    };
+
+    /// <summary>
     /// Gets the implemented energy descriptors in explorer order.
     /// </summary>
     public static IReadOnlyList<ModelEditorDescriptor> AllEnergy { get; } =
@@ -261,6 +274,7 @@ internal static class ModelEditorDomains
         StableEnvironmentEditor,
         UnstableEnvironmentsEditor,
         ClustersEditor,
+        SiteEnergiesEditor,
     ];
 
     /// <summary>
