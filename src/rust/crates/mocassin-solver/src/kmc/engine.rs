@@ -19,7 +19,6 @@ use crate::energy::{
     EnergyEngine, MAX_PATH_NODES, TransitionEnergies, acceptance_exponential, resolve_rule_path,
 };
 
-use super::clock::Clock;
 use super::error::KmcError;
 use super::outcome::{
     CycleOutcome, KmcAbort, KmcGoals, KmcOutcome, KmcPhase, KmcSummary, SelectedJump,
@@ -31,6 +30,8 @@ use super::selection::draw_selection;
 use super::sink::{StatePhase, StateSink, StateSnapshot};
 use super::statistics::{JUMP_HISTOGRAM_BINS, StatisticsCollector};
 use super::trace::{CycleTrace, TraceSink};
+use crate::clock::Clock;
+use crate::write_targets::TargetCursor;
 
 const NO_GLOBAL_TRACKER: u8 = 0xFF;
 
@@ -1062,72 +1063,6 @@ impl Boundary {
             mcs_rate,
             cycle_rate,
         }
-    }
-}
-
-/// The cumulative-MCS cursor over the `writeOutCount` targets.
-#[derive(Clone, Copy, Debug)]
-struct TargetCursor {
-    next_index: u64,
-    count: u64,
-    base: u64,
-    span: u64,
-    total: u64,
-    last: u64,
-}
-
-impl TargetCursor {
-    fn new(base: u64, total: u64, write_out_count: u32, mcs: u64) -> Self {
-        let count = u64::from(write_out_count);
-        let mut cursor = Self {
-            next_index: 1,
-            count,
-            base,
-            span: total.saturating_sub(base),
-            total,
-            last: mcs,
-        };
-        while cursor.next_index <= cursor.count {
-            let target = cursor.value(cursor.next_index);
-            if target >= cursor.total {
-                cursor.next_index = cursor.count.saturating_add(1);
-                break;
-            }
-            if target > mcs {
-                break;
-            }
-            cursor.last = target;
-            cursor.next_index += 1;
-        }
-        cursor
-    }
-
-    fn next(&mut self, mcs: u64) -> Option<u64> {
-        loop {
-            if self.next_index > self.count {
-                return None;
-            }
-            let target = self.value(self.next_index);
-            if target >= self.total {
-                self.next_index = self.count.saturating_add(1);
-                return None;
-            }
-            if target > mcs {
-                return None;
-            }
-            self.next_index += 1;
-            if target <= self.last {
-                continue;
-            }
-            self.last = target;
-            return Some(target);
-        }
-    }
-
-    fn value(&self, index: u64) -> u64 {
-        let numerator = u128::from(index) * u128::from(self.span);
-        let denominator = u128::from(self.count) + 1;
-        self.base + (numerator / denominator) as u64
     }
 }
 

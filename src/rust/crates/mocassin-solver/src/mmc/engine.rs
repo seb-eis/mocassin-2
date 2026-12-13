@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-//! The 17A Metropolis Monte Carlo cycle engine.
+//! The Metropolis Monte Carlo cycle engine and its 17B construction plans.
 
 use core::mem::size_of;
 use std::sync::Arc;
@@ -13,10 +13,21 @@ use crate::context::{
 };
 use crate::energy::{EnergyEngine, acceptance_exponential};
 
+use super::break_check::{BreakCheck, BreakStatus, BreakWarnings};
 use super::error::MmcError;
 use super::outcome::{MmcCycleOutcome, MmcGoals, MmcOutcome};
 use super::rules::MmcRuleIndex;
 use super::selection;
+use super::statistics::MmcStatistics;
+
+/// The immutable run settings copied from the job at construction.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct MmcRunSettings {
+    pub(super) no_saving: bool,
+    pub(super) write_out_count: u32,
+    pub(super) time_limit_s: Option<u64>,
+    pub(super) min_success_rate: Option<f64>,
+}
 
 /// The options of one MMC engine construction.
 ///
@@ -42,24 +53,26 @@ impl Default for MmcOptions {
     }
 }
 
-/// The 17A Metropolis Monte Carlo cycle engine over one MMC simulation context.
+/// The Metropolis Monte Carlo cycle and run engine over one MMC simulation context.
 ///
-/// The engine owns the MMC selection pool and the active-MMC rule index. It draws a member/direction, a uniform
-/// offset cell, resolves the two-site path, evaluates the exchange with the shared energy engine, applies the
-/// Metropolis rule, and commits accepted exchanges through the shared `apply_exchange`.
-///
-/// The run loop, break check, energy samples, statistics, and state sink are 17B and are not part of this type
-/// yet. `MmcGoals`, `MmcAbort`, and `MmcSummary` are landed early so the public types do not move between
-/// slices.
+/// The engine owns the MMC selection pool, the active-MMC rule index, the run settings, the break check, and
+/// the statistics. `run_cycle` is the deterministic cycle; `run` owns blocks, aborts, progress, samples, and
+/// state writes.
 #[derive(Debug)]
 pub struct MmcEngine<'a> {
-    ctx: &'a mut SimulationContext,
-    model: Arc<ParameterizedModel>,
-    rules: MmcRuleIndex,
-    selection: SelectionPools,
-    goals: MmcGoals,
-    use_fast_exp: bool,
-    terminal_zero_selectable: bool,
+    pub(super) ctx: &'a mut SimulationContext,
+    pub(super) model: Arc<ParameterizedModel>,
+    pub(super) rules: MmcRuleIndex,
+    pub(super) selection: SelectionPools,
+    pub(super) settings: MmcRunSettings,
+    pub(super) stats: MmcStatistics,
+    pub(super) break_check: Option<BreakCheck>,
+    pub(super) pending_break_warnings: BreakWarnings,
+    pub(super) break_warnings: u8,
+    pub(super) goals: MmcGoals,
+    pub(super) terminal_equilibrium: bool,
+    pub(super) terminal_zero_selectable: bool,
+    pub(super) use_fast_exp: bool,
 }
 
 impl<'a> MmcEngine<'a> {
@@ -81,12 +94,29 @@ impl<'a> MmcEngine<'a> {
         if ctx.origin == ContextOrigin::Resumed {
             return Err(ContextError::InvalidInput {
                 what: "MMC resume",
-                detail: "MMC resume is not implemented in 17A; Step 18/19 own the resume payload"
+                detail: "MMC resume is not implemented in 17B; Step 18/19 own the resume payload"
                     .to_owned(),
             }
             .into());
         }
         validate_options(&options)?;
+
+        let mobile_count = u64::from(ctx.lattice.mobile_count());
+        let goals = compute_goals(ctx, mobile_count)?;
+        let settings = MmcRunSettings {
+            no_saving: ctx.job.settings.flags.contains(SolverJobFlags::NO_SAVING),
+            write_out_count: ctx.job.settings.write_out_count,
+            time_limit_s: ctx.job.settings.time_limit_s,
+            min_success_rate: ctx.job.settings.min_success_rate,
+        };
+        let stats = MmcStatistics::new(
+            goals.target_mcs,
+            goals.cycles_per_block,
+            mobile_count,
+            ctx.job.settings.result_sample_mcsp,
+            options.max_energy_samples,
+        )?;
+        let break_check = build_break_check(ctx, mobile_count, options)?;
 
         let model = Arc::clone(&ctx.job.model);
         let rules = MmcRuleIndex::build(ctx, &model)?;
@@ -114,7 +144,6 @@ impl<'a> MmcEngine<'a> {
             Err(error) => return Err(error.into()),
         };
 
-        let goals = compute_goals(ctx)?;
         let use_fast_exp = ctx
             .job
             .settings
@@ -126,9 +155,15 @@ impl<'a> MmcEngine<'a> {
             model,
             rules,
             selection,
+            settings,
+            stats,
+            break_check,
+            pending_break_warnings: BreakWarnings::default(),
+            break_warnings: 0,
             goals,
-            use_fast_exp,
+            terminal_equilibrium: false,
             terminal_zero_selectable: false,
+            use_fast_exp,
         })
     }
 
@@ -142,6 +177,24 @@ impl<'a> MmcEngine<'a> {
     #[must_use]
     pub const fn goals(&self) -> MmcGoals {
         self.goals
+    }
+
+    /// Returns the live MMC statistics and energy samples.
+    #[must_use]
+    pub fn statistics(&self) -> &MmcStatistics {
+        &self.stats
+    }
+
+    /// Returns `true` when the equilibrium break check has fired.
+    #[must_use]
+    pub const fn equilibrium_reached(&self) -> bool {
+        self.terminal_equilibrium
+    }
+
+    /// Returns the number of one-time break-guard warnings emitted by `run` (0-2).
+    #[must_use]
+    pub const fn break_warnings(&self) -> u8 {
+        self.break_warnings
     }
 
     /// Returns the current total selectable direction slots.
@@ -261,7 +314,33 @@ impl<'a> MmcEngine<'a> {
             if self.selection.selectable_jump_count == 0 {
                 self.terminal_zero_selectable = true;
             }
+            if !self.ctx.lattice_energy_ev.is_finite() {
+                return Err(MmcError::Invariant {
+                    what: "MMC lattice energy",
+                });
+            }
             self.bump_counter(particle0, MmcCycleOutcome::Accepted)?;
+            self.stats.record_accepted_delta(delta_ev);
+            if let Some(check) = &mut self.break_check {
+                let lattice_energy_ev = self.ctx.lattice_energy_ev;
+                let status = check.record(delta_ev, lattice_energy_ev);
+                self.pending_break_warnings = self
+                    .pending_break_warnings
+                    .union(check.take_pending_warnings());
+                match status {
+                    BreakStatus::NonFinite => {
+                        return Err(MmcError::Invariant {
+                            what: "MMC break energy",
+                        });
+                    }
+                    BreakStatus::Checked {
+                        equilibrium: true, ..
+                    } => {
+                        self.terminal_equilibrium = true;
+                    }
+                    _ => {}
+                }
+            }
             Ok(MmcOutcome {
                 kind: MmcCycleOutcome::Accepted,
                 selected,
@@ -315,6 +394,7 @@ impl<'a> MmcEngine<'a> {
         if kind == MmcCycleOutcome::Accepted {
             self.ctx.counters.mcs = self.ctx.counters.mcs.saturating_add(1);
         }
+        self.stats.record_cycle(kind);
         Ok(())
     }
 }
@@ -341,8 +421,7 @@ fn validate_options(options: &MmcOptions) -> Result<(), ContextError> {
     Ok(())
 }
 
-fn compute_goals(ctx: &SimulationContext) -> Result<MmcGoals, ContextError> {
-    let mobile_count = u64::from(ctx.lattice.mobile_count());
+fn compute_goals(ctx: &SimulationContext, mobile_count: u64) -> Result<MmcGoals, ContextError> {
     if mobile_count == 0 {
         return Err(ContextError::InvalidInput {
             what: "MMC mobile count",
@@ -365,6 +444,54 @@ fn compute_goals(ctx: &SimulationContext) -> Result<MmcGoals, ContextError> {
         target_mcs,
         cycles_per_block: (target_mcs / 100).max(1),
     })
+}
+
+fn build_break_check(
+    ctx: &SimulationContext,
+    mobile_count: u64,
+    options: MmcOptions,
+) -> Result<Option<BreakCheck>, ContextError> {
+    let Some(tolerance) = ctx.job.settings.break_tolerance else {
+        return Ok(None);
+    };
+    if !tolerance.is_finite() || tolerance < 0.0 {
+        return Err(ContextError::InvalidInput {
+            what: "break_tolerance",
+            detail: "the break tolerance must be finite and non-negative".to_owned(),
+        });
+    }
+    if tolerance == 0.0 {
+        return Ok(None);
+    }
+    let length =
+        ctx.job
+            .settings
+            .break_sample_length_mcsp
+            .ok_or_else(|| ContextError::InvalidInput {
+                what: "MMC break window",
+                detail: "break_sample_length_mcsp must be positive when break_tolerance is set"
+                    .to_owned(),
+            })?;
+    if length == 0 {
+        return Err(ContextError::InvalidInput {
+            what: "MMC break window",
+            detail: "break_sample_length_mcsp must be positive when break_tolerance is set"
+                .to_owned(),
+        });
+    }
+    let window = length.checked_mul(mobile_count).ok_or_else(goal_overflow)?;
+    let interval_mcsp = ctx.job.settings.break_sample_interval_mcsp.unwrap_or(0);
+    let interval = interval_mcsp
+        .checked_mul(mobile_count)
+        .ok_or_else(goal_overflow)?;
+    BreakCheck::new(
+        tolerance,
+        window,
+        interval,
+        options.zero_energy_floor_ev,
+        options.max_break_window_mcs,
+    )
+    .map(Some)
 }
 
 fn round_up_100(value: u64) -> Option<u64> {

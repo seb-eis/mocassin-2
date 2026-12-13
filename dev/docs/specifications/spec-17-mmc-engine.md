@@ -13,13 +13,14 @@ Metropolis acceptance, state application, equilibrium break detection, energy sa
 statistics layout, determinism, and the MMC-specific state shape. Out of scope: KMC normalization and time
 (spec-16), tracking histograms (spec-18), and CLI (spec-19).
 
-**Implementation status — 17A.** The 17A cycle is implemented in `mocassin-solver::mmc`: `MmcEngine::new`,
-`run_cycle`, the engine-owned MMC selection pool, the active-MMC rule index, the two-site `path[1].P` path, the
-shared `EnergyEngine::exchange_energies` evaluation, Metropolis acceptance, `EnergyEngine::apply_exchange`, and the
-per-particle/global counters. `MmcGoals`, `MmcAbort`, and `MmcSummary` types land in 17A; `MmcEngine::run`,
-`MmcStatistics`, `BreakCheck`, energy samples, progress, the state sink, and the `.mcs` shape/reader are
-**17B/17C and are not implemented**. Sections 5–7 below are the 17B contract; the 17A cycle is sections 1–4 and
-8.
+**Implementation status — 17A/17B.** The 17A cycle and the 17B run/instrumentation slice are implemented in
+`mocassin-solver::mmc`: `MmcEngine::new`, `run_cycle`, the engine-owned MMC selection pool, the active-MMC rule
+index, the two-site `path[1].P` path, the shared `EnergyEngine::exchange_energies` evaluation, Metropolis
+acceptance, `EnergyEngine::apply_exchange`, the per-particle/global counters, and the 17B `run` block loop,
+`MmcStatistics`, `BreakCheck`, energy samples, progress, the `MmcStateSnapshot`/`MmcStateSink` seam, and the
+statistics dump formatter. The MMC `.mcs` writer/reader, MMC resume, and the spec-19 CLI/HPC run path remain
+**17C/Step 18/Step 19 and are not implemented**. Sections 5–7 below are the implemented 17B contract; the 17A
+cycle is sections 1–4 and 8.
 
 ### Original reference
 
@@ -45,7 +46,7 @@ per-particle/global counters. `MmcGoals`, `MmcAbort`, and `MmcSummary` types lan
 ### 1. Engine API
 
 ```rust
-pub struct MmcEngine<'a> { /* private: ctx, model Arc, rule index, selection pool, goals, fast-exp flag */ }
+pub struct MmcEngine<'a> { /* private: ctx, model Arc, rule index, selection pool, goals, run settings, statistics, optional break check, warning state, fast-exp flag */ }
 
 pub struct MmcOptions {
     pub max_energy_samples: u64,
@@ -68,24 +69,35 @@ pub struct MmcOutcome {
     pub delta_energy_ev: Option<f64>,
 }
 
-pub enum MmcError { Context(ContextError), NoSelectableDirections, Invariant { what: &'static str } }
+pub enum MmcError { Context(ContextError), NoSelectableDirections, Invariant { what: &'static str }, StateSink(MmcStateSinkError) }
 
 impl MmcEngine<'_> {
     pub fn new(ctx: &mut SimulationContext, options: MmcOptions) -> Result<MmcEngine<'_>, MmcError>;
     pub fn run_cycle(&mut self) -> Result<MmcOutcome, MmcError>;
+    pub fn run(
+        &mut self,
+        cancel: &AtomicBool,
+        progress: &mut dyn MmcProgressSink,
+        state_sink: &mut dyn MmcStateSink,
+        clock: &dyn Clock,
+    ) -> Result<MmcSummary, MmcError>;
     pub fn context(&self) -> &SimulationContext;
+    pub fn statistics(&self) -> &MmcStatistics;
     pub fn goals(&self) -> MmcGoals;
     pub fn selectable_count(&self) -> u64;
+    pub fn equilibrium_reached(&self) -> bool;
+    pub fn break_warnings(&self) -> u8;
 }
 ```
 
 - `run_cycle` is deterministic and allocation-free on its success path. It never calls `tracing`; 17B queues
   break-guard warnings and emits them at a block boundary.
-- **17B adds** `run`, `statistics`, `equilibrium_reached`, `break_warnings`, the state/progress seams, the block
-  loop, break check, energy samples, and the state snapshot. `MmcGoals`/`MmcAbort`/`MmcSummary` types are landed
-  early in 17A; their 17B behaviour is not.
-- `MmcError` 17A variants are `Context` (exit 12/13/15), `NoSelectableDirections` (12), and `Invariant` (13).
-  17B adds the state-sink variant (16). `MmcAbort::EquilibriumReached` is exit 0 with reason `"equilibrium"`,
+- **17B implements** `run`, `statistics`, `equilibrium_reached`, `break_warnings`, the state/progress seams, the
+  block loop, break check, energy samples, and the in-memory state snapshot. `MmcGoals`/`MmcAbort`/`MmcSummary`
+  types landed in 17A.
+- `MmcError` 17A variants are `Context` (exit 12 or 13; `ContextError::Cancelled` is initialization-only and is
+  not reachable from the MMC engine), `NoSelectableDirections` (12), and `Invariant` (13). 17B adds the state-sink
+  variant (16). `MmcAbort::EquilibriumReached` is exit 0 with reason `"equilibrium"`,
   distinct from `"completed"`.
 
 ### 2. Selection and path
@@ -157,7 +169,7 @@ lookup.
 
 ### 5. Break check
 
-**17B contract; not implemented in 17A.** The zero-sum guard is the second documented deviation (O-4).
+**17B contract; implemented.** The zero-sum guard is the second documented deviation (O-4).
 
 - Goal: stop when the system reaches thermal equilibrium or a user-defined sample indicates it.
 - Configuration:
@@ -184,7 +196,7 @@ lookup.
 
 ### 6. Blocks, goals, and aborts
 
-**17B contract; not implemented in 17A.**
+**17B contract; implemented.**
 
 - Goal: `target_mcsp * mobile_count` accepted swaps, rounded up to a multiple of 100.
 - `cycles_per_block = max(1, total_goal / 100)`.
@@ -201,7 +213,7 @@ lookup.
 
 ### 7. Statistics
 
-**17B contract; not implemented in 17A.** The per-particle counter layout and the `MmcGoals`/`MmcSummary` types are
+**17B contract; implemented.** The per-particle counter layout and the `MmcGoals`/`MmcSummary` types are
 landed; the run/statistics behaviour is not.
 
 - Per-particle counters: attempts, accepted, rejected, blocked, start-unstable, end-unstable. The last two remain
@@ -227,14 +239,15 @@ landed; the run/statistics behaviour is not.
   tables; consumes `EnergyEngine` (spec-15) for `exchange_energies` and `apply_exchange`.
 - 17A emits `MmcCycleOutcome`/`MmcOutcome` per cycle. `Accepted` carries the energy delta; `Rejected` carries it
   when an energy was evaluated, and `None` for a no-op.
-- 17B adds `run`, `MmcSummary`, the break check, energy samples, statistics, progress, and the state snapshot.
+- 17B adds (implemented) `run`, `MmcSummary`, the break check, energy samples, statistics, progress, and the
+  in-memory state snapshot. The `.mcs` writer/reader, MMC resume, and spec-19 CLI remain 17C/Step 18/19.
   17C/Step 18 owns the MMC `.mcs` shape/writer/reader; the 17B snapshot carries lattice, counters, goals, energy
   samples, abort reason, and wall time, with no KMC tracker/histogram fields.
 - The abort reason `EquilibriumReached` is distinct from `Completed` in the statistics dump and `solver.json`.
 - No simulated time is written and no normalization factor exists; evaluation must treat MMC transport values as
   `n/a`.
 - Exit codes: 17A emits 12, 13, and 15 (context cancellation is only during initialization); 17B adds 0, 14, 16,
-  and 18.
+  and 18. Exit 15 is not reachable from `run_cycle`/`run`; the block loop treats cancellation as a summary.
 
 ## Acceptance criteria
 
@@ -248,11 +261,13 @@ landed; the run/statistics behaviour is not.
   real ceria acceptance/energy distribution are covered.
 - Energy conservation: the incremental lattice energy equals the full recomputation after accepted swaps.
 
-17B (not implemented):
+17B (implemented):
 - The break check stops a converging system at the configured tolerance.
 - A zero or near-zero lattice energy, and a flat nonzero-energy window, do not cause immediate false equilibrium;
   both guards warn.
 - The run loop, blocks/goals/aborts, energy samples, statistics, progress, and state-write decisions.
+- Evidence: `tests/mmc_run.rs`, `tests/mmc_break_check.rs`, `tests/mmc_statistics.rs`, and
+  `tests/mmc_allocation.rs`; the KMC regression set remains unchanged.
 
 17C/Step 18 (not implemented):
 - MMC state files contain lattice and counters only, with no time or KMC trackers.
@@ -270,7 +285,7 @@ landed; the run/statistics behaviour is not.
 | Boundaries (17A) | Same position, identical particles, zero delta, rule lookup/blocked, swap-only and non-two-node/nonzero-state1 errors |
 | Determinism/allocation (17A) | Same seed trajectory; zero allocations in `run_cycle` |
 | Energy conservation (17A) | Incremental lattice energy equals full recomputation |
-| Break check (17B) | Stops at tolerance; zero-energy and zero-sum guards prevent immediate abort; no false positive on a flat landscape |
+| Break check (17B, implemented) | Stops at tolerance; zero-energy and zero-sum guards prevent immediate abort; no false positive on a flat landscape |
 | State file (17C/Step 18) | MMC layout and offsets; KMC fields absent; round-trip |
 
 ## Dependencies

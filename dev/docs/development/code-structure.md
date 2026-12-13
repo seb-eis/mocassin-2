@@ -151,6 +151,8 @@ crates/mocassin-solver/
   Cargo.toml
   README.md
   src/lib.rs                     # crate entry: module declarations, re-exports, crate docs
+  src/clock.rs                   # shared Clock/SystemClock seam
+  src/write_targets.rs           # shared cumulative-MCS TargetCursor
   src/context/mod.rs             # SimulationContext, InitOutcome, ContextOptions, accessors, cancellation
   src/context/build.rs           # the phased pipeline and the input validation
   src/context/invariants.rs      # the post-build invariant sweep
@@ -168,9 +170,14 @@ crates/mocassin-solver/
   src/context/error.rs
   src/energy/mod.rs              # spec-15 energy engine, exchange, apply_state_change
   src/kmc/                       # spec-16 KMC engine and seams
-  src/mmc/mod.rs                 # spec-17 17A MMC cycle module
-  src/mmc/engine.rs              # MmcEngine::new/run_cycle, goals, counters
-  src/mmc/outcome.rs             # MmcCycleOutcome/MmcOutcome/SelectedExchange and 17B run types
+  src/mmc/mod.rs                 # spec-17 MMC cycle and run module
+  src/mmc/engine.rs              # MmcEngine::new/run_cycle, goals, counters, plan
+  src/mmc/run.rs                 # block loop, aborts, progress, samples, writes
+  src/mmc/break_check.rs         # BreakCheck/BreakStatus/BreakWarnings
+  src/mmc/statistics.rs          # MmcStatistics/MmcEnergySample/dump formatter
+  src/mmc/progress.rs            # MmcProgress/MmcProgressSink
+  src/mmc/sink.rs                # MmcStateSnapshot/MmcStateSink/MmcStateSinkError
+  src/mmc/outcome.rs             # MmcCycleOutcome/MmcOutcome/SelectedExchange and run types
   src/mmc/rules.rs               # active-MMC (collection, StateCode0) rule index
   src/mmc/selection.rs           # member/direction + offset-cell draw
   src/mmc/error.rs
@@ -179,9 +186,10 @@ crates/mocassin-solver/
   benches/context.rs
 ```
 
-The `mmc/` module is separate from `kmc/`: it reuses the shared context, `EnergyEngine`, and helper seams but has
-no time, field, normalization, tracker, or histogram state. 17A owns `engine.rs`/`rules.rs`/`selection.rs`; 17B
-will add `break_check.rs`, `statistics.rs`, `progress.rs`, `sink.rs`, and the run block loop.
+The `mmc/` module is separate from `kmc/`: it reuses the shared context, `EnergyEngine`, `Clock`, and
+`TargetCursor` but has no time, field, normalization, tracker, or histogram state. 17A owns
+`engine.rs`/`rules.rs`/`selection.rs`; 17B adds `run.rs`, `break_check.rs`, `statistics.rs`, `progress.rs`, and
+`sink.rs`. The `.mcs` writer/reader and MMC resume remain 17C/Step 18.
 
 - `context/` is the concept; the submodules name the data they own, not a type kind. `energy` here is the
   *runtime tables and vectors*, not the spec-15 delta engine; spec-15 adds `energy/` as its own concept module.

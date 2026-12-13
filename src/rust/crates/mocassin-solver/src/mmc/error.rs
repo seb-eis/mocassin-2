@@ -6,13 +6,19 @@ use mocassin_types::ExitCode;
 
 use crate::context::ContextError;
 
+use super::sink::MmcStateSinkError;
+
 /// A failure while constructing or running the MMC cycle engine.
 ///
 /// A context data/numerical error is delegated unchanged. A zero-selectable state is a model/data error; an
-/// engine invariant is exit 13. The 17B state-sink variant is added with the run path.
+/// engine invariant is exit 13; a state-sink failure is exit 16.
 #[derive(Debug, thiserror::Error)]
 pub enum MmcError {
-    /// A Step 14 context or Step 15 energy error (exit 12, 13, or 15).
+    /// A Step 14 context or Step 15 energy error (exit 12 or 13).
+    ///
+    /// The MMC cycle and run do not poll cancellation, so `ContextError::Cancelled` (exit 15) is
+    /// initialization-only and is not reachable from this engine; the delegation is retained for type
+    /// completeness.
     #[error(transparent)]
     Context(#[from] ContextError),
     /// No MMC direction is selectable before a cycle or after a state change (exit 12).
@@ -24,6 +30,9 @@ pub enum MmcError {
         /// The invariant that failed.
         what: &'static str,
     },
+    /// The caller's state sink failed (exit 16).
+    #[error("MMC state sink: {0}")]
+    StateSink(#[from] MmcStateSinkError),
 }
 
 impl MmcError {
@@ -34,6 +43,7 @@ impl MmcError {
             Self::Context(error) => error.exit_code(),
             Self::NoSelectableDirections => ExitCode::ModelError,
             Self::Invariant { .. } => ExitCode::InternalError,
+            Self::StateSink(_) => ExitCode::IoError,
         }
     }
 }

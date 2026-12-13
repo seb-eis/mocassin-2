@@ -2,9 +2,18 @@
 
 //! Builders and small fixtures for the Step 17A MMC tests.
 
+use std::collections::VecDeque;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
 
-use mocassin_solver::context::{ContextOptions, ResumePhase, ResumeState, SimulationContext};
+use mocassin_solver::context::{
+    ContextOptions, ParticleCounters, ResumePhase, ResumeState, SimulationContext,
+};
+use mocassin_solver::mmc::{
+    MmcGoals, MmcProgress, MmcProgressSink, MmcStateSink, MmcStateSinkError, MmcStateSnapshot,
+    MmcSummary,
+};
 use mocassin_types::{
     EnergyModel, EnvironmentModel, InitialLattice, JobPackage, JobSettings, JumpCollection,
     JumpCollectionId, JumpDirection, JumpDirectionId, JumpRule, ModelCounts, PairLink, PairTable,
@@ -14,7 +23,7 @@ use mocassin_types::{
 };
 
 use super::energy::one_cell;
-use super::kmc::force_directions;
+use super::kmc::{FailOn, ManualClock, force_directions};
 use super::{initialize, populated_mmc, with_model};
 
 /// Normalizes a populated-MMC job to one cell with the supplied per-position occupation.
@@ -453,4 +462,223 @@ fn toy_job(
         instruction: None,
         doping_info: String::new(),
     }
+}
+
+/// Sets the MMC break-check settings on a job.
+pub fn set_break_settings(
+    job: &mut JobPackage,
+    tolerance: Option<f64>,
+    length_mcsp: Option<u64>,
+    interval_mcsp: Option<u64>,
+) {
+    job.settings.break_tolerance = tolerance;
+    job.settings.break_sample_length_mcsp = length_mcsp;
+    job.settings.break_sample_interval_mcsp = interval_mcsp;
+}
+
+/// Sets the result-sample interval on a job.
+pub fn set_result_sample(job: &mut JobPackage, value: Option<u64>) {
+    job.settings.result_sample_mcsp = value;
+}
+
+/// Sets the write-out count on a job.
+pub fn set_write_out_count(job: &mut JobPackage, value: u32) {
+    job.settings.write_out_count = value;
+}
+
+/// Sets or clears the `NoSaving` job flag.
+pub fn set_no_saving(job: &mut JobPackage, enabled: bool) {
+    job.settings.flags = if enabled {
+        job.settings.flags.union(SolverJobFlags::NO_SAVING)
+    } else {
+        SolverJobFlags::from_bits(job.settings.flags.bits() & !SolverJobFlags::NO_SAVING.bits())
+    };
+}
+
+/// Sets the target MCSP on a job.
+pub fn set_target_mcsp(job: &mut JobPackage, value: u64) {
+    job.settings.target_mcsp = value;
+}
+
+/// Sets the time limit on a job.
+pub fn set_time_limit(job: &mut JobPackage, value: Option<u64>) {
+    job.settings.time_limit_s = value;
+}
+
+/// Sets the minimum success rate on a job.
+pub fn set_min_success_rate(job: &mut JobPackage, value: Option<f64>) {
+    job.settings.min_success_rate = value;
+}
+
+/// One recorded MMC state write.
+#[derive(Clone, Debug)]
+pub struct RecordedMmcWrite {
+    pub reason: &'static str,
+    pub is_final: bool,
+    pub wall_time_s: f64,
+    pub goals: MmcGoals,
+    pub mcs: u64,
+    pub cycles: u64,
+    pub time_s: f64,
+    pub kind: SimulationKind,
+    pub sample_count: usize,
+    pub accepted: u64,
+    pub rejected: u64,
+    pub blocked: u64,
+    pub lattice_energy_ev: f64,
+    pub particles: Vec<ParticleId>,
+    pub counters: Vec<ParticleCounters>,
+}
+
+impl RecordedMmcWrite {
+    fn from_snapshot(snapshot: &MmcStateSnapshot<'_>) -> Self {
+        Self {
+            reason: snapshot.abort_reason,
+            is_final: snapshot.is_final,
+            wall_time_s: snapshot.wall_time_s,
+            goals: snapshot.goals,
+            mcs: snapshot.context.counters.mcs,
+            cycles: snapshot.context.counters.cycles,
+            time_s: snapshot.context.time_s(),
+            kind: snapshot.context.kind,
+            sample_count: snapshot.statistics.energy_samples().len(),
+            accepted: snapshot.statistics.accepted(),
+            rejected: snapshot.statistics.rejected(),
+            blocked: snapshot.statistics.blocked(),
+            lattice_energy_ev: snapshot.context.lattice_energy_ev,
+            particles: snapshot.context.lattice.particles().to_vec(),
+            counters: snapshot.context.counters.per_particle.clone(),
+        }
+    }
+}
+
+/// A recording MMC state sink.
+#[derive(Default)]
+pub struct RecordingMmcStateSink {
+    pub writes: Vec<RecordedMmcWrite>,
+}
+
+impl MmcStateSink for RecordingMmcStateSink {
+    fn write(&mut self, snapshot: MmcStateSnapshot<'_>) -> Result<(), MmcStateSinkError> {
+        self.writes.push(RecordedMmcWrite::from_snapshot(&snapshot));
+        Ok(())
+    }
+}
+
+/// An MMC state sink that fails once at a selected call and then succeeds.
+pub struct FailingMmcStateSink {
+    pub fail_on: FailOn,
+    pub calls: usize,
+    pub attempted_final: bool,
+    pub writes: Vec<RecordedMmcWrite>,
+}
+
+impl FailingMmcStateSink {
+    #[must_use]
+    pub fn new(fail_on: FailOn) -> Self {
+        Self {
+            fail_on,
+            calls: 0,
+            attempted_final: false,
+            writes: Vec::new(),
+        }
+    }
+}
+
+impl MmcStateSink for FailingMmcStateSink {
+    fn write(&mut self, snapshot: MmcStateSnapshot<'_>) -> Result<(), MmcStateSinkError> {
+        self.calls += 1;
+        self.attempted_final |= snapshot.is_final;
+        let fail = match self.fail_on {
+            FailOn::First => self.calls == 1,
+            FailOn::Call(call) => self.calls == call,
+            FailOn::Final => snapshot.is_final,
+        };
+        if fail {
+            return Err(MmcStateSinkError::new(format!(
+                "sink failure at call {} (final={})",
+                self.calls, snapshot.is_final
+            )));
+        }
+        self.writes.push(RecordedMmcWrite::from_snapshot(&snapshot));
+        Ok(())
+    }
+}
+
+/// A no-op MMC state sink.
+#[derive(Default)]
+pub struct NoopMmcStateSink;
+
+impl MmcStateSink for NoopMmcStateSink {
+    fn write(&mut self, _snapshot: MmcStateSnapshot<'_>) -> Result<(), MmcStateSinkError> {
+        Ok(())
+    }
+}
+
+/// A recording MMC progress sink with an optional clock-advance schedule and cancellation trigger.
+pub struct RecordingMmcProgress<'a> {
+    pub entries: Vec<MmcProgress>,
+    pub finished: Option<MmcSummary>,
+    pub clock: Option<&'a ManualClock>,
+    pub advances: VecDeque<Duration>,
+    pub cancel: Option<&'a AtomicBool>,
+    pub cancel_on: Option<usize>,
+}
+
+impl<'a> RecordingMmcProgress<'a> {
+    #[must_use]
+    pub fn new() -> Self {
+        Self {
+            entries: Vec::new(),
+            finished: None,
+            clock: None,
+            advances: VecDeque::new(),
+            cancel: None,
+            cancel_on: None,
+        }
+    }
+
+    #[must_use]
+    pub fn with_clock(clock: &'a ManualClock, advances: &[Duration]) -> Self {
+        let mut progress = Self::new();
+        progress.clock = Some(clock);
+        progress.advances = advances.iter().copied().collect();
+        progress
+    }
+}
+
+impl Default for RecordingMmcProgress<'_> {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl MmcProgressSink for RecordingMmcProgress<'_> {
+    fn on_progress(&mut self, progress: &MmcProgress) {
+        self.entries.push(*progress);
+        if let Some(clock) = self.clock
+            && let Some(advance) = self.advances.pop_front()
+        {
+            clock.advance(advance);
+        }
+        if let (Some(cancel), Some(index)) = (self.cancel, self.cancel_on)
+            && self.entries.len() == index
+        {
+            cancel.store(true, Ordering::Relaxed);
+        }
+    }
+
+    fn on_finish(&mut self, summary: &MmcSummary) {
+        self.finished = Some(*summary);
+    }
+}
+
+/// A no-op MMC progress sink.
+#[derive(Default)]
+pub struct NoopMmcProgress;
+
+impl MmcProgressSink for NoopMmcProgress {
+    fn on_progress(&mut self, _progress: &MmcProgress) {}
+
+    fn on_finish(&mut self, _summary: &MmcSummary) {}
 }
