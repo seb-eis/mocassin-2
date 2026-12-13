@@ -327,7 +327,7 @@ shared with KMC; the MMC state/progress seams are separate because MMC has no ti
 trackers, or histograms. MMC resume is rejected. Spec 18A writes the neutral MMC document; MMC resume remains
 17C.
 
-**State document (spec 18A).** `mocassin-state` owns `McsState`, the camelCase map-form MessagePack schema,
+**State document (spec 18A/18B).** `mocassin-state` owns `McsState`, the camelCase map-form MessagePack schema,
 `rmp-serde` reader/writer, semantic validation, `McsBinding`, and the atomic writer (`StateWriter`: target-dir
 temp file, capped encode, flush/fsync, `.bak`, rename, no partial target). It never names the solver, an engine,
 or a resume payload. `mocassin-solver::state` owns the adapters: `FileStateSink` writes `prerun.mcs`/`run.mcs`
@@ -335,8 +335,13 @@ and maps the live KMC snapshot; `MmcFileStateSink` writes `run.mcs` and maps the
 lattice/counters from the context, the three tracker arrays and histograms from `StatisticsCollector`, and
 derives `jumpStatistics` identity from `global_tracker_mapping`; `mobileMapping` is the live context vector, not a
 sorted re-derivation. MMC writes no KMC-only fields, zero simulated time/goals, and unit normalization. The
-sinks are library-only; spec 19 supplies job-folder paths and `NoSaving` wiring. The reader is neutral and
-spec-18B will add `FileStateSource`/resume adapters; spec-18C owns derived statistics and the statistics output.
+sinks are library-only; spec 19 supplies job-folder paths and `NoSaving` wiring.
+`FileStateSource` is the read half: it selects `run.mcs` over `prerun.mcs`, decodes through the neutral
+`StateReader`, checks the file-name/phase agreement, and lets `ResumeAdapter` bind the document to the job and
+build the spec-14 `ResumeState` and spec-16 `KmcResumeState`. The adapter keys `jumpStatistics` by
+`globalTrackerIndex`, maps an empty array to `Some(Vec::new())`, sends the live `mobileMapping` only to the engine
+payload and the ascending environment set only to the context cross-check, and rejects a contradictory phase/goal/
+completion/RNG state. MMC resume remains 17C; spec-18C owns derived statistics and the statistics output.
 
 ## RNG
 

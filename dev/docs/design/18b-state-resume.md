@@ -2,8 +2,9 @@
 
 Status: **design-review, revised and re-frozen before implementation.** This is a design-only change for
 `change/18b-state-resume`, based on `main` at `c346d86ae04b5fb4177eb4fd5e43500ce442415e` (the 25B1 merge). The first
-freeze `23cf985` was reviewed `changes-required`; this revision resolves both Majors and Minor 1–2/Notes N-1–N-4
-(§12 is the point-by-point map). It adds no production code, test, fixture, or documentation beyond this note. The
+freeze `23cf985` was reviewed `changes-required`; the revised freeze `19c7969` passed round 2. This revision
+resolves the round-1 Majors/Minor 1–2/Notes N-1–N-4 and records the implementation notes N-5–N-9 (§12 is the
+point-by-point map). It adds no production code, test, fixture, or documentation beyond this note. The
 change declares the `design-review` extra; the working design review is `.tmp/reviews/18b-state-resume.md`; no
 committed review record is created; this note is deleted before the merge.
 
@@ -256,14 +257,19 @@ Checks:
 
 | Phase | `prerunGoal` | `totalGoal` | `mcsCount` |
 | --- | --- | --- | --- |
-| `Prerun` | `== job_pre_run` | `== job_initial_total` (the pre-reset total; no overshoot yet) | no extra check |
+| `Prerun` | `== job_pre_run` | `== job_initial_total` (the pre-reset total; no overshoot yet) | `<= job_pre_run + max_overshoot` |
 | `Run` | `== job_pre_run` | `job_initial_total <= totalGoal <= job_initial_total + max_overshoot` | no extra check |
 | `Completed` | `== job_pre_run` | `job_initial_total <= totalGoal <= job_initial_total + max_overshoot` | `>= totalGoal` |
 
 The lower bound rejects the dangerous direction (a target below the job's initial total). The upper bound rejects a
 corrupt `totalGoal` (for example `u64::MAX`) that would otherwise become an absurd run target, and it is the
 maximum real pre-run overshoot implied by the engine's chunk rule; a legitimate effective total always satisfies
-it. The `Prerun` equality matches 18A's writer, which stores the initial total before the reset.
+it. The `Prerun` equality matches 18A's writer, which stores the initial total before the reset. The `Prerun`
+`mcsCount` bound is the N-6 fail-closed guard: the reset uses `mcs - prerunGoal`, so a corrupt pre-run `mcs` above
+the one-chunk crossing bound would become an unbounded overshoot; the adapter rejects it before the context. (For
+`Run`/`Completed`, the `.mcs` `mcsCount` is trusted as document progress; the `.msr` SHA-256 and the consumer own
+whole-file integrity, and the engine returns `AlreadyCompleted` from the restored counter. This is the recorded
+residual.)
 
 `Goals::for_job` failing (zero mobile, zero total, overflow) is a metadata error (`field: "goal"`) with the context
 error text; the job cannot have produced a valid state. `round_up_100` and the overshoot addition are checked and
@@ -411,6 +417,7 @@ The first failure is stable for tests:
 | `prerunGoal > totalGoal` | neutral reader `Metadata { field: "prerunGoal" }` (12) |
 | `prerunGoal != job_pre_run` | adapter `Metadata { field: "prerunGoal" }` (12) |
 | `Prerun` with `totalGoal != job_initial_total` | adapter `Metadata { field: "totalGoal" }` (12) |
+| `Prerun` with `mcsCount > job_pre_run + max_overshoot` | adapter `Metadata { field: "mcsCount" }` (12) |
 | `Run`/`Completed` with `totalGoal < job_initial_total` or `> job_initial_total + max_overshoot` | adapter `Metadata { field: "totalGoal" }` (12) |
 | `abortReason` not in the phase vocabulary | adapter `Metadata { field: "abortReason" }` (12) |
 | `Completed` with `mcsCount < totalGoal` | adapter `Metadata { field: "mcsCount" }` (12) |
@@ -570,9 +577,8 @@ No shell, network, or package access is added. The source reads one path under t
 
 Helpers: `TestDir`, `job()`, `run_to_completion` with `FileStateSink`, `interrupted_main(cancel_on)`,
 `interrupted_prerun`, `interrupted_prerun_at_goal` (a `ProgressSink` that cancels when
-`phase == Prerun && mcs >= goal`), `zero_global_tracker_job()` (sets `structure.global_tracker_count` and
-`counts.global_tracker_count` to `0`, all `tracker_order` entries to `0xFF`, and all `global_tracker_mapping` entries
-to `-1`), and the existing `support` fixtures.
+`phase == Prerun && mcs >= goal`), and the existing `support` fixtures. The zero-tracker helper
+`zero_global_tracker_job()` lives in `resume_continuation.rs`, which is its only user (N-7).
 
 | Test | Evidence |
 | --- | --- |
@@ -604,8 +610,17 @@ to `-1`), and the existing `support` fixtures.
 | `adapter_rejects_a_mobile_mapping_that_is_not_a_permutation` | Duplicate, void, out-of-range, or missing non-void -> `MobileMapping`. |
 | `adapter_rejects_a_histogram_with_the_wrong_bin_count` | 999 and 1001 bins -> `Histogram`. |
 | `adapter_rejects_a_bad_rng_blob_with_exit_13` | A wrong magic/version/length -> `RngState`, exit 13 through `Read`/`Rejected`. |
-| `source_and_adapter_errors_map_to_the_documented_exit_codes` | A table over `NoStateFile` (16), `Read(Decode)` (12), `Read(Io)` (16), `Rejected(Binding)` (12), `Rejected(RngState)` (13), `PhaseFileMismatch` (12). |
+| `source_and_adapter_errors_map_to_the_documented_exit_codes` | A table over `NoStateFile` (16), `Probe` (16, N-9), `Read(Decode)` (12), `Read(Io)` (16), `Rejected(Binding)` (12), `Rejected(RngState)` (13), `PhaseFileMismatch` (12). |
 | `errors_name_the_path_and_field_without_the_rng_blob` | `Read`/`Rejected`/`PhaseFileMismatch` display contains the path and the failing field; no 64-byte blob or raw seed appears. |
+
+**`src/rust/crates/mocassin-solver/src/state/resume.rs` (unit tests, N-5)**
+
+| Test | Evidence |
+| --- | --- |
+| `duplicate_and_out_of_range_histogram_slots_are_rejected` | Calls the production `map_jump_statistics` helper directly with two entries at index 0, then one entry at index 2 of a two-tracker document; both return `Histogram`. This exercises the adapter's own slot check, not only the reader one-cover. |
+| `a_missing_histogram_slot_is_rejected` | A two-tracker document with only index 0 returns `Histogram`; the adapter's slot table is one-cover by construction. |
+| `permuted_histogram_entries_are_keyed_by_index` | `[index 1, index 0]` maps to `[index 0, index 1]` with the right accepted counts. |
+| `an_empty_histogram_array_maps_to_an_empty_vector` | Empty entries map to an empty vector, never `None`. |
 
 **`src/rust/crates/mocassin-solver/tests/resume_continuation.rs`**
 
@@ -725,7 +740,8 @@ file-level round-trip on top. The `kmc_allocation` known flake is not part of th
 - `AGENTS.md` and `README.md`: the current-state paragraph and status table move 18B from "next" to "implemented"
   and leave 18C/17C/19/20/22/29 pending.
 - `dev/docs/specifications/data-contracts.md` §4.5: one added bullet, "for KMC, `prerunGoal <= totalGoal`", for the
-  S-1 tightening (D-15). No schema or wire change.
+  S-1 tightening (D-15), and rule 8 now names the zero-global-tracker empty `jumpStatistics` case (N-8). No schema
+  or wire change.
 - `dev/docs/specifications/data-contracts.md` §4.4/§4.5: one clarification that `jumpStatistics.globalTrackerIndex`
   identifies the entry, the writer emits ascending order, and readers must key by the field rather than array
   position. The 20/22 consequence: the .NET/Python readers and their canonical summaries must key by
@@ -792,3 +808,8 @@ non-blocking findings; no finding is deferred.
 | **Review §4.2** — a too-small rounding drift would pass the `Run` `>=` check | `adapter_accepts_a_disabled_pre_run_with_a_zero_goal` asserts the written `totalGoal == round_up_100(target_mcsp * mobile_count)` and that the adapter accepts; the engine's written goal is the oracle. |
 | **Review §4.4** — disabled-pre-run `AlreadyCompleted.total_goal` residual | §5.2 makes `LoadedResume.kmc.total_goal` the hard exit-18 message source and leaves the context value unused; §8 records it as pre-existing and not worsened. |
 | **Review §4.5** — `select` versus `load_kmc` split | §5.2 states spec 19 uses `select()` for "resume if present" and `load_kmc`/`NoStateFile` for an explicit resume request; no silent fallback. |
+| **N-5** — no named duplicate/out-of-range slot test | `state/resume.rs` unit tests call the production `map_jump_statistics` directly for duplicate, out-of-range, and gap slots, so the adapter's own check is exercised without relying on the reader one-cover. |
+| **N-6** — unbounded pre-run `mcsCount` | The adapter bounds a `Prerun` `mcsCount` by `prerunGoal + max_overshoot`; `adapter_rejects_a_prerun_mcs_above_the_chunk_bound` covers it. The `Run`/`Completed` `mcsCount` trust is recorded as the `.msr`/consumer integrity residual in §3.5. |
+| **N-7** — helper location wording | `zero_global_tracker_job()` is placed in `resume_continuation.rs`, its only user; the §6.1 helper list is corrected. |
+| **N-8** — zero-global-tracker empty case in data contracts | `data-contracts.md` §4.5 rule 8 now names both `noJumpLogging` and zero global trackers; an empty array is not a sentinel. |
+| **N-9** — `Probe` missing from the error-mapping test | The exit-code table includes `Probe` (16). |

@@ -338,6 +338,9 @@ impl McsState {
     }
 
     fn validate_kmc(&self, environment_count: u64) -> Result<(), StateError> {
+        if self.metadata.prerun_goal > self.metadata.total_goal {
+            return Err(metadata_error("prerunGoal", "must not exceed totalGoal"));
+        }
         let counts = self.metadata.tracker_counts;
         let global = self
             .global_trackers
