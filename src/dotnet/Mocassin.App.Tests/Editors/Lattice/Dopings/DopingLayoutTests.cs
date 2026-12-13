@@ -8,7 +8,7 @@ using Avalonia.Input;
 using Avalonia.VisualTree;
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Editors;
-using Mocassin.App.ViewModels.Editors.Transitions.StateChangeGroups;
+using Mocassin.App.ViewModels.Editors.Particles;
 using Mocassin.App.ViewModels.Shell;
 using Mocassin.App.Views.Editors;
 using Mocassin.App.Views.Editors.Lattice;
@@ -219,16 +219,12 @@ public sealed class DopingLayoutTests
         HeadlessSession.DispatchAsync(
             async () =>
             {
-                var entry = await ProjectFixtures.LoadAsync(
-                    "samples",
-                    "transitions",
-                    "ceria-kmc.mocprj");
-                using var editor = new StateChangeGroupEditorViewModel(
+                var entry = await ProjectFixtures.LoadCeriaAsync();
+                using var editor = new ParticlesEditorViewModel(
                     entry.Session,
                     new ShellRegionsViewModel());
-                Assert.IsType<MakeStateChangeGroupPanelViewModel>(editor.AuxiliaryPanel);
                 var document = new ModelEditorDocumentViewModel(
-                    ModelEditorDomains.StateChangeGroups,
+                    ModelEditorDomains.Particles,
                     editor);
                 var view = new ModelEditorDocumentView { DataContext = document };
                 var window = new Window { Width = 1400, Height = 900, Content = view };

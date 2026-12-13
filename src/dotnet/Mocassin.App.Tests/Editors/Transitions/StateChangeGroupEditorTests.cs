@@ -5,9 +5,10 @@ using Avalonia.Controls;
 using Avalonia.VisualTree;
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Editing;
+using Mocassin.App.ViewModels.Editors;
 using Mocassin.App.ViewModels.Editors.Transitions.StateChangeGroups;
 using Mocassin.App.ViewModels.Shell;
-using Mocassin.App.Views.Editors.Transitions.StateChangeGroups;
+using Mocassin.App.Views.Editors;
 using Mocassin.Core.Ids;
 using Mocassin.Core.Model.Particles;
 using Mocassin.Core.Model.Transitions;
@@ -16,8 +17,8 @@ using Mocassin.Core.Units;
 namespace Mocassin.App.Tests.Editors.Transitions;
 
 /// <summary>
-/// Pins the state-change-group editor: ordered membership, make-group-from-selection, the inline
-/// TRN005/TRN006/TRN017/TRN025 handling, the direct chain count, and the blocked/cascade delete behaviour.
+/// Pins the state-change-group editor: ordered membership, group creation through Add/MakeGroupFromSelection, the
+/// inline TRN005/TRN006/TRN017/TRN025 handling, the direct chain count, and the blocked/cascade delete behaviour.
 /// </summary>
 [Trait("Tier", "PR-fast")]
 public sealed class StateChangeGroupEditorTests
@@ -245,30 +246,35 @@ public sealed class StateChangeGroupEditorTests
     }
 
     [Fact]
-    public async Task ReadOnlyMakeGroupPanelGuardDisablesThePanelAndCommand()
+    public async Task GroupEditorRendersMasterDetailWithoutTheRedundantMakeGroupPanel()
     {
         var entry = await ProjectFixtures.LoadAsync("samples", "transitions", "ceria-kmc.mocprj");
-        var session = Mocassin.App.ViewModels.Projects.ProjectSession.CreateStandalone(
-            entry.Project,
-            entry.Path,
-            isReadOnly: true);
-        using var editor = new StateChangeGroupEditorViewModel(session, new ShellRegionsViewModel());
-        var panel = Assert.IsType<MakeStateChangeGroupPanelViewModel>(editor.AuxiliaryPanel);
-
-        Assert.False(panel.CanEdit);
-        Assert.False(panel.MakeGroupCommand.CanExecute(null));
-
         await HeadlessSession.DispatchAsync(
             () =>
             {
-                var view = new MakeStateChangeGroupPanelView { DataContext = panel };
-                var window = new Window { Width = 700, Height = 220, Content = view };
+                using var editor = CreateEditor(entry);
+                var document = new ModelEditorDocumentViewModel(ModelEditorDomains.StateChangeGroups, editor);
+                var view = new ModelEditorDocumentView { DataContext = document };
+                var window = new Window { Width = 1000, Height = 700, Content = view };
                 window.Show();
                 HeadlessSession.Pump(window);
                 try
                 {
-                    var root = view.GetVisualDescendants().OfType<StackPanel>().First();
-                    Assert.False(root.IsEffectivelyEnabled);
+                    Assert.Null(editor.AuxiliaryPanel);
+                    Assert.DoesNotContain(
+                        view.TopCards.GetVisualDescendants().OfType<TextBlock>(),
+                        block => string.Equals(block.Text, "Make group from selection", StringComparison.Ordinal));
+                    Assert.Empty(view.TopCards.GetVisualDescendants().OfType<CheckBox>());
+
+                    Assert.True(view.Add.IsVisible);
+                    Assert.Same(editor.AddCommand, view.Add.Command);
+                    Assert.Contains(view.Table, view.TableCard.GetVisualDescendants());
+                    Assert.Contains(view.Detail, view.DetailCard.GetVisualDescendants());
+
+                    var groupCount = entry.Session.Project.StateChangeGroups.Length;
+                    editor.AddCommand.Execute(null);
+                    HeadlessSession.Pump(window);
+                    Assert.Equal(groupCount + 1, entry.Session.Project.StateChangeGroups.Length);
                 }
                 finally
                 {
