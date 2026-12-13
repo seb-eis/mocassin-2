@@ -13,7 +13,13 @@ Versioned cross-language fixtures for the formats defined in
   `BuildParameterizationWarningTests`;
 - `model-*.msgpack.zst` — compiled model payloads written by .NET and read by Rust;
 - `package-*.msl`, `package-*.msr` — package/results stores written by the real writers;
-- `state-*.mcs` — state documents written by Rust and read by .NET/Python;
+- `state-v1.mcs`/`state-v1.json` — the canonical KMC `.mcs` fixture written by the real Rust writer and its
+  safe canonical JSON summary, read by .NET/Python later. `state-v1-mmc.mcs`/`state-v1-mmc.json` are the
+  secondary MMC fixture. The summaries contain metadata minus `createdUtc`, `solverVersion`, `wallTimeS`,
+  `rngState`, and `runner`, plus counters, tracker counts, and histogram totals; they retain `seedHash` and
+  `rngAlgorithm`, and never expose the RNG blob or key. Regenerate both pairs with
+  `cargo test --manifest-path src/rust/Cargo.toml -p mocassin-solver --test state_fixture -- --ignored`; the
+  `.mcs` bytes are an observation (`createdUtc` changes) and the summaries are deterministic;
 - `job-folder/` — a real solver job folder;
 - `events-*.jsonl` — machine-readable event streams;
 - `signature-vectors.json` — canonical projection bytes and SHA-256 digests;
