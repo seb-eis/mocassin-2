@@ -9,13 +9,14 @@ the CLI.
 
 ## Scope
 
-In scope: state-change and group editors with make-group-from-selection; the visual chain builder (pattern picker,
-position cards, dynamic/static linkers, derived automatic inverse, per-position donor/acceptor matrix preview); the
-KMC path editor (add/remove/insert, fractional or site entry, non-colour stability coding, 2D preview, expanded
-count, ring/consecutive-unstable/endpoint warnings, auto-fill); the MMC editor (two-site chain, site A/B, same-site
-explanation, exchange matrix); the summary and real-compiler rule preview; the shared matrix control, navigation
-domains, explorer subtree, and inspector use; usage-index edges/domain correction, the 2D projection helper, the
-usage-banner and open-combo corrections, one additive Packages API, tests, and documentation.
+In scope: state-change and group editors with group creation through Add / `ProjectEditor.MakeStateChangeGroup`;
+the visual chain builder (pattern picker, position cards, dynamic/static linkers, derived automatic inverse,
+per-position donor/acceptor matrix preview); the KMC path editor (add/remove/insert, fractional or site entry,
+non-colour stability coding, 2D preview, expanded count, ring/consecutive-unstable/endpoint warnings, auto-fill);
+the MMC editor (two-site chain, site A/B, same-site explanation, exchange matrix); the summary and real-compiler
+rule preview; the shared matrix control, navigation domains, explorer subtree, and inspector use; usage-index
+edges/domain correction, the 2D projection helper, the usage-banner and open-combo corrections, one additive
+Packages API, tests, and documentation.
 
 Out of scope: **no new spec-24A feature or acceptance** (the 24A edits are framework seams; a missing feature stops
 this specification); **no energy, lattice, simulation, parameterization, job-template, build, 3D, run-monitoring,
@@ -32,9 +33,10 @@ navigation link**; **no new format, schema, version, CLI behavior, diagnostic co
   undo/redo.
 - The transition summary in the original shows counts from a separate compile/preview tool.
 
-**Preserved intents:** donor/acceptor pairs with void as a valid acceptor; groups as ordered role sets with a
-make-group-from-selection action; the chain as an ordered card sequence with visible linkers; the reference path as
-an ordered point list with stability coding; a per-transition compile/preview view.
+**Preserved intents:** donor/acceptor pairs with void as a valid acceptor; groups as ordered role sets with group
+creation through Add / `ProjectEditor.MakeStateChangeGroup` (and the method-level `MakeGroupFromSelection`); the
+chain as an ordered card sequence with visible linkers; the reference path as an ordered point list with stability
+coding; a per-transition compile/preview view.
 
 **Corrected:** inline validation at the owning card/linker/path section; occupation matrices and expanded path
 counts from the same preview service the CLI uses; the rule preview runs the real compiler; every edit is undoable
@@ -447,7 +449,7 @@ public sealed record TransitionRulePreviewNode(
 | --- | --- |
 | `TransitionEditorAcceptanceTests` | Open ceria (particles, sets, structure, sites; no transitions), author the oxygen KMC migration from the GUI, compare by name/value to the transitions sample (ids may differ), then undo every edit |
 | `StateChangeEditorTests` | Donor/acceptor rules, void acceptor, both-void error `TRN003`, void-donor warning `TRN004`, self-change badge (not `TRN002`), duplicate `TRN017`, direct group count, blocked delete, cascade confirmation and one undo entry |
-| `StateChangeGroupEditorTests` | Ordered membership, empty `TRN005`, mixed physical/charge `TRN006`, mixed stability `TRN025`, duplicate name, chain count, make-group from selection one undo entry, cascade only with confirmation |
+| `StateChangeGroupEditorTests` | Ordered membership, empty `TRN005`, mixed physical/charge `TRN006`, mixed stability `TRN025`, duplicate name, chain count, group creation through Add and method-level `MakeGroupFromSelection` one undo entry, cascade only with confirmation |
 | `ChainBuilderTests` | All six patterns produce documented position/linker sequences; `Custom` 2–8, all-`D` or `D+ S+ D+` with `D S D` rejected (`TRN009`); `TRN007`/`TRN008`/`TRN021`; derived `GeneratesReverse` and `TRN024` repair; pattern confirmation; reorder only for `Custom`; one undo entry per edit |
 | `ChainMatrixPreviewTests` | One matrix per position; rows/columns equal `ParticleOrder` (void last); values equal `StateChangeMatrices`; multi-bound chain offers a picker; no bound transition shows the explanatory state; matrix control has table role and name |
 | `KmcPathEditorTests` | Add/remove/insert; fractional and site-picked entry agree; stability glyphs and words; expanded count equals `ExpandedPaths.Length`; `TRN010`–`TRN014`, `TRN020`, `TRN022`, `TRN026`, `TRN028` appear; form checks mark exact controls; validator diagnostic focuses `referencePath` and names the index; auto-fill; synchronous gate refuses a path only the symmetry validator rejects |
