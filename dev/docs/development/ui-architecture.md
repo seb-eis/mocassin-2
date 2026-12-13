@@ -100,7 +100,11 @@ projection, and its detail editors.
 - **Documents.** Particles, sets, sites, and dummy positions are master-detail documents
   (`ModelEditorDocumentViewModel`): the table selects and the detail pane edits. The structure document is a form
   (`StructureEditorDocumentViewModel`) with no table. The five document kinds are `model.particles`,
-  `model.particleSets`, `model.structure`, `model.sites`, and `model.dummyPositions`.
+  `model.particleSets`, `model.structure`, `model.sites`, and `model.dummyPositions`. The structure form is split
+  into a left card with the settable space-group and cell-parameter controls plus their inline lock/validation text
+  and a right card with the derived space-group details, resolved cell crystal system, cell geometry, and summary at
+  a 0.45/0.55 ratio; both cards have their own `ScrollViewer`, and the toolbar and read-only banner span both. The
+  two halves bind the same form view models, so no logic or binding is duplicated.
 - **Table and column policy.** `ModelTableSurface` is a composition of a header `Grid`, a virtualized `ListBox`,
   and the `scroll-gutter-right` class — not a `TemplatedControl`. One `ModelColumn` list feeds both the header and
   every row, so columns cannot drift; `ModelColumnWidth` maps to a grid length in the view. Sorting is typed
@@ -163,8 +167,8 @@ KMC-transition, and MMC-transition documents. The descriptor lists are disjoint:
   chain, transition, and reverse-link removals and is one typed `ProjectEditor` operation and one undo entry.
 - **State-change groups.** The table shows name, member count, and direct chain count. The detail keeps the ordered
   membership semantic (add/remove/move), pre-checks `TRN005`/`TRN006`/`TRN017`/`TRN025`, and blocks deletion by
-  direct chain dependents. The inline "make group from selection" panel assembles the name and checked order into
-  one `ProjectEditor.MakeStateChangeGroup` call and one undo entry; the group cascade is likewise one operation.
+  direct chain dependents. The toolbar **Add** creates a group through one `ProjectEditor.MakeStateChangeGroup`
+  operation and one undo entry; the group cascade is likewise one operation.
 - **Transition chains.** The table shows the pattern, position and linker shape, the derived automatic-inverse
   value, and the domain severity. The detail is the visual builder: a pattern picker with an inline confirmation,
   ordered position cards with a group reference picker and a derived `start`/`end`/`spectator`/`unstable`/

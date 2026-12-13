@@ -176,7 +176,7 @@ The **Transitions** explorer root exposes five master-detail documents:
 - **State changes** — name, donor/acceptor particle pickers including the implicit void, direct group count, and
   derived facts (`TRN003`/`TRN004`/`TRN017`; self-change is informational because `TRN002` belongs to the
   chain/position rule).
-- **State-change groups** — ordered members with add/remove/move, make-group-from-selection, `TRN005`/`TRN006`/
+- **State-change groups** — ordered members with add/remove/move, **Add** to create a group, `TRN005`/`TRN006`/
   `TRN017`/`TRN025`, and blocked/cascade delete.
 - **Transition chains** — pattern picker, position cards, dynamic/static linkers, derived automatic inverse with
   `TRN024` repair, and the read-only per-position matrix preview. See [Transition chains](transition-chains.md).

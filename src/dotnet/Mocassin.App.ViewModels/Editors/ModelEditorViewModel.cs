@@ -170,9 +170,9 @@ internal abstract partial class ModelEditorViewModel : ObservableObject, IDispos
     }
 
     /// <summary>
-    /// Gets the optional domain-specific auxiliary panel rendered above the master-detail surface (for example the
-    /// state-change-group "make group from selection" panel). The shared document view resolves its template
-    /// through the view locator.
+    /// Gets the optional domain-specific auxiliary panel rendered above the master-detail surface (for example an
+    /// Add/Duplicate refusal message or the doping sequence/preview panel). The shared document view resolves its
+    /// template through the view locator.
     /// </summary>
     public object? AuxiliaryPanel
     {

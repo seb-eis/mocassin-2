@@ -26,8 +26,9 @@ position.
 
 Open **Transitions → State-change groups**:
 
-1. Create `O vacancy` with the single member `O -> vacancy`.
-2. Create `O unstable` with the single member `O -> void`.
+1. Press **Add** and rename the new group to `O vacancy`; its default member is `O -> vacancy`.
+2. Press **Add** again and rename the new group to `O unstable`; add `O -> void` and remove the default
+   `O -> vacancy` member.
 
 Keep the member order; groups are ordered role sets.
 

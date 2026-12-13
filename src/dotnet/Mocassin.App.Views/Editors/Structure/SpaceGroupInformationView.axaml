@@ -1,0 +1,80 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Mocassin.App.ViewModels.Editors.Structure"
+             xmlns:automation="using:Avalonia.Automation"
+             x:Class="Mocassin.App.Views.Editors.Structure.SpaceGroupInformationView"
+             x:DataType="vm:SpaceGroupEditorViewModel">
+  <UserControl.Styles>
+    <Style Selector="ListBoxItem">
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+  </UserControl.Styles>
+
+  <StackPanel Spacing="8">
+    <TextBlock Text="Space-group details" FontWeight="SemiBold" FontSize="{DynamicResource Mocassin.TitleFontSize}" />
+
+    <Border Background="{DynamicResource Mocassin.CardBackground}"
+            BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+            BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+            CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+            Padding="10">
+      <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="10">
+        <TextBlock Text="Operations" FontWeight="SemiBold" />
+        <TextBlock Grid.Column="1" Text="{Binding OperationCount}" />
+        <TextBlock Grid.Row="1" Text="General multiplicity" FontWeight="SemiBold" />
+        <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding GeneralMultiplicity}" />
+        <TextBlock Grid.Row="2" Text="Crystal system" FontWeight="SemiBold" />
+        <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding CrystalSystemText}" TextWrapping="Wrap" />
+        <TextBlock Grid.Row="3" Text="Current" FontWeight="SemiBold" />
+        <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding CurrentSettingText}" TextWrapping="Wrap" />
+      </Grid>
+    </Border>
+
+    <ListBox ItemsSource="{Binding Operations}"
+             Height="170"
+             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+             automation:AutomationProperties.Name="Space-group operations">
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="vm:SpaceGroupOperationViewModel">
+          <StackPanel Spacing="2">
+            <TextBlock TextWrapping="Wrap">
+              <Run Text="{Binding Number}" />
+              <Run Text="  " />
+              <Run Text="{Binding MatrixText}" />
+              <Run Text="  " />
+              <Run Text="{Binding TranslationText}" />
+            </TextBlock>
+            <TextBlock Text="{Binding HumanReadableText}" TextWrapping="Wrap" Classes="caption" />
+          </StackPanel>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+
+    <TextBlock Text="{Binding CompatibilityText}" FontWeight="SemiBold" TextWrapping="Wrap"
+               automation:AutomationProperties.Name="Space-group compatibility" />
+    <ListBox ItemsSource="{Binding Orbits}"
+             MaxHeight="110"
+             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+             automation:AutomationProperties.Name="Space-group orbit preview">
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="vm:SpaceGroupOrbitPreviewViewModel">
+          <StackPanel Spacing="2">
+            <TextBlock Text="{Binding SiteName}" TextWrapping="Wrap" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+              <TextBlock Text="{Binding ChangeText}" TextWrapping="Wrap" />
+              <TextBlock Grid.Column="1"
+                         Text="overlap"
+                         IsVisible="{Binding HasOverlap}"
+                         Foreground="{DynamicResource Mocassin.ErrorForeground}" />
+            </Grid>
+          </StackPanel>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+
+    <TextBlock Text="{Binding DiagnosticsText}"
+               TextWrapping="Wrap"
+               Foreground="{DynamicResource Mocassin.ForegroundMutedBrush}"
+               automation:AutomationProperties.Name="Space-group diagnostics" />
+  </StackPanel>
+</UserControl>

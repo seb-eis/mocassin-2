@@ -8,8 +8,9 @@ using Avalonia.VisualTree;
 namespace Mocassin.App.Views.Editors;
 
 /// <summary>
-/// The structure form document view. It hosts the space-group/cell-parameter forms and the structure summary; the
-/// framework supplies the summary bar, the read-only banner, and the focus routing.
+/// The structure form document view. It splits the editable space-group and cell-parameter controls (left card) from
+/// their derived information and the structure summary (right card), with the framework toolbar and read-only banner
+/// above both.
 /// </summary>
 /// <remarks>
 /// Initial focus: the space-group search field, the first editable control of the first form
@@ -25,6 +26,31 @@ internal sealed partial class StructureEditorDocumentView : UserControl
         InitializeComponent();
         AttachedToVisualTree += (_, _) => Dispatcher.UIThread.Post(FocusInitial);
     }
+
+    /// <summary>
+    /// Gets the two-column content grid, used by the headless layout tests.
+    /// </summary>
+    internal Grid Columns => StructureColumns;
+
+    /// <summary>
+    /// Gets the editable left card, used by the headless layout tests.
+    /// </summary>
+    internal Border EditableCard => StructureEditableCard;
+
+    /// <summary>
+    /// Gets the derived right card, used by the headless layout tests.
+    /// </summary>
+    internal Border DerivedCard => StructureDerivedCard;
+
+    /// <summary>
+    /// Gets the left column's scroll viewer, used by the headless layout tests.
+    /// </summary>
+    internal ScrollViewer EditableScroll => StructureEditableScroll;
+
+    /// <summary>
+    /// Gets the right column's scroll viewer, used by the headless layout tests.
+    /// </summary>
+    internal ScrollViewer DerivedScroll => StructureDerivedScroll;
 
     private void FocusInitial()
     {
