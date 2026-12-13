@@ -10,6 +10,7 @@
 pub mod energy;
 pub mod kmc;
 pub mod mmc;
+pub mod state;
 
 use std::path::Path;
 use std::sync::Arc;

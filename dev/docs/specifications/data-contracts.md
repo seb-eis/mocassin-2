@@ -1542,7 +1542,11 @@ The collector and `.msr` readers verify `run_state_sha256` before storing or eva
 ### 4.6 Contract testing
 
 - `tests/contracts/state-v1.mcs` is written by Rust and read by .NET and Python; each reader emits a canonical
-  JSON summary of metadata, counters, tracker counts, and histogram totals.
+  JSON summary of metadata, counters, tracker counts, and histogram totals. The summary is the safe deterministic
+  metadata subset: it omits `rngState` (the seed-sensitive 64-byte blob), `wallTimeS`, `createdUtc`,
+  `solverVersion`, and `runner`, and retains `seedHash`, `rngAlgorithm`, and the deterministic metadata. A reader
+  must not require the raw RNG blob or wall time in the summary; a consumer that needs them reads the `.mcs`
+  metadata directly and never logs the RNG state.
 - A .NET fixture writer may also emit the same schema for reader tests.
 - A future `formatVersion` is rejected with a clear error; additive fields are ignored.
 - Fuzzing covers malformed MessagePack, wrong types, oversized arrays, invalid indices, and version mismatches.
@@ -2064,7 +2068,9 @@ oversized `@file`) are the same usage class: `CLI001`/2, not `CLI002`/3.
 - `tests/contracts/model-v1.msgpack.zst` is written by .NET and read by Rust; both dump a canonical JSON
   representation and compare.
 - `tests/contracts/state-v1.mcs` is a MessagePack document written by Rust and read by .NET and Python; each
-  reader emits a canonical JSON summary of metadata, counters, tracker counts, and histogram totals.
+  reader emits a canonical JSON summary of metadata, counters, tracker counts, and histogram totals. The summary
+  is the safe deterministic subset defined in §4.6: no `rngState`, `wallTimeS`, `createdUtc`, `solverVersion`,
+  or `runner`; `seedHash` and `rngAlgorithm` are retained.
 - `tests/contracts/signature-vectors.json` contains canonical projection bytes and expected SHA-256 digests
   for the model, parameterization, and lattice types.
 - `tests/contracts/projections/parameterization/*.bin` and `.../lattice/*.bin` are re-encoded byte-for-byte by

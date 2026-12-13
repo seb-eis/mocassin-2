@@ -21,22 +21,27 @@ mocassin-solver (spec-14+)
    ├──► mocassin-types
    ├──► mocassin-rng
    ├──► mocassin-msl (dev-dependency: fixtures only)
-   ├──► mocassin-state (added in spec-18)
+   ├──► mocassin-state (18A)
    └──► mocassin-extension (added in spec-19)
+
+mocassin-state
+   ├──► mocassin-types
+   ├──► mocassin-rng
+   ├──► serde / serde_bytes / rmp-serde / thiserror
 ```
 
-The spec-14 manifest matches this state: `mocassin-msl` is a `[dev-dependencies]` entry, and the unused
-`mocassin-state`, `mocassin-extension`, and `rayon` edges are removed in feature 1 (review F-15). The spec-13
-manifest still declared all of them; the crate graph above is the target, not the spec-13 state. `rayon` returns
-only for a measured parallel initialization in spec-29.
+The spec-14 manifest removed the then-unused `mocassin-state`, `mocassin-extension`, and `rayon` edges (review
+F-15). Spec 18A restores `mocassin-state` for the real `.mcs` implementation; `mocassin-extension` remains a
+spec-19 edge, and `rayon` returns only for a measured parallel initialization in spec-29. The state crate never
+depends on the solver.
 
 | Crate | Responsibility |
 | --- | --- |
 | `mocassin-types` | Payload DTOs, typed dense IDs, validated runtime model/job/lattice types, read limits; no I/O |
 | `mocassin-msl` | Read-only SQLite reader, schema/version/provenance checks, bounded Zstd+MessagePack decode, validation, canonical projection/signature re-encoding |
 | `mocassin-rng` | SHA-256 seed derivation, ChaCha12 streams, bounded draws, 64-byte resume state |
-| `mocassin-solver` | Simulation context, energy engine, KMC, MMC, trackers, statistics |
-| `mocassin-state` | MessagePack `.mcs` schema, writer, reader |
+| `mocassin-solver` | Simulation context, energy engine, KMC, MMC, trackers, statistics, `.mcs` file-sink adapters |
+| `mocassin-state` | Neutral MessagePack `.mcs` schema, semantic validation, reader, atomic writer |
 | `mocassin-extension` | Versioned extension trait and C ABI |
 | `mocassin-cli` | `mocassin-sim` parsing, logging, dry-run inspection, exit codes |
 
@@ -319,7 +324,19 @@ context counters, and records the accepted delta/break window. `run` owns the bl
 time/rate/cancel/equilibrium aborts, progress/ETA, preallocated energy samples, the statistics dump formatter, and
 the in-memory `MmcStateSnapshot`/`MmcStateSink` seam. `SelectionPools::draw_slot`, `Clock`, and `TargetCursor` are
 shared with KMC; the MMC state/progress seams are separate because MMC has no time, field, normalization,
-trackers, or histograms. MMC resume is rejected. The `.mcs` writer/reader and MMC resume remain 17C/Step 18.
+trackers, or histograms. MMC resume is rejected. Spec 18A writes the neutral MMC document; MMC resume remains
+17C.
+
+**State document (spec 18A).** `mocassin-state` owns `McsState`, the camelCase map-form MessagePack schema,
+`rmp-serde` reader/writer, semantic validation, `McsBinding`, and the atomic writer (`StateWriter`: target-dir
+temp file, capped encode, flush/fsync, `.bak`, rename, no partial target). It never names the solver, an engine,
+or a resume payload. `mocassin-solver::state` owns the adapters: `FileStateSink` writes `prerun.mcs`/`run.mcs`
+and maps the live KMC snapshot; `MmcFileStateSink` writes `run.mcs` and maps the live MMC snapshot. KMC reads the
+lattice/counters from the context, the three tracker arrays and histograms from `StatisticsCollector`, and
+derives `jumpStatistics` identity from `global_tracker_mapping`; `mobileMapping` is the live context vector, not a
+sorted re-derivation. MMC writes no KMC-only fields, zero simulated time/goals, and unit normalization. The
+sinks are library-only; spec 19 supplies job-folder paths and `NoSaving` wiring. The reader is neutral and
+spec-18B will add `FileStateSource`/resume adapters; spec-18C owns derived statistics and the statistics output.
 
 ## RNG
 

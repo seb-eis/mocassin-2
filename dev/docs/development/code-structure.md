@@ -122,6 +122,25 @@ crates/mocassin-msl/
   fuzz/                    # cargo-fuzz package, excluded from the workspace
 ```
 
+Spec-18A adds the real state crate; it is a neutral document/codec boundary, not a solver module:
+
+```text
+crates/mocassin-state/
+  Cargo.toml
+  README.md
+  src/lib.rs                     # crate entry: constants, re-exports, crate docs
+  src/document.rs                # McsState and the complete v1 wire schema
+  src/validate.rs                # semantic validation and McsBinding
+  src/read.rs                    # StateReader, format/version preflight, 4 GiB input cap
+  src/write.rs                   # StateWriter, FileOps seam, atomic temp/fsync/rename/.bak
+  src/limits.rs                  # StateLimits and the 3.5 GiB/4 GiB defaults
+  src/error.rs
+  tests/state_round_trip.rs
+  tests/state_validation.rs
+  tests/state_golden.rs
+  tests/no_solver_dependency.rs
+```
+
 Rules:
 
 - Crate roots contain only `Cargo.toml`, `README.md`, `src/lib.rs` (library) or `src/main.rs` (binary), and the
@@ -181,6 +200,9 @@ crates/mocassin-solver/
   src/mmc/rules.rs               # active-MMC (collection, StateCode0) rule index
   src/mmc/selection.rs           # member/direction + offset-cell draw
   src/mmc/error.rs
+  src/state/mod.rs               # 18A solver-side `.mcs` adapters
+  src/state/map.rs               # KMC/MMC snapshot -> McsState, identity mapping, UTC formatter
+  src/state/file_sink.rs         # FileStateSink/MmcFileStateSink paths and error mapping
   tests/context_acceptance.rs
   tests/allocation.rs            # own test binary with the counting global allocator
   benches/context.rs
@@ -189,7 +211,8 @@ crates/mocassin-solver/
 The `mmc/` module is separate from `kmc/`: it reuses the shared context, `EnergyEngine`, `Clock`, and
 `TargetCursor` but has no time, field, normalization, tracker, or histogram state. 17A owns
 `engine.rs`/`rules.rs`/`selection.rs`; 17B adds `run.rs`, `break_check.rs`, `statistics.rs`, `progress.rs`, and
-`sink.rs`. The `.mcs` writer/reader and MMC resume remain 17C/Step 18.
+`sink.rs`. 18A adds `state/` for the neutral-document adapters; MMC resume remains 17C and the resume readers
+remain 18B.
 
 - `context/` is the concept; the submodules name the data they own, not a type kind. `energy` here is the
   *runtime tables and vectors*, not the spec-15 delta engine; spec-15 adds `energy/` as its own concept module.
