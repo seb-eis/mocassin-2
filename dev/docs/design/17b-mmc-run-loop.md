@@ -350,7 +350,9 @@ At each boundary, in order:
    `mcs_rate < min_success_rate`: `MmcAbort::RateLimit`, exit 14. The rate is MCS/s, the ADR 0018 convention.
    MMC has no pre-run, so the cumulative and main-run rates coincide.
 6. A cycle error: drain warnings, write one `"error"` final state unless `NoSaving`, and return the error
-   (12 or 13 from the context/engine). A sink failure during that write is exit 16 and wins.
+   (12 or 13 from the context/engine). A sink failure during that write is exit 16 and wins. Exit 15 is not
+   reachable from `run_cycle`/`run`: the MMC cycle and block loop do not poll cancellation (cancellation is a
+   boundary summary, not an error), and `ContextError::Cancelled` is initialization-only.
 
 Completion wins over equilibrium and the limits; cancellation wins over everything. The equilibrium flag is set
 inside a block and observed at the next boundary, so the run may overshoot by at most one block.
@@ -516,7 +518,7 @@ at the boundary; the cycle success path stays allocation-free.
 | Floor `0` | Zero-energy guard disabled; the exact-zero-sum guard still applies. |
 | `|lattice_energy| == floor` | Not skipped; the strict `<` comparison applies. |
 | Exact-zero sum, nonzero lattice energy | `ZeroSumSkipped`; one zero-sum warning; no equilibrium. |
-| Symmetric two-site window | An even-`L` window over alternating `+x`/`-x` accepted deltas sums exactly zero and is skipped by O-4. The run continues to its target rather than stopping early; this is the intended guard behaviour. The equilibrium test therefore uses a three-site toy, and the named real-fixture test `mmc_run_real_two_site_zero_sum_guard_warns` exercises O-4 through `run`. |
+| Symmetric two-site window | The forward and reverse `S2 - S0` deltas are exact IEEE negations, so an even-`L` window over alternating accepted deltas sums exactly zero and is skipped by O-4. The run continues to its target rather than stopping early; this is the intended guard behaviour. The equilibrium test therefore uses a chain three-site toy, and the named real-fixture test `mmc_run_real_two_site_zero_sum_guard_warns` exercises O-4 through `run`. |
 | Tiny nonzero sum | Not guarded; the original inequality applies. |
 | Non-finite delta, lattice energy, sum, or threshold | `BreakStatus::NonFinite`; the engine returns exit 13, never a comparison or a false equilibrium. |
 
@@ -622,17 +624,20 @@ The KMC-only lines are present with `n/a`: `Status => Pre run completion` (no pr
 (no simulated time), `Time => Per cycle` (no simulated time), and `Probability => Norm. Factor` (no KMC
 normalization). `target_mcs` is always positive for a fresh MMC job. The 17B formatter pins these formats:
 
-- `Status => Completion`: `{mcs} / {target_mcs} (+{percent:.3}%)`, where
-  `percent = 100.0 * mcs / target_mcs`; for example `50 / 200 (+25.000%)`.
+- `Status => Completion`: `{mcs} / {target_mcs} ({percent_scientific})`, where
+  `percent = 100.0 * mcs / target_mcs` and `percent_scientific` is `+{percent:.3e}%` with the
+  exponent padded to three digits (the spec-18 `+5.000e+001%` form); for example
+  `50 / 200 (+2.500e+001%)`.
 - `Time => Program running` / `Time => Completion ETA`: `P{days:02}DT{hours:02}H{minutes:02}M{seconds:02}S`
   from whole seconds; for example `P00DT00H00M12S`. `ETA` is `n/a` when `mcs_rate <= 0`.
-- `Rate => Acceptance`: `+{100.0 * acceptance_rate:.3}%`.
+- `Rate => Acceptance`: the same `percent_scientific` form for `100.0 * acceptance_rate`; for example
+  `+5.000e+001%` for a 0.5 fraction.
 - Scientific values (`Rate => Cycle`, `Rate => Mcs`, `Energy => Lattice`, `Energy => Mean lattice`) use a
-  `fmt_scientific` helper with 12 fractional digits and a three-digit signed exponent; for example
+  `scientific` helper with 12 fractional digits and a three-digit signed exponent; for example
   `+0.000000000000e+000`. Every value is finite.
 
 The named test `mmc_statistics_dump_pins_numeric_format` asserts the exact lines
-`Status => Completion               : 50 / 200 (+25.000%)`,
+`Status => Completion               : 50 / 200 (+2.500e+001%)`,
 `Time => Program running            : P00DT00H00M12S`, and
 `Energy => Lattice                  : +0.000000000000e+000` (plus one exact per-particle line), so a Step 19
 consumer cannot silently change the precision.
@@ -780,7 +785,9 @@ A checked `usize` conversion failure is also exit 12. The engine does not grow a
 - A missing particle counter, a missing direction/rule, a non-finite `delta_kt`/`delta_ev`, a non-finite
   `lattice_energy_ev`, or a non-finite break sum/threshold is exit 13. A break `NonFinite` status is mapped to
   `MmcError::Invariant` (13); it never declares equilibrium.
-- `run_cycle` never calls `tracing`; guard warnings are drained only at a block boundary or the cycle-error path.
+- `run_cycle` never calls `tracing`; guard warnings are drained only at a block boundary, the cycle-error path,
+  or the entry-equilibrium `finish`. `run_cycle` and `run` do not return exit 15; `ContextError::Cancelled` is
+  initialization-only and is retained only by the `MmcError::Context` delegation for type completeness.
 
 ## 9. Tests and focused commands
 
@@ -811,7 +818,7 @@ New integration files and their tests:
 | Test | Assertion |
 | --- | --- |
 | `mmc_run_completes_at_target` | `Completed`, `mcs >= target_mcs`, overshoot at most `cycles_per_block`, `time_s == 0`, per-particle sums equal the global counters. |
-| `mmc_run_equilibrium_stops_early` | The three-site toy (`three_site(false, 0.1, [1,2,2], 1000, seed)`, three mobile particles) with a large `break_tolerance = 100.0`, `break_sample_length_mcsp = 1` (`L = 3`), and `break_sample_interval_mcsp = 1` stops at `EquilibriumReached`, `mcs < target_mcs`, exit 0, final write reason `"equilibrium"`, and `equilibrium_reached()` true. The large tolerance makes any nonzero three-delta window qualify; an exact-zero window falls to O-4 and the run checks the next window. The two-site real fixture is not used for equilibrium; its O-4 behaviour is the separate test below. |
+| `mmc_run_equilibrium_stops_early` | The chain three-site toy (`three_site(true, 0.1, [1,2,2], 300, seed)`, three mobile particles) with a large `break_tolerance = 100.0`, `break_sample_length_mcsp = 1` (`L = 3`), and `break_sample_interval_mcsp = 1` stops at `EquilibriumReached`, `mcs < target_mcs`, exit 0, final write reason `"equilibrium"`, and `equilibrium_reached()` true. The chain toy has nonzero accepted deltas; the large tolerance makes any nonzero three-delta window qualify, and an exact-zero window falls to O-4 and the run checks the next window. The two-site real fixture is not used for equilibrium; its O-4 behaviour is the separate test below. |
 | `mmc_run_time_limit` | A `ManualClock` and a predictive limit give `TimeLimit`, exit 14, with a final write. |
 | `mmc_run_rate_limit` | A high `min_success_rate` and a slow `ManualClock` give `RateLimit`, exit 14; the rate is MCS/s. |
 | `mmc_run_cancel` | A cancel flag set at the first progress gives `Cancelled`, exit 15, with a final write. |
@@ -819,17 +826,21 @@ New integration files and their tests:
 | `mmc_run_cycle_error_writes_one_final_error_state` | A zero-delta accepted swap that empties the pool makes the next `run_cycle` return `NoSelectableDirections`; `run` returns that error (exit 12), calls no `on_finish` (`progress.finished.is_none()`), and the recording sink sees exactly one write with `reason == "error"` and `is_final == true`. |
 | `mmc_run_numerical_error_writes_final_error_state` | A test-only non-finite `ctx.energy.kt_ev` (or equivalent non-finite exchange delta) makes the first energy-evaluated cycle return `MmcError::Invariant`; `run` returns exit 13, calls no `on_finish`, and writes exactly one `"error"` final state with `is_final == true`. |
 | `mmc_run_error_path_sink_failure_exits_16` | The same exit-12 cycle-error trigger with a `FailingMmcStateSink` that fails on the error write: `run` returns `MmcError::StateSink` (exit 16), one sink call, no recorded writes, and no `on_finish`. |
-| `mmc_run_final_write_sink_failure_exits_16` | A completing run with `FailingMmcStateSink::new(FailOn::Final)`: `run` returns `MmcError::StateSink` (exit 16), one attempted final write, no retry, no recorded writes, and no `on_finish`. |
-| `mmc_run_direct_cycle_equilibrium_entry_writes_final` | Direct `run_cycle` calls on the three-site toy until `equilibrium_reached()` is true, then `run`: the entry finish returns `EquilibriumReached` (exit 0), calls `on_finish` once, writes exactly one `"equilibrium"` final state (`is_final == true`), and includes the final energy sample (`summary.energy_sample_count == 1`). |
+| `mmc_run_final_write_sink_failure_exits_16` | A completing run with `writeOutCount = 0` and `FailingMmcStateSink::new(FailOn::Final)`: `run` returns `MmcError::StateSink` (exit 16), exactly one attempted final write, no retry, no recorded writes (`sink.writes.is_empty()`), and no `on_finish`. |
+| `mmc_run_direct_cycle_equilibrium_entry_writes_final` | Direct `run_cycle` calls on the chain three-site toy (`break_tolerance = 100.0`, `L = 3`, `I = 3`) until `equilibrium_reached()` is true, then `run`: the entry finish returns `EquilibriumReached` (exit 0), calls `on_finish` once, writes exactly one `"equilibrium"` final state (`is_final == true`), and includes the final energy sample (`summary.energy_sample_count == 1`). |
 | `mmc_write_out_count_zero_writes_final_only` | `writeOutCount = 0` gives one final write, reason `"completed"`, `is_final` true. |
 | `mmc_write_out_count_n_writes_intermediates_plus_final` | `N = 3` gives three `"running"` intermediates at the target formula plus one final; MCS is monotone. |
 | `mmc_no_saving_writes_nothing` | `NoSaving` gives no sink calls, `final_state_written = false`, and statistics/progress still run. |
 | `mmc_progress_eta_uses_mcs_rate` | `eta_s = (target_mcs - mcs) / mcs_rate` when positive, `None` otherwise; `on_finish` is delivered once. |
 | `mmc_state_snapshot_has_no_kmc_fields` | The snapshot is over a context whose `kind` is `Mmc`; `snapshot.context.time_s == 0`, `pools`/`jumps`/`trackers` are empty, the context `goals` are zeroed, normalization is unit, and there is no KMC `StatisticsCollector`. `MmcStateSnapshot` has no `kind` field; the test asserts the context kind, not a snapshot kind. The final reason is the terminal reason. |
 | `mmc_state_snapshot_contains_lattice_counters_goals_samples_abort_wall_time` | The recorded snapshot carries the lattice particles, per-particle counters, goals, samples, abort reason, `is_final`, and wall time. |
-| `mmc_run_is_deterministic` | Two same-seed runs with the same `ManualClock` produce identical summaries, final lattices, counters, and samples. |
+| `mmc_run_is_deterministic` | Two same-seed runs with the same `ManualClock` and periodic samples produce identical summaries, final lattices, counters, and samples. |
 | `mmc_break_warning_is_emitted_at_block_boundary` | Direct `run_cycle` calls fill a zero-energy window and queue the guard but leave `break_warnings() == 0`; the next `run` block boundary drains it once and `summary.break_warnings == 1`. |
 | `mmc_run_zero_tolerance_disables_break_check` | A zero-energy toy with job `break_tolerance = Some(0.0)` builds no break ring, completes at the target, reports `break_warnings == 0` and `equilibrium_reached() == false`; the engine never calls `BreakCheck::new(0.0)`. |
+| `mmc_zero_tolerance_is_not_rejected_by_the_engine` | Job `break_tolerance = Some(0.0)` with zero length/interval still constructs; the disabled check is never built. |
+| `mmc_run_negative_or_non_finite_tolerance_is_exit_12` | Job `break_tolerance = Some(-0.1)`, `Some(NaN)`, or `Some(inf)` is exit 12 before any run. |
+| `mmc_run_cycle_error_no_saving_returns_error` | The exit-12 cycle error with `NoSaving` returns the original error, writes nothing, and calls no `on_finish`. |
+| `mmc_run_entry_equilibrium_no_saving` | Direct-cycle equilibrium on the chain three-site toy (`break_tolerance = 100.0`, `L = 3`, `I = 3`) with `NoSaving` returns `EquilibriumReached`, writes nothing, reports `final_state_written = false`, and still appends the final sample and calls `on_finish`. |
 | `mmc_run_real_two_site_zero_sum_guard_warns` | The real populated-MMC `mmc_one_cell(&[2,0,1])` with `break_tolerance = Some(0.05)`, `break_sample_length_mcsp = Some(1)` (`L = 2`), and `break_sample_interval_mcsp = Some(1)` runs to `Completed`; the alternating even window sums exactly zero, so O-4 reports `break_warnings == 1` and `equilibrium_reached() == false`, the final state is written, all counters are finite, and `time_s == 0`. This is the real-package run evidence and the real-fixture O-4 evidence. |
 
 The `msl-v1` ceria fixture contains only KMC jobs; the real MMC package is `step-13-populated` job 2
@@ -852,7 +863,7 @@ ceria MMC job, which does not exist without inventing one. The 17B run does not 
 | `mmc_energy_samples_cap_is_checked_before_allocation` | A low `max_energy_samples` with a periodic interval returns exit 12 before the sample allocation. |
 | `mmc_statistics_acceptance_rate_and_state_shape` | `acceptance_rate = accepted / attempts`; statistics attempts/accepted/rejected/blocked equal the context and per-particle sums; `skip`/`start_unstable`/`end_unstable` are zero. |
 | `mmc_statistics_dump_uses_na_for_kmc_only_fields` | The dump starts with `<STATISTICS_DUMP>`, contains the `n/a` pre-run/simulated-time/per-cycle/normalization lines, contains one per-particle line, and contains no `NaN`/`inf`. |
-| `mmc_statistics_dump_pins_numeric_format` | A synthetic summary (`mcs = 50`, `target_mcs = 200`, `wall_time_s = 12.0`, zero lattice energy) pins the exact lines `Status => Completion               : 50 / 200 (+25.000%)`, `Time => Program running            : P00DT00H00M12S`, `Energy => Lattice                  : +0.000000000000e+000`, and one exact per-particle line. The formatter is `fmt_scientific` (12 fractional digits, three-digit signed exponent); completion/acceptance use `+{percent:.3}%`. |
+| `mmc_statistics_dump_pins_numeric_format` | A synthetic summary (`mcs = 50`, `target_mcs = 200`, `wall_time_s = 12.0`, zero lattice energy) pins the exact lines `Status => Completion               : 50 / 200 (+2.500e+001%)`, `Time => Program running            : P00DT00H00M12S`, `Energy => Lattice                  : +0.000000000000e+000`, and one exact per-particle line. The formatter is `scientific`/`percent_scientific` (12 fractional digits, three-digit signed exponent); completion/acceptance use the spec-18 `+5.000e+001%` form. |
 | `mmc_statistics_dump_reports_equilibrium_and_completed_reasons` | An `EquilibriumReached` summary renders `"equilibrium"`; a `Completed` summary renders `"completed"`; both exit 0. This is the `solver.json`/dump contract pin (Step 19 writes it). |
 
 **`src/mmc/statistics.rs` unit tests** (private accumulator; run with `--lib mmc::statistics`):

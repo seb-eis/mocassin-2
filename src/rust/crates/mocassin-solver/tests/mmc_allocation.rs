@@ -13,10 +13,15 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 mod support;
 
+use std::sync::atomic::AtomicBool;
+
 use mocassin_solver::mmc::{MmcEngine, MmcOptions};
 
 use support::initialize;
-use support::mmc::{mmc_one_cell, with_zero_background};
+use support::kmc::ManualClock;
+use support::mmc::{
+    NoopMmcProgress, NoopMmcStateSink, mmc_one_cell, three_site, with_zero_background,
+};
 
 struct CountingAllocator;
 
@@ -78,4 +83,27 @@ fn a_loop_of_accepted_mmc_cycles_allocates_nothing() {
         "run_cycle allocated on the success path"
     );
     assert_eq!(engine.context().counters.mcs, 1_001);
+}
+
+#[test]
+fn a_full_mmc_run_with_noop_seams_allocates_nothing() {
+    let _guard = MEASURED_TEST_LOCK.lock().expect("alloc test lock");
+    let mut ctx = initialize(three_site(false, 0.0, [1, 2, 2], 1000.0, 7));
+    let mut engine = MmcEngine::new(&mut ctx, MmcOptions::default()).expect("engine");
+    let mut sink = NoopMmcStateSink;
+    let mut progress = NoopMmcProgress;
+    let clock = ManualClock::default();
+    let cancel = AtomicBool::new(false);
+
+    reset();
+    let summary = engine
+        .run(&cancel, &mut progress, &mut sink, &clock)
+        .expect("run");
+    let (allocations, bytes) = counters();
+    assert_eq!(
+        (allocations, bytes),
+        (0, 0),
+        "the MMC run loop allocated with no-op seams"
+    );
+    assert!(summary.mcs >= summary.target_mcs);
 }
