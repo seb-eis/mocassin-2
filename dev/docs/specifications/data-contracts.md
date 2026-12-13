@@ -1550,7 +1550,8 @@ The collector and `.msr` readers verify `run_state_sha256` before storing or eva
   metadata subset: it omits `rngState` (the seed-sensitive 64-byte blob), `wallTimeS`, `createdUtc`,
   `solverVersion`, and `runner`, and retains `seedHash`, `rngAlgorithm`, and the deterministic metadata. A reader
   must not require the raw RNG blob or wall time in the summary; a consumer that needs them reads the `.mcs`
-  metadata directly and never logs the RNG state.
+  metadata directly and never logs the RNG state. The `histogramTotals` entries are ordered and identified by
+  `globalTrackerIndex`; the .NET/Python readers must key by that field, not by the wire array position.
 - A .NET fixture writer may also emit the same schema for reader tests.
 - A future `formatVersion` is rejected with a clear error; additive fields are ignored.
 - Fuzzing covers malformed MessagePack, wrong types, oversized arrays, invalid indices, and version mismatches.
