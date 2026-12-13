@@ -1607,8 +1607,9 @@ mocassin clean <project.msl> [--results <file.msr>] [--dir <dir>]
   the processor count, and an explicit `--parallel 0` is a usage error rather than a shorthand for the
   default. Package writes are serialized in ascending `job_id` order, and output is independent of the degree.
 - `simulate` launches `mocassin-sim` per job and captures stdout/stderr. It does not modify the `.msl`.
-- `collect` reads `Job%05d/solver.json`, `run.mcs`, `prerun.mcs`, and logs, validates them, and writes the
-  `.msr` results store. The default is `<package>.msr`; `--results` overrides it.
+- `collect` reads `<jobs-root>/<shard_name>/<p>-solver.json`, `<p>-run.mcs`, `<p>-prerun.mcs`, and logs,
+  validates them, and writes the `.msr` results store. The shard name and job prefix are defined in §5.3. The
+  default results path is `<package>.msr`; `--results` overrides it.
 - `evaluate` requires a `.msr` store (or an explicit `--results` path) in addition to the package.
 - `collect --external-states` stores large `.mcs` files next to `.msr` with relative paths/hashes.
 - `clean` removes job folders and/or result rows only with an explicit selection and confirmation; `--dry-run`
@@ -1649,45 +1650,85 @@ mocassin clean <project.msl> [--results <file.msr>] [--dir <dir>]
 ### 5.2 `mocassin-sim` (Rust)
 
 ```text
-mocassin-sim --db <project.msl> --job <id> [--io <dir>]
+mocassin-sim --db <project.msl> --job <id>
+             (--io <shard-dir> | --io-root <jobs-root>)
              [--stdout <file>] [--seed <hex32>] [--threads <n>]
-             [--extension <path>] [--no-extensions] [--jump-log-max-ev <f64>]
+             [--extension <path>] [--extension-config <json>] [--no-extensions]
+             [--jump-log-max-ev <f64>]
              [--log-level <error|warn|info|debug|trace>]
-             [--log-format human|json] [--dry-run] [--version]
+             [--log-format human|json] [--log-file <file>]
+             [--dry-run | --validate-only] [--no-state] [--version]
 ```
 
-- `--io` is required for a run and created if missing. A dry run needs no `--io` and does not create it.
-- `--stdout` redirects the human statistics dump; otherwise it goes to stdout.
+- For a run, exactly one of `--io` (the exact shard folder) and `--io-root` (the jobs root) is required and
+  created if missing; they conflict. A dry run and `--validate-only` need neither and create neither. Output is
+  sharded by 1000-job bucket; see §5.3. There is no per-job directory.
+- `--stdout` redirects the process human statistics dump; the job-folder `<job>-stdout.log` is still written.
+  `--log-file` similarly redirects the process structured log; `<job>-stderr.log` is still written.
+- `--no-state` disables `.mcs` reads and writes for a benchmark (fresh start plus `NoSaving`).
+- `--validate-only` validates the package/job and the context input/resume binding without a full context and
+  writes nothing.
 - The solver never writes to the `.msl` or `.msr`; `collect` writes the `.msr`.
 - Exit codes are the canonical solver table in [`architecture.md`](architecture.md#73-error-handling-and-exit-codes):
   `0` completed, `5` batch partial success (reserved until the production solver CLI), `10` invalid arguments, `11` package,
   `12` model/data, `13` numerical/internal invariant, `14` limit abort, `15` cancelled, `16` I/O, `17` extension
   error (spec-19), `18` already completed. Parse errors are `10`; help and `--version` are `0`.
-- **Solver-foundation scope.** The foundation implements the inspection path only: `--db`, `--job`, `--dry-run`, `--seed`,
-  `--log-level`, `--log-format`, `--version`, and the validated-but-unused `--threads`/`--jump-log-max-ev`.
-  `--dry-run` is write-free: it does not create `--io`, does not write a log file, and rejects `--stdout` as a
-  usage error. Without `--dry-run` it exits 10 with a stable “simulation engines are not implemented yet” message until the KMC engine. `--extension` is rejected until the production solver CLI; `--no-extensions` is accepted.
-  The foundation has no `--json`, `batch`, `--validate-only`, `--no-state`, or `--log-file`; those are the production solver CLI.
+- **Solver-foundation scope.** The foundation implements the inspection path: `--db`, `--job`, `--dry-run`,
+  `--seed`, `--log-level`, `--log-format`, `--version`, and the validated-but-unused
+  `--threads`/`--jump-log-max-ev`. `--dry-run` is write-free: it does not create `--io`/`--io-root`, does not
+  write a log file or `solver.json`, and rejects `--stdout`, `--log-file`, `--no-state`, and `--validate-only` as
+  usage errors. The 19A production run path adds `--io`/`--io-root`, `--stdout`, `--log-file`, `--validate-only`,
+  `--no-state`, `--extension-config`, sharded job output, and the KMC run. `--extension` execution is 19C; any
+  `--extension`/`--extension-config` request is 10 in 19A, and `--no-extensions` is accepted. There is no `--json`
+  or `batch` in 19A.
 - Parse errors are mapped to exit 10 (invalid arguments), not the parser library's default; help and `--version`
   exit 0. A dry-run success exits 0; a package/schema/decode error exits 11; a signature/index/model error exits
   12; an I/O error exits 16.
 
-### 5.3 Job folder and `solver.json`
+### 5.3 Sharded job folder and `solver.json`
 
-The solver writes one folder per job:
+The solver writes sharded job output. There is **no per-job directory**. A shard is a contiguous,
+non-overlapping, inclusive 1000-job-id bucket directly under `<jobs-root>/`:
 
 ```text
-Job%05d/
-├── run.mcs               # final/main state; required on success
-├── prerun.mcs            # KMC pre-run state; optional
-├── stdout.log            # human-readable statistics dump; optional
-├── stderr.log            # structured logs and errors; optional
-├── solver.json           # machine-readable summary; required on completion/failure
-└── mmcfe.db              # optional MMCFE log database
+bucket     = job_id / 1000                 # integer division; job ids are 1-based
+start      = bucket * 1000
+end        = start + 999                   # nominal full range, even for a partially populated last bucket
+width      = max(4, decimal_digits(package_max_job_id))
+shard_name = format!("{start:0width$}-{end:0width$}")
+job_prefix = format!("{job_id:0width$}")
 ```
 
-The naming is similar to the original layout so existing scripts can be adapted, but the contents are **not**
-legacy-compatible. No legacy file is read or written.
+- `package_max_job_id` is the largest job id present in the package, not the selected job and not the job count.
+  The width is stable for every run against the same immutable package; a package whose largest id is 999 uses
+  four digits, and one whose largest id is 10,000 or 99,999 uses five. Every shard name in one package uses the
+  same width, so lexicographic order equals numeric order.
+- The bucket depends only on the job id. A sparse job 1500 is in `1000-1999` even when it is the only job there.
+  A partially populated last bucket keeps its nominal full range: a 1500-max package with job 1500 uses
+  `1000-1999`, never `1000-1500` or `1500-2499`.
+- Examples: 999 → `0000-0999`; 1000 and 1001 → `1000-1999`; 1500 (sparse) → `1000-1999`; in a 10,000-max
+  package, 999 → `00000-00999` and 1000 → `01000-01999`; 99,999 → `99000-99999`.
+- The 1000-job bucket is fixed. There is no `--shard-size`/`--jobs-per-folder` option; folder names must not
+  depend on invocation flags. `--io` may name an explicit shard folder, but that is a location choice.
+- `--io <shard-dir>` is the exact shard folder, used verbatim. `--io-root <jobs-root>` computes
+  `<jobs-root>/<shard_name>/`. Exactly one is required for a run; both conflict.
+- A shard contains the files of many jobs. Each job's files use the job-id prefix `p` (the job id zero-padded to
+  the same width as the shard name):
+
+```text
+<jobs-root>/<shard_name>/
+├── <p>-run.mcs            # final/main state; required on success
+├── <p>-prerun.mcs         # KMC pre-run state; optional
+├── <p>-stdout.log         # human-readable statistics dump; append-only
+├── <p>-stderr.log         # structured logs and errors; append-only
+├── <p>-solver.json        # machine-readable summary; required once the shard exists
+└── <p>-mmcfe.db           # optional MMCFE log database
+```
+
+The shard and file scheme is a clean-break contract; no legacy `Job%05d` folder or legacy file is read or
+written. The `.mcs` writer's previous-target `.bak` sidecars are writer-managed and are never resume candidates.
+Two processes must not run the same job id in the same shard; 19A writes no lock file, and batch/HPC scheduling
+owns duplicate prevention.
 
 `solver.json` is a JSON object with `format = "mocassin.solver"` and `formatVersion = 1`:
 
@@ -1700,21 +1741,22 @@ legacy-compatible. No legacy file is read or written.
 | `abortReason` | string | yes | Same vocabulary as `.mcs` `metadata.abortReason` |
 | `wallTimeS` | f64 | yes | Wall-clock run time |
 | `simulatedTimeS` | f64 | yes | KMC time; 0 for MMC |
-| `state` | map | yes | `{ "run": "run.mcs", "prerun": "prerun.mcs" | null }`, relative paths |
+| `state` | map | yes | `{ "run": "<p>-run.mcs" | null, "prerun": "<p>-prerun.mcs" | null }`, relative to the shard |
 | `seedHash` | string | yes | SHA-256 of the job seed, not the seed |
 | `counters` | map | no | `cycles`, `mcs`, `success`, `rejected`, `blocked` |
 | `error` | string? | no | Human-readable failure message |
 | `createdUtc` | string | yes | ISO-8601 UTC timestamp |
 
-- The solver writes `solver.json` atomically: temp file in the job folder, flush/fsync, rename.
+- The solver writes `solver.json` atomically: temp file in the shard, flush/fsync, rename.
 - On a hard crash, `solver.json` may be absent. `collect` synthesizes a failed result from the process exit
   code and the log files.
-- `state` paths are relative to the job folder and must not contain `..`.
+- `state` paths are relative to the shard and must not contain `..`.
 - Unknown fields are ignored by readers; a future major version is rejected.
 
 ### 5.4 MMCFE log database (`mmcfe.db`)
 
-MMCFE runs write a resumable SQLite database in the job folder. It is not the legacy `mmcfelog.db`.
+MMCFE runs write a resumable SQLite database as the job-prefixed `<p>-mmcfe.db` in the shard. It is not the
+legacy `mmcfelog.db`.
 
 ```sql
 PRAGMA journal_mode = DELETE;
@@ -1771,7 +1813,8 @@ CREATE TABLE mmcfe_resume (
 - `variant` identifies the total or a per-defect/species free-energy curve; it is unique per `(job_id, variant)`.
 - `histogram` and `log_dos` are MessagePack arrays of `u64`/`f64`; `bin_count` must match their lengths.
 - `mmcfe_resume` stores the solver-owned resume payload, not a `.mcs` file.
-- The database is written by one solver process per job folder; resume updates are transactional.
+- The database is written by one solver process per job (job-prefixed in a shared shard); resume updates are
+  transactional.
 - `collect` and the evaluation API accept the current and previous major schema version (ADR 0013).
 
 ### 5.5 Machine-readable events
@@ -2097,8 +2140,8 @@ oversized `@file`) are the same usage class: `CLI001`/2, not `CLI002`/3.
   change; the implementor adds it from a committed sample with the standard regeneration command.
 - `tests/contracts/package-v1.msl` and `package-v1.msr` are produced by the real writers and read by all
   readers; previous-major fixtures are retained for the compatibility window.
-- `tests/contracts/job-folder/` contains a real solver job folder with `solver.json`, `run.mcs`, `prerun.mcs`,
-  logs, and an optional `mmcfe.db`; .NET and Python parse them.
+- `tests/contracts/job-folder/` contains a real shard folder with job-prefixed `solver.json`, `run.mcs`,
+  `prerun.mcs`, logs, and an optional `mmcfe.db`; .NET and Python parse them.
 - `tests/contracts/events-v1.jsonl` is accepted by the CLI schema validator; the build UI GUI event parser
   will accept it when that parser exists. the build CLI adds a real build sequence (started, stage, progress,
   diagnostic, finished).
