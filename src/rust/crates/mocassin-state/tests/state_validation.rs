@@ -446,6 +446,25 @@ fn mmc_rejects_non_empty_kmc_fields() {
 }
 
 #[test]
+fn kmc_prerun_goal_must_not_exceed_total_goal() {
+    let mut document = state();
+    document.metadata.prerun_goal = 11;
+    document.metadata.total_goal = 10;
+    assert!(matches!(
+        read_bytes(&document),
+        Err(StateError::Metadata {
+            field: "prerunGoal",
+            ..
+        })
+    ));
+
+    let mut equal = state();
+    equal.metadata.prerun_goal = 10;
+    equal.metadata.total_goal = 10;
+    assert!(read_bytes(&equal).is_ok(), "equal goals must validate");
+}
+
+#[test]
 fn mmc_rejects_nonzero_time_normalization_and_goals() {
     let mutations: [fn(&mut McsState); 7] = [
         |state: &mut McsState| state.metadata.simulated_time_s = 1.0,

@@ -10,8 +10,8 @@
 //! application, counters, time advancement, tracker values, jump histograms, the pre-run, the main block loop,
 //! aborts, progress/ETA, the state-write decision points, and resume phase continuation all live here.
 //!
-//! The persistent `.mcs` format, writer/reader, `FileStateSource`/`ResumeAdapter`, and Step 19 CLI wiring remain
-//! Step 18/19; this module exposes the [`StateSink`]/[`StateSnapshot`] and [`KmcResumeState`] seams they plug
+//! The persistent `.mcs` format/reader and the `FileStateSource`/`ResumeAdapter` live in Step 18A/18B; Step 19
+//! wires the CLI. This module exposes the [`StateSink`]/[`StateSnapshot`] and [`KmcResumeState`] seams they plug
 //! into. The engine is constructed once, [`KmcEngine::run_cycle`] is deterministic and allocation-free on its
 //! success path, and the live [`StatisticsCollector`] is inspected through its accessors.
 

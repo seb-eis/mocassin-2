@@ -19,6 +19,11 @@ and the engine's write decision points. It implements the data contract in this 
 writer/reader, atomic I/O, state hash, derived statistics, and the full resume validation. The state crate does not
 depend on `mocassin-solver`; the `FileStateSink` adapter that converts the snapshot lives in `mocassin-solver`.
 
+**Implementation status.** 18A (the neutral document, codec, validation, atomic writer, and file sinks) and 18B
+(the solver-side `FileStateSource`/`ResumeAdapter`, `run.mcs` precedence, KMC resume continuation, and the
+`prerunGoal <= totalGoal` reader check) are implemented. 18C (derived transport statistics and the statistics
+dump), spec 17C (MMC resume), and the Step 19 CLI/HPC wiring remain unimplemented.
+
 ### Original reference
 
 - Trackers are fractional vector accumulators:
@@ -228,10 +233,11 @@ particlePositions: [ u32 ]        // optional diagnostics
 ### 7. Reader for resume
 
 - The `mocassin-state` crate exposes the neutral `McsState` reader only. It does not depend on
-  `mocassin-solver` and never names `ResumeState`/`KmcResumeState`. A solver-side `FileStateSource`/
-  `ResumeAdapter` in `mocassin-solver` (Step 18) consumes the decoded neutral document and builds the two resume
-  values. A workspace dependency test asserts `mocassin-state` has no `mocassin-solver` dependency and
-  `mocassin-solver` depends on `mocassin-state`.
+  `mocassin-solver` and never names `ResumeState`/`KmcResumeState`. Step 18B implements the solver-side
+  `FileStateSource`/`ResumeAdapter` in `mocassin-solver`; it consumes the decoded neutral document and builds the
+  two resume values. A workspace dependency test asserts `mocassin-state` has no `mocassin-solver` dependency and
+  `mocassin-solver` depends on `mocassin-state`. Step 19 wires the source into the CLI/HPC run path; 18C owns the
+  derived statistics and output.
 - Deserialize with `rmp_serde::from_read` or `MessagePackSerializer.Deserialize<McsState>`.
 - Validate `format`, `formatVersion`, metadata, lattice length, particle indices, tracker counts, mobile mapping,
   histogram bin counts, finite numeric values, and the presence of `metadata.wallTimeS`. An old state that omits

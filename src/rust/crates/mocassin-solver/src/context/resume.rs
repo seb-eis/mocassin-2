@@ -2,8 +2,8 @@
 
 //! The plain resume-state contract.
 //!
-//! Step 14 performs no file I/O and does not depend on `mocassin-state`: Step 18/19 decode a `.mcs` document
-//! into [`ResumeState`] and pass it through `ContextOptions::resume`. The state is validated against the
+//! Step 14 performs no file I/O and does not depend on `mocassin-state`: Step 18B decodes a `.mcs` document
+//! into [`ResumeState`] and passes it through `ContextOptions::resume`; Step 19 wires the run path. The state is validated against the
 //! package/job (parameterized model signature, seed hash, job id, kind, dimensions, particle table) and the
 //! mobile mapping is re-derived from the resumed lattice and compared when the document carries one.
 //!
@@ -28,7 +28,7 @@ pub enum ResumePhase {
     Completed,
 }
 
-/// The plain validated resume input built from a `.mcs` document by Step 18/19.
+/// The plain validated resume input built from a `.mcs` document by Step 18B/19.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ResumeState {
     /// The phase at the point of writing.

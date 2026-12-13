@@ -2,9 +2,10 @@
 
 //! The solver-side KMC resume payload, validation, and restore.
 //!
-//! Step 16 performs no file I/O. The Step 18 adapter builds [`KmcResumeState`] from the neutral `.mcs` document;
-//! slice 3 validates and restores it into the engine/context, including the live mobile identity and live
-//! statistics. The `.mcs` schema, bytes, writer, reader, and adapter are Step 18.
+//! Step 16 performs no file I/O. The Step 18B `state::ResumeAdapter` builds [`KmcResumeState`] from the neutral
+//! `.mcs` document; this module validates and restores it into the engine/context, including the live mobile
+//! identity and live statistics. The `.mcs` schema, bytes, writer, and reader are Step 18A; the source/adapter are
+//! Step 18B.
 
 use crate::context::{ContextError, EnvId, NO_MOBILE_TRACKER, ResumePhase, SimulationContext};
 
