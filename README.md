@@ -10,11 +10,12 @@ the Windows-only WPF/DirectX application and hand-written C solver with .NET 11,
 break: new versioned formats, no compatibility with the original `.mocprj`, `.msl`, or `.mcs` files, and
 statistical rather than bit-exact parity.
 
-> **Status.** Steps 00–15, GUI specifications 23A, 23B, 24A, and 24B, spec 25 slice 25A1, and the 25A2
-> cluster/cost-preview part are implemented, including the energy filter/cluster corrections. Step 16 (KMC
-> engine) is the next solver work and the rest of spec 25 is the next GUI work. The MMC/KMC run engines, results
-> API, remaining model editors, the 3D viewer, HPC tooling, and packaging are not implemented; do not assume a
-> documented workflow is runnable until its step is complete.
+> **Status.** Steps 00–15, spec 16 slices 1–3 (KMC cycle, run loop, and direct resume), spec 17 slices 17A and
+> 17B (MMC cycle and run/instrumentation), GUI specifications 23A, 23B, 24A, and 24B, spec 25 slice 25A1, and the
+> 25A2 cluster/cost-preview part are implemented, including the energy filter/cluster corrections. The Step 18
+> `.mcs` writer/reader, spec 17C MMC persistence, and the Step 19 CLI/HPC run path are the next solver work, and
+> the rest of spec 25 is the next GUI work. The results API, remaining model editors, the 3D viewer, HPC tooling,
+> and packaging are not implemented; do not assume a documented workflow is runnable until its step is complete.
 
 ## Current state
 
@@ -25,7 +26,7 @@ statistical rather than bit-exact parity.
 | Validation, diagnostics, and model statistics (07) | Implemented |
 | Compilation, parameterization, job templates and supercells, `.msl` package, and `mocassin` CLI (08–12) | Implemented |
 | Rust solver foundation and package reader (13); simulation context (14); energy engine (15) | Implemented |
-| KMC engine (16), MMC engine (17), tracking and state writer (18), solver CLI and HPC (19) | Next solver work: step 16 |
+| KMC engine (16), MMC cycle/run (17A/17B), tracking and state writer (18), solver CLI and HPC (19) | KMC and MMC implemented; Step 18/19 next |
 | Results API (20), analysis and Python API (21–22) | Not started |
 | Avalonia shell and project lifecycle (23A); editing, diagnostics, and recovery (23B) | Implemented |
 | Model editors: framework, particles, structure, sites, and dummies (24A) | Implemented |

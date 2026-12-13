@@ -61,13 +61,14 @@ criteria live in each page.
 
 ## Implementation boundary
 
-Implemented through spec 15, spec 16 slices 1–3, spec 17 slice 17A, GUI specs 23A, 23B, 24A, and 24B slices 1–6,
+Implemented through spec 15, spec 16 slices 1–3, spec 17 slices 17A and 17B, GUI specs 23A, 23B, 24A, and 24B slices 1–6,
 spec 25 slice 25A1, and the 25A2 cluster/cost-preview part. Spec 16 slices 1–3 are the KMC cycle engine, pre-run,
 main run loop, aborts, live statistics, and the direct solver-side KMC resume contract. Spec 17 slice 17A is the
 MMC cycle engine: selection, two-site path/rule/energy, Metropolis acceptance, the shared exchange commit, and
-counters. Spec 17 slices 17B (run loop, break check, samples, statistics, progress, state snapshot) and 17C (MMC
-`.mcs` shape/reader) are specified but not implemented; the Step 18 `.mcs` writer/reader,
-`FileStateSource`/`ResumeAdapter`, and the Step 19 CLI/HPC run path are also not implemented. Spec 24B slices
+counters. Spec 17 slice 17B adds the MMC run loop, break check, energy samples, statistics, progress, and
+in-memory state snapshot. Spec 17 slice 17C (MMC `.mcs` shape/reader) is specified but not implemented; the
+Step 18 `.mcs` writer/reader, `FileStateSource`/`ResumeAdapter`, and the Step 19 CLI/HPC run path are also not
+implemented. Spec 24B slices
 1–6 are the state-change and state-change-group editors, the transition-chain builder with the derived automatic
 inverse and the read-only per-position matrix control, the KMC-transition editor with the ordered reference path,
 resolved stability coding, 2D projection, and synchronous path gate, the MMC-transition editor with the same-site

@@ -15,7 +15,6 @@
 //! into. The engine is constructed once, [`KmcEngine::run_cycle`] is deterministic and allocation-free on its
 //! success path, and the live [`StatisticsCollector`] is inspected through its accessors.
 
-mod clock;
 mod engine;
 mod error;
 mod outcome;
@@ -27,7 +26,7 @@ mod sink;
 mod statistics;
 mod trace;
 
-pub use clock::{Clock, SystemClock};
+pub use crate::clock::{Clock, SystemClock};
 pub use engine::{KmcEngine, KmcOptions};
 pub use error::KmcError;
 pub use outcome::{
