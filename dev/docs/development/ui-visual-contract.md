@@ -703,11 +703,14 @@ banners, the bulk action bar, the auxiliary panel, and the form or master/detail
 left/right inset (`DocumentTabContentInset`) and the editor adds the matching 4 px `EditorVerticalInset`
 top/bottom. Do not add a second horizontal inset inside the editor.
 
-The structure form's content is two side-by-side cards separated by the 4 px `EditorCardGap`: the left card holds
-only the settable space-group and cell-parameter controls and their apply/revert/reset actions, and the right card
-holds the derived space-group details, cell vectors/volume/geometry diagnostics, and the structure summary. The
-toolbar and read-only banner stay above both cards, and each card owns its own `ScrollViewer`, so the editable
-controls never scroll away behind the derived lists.
+The structure form's content is two side-by-side cards separated by the 4 px `EditorCardGap` at a **0.45/0.55
+editable/derived split**. The left card holds the settable space-group and cell-parameter controls, their
+apply/revert/reset actions, and the inline lock/validation text next to each field; the right card holds the
+derived space-group details, the resolved cell crystal system, cell vectors/volume/geometry diagnostics, and the
+structure summary. The toolbar and read-only banner stay above both cards, and each card owns its own
+`ScrollViewer`, so the editable controls never scroll away behind the derived lists. The operation, orbit, summary,
+search-result, and action rows wrap or compact, and the cell inputs use a star width, so the recorded 684 px and
+510 px editor widths do not clip content.
 
 The inter-card gap is **4 px** (`EditorCardGap`), consistently between the toolbar, banners, action bar, auxiliary
 panel, and the content below. The table/detail splitter is not an inter-card gap: it is the **4 px** editor

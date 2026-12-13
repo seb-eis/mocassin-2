@@ -257,12 +257,15 @@ particles document remains the place to edit particle fields.
 ### 6. Structure documents
 
 **Structure document** (`model.structure`) is a form document, not master-detail. The form is presented as two
-side-by-side cards, each with its own `ScrollViewer`: the left card holds only the settable space-group
-search/selection controls, the six cell-parameter fields, and the apply/revert/reset actions; the right card holds
-the derived space-group operation/multiplicity/crystal-system/current-setting/compatibility/orbit/diagnostic
-blocks, the cell vectors/volume/geometry diagnostics, and the structure summary. The toolbar and read-only banner
-stay above both cards. Both cards bind the same form view models, so the split duplicates no logic or binding and
-keeps the initial focus on the space-group search.
+side-by-side cards at a **0.45/0.55 editable/derived split**, each with its own `ScrollViewer`: the left card holds
+the settable space-group search/selection controls, the six cell-parameter fields, the apply/revert/reset actions,
+and the inline lock and validation text next to those controls; the right card holds the derived space-group
+operation/multiplicity/crystal-system/current-setting/compatibility/orbit/diagnostic blocks, the resolved cell
+crystal system, the cell vectors/volume/geometry diagnostics, and the structure summary. The toolbar and read-only
+banner stay above both cards. The operation, orbit, summary, search-result, and action rows wrap or compact and the
+cell inputs use a star width, so the recorded 684 px and 510 px centre widths do not clip content while the
+editable controls stay usable at the 900 × 600 minimum. Both cards bind the same form view models, so the split
+duplicates no logic or binding and keeps the initial focus on the space-group search.
 
 - **Space group.** A searchable picker over the 274 catalog settings by number, Hermann–Mauguin, Hall symbol, or
   crystal system; an axis/origin settings selector; a details panel with operation count, general multiplicity,
@@ -439,8 +442,10 @@ Implementation-time resolutions folded into the design:
 ## Acceptance criteria
 
 - The layout is used as recorded: the table selects, the splitter resizes the detail pane, and the detail pane
-  edits. No new grid/control dependency is added. The structure form keeps its editable controls in the left card
-  and all derived information and the summary in the right card, and each column scrolls independently.
+  edits. No new grid/control dependency is added. The structure form keeps its editable controls (with their inline
+  lock/validation text) in the left card and all derived information and the summary in the right card at the
+  documented 0.45/0.55 split; each column scrolls independently and neither clips at the 684 px and 510 px centre
+  widths.
 - A user can author the ceria particles, sets, structure, and sites from an empty project (`samples/blank`) without
   the CLI, and the authored values match the ceria sample; the oxygen migration is spec-24B's criterion.
 - Drag-and-drop and keyboard-only flows both work for particle-set membership and produce the same order.
