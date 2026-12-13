@@ -42,22 +42,43 @@
       </Border>
     </StackPanel>
 
-    <Border Grid.Row="1"
-            x:Name="StructureContentCard"
-            Background="{DynamicResource Mocassin.CardBackground}"
-            BorderBrush="{DynamicResource Mocassin.BorderBrush}"
-            BorderThickness="{DynamicResource Mocassin.BorderThickness}"
-            CornerRadius="{DynamicResource Mocassin.RadiusCard}"
-            Padding="{DynamicResource Mocassin.RegionPadding}">
-      <ScrollViewer Classes="scroll-gutter-right">
-        <StackPanel Spacing="16">
-          <editors:SpaceGroupEditorView DataContext="{Binding Structure.SpaceGroupEditor}" />
-          <Border Height="1" Background="{DynamicResource Mocassin.BorderBrush}" />
-          <editors:CellParametersView DataContext="{Binding Structure.CellParameters}" />
-          <Border Height="1" Background="{DynamicResource Mocassin.BorderBrush}" />
-          <editors:StructureSummaryView DataContext="{Binding Structure.Summary}" />
-        </StackPanel>
-      </ScrollViewer>
-    </Border>
+    <Grid Grid.Row="1"
+          x:Name="StructureColumns"
+          ColumnDefinitions="0.45*,0.55*"
+          ColumnSpacing="{DynamicResource Mocassin.EditorCardGap}">
+      <Border Grid.Column="0"
+              x:Name="StructureEditableCard"
+              Background="{DynamicResource Mocassin.CardBackground}"
+              BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+              BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+              CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+              Padding="{DynamicResource Mocassin.RegionPadding}">
+        <ScrollViewer x:Name="StructureEditableScroll" Classes="scroll-gutter-right">
+          <StackPanel Spacing="16">
+            <editors:SpaceGroupEditorView DataContext="{Binding Structure.SpaceGroupEditor}" />
+            <Border Height="1" Background="{DynamicResource Mocassin.BorderBrush}" />
+            <editors:CellParametersView DataContext="{Binding Structure.CellParameters}" />
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+
+      <Border Grid.Column="1"
+              x:Name="StructureDerivedCard"
+              Background="{DynamicResource Mocassin.CardBackground}"
+              BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+              BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+              CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+              Padding="{DynamicResource Mocassin.RegionPadding}">
+        <ScrollViewer x:Name="StructureDerivedScroll" Classes="scroll-gutter-right">
+          <StackPanel Spacing="16">
+            <editors:SpaceGroupInformationView DataContext="{Binding Structure.SpaceGroupEditor}" />
+            <Border Height="1" Background="{DynamicResource Mocassin.BorderBrush}" />
+            <editors:CellParametersInformationView DataContext="{Binding Structure.CellParameters}" />
+            <Border Height="1" Background="{DynamicResource Mocassin.BorderBrush}" />
+            <editors:StructureSummaryView DataContext="{Binding Structure.Summary}" />
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+    </Grid>
   </Grid>
 </UserControl>

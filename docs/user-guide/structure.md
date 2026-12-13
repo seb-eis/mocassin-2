@@ -50,7 +50,10 @@ may lock dependent fields as a convenience, but the model validation is authorit
 
 Open **Structure** from the **Model** menu or the project explorer's **Model** node. The structure document is a
 form: a space-group section and a cell-parameter section, both on the shared editor validation, undo, and
-read-only plumbing.
+read-only plumbing. The form is split into two side-by-side cards, each with its own scroll bar. The left card
+holds only the settable space-group and cell controls and their apply, revert, cancel, and reset actions; the right
+card holds the derived space-group details, the live cell vectors/volume and geometry diagnostics, and the
+structure summary. The toolbar and the read-only banner stay above both cards.
 
 ### Space group
 
@@ -147,8 +150,8 @@ the **visual-only** status in the table and detail.
 
 ## Structure summary in the GUI
 
-The structure document ends with a summary derived only from the structure value and the structure preview; it
-does **not** call the on-demand statistics service.
+The structure document's right-hand derived card ends with a summary derived only from the structure value and the
+structure preview; it does **not** call the on-demand statistics service.
 
 | Value | Source |
 | --- | --- |

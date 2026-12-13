@@ -59,61 +59,6 @@
       </ComboBox>
     </Grid>
 
-    <Border Background="{DynamicResource Mocassin.CardBackground}"
-            BorderBrush="{DynamicResource Mocassin.BorderBrush}"
-            BorderThickness="{DynamicResource Mocassin.BorderThickness}"
-            CornerRadius="{DynamicResource Mocassin.RadiusCard}"
-            Padding="10">
-      <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="10">
-        <TextBlock Text="Operations" FontWeight="SemiBold" />
-        <TextBlock Grid.Column="1" Text="{Binding OperationCount}" />
-        <TextBlock Grid.Row="1" Text="General multiplicity" FontWeight="SemiBold" />
-        <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding GeneralMultiplicity}" />
-        <TextBlock Grid.Row="2" Text="Crystal system" FontWeight="SemiBold" />
-        <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding CrystalSystemText}" />
-        <TextBlock Grid.Row="3" Text="Current" FontWeight="SemiBold" />
-        <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding CurrentSettingText}" TextWrapping="Wrap" />
-      </Grid>
-    </Border>
-
-    <ListBox ItemsSource="{Binding Operations}"
-             Height="170"
-             automation:AutomationProperties.Name="Space-group operations">
-      <ListBox.ItemTemplate>
-        <DataTemplate x:DataType="vm:SpaceGroupOperationViewModel">
-          <Grid ColumnDefinitions="36,190,150,*" ColumnSpacing="6">
-            <TextBlock Text="{Binding Number}" />
-            <TextBlock Grid.Column="1" Text="{Binding MatrixText}" />
-            <TextBlock Grid.Column="2" Text="{Binding TranslationText}" />
-            <TextBlock Grid.Column="3" Text="{Binding HumanReadableText}" TextWrapping="Wrap" />
-          </Grid>
-        </DataTemplate>
-      </ListBox.ItemTemplate>
-    </ListBox>
-
-    <TextBlock Text="{Binding CompatibilityText}" FontWeight="SemiBold"
-               automation:AutomationProperties.Name="Space-group compatibility" />
-    <ListBox ItemsSource="{Binding Orbits}"
-             MaxHeight="110"
-             automation:AutomationProperties.Name="Space-group orbit preview">
-      <ListBox.ItemTemplate>
-        <DataTemplate x:DataType="vm:SpaceGroupOrbitPreviewViewModel">
-          <Grid ColumnDefinitions="160,150,*">
-            <TextBlock Text="{Binding SiteName}" />
-            <TextBlock Grid.Column="1" Text="{Binding ChangeText}" />
-            <TextBlock Grid.Column="2"
-                       Text="overlap"
-                       IsVisible="{Binding HasOverlap}"
-                       Foreground="{DynamicResource Mocassin.ErrorForeground}" />
-          </Grid>
-        </DataTemplate>
-      </ListBox.ItemTemplate>
-    </ListBox>
-
-    <TextBlock Text="{Binding DiagnosticsText}"
-               TextWrapping="Wrap"
-               Foreground="{DynamicResource Mocassin.ForegroundMutedBrush}"
-               automation:AutomationProperties.Name="Space-group diagnostics" />
     <TextBlock Text="{Binding ErrorMessage}"
                IsVisible="{Binding HasError}"
                Foreground="{DynamicResource Mocassin.ErrorForeground}"

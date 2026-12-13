@@ -38,24 +38,6 @@
       </ItemsControl.ItemTemplate>
     </ItemsControl>
 
-    <Border Background="{DynamicResource Mocassin.CardBackground}"
-            BorderBrush="{DynamicResource Mocassin.BorderBrush}"
-            BorderThickness="{DynamicResource Mocassin.BorderThickness}"
-            CornerRadius="{DynamicResource Mocassin.RadiusCard}"
-            Padding="10">
-      <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="10">
-        <TextBlock Text="Cell vectors" FontWeight="SemiBold" VerticalAlignment="Top" />
-        <TextBlock Grid.Column="1" Text="{Binding VectorsText}" TextWrapping="Wrap" />
-        <TextBlock Grid.Row="1" Text="Volume" FontWeight="SemiBold" />
-        <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding VolumeText}" />
-        <TextBlock Grid.Row="2" Text="Geometry" FontWeight="SemiBold" VerticalAlignment="Top" />
-        <TextBlock Grid.Row="2" Grid.Column="1"
-                   Text="{Binding DiagnosticsText}"
-                   TextWrapping="Wrap"
-                   automation:AutomationProperties.Name="Cell geometry diagnostics" />
-      </Grid>
-    </Border>
-
     <Border Background="{DynamicResource Mocassin.WarningBackground}"
             BorderBrush="{DynamicResource Mocassin.WarningBorderBrush}"
             BorderThickness="{DynamicResource Mocassin.BorderThickness}"

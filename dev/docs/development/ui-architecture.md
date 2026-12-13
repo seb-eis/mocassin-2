@@ -100,7 +100,10 @@ projection, and its detail editors.
 - **Documents.** Particles, sets, sites, and dummy positions are master-detail documents
   (`ModelEditorDocumentViewModel`): the table selects and the detail pane edits. The structure document is a form
   (`StructureEditorDocumentViewModel`) with no table. The five document kinds are `model.particles`,
-  `model.particleSets`, `model.structure`, `model.sites`, and `model.dummyPositions`.
+  `model.particleSets`, `model.structure`, `model.sites`, and `model.dummyPositions`. The structure form is split
+  into a left card with only the settable space-group and cell-parameter controls and a right card with the derived
+  space-group details, cell geometry, and summary; both cards have their own `ScrollViewer`, and the toolbar and
+  read-only banner span both. The two halves bind the same form view models, so no logic or binding is duplicated.
 - **Table and column policy.** `ModelTableSurface` is a composition of a header `Grid`, a virtualized `ListBox`,
   and the `scroll-gutter-right` class — not a `TemplatedControl`. One `ModelColumn` list feeds both the header and
   every row, so columns cannot drift; `ModelColumnWidth` maps to a grid length in the view. Sorting is typed

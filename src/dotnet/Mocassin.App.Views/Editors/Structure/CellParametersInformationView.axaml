@@ -1,0 +1,28 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Mocassin.App.ViewModels.Editors.Structure"
+             xmlns:automation="using:Avalonia.Automation"
+             x:Class="Mocassin.App.Views.Editors.Structure.CellParametersInformationView"
+             x:DataType="vm:CellParameterEditorViewModel">
+  <StackPanel Spacing="8">
+    <TextBlock Text="Cell geometry" FontWeight="SemiBold" FontSize="{DynamicResource Mocassin.TitleFontSize}" />
+
+    <Border Background="{DynamicResource Mocassin.CardBackground}"
+            BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+            BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+            CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+            Padding="10">
+      <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="10">
+        <TextBlock Text="Cell vectors" FontWeight="SemiBold" VerticalAlignment="Top" />
+        <TextBlock Grid.Column="1" Text="{Binding VectorsText}" TextWrapping="Wrap" />
+        <TextBlock Grid.Row="1" Text="Volume" FontWeight="SemiBold" />
+        <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding VolumeText}" />
+        <TextBlock Grid.Row="2" Text="Geometry" FontWeight="SemiBold" VerticalAlignment="Top" />
+        <TextBlock Grid.Row="2" Grid.Column="1"
+                   Text="{Binding DiagnosticsText}"
+                   TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Cell geometry diagnostics" />
+      </Grid>
+    </Border>
+  </StackPanel>
+</UserControl>

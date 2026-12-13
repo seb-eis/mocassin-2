@@ -703,12 +703,18 @@ banners, the bulk action bar, the auxiliary panel, and the form or master/detail
 left/right inset (`DocumentTabContentInset`) and the editor adds the matching 4 px `EditorVerticalInset`
 top/bottom. Do not add a second horizontal inset inside the editor.
 
+The structure form's content is two side-by-side cards separated by the 4 px `EditorCardGap`: the left card holds
+only the settable space-group and cell-parameter controls and their apply/revert/reset actions, and the right card
+holds the derived space-group details, cell vectors/volume/geometry diagnostics, and the structure summary. The
+toolbar and read-only banner stay above both cards, and each card owns its own `ScrollViewer`, so the editable
+controls never scroll away behind the derived lists.
+
 The inter-card gap is **4 px** (`EditorCardGap`), consistently between the toolbar, banners, action bar, auxiliary
 panel, and the content below. The table/detail splitter is not an inter-card gap: it is the **4 px** editor
 splitter track and hit target. This is the deliberate model-editor exception to the 6 px shell splitter; there is
 no hidden 6 px target. There are no full-width strip rows and no bottom-border banner treatment in either
 model-editor shape. The toolbar, banners, action bar, and auxiliary panel use `RegionHeaderPadding`; the
-master/detail table and detail cards and the structure form content card use `RegionPadding`.
+master/detail table and detail cards and the two structure-form content cards use `RegionPadding`.
 
 Every card has the full `BorderThickness` on all sides and `RadiusCard`. The toolbar, action bar, auxiliary panel,
 and form content use `CardBackground` + `BorderBrush`; the warning banners are rounded cards using
