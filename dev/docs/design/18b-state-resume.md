@@ -1,10 +1,11 @@
 # Design 18B — `FileStateSource`, `ResumeAdapter`, and KMC resume continuation
 
-Status: **design-review, frozen before implementation.** This is a design-only change for
-`change/18b-state-resume`, based on `main` at `c346d86ae04b5fb4177eb4fd5e43500ce442415e` (the 25B1 merge). It adds
-no production code, test, fixture, or documentation beyond this note. The change declares the `design-review` extra;
-the working design review is `.tmp/reviews/18b-state-resume.md`; no committed review record is created; this note is
-deleted before the merge.
+Status: **design-review, revised and re-frozen before implementation.** This is a design-only change for
+`change/18b-state-resume`, based on `main` at `c346d86ae04b5fb4177eb4fd5e43500ce442415e` (the 25B1 merge). The first
+freeze `23cf985` was reviewed `changes-required`; this revision resolves both Majors and Minor 1–2/Notes N-1–N-4
+(§12 is the point-by-point map). It adds no production code, test, fixture, or documentation beyond this note. The
+change declares the `design-review` extra; the working design review is `.tmp/reviews/18b-state-resume.md`; no
+committed review record is created; this note is deleted before the merge.
 
 Normative references: [spec 18](../specifications/spec-18-tracking-statistics-and-state-writer.md) (§1, §5, §7, §8,
 acceptance, test strategy, dependencies, risks), [data contracts §4](../specifications/data-contracts.md#4-result-state-file-mcs-messagepack-version-1)
@@ -33,6 +34,11 @@ tree). The 18A completion review's S-1 (the missing KMC goal-ordering check) is 
   histograms, and returns `AlreadyCompleted` for a completed or run-phase-at-goal state.
 - The engine already writes every `.mcs` field the resume needs; the writer's `prerun.mcs`/`run.mcs` naming and
   phase/reason mapping are fixed by 18A/spec 16.
+- The neutral reader checks `jumpStatistics.globalTrackerIndex` uniqueness/range and one-cover, but **not** that
+  entry `i` carries index `i`; the 18A writer emits ascending order, but a reader-valid document may permute the
+  entries. The adapter must key by `globalTrackerIndex`, not by array position.
+- The 18A writer emits `jumpStatistics: []` both for `NoJumpLogging` and for jump logging with zero global
+  trackers; the wire form is empty in both cases, and an empty array is not a `NoJumpLogging` sentinel.
 - No `FileStateSource`, `ResumeAdapter`, or `.mcs`-to-resume mapping exists. The 18A design deferred exactly this
   slice.
 - The 18A completion review recorded S-1: the 18A design's reader rule "KMC `prerunGoal <= totalGoal`" is not
@@ -49,6 +55,8 @@ tree). The 18A completion review's S-1 (the missing KMC goal-ordering check) is 
   `FileStateSource`, initialize the context, construct the engine, and continue to completion.
 - The 18A S-1 correction: the neutral KMC goal-ordering check (`prerunGoal <= totalGoal`) and its test, plus the
   one-sentence data-contract clarification that the neutral readers enforce it.
+- The data-contract clarification that `jumpStatistics.globalTrackerIndex` identifies the entry and readers key by
+  it, with the 20/22 consequence (§9); the wire schema does not change.
 - Status and architecture documentation updates.
 
 ### 1.3 Deferred, with the spec-18 acceptance criteria they own
@@ -94,11 +102,11 @@ writer, or any package/results format.
 | D-6 | **File name and phase agree.** `run.mcs` must carry `metadata.phase == "run"`; `prerun.mcs` must carry `"prerun"`. A mismatch is rejected instead of misinterpreting the file. |
 | D-7 | **Phase and completion are classified once.** `Prerun` maps to `ResumePhase::Prerun`; a run-phase document with `abortReason == "completed"` maps to `Completed`; every other run-phase reason maps to `Run`. The per-phase reason vocabulary is closed; `equilibrium` is rejected for KMC. |
 | D-8 | **Completion is fail-closed.** A `Completed` classification requires `mcsCount >= totalGoal` and job-derived goal identity; otherwise the adapter returns a metadata error instead of skipping the run. |
-| D-9 | **Goals are cumulative and are passed verbatim.** `KmcResumeState.prerun_goal = metadata.prerunGoal` and `total_goal = metadata.totalGoal`; the adapter pre-checks them against the job-derived pre-run/initial total (with the `USE_PRERUN` gate) because the context's `Completed` path never reaches the engine. |
+| D-9 | **Goals are cumulative and are passed verbatim.** `KmcResumeState.prerun_goal = metadata.prerunGoal` and `total_goal = metadata.totalGoal`; the adapter pre-checks them against the job-derived pre-run/initial total (with the `USE_PRERUN` gate) and the one-chunk pre-run overshoot bound because the context's `Completed` path never reaches the engine. |
 | D-10 | **Normalization is reconstructed exactly.** `K_fix = fixedNormalizationFactor`, `K_norm = normalizationFactor`, `RawMax = rawMaxJumpProbability`; `K_auto = 1/RawMax` when `RawMax` is finite and positive, else `1.0` (spec 14 §11). `K_norm` is never recomputed; the stored value is authoritative. |
 | D-11 | **The live mapping and the cross-check are separate.** `KmcResumeState.mobile_positions` is the live id-to-environment vector from `metadata.mobileMapping`; `ResumeState.mobile_positions` is the ascending set of non-void environments from the document lattice. The adapter never derives the live identity from the set. |
-| D-12 | **Histograms are mapped, not validated twice.** `inverse_step` is recomputed as `bins.len() / (maxEv - minEv)` (18A D-10). A present empty `jumpStatistics` array maps to `None`; the engine validates presence/length/range/step against its options. |
-| D-13 | **No silent defaults.** Missing `wallTimeS`, a missing KMC field, a missing histogram set under jump logging, an unknown format/version, or a contradictory phase/goal/reason is an error. The only derivations are the documented `K_auto` rule and the ascending cross-check. |
+| D-12 | **Histograms are keyed by `globalTrackerIndex`, not array position.** The adapter fills one slot per declared global tracker and returns the values in ascending tracker-index order. `inverse_step` is recomputed as `bins.len() / (maxEv - minEv)` (18A D-10). An empty `jumpStatistics` array maps to `Some(Vec::new())` unconditionally: it is the wire form for `NoJumpLogging` **and** for jump logging with zero global trackers, not a `NoJumpLogging` sentinel. The engine validates presence/length/range/step against its options. |
+| D-13 | **No silent defaults.** Missing `wallTimeS`, a missing KMC field, a malformed histogram set under jump logging, an unknown format/version, or a contradictory phase/goal/reason is an error. The only derivations are the documented `K_auto` rule and the ascending cross-check. |
 | D-14 | **Exit codes are actionable and layered.** Missing/probe/read I/O is 16; decode, format/version, binding, schema, phase, goal, and completion errors are 12; a malformed RNG blob is 13. `AlreadyCompleted` is an outcome (exit 18 via the caller), not an error. |
 | D-15 | **The 18A S-1 check is corrected in the neutral reader.** `McsState::validate_kmc` rejects `prerunGoal > totalGoal`; data contracts §4.5 names the rule. This is the only state-crate behaviour change and it is a tightening every writer already satisfies. |
 | D-16 | **Library-only.** No CLI flag, job-folder layout, signal handler, `solver.json`, logging, or `--no-state` wiring. The integration is the documented construction sequence in §5.2. |
@@ -176,16 +184,16 @@ binding fields, `phase`, `mcs`, and `particles` (for the mobile count). `counter
 | --- | --- | --- |
 | `phase` | `metadata.phase` + `metadata.abortReason` | same classification as `ResumeState.phase` (one function) |
 | `prerun_goal` | `metadata.prerunGoal` | copied; must equal the job-derived effective pre-run target (§3.5) |
-| `total_goal` | `metadata.totalGoal` | copied; `>= job_initial_total`; for `Prerun`, `== job_initial_total` |
+| `total_goal` | `metadata.totalGoal` | copied; bounded by the job-derived initial total and one-chunk overshoot (§3.5) |
 | `wall_time_s` | `metadata.wallTimeS` | required `Some`, finite, non-negative; copied as the cumulative base |
 | `mobile_positions` | `metadata.mobileMapping` | the live id-to-environment vector, not sorted |
 | `trackers.global` | `globalTrackers` | copied; length/finite validated by the reader |
 | `trackers.mobile` | `mobileTrackers` | copied |
 | `trackers.static_` | `staticTrackers` | copied |
-| `jump_statistics` | `jumpStatistics` | `Some(entries)` when non-empty; `None` when the array is empty (`NoJumpLogging`) |
+| `jump_statistics` | `jumpStatistics` | keyed into ascending `globalTrackerIndex` slots; `Some(Vec::new())` when the array is empty |
 
-`metadata.trackerCounts` is not mapped: the engine derives the expected counts from the context index space and
-validates the payload against it. The reader has already checked the arrays against the declared counts. The
+`metadata.trackerCounts` is not copied: it sizes the histogram slot table and is the reader's cross-check. The
+engine derives the expected tracker counts from the context index space and validates the payload against it. The
 `jumpStatistics` identity fields (`particleIndex`, `transitionIndex`) are not used by `KmcResumeState`; they label
 the wire document for readers. `acceptedCount` and all four histograms are mapped.
 
@@ -208,8 +216,8 @@ structs:
 `Completed` additionally requires:
 
 - `metadata.mcsCount >= metadata.totalGoal` (a "completed" document below its own total is inconsistent);
-- `metadata.prerunGoal == job_pre_run` and `metadata.totalGoal >= job_initial_total` (§3.5), so a hand-edited or
-  corrupt state cannot claim completion against a bogus goal and skip the run.
+- `metadata.prerunGoal == job_pre_run` and `metadata.totalGoal` within the §3.5 bound, so a hand-edited or corrupt
+  state cannot claim completion against a bogus goal and skip the run.
 
 A run-phase document with `abortReason == "running"` and `mcs >= totalGoal` is classified `Run`, not `Completed`;
 the engine's existing run-entry check returns `AlreadyCompleted`, and it validates the payload against the job
@@ -235,19 +243,35 @@ job_initial_total = if job_pre_run > 0 { raw.total } else { round_up_100(raw.mai
 context will derive from `ResumeState.particles`. The gate matters: with `pre_run_mcsp > 0` but `USE_PRERUN` off,
 the engine has no pre-run and its initial total is `round_up_100(main)`, not `round_up_100(pre_run + main)`.
 
+The pre-run overshoot is bounded by one pre-run chunk. The engine writes a pre-run checkpoint after each
+`max(1, pre_run / 100)`-attempt chunk; at most one accepted step per attempt advances MCS, so a state that has just
+crossed the goal carries `overshoot <= max(1, pre_run / 100)`. A resumed pre-run at/above the goal resets with that
+stored overshoot; it does not run another chunk first. Therefore:
+
+```text
+max_overshoot = if job_pre_run > 0 { (job_pre_run / 100).max(1) } else { 0 }
+```
+
 Checks:
 
 | Phase | `prerunGoal` | `totalGoal` | `mcsCount` |
 | --- | --- | --- | --- |
-| `Prerun` | `== job_pre_run` | `== job_initial_total` (the pre-reset total) | no extra check |
-| `Run` | `== job_pre_run` | `>= job_initial_total` (the effective total includes the pre-run overshoot) | no extra check |
-| `Completed` | `== job_pre_run` | `>= job_initial_total` | `>= totalGoal` |
+| `Prerun` | `== job_pre_run` | `== job_initial_total` (the pre-reset total; no overshoot yet) | no extra check |
+| `Run` | `== job_pre_run` | `job_initial_total <= totalGoal <= job_initial_total + max_overshoot` | no extra check |
+| `Completed` | `== job_pre_run` | `job_initial_total <= totalGoal <= job_initial_total + max_overshoot` | `>= totalGoal` |
+
+The lower bound rejects the dangerous direction (a target below the job's initial total). The upper bound rejects a
+corrupt `totalGoal` (for example `u64::MAX`) that would otherwise become an absurd run target, and it is the
+maximum real pre-run overshoot implied by the engine's chunk rule; a legitimate effective total always satisfies
+it. The `Prerun` equality matches 18A's writer, which stores the initial total before the reset.
 
 `Goals::for_job` failing (zero mobile, zero total, overflow) is a metadata error (`field: "goal"`) with the context
-error text; the job cannot have produced a valid state. `round_up_100` is checked and returns a metadata error on
-overflow. The real-run tests compare the adapter's acceptance with the engine's written goals, so a drift in this
-small duplicated rule fails closed. The engine remains the authority for the non-completed payload; the adapter's
-pre-check exists because the context's `Completed` path never reaches the engine.
+error text; the job cannot have produced a valid state. `round_up_100` and the overshoot addition are checked and
+return a metadata error on overflow. The real-run tests compare the adapter's acceptance with the engine's written
+goals, and the disabled-pre-run test asserts the written `totalGoal` equals `round_up_100(target_mcsp * mobile_count)`
+and the adapter accepts, so a too-small or too-large rounding drift fails. The engine remains the authority for the
+non-completed payload; the adapter's pre-check exists because the context's `Completed` path never reaches the
+engine.
 
 The cumulative mapping is verbatim: `ResumeState.cycles = cycleCount`, `ResumeState.mcs = mcsCount`,
 `KmcResumeState.total_goal = totalGoal`. A pre-run plus main run therefore counts the pre-run overshoot once: the
@@ -261,17 +285,23 @@ pre-run document carries the initial total, the reset adds the overshoot to `goa
 - `KmcResumeState.mobile_positions` is that vector. The engine restores `lattice.mobile_tracker` and
   `trackers.mobile_positions` from it (spec 16 §9), so mobile tracker values stay attached to the particle identity.
 - `ResumeState.mobile_positions` is `Some(ascending environment set)` derived from the decoded lattice. The context
-  compares that set with its own derivation from `ResumeState.particles` (spec 14 §12). The adapter never puts the
-  live permutation into this field: doing so would make every mid-run resume fail the context cross-check, and a
-  re-derivation of the live order would silently reassign tracker ids.
+  compares that set with its own derivation from `ResumeState.particles` — the resumed particle array, not the job's
+  initial lattice (spec 14 §12). The adapter never puts the live permutation into this field: doing so would make
+  every mid-run resume fail the context cross-check, and a re-derivation of the live order would silently reassign
+  tracker ids.
 - The neutral reader has already proved that `mobileMapping` is a permutation of the document's non-void
-  environments. The context proves the same environment set against the job; the engine proves the live vector is
-  a permutation of the context's non-void set.
+  environments. The context proves the same environment set against the resumed particle array; the engine proves
+  the live vector is a permutation of the context's non-void set.
 
 ### 3.7 Trackers, histograms, and accepted counts
 
-`jumpStatistics` entries are mapped in wire order; the reader has checked uniqueness/range/one-cover. The identity
-fields are not part of the resume payload. Each histogram maps:
+`jumpStatistics` entries are **keyed by `globalTrackerIndex`**, not by array position. The neutral reader has
+checked that the indices are unique, in range, and a one-cover of `0..trackerCounts.global`, but not that entry `i`
+carries index `i`; a reader-valid document may permute the entries. The adapter allocates one slot per declared
+global tracker, fills `slots[entry.globalTrackerIndex]`, and returns the slots in ascending tracker-index order.
+A duplicate or out-of-range slot is a `Histogram` error even if the reader's one-cover check is removed (defense in
+depth). The identity fields are not part of the resume payload; they only label the wire document. Each histogram
+maps:
 
 ```text
 min_ev, max_ev, bins, underflow, overflow -> JumpHistogram {
@@ -283,12 +313,13 @@ min_ev, max_ev, bins, underflow, overflow -> JumpHistogram {
 
 The reader guarantees 1000 bins and `minEv < maxEv`; the engine then checks `min_ev == 0`,
 `max_ev == jump_log_max_ev`, and the recomputed step within `1e-12` relative tolerance (spec 16 §9). The adapter
-does not duplicate those option-dependent checks. `acceptedCount` is copied.
+does not duplicate those option-dependent checks. `acceptedCount` is copied with its entry.
 
-An empty `jumpStatistics` array (the `NoJumpLogging` wire form) maps to `None`. A non-empty array maps to
-`Some`. Under jump logging, a `None` or wrong-length payload is the engine's `ResumeMismatch`; under
-`NoJumpLogging`, the engine ignores the histograms. Tracker arrays are always present for KMC and are always
-mapped.
+An empty `jumpStatistics` array maps to `Some(Vec::new())` **unconditionally**. It is the wire form both for
+`NoJumpLogging` and for jump logging with zero global trackers; it is not a `NoJumpLogging` sentinel. The engine
+ignores the histograms under `NoJumpLogging` and accepts an empty set when `global_tracker_count == 0`; under jump
+logging with a non-zero tracker count, an empty set is the engine's `ResumeMismatch` (wrong length). Tracker arrays
+are always present for KMC and are always mapped.
 
 ### 3.8 Fields deliberately not mapped
 
@@ -296,7 +327,7 @@ mapped.
 | --- | --- |
 | `metadata.solverVersion`, `createdUtc`, `runner` | provenance only; not scientific state |
 | `metadata.cellVectorsAngstrom`, `particleCharges`, `particleSymbols`, `particleVacancyFlags`, `temperatureK`, `electricFieldVm`, `electricFieldDirection`, `targetMcsp` | job/model properties; the model signature and job binding are the authority, and the context rebuilds the energy/field runtime from the job |
-| `metadata.trackerCounts` | derived from the context index space; the reader cross-checks the arrays |
+| `metadata.trackerCounts` | sizes the histogram slot table and is the reader's array/one-cover cross-check; the engine derives the runtime counts from the context |
 | `metadata.latticeEnergyEv` | the context recomputes the lattice energy from `ResumeState.particles`; the stored value is analysis data |
 | `metadata.rngAlgorithm` | validated as `"chacha12-v1"`; the algorithm is implied by `mocassin-rng` |
 | `metadata.units` | validated as the fixed v1 units |
@@ -343,7 +374,7 @@ adapter returns `StateError` because it has no path; the source adds the path in
 
 | Layer | Checks | Does not check |
 | --- | --- | --- |
-| `StateReader` / `McsState::validate` | format/version, metadata schema, lattice length/indices, counter length/index, finite values, `wallTimeS` presence, tracker lengths/finiteness, `mobileMapping` permutation, jump-statistics one-cover and 1000-bin histograms, energy samples, RNG algorithm/blob, MMC zero/one rules, KMC goal ordering (D-15) | the job binding, the phase/reason pairing, the job-derived goals, the context index space |
+| `StateReader` / `McsState::validate` | format/version, metadata schema, lattice length/indices, counter length/index, finite values, `wallTimeS` presence, tracker lengths/finiteness, `mobileMapping` permutation, jump-statistics one-cover (order not significant; the adapter keys by index) and 1000-bin histograms, energy samples, RNG algorithm/blob, MMC zero/one rules, KMC goal ordering (D-15) | the job binding, the phase/reason pairing, the job-derived goals, the context index space |
 | `ResumeAdapter` / `validate_against` | model signature, seed hash, job id, kind, lattice size, position/particle counts; then KMC-only, job-derived goals, phase/reason/completion, `wallTimeS` presence defensively, RNG reparse | tracker lengths against the context, live-mapping permutation against the context, histogram range/step against the options |
 | `SimulationContext::initialize` | `ResumeState` binding (again), particle array/index, simulated time, counter length, `K_fix`/`K_auto`/`K_norm`/`RawMax`, ascending mobile-set cross-check | goals, flags, abort reason |
 | `KmcEngine::new` | resume presence/origin pairing, tracker lengths, live-mapping permutation, phase/goal consistency, wall time, histogram presence/length/range/step | document schema |
@@ -378,13 +409,20 @@ The first failure is stable for tests:
 | MMC document for a KMC job | `Binding { field: "kind" }` (12) |
 | MMC document for an MMC job | `Metadata { field: "kind" }` naming 17C (12) |
 | `prerunGoal > totalGoal` | neutral reader `Metadata { field: "prerunGoal" }` (12) |
-| `prerunGoal != job_pre_run` or `totalGoal` below/above the job value | adapter `Metadata { field: "prerunGoal"/"totalGoal" }` (12) |
+| `prerunGoal != job_pre_run` | adapter `Metadata { field: "prerunGoal" }` (12) |
+| `Prerun` with `totalGoal != job_initial_total` | adapter `Metadata { field: "totalGoal" }` (12) |
+| `Run`/`Completed` with `totalGoal < job_initial_total` or `> job_initial_total + max_overshoot` | adapter `Metadata { field: "totalGoal" }` (12) |
 | `abortReason` not in the phase vocabulary | adapter `Metadata { field: "abortReason" }` (12) |
 | `Completed` with `mcsCount < totalGoal` | adapter `Metadata { field: "mcsCount" }` (12) |
+| `jumpStatistics` duplicate/out-of-range slot if the reader one-cover is bypassed | adapter `Histogram` (12) |
+| empty `jumpStatistics` | valid for `NoJumpLogging` and for zero global trackers; the adapter maps it to `Some(Vec::new())` and never rejects it; the engine rejects it as a length mismatch if jump logging is on and the context has global trackers |
 | file name/phase mismatch | `PhaseFileMismatch` (12) |
 | missing both files | `NoStateFile` (16) |
 | corrupt/truncated MessagePack | `Decode` with path (12) |
 | RNG magic/version/blob length | neutral `RngState` (13) before the adapter |
+
+A permuted `jumpStatistics` array is **not** a failure: the adapter keys by `globalTrackerIndex`, so a
+reader-valid `[1, 0]` document resumes with the correct per-tracker values. The 20/22 consequence is in §9.
 
 ### 4.4 Unknown fields and versions
 
@@ -416,9 +454,11 @@ included in the initial total), so no valid document is rejected.
 
 - `wallTimeS` is required; `None` is `MissingWallTime`, never zero.
 - `K_auto` is derived by the spec-14 rule, not defaulted to `1` when `RawMax` is positive.
-- A missing `jumpStatistics` key is rejected for KMC; an empty array means `NoJumpLogging`.
+- A missing `jumpStatistics` key is rejected for KMC; an empty array is valid (both `NoJumpLogging` and zero global
+  trackers) and maps to `Some(Vec::new())`, never to `None` or a default histogram.
 - A missing `mobileMapping` is rejected; the live identity is never re-derived.
 - A missing `prerunGoal`/`totalGoal` is a decode error; neither is inferred from the lattice.
+- A histogram is never placed by wire position; it is keyed by `globalTrackerIndex`.
 - `run.mcs` errors never fall back to `prerun.mcs`.
 - A file-name/phase disagreement is an error, not a reinterpretation.
 - A completed document is never accepted on its `abortReason` alone; the goal/count checks must pass.
@@ -451,13 +491,20 @@ let context_options = ContextOptions {
     ..ContextOptions::default()
 };
 match SimulationContext::initialize(job, &context_options, None)? {
-    InitOutcome::AlreadyCompleted { mcs, total_goal } => {
-        // exit 18; report `kmc.total_goal` too, because the context's value is job-derived
+    InitOutcome::AlreadyCompleted { mcs, .. } => {
+        // exit 18; the message must report `kmc.total_goal`, not the context's job-derived total
     }
     InitOutcome::Ready(mut context) => {
         let mut engine = KmcEngine::new(
             &mut context,
-            KmcOptions { resume: Some(kmc), ..KmcOptions::default() },
+            KmcOptions {
+                resume: Some(kmc),
+                // the original run's trajectory-affecting options; see below
+                frequency_precheck,
+                jump_logging,
+                jump_log_max_ev,
+                ..KmcOptions::default()
+            },
         )?;
         engine.run(&cancel, &mut progress, &mut state_sink, &clock)?;
     }
@@ -468,6 +515,24 @@ match SimulationContext::initialize(job, &context_options, None)? {
 `FileStateSink::new(job_directory)`); 18B does not construct it. `NoSaving`, `writeOutCount`, the clock, progress,
 and cancellation stay with the caller/engine. If the caller only wants the decoded document, `StateReader` remains
 public; the source adds no parallel decoder.
+
+**Option reuse.** The `.mcs` does not store the run's engine options. The resumed engine must use the original
+run's options: `frequency_precheck` (it changes the draw order), `jump_logging` (statistics and the engine's
+histogram-presence check; the job's `NO_JUMP_LOGGING` flag forces it off), and `jump_log_max_ev` (the histogram
+upper edge; a different value fails the engine's `histogram_step_matches` range check). Spec 19 derives them from
+the same job/settings it used for the original run. The source cannot recover them from the document; the engine's
+range check is the fail-closed authority for `jump_log_max_ev`. `a_resumed_run_rejects_a_different_jump_log_max_ev`
+pins the mismatch.
+
+**Exit-18 message.** The context's `InitOutcome::AlreadyCompleted.total_goal` is `Goals::for_job(...).total`, which
+always includes `pre_run_mcsp × mobile_count`; with `USE_PRERUN` off but `pre_run_mcsp > 0`, the file's effective
+total is `round_up_100(main)` and the two differ. The skip decision is `resume.phase == Completed`, not the number.
+Spec 19 must report `LoadedResume.kmc.total_goal` in the exit-18 message and leave the context value unused; the
+spec-14 alignment is a future context change, not 18B.
+
+**Default versus explicit resume.** Spec 19 uses `select()` for the default "resume if present" path (a fresh run
+when it returns `None`) and `load_kmc` for an explicit resume request, where `NoStateFile` is the fail-closed exit-16
+answer. The two variants deliberately avoid a silent fallback.
 
 ### 5.3 Dependency direction and neutral reader reuse
 
@@ -505,7 +570,9 @@ No shell, network, or package access is added. The source reads one path under t
 
 Helpers: `TestDir`, `job()`, `run_to_completion` with `FileStateSink`, `interrupted_main(cancel_on)`,
 `interrupted_prerun`, `interrupted_prerun_at_goal` (a `ProgressSink` that cancels when
-`phase == Prerun && mcs >= goal`), and the existing `support` fixtures.
+`phase == Prerun && mcs >= goal`), `zero_global_tracker_job()` (sets `structure.global_tracker_count` and
+`counts.global_tracker_count` to `0`, all `tracker_order` entries to `0xFF`, and all `global_tracker_mapping` entries
+to `-1`), and the existing `support` fixtures.
 
 | Test | Evidence |
 | --- | --- |
@@ -516,8 +583,10 @@ Helpers: `TestDir`, `job()`, `run_to_completion` with `FileStateSink`, `interrup
 | `a_run_file_with_a_pre_run_phase_is_rejected` | A valid pre-run document copied to `run.mcs` -> `PhaseFileMismatch { expected: Run, found: Prerun }`; the reverse (a run document in `prerun.mcs`) is rejected too. |
 | `adapter_maps_every_resume_state_field` | Decode a real completed state; `adapt_kmc`; compare every §3.2 field, including particles/counters/cycles/mcs/time, `K_fix`/`K_auto`/`RawMax`/`K_norm`, the RNG bytes, flags, and the ascending cross-check. |
 | `adapter_maps_the_live_mobile_mapping_and_the_ascending_context_cross_check` | A real interrupted main state has a non-ascending live mapping; `payload.kmc.mobile_positions` equals the live vector, `payload.resume.mobile_positions` equals the ascending set, and constructing a context with the live vector as the cross-check returns `ResumeMismatch { what: "mobile mapping" }`. This fails if the two fields are swapped or the live order is re-derived. |
-| `adapter_maps_cumulative_goals_wall_time_and_histograms` | A real interrupted main state: `prerun_goal`/`total_goal` equal the file/engine values, `wall_time_s` equals the write's cumulative value, and every histogram/accepted count equals the live collector, including the recomputed `inverse_step`. |
-| `adapter_maps_empty_jump_statistics_to_none` | A `NO_JUMP_LOGGING` run writes `jumpStatistics: []`; the payload's `jump_statistics` is `None`; the tracker arrays are present. |
+| `adapter_maps_cumulative_goals_wall_time_and_histograms` | A real interrupted main state: `prerun_goal`/`total_goal` equal the file/engine values, `wall_time_s` equals the write's cumulative value, and every histogram/accepted count equals the live collector, including the recomputed `inverse_step`; the returned vector is in ascending tracker-index order. |
+| `histogram_entries_are_keyed_by_global_tracker_index` | **Major 1.** A real `populated_kmc` two-tracker state with distinct sentinel `acceptedCount`/bin values per tracker; swap the wire entries to `[1, 0]`, write the still-reader-valid document with `StateWriter`, `load_kmc`, and assert slot 0 carries the original index-0 sentinels and slot 1 the index-1 sentinels. A wire-order mapping returns `[222, 111]` and fails. |
+| `adapter_keeps_empty_jump_statistics_as_an_empty_set` | **Major 2.** A `NO_JUMP_LOGGING` run writes `jumpStatistics: []`; the payload's `jump_statistics` is `Some(Vec::new())`, not `None`; the tracker arrays are present. A zero-global-tracker/jump-logging run is covered in `resume_continuation.rs`. |
+| `adapter_classifies_every_writer_abort_reason` | **N-1.** Table over a real pre-run state with `prerun`/`timeLimit`/`rateLimit`/`cancelled`/`error` -> `Prerun`; a real run state with `running`/`timeLimit`/`rateLimit`/`cancelled`/`error` -> `Run`; a real completed state with `completed` -> `Completed`. Pins the positive §3.4 matrix. |
 | `adapter_rejects_a_model_signature_mismatch` | A different 64-hex signature -> `Binding { field: "modelSignature" }`, exit 12. **Guard-removal test:** deleting `validate_against` makes the adapter return `Ok` and this test fail. |
 | `adapter_rejects_a_seed_hash_mismatch` | `Binding { field: "seedHash" }`. |
 | `adapter_rejects_a_job_id_mismatch` | `Binding { field: "jobId" }`. |
@@ -528,8 +597,9 @@ Helpers: `TestDir`, `job()`, `run_to_completion` with `FileStateSink`, `interrup
 | `adapter_rejects_an_mmc_document_for_an_mmc_job` | A real MMC run's `run.mcs` and its MMC job -> `Metadata { field: "kind" }` naming 17C; exit 12. |
 | `adapter_rejects_a_missing_wall_time` | A decoded document with `wall_time_s = None` -> `MissingWallTime`, exit 12. (The file-level reader guard is 18A's `missing_wall_time_is_rejected_fail_closed`.) |
 | `adapter_rejects_a_false_completed_state` | A completed document with `mcsCount < totalGoal` -> `Metadata { field: "mcsCount" }`, exit 12. **Guard-removal test:** deleting the completion check makes this fail. |
-| `adapter_rejects_a_job_goal_mismatch` | Wrong `prerunGoal` or a `totalGoal` below the job's initial total -> `Metadata`, exit 12; a corrupt completed state cannot spoof `AlreadyCompleted`. |
-| `adapter_accepts_a_disabled_pre_run_with_a_zero_goal` | `pre_run_mcsp > 0` with `USE_PRERUN` off: the engine writes `prerunGoal = 0` and the rounded main total; the adapter accepts and a check using the ungated pre-run total would reject it. |
+| `adapter_rejects_a_job_goal_mismatch` | Wrong `prerunGoal`, a `totalGoal` below the job's initial total, or a `Prerun` `totalGoal` above the initial total -> `Metadata { field: "prerunGoal"/"totalGoal" }`, exit 12; a corrupt completed state cannot spoof `AlreadyCompleted`. |
+| `adapter_rejects_a_total_goal_above_the_pre_run_overshoot_bound` | A run state with `totalGoal = job_initial_total + max_overshoot + 1` (or `u64::MAX`) -> `Metadata { field: "totalGoal" }`, exit 12; the upper bound prevents an absurd resumed target. |
+| `adapter_accepts_a_disabled_pre_run_with_a_zero_goal` | `pre_run_mcsp > 0` with `USE_PRERUN` off: the engine writes `prerunGoal = 0` and `totalGoal = round_up_100(target_mcsp * mobile_count)`; the test asserts both written values and that the adapter accepts. A check using the ungated pre-run total or a wrong rounding rejects a valid state and fails. |
 | `adapter_rejects_a_phase_reason_mismatch` | `run` + `prerun`, `prerun` + `completed`, and KMC + `equilibrium` -> `Metadata { field: "abortReason" }`. |
 | `adapter_rejects_a_mobile_mapping_that_is_not_a_permutation` | Duplicate, void, out-of-range, or missing non-void -> `MobileMapping`. |
 | `adapter_rejects_a_histogram_with_the_wrong_bin_count` | 999 and 1001 bins -> `Histogram`. |
@@ -541,12 +611,14 @@ Helpers: `TestDir`, `job()`, `run_to_completion` with `FileStateSink`, `interrup
 
 | Test | Evidence |
 | --- | --- |
-| `a_real_interrupted_run_resumes_from_run_mcs_and_continues_identically` | Interrupt a main run with `FileStateSink` and cancellation; load, initialize, construct the engine, and compare the restored counters/time/RNG/normalization/mobile identity/trackers/histograms to the interrupted engine; run to completion and compare the final counters/RNG/time/trackers/histograms to an uninterrupted reference with the same seed. |
+| `a_real_interrupted_run_resumes_from_run_mcs_and_continues_identically` | Interrupt a main run with `FileStateSink` and cancellation; load, initialize, construct the engine, and compare the restored counters/RNG/normalization/mobile identity/trackers/histograms to the interrupted engine (simulated time is restored exactly); run to completion and compare the final counters/RNG/time/trackers/histograms to an uninterrupted reference with the same seed. The final simulated time uses the existing `1e-12` absolute tolerance because `time_compensation` restarts at zero on resume (N-3). |
+| `a_zero_global_tracker_job_resumes_with_empty_histograms` | **Major 2.** A real KMC run with `global_tracker_count = 0`, all `tracker_order` entries `0xFF`, all `global_tracker_mapping` entries `-1`, and default jump logging; cancel mid-main so `run.mcs` is a `Run` state with `jumpStatistics: []`. `load_kmc` -> `Some(Vec::new())`; `KmcEngine::new` accepts it and the run completes. An empty-to-`None` mapping fails the engine's `jump statistics length` check. |
 | `a_resumed_run_restores_the_live_mobile_identity_and_trackers` | The interrupted live mapping is a non-ascending permutation; the file-derived `KmcResumeState` carries it, the engine's `ctx.mobile_positions()` equals it, the mobile tracker values remain attached to the live ids, and the `ResumeState` cross-check is the ascending set. |
-| `a_real_pre_run_checkpoint_continues_through_the_reset_to_completion` | Interrupt during the pre-run; load; finish the pre-run, reset, and complete; compare the final counters/RNG/time/trackers/histograms to an uninterrupted reference. |
+| `a_real_pre_run_checkpoint_continues_through_the_reset_to_completion` | Interrupt during the pre-run; load; finish the pre-run, reset, and complete; compare the final counters/RNG/time/trackers/histograms to an uninterrupted reference (time with the same `1e-12` tolerance). |
 | `a_real_pre_run_overshoot_is_added_once` | Cancel at the pre-run chunk where `mcs` first reaches/exceeds `prerunGoal`; the file has `mcs >= prerunGoal` and `totalGoal == initial_total`; resume; assert `summary.goals.total == initial_total + overshoot`, completion above it by at most one block, per-particle counters reset, and the final `run.mcs` carries the cumulative `mcsCount` and `totalGoal`. |
 | `a_completed_run_state_is_already_completed` | A real completed `run.mcs`; `load_kmc` reports `Completed`; `SimulationContext::initialize` returns `InitOutcome::AlreadyCompleted` with the file's `mcs`; the `run.mcs` bytes are unchanged and no new state is written. |
 | `a_resumed_run_uses_the_cumulative_wall_clock_base` | Advance the clock during the interrupted run; the file's `wallTimeS` is the cumulative base; the resumed run's final `summary.wall_time_s` and final write use that base. This is the 18B file-level counterpart of spec 16's direct-resume clock test. |
+| `a_resumed_run_rejects_a_different_jump_log_max_ev` | **N-2.** Resume a state whose histograms have `maxEv = 5.0` while passing `KmcOptions { jump_log_max_ev: 10.0 }` -> `KmcError::Context(ResumeMismatch { what: "jump statistics range" })`; the engine's range check is the fail-closed authority for the option the `.mcs` does not store. |
 
 The source/adapter tests are synthetic only where a document mutation is the subject (binding, phase, histogram,
 RNG); every acceptance path (completion, pre-run, overshoot, mid-run continuation) uses a real engine write and the
@@ -584,6 +656,12 @@ The completion reviewer can patch a copy and observe:
   fails;
 - delete the neutral `prerunGoal > totalGoal` check -> `kmc_prerun_goal_must_not_exceed_total_goal` validates and
   fails;
+- map `jumpStatistics` by wire position instead of by `globalTrackerIndex` -> `histogram_entries_are_keyed_by_global_tracker_index`
+  returns `[222, 111]` and fails;
+- map an empty `jumpStatistics` array to `None` -> `adapter_keeps_empty_jump_statistics_as_an_empty_set` and
+  `a_zero_global_tracker_job_resumes_with_empty_histograms` fail (the latter at the engine's length check);
+- remove the `totalGoal` upper bound -> `adapter_rejects_a_total_goal_above_the_pre_run_overshoot_bound` accepts
+  and fails;
 - swap the two mobile mappings -> `adapter_maps_the_live_mobile_mapping_and_the_ascending_context_cross_check`
   fails (the context rejects the live vector as the cross-check) and the real continuation fails.
 
@@ -593,9 +671,9 @@ caller crosses.
 ### 6.4 Existing suites and regressions
 
 `kmc_resume`, `kmc_run`, `kmc_run_writes`, `state_write_kmc`, `state_write_mmc`, `context_resume`,
-`state_dependency_direction`, and the `mocassin-state` suites remain unchanged and must pass. The direct Step 16
-resume tests are not weakened; 18B adds the file-level round-trip on top. The `kmc_allocation` known flake is not
-part of the focused set.
+`state_dependency_direction`, and the existing `mocassin-state` suites must pass; the existing tests are not
+weakened, and 18B adds one `state_validation` test. The direct Step 16 resume tests are not weakened; 18B adds the
+file-level round-trip on top. The `kmc_allocation` known flake is not part of the focused set.
 
 ### 6.5 What remains unproven
 
@@ -625,16 +703,20 @@ part of the focused set.
 | Risk | Owner | Mitigation |
 | --- | --- | --- |
 | Field mapping drifts between `McsState`, `ResumeState`, and `KmcResumeState` | 18B builder | §3.2/§3.3 tables, the "not mapped" table, a compile-time field-by-field builder, `adapter_maps_every_resume_state_field`, and the real continuation test. |
+| Per-tracker histograms/accepted counts are mislabelled by wire order | 18B builder | Key by `globalTrackerIndex`, never by array position; `histogram_entries_are_keyed_by_global_tracker_index` writes a swapped `[1,0]` file and asserts the index-keyed result; the 20/22 consequence is documented in §9. |
+| A valid zero-global-tracker or `NoJumpLogging` state cannot resume | 18B builder | Empty `jumpStatistics` maps to `Some(Vec::new())`; the `NO_JUMP_LOGGING` test and the real zero-tracker resume test; the engine's length check stays the authority for wrong lengths. |
 | Live mobile identity is replaced by an ascending re-derivation | 18B builder | Live mapping only in `KmcResumeState`; ascending set only in `ResumeState`; the split test and the real continuation; the engine's permutation check remains. |
-| Cumulative goals or the pre-run overshoot are double-counted | 18B builder; 16 owner | Goals passed verbatim, the gate-aware job pre-check, the real overshoot test, and the final `run.mcs` cumulative assertions; the engine remains authoritative. |
+| Cumulative goals or the pre-run overshoot are double-counted | 18B builder; 16 owner | Goals passed verbatim, the gate-aware job pre-check and one-chunk upper bound, the real overshoot test, and the final `run.mcs` cumulative assertions; the engine remains authoritative. |
 | A corrupt "completed" state yields a false `AlreadyCompleted` | 18B builder | `mcsCount >= totalGoal`, `Completed` job-goal identity, the false-completed guard-removal test, and the real completed test. |
-| Job-goal duplication drifts from `KmcGoals` | 18B builder | The gate-aware `Goals::for_job` + `round_up_100(main)` rule, the disabled-pre-run test, and real-run acceptance of the engine's written goals; a drift fails a test, not a run. |
+| Job-goal duplication drifts from `KmcGoals` | 18B builder | The gate-aware `Goals::for_job` + `round_up_100(main)` rule, the disabled-pre-run test asserting the written total, and real-run acceptance of the engine's written goals; a drift fails a test, not a run. |
+| A corrupt `totalGoal` becomes an absurd run target | 18B builder | The one-chunk `max_overshoot` upper bound and `adapter_rejects_a_total_goal_above_the_pre_run_overshoot_bound`; every real writer output satisfies it. |
+| The resumed engine uses different options than the original run | 18B builder; spec 19 | §5.2 names `frequency_precheck`, `jump_logging`, and `jump_log_max_ev`; `a_resumed_run_rejects_a_different_jump_log_max_ev` pins the engine's range check; spec 19 derives them from the same job/settings. |
 | Version or compatibility drift (v1 only) | 18B builder; 20/22 | The neutral reader rejects unknown format/version, the adapter adds no field, unknown fields stay ignored, and the change stays inside v1. |
 | Corrupt/truncated/oversized state | 18B builder; 29 | Reader decode/validation, the 4 GiB input cap, path context, the corruption test, and the documented fuzzing residual. |
 | The S-1 tightening rejects an old valid state | 18B builder | Every writer writes `prerunGoal <= totalGoal`; the 18A design already required it; the new test covers both orderings. |
 | Seed-sensitive RNG blob leaks through an error or log | 18B builder | The adapter never formats the blob; errors carry path/field only; the document is dropped after adaptation; the error test asserts absence. |
-| `InitOutcome::AlreadyCompleted.total_goal` differs from the file's effective total for a disabled pre-run | pre-existing context; spec 19 | The adapter classifies with the engine-derived initial total; the caller can report `LoadedResume.kmc.total_goal`. The context value is documented as job-derived and is not used for the skip decision. |
-| No process wiring means the source is unused until spec 19 | 18B builder; spec 19 | The library-only construction path in §5.2 is the contract; 19 constructs the same types and maps the `exit_code()` values; the real tests exercise the exact path. |
+| `InitOutcome::AlreadyCompleted.total_goal` differs from the file's effective total for a disabled pre-run | pre-existing context; spec 19 | The adapter classifies with the engine-derived initial total; §5.2 makes `LoadedResume.kmc.total_goal` the hard exit-18 message source. The context value is job-derived and is not used for the skip decision. |
+| No process wiring means the source is unused until spec 19 | 18B builder; spec 19 | The library-only construction path in §5.2 is the contract; 19 constructs the same types, uses `select`/`load_kmc` for the two resume modes, and maps the `exit_code()` values; the real tests exercise the exact path. |
 | MMC documents are silently treated as KMC | 18B builder | Binding + kind checks; the MMC-job test asserts the 17C error; the source is `load_kmc` only. |
 
 ## 9. Normative pages and documentation
@@ -644,6 +726,11 @@ part of the focused set.
   and leave 18C/17C/19/20/22/29 pending.
 - `dev/docs/specifications/data-contracts.md` §4.5: one added bullet, "for KMC, `prerunGoal <= totalGoal`", for the
   S-1 tightening (D-15). No schema or wire change.
+- `dev/docs/specifications/data-contracts.md` §4.4/§4.5: one clarification that `jumpStatistics.globalTrackerIndex`
+  identifies the entry, the writer emits ascending order, and readers must key by the field rather than array
+  position. The 20/22 consequence: the .NET/Python readers and their canonical summaries must key by
+  `globalTrackerIndex`; a summary that labels histograms by wire position would reproduce Major 1 in the other
+  languages. The wire schema does not change.
 - `dev/docs/development/code-structure.md`: `state/source.rs`, `state/resume.rs`, and the two new test binaries.
 - `dev/docs/development/solver-architecture.md`: the read path and the source/adapter responsibility.
 - `src/rust/crates/mocassin-solver/src/lib.rs`, `state/mod.rs`, `kmc/mod.rs`, `kmc/resume.rs`, and
@@ -659,21 +746,21 @@ part of the focused set.
 
 1. **Does the adapter map every field, and is the live identity preserved?** §3.2/§3.3 map every
    `ResumeState`/`KmcResumeState` field; §3.6 and the split test keep the live mapping out of the context
-   cross-check and the ascending set out of the engine payload. The "not mapped" table makes the exclusions
-   deliberate.
+   cross-check and the ascending set out of the engine payload. Histograms are keyed by `globalTrackerIndex`, not
+   array position, and an empty set stays `Some([])`. The "not mapped" table makes the exclusions deliberate.
 2. **Is the completion decision sound?** `Completed` requires the writer's reason, `mcsCount >= totalGoal`, and the
-   job-derived goal identity; a `Run` checkpoint at the total still goes through the engine's validated path
-   (§3.4/§3.5, §4.3).
+   job-derived goal identity within the one-chunk overshoot bound; a `Run` checkpoint at the total still goes through
+   the engine's validated path (§3.4/§3.5, §4.3).
 3. **Are failures fail-closed with the right exit codes?** The layered table and §3.9 cover missing files,
    decode/version/schema/binding, goals/phase/completion, RNG, and path/phase mismatch. No mismatch falls back to
    another file or a default.
 4. **Is this one reviewable change?** It is the read half of the 18A write half: the source, the pure adapter, the
    real write→read→resume continuation, the S-1 tightening, and the status docs. 17C/18C/19/20/22/29 do not change
    these bytes.
-5. **Is the evidence real-run and guard-removal sensitive?** Completion, pre-run, overshoot, and mid-run
-   continuation use real `FileStateSink` files and the neutral reader; the named guard-removal tests fail if
-   `validate_against`, the completion check, the name/phase check, the goal-ordering check, or the mapping split is
-   removed.
+5. **Is the evidence real-run and guard-removal sensitive?** Completion, pre-run, overshoot, the zero-tracker
+   resume, and mid-run continuation use real `FileStateSink` files and the neutral reader; the named guard-removal
+   tests fail if `validate_against`, the completion check, the name/phase check, the goal-ordering check, the
+   histogram keying, the empty-`Some` rule, the `totalGoal` bound, or the mapping split is removed.
 
 ## 11. Freeze checklist
 
@@ -681,7 +768,27 @@ part of the focused set.
 - [x] Scope, deferred list, mapping, validation, exit codes, integration, tests, non-goals, and risks are explicit.
 - [x] Every `ResumeState`/`KmcResumeState` field and every deliberately unmapped field is named.
 - [x] The 18A S-1 correction is bounded and tested.
+- [x] The round-1 Majors (histogram order, empty `jumpStatistics`) and Minor 1–2/Notes N-1–N-4 are resolved (§12).
 - [x] Focused commands and the single final `all --require` step are named.
 - [x] `./tools/verify.sh docs --require` passes on this note.
 - [ ] Commit the design note at a new 40-hex commit; stop before implementation.
 - [ ] Delete this note before the merge after implementation and completion review.
+
+## 12. Round-1 design-review resolution map
+
+The round-1 review at `23cf985` returned `changes-required` for Major 1–2. This revision resolves them and the
+non-blocking findings; no finding is deferred.
+
+| Finding | Resolution |
+| --- | --- |
+| **Major 1** — `jumpStatistics` mapped in wire order; a reader-valid `[1,0]` document silently mislabels histograms and `acceptedCount` | D-12, §3.3, §3.7: the adapter keys by `globalTrackerIndex`, fills one slot per declared global tracker, returns ascending order, and fails closed on a duplicate/out-of-range slot even if the reader's one-cover is bypassed. `histogram_entries_are_keyed_by_global_tracker_index` writes a real two-tracker state with per-tracker sentinels, swaps the wire entries to `[1,0]`, and asserts the index-keyed values; a wire-order mapping returns `[222,111]` and fails. `data-contracts.md` §4.4/§4.5 gains the identity/order clarification and §9 records the 20/22 keying consequence. |
+| **Major 2** — empty `jumpStatistics` mapped to `None`; a jump-logging KMC job with zero global trackers writes a valid state that cannot resume, and "empty means `NoJumpLogging`" is false | D-12, §3.7, §4.6: empty maps to `Some(Vec::new())` unconditionally; the engine ignores it under `NoJumpLogging` and accepts it at zero global trackers, while a wrong-length non-empty set still fails. `adapter_keeps_empty_jump_statistics_as_an_empty_set` covers `NoJumpLogging`; `a_zero_global_tracker_job_resumes_with_empty_histograms` covers the writer's zero-tracker class through a real interrupted run and `KmcEngine::new`. |
+| **Minor 1** — §4.3 promised rejection of a `totalGoal` "above the job value" but §3.5 only checked `>=` | D-9, §3.5, §4.3: the rule is now exact: `Prerun` equals `job_initial_total`; `Run`/`Completed` lie in `[job_initial_total, job_initial_total + max_overshoot]`, where `max_overshoot` is the one-chunk pre-run bound. `adapter_rejects_a_total_goal_above_the_pre_run_overshoot_bound` pins the upper bound; §4.3 no longer says "below/above the job value". |
+| **Minor 2** — §3.6 said the context proves the set "against the job" | §3.6 now says the context compares against its derivation from `ResumeState.particles` (the resumed particle array), not the job's initial lattice. |
+| **N-1** — no positive abort-reason matrix test | `adapter_classifies_every_writer_abort_reason` exercises the full §3.4 positive matrix from real pre-run, run, and completed states. |
+| **N-2** — §5.2 did not state the `KmcOptions` reuse and `jump_log_max_ev` contract | §5.2 adds the option-reuse paragraph (`frequency_precheck`, `jump_logging`, `jump_log_max_ev`) and `a_resumed_run_rejects_a_different_jump_log_max_ev` pins the engine's fail-closed range check. |
+| **N-3** — simulated-time comparison should use `1e-12` | The core continuation test row now uses the existing `1e-12` absolute tolerance for the final simulated time and states that the restored `ctx.time_s` is exact while `time_compensation` restarts at zero. |
+| **N-4** — §6.4 said the `mocassin-state` suites are "unchanged" while 18B adds a test | §6.4 now says the existing suites are not weakened and 18B adds one `state_validation` test. |
+| **Review §4.2** — a too-small rounding drift would pass the `Run` `>=` check | `adapter_accepts_a_disabled_pre_run_with_a_zero_goal` asserts the written `totalGoal == round_up_100(target_mcsp * mobile_count)` and that the adapter accepts; the engine's written goal is the oracle. |
+| **Review §4.4** — disabled-pre-run `AlreadyCompleted.total_goal` residual | §5.2 makes `LoadedResume.kmc.total_goal` the hard exit-18 message source and leaves the context value unused; §8 records it as pre-existing and not worsened. |
+| **Review §4.5** — `select` versus `load_kmc` split | §5.2 states spec 19 uses `select()` for "resume if present" and `load_kmc`/`NoStateFile` for an explicit resume request; no silent fallback. |
