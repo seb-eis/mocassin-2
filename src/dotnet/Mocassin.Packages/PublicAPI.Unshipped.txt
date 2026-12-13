@@ -1725,3 +1725,26 @@ static Mocassin.Packages.Transitions.TransitionRulePreviewNode.operator !=(Mocas
 static Mocassin.Packages.Transitions.TransitionRulePreviewNode.operator ==(Mocassin.Packages.Transitions.TransitionRulePreviewNode? left, Mocassin.Packages.Transitions.TransitionRulePreviewNode? right) -> bool
 static Mocassin.Packages.Transitions.TransitionRulePreviewRule.operator !=(Mocassin.Packages.Transitions.TransitionRulePreviewRule? left, Mocassin.Packages.Transitions.TransitionRulePreviewRule? right) -> bool
 static Mocassin.Packages.Transitions.TransitionRulePreviewRule.operator ==(Mocassin.Packages.Transitions.TransitionRulePreviewRule? left, Mocassin.Packages.Transitions.TransitionRulePreviewRule? right) -> bool
+Mocassin.Packages.Jobs.Preview.LatticePreviewCompilation
+Mocassin.Packages.Jobs.Preview.LatticePreviewCompilation.<Clone>$() -> Mocassin.Packages.Jobs.Preview.LatticePreviewCompilation!
+Mocassin.Packages.Jobs.Preview.LatticePreviewCompilation.Deconstruct(out string? ModelSignature, out string? ProjectModelHash, out System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> Diagnostics) -> void
+Mocassin.Packages.Jobs.Preview.LatticePreviewCompilation.Diagnostics.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!>
+Mocassin.Packages.Jobs.Preview.LatticePreviewCompilation.Diagnostics.init -> void
+Mocassin.Packages.Jobs.Preview.LatticePreviewCompilation.Equals(Mocassin.Packages.Jobs.Preview.LatticePreviewCompilation? other) -> bool
+Mocassin.Packages.Jobs.Preview.LatticePreviewCompilation.IsSuccess.get -> bool
+Mocassin.Packages.Jobs.Preview.LatticePreviewCompilation.LatticePreviewCompilation(string? ModelSignature, string? ProjectModelHash, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> Diagnostics) -> void
+Mocassin.Packages.Jobs.Preview.LatticePreviewCompilation.ModelSignature.get -> string?
+Mocassin.Packages.Jobs.Preview.LatticePreviewCompilation.ModelSignature.init -> void
+Mocassin.Packages.Jobs.Preview.LatticePreviewCompilation.ProjectModelHash.get -> string?
+Mocassin.Packages.Jobs.Preview.LatticePreviewCompilation.ProjectModelHash.init -> void
+Mocassin.Packages.Jobs.Preview.LatticePreviewHost
+Mocassin.Packages.Jobs.Preview.LatticePreviewHost.Compile(Mocassin.Core.Project.Project! project, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Mocassin.Packages.Jobs.Preview.LatticePreviewCompilation!
+Mocassin.Packages.Jobs.Preview.LatticePreviewHost.LatticePreviewHost(Mocassin.Packages.Jobs.ILatticePreviewService! previewService) -> void
+Mocassin.Packages.Jobs.Preview.LatticePreviewHost.TryCreateJobCountPreview(Mocassin.Core.Project.Project! project, Mocassin.Core.Model.Jobs.JobTemplate! jobTemplate, Mocassin.Core.Ids.SimulationId simulationId, out System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> diagnostics) -> Mocassin.Packages.Jobs.JobCountPreview?
+Mocassin.Packages.Jobs.Preview.LatticePreviewHost.TryCreatePreview(Mocassin.Core.Project.Project! project, Mocassin.Packages.Jobs.Preview.LatticePreviewCompilation! compilation, Mocassin.Core.Model.Jobs.LatticeRequest! request, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.Jobs.DopingValue!> dopings, out System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> diagnostics) -> Mocassin.Packages.Jobs.LatticePreview?
+override Mocassin.Packages.Jobs.Preview.LatticePreviewCompilation.Equals(object? obj) -> bool
+override Mocassin.Packages.Jobs.Preview.LatticePreviewCompilation.GetHashCode() -> int
+override Mocassin.Packages.Jobs.Preview.LatticePreviewCompilation.ToString() -> string!
+static Mocassin.Packages.Jobs.Preview.LatticePreviewCompilation.Failed(System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> diagnostics) -> Mocassin.Packages.Jobs.Preview.LatticePreviewCompilation!
+static Mocassin.Packages.Jobs.Preview.LatticePreviewCompilation.operator !=(Mocassin.Packages.Jobs.Preview.LatticePreviewCompilation? left, Mocassin.Packages.Jobs.Preview.LatticePreviewCompilation? right) -> bool
+static Mocassin.Packages.Jobs.Preview.LatticePreviewCompilation.operator ==(Mocassin.Packages.Jobs.Preview.LatticePreviewCompilation? left, Mocassin.Packages.Jobs.Preview.LatticePreviewCompilation? right) -> bool

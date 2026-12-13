@@ -18,6 +18,7 @@ using Mocassin.App.ViewModels.Editors.Energy;
 using Mocassin.App.ViewModels.Editors.Energy.Clusters;
 using Mocassin.App.ViewModels.Editors.Energy.SiteEnergies;
 using Mocassin.App.ViewModels.Editors.Lattice;
+using Mocassin.App.ViewModels.Editors.Lattice.Preview;
 using Mocassin.App.ViewModels.Editors.Particles;
 using Mocassin.App.ViewModels.Editors.Sets;
 using Mocassin.App.ViewModels.Editors.Sites;
@@ -39,6 +40,8 @@ using Mocassin.App.ViewModels.Settings.Dialog;
 using Mocassin.Symmetry.Energy;
 using Mocassin.Symmetry.Transitions;
 using Mocassin.Packages.Energy;
+using Mocassin.Packages.Jobs;
+using Mocassin.Packages.Jobs.Preview;
 using Mocassin.Packages.Transitions;
 using Mocassin.Packages.Projects;
 using Mocassin.Packages.Projects.Validation;
@@ -128,6 +131,10 @@ internal static class AppServiceRegistration
         services.AddSingleton<EnergyPreviewController>();
         services.AddSingleton<IEnergyCompilePreviewSource, EnergyCompilePreviewSource>();
         services.AddSingleton<IProjectDocumentHasher, ProjectDocumentHasher>();
+        services.AddSingleton<IProjectModelHasher, ProjectModelHasher>();
+        services.AddSingleton<ILatticePreviewService, LatticePreviewService>();
+        services.AddSingleton<LatticePreviewHost>();
+        services.AddSingleton<ILatticePreviewSource, LatticePreviewSource>();
         services.AddSingleton<IModelEditorFactory, ParticlesEditorViewModelFactory>();
         services.AddSingleton<IModelEditorFactory, ParticleSetsEditorViewModelFactory>();
         services.AddSingleton<IModelEditorFactory, StructureEditorViewModelFactory>();
@@ -148,6 +155,7 @@ internal static class AppServiceRegistration
         services.AddSingleton<IModelEditorFactory, EnergySiteEnergiesEditorViewModelFactory>();
         services.AddSingleton<IModelEditorFactory, DefaultBuildingBlockEditorViewModelFactory>();
         services.AddSingleton<IModelEditorFactory, OccupationExchangeEditorViewModelFactory>();
+        services.AddSingleton<IModelEditorFactory, DopingEditorViewModelFactory>();
 
         // One navigation provider, explorer root, and command registrar per descriptor set. The sets are disjoint,
         // so NavigationService's duplicate-domain check passes and 24A commands are registered by their own

@@ -101,4 +101,9 @@ internal static class DocumentKinds
     /// The occupation-exchange editor document.
     /// </summary>
     public const string ModelOccupationExchanges = "model.occupationExchanges";
+
+    /// <summary>
+    /// The doping editor document.
+    /// </summary>
+    public const string ModelDopings = "model.dopings";
 }

@@ -14,10 +14,10 @@ statistical rather than bit-exact parity.
 > 17B (MMC cycle and run/instrumentation), spec 18 slices 18A and 18B (the neutral `.mcs` document,
 > reader/writer, validation, atomic writer, solver file sinks, `FileStateSource`/`ResumeAdapter`, and KMC file
 > resume), GUI specifications 23A, 23B, 24A, and 24B, and spec 25
-> slices 25A1, 25A2, 25A3, and 25B1 are implemented, including the energy filter/cluster corrections, the
-> complete 25A energy editor, and the default-building-block/occupation-exchange lattice editors. Spec 25A is
-> complete and 25B1 is implemented. Spec 18C (derived statistics/output), spec 17C MMC
-> resume, the Step 19 CLI/HPC run path, and spec 25B2 (dopings/lattice preview) and 25C (simulations) are the
+> slices 25A1, 25A2, 25A3, 25B1, and 25B2 are implemented, including the energy filter/cluster corrections, the
+> complete 25A energy editor, the default-building-block/occupation-exchange lattice editors, and the dopings
+> editor with its shared-service preview. Spec 25A and 25B are complete; spec 18B is implemented. Spec 18C
+> (derived statistics/output), spec 17C MMC resume, the Step 19 CLI/HPC run path, and spec 25C (simulations) are the
 > next solver/GUI work. The results API, remaining model editors, the 3D viewer, HPC tooling, and packaging are
 > not implemented; do not assume a documented workflow is runnable until its step is complete.
 
@@ -36,7 +36,7 @@ statistical rather than bit-exact parity.
 | Model editors: framework, particles, structure, sites, and dummies (24A) | Implemented |
 | Transition editors (24B) | Implemented: state changes, groups, chain builder, KMC/MMC editors, summary and real-compiler preview |
 | Energy editors (25A1/25A2/25A3) | Implemented: environments, filters, clusters, site-energy matrix/CSV, invalid-card repair, navigation/usage/inspector; 25A complete |
-| Lattice editors (25B1) | Implemented: default building block (read-only) and occupation exchanges (raw-id pickers, charge delta, usage, `LAT001`–`LAT005`/`LAT011`, undo/redo, read-only); 25B2 dopings/preview not started |
+| Lattice editors (25B1/25B2) | Implemented: default building block (read-only), occupation exchanges (raw-id pickers, charge delta, usage, `LAT001`–`LAT005`/`LAT011`, undo/redo, read-only), dopings (priority/reorder, sequence, job-template usage, blocked delete), and the doping preview (shared compiler/generator, model-hash staleness, `JobCountPreview`, ceria acceptance); 25B complete |
 | Simulation editor (25C); parameterization, job templates, and build UI (26) | Not started |
 | 3D viewer (27), run monitoring (28) | Not started |
 | Parity and performance (29), documentation (30), packaging and release (31) | Not started |

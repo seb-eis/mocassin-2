@@ -258,13 +258,14 @@ master-detail document otherwise. The structure document and the stable-environm
   `CompilationReport.ModelSignature`; a validation/compiler failure returns no signature and diagnostics. The
   cluster document hosts the shared advisory/compiled panel; the 25A1 stable/unstable forms keep the advisory
   foundation.
-- **Complete.** 25A1, 25A2, and 25A3 are implemented. Parameterization-template editing, 25B2/25C, 3D, and build
+- **Complete.** 25A1, 25A2, and 25A3 are implemented. Parameterization-template editing, 25C, 3D, and build
   UI remain later specifications.
 
-## Lattice editors (25B1)
+## Lattice editors (25B1/25B2)
 
-25B1 adds a third disjoint descriptor set, `ModelEditorDomains.AllLattice`, and the `Lattice` explorer root. Both
-documents are master-detail; no `Form` shape or spec-24A/25 exception is used.
+25B1 adds a third disjoint descriptor set, `ModelEditorDomains.AllLattice`, and the `Lattice` explorer root. 25B2
+adds the doping descriptor to the same set, so the existing provider/registrar/explorer claim it without a new
+registration. The documents are master-detail; no `Form` shape or spec-24A/25 exception is used.
 
 - **Default building block** (`model.lattice`) is a read-only master-detail over every reference site. The
   table uses the shared `ModelTableSurface`; the read-only `BuildingBlockDetailViewModel` shows the derived
@@ -282,17 +283,31 @@ documents are master-detail; no `Form` shape or spec-24A/25 exception is used.
   Inline `LAT001`–`LAT005`/`LAT011`, source-not-default and charged-vacancy advisories, and the direct/in-direct
   usage summary are implemented. A referenced delete is blocked before Core and names the doping; 25B1 exposes
   no dependent cascade.
-- **Usage.** `ModelUsageIndex` retains the direct exchange → doping edge (non-navigable until the 25B2 doping
-  editor) and adds an indirect job-template entry on the doping node (`IsBlocking: false`, `IsNavigable: false`),
-  walking `JobTemplates → Collections → Configs → Dopings → DopingId`. The exchange inspector counts the
-  indirect templates without making them a blocking exchange dependency.
+- **Dopings (25B2)** (`model.dopings`) is an editable master-detail. The table is an unsortable priority-ordered
+  list (priority, name, primary/dependent exchange, compensation, job-template usage, status); the detail edits
+  name, priority, primary/dependent exchange, and the compensation toggle with raw-id pickers and inline
+  `LAT006`–`LAT011`; the derived primary/dependent deltas and required ratio are display only. Add picks the next
+  unused priority, duplicate picks a new id/name/priority, up/down calls `ReorderDopings` (renumber `0..n-1`), and
+  delete is blocked by a job template and names it. A full-width auxiliary card hosts the read-only sequence and
+  the preview panel: template-driven A/B/C and fraction defaults, explicit **Compile to preview** over the shared
+  validation/compiler, debounced previews over `ILatticePreviewService`, requested/applied/dependent counts,
+  remaining populations, charge/neutrality, service warnings, failed-preview diagnostics with no partial result,
+  model-hash staleness, and the simulation-scoped `JobCountPreview`. The panel never computes a count or charge.
+- **Preview seam.** `IProjectModelHasher` in `App.ViewModels` is implemented in `Mocassin.App` by
+  `ProjectModelHasher` (`ProjectHasher.Compute`); `TheViewModelSourcesDoNotHashProjects` keeps the hashing token
+  out of the view-model assembly. `LatticePreviewHost` in Packages composes the existing validation service and
+  compiler and delegates both preview calls to `ILatticePreviewService`; the service still never compiles.
+- **Usage.** `ModelUsageIndex` makes the direct exchange → doping edge navigable (still blocking) and keeps the
+  indirect job-template entry blocking and non-navigable, walking
+  `JobTemplates → Collections → Configs → Dopings → DopingId`. The exchange inspector counts the indirect
+  templates without making them a blocking exchange dependency; the doping inspector shows the ratio and template
+  count. A doping referenced by a job template is undeletable from the GUI until spec 26 adds template repair.
 - **Navigation and tests.** The `AllLattice` navigation provider/registrar, explorer root, and document kinds are
   registered beside the 24A/24B/25A sets. The evidence is in `DefaultBuildingBlockTests`,
-  `OccupationExchange*Tests`, `LatticeDiagnosticEvidenceTests`, `LatticeEditorRefreshTests`,
-  `LatticeEditorGuardTests`, `LatticeUsageIndexTests`, `LatticeNavigationTests`, `LatticeAccessibilityTests`,
-  and `LatticeEditorAcceptanceTests`.
-- **Status.** 25B1 is implemented; 25B2 (dopings, reorder/sequence, preview, `JobCountPreview`, ceria doping
-  acceptance) and 25C (simulations) remain later specifications.
+  `OccupationExchange*Tests`, `Doping*Tests`, `LatticePreviewHostTests`, `LatticeDiagnosticEvidenceTests`,
+  `LatticeEditorRefreshTests`, `LatticeEditorGuardTests`, `LatticeUsageIndexTests`, `LatticeNavigationTests`,
+  `LatticeAccessibilityTests`, and `LatticeEditorAcceptanceTests`.
+- **Status.** 25B1 and 25B2 are implemented; 25B is complete. 25C (simulations) remains a later specification.
 
 ## Navigation and commands
 
