@@ -1,17 +1,23 @@
 # Design 18A — The neutral `.mcs` state document, writer, reader, and file sinks
 
-Status: **design-review, frozen before implementation.** This is a design-only change for
-`change/18a-mcs-state`, based on `main` at `4bc43a11211a0b88db9b16f1bb8911960e558d87` (the 17B merge). It adds no
+Status: **design-review, revised and re-frozen before implementation.** This is a design-only change for
+`change/18a-mcs-state`, based on `main` at `4398e140414745837ddb348e77e0fa7d84489f36` (the 25A3 merge, whose first
+parent is the 17B merge `4bc43a1`); the merge base is `4398e14`. `main` moved after the first design freeze; the
+branch was merged with current `main` before this revision, and the status pages now record 25A3 as complete while
+18A/18B/18C remain unimplemented. This revision resolves the first design review's S-1–S-5 and N-1–N-3 findings
+and records the reviewer's answers to the five open questions in §11 and the point-by-point map in §13. It adds no
 production code, tests, or documentation beyond this note. The change declares the `design-review` extra; the
 working design review is `.tmp/reviews/18a-mcs-state.md`; no committed review record is created; this note is
-deleted before the merge. This is the first design-review round; §11 records the points a reviewer should
-confirm.
+deleted before the merge.
 
 Normative references: [spec 18](../specifications/spec-18-tracking-statistics-and-state-writer.md) (all
 sections), [data contracts §4](../specifications/data-contracts.md#4-result-state-file-mcs-messagepack-version-1)
 (the complete `.mcs` schema), [ADR 0010](../adr/0010-canonical-messagepack-signatures.md) (canonical
 MessagePack projections), [ADR 0013](../adr/0013-format-compatibility-and-api-versioning.md) (`.mcs`
-current-major only, additive members, fail-closed absence), [spec 14](../specifications/spec-14-simulation-context-initialization.md)
+current-major only, additive members, fail-closed absence), [ADR 0005](../adr/0005-statistical-parity-and-rng.md)
+(ChaCha12/seed policy; the 64-byte blob layout belongs to spec 13 and `mocassin-rng`),
+[spec 13](../specifications/spec-13-rust-solver-foundation-and-package-reader.md) (RNG state layout),
+[spec 14](../specifications/spec-14-simulation-context-initialization.md)
 (`SimulationContext`, `ResumeState`, mobile identity), [spec 16](../specifications/spec-16-kmc-engine.md)
 (live trackers/histograms, write points, `StateSnapshot`, `KmcResumeState`), [spec 17](../specifications/spec-17-mmc-engine.md)
 (`MmcStateSnapshot`, MMC shape), [spec 19](../specifications/spec-19-solver-cli-hpc-and-extensions.md),
@@ -68,7 +74,7 @@ and [spec 29](../specifications/spec-29-validation-parity-and-performance.md) (b
 | **18B** `FileStateSource` / `ResumeAdapter` and resume continuation | "Resume restores lattice, cumulative counters, live trackers, histograms, RNG state, `K_fix`/`K_norm`/`RawMax`, cumulative goals, and time, and continues identically; the live mobile mapping is not replaced by an ascending re-derivation."; "The reader (`mocassin-state`) and the solver-side `FileStateSource` hand spec-16 the live mapping/tracker/histogram payload and the spec-14 state separately."; the `Resume` and `Reader seam` rows of the test strategy. |
 | **18C** derived transport statistics and the statistics-output extension | The single-particle random-walk MSD, per-species/total transport values, conductivity/Nernst–Einstein consistency, Haven ratio, and "Statistics output contains no NaN or infinity for zero-field MMC/KMC cases."; the MSD/D, Conductivity, Species transport, Origin MSD, and Output test rows. |
 | **spec 19** CLI/HPC wiring | Job-folder paths, `run.mcs`/`prerun.mcs` selection, `--no-state`/`NoSaving`, `--jump-log-max-ev`, signals, logging, and `solver.json`. |
-| **spec 20 / 22** .NET and Python readers | "Real KMC/MMC runs write `.mcs` files that .NET and Python readers parse identically"; the cross-language `tests/contracts/state-v1-*.mcs` contract test. 18A supplies the Rust-written fixtures and writer; it makes no cross-language parse claim. |
+| **spec 20 / 22** .NET and Python readers | "Real KMC/MMC runs write `.mcs` files that .NET and Python readers parse identically"; the cross-language `tests/contracts/state-v1.mcs` contract test. 18A supplies the canonical Rust-written KMC fixture and an additional MMC fixture; it makes no cross-language parse claim. |
 | **spec 29** fuzzing | Malformed MessagePack, wrong types, oversized arrays, invalid indices, and version mismatches under a fuzz target. 18A has targeted corruption tests only. |
 | **17C** MMC resume | MMC resume payload, MMC continuation, and the MMC-specific reader adapter. Spec 17's "17C/Step 18 owns the MMC `.mcs` shape/writer/reader" is satisfied for the neutral document by 18A; 17C owns the solver-side MMC resume values and continuation. |
 | **spec 20** collector state hash | The collector's SHA-256 in `.msr` `run_state_sha256`. The `.mcs` itself has no checksum (data contracts §4.1). |
@@ -104,7 +110,7 @@ does not touch the engines, the context, the compiler, or any `.msl`/`.msr` form
 | D-8 | **Phase mapping.** `StatePhase::Prerun -> "prerun"` and `StatePhase::Main -> "run"`. MMC has no pre-run and always writes `"run"`. |
 | D-9 | **Jump-statistics identity is derived from the model mapping.** `globalTrackerIndex` is the dense index; `particleIndex` and `transitionIndex` come from the dense `[collection][particle] -> tracker index` mapping, where `transitionIndex` is the dense collection index (data contracts §3.3: a collection is identified by its dense index). When histograms are present, the adapter fails closed if the mapping does not cover every global tracker exactly once; under `NoJumpLogging` the array is empty. |
 | D-10 | **Histograms have no `inverseStep` on the wire.** The four histograms serialize `minEv`, `maxEv`, `bins`, `underflow`, and `overflow`; `inverse_step` is recomputed as `bins.len() / (max_ev - min_ev)` by the consumer (the 18B adapter). Version 1 requires exactly 1000 bins per histogram. |
-| D-11 | **Atomic writer.** Validate, write to a `create_new` temp file in the target directory, serialize through a capped writer, flush and `sync_all`, keep the previous target as `<name>.bak` when configured (default on), atomically rename the temp over the target, then fsync the directory on Unix. A failure never leaves a partial `.mcs`; a failure between the two renames restores the backup. |
+| D-11 | **Atomic writer.** Validate, write to a `create_new` temp file in the target directory, serialize through a capped writer, flush and `sync_all`, keep the previous target as `<name>.bak` when configured (default on), atomically rename the temp over the target, then fsync the directory on Unix. A failure never leaves a partial `.mcs`. With `keep_backup = true`, a failure between the two renames restores the backup; with `keep_backup = false` there is no backup to restore, and on Windows the existing target is removed before rename, so a failure in that window leaves no target (the complete new state is still only the temp until the rename). The no-backup contract and the Windows window are explicit and tested. |
 | D-12 | **Size cap.** The encoded-size cap is configurable with a default of 3.5 GiB (`3_758_096_384` bytes) and fails closed while writing, before any byte over the cap reaches the temp file. The reader has a configurable input cap defaulting to 4 GiB and rejects a larger file before decoding. The documented workload is below 4 GiB and is decoded in memory. |
 | D-13 | **Reader validation is semantic, not just structural.** `StateReader` validates `format`/version, metadata, lattice length, particle indices, cell vectors, vector lengths, tracker counts, the live mobile mapping, jump-statistics indices and histograms, finite values, energy samples, the RNG algorithm/blob, and the MMC zero/one rules. `McsState::validate_against(&McsBinding)` checks the job binding (model signature, seed hash, job id, kind, lattice size, position count, particle count) for 18B. |
 | D-14 | **No checksum in `.mcs`.** Integrity is the `.msr` SHA-256 computed by the collector; 18A neither writes nor verifies a container checksum. |
@@ -167,12 +173,12 @@ Field order and types exactly as the contract:
 | `jobId` | `u32` | `ctx.job.job_id` |
 | `kind` | `SimulationKind` (`"kmc"`/`"mmc"`) | `ctx.job.kind` |
 | `phase` | `McsPhase` (`"prerun"`/`"run"`) | KMC `snapshot.phase`; MMC `"run"` |
-| `createdUtc` | `String` | `format_utc(SystemTime::now())` in the adapter; `YYYY-MM-DDTHH:MM:SSZ` |
+| `createdUtc` | `String` | `format_utc(SystemTime::now())` in the adapter; writer emits `YYYY-MM-DDTHH:MM:SSZ`, reader accepts ISO-8601 UTC (§5.3 rule 2) |
 | `latticeSize` | `[u32;3]` | `ctx.dimensions.lattice_size()` |
 | `positionCount` | `u32` | `ctx.dimensions.p()` |
 | `particleCount` | `u32` | `ctx.dimensions.pc()` |
 | `cellVectorsAngstrom` | `[[f64;3];3]` | `ctx.job.model.structure.cell_vectors_ang` |
-| `particleCharges` | `Vec<f64>` | `ctx.job.model.particle.charges` |
+| `particleCharges` | `Vec<f64>` | `ctx.job.model.particle.charges`; length `particleCount`, every value finite |
 | `particleSymbols` | `Vec<String>` | `ctx.job.model.particle.symbols` |
 | `particleVacancyFlags` | `Vec<bool>` | `ctx.job.model.particle.is_vacancy` |
 | `temperatureK` | `f64` | `ctx.job.settings.temperature_k` |
@@ -204,8 +210,12 @@ Field order and types exactly as the contract:
 `{global: 0, mobile: 0, static: 0}`.
 
 `createdUtc` is generated in the solver adapter, not in `mocassin-state`; the state crate has no clock and no
-`SystemTime` dependency. `format_utc` is a small internal function with a fixed 20-character UTC format and a
-unit test against known epochs.
+`SystemTime` dependency. `format_utc` is a small internal function that emits the fixed 20-character
+`YYYY-MM-DDTHH:MM:SSZ` form and has a unit test against known epochs. The reader is deliberately wider than the
+writer because the contract says "ISO-8601 UTC", not a fixed spelling: it accepts
+`YYYY-MM-DDTHH:MM:SS[.fraction](Z|+00:00)` with valid date/time ranges and rejects non-UTC offsets and malformed
+values (§5.3 rule 2). This accepts the .NET round-trip `"O"` form (`...T...1234567+00:00`) without changing the
+wire contract or the writer.
 
 ### 3.4 `counters`
 
@@ -330,13 +340,20 @@ is the test/golden path; it does not touch the filesystem.
 4. `flush`, then `File::sync_all`. Re-check the counted size.
 5. If the target exists and `keep_backup`: replace `<target>.bak` with the target (remove the old backup first on
    Windows, rename over it on Unix), then rename the temp over the target.
-6. On Unix, open the target directory and `sync_all`; on Windows, skip the directory sync.
-7. A `Drop` guard removes the temp file on every error path. If the temp→target rename fails after the
-   target→backup rename, attempt to rename the backup back to the target and return an actionable error.
+6. If the target exists and `keep_backup` is false: on Unix rename the temp over the target atomically; on Windows
+   remove the existing target and then rename the temp. The Windows remove→rename window is a documented
+   no-backup window: a failure there leaves the target path absent, never a partial file.
+7. On Unix, open the target directory and `sync_all`; on Windows, skip the directory sync.
+8. A `Drop` guard removes the temp file on every error path. If the temp→target rename fails after the
+   target→backup rename (backup mode), attempt to rename the backup back to the target and return an actionable
+   error. In no-backup mode there is no restore attempt; the documented outcome above applies.
 
-The only unavoidable window is a crash between the two renames; at that point the complete previous state exists
-as `<target>.bak` and the target is absent. The writer restores it on an ordinary error; an operator can restore
-it after a crash. The target `.mcs` is never a partially written file.
+With backup mode the only unavoidable window is a crash between the two renames; at that point the complete
+previous state exists as `<target>.bak` and the target is absent. The writer restores it on an ordinary error; an
+operator can restore it after a crash. Without backup mode there is no previous copy; the new state exists only
+after the temp→target rename, and a failure before that leaves the target absent (Unix keeps the old target until
+the atomic rename, so the failure window is Windows-only). In both modes the target `.mcs` is never a partially
+written file.
 
 ### 4.3 Size cap and encoded size
 
@@ -428,16 +445,19 @@ solver dependency.
 `McsState::validate` runs in a fixed order so a malformed document has one documented error:
 
 1. `format == "mocassin.mcs"`; `formatVersion == 1`.
-2. `metadata.createdUtc` is a 20-character `YYYY-MM-DDTHH:MM:SSZ` UTC string.
+2. `metadata.createdUtc` is an ISO-8601 UTC timestamp: `YYYY-MM-DDTHH:MM:SS[.fraction](Z|+00:00)` with valid
+   date/time ranges. The writer emits the fixed 20-character `YYYY-MM-DDTHH:MM:SSZ` form; the reader also accepts
+   fractional seconds and `+00:00` so the .NET `"O"` form is valid. Any non-UTC offset or malformed value is
+   `Metadata { field: "createdUtc" }`.
 3. `metadata.solverVersion`, `modelSignature`, and `seedHash` are non-empty; `modelSignature` and
-   `seedHash` are 64-character lowercase hex. Particle symbols may be any UTF-8 string; their vector length is
-   checked in rule 6 but their content is not constrained here (the project symbol pattern is a warning, not a
-   `.mcs` rule).
+   `seedHash` are 64-character lowercase hex.
 4. `temperatureK` finite and `> 0`; `electricFieldVm` finite and `>= 0`; when the modulus is non-zero,
    `electricFieldDirection` is finite and normalized (`|norm - 1| <= 1e-6`); when zero, the direction is finite.
 5. `latticeSize` axes non-zero; `positionCount > 0`; `particleCount > 0`; `cellVectorsAngstrom` finite with a
    finite non-zero determinant.
-6. `particleCharges`, `particleSymbols`, and `particleVacancyFlags` each have length `particleCount`.
+6. `particleCharges`, `particleSymbols`, and `particleVacancyFlags` each have length `particleCount`; every
+   `particleCharges` value is finite. Particle symbols may be any UTF-8 string; their content is not constrained
+   here.
 7. `lattice.len() == latticeSize[0] * latticeSize[1] * latticeSize[2] * positionCount` in checked `u64`, and
    every lattice byte is `< particleCount`.
 8. `counters.len() == particleCount`; every `counters[i].particleIndex == i`.
@@ -458,7 +478,9 @@ solver dependency.
       collection count is not in the document); `acceptedCount` is unconstrained.
     - MMC: `None` or empty.
     - Each of the four histograms has exactly 1000 bins, finite `minEv`/`maxEv`, `minEv < maxEv`, and
-      `maxEv - minEv` finite.
+      `maxEv - minEv` finite. Exactly 1000 is a v1 **reader rule** (the engine's fixed `JUMP_HISTOGRAM_BINS`),
+      not a claim that the data contract permits only 1000; a configurable-bin writer is a format-version
+      decision. The reader rejects 999 and 1001 explicitly.
 13. `energySamples`: each `mcs <= mcsCount`, `mcs` non-decreasing, `latticeEnergyEv` and `acceptedDeltaEv`
     finite. KMC may carry an empty array; MMC carries its samples.
 14. `particlePositions` when present: length `trackerCounts.mobile`, values `< environment_count`.
@@ -468,7 +490,9 @@ solver dependency.
 16. `rngAlgorithm == "chacha12-v1"`; `rngState.len() == 64`; the blob's magic, version, and word-position bound
     pass `RngStateV1::from_bytes` (the state crate depends on `mocassin-rng` for the one authoritative layout).
 17. `abortReason` is one of `running`, `prerun`, `completed`, `equilibrium`, `timeLimit`, `rateLimit`,
-    `cancelled`, `error`. MMC's `equilibrium` is included.
+    `cancelled`, `error`. MMC's `equilibrium` is included. This is a closed v1 vocabulary: **any new reason is a
+    v1-breaking change**, admitted only by a format-version/major decision or an ADR 0013 additive member with a
+    documented absence rule; specs 19/20/22 must not grow it silently.
 18. `units` is exactly `{energy: "eV", time: "s", length: "angstrom", tracker: "fractional"}`.
 19. `trackerCounts` is consistent with the arrays as in rule 11; the global tracker count is not otherwise
     bounded by the document.
@@ -596,9 +620,11 @@ MMC always writes `run.mcs` with `phase = "run"` and §3.8's zero/one metadata. 
     name `mocassin-solver`;
   - `mocassin-solver/tests/state_dependency_direction.rs` reads both manifests and asserts the solver names
     `mocassin-state` and the state manifest never names the solver.
-  Cargo resolves the real graph; the textual test is the fast, reviewable guard against a reverse edge. The test
-  is not a substitute for the compiler: a hidden transitive edge is caught by `cargo deny`/`cargo tree` in the
-  policy gate.
+  Cargo resolves the real graph. The **real guard** against a reverse edge is the compiler: a
+  `mocassin-state -> mocassin-solver` edge while the solver depends on the state would be a dependency cycle,
+  which Cargo rejects. The textual manifest tests are the fast, reviewable early guard. `cargo deny` checks
+  advisories, licences, bans, and sources; it does **not** check dependency direction, and `cargo tree` is not in
+  `tools/gates.env`.
 - **Dependency gate.** The two new edges are in-tree path dependencies (`mocassin-solver -> mocassin-state` and
   `mocassin-state -> mocassin-rng`); no new external crate or registry source is added. The merge message's
   `Scope`/free text records the justification, and `./tools/verify.sh policy --require` (which runs the dependency
@@ -623,9 +649,12 @@ folder and map `--no-state` to the existing `NoSaving` flag; `--jump-log-max-ev`
 | `mmc_document_round_trips_without_kmc_fields` | MMC document with energy samples; round-trip; `globalTrackers`…`jumpStatistics` are `None`; `trackerCounts` zero; `phase == "run"`. |
 | `mmc_document_accepts_empty_kmc_fields` | Encode MMC with `Some(vec![])`; reader accepts and treats them as empty. |
 | `encoded_document_is_deterministic` | Two `write_bytes` calls of the same document are byte-identical. |
-| `previous_state_is_kept_as_run_mcs_bak` | Write A then B; target is B; `run.mcs.bak` is A; both decode. |
-| `size_cap_failure_leaves_the_previous_state_untouched` | Write A; attempt B with a small cap; `SizeCap`; target still A; no temp file. |
+| `previous_state_is_kept_as_run_mcs_bak` | Write A then B with the default backup; target is B; `run.mcs.bak` is A; both decode. |
+| `without_backup_replaces_the_target_and_writes_no_bak` | `with_backup(false)`; write A then B; target is B; no `.bak` exists. |
+| `without_backup_failed_rename_leaves_the_documented_outcome` | `with_backup(false)` and a failing final rename (target path is a directory or the parent is read-only); assert the documented no-backup outcome: on Unix the old target remains, on Windows the target path is absent; no partial `.mcs` and no temp file. |
+| `size_cap_failure_leaves_the_previous_state_untouched` | Write A; attempt B with a small cap; `SizeCap`; target still A; no temp file; `.bak` unchanged. |
 | `write_validates_before_touching_the_target` | Invalid lattice length; `LatticeLength`; target absent. |
+| `kmc_document_emits_an_empty_energy_sample_array` | A valid KMC document serializes `energySamples: []` (present), not a missing key. |
 
 **`src/rust/crates/mocassin-state/tests/state_validation.rs`**
 
@@ -634,11 +663,16 @@ folder and map `--no-state` to the existing `NoSaving` flag; `--jump-log-max-ev`
 | `unknown_format_and_major_are_rejected` | `format = "other"` -> `Format`; `formatVersion = 2` -> `UnsupportedVersion`; `formatVersion = 0` -> `UnsupportedVersion`. |
 | `missing_wall_time_is_rejected_fail_closed` | Serialize `McsState` with `wall_time_s = None` directly; reader -> `MissingWallTime`; no default. |
 | `bad_wall_time_values_are_rejected` | `-1`, `NaN`, `Inf` -> `NonFinite`/`Metadata`. |
+| `created_utc_accepts_iso8601_utc_variants` | `2026-12-13T11:23:15Z`, `2026-12-13T11:23:15.1234567Z`, and `2026-12-13T11:23:15.1234567+00:00` all validate; the .NET `"O"` form is accepted. |
+| `created_utc_rejects_non_utc_offsets_and_malformed_values` | `+01:00`, a date out of range, a missing `Z`/offset, and a non-date string -> `Metadata { field: "createdUtc" }`. |
 | `lattice_length_particle_index_and_cell_vectors_are_validated` | Short lattice, lattice byte `>= particleCount`, singular/NaN cell vectors. |
 | `metadata_vector_lengths_and_tracker_counts_are_validated` | Wrong `particleCharges`/`particleSymbols`/`particleVacancyFlags` lengths; tracker arrays shorter/longer than counts. |
+| `particle_charges_must_be_finite` | A NaN or Inf charge -> `NonFinite { field: "particleCharges" }`. |
 | `mobile_mapping_must_be_a_live_permutation_of_non_void_environments` | Duplicate, out-of-range, void target, and missing non-void environment. |
-| `jump_statistics_indices_histograms_and_finite_values_are_validated` | Duplicate/out-of-range `globalTrackerIndex`, wrong bin count, `minEv >= maxEv`, NaN tracker value. |
+| `jump_statistics_indices_histograms_and_finite_values_are_validated` | Duplicate/out-of-range `globalTrackerIndex`, `minEv >= maxEv`, NaN tracker value. |
+| `histogram_bin_count_must_be_exactly_1000` | 999 and 1001 bins each -> `Histogram`; 1000 is accepted. This is the v1 reader-rule guard; a configurable writer is a format-version decision. |
 | `energy_samples_are_finite_and_within_the_mcs_count` | `mcs > mcsCount`, decreasing `mcs`, NaN energy. |
+| `missing_energy_samples_decodes_to_empty` | Serialize a mirror document with no `energySamples` key; reader accepts and returns an empty vector (the compatibility affordance), while a KMC writer always emits the key. |
 | `rng_algorithm_and_state_blob_are_validated` | Wrong algorithm, 63/65-byte blob, bad magic, bad version. |
 | `unknown_fields_are_ignored` | Serialize a mirror struct with an extra top-level key; reader succeeds and preserves the known fields. |
 | `truncated_and_corrupt_messagepack_is_rejected_with_context` | `b"\xc1"`, a half-truncated valid document, and trailing bytes; error names MessagePack/trailing. |
@@ -649,8 +683,9 @@ folder and map `--no-state` to the existing `NoSaving` flag; `--jump-log-max-ev`
 
 | Test | Evidence |
 | --- | --- |
-| `state_v1_kmc_small_fixture_matches_its_canonical_summary` | Read `tests/contracts/state-v1-kmc-small.mcs`; assert metadata, counters, tracker counts, histogram totals, and `acceptedCount` against frozen Rust literals. The adjacent `.json` is the canonical cross-language summary for 20/22 and is not parsed in 18A. |
-| `state_v1_mmc_small_fixture_matches_its_canonical_summary` | Read `tests/contracts/state-v1-mmc-small.mcs`; assert the MMC zero/one metadata, counters, energy samples, and absent KMC fields against frozen Rust literals. |
+| `state_v1_kmc_fixture_matches_its_canonical_summary` | Read the canonical `tests/contracts/state-v1.mcs`; assert metadata, counters, tracker counts, histogram totals, and `acceptedCount` against frozen Rust literals. |
+| `state_v1_mmc_fixture_matches_its_canonical_summary` | Read the additional `tests/contracts/state-v1-mmc.mcs`; assert the MMC zero/one metadata, counters, energy samples, and absent KMC fields against frozen Rust literals. |
+| `golden_summaries_are_well_formed_and_have_the_contract_keys` | Read `state-v1.json` and `state-v1-mmc.json`; assert balanced JSON braces/quotes, the exact fixed top-level key order, no duplicate keys, and the contract key groups (`metadata`, `counters`, `trackerCounts`, `histogramTotals`). This closes N-2 without adding a JSON parser dependency; the fixtures are checked in 18A, not deferred to 20/22. |
 
 **`src/rust/crates/mocassin-state/tests/no_solver_dependency.rs`**
 
@@ -662,7 +697,8 @@ folder and map `--no-state` to the existing `NoSaving` flag; `--jump-log-max-ev`
 
 | Test | Evidence |
 | --- | --- |
-| `real_kmc_run_writes_a_readable_run_state` | Real fixture job, `FileStateSink`, completion; `run.mcs` exists; `StateReader` decodes; metadata matches job/context; `wallTimeS == summary.wall_time_s`. |
+| `real_kmc_run_writes_a_readable_run_state` | Real fixture job, `FileStateSink`, completion; `run.mcs` exists; `StateReader` decodes; metadata matches job/context; `wallTimeS == summary.wall_time_s`; `energySamples` is present and empty. |
+| `live_payload_matches_the_context_and_collector` | **The adapter's core payload.** After a real fixture run, the decoded file's `lattice` equals `ctx.lattice.particles()` mapped by `ParticleId::get()`; every `counters[i]` field (`particleIndex`, `skip`, `success`, `rejected`, `blocked`, `startUnstable`, `endUnstable`) equals `ctx.counters.per_particle[i]`; `globalTrackers`, `mobileTrackers`, and `staticTrackers` equal `engine.statistics().global()`, `.mobile()`, and `.static_()`; `acceptedCount` and every histogram bin/underflow/overflow equal the collector. This is a real-run assertion, not the synthetic codec round-trip. |
 | `prerun_and_main_writes_use_their_phase_files` | Pre-run enabled; `prerun.mcs` and `run.mcs` exist; phases and reasons match. |
 | `a_pre_run_goal_is_written_before_the_overshoot_is_added` | `prerun.mcs` has `phase == "prerun"`, `prerunGoal == summary.goals.pre_run`, `totalGoal == summary.goals.initial_total`. |
 | `final_total_goal_is_the_cumulative_initial_total_plus_overshoot` | `run.mcs` has `totalGoal == summary.goals.total`, `mcsCount == summary.mcs`, cumulative across pre-run and main. |
@@ -678,6 +714,7 @@ folder and map `--no-state` to the existing `NoSaving` flag; `--jump-log-max-ev`
 | Test | Evidence |
 | --- | --- |
 | `real_mmc_run_writes_a_readable_run_state` | Real MMC job; `MmcFileStateSink`; `run.mcs` decodes; `phase == "run"`. |
+| `live_payload_matches_the_context_and_counters` | **The MMC adapter's core payload.** After a real MMC run, the decoded file's `lattice` equals `ctx.lattice.particles()` mapped by `ParticleId::get()`; every `counters[i]` field equals `ctx.counters.per_particle[i]`; the five KMC-only fields are absent, so there are no tracker arrays or jump statistics to compare. This is a real-run assertion, not a synthetic codec round-trip. |
 | `mmc_state_has_no_kmc_trackers_and_zero_time` | Five KMC fields absent; `trackerCounts` zero; `simulatedTimeS == 0`; normalization 1/1/0; goals 0. |
 | `mmc_energy_samples_round_trip` | Final samples equal `MmcStatistics::energy_samples()`; `acceptedDeltaEv` preserved. |
 | `mmc_equilibrium_abort_reason_is_written` | Equilibrium run writes reason `"equilibrium"`; final flag. |
@@ -692,13 +729,18 @@ folder and map `--no-state` to the existing `NoSaving` flag; `--jump-log-max-ev`
 
 **`src/rust/crates/mocassin-solver/tests/state_fixture.rs`** (ignored generator)
 
-`generate_state_v1_fixtures` runs a deterministic small KMC and MMC job, writes
-`tests/contracts/state-v1-kmc-small.mcs` and `state-v1-mmc-small.mcs`, and writes a canonical JSON summary for
-each. The `.json` is a fixed-order text assembled by the test helper (no JSON parser or new dependency is needed
-in 18A); spec 20/22 parse it as JSON later. The test is `#[ignore]` and is run explicitly; the committed fixtures
-are regenerated only with the real writer, and the command and format version are recorded in
+`generate_state_v1_fixtures` runs a deterministic small KMC and MMC job, writes the canonical
+`tests/contracts/state-v1.mcs` plus the additional `tests/contracts/state-v1-mmc.mcs`, and writes a canonical
+JSON summary for each (`state-v1.json`, `state-v1-mmc.json`). The KMC path is the singular contract fixture named
+by data contracts §4.6/§6 and by `contracts/manifest.json`; the MMC file is an additional reader fixture, not a
+second canonical `state-v1` name. The `.json` is a fixed-order text assembled by the test helper (no JSON parser
+or new dependency is needed in 18A); the helper's key set and well-formedness are checked by the golden test, and
+spec 20/22 parse it as JSON later. The test is `#[ignore]` and is run explicitly; the committed fixtures are
+regenerated only with the real writer, and the command and format version are recorded in
 `tests/contracts/README.md`. The `.mcs` bytes are an observation, not a byte-for-byte regeneration contract
-(`createdUtc` changes); the golden summary excludes `createdUtc` and other volatile release metadata.
+(`createdUtc` changes); the golden summary excludes `createdUtc` and `solverVersion` as the two volatile build
+metadata fields and otherwise includes metadata, counters, tracker counts, and histogram totals. Energy samples
+are asserted directly from the `.mcs` fixture by the MMC golden test, not added to the contract summary key set.
 
 **Existing suites**: `kmc_run_writes`, `kmc_run_real`, `kmc_resume`, `mmc_run`, `mmc_statistics`, `mmc_cycle`,
 and `mmc_energy` remain regression suites and must not be weakened. The write-point counts are already covered by
@@ -717,6 +759,8 @@ cargo test --manifest-path src/rust/Cargo.toml -p mocassin-solver --test state_w
 cargo test --manifest-path src/rust/Cargo.toml -p mocassin-solver --test state_dependency_direction
 cargo test --manifest-path src/rust/Cargo.toml -p mocassin-solver --test kmc_run_writes
 cargo test --manifest-path src/rust/Cargo.toml -p mocassin-solver --test mmc_run
+# Fixture regeneration only (records the real-writer command and format version):
+cargo test --manifest-path src/rust/Cargo.toml -p mocassin-solver --test state_fixture -- --ignored
 cargo fmt --manifest-path src/rust/Cargo.toml -p mocassin-state -- --check
 cargo clippy --manifest-path src/rust/Cargo.toml -p mocassin-state --all-targets -- -D warnings
 ./tools/verify.sh docs --require
@@ -735,12 +779,18 @@ production read and write paths.
 
 ### 7.4 Golden fixtures
 
-The fixtures are `tests/contracts/state-v1-kmc-small.mcs`, `state-v1-kmc-small.json`,
-`state-v1-mmc-small.mcs`, and `state-v1-mmc-small.json`. The `.json` is a fixed-order canonical summary of
-metadata (excluding `createdUtc` and volatile release metadata), counters, tracker counts, histogram totals, and
-energy samples. It is generated by the ignored test, not hand-authored. The `.mcs` files are read by the Rust
-golden test in 18A and are the input for the spec-20/22 cross-language contract test later. `.gitignore` already
-allows `tests/contracts/**/*.mcs`.
+The fixtures are the canonical `tests/contracts/state-v1.mcs` with `state-v1.json`, and the additional
+`tests/contracts/state-v1-mmc.mcs` with `state-v1-mmc.json`. The `.json` is a fixed-order canonical summary of
+metadata (excluding `createdUtc` and `solverVersion` as volatile build metadata), counters, tracker counts, and
+histogram totals — exactly the §4.6/§6 contract groups, with no energy-sample extension. It is generated by the
+ignored test, not hand-authored, and checked for well-formedness and the contract keys by the Rust golden test.
+MMC energy samples are asserted directly from `state-v1-mmc.mcs`, not from the summary. The `.mcs` files are read
+by the Rust golden test in 18A and are the input for the spec-20/22 cross-language contract test later.
+`.gitignore` already allows `tests/contracts/**/*.mcs`. **Ownership/status:** the `.json` is a test-generated
+summary of the `.mcs` fixture, not an independent normative artifact; the manifest's singular `state-v1` entry
+keeps the `state-v1.mcs` path and its `planned` cross-language status until spec-20/22 runs the .NET/Python
+readers, at which point that closeout flips it to current. 18A does not edit `contracts/manifest.json` or the
+generated `descriptors.json`.
 
 ## 8. Non-goals
 
@@ -763,55 +813,84 @@ allows `tests/contracts/**/*.mcs`.
 | Risk | Owner | Mitigation |
 | --- | --- | --- |
 | Schema drift between the Rust writer, data contracts, and the .NET/Python readers | 18A builder; 20/22 builders | One `McsState` source of field order/types; the §3 mapping table; the golden `.mcs`/`.json`; the cross-language contract test in 20/22; the design note and data contracts reviewed together. |
-| Atomicity failure leaves a missing or corrupt target | 18A builder | temp file in the target directory, `create_new`, capped write, `sync_all`, backup, rename, directory fsync, restore on error, `Drop` cleanup, and tests for cap failure and backup. |
-| `.bak` doubles disk use for large states | 18A builder | `StateWriter::with_backup(false)`; default on for safety; spec 19 can expose the choice. |
+| Atomicity failure leaves a missing or corrupt target | 18A builder | temp file in the target directory, `create_new`, capped write, `sync_all`, rename, directory fsync, `Drop` cleanup; backup mode restores on error; no-backup mode documents the Windows remove→rename window and never leaves a partial file. Tests cover cap failure, backup restore, and no-backup replacement/failure. |
+| `.bak` doubles disk use for large states | 18A builder | `StateWriter::with_backup(false)` is explicit and tested; the no-backup contract (no restore, Windows remove→rename window) is documented in D-11/§4.2; default on for safety; spec 19 can expose the choice. |
 | Encoded size exceeds the cap or the reader's memory | 18A builder; spec-29 | 3.5 GiB fail-closed writer cap, 4 GiB reader input cap, checked lattice arithmetic, documented in-memory bound; fuzzing and a possible streaming path are spec-29. |
 | MMC accidentally serializes KMC-only fields | 18A builder | `Option` + `skip_serializing_if`; MMC writer `None`; reader rejects non-empty MMC values; wire-level test. |
 | Cross-language incompatibility (camelCase, `bin`, native arrays, field order) | 20/22 builders | The exact §3 layout; `with_struct_map`; `ByteBuf`; golden fixtures; the 20/22 parser test. 18A does not claim cross-language success. |
 | Resume hand-off loses the live mobile identity or cumulative goals | 18B builder | `mobileMapping` is the live context vector; `totalGoal`/`prerunGoal` mapping in §3.3; `McsBinding` checks; the 18B tests; spec-16's resume validation remains the final authority. |
 | Global tracker mapping is missing or duplicated | 18A builder | The adapter derives identities from `global_tracker_mapping`, requires exactly one cover, and fails closed as exit 16; a future context invariant can validate the mapping earlier. |
-| `createdUtc` format or clock drift | 18A builder | One internal formatter with fixed-width UTC and a known-epoch unit test; the reader validates the shape; the golden summary excludes it. |
+| `createdUtc` format or clock drift | 18A builder | One internal formatter with fixed-width UTC and a known-epoch unit test; the reader accepts ISO-8601 UTC including fractional seconds/`+00:00` and rejects non-UTC offsets; the golden summary excludes it. |
 | Windows rename semantics differ | 18A builder | A platform helper removes an existing backup/target before rename on Windows; Unix rename-over; `platform-ci` is not requested in 18A, and the Linux gate plus the documented helper is the evidence. |
-| Dependency creep (state -> rng) | 18A builder/reviewer | The rng crate is the single authority for the 64-byte blob; no external crate is added; the dependency-direction tests and `cargo deny` gate. If the reviewer rejects the edge, the fallback is a local length/magic/version check duplicated from ADR 0005. |
+| Dependency creep (state -> rng) | 18A builder/reviewer | The rng crate is the single authority for the 64-byte blob; no external crate is added; the compiler's cycle rejection and the textual manifest tests guard the direction, and `cargo deny` covers advisories/licences/bans/sources. The edge pulls the existing `mocassin-rng` `rand`/`rand_chacha`/`sha2` dependencies into the state build, accepted for a foundational in-tree crate. The fallback is a local length/magic/version check duplicating spec 13/`mocassin-rng`'s layout. |
 
 ## 10. Normative pages and documentation
 
 - **No normative specification change is required.** Data contracts §4 already defines the complete schema,
   field order, types, MMC omission, validation, and compatibility. Spec 18 already defines the writer, reader,
   atomicity, and acceptance. The implementation will not edit `dev/docs/specifications/**`.
+- **Fixture path.** The canonical KMC fixture uses the contract's existing singular name,
+  `tests/contracts/state-v1.mcs`, so data contracts §4.6/§6 and `contracts/manifest.json` agree. The additional
+  MMC fixture is `tests/contracts/state-v1-mmc.mcs`; it is not a second canonical `state-v1` name and does not
+  require a manifest entry. `state-v1.json`/`state-v1-mmc.json` are test-generated summaries of the `.mcs`
+  fixtures, not independent normative artifacts, and the manifest's `planned` status is closed by the spec-20/22
+  cross-language test rather than by 18A. No `contracts/manifest.json` or `contracts/generated/fixtures/descriptors.json`
+  edit is planned.
 - Crate-level docs in `mocassin-state/src/lib.rs` and the new `mocassin-solver/src/state/mod.rs` document the
   public surface and the writer/reader invariants.
-- `tests/contracts/README.md` gains the `state-v1-*.mcs`/`.json` bullet with the generator command and the
-  "bytes are an observation" note.
+- `tests/contracts/README.md` gains the `state-v1.mcs`/`state-v1-mmc.mcs` bullet with the generator command, the
+  canonical-summary field set (metadata minus volatile build fields, counters, tracker counts, histogram totals),
+  and the "bytes are an observation" note.
 - If the implementation finds a genuine schema ambiguity (none is expected after this note), it stops and
   reports it rather than editing the normative page silently.
 
-## 11. Open questions for the design reviewer
+## 11. Resolved first-review questions
 
-These are confirmations, not deferred contracts; the design has a chosen answer for each.
+The first design review answered the five questions below; the design now incorporates the answers and has no
+unresolved question.
 
-1. **`mocassin-state -> mocassin-rng`.** Confirm the in-tree edge is acceptable so the 64-byte blob has one
-   authority. The alternative is a local 64-byte/magic/version check in `mocassin-state`, duplicating ADR 0005's
-   layout. The recommendation is the edge.
-2. **Fixed 1000 histogram bins.** Confirm v1 readers should require exactly 1000 bins (the spec's fixed layout)
-   rather than accepting any positive bin count. The recommendation is fixed 1000; a future configurable-bin
-   writer would be a format-version decision.
-3. **`abortReason` vocabulary.** Confirm unknown reason strings are rejected. The recommendation is strict
-   membership in the documented set; treating it as opaque would be more forward-compatible but weaker
-   corruption detection.
-4. **Golden binary fixtures before 20/22.** Confirm committing `state-v1-kmc-small.mcs` and
-   `state-v1-mmc-small.mcs` now is acceptable, with the Rust golden test as the only reader in 18A. The
-   recommendation is yes; the fixtures are the cross-language input the contract already anticipates.
-5. **`energySamples` presence for KMC.** Confirm the writer always emits `energySamples` (empty for KMC) rather
-   than omitting it when empty. The recommendation is always present, matching the fixed top-level shape and
-   making the reader's default mainly a compatibility affordance.
+1. **`mocassin-state -> mocassin-rng` is accepted.** The in-tree lower-level crate owns the 64-byte
+   `RngStateV1` magic/version/stream/word-position/key layout (spec 13 and
+   `src/rust/crates/mocassin-rng/src/state.rs`), not ADR 0005; ADR 0005 owns the ChaCha12/seed policy. The edge
+   pulls the existing `rand`/`rand_chacha`/`sha2` dependencies into the state build, accepted for a foundational
+   in-tree crate. No local duplicate layout.
+2. **Exactly 1000 histogram bins is a v1 reader rule.** The engine fixes `JUMP_HISTOGRAM_BINS = 1000`; the
+   reader rejects 999 and 1001 explicitly (named test). The data contract's "default 1000" is not read as
+   permitting an arbitrary count; a configurable-bin writer is a format-version decision.
+3. **Unknown `abortReason` strings are rejected.** The eight-value vocabulary is closed for v1; a new reason is a
+   v1-breaking change admitted only by a format-version/major decision or an ADR 0013 additive member with a
+   documented absence rule. Specs 19/20/22 do not grow it silently.
+4. **Golden fixtures may land before 20/22, subject to S-2.** The KMC fixture is the contract's singular
+   `tests/contracts/state-v1.mcs`; the MMC file is additional. The `.json` summary is checked for well-formedness
+   and the contract keys in 18A, not deferred to 20/22.
+5. **`energySamples` is always emitted, empty for KMC.** The optional-member default-to-empty is the reader's
+   compatibility affordance for a missing key; named tests cover both the writer's present-empty array and a
+   missing-key document that decodes to empty.
 
 ## 12. Freeze checklist
 
 - [x] Design note only; no production code, tests, or fixture.
-- [x] Scope, deferred list, schema mapping, writer, reader, adapter, tests, non-goals, risks, and open questions
-      are explicit.
+- [x] Scope, deferred list, schema mapping, writer, reader, adapter, tests, non-goals, risks, and first-review
+      resolutions are explicit.
 - [x] `cargo` focused commands and the single final `all --require` freeze step are named.
 - [x] `./tools/verify.sh docs --require` passes on this note.
-- [ ] Commit the frozen design note at a new 40-hex commit; stop before implementation.
+- [ ] Commit the revised design note at a new 40-hex commit; stop before implementation.
 - [ ] Delete this note before the merge after implementation and completion review.
+
+## 13. Design-review resolution map
+
+| Finding | Resolution |
+| --- | --- |
+| **S-1 Major** — no real-run evidence for the adapter's lattice/counters/trackers | Added `state_write_kmc.rs::live_payload_matches_the_context_and_collector` and `state_write_mmc.rs::live_payload_matches_the_context_and_counters`. KMC asserts `lattice == ctx.lattice.particles()` (mapped `ParticleId::get`), every one of the seven counter fields per particle against `ctx.counters.per_particle`, all three tracker arrays against `engine.statistics()`, and the histogram/accepted data; MMC asserts lattice and counters against the live context and the five KMC-only fields absent. The synthetic codec round-trip remains separate. |
+| **S-2 Major** — golden fixture names conflict with the contract | Renamed the canonical KMC fixture to `tests/contracts/state-v1.mcs` (the data-contracts §4.6/§6 and manifest path) with `state-v1.json`; kept the MMC file as the additional `state-v1-mmc.mcs`/`state-v1-mmc.json`, explicitly not a second canonical name. No manifest/descriptor edit is planned; the `planned` cross-language status closes in 20/22. |
+| **S-3 Minor** — 20-character `createdUtc` narrower than ISO-8601 UTC | Writer keeps the 20-character `Z` form; reader accepts `YYYY-MM-DDTHH:MM:SS[.fraction](Z|+00:00)` with valid ranges and rejects non-UTC offsets. Named accept/reject tests added. |
+| **S-4 Minor** — `particleCharges` not finite-checked | Added the finite check to rule 6 and `particle_charges_must_be_finite` (NaN/Inf). |
+| **S-5 Minor** — `with_backup(false)` not covered | D-11/§4.2 now state the no-backup contract (no restore; Unix atomic rename; Windows remove→rename window with target absent). Added `without_backup_replaces_the_target_and_writes_no_bak` and `without_backup_failed_rename_leaves_the_documented_outcome`. |
+| **N-1** — ADR 0005 cited for the 64-byte layout | Corrected to spec 13/`mocassin-rng`; ADR 0005 remains the algorithm/seed policy. |
+| **N-2** — canonical `.json` unchecked/unowned | Added `golden_summaries_are_well_formed_and_have_the_contract_keys`; defined the summary as metadata minus `createdUtc`/`solverVersion`, counters, tracker counts, and histogram totals (the §4.6 field set); energy samples are asserted from the `.mcs`, not added to the summary; the `.json` is a test-generated summary, not a normative artifact. |
+| **N-3** — `cargo deny` direction claim | Corrected: compiler cycle rejection is the real guard; textual manifest tests are the fast guard; `cargo deny` covers advisories/licences/bans/sources only, and `cargo tree` is not in `gates.env`. |
+| **Q-1** state→rng edge | Accepted; incorporated in D-2/§6.4; N-1 reference corrected. |
+| **Q-2** fixed 1000 bins | Accepted as a v1 reader rule; added 999/1001 rejection test and the format-version note. |
+| **Q-3** unknown `abortReason` | Accepted as strict; documented as a v1-breaking change for a new reason. |
+| **Q-4** golden fixtures now | Accepted subject to S-2/N-2; names and summary check updated. |
+| **Q-5** always-emitted `energySamples` | Accepted; added the writer-empty-array and missing-key-decodes-to-empty tests. |
