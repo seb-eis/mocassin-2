@@ -1,11 +1,13 @@
 # 25A3 — Site energies and the shared editable matrix
 
-- **Status:** design freeze, round 2 (revised after the round-1 design review); working design artifact, deleted
-  before the completion freeze and merge
+- **Status:** design freeze, round 3 (revised after the round-1 and round-2 design reviews); working design
+  artifact, deleted before the completion freeze and merge
 - **Change:** `change/25a3-site-energies`
 - **Base:** `ed053c9302347bda9b772116ce1699e02f921d55` (`main`, after 25A1/25A2 and 24B6)
 - **Extras:** `design-review` only
-- **Round-1 review:** `.tmp/reviews/25a3-site-energies-design.md` (working-only; F1–F4 resolved, F5–F9 carried)
+- **Round-1 review:** `.tmp/reviews/25a3-site-energies-design.md` (round-1 record; F1–F4 resolved, F5–F9 carried)
+- **Round-2 review:** `.tmp/reviews/25a3-site-energies-design.md` (updated round-2 record; F-1–F-3 resolved,
+  F-4–F-8 and the `ENM016` note carried)
 - **Working review:** `.tmp/reviews/25a3-site-energies.md`; no committed review record
 
 This note is the design for 25A3 only. It adds no production code, tests, ADR, or review record. It resolves the
@@ -119,7 +121,9 @@ package, or solver contract change.
 | D-14 | **App-local boundary methods for CSV and clipboard.** `IStorageService` gains pick-open/pick-save/read/write text methods; `IClipboardService` gains `GetTextAsync`. View models stay `System.IO`-free; the implementations remain in `Mocassin.App.Views`. |
 | D-15 | **The spec-25 test-strategy table is not edited.** The site-energy row is satisfied as written; the stale cluster row is left untouched (§1.3). |
 | D-16 | **The editor owns both diagnostic domains.** `EnergySiteEnergiesEditorViewModel.Domains` is `[siteEnergySet, siteEnergyEntry]`; the base default would hide every `ENM014`/`ENM015`/`ENM016` entry diagnostic from the matrix, the invalid card, and the form summary. |
-| D-17 | **Cell commits update one cell, not the page.** `MatrixViewModel.UpdateCell(address, cell)` raises `CellChanged` for the single address; `Set` (full page rebuild) is reserved for page/filter/project/selection-shape changes and bulk refreshes. `SiteEnergyPerformanceTests` asserts the bounded page and the no-full-rebuild cell commit. |
+| D-17 | **Cell commits run in a local-commit scope that suppresses the structural refresh.** The matrix sets a `PendingLocalCellCommit` address before calling `Coordinator.Apply`; the coordinator still raises `ProjectChanged(Edited)`, but the site-energy editor overrides the new `ModelEditorViewModel.ShouldReload(ProjectChangedEventArgs)` hook to return false for that pending edit. The base handler then refreshes diagnostics/commands without rebuilding the `Table` rows, and `RefreshOptions` calls `MatrixViewModel.UpdateCell` (one `CellChanged`) instead of `Set` (zero `ContentChanged`). The scope is
+single-threaded around the one synchronous `Apply` and is cleared in a `finally`; a rejected/no-op edit raises no
+`ProjectChanged`. Undo/redo, foreign edits, page/filter changes, and bulk replacements do not have a pending cell and still reload/`Set` with one `ContentChanged`. `SiteEnergyPerformanceTests` asserts one `CellChanged`, zero `ContentChanged`, no page rebuild, and no base-table reload for a cell commit. |
 
 ## 3. Surface shape and document architecture
 
@@ -156,10 +160,13 @@ Alternatives rejected:
 - **Columns:** the union of **custom** particles in all reference sites' occupation sets, ordered by `ParticleId`
   ascending. `ParticleId.Void` is never a matrix column, never part of the used-particle union, and never in the
   CSV header. A loaded invalid set or entry that mentions void is reported in the Invalid entries card (§6.4);
-  the site row still shows cells for its valid custom members. The maximum legal custom-particle count is 63, so
-  a page is at most 50 × 63 cells. A test loads a set containing void and asserts: no void column, no `∅` header,
-  the site row is present, the card contains the invalid set, and bulk/export are disabled by the invalid-card
-  gate.
+  the card's primary repair link is the **Particle sets** document (`model.particleSets`) for the set id, because
+  only that editor changes the set's ordered membership; a secondary Sites link changes the site's
+  `ParticleSetId` if desired. The site row still shows cells for its valid custom members. The maximum legal
+  custom-particle count is 63, so a page is at most 50 × 63 cells. `SiteEnergyCsvTests.VoidSetIsNeverAColumn`
+  exercises the pure formatter directly for the no-`∅` header (export is disabled while the card is non-empty)
+  and separately asserts the export command is disabled; `SiteEnergyNavigationTests.VoidSetCardLinksToParticleSets`
+  asserts the repair document.
 - **Selection and navigation:** the selected site is the base `Table.SelectedRow`; the matrix derives its row
   selection from it. The active particle is separate. A navigation request clears the name/stability/non-zero
   filters when they would hide the target site, pages to it, selects the site, chooses the requested particle if
@@ -207,7 +214,9 @@ Expected file additions/changes:
 - `SiteEnergyRowViewModel.cs`, `SiteEnergyColumnViewModel.cs`, `SiteEnergyInvalidEntryViewModel.cs`: row/column
   projections and the invalid-entry card.
 - `SiteEnergyTable.cs`: the pure canonical-array builder (`SetCell`, `ClearRows`, `ClearColumns`, `ApplyBlock`,
-  `ReplaceAll`, `UsedParticles`, `Value`, `IsValidCombination`).
+  `ReplaceAll`, `BuildRepairedTable`, `UsedParticles`, `Value`, `IsValidCombination`). `BuildRepairedTable` is
+  the remove-all repair builder: it keeps the first value per `(site, particle)`, omits invalid
+  site/particle/range/forbidden rows, and returns the valid canonical table for `ReplaceSiteEnergies`.
 - `SiteEnergyCsv.cs`: the pure full-snapshot CSV parser/formatter.
 - `SiteEnergyCsvResult.cs` / `SiteEnergyImportPreviewViewModel.cs`: parse result, preview, and Apply/Cancel state.
 - `MatrixClipboard.cs` (under `Editors/Matrix/`): the pure TSV formatter/parser.
@@ -241,6 +250,9 @@ Expected file additions/changes:
 - `ModelUsageIndex.cs`: add the template-override attribution.
 - `ModelEditorDomains.cs`: the descriptor and `AllEnergy` order.
 - `DocumentKinds.cs`: no change; `ModelEnergySiteEnergies` already exists.
+- `Editors/ModelEditorViewModel.ProjectChanged.cs`: add the `protected virtual bool ShouldReload(
+  ProjectChangedEventArgs args) => true` hook and use it in the `Edited`/`Undo`/`Redo` branch so the site-energy
+  local cell commit can skip the structural reload. Existing editors keep the default and are unchanged.
 - `Diagnostics/DiagnosticItemViewModel.cs` and `Diagnostics/DiagnosticRelatedItemViewModel.cs`: choose
   `NavigationIntent.FocusProperty` when `ModelPath.Property` is non-null, otherwise `SelectObject`. This is the
   Problems-channel change that makes the exact cell reachable; spec-07 §8 already requires navigation to the
@@ -253,12 +265,19 @@ Expected file additions/changes:
   `ENM015`/`ENM016` entry errors. A test seeds an `ENM015` entry and asserts the summary and cell state see it.
 - The matrix view model receives the editor's `ProjectEditCoordinator` (the single write path) and never mutates
   a `Project` or builds a `ProjectChange`.
+- The site-energy editor overrides the new `ModelEditorViewModel.ShouldReload(ProjectChangedEventArgs)` hook.
+  It returns false only for its own `PendingLocalCellCommit`; every other `Edited`/`Undo`/`Redo` returns true.
+  This is the seam that lets a cell commit skip the structural matrix/table rebuild while the coordinator's
+  single write path and `ProjectChanged(Edited)` notification stay unchanged. When the hook is false the base
+  handler still calls `RefreshDiagnostics`/`RefreshCommands`; it skips only `Reload`.
 - A cell commit calls `Coordinator.Apply("Set site energy", (editor, project) =>
-  editor.SetSiteEnergies(project, replacementSet))`. The replacement is the site's current sparse set with the
-  target particle replaced or removed, sorted by particle id. Because the coordinator validates the whole
-  project, a cell edit is disabled while the Invalid entries card is non-empty (any invalid entry elsewhere would
-  reject it); `IMatrixEditHandler.IsCellEditable` returns false for every cell in that state, and the card clear
-  is the only enabled edit. After the card is clear, the edit is available.
+  editor.SetSiteEnergies(project, replacementSet))` inside that scope. The replacement is the site's current
+  sparse set with the target particle replaced or removed, sorted by particle id. The scope is cleared in a
+  `finally`. Because the coordinator validates the whole project, a cell edit is disabled while the Invalid
+  entries card is non-empty: `ENM014`/`ENM015` entries are errors and would reject the edit, and an `ENM016`
+  warning would be accepted and could be silently dropped by the site replacement. `IMatrixEditHandler.IsCellEditable`
+  returns false for every cell in that state, and the card's remove-all is the only enabled edit. After the card
+  is clear, the edit is available.
 - A bulk action builds the complete canonical `ImmutableArray<SiteEnergySet>` in `SiteEnergyTable` and calls
   `Coordinator.Apply(description, (editor, project) => editor.ReplaceSiteEnergies(project, array))`. Every
   full-array bulk command (`ClearRow`, `ClearColumn`, paste, import) is disabled while the Invalid entries card is
@@ -266,24 +285,27 @@ Expected file additions/changes:
   out-of-range entries, or forbidden-occupancy entries. The card's single **Remove all invalid site-energy
   entries** action remains enabled: it builds the valid canonical table (dropping the listed invalid entries) and
   calls `ReplaceSiteEnergies` once, so the candidate has no site-energy errors. A void-containing occupation set
-  is a structure error, not a site-energy entry; the card links to the Sites editor and the action does not
-  pretend to repair it.
+  is a `particleSet` error, not a site-energy entry; the card links to the Particle sets document
+  (`model.particleSets`, set id) and the action does not pretend to repair it. A secondary Sites link changes the
+  site's `ParticleSetId` if the user wants a different set.
 - One committed cell, one row/column zero, one paste, and one import Apply are each exactly one undo entry.
 - A committed cell updates only the affected `MatrixCellViewModel` through `MatrixViewModel.UpdateCell` and
   raises `CellChanged` for that address. The control updates that one cell (text, state, tooltip, accessible
-  name); it does not rebuild the page. Page/filter/project/bulk changes call `Set` and rebuild once.
+  name); it does not rebuild the page. Page/filter changes, foreign/structural project changes, undo/redo, and
+  bulk replacements call `Set` and rebuild once; only the pending local cell commit uses `UpdateCell`.
 - `ProjectChanged` handling:
   - `Saved`: no matrix rebuild; diagnostics only.
-  - `Edited`/`Undo`/`Redo`: rebuild the site rows and matrix values; preserve the selected site by id and the
-    active particle by id when both still exist; otherwise select the first visible site or clear the active
-    cell. A pending CSV import is discarded because it was parsed against the previous snapshot.
+  - `Edited`/`Undo`/`Redo`: rebuild the site rows and matrix values **except** when the event belongs to the
+    pending local cell commit. In that case `ShouldReload` returns false, `RefreshOptions` calls
+    `Matrix.UpdateCell` for the committed address, and the page, rows, and cell containers stay in place.
   - `Replaced`: rebuild and clear selection, active particle, filters, and any pending import.
   - A foreign site edit (name, stability, set membership) refreshes the rows, columns, and invalid card; an open
     cell edit is cancelled so it cannot commit stale ids.
 - Read-only sessions: `CanEdit` is false; the matrix has no edit handler, so it uses the read-only branch (not a
-  focus stop, no selection), and cell editing, paste, clear, row/column zero, and import are disabled. CSV export
-  remains available as a form command because it does not change the project. The form view shows the shared
-  read-only banner.
+  focus stop, no selection), and cell editing, paste, clear, row/column zero, import, and the invalid card's
+  remove-all action are disabled. CSV export remains available as a form command only when the invalid card is
+  empty (§5.3), because it does not change the project but must not present invalid data. The form view shows the
+  shared read-only banner.
 - Empty state: no reference sites; the form shows the descriptor's empty message and a link to the Sites
   document, and the matrix is not rendered.
 
@@ -383,13 +405,15 @@ page/column mapping, the pure table operations, and the coordinator write path. 
   clamped when the page or filters change.
 - **Focus return and incremental commit.** After a commit or cancel, focus returns to the matrix and the active
   cell stays visible. A commit raises `CellChanged` for that one address; the control updates that cell's text,
-  state, tooltip, and accessible name in place and does not rebuild the page. After navigation, the document view
-  focuses the matrix via `FocusRequested("matrix")` and the control reveals the active cell.
+  state, tooltip, and accessible name in place and does not rebuild the page. The coordinator's `Edited` event is
+  consumed by the editor's local-commit scope (`ShouldReload` false); `RefreshOptions` calls `UpdateCell` and not
+  `Set`. After navigation, the document view focuses the matrix via `FocusRequested("matrix")` and the control
+  reveals the active cell.
 - **Read-only mode.** The matrix uses the read-only branch: not focusable, no selection, no cell editor, matching
   the 24B preview. A Problems navigation still opens the document, selects the site row in the base table/
   inspector, and selects the matching entry in the invalid card or shows a status naming the site/particle; it
   does not focus a matrix cell. The site-energy form's read-only banner explains why editing is off; CSV export
-  remains a form-level command.
+  remains a form-level command only when the invalid card is empty.
 
 ### 4.4 Accessible names
 
@@ -525,7 +549,8 @@ siteId,siteName,Ce4+,O2-,Vacancy
   summary is not populated with parse errors; the import card carries them.
 - **Export.** The export command builds the full text from the current project, asks for a save path through
   `IStorageService.PickSaveTextAsync`, and writes UTF-8 without a BOM. Cancel and write failure leave the project
-  unchanged and show a status/error. Export is allowed in a read-only session.
+  unchanged and show a status/error. Export is allowed in a read-only session only when the invalid card is empty;
+  the same clean-source gate applies as in a writable session.
 
 ### 5.5 Culture
 
@@ -603,9 +628,13 @@ correction required by spec-07 §8: `DiagnosticItemViewModel` and `DiagnosticRel
 project-overview tests still pass because the project provider already focuses a known property; diagnostics
 without a property keep the old select-only intent. The unit test
 `ProblemsChannelViewModelTests.PropertyDiagnosticsUseFocusPropertyAndBareDiagnosticsUseSelectObject` records the
-intent, and the end-to-end test
-`SiteEnergyNavigationTests.ProblemsEditDiagnosticFocusesTheSiteEnergyCell` drives the real Problems channel and
-asserts the site-energy document's selected site/particle cell after a rejected out-of-range edit.
+intent. The end-to-end test
+`SiteEnergyNavigationTests.ProblemsEditDiagnosticFocusesTheSiteEnergyCell` uses a **real `EditRejected`**: it calls
+the coordinator directly with `ProjectEditor.SetSiteEnergies` and an out-of-range entry (bypassing the matrix's
+range pre-check, so the Problems channel receives source `"edit"`), then executes the Problems `NavigateCommand`.
+It asserts the active document is `EnergySiteEnergiesEditorDocumentViewModel`, `Matrix.ActiveCell` maps to the
+`O`/`O2-` cell, `Editor.FocusRequested("matrix")` fired, and the focused element is the `MatrixControl`—not merely
+that the document or site row is selected. A seeded load diagnostic is not used for this test.
 
 This is a diagnostic-path behavior change plus a small shared navigation-intent correction, not a
 code/severity/format change. It gets a Core path test, the Problems-intent unit test, and the site-energy
@@ -618,27 +647,33 @@ The form hosts a read-only card above/below the matrix listing every stored entr
 - unknown site set (site GUID, entry count);
 - unknown particle entry (site, particle GUID, value);
 - duplicate entries (site, particle, all values);
+- duplicate site sets for one site (`ENM014`, site, both sets and all values);
 - out-of-range entry (site, particle, value, `ENM015`);
 - forbidden-occupancy entry (site, particle, value, `ENM016`);
-- invalid occupation set containing the implicit void (site, set members, link to the Sites editor; the set is
-  excluded from the used-particle union and CSV header, and its site row still shows its valid custom cells).
+- invalid occupation set containing the implicit void (site, set members; primary link to the Particle sets
+  document `model.particleSets`, `ModelEditorDomains.ParticleSet` object id = the set id, secondary link to the
+  Sites document for the site's set reference; the set is excluded from the used-particle union and CSV header,
+  and its site row still shows its valid custom cells).
 
 The card is informational except for one action, **Remove all invalid site-energy entries**. The action is
-enabled only when at least one invalid site-energy entry exists (a void-set-only card shows the Sites link and
-no site-energy removal). It shows the exact rows it will remove; for a duplicate entry or duplicate set it keeps
+enabled only when `CanEdit` is true and at least one invalid site-energy entry exists (a void-set-only card
+shows the Particle sets link and no site-energy removal; a read-only session disables the action and never calls
+the coordinator). It shows the exact rows it will remove; for a duplicate entry or duplicate set it keeps
 the first stored value per `(site, particle)` and lists every discarded value in the confirmation, then builds
 the valid canonical table in `SiteEnergyTable` (existing sites, valid particles, one value per entry, no
 out-of-range/forbidden values), and calls `ReplaceSiteEnergies` once: one undo entry. It is the only enabled edit while the card is non-empty; every
 matrix edit (cell, row/column, paste, import) and export is disabled (§5), because the coordinator validates the
-whole project and a replacement cannot represent the invalid data. The void-set row's link to the Sites editor
-is the repair for a structure error; the remove-all action does not claim to fix the set, and the card remains
-non-empty until the set is fixed. Because the coordinator validates the whole project, the remove-all action can
-still be rejected while a non-site-energy error (for example the void set) remains; the rejection changes
-nothing and the Sites link is the required first repair. After the card is clear, the matrix becomes editable
-again. A test loads a project with an out-of-range site-energy entry (no other error), asserts every matrix edit
-and export command is disabled and the entry remains, runs the remove-all action as one undo entry, and asserts
-the invalid entry is gone and the matrix edit is enabled; a separate void-set case asserts the Sites link and
-that the remove-all action does not remove the structure error.
+whole project and a replacement cannot represent the invalid data. The void-set row's primary link is the
+**Particle sets** document (`model.particleSets`) for the set id, which is the only editor that changes the
+set's ordered membership; a secondary Sites link changes the site's `ParticleSetId` only. The remove-all action
+does not claim to fix the set, and the card remains non-empty until the Particle sets document is fixed. Because
+the coordinator validates the whole project, the remove-all action can still be rejected while the `particleSet`
+error remains; the rejection changes nothing and the Particle sets link is the required first repair. After the
+card is clear, the matrix becomes editable again. `SiteEnergyEditorTests.RemoveAllInvalidEntriesIsOneUndoEntryAndEnablesEditing` loads a project with an
+out-of-range site-energy entry (no other error), asserts every matrix edit and export command is disabled and the
+entry remains, runs the remove-all action as one undo entry, and asserts the invalid entry is gone and the matrix
+edit is enabled. `SiteEnergyNavigationTests.VoidSetCardLinksToParticleSets` asserts the correct repair link, and
+`SiteEnergyEditorTests.RemoveAllDoesNotFixVoidSet` asserts the action cannot remove the structure error.
 
 ## 7. Navigation, usage, inspector, and refresh
 
@@ -652,10 +687,12 @@ that the remove-all action does not remove the structure error.
   - `SelectObject`: use `path.ObjectId` as the site id; `RequestSelection(siteId)` selects the base site row and
     the matrix row; a stale id returns false.
   - `FocusProperty`: for `siteEnergySet`, select the site and focus the matrix; for `siteEnergyEntry`, parse
-    `entry:<particleGuid>`, select the site/particle, page it into view, focus the matrix cell. A malformed
-    property selects the site and focuses the matrix, and the editor's status text names the unresolved cell.
-    In a read-only session the matrix cannot focus a cell; the site row is still selected and the matching
-    invalid-card entry is selected or a status names the site/particle, so the degradation is explicit.
+    `entry:<particleGuid>`, select the site/particle, page it into view, focus the matrix cell. The named
+    end-to-end test asserts `Matrix.ActiveCell` maps to the cell **and** the focused element is the
+    `MatrixControl`, not merely that the document/site is selected. A malformed property selects the site and
+    focuses the matrix, and the editor's status text names the unresolved cell. In a read-only session the matrix
+    cannot focus a cell; the site row is still selected and the matching invalid-card entry is selected or a
+    status names the site/particle, so the degradation is explicit.
 - Problems uses the property-aware intent from §6.3: `DiagnosticItemViewModel`/`DiagnosticRelatedItemViewModel`
   send `FocusProperty` for a path with a property, so the `entry:<particleGuid>` branch is actually reached by the
   user's Go action. A path with no property still uses `SelectObject`.
@@ -699,15 +736,18 @@ counts come from the project snapshot and the already-filtered diagnostics.
 ### 7.4 Read-only, refresh, and empty state
 
 - **Read-only:** the shared banner is shown; the matrix uses the read-only branch, and `CanEdit` disables cell
-  editing, paste, clear, row/column zero, and import; CSV export remains available; the coordinator is never
-  called. A Problems navigation to a site-energy entry still opens the document and selects the site row; the
+  editing, paste, clear, row/column zero, import, and the invalid card's remove-all action; CSV export is
+  available only when the invalid card is empty (the §5.3 clean-source gate still applies); the coordinator is
+  never called. A Problems navigation to a site-energy entry still opens the document and selects the site row; the
   exact cell cannot be focused, so the form selects the matching invalid-card entry (when present) or shows a
   status naming the site and particle. The test
   `SiteEnergyNavigationTests.ReadOnlyProblemsNavigationSelectsSiteAndReportsCellWithoutFocus` pins this
   degradation.
 - **Refresh:** `Saved` does not rebuild; `Edited`/`Undo`/`Redo` rebuild values and preserve selection by site and
-  particle id when possible; `Replaced` clears selection, filters, and pending import. A pending import or an
-  open cell editor is cancelled on any non-`Saved` change.
+  particle id when possible, **except** the pending local cell commit, which updates one cell in place and skips
+  the structural reload; `Replaced` clears selection, filters, and pending import. A pending import or an open
+  cell editor is cancelled on any non-`Saved` change (the local cell commit is the one synchronous exception:
+  its editor is already closed by the commit).
 - **Foreign edits:** a site rename/stability/set change refreshes row labels, columns, and the invalid card; a
   removed selected site selects the first visible site or clears the matrix. The form has no staged multi-field
   values, so there is no conflict banner; every committed cell is already in the project.
@@ -731,9 +771,14 @@ public ProjectEditResult ReplaceSiteEnergies(
 - It uses the existing `Apply` validation, so a duplicate/unknown/out-of-range array returns the original project
   with diagnostics and does not change undo/redo/save/dirty state.
 - An identical array is a no-op (`Change == null`).
-- The app's canonical builder sorts sets by `SiteId` and entries by `ParticleId`, omits empty sets, and never
-  produces a set for an unknown site. The editor calls it only when the Invalid entries card is empty, so the
-  replacement cannot contain or silently omit a loaded invalid entry.
+- The app's normal canonical builder sorts sets by `SiteId` and entries by `ParticleId`, omits empty sets, and
+  never produces a set for an unknown site. The editor calls it only when the Invalid entries card is empty, so a
+  normal cell/bulk replacement cannot contain or silently omit a loaded invalid entry.
+- The **remove-all repair builder** (`SiteEnergyTable.BuildRepairedTable`) is the one deliberate exception: it
+  runs while the card is non-empty, lists the invalid entries it will omit, keeps the first stored value per
+  `(site, particle)`, and produces a valid canonical table. `ReplaceSiteEnergies` accepts that table and validates
+  once. The confirmation lists every discarded value. A void-containing set is a `particleSet` error and is not repaired by this builder; its card
+  row links to the Particle sets document (F-3).
 - Add the line to `Mocassin.Core/PublicAPI.Unshipped.txt`; the API gate and the new editing tests cover it.
 - Rejected alternative: folding `SetSiteEnergies` per changed site through `BulkEditComposer` validates the whole
   project once per site, which is unacceptable for a 1,000-site CSV import. The single replacement validates
@@ -816,19 +861,19 @@ coordinator headlessly.
 
 | File | Coverage |
 | --- | --- |
-| `App.Tests/Editors/Energy/SiteEnergyEditorTests.cs` | matrix projection, paging/filter, selection, cell commit, row/column zero, disabled combinations, invalid card, empty/read-only state; the `Domains` override makes an `ENM015` entry visible in the summary/cell/card; every matrix edit is disabled while the invalid card is non-empty; the remove-all action is one undo entry and re-enables editing |
+| `App.Tests/Editors/Energy/SiteEnergyEditorTests.cs` | matrix projection, paging/filter, selection, cell commit, row/column zero, disabled combinations, invalid card, empty/read-only state; the `Domains` override makes an `ENM015` entry visible in the summary/cell/card; every matrix edit is disabled while the invalid card is non-empty; the remove-all action is one undo entry and re-enables editing; a duplicate site set is carded and the remove-all merges the first values |
 | `App.Tests/Editors/Energy/SiteEnergyBulkTests.cs` | rectangular selection, copy/paste, `Ctrl+X`, row/column bulk, one undo entry, no-op, fit/reject, all-or-nothing; every bulk command is disabled while the invalid card is non-empty and the invalid entry survives |
-| `App.Tests/Editors/Energy/SiteEnergyCsvTests.cs` | exact header, positional metadata, particle names `siteId`/`siteName` round-trip, quoting/escapes, CRLF/BOM, invariant under `de-DE`/`en-US`, missing/extra/duplicate rows/columns, unknown ids, range/combination errors, void-in-set is never a column, round-trip ceria, full replacement, preview cancellation, import refused while the invalid card is non-empty |
-| `App.Tests/Editors/Energy/SiteEnergyMatrixControlTests.cs` | editable `Table` role/name, one tab stop, roving active cell, `Enter`/`Escape`, arrows/Home/End/Page, copy/paste keys, focus return, `CellChanged` updates one cell without a page rebuild, read-only preview leaves no `TextBox`/`Button` and no focus stop |
-| `App.Tests/Editors/Energy/SiteEnergyNavigationTests.cs` | `siteEnergySet`/`siteEnergyEntry` open/select/focus, `entry:<guid>` cell focus, Problems `NavigateCommand` reaches the exact cell, read-only degradation selects the site/card without matrix focus, stale id returns `null`, explorer child and `model.open.siteEnergySet` command |
+| `App.Tests/Editors/Energy/SiteEnergyCsvTests.cs` | exact header, positional metadata, particle names `siteId`/`siteName` round-trip, quoting/escapes, CRLF/BOM, invariant under `de-DE`/`en-US`, missing/extra/duplicate rows/columns, unknown ids, range/combination errors, `VoidSetIsNeverAColumn` calls the pure formatter directly and separately asserts the export command is disabled, round-trip ceria, full replacement, preview cancellation, import refused while the invalid card is non-empty |
+| `App.Tests/Editors/Energy/SiteEnergyMatrixControlTests.cs` | editable `Table` role/name, one tab stop, roving active cell, `Enter`/`Escape`, arrows/Home/End/Page, copy/paste keys, focus return, `CellChanged` updates one cell and reuses the cell container without a page rebuild, read-only preview leaves no `TextBox`/`Button` and no focus stop |
+| `App.Tests/Editors/Energy/SiteEnergyNavigationTests.cs` | `siteEnergySet`/`siteEnergyEntry` open/select/focus, `entry:<guid>` cell focus, Problems `NavigateCommand` reaches the exact cell and focuses the matrix control, read-only degradation selects the site/card without matrix focus, void-set card links to the Particle sets document, stale id returns `null`, explorer child and `model.open.siteEnergySet` command |
 | `App.Tests/Editors/Energy/SiteEnergyUsageIndexTests.cs` | template override attributed to `SiteEnergySet(siteId)`, non-blocking/non-navigable, site deletion still blocked, no-set default override visible |
 | `App.Tests/Editors/Energy/SiteEnergyInspectorTests.cs` | selected-site and whole-table stats, barrier count, template names, invalid count |
 | `App.Tests/Editors/Energy/SiteEnergyUndoTests.cs` | one entry per cell/row/column/paste/import, undo/redo values, save point, no-op |
-| `App.Tests/Editors/Energy/SiteEnergyRefreshTests.cs` | `Saved` no rebuild; `Edited`/`Undo`/`Redo` selection preservation; `Replaced` clear; pending import/open editor discarded on foreign change |
-| `App.Tests/Editors/Energy/SiteEnergyReadOnlyTests.cs` | edit/paste/clear/import disabled, matrix read-only/not focusable, coordinator not called, export allowed, banner |
+| `App.Tests/Editors/Energy/SiteEnergyRefreshTests.cs` | `Saved` no rebuild; `Edited`/`Undo`/`Redo` selection preservation; local cell commit updates one cell and skips the structural reload; `Replaced` clear; pending import/open editor discarded on foreign change |
+| `App.Tests/Editors/Energy/SiteEnergyReadOnlyTests.cs` | edit/paste/clear/import and the invalid-card remove-all disabled, matrix read-only/not focusable, coordinator not called; export allowed only when the invalid card is empty and disabled with invalid data; banner |
 | `App.Tests/Editors/Energy/SiteEnergyAccessibilityTests.cs` | names on matrix/rows/columns/cells, text legend, keyboard-only cell edit, no colour-only state |
 | `App.Tests/Editors/Energy/SiteEnergyEditorAcceptanceTests.cs` | ceria end-to-end, undo/redo across cell, row/column, paste, import |
-| `App.Tests/Editors/Energy/SiteEnergyPerformanceTests.cs` | 1,000-site/63-particle projection: page has exactly 50 rows and ≤63 used-particle columns; realized editable cell containers are bounded by 50 × used particles; a cell commit raises one `CellChanged` and zero `ContentChanged` and does not rebuild the page; a page/filter/bulk refresh raises one `ContentChanged`. No absolute duration (matches `EditorPerformanceTests`' functional policy). |
+| `App.Tests/Editors/Energy/SiteEnergyPerformanceTests.cs` | 1,000-site/63-particle projection: page has exactly 50 rows and ≤63 used-particle columns; realized editable cell containers are bounded by 50 × used particles; a local cell commit raises one `CellChanged` and zero `ContentChanged`, leaves the base site-row and page/cell container instances unchanged (the `ShouldReload` effect), and reuses the cell container; a page/filter/bulk refresh raises one `ContentChanged`. No absolute duration (matches `EditorPerformanceTests`' functional policy). |
 | `App.Tests/Editors/Transitions/ChainMatrixPreviewTests.cs` | unchanged 24B read-only matrix regression |
 | `App.Tests/Editors/Transitions/TransitionEditorNavigationTests.cs` | update `StaticDescriptorSetsAreDisjointAndAllIsTheirConcatenation` to expect `["stableEnvironment", "unstableEnvironment", "cluster", "siteEnergySet"]`; the disjointness/`All` concatenation checks remain. This is the existing guard the new descriptor touches. |
 | `App.Tests/Diagnostics/ProblemsChannelViewModelTests.cs` | property path uses `FocusProperty`, bare path uses `SelectObject`; existing project-overview focus navigation still passes |
@@ -873,6 +918,7 @@ freeze itself runs only `./tools/verify.sh docs --require`.
 | CSV ambiguity after a particle/site rename or duplicate names | Builder | Site `siteId` is the row identity; the first two columns are positional metadata; a particle named `siteId`/`siteName` is a normal later column; a renamed/duplicate/unknown particle column rejects the whole file; the UI says re-export after a rename. Tests under two cultures. |
 | Undo granularity surprises (per cell vs. grouped) | Builder | Immediate cell commit is one entry; every bulk action is one entry; the user guide states it; `SiteEnergyUndoTests` pins it. |
 | Editable matrix drifts from the 24B preview | Builder | Optional `IMatrixEditHandler`; the read-only path is unchanged; the existing `ChainMatrixPreviewTests` regression plus new editable-control tests; `CellChanged` is the only new update path on the editable branch. |
+| Local cell commit is immediately undone by the generic `Edited` reload | Builder | `ModelEditorViewModel.ShouldReload` returns false only for the pending `PendingLocalCellCommit`; `RefreshOptions` calls `UpdateCell`; every other edit/undo/redo/page change still reloads. `SiteEnergyPerformanceTests` asserts one `CellChanged`, zero `ContentChanged`, and no base-table reload. |
 | Diagnostic path or Problems-intent change breaks a consumer | Builder | Only the Core validator emits the site-energy path; `DiagnosticItemViewModel`/`DiagnosticRelatedItemViewModel` keep `SelectObject` for property-less paths; Core path, Problems-intent, and end-to-end site-energy navigation tests; no persisted format. |
 | `ReplaceSiteEnergies` becomes an unvalidated back door | Builder / Reviewer | It uses the shared `Apply` validator; identical no-op; public API gate and editing tests; no view-model-built `ProjectChange`; bulk is gated by the invalid card. |
 | Full-snapshot CSV accidentally clears data | Builder | Import preview names the scope, requires the complete site/particle set, is one undo entry, and is disabled while the invalid card is non-empty; a project change discards the preview. |
@@ -888,13 +934,27 @@ freeze itself runs only `./tools/verify.sh docs --require`.
 | --- | --- | --- | --- |
 | F1 Problems navigation unreachable | Major | D-11/§6.3/§7.1/§8.4: `DiagnosticItemViewModel` and `DiagnosticRelatedItemViewModel` use `FocusProperty` when the path has a property; the site-energy editor parses `entry:<guid>` under `FocusProperty`; read-only degradation is explicit. | `ProblemsChannelViewModelTests.PropertyDiagnosticsUseFocusPropertyAndBareDiagnosticsUseSelectObject`; `SiteEnergyNavigationTests.ProblemsEditDiagnosticFocusesTheSiteEnergyCell` |
 | F2 missing `AllEnergy` guard update | Major | §3.3 and §9.2: the existing four-descriptor test is updated; a new site-energy explorer/command assertion is added. The sweep found no other exact energy-array assertion: the existing explorer test builds only the Model/Transitions roots, and the `All.Count`/distinctness checks use computed lengths. | `TransitionEditorNavigationTests.StaticDescriptorSetsAreDisjointAndAllIsTheirConcatenation`; `SiteEnergyNavigationTests.EnergyRootAndCommandIncludeSiteEnergies` |
-| F3 implicit-void contradiction | Major | D-3/§3.2/§5.3/§6.2/§6.4: void is never a column or union member; a loaded set containing it is an invalid-card entry; its site row keeps valid custom cells; matrix edit/export gated. | `SiteEnergyEditorTests`/`SiteEnergyCsvTests` void-in-set cases |
-| F4 bulk drops invalid data | Major | D-6/§3.4/§5.1/§5.2/§5.4/§6.4: every matrix edit (cell, row/column, paste, import) and export is disabled while the invalid card is non-empty; the card's single remove-all action is explicit and one undo entry; editing resumes only when the card is clear. | `SiteEnergyEditorTests`/`SiteEnergyBulkTests`/`SiteEnergyCsvTests` invalid-entry disable/remove-all cases |
+| F3 implicit-void contradiction | Major | D-3/§3.2/§3.4/§5.3/§6.2/§6.4: void is never a column or union member; a loaded set containing it is an invalid-card entry with the primary repair link to the Particle sets document (set id) and a secondary Sites link; its site row keeps valid custom cells; matrix edit/export gated and the remove-all cannot fix the `particleSet` error. | `SiteEnergyCsvTests.VoidSetIsNeverAColumn`; `SiteEnergyNavigationTests.VoidSetCardLinksToParticleSets`; `SiteEnergyEditorTests.RemoveAllDoesNotFixVoidSet` |
+| F4 bulk drops invalid data | Major | D-6/§3.4/§5.1/§5.2/§5.4/§6.4: every matrix edit (cell, row/column, paste, import) and export is disabled while the invalid card is non-empty; the card's single remove-all action is explicit and one undo entry; editing resumes only when the card is clear; duplicate site sets are carded and merged by the first value. | `SiteEnergyEditorTests.RemoveAllInvalidEntriesIsOneUndoEntryAndEnablesEditing`; `SiteEnergyEditorTests.DuplicateSiteSetIsCardedAndRemoveAllMergesFirstValues`; `SiteEnergyBulkTests`/`SiteEnergyCsvTests` invalid-entry disable cases |
 | F5 CSV metadata name collision | Minor | D-7/§5.3: first two columns are positional metadata; a particle named `siteId`/`siteName` is a later particle column; only duplicate particle columns reject. | `SiteEnergyCsvTests.ParticleNamedSiteIdOrSiteNameRoundTripsByPosition` |
 | F6 entry diagnostic domains unstated | Minor | D-16/§3.4/§6.2: `Domains = [siteEnergySet, siteEnergyEntry]`; the summary/cell/card see `ENM015`/`ENM016`. | `SiteEnergyEditorTests` seeded-`ENM015` case |
 | F7 unnamed performance evidence | Minor | D-17/§3.4/§4.3/§9.2: `CellChanged` incremental update; named performance test with bounded page/containers and no full rebuild; no absolute duration (repo policy). | `SiteEnergyPerformanceTests` |
 | F8 read-only exact cell unspecified | Note | §4.3/§7.1/§7.4: read-only opens the document, selects the site row, selects the matching invalid-card entry or shows a status; no matrix focus. | `SiteEnergyNavigationTests.ReadOnlyProblemsNavigationSelectsSiteAndReportsCellWithoutFocus` |
 | F9 row/column accessible-name data path | Note | §4.2/§4.4: `MatrixRowViewModel.AccessibleName` and `MatrixViewModel.ColumnAccessibleNames` carry the names; the control uses them with the preview fallback. | `SiteEnergyAccessibilityTests` |
+
+### Round-2 findings
+
+| Finding | Severity | Resolution in this note | Named evidence |
+| --- | --- | --- | --- |
+| F-1 cell commit vs `Edited` refresh | Major | D-17/§3.3/§3.4/§4.3: `PendingLocalCellCommit` + `ModelEditorViewModel.ShouldReload(ProjectChangedEventArgs)` skip the structural reload for the local commit; `RefreshOptions` calls `UpdateCell`, not `Set`; every other `Edited`/`Undo`/`Redo` still reloads. | `SiteEnergyPerformanceTests.LocalCellCommitRaisesOneCellChangedAndNoContentChanged`; `SiteEnergyMatrixControlTests` cell-container reuse |
+| F-2 remove-all forbidden by §8.1 | Major | §6.4/§8.1: the normal builder is used only when the card is empty; the **remove-all repair builder** is the one permitted non-empty replacement; it lists the omitted entries, keeps the first per `(site,particle)`, and commits one `ReplaceSiteEnergies`. | `SiteEnergyEditorTests.RemoveAllInvalidEntriesIsOneUndoEntryAndEnablesEditing` |
+| F-3 void repair links to Sites | Major | §3.2/§3.4/§6.4: the primary link is the **Particle sets** document (`model.particleSets`, set id); a secondary Sites link changes the site reference; the remove-all cannot fix the `particleSet` error. | `SiteEnergyNavigationTests.VoidSetCardLinksToParticleSets`; `SiteEnergyEditorTests.RemoveAllDoesNotFixVoidSet` |
+| F-4 duplicate site sets omitted from card | Minor | §6.2/§6.4: the card lists duplicate site sets and the remove-all merges first values and lists discarded values. | `SiteEnergyEditorTests.DuplicateSiteSetIsCardedAndRemoveAllMergesFirstValues` |
+| F-5 end-to-end test does not pin focus/source | Minor | §6.3/§7.1/§9.2: the test uses a real `EditRejected` (source `"edit"`) and asserts `Matrix.ActiveCell` plus the focused `MatrixControl`, not merely selection. | `SiteEnergyNavigationTests.ProblemsEditDiagnosticFocusesTheSiteEnergyCell`; `ProblemsChannelViewModelTests.PropertyDiagnosticsUseFocusPropertyAndBareDiagnosticsUseSelectObject` |
+| F-6 remove-all not gated by `CanEdit` | Minor | §6.4/§7.4/§9.2: the action requires `CanEdit` and at least one invalid site-energy entry; read-only disables it and never calls the coordinator. | `SiteEnergyReadOnlyTests` |
+| F-7 export availability conflict | Minor | §3.4/§4.3/§5.4/§7.4/§9.2: export is available in read-only only when the invalid card is empty; the clean-source gate applies in both modes. | `SiteEnergyReadOnlyTests` clean vs invalid export cases |
+| F-8 void-header test unobservable through export | Note | §3.2/§9.2: `VoidSetIsNeverAColumn` calls the pure formatter directly for the header and separately asserts the export command is disabled. | `SiteEnergyCsvTests.VoidSetIsNeverAColumn` |
+| Other: `ENM016` is a Warning | Note | §3.4: the cell-edit gate is a product rule; `ENM014`/`ENM015` would reject, while `ENM016` would be accepted and could be silently dropped, so it is gated too. | `SiteEnergyEditorTests` invalid-card gate case |
 
 ## 12. Reviewer checks (settled trade-offs)
 
