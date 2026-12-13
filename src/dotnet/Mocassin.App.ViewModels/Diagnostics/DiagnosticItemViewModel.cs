@@ -141,7 +141,10 @@ internal sealed class DiagnosticItemViewModel
     {
         if (Diagnostic.Path is { } path)
         {
-            await navigation.NavigateToAsync(path, NavigationIntent.SelectObject);
+            var intent = path.Property is null
+                ? NavigationIntent.SelectObject
+                : NavigationIntent.FocusProperty;
+            await navigation.NavigateToAsync(path, intent);
         }
     }
 

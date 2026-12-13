@@ -101,15 +101,6 @@ internal readonly record struct ModelObjectRef(string Domain, Guid ObjectId)
     public static ModelObjectRef SiteEnergySet(CellSiteId id) => new(ModelEditorDomains.SiteEnergySet, id.Value);
 
     /// <summary>
-    /// Creates a site-energy-entry reference.
-    /// </summary>
-    /// <param name="siteId">The site id.</param>
-    /// <param name="particleId">The particle id.</param>
-    /// <returns>The reference.</returns>
-    public static ModelObjectRef SiteEnergyEntry(CellSiteId siteId, ParticleId particleId) =>
-        new(ModelEditorDomains.SiteEnergyEntry, particleId.Value);
-
-    /// <summary>
     /// Creates a parameterization-template reference.
     /// </summary>
     /// <param name="id">The template id.</param>

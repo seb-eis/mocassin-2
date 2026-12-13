@@ -14,4 +14,11 @@ internal interface IClipboardService
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>A task that completes when the text has been placed on the clipboard.</returns>
     public Task SetTextAsync(string text, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets the clipboard text.
+    /// </summary>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The clipboard text, or <see langword="null"/> when unavailable.</returns>
+    public Task<string?> GetTextAsync(CancellationToken cancellationToken = default);
 }

@@ -362,7 +362,7 @@ An editor added later must satisfy all of the following before it is done:
     scope before running a document gesture, so the nested control receives the key first. Form document views
     that install no document key handler already satisfy the rule; a form that adds one must use the same guard.
     Headless tests pin `Delete`/`Ctrl+N`/`Ctrl+D` in the 25A1 filter list and the 25A2 cluster offset list; the
-    matrix cell editor's `Escape` case is added with the 25A3 matrix. The read-only 24B matrix preview is a table
+    25A3 matrix cell editor's `Escape` case is owned inside the matrix scope. The read-only 24B matrix preview is a table
     automation object, not a tab stop; it exposes no selection, sorting, or editing. The KMC path list is a named
     surface with named Add/Insert/Remove/Derive/Refresh actions; each point exposes three named expression fields
     and a named "Use site" action, and its stability is conveyed by a glyph and word, never colour alone. The MMC
@@ -386,6 +386,7 @@ An editor added later must satisfy all of the following before it is done:
 | Dialog initial focus, `Escape`, `Enter`, progress opt-out | PR-fast headless |
 | List/tree `Enter` activation, single-line commit, multiline opt-out when the first multiline editor lands | PR-fast headless |
 | Editor selection surface is one tab stop; `Home`/`End` + `Tab` reaches the Add footer then the detail; row activation | PR-fast headless |
+| Site-energy matrix is one tab stop; `Enter`/`F2`/`Escape`, arrows, copy/paste, and cell focus | PR-fast headless |
 | Splitter names, roles, focus indicator, and the 4 px model-editor splitter | PR-fast headless |
 | Shell appearance after the layout change | PR-medium screenshot baselines |
 

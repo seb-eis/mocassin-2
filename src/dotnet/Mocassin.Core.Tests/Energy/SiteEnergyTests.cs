@@ -95,6 +95,50 @@ public sealed class SiteEnergyTests
     }
 
     [Fact]
+    public void EntryDiagnosticsUseTheOwningSiteAndEntryProperty()
+    {
+        var model = EnergyTestModels.CreateCombinedModel() with
+        {
+            SiteEnergies =
+            [
+                new SiteEnergySet(
+                    EnergyTestModels.OxygenSiteId,
+                    [
+                        new SiteEnergyEntry(EnergyTestModels.OxygenId, new EnergyEv(0.1)),
+                        new SiteEnergyEntry(EnergyTestModels.OxygenId, new EnergyEv(0.2)),
+                    ]),
+            ],
+        };
+
+        var diagnostic = Assert.Single(Validate(model).Where(static item =>
+            item.Code == EnergyDiagnosticCodes.InvalidSiteEnergy
+            && item.Path?.Domain == "siteEnergyEntry"));
+
+        Assert.Equal(EnergyTestModels.OxygenSiteId.Value, diagnostic.Path!.ObjectId);
+        Assert.Equal($"entry:{EnergyTestModels.OxygenId.Value:D}", diagnostic.Path.Property);
+    }
+
+    [Fact]
+    public void RangeDiagnosticUsesTheOwningSiteAndEntryProperty()
+    {
+        var model = EnergyTestModels.CreateCombinedModel() with
+        {
+            SiteEnergies =
+            [
+                new SiteEnergySet(
+                    EnergyTestModels.OxygenSiteId,
+                    [new SiteEnergyEntry(EnergyTestModels.OxygenId, new EnergyEv(101))]),
+            ],
+        };
+
+        var diagnostic = Assert.Single(Validate(model).Where(static item =>
+            item.Code == EnergyDiagnosticCodes.SiteEnergyOutOfRange));
+
+        Assert.Equal(EnergyTestModels.OxygenSiteId.Value, diagnostic.Path!.ObjectId);
+        Assert.Equal($"entry:{EnergyTestModels.OxygenId.Value:D}", diagnostic.Path.Property);
+    }
+
+    [Fact]
     public void ForbiddenOccupancyProducesEnm016Warning()
     {
         var model = EnergyTestModels.CreateCombinedModel() with

@@ -177,8 +177,9 @@ KMC-transition, and MMC-transition documents. The descriptor lists are disjoint:
   operation and one undo entry.
 - **Shared matrix control.** `MatrixViewModel`/`MatrixControl` live in `Editors/Matrix` and render a title,
   both axis labels, highlighted cells, tooltips, and an explanatory note. The read-only preview exposes the
-  `Table` automation role through a custom peer and is not a focus stop. The later 25A3 site-energy editor reuses
-  the same control for editable cells; the preview adds no selection, sorting, or editing.
+  `Table` automation role through a custom peer and is not a focus stop. The 25A3 site-energy editor installs an
+  `IMatrixEditHandler`; its editable branch adds the roving active cell, one tab stop, the single cell editor,
+  keyboard/clipboard, and accessible cell names. The preview branch adds no selection, sorting, or editing.
 - **KMC transitions.** The table shows name, chain, path length, advisory expanded count, stability summary,
   and reverse-link count. The detail restricts the chain to kinetic-compatible patterns, offers an optional
   same-kind reverse link (`TRN018`/`TRN027`), and edits the ordered reference path: three expression fields or
@@ -232,10 +233,21 @@ master-detail document otherwise. The structure document and the stable-environm
   filtered status, a deterministic 2D mini preview, raw/unique permutation counts, and informational
   parameterization-template usage. The add form is uncommitted until Apply; the Core cluster rules and the
   Symmetry geometry validator gate the commit.
+- **Site energies** (`model.energySiteEnergies`) is a form document over `CellSite`. The shared
+  `MatrixViewModel`/`MatrixControl` gains the optional `IMatrixEditHandler`; the 24B previews keep the read-only
+  branch. The form pages 50 sites, filters by name/stability/non-zero, uses the matrix row header as the site
+  selection, and shows the invalid-entry card. A cell commit is a local `SetSiteEnergies` operation inside a
+  `PendingLocalCellCommit`; `ModelEditorViewModel.ShouldReload` returns false for that one `Edited` event,
+  `RefreshOptions` calls `UpdateCell`, and the page does not rebuild. Row/column zero, TSV paste, and CSV import
+  use one `ReplaceSiteEnergies` and one undo entry; while the invalid card is non-empty every matrix edit and
+  export is gated and the single remove-all action builds the repaired table. CSV is the positional
+  `siteId,siteName,<particle names>` full snapshot; a void-set card row links to the Particle sets document.
+  Navigation handles `siteEnergySet` and the exact `siteEnergyEntry` `entry:<particleGuid>` property; Problems
+  uses the property-aware `FocusProperty` intent. Template overrides are attributed to `SiteEnergySet(siteId)`.
 - **Form navigation.** `ModelEditorViewModel.TryNavigate` is virtual; the document delegates to it. The form
-  resolves `stableEnvironment` properties and `interactionFilter` rows without a table row. The energy navigation
-  provider maps `interactionFilter` to the stable or unstable document by the filter's centre site and maps
-  `cluster` to the cluster document.
+  resolves `stableEnvironment` properties, `interactionFilter` rows, and site-energy row/cell paths without a table
+  row. The energy navigation provider maps `interactionFilter` to the stable or unstable document by the filter's
+  centre site, maps `cluster` to the cluster document, and maps both site-energy domains to the site-energy form.
 - **Geometry preview.** `IEnergyGeometryPreviewService`/`EnergyGeometryPreviewService` returns the unfiltered
   shell and cluster geometry from the shared `EnergyGeometryContext`, marks filter membership, and classifies
   duplicate/centre-equivalent/filtered/unresolved offsets through one shared classifier. The ring/mini-preview
@@ -246,9 +258,8 @@ master-detail document otherwise. The structure document and the stable-environm
   `CompilationReport.ModelSignature`; a validation/compiler failure returns no signature and diagnostics. The
   cluster document hosts the shared advisory/compiled panel; the 25A1 stable/unstable forms keep the advisory
   foundation.
-- **Deferred.** The site-energy form, editable matrix/CSV workflow, and site-energy navigation/usage are 25A3;
-  the 24B read-only matrix now shares the `MatrixViewModel`/`MatrixControl` with that later editable mode.
-  Parameterization-template editing, 3D, and build UI remain later specifications.
+- **Complete.** 25A1, 25A2, and 25A3 are implemented. Parameterization-template editing, 25B/25C, 3D, and build UI
+  remain later specifications.
 
 ## Navigation and commands
 

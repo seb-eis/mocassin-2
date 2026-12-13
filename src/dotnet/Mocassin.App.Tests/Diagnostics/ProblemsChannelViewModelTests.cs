@@ -271,6 +271,70 @@ public sealed class ProblemsChannelViewModelTests
             "Rename project",
             project => project with { Metadata = project.Metadata with { Name = name } });
 
+
+    [Fact]
+    public async Task PropertyDiagnosticsUseFocusPropertyAndBareDiagnosticsUseSelectObject()
+    {
+        var navigation = new RecordingNavigationService();
+        var propertyItem = new DiagnosticItemViewModel(
+            new Diagnostic(
+                "PROJ001",
+                DiagnosticSeverity.Error,
+                "Project name problem.",
+                new ModelPath("project", Guid.Empty, "name")),
+            "validation",
+            navigation,
+            new RecordingShellLauncher());
+        await propertyItem.NavigateCommand.ExecuteAsync(null);
+        Assert.Equal(NavigationIntent.FocusProperty, navigation.LastIntent);
+
+        var bareItem = new DiagnosticItemViewModel(
+            new Diagnostic(
+                "PROJ001",
+                DiagnosticSeverity.Error,
+                "Bare problem.",
+                new ModelPath("project", Guid.Empty)),
+            "validation",
+            navigation,
+            new RecordingShellLauncher());
+        await bareItem.NavigateCommand.ExecuteAsync(null);
+        Assert.Equal(NavigationIntent.SelectObject, navigation.LastIntent);
+    }
+
+    private sealed class RecordingNavigationService : INavigationService
+    {
+        public bool CanGoBack => false;
+
+        public bool CanGoForward => false;
+
+        public NavigationIntent? LastIntent { get; private set; }
+
+        public event EventHandler? HistoryChanged
+        {
+            add { }
+            remove { }
+        }
+
+        public Task OpenDocumentAsync(DocumentViewModel document, CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
+
+        public Task<bool> ActivateAsync(DocumentKey key, CancellationToken cancellationToken = default) =>
+            Task.FromResult(true);
+
+        public Task<bool> NavigateToAsync(
+            ModelPath path,
+            NavigationIntent intent,
+            CancellationToken cancellationToken = default)
+        {
+            LastIntent = intent;
+            return Task.FromResult(true);
+        }
+
+        public Task GoBackAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+        public Task GoForwardAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+    }
+
     private static TestContext CreateContext(ImmutableArray<Diagnostic> diagnostics)
     {
         var session = CreateSession("Problems", diagnostics);

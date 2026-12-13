@@ -83,5 +83,11 @@ Apply commits one undo entry. Open **Energy → Clusters** to see the ceria `Oxy
 detail shows its two offsets, resolved distances, mini preview, and raw/unique permutation counts; edit or add a
 cluster only when its centre/offsets pass the Core and geometry gates. The cluster document also offers the
 explicit **Compile preview** panel, which validates and compiles the sample and shows the compiled counts.
-The site-energy matrix and CSV workflow are the 25A3 slice; the current sample site energies remain editable
-through the existing project/CLI workflow until then.
+Open **Energy → Site energies** to inspect or author the sparse ceria site energies in the matrix. The sample has
+`O`/`O2-` at `-0.5 eV` and a stored zero `Vacancy` entry; the matrix shows the O row with `O2- = -0.5`, the O
+transition row, and the used-particle columns `Ce4+`, `O2-`, and `Vacancy`. To reauthor the table, clear the O
+row, set the `O`/`O2-` cell to `-0.5`, and use **Export CSV** / **Import CSV** for a full snapshot. Row/column
+zero, rectangular paste, and a CSV import are each one undo entry. A non-zero value on the unstable `O transition`
+site is shown as an unstable-site barrier offset; the value is the model's offset, not a computed total barrier.
+If the invalid card appears, repair it with its explicit remove-all action (or the **Particle sets** link for a
+void set) before editing again.
