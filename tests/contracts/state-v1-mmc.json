@@ -1,0 +1,43 @@
+{
+  "format": "mocassin.mcs.summary",
+  "formatVersion": 1,
+  "metadata": {
+    "modelSignature": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "jobId": 1,
+    "kind": "mmc",
+    "phase": "run",
+    "latticeSize": [1, 1, 1],
+    "positionCount": 3,
+    "particleCount": 3,
+    "cellVectorsAngstrom": [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]],
+    "particleCharges": [0.0, 0.0, 0.0],
+    "particleSymbols": ["void", "A", "B"],
+    "particleVacancyFlags": [false, false, false],
+    "temperatureK": 1000.0,
+    "electricFieldVm": 0.0,
+    "electricFieldDirection": [0.0, 0.0, 0.0],
+    "cycleCount": 147,
+    "mcsCount": 100,
+    "targetMcsp": 10,
+    "simulatedTimeS": 0.0,
+    "normalizationFactor": 1.0,
+    "fixedNormalizationFactor": 1.0,
+    "rawMaxJumpProbability": 0.0,
+    "prerunGoal": 0,
+    "totalGoal": 0,
+    "latticeEnergyEv": 0.0,
+    "flags": 0,
+    "rngAlgorithm": "chacha12-v1",
+    "abortReason": "completed",
+    "seedHash": "648aa5c579fb30f38af744d97d6ec840c7a91277a499a0d780f3e7314eca090b",
+    "units": { "energy": "eV", "time": "s", "length": "angstrom", "tracker": "fractional" }
+  },
+  "counters": [
+    { "particleIndex": 0, "skip": 0, "success": 0, "rejected": 0, "blocked": 0, "startUnstable": 0, "endUnstable": 0 },
+    { "particleIndex": 1, "skip": 0, "success": 49, "rejected": 0, "blocked": 0, "startUnstable": 0, "endUnstable": 0 },
+    { "particleIndex": 2, "skip": 0, "success": 51, "rejected": 47, "blocked": 0, "startUnstable": 0, "endUnstable": 0 }
+  ],
+  "trackerCounts": { "global": 0, "mobile": 0, "static": 0 },
+  "histogramTotals": [
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "format": "mocassin.mcs.summary",
+  "formatVersion": 1,
+  "metadata": {
+    "modelSignature": "abbd7062c53dd66a42009c52ffd7169e75645d78dac3c4cf7d5f94f7bddb2e79",
+    "jobId": 1,
+    "kind": "kmc",
+    "phase": "run",
+    "latticeSize": [1, 1, 1],
+    "positionCount": 3,
+    "particleCount": 4,
+    "cellVectorsAngstrom": [[5.0, 0.0, 0.0], [3.061616997868383e-16, 5.0, 0.0], [3.061616997868383e-16, 3.061616997868383e-16, 5.0]],
+    "particleCharges": [0.0, -2.0, 0.0, 1.0],
+    "particleSymbols": ["∅", "O", "Vc", "H"],
+    "particleVacancyFlags": [false, false, true, false],
+    "temperatureK": 773.0,
+    "electricFieldVm": 0.0,
+    "electricFieldDirection": [0.0, 0.0, 0.0],
+    "cycleCount": 100,
+    "mcsCount": 100,
+    "targetMcsp": 20,
+    "simulatedTimeS": 1.0000000000000001e-11,
+    "normalizationFactor": 1.0,
+    "fixedNormalizationFactor": 1.0,
+    "rawMaxJumpProbability": 0.0,
+    "prerunGoal": 0,
+    "totalGoal": 100,
+    "latticeEnergyEv": 0.0,
+    "flags": 0,
+    "rngAlgorithm": "chacha12-v1",
+    "abortReason": "completed",
+    "seedHash": "ac25163171b032250569004ff1aa0307814a944ba04dc138b16690216d590862",
+    "units": { "energy": "eV", "time": "s", "length": "angstrom", "tracker": "fractional" }
+  },
+  "counters": [
+    { "particleIndex": 0, "skip": 0, "success": 0, "rejected": 0, "blocked": 0, "startUnstable": 0, "endUnstable": 0 },
+    { "particleIndex": 1, "skip": 0, "success": 0, "rejected": 0, "blocked": 0, "startUnstable": 0, "endUnstable": 0 },
+    { "particleIndex": 2, "skip": 0, "success": 100, "rejected": 0, "blocked": 0, "startUnstable": 0, "endUnstable": 0 },
+    { "particleIndex": 3, "skip": 0, "success": 0, "rejected": 0, "blocked": 0, "startUnstable": 0, "endUnstable": 0 }
+  ],
+  "trackerCounts": { "global": 2, "mobile": 2, "static": 9 },
+  "histogramTotals": [
+    { "globalTrackerIndex": 0, "acceptedCount": 100, "edgeTotal": 100, "positiveConfigurationTotal": 100, "negativeConfigurationTotal": 100, "totalTotal": 100 },
+    { "globalTrackerIndex": 1, "acceptedCount": 100, "edgeTotal": 100, "positiveConfigurationTotal": 100, "negativeConfigurationTotal": 100, "totalTotal": 100 }
+  ]
+}
