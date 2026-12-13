@@ -258,7 +258,7 @@ master-detail document otherwise. The structure document and the stable-environm
   `CompilationReport.ModelSignature`; a validation/compiler failure returns no signature and diagnostics. The
   cluster document hosts the shared advisory/compiled panel; the 25A1 stable/unstable forms keep the advisory
   foundation.
-- **Complete.** 25A1, 25A2, and 25A3 are implemented. Parameterization-template editing, 25B2/25C, 3D, and build
+- **Complete.** 25A1, 25A2, and 25A3 are implemented. Parameterization-template editing, 25C, 3D, and build
   UI remain later specifications.
 
 ## Lattice editors (25B1/25B2)

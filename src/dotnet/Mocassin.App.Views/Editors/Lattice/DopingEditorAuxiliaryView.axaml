@@ -129,36 +129,51 @@
                     automation:AutomationProperties.Name="Doping preview diagnostics">
         <ItemsControl.ItemTemplate>
           <DataTemplate>
-            <TextBlock Text="{Binding Code}"
-                       Classes="caption"
+            <TextBlock Classes="caption"
                        Foreground="{DynamicResource Mocassin.WarningForeground}"
-                       TextWrapping="Wrap" />
+                       TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Doping preview diagnostic">
+              <TextBlock.Text>
+                <MultiBinding StringFormat="{}{0} [{1}] {2}">
+                  <Binding Path="Code" />
+                  <Binding Path="SeverityText" />
+                  <Binding Path="Message" />
+                </MultiBinding>
+              </TextBlock.Text>
+            </TextBlock>
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>
 
       <TextBlock Text="Applications" FontWeight="SemiBold" />
-      <Grid ColumnDefinitions="2*,60,80,80,80,80,90" ColumnSpacing="4">
+      <TextBlock Text="{Binding Preview.RequestEchoText}"
+                 Classes="caption"
+                 automation:AutomationProperties.Name="Doping preview request echo" />
+      <Grid ColumnDefinitions="2*,55,70,70,70,70,70,80" ColumnSpacing="4">
         <TextBlock Text="Doping" Classes="caption" />
         <TextBlock Grid.Column="1" Text="Priority" Classes="caption" />
-        <TextBlock Grid.Column="2" Text="Requested" Classes="caption" />
-        <TextBlock Grid.Column="3" Text="Available" Classes="caption" />
-        <TextBlock Grid.Column="4" Text="Applied P" Classes="caption" />
-        <TextBlock Grid.Column="5" Text="Applied D" Classes="caption" />
-        <TextBlock Grid.Column="6" Text="Effective" Classes="caption" />
+        <TextBlock Grid.Column="2" Text="Fraction" Classes="caption" />
+        <TextBlock Grid.Column="3" Text="Requested" Classes="caption" />
+        <TextBlock Grid.Column="4" Text="Available" Classes="caption" />
+        <TextBlock Grid.Column="5" Text="Applied P" Classes="caption" />
+        <TextBlock Grid.Column="6" Text="Applied D" Classes="caption" />
+        <TextBlock Grid.Column="7" Text="Effective" Classes="caption" />
       </Grid>
       <ItemsControl ItemsSource="{Binding Preview.Applications}"
                     automation:AutomationProperties.Name="Doping preview applications">
         <ItemsControl.ItemTemplate>
           <DataTemplate>
-            <Grid ColumnDefinitions="2*,60,80,80,80,80,90" ColumnSpacing="4">
+            <Grid ColumnDefinitions="2*,55,70,70,70,70,70,80" ColumnSpacing="4">
               <TextBlock Text="{Binding DopingName}" TextTrimming="CharacterEllipsis" />
               <TextBlock Grid.Column="1" Text="{Binding Priority}" />
               <TextBlock Grid.Column="2" Text="{Binding RequestedFractionText}" />
-              <TextBlock Grid.Column="3" Text="{Binding AvailablePrimary}" />
-              <TextBlock Grid.Column="4" Text="{Binding AppliedPrimary}" />
-              <TextBlock Grid.Column="5" Text="{Binding AppliedDependent}" />
-              <TextBlock Grid.Column="6" Text="{Binding EffectiveFractionText}" />
+              <TextBlock Grid.Column="3" Text="{Binding RequestedPrimary}"
+                         automation:AutomationProperties.Name="Doping preview requested primary" />
+              <TextBlock Grid.Column="4" Text="{Binding AvailablePrimary}" />
+              <TextBlock Grid.Column="5" Text="{Binding AppliedPrimary}"
+                         automation:AutomationProperties.Name="Doping preview applied primary" />
+              <TextBlock Grid.Column="6" Text="{Binding AppliedDependent}" />
+              <TextBlock Grid.Column="7" Text="{Binding EffectiveFractionText}" />
             </Grid>
           </DataTemplate>
         </ItemsControl.ItemTemplate>
@@ -239,7 +254,17 @@
                     automation:AutomationProperties.Name="Doping job-count diagnostics">
         <ItemsControl.ItemTemplate>
           <DataTemplate>
-            <TextBlock Text="{Binding Code}" Classes="caption" TextWrapping="Wrap" />
+            <TextBlock Classes="caption"
+                       TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Doping job-count diagnostic">
+              <TextBlock.Text>
+                <MultiBinding StringFormat="{}{0} [{1}] {2}">
+                  <Binding Path="Code" />
+                  <Binding Path="SeverityText" />
+                  <Binding Path="Message" />
+                </MultiBinding>
+              </TextBlock.Text>
+            </TextBlock>
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>

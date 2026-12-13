@@ -27,13 +27,8 @@ internal sealed partial class DopingPreviewViewModel
             return;
         }
 
-        if (compiled is { IsSuccess: true } && !IsStale)
-        {
-            await PreviewNowAsync();
-            return;
-        }
-
         var snapshot = project;
+        var snapshotHash = currentHash;
         CancelInternal();
         compileCts?.Dispose();
         compileCts = new CancellationTokenSource();
@@ -50,10 +45,18 @@ internal sealed partial class DopingPreviewViewModel
                 return;
             }
 
+            if (!string.Equals(snapshotHash, currentHash, StringComparison.Ordinal))
+            {
+                compiled = null;
+                ClearPreview();
+                IsStale = true;
+                StatusText = "Model changed — compile to preview again.";
+                return;
+            }
+
             if (result.IsSuccess)
             {
                 compiled = result;
-                compiledHash = result.ProjectModelHash;
                 IsStale = false;
                 StatusText = "Compiled.";
                 if (TryBuildInputs(out _, out _, out _))
@@ -68,7 +71,6 @@ internal sealed partial class DopingPreviewViewModel
             else
             {
                 compiled = null;
-                compiledHash = null;
                 ClearPreview();
                 ApplyDiagnostics(result.Diagnostics);
                 StatusText = "Compile failed.";
@@ -79,7 +81,6 @@ internal sealed partial class DopingPreviewViewModel
             if (version == Interlocked.Read(ref compileVersion))
             {
                 compiled = null;
-                compiledHash = null;
                 ClearPreview();
                 StatusText = IsStale ? "Model changed — compile to preview again." : "Cancelled.";
             }
@@ -89,7 +90,6 @@ internal sealed partial class DopingPreviewViewModel
             if (version == Interlocked.Read(ref compileVersion))
             {
                 compiled = null;
-                compiledHash = null;
                 ClearPreview();
                 ApplyDiagnostics([new Diagnostic("PREVIEW", DiagnosticSeverity.Error, exception.Message)]);
                 StatusText = "Compile failed.";
@@ -127,7 +127,7 @@ internal sealed partial class DopingPreviewViewModel
         {
             var snapshot = project;
             var (result, diagnostics) = await Task.Run(() =>
-                CreatePreview(snapshot, compilation, request, dopings));
+                CreatePreviewSafely(snapshot, compilation, request, dopings));
             if (version != Interlocked.Read(ref previewVersion) || disposed)
             {
                 return;
@@ -167,7 +167,7 @@ internal sealed partial class DopingPreviewViewModel
         var version = Interlocked.Increment(ref previewVersion);
         var snapshot = project;
         scheduler.Schedule(
-            () => CreatePreview(snapshot, compilation, request, dopings),
+            () => CreatePreviewSafely(snapshot, compilation, request, dopings),
             result =>
             {
                 if (!disposed && version == Interlocked.Read(ref previewVersion))
@@ -175,6 +175,26 @@ internal sealed partial class DopingPreviewViewModel
                     ApplyPreview(result.Preview, result.Diagnostics, dopings);
                 }
             });
+    }
+
+    [System.Diagnostics.CodeAnalysis.SuppressMessage(
+        "Design",
+        "CA1031:Do not catch general exception types",
+        Justification = "A preview-service exception becomes a panel diagnostic, including on the debounce thread.")]
+    private (LatticePreview? Preview, ImmutableArray<Diagnostic> Diagnostics) CreatePreviewSafely(
+        ProjectModel snapshot,
+        LatticePreviewCompilation compilation,
+        LatticeRequest request,
+        ImmutableArray<DopingValue> dopings)
+    {
+        try
+        {
+            return CreatePreview(snapshot, compilation, request, dopings);
+        }
+        catch (Exception exception)
+        {
+            return (null, [new Diagnostic("PREVIEW", DiagnosticSeverity.Error, exception.Message)]);
+        }
     }
 
     private (LatticePreview? Preview, ImmutableArray<Diagnostic> Diagnostics) CreatePreview(
@@ -210,6 +230,7 @@ internal sealed partial class DopingPreviewViewModel
 
         preview = result;
         report = result.Report;
+        OnPropertyChanged(nameof(RequestEchoText));
         var requested = dopings
             .Where(static value => value is not null)
             .ToDictionary(static value => value.DopingId, static value => value.Fraction);
@@ -280,6 +301,7 @@ internal sealed partial class DopingPreviewViewModel
     {
         preview = null;
         report = null;
+        OnPropertyChanged(nameof(RequestEchoText));
         Applications.Clear();
         RemainingPopulations.Clear();
         Diagnostics.Clear();

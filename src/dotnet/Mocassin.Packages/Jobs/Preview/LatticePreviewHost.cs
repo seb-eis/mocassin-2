@@ -102,10 +102,13 @@ public sealed class LatticePreviewHost
             return LatticePreviewCompilation.Failed(result.Diagnostics);
         }
 
+        var diagnostics = new DiagnosticBag(result.Diagnostics);
+        diagnostics.AddRange(validation.Where(static diagnostic =>
+            diagnostic.Severity != DiagnosticSeverity.Error));
         return new LatticePreviewCompilation(
             result.Report.ModelSignature,
             ProjectHasher.Compute(project),
-            result.Diagnostics)
+            diagnostics.Sorted)
         {
             Model = result.Model,
         };

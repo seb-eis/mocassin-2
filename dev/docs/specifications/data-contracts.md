@@ -1527,13 +1527,17 @@ A reader must:
    permutation of the non-void environments. It is restored as identity data, not re-derived in ascending order;
    the spec-14 context cross-check uses the ascending environment set separately.
 7. Validate `jumpStatistics.globalTrackerIndex` values are unique and in range; validate histogram
-   `bins.Length`, `minEv < maxEv`, and finite numeric values.
+   `bins.Length`, `minEv < maxEv`, and finite numeric values. `globalTrackerIndex` identifies the entry; the array
+   order is not significant, and consumers must key by the field rather than array position. The writer emits
+   ascending tracker order.
 8. Require KMC fields for `kind == "kmc"`; require them to be absent/empty for `kind == "mmc"`. KMC
-   `jumpStatistics` may be empty when `noJumpLogging` is set; the tracker arrays remain required.
-9. Reject NaN/Inf where the schema requires a finite value (energies, times, factors).
-10. Ignore unknown fields; reject duplicate map keys where the decoder exposes them.
-11. Reject an encoded document above the configured size cap.
-12. Require `rngAlgorithm = "chacha12-v1"` and a `rngState` of exactly 64 bytes for this format version; reject
+   `jumpStatistics` may be empty when `noJumpLogging` is set **or when the model has zero global trackers**; the
+   tracker arrays remain required, and an empty array is not a `noJumpLogging` sentinel.
+9. For KMC, validate `prerunGoal <= totalGoal`.
+10. Reject NaN/Inf where the schema requires a finite value (energies, times, factors).
+11. Ignore unknown fields; reject duplicate map keys where the decoder exposes them.
+12. Reject an encoded document above the configured size cap.
+13. Require `rngAlgorithm = "chacha12-v1"` and a `rngState` of exactly 64 bytes for this format version; reject
     an unknown algorithm, a bad magic/version, or a different length. A new algorithm is a new state-format
     major.
 
@@ -1546,7 +1550,8 @@ The collector and `.msr` readers verify `run_state_sha256` before storing or eva
   metadata subset: it omits `rngState` (the seed-sensitive 64-byte blob), `wallTimeS`, `createdUtc`,
   `solverVersion`, and `runner`, and retains `seedHash`, `rngAlgorithm`, and the deterministic metadata. A reader
   must not require the raw RNG blob or wall time in the summary; a consumer that needs them reads the `.mcs`
-  metadata directly and never logs the RNG state.
+  metadata directly and never logs the RNG state. The `histogramTotals` entries are ordered and identified by
+  `globalTrackerIndex`; the .NET/Python readers must key by that field, not by the wire array position.
 - A .NET fixture writer may also emit the same schema for reader tests.
 - A future `formatVersion` is rejected with a clear error; additive fields are ignored.
 - Fuzzing covers malformed MessagePack, wrong types, oversized arrays, invalid indices, and version mismatches.

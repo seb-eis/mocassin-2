@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using Mocassin.Core.Diagnostics;
 using Mocassin.Core.Ids;
 using Mocassin.Core.Model.Jobs;
+using Mocassin.Core.Model.Simulations;
 using Mocassin.Core.Project;
 using Mocassin.Packages.Jobs;
 using Mocassin.Packages.Jobs.Preview;
@@ -29,6 +30,36 @@ public sealed class LatticePreviewHostTests
         Assert.DoesNotContain(
             compilation.Diagnostics,
             static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+    }
+
+    [Fact]
+    public async Task SuccessfulCompileCarriesValidationWarnings()
+    {
+        var project = await LoadAsync("samples", "lattice", "ceria-reduction.mocprj");
+        var warningProject = project with
+        {
+            Model = project.Model with
+            {
+                Simulations =
+                [
+                    new KineticSimulation
+                    {
+                        Id = SimulationId.New(),
+                        Name = "Outside the recommended band",
+                        TemperatureK = 50.0,
+                    },
+                ],
+            },
+        };
+        var host = new LatticePreviewHost(new LatticePreviewService());
+
+        var compilation = host.Compile(warningProject);
+
+        Assert.True(compilation.IsSuccess);
+        Assert.Contains(
+            compilation.Diagnostics,
+            static diagnostic =>
+                diagnostic.Code == SimulationDiagnosticCodes.TemperatureOutsideRecommendedBand);
     }
 
     [Fact]

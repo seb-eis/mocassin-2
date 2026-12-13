@@ -30,7 +30,6 @@ internal sealed partial class DopingPreviewViewModel : ObservableObject, IDispos
     private ProjectModel project;
     private string? currentHash;
     private LatticePreviewCompilation? compiled;
-    private string? compiledHash;
     private LatticePreview? preview;
     private DopingReport? report;
     private CancellationTokenSource? compileCts;
@@ -252,6 +251,13 @@ internal sealed partial class DopingPreviewViewModel : ObservableObject, IDispos
     /// <summary>Gets the last successful doping report, or <see langword="null"/>.</summary>
     public DopingReport? Report => report;
 
+    /// <summary>Gets the echoed supercell of the displayed report, or an em dash.</summary>
+    public string RequestEchoText => preview is null
+        ? "—"
+        : string.Create(
+            CultureInfo.InvariantCulture,
+            $"{preview.Request.A} × {preview.Request.B} × {preview.Request.C}");
+
     /// <summary>Gets the last successful total position count, or zero.</summary>
     public int TotalPositions
     {
@@ -407,10 +413,10 @@ internal sealed partial class DopingPreviewViewModel : ObservableObject, IDispos
         if (hashChanged || (compiled is not null && compiled.ProjectModelHash != currentHash))
         {
             CancelInternal();
-            if (compiled is not null)
+            var hadCompiledOrCompiling = compiled is not null || IsCompiling;
+            if (hadCompiledOrCompiling)
             {
                 compiled = null;
-                compiledHash = null;
                 ClearPreview();
                 IsStale = true;
                 StatusText = "Model changed — compile to preview again.";
@@ -464,6 +470,8 @@ internal sealed partial class DopingPreviewViewModel : ObservableObject, IDispos
             StatusText = "Cancelled.";
         }
 
+        IsCompiling = false;
+        IsPreviewing = false;
         NotifyCommands();
     }
 

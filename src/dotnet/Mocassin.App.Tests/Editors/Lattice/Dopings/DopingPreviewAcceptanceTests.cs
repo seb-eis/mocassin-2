@@ -63,6 +63,9 @@ public sealed class DopingPreviewAcceptanceTests
         Assert.Equal(3, application.RequestedPrimary);
         Assert.Equal(2, application.AppliedPrimary);
         Assert.Equal(1, application.AppliedDependent);
+        var row = Assert.Single(preview.Applications);
+        Assert.Equal(3, row.RequestedPrimary);
+        Assert.Equal(2, row.AppliedPrimary);
         Assert.Contains(
             "applied 2 primary / 1 dependent",
             editor.Auxiliary.Sequence.Rows.Single().AppliedText,

@@ -158,7 +158,11 @@ internal sealed partial class DopingPreviewViewModel
         OnPropertyChanged(nameof(SelectedTemplate));
         OnPropertyChanged(nameof(HasTemplates));
         RebuildSimulations(simulationId);
-        if (!hadSelection && next is not null)
+        if (next is null && hadSelection)
+        {
+            ApplyTemplateDefaults(null);
+        }
+        else if (!hadSelection && next is not null)
         {
             ApplyTemplateDefaults(next);
         }

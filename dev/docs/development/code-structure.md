@@ -200,19 +200,23 @@ crates/mocassin-solver/
   src/mmc/rules.rs               # active-MMC (collection, StateCode0) rule index
   src/mmc/selection.rs           # member/direction + offset-cell draw
   src/mmc/error.rs
-  src/state/mod.rs               # 18A solver-side `.mcs` adapters
+  src/state/mod.rs               # 18A/18B solver-side `.mcs` adapters
   src/state/map.rs               # KMC/MMC snapshot -> McsState, identity mapping, UTC formatter
   src/state/file_sink.rs         # FileStateSink/MmcFileStateSink paths and error mapping
+  src/state/source.rs            # FileStateSource selection, neutral decode, path/phase and error mapping
+  src/state/resume.rs            # ResumeAdapter -> ResumeState/KmcResumeState, histogram keying, goal checks
   tests/context_acceptance.rs
   tests/allocation.rs            # own test binary with the counting global allocator
+  tests/resume_source.rs
+  tests/resume_continuation.rs
   benches/context.rs
 ```
 
 The `mmc/` module is separate from `kmc/`: it reuses the shared context, `EnergyEngine`, `Clock`, and
 `TargetCursor` but has no time, field, normalization, tracker, or histogram state. 17A owns
 `engine.rs`/`rules.rs`/`selection.rs`; 17B adds `run.rs`, `break_check.rs`, `statistics.rs`, `progress.rs`, and
-`sink.rs`. 18A adds `state/` for the neutral-document adapters; MMC resume remains 17C and the resume readers
-remain 18B.
+`sink.rs`. 18A adds `state/` for the neutral-document adapters; 18B adds `state/source.rs`/`state/resume.rs` for
+the file source and resume mapping. MMC resume remains 17C.
 
 - `context/` is the concept; the submodules name the data they own, not a type kind. `energy` here is the
   *runtime tables and vectors*, not the spec-15 delta engine; spec-15 adds `energy/` as its own concept module.

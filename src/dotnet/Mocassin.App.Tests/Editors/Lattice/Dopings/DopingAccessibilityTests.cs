@@ -7,6 +7,7 @@ using Avalonia.VisualTree;
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Editors;
 using Mocassin.App.Views.Editors;
+using Mocassin.Core.Diagnostics;
 
 namespace Mocassin.App.Tests.Editors.Lattice.Dopings;
 
@@ -105,6 +106,119 @@ public sealed class DopingAccessibilityTests
                     Assert.Contains(
                         window.GetVisualDescendants().OfType<TextBlock>(),
                         text => text.Text?.Contains("2 primary : 1 dependent", StringComparison.Ordinal) == true);
+                }
+                finally
+                {
+                    window.Close();
+                }
+            });
+
+    [Fact]
+    public Task PreviewTableShowsRequestedAndAppliedCounts() =>
+        HeadlessSession.DispatchAsync(
+            async () =>
+            {
+                var entry = await LatticeTestSupport.LoadCeriaReductionAsync();
+                using var editor = DopingTestSupport.Editor(entry);
+                var doping = entry.Project.Dopings.Single();
+                Assert.True(editor.RequestSelection(doping.Id.Value));
+                var preview = editor.Auxiliary!.Preview;
+                preview.SupercellA = "10";
+                preview.SupercellB = "10";
+                preview.SupercellC = "10";
+                Assert.Single(preview.Fractions).FractionText = "0.00075";
+                await preview.CompileCommand.ExecuteAsync(null);
+                Assert.True(preview.HasPreview, preview.StatusText);
+
+                var document = new ModelEditorDocumentViewModel(
+                    ModelEditorDomains.DopingsEditor,
+                    editor);
+                var view = new ModelEditorDocumentView { DataContext = document };
+                var window = new Window { Width = 1400, Height = 1000, Content = view };
+                window.Show();
+                HeadlessSession.Pump(window);
+                try
+                {
+                    var requested = window.GetVisualDescendants().OfType<TextBlock>()
+                        .Single(text => AutomationProperties.GetName(text) == "Doping preview requested primary");
+                    var applied = window.GetVisualDescendants().OfType<TextBlock>()
+                        .Single(text => AutomationProperties.GetName(text) == "Doping preview applied primary");
+                    var echo = window.GetVisualDescendants().OfType<TextBlock>()
+                        .Single(text => AutomationProperties.GetName(text) == "Doping preview request echo");
+                    Assert.Equal("3", requested.Text);
+                    Assert.Equal("2", applied.Text);
+                    Assert.Contains("10 × 10 × 10", echo.Text, StringComparison.Ordinal);
+                }
+                finally
+                {
+                    window.Close();
+                }
+            });
+
+    [Fact]
+    public Task PreviewDiagnosticRendersCodeSeverityAndMessage() =>
+        HeadlessSession.DispatchAsync(
+            async () =>
+            {
+                var entry = await LatticeTestSupport.LoadCeriaReductionAsync();
+                using var editor = DopingTestSupport.Editor(entry);
+                var doping = entry.Project.Dopings.Single();
+                Assert.True(editor.RequestSelection(doping.Id.Value));
+                var preview = editor.Auxiliary!.Preview;
+                preview.SupercellA = "10";
+                preview.SupercellB = "10";
+                preview.SupercellC = "10";
+                Assert.Single(preview.Fractions).FractionText = "0.00075";
+                await preview.CompileCommand.ExecuteAsync(null);
+
+                var document = new ModelEditorDocumentViewModel(
+                    ModelEditorDomains.DopingsEditor,
+                    editor);
+                var view = new ModelEditorDocumentView { DataContext = document };
+                var window = new Window { Width = 1400, Height = 1000, Content = view };
+                window.Show();
+                HeadlessSession.Pump(window);
+                try
+                {
+                    var diagnostic = window.GetVisualDescendants().OfType<TextBlock>()
+                        .Single(text => AutomationProperties.GetName(text) == "Doping preview diagnostic");
+                    Assert.Contains("JOB011", diagnostic.Text, StringComparison.Ordinal);
+                    Assert.Contains("Warning", diagnostic.Text, StringComparison.Ordinal);
+                    Assert.Contains("applied the effective fraction", diagnostic.Text, StringComparison.Ordinal);
+                }
+                finally
+                {
+                    window.Close();
+                }
+            });
+
+    [Fact]
+    public Task JobCountDiagnosticRendersCodeSeverityAndMessage() =>
+        HeadlessSession.DispatchAsync(
+            async () =>
+            {
+                var entry = await ProjectFixtures.LoadAsync("samples", "jobs", "ceria-temperature-sweep.mocprj");
+                var fake = new FakeLatticePreviewSource
+                {
+                    JobCountFactory = static (_, _, _) => (
+                        null,
+                        [new Diagnostic("JOB008", DiagnosticSeverity.Error, "Invalid count.")]),
+                };
+                using var editor = DopingTestSupport.Editor(entry, fake);
+                var document = new ModelEditorDocumentViewModel(
+                    ModelEditorDomains.DopingsEditor,
+                    editor);
+                var view = new ModelEditorDocumentView { DataContext = document };
+                var window = new Window { Width = 1400, Height = 1000, Content = view };
+                window.Show();
+                HeadlessSession.Pump(window);
+                try
+                {
+                    var diagnostic = window.GetVisualDescendants().OfType<TextBlock>()
+                        .Single(text => AutomationProperties.GetName(text) == "Doping job-count diagnostic");
+                    Assert.Contains("JOB008", diagnostic.Text, StringComparison.Ordinal);
+                    Assert.Contains("Error", diagnostic.Text, StringComparison.Ordinal);
+                    Assert.Contains("Invalid count.", diagnostic.Text, StringComparison.Ordinal);
                 }
                 finally
                 {
