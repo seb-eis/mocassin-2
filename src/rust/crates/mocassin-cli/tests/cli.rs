@@ -136,7 +136,7 @@ fn without_dry_run_is_a_usage_error() {
     let package = canonical_fixture();
     let output = run(&["--db", &package, "--job", "1", "--log-level", "error"]);
     assert_eq!(exit_code(&output), 10);
-    assert!(stderr(&output).contains("simulation engines are implemented"));
+    assert!(stderr(&output).contains("a run needs --io"));
     assert!(stdout(&output).is_empty());
 }
 
@@ -387,4 +387,128 @@ fn a_panic_is_an_internal_error() {
 
     assert_eq!(exit_code(&output), 13, "{}", stderr(&output));
     assert!(stderr(&output).contains("internal error"));
+}
+
+#[test]
+fn version_reports_git_format_and_profile() {
+    let version = run(&["--version"]);
+    assert_eq!(exit_code(&version), 0);
+    let text = stdout(&version);
+    assert!(text.starts_with("mocassin-sim "), "{text}");
+    assert!(text.contains("git: "), "{text}");
+    assert!(text.contains("package-format: 1 (supported 1)"), "{text}");
+    assert!(text.contains("profile: "), "{text}");
+}
+
+#[test]
+fn io_and_io_root_conflict_and_a_run_needs_one() {
+    let package = canonical_fixture();
+    let both = run(&[
+        "--db",
+        &package,
+        "--job",
+        "1",
+        "--io",
+        "a",
+        "--io-root",
+        "b",
+    ]);
+    assert_eq!(exit_code(&both), 10);
+    let neither = run(&["--db", &package, "--job", "1"]);
+    assert_eq!(exit_code(&neither), 10);
+    assert!(stderr(&neither).contains("a run needs --io"));
+}
+
+#[test]
+fn dry_run_rejects_stdout_log_file_no_state_and_validate_only() {
+    let package = canonical_fixture();
+    for arguments in [
+        vec![
+            "--db",
+            &package,
+            "--job",
+            "1",
+            "--dry-run",
+            "--stdout",
+            "x.log",
+        ],
+        vec![
+            "--db",
+            &package,
+            "--job",
+            "1",
+            "--dry-run",
+            "--log-file",
+            "x.log",
+        ],
+        vec!["--db", &package, "--job", "1", "--dry-run", "--no-state"],
+        vec![
+            "--db",
+            &package,
+            "--job",
+            "1",
+            "--dry-run",
+            "--validate-only",
+        ],
+    ] {
+        let output = run(&arguments);
+        assert_eq!(exit_code(&output), 10, "{arguments:?}");
+    }
+}
+
+#[test]
+fn threads_above_one_is_accepted_and_logged_as_single_threaded() {
+    let temp = TempDir::new("threads");
+    let package = support::tuned_package(&temp, 1, 0, 0, None);
+    let shard = temp.join("shard");
+    let output = run(&[
+        "--db",
+        package.to_str().expect("utf8"),
+        "--job",
+        "1",
+        "--io",
+        shard.to_str().expect("utf8"),
+        "--threads",
+        "4",
+        "--log-level",
+        "info",
+    ]);
+    assert_eq!(exit_code(&output), 0);
+    let log = fs::read_to_string(shard.join("0001-stderr.log")).unwrap_or_default();
+    assert!(
+        log.contains("parallel initialization is not implemented"),
+        "{log}"
+    );
+}
+
+#[test]
+fn same_stream_redirect_names_deduplicate_and_do_not_truncate() {
+    let temp = TempDir::new("same-stream");
+    let package = support::tuned_package(&temp, 1, 0, 0, None);
+    let shard = temp.join("shard");
+    fs::create_dir_all(&shard).expect("shard");
+    fs::write(shard.join("0001-stdout.log"), "sentinel-out\n").expect("sentinel");
+    fs::write(shard.join("0001-stderr.log"), "sentinel-err\n").expect("sentinel");
+    let output = run(&[
+        "--db",
+        package.to_str().expect("utf8"),
+        "--job",
+        "1",
+        "--io",
+        shard.to_str().expect("utf8"),
+        "--stdout",
+        "0001-stdout.log",
+        "--log-file",
+        "0001-stderr.log",
+        "--log-level",
+        "info",
+    ]);
+    assert_eq!(exit_code(&output), 0, "{}", stderr(&output));
+    let out = fs::read_to_string(shard.join("0001-stdout.log")).expect("out");
+    let err = fs::read_to_string(shard.join("0001-stderr.log")).expect("err");
+    assert!(out.starts_with("sentinel-out\n"));
+    assert!(out.contains("<STATISTICS_DUMP>"));
+    assert!(err.starts_with("sentinel-err\n"));
+    assert!(err.contains("job loaded"));
+    assert_eq!(err.matches("job loaded").count(), 1);
 }

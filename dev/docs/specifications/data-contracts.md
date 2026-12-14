@@ -1673,17 +1673,17 @@ mocassin-sim --db <project.msl> --job <id>
   is not a full pre-flight; MMC validation is without an MMC resume state (17C/19D).
 - The solver never writes to the `.msl` or `.msr`; `collect` writes the `.msr`.
 - Exit codes are the canonical solver table in [`architecture.md`](architecture.md#73-error-handling-and-exit-codes):
-  `0` completed, `5` batch partial success (reserved until the production solver CLI), `10` invalid arguments, `11` package,
+  `0` completed, `5` batch partial success (reserved for 19B), `10` invalid arguments, `11` package,
   `12` model/data, `13` numerical/internal invariant, `14` limit abort, `15` cancelled, `16` I/O, `17` extension
-  error (spec-19), `18` already completed. Parse errors are `10`; help and `--version` are `0`.
-- **Solver-foundation scope.** The foundation implements the inspection path: `--db`, `--job`, `--dry-run`,
+  error (19C), `18` already completed. Parse errors are `10`; help and `--version` are `0`.
+- **Solver-foundation and 19A.** The foundation implements the inspection path: `--db`, `--job`, `--dry-run`,
   `--seed`, `--log-level`, `--log-format`, `--version`, and the validated-but-unused
   `--threads`/`--jump-log-max-ev`. `--dry-run` is write-free: it does not create `--io`/`--io-root`, does not
   write a log file or `solver.json`, and rejects `--stdout`, `--log-file`, `--no-state`, and `--validate-only` as
-  usage errors. The 19A production run path adds `--io`/`--io-root`, `--stdout`, `--log-file`, `--validate-only`,
-  `--no-state`, `--extension-config`, sharded job output, and the KMC run. `--extension` execution is 19C; any
+  usage errors. 19A implements `--io`/`--io-root`, `--stdout`, `--log-file`, `--validate-only`, `--no-state`,
+  `--extension-config`, sharded job output, and the single-job KMC run. `--extension` execution is 19C; any
   `--extension`/`--extension-config` request is 10 in 19A, and `--no-extensions` is accepted. There is no `--json`
-  or `batch` in 19A.
+  or `batch` in 19A; those are 19B.
 - Parse errors are mapped to exit 10 (invalid arguments), not the parser library's default; help and `--version`
   exit 0. A dry-run success exits 0; a package/schema/decode error exits 11; a signature/index/model error exits
   12; an I/O error exits 16.

@@ -26,7 +26,7 @@ use crate::{decode, map, projection};
 pub const APPLICATION_ID: u32 = 0x4D4F_4353;
 
 /// The only supported package and payload encoding version in v1.
-const SUPPORTED_VERSION: u32 = 1;
+const SUPPORTED_VERSION: u32 = crate::SUPPORTED_FORMAT_VERSION;
 
 /// Safety cap for `job_ids()`, well above the writer's 99,999-job limit.
 const MAX_JOB_IDS: usize = 1_000_000;

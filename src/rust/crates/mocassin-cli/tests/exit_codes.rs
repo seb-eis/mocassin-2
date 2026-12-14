@@ -1,0 +1,226 @@
+// SPDX-License-Identifier: MIT
+
+//! Exit-code fixtures for the 19A run path.
+
+mod support;
+
+use std::fs;
+use std::path::Path;
+use std::process::Output;
+
+use support::{TempDir, command, copy_package, run, tuned_package};
+
+fn exit_code(output: &Output) -> i32 {
+    output.status.code().expect("normal exit")
+}
+
+fn stderr(output: &Output) -> String {
+    String::from_utf8_lossy(&output.stderr).into_owned()
+}
+
+fn summary(shard: &Path) -> serde_json::Value {
+    let text = fs::read_to_string(shard.join("0001-solver.json")).expect("solver.json");
+    serde_json::from_str(&text).expect("solver.json parses")
+}
+
+fn args<'a>(package: &'a str, shard: &'a str) -> Vec<&'a str> {
+    vec![
+        "--db",
+        package,
+        "--job",
+        "1",
+        "--io",
+        shard,
+        "--log-level",
+        "error",
+    ]
+}
+
+#[test]
+fn exit_00_completed_run() {
+    let temp = TempDir::new("exit-0");
+    let package = tuned_package(&temp, 1, 0, 0, None);
+    let shard = temp.join("shard");
+    let output = run(&args(
+        package.to_str().expect("utf8"),
+        shard.to_str().expect("utf8"),
+    ));
+    assert_eq!(exit_code(&output), 0, "{}", stderr(&output));
+    assert_eq!(summary(&shard)["exitCode"], 0);
+}
+
+#[test]
+fn exit_10_bad_arguments_unknown_job_mmc_extension_and_traversal() {
+    let temp = TempDir::new("exit-10");
+    let package = tuned_package(&temp, 1, 0, 0, None);
+    let shard = temp.join("shard");
+    let base = args(
+        package.to_str().expect("utf8"),
+        shard.to_str().expect("utf8"),
+    );
+
+    let unknown = run(&[
+        "--db",
+        package.to_str().expect("utf8"),
+        "--job",
+        "999",
+        "--io",
+        shard.to_str().expect("utf8"),
+        "--log-level",
+        "error",
+    ]);
+    assert_eq!(exit_code(&unknown), 10);
+
+    let mut extension = base.clone();
+    extension.extend(["--extension", "x.so"]);
+    assert_eq!(exit_code(&run(&extension)), 10);
+
+    let mut traversal = base;
+    traversal.extend(["--stdout", "../x.log"]);
+    assert_eq!(exit_code(&run(&traversal)), 10);
+
+    let mmc = support::packages_dir().join("step-13-centered/step-13-centered.msl");
+    let output = run(&[
+        "--db",
+        mmc.to_str().expect("utf8"),
+        "--job",
+        "1",
+        "--io",
+        shard.to_str().expect("utf8"),
+        "--log-level",
+        "error",
+    ]);
+    assert_eq!(exit_code(&output), 10);
+}
+
+#[test]
+fn exit_11_corrupt_package() {
+    let temp = TempDir::new("exit-11");
+    let package = copy_package(&temp);
+    let connection = rusqlite::Connection::open(&package).expect("open");
+    connection
+        .execute("UPDATE models SET payload = x'00';", [])
+        .expect("corrupt");
+    drop(connection);
+    let shard = temp.join("shard");
+    let output = run(&args(
+        package.to_str().expect("utf8"),
+        shard.to_str().expect("utf8"),
+    ));
+    assert_eq!(exit_code(&output), 11, "{}", stderr(&output));
+}
+
+#[test]
+fn exit_12_signature_or_resume_mismatch() {
+    let temp = TempDir::new("exit-12");
+    let package = copy_package(&temp);
+    let connection = rusqlite::Connection::open(&package).expect("open");
+    connection
+        .execute(
+            "UPDATE models SET signature = 'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd';",
+            [],
+        )
+        .expect("signature mutation");
+    drop(connection);
+    let shard = temp.join("shard");
+    let output = run(&args(
+        package.to_str().expect("utf8"),
+        shard.to_str().expect("utf8"),
+    ));
+    assert_eq!(exit_code(&output), 12, "{}", stderr(&output));
+}
+
+#[test]
+fn exit_13_caught_panic() {
+    let temp = TempDir::new("exit-13");
+    let package = tuned_package(&temp, 1, 0, 0, None);
+    let shard = temp.join("shard");
+    let output = command()
+        .args([
+            "--db",
+            package.to_str().expect("utf8"),
+            "--job",
+            "1",
+            "--io",
+            shard.to_str().expect("utf8"),
+            "--log-level",
+            "error",
+        ])
+        .env("MOCASSIN_SIM_TEST_PANIC", "1")
+        .output()
+        .expect("run");
+    assert_eq!(exit_code(&output), 13, "{}", stderr(&output));
+}
+
+#[test]
+fn exit_14_time_limit_abort() {
+    let temp = TempDir::new("exit-14");
+    let package = tuned_package(&temp, 1_000_000, 0, 0, Some(1));
+    let shard = temp.join("shard");
+    let output = run(&args(
+        package.to_str().expect("utf8"),
+        shard.to_str().expect("utf8"),
+    ));
+    assert_eq!(exit_code(&output), 14, "{}", stderr(&output));
+    let summary = summary(&shard);
+    assert_eq!(summary["exitCode"], 14);
+    assert_eq!(summary["abortReason"], "timeLimit");
+}
+
+#[test]
+fn exit_16_missing_package_or_unusable_shard() {
+    let temp = TempDir::new("exit-16");
+    let shard = temp.join("shard");
+    let missing = temp.join("missing.msl");
+    let output = run(&args(
+        missing.to_str().expect("utf8"),
+        shard.to_str().expect("utf8"),
+    ));
+    assert_eq!(exit_code(&output), 16, "{}", stderr(&output));
+
+    let package = tuned_package(&temp, 1, 0, 0, None);
+    let file = temp.join("not-a-directory");
+    fs::write(&file, b"x").expect("file");
+    let output = run(&args(
+        package.to_str().expect("utf8"),
+        file.join("child").to_str().expect("utf8"),
+    ));
+    assert_eq!(exit_code(&output), 16);
+}
+
+#[test]
+fn exit_17_and_05_are_not_emitted() {
+    let temp = TempDir::new("exit-unused");
+    let package = tuned_package(&temp, 1, 0, 0, None);
+    let shard = temp.join("shard");
+    let extension = run(&[
+        "--db",
+        package.to_str().expect("utf8"),
+        "--job",
+        "1",
+        "--io",
+        shard.to_str().expect("utf8"),
+        "--extension",
+        "x.so",
+        "--log-level",
+        "error",
+    ]);
+    assert_eq!(exit_code(&extension), 10);
+
+    let batch = run(&["batch"]);
+    assert_eq!(exit_code(&batch), 10);
+}
+
+#[test]
+fn exit_18_completed_rerun() {
+    let temp = TempDir::new("exit-18");
+    let package = tuned_package(&temp, 1, 0, 0, None);
+    let shard = temp.join("shard");
+    let arguments = args(
+        package.to_str().expect("utf8"),
+        shard.to_str().expect("utf8"),
+    );
+    assert_eq!(exit_code(&run(&arguments)), 0);
+    assert_eq!(exit_code(&run(&arguments)), 18);
+    assert_eq!(summary(&shard)["exitCode"], 18);
+}

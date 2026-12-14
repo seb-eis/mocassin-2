@@ -46,10 +46,13 @@ mocassin-sim batch --db <project.msl> --jobs <range|file>
 
 - `--job` runs exactly one job and is the HPC-friendly form. A run needs exactly one of `--io` (the exact
   shard folder) or `--io-root` (the jobs root); they conflict.
-- **Step 16 boundary.** The KMC engine is a library in `mocassin-solver` and is landed by spec-16 without this CLI
-  run path. Spec-19 owns the production `mocassin-sim` run path, the shard mapping, and the wiring of the
-  engine's `StateSink`, `StateSource`, `ProgressSink`, `Clock`, and `--jump-log-max-ev`. Until spec-19 lands, a
-  non-dry-run invocation remains a usage error.
+- **Implementation status — 19A.** The single-job KMC run path is implemented: the option surface, sharded
+  1000-job job output, prefixed state sink/source, KMC engine wiring, `--no-state`, `--seed`, `--validate-only`,
+  `--dry-run`, signals, logs, `solver.json`, and exit codes 0/10/11/12/13/14/15/16/18. Batch/HPC (19B), extension
+  execution (19C), MMCFE/MMC resume (19D/17C), and 18C derived statistics remain unimplemented.
+- **Step 16 boundary.** The KMC engine is a library in `mocassin-solver`; 19A owns the production `mocassin-sim`
+  run path, the shard mapping, and the wiring of the engine's `StateSink`, `StateSource`, `ProgressSink`, `Clock`,
+  and `--jump-log-max-ev`.
 - `--jobs` accepts `1-100`, `1,3,5`, `1-10,15,20-30`, or `@jobs.txt`.
 - `batch` is a solver-only workstation convenience. It runs jobs in worker threads or processes, each with its
   own context and job-prefixed files in a shared 1000-job shard. Default `parallel = min(CPU count, jobs)`. The

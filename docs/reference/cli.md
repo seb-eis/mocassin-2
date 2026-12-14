@@ -390,7 +390,8 @@ mocassin clean <project.msl> [--dir <dir>] [--older-than <days>] --dry-run [--js
 
 This release implements only the dry run. It lists `Job%05d` folders in `--dir` (default: the package directory),
 optionally filtered by age, and reports their paths, IDs, timestamps, and sizes. The package is opened
-read-only to report its `jobSelection` and `jobCount`.
+read-only to report its `jobSelection` and `jobCount`. The solver now writes shards (`0000-0999`, ...); the
+shard-aware clean listing is a follow-up and this .NET command still reports the legacy folders it knows.
 
 `--dry-run` is required in this release; without it the command exits 2 with `CLI008` and points to the
 deletion command. The refused run is still read-only: it lists the same `Job%05d` folders it would remove,
@@ -403,34 +404,65 @@ list, total bytes, and `removedCount: 0`.
 ## `mocassin-sim` (Rust solver)
 
 ```text
-mocassin-sim --db <project.msl> --job <id> [--io <dir>]
-             [--seed <hex32>] [--threads <n>]
-             [--extension <path>] [--no-extensions] [--jump-log-max-ev <f64>]
+mocassin-sim --db <project.msl> --job <id>
+             (--io <shard-dir> | --io-root <jobs-root>)
+             [--stdout <file>] [--seed <hex32>] [--threads <n>]
+             [--jump-log-max-ev <f64>]
+             [--extension <path>] [--extension-config <json>] [--no-extensions]
              [--log-level <error|warn|info|debug|trace>]
-             [--log-format human|json] [--dry-run] [--version]
+             [--log-format human|json] [--log-file <file>]
+             [--dry-run | --validate-only] [--no-state]
+             [--help] [--version]
 ```
 
 `mocassin-sim` is a separate process that consumes only the immutable `.msl` package. It never reads project
-JSON and never writes `.msl` or `.msr`. This release implements the inspection path; the simulation engines,
-job-folder output, batch mode, and extensions arrive in later releases.
+JSON and never writes `.msl` or `.msr`. The 19A slice implements the single-job KMC run path. Batch (`batch`),
+extension execution, MMC resume, and MMCFE arrive in later slices and are not claimed here.
 
 ### Options
 
 | Option | Meaning |
 | --- | --- |
 | `--db <path>` | Required `.msl` package. Opened read-only. |
-| `--job <id>` | Required 1-based job id. An unknown id is a usage error. |
-| `--io <dir>` | Job folder for a future run. Accepted but not created in this release. |
-| `--dry-run` | Load, validate, and print the summary; write nothing; exit 0. Required in this release. |
-| `--stdout <file>` | Reserved for the run statistics dump (production CLI). Not accepted in this release; any use is an invalid-argument error (10). |
-| `--seed <hex32>` | Exactly 64 hex characters; replaces `JobPackage.seed` for this process (debugging/reproduction). Only the seed hash is printed. |
-| `--threads <n>` | `1..=256`; accepted and validated, unused until the production CLI. |
-| `--extension <path>` | Rejected until the extension ABI lands. |
-| `--no-extensions` | Accepted; no-op in this release. Conflicts with `--extension`. |
-| `--jump-log-max-ev <f64>` | Finite and `> 0`; accepted, unused until tracking lands. |
+| `--job <id>` | Required 1-based job id in `1..=99999`. An unknown id is a usage error. |
+| `--io <shard-dir>` | The exact shard output directory, used verbatim. Required with `--io-root` absent. |
+| `--io-root <jobs-root>` | The jobs root; the 1000-job shard is computed from the job id. Conflicts with `--io`. |
+| `--stdout <file>` | Run only. Redirect the process statistics dump to a job-prefixed file in the shard; `<p>-stdout.log` is still written. |
+| `--seed <hex32>` | Exactly 64 hex characters; replaces the job seed for this process. Recorded in state metadata and `solver.json`. |
+| `--threads <n>` | `1..=256`; the Monte Carlo trajectory is single-threaded. 19A has no parallel initializer, so values above 1 are logged as a no-op. |
+| `--jump-log-max-ev <f64>` | Finite and `> 0`; sets the serialized jump-histogram upper edge. Default `5.0`. |
+| `--extension <path>` | Rejected with 10 until the extension ABI lands (19C). |
+| `--extension-config <json>` | Requires `--extension`; rejected with 10 in 19A. |
+| `--no-extensions` | Accepted no-op; 19A never loads an extension. |
 | `--log-level` | `error`, `warn`, `info`, `debug`, or `trace`; default `info`. |
-| `--log-format` | `human` or `json`; default `human`. Logs go to stderr. |
-| `--version` | Print the solver version; exit 0. |
+| `--log-format` | `human` or `json`; default `human`. Logs go to stderr and `<p>-stderr.log`. |
+| `--log-file <file>` | Run only. Redirect the process structured log to a job-prefixed file in the shard; `<p>-stderr.log` is still written. |
+| `--dry-run` | Load, validate, and print the summary; write nothing; exit 0. |
+| `--validate-only` | Validate the package/job and the phase-0/1 context/resume binding; write nothing. Not a full pre-flight. |
+| `--no-state` | No `.mcs` read or write (fresh benchmark start plus `NoSaving`). |
+| `--help`, `--version` | Exit 0. `--version` prints semver, git SHA, package-format range, and build profile. |
+
+### Sharded job output
+
+Job output is sharded; there is no per-job directory. For job id `j` and the package's largest job id:
+
+```text
+bucket     = j / 1000
+start      = bucket * 1000
+end        = start + 999
+width      = max(4, decimal_digits(package_max_job_id))
+shard_name = <start zero-padded to width>-<end zero-padded to width>
+prefix     = <j zero-padded to width>
+```
+
+`--io` names the shard directly. `--io-root` computes `<jobs-root>/<shard_name>/`. A shard contains
+`<prefix>-run.mcs`, `<prefix>-prerun.mcs`, `<prefix>-stdout.log`, `<prefix>-stderr.log`, `<prefix>-solver.json`,
+and the optional `<prefix>-mmcfe.db` (19D). `<prefix>-run.mcs` is preferred over `<prefix>-prerun.mcs` on resume;
+a corrupt run state never falls back. The `.mcs` writer's `.bak` sidecars are writer-managed.
+
+`--stdout`/`--log-file` are one bare job-prefixed file name in the shard. Absolute paths, parent components,
+separators, reserved state/summary names, the other stream's log, and a shared name for both options are exit 10.
+Same-stream names deduplicate.
 
 ### Dry run
 
@@ -453,18 +485,27 @@ validation: ok
 
 The counts and signatures equal the canonical package summary (`inspect-v1`/`package-summary-v1`) for the same
 job. Build metadata (`app_version`, `created_utc`, `generator`) is not printed. The `settings:` line is the
-**resolved job settings** and composed flags, not the model's `simulations[].default_settings`; the fixture's
-job target is 150 while simulation 0's default is 200. The dry run creates no directory, no log file, and no
-job folder; `--stdout` is therefore a usage error.
+resolved job settings and composed flags. A dry run creates no directory, log, state, or `solver.json`.
 
-Without `--dry-run`, this release loads and validates the job and exits 10 with
-`unsupported: simulation engines are not implemented yet`. It does not create `--io`, write a state, or
-claim success.
+### Run and validate
+
+A run requires exactly one of `--io`/`--io-root` and a KMC job. It writes the shard files, emits the human
+statistics dump at block boundaries and at the end, and writes `<prefix>-solver.json` atomically on completion or
+failure. `--no-state` starts fresh and suppresses every `.mcs` read/write. An already-complete `<prefix>-run.mcs`
+returns 18 without rewriting state. `SIGINT`/`SIGTERM` finish the current block, write a resumable state unless
+`--no-state`, flush logs, write `solver.json` with exit 15, and return 15; a second signal exits 15 immediately.
+Unix `SIGUSR1` requests a statistics dump. Windows Ctrl+C is equivalent.
+
+`--validate-only` performs the phase-0 memory plan and phase-1 package/job/resume binding only. It does not run
+engine-only resume checks or later context phases, so `validation: ok` is not a guarantee that a run initializes.
+An MMC job validates without an MMC resume state; MMC resume is 17C/19D.
 
 ### Logging and streams
 
-stdout is the human report. Structured logs and errors go to stderr through `tracing`; `--log-format json`
-emits one JSON object per record. `RUST_LOG` is not consulted, so `--log-level` is the only filter.
+The shard always receives `<prefix>-stdout.log` (human dump) and `<prefix>-stderr.log` (structured/human logs).
+Process stdout/stderr receive copies by default; `--stdout`/`--log-file` redirect only the process copy. Records
+carry the job id, model signature, kind, stage, and cycle/MCS where relevant. `RUST_LOG` is not consulted;
+`--log-level` is the only filter.
 
 ### Solver exit codes
 
@@ -474,16 +515,16 @@ this table mirrors it. It is the `mocassin-sim` process contract, not the .NET `
 
 | Code | Meaning |
 | ---: | --- |
-| 0 | Completed (including a successful dry run). |
-| 5 | Partial success for multi-job/batch commands (at least one job failed, others completed); reserved for the production CLI. |
-| 10 | Invalid arguments, unknown job, unsupported option, extension requested. |
-| 11 | Package error: unusable SQLite, schema/version mismatch, missing element, a job row referencing a missing model or lattice row, invalid frame, decode/scan/size error. |
-| 12 | Model/data error: signature mismatch, invalid index/length/value, column/payload mismatch. |
+| 0 | Completed (including a successful dry run or `--validate-only`). |
+| 5 | Partial success for multi-job/batch commands; reserved for 19B. |
+| 10 | Invalid arguments, unknown job, unsupported option, MMC run, or a rejected redirect. |
+| 11 | Package error: unusable SQLite, schema/version mismatch, missing element, invalid frame, decode/scan/size error. |
+| 12 | Model/data error: signature mismatch, invalid index/length/value, column/payload mismatch, resume mismatch. |
 | 13 | Numerical failure or internal invariant violation (including a caught panic). |
 | 14 | Aborted by a configured limit. |
 | 15 | Cancelled. |
-| 16 | I/O error: missing or unreadable path. |
-| 17 | Extension error (spec-19; reserved until the extension run path lands). |
+| 16 | I/O error: missing or unreadable path, shard/log/state/summary write failure. |
+| 17 | Extension error; reserved for 19C and not emitted in 19A. |
 | 18 | Already completed (the target was already reached; no work performed). |
 
 Parse errors are remapped to 10, not the parser library's default. Help and `--version` exit 0.

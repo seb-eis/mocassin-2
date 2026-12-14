@@ -22,6 +22,37 @@ use super::{
     Normalization, PhaseObserver, ResumePhase, SelectionPools, SimulationContext, TrackerIndex,
 };
 
+/// Runs only the phase-0 memory plan and phase-1 input/resume validation.
+///
+/// This is the `--validate-only` entry point. It allocates the plan and the dimensions but none of the lattice,
+/// link, cluster, energy, pool, or jump arenas.
+pub(crate) fn validate_with(
+    job: JobPackage,
+    options: &ContextOptions,
+    cancel: Option<&AtomicBool>,
+) -> Result<super::ValidationOutcome, ContextError> {
+    let probe = CancelProbe::new(cancel);
+    probe.check()?;
+
+    let plan = MemoryPlan::plan(&job, &options.limits)?;
+    let dimensions = Dimensions::from_job(&job)?;
+    validate_inputs(&job, &dimensions)?;
+    if let Some(resume) = &options.resume {
+        resume::validate(&job, &dimensions, resume)?;
+        if resume.phase == ResumePhase::Completed {
+            let mobile_count = resume::mobile_count(&resume.particles);
+            let goals = Goals::for_job(&job, mobile_count)?;
+            return Ok(super::ValidationOutcome::AlreadyCompleted {
+                mcs: resume.mcs,
+                total_goal: goals.total,
+            });
+        }
+    }
+    probe.check()?;
+    let _ = plan.total_bytes();
+    Ok(super::ValidationOutcome::Valid)
+}
+
 pub(crate) fn initialize_with(
     job: JobPackage,
     options: &ContextOptions,

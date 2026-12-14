@@ -967,6 +967,8 @@ fn source_and_adapter_errors_map_to_the_documented_exit_codes() {
         (
             StateSourceError::NoStateFile {
                 directory: path.clone(),
+                run: "run.mcs".to_owned(),
+                prerun: "prerun.mcs".to_owned(),
             },
             16,
         ),

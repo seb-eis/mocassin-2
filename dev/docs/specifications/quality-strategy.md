@@ -572,11 +572,12 @@ solver with the same binary, platform, package, and seed.
   records draws/s, refill cost, state round-trip, and fork cost against the documented budget; a >10 %
   regression is measured only against the same-runner-class entry in
   `tests/reference/bench/baselines.json` and is a release failure.
-- **CLI:** the dry-run golden, exit codes 0/5/10–18 with the architecture §7.3 meanings (5 reserved for the
-  production solver CLI batch; 17/18 reserved for spec-19/spec-16), parse-error remap,
-  help/version, logging formats, and the write-free guarantee. `--stdout` with `--dry-run` is a usage error; no
-  job folder or log file is created. A doc-drift check compares the solver rows in `cli.md`,
-  `solver-architecture.md`, and the solver specification with architecture §7.3.
+- **CLI:** the dry-run golden, 19A single-job KMC run, sharded job output, prefix-capable state adapters,
+  signals, `solver.json`, exit codes 0/5/10–18 with the architecture §7.3 meanings (5 reserved for the
+  production solver CLI batch; 17/18 reserved for future slices), parse-error remap, help/version, logging
+  formats, and the write-free dry-run guarantee. `--stdout` with `--dry-run` is a usage error. A doc-drift
+  check compares the solver rows in `cli.md`, `solver-architecture.md`, and the solver specification with
+  architecture §7.3.
 - **Fuzzing:** `payload_scan`, `payload_decode`, and `package_open` targets start from the real payload/package
   seeds; a time-boxed run is recorded. The parity specification extends fuzzing to `.mcs` and extension configs.
 - **Performance:** ceria job load `< 100 ms` (release, warm) and peak RSS `< 64 MiB` are fixture budgets, not a
@@ -703,8 +704,8 @@ solver with the same binary, platform, package, and seed.
   signature/version is rejected.
 - **State file**: Rust writes a MessagePack `.mcs` for a synthetic small run; .NET and Python read it and emit
   canonical JSON summaries; compare all three with the schema version and shared formula test vectors.
-- **Job folder**: a real solver job folder (`solver.json`, `run.mcs`, `prerun.mcs`, logs, optional `mmcfe.db`)
-  is parsed by the collector and the GUI event reader.
+- **Sharded job folder**: a real shard with job-prefixed `<p>-solver.json`, `<p>-run.mcs`, `<p>-prerun.mcs`,
+  and logs is parsed by the collector and the GUI event reader; the optional `<p>-mmcfe.db` follows 19D.
 - **Events**: `events-v1.jsonl` is validated against the event schema; unknown events/fields are ignored.
 - **Version support**: current + previous major fixtures for `.msl`/`.msr`; current-major-only fixtures for
   `.mcs`. A future major is rejected with a clear error, and malformed/truncated input fails cleanly.

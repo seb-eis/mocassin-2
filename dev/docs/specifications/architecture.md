@@ -278,14 +278,15 @@ mocassin-cli
 | `mocassin-types` | `serde` payload DTOs for the compiled package and state metadata, typed dense IDs, the validated runtime model/job/lattice types, `ReaderLimits`; no I/O |
 | `mocassin-msl` | Read `.msl` SQLite read-only, verify schema/version/provenance and model/lattice signatures, boundedly decode model/job/lattice payloads, re-encode canonical projections |
 | `mocassin-rng` | Deterministic, platform-independent ChaCha12 streams; SHA-256 seed derivation; bounded draws; 64-byte `RngStateV1` |
-| `mocassin-solver` | Simulation context, energy engine, KMC, MMC, trackers, statistics |
+| `mocassin-solver` | Simulation context, energy engine, KMC, MMC, trackers, statistics, prefix-capable `.mcs` sink/source |
 | `mocassin-state` | MessagePack `.mcs` schema, writer, and reader |
 | `mocassin-extension` | Stable extension trait plus C ABI for optional custom routines |
-| `mocassin-cli` | `mocassin-sim` argument parsing, logging, signal handling, dry-run inspection, future run path, exit codes |
+| `mocassin-cli` | `mocassin-sim` argument parsing, single-job KMC run path, sharded job output, logging, signals, `solver.json`, exit codes |
 
 The solver core must be usable as a library without the CLI, so tests and future embedding (e.g. a
 long-running worker) do not need to spawn processes. The CLI uses `mocassin-msl` and `mocassin-rng` directly
-for the inspection path; there is only one package-reader implementation.
+for inspection and the single-job run path's package/seed wiring; there is only one package-reader
+implementation. The 19A run path composes the existing context, KMC engine, state adapters, progress, and clock.
 
 Rules:
 
@@ -295,8 +296,8 @@ Rules:
   projections. It never writes a database.
 - `mocassin-rng` is the only crate that names `rand_chacha` state APIs. The `RngStateV1` bytes are a
   first-party format, not a third-party memory layout.
-- The CLI keeps its existing `mocassin-solver` dependency for the future run path; the inspection path
-  calls `mocassin-msl`/`mocassin-rng` directly and does not call the placeholder solver.
+- The CLI keeps its `mocassin-solver` dependency for the 19A run path; the dry-run inspection path calls
+  `mocassin-msl`/`mocassin-rng` directly, and `--validate-only` calls the solver's phase-0/phase-1 validator.
 - `Package` is not `Sync`; keep one package per thread/process, and a future batch worker opens its own
   package/connection.
 
@@ -333,8 +334,8 @@ Compiled model + parameterization + job template
 Simulation package (.msl, immutable SQLite)
         │  job id + CLI args
         ▼
-Rust solver (mocassin-sim) ──► job folder: run.mcs/prerun.mcs, solver.json, logs
-        │  collect (reads job folders)
+Rust solver (mocassin-sim) ──► shard: <p>-run.mcs/<p>-prerun.mcs, <p>-solver.json, <p>- logs
+        │  collect (reads shards)
         ▼
 Results store (.msr, SQLite) ──► .NET evaluation API ──► tables/plots/CSV/JSON
         │

@@ -151,6 +151,20 @@ impl InitPhase {
     }
 }
 
+/// The result of the phase-0/phase-1 `--validate-only` check.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ValidationOutcome {
+    /// The package/job/resume binding passed the phase-0 memory plan and phase-1 input validation.
+    Valid,
+    /// The resume is already complete.
+    AlreadyCompleted {
+        /// The completed state's Monte Carlo step count.
+        mcs: u64,
+        /// The job's total goal at completion.
+        total_goal: u64,
+    },
+}
+
 /// The result of a context initialization.
 #[derive(Debug)]
 pub enum InitOutcome {
@@ -268,6 +282,24 @@ impl SimulationContext {
         cancel: Option<&AtomicBool>,
     ) -> Result<InitOutcome, ContextError> {
         build::initialize_with(job, options, cancel, &mut ())
+    }
+
+    /// Runs the phase-0 memory plan and phase-1 input/resume validation only.
+    ///
+    /// This is the `--validate-only` entry point. It does not build the lattice, links, clusters, energy, pools,
+    /// or jump status, and it does not run the engine-only resume checks; a [`ValidationOutcome::Valid`] result is
+    /// therefore not a guarantee that [`SimulationContext::initialize`] or the KMC engine will succeed.
+    ///
+    /// # Errors
+    ///
+    /// Returns a [`ContextError`] for an unrepresentable package (exit 12), a numerical/internal failure (exit
+    /// 13), a set cancellation flag (exit 15), or a resume binding mismatch (exit 12).
+    pub fn validate(
+        job: JobPackage,
+        options: &ContextOptions,
+        cancel: Option<&AtomicBool>,
+    ) -> Result<ValidationOutcome, ContextError> {
+        build::validate_with(job, options, cancel)
     }
 
     /// Sets the selectability of one `(environment, particle)` after a state change.
@@ -664,7 +696,8 @@ mod tests {
     use super::build::initialize_with;
     use super::{
         CANCEL_STRIDE, CancelProbe, ContextError, ContextOptions, InitOutcome, InitPhase,
-        PhaseObserver, SimulationContext,
+        NormalizationState, PhaseObserver, ResumePhase, ResumeState, SimulationContext,
+        ValidationOutcome,
     };
 
     fn fixture_job(job_id: u32) -> JobPackage {
@@ -682,6 +715,83 @@ mod tests {
         fn observe(&mut self, phase: InitPhase) {
             self.0.push(phase);
         }
+    }
+
+    fn resume_from_context(context: &SimulationContext, phase: ResumePhase) -> ResumeState {
+        ResumeState {
+            phase,
+            model_signature: context.job.model.signature.clone(),
+            seed_hash: mocassin_rng::seed_hash(&context.job.seed),
+            job_id: context.job.job_id,
+            kind: context.job.kind,
+            lattice_size: context.job.lattice.lattice_size,
+            position_count: context.job.lattice.position_count,
+            particle_count: context.dimensions.pc(),
+            particles: context.lattice.particles().to_vec(),
+            counters: context.counters.per_particle.clone(),
+            cycles: context.counters.cycles,
+            mcs: context.counters.mcs,
+            simulated_time_s: context.time_s,
+            normalization: NormalizationState {
+                k_fix: context.normalization.k_fix,
+                k_auto: context.normalization.k_auto,
+                raw_max: context.normalization.raw_max,
+                k_norm: context.normalization.k_norm,
+            },
+            rng_state: context.rng.export_state(),
+            state_flags: 0,
+            mobile_positions: None,
+        }
+    }
+
+    #[test]
+    fn validate_only_accepts_a_fresh_job() {
+        let outcome = SimulationContext::validate(fixture_job(1), &ContextOptions::default(), None)
+            .expect("fresh validation");
+        assert_eq!(outcome, ValidationOutcome::Valid);
+    }
+
+    #[test]
+    fn validate_only_reports_a_completed_resume() {
+        let job = fixture_job(1);
+        let InitOutcome::Ready(context) =
+            SimulationContext::initialize(job.clone(), &ContextOptions::default(), None)
+                .expect("initializes")
+        else {
+            panic!("fresh context");
+        };
+        let resume = resume_from_context(&context, ResumePhase::Completed);
+        let options = ContextOptions {
+            resume: Some(resume),
+            ..ContextOptions::default()
+        };
+        assert!(matches!(
+            SimulationContext::validate(job, &options, None).expect("completed validation"),
+            ValidationOutcome::AlreadyCompleted { .. }
+        ));
+    }
+
+    #[test]
+    fn validate_only_rejects_a_resume_binding_mismatch() {
+        let job = fixture_job(1);
+        let InitOutcome::Ready(context) =
+            SimulationContext::initialize(job.clone(), &ContextOptions::default(), None)
+                .expect("initializes")
+        else {
+            panic!("fresh context");
+        };
+        let mut resume = resume_from_context(&context, ResumePhase::Run);
+        resume.seed_hash = "00".repeat(32);
+        let options = ContextOptions {
+            resume: Some(resume),
+            ..ContextOptions::default()
+        };
+        let error =
+            SimulationContext::validate(job, &options, None).expect_err("seed mismatch must fail");
+        assert!(matches!(
+            error,
+            ContextError::ResumeMismatch { what: "seed hash" }
+        ));
     }
 
     #[test]

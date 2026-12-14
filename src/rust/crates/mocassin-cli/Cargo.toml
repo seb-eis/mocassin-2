@@ -23,8 +23,21 @@ mocassin-msl.workspace = true
 mocassin-rng.workspace = true
 mocassin-types.workspace = true
 clap.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+ctrlc.workspace = true
+fs4.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
 
+[target.'cfg(unix)'.dependencies]
+signal-hook.workspace = true
+
 [dev-dependencies]
 rusqlite.workspace = true
+mocassin-state.workspace = true
+rmp-serde.workspace = true
+zstd.workspace = true
+
+[target.'cfg(unix)'.dev-dependencies]
+libc.workspace = true
