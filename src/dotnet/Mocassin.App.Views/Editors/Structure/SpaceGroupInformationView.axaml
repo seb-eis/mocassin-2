@@ -11,7 +11,7 @@
   </UserControl.Styles>
 
   <StackPanel Spacing="8">
-    <TextBlock Text="Space-group details" FontWeight="SemiBold" FontSize="{DynamicResource Mocassin.TitleFontSize}" />
+    <TextBlock Text="Space-group details" Classes="heading" />
 
     <Border Background="{DynamicResource Mocassin.CardBackground}"
             BorderBrush="{DynamicResource Mocassin.BorderBrush}"

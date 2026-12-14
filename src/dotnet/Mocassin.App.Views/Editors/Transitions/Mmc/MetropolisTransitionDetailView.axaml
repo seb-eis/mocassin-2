@@ -9,7 +9,7 @@
              x:DataType="vm:MetropolisTransitionDetailViewModel">
   <ScrollViewer x:Name="detailScroll" Classes="scroll-gutter-right" Background="Transparent">
     <StackPanel Spacing="10">
-      <TextBlock Text="MMC transition" FontWeight="SemiBold" FontSize="{DynamicResource Mocassin.TitleFontSize}" />
+      <TextBlock Text="MMC transition" Classes="heading" />
 
       <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="8">
         <TextBlock Text="Name" VerticalAlignment="Center" />

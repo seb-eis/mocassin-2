@@ -8,7 +8,7 @@
              x:DataType="vm:KineticTransitionDetailViewModel">
   <ScrollViewer x:Name="detailScroll" Classes="scroll-gutter-right" Background="Transparent">
     <StackPanel Spacing="10">
-      <TextBlock Text="KMC transition" FontWeight="SemiBold" FontSize="{DynamicResource Mocassin.TitleFontSize}" />
+      <TextBlock Text="KMC transition" Classes="heading" />
 
       <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="8">
         <TextBlock Text="Name" VerticalAlignment="Center" />

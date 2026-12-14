@@ -7,10 +7,7 @@
              x:DataType="vm:BuildingBlockDetailViewModel">
   <ScrollViewer Classes="scroll-gutter-right" Background="Transparent">
     <StackPanel Spacing="10">
-      <TextBlock Text="Default building block"
-                 FontWeight="SemiBold"
-                 FontSize="{DynamicResource Mocassin.TitleFontSize}"
-                 automation:AutomationProperties.Name="Building block detail" />
+      <TextBlock Text="Default building block" automation:AutomationProperties.Name="Building block detail" Classes="heading" />
 
       <Grid ColumnDefinitions="130,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6">
         <TextBlock Grid.Row="0" Text="Site" VerticalAlignment="Center" />

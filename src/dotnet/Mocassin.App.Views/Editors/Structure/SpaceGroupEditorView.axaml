@@ -12,7 +12,7 @@
   </UserControl.Styles>
 
   <StackPanel Spacing="8">
-    <TextBlock Text="Space group" FontWeight="SemiBold" FontSize="{DynamicResource Mocassin.TitleFontSize}" />
+    <TextBlock Text="Space group" Classes="heading" />
 
     <TextBox Text="{Binding SearchText, Mode=TwoWay}"
              PlaceholderText="Search by number, Hermann–Mauguin, Hall symbol, crystal system, axis, or origin"

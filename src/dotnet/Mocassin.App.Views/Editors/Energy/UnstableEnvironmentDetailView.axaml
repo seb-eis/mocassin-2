@@ -10,8 +10,7 @@
     <StackPanel Spacing="10">
       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
         <StackPanel Spacing="2">
-          <TextBlock Text="Unstable environment" FontWeight="SemiBold"
-                     FontSize="{DynamicResource Mocassin.TitleFontSize}" />
+          <TextBlock Text="Unstable environment" Classes="heading" />
           <TextBlock Text="{Binding SiteName, StringFormat='Site: {0}'}" Classes="caption" />
         </StackPanel>
         <TextBlock Grid.Column="1" Text="{Binding ModeText}" FontWeight="SemiBold" VerticalAlignment="Center" />
@@ -39,13 +38,13 @@
 
       <Grid ColumnDefinitions="120,160,*" RowDefinitions="Auto,Auto" RowSpacing="4" ColumnSpacing="8"
             IsVisible="{Binding IsCustomMode}">
-        <TextBlock Text="Cutoff (Å)" VerticalAlignment="Center" />
+        <TextBlock Text="Cutoff (Å)" VerticalAlignment="Center" TextWrapping="Wrap" />
         <TextBox Grid.Column="1" x:Name="cutoff"
                  Text="{Binding CutoffText, Mode=TwoWay}"
                  IsEnabled="{Binding CanEditForm}"
                  automation:AutomationProperties.Name="Unstable-environment cutoff" />
         <TextBlock Grid.Column="2" Text="Samples unstable–stable pairs only."
-                   Classes="caption" VerticalAlignment="Center" />
+                   Classes="caption" VerticalAlignment="Center" TextWrapping="Wrap" />
         <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2"
                    Text="{Binding CutoffError}"
                    IsVisible="{Binding HasCutoffError}"
@@ -58,12 +57,12 @@
                  automation:AutomationProperties.Name="Sampled unstable pairs" />
 
       <StackPanel Spacing="4" IsVisible="{Binding IsCustomMode}">
-        <TextBlock Text="Filters" FontWeight="SemiBold" />
+        <TextBlock Text="Filters" FontWeight="SemiBold" TextWrapping="Wrap" />
         <local:EnergyFilterTableView x:Name="filterSection" DataContext="{Binding Filters}" />
       </StackPanel>
 
       <Grid ColumnDefinitions="Auto,240,Auto,*" ColumnSpacing="8" IsVisible="{Binding HasCopySources}">
-        <TextBlock Text="Copy from" VerticalAlignment="Center" />
+        <TextBlock Text="Copy from" VerticalAlignment="Center" TextWrapping="Wrap" />
         <ComboBox Grid.Column="1"
                   ItemsSource="{Binding CopySources}"
                   SelectedItem="{Binding CopySource, Mode=TwoWay}"
@@ -87,7 +86,7 @@
           <local:EnergyRingDiagramControl DataContext="{Binding Ring}" />
         </Border>
         <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
-          <TextBlock Text="Radial shell" FontWeight="SemiBold" />
+          <TextBlock Text="Radial shell" FontWeight="SemiBold" TextWrapping="Wrap" />
           <TextBlock Text="{Binding Ring.SummaryText}" TextWrapping="Wrap"
                      automation:AutomationProperties.Name="Unstable radial shell summary" />
           <TextBlock Text="The numeric filter table is authoritative." Classes="caption" TextWrapping="Wrap" />

@@ -7,12 +7,10 @@
              x:DataType="vm:OccupationExchangeDetailViewModel">
   <ScrollViewer Classes="scroll-gutter-right" Background="Transparent">
     <StackPanel Spacing="10">
-      <TextBlock Text="Occupation exchange"
-                 FontWeight="SemiBold"
-                 FontSize="{DynamicResource Mocassin.TitleFontSize}" />
+      <TextBlock Text="Occupation exchange" Classes="heading" />
 
       <Grid ColumnDefinitions="130,*" RowDefinitions="Auto,Auto" RowSpacing="6">
-        <TextBlock Grid.Row="0" Text="Name" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="0" Text="Name" VerticalAlignment="Center" TextWrapping="Wrap" />
         <TextBox Grid.Row="0" Grid.Column="1"
                  x:Name="name"
                  Text="{Binding Name, Mode=TwoWay}"
@@ -27,7 +25,7 @@
       </Grid>
 
       <Grid ColumnDefinitions="130,*" RowDefinitions="Auto,Auto" RowSpacing="6">
-        <TextBlock Grid.Row="0" Text="Site" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="0" Text="Site" VerticalAlignment="Center" TextWrapping="Wrap" />
         <StackPanel Grid.Row="0" Grid.Column="1" Spacing="2">
           <TextBox Text="{Binding SitePicker.SearchText, Mode=TwoWay}"
                    PlaceholderText="Search stable sites"
@@ -54,7 +52,7 @@
       </Grid>
 
       <Grid ColumnDefinitions="130,*" RowDefinitions="Auto,Auto" RowSpacing="6">
-        <TextBlock Grid.Row="0" Text="Source particle" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="0" Text="Source" VerticalAlignment="Center" TextWrapping="Wrap" />
         <StackPanel Grid.Row="0" Grid.Column="1" Spacing="2">
           <TextBox Text="{Binding SourcePicker.SearchText, Mode=TwoWay}"
                    PlaceholderText="Search the site's particles"
@@ -81,7 +79,7 @@
       </Grid>
 
       <Grid ColumnDefinitions="130,*" RowDefinitions="Auto,Auto" RowSpacing="6">
-        <TextBlock Grid.Row="0" Text="Target particle" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="0" Text="Target" VerticalAlignment="Center" TextWrapping="Wrap" />
         <StackPanel Grid.Row="0" Grid.Column="1" Spacing="2">
           <TextBox Text="{Binding TargetPicker.SearchText, Mode=TwoWay}"
                    PlaceholderText="Search the site's particles"
@@ -108,17 +106,17 @@
       </Grid>
 
       <Grid ColumnDefinitions="130,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="6">
-        <TextBlock Grid.Row="0" Text="Site default" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="0" Text="Site default" VerticalAlignment="Center" TextWrapping="Wrap" />
         <TextBlock Grid.Row="0" Grid.Column="1"
                    x:Name="siteDefault"
                    Text="{Binding SiteDefaultText}"
                    automation:AutomationProperties.Name="Occupation-exchange site default" />
-        <TextBlock Grid.Row="1" Text="Charge delta" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="1" Text="Charge delta" VerticalAlignment="Center" TextWrapping="Wrap" />
         <TextBlock Grid.Row="1" Grid.Column="1"
                    x:Name="chargeDelta"
                    Text="{Binding ChargeDeltaText}"
                    automation:AutomationProperties.Name="Occupation-exchange charge delta" />
-        <TextBlock Grid.Row="2" Text="Usage" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="2" Text="Usage" VerticalAlignment="Center" TextWrapping="Wrap" />
         <TextBlock Grid.Row="2" Grid.Column="1"
                    x:Name="usage"
                    Text="{Binding UsageText}"

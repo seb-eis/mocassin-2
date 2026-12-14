@@ -18,9 +18,7 @@
     </Border>
 
     <StackPanel Spacing="4">
-      <TextBlock Text="Doping sequence"
-                 FontWeight="SemiBold"
-                 FontSize="{DynamicResource Mocassin.TitleFontSize}" />
+      <TextBlock Text="Doping sequence" Classes="heading" />
       <ItemsControl ItemsSource="{Binding Sequence.Rows}"
                     automation:AutomationProperties.Name="Doping sequence rows">
         <ItemsControl.ItemTemplate>
@@ -49,12 +47,10 @@
     </StackPanel>
 
     <StackPanel Spacing="6">
-      <TextBlock Text="Doping preview"
-                 FontWeight="SemiBold"
-                 FontSize="{DynamicResource Mocassin.TitleFontSize}" />
+      <TextBlock Text="Doping preview" Classes="heading" />
 
       <Grid ColumnDefinitions="130,*" RowDefinitions="Auto,Auto" RowSpacing="6">
-        <TextBlock Grid.Row="0" Text="Source template" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="0" Text="Source template" VerticalAlignment="Center" TextWrapping="Wrap" />
         <ComboBox Grid.Row="0" Grid.Column="1"
                   x:Name="previewTemplate"
                   ItemsSource="{Binding Preview.Templates}"
@@ -69,11 +65,11 @@
         <TextBlock Grid.Row="1" Grid.Column="1"
                    Text="No job templates in this project."
                    IsVisible="{Binding !Preview.HasTemplates}"
-                   Classes="caption" />
+                   Classes="caption" TextWrapping="Wrap" />
       </Grid>
 
       <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="6">
-        <TextBlock Text="Supercell" VerticalAlignment="Center" />
+        <TextBlock Text="Supercell" VerticalAlignment="Center" TextWrapping="Wrap" />
         <TextBox Grid.Column="1"
                  Text="{Binding Preview.SupercellA, Mode=TwoWay}"
                  Width="70"
@@ -145,19 +141,19 @@
         </ItemsControl.ItemTemplate>
       </ItemsControl>
 
-      <TextBlock Text="Applications" FontWeight="SemiBold" />
+      <TextBlock Text="Applications" FontWeight="SemiBold" TextWrapping="Wrap" />
       <TextBlock Text="{Binding Preview.RequestEchoText}"
                  Classes="caption"
                  automation:AutomationProperties.Name="Doping preview request echo" />
       <Grid ColumnDefinitions="2*,55,70,70,70,70,70,80" ColumnSpacing="4">
-        <TextBlock Text="Doping" Classes="caption" />
-        <TextBlock Grid.Column="1" Text="Priority" Classes="caption" />
-        <TextBlock Grid.Column="2" Text="Fraction" Classes="caption" />
-        <TextBlock Grid.Column="3" Text="Requested" Classes="caption" />
-        <TextBlock Grid.Column="4" Text="Available" Classes="caption" />
-        <TextBlock Grid.Column="5" Text="Applied P" Classes="caption" />
-        <TextBlock Grid.Column="6" Text="Applied D" Classes="caption" />
-        <TextBlock Grid.Column="7" Text="Effective" Classes="caption" />
+        <TextBlock Text="Doping" Classes="caption" TextWrapping="Wrap" />
+        <TextBlock Grid.Column="1" Text="Priority" Classes="caption" TextWrapping="Wrap" />
+        <TextBlock Grid.Column="2" Text="Fraction" Classes="caption" TextWrapping="Wrap" />
+        <TextBlock Grid.Column="3" Text="Requested" Classes="caption" TextWrapping="Wrap" />
+        <TextBlock Grid.Column="4" Text="Available" Classes="caption" TextWrapping="Wrap" />
+        <TextBlock Grid.Column="5" Text="Applied P" Classes="caption" TextWrapping="Wrap" />
+        <TextBlock Grid.Column="6" Text="Applied D" Classes="caption" TextWrapping="Wrap" />
+        <TextBlock Grid.Column="7" Text="Effective" Classes="caption" TextWrapping="Wrap" />
       </Grid>
       <ItemsControl ItemsSource="{Binding Preview.Applications}"
                     automation:AutomationProperties.Name="Doping preview applications">
@@ -179,7 +175,7 @@
         </ItemsControl.ItemTemplate>
       </ItemsControl>
 
-      <TextBlock Text="Remaining populations" FontWeight="SemiBold" />
+      <TextBlock Text="Remaining populations" FontWeight="SemiBold" TextWrapping="Wrap" />
       <ItemsControl ItemsSource="{Binding Preview.RemainingPopulations}"
                     automation:AutomationProperties.Name="Doping preview remaining populations">
         <ItemsControl.ItemTemplate>
@@ -212,9 +208,9 @@
                    automation:AutomationProperties.Name="Doping preview neutrality" />
       </Grid>
 
-      <TextBlock Text="Job count" FontWeight="SemiBold" />
+      <TextBlock Text="Job count" FontWeight="SemiBold" TextWrapping="Wrap" />
       <Grid ColumnDefinitions="130,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="4">
-        <TextBlock Text="Simulation" VerticalAlignment="Center" />
+        <TextBlock Text="Simulation" VerticalAlignment="Center" TextWrapping="Wrap" />
         <ComboBox Grid.Row="0" Grid.Column="1"
                   x:Name="previewSimulation"
                   ItemsSource="{Binding Preview.Simulations}"
@@ -228,17 +224,17 @@
         </ComboBox>
         <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="12">
           <StackPanel Orientation="Horizontal" Spacing="4">
-            <TextBlock Text="Default" Classes="caption" />
+            <TextBlock Text="Default" Classes="caption" TextWrapping="Wrap" />
             <TextBlock Text="{Binding Preview.JobCountDefaultText}"
                        automation:AutomationProperties.Name="Doping job-count default" />
           </StackPanel>
           <StackPanel Orientation="Horizontal" Spacing="4">
-            <TextBlock Text="Effective" Classes="caption" />
+            <TextBlock Text="Effective" Classes="caption" TextWrapping="Wrap" />
             <TextBlock Text="{Binding Preview.JobCountEffectiveText}"
                        automation:AutomationProperties.Name="Doping job-count effective" />
           </StackPanel>
           <StackPanel Orientation="Horizontal" Spacing="4">
-            <TextBlock Text="Total" Classes="caption" />
+            <TextBlock Text="Total" Classes="caption" TextWrapping="Wrap" />
             <TextBlock Text="{Binding Preview.JobCountTotalText}"
                        automation:AutomationProperties.Name="Doping job-count total" />
           </StackPanel>

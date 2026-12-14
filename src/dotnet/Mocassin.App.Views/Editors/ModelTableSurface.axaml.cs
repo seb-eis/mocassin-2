@@ -215,16 +215,36 @@ internal sealed partial class ModelTableSurface : UserControl
             var column = columns[index];
             var active = ReferenceEquals(viewModel.Table.SortColumn, column)
                 || viewModel.Table.SortColumn == column;
-            var indicator = active ? viewModel.Table.SortDescending ? " ▼" : " ▲" : string.Empty;
+            var headerText = new TextBlock
+            {
+                Text = column.Header,
+                TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis,
+                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+            };
+            var indicator = new TextBlock
+            {
+                Text = active ? viewModel.Table.SortDescending ? "▼" : "▲" : string.Empty,
+                IsVisible = active,
+                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+                Margin = new Thickness(2, 0, 0, 0),
+            };
+            var headerContent = new Grid
+            {
+                ColumnDefinitions = new ColumnDefinitions("*,Auto"),
+            };
+            Grid.SetColumn(headerText, 0);
+            Grid.SetColumn(indicator, 1);
+            headerContent.Children.Add(headerText);
+            headerContent.Children.Add(indicator);
             var button = new Button
             {
-                Content = column.Header + indicator,
+                Content = headerContent,
                 Focusable = false,
                 IsTabStop = false,
                 IsEnabled = column.IsSortable,
                 Classes = { "model-column-header" },
             };
-            AutomationProperties.SetName(button, $"{column.Header} column header");
+            AutomationProperties.SetName(button, $"{column.AccessibleHeaderText} column header");
             button.Click += (_, _) =>
             {
                 viewModel.Table.SortBy(column);

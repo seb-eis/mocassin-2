@@ -191,14 +191,17 @@
               BorderThickness="{DynamicResource Mocassin.BorderThickness}"
               CornerRadius="{DynamicResource Mocassin.RadiusCard}"
               Padding="{DynamicResource Mocassin.RegionPadding}">
-        <Grid RowDefinitions="*,Auto">
-          <ContentControl x:Name="DetailHost" Content="{Binding Editor.Detail}" />
-          <TextBlock Grid.Row="1"
+        <Grid RowDefinitions="Auto,*">
+          <TextBlock x:Name="DetailMessageBlock"
                      Text="{Binding Editor.DetailMessage}"
                      IsVisible="{Binding Editor.DetailMessage, Converter={x:Static ObjectConverters.IsNotNull}}"
+                     FontSize="{DynamicResource Mocassin.SubtitleFontSize}"
+                     LineHeight="{DynamicResource Mocassin.SubtitleLineHeight}"
                      TextWrapping="Wrap"
-                     Foreground="{DynamicResource Mocassin.ForegroundMutedBrush}"
+                     Foreground="{DynamicResource Mocassin.ForegroundBrush}"
+                     Margin="0,0,0,8"
                      automation:AutomationProperties.Name="Editor selection explanation" />
+          <ContentControl Grid.Row="1" x:Name="DetailHost" Content="{Binding Editor.Detail}" />
         </Grid>
       </Border>
     </Grid>

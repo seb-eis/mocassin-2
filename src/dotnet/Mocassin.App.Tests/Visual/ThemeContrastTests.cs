@@ -1,8 +1,13 @@
 // SPDX-License-Identifier: MIT
 
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Styling;
+using Avalonia.VisualTree;
+using Mocassin.App.ViewModels.Dialogs;
+using Mocassin.App.ViewModels.Dialogs.Requests;
+using Mocassin.App.Views.Dialogs;
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Settings;
 using Mocassin.App.Views.Theming;
@@ -21,6 +26,7 @@ public sealed class ThemeContrastTests
             ["Mocassin.ChromeBackground"] = ("#1E1E1E", "#F3F3F3"),
             ["Mocassin.WorkspaceBackground"] = ("#252526", "#FFFFFF"),
             ["Mocassin.CardBackground"] = ("#2D2D30", "#F3F3F3"),
+            ["Mocassin.InsetBackground"] = ("#1E1E1E", "#FFFFFF"),
             ["Mocassin.BorderBrush"] = ("#3C3C3C", "#E0E0E0"),
             ["Mocassin.InputBackground"] = ("#3C3C3C", "#FFFFFF"),
             ["Mocassin.InputBorderBrush"] = ("#3C3C3C", "#CECECE"),
@@ -291,6 +297,7 @@ public sealed class ThemeContrastTests
 
                 Assert.Equal(ThemeVariant.Dark, Application.Current!.RequestedThemeVariant);
                 Assert.Equal("#000000", Hex(ResolveColor("Mocassin.ChromeBackground", ThemeVariant.Dark)));
+                Assert.Equal("#000000", Hex(ResolveColor("Mocassin.InsetBackground", ThemeVariant.Dark)));
                 Assert.Equal("#FFD700", Hex(ResolveColor("Mocassin.BorderBrush", ThemeVariant.Dark)));
                 Assert.Equal("#FFFFFF", Hex(ResolveColor("Mocassin.ForegroundBrush", ThemeVariant.Dark)));
                 Assert.Equal("#000000", Hex(ResolveColor("Mocassin.OnAccentBrush", ThemeVariant.Dark)));
@@ -541,6 +548,125 @@ public sealed class ThemeContrastTests
         {
             AssertAtLeast("#007ACC", surface, 3.0);
         }
+    }
+
+    [Fact]
+    public Task InsetListBoxStyleIncludesChoiceDialogAndFlushListsStayTransparent() =>
+        HeadlessSession.DispatchAsync(
+            () =>
+            {
+                var cases = new[]
+                {
+                    (new AppSettings { Theme = ThemeSelection.Light }, "#FFFFFF", "#E0E0E0", 1d),
+                    (new AppSettings { Theme = ThemeSelection.Dark }, "#1E1E1E", "#3C3C3C", 1d),
+                    (
+                        new AppSettings { Theme = ThemeSelection.Dark, HighContrast = true },
+                        "#000000",
+                        "#FFD700",
+                        2d),
+                };
+                foreach (var (settings, background, border, thickness) in cases)
+                {
+                    new AvaloniaThemeApplier().Apply(settings);
+                    var list = new ListBox { Width = 120, Height = 80 };
+                    var window = new Window { Width = 160, Height = 120, Content = list };
+                    window.Show();
+                    HeadlessSession.Pump(window);
+                    try
+                    {
+                        Assert.Equal(
+                            Color.Parse(background),
+                            Assert.IsAssignableFrom<ISolidColorBrush>(list.Background).Color);
+                        Assert.Equal(
+                            Color.Parse(border),
+                            Assert.IsAssignableFrom<ISolidColorBrush>(list.BorderBrush).Color);
+                        Assert.Equal(new Thickness(thickness), list.BorderThickness);
+                    }
+                    finally
+                    {
+                        window.Close();
+                    }
+                }
+
+                new AvaloniaThemeApplier().Apply(
+                    new AppSettings { Theme = ThemeSelection.Light });
+                var dialog = new ChoiceDialogView
+                {
+                    DataContext = new ChoiceDialogViewModel(
+                        new ChoiceDialogRequest(
+                            "Choose",
+                            "Choose one",
+                            [new DialogChoice("one", "One", IsDefault: true)])),
+                };
+                var dialogWindow = new Window { Width = 400, Height = 300, Content = dialog };
+                dialogWindow.Show();
+                HeadlessSession.Pump(dialogWindow);
+                try
+                {
+                    var list = dialogWindow.GetVisualDescendants().OfType<ListBox>().Single();
+                    Assert.Equal(
+                        Color.Parse("#FFFFFF"),
+                        Assert.IsAssignableFrom<ISolidColorBrush>(list.Background).Color);
+                }
+                finally
+                {
+                    dialogWindow.Close();
+                }
+
+                var flush = new ListBox
+                {
+                    Width = 120,
+                    Height = 80,
+                    Background = Brushes.Transparent,
+                    BorderThickness = new Thickness(0),
+                };
+                var flushWindow = new Window { Width = 160, Height = 120, Content = flush };
+                flushWindow.Show();
+                HeadlessSession.Pump(flushWindow);
+                try
+                {
+                    Assert.Equal(Colors.Transparent, Assert.IsAssignableFrom<ISolidColorBrush>(flush.Background).Color);
+                    Assert.Equal(new Thickness(0), flush.BorderThickness);
+                }
+                finally
+                {
+                    flushWindow.Close();
+                }
+            });
+
+    [Fact]
+    public void InsetSurfaceTextAndMatrixPairsMeetTheContractFloor()
+    {
+        // Nested list/filter/offset surface text.
+        AssertAtLeast("#D4D4D4", "#1E1E1E", 4.5);
+        AssertAtLeast("#FFFFFF", "#1E1E1E", 4.5);
+        AssertAtLeast("#9D9D9D", "#1E1E1E", 4.5);
+        AssertAtLeast("#333333", "#FFFFFF", 4.5);
+        AssertAtLeast("#1F1F1F", "#FFFFFF", 4.5);
+        AssertAtLeast("#6F6F6F", "#FFFFFF", 4.5);
+
+        // Matrix cell, header, selection, barrier, and invalid states.
+        AssertAtLeast("#D4D4D4", "#2D2D30", 4.5);
+        AssertAtLeast("#FFFFFF", "#2D2D30", 4.5);
+        AssertAtLeast("#333333", "#F3F3F3", 4.5);
+        AssertAtLeast("#1F1F1F", "#F3F3F3", 4.5);
+        AssertAtLeast("#FFFFFF", "#094771", 4.5);
+        AssertAtLeast("#1F1F1F", "#CCE5FF", 4.5);
+        AssertAtLeast("#CCA700", "#3A2F12", 4.5);
+        AssertAtLeast("#A15C00", "#FFF4CE", 4.5);
+        AssertAtLeast("#F48771", "#3A1D1D", 4.5);
+        AssertAtLeast("#A1260D", "#FDECEA", 4.5);
+    }
+
+    [Fact]
+    public void RadialDiagramLinePairsMeetTheNonTextFloor()
+    {
+        AssertAtLeast("#9D9D9D", "#2D2D30", 3.0);
+        AssertAtLeast("#6F6F6F", "#F3F3F3", 3.0);
+        AssertAtLeast("#E0E0E0", "#000000", 3.0);
+        AssertAtLeast("#4DA6FF", "#2D2D30", 3.0);
+        AssertAtLeast("#005A9E", "#F3F3F3", 3.0);
+        AssertAtLeast("#FFFFFF", "#000000", 3.0);
     }
 
     private static Color ResolveColor(string key, ThemeVariant variant)

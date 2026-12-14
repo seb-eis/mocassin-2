@@ -7,12 +7,10 @@
              x:DataType="vm:DopingDetailViewModel">
   <ScrollViewer Classes="scroll-gutter-right" Background="Transparent">
     <StackPanel Spacing="10">
-      <TextBlock Text="Doping"
-                 FontWeight="SemiBold"
-                 FontSize="{DynamicResource Mocassin.TitleFontSize}" />
+      <TextBlock Text="Doping" Classes="heading" />
 
       <Grid ColumnDefinitions="130,*" RowDefinitions="Auto,Auto" RowSpacing="6">
-        <TextBlock Grid.Row="0" Text="Name" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="0" Text="Name" VerticalAlignment="Center" TextWrapping="Wrap" />
         <TextBox Grid.Row="0" Grid.Column="1"
                  x:Name="name"
                  Text="{Binding Name, Mode=TwoWay}"
@@ -27,7 +25,7 @@
       </Grid>
 
       <Grid ColumnDefinitions="130,*" RowDefinitions="Auto,Auto" RowSpacing="6">
-        <TextBlock Grid.Row="0" Text="Priority" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="0" Text="Priority" VerticalAlignment="Center" TextWrapping="Wrap" />
         <TextBox Grid.Row="0" Grid.Column="1"
                  x:Name="priority"
                  Text="{Binding PriorityText, Mode=TwoWay}"
@@ -42,7 +40,7 @@
       </Grid>
 
       <Grid ColumnDefinitions="130,*" RowDefinitions="Auto,Auto" RowSpacing="6">
-        <TextBlock Grid.Row="0" Text="Primary exchange" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="0" Text="Primary" VerticalAlignment="Center" TextWrapping="Wrap" />
         <StackPanel Grid.Row="0" Grid.Column="1" Spacing="2">
           <TextBox Text="{Binding PrimaryPicker.SearchText, Mode=TwoWay}"
                    PlaceholderText="Search occupation exchanges"
@@ -78,7 +76,7 @@
                 automation:AutomationProperties.Name="Doping charge compensation" />
 
       <Grid ColumnDefinitions="130,*" RowDefinitions="Auto,Auto" RowSpacing="6">
-        <TextBlock Grid.Row="0" Text="Dependent exchange" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="0" Text="Dependent" VerticalAlignment="Center" TextWrapping="Wrap" />
         <StackPanel Grid.Row="0" Grid.Column="1" Spacing="2">
           <TextBox Text="{Binding DependentPicker.SearchText, Mode=TwoWay}"
                    PlaceholderText="Search occupation exchanges"
@@ -113,20 +111,20 @@
       </Grid>
 
       <Grid ColumnDefinitions="130,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6">
-        <TextBlock Grid.Row="0" Text="Primary Δq" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="0" Text="Primary Δq" VerticalAlignment="Center" TextWrapping="Wrap" />
         <TextBlock Grid.Row="0" Grid.Column="1"
                    Text="{Binding PrimaryDeltaText}"
                    automation:AutomationProperties.Name="Doping primary charge delta" />
-        <TextBlock Grid.Row="1" Text="Dependent Δq" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="1" Text="Dependent Δq" VerticalAlignment="Center" TextWrapping="Wrap" />
         <TextBlock Grid.Row="1" Grid.Column="1"
                    Text="{Binding DependentDeltaText}"
                    automation:AutomationProperties.Name="Doping dependent charge delta" />
-        <TextBlock Grid.Row="2" Text="Required ratio" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="2" Text="Required ratio" VerticalAlignment="Center" TextWrapping="Wrap" />
         <TextBlock Grid.Row="2" Grid.Column="1"
                    Text="{Binding RatioText}"
                    TextWrapping="Wrap"
                    automation:AutomationProperties.Name="Doping required compensation ratio" />
-        <TextBlock Grid.Row="3" Text="Usage" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="3" Text="Usage" VerticalAlignment="Center" TextWrapping="Wrap" />
         <TextBlock Grid.Row="3" Grid.Column="1"
                    Text="{Binding UsageText}"
                    automation:AutomationProperties.Name="Doping usage" />

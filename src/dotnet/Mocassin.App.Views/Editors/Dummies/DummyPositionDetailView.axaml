@@ -7,14 +7,8 @@
   <ScrollViewer Classes="scroll-gutter-right" Background="Transparent">
     <StackPanel Spacing="10">
       <StackPanel Orientation="Horizontal" Spacing="8">
-        <TextBlock Text="{Binding MarkerGlyph}"
-                   FontSize="{DynamicResource Mocassin.TitleFontSize}"
-                   Foreground="{DynamicResource Mocassin.AccentBrush}"
-                   automation:AutomationProperties.Name="Dummy position marker" />
-        <TextBlock Text="Dummy position"
-                   FontWeight="SemiBold"
-                   FontSize="{DynamicResource Mocassin.TitleFontSize}"
-                   VerticalAlignment="Center" />
+        <TextBlock Text="{Binding MarkerGlyph}" Foreground="{DynamicResource Mocassin.AccentBrush}" automation:AutomationProperties.Name="Dummy position marker" Classes="heading" />
+        <TextBlock Text="Dummy position" VerticalAlignment="Center" Classes="heading" TextWrapping="Wrap" />
       </StackPanel>
       <TextBlock Text="{Binding Explanation}"
                  Classes="caption"
@@ -22,25 +16,25 @@
                  automation:AutomationProperties.Name="Dummy position explanation" />
 
       <Grid ColumnDefinitions="120,180,36,*" ColumnSpacing="6" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6">
-        <TextBlock Grid.Row="0" Text="Name" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="0" Text="Name" VerticalAlignment="Center" TextWrapping="Wrap" />
         <TextBox Grid.Row="0" Grid.Column="1"
                  x:Name="name"
                  Text="{Binding Name, Mode=TwoWay}"
                  IsEnabled="{Binding CanEditForm}"
                  automation:AutomationProperties.Name="Dummy position name" />
 
-        <TextBlock Grid.Row="1" Text="Fractional a" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="1" Text="Fractional a" VerticalAlignment="Center" TextWrapping="Wrap" />
         <TextBox Grid.Row="1" Grid.Column="1"
                  x:Name="fractional"
                  Text="{Binding FieldA, Mode=TwoWay}"
                  IsEnabled="{Binding CanEditForm}"
                  automation:AutomationProperties.Name="Dummy fractional a" />
-        <TextBlock Grid.Row="2" Text="Fractional b" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="2" Text="Fractional b" VerticalAlignment="Center" TextWrapping="Wrap" />
         <TextBox Grid.Row="2" Grid.Column="1"
                  Text="{Binding FieldB, Mode=TwoWay}"
                  IsEnabled="{Binding CanEditForm}"
                  automation:AutomationProperties.Name="Dummy fractional b" />
-        <TextBlock Grid.Row="3" Text="Fractional c" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="3" Text="Fractional c" VerticalAlignment="Center" TextWrapping="Wrap" />
         <TextBox Grid.Row="3" Grid.Column="1"
                  Text="{Binding FieldC, Mode=TwoWay}"
                  IsEnabled="{Binding CanEditForm}"
