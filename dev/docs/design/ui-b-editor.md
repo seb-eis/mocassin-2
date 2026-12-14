@@ -4,7 +4,8 @@
 - **Branch:** `change/ui-b-editor`, based on `main` `a7d7be3664668a46d3a757ad04a2f2ff4dba3794`
 - **Extras:** `design-review`
 - **Scope:** one reviewable change covering the Package B editor-usability items from the UI audit. No model,
-  compiler, diagnostic, contract, or dependency change.
+  compiler, format, public-API, diagnostic-contract, or dependency change; the UI development contracts are
+  updated to describe the editor behaviour changed here.
 - **Working inputs:** the shared UI audit (`/workspace/.tmp/ui-audit.md`, not committed), the three UI development
   contracts, specifications 24A/24B/25, and the current editor views, view models, and tests.
 
@@ -39,9 +40,12 @@ Validation, read-only, undo/redo, and accessibility behaviour is preserved; ever
 - **No model, compiler, Core, Contracts, CLI, or Rust change.** No `ProjectEditor`/validator/format/diagnostic
   change and no new public API. Sites/Dummies duplicate and the doping default use existing typed operations; the
   overlap and compensation rules remain exactly as the Core validator states them.
-- **Package A owns shell/global interactions and the shared context-menu mechanism.** Package B adds no context
-  menu, menu item, gesture, palette entry, tooltip system, or shell navigation change. The visible list action
-  rows bind the existing shared commands; Package A can bind those same commands in its context menus.
+- **Package A owns shell/global interactions and the shared context-menu mechanism.** Package A owns the
+  `EditableListAction`/`ListActions` descriptor types and `EditableListContextMenu` behavior. Package B adds no
+  context-menu code, menu item, gesture, palette entry, tooltip system, or shell navigation change; it owns the
+  per-surface action set/order and visible button row and consumes A's descriptor types once they land (§4.1,
+  §10). Required merge order: Package A's mechanism lands on `main` first; Package B does not introduce parallel
+  `EditableListAction`/`ListActions`/context-menu types.
 - **Package C owns theme/contrast/typography and the site 2D preview.** Package B does not touch
   `Palette.axaml`, `HighContrast.axaml`, `Density.axaml`, `ShellStyles.axaml` tokens, matrix/surface contrast,
   heading line height/descender clipping, the structure-summary box, the void-particle information placement, or
@@ -53,7 +57,7 @@ Validation, read-only, undo/redo, and accessibility behaviour is preserved; ever
 
 | Audit item | Decision | Where |
 | --- | --- | --- |
-| List action placement/set, all surfaces | Shared selection-card action row **Add / Remove / Duplicate** directly under the row list, content-height list, 4 px gap; filter lists use a horizontal **Add / Remove / Duplicate** row above the header/list; nested editable lists move their action row directly under their list; dual-list membership transfer stays unchanged; read-only lists keep disabled buttons. | §4.1 |
+| List action placement/set, all surfaces | Shared selection-card action row **Add / Remove / Duplicate** directly under the row list, content-height list, 4 px gap; filter lists use a horizontal **Add / Remove / Duplicate** row above the header/list; nested editable lists move their action row directly under their list; dual-list membership transfer stays unchanged; the Default building block uses the same shared row with its three buttons disabled; non-editable preview lists keep current controls. Canonical action-list contract and ownership frozen in §4.1. | §4.1 |
 | Particles bulk charge | Delete the action bar card/view-model and the bulk-charge commands/state/parsing; keep multi-select and bulk delete. | §4.2 |
 | Redundant searches | Remove the search text boxes from occupation exchanges (site/source/target), dopings (primary/dependent), chain positions (group), KMC chain picker, and MMC chain picker; keep the site particle-set and state-change donor/acceptor searches (not in the audit list). | §4.3 |
 | KMC Auto-fill and Use site | Remove both features from view and view model; keep Add/Insert/Remove/Derive/Refresh and expression entry; move the path action row directly under the path list. | §4.4 |
@@ -61,9 +65,9 @@ Validation, read-only, undo/redo, and accessibility behaviour is preserved; ever
 | MMC "Legal same site exchange" notice | Remove the success notice and its explanation properties; same-site remains accepted with no warning/error. | §4.5 |
 | State changes "Derived facts" empty state | Show a `none` badge entry when no derived fact exists, through a display list that keeps the raw derived-fact list intact. | §4.6 |
 | Dopings charge-compensation default | A new doping selects a compatible opposing dependent exchange when one exists and sets `ChargeCompensation = true`; when none exists it creates an uncompensated doping so the Core-valid add still works. | §4.7 |
-| Doping preview layout | Two columns: preview controls (and the job-count simulation selector) on the left, actual preview output (sequence, applications, remaining populations, charges/neutrality, job-count results) on the right; the wide applications table gets a horizontal-scroll gutter when its columns exceed the right column. | §4.7 |
+| Doping preview layout | Two equal columns: preview controls (and the job-count simulation selector) on the left, actual preview output (sequence, applications, remaining populations, charges/neutrality, job-count results) on the right; left controls are responsive/wrapping with no fixed widths so they fit at 510/684/1400 editor widths; the wide applications table gets a horizontal-scroll gutter when its columns exceed the right column. | §4.7 |
 | Doping horizontal splitter gap | Remove the extra grid row spacing around the horizontal splitter row so the realized master/auxiliary gap is the 5 px splitter track (comparable to the 4 px vertical card/splitter gap), not 13 px; the top-stack gap stays 4 px. | §4.7 |
-| Validation console path/message balance | Header and rows share a column policy with `Message = *` and `Path = *` (equal share of the flexible width; source/severity/code stay fixed); path is no longer a 150 px fixed column. | §4.8 |
+| Validation console path/message balance | Header and rows share a column policy with `Message = *` and `Path = *` (equal share of the flexible width; source/severity/code stay fixed) and matching horizontal content insets/gutter; path is no longer a 150 px fixed column. | §4.8 |
 | Unstable radial-shell heading (routed from Package C) | Move the `Radial shell` heading above the diagram in the unstable detail, matching the stable environment; package C keeps only the contrast restyle and does not own the layout move. | §4.9 |
 
 ## 4. Detailed design
@@ -74,8 +78,9 @@ Validation, read-only, undo/redo, and accessibility behaviour is preserved; ever
 domain editors built on `ModelEditorViewModel`):
 
 - The selection card keeps the table surface (header, search/filter row, virtualized row list) and replaces the
-  lone `AddButton` footer with one horizontal action row containing, in order, **Add**, **Remove**, **Duplicate**.
-  It is inside the selection card, one `EditorCardGap` (4 px) below the list, and left-aligned.
+  lone `AddButton` footer with one horizontal action row containing, in order, **Add**, **Remove**, **Duplicate**;
+  Doping appends its existing **Move up** and **Move down** commands after Duplicate (§4.7 and the contract table
+  below). It is inside the selection card, one `EditorCardGap` (4 px) below the list, and left-aligned.
 - The list is **content-height up to the available card height**: with a short list the row viewport takes the
   rows' height and the action row sits immediately under the rows instead of at the bottom of a tall card; with
   more rows than fit, the row viewport fills the remaining card height and scrolls (virtualization and the
@@ -97,8 +102,10 @@ domain editors built on `ModelEditorViewModel`):
   flagged by the existing overlap validation until its coordinates are edited; no coordinate is silently
   changed. `DummiesEditorViewModel` gains a `DuplicateCore` that copies name (unique), fractional position, and
   marker through `AddDummyPosition`. Both are one undo entry and select the new row. All other master editors
-  already implement add/remove/duplicate; `DefaultBuildingBlockEditorViewModel` stays read-only with disabled
-  buttons.
+  already implement add/remove/duplicate. `DefaultBuildingBlockEditorViewModel` uses the same shared selection
+  card and renders the same visible Add/Remove/Duplicate row with all three buttons disabled (its
+  `CanAdd`/`IsReadOnlyObject` predicates already disable the commands); it is not left with the old Add-only
+  footer.
 - Keep one button set and one placement helper in the shared document view; the editor action-bar card
   (`ActionBarCard`) is removed with bulk charge.
 
@@ -109,10 +116,11 @@ domain editors built on `ModelEditorViewModel`):
   directly above the filter list (above the column-header row, left-aligned). Existing commands, names
   (`Add interaction filter`, etc.), keyboard scope, and validity rules are unchanged.
 - **Cluster offsets** (`ClusterDetailView.axaml`): keep the "Offsets" heading; move the action row from above the
-  list to directly under the list, horizontal, ordered Add, Remove, Duplicate, Up, Down (commands unchanged).
-- **Chain positions** (`TransitionChainDetailView.axaml`): keep the heading; move Add, Remove, Up, Down from
-  above the list to directly under the list. No Duplicate is added because a chain position is a pattern/index
-  slot with a derived role, and duplicating a group slot is not a supported operation.
+  list to directly under the list, horizontal, ordered Add, Remove, Duplicate, Move up, Move down (commands
+  unchanged; labels follow the shared action descriptors).
+- **Chain positions** (`TransitionChainDetailView.axaml`): keep the heading; move Add, Remove, Move up, Move
+  down from above the list to directly under the list. No Duplicate is added because a chain position is a
+  pattern/index slot with a derived role, and duplicating a group slot is not a supported operation.
 - **KMC reference path** (`KineticTransitionDetailView.axaml`): move the path action row (Add, Insert, Remove,
   Derive, Refresh) from above the list to directly under the list. No Duplicate because a duplicate point is a
   repeated-point validation error (`TRN014`).
@@ -120,21 +128,54 @@ domain editors built on `ModelEditorViewModel`):
   `StateChangeGroupDetailView.axaml`): these are two-list membership transfer editors, not selection lists. The
   directional `Add →` / `← Remove` / move buttons stay between the source and ordered-member lists; no per-list
   Add/Remove/Duplicate footer and no member duplicate (duplicate member ids are invalid) is introduced.
-- **Read-only/non-editable lists** (Default building block, P1 orbit/whole-structure rows, site-energy invalid
-  entries, matrices) keep their current controls; they are not converted to an editable action row.
+- **Non-editable preview lists** (P1 orbit/whole-structure rows, site-energy invalid entries, matrices) keep their
+  current controls; they are not converted to an editable action row. The Default building block is **not** in
+  this excluded group: it is a read-only-by-nature master-detail table and keeps the shared disabled action row
+  specified above.
 - **Sites and dopings tables** use the shared selection-card action row like every master-detail document.
-- **Package A coordination:** Package A's design owns the shared `EditableListAction`/`ListActions` descriptor and
-  the `EditableListContextMenu` mechanism; each owning editor/list view model exposes the same action descriptors
-  the visible row renders from. Package B does not add a second action list or any context-menu XAML. Package B
-  updates the affected `ListActions`/descriptors it owns (Sites/Dummies duplicate, filter/cluster/chain/KMC lists,
-  and the removed bulk-charge/KMC features) and presents the visible buttons in the canonical order **Add, Remove,
-  Duplicate** followed by any domain-specific commands (Up/Down, Insert/Derive/Refresh) so the visible set and
-  context menu cannot drift. `Show usages` remains a toolbar/navigation action, not part of the three-button list
-  row. Package A's main-table/context-menu action order should be reconciled to this same set during integration.
+  Doping additionally binds its existing `MoveUpCommand`/`MoveDownCommand` to visible `Move up`/`Move down`
+  buttons after Duplicate, matching spec 25B2, the lattice guide, and Package A's Doping list actions.
+
+#### 4.1.1 Frozen list-action contract and ownership
+
+One contract resolves the Package A/B overlap. Package A owns the `EditableListAction` record and
+`ListActions`/`EditableListContextMenu` types and context-menu presentation; Package B owns the per-surface action
+set/order and the visible button presentation. Each list-owning view model exposes one ordered `ListActions`
+list; the visible button row and the context menu render **the same list in the same order** (command
+`CanExecute` disables entries in both). There is no separate visible-only descriptor list and no action outside
+`ListActions` in the row. `Show usages` is **not** in `ListActions`; it remains the existing editor-toolbar action
+only, and Package A's main-table context menu does not include it.
+
+| Surface (list owner) | `ListActions` / visible-row order |
+| --- | --- |
+| Main master-detail tables: Particles, Particle sets, Sites, Dummies, State changes, State-change groups, Transition chains, KMC transitions, MMC transitions, Unstable environments, Clusters, Default building block, Occupation exchanges | `Add`, `Remove`, `Duplicate` |
+| Dopings main table | `Add`, `Remove`, `Duplicate`, `Move up`, `Move down` |
+| Stable/unstable filter list (`EnergyFilterTableView`) | `Add`, `Remove`, `Duplicate` |
+| Cluster offsets | `Add`, `Remove`, `Duplicate`, `Move up`, `Move down` |
+| Chain positions | `Add`, `Remove`, `Move up`, `Move down` |
+| KMC reference path | `Add`, `Insert`, `Remove`, `Derive`, `Refresh` |
+| Particle-set project-particles source / ordered members | `Add to set` / `Remove`, `Move up`, `Move down` |
+| State-change-group project-changes source / ordered members | `Add to group` / `Remove`, `Move up`, `Move down` |
+| Default building block main table | `Add`, `Remove`, `Duplicate` (all disabled through the existing command predicates) |
+
+The removed Auto-fill source-site list is not surfaced in `ListActions` (Package A already excludes it); the
+removed Use-site and search controls disappear from views and have no `ListActions` entry.
+
+**Sequencing and owners:** Package A's implementation (Owner: Package A builder) must update its frozen
+`ListActions` orders/sets to this table before merging: main table `Add, Remove, Duplicate` (no `Show usages`),
+Doping `Add, Remove, Duplicate, Move up, Move down`, cluster `Add, Remove, Duplicate, Move up, Move down`; KMC path
+keeps `Add, Insert, Remove, Derive, Refresh` as in this table. The Lead owns sequencing: Package A's
+`EditableListAction`/`ListActions`/`EditableListContextMenu` mechanism lands on `main` first; Package B then
+rebases and consumes those types, updates `ListActions` for every touched surface, and never introduces its own
+descriptor types or context-menu code. Package B may implement non-list-action items before A lands, but any
+visible row rendered from `ListActions` waits for A's mechanism; if that dependency is unavailable at
+implementation time, stop and report to the lead rather than duplicating the mechanism.
 
 **Behaviour preservation tests** cover read-only buttons, blocked deletes, one-entry undo/redo, keyboard
-gestures, named controls, and the one-tab-stop list. The selection-card footer naming in the interaction/visual
-contracts is updated to the action row and the extended Tab order.
+gestures, named controls, and the one-tab-stop list. `DefaultBuildingBlockTests` adds a view assertion that the
+shared Add/Remove/Duplicate buttons are rendered in order under the list and all three are visible and disabled.
+The selection-card footer naming in the interaction/visual contracts is updated to the action row and the
+extended Tab order.
 
 ### 4.2 Particles — remove bulk charge
 
@@ -236,22 +277,37 @@ combo remains present and enabled, and selecting an option still reaches the sam
 
 **Two-column preview (`DopingEditorAuxiliaryView.axaml`):**
 
-- The edit-error banner stays full width at the top. Below it, a two-column `Grid` with
-  `ColumnDefinitions="2*,3*"` and a 16 px gap:
+- The edit-error banner stays full width at the top. Below it, a two-column `Grid` with equal columns
+  (`ColumnDefinitions="*,*"`), `ColumnSpacing="16"`, and `MinWidth="0"` on both columns:
   - **Left — preview controls:** source template selector and its no-template caption; supercell A/B/C; the
     per-doping fraction inputs; the job-count simulation selector (a selectable control, labelled as the
     job-count scope); input error; Compile to preview / Preview / Cancel and preview status.
   - **Right — actual preview:** the doping sequence (read-only), preview diagnostics, Applications table,
     remaining populations, positions/charges/neutrality, and the job-count results plus job-count diagnostics.
+- **Left controls are responsive; no control has a fixed width wider than a narrow column.** Each label sits
+  above its field (no fixed 130/180 px label columns); the template and simulation ComboBoxes stretch to the column
+  width; supercell A/B/C use a three-star `Grid` (`*,*,*`, 6 px spacing) rather than fixed 70 px boxes; each
+  fraction row is a vertical label + full-width TextBox (no fixed 180/120 px row); the action buttons use a
+  `WrapPanel` and the status/error text wraps on its own line. At the real editor widths (684 px at 1200×800,
+  510 px at 900×600, and 1400 px direct): after 12 px card padding each side and the 20 px scroll gutter the
+  auxiliary content is 640/466/1356 px, so the equal columns are 312/225/670 px wide; the supercell fields are
+  ~100/71/219 px and every fraction/template field spans its column. Every control stays visible, unclipped, and
+  editable at all three widths.
 - The read-only application table keeps its columns and automation names; because its fixed columns can exceed
   the right column at the recorded centre width, it is wrapped in a non-focusable horizontal `ScrollViewer`
   with the standard `scroll-gutter-bottom` so no value is clipped at 900×600 or 1200×800. The auxiliary card's
   vertical `scroll-gutter-right` wrapper, row minima, splitter, and all existing automation names/read-only
   behaviours stay.
-- Tests: a headless layout test at 1400×1000 (and a 1200×800 check) asserts the named controls column is left of
-  the named results column, controls and results overlap in the vertical band (not stacked), all existing
-  control/output automation names remain, and the application table's horizontal scroll surface/ gutter keeps
-  its content reachable. `DopingAccessibilityTests` continues to name-check every interactive control and text
+- **Tests (real-width evidence):** a headless parameterized layout test runs the doping document at explicit
+  editor widths 684, 510, and 1400 (direct view in a window sized to each width) and through the real shell at
+  1200×800 (measured ~684 px editor), 900×600 (~510 px editor), and 1400×900 (~792 px editor). At every width it
+  asserts: the named controls column is left of the named results column and they overlap vertically; every
+  left-column interactive control's realized bounds lie inside the left column (within 1 px) and left of the right
+  column's left edge; controls are effectively visible and enabled and their realized widths/heights are positive
+  (supercell fields non-trivial width, fraction/template fields near full column width); the named automation
+  names survive; and the applications table's horizontal scroll surface/gutter keeps its content reachable.
+  Typing into the fraction and supercell fields in the narrowest (510) layout still updates the view-model text,
+  proving editability. `DopingAccessibilityTests` continues to name-check every interactive control and text
   alternative.
 
 **Horizontal splitter gap (`ModelEditorDocumentView.axaml`/`.cs`):**
@@ -269,12 +325,20 @@ combo remains present and enabled, and selecting an option still reaches the sam
 
 ### 4.8 Validation console column balance
 
-- `ProblemsView.axaml`: define one shared column policy for the header row and the item row; replace the
-  header's fixed `Path Width="150"` and row's `150` with a flexible `Path` column equal to `Message`:
-  `Severity 60 | Code 70 | Message * | Path * | Source 80` (same definitions in header and row). At the default
-  console width both flexible columns receive equal width (the path column is no longer fixed at 150 px, about
-  225 px each at 1200); at the 900×600 minimum both remain positive and aligned. The header and row columns are
-  test-pinned equal, with path width > 150 px at 1280 and header/row alignment at both widths.
+- `ProblemsView.axaml`/`.cs`: define one shared column policy for the header and the item rows and apply it to
+  both: `Severity 60 | Code 70 | Message * | Path * | Source 80`, replacing the fixed 150 px `Path` with an
+  equal flexible share. Header and row cells are built/applied from the same policy (for example one internal
+  column-definition list in the view or view-model, not two independent XAML numbers) so widths cannot drift.
+- **Reconcile horizontal insets/gutter, not only column widths.** Use one console content inset for the filter
+  row, header container, and `Entries` list (`Margin="12,0,12,0"` left/right); keep `scroll-gutter-right` on the
+  list and the global item padding. The header's inner content is inset by the same tokens as a realized row
+  (`Mocassin.ItemPadding` left/right and `Mocassin.ScrollGutterRight` right, computed from the resources in the
+  view code-behind or a shared header/row container), and the header bottom margin stays 4 px. The realized
+  left/right edges and column boundaries of header cells and row cells therefore coincide even though the row
+  list owns the scroll gutter and item padding. At the default console width Message and Path receive equal
+  width (about 225 px each at 1200); at 900×600 both remain positive and aligned. Tests assert: header/row cell
+  left and width equal within 1 px at 1280 and 900×600; Message and Path widths equal; path > 150 px at 1280;
+  row content stays outside the scrollbar (existing gutter contract).
 - No shell region, layout fraction, console tab, filter, sorting, navigation, help, or context-menu behaviour
   changes. `ProblemsView.axaml` is also flagged in the conflict map because Package C may touch console
   typography/contrast.
@@ -311,8 +375,9 @@ commands are used during iteration and `./tools/verify.sh all --require` runs on
 
 | Area | Test file / test (new or changed) | Assertion / red evidence |
 | --- | --- | --- |
-| Shared list action row | `EditorCardLayoutTests` updated/new tests | Add/Remove/Duplicate present in order directly under the row list within one card gap; short list keeps action row near rows, not card bottom; long list fills/scrolls; new actions named and command-bound; no ActionBarCard; red before: only Add at bottom. |
-| Shared tab/keyboard/read-only | `EditorKeyboardTests`, `EditorReadOnlyTests` updated | Tab from list visits enabled Add → Remove → Duplicate then detail; disabled read-only/building-block/void paths skip/disable; Ctrl+N/D/Delete unchanged; red before: only Add footer. |
+| Shared list action row | `EditorCardLayoutTests` updated/new tests | Add/Remove/Duplicate present in order directly under the row list within one card gap; short list keeps action row near rows, not card bottom; long list fills/scrolls; new actions named and command-bound; Doping shows Move up/down after Duplicate; no ActionBarCard; red before: only Add at bottom. |
+| Shared tab/keyboard/read-only | `EditorKeyboardTests`, `EditorReadOnlyTests` updated | Tab from list visits enabled Add → Remove → Duplicate (then Doping Move up/down when present) then detail; disabled read-only/building-block/void paths skip/disable; Ctrl+N/D/Delete unchanged; red before: only Add footer. |
+| Shared list-action contract | `EditorListActionContractTests` (new) + `DefaultBuildingBlockTests` view test | Every list surface's `ListActions` equals the frozen table order/set and the visible row renders the same ordered actions; `Show usages` is not in `ListActions`; Default building block renders visible disabled Add/Remove/Duplicate under its list; KMC path is Add/Insert/Remove/Derive/Refresh; red before: order/set mismatch and building block has Add-only footer. |
 | Sites/Dummies duplicate | `CellSiteEditorTests`, `DummyPositionTests` new tests | Duplicate creates a new id/unique name/copied fields as one undo entry and selects it; site overlap is flagged until coordinates change; red before: DuplicateCommand is a no-op. |
 | Particles bulk charge removal | `ParticleEditorTests` updated; view assertion in `EditorIntegrationTests`/`EditorCardLayoutTests` | No action bar/bulk-charge property/control; multi-select bulk delete still one undo entry; red before: ActionBar and "Bulk set charge" present. |
 | Filter/cluster/chain/KMC list placement | `EnergyStableEditorTests`/`EnergyClusterEditorTests` and `EditorListActionLayoutTests` (new) | Filter action row horizontal above the list; cluster/chain/KMC action rows directly under their lists; names/commands preserved; red before: beside/above lists. |
@@ -321,30 +386,73 @@ commands are used during iteration and `./tools/verify.sh all --require` runs on
 | MMC notice removal | `MetropolisTransitionEditorTests` updated | Rendered view has no legal-same-site notice; same-site selection has no error/warning and applies; red before: notice present/properties exist. |
 | State-change Derived facts | `StateChangeEditorTests` + view test updated | Empty derived facts display `none`; non-empty facts unchanged; raw `Badges` semantics preserved; red before: blank list. |
 | Doping compensation default | `DopingEditorTests` updated + fallback case in `DopingEditorGuardTests` | Compatible-pair Add sets compensation true and compatible dependent, one undo, detail checked; one-exchange project falls back to valid uncompensated Add; red before: unchecked/always false. |
-| Doping preview layout | `DopingLayoutTests`, `DopingAccessibilityTests` updated/new layout test | Controls column left of results column and vertically overlapping; sequence/results right; job-count selector left; applications table horizontally scrollable with gutter; names/text alternatives preserved; red before: single stacked column. |
+| Doping preview layout | `DopingLayoutTests`, `DopingAccessibilityTests` updated/new parameterized layout test | At editor widths 684/510/1400 (direct) and real shell 1200×800/900×600/1400×900: controls column left of results, vertically overlapping; every left interactive control contained in left column, left of right column, visible/enabled with positive usable width; typing fraction/supercell text works at 510; sequence/results right; job-count selector left; applications table horizontally scrollable with gutter; names/text alternatives preserved; red before: single stacked column with fixed-width controls overflowing. |
 | Doping splitter gap | `DopingLayoutTests` updated | Master/aux auxiliary realized gap is 5 px (≤6), top-stack gap remains 4 px; existing rows/minima/drag/keyboard/scroll assertions pass; red before: 13 px gap. |
-| Validation console balance | `ValidationSurfaceRenderTests` or new `ProblemsLayoutTests` | Header/row column definitions and realized widths equal; Message and Path share flexible width; path > 150 at 1280; aligned at 900×600; red before: fixed 150 path. |
+| Validation console balance | `ValidationSurfaceRenderTests` or new `ProblemsLayoutTests` | Header/row cell left and width equal within 1 px at 1280 and 900×600 (including matching content insets/gutter); Message and Path share flexible width; path > 150 at 1280; row content outside scrollbar; red before: fixed 150 path and 12/4/20 px inset mismatch. |
 | Unstable radial-shell heading | Existing unstable energy layout/render test (updated/new bounds assertion) | Heading bounds top precede ring diagram top and align with the diagram card; red before: heading sits beside the diagram. |
+| Screenshot baselines | `EnergyEditorScreenshotTests`, `ScreenshotTests` validation captures, plus affected `ModelEditorScreenshotTests`/`TransitionScreenshotTests` captures (see below) | Required baseline regeneration and green `AssertSimilar`/dimension checks; red before: validation/energy baselines exceed the 5 % changed-pixel tolerance. |
 | Preservation sweeps | Existing `EditorAccessibilityTests`, `LatticeAccessibilityTests`, `EnergyAccessibilityTests`, `*UndoTests`, `*ReadOnlyTests`, `TransitionEditorAcceptanceTests`, `LatticeEditorAcceptanceTests`, `DopingPreviewAcceptanceTests`, `ModelTable*` | All existing names, focus, undo/redo, read-only, blocked-delete, virtualized-table, and acceptance tests remain green; affected assertions are updated only for intentionally changed wording/controls. |
 
-The PR-medium screenshot tests currently assert capture dimensions rather than pixel similarity; layout changes
-are pinned by the headless geometry tests above. If the baseline workflow is run, only the affected captures
-(model editors, KMC path, energy filters, Validation console) need regeneration; no new screenshot test is
-required.
+### 6.1 Screenshot baseline evidence (required implementation step)
+
+The screenshot tests have two different comparison modes:
+
+- `ScreenshotTests` and `EnergyEditorScreenshotTests` call `AssertSimilar` with the repository's 5 % changed-pixel
+  threshold (a pixel changed when any RGB channel differs by more than 8; more than `width * height / 20`
+  changed pixels fails). They are PR-medium tests and run in `./tools/verify.sh all --require`, so the freeze
+  gate will fail unless their changed baselines are regenerated.
+- `ModelEditorScreenshotTests` and `TransitionScreenshotTests` currently compare only pixel dimensions, but their
+  captures still show changed editor surfaces and must be kept representative.
+
+Required affected baselines and tests:
+
+- `ScreenshotTests.TheValidationAndSettingsOverlaysHaveLightAndDarkBaselines` — required regeneration:
+  `light-validation.png`, `dark-validation.png` (the ProblemsView columns/insets changed). The settings
+  captures in the same method are unchanged if regenerated alongside.
+- `EnergyEditorScreenshotTests.TheEnergyEditorsHaveVisualBaselines` — required regeneration of all 15 baselines,
+  because the filter action-row placement, offsets action-row placement, and unstable radial-shell heading
+  changed: `energy-stable-light.png`, `energy-stable-dark.png`, `energy-stable-highcontrast.png`,
+  `energy-stable-filter-light.png`, `energy-stable-advisory-light.png`, `energy-stable-narrow-light.png`,
+  `energy-unstable-light.png`, `energy-unstable-dark.png`, `energy-unstable-highcontrast.png`,
+  `energy-unstable-narrow-light.png`, `energy-cluster-light.png`, `energy-cluster-dark.png`,
+  `energy-cluster-highcontrast.png`, `energy-cluster-narrow-light.png`, `energy-cluster-compiled-light.png`.
+- `ModelEditorScreenshotTests.TheModelEditorsHaveVisualBaselines` — regenerate the changed captures:
+  `particles-light/dark/highcontrast`, `sets-light/dark/highcontrast`, `sites-light/dark/highcontrast`,
+  `dummies-light/dark/highcontrast`, `sites-narrow-light` (list action rows/duplicate button set changed;
+  `structure-*` is unchanged).
+- `TransitionScreenshotTests.TheChainEditorHasVisualBaselines` — regenerate the changed captures:
+  `transition-chain-light/dark/highcontrast`, `kinetic-transition-light/dark/highcontrast`,
+  `kinetic-path-light/dark/highcontrast`, `mmc-transition-light/dark/highcontrast` (position/path action row
+  moves, removed auto-fill/use-site/search and same-site notice). Matrix/compile captures are unchanged in
+  content but share the test method's regeneration run.
+- No doping screenshot baseline test exists today; the two-column doping preview is pinned by the real-width
+  headless geometry/containment tests above.
+
+**Implementation step:** run the affected screenshot tests with `MOCASSIN_REGENERATE_VISUAL_BASELINES=1`
+(`dotnet test src/dotnet/Mocassin.App.Tests/Mocassin.App.Tests.csproj -c Release --filter ...` for each affected
+class/method), inspect the regenerated PNGs for the intended layout, commit them, then rerun the same tests
+without the variable and confirm `AssertSimilar`/dimension checks pass. Re-run once on the merged final tree if
+Package A or C changes shared baselines; the B builder owns the B-affected baseline updates shown above. The
+headless geometry tests stay the primary behavioural evidence; baseline regeneration is required acceptance
+evidence, not optional.
 
 ## 7. Documentation to update in the implementation change
 
 Normative pages (always-code; builder path, completion review):
 
 - `dev/docs/specifications/spec-24a-model-editors-particles-and-structure.md` — remove bulk set-charge from the
-  particle editor/test strategy; state the shared list action row (Add/Remove/Duplicate) and the kept
-  multi-select/bulk delete.
+  particle editor/test strategy; state the shared list action row (Add/Remove/Duplicate, including Sites/Dummies
+  duplicate and the disabled Default building block row) and the kept multi-select/bulk delete; update the
+  reference-picker description to distinguish the shared searchable picker (retained where a search box is shown)
+  from views that use only the drop-down and omit the search box.
 - `dev/docs/specifications/spec-24b-model-editors-transitions.md` — remove Use site, Auto-fill from sites, and
   the same-site explanation from scope/design/test strategy; record the reference-path layout, derived-facts
   `none`, redundant-search removal, and list action row.
 - `dev/docs/specifications/spec-25-model-editors-energy-lattice-simulations.md` — record filter action row
-  placement, doping compensation default, two-column preview, and the splitter gap in the implementation-status
-  and design/test sections as applicable.
+  placement, doping compensation default, responsive two-column preview, and the splitter gap in the
+  implementation-status and design/test sections as applicable.
+- `dev/docs/specifications/parity-matrix.md` — remove the stale "bulk charge" claim from the Particle/set editor
+  row (always-code; it must match the removed feature).
 - `dev/docs/specifications/README.md` (only if the status summary repeats a changed sentence; avoid unnecessary
   churn).
 - `dev/docs/development/ui-architecture.md` — update the particles/editor-framework, KMC, MMC, doping, search
@@ -358,29 +466,38 @@ Normative pages (always-code; builder path, completion review):
 
 User-facing docs:
 
-- `docs/user-guide/particles.md` — remove bulk charge from editor and read-only lists; mention the list actions.
+- `docs/user-guide/particles.md` — remove bulk charge from editor and read-only lists; mention the shared
+  Add/Remove/Duplicate list actions.
+- `docs/user-guide/structure.md` — add the shared Sites/Dummies Add/Remove/Duplicate action row, document that
+  Duplicate copies fields with a new id/unique name (a duplicated site's overlap is flagged until its
+  coordinates are edited), and note read-only disabling.
 - `docs/tutorials/ceria-kmc.md` and `docs/user-guide/transition-kmc.md` — replace Use site/Auto-fill instructions
-  with expression entry; keep Derive/preview guidance.
+  with expression entry; keep Derive/preview guidance. Also update `ceria-kmc.md` §8 ("Optional MMC check") to
+  remove the statement that the detail explains that the same-site exchange is legal; state only that a same-site
+  exchange is accepted without a warning/notice.
 - `docs/user-guide/transition-mmc.md`, `docs/user-guide/transitions.md` — remove "explains the same-site
   explanation" wording while keeping same-site legality.
-- `docs/user-guide/lattice.md` — note new dopings default to compensation when a compatible pair exists and the
-  two-column preview if described.
+- `docs/user-guide/lattice.md` — replace the stale "Doping sequence is the read-only card above the
+  master-detail surface" wording with the actual lower auxiliary region and two-column controls/results layout;
+  note new dopings default to compensation when a compatible pair exists, and the priority reorder buttons.
 
 ## 8. Shared-file coordination risk map
 
-| Path / test | Package B use | Coordination note |
-| --- | --- | --- |
-| `Editors/ModelEditorDocumentView.axaml(.cs)` | Action row, content-height list, splitter gap, remove ActionBarCard | Highest conflict risk: Package A may add list context menus/shared interactions here; Package C may touch card/typography styles. Package B makes only the layout/command changes above. |
-| `Editors/ModelTableSurface.axaml(.cs)` | If the list-height clamp lives here; list/drop-down behavior unchanged | Package A/context menus may touch `ModelTableSurface`; coordinate property names/tests. |
-| `Editors/Energy/EnergyFilterTableView.axaml` | Filter action row above list | Package A context menu may target filter list; Package C contrast/typography may touch `EnergyFilterTableView` surfaces. |
-| `Editors/Energy/Clusters/ClusterDetailView.axaml` | Offset action row below list | Package C contrast/typography; Package A context menu. |
-| `Editors/Transitions/Kmc/KineticTransitionDetailView.axaml` | Remove Auto-fill/Use site/search; point layout; action row | Package C contrast/typography in kinetic path; coordinate. |
-| `Editors/Transitions/Mmc/MetropolisTransitionDetailView.axaml` | Remove notice/search | Package C matrix contrast (not touched by B). |
-| `Editors/Transitions/Chains/TransitionChainDetailView.axaml` | Remove position search; move action row | Package C matrix contrast; no B matrix changes. |
-| `Editors/Lattice/DopingEditorAuxiliaryView.axaml` | Two-column preview | Package C contrast/typography; coordinate. |
-| `Editors/Lattice/DopingDetailView.axaml`, `OccupationExchangeDetailView.axaml` | Remove search boxes; action row shared | Package C contrast; no theme/token edits by B. |
-| `Consoles/ProblemsView.axaml` | Shared flexible Message/Path columns | Package C typography/contrast may touch this view; no shell/token edits by B. |
-| Shared tests (`EditorCardLayoutTests`, `EditorKeyboardTests`, `EditorReadOnlyTests`, `EditorIntegrationTests`, `EditorAccessibilityTests`, `DopingLayoutTests`, `KineticTransitionEditorTests`, `MetropolisTransitionEditorTests`, `StateChangeEditorTests`, `Energy*Tests`, `ValidationSurfaceRenderTests`) | Updated assertions | Package A/C may also update visual/accessibility/layout expectations; rebase/merge and keep the shared command/name contracts. |
+| Path / test | Package B use | Owner | Coordination note |
+| --- | --- | --- | --- |
+| `Editors/ModelEditorDocumentView.axaml(.cs)` | Action row, content-height list, splitter gap, remove ActionBarCard | B builder (layout); C builder (void detail/heading); A builder (context-menu/tooltip wiring) | Highest conflict risk: C moves `DetailMessage`/heading styles; A may wire tooltips/context menus. B makes only the layout/command changes above and preserves C/A edits on merge. |
+| `Editors/ModelTableSurface.axaml(.cs)` | List-height clamp; shared row/list behavior | B builder (if clamp lives here); A builder (context menus); C builder (header sort indicator/inset style) | Coordinate property names/tests; don't revert C's BuildHeader change. |
+| `Editors/Energy/EnergyFilterTableView.axaml` | Filter action row above list | B builder; A builder (context menu); C builder (inset/heading) | A context menu targets the filter list; C's list inset style must coexist. |
+| `Editors/Energy/Clusters/ClusterDetailView.axaml` | Offset action row below list | B builder; A builder; C builder | C heading/contrast; A context menu. |
+| `Editors/Energy/UnstableEnvironmentDetailView.axaml` | Radial-shell heading move | B builder | C keeps contrast restyle only; reconcile heading class with C. |
+| `Editors/Transitions/Kmc/KineticTransitionDetailView.axaml` | Remove Auto-fill/Use site/search; point layout; action row | B builder; A builder (context menu); C builder (heading/contrast) | Coordinate; don't revert C's heading class. |
+| `Editors/Transitions/Mmc/MetropolisTransitionDetailView.axaml` | Remove notice/search | B builder; C builder (heading/matrix contrast) | B does not touch matrix contrast. |
+| `Editors/Transitions/Chains/TransitionChainDetailView.axaml` | Remove position search; move action row | B builder; A builder; C builder | C matrix contrast/heading; no B matrix changes. |
+| `Editors/Lattice/DopingEditorAuxiliaryView.axaml` | Responsive two-column preview | B builder; C builder (heading classes/labels) | C's heading classes must survive B's two-column restructuring. |
+| `Editors/Lattice/DopingDetailView.axaml`, `OccupationExchangeDetailView.axaml` | Remove search boxes; action row shared | B builder; C builder (labels `Primary`/`Dependent`, `Source`/`Target`) | B must preserve C's shortened labels/accessibility names. |
+| `Consoles/ProblemsView.axaml`/`.cs` | Shared flexible Message/Path columns + aligned insets | B builder; C builder (typography/contrast if touched) | No shell/token edits by B. |
+| Shared list-action types (`EditableListAction`, `ListActions`, `EditableListContextMenu` and editor `ListActions` wiring) | Consumed by B; canonical set/order frozen in §4.1.1 | A builder (types/mechanism); B builder (per-surface set/order + visible row) | **Sequencing:** Lead requires A's mechanism on `main` first; A aligns its order/set to §4.1.1; B rebases, consumes and updates `ListActions`; B must not add parallel types. |
+| Shared tests (`EditorCardLayoutTests`, `EditorKeyboardTests`, `EditorReadOnlyTests`, `EditorIntegrationTests`, `EditorAccessibilityTests`, `DopingLayoutTests`, `DopingAccessibilityTests`, `DefaultBuildingBlockTests`, `KineticTransitionEditorTests`, `MetropolisTransitionEditorTests`, `StateChangeEditorTests`, `Energy*Tests`, `ValidationSurfaceRenderTests`, screenshot tests) | Updated assertions/baselines | B builder (B-affected); A/C builders (their own changes) | Rebase/merge and keep shared command/name/baseline contracts; B regenerates B-affected baselines listed in §6.1. |
 
 Package C's frozen design touches several of the same views for headings/tokens/labels while keeping layout
 structure out of scope: `ModelEditorDocumentView.axaml` (void `DetailMessage` top placement and heading styles),
@@ -398,23 +515,26 @@ editor suites.
 
 ## 9. Risks
 
-| Risk | Mitigation |
-| --- | --- |
-| List-height/action-row layout breaks virtualization or the 1,000-row test | Clamp the existing virtualized list's available height rather than replacing it; keep the header/search/list/actions structure and run `ModelTableSurfaceTests`, `EditorPerformanceTests`, and the long-list geometry guard. |
-| New shared action buttons regress read-only/blocked-delete/undo | Bind the existing commands only; extend read-only, blocked-delete, undo, and keyboard tests; no new parallel remove/duplicate semantics. |
-| Sites duplicate creates an overlapping site | Copy fields only through `AddCellSite`; existing overlap validation flags the copy until moved; test the inline overlap and one undo entry; never auto-shift coordinates. |
-| Doping compensation default cannot form a valid pair | Choose a compatible opposing dependent exchange when one exists and fall back to the Core-valid uncompensated shape otherwise; tests cover both paths; no validator change. |
-| Two-column preview clips at recorded widths | Equal/fixed-fitting column split with horizontal scroll gutter on the wide Applications table; geometry test at 1400 and 1200; preserve all automation names and text alternatives. |
-| Removed search boxes reduce focus stops/accessibility | Kept pickers remain keyboard-usable; tests check remaining controls are named and selection works; the picker framework stays intact for retained searches. |
-| Shared-file conflicts with Packages A/C | Table in §8; keep B edits limited to the listed layout/command surfaces and avoid theme/token/site-preview changes. |
+| Risk | Owner | Mitigation |
+| --- | --- | --- |
+| List-height/action-row layout breaks virtualization or the 1,000-row test | B builder | Clamp the existing virtualized list's available height rather than replacing it; keep the header/search/list/actions structure and run `ModelTableSurfaceTests`, `EditorPerformanceTests`, and the long-list geometry guard. |
+| New shared action buttons regress read-only/blocked-delete/undo | B builder | Bind the existing commands only; extend read-only, blocked-delete, undo, and keyboard tests; no new parallel remove/duplicate semantics. |
+| Sites duplicate creates an overlapping site | B builder | Copy fields only through `AddCellSite`; existing overlap validation flags the copy until moved; test the inline overlap and one undo entry; never auto-shift coordinates. |
+| Doping compensation default cannot form a valid pair | B builder | Choose a compatible opposing dependent exchange when one exists and fall back to the Core-valid uncompensated shape otherwise; tests cover both paths; no validator change. |
+| Two-column preview clips or leaves left controls unusable at recorded widths | B builder | Equal 1:1 columns with responsive/wrapping left controls (labels above fields, star supercell fields, full-width fraction fields, wrapping action/status row) and no fixed widths; horizontal scroll gutter on the wide Applications table; real-width containment/editability tests at 684/510/1400 and shell 1200×800/900×600/1400×900; preserve names/text alternatives. |
+| Removed search boxes reduce focus stops/accessibility | B builder | Kept pickers remain keyboard-usable; tests check remaining controls are named and selection works; the picker framework stays intact for retained searches. |
+| Screenshot baseline drift fails the freeze gate | B builder (B-affected); A/C builders (their captures); Lead coordinates merged-tree regeneration | Regenerate the affected `AssertSimilar` baselines and representative captures listed in §6.1 as a required step, rerun the tests without the regenerate variable, and re-run on the merged tree. |
+| Package A `ListActions` dependency/order mismatch blocks or duplicates the mechanism | Lead (sequencing); A builder (types/context menu + order/set update); B builder (visible row + per-surface descriptors) | Frozen contract in §4.1.1; A mechanism lands on `main` first and A aligns its order/set; B rebases, consumes A's types, and never adds parallel descriptor types; stop and report if unavailable. |
+| Shared-file conflicts with Packages A/C | Lead (merge order); B/A/C builders (their owned edits) | Table in §8; B keeps edits limited to the listed layout/command surfaces, preserves C's heading/token/label changes and A's mechanism, and re-runs shared editor suites after merging `main`. |
 
-## 10. Assumptions and open questions for the design reviewer
+## 10. Settled assumptions and cross-package decisions
 
-Settled assumptions (please flag if any contradicts the audit intent):
+Settled assumptions (no unresolved design questions; reviewer may flag if any contradicts the audit intent):
 
 1. "Directly under the list (not at the card bottom)" means the selection card does not stretch a short row list
    to the card bottom: the row viewport takes its content height up to the available card height, and the action
-   row follows it; overflowing lists fill and scroll as before.
+   row follows it; overflowing lists fill and scroll as before, and a bounded max height keeps virtualization
+   finite.
 2. "Charge compensation checked by default" is implemented with a valid compatible dependent exchange when one
    exists; a project with no opposing exchange falls back to the valid uncompensated shape because Core
    `LAT008`/`LAT009` reject the alternative and no model/validator change is in scope.
@@ -423,9 +543,16 @@ Settled assumptions (please flag if any contradicts the audit intent):
    removed.
 4. Chain-position and KMC-path nested lists keep their domain command sets (no Duplicate) and move their action
    row under the list; dual-list membership transfer remains as-is.
+5. The Default building block uses the shared selection-card action row with Add/Remove/Duplicate rendered but
+   disabled, and a view test pins it; it is not an unconverted list.
 
-Open coordination question: Package A's design defines shared `EditableListAction`/`ListActions` descriptors and
-the context-menu mechanism. Package B will render the visible row from the same descriptors/commands and keep the
-canonical visible order Add, Remove, Duplicate; Package A should confirm the context-menu action order/set is
-reconciled to match (including the main-table `Add/Remove/Duplicate` order and the removed KMC auto-fill list)
-and that `ListActions` ownership stays in the list-owning view models. Package B provides no context-menu code.
+Cross-package decisions and owners:
+
+| Decision | Owner | Resolution |
+| --- | --- | --- |
+| Canonical `ListActions`/visible row contract (§4.1.1), including `Show usages` exclusion, Doping/Cluster order, KMC `Add, Insert, Remove, Derive, Refresh`, and same-list rendering for context menu | Lead (decision/sequencing) | Frozen in §4.1.1; Package A updates its frozen design/implementation from `Add, Duplicate, Remove`/`Show usages` to this table before merge; Package B consumes it. |
+| `EditableListAction`/`ListActions`/`EditableListContextMenu` types and context-menu presentation | A builder | Package A implements/merges the mechanism first; B adds no duplicate types or context-menu code; B waits/rebases and updates `ListActions` per surface. |
+| Merge ordering and shared-file conflict resolution | Lead | A mechanism/main changes land first; C may land independently but B preserves C's heading/token/label edits; B merges/rebase after A/C and re-runs shared editor/screenshot suites on the merged tree. |
+| Visible row/set/placement and Doping reorder buttons | B builder | B renders the canonical row/actions from §4.1.1, adds Sites/Dummies duplicate, and keeps the Default building block row disabled; no context-menu code. |
+| Unstable radial-shell heading layout move | B builder (with C builder preserving contrast restyle) | B moves the heading above the diagram in `UnstableEnvironmentDetailView.axaml`; C does not change layout structure. |
+| Baseline regeneration | B builder (B-affected); A/C builders (their affected captures) | Required in implementation per §6.1; regenerate, inspect, rerun without env var; re-run on merged tree. |
