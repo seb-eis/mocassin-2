@@ -55,10 +55,11 @@ semantics:
    invent the compiled `modelSignature` required by a new template when an old project has model site energies
    and no template, this change is a clean break of the unreleased `schemaVersion = 1` shape: the old
    `model.siteEnergies` and `siteEnergyOverrides` properties are rejected as unknown fields, and all checked-in
-   fixtures and samples are updated to carry the old values in templates. `schemaVersion` stays `1` under the
-   existing pre-release convention; the normal version-bump and migration discipline begins with the first
-   released format. This ADR records the pre-release exception to ADR 0009's generic version-bump rule for this
-   non-additive correction.
+   fixtures, samples, and the embedded ceria starter asset
+   (`Mocassin.Packages/Projects/Templates/Assets/ceria.mocprj`) are updated to carry the old values in
+   templates. `schemaVersion` stays `1` under the existing pre-release convention; the normal version-bump and
+   migration discipline begins with the first released format. This ADR records the pre-release exception to
+   ADR 0009's generic version-bump rule for this non-additive correction.
 
 ## Consequences
 
@@ -86,11 +87,13 @@ semantics:
   `RemoveCellSiteAndEnergyReferences`/`RebaseEnergyReferences`), `SiteEnergyOverride`,
   `ParameterizationTemplate.SiteEnergyOverrides`, `ParameterizationTemplateEditor.SetSiteEnergyOverride`/
   `RemoveSiteEnergyOverride`, `ParameterizationLimits.SiteOverridesPerTemplate` (renamed
-  `SiteEnergiesPerTemplate`), `ParameterizationSummary.SiteEnergyOverrideCount` (renamed `SiteEnergyCount`), and
-  the `SiteEnergyOverride` editor/value-kind names are renamed or removed.
+  `SiteEnergiesPerTemplate`), `ParameterizationSummary.SiteEnergyOverrideCount` (renamed `SiteEnergyCount`),
+  the `SiteEnergyOverride` editor/value-kind names, the model-editor `siteEnergySet`/`siteEnergyEntry` domains,
+  and `ModelObjectRef.SiteEnergySet` are renamed or removed.
 - Existing projects with zero templates now build with all-zero site energies unless a template is selected;
-  fixtures and samples that need nonzero site energies must carry a template, while template-free samples such as
-  `ceria-kmc`, `ceria-temperature-sweep`, and the Step 13/14 package samples keep implicit-default coverage.
+  fixtures, samples, and the embedded ceria starter that need nonzero site energies carry a template, while
+  template-free samples such as `ceria-kmc`, `ceria-temperature-sweep`, and the Step 13/14 package samples keep
+  implicit-default coverage.
 
 ## Alternatives considered
 

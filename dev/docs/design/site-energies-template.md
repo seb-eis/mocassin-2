@@ -143,8 +143,10 @@ That placement is wrong for the same reasons pair and cluster energies are not i
      `samples/parameterizations/ceria-parameters.mocprj`,
      `samples/parameterizations/barium-zirconate-parameters.mocprj`, mirrored
      `tests/contracts/project-ceria.mocprj`, `project-barium-zirconate.mocprj`,
-     `project-energy-populated.mocprj`, and `project-ceria-validation-bad.mocprj`, plus the existing template
-     fixtures whose `siteEnergyOverrides` are renamed/merged:
+     `project-energy-populated.mocprj`, and `project-ceria-validation-bad.mocprj`, the embedded ceria starter
+     asset `src/dotnet/Mocassin.Packages/Projects/Templates/Assets/ceria.mocprj` (kept byte-identical to the
+     updated ceria sample, gaining the same parameterization template with its site energies and compiled
+     model signature), plus the existing template fixtures whose `siteEnergyOverrides` are renamed/merged:
      `project-parameterizations-populated.mocprj`, `project-chiral-p1.mocprj`,
      `project-parameterization-warning.mocprj`, and `tests/contracts/packages/19a-cli/19a-cli-source.mocprj`.
   2. **Template-free all-zero projects (implicit-default coverage).** Projects with no `model.siteEnergies` and
@@ -166,6 +168,16 @@ That placement is wrong for the same reasons pair and cluster energies are not i
     `template: null`. The `ClusterExpansionPayloadTests`/`ModelPayloadEncodingTests` helpers select the single
     project template when one exists (or accept a template-free sample), so payload/golden assertions stay
     value-preserving.
+  - **Embedded ceria starter.** `src/dotnet/Mocassin.Packages/Projects/Templates/Assets/ceria.mocprj` is the
+    third byte-identical copy of `samples/ceria/ceria.mocprj`/`project-ceria.mocprj`; it gains the same ceria
+    parameterization template (so `ProjectTemplateFactory.LoadAll` no longer fails the clean break and the
+    starter keeps `-0.5 eV` and the explicit `0` entry). `CreateProject` continues to replace only project
+    identity/seed/name/timestamps and copies the parameterization template content unchanged—including its
+    `ParameterizationId`, `CreatedUtc`, `modelSignature`, and `siteEnergies`—because template IDs are
+    project-scoped and the starter is an immutable asset. `ProjectTemplateTests` and
+    `NewProjectCommandTests.CeriaStarterMatchesTheAuthoredModel` prove the starter loads, validates, keeps the
+    model hash equal to the sample, and preserves the ceria template site energies; the asset is added to
+    `ProjectSchemaTests.fixturePaths` (and `FixturesUseTemplateSiteEnergies`).
 - **Data contracts.** Update §1 ordering/§1.3 signature note, §2.2 Energy (remove site energies; update hashes and
   energy sections), §2.3 Parameterization templates (field, sparse semantics, identities, canonical order,
   versioning/clean break, validation). The `.msl` payload contract, `energy.defect_background`, and signature
@@ -277,7 +289,8 @@ quantization/signature code; UI tests use the existing headless App host.
 | Behaviour | Named test(s) / evidence |
 | --- | --- |
 | Template JSON round-trip, canonical order, explicit zero, missing arrays, unknown fields | `TemplateSiteEnergyPersistenceTests.TemplateSiteEnergiesRoundTripCanonicalAndPreserveExplicitZero`; `TemplateSiteEnergyPersistenceTests.MissingSiteEnergiesLoadsEmpty`; `TemplateSiteEnergyPersistenceTests.LegacySiteEnergyOverridesIsRejected`; `ProjectJsonTests.ModelSiteEnergiesIsRejectedAsUnknownProperty` |
-| Schema/manifest | `ProjectSchemaTests.GeneratedSchemaRejectsModelSiteEnergiesAndAcceptsTemplateSiteEnergies`; `ProjectSchemaTests.FixturesUseTemplateSiteEnergies`; `verify.sh contracts` |
+| Schema/manifest | `ProjectSchemaTests.GeneratedSchemaRejectsModelSiteEnergiesAndAcceptsTemplateSiteEnergies`; `ProjectSchemaTests.FixturesUseTemplateSiteEnergies` (fixture list includes `src/dotnet/Mocassin.Packages/Projects/Templates/Assets/ceria.mocprj`); `verify.sh contracts` |
+| Ceria starter asset | `ProjectTemplateTests.EmbeddedCeriaModelMatchesTheAuthoredSample`; `ProjectTemplateTests.CeriaTemplateIsAModelStarterWithoutAJobTemplate`; `ProjectTemplateTests.CreateProjectChangesIdentitySeedNameAndTimestampsButNotTheModel`; `ProjectTemplateTests.CreateProjectPreservesCeriaParameterizationTemplateSiteEnergiesAndIdentity` (template ID/CreatedUtc/modelSignature/site energies preserved, project metadata refreshed); `NewProjectCommandTests.CeriaStarterMatchesTheAuthoredModel` (also asserts the created project carries the template with `-0.5 eV`/explicit `0`); `ProjectTemplateFactory.LoadAll` succeeds for both starters |
 | Structural validation | `TemplateSiteEnergyValidationTests.DuplicateSiteEnergyKeyIsPrm014`; `TemplateSiteEnergyValidationTests.OutOfRangeAndNonFiniteSiteEnergyIsPrm004`; `TemplateSiteEnergyValidationTests.SiteEntryLimitIsPrm013`; `EnergyDiagnosticCodeTests.RetiredSiteEnergyEnmCodesAreNotEmitted` |
 | Model/energy/document hashes and cache | `EnergyHashTests.ComputeEnergyIsInvariantToTemplateSiteEnergies`; `ProjectHasherTests.TemplateSiteEnergyEditChangesDocumentHashOnly`; `CompilationCacheTests.TemplateSiteEnergyEditReusesStructureRulesEncodingAndSigningCaches` (asserts cached keys reuse and the compiled model/JSON is byte-identical); `CompilationCacheTests.EncodingKeyReusesOnParameterizationEditAndMissesOnModelOrRuntimeEdit` (proves the narrowed key retains invalidation on model/runtime changes) |
 | Apply sparse default and owned positions | `ParameterizationSiteEnergyTests.TemplateSiteEnergiesAreCopiedToEveryOwnedPosition`; `ParameterizationSiteEnergyTests.MissingAndExplicitZeroAreDistinguishedInSummary`; `ParameterizationSiteEnergyTests.ImplicitDefaultBuildHasZeroSiteEnergies`; `ParameterizationSiteEnergyTests.VoidAndForbiddenParticlesStayZero` |
@@ -312,9 +325,9 @@ implementation change.
   to edit a selected template, with minimal template picker + create-template action under a parameterization
   surface; update the spec-24a usage index/site deletion contract and tests (model energy references remain
   blocking/cascaded; template entries are advisory and untouched); no full spec-26 workspace.
-- Fixtures/tests: apply the explicit value-preserving vs template-free migration rule, update the Step 11/13
-  package fixture builders to select the template, and prove golden summaries/signatures and implicit-default
-  coverage as listed in §6.
+- Fixtures/tests: apply the explicit value-preserving vs template-free migration rule (including the embedded
+  ceria starter asset and its schema/starter/CLI tests), update the Step 11/13 package fixture builders to select
+  the template, and prove golden summaries/signatures and implicit-default coverage as listed in §6.
 - Documentation: all affected normative specs/data-contracts (updated here at design freeze), published
   `docs/reference/project-format.md`, `docs/reference/energy.md`, `docs/reference/diagnostics.md`,
   `docs/user-guide/parameterization.md`, `docs/user-guide/energy.md`, UI docs, and
@@ -348,11 +361,13 @@ pair/group/chiral/rebase strategies; no spec-26 template workspace UI beyond the
 - **Diagnostic migration:** retiring `ENM014`–`ENM016` and reusing `PRM004`/`PRM008`/`PRM014` changes the
   reported code for authored site-energy errors; catalogue/docs/UI code mappings must change in the same slice.
 - **Fixture churn and package rebuilds:** every fixture/sample with the old section/template field follows the
-  explicit two-class rule; ceria/barium/step-11/step-13 gain or update templates preserving values while
-  template-free samples keep implicit-default coverage. The Step 11 and Step 13 package fixtures must switch to
-  selecting their template so `RebuildReproducesTheFixtureSummary` and the checked-in summaries/signatures stay
-  identical; tests relying on ceria's old implicit nonzero background select the template or use a template-free
-  copy for implicit-default assertions.
+  explicit two-class rule; ceria/barium/step-11/step-13 and the embedded ceria starter asset gain or update
+  templates preserving values while template-free samples keep implicit-default coverage. The embedded starter
+  must stay byte-identical to the ceria sample and pass `ProjectTemplateFactory.LoadAll`; `ProjectSchemaTests`
+  fixture coverage must include the asset. The Step 11 and Step 13 package fixtures must switch to selecting
+  their template so `RebuildReproducesTheFixtureSummary` and the checked-in summaries/signatures stay identical;
+  tests relying on ceria's old implicit nonzero background select the template or use a template-free copy for
+  implicit-default assertions.
 - **Cache-key scope:** the slice includes the `StageCacheKeys.Encoding` narrowing (document hash to canonical
   model hash). The cache test must prove both reuse on template site-energy edits and a miss on model/runtime
   edits so the key change does not weaken invalidation.

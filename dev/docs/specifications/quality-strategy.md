@@ -391,8 +391,10 @@ solver with the same binary, platform, package, and seed.
   all-zero; invalid targets warn (`PRM008`) and do not alter the table; old `model.siteEnergies`/
   `siteEnergyOverrides` are rejected. Value-preserving fixture migration moves the former model background (and
   merges the former template overrides, override wins) into templates on the ceria, barium-zirconate, Step 11
-  cluster-expansion, and Step 13 populated samples and mirrored contract fixtures, so each effective dense table
-  and parameterization signature matches the pre-change golden; samples without model site energies (ceria-kmc,
+  cluster-expansion, and Step 13 populated samples, the mirrored contract fixtures, and the embedded ceria
+  starter asset (`src/dotnet/Mocassin.Packages/Projects/Templates/Assets/ceria.mocprj`, kept byte-identical to
+  the ceria sample with the same parameterization template), so each effective dense table and parameterization
+  signature matches the pre-change golden; samples without model site energies (ceria-kmc,
   ceria-temperature-sweep, Step 13 centered, Step 14, etc.) remain template-free all-zero. The energy engine's
   site-energy/barrier test consumes the same table.
 - **Signature:** the six-field values-only projection is deterministic; same effective values from different
@@ -408,8 +410,10 @@ solver with the same binary, platform, package, and seed.
   post-compile call; `PRM007` is not registered.
 - **Project format:** the generated `project-v1.schema.json` accepts template `siteEnergies`, rejects
   `model.siteEnergies`/`siteEnergyOverrides` and other unknown fields; the `ProjectSchemaTests` fixture list
-  includes the updated `samples/parameterizations/*.mocprj` files and the mirrored value-preserving contract
-  fixtures; `tools/contracts/generate.py --check` and `verify.sh contracts` pass.
+  includes the updated `samples/parameterizations/*.mocprj` files, the mirrored value-preserving contract
+  fixtures, and the embedded ceria starter asset
+  `src/dotnet/Mocassin.Packages/Projects/Templates/Assets/ceria.mocprj`; `tools/contracts/generate.py --check`
+  and `verify.sh contracts` pass.
 - **Limits and safety:** oversized counts, strings, and applied tables fail with `PRM013` before allocation;
   arbitrary structurally valid template JSON produces diagnostics rather than an uncaught exception.
 - **Performance:** ceria create `< 20 ms`, apply + signature `< 50 ms`, and the synthetic 1,000-position case
@@ -542,8 +546,10 @@ solver with the same binary, platform, package, and seed.
   JSONL-only; `--quiet` suppression; `tests/contracts/events-v1.jsonl` acceptance.
 - **Inspect/verify:** valid, corrupt, truncated, and missing packages; `PKG` diagnostics; exit 0/1/3.
 - **New/compile:** blank and ceria templates produce valid projects with fresh identity and seed; the embedded
-  ceria template’s model hash equals the sample; `compile -o` writes a re-readable
-  `compiled-inspection-v1`; `CMP` errors exit 4.
+  ceria template’s model hash equals the sample and its parameterization template preserves the same
+  `modelSignature`/`siteEnergies` (template ID/`CreatedUtc` copied from the starter); `ProjectTemplateTests`
+  and `NewProjectCommandTests.CeriaStarterMatchesTheAuthoredModel` cover starter loading, validation, and
+  creation; `compile -o` writes a re-readable `compiled-inspection-v1`; `CMP` errors exit 4.
 - **Doctor:** a healthy CI run; injected runtime/SQLite/permission/disk/catalog/template failures; a missing
   solver is a warning; a configured broken solver is a failure. The process probe is faked in PR-fast tests.
 - **Clean:** `--dry-run` lists only; no file, folder, `.msl`, or `.msr` is removed; `--older-than` filters;

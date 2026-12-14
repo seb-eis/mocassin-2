@@ -353,8 +353,11 @@ stream.
 
 - **`new`.** Creates `<dir>/<name>.mocprj`; `-o` defaults to the current directory, created if missing. `blank` gives
   an empty valid project with a fresh UUIDv7, 32-byte hex seed, supplied name, and clock timestamps. `ceria` starts from
-  an embedded copy of the ceria model-definition sample (no job template), replacing identity/seed/name/timestamps; the
-  embedded asset's canonical model hash must equal the sample's (freshness test). The name is a display name and file
+  an embedded copy of the ceria sample including its parameterization template (no job template), replacing project
+  identity/seed/name/timestamps and copying the parameterization template content unchanged (template ID,
+  `CreatedUtc`, `modelSignature`, and `siteEnergies`; template IDs are project-scoped); the embedded asset's canonical
+  model hash must equal the sample's and its parameterization template must carry the same site energies (freshness
+  test). The name is a display name and file
   stem: trimmed, one `.mocprj` suffix stripped, empty values/separators/`..`/control/platform-invalid characters/
   length over 128 rejected (`CLI001`/2). The project is validated in memory (a template defect is `CLI007`/10), written
   to a temp file, and moved without overwrite (`CLI003` on collision); it never opens the editing lock.
@@ -509,7 +512,7 @@ directory while `compile`/`build` do not; the asymmetry is deliberate and docume
 | AOT regresses | Required local gate with a clean host and separate positive control; missing toolchain fails hard; only `linux-x64` proven |
 | Duplicate parser creeps back | The shared graph is the only parse path; no library references the parser |
 | `--force` destroys a good package before verification | Atomic publication and write-time self-checks; verification failure reports with the package left in place |
-| Ceria starter drifts | Embedded model hash equals the sample; freshness test |
+| Ceria starter drifts | Embedded model hash and parameterization template (`modelSignature`, `siteEnergies`) equal the sample; freshness test; `ProjectTemplateTests` and `NewProjectCommandTests.CeriaStarterMatchesTheAuthoredModel` |
 | Platform cancellation differences | Console cancel key everywhere, POSIX signal registration on Unix; Windows gate |
 | Report schema churn | One schema version per report; additive fields; generated schema tests |
 | Output-name path escape | Treated as a file-name stem; separators/`..` rejected |
