@@ -51,8 +51,10 @@ editors that author the underlying model (specs 24–25), solver execution (spec
   - table of occupation states (center plus surrounding particles) with energy;
   - symmetry-equivalent rows shown together;
   - filters and bulk fill.
-- **Site energy overrides:**
-  - a matrix like spec-25, with "override" badges and "reset to model".
+- **Site energies:**
+  - a matrix like spec-25 over the template's own `siteEnergies`, with template-edited/non-zero badges and
+    "clear to zero" (no model background or reset-to-model); the editor shares the same template picker and
+    create-template host introduced in the contract slice (ADR 0020).
 - **Transition rule frequencies:**
   - grouped by transition;
   - columns: rule id, S0/S1/S2, direction, frequency in Hz, flags, dependent count;
@@ -156,7 +158,7 @@ editors that author the underlying model (specs 24–25), solver execution (spec
 ## Interfaces and contracts
 
 - Parameterizations are project values with the project schema version and a model-signature binding; no separate
-  template envelope exists.
+  template envelope exists. Site energies are template-owned values (ADR 0020), not model data.
 - Rebase is explicit, diff-driven, and non-destructive until confirmed; it produces a migration report.
 - Job templates own collections, configs, overrides, dopings, optimizers, and seeds; the preview reports requested
   and applied counts.
@@ -167,7 +169,7 @@ editors that author the underlying model (specs 24–25), solver execution (spec
 
 ## Acceptance criteria
 
-- A parameterization can be created from the ceria model, edited, and applied.
+- A parameterization can be created from the ceria model, edited (including template site energies), and applied.
 - Stale signatures are visible and rebase produces a report.
 - Chiral pair values are edited once through the shared `EnergyId`; independent-value conflicts cannot occur.
 - Bulk fill/import/export work and validate.
@@ -186,7 +188,7 @@ editors that author the underlying model (specs 24–25), solver execution (spec
 | Template create | Sets/rules match the compiled model |
 | Signature | Current, stale, and incompatible states |
 | Rebase | Diff/report and strategy application |
-| Energy editors | Edit, filter, bulk, chiral linkage |
+| Energy editors | Edit, filter, bulk, chiral linkage; site energies edit the template and clear to zero |
 | Frequencies | Edit, scale, distribution |
 | Job templates | Collections/configs/overrides/optimizers |
 | Doping preview | Requested versus applied and charge balance |
@@ -196,7 +198,8 @@ editors that author the underlying model (specs 24–25), solver execution (spec
 
 ## Dependencies
 
-- Depends on spec-25 for the energy/lattice/simulation model values and spec-24 for the editor framework.
+- Depends on spec-25 for the energy/lattice/simulation model values, spec-24 for the editor framework, and spec-09
+  (ADR 0020) for template-owned site energies and the minimal template host.
 - Depends on the parameterization, job-template, supercell, and build pipeline libraries.
 - Constrains spec-28 (run monitoring consumes built packages/job folders) and spec-31 (release smoke tests build a
   package from the GUI or CLI).

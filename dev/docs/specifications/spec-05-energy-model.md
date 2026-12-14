@@ -4,18 +4,19 @@
 
 Let a user define the interaction model that the compiler samples into pair and cluster tables. The definition is
 geometric and symbolic; energy values are supplied later by parameterization templates. This specification fixes
-the environment, filter, cluster, and site-energy model, the derived pair-interaction identity, the cost preview,
-and the diagnostic set.
+the environment, filter, and cluster model, the site-energy slot/validity semantics, the derived pair-interaction
+identity, the cost preview, and the diagnostic set.
 
 ## Scope
 
-In scope: stable and unstable interaction environments, cutoff filters, multi-body clusters, site energies, cost
-previews, derived chiral pair identity, validation, editing, and the public energy query.
+In scope: stable and unstable interaction environments, cutoff filters, multi-body clusters, site-energy slot
+semantics (the numeric values are template-owned by spec-09), cost previews, derived chiral pair identity,
+validation, editing, and the public energy query.
 
 Out of scope:
 
 - compiled pair/cluster tables, occupation codes, and canonical indices (spec-08);
-- parameterization values, template creation, and chiral value binding (spec-09);
+- parameterization values, template creation, site-energy storage, and chiral value binding (spec-09);
 - the solver energy engine and total-lattice-energy convention (spec-15);
 - lattice, doping, and simulation definitions (spec-06);
 - the energy, cluster, and site-energy GUI editors;
@@ -33,7 +34,9 @@ Out of scope:
   distance, chirality flag, chiral partner, and energy entries.
 - `IGroupInteraction`: centre site plus 2–8 surrounding offsets (3–9 positions total), symmetry-reduced
   occupation-state energies. `GroupSize` counts the surrounding positions, not the centre.
-- `IDefectEnergy`: site × particle × energy in eV. These are the site energies.
+- `IDefectEnergy`: site × particle × energy in eV. These are the site energies; the original kept them inside the
+  stable environment/model, which is corrected by [ADR 0020](../adr/0020-site-energies-are-parameterization-values.md):
+  site energies are interchangeable numerical values owned by parameterization templates.
 - Limits: positions per stable environment warn 500 / max 5000; per unstable environment warn 100 / max 1000; group
   permutation count warn 500 / max 5000; pair/group energy −100..100 eV; group size 2..8.
 - Known issue: pair interactions between distinct sublattices can require asymmetric `A-B` versus `B-A` values, but the
@@ -55,33 +58,34 @@ public sealed record ModelDefinition
     StableEnvironment StableEnvironment { get; init; }
     ImmutableArray<UnstableEnvironment> UnstableEnvironments { get; init; }
     ImmutableArray<Cluster> Clusters { get; init; }
-    ImmutableArray<SiteEnergySet> SiteEnergies { get; init; }
 }
 ```
 
-- Persisted paths: `model.stableEnvironment`, `model.unstableEnvironments`, `model.clusters`, `model.siteEnergies`.
-- `ModelDefinitionJsonConverter` reads and writes the new sections; the `ProjectJsonContext` nested type is extended
-  in `Project/ProjectJson.cs`.
+- Persisted paths: `model.stableEnvironment`, `model.unstableEnvironments`, `model.clusters`. Site energies are
+  template-owned values persisted under `parameterizations[].siteEnergies` (spec-09); the model has no
+  `siteEnergies` section and no `SiteEnergySet`/`SiteEnergyEntry` records.
+- `ModelDefinitionJsonConverter` reads and writes the energy sections; the `ProjectJsonContext` nested type is
+  extended in `Project/ProjectJson.cs`. An old `model.siteEnergies` property is rejected as an unknown model property.
 - `ProjectJson.CanonicalizeModel` must:
   - replace a default/absent `StableEnvironment` with `StableEnvironment.Default`;
   - normalize default `ImmutableArray` values to empty arrays;
   - sort `UnstableEnvironments` by `SiteId`, and each environment's filters by `(Start, End, SiteAId, SiteBId)`;
-  - sort `Clusters` by `Id`, preserving each `OffsetVectors` definition order;
-  - sort `SiteEnergies` by `SiteId`, and each set's `Entries` by `ParticleId`.
+  - sort `Clusters` by `Id`, preserving each `OffsetVectors` definition order.
   `ProjectJsonConverter.Write` already replaces the model with `CanonicalizeModel`, and `ProjectStore.SaveAsync` uses
   that converter, so the sections are persisted rather than dropped.
-- `ProjectHasher.Compute` (model hash) and `ComputeDocument` therefore include the energy sections.
-  `ProjectHasher.ComputeEnergy(model)` hashes only the canonical energy projection (default environment, unstable
-  environments, clusters, site energies). It is the producer for the compiler's "energy model hash + structure hash"
-  cache key and is invariant to structure and transition edits.
+- `ProjectHasher.Compute` (model hash) and `ComputeDocument` include the model energy sections (and the document
+  includes parameterization templates). `ProjectHasher.ComputeEnergy(model)` hashes only the canonical energy
+  geometry projection (default environment, unstable environments, clusters). It is the producer for the compiler's
+  "energy model hash + structure hash" cache key and is invariant to structure, transition, and template
+  site-energy value edits.
 - A missing `stableEnvironment` loads `StableEnvironment.Default`: cutoff 1.0 Å, no filters. The default is omitted on
-  write when equal to the default, and empty `unstableEnvironments`, `clusters`, and `siteEnergies` arrays are omitted
-  when empty. This keeps existing project and document hashes unchanged for models that author no energy data.
+  write when equal to the default, and empty `unstableEnvironments` and `clusters` arrays are omitted when empty.
+  This keeps existing project and document hashes unchanged for models that author no energy geometry data.
 - Semantic array order: only `Cluster.OffsetVectors` — definition order relative to the centre; never re-sorted.
   Everything else is sorted as listed above.
-- The project `schemaVersion` remains 1 because the sections are additive and the format is pre-release. The
-  manifest `status`/`notes` are updated, the generated schema and fixtures refreshed, and the first released format
-  starts normal version-bump discipline.
+- The energy sections are additive and the project `schemaVersion` remains 1 under the pre-release v1 convention
+  (ADR 0020 records the non-additive site-energy ownership correction). The manifest `status`/`notes` are updated,
+  the generated schema and fixtures refreshed, and the first released format starts normal version-bump discipline.
 - Pair interactions, cost previews, and derived chiral links are computed data and are never persisted.
 
 ### 2. Environments
@@ -150,18 +154,19 @@ public sealed record Cluster(
 
 ### 4. Site energies
 
-```csharp
-public sealed record SiteEnergySet(CellSiteId SiteId, ImmutableArray<SiteEnergyEntry> Entries);
-public sealed record SiteEnergyEntry(ParticleId ParticleId, EnergyEv Energy);
-```
+Site energies are interchangeable numerical parameterization values, not model data (ADR 0020). The model retains
+only the site/particle semantics that define the valid slots; the values are stored on the parameterization template
+(spec-09) as flat sparse `{siteId, particleId, energyEv}` entries.
 
-- Default is 0 eV for every valid particle/site combination.
-- Entries are sparse; missing entries mean zero.
-- A set contains at most one entry per `ParticleId`. A duplicate `(siteId, particleId)` entry is `ENM014`, as is an
-  unknown site or particle. A value outside −100..100 eV or non-finite is `ENM015`. An entry for a particle the site's
-  occupation set cannot contain is `ENM016` (warning).
+- Default is 0 eV for every valid particle/site combination; missing template entries mean zero and an explicit
+  zero entry is a real value.
+- A template contains at most one entry per `(siteId, particleId)`; duplicate keys are `PRM014`, unknown or forbidden
+  targets are `PRM008` warnings and are ignored, and values outside −100..100 eV or non-finite are `PRM004`.
+- The identity is per reference site and particle, not per P1 position; apply maps an entry to every compiled P1
+  position owned by that reference site.
 - Site energies are a local offset and are also the mechanism for fixed migration barriers on unstable sites.
-- Site energies can be overridden by a parameterization template (spec-09), but the model value remains the default.
+- There is no model-level site-energy background and no template override layer; templates own complete sparse
+  assignments and the implicit default build applies all-zero site energies.
 
 ### 5. Pair interactions (derived, not authored)
 
@@ -256,19 +261,20 @@ at least one site, so a placeholder 1 Å cell does not warn.
 | `ENM011` | Error | Symmetry | Full raw geometry has a centre-equivalent position or another duplicate not reported by `ENM009` |
 | `ENM012` | Warning | Symmetry | Cluster raw permutation count > 500 |
 | `ENM013` | Error | Symmetry | Cluster raw permutation count > 5000 |
-| `ENM014` | Error | Core | Site energy references an unknown site/particle or repeats a `(siteId, particleId)` entry |
-| `ENM015` | Error | Core | Site energy outside −100..100 eV or non-finite |
-| `ENM016` | Warning | Core | Site energy for a particle the site cannot occupy |
+| `ENM014` | Reserved | — | Retired: site energies are template values; duplicate keys/unknown references are `PRM014`/`PRM008` |
+| `ENM015` | Reserved | — | Retired: site-energy range is `PRM004` |
+| `ENM016` | Reserved | — | Retired: forbidden site-energy occupancy is `PRM008` |
 | `ENM017` | Warning | Symmetry | Sampling estimate below 1 or above the warning limit (stable 500, unstable 100) |
 | `ENM018` | Warning | Cross-domain (spec-07) | A KMC transition path leaves the relevant environment cutoff |
 | `ENM019` | Error | Symmetry | Sampling estimate exceeds the hard limit (stable 5000, unstable 1000) |
 | `ENM020` | Warning | Core | More than 4 clusters share one centre site |
 | `ENM021` | Error | Core | More than 10 clusters share one centre site |
 
-- `Mocassin.Core.Model.Energy.EnergyModelValidator` owns `ENM001`, `ENM003`–`ENM008`, `ENM014`–`ENM016`, `ENM020`,
-  `ENM021`. `Mocassin.Symmetry.Energy.EnergyGeometryValidator` owns `ENM009`–`ENM013`, `ENM017`, `ENM019`.
+- `Mocassin.Core.Model.Energy.EnergyModelValidator` owns `ENM001`, `ENM003`–`ENM008`, `ENM020`, `ENM021`.
+  `Mocassin.Symmetry.Energy.EnergyGeometryValidator` owns `ENM009`–`ENM013`, `ENM017`, `ENM019`.
   `ProjectValidationService` composes both. `ProjectEditor` is constructed with that composed validator when energy
-  editing needs geometry errors to block an edit.
+  editing needs geometry errors to block an edit. `ENM014`–`ENM016` are reserved/retired and never emitted; site
+  energies are validated by the template validator/parameterization service under `PRM004`/`PRM008`/`PRM014`.
 - The `ENM` codes are defined once in `Mocassin.Core.Diagnostics.EnergyDiagnosticCodes`; Symmetry references that
   class.
 - `ENM018` is emitted by the cross-domain stage (spec-07) because it relates transition paths to energy cutoffs. This
@@ -293,11 +299,11 @@ fail closed instead of proceeding with unusable energy data. Advisory and perfor
 | Invalid surrounding position or cluster outside the cutoff | warning | `ENM010` error | invalid geometry |
 | Full raw-geometry duplicate or centre-equivalent position | warning | `ENM011` error | the original "ring" check finds degenerate geometry |
 | Cluster raw permutations > 5000 | warning | `ENM013` error | the original maximum is exceeded |
-| Duplicate site-energy entry | warning | `ENM014` error | ambiguous |
-| Site energy for a forbidden particle | warning | `ENM016` warning | invalid state but not structurally ambiguous |
-| Unknown site/particle in a site-energy entry | partly structural | `ENM014` error | cannot be resolved |
-| Site energy non-finite | warning | `ENM015` error | cannot be used |
-| Site energy outside −100..100 eV | no check | `ENM015` error | site energies are also migration barriers |
+| Duplicate site-energy entry | warning | `PRM014` error (template) | ambiguous |
+| Site energy for a forbidden particle | warning | `PRM008` warning and ignored (template) | invalid state but not structurally ambiguous |
+| Unknown site/particle in a site-energy entry | partly structural | `PRM008` warning and ignored (template) | stale template data cannot be resolved |
+| Site energy non-finite | warning | `PRM004` error (template) | cannot be used |
+| Site energy outside −100..100 eV | no check | `PRM004` error (template) | site energies are also migration barriers |
 | Sampling hard limits | warning | `ENM019` error | cannot be compiled within budget |
 | More than 10 clusters per centre | warning | `ENM021` error | budget exceeded |
 
@@ -310,9 +316,11 @@ half-cell cutoff guard also match the original; they are corrections, not deviat
 - Update stable environment cutoff and filters.
 - Add/update/remove unstable environments.
 - Add/update/remove clusters and offsets.
-- Set/clear site energies.
-- Changing the structure (sites) invalidates environments, clusters, and site energies that reference removed sites;
-  the editor offers cascade removal or rebase.
+- Set/clear template site energies through the template editor operations (spec-09); the model energy editor owns no
+  site-energy state.
+- Changing the structure (sites) invalidates environments and clusters that reference removed sites and invalidates
+  parameterization templates through the compiled-model signature; the model energy editor offers cascade removal or
+  rebase for model energy references, and template site entries are rebased/dropped explicitly (spec-09).
 - Energy operations live in a partial `ProjectEditor.Energy.cs` file so the editor stays below the 800-line limit. The
   partial uses the composed Core + Symmetry validator when the edit depends on geometry.
 
@@ -325,11 +333,9 @@ public interface IEnergyQuery
     StableEnvironment StableEnvironment { get; }
     ImmutableArray<UnstableEnvironment> UnstableEnvironments { get; }
     ImmutableArray<Cluster> Clusters { get; }
-    ImmutableArray<SiteEnergySet> SiteEnergies { get; }
 
     UnstableEnvironment? FindEnvironment(CellSiteId siteId);
     Cluster? FindCluster(ClusterId id);
-    SiteEnergySet? FindSiteEnergies(CellSiteId siteId);
 }
 
 public interface IProjectQuery : IParticleQuery, IStructureQuery, ITransitionQuery, IEnergyQuery;
@@ -400,10 +406,12 @@ public interface IEnergyPreviewService
 
 ## Interfaces and contracts
 
-- Persisted paths: `model.stableEnvironment`, `model.unstableEnvironments`, `model.clusters`, `model.siteEnergies`.
+- Persisted paths: `model.stableEnvironment`, `model.unstableEnvironments`, `model.clusters`. Site energies are
+  persisted only as `parameterizations[].siteEnergies` (spec-09).
 - Only `Cluster.OffsetVectors` preserves authored order; every other collection canonicalizes.
-- Missing/empty energy data is omitted and preserves pre-existing model/document hashes.
-- `ComputeEnergy` is the energy-section hash used as part of the compilation cache key.
+- Missing/empty energy geometry data is omitted and preserves pre-existing model/document hashes.
+- `ComputeEnergy` is the energy-geometry hash (environments/clusters) used as part of the compilation cache key;
+  template site-energy edits do not change it.
 - `GeometryId` includes `centerP`/`partnerP`; `EnergyId` is the shared pair-table identity; `ChiralPartnerGeometryId`
   exists only for a reciprocal chiral link.
 - `ENM018` is a cross-domain constant defined here and emitted in spec-07.
@@ -428,11 +436,14 @@ public interface IEnergyPreviewService
 - Chiral pair partners are detected, share one `EnergyId`, and expose `ChiralPartnerGeometryId`; independent A→B/B→A
   energy values are unrepresentable.
 - The energy sections round-trip through the project JSON context; the default `stableEnvironment` loads the 1.0 Å/
-  no-filter default; empty sections are omitted; semantic arrays preserve order.
-- Canonical ordering and `ComputeEnergy` are stable under array shuffles and change when energy data changes.
-- The generated project schema accepts the energy sections, and fixtures cover empty and populated models.
+  no-filter default; empty sections are omitted; semantic arrays preserve order; old `model.siteEnergies` is
+  rejected.
+- Canonical ordering and `ComputeEnergy` are stable under array shuffles and change when energy geometry changes,
+  not when template site energies change.
+- The generated project schema accepts the energy sections, rejects `model.siteEnergies`, and fixtures cover empty
+  and populated models.
 - Every active `ENM` code has a positive or negative test as applicable, including the `ENM018` boundary.
-  `ENM002` is retired and is not emitted.
+  `ENM002` and `ENM014`–`ENM016` are retired and are not emitted.
 - Public API files and the ApiCompat baseline are current.
 
 ## Test strategy
@@ -445,13 +456,13 @@ cost-preview benchmark, large-cell stress, and overflow/limit tests.
 | --- | --- | --- |
 | Filters | Inclusive boundaries with 1e-5 Å tolerance, stable symmetry, same-site acceptance, unstable one-directionality, overlap warnings | PR-fast |
 | Cluster geometry | 2/8 accepted; 1/9 rejected; raw duplicate/periodic-image distinction, centre-equivalent zero offset, unknown/unstable/filtered surroundings, cutoff | PR-medium |
-| Site energies | Sparse defaults, range, unknown site/particle, duplicate `(site, particle)`, forbidden occupancy | PR-fast |
-| Core diagnostics | Positive/negative coverage for `ENM001`, `ENM003`–`ENM008`, `ENM014`–`ENM016`, `ENM020`, `ENM021` | PR-fast |
+| Site energies | Model has no site energies; template slot ownership, sparse defaults, target/occupancy rules tested in spec-09 | PR-fast |
+| Core diagnostics | Positive/negative coverage for `ENM001`, `ENM003`–`ENM008`, `ENM020`, `ENM021`; `ENM014`–`ENM016` never emitted | PR-fast |
 | Symmetry diagnostics | Positive/negative coverage for `ENM009`–`ENM013`, `ENM017`, `ENM019` | PR-medium |
 | ENM018 boundary | The cross-domain path warning is documented; this model defines the constant and help anchor | PR-fast |
 | Default environment | Missing/`{}` model loads the 1.0 Å/no-filter default; default omitted on write; empty sections omitted | PR-fast |
 | Model envelope | Empty, energy-only, and combined models round-trip; offset order preserved; sorted collections stable | PR-fast |
-| Hash | Model/document hashes include energy; `ComputeEnergy` is invariant to shuffle and unrelated edits | PR-fast |
+| Hash | Model/document hashes include energy geometry; template site energies affect document/hash only as spec-09 defines; `ComputeEnergy` is invariant to shuffle, unrelated edits, and template site-energy values | PR-fast |
 | Schema | Generated schema accepts the energy sections and rejects unknown fields; empty/populated fixtures | PR-fast |
 | Pair preview | Counts and distances match brute-force sampling for random cells | PR-medium |
 | Geometry identity | Multi-P1-site pairs with the same site pair, offset, and distance bucket but different `centerP`/`partnerP` produce distinct `GeometryId` values | PR-medium |
@@ -468,7 +479,8 @@ cost-preview benchmark, large-cell stress, and overflow/limit tests.
 - Depends on spec-03 (sites, particle sets, encoder) and spec-02 (P1 order, pair/cluster reduction primitives).
 - Constrains spec-06 (lattice/simulations do not read energy fields), spec-07 (`ENM018` emission and the diagnostic
   catalogue), spec-08 (shared sampler, `ComputeEnergy`, `GeometryId`/`EnergyId`), spec-09 (pair-set identity is
-  `EnergyId`; one value per chiral pair), and spec-15 (compiled tables).
+  `EnergyId`; one value per chiral pair; site energies are template-owned by ADR 0020), and spec-15 (compiled
+  tables).
 - Open question: the total-lattice-energy convention for clusters is a solver concern (spec-15); this model only
   defines contribution ownership at the centre.
 - Open question: the exact memory estimate coefficients are guardrail constants and may be tuned when the compiler
@@ -486,3 +498,4 @@ cost-preview benchmark, large-cell stress, and overflow/limit tests.
 | Cluster explosion | Hard limits, preview, UI warnings before compilation |
 | Duplicate detection diverges from the original raw geometry | Compare raw offsets/full geometry with the model fractional tolerance; test periodic-image acceptance and genuine duplicates |
 | Energy sections change existing project hashes | Omit the default environment and empty sections; hash-stability test |
+| Site-energy ownership split leaves stale data in the model or template | Remove `model.siteEnergies`; reject old fields; test template-only resolution and clean-break failure |

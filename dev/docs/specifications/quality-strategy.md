@@ -109,7 +109,7 @@ Property tests are required for the following, using brute-force or analytic ora
 | --- | --- |
 | Symmetry / geometry | Group laws; stabilizer chain; induced permutations; orbit membership and closure; canonical order independent of input order; coordinate round-trips; minimum-image distance equals brute force; radial-search completeness; distance-bucket stability; pair/cluster reduction is complete and non-redundant; chiral orbit linking |
 | Compilation | Mass/charge conservation per rule; valid indices; rule uniqueness; deterministic byte-identical output; P1 counts match brute-force expansion; every interaction has a table entry |
-| Parameterization | Sparse and explicit-default templates apply to identical values; signature stability under entry order, culture, and round-trip; apply → persist → reload identity; rebase copies only exact or uniquely reported descriptors and never silently reuses values across changed geometry; chiral partners share one `EnergyId` and one value; site overrides round-trip and reset; arbitrary structurally valid template JSON never throws or exceeds a configured allocation |
+| Parameterization | Sparse and explicit-default templates apply to identical values; signature stability under entry order, culture, and round-trip; apply → persist → reload identity; rebase copies only exact or uniquely reported descriptors and never silently reuses values across changed geometry; chiral partners share one `EnergyId` and one value; template site energies round-trip and clear to zero (no model background); arbitrary structurally valid template JSON never throws or exceeds a configured allocation |
 | Supercells / doping | Requested vs applied counts; never exceeds available particles; charge neutrality or explicit failure; order dependence is deterministic; same seed → same lattice |
 | Package / state | Encode → decode identity for all fields and versions; unknown fields ignored / unknown major version rejected; truncated input fails cleanly; checksum verification |
 | Results store | `.msr` package binding, package-signature mismatch rejection, idempotent collection, previous-major read |
@@ -376,17 +376,18 @@ solver with the same binary, platform, package, and seed.
   signature before ID matching.
 - **Sparse/default equivalence:** applying a sparse template and applying an equivalent template with explicit
   default values produce identical `ParameterizationValues` and parameterization signatures. Missing pair and
-  group values are `0 eV`; missing rule frequencies are the compiled default; missing site overrides use the
-  authored background. The implicit default path (a project with `parameterizations: []`) builds ceria,
-  ceria-kmc, and barium zirconate with all defaults, reports `HasExplicitValues = false`, and emits neither
+  group values are `0 eV`; missing rule frequencies are the compiled default; missing site energies are `0 eV`
+  (there is no model background). The implicit default path (a project with `parameterizations: []`) builds
+  ceria-kmc and barium zirconate with all defaults, reports `HasExplicitValues = false`, and emits neither
   `PRM003` nor `PRM006`; an explicit empty template emits both.
 - **Chiral:** the real barium-zirconate model (24 chiral geometries, i.e. 12 reciprocal pairs) has one table and one value per
   shared `EnergyId`, a symmetric particle table, and no direction-specific API or JSON field; a generated
   P1/P4mm fixture covers breaking the chiral link and asserts the old value is dropped, not reused.
-- **Site energies:** the applied `[position][particle]` background equals the authored `siteEnergies` mapped
-  through compiled site ownership; overrides replace every owned position and removal restores the authored
-  value; invalid targets warn and do not alter the table. the energy engine's site-energy/barrier test consumes the same
-  table.
+- **Site energies:** the applied `[position][particle]` table equals the selected template's `siteEnergies`
+  mapped through compiled site ownership and zero elsewhere; clearing returns to zero; the implicit default is
+  all-zero; invalid targets warn (`PRM008`) and do not alter the table; old `model.siteEnergies`/
+  `siteEnergyOverrides` are rejected; moved ceria/barium-zirconate values reproduce the pre-change dense table
+  and parameterization signature. The energy engine's site-energy/barrier test consumes the same table.
 - **Signature:** the six-field values-only projection is deterministic; same effective values from different
   templates produce the same digest; a value-only change changes the parameterization signature but not the
   model signature; a geometry/rules/catalog change changes both. The `.msl` model payload stores each rule's
@@ -398,9 +399,10 @@ solver with the same binary, platform, package, and seed.
 - **Diagnostics:** every non-retired `PRM` code has a descriptor, documentation anchor, and an emission test
   with severity, `ModelPath`, and hint; structural codes are visible in `validate`, compiled-bound codes in the
   post-compile call; `PRM007` is not registered.
-- **Project format:** the generated `project-v1.schema.json` accepts the extended template fields and rejects
-  unknown ones; the `ProjectSchemaTests` fixture list includes the new `samples/parameterizations/*.mocprj`
-  files; `tools/contracts/generate.py --check` and `verify.sh contracts` pass.
+- **Project format:** the generated `project-v1.schema.json` accepts template `siteEnergies`, rejects
+  `model.siteEnergies`/`siteEnergyOverrides` and other unknown fields; the `ProjectSchemaTests` fixture list
+  includes the updated `samples/parameterizations/*.mocprj` files; `tools/contracts/generate.py --check` and
+  `verify.sh contracts` pass.
 - **Limits and safety:** oversized counts, strings, and applied tables fail with `PRM013` before allocation;
   arbitrary structurally valid template JSON produces diagnostics rather than an uncaught exception.
 - **Performance:** ceria create `< 20 ms`, apply + signature `< 50 ms`, and the synthetic 1,000-position case

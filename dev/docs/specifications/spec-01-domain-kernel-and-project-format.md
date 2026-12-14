@@ -154,7 +154,11 @@ public sealed record ModelPath(string Domain, Guid ObjectId, string? Property = 
 - Readers reject documents newer than the current schema with a clear diagnostic and the application version that
   supports them.
 - The first released schema is `schemaVersion = 1`; the framework exists from day one. Additive sections added
-  before the first release keep version 1 and record the reasoning, as the domain specifications do.
+  before the first release keep version 1 and record the reasoning, as the domain specifications do. A non-additive
+  pre-release shape correction may also be a clean break under an ADR while no version has been released: old
+  pre-release documents fail closed as malformed/unknown fields, no migration is registered, and the checked-in
+  fixtures are updated (ADR 0020 moves site energies from the model into parameterization templates). The normal
+  version-bump and migration discipline starts with the first released format.
 
 ### 7. Persistence (`Mocassin.Packages.Projects`)
 

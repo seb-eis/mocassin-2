@@ -251,9 +251,10 @@ public sealed record CompiledModel(
 ```
 
 - Particles: symbols, charges, vacancy flags, count; index 0 void. Structure: cell vectors, P1 positions, site table,
-  environments, interaction range, tracker counts. Energy: pair and cluster tables — the authored site-energy
-  background is **not** compiled here; parameterization resolves it per `[position][particle]` and the writer
-  persists it. Transitions: collections, directions, rules, jump count/mapping, tracker definitions/mappings.
+  environments, interaction range, tracker counts. Energy: pair and cluster tables — site energies are **not**
+  compiled here; they are template-owned values (spec-09/ADR 0020) that parameterization resolves per
+  `[position][particle]` and the writer persists. Transitions: collections, directions, rules, jump count/mapping,
+  tracker definitions/mappings.
   Simulations: ID, kind, active collection indices, runtime-default snapshot, solver intent, tracker models.
 - Persisted in `.msl`: geometry/rules/encoding, parameterized values, symmetry/catalogue provenance, both signatures.
   JSON-inspectable only: stable geometry/rule IDs, expansion maps, equivalent-image lists, hashes, timings, cache
@@ -317,15 +318,18 @@ projection})\\
 - Thread safety: immutable entries, concurrent dictionary with single-flight insertion and bounded capacity;
   insertion order never affects results.
 - Keys are `domain | catalogue version | catalogue SHA | symmetry contract | stage-specific content hashes`:
-  structure hash; energy+structure for environments/pairs; +cluster IDs+allowed occupations for clusters;
+  structure hash; energy geometry hash (`ComputeEnergy`, environments/clusters only)+structure for
+  environments/pairs; +cluster IDs+allowed occupations for clusters;
   active-transition-set + transition closure + structure + particle order for rules; +simulation/energy for encoding;
   +all table hashes for indexing; canonical bytes for signing.
 - `ProjectHasher.ComputeSimulationSelection` hashes simulation IDs, kinds, and authored-order transition references;
   it is the cache input that makes a reference change alter the rule set.
-- Invalidation graph: structure/particle edits rebuild everything; energy edits rebuild environments/pairs/clusters/
-  encoding/indexing/signing but reuse structure and rules; site-energy values alone change nothing in the compiled
-  model; transition or active-set edits rebuild rules/encoding/indexing/signing; runtime-only settings rebuild
-  encoding/indexing; catalogue/contract changes rebuild all.
+- Invalidation graph: structure/particle edits rebuild everything; energy geometry edits (stable/unstable
+  environments, filters, clusters) rebuild environments/pairs/clusters/encoding/indexing/signing but reuse structure
+  and rules; template site-energy value edits change nothing in the compiled model or the energy cache key
+  (`ProjectHasher.ComputeEnergy` covers environments and clusters only); transition or active-set edits rebuild
+  rules/encoding/indexing/signing; runtime-only settings rebuild encoding/indexing; catalogue/contract changes
+  rebuild all.
 - Cache statistics are never signed. A cached entry is accepted only when key echo, format version, lengths/bounds,
   and content hash match; a mismatch recomputes and emits `CMP012`.
 

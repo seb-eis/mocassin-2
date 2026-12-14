@@ -2,16 +2,16 @@
 
 ## Purpose
 
-Separate model definition (geometry and semantics) from numerical values (interaction energies and attempt
-frequencies). A user must be able to create a template from a compiled model, edit values, reuse it across builds, and
-know when the model has changed enough to invalidate it.
+Separate model definition (geometry and semantics) from numerical values (interaction energies, site energies, and
+attempt frequencies). A user must be able to create a template from a compiled model, edit values, reuse it across
+builds, and know when the model has changed enough to invalidate it.
 
 ## Scope
 
 In scope: immutable template records, project JSON persistence, canonical ordering, structural validation; factory
-creation and description; apply/defaulting/quantization, the site-energy background, overrides, and
-`ParameterizedModel`; the `ParameterizationSignatureV1` projection and golden vectors; `PRM001`–`PRM016` diagnostics;
-diff and rebase strategies with a report; pure template editing; performance targets.
+creation and description; apply/defaulting/quantization, template-owned site energies, and `ParameterizedModel`; the
+`ParameterizationSignatureV1` projection and golden vectors; `PRM001`–`PRM016` diagnostics; diff and rebase
+strategies with a report; pure template editing; performance targets.
 
 Out of scope: any in-place mutation of a compiled model, project, or template; `.msl` writing, job expansion,
 supercells, doping, state files, solver execution, results; the CLI and build orchestration (library API only — there is
@@ -26,13 +26,14 @@ interaction counts, chiral partner index, model index, and pair entries. `GroupE
 interaction, centre position, base geometry, extension count, and entries with centre particle + occupation state.
 `KineticRuleSetData`/`KineticRuleData` held transition, rule index, flags, start/transition/final states, attempt
 frequency, and dependency count. Default frequency was 1e13 Hz. `ModelHash` was `string.GetHashCode()`, randomized on
-modern .NET. Site energies could not be edited through a template. Chiral sets were mirrored. A "migration tool" copied
-values by geometric/occupation matching and reported the result.
+modern .NET. Site energies could not be edited through a template because they lived in the model/stable
+environment; ADR 0020 moves them into the template as `siteEnergies`. Chiral sets were mirrored. A "migration
+tool" copied values by geometric/occupation matching and reported the result.
 
-The new design keeps the concepts — stable/unstable pair values, group values, rule frequencies, shared chiral values,
-a migration report — but replaces the random hash, mirrored sets, dense default-filled tables, duplicated geometry,
-and string errors with content identities, one value per shared `EnergyId`, sparse defaults, computed descriptors, and
-the `PRM` family.
+The new design keeps the concepts — stable/unstable pair values, group values, site energies, rule frequencies,
+shared chiral values, a migration report — but replaces the random hash, mirrored sets, dense default-filled
+tables, duplicated geometry, and string errors with content identities, one value per shared `EnergyId`, sparse
+defaults, computed descriptors, and the `PRM` family.
 
 ## Design
 
@@ -51,16 +52,19 @@ Core <- Symmetry <- Compilation <- Contracts <- Packages <- Cli
 | Factory, service, compiled-bound validation, diff/rebase, summaries | `Mocassin.Packages.Parameterization` |
 | `PRM` codes/descriptors | `Mocassin.Core.Diagnostics` |
 
-The compiler gains no template/value/site-energy/diagnostics dependency; its only change is making the canonical
+The compiler gains no template/value/diagnostics dependency; its only change is making the canonical
 projection writer and quantizer public for Contracts reuse. Contracts may reference Compilation but not Packages or
 Results. `ParameterizationValues` contains no compiled-model type. The compiled model remains the only compiled
 geometry/rules/encoding truth; the template stores stable IDs, display descriptors, and values.
 
 **Compiler boundary correction.** The compiled energy model contains pair geometries, pair tables, and cluster tables;
-it does not compile the authored site-energy background. This layer resolves `model.siteEnergies` onto the compiled
-`[position][particle]` background, applies overrides, and hands the result to the package writer.
+it does not compile site energies. This layer resolves the selected template's `siteEnergies` directly onto the
+compiled `[position][particle]` background and hands the result to the package writer. The model has no site-energy
+section or background (ADR 0020).
 
 ### 2. Persistence, versioning, identity
+
+- Site energies are part of the template record; there is no model site-energy section or background.
 
 - A template lives in the `.mocprj` `parameterizations` array; there is no separate file, sidecar, or second
   serialization path in v1. A build selects one template by `ParameterizationId`.
@@ -71,8 +75,13 @@ it does not compile the authored site-energy background. This layer resolves `mo
   cannot bypass it.
 - Names are labels compared case-insensitively; duplicates warn (`PRM010`); empty names are `PROJ020`.
 - There is no template-level `formatVersion` in v1; the shape is part of the project `schemaVersion`. It is extended
-  additively before the first release, so `schemaVersion` stays 1. After release, any semantic change bumps the schema
-  and adds a pure migration; never reinterpret a field.
+  before the first release, so `schemaVersion` stays 1. After release, any semantic change bumps the schema and adds
+  a pure migration; never reinterpret a field.
+- **Pre-release clean break for site energies (ADR 0020).** This slice removes `model.siteEnergies` and renames
+  `siteEnergyOverrides` to `siteEnergies`. Because no `.mocprj` schema has been released and a pure migration cannot
+  create a valid template (its compiled `modelSignature` is unavailable) for an old project with nonzero model site
+  energies and no template, there is no v1 migration: `schemaVersion` stays 1, all fixtures/samples are updated, and
+  old pre-release files with either old property fail closed as unknown fields.
 - JSON exchange uses a project fragment containing only the selected `parameterizations`; it reuses the project schema.
   A standalone template format would need its own manifest entry and ADR.
 
@@ -88,7 +97,7 @@ public sealed record ParameterizationTemplate
     public ImmutableArray<PairEnergySet> StablePairSets { get; init; }
     public ImmutableArray<PairEnergySet> UnstablePairSets { get; init; }
     public ImmutableArray<GroupEnergySet> GroupSets { get; init; }
-    public ImmutableArray<SiteEnergyOverride> SiteEnergyOverrides { get; init; }
+    public ImmutableArray<SiteEnergyValue> SiteEnergies { get; init; }
     public ImmutableArray<TransitionRuleSet> TransitionRuleSets { get; init; }
 }
 
@@ -104,7 +113,7 @@ public sealed record GroupEnergySet(
 public sealed record GroupEnergyEntry(
     ImmutableArray<ParticleId> OccupationParticleIds,
     [property: JsonPropertyName("energyEv")] EnergyEv Energy);
-public sealed record SiteEnergyOverride(
+public sealed record SiteEnergyValue(
     CellSiteId SiteId, ParticleId ParticleId,
     [property: JsonPropertyName("energyEv")] EnergyEv Energy);
 public sealed record TransitionRuleSet(
@@ -121,7 +130,9 @@ public sealed record RuleFrequencyEntry(
 - `RuleFrequencyEntry` identity is `RuleGeometryId`; the dense `.msl` `rule_id` is never a template identity.
   Auto-generated inverse rules are individually addressable; MMC rules are not parameterizable and a Metropolis set is
   ignored with `PRM011`.
-- `SiteEnergyOverride` identity is `(SiteId, ParticleId)` — per reference site, not per P1 position.
+- `SiteEnergyValue` identity is `(SiteId, ParticleId)` — per reference site, not per P1 position. Site energies are
+  template-owned complete values, not overrides over a model background (ADR 0020); there is no model site-energy
+  default.
 - `EnergyEv`/`FrequencyHz` are typed units; non-finite values cannot be constructed through the typed API, but range
   and positivity are still validated for JSON/programmatic input.
 - `CreatedUtc` is UTC-normalized and excluded from the signature. JSON names `energyEv`/`frequencyHz` are pinned so
@@ -130,14 +141,15 @@ public sealed record RuleFrequencyEntry(
 #### Sparse values and defaults
 
 Absence means "not parameterized": missing pair/group value → 0 eV; missing rule frequency → the compiled 1e13 Hz;
-missing site override → the authored background (not necessarily zero). An explicit 0 eV or 1e13 Hz is a real entry,
-distinguishing "reviewed and left default" from "unset".
+missing site energy → 0 eV. An explicit 0 eV or 1e13 Hz is a real entry, distinguishing "reviewed and left default"
+from "unset"; there is no model site-energy background.
 
 Creation writes one **set header** per compiled pair table, cluster table, and **kinetic** transition collection, with
-no value entries. Site-energy headers are not written because the slot space is large and the model background is the
-default. `Describe` enumerates every required slot, including individual kinetic rules. Rule frequencies are kinetic
-only; `ParameterizationValues.TransitionRuleFrequencies` still has one entry per compiled rule in rule order (MMC = the
-compiled default), so the writer and signature have a uniform array.
+no value entries. Site-energy headers are not written because the slot space is large and zero is the sparse default;
+site energies are flat `(siteId, particleId)` entries. `Describe` enumerates every required slot, including
+individual kinetic rules; site energies are not required slots because zero is the legitimate sparse default.
+Rule frequencies are kinetic only; `ParameterizationValues.TransitionRuleFrequencies` still has one entry per compiled
+rule in rule order (MMC = the compiled default), so the writer and signature have a uniform array.
 
 #### Stable identities and geometry changes
 
@@ -146,7 +158,7 @@ compiled default), so the writer and signature have a uniform array.
 | Pair value | `EnergyId` | Shared pair identity; equals `GeometryId` for achiral/unstable–stable; the smaller `GeometryId` for reciprocal chiral |
 | Group value | `ClusterEnergyId` + canonical tuple | Cluster energy ID; tuple in site order as `ParticleId`s |
 | Rule frequency | `RuleGeometryId` | Rule geometry ID |
-| Site override | `(SiteId, ParticleId)` | Authored site/particle |
+| Site energy | `(SiteId, ParticleId)` | Authored reference site/particle |
 | Rule set | `(TransitionKind, TransitionId)` | Compiled collection transition |
 
 - IDs are lowercase 64-hex strings; a malformed or duplicate key is `PRM014`. IDs survive recompilation while
@@ -168,7 +180,7 @@ compiled default), so the writer and signature have a uniform array.
 #### Canonical ordering and JSON
 
 Order: pair sets by `EnergyId` then entries by `(centerParticleId, partnerParticleId)`; group sets by `ClusterEnergyId`
-then entries by the occupation GUID sequence; site overrides by `(SiteId, ParticleId)`; rule sets by
+then entries by the occupation GUID sequence; site energies by `(SiteId, ParticleId)`; rule sets by
 `(TransitionKind, TransitionId)` then rules by `RuleGeometryId`.
 
 ```json
@@ -181,7 +193,7 @@ then entries by the occupation GUID sequence; site overrides by `(SiteId, Partic
   "unstablePairSets": [],
   "groupSets": [{ "clusterEnergyId": "…", "clusterId": "…", "centerSiteId": "…",
     "entries": [{ "occupationParticleIds": ["…","…"], "energyEv": 0.48 }] }],
-  "siteEnergyOverrides": [{ "siteId": "…", "particleId": "…", "energyEv": 0.0 }],
+  "siteEnergies": [{ "siteId": "…", "particleId": "…", "energyEv": 0.0 }],
   "transitionRuleSets": [{ "transitionKind": "kinetic", "transitionId": "…",
     "rules": [{ "ruleGeometryId": "…", "frequencyHz": 1.0e13 }] }]
 }
@@ -204,15 +216,15 @@ Pair table values come from `PairTables[i].Values` row-major; the set descriptor
 `CenterSiteIndex` (the site ID from the compiled site table). Rule frequencies come from
 `CompiledTransitionModel.Rules[i].FrequencyHz` with the rule's `RuleGeometryId`; rule sets from the collection's
 `TransitionRef`. Particles map through the compiled particle table (index 0 void), sites through the compiled site
-table, allowed slots through `CompiledPosition.AllowedParticleMask` (void excluded), and the site background through
-`model.SiteEnergies`.
+table, allowed slots through `CompiledPosition.AllowedParticleMask` (void excluded), and site energies through the
+template's own `SiteEnergies`.
 
 #### Editing
 
 `ProjectEditor` gains `AddParameterizationTemplate`, `UpdateParameterizationTemplate`, and
 `RemoveParameterizationTemplate`, validated through `ProjectValidator` and returning `ProjectEditResult`.
 `ParameterizationTemplateEditor` owns pure template operations (`Rename`, `Set/ClearPairEnergy`,
-`Set/ClearGroupEnergy`, `Set/ClearRuleFrequency`, `SetSiteEnergyOverride`, `RemoveSiteEnergyOverride`, `ClearValues`);
+`Set/ClearGroupEnergy`, `Set/ClearRuleFrequency`, `SetSiteEnergy`, `ClearSiteEnergy`, `ClearValues`);
 each returns a new template plus diagnostics and never mutates its input. Bulk fill, import/export, and the filterable
 table UI are GUI conveniences built on these operations.
 
@@ -238,10 +250,11 @@ public sealed class ParameterizationFactory(TimeProvider? timeProvider = null)
 }
 ```
 
-The factory is pure and synchronous. It takes the same `Project`/`CompiledModel` pair (the site background and slots
-are project data), so its summary equals `Describe(project, model, null)`. It assigns a UUIDv7 (or supplied ID), a UTC
+The factory is pure and synchronous. It takes the same `Project`/`CompiledModel` pair (the slots are derived from the
+compiled model), so its summary equals `Describe(project, model, null)`. It assigns a UUIDv7 (or supplied ID), a UTC
 creation time (or supplied value), records `model.ModelSignature`, and creates set headers with empty entries; rule
-headers are kinetic only. It warns on a duplicate name (`PRM010`) but does not mutate the project.
+headers are kinetic only and no site-energy entries are written. It warns on a duplicate name (`PRM010`) but does
+not mutate the project.
 
 It partitions pair tables by the centre site's stability, using the representative geometry for a chiral descriptor.
 It validates compiled-model invariants with `InvalidOperationException` (compiler-owned data): every pair table has
@@ -249,7 +262,7 @@ It validates compiled-model invariants with `InvalidOperationException` (compile
 descriptor; a chiral table has exactly one representative whose `GeometryId == EnergyId` plus a valid reciprocal
 partner link; table lengths are $n^2$; occupation/rule arrays are consistent. Real vehicle/interstitialcy tables have
 swapped reciprocal sites, so descriptor agreement is validated only for achiral tables. A new template applies the
-same effective values as an unparameterized build: zero pair/cluster energies, 1e13 Hz, and the authored background.
+same effective values as an unparameterized build: zero pair/cluster energies, 1e13 Hz, and zero site energies.
 
 ### 5. Applying a template
 
@@ -303,8 +316,9 @@ and completeness, returning diagnostics only (no diff). `Apply` performs the ful
 defensively.
 
 `Apply` requires the same project/compiled-model pair; the compiled model does not persist a project hash, so a
-mismatch is a caller contract violation, not a user path. A stale authored site-energy entry that does not map is
+mismatch is a caller contract violation, not a user path. A stale template site-energy entry that does not map is
 `PRM008` warning and ignored; a structural mismatch that changes the signature is `PRM001` and no model is produced.
+Site energies are read only from the supplied template; the project model supplies no site-energy background.
 
 Algorithm:
 
@@ -318,8 +332,8 @@ Algorithm:
    frequencies per compiled rule in order; site energies $positionCount\times particleCount$ row-major,
    position-major.
 5. Fill defaults, then overlay entries. Unknown particles, forbidden particles, or unknown sets are
-   `PRM002`/`PRM012` and ignored; unknown rules are `PRM002`; site overrides replace the background at every P1
-   position owned by the site, and unknown/forbidden targets are `PRM008`.
+   `PRM002`/`PRM012` and ignored; unknown rules are `PRM002`; template site energies write the value at every P1
+   position owned by the reference site (zero elsewhere), and unknown/forbidden targets are `PRM008`.
 6. Validate every effective value: finite energy in −100..100 eV (`PRM004`), finite frequency > 0 that survives the
    12-decimal scaling (`PRM005`), plausible range (`PRM016` warning), resource limits (`PRM013`).
 7. Quantize to 12 decimals round-half-away-from-zero and normalize `-0.0`. Quantized values are what the values object
@@ -334,18 +348,20 @@ block a build; signature mismatch, resource-limit errors, and invalid effective 
 `PRM002`/`PRM008`/`PRM011`/`PRM012` do not change applied values or the signature; they appear in diagnostics and the
 diff. The signature identifies the effective model, not stale template text.
 
-**Site-energy background.** Resolve each authored entry by site and particle; copy the value to every P1 position
-owned by that site. Void and particles outside the allowed mask stay 0 eV; an entry already warned by the energy model
-is ignored rather than forced. Missing entries stay 0 eV. The table is dense `[position][particle]` row-major,
-matching the package field and the solver's per-position consumption. An unmapped entry is `PRM008` warning and
-ignored; a structural mismatch is `PRM001`. Overrides replace the background everywhere; removal restores the authored
-value ("reset to model" is removal). A test pins the applied background equals authored values plus overrides.
+**Site energies.** Resolve each template `SiteEnergyValue` by site and particle; copy the value to every P1 position
+owned by that site. Void and particles outside the allowed mask stay 0 eV. Missing entries stay 0 eV; an explicit
+zero entry is stored as zero. The table is dense `[position][particle]` row-major, matching the package field and the
+solver's per-position consumption. An unmapped or forbidden entry is `PRM008` warning and ignored; a structural
+mismatch is `PRM001`. There is no model background and no override layer: clearing an entry returns it to `0 eV`.
+A test pins the applied table equals template entries mapped through site ownership and zero elsewhere.
 
 **Downstream consumption.** Job expansion receives the project and compiled model only; the parameterized model is the
 writer's input. The writer stores the parameterization signature as `models.signature`, the compiled signature as the
 payload `model_signature`, applied pair/cluster/site values, and each rule's absolute `frequency_hz`; it writes no
 relative factor, and package verification/Rust decoding re-encode from those absolute values. Build orchestration
-calls `Validate` then `Apply` after compilation.
+calls `Validate` then `Apply` after compilation. One selected template determines every site energy in a package;
+job templates and job configs carry no site-energy override, so varying site energies across jobs requires separate
+parameterization templates/build artifacts.
 
 #### Implicit default build
 
@@ -356,12 +372,12 @@ ID, name `"Default parameters"`, `CreatedUtc = UnixEpoch`, the current signature
 persisted; `ProjectValidator` rejects a persisted template with the reserved ID (`PRM014`).
 
 `Apply`/`Validate`/`Diff` accept null, meaning all pair/group values 0 eV, kinetic frequencies 1e13 Hz, MMC rules the
-compiled default, and the authored site background. The default summary reports all slots unset and no explicit values
+compiled default, and all-zero site energies. The default summary reports all slots unset and no explicit values
 but suppresses `PRM003`/`PRM006`; it still applies range/limit checks to the effective values and emits no `PRM001`.
 An **explicit** empty template emits both warnings. Selection: a build template or `--parameterization` selects one;
 with exactly one project template it is used; with none the implicit default; with several and no selection an explicit
 error lists the IDs. The default build is still parameterized in the package sense (its signature covers defaults and
-the authored background). `Diff(null)` lists every required slot as added; `Rebase` requires an explicit template.
+the all-zero site energies). `Diff(null)` lists every required slot as added; `Rebase` requires an explicit template.
 
 ### 6. Parameterization signature
 
@@ -410,7 +426,7 @@ $$\text{Signature} = \mathrm{SHA256}(\text{"mocassin/parameterization-signature/
   would let payload and signature drift).
 
 Relationship to the compiled signature: a value-only change changes the parameterization signature but not the model
-signature (templates stay valid). Changing authored site energies is value-only. Adding/removing a simulation or its
+signature (templates stay valid). Changing template site energies is value-only. Adding/removing a simulation or its
 active set changes both and invalidates templates. Runtime-only setting changes change neither. The package
 `models.signature` and state `metadata.modelSignature` are the parameterization signature; the payload
 `model_signature` is the compiled signature. Verification re-encodes the same six-field projection from the decoded
@@ -427,7 +443,7 @@ payload. Cross-language reproduction is a package-writer/reader acceptance item.
 | `PRM005` | Error | Core + Packages | Frequency non-positive, non-finite, or too large to quantize |
 | `PRM006` | Warning | Packages | No explicit entries in an explicit template; suppressed for the implicit default |
 | `PRM007` | Reserved | — | Retired; chiral values share one `EnergyId`; never registered or emitted |
-| `PRM008` | Warning | Packages | Site override/background target unknown or forbidden; ignored |
+| `PRM008` | Warning | Packages | Site-energy entry targets an unknown or forbidden site/particle; ignored |
 | `PRM009` | Info | Packages | Rebase report: N copied, M defaulted, K dropped, A ambiguous |
 | `PRM010` | Warning | Core | Duplicate template name (case-insensitive) |
 | `PRM011` | Warning | Packages | Metropolis rule set present; ignored, MMC default remains |
@@ -448,8 +464,11 @@ names; entry-level properties identify the stable key (for example
 `stablePairSets/{energyId}/entries/{centerParticleId}/{partnerParticleId}/energyEv`,
 `groupSets/{clusterEnergyId}/entries/{occupation}/energyEv`,
 `transitionRuleSets/{kind}/{transitionId}/{ruleGeometryId}/frequencyHz`, or
-`siteEnergyOverrides/{siteId}/{particleId}/energyEv`). `Apply` returns the diff on `PRM001`; `Validate` puts the
-mismatch summary in the message. `PRM009` carries rebase counts.
+`siteEnergies/{siteId}/{particleId}/energyEv`). `Apply` returns the diff on `PRM001`; `Validate` puts the
+mismatch summary in the message. `PRM009` carries rebase counts. Structural site-energy checks are duplicate
+`(siteId, particleId)` keys (`PRM014`) and range/non-finite values (`PRM004`); unknown/forbidden targets are the
+compiled-bound `PRM008` warning. Site energies are no longer model data, so `ENM014`–`ENM016` are retired and never
+emitted (spec-05).
 
 **Build-stage integration.** There is no parameterization validation stage: the validation context has no compiled
 model, so such a stage would either recompile or be unable to check compiled-bound codes. The service exposes
@@ -471,7 +490,7 @@ public sealed record ParameterizationRebaseOptions
 
 public enum ParameterizationValueKind
 {
-    StablePair = 0, UnstablePair = 1, Group = 2, RuleFrequency = 3, SiteEnergyOverride = 4
+    StablePair = 0, UnstablePair = 1, Group = 2, RuleFrequency = 3, SiteEnergy = 4
 }
 
 public sealed record ParameterizationValueKey(
@@ -500,7 +519,7 @@ public sealed record ParameterizationRebaseResult(
 `ParameterizationValueKey` is structured so kind, set, and entry never collide. For pair/group entries `SetId` is the
 energy/cluster ID and `EntryId` is the canonical entry key (pair `center/partner` GUIDs; group the comma-joined
 occupation GUIDs in site order). For rules, `SetId`/kind/transition identify the set and `EntryId` is the rule geometry
-ID. For site overrides, site and particle are set. `TemplateValue` is a display-only union (eV or Hz by kind);
+ID. For site energies, site and particle are set. `TemplateValue` is a display-only union (eV or Hz by kind);
 `Descriptor` is a short geometry/occupation summary. Tests compare keys by record equality; no delimiter parsing.
 
 The diff compares by stable identity: `Matched` (key exists and descriptor agrees), `Added` (compiled slot without a
@@ -510,15 +529,16 @@ reported inside their set). Geometry changes are display information and do not 
 
 Strategies:
 
-- **`KeepMatching` (default)** copies only exact-ID matches. New slots default, removed entries drop, site overrides
-  survive only if still present. Safe when a catalogue/contract change keeps IDs.
+- **`KeepMatching` (default)** copies only exact-ID matches. New slots default, removed entries drop, site energies
+  survive only if their `(siteId, particleId)` is still present (cleared entries default to `0 eV`). Safe when a
+  catalogue/contract change keeps IDs.
 - **`NearestGeometry` (opt-in)** additionally copies removed **pair** entries to a unique added slot with the same
   logical descriptor and acceptable bucket distance. Pair matching requires the same unordered centre/partner sites and
   chiral flag, bucket difference within `NearestDistanceToleranceFm`, the same stable/unstable kind and particle pair,
   and excludes chiral entries; more than one candidate copies nothing and counts as `AmbiguousMatches`. Groups, rules,
-  and site overrides are exact-ID only; a changed group geometry defaults. A changed chiral link never matches across
+  and site energies are exact-ID only; a changed group geometry defaults. A changed chiral link never matches across
   the break.
-- **`Reset`** returns the same ID/name with the new signature, new headers, and no values/overrides; a genuinely new
+- **`Reset`** returns the same ID/name with the new signature, new headers, and no values; a genuinely new
   template uses the factory and a new ID.
 
 Guarantees: rebase never mutates inputs; values are never silently reused; ID and `CreatedUtc` are preserved, the
@@ -529,8 +549,9 @@ are nearest groups with several candidates. The GUI shows the report before savi
 ### 9. Completeness and quality
 
 `ParameterizationSummary` reports stable/unstable pair table counts, admissible and explicitly set pair slots; group
-table/slot/value counts; kinetic rule-set/parameterizable-rule/set-frequency counts; site-energy slot and override
-counts; chiral pair tables; required slots (pair + group + kinetic rule), set/unset/non-default counts; effective
+table/slot/value counts; kinetic rule-set/parameterizable-rule/set-frequency counts; site-energy valid-slot and
+explicit-entry counts; chiral pair tables; required slots (pair + group + kinetic rule), set/unset/non-default counts;
+effective
 energy min/max and frequency min/median/max; estimated applied bytes; identical-value share and non-parameterizable
 MMC rule-set count; and `HasExplicitValues` (explicit defaults count).
 
@@ -546,8 +567,9 @@ MMC rule-set count; and `HasExplicitValues` (explicit defaults count).
 
 Required pair slots are $|centerMask|\times|partnerMask|$ for achiral/unstable–stable; for chiral they are distinct
 unordered particle pairs deduplicated when masks overlap. Group slots are the canonical occupation count; kinetic rule
-slots are the kinetic rule count. The editor can filter unset/non-zero/chiral/overrides/changed; this layer supplies the
-data.
+slots are the kinetic rule count; site energies are not required slots. Explicit site entries count as explicit
+values for `HasExplicitValues`/`PRM006`. The editor can filter unset/non-zero/chiral/template-edited/changed; this
+layer supplies the data.
 
 ### 10. Determinism, security, performance
 
@@ -559,8 +581,9 @@ data.
   ordinal comparison and GUID ordering, never `string.GetHashCode()`. Values are quantized before storage.
 - `CreatedUtc` uses the injected clock and is excluded from the signature.
 - **Limits** (checked before allocation): 256 templates/project; 100,000 pair sets, 100,000 group sets, 100,000 rule
-  sets/template; 4,096 pair cells/set (at most 63² non-void entries); 1,000,000 group entries/set, site overrides, and
-  rule entries/set; 2,000,000 total explicit entries; 64-hex stable IDs; 200-character names; 2 GiB applied values.
+  sets/template; 4,096 pair cells/set (at most 63² non-void entries); 1,000,000 group entries/set, site-energy
+  entries/template, and rule entries/set; 2,000,000 total explicit entries; 64-hex stable IDs; 200-character names;
+  2 GiB applied values.
   The project file is already bounded at 64 MiB.
 - IDs are opaque strings, never paths/filenames/globs/SQL. No template content selects a file or executes code. Counts
   use 64-bit arithmetic checked against `int.MaxValue` and the byte cap; products are overflow-checked. NaN/Inf,
@@ -574,6 +597,8 @@ data.
 ## Interfaces and contracts
 
 - `parameterizations` is project-resident; IDs are stable across rebase; a build references one ID.
+- Site energies are template-owned `siteEnergies` entries keyed by `(siteId, particleId)`; the model has no
+  site-energy section, and the implicit default applies all-zero site energies (ADR 0020).
 - Sparse entries: absence means default; an explicit default is a real entry.
 - Identities are the content hashes from the energy and compilation layers; dense indices are never identities.
 - Chiral pairs share one `EnergyId`, one table, one value; mirrored same-value duplicates fold, conflicting ones are
@@ -587,12 +612,13 @@ data.
 
 Creating a template from the ceria compiled model produces exactly the expected sets/rules (headers equal compiled
 tables/collections by ID; kinetic rule counts equal compiled kinetic rules). Applying it to the same model succeeds and
-yields the same values; an empty template gives zero pair/group values, compiled default frequencies, and the authored
-background. A changed model produces a signature mismatch with a useful diff (`PRM001`, null model, changed/removed/
-added IDs). Rebase copies unchanged values, defaults new ones, and reports removed ones without silent reuse. Chiral
-partners share one `EnergyId` and value; independent A→B/B→A values are unrepresentable; the shared table is symmetric.
-Site overrides apply to every owned P1 position and reset to the authored value; stale targets warn (`PRM008`) and leave
-other values unchanged. Missing/zero values produce warnings, not silent success. Template JSON is canonical and
+yields the same values; an empty template gives zero pair/group/site values and compiled default frequencies. A changed
+model produces a signature mismatch with a useful diff (`PRM001`, null model, changed/removed/added IDs). Rebase
+copies unchanged values, defaults new ones, and reports removed ones without silent reuse. Chiral partners share one
+`EnergyId` and value; independent A→B/B→A values are unrepresentable; the shared table is symmetric. Template site
+energies apply to every owned P1 position; clearing returns to `0 eV`; stale/forbidden targets warn (`PRM008`) and
+leave other values unchanged; the implicit default applies zero site energies. Missing/zero values produce warnings,
+not silent success. Template JSON is canonical and
 round-trips including culture, `-0.0`, unknown-field rejection, and additive missing arrays. The parameterization
 signature is deterministic, finalized in the manifest, and reproduced by the checked-in projection vector and Python
 checker. Untrusted-template limits reject oversized input before allocation.
@@ -605,11 +631,13 @@ clock and, where needed, a deliberately corrupt values object.
 | Test | Assertion |
 | --- | --- |
 | Factory | Headers/IDs and summary counts match the compiled model; tables partition by centre stability; chiral descriptor from the representative geometry |
-| Apply | Values map to the correct tables; defaults and site background exact; quantization and signed zero |
+| Apply | Values map to the correct tables; sparse defaults and template site energies exact; quantization and signed zero |
 | Signature | Mismatch rejected (`PRM001`); golden projection/signature matches; culture independence; values-only relationship |
-| Rebase | Keep/nearest/reset and report; no silent reuse; ambiguous nearest copies nothing; groups/rules exact-only |
+| Rebase | Keep/nearest/reset and report; no silent reuse; ambiguous nearest copies nothing; groups/rules/site energies exact-only |
 | Chiral | Shared `EnergyId` and value; symmetric table; no independent-value path; link-change fixture drops and defaults |
-| Site overrides | Applied to every owned position, reset, invalid/stale target |
+| Site energies | Applied to every owned P1 position, clear returns to zero, implicit default all-zero, invalid/stale target `PRM008`, duplicate key `PRM014`, range `PRM004` |
+| Legacy equivalence | Moved ceria/barium-zirconate values reproduce the pre-change dense background and parameterization signature |
+| Clean break | Old `model.siteEnergies`/`siteEnergyOverrides` rejected; updated fixtures/samples round-trip |
 | Completeness | `PRM003`/`PRM006`/`PRM015`/`PRM016` thresholds; implicit default suppresses the first two |
 | Round-trip | Canonical JSON stable; culture/`-0.0`/unknown-field behaviour; additive missing arrays |
 | Limits | Oversized counts/strings/values fail with `PRM013`; duplicate/malformed keys `PRM014` |
@@ -620,11 +648,13 @@ clock and, where needed, a deliberately corrupt values object.
 
 ## Dependencies
 
-Depends on spec-08 (`CompiledModel`, signatures, energy/cluster/rule IDs), spec-05 (pair identity and one value per
-chiral pair), and spec-01 (persistence, canonicalization, typed units). Constrains spec-10 (job expansion consumes the
-parameterized model), spec-11 (writer maps values and absolute frequencies), spec-12 (build calls `Validate` then
-`Apply`), and spec-13 (reader re-encodes the six-field projection). Depends on
-`../adr/0010-canonical-messagepack-signatures.md` for the pre-release signature-layout exception and projection rules.
+Depends on spec-08 (`CompiledModel`, signatures, energy/cluster/rule IDs), spec-05 (pair identity, one value per
+chiral pair, template-owned site-energy slots), and spec-01 (persistence, canonicalization, typed units). Constrains
+spec-10 (job expansion consumes the parameterized model), spec-11 (writer maps values and absolute frequencies),
+spec-12 (build calls `Validate` then `Apply`), and spec-13 (reader re-encodes the six-field projection). Depends on
+`../adr/0010-canonical-messagepack-signatures.md` for the pre-release signature-layout exception and projection
+rules, and `../adr/0020-site-energies-are-parameterization-values.md` for template-owned site energies and the
+pre-release clean break.
 
 Open question: a future standalone template file format would need its own manifest entry and ADR. Open question: the
 `NearestGeometry` conservative additions (same kind, same particle pair, chiral entries excluded) are recorded
@@ -639,7 +669,8 @@ readings; widening them is a behaviour change needing a test and documentation u
 | Chiral divergence | One `EnergyId` and value per chiral pair; no direction field; `PRM007` retired; link-change tests |
 | Template proliferation | Stable ID, case-insensitive names, model signature, rebase preserving identity, one build reference |
 | Huge or malicious templates | Limits, 64 MiB project cap, 64-bit checks, 2 GiB value cap, no path/code interpretation, fuzz/property tests |
-| Site background silently wrong | Resolve only validated authored entries, map by site/particle, test every owned position, pin solver consumption |
+| Site energies silently wrong | Resolve only validated template entries, map by site/particle, test every owned position and implicit zero default, pin solver consumption |
+| Pre-release clean break rejected by old fixtures | Update all fixtures/samples, reject old fields, add equivalence test against pre-change golden values |
 | Signature drift between .NET and readers | Values-only fixed-order projection, quantize before storage, domain separation, golden vectors, Python re-encoding, Rust reproduction |
 | Two validation homes | Structural in Core, compiled-bound in the service, one `PRM` catalogue and docs-drift test, no second compile |
 | Scope creep into CLI/build/GUI | Library-only layer; orchestration owns CLI; the GUI owns the editor/import/export |

@@ -231,9 +231,10 @@ effective IDs. A project with job templates but no build templates is the normal
 automatically when there is one.
 
 Implicit default: no template means pair/group values 0 eV, kinetic frequencies the compiled 1e13 Hz, MMC rules the
-compiled default, and the authored background; the report sets `implicitDefault = true` and `id = null`, and
+compiled default, and all-zero site energies; the report sets `implicitDefault = true` and `id = null`, and
 completeness warnings are suppressed. An explicit empty template still emits them and may still build;
-warnings-as-errors turns them into exit 4.
+warnings-as-errors turns them into exit 4. A selected template's `siteEnergies` is the only site-energy source in
+the package; one template applies to every job.
 
 Output: `-o` is used verbatim after full-path resolution. Without `-o`, a build template's `OutputName` with `.msl`
 appended if missing (a stem; separators or `..` are `CLI004`), else `<project-stem>.msl` in the project directory.
