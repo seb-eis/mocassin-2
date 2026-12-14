@@ -12,9 +12,10 @@ fn long_version() -> &'static str {
     } else {
         "release"
     };
+    let format = mocassin_msl::SUPPORTED_FORMAT_VERSION;
     Box::leak(
         format!(
-            "{}\ngit: {}\npackage-format: 1 (supported 1)\nprofile: {profile}",
+            "{}\ngit: {}\npackage-format: {format} (supported {format})\nprofile: {profile}",
             env!("CARGO_PKG_VERSION"),
             option_env!("MOCASSIN_GIT_SHA").unwrap_or("unknown")
         )

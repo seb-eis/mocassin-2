@@ -2143,9 +2143,10 @@ oversized `@file`) are the same usage class: `CLI001`/2, not `CLI002`/3.
   change; the implementor adds it from a committed sample with the standard regeneration command.
 - `tests/contracts/package-v1.msl` and `package-v1.msr` are produced by the real writers and read by all
   readers; previous-major fixtures are retained for the compatibility window.
-- `tests/contracts/job-folder/` contains a real shard folder with `<p>-solver.json`, `<p>-run.mcs`,
-  `<p>-prerun.mcs`, `<p>-stdout.log`/`<p>-stderr.log`, and an optional `<p>-mmcfe.db`; .NET and Python parse
-  them.
+- `tests/contracts/packages/19a-cli/` is the real low-barrier `.msl` fixture used by the 19A run tests; its
+  README records provenance and regeneration. The CLI tests produce shard folders with `<p>-solver.json`,
+  `<p>-run.mcs`, `<p>-prerun.mcs`, and `<p>-stdout.log`/`<p>-stderr.log` in the §5.3 shape; collection readers
+  arrive with spec 20/22.
 - `tests/contracts/events-v1.jsonl` is accepted by the CLI schema validator; the build UI GUI event parser
   will accept it when that parser exists. the build CLI adds a real build sequence (started, stage, progress,
   diagnostic, finished).

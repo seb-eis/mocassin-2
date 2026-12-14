@@ -5,8 +5,8 @@
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 use mocassin_msl::Package;
@@ -134,15 +134,25 @@ pub fn execute(cli: &Cli) -> ExitCode {
     let job_stdout_sink = match open_append(&job_stdout) {
         Ok(file) => file,
         Err(error) => {
-            eprintln!("error: could not open {}: {error}", job_stdout.display());
-            return ExitCode::IoError;
+            return finish_io_setup_failure(
+                &shard,
+                job_id,
+                &seed_hash,
+                format!("could not open {}: {error}", job_stdout.display()),
+                started,
+            );
         }
     };
     let job_stderr_sink = match open_append(&job_stderr) {
         Ok(file) => file,
         Err(error) => {
-            eprintln!("error: could not open {}: {error}", job_stderr.display());
-            return ExitCode::IoError;
+            return finish_io_setup_failure(
+                &shard,
+                job_id,
+                &seed_hash,
+                format!("could not open {}: {error}", job_stderr.display()),
+                started,
+            );
         }
     };
     let process_stdout = match redirects.stdout.as_deref() {
@@ -150,8 +160,13 @@ pub fn execute(cli: &Cli) -> ExitCode {
         Some(path) => match open_append(path) {
             Ok(file) => Some(Box::new(file) as Box<dyn Write + Send>),
             Err(error) => {
-                eprintln!("error: could not open {}: {error}", path.display());
-                return ExitCode::IoError;
+                return finish_io_setup_failure(
+                    &shard,
+                    job_id,
+                    &seed_hash,
+                    format!("could not open {}: {error}", path.display()),
+                    started,
+                );
             }
         },
         None => Some(Box::new(io::stdout()) as Box<dyn Write + Send>),
@@ -161,8 +176,13 @@ pub fn execute(cli: &Cli) -> ExitCode {
         Some(path) => match open_append(path) {
             Ok(file) => Some(Box::new(file) as Box<dyn Write + Send>),
             Err(error) => {
-                eprintln!("error: could not open {}: {error}", path.display());
-                return ExitCode::IoError;
+                return finish_io_setup_failure(
+                    &shard,
+                    job_id,
+                    &seed_hash,
+                    format!("could not open {}: {error}", path.display()),
+                    started,
+                );
             }
         },
         None => Some(Box::new(io::stderr()) as Box<dyn Write + Send>),
@@ -203,15 +223,18 @@ pub fn execute(cli: &Cli) -> ExitCode {
     check_free_space(&shard.directory);
 
     let mut loaded = None;
-    let mut state = StatePaths::default();
+    let state = Arc::new(Mutex::new(StatePaths::default()));
     if !cli.no_state {
         let source = FileStateSource::with_prefix(&shard.directory, &shard.prefix);
         match source.select() {
             Ok(Some(path)) => {
-                if path == source.run_path() {
-                    state.run = Some(format!("{}-run.mcs", shard.prefix));
-                } else if path == source.prerun_path() {
-                    state.prerun = Some(format!("{}-prerun.mcs", shard.prefix));
+                {
+                    let mut current = state.lock().expect("state paths");
+                    if path == source.run_path() {
+                        current.run = Some(format!("{}-run.mcs", shard.prefix));
+                    } else if path == source.prerun_path() {
+                        current.prerun = Some(format!("{}-prerun.mcs", shard.prefix));
+                    }
                 }
                 match source.load_kmc(&job) {
                     Ok(loaded_resume) => {
@@ -226,7 +249,7 @@ pub fn execute(cli: &Cli) -> ExitCode {
                             "error",
                             &seed_hash,
                             error.to_string(),
-                            &state,
+                            &state_snapshot(&state),
                             started,
                         );
                     }
@@ -242,7 +265,7 @@ pub fn execute(cli: &Cli) -> ExitCode {
                     "error",
                     &seed_hash,
                     error.to_string(),
-                    &state,
+                    &state_snapshot(&state),
                     started,
                 );
             }
@@ -268,7 +291,7 @@ pub fn execute(cli: &Cli) -> ExitCode {
                 "error",
                 &seed_hash,
                 error.to_string(),
-                &state,
+                &state_snapshot(&state),
                 started,
             );
         }
@@ -295,8 +318,8 @@ pub fn execute(cli: &Cli) -> ExitCode {
                 &seed_hash,
                 counters,
                 simulated_time_s,
-                started.elapsed().as_secs_f64(),
-                &state,
+                0.0,
+                &state_snapshot(&state),
             )
         }
         InitOutcome::Ready(mut context) => {
@@ -316,18 +339,21 @@ pub fn execute(cli: &Cli) -> ExitCode {
                         "error",
                         &seed_hash,
                         error.to_string(),
-                        &state,
+                        &state_snapshot(&state),
                         started,
                     );
                 }
             };
-            let mut sink =
-                RecordingSink::new(FileStateSink::with_prefix(&shard.directory, &shard.prefix));
+            let mut sink = RecordingSink::new(
+                FileStateSink::with_prefix(&shard.directory, &shard.prefix),
+                shard.prefix.clone(),
+                Arc::clone(&state),
+            );
             let dump = signals.dump_flag();
             let result;
             let counters;
             {
-                let mut progress = CliProgress::new(&mut stats, dump, state.clone());
+                let mut progress = CliProgress::new(&mut stats, dump, Arc::clone(&state));
                 result = engine.run(
                     signals.cancel(),
                     &mut progress,
@@ -336,13 +362,7 @@ pub fn execute(cli: &Cli) -> ExitCode {
                 );
                 counters = counters_from_context(engine.context());
             }
-            let mut final_state = state;
-            if sink.run_written {
-                final_state.run = Some(format!("{}-run.mcs", shard.prefix));
-            }
-            if sink.prerun_written {
-                final_state.prerun = Some(format!("{}-prerun.mcs", shard.prefix));
-            }
+            let final_state = state_snapshot(&state);
             match result {
                 Ok(summary) => {
                     stats.write_final(
@@ -512,33 +532,45 @@ fn open_append(path: &Path) -> io::Result<File> {
     OpenOptions::new().append(true).create(true).open(path)
 }
 
+fn low_space_warning(total_bytes: u64, available_bytes: u64) -> bool {
+    total_bytes > 0 && u128::from(available_bytes) * 10 < u128::from(total_bytes)
+}
+
 fn check_free_space(path: &Path) {
-    if let (Ok(total), Ok(available)) = (fs4::total_space(path), fs4::available_space(path))
-        && total > 0
-        && u128::from(available) * 10 < u128::from(total)
-    {
-        tracing::warn!(
-            total_bytes = total,
-            available_bytes = available,
-            "free space is below 10%; the run continues without deleting anything"
-        );
+    match (fs4::total_space(path), fs4::available_space(path)) {
+        (Ok(total), Ok(available)) => {
+            if low_space_warning(total, available) {
+                tracing::warn!(
+                    total_bytes = total,
+                    available_bytes = available,
+                    "free space is below 10%; the run continues without deleting anything"
+                );
+            }
+        }
+        (Err(error), _) | (_, Err(error)) => {
+            tracing::debug!(%error, "free-space statistic unavailable");
+        }
     }
 }
 
 struct RecordingSink {
     inner: FileStateSink,
-    run_written: bool,
-    prerun_written: bool,
+    prefix: String,
+    state: Arc<Mutex<StatePaths>>,
 }
 
 impl RecordingSink {
-    fn new(inner: FileStateSink) -> Self {
+    fn new(inner: FileStateSink, prefix: String, state: Arc<Mutex<StatePaths>>) -> Self {
         Self {
             inner,
-            run_written: false,
-            prerun_written: false,
+            prefix,
+            state,
         }
     }
+}
+
+fn state_snapshot(state: &Arc<Mutex<StatePaths>>) -> StatePaths {
+    state.lock().expect("state paths").clone()
 }
 
 impl StateSink for RecordingSink {
@@ -548,9 +580,18 @@ impl StateSink for RecordingSink {
     ) -> Result<(), mocassin_solver::kmc::StateSinkError> {
         let phase = snapshot.phase;
         self.inner.write(snapshot)?;
+        let mut state = self.state.lock().expect("state paths");
         match phase {
-            StatePhase::Prerun => self.prerun_written = true,
-            StatePhase::Main => self.run_written = true,
+            StatePhase::Prerun => {
+                if state.prerun.is_none() {
+                    state.prerun = Some(format!("{}-prerun.mcs", self.prefix));
+                }
+            }
+            StatePhase::Main => {
+                if state.run.is_none() {
+                    state.run = Some(format!("{}-run.mcs", self.prefix));
+                }
+            }
         }
         Ok(())
     }
@@ -559,12 +600,16 @@ impl StateSink for RecordingSink {
 struct CliProgress<'a> {
     stats: &'a mut StatisticsWriter,
     dump: Arc<AtomicBool>,
-    state: StatePaths,
+    state: Arc<Mutex<StatePaths>>,
     last_percent: Option<u64>,
 }
 
 impl<'a> CliProgress<'a> {
-    fn new(stats: &'a mut StatisticsWriter, dump: Arc<AtomicBool>, state: StatePaths) -> Self {
+    fn new(
+        stats: &'a mut StatisticsWriter,
+        dump: Arc<AtomicBool>,
+        state: Arc<Mutex<StatePaths>>,
+    ) -> Self {
         Self {
             stats,
             dump,
@@ -587,7 +632,8 @@ impl ProgressSink for CliProgress<'_> {
                 .is_none_or(|last| percent >= last.saturating_add(1))
         {
             self.last_percent = Some(percent);
-            self.stats.write_progress(progress, &self.state);
+            let state = self.state.lock().expect("state paths").clone();
+            self.stats.write_progress(progress, &state);
         }
         tracing::debug!(
             stage = match progress.phase {
@@ -678,6 +724,11 @@ fn finish_failure(
     state: &StatePaths,
     started: Instant,
 ) -> ExitCode {
+    let reason = if code == ExitCode::Cancelled {
+        "cancelled"
+    } else {
+        reason
+    };
     let summary = SolverSummary::new(
         job_id,
         i32::from(code.code()),
@@ -690,6 +741,26 @@ fn finish_failure(
         Some(error),
     );
     write_summary(shard, &summary, code)
+}
+
+fn finish_io_setup_failure(
+    shard: &Shard,
+    job_id: u32,
+    seed_hash: &str,
+    message: String,
+    started: Instant,
+) -> ExitCode {
+    eprintln!("error: {message}");
+    finish_failure(
+        shard,
+        job_id,
+        ExitCode::IoError,
+        "error",
+        seed_hash,
+        message,
+        &StatePaths::default(),
+        started,
+    )
 }
 
 fn write_summary(shard: &Shard, summary: &SolverSummary, code: ExitCode) -> ExitCode {
@@ -707,7 +778,7 @@ fn write_summary(shard: &Shard, summary: &SolverSummary, code: ExitCode) -> Exit
 
 #[cfg(test)]
 mod tests {
-    use super::counters_from_slice;
+    use super::{counters_from_slice, low_space_warning};
     use mocassin_solver::context::ParticleCounters;
 
     #[test]
@@ -732,5 +803,48 @@ mod tests {
         assert_eq!(summary.blocked, 5);
         assert_eq!(summary.cycles, 10);
         assert_eq!(summary.mcs, 7);
+    }
+
+    #[test]
+    fn cancellation_failure_writes_the_cancelled_reason() {
+        use std::fs;
+        use std::time::Instant;
+
+        use mocassin_types::ExitCode;
+
+        use super::{Shard, StatePaths, finish_failure};
+
+        let directory = std::env::temp_dir().join(format!(
+            "mocassin-cli-cancel-summary-{}",
+            std::process::id()
+        ));
+        fs::create_dir_all(&directory).expect("temp dir");
+        let shard = Shard {
+            directory: directory.clone(),
+            prefix: "0001".to_owned(),
+            name: "0000-0999".to_owned(),
+        };
+        let code = finish_failure(
+            &shard,
+            1,
+            ExitCode::Cancelled,
+            "error",
+            "seed",
+            "cancelled".to_owned(),
+            &StatePaths::default(),
+            Instant::now(),
+        );
+        assert_eq!(code, ExitCode::Cancelled);
+        let text = fs::read_to_string(directory.join("0001-solver.json")).expect("summary");
+        assert!(text.contains("\"abortReason\": \"cancelled\""), "{text}");
+        let _ = fs::remove_dir_all(&directory);
+    }
+
+    #[test]
+    fn low_space_warning_is_true_at_ninety_percent() {
+        assert!(!low_space_warning(1000, 110));
+        assert!(!low_space_warning(1000, 100));
+        assert!(low_space_warning(1000, 90));
+        assert!(!low_space_warning(0, 0));
     }
 }

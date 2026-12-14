@@ -9,10 +9,10 @@ use std::path::{Path, PathBuf};
 use std::process::Output;
 
 use mocassin_rng::seed_hash;
-use mocassin_state::{McsState, StateReader};
+use mocassin_state::{McsState, StateReader, StateWriter};
 use serde_json::Value;
 
-use support::{TempDir, run, tuned_package};
+use support::{TempDir, run, tuned_package, tuned_package_with_rate};
 
 fn text(output: &Output, stream: bool) -> String {
     let bytes = if stream {
@@ -161,6 +161,7 @@ fn completed_prefixed_rerun_writes_a_fresh_solver_json_with_exit_code_18() {
     let second = summary(&shard);
     assert_eq!(second["exitCode"], 18);
     assert_eq!(second["state"]["run"], "0001-run.mcs");
+    assert_eq!(second["wallTimeS"], 0.0);
     assert!(second["error"].is_null());
 }
 
@@ -532,6 +533,37 @@ fn a_symlinked_job_file_is_rejected() {
     ]);
     assert_eq!(exit_code(&output), 16, "{}", text(&output, false));
     assert!(!outside.exists());
+    let summary = summary(&shard);
+    assert_eq!(summary["exitCode"], 16);
+    assert!(summary["error"].as_str().is_some());
+}
+
+#[cfg(unix)]
+#[test]
+fn a_symlinked_state_file_is_rejected_with_a_summary() {
+    use std::os::unix::fs::symlink;
+
+    let temp = TempDir::new("state-symlink");
+    let package = fast_package(&temp, 0);
+    let shard = shard_dir(&temp);
+    fs::create_dir_all(&shard).expect("shard");
+    let outside = temp.join("outside.mcs");
+    symlink(&outside, run_path(&shard)).expect("symlink state");
+    let output = run(&[
+        "--db",
+        package.to_str().expect("utf8"),
+        "--job",
+        "1",
+        "--io",
+        shard.to_str().expect("utf8"),
+        "--log-level",
+        "error",
+    ]);
+    assert_eq!(exit_code(&output), 16, "{}", text(&output, false));
+    assert!(!outside.exists());
+    let summary = summary(&shard);
+    assert_eq!(summary["exitCode"], 16);
+    assert!(summary["error"].as_str().is_some());
 }
 
 #[test]
@@ -572,4 +604,82 @@ fn mmc_job_run_exits_10_but_dry_run_and_validate_only_are_allowed() {
         "error",
     ]);
     assert_eq!(exit_code(&validate), 0, "{}", text(&validate, false));
+}
+
+#[test]
+fn a_kmc_run_writes_prefixed_prerun_state_on_rate_abort() {
+    let temp = TempDir::new("prerun-write");
+    let shard = temp.join("shard");
+    let aborted = tuned_package_with_rate(&temp, 1, 1, 0, None, Some(1.0e9));
+    let first = run(&[
+        "--db",
+        aborted.to_str().expect("utf8"),
+        "--job",
+        "1",
+        "--io",
+        shard.to_str().expect("utf8"),
+        "--log-level",
+        "error",
+    ]);
+    assert_eq!(exit_code(&first), 14, "{}", text(&first, false));
+    assert!(prerun_path(&shard).is_file());
+    assert!(!run_path(&shard).exists());
+    let first_summary = summary(&shard);
+    assert_eq!(first_summary["state"]["prerun"], "0001-prerun.mcs");
+    assert!(first_summary["state"]["run"].is_null());
+    let stdout = text_of(&shard.join("0001-stdout.log"));
+    assert!(stdout.contains("Status => Pre run completion"), "{stdout}");
+    assert!(stdout.contains("0001-prerun.mcs"), "{stdout}");
+}
+
+#[test]
+fn resumes_from_a_prefixed_prerun_state() {
+    let temp_a = TempDir::new("prerun-resume-write");
+    let temp_b = TempDir::new("prerun-resume-read");
+    let shard = temp_a.join("shard");
+    let aborted = tuned_package_with_rate(&temp_a, 1, 1, 0, None, Some(1.0e9));
+    let first = run(&[
+        "--db",
+        aborted.to_str().expect("utf8"),
+        "--job",
+        "1",
+        "--io",
+        shard.to_str().expect("utf8"),
+        "--log-level",
+        "error",
+    ]);
+    assert_eq!(exit_code(&first), 14, "{}", text(&first, false));
+
+    // Advance the rate-aborted pre-run state to the pre-run goal so the resumed engine resets into the main run
+    // immediately, avoiding a slow 100-chunk pre-run in this process test.
+    let reader = StateReader::new();
+    let mut state = reader
+        .read_path(&prerun_path(&shard))
+        .expect("prerun state");
+    let goal = state.metadata.prerun_goal;
+    state.metadata.mcs_count = goal;
+    state.metadata.cycle_count = goal;
+    StateWriter::new()
+        .with_backup(false)
+        .write_path(&state, &prerun_path(&shard))
+        .expect("rewrite prerun state");
+
+    let resumable = tuned_package_with_rate(&temp_b, 1, 1, 0, None, None);
+    let second = run(&[
+        "--db",
+        resumable.to_str().expect("utf8"),
+        "--job",
+        "1",
+        "--io",
+        shard.to_str().expect("utf8"),
+        "--log-level",
+        "error",
+    ]);
+    assert_eq!(exit_code(&second), 0, "{}", text(&second, false));
+    assert!(run_path(&shard).is_file());
+    let second_summary = summary(&shard);
+    assert_eq!(second_summary["state"]["run"], "0001-run.mcs");
+    assert_eq!(second_summary["state"]["prerun"], "0001-prerun.mcs");
+    assert!(!shard.join("run.mcs").exists());
+    assert!(!shard.join("prerun.mcs").exists());
 }

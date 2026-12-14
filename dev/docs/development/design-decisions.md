@@ -587,3 +587,17 @@ throws. Exceptions remain reserved for programmer errors, I/O failures, contract
 Project files are UTF-8 without a byte-order mark and use LF line endings on every platform. The serializer
 sets `NewLine = "\n"` explicitly; relying on the platform default caused a Windows-only CI failure during
 spec-01 and is now covered by a test.
+
+## 19A solver CLI dependencies
+
+The single-job `mocassin-sim` run path adds these Rust dependencies; all are MIT/Apache-2.0 and on the
+`deny.toml` allow list:
+
+- `mocassin-cli` production: `serde` and `serde_json` for the `solver.json` schema and serialization; `fs4` for
+  the portable 90 % free-space warning; `ctrlc` (feature `termination`) for first/second SIGINT/SIGTERM and
+  Windows Ctrl+C; and Unix-only `signal-hook` for the `SIGUSR1` statistics flag.
+- `mocassin-cli` dev-only: `mocassin-state` to read written `.mcs` files in process tests; `libc` (Unix) to send
+  signals in tests; and `rmp-serde`/`zstd` to tune the low-barrier test fixture's job payload in copies.
+- No new production dependency is added to `mocassin-solver`, `mocassin-state`, or `mocassin-msl`. The
+  `mocassin-msl::SUPPORTED_FORMAT_VERSION` constant is public for `--version`; the solver state module gains
+  prefixed constructors and a public `format_utc` re-export.

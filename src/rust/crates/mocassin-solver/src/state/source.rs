@@ -243,7 +243,14 @@ impl FileStateSource {
 }
 
 fn probe(path: &Path) -> Result<bool, StateSourceError> {
-    match fs::metadata(path) {
+    match fs::symlink_metadata(path) {
+        Ok(metadata) if metadata.file_type().is_symlink() => Err(StateSourceError::Probe {
+            path: path.to_path_buf(),
+            source: std::io::Error::new(
+                ErrorKind::InvalidInput,
+                "refusing to read a symlinked state file",
+            ),
+        }),
         Ok(_) => Ok(true),
         Err(source) if source.kind() == ErrorKind::NotFound => Ok(false),
         Err(source) => Err(StateSourceError::Probe {

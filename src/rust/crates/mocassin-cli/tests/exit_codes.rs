@@ -8,7 +8,7 @@ use std::fs;
 use std::path::Path;
 use std::process::Output;
 
-use support::{TempDir, command, copy_package, run, tuned_package};
+use support::{TempDir, command, copy_package, run, tuned_package, tuned_package_with_rate};
 
 fn exit_code(output: &Output) -> i32 {
     output.status.code().expect("normal exit")
@@ -223,4 +223,63 @@ fn exit_18_completed_rerun() {
     assert_eq!(exit_code(&run(&arguments)), 0);
     assert_eq!(exit_code(&run(&arguments)), 18);
     assert_eq!(summary(&shard)["exitCode"], 18);
+}
+
+#[test]
+fn exit_12_prefixed_corrupt_and_wrong_seed_resume() {
+    let temp = TempDir::new("exit-12-resume");
+    let package = tuned_package(&temp, 1, 0, 0, None);
+    let shard = temp.join("shard");
+    let output = run(&args(
+        package.to_str().expect("utf8"),
+        shard.to_str().expect("utf8"),
+    ));
+    assert_eq!(exit_code(&output), 0);
+    let seed = "00".repeat(32);
+    let wrong_seed = run(&[
+        "--db",
+        package.to_str().expect("utf8"),
+        "--job",
+        "1",
+        "--io",
+        shard.to_str().expect("utf8"),
+        "--seed",
+        &seed,
+        "--log-level",
+        "error",
+    ]);
+    assert_eq!(exit_code(&wrong_seed), 12, "{}", stderr(&wrong_seed));
+    assert_eq!(summary(&shard)["exitCode"], 12);
+
+    let temp2 = TempDir::new("exit-12-corrupt");
+    let shard2 = temp2.join("shard");
+    let aborted = tuned_package_with_rate(&temp2, 1, 1, 0, None, Some(1.0e9));
+    let first = run(&[
+        "--db",
+        aborted.to_str().expect("utf8"),
+        "--job",
+        "1",
+        "--io",
+        shard2.to_str().expect("utf8"),
+        "--log-level",
+        "error",
+    ]);
+    assert_eq!(exit_code(&first), 14, "{}", stderr(&first));
+    assert!(shard2.join("0001-prerun.mcs").is_file());
+    fs::write(shard2.join("0001-run.mcs"), b"not a state").expect("corrupt run state");
+    let resumable = tuned_package_with_rate(&temp2, 1, 1, 0, None, None);
+    let corrupt = run(&[
+        "--db",
+        resumable.to_str().expect("utf8"),
+        "--job",
+        "1",
+        "--io",
+        shard2.to_str().expect("utf8"),
+        "--log-level",
+        "error",
+    ]);
+    assert_eq!(exit_code(&corrupt), 12, "{}", stderr(&corrupt));
+    let summary = summary(&shard2);
+    assert_eq!(summary["exitCode"], 12);
+    assert!(summary["error"].as_str().is_some());
 }

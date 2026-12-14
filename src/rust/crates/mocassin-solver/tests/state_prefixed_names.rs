@@ -7,7 +7,8 @@ mod support;
 use std::fs;
 use std::sync::atomic::AtomicBool;
 
-use mocassin_solver::kmc::{KmcEngine, KmcOptions, KmcSummary, StateSink};
+use mocassin_solver::context::ResumePhase;
+use mocassin_solver::kmc::{KmcAbort, KmcEngine, KmcError, KmcOptions, KmcSummary, StateSink};
 use mocassin_solver::state::{FileStateSink, FileStateSource, StateSourceError};
 use mocassin_types::{ExitCode, JobPackage};
 
@@ -133,4 +134,56 @@ fn unprefixed_constructors_keep_the_default_names() {
     let source = FileStateSource::new(directory.path());
     assert_eq!(source.run_path(), directory.path().join("run.mcs"));
     assert_eq!(source.prerun_path(), directory.path().join("prerun.mcs"));
+}
+
+#[test]
+fn prefixed_source_loads_a_cancelled_prefixed_state() {
+    let directory = TestDir::new("prefixed-cancelled");
+    let job = prerun_job();
+    let mut context = initialize(job.clone());
+    let cancel = AtomicBool::new(true);
+    let mut sink = FileStateSink::with_prefix(directory.path(), "00123");
+    let summary = {
+        let mut engine = KmcEngine::new(&mut context, options()).expect("engine");
+        engine
+            .run(
+                &cancel,
+                &mut NoopProgress,
+                &mut sink,
+                &ManualClock::default(),
+            )
+            .expect("run")
+    };
+    assert_eq!(summary.abort, KmcAbort::Cancelled);
+    assert!(directory.path().join("00123-prerun.mcs").is_file());
+    assert!(!directory.path().join("00123-run.mcs").exists());
+
+    let loaded = FileStateSource::with_prefix(directory.path(), "00123")
+        .load_kmc(&job)
+        .expect("cancelled prerun loads");
+    assert_eq!(loaded.path, directory.path().join("00123-prerun.mcs"));
+    assert_eq!(loaded.resume.phase, ResumePhase::Prerun);
+}
+
+#[cfg(unix)]
+#[test]
+fn prefixed_sink_rejects_a_symlinked_state_file() {
+    use std::os::unix::fs::symlink;
+
+    let directory = TestDir::new("prefixed-symlink");
+    let outside = directory.path().join("outside.mcs");
+    symlink(&outside, directory.path().join("00123-run.mcs")).expect("symlink");
+    let mut context = initialize(job());
+    let mut sink = FileStateSink::with_prefix(directory.path(), "00123");
+    let result = {
+        let mut engine = KmcEngine::new(&mut context, options()).expect("engine");
+        engine.run(
+            &AtomicBool::new(false),
+            &mut NoopProgress,
+            &mut sink,
+            &ManualClock::default(),
+        )
+    };
+    assert!(matches!(result, Err(KmcError::StateSink(_))));
+    assert!(!outside.exists());
 }

@@ -4,7 +4,7 @@
 
 use std::io::Write;
 
-use mocassin_solver::kmc::{KmcProgress, KmcSummary};
+use mocassin_solver::kmc::{KmcPhase, KmcProgress, KmcSummary};
 
 use crate::logging::SharedWriter;
 use crate::solver_json::StatePaths;
@@ -28,17 +28,28 @@ impl StatisticsWriter {
     pub fn write_progress(&mut self, progress: &KmcProgress, state: &StatePaths) {
         let mut out = String::new();
         out.push_str(BEGIN);
-        push_line(
-            &mut out,
-            "Status => Completion",
-            &format!(
-                "{} / {} ({})",
-                progress.mcs,
-                progress.goal,
-                percent(progress.mcs, progress.goal)
+        let (completion, pre_run) = match progress.phase {
+            KmcPhase::Prerun => (
+                "n/a".to_owned(),
+                format!(
+                    "{} / {} ({})",
+                    progress.mcs,
+                    progress.goal,
+                    percent(progress.mcs, progress.goal)
+                ),
             ),
-        );
-        push_line(&mut out, "Status => Pre run completion", "n/a");
+            KmcPhase::Main => (
+                format!(
+                    "{} / {} ({})",
+                    progress.mcs,
+                    progress.goal,
+                    percent(progress.mcs, progress.goal)
+                ),
+                "n/a".to_owned(),
+            ),
+        };
+        push_line(&mut out, "Status => Completion", &completion);
+        push_line(&mut out, "Status => Pre run completion", &pre_run);
         push_line(&mut out, "Cycles => Total", &progress.cycles.to_string());
         push_line(&mut out, "Cycles => Success", &progress.mcs.to_string());
         push_line(
@@ -73,8 +84,8 @@ impl StatisticsWriter {
             &mut out,
             "ABORT_REASON =>",
             match progress.phase {
-                mocassin_solver::kmc::KmcPhase::Prerun => "prerun",
-                mocassin_solver::kmc::KmcPhase::Main => "running",
+                KmcPhase::Prerun => "prerun",
+                KmcPhase::Main => "running",
             },
         );
         push_line(
@@ -106,20 +117,24 @@ impl StatisticsWriter {
                 percent(summary.mcs, summary.goals.total)
             ),
         );
-        push_line(
-            &mut out,
-            "Status => Pre run completion",
-            &if summary.goals.pre_run == 0 {
-                "n/a".to_owned()
-            } else {
-                format!(
-                    "{} / {} ({})",
-                    summary.goals.pre_run,
-                    summary.goals.pre_run,
-                    percent(summary.goals.pre_run, summary.goals.pre_run)
-                )
-            },
-        );
+        let pre_run = if summary.goals.pre_run == 0 {
+            "n/a".to_owned()
+        } else if summary.phase == KmcPhase::Prerun {
+            format!(
+                "{} / {} ({})",
+                summary.mcs,
+                summary.goals.pre_run,
+                percent(summary.mcs, summary.goals.pre_run)
+            )
+        } else {
+            format!(
+                "{} / {} ({})",
+                summary.goals.pre_run,
+                summary.goals.pre_run,
+                percent(summary.goals.pre_run, summary.goals.pre_run)
+            )
+        };
+        push_line(&mut out, "Status => Pre run completion", &pre_run);
         push_line(&mut out, "Cycles => Total", &summary.cycles.to_string());
         push_line(&mut out, "Cycles => Success", &summary.mcs.to_string());
         push_line(
@@ -168,15 +183,38 @@ fn percent(mcs: u64, goal: u64) -> String {
     if goal == 0 {
         return "n/a".to_owned();
     }
-    format!("{:+.3}%", mcs as f64 * 100.0 / goal as f64)
+    percent_scientific(mcs as f64 * 100.0 / goal as f64)
 }
 
 fn number(value: f64) -> String {
     if value.is_finite() {
-        format!("{value:+.12e}")
+        scientific(value)
     } else {
         "n/a".to_owned()
     }
+}
+
+fn scientific(value: f64) -> String {
+    pad_exponent(&format!("{value:+.12e}"))
+}
+
+fn percent_scientific(percent: f64) -> String {
+    format!("{}%", pad_exponent(&format!("{percent:+.3e}")))
+}
+
+fn pad_exponent(value: &str) -> String {
+    let Some(index) = value.find('e') else {
+        return value.to_owned();
+    };
+    let exponent = &value[index + 1..];
+    let (sign, digits) = if let Some(rest) = exponent.strip_prefix('-') {
+        ('-', rest)
+    } else if let Some(rest) = exponent.strip_prefix('+') {
+        ('+', rest)
+    } else {
+        ('+', exponent)
+    };
+    format!("{}e{sign}{digits:0>3}", &value[..index])
 }
 
 fn duration(seconds: f64) -> String {
@@ -197,10 +235,10 @@ mod tests {
 
     #[test]
     fn percentages_and_numbers_are_stable() {
-        assert_eq!(percent(5, 10), "+50.000%");
+        assert_eq!(percent(5, 10), "+5.000e+001%");
         assert_eq!(percent(0, 0), "n/a");
         assert_eq!(number(f64::NAN), "n/a");
-        assert_eq!(number(1.5), "+1.500000000000e0");
+        assert_eq!(number(1.5), "+1.500000000000e+000");
     }
 
     #[test]

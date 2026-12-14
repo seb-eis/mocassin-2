@@ -2,6 +2,7 @@
 
 //! The solver-side `.mcs` file sinks.
 
+use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
@@ -94,6 +95,7 @@ impl StateSink for FileStateSink {
             StatePhase::Prerun => self.prerun_path(),
             StatePhase::Main => self.run_path(),
         };
+        reject_symlink(&path)?;
         let state = super::map::kmc_state(&snapshot, super::map::format_utc(SystemTime::now()))
             .map_err(|error| StateSinkError::new(format_state_error(&path, &error)))?;
         self.writer
@@ -140,11 +142,31 @@ impl MmcFileStateSink {
 impl MmcStateSink for MmcFileStateSink {
     fn write(&mut self, snapshot: MmcStateSnapshot<'_>) -> Result<(), MmcStateSinkError> {
         let path = self.run_path();
+        if let Ok(metadata) = fs::symlink_metadata(&path)
+            && metadata.file_type().is_symlink()
+        {
+            return Err(MmcStateSinkError::new(format!(
+                "refusing to write through symlinked state file {}",
+                path.display()
+            )));
+        }
         let state = super::map::mmc_state(&snapshot, super::map::format_utc(SystemTime::now()));
         self.writer
             .write_path(&state, &path)
             .map_err(|error| MmcStateSinkError::new(format_state_error(&path, &error)))
     }
+}
+
+fn reject_symlink(path: &Path) -> Result<(), StateSinkError> {
+    if let Ok(metadata) = fs::symlink_metadata(path)
+        && metadata.file_type().is_symlink()
+    {
+        return Err(StateSinkError::new(format!(
+            "refusing to write through symlinked state file {}",
+            path.display()
+        )));
+    }
+    Ok(())
 }
 
 fn format_state_error(path: &Path, error: &StateError) -> String {
