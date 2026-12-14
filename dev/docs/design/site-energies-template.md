@@ -4,12 +4,16 @@
 - **Date:** 2026-12-14
 - **Status:** Frozen for design review (`design-review` extra)
 - **ADR:** [ADR 0020](../adr/0020-site-energies-are-parameterization-values.md)
-- **Affected normative pages:** [spec-05](../specifications/spec-05-energy-model.md),
+- **Affected normative pages:** [spec-01](../specifications/spec-01-domain-kernel-and-project-format.md),
+  [spec-05](../specifications/spec-05-energy-model.md),
   [spec-07](../specifications/spec-07-validation-and-diagnostics.md),
   [spec-08](../specifications/spec-08-model-compilation-pipeline.md),
   [spec-09](../specifications/spec-09-parameterization-templates.md),
+  [spec-12](../specifications/spec-12-build-orchestration-and-cli.md),
+  [spec-24a](../specifications/spec-24a-model-editors-particles-and-structure.md),
   [spec-25](../specifications/spec-25-model-editors-energy-lattice-simulations.md),
   [spec-26](../specifications/spec-26-parameterization-job-templates-and-build-ui.md),
+  [architecture](../specifications/architecture.md),
   [data-contracts](../specifications/data-contracts.md),
   [quality-strategy](../specifications/quality-strategy.md),
   [parity-matrix](../specifications/parity-matrix.md),
@@ -79,6 +83,15 @@ That placement is wrong for the same reasons pair and cluster energies are not i
    - `ParameterizationTemplateEditor` gets `SetSiteEnergy`/`ClearSiteEnergy` (renamed from the override
      operations); `ClearValues` clears site entries. `ParameterizationValueKind.SiteEnergy` replaces
      `SiteEnergyOverride` (same numeric value 4); summary/diff/rebase use the new name.
+   - **Public API breaks** (in addition to removing the model records): `Project.SiteEnergies` and
+     `Project.FindSiteEnergies`; `ProjectEditor.SetSiteEnergies`, `ReplaceSiteEnergies`, and `ClearSiteEnergies`
+     (and the site-energy-set part of `RemoveCellSiteAndEnergyReferences`/`RebaseEnergyReferences`, which keeps
+     model filters/cluster centres only); `ParameterizationLimits.SiteOverridesPerTemplate` renamed to
+     `SiteEnergiesPerTemplate`; `ParameterizationSummary.SiteEnergyOverrideCount` renamed to
+     `SiteEnergyCount`; `ParameterizationTemplateEditor.SetSiteEnergyOverride`/`RemoveSiteEnergyOverride`;
+     `SiteEnergyOverride` and `ParameterizationTemplate.SiteEnergyOverrides`; the model-editor
+     `siteEnergySet`/`siteEnergyEntry` domains and `ModelObjectRef.SiteEnergySet`. Public API baselines are
+     updated in slice 1.
 
 ## 2. Schema, format, migration, hashing
 
@@ -99,7 +112,12 @@ That placement is wrong for the same reasons pair and cluster energies are not i
   now hashes only stable environment, unstable environments, and clusters; `ProjectHasher.Compute(project)`
   hashes the model without site energies; `ProjectHasher.ComputeDocument(project)` changes when template site
   energies change because `parameterizations` is in the document. The compiler energy cache key therefore does
-  not invalidate on a site-energy value edit.
+  not invalidate on a site-energy value edit. In the same slice, narrow `StageCacheKeys.Encoding` from
+  `ProjectHasher.ComputeDocument` to `ProjectHasher.Compute` (canonical model content and runtime simulation
+  settings, excluding parameterization/job/build templates, view settings, and metadata), matching spec-08's
+  documented encoding inputs; the encoding output and compiled signature are unchanged. All cached stages
+  (`structure`, `rules`, `encoding`, `signing`) therefore reuse across a template site-energy edit while the
+  non-cached energy stages recompute the identical compiled pair/cluster tables.
 - **Version and migration: clean break of unreleased v1.** No `.mocprj` schema has been released; the project
   format is pre-release `schemaVersion = 1`. A pure Core migration cannot create a valid replacement template
   when an old project has nonzero `model.siteEnergies` and no parameterization template, because creating a
@@ -110,13 +128,44 @@ That placement is wrong for the same reasons pair and cluster energies are not i
   pre-release files must be recreated/edited by their owner; no scientific values are silently dropped or moved.
   The normal version-bump/migration discipline starts with the first released format. `ProjectMigrations.All`
   stays empty. ADR 0020 records this exception to ADR 0009's generic version-bump rule.
-- **Fixture/sample migration rule.** Every fixture/sample with `model.siteEnergies` moves those entries into an
-  appropriate existing or new parameterization template that targets the compiled model signature, preserving
-  the effective dense background and parameterization signature. Samples that need to test the implicit default
-  remain template-free and therefore have zero site energies; tests that relied on ceria's nonzero background
-  select the ceria template. Golden parameterization/model signature fixtures are regenerated with the real
-  compiler only where the old fixture's meaning changed; where values are preserved, the golden signatures stay
-  identical (see the equivalence test below).
+- **Fixture/sample migration rule.** The checked-in projects split into two explicit classes:
+  1. **Value-preserving projects (gain or update a template).** Every project with `model.siteEnergies` moves its
+     values into a parameterization template whose recorded `modelSignature` is the real compiled model
+     signature (for the validation-only `project-ceria-validation-bad.mocprj`, which is never compiled/applied,
+     carry the matching ceria model signature and keep its unrelated invalid site `particleSetId` invalid),
+     preserving the effective dense table and parameterization signature. Where a project already has a
+     template, each existing template's effective site energies are materialized as old background merged with
+     its old `siteEnergyOverrides` (override wins; explicit zeros from old background/overrides are carried as
+     explicit entries), and `siteEnergyOverrides` is renamed to `siteEnergies`. The value-preserving set is:
+     `samples/ceria/ceria.mocprj`, `samples/barium-zirconate/barium-zirconate.mocprj`,
+     `samples/step-11-cluster-expansion/step-11-cluster-expansion.mocprj`,
+     `samples/step-13-populated/step-13-populated.mocprj`,
+     `samples/parameterizations/ceria-parameters.mocprj`,
+     `samples/parameterizations/barium-zirconate-parameters.mocprj`, mirrored
+     `tests/contracts/project-ceria.mocprj`, `project-barium-zirconate.mocprj`,
+     `project-energy-populated.mocprj`, and `project-ceria-validation-bad.mocprj`, plus the existing template
+     fixtures whose `siteEnergyOverrides` are renamed/merged:
+     `project-parameterizations-populated.mocprj`, `project-chiral-p1.mocprj`,
+     `project-parameterization-warning.mocprj`, and `tests/contracts/packages/19a-cli/19a-cli-source.mocprj`.
+  2. **Template-free all-zero projects (implicit-default coverage).** Projects with no `model.siteEnergies` and
+     no parameterization template stay `parameterizations: []`: `samples/simulations/ceria-kmc.mocprj`,
+     `samples/simulations/ceria-mmc.mocprj`, `samples/jobs/ceria-temperature-sweep.mocprj`,
+     `samples/step-13-centered/step-13-centered.mocprj`, `samples/step-14-ceria-10x10x10/…`,
+     `samples/step-14-multi-centre-cluster/…`, and the other no-energy fixtures. They keep all-zero site
+     energies and their golden summaries/signatures unchanged. `samples/barium-zirconate` is no longer an
+     implicit-default fixture; the implicit-default barium check uses a template-free test copy of that model
+     (`project with { Parameterizations = [] }`).
+  - **Golden and package rebuild evidence.** For value-preserving projects, existing parameterization and model
+    golden signatures remain identical. The package fixture builders for the Step 11 cluster-expansion sample
+    (`ClusterExpansionPackageFixtureBuilder`) and Step 13 populated sample (`PopulatedPackageFixtureBuilder`)
+    change from `Apply(..., template: null)` to selecting the sample's single parameterization template; their
+    checked-in `package-summary-v1.json` goldens and signatures remain identical, proven by
+    `ClusterExpansionPackageFixtureTests.RebuildReproducesTheFixtureSummary` and
+    `PopulatedPackageFixtureTests.RebuildReproducesTheFixtureSummary`. Template-free builders (`PackageFixtureBuilder`,
+    `CenteredPackageFixtureBuilder`, `Step14CeriaFixtureBuilder`, `Step14MultiCentreFixtureBuilder`) keep
+    `template: null`. The `ClusterExpansionPayloadTests`/`ModelPayloadEncodingTests` helpers select the single
+    project template when one exists (or accept a template-free sample), so payload/golden assertions stay
+    value-preserving.
 - **Data contracts.** Update §1 ordering/§1.3 signature note, §2.2 Energy (remove site energies; update hashes and
   energy sections), §2.3 Parameterization templates (field, sparse semantics, identities, canonical order,
   versioning/clean break, validation). The `.msl` payload contract, `energy.defect_background`, and signature
@@ -126,8 +175,11 @@ That placement is wrong for the same reasons pair and cluster energies are not i
 
 - **Compiler.** `ModelCompiler` and the compiled energy model are unchanged: pairs and clusters are geometry,
   site energies are not compiled. Removing site energies from `ProjectHasher.ComputeEnergy` makes the
-  environments/pairs/clusters cache key invariant to site-energy value edits; all stages and the compiled model
-  signature stay identical across such edits.
+  environments/pairs/clusters cache key invariant to site-energy value edits. The cached `structure`, `rules`,
+  and `signing` keys are already independent of parameterization templates; narrowing `StageCacheKeys.Encoding`
+  from `ComputeDocument` to `Compute` (canonical model hash) makes the `encoding` key independent too. All
+  compiler output and the compiled model signature stay byte-identical across template site-energy edits; the
+  pair/cluster stages are not currently cached and recompute the same tables.
 - **Parameterization.** `ParameterizationEntryWalker` allocates the dense zero table and writes each template
   site-energy entry to `P * particleCount + particleIndex` for every position owned by the site (void index 0 and
   particles outside the site's allowed mask stay zero). There is no `ResolveAuthoredBackground` pass and no
@@ -190,8 +242,13 @@ inspector. It must change its target and location:
   factory-created template via `ProjectEditor.AddParameterizationTemplate`. A project with no template cannot
   edit site energies (there is no model fallback). Editing a stale-signature template is allowed (values are
   project data); the template remains stale until rebase/apply rejects with `PRM001`.
-- **Navigation.** Retire the model domains `siteEnergySet`/`siteEnergyEntry` and their model-scoped
-  `ModelObjectRef`/explorer entries. The site-energy editor becomes a parameterization-owned form document.
+- **Navigation and site deletion.** Retire the model domains `siteEnergySet`/`siteEnergyEntry` and their
+  model-scoped `ModelObjectRef`/explorer entries. The site-energy editor becomes a parameterization-owned form
+  document. Spec-24a's site usage/deletion contract is updated to match: blocking dependents remain MMC/KMC
+  transitions, occupation exchanges/dopings, and model energy references (environment filters and cluster
+  centres); template site-energy entries are advisory/non-blocking usage entries and are not cascaded by
+  `ProjectEditor.RemoveCellSiteAndEnergyReferences` (a model site deletion leaves them stale; `PRM001`/explicit
+  template rebase handles them).
   Diagnostic/navigation paths for template site energies use the spec-09 path
   `parameterization/{templateId}/siteEnergies/{siteId}/{particleId}/energyEv`; Problems focus opens the editor
   for that template, selects the site and particle, and focuses the cell. Existing site/particle links remain.
@@ -222,15 +279,17 @@ quantization/signature code; UI tests use the existing headless App host.
 | Template JSON round-trip, canonical order, explicit zero, missing arrays, unknown fields | `TemplateSiteEnergyPersistenceTests.TemplateSiteEnergiesRoundTripCanonicalAndPreserveExplicitZero`; `TemplateSiteEnergyPersistenceTests.MissingSiteEnergiesLoadsEmpty`; `TemplateSiteEnergyPersistenceTests.LegacySiteEnergyOverridesIsRejected`; `ProjectJsonTests.ModelSiteEnergiesIsRejectedAsUnknownProperty` |
 | Schema/manifest | `ProjectSchemaTests.GeneratedSchemaRejectsModelSiteEnergiesAndAcceptsTemplateSiteEnergies`; `ProjectSchemaTests.FixturesUseTemplateSiteEnergies`; `verify.sh contracts` |
 | Structural validation | `TemplateSiteEnergyValidationTests.DuplicateSiteEnergyKeyIsPrm014`; `TemplateSiteEnergyValidationTests.OutOfRangeAndNonFiniteSiteEnergyIsPrm004`; `TemplateSiteEnergyValidationTests.SiteEntryLimitIsPrm013`; `EnergyDiagnosticCodeTests.RetiredSiteEnergyEnmCodesAreNotEmitted` |
-| Model/energy/document hashes and cache | `EnergyHashTests.ComputeEnergyIsInvariantToTemplateSiteEnergies`; `ProjectHasherTests.TemplateSiteEnergyEditChangesDocumentHashOnly`; `CompilationCacheTests.TemplateSiteEnergyEditReusesCompiledStages` |
+| Model/energy/document hashes and cache | `EnergyHashTests.ComputeEnergyIsInvariantToTemplateSiteEnergies`; `ProjectHasherTests.TemplateSiteEnergyEditChangesDocumentHashOnly`; `CompilationCacheTests.TemplateSiteEnergyEditReusesStructureRulesEncodingAndSigningCaches` (asserts cached keys reuse and the compiled model/JSON is byte-identical); `CompilationCacheTests.EncodingKeyReusesOnParameterizationEditAndMissesOnModelOrRuntimeEdit` (proves the narrowed key retains invalidation on model/runtime changes) |
 | Apply sparse default and owned positions | `ParameterizationSiteEnergyTests.TemplateSiteEnergiesAreCopiedToEveryOwnedPosition`; `ParameterizationSiteEnergyTests.MissingAndExplicitZeroAreDistinguishedInSummary`; `ParameterizationSiteEnergyTests.ImplicitDefaultBuildHasZeroSiteEnergies`; `ParameterizationSiteEnergyTests.VoidAndForbiddenParticlesStayZero` |
 | Invalid/stale targets | `ParameterizationSiteEnergyTests.UnknownAndForbiddenTargetsArePrm008WarningsAndIgnored` |
 | Completeness | `ParameterizationSiteEnergyTests.SiteEntriesCountAsExplicitForPrm006ButNotRequiredSlots` |
-| Equivalence with today's model site energies | `ParameterizationSiteEnergyEquivalenceTests.CeriaTemplateSiteEnergiesReproduceTheLegacyDenseBackgroundAndSignature` (uses a hand-written literal dense table and the checked-in pre-change parameterization signature golden; the moved ceria entries produce the identical dense values and signature); `ParameterizationSiteEnergyEquivalenceTests.MovedBariumZirconateSiteEnergiesReproduceLegacyAppliedValues` |
+| Equivalence with today's model site energies | `ParameterizationSiteEnergyEquivalenceTests.CeriaTemplateSiteEnergiesReproduceTheLegacyDenseBackgroundAndSignature` (uses a hand-written literal dense table and the checked-in pre-change parameterization signature golden; the moved ceria entries produce the identical dense values and signature); `ParameterizationSiteEnergyEquivalenceTests.MovedBariumZirconateSiteEnergiesReproduceLegacyAppliedValues`; `ParameterizationSiteEnergyEquivalenceTests.TemplateOverridesMergedIntoEffectiveSiteEnergiesPreserveGoldenSignatures` (ceria-parameters and barium-zirconate-parameters); `ParameterizationGoldenFixtureTests.ParameterizationFixturesAreCurrent` (unchanged golden values/signatures) |
+| Package fixture rebuilds after sample migration | `ClusterExpansionPackageFixtureBuilder` and `PopulatedPackageFixtureBuilder` select the single parameterization template; `ClusterExpansionPackageFixtureTests.RebuildReproducesTheFixtureSummary`; `PopulatedPackageFixtureTests.RebuildReproducesTheFixtureSummary`; `ClusterExpansionPackageFixtureTests.FixtureVerifiesAndMatchesTheCanonicalSummary`; `PopulatedPackageFixtureTests.FixtureVerifiesAndMatchesTheCanonicalSummary`; `ClusterExpansionPayloadTests.NonSingletonClusterEmitsTheCompleteEightToSixMap`; `ClusterExpansionPayloadTests.SingletonClusterEmitsNull`; template-free builders keep `template: null` and their `RebuildReproducesTheFixtureSummary` tests stay unchanged |
+| Implicit-default coverage | `ParameterizationApplyTests.ImplicitDefaultAppliesZeroEnergiesOnTemplateFreeSamples` (ceria-kmc and a template-free barium-zirconate copy: all defaults/all-zero site energies); `ParameterizationValidationTests.ImplicitDefaultEmitsNeitherPrm003NorPrm006` uses a template-free sample/copy; `ParameterizationApplyTests`/`ParameterizationValidationTests` tests that need ceria/barium values select the single template |
 | Signatures and package | `ParameterizationSiteEnergyTests.TemplateSiteEnergyEditChangesParameterizationNotModelSignature`; `ExplicitParameterizationPackageTests.SelectedTemplateSiteEnergiesReachPackageDefectBackground`; existing `ParameterizationSignatureV1Tests` and Rust reader projection tests unchanged |
 | Diff/rebase/factory/summary | `ParameterizationDiffTests.SiteEnergyEntriesUseExactSiteParticleIdentity`; `ParameterizationRebaseTests.SiteEnergiesSurviveExactMatchAndDropRemovedSite`; `ParameterizationFactoryTests.CreatedTemplateHasNoSiteEntries`; `ParameterizationSummaryTests.SiteCountsComeFromTemplateOnly` |
 | Clean-break evidence | `ProjectStoreTests.PreReleaseModelSiteEnergiesFailsClosedAsInvalidContent`; `ProjectMigrationsTests.NoMigrationIsRegisteredForThePreReleaseSiteEnergyMove`; updated fixtures/samples parse, validate, compile, and apply |
-| UI slice 1 | `SiteEnergyEditorAcceptanceTests.TemplateSiteEnergiesCanBeAuthoredInTheMatrixAndUndone` (adapted from ceria); `SiteEnergyEditorTests.TemplatePickerSelectsTargetAndCreateTemplateAddsOneUndoEntry`; `SiteEnergyCsvTests.ImportReplacesOnlySelectedTemplateSiteEnergies`; `SiteEnergyReadOnlyTests.NoTemplateShowsEmptyStateAndDisablesEdits`; `SiteEnergyNavigationTests.ParameterizationSiteEnergyPathOpensTemplateEditorAndFocusesCell`; `SiteEnergyUsageIndexTests.TemplateSiteEnergyIsAttributedToTheReferencedSiteAndNonBlocking`; existing matrix/bulk/undo/inspector/refresh/performance tests adapted |
+| UI slice 1 | `SiteEnergyEditorAcceptanceTests.TemplateSiteEnergiesCanBeAuthoredInTheMatrixAndUndone` (adapted from ceria); `SiteEnergyEditorTests.TemplatePickerSelectsTargetAndCreateTemplateAddsOneUndoEntry`; `SiteEnergyCsvTests.ImportReplacesOnlySelectedTemplateSiteEnergies`; `SiteEnergyReadOnlyTests.NoTemplateShowsEmptyStateAndDisablesEdits`; `SiteEnergyNavigationTests.ParameterizationSiteEnergyPathOpensTemplateEditorAndFocusesCell`; `SiteEnergyUsageIndexTests.TemplateSiteEnergyIsAttributedToTheReferencedSiteAndNonBlocking`; `CellSiteEditorTests` (spec-24a: blocking model energy references only, template site entries advisory and untouched by `RemoveCellSiteAndEnergyReferences`); existing matrix/bulk/undo/inspector/refresh/performance tests adapted |
 
 Equivalence evidence is intentionally independent: the expected dense table and the parameterization signature
 are literals/checked-in pre-change golden values, not recomputed by the new code. Every retired ENM code gets a
@@ -246,11 +305,16 @@ implementation change.
   validator, editor operations, project JSON/source-gen context/hasher/manifest/schema/fixtures/samples.
 - Packages: parameterization analyzer/apply/summary/diff/rebase/factory/editor, `PRM` diagnostics mapping,
   package payload path unchanged; equivalence and cache tests.
-- Compilation/evaluation: `ComputeEnergy`/cache-key update; confirm no compiled-model or `.msl`/Rust/evaluation
-  change.
+- Compilation/evaluation: `ComputeEnergy` removal of site energies; narrow `StageCacheKeys.Encoding` from
+  `ComputeDocument` to `Compute` with cache-key and compiled-output tests; keep the compiler free of
+  parameterization types; confirm no compiled-model signature or `.msl`/Rust/evaluation change.
 - App slice 1: adapt the existing site-energy editor/matrix/CSV/TSV/undo/invalid card/read-only/usage/navigation
   to edit a selected template, with minimal template picker + create-template action under a parameterization
-  surface; update all existing App site-energy tests; no full spec-26 workspace.
+  surface; update the spec-24a usage index/site deletion contract and tests (model energy references remain
+  blocking/cascaded; template entries are advisory and untouched); no full spec-26 workspace.
+- Fixtures/tests: apply the explicit value-preserving vs template-free migration rule, update the Step 11/13
+  package fixture builders to select the template, and prove golden summaries/signatures and implicit-default
+  coverage as listed in §6.
 - Documentation: all affected normative specs/data-contracts (updated here at design freeze), published
   `docs/reference/project-format.md`, `docs/reference/energy.md`, `docs/reference/diagnostics.md`,
   `docs/user-guide/parameterization.md`, `docs/user-guide/energy.md`, UI docs, and
@@ -273,6 +337,9 @@ pair/group/chiral/rebase strategies; no spec-26 template workspace UI beyond the
 - **Clean-break acceptance:** old pre-release files with `model.siteEnergies`/`siteEnergyOverrides` fail closed.
   The reviewer should confirm the no-migration rationale (missing compiled `modelSignature` for a created
   template) and the `schemaVersion = 1` pre-release exception in ADR 0020.
+- **Usage/delete contract coherence:** spec-24a now distinguishes blocking model energy references (environment
+  filters and cluster centres) from advisory template site-energy usage; the implementation must keep
+  `ModelUsageIndex` and `ProjectEditor.RemoveCellSiteAndEnergyReferences` aligned with that split.
 - **Golden equivalence:** moving ceria/barium-zirconate values into templates must preserve dense background and
   parameterization signature; the equivalence test pins this independently.
 - **UI host boundary:** slice 1 keeps the 25A3 site-energy surface functional by adding a minimal template picker
@@ -280,5 +347,12 @@ pair/group/chiral/rebase strategies; no spec-26 template workspace UI beyond the
   acceptable rather than requiring spec-26 in this change.
 - **Diagnostic migration:** retiring `ENM014`–`ENM016` and reusing `PRM004`/`PRM008`/`PRM014` changes the
   reported code for authored site-energy errors; catalogue/docs/UI code mappings must change in the same slice.
-- **Fixture churn:** every fixture/sample with the old section/template field must be updated; tests relying on
-  ceria's implicit default must either select the ceria template or assert zero site energies explicitly.
+- **Fixture churn and package rebuilds:** every fixture/sample with the old section/template field follows the
+  explicit two-class rule; ceria/barium/step-11/step-13 gain or update templates preserving values while
+  template-free samples keep implicit-default coverage. The Step 11 and Step 13 package fixtures must switch to
+  selecting their template so `RebuildReproducesTheFixtureSummary` and the checked-in summaries/signatures stay
+  identical; tests relying on ceria's old implicit nonzero background select the template or use a template-free
+  copy for implicit-default assertions.
+- **Cache-key scope:** the slice includes the `StageCacheKeys.Encoding` narrowing (document hash to canonical
+  model hash). The cache test must prove both reuse on template site-energy edits and a miss on model/runtime
+  edits so the key change does not weaken invalidation.

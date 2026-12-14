@@ -66,8 +66,12 @@ semantics:
 
 - A template is a complete numerical parameterization, including site energies; templates can be swapped
   without editing the model, and multiple templates can hold different site-energy sets for the same model.
-- Model, structure, and energy-geometry hashes and compiler stage caches are invariant to site-energy value
-  edits; value-only studies no longer invalidate geometry caches.
+- Model, structure, and energy-geometry hashes are invariant to site-energy value edits; value-only studies no
+  longer invalidate geometry caches. The compiler's cached structure, rules, encoding, and signing stages reuse
+  across a template site-energy edit: this slice narrows the `encoding` stage cache key from
+  `ProjectHasher.ComputeDocument` to the canonical model hash (`ProjectHasher.Compute`), so parameterization,
+  job-template, build-template, view, and metadata edits no longer miss it. The compiler output and compiled
+  model signature are unchanged.
 - One validation family (`PRM`) owns parameterization values; the model validator no longer duplicates checks.
 - No `.msl` payload, signature projection, solver, or evaluation change is required.
 
@@ -77,10 +81,16 @@ semantics:
   must be recreated/edited; no migration ships.
 - The site-energy editor must gain template selection/creation and move out of the model energy navigation.
 - API breaks: `ModelDefinition.SiteEnergies`, `SiteEnergySet`, `SiteEnergyEntry`, `IEnergyQuery.SiteEnergies`,
-  `IEnergyQuery.FindSiteEnergies`, `SiteEnergyOverride`, `ParameterizationTemplate.SiteEnergyOverrides`, and
+  `IEnergyQuery.FindSiteEnergies`, `Project.SiteEnergies`, `Project.FindSiteEnergies`,
+  `ProjectEditor.SetSiteEnergies`/`ReplaceSiteEnergies`/`ClearSiteEnergies` (and the site-energy-set branch of
+  `RemoveCellSiteAndEnergyReferences`/`RebaseEnergyReferences`), `SiteEnergyOverride`,
+  `ParameterizationTemplate.SiteEnergyOverrides`, `ParameterizationTemplateEditor.SetSiteEnergyOverride`/
+  `RemoveSiteEnergyOverride`, `ParameterizationLimits.SiteOverridesPerTemplate` (renamed
+  `SiteEnergiesPerTemplate`), `ParameterizationSummary.SiteEnergyOverrideCount` (renamed `SiteEnergyCount`), and
   the `SiteEnergyOverride` editor/value-kind names are renamed or removed.
 - Existing projects with zero templates now build with all-zero site energies unless a template is selected;
-  fixtures that need nonzero site energies must carry a template.
+  fixtures and samples that need nonzero site energies must carry a template, while template-free samples such as
+  `ceria-kmc`, `ceria-temperature-sweep`, and the Step 13/14 package samples keep implicit-default coverage.
 
 ## Alternatives considered
 

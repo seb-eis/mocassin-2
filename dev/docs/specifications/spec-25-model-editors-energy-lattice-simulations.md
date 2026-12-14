@@ -7,10 +7,12 @@ model, so they must show costs, geometric relationships, and the effect of chang
 
 ## Scope
 
-In scope: editors for stable and unstable interaction environments, clusters, site energies, the default building
+In scope: editors for stable and unstable interaction environments, clusters, site energies (template-owned values,
+including the slice-1 minimal parameterization template picker and create-template host), the default building
 block, occupation exchanges, dopings and their preview, and MMC/KMC simulations with cost previews and live
-validation. Out of scope: parameterization templates, job templates, and build UI (spec-26); 3D rendering
-(spec-27); and solver execution (spec-19).
+validation. Out of scope: the full parameterization workspace and template editors (pair/group/frequency editors,
+template list/lifecycle/rebase/import, spec-26), job templates, and build UI (spec-26); 3D rendering (spec-27); and
+solver execution (spec-19).
 
 ### Original reference
 

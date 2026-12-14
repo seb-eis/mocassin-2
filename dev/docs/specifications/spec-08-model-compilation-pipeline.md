@@ -116,7 +116,7 @@ is canonical.
 | 4 | Pairs | directed geometries, shared energy IDs, chiral links, pair links | energy hash, structure hash, catalogue, contract | `CMP003` |
 | 5 | Clusters | point groups, canonical tuples/codes, tables, links | energy, structure, cluster IDs, allowed occupations | `CMP003`, `CMP006` |
 | 6 | Rules | collections, directions, state codes, forward/inverse/dependent rules | active-transition-set hash, transition closure hashes, structure hash, particle order, catalogue, contract | `CMP004`–`CMP008` |
-| 7 | Encoding | jump collections/directions/rules, count/mapping tables, tracker definitions, derived intent | simulation, rule, energy, structure hashes | `CMP006`, `CMP009`, `CMP010` |
+| 7 | Encoding | jump collections/directions/rules, count/mapping tables, tracker definitions, derived intent | canonical model hash (`ProjectHasher.Compute`, covering structure/particles/energy geometry/rules/simulations/runtime settings) + structure hash; no parameterization/document hash | `CMP006`, `CMP009`, `CMP010` |
 | 8 | Indexing | dense indices, stable IDs, lookup maps, runtime-default snapshot | structure, particle, energy, table, rule, simulation hashes | `CMP006`, `CMP011` |
 | 9 | Signing | `ModelSignature` | canonical projection bytes (runtime settings excluded) | `CMP011` |
 | 10 | Report | counts, timings, input hashes, cache statistics, summary | — | — |
@@ -320,14 +320,18 @@ projection})\\
 - Keys are `domain | catalogue version | catalogue SHA | symmetry contract | stage-specific content hashes`:
   structure hash; energy geometry hash (`ComputeEnergy`, environments/clusters only)+structure for
   environments/pairs; +cluster IDs+allowed occupations for clusters;
-  active-transition-set + transition closure + structure + particle order for rules; +simulation/energy for encoding;
-  +all table hashes for indexing; canonical bytes for signing.
+  active-transition-set + transition closure + structure + particle order for rules; canonical model hash
+  (`ProjectHasher.Compute`, model content and runtime simulation settings, excluding parameterization templates,
+  job/build templates, view settings, and metadata) + structure for encoding; +all table hashes for indexing;
+  canonical bytes for signing.
 - `ProjectHasher.ComputeSimulationSelection` hashes simulation IDs, kinds, and authored-order transition references;
   it is the cache input that makes a reference change alter the rule set.
 - Invalidation graph: structure/particle edits rebuild everything; energy geometry edits (stable/unstable
   environments, filters, clusters) rebuild environments/pairs/clusters/encoding/indexing/signing but reuse structure
   and rules; template site-energy value edits change nothing in the compiled model or the energy cache key
-  (`ProjectHasher.ComputeEnergy` covers environments and clusters only); transition or active-set edits rebuild
+  (`ProjectHasher.ComputeEnergy` covers environments and clusters only) and reuse the cached structure, rules,
+  encoding, and signing stages (encoding keys on the canonical model hash, not the project document hash, so
+  parameterization/template/view/metadata edits do not invalidate it); transition or active-set edits rebuild
   rules/encoding/indexing/signing; runtime-only settings rebuild encoding/indexing; catalogue/contract changes
   rebuild all.
 - Cache statistics are never signed. A cached entry is accepted only when key echo, format version, lengths/bounds,
@@ -421,7 +425,7 @@ model and leaves the project unchanged. Every `CMP` code has a descriptor, docs 
 | Encoding/trackers | Jump count/mapping/tracker tables dense and reachable; 3-site `tracker_order` follows particle identity |
 | Signature | Known vectors; runtime and parameterization changes do not alter the model signature |
 | Determinism | Byte-identical JSON/signature across runs; Ubuntu automatic, Windows/macOS manual golden |
-| Cache | Recording cache proves the invalidation graph after a one-domain edit |
+| Cache | Recording cache proves the invalidation graph after a one-domain edit, including that a template site-energy edit reuses the structure/rules/encoding/signing keys and leaves the compiled model byte-identical |
 | Diagnostics | Every `CMP` code has severity/path/hint/catalogue/docs coverage |
 | Cancellation | Cancelled compile returns no model and does not mutate the project |
 | Performance | Ceria < 1 s; 10k < 30 s/< 2 GiB (benchmark class; 90 s shared-runner smoke bound) |

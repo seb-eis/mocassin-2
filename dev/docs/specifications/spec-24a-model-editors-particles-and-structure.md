@@ -21,9 +21,11 @@ one additive Core API, one additive app-local setting, tests, and documentation.
 
 Out of scope: **no transition editors** (spec-24B; transitions are read only to count references); **no energy,
 lattice, simulation, parameterization, job-template, build, 3D, run-monitoring, results, or analysis UI**; **no broad
-cascade deletion** (the only cascade is a site whose remaining dependents are energy references); **no new data-grid
-or third-party grid dependency**; **no shell/workspace/settings/theming/lifecycle redesign**; **no format, schema,
-version, CLI-behavior, diagnostic-code, or manifest change**; and **no 3D** (the P1 preview is a 2D projection).
+cascade deletion** (the only cascade is a site whose remaining blocking dependents are model energy references:
+stable/unstable environment filters and cluster centre sites; template site-energy entries are advisory and are not
+cascade-deleted, ADR 0020); **no new data-grid or third-party grid dependency**; **no shell/workspace/settings/theming/
+lifecycle redesign**; **no format, schema, version, CLI-behavior, diagnostic-code, or manifest change**; and **no 3D**
+(the P1 preview is a 2D projection).
 
 ### Original reference
 
@@ -159,7 +161,9 @@ walks the project value and attributes:
 - particle sets → cell sites;
 - cell sites → MMC transitions (`SiteAId`/`SiteBId`), KMC transitions through their resolved reference path (each
   point resolved by `TransitionPathResolver`, yielding the owning `CellSiteId`), occupation exchanges and their
-  dopings, and energy references (stable and unstable environment filters, cluster center sites, site-energy sets).
+  dopings, and model energy references (stable and unstable environment filters and cluster centre sites). A
+  parameterization template `siteEnergies` entry that names the site is shown as an advisory, non-blocking
+  `ParameterizationTemplate` usage entry; it is not a model energy reference and never blocks deletion (ADR 0020).
 
 The index is an **affordance and pre-check**, not a validator: it uses the same symmetry/transition/energy/lattice
 services the compiler uses and never re-implements their rules. KMC path resolution is required because the
@@ -306,18 +310,24 @@ duplicates no logic or binding and keeps the initial focus on the space-group se
   model. A labelled operation needs a later preview API and a design decision.
 - Add requires stability, a particle set, and three coordinates; it is refused with an empty/duplicate-name or
   missing-set error and is never added half-valid.
-- **Deletion.** Dependents come from the usage index and are exactly: MMC transitions selecting the site
+- **Deletion.** Blocking dependents come from the usage index and are exactly: MMC transitions selecting the site
   (`SiteAId`/`SiteBId`); KMC transitions whose resolved reference path lands on it; occupation exchanges at the
-  site and their dopings; and energy references (stable/unstable environment filters, cluster centre sites,
-  site-energy sets). Two actions:
-  1. **Delete site** (default) — blocked when any dependent exists, listing dependents with navigation.
-  2. **Delete site and energy references** — enabled only when the only dependents are energy references; one undo
-     entry through `ProjectEditor.RemoveCellSiteAndEnergyReferences`, with a confirmation listing removed energy
-     objects. Never offered while an MMC/KMC/exchange/doping dependent exists.
+  site and their dopings; and model energy references (stable/unstable environment filters and cluster centre
+  sites). Parameterization-template site-energy entries are advisory, non-blocking usage entries: deleting a site
+  leaves them stale (the model signature changes and `PRM001` flags the template; explicit template rebase drops
+  removed `(siteId, particleId)` entries), and the site-deletion actions never cascade or mutate templates. Two
+  actions:
+  1. **Delete site** (default) — blocked when any blocking dependent exists, listing dependents with navigation.
+  2. **Delete site and energy references** — enabled only when the only blocking dependents are model energy
+     references (filters and cluster centres; advisory template site-energy usage does not affect eligibility); one
+     undo entry through `ProjectEditor.RemoveCellSiteAndEnergyReferences`, with a confirmation listing removed
+     model energy objects. Template site energies are not removed or rewritten. Never offered while an
+     MMC/KMC/exchange/doping dependent exists.
   The index is the blocking authority because the structural validator does not check every case: it validates a
   dangling occupation exchange and Core-owned energy references, but MMC site ids and KMC resolved paths are
   symmetry rules that run only in the full pipeline. A test asserts the index and Core rejection agree wherever
-  Core checks apply, and that the energy-reference action is refused when a non-energy dependent exists.
+  Core checks apply, and that the energy-reference action is refused when a non-energy dependent exists and leaves
+  template site-energy entries untouched when it runs.
 - **Stability changes** warn when an MMC transition selects the site or a resolved KMC path point lands on it,
   because the change can invalidate symmetry rules without the structural validator blocking the edit. The
   Problems channel reports resulting diagnostics after the edit; the editor warns but does not block.
@@ -398,7 +408,7 @@ public ProjectEditResult Apply(
 | ID | Decision | Rationale |
 | --- | --- | --- |
 | D-1 | Layout is a table + detail composed with a splitter; matrix control inside detail | Chosen from the layout prototype evidence and recorded in the Avalonia ADR |
-| D-2 | Site deletion is blocked by usage-index dependents; the only cascade is energy-reference-only | No safe Core cascade exists for MMC ids, KMC paths, or exchanges; a full cascade would remove rules the user cannot see |
+| D-2 | Site deletion is blocked by usage-index dependents; the only cascade is model-energy-reference-only (filters and cluster centres; template site energies are advisory and untouched) | No safe Core cascade exists for MMC ids, KMC paths, or exchanges; a full cascade would remove rules the user cannot see; templates are parameterization data that rebase handles explicitly |
 | D-3 | The set detail carries its own particle drag source | Cross-document drag is fragile; keyboard equivalent stays in one document |
 | D-4 | `ModelEditorViewModel` is `ObservableObject`; `ModelDetailViewModel` is `ObservableValidator` | Validation belongs to editable field values |
 | D-5 | Dummy positions are their own document; P1 preview is a panel toggle, not a tab | Nested tabs were rejected; the shell already has document tabs |
@@ -408,7 +418,7 @@ public ProjectEditResult Apply(
 | D-9 | One global `editorFraction`, owned by shell layout state with one writer | Bounded settings surface; Reset Layout reaches open editors |
 | D-10 | Site-table virtualization uses exactly 1,000 sites; the >1,000 case uses P1 positions | Reference sites are capped at 1,000; positions are not |
 | D-11 | P1 preview shows positions and indices only, no generating-operation label | No API exposes the operation; re-deriving symmetry in a view model is forbidden |
-| D-12 | The usage index resolves KMC paths through `TransitionPathResolver` and counts MMC ids, exchanges/dopings, and energy references | The structural validator leaves those rules to the symmetry validator |
+| D-12 | The usage index resolves KMC paths through `TransitionPathResolver` and counts MMC ids, exchanges/dopings, and model energy references (filters/cluster centres); template site-energy entries are advisory | The structural validator leaves those rules to the symmetry validator; template entries are not model deletion dependents (ADR 0020) |
 | D-13 | A bulk action is one composed delegate with all-or-nothing semantics and one undo entry | A partial batch would be a half-applied edit |
 | D-14 | `ProjectChanged` is handled by kind: `Saved` never invalidates a form; other-domain edits refresh options only; the open object's edit shows a conflict; `Replaced` rebuilds | A save or foreign edit must not warn about an unchanged form |
 
@@ -474,7 +484,7 @@ Implementation-time resolutions folded into the design:
 | `NumericExpressionTests` | Precedence, associativity, unary minus, constants, functions, `1/3`; lexing of `1e5`, `2e-3`, `1e`, `e`, `2e`, `2 pi`; malformed/over-long/deep input and `NaN`/`Inf` rejected; culture-invariant under `de-DE` and `en-US` |
 | `SpaceGroupPreviewTests` | Candidate setting previews orbit sizes and overlap before apply; cancel changes nothing; apply is one undo entry; incompatible candidates show `STR003`/`STR007` |
 | `CellParameterTests` | Locks match `CellGeometry` for every crystal system; invalid angles show the geometry diagnostic; reset commands are undoable; live vectors/volume match |
-| `CellSiteEditorTests` | Expressions, stability/set rules, overlap inline, orbit size/multiplicity match preview; deletion dependents include MMC transitions, KMC resolved paths, exchanges/dopings, energy references; default delete blocked; energy-reference action only when remaining dependents are energy references and is one undo entry; index agrees with Core where Core checks; stability change warns |
+| `CellSiteEditorTests` | Expressions, stability/set rules, overlap inline, orbit size/multiplicity match preview; blocking deletion dependents include MMC transitions, KMC resolved paths, exchanges/dopings, and model energy references (filters/cluster centres); template site-energy entries are advisory/non-blocking and untouched by the cascade; default delete blocked; energy-reference action only when remaining blocking dependents are model energy references and is one undo entry; index agrees with Core where Core checks; stability change warns |
 | `P1PreviewTests` | Whole-structure list equals `StructurePreview.PositionList` in canonical `P` order; per-orbit indices match the engine; no operation field or label is rendered; 2D projection is deterministic; >1,000 positions virtualized and cancellable |
 | `DummyPositionTests`, `StructureSummaryTests` | Dummies round-trip with the distinct glyph; summary counts, volume, orbit table, and reference-site density equal recomputed values; no `ModelStatistics` call |
 | `EditorNavigationTests` | Five domains open/select/focus; stale id returns `null`; domain diagnostics navigate to their fields |

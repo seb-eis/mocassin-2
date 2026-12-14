@@ -378,16 +378,23 @@ solver with the same binary, platform, package, and seed.
   default values produce identical `ParameterizationValues` and parameterization signatures. Missing pair and
   group values are `0 eV`; missing rule frequencies are the compiled default; missing site energies are `0 eV`
   (there is no model background). The implicit default path (a project with `parameterizations: []`) builds
-  ceria-kmc and barium zirconate with all defaults, reports `HasExplicitValues = false`, and emits neither
-  `PRM003` nor `PRM006`; an explicit empty template emits both.
+  template-free samples such as `samples/simulations/ceria-kmc.mocprj` (and a template-free test copy of the
+  barium-zirconate model with `parameterizations: []`) with all defaults and all-zero site energies, reports
+  `HasExplicitValues = false`, and emits neither `PRM003` nor `PRM006`; an explicit empty template emits both.
+  `samples/barium-zirconate/barium-zirconate.mocprj` itself gains a template preserving its former model
+  site-energy values, so it is no longer the implicit-default fixture.
 - **Chiral:** the real barium-zirconate model (24 chiral geometries, i.e. 12 reciprocal pairs) has one table and one value per
   shared `EnergyId`, a symmetric particle table, and no direction-specific API or JSON field; a generated
   P1/P4mm fixture covers breaking the chiral link and asserts the old value is dropped, not reused.
 - **Site energies:** the applied `[position][particle]` table equals the selected template's `siteEnergies`
   mapped through compiled site ownership and zero elsewhere; clearing returns to zero; the implicit default is
   all-zero; invalid targets warn (`PRM008`) and do not alter the table; old `model.siteEnergies`/
-  `siteEnergyOverrides` are rejected; moved ceria/barium-zirconate values reproduce the pre-change dense table
-  and parameterization signature. The energy engine's site-energy/barrier test consumes the same table.
+  `siteEnergyOverrides` are rejected. Value-preserving fixture migration moves the former model background (and
+  merges the former template overrides, override wins) into templates on the ceria, barium-zirconate, Step 11
+  cluster-expansion, and Step 13 populated samples and mirrored contract fixtures, so each effective dense table
+  and parameterization signature matches the pre-change golden; samples without model site energies (ceria-kmc,
+  ceria-temperature-sweep, Step 13 centered, Step 14, etc.) remain template-free all-zero. The energy engine's
+  site-energy/barrier test consumes the same table.
 - **Signature:** the six-field values-only projection is deterministic; same effective values from different
   templates produce the same digest; a value-only change changes the parameterization signature but not the
   model signature; a geometry/rules/catalog change changes both. The `.msl` model payload stores each rule's
@@ -401,8 +408,8 @@ solver with the same binary, platform, package, and seed.
   post-compile call; `PRM007` is not registered.
 - **Project format:** the generated `project-v1.schema.json` accepts template `siteEnergies`, rejects
   `model.siteEnergies`/`siteEnergyOverrides` and other unknown fields; the `ProjectSchemaTests` fixture list
-  includes the updated `samples/parameterizations/*.mocprj` files; `tools/contracts/generate.py --check` and
-  `verify.sh contracts` pass.
+  includes the updated `samples/parameterizations/*.mocprj` files and the mirrored value-preserving contract
+  fixtures; `tools/contracts/generate.py --check` and `verify.sh contracts` pass.
 - **Limits and safety:** oversized counts, strings, and applied tables fail with `PRM013` before allocation;
   arbitrary structurally valid template JSON produces diagnostics rather than an uncaught exception.
 - **Performance:** ceria create `< 20 ms`, apply + signature `< 50 ms`, and the synthetic 1,000-position case
@@ -424,6 +431,15 @@ solver with the same binary, platform, package, and seed.
   `frequency_hz` values; the lattice projection re-encodes from the payload plus the referenced
   `model_signature`; a mutation of any signed value changes the digest. `model_signature` is checked against
   the compiled model at write time and is an identity string for readers.
+- **Fixture migration and rebuilds:** the Step 11 cluster-expansion package builder
+  (`ClusterExpansionPackageFixtureBuilder`) and the Step 13 populated package builder
+  (`PopulatedPackageFixtureBuilder`) select their sample's single parameterization template instead of
+  `template: null`, preserving the applied dense defect background/signature and checked-in package summaries;
+  `ClusterExpansionPackageFixtureTests.RebuildReproducesTheFixtureSummary` and
+  `PopulatedPackageFixtureTests.RebuildReproducesTheFixtureSummary` (plus the `ClusterExpansionPayloadTests`
+  sample helper) are the acceptance evidence. Template-free builders (`PackageFixtureBuilder`,
+  `CenteredPackageFixtureBuilder`, `Step14CeriaFixtureBuilder`, `Step14MultiCentreFixtureBuilder`) keep
+  `template: null`.
 - **Determinism and dedup:** the same project, parameterization, and job set produce identical model/lattice
   signatures and an identical `package-summary-v1` projection (data contracts §3.5); only build metadata
   (`created_utc`, `app_version`, `generator`), size, payload byte hashes, and SQLite/Zstd implementation details
