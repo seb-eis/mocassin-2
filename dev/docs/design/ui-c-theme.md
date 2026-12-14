@@ -26,7 +26,7 @@ Out of scope, and not absorbed from Packages A, B, or track D:
 | Theme-toggle command, shell/global shortcuts, File menu order, Ctrl+S focus, dirty-marker cleanup, welcome seed wrap, explorer expansion/icons, tab drag reorder, palette categories/descriptions, tooltips, inspector selected-item help, list context menus, JSON highlighting, toast check | Package A (`change/ui-a-shell`) |
 | List Add/Remove/Duplicate placement, bulk-charge removal, search-box simplifications, KMC auto-fill/use-site, MMC same-site notice, Derived facts `none`, charge-compensation default, reference-path layout, two-column doping preview, splitter gap, validation-column balance | Package B (`change/ui-b-editor`) |
 | Move site energies into the parameterization/customization template | Separate model/spec track D (new spec/ADR), explicitly not this change |
-| Unstable radial-shell heading placement | Not a Package C item; layout consistency belongs with Package B/lead routing. This change only restyles the existing heading. |
+| Unstable radial-shell heading placement | Owned by Package B (`change/ui-b-editor`); the lead carries it on Package B's brief/tracked list because it is a layout-consistency item, not a colour/typography fix. Package C leaves it out and does not modify that heading. |
 
 One rule is kept from the audit's "no colour-only meaning" requirement: every state remains readable through text,
 glyph, or geometry in addition to colour. Density changes spacing only; high contrast changes colour and border
@@ -34,12 +34,13 @@ thickness only; no layout structure, focus order, or behaviour changes.
 
 ## 2. Theme resolution defect (root cause for dark matrices)
 
-The four code-behind custom controls resolve resources through the theme-less overload:
+The five code-behind controls resolve resources through the theme-less overload:
 
 - `src/dotnet/Mocassin.App.Views/Editors/Matrix/MatrixControl.axaml.cs`
 - `src/dotnet/Mocassin.App.Views/Editors/Energy/EnergyRingDiagramControl.cs`
 - `src/dotnet/Mocassin.App.Views/Editors/Energy/Clusters/ClusterMiniPreviewControl.cs`
 - `src/dotnet/Mocassin.App.Views/Editors/Transitions/Kmc/KineticPathProjectionControl.cs`
+- `src/dotnet/Mocassin.App.Views/Editors/Sites/CellSiteProjectionControl.cs` (new, introduced in §8)
 
 `TryFindResource(key, out value)` resolves the palette's `Default` theme dictionary, which mirrors **Light**. In a
 dark session these controls therefore draw Light colours: matrix headers use `#1F1F1F` on `#2D2D30` and cells use
@@ -47,16 +48,42 @@ dark session these controls therefore draw Light colours: matrix headers use `#1
 contrast" in all dark matrices. XAML `{DynamicResource}` views are unaffected because they resolve against the
 control's actual theme variant.
 
+High contrast is a merged-dictionary change in `AvaloniaThemeApplier`, not a `RequestedThemeVariant` change:
+settings live-update through `settingsService.Changed += (_, updated) => themeApplier.Apply(updated)` while the
+theme stays Dark or Light. `ActualThemeVariantChanged` therefore does not fire when HighContrast is toggled.
+Code-behind controls must also react to resource changes.
+
 Decision:
 
-- Add one small internal resolver in `src/dotnet/Mocassin.App.Views/Theming/ThemeResource.cs` used by those four
-  controls. It resolves a brush or thickness with the host control's `ActualThemeVariant`.
-- Subscribe to `ActualThemeVariantChanged` on each control: `MatrixControl` and `KineticPathProjectionControl`
-  rebuild their children; `EnergyRingDiagramControl` and `ClusterMiniPreviewControl` invalidate and redraw.
+- Add one small internal resolver in `src/dotnet/Mocassin.App.Views/Theming/ThemeResource.cs` used by all five
+  controls. It resolves a brush or thickness with the host control's `ActualThemeVariant` (the high-contrast
+  merged dictionary and direct runtime thickness overrides are found before the active theme dictionary).
+- Subscribe to **both** `ActualThemeVariantChanged` and `StyledElement.ResourcesChanged` on every one of the five
+  controls. The resource-change path covers a live light/dark switch, a live high-contrast on/off toggle (merged
+  dictionary add/remove), and a live border-thickness/density update without a theme-variant change. Events are
+  coalesced to one UI-thread refresh when several resource notifications arrive for one settings apply.
+- Refresh semantics:
+  - `MatrixControl`, `KineticPathProjectionControl`, and `CellSiteProjectionControl` rebuild their child controls
+    from re-resolved brushes and border/focus thicknesses on refresh. This updates realized cell borders,
+    `ForegroundBrush`/`ForegroundStrongBrush`/`SelectedBackground`/`SelectedForeground`, and the 1 px versus 2 px
+    `BorderThickness` in high contrast.
+  - `EnergyRingDiagramControl` and `ClusterMiniPreviewControl` resolve their pens/brushes at `Render` time and
+    call `InvalidateVisual()` on refresh, so the next frame uses the new theme/high-contrast roles.
+  - Each control attaches refresh handlers on the control itself (no per-view duplication), and resolves again on
+    `AttachedToVisualTree` so a control constructed before attachment never keeps a pre-attach fallback brush.
 - Contract rule added to `ui-visual-contract.md` §2: code-behind brush lookup must use `ActualThemeVariant` and
-  refresh on `ActualThemeVariantChanged`; theme-less lookup is a defect.
+  refresh on both `ActualThemeVariantChanged` and `ResourcesChanged`; theme-less lookup or variant-only refresh is
+  a defect.
 - No new matrix-specific colour tokens are introduced. The existing roles are sufficient once resolved in the
   active theme and the selected-cell foreground is fixed.
+- Named acceptance evidence: `MatrixThemeTests.MatrixHighContrastToggleAfterRealizationRefreshesBrushesAndBorderThickness`
+  and
+  `CustomControlThemeTests.AllCustomDrawingControlsRefreshOnHighContrastToggleAfterRealization`
+  (`EnergyRingDiagramControl`, `ClusterMiniPreviewControl`, `KineticPathProjectionControl`, and
+  `CellSiteProjectionControl`) realize the control first, apply the opposite high-contrast setting through
+  `AvaloniaThemeApplier`/`IThemeApplier`, pump the UI, assert the new brushes and border thickness, then toggle
+  high contrast off and assert the original brushes/thickness return. The controls are also created in their
+  target dark theme before the toggle so a pre-realization apply cannot mask a stale-brush bug.
 
 ### 2.1 Matrix colour table
 
@@ -75,9 +102,11 @@ cell border fill, leaving a selected normal cell's text on `ForegroundBrush`.
 | Grid border | `BorderBrush` (`#3C3C3C` / `#E0E0E0`) | — | non-text grid line | non-text grid line |
 
 High contrast resolves the same tokens through `HighContrast.axaml`: black surfaces, gold borders/fills/selected
-background, white/black text as in §3.5; the existing highlighted-cell high-contrast test remains valid. Active-cell
-focus keeps the contract's 2 px `FocusBrush` ring; no new focus geometry or focus stop is added. Selection keeps its
-accessible name suffix ", selected" and every cell keeps its tooltip/accessibility name.
+background, white/black text as in §3.5; the existing highlighted-cell high-contrast test remains valid.
+`MatrixThemeTests` additionally proves that toggling high contrast after realization changes the realized cell
+colours and the grid/cell border from 1 px to 2 px and back. Active-cell focus keeps the contract's 2 px
+`FocusBrush` ring; no new focus geometry or focus stop is added. Selection keeps its accessible name suffix
+", selected" and every cell keeps its tooltip/accessibility name.
 
 ## 3. Light-theme inset/list surfaces
 
@@ -138,20 +167,28 @@ Decision:
 
 - Draw the outer boundary with a 1 px solid `ForegroundMutedBrush` pen and each distance ring with a 1 px
   `ForegroundMutedBrush` dash `[2,3]`.
-- Keep the cutoff ring as 2 px `AccentBrush` and keep the filtered/unfiltered point colours, with the existing
-  accessible summary text (`SummaryText`) and the authoritative numeric filter table as the non-visual
-  equivalent. Add filtered-point scope to the control's help text/accessible name update if the summary changes;
-  no point meaning is carried by colour alone.
+- Draw the meaningful cutoff boundary as a 2 px `AccentTextBrush` ring instead of `AccentBrush`, because
+  `AccentBrush` `#007ACC` on the dark card `#2D2D30` is 2.86:1, below the 3:1 non-text floor. `AccentTextBrush` is
+  the card-safe accent role: dark `#4DA6FF` on `#2D2D30` = 5.37:1; light `#005A9E` on `#F3F3F3` = 6.40:1; high
+  contrast `#FFFFFF` on `#000000` = 21:1. `ui-visual-contract.md` §3.2 extends the `AccentTextBrush` use to
+  accent-coloured content and diagram boundaries on a card or workspace.
+- Keep the filtered/unfiltered point colours and the existing accessible summary text (`SummaryText`), with the
+  authoritative numeric filter table as the non-visual equivalent. Update the control's help text when the
+  summary/plane changes, if the summary changes; no point meaning is carried by colour alone.
 - Contrast of muted lines on the card: dark `#9D9D9D` on `#2D2D30` = 5.06:1; light `#6F6F6F` on `#F3F3F3`
-  = 4.53:1; high contrast `#E0E0E0` on `#000000` = 15.8:1. All exceed the 3:1 non-text floor.
-- Because this control is one of the four affected by §2, it resolves the brush with `ActualThemeVariant` and
-  repaints on theme change. `ClusterMiniPreviewControl` and `KineticPathProjectionControl` receive the same
-  resolution fix (their visible `BorderBrush`/`ForegroundStrongBrush` labels were also using Light in dark).
-- The unstable radial-shell heading placement is not changed here (see §1 coordination).
+  = 4.53:1; high contrast `#E0E0E0` on `#000000` = 15.8:1; all exceed the 3:1 non-text floor. The cutoff ring
+  pairs are 5.37:1 / 6.40:1 / 21:1 as above.
+- Because this control is one of the five affected by §2, it resolves brushes with `ActualThemeVariant` and
+  refreshes on both `ActualThemeVariantChanged` and `ResourcesChanged`. `ClusterMiniPreviewControl` and
+  `KineticPathProjectionControl` receive the same resolution/refresh fix (their visible
+  `BorderBrush`/`ForegroundStrongBrush` labels were also using Light in dark); so does the new
+  `CellSiteProjectionControl` (§8).
+- The unstable radial-shell heading placement is owned by Package B and is not changed here (see §1).
 
-`ui-visual-contract.md` §11.1 adds the diagram-line pair (`ForegroundMutedBrush` on `CardBackground`, 3:1 floor)
-and notes the theme-variant resolution rule. A headless custom-control theme test covers the ring line colour and
-theme switch in both themes.
+`ui-visual-contract.md` §11.1 adds the diagram-line pairs (`ForegroundMutedBrush` and `AccentTextBrush` on
+`CardBackground`, 3:1 floor) and notes the theme-variant plus resource-change refresh rule.
+`CustomControlThemeTests` covers the ring/cluster/kinetic/projection line and brush colours in light/dark and the
+post-realization high-contrast on/off toggle.
 
 ## 5. Typography clipping and label sweep
 
@@ -178,7 +215,7 @@ Decision:
   cell-parameters, cell-parameters-information, structure-summary, space-group-info, space-group-editor,
   dummy-position (including the accent marker with its local `Foreground` override), particle, unstable
   environment, cluster, stable environment, doping sequence, doping preview, default building block, occupation
-  exchange, doping detail, and the mobile-equivalent narrow form surfaces.
+  exchange, and doping detail (the complete `TitleFontSize` set in editor views).
 - The rule is: every TextBlock with `TitleFontSize` uses `TitleLineHeight` (directly or through `.heading`).
   Body-sized `FontWeight="SemiBold"` section headings keep the 14 px font with `BodyLineHeight` 20; all five
   typography tokens already have a line-height ratio of at least 1.28 (36/28, 26/20, 22/16, 20/14, 16/12), so no
@@ -192,11 +229,19 @@ Decision:
 The sweep shortens only labels whose meaning is unambiguous in context; accessible names keep the full wording.
 Concrete label changes:
 
-| Location | Current | New |
-| --- | --- | --- |
-| Doping table columns (`DopingEditorViewModel.Columns`) | `Primary exchange`, `Dependent exchange` | `Primary`, `Dependent` |
-| Doping detail labels (`DopingDetailView.axaml`) | `Primary exchange`, `Dependent exchange` | `Primary`, `Dependent` |
-| Occupation-exchange detail labels (`OccupationExchangeDetailView.axaml`) | `Source particle`, `Target particle` | `Source`, `Target` |
+| Location | Current | New visible label | Full accessible wording |
+| --- | --- | --- | --- |
+| Doping table columns (`DopingEditorViewModel.Columns`) | `Primary exchange`, `Dependent exchange` | `Primary`, `Dependent` | `Primary exchange`, `Dependent exchange` via new `ModelColumn.AccessibleHeader` |
+| Doping detail labels (`DopingDetailView.axaml`) | `Primary exchange`, `Dependent exchange` | `Primary`, `Dependent` | existing `Doping primary exchange` / `Doping dependent exchange` automation names |
+| Occupation-exchange detail labels (`OccupationExchangeDetailView.axaml`) | `Source particle`, `Target particle` | `Source`, `Target` | existing `Occupation-exchange source particle` / `Occupation-exchange target particle` automation names |
+
+Accessible table-header path: `ModelColumn` gains an optional `AccessibleHeader` (defaulting to `Header`), and
+`ModelTableSurface.BuildHeader` sets the header button name from `column.AccessibleHeader ?? column.Header` as
+`"{accessible} column header"`. `DopingEditorViewModel.Columns` sets `AccessibleHeader` to the full wording for
+the two shortened columns, so the visible short header remains `Primary`/`Dependent` while screen readers announce
+`Primary exchange column header` / `Dependent exchange column header`. Every other column keeps its existing
+single-string behaviour. Any further shortened table header discovered by the sweep must supply the full
+`AccessibleHeader` in the same change.
 
 Fixed-width form labels that can still exceed their column at 1.5× scale get `TextWrapping="Wrap"` in the sweep
 rather than introducing new fixed column sizes. The sweep checks every editor detail/form at comfortable 1.0× and
@@ -208,10 +253,13 @@ Sort indicator clipping in the particles table (`Vacancy`, `Index`, `Usage`) is 
 buttons. Decision: build each header button's content as a two-column grid — a star-width `TextBlock` with
 `TextTrimming="CharacterEllipsis"` for the header text and an always-visible Auto-width indicator `TextBlock`
 (`▲`/`▼`, only present when active) — with the button's `HorizontalContentAlignment` stretched. The accessible
-name stays `"{column.Header} column header"`. No column width contract changes.
+name uses the separate accessible-header path above (`"{column.AccessibleHeader ?? column.Header} column header"`).
+No column width contract changes.
 
-`ui-visual-contract.md` §4 adds the label/trimming note; `ModelTableSurfaceTests` pins the indicator bounds and
-`EditorTypographyTests` pins the label strings and no-clipping checks.
+`ui-visual-contract.md` §4 adds the label/trimming and accessible-header note; `ModelTableSurfaceTests` pins the
+indicator bounds and the full Doping header accessible names (`Primary exchange column header`,
+`Dependent exchange column header`) alongside visible short headers; `EditorTypographyTests` pins the label
+strings and no-clipping checks.
 
 ## 6. Structure summary rounded box
 
@@ -239,15 +287,15 @@ Decision:
 - Change the detail card's grid to `RowDefinitions="Auto,*"`: the `DetailMessage` row sits **above** `DetailHost`.
 - Render `DetailMessage` with `FontSize="{DynamicResource Mocassin.SubtitleFontSize}"` (16 × scale),
   `LineHeight="{DynamicResource Mocassin.SubtitleLineHeight}"` (22 × scale), `TextWrapping="Wrap"`,
-  `Foreground="{DynamicResource Mocassin.ForegroundBrush}"` (or `ForegroundStrongBrush` for the read-only
-  heading role; chosen as `ForegroundBrush` for a readable paragraph), with a bottom margin of 8. It is visible
-  only when non-null; when an editable detail exists, the row is zero-height and the detail fills the card.
+  `Foreground="{DynamicResource Mocassin.ForegroundBrush}"`, with a bottom margin of 8. It is visible only when
+  non-null; when an editable detail exists, the row is zero-height and the detail fills the card.
 - The rule applies to any null-detail `DetailMessage` (void particle and any other read-only/no-detail row), not a
   special-cased `ParticleDetailView`, so the shared editor framework stays consistent. The view model's
   `Detail == null` and `IsSelectedObjectReadOnly` behaviour and the existing `ParticleEditorTests` assertion stay
   unchanged.
-- Add an accessible name to the message block (for example `Read-only object explanation`) and keep it non-focus
-  reaching. `ui-visual-contract.md` §7.9 documents the top placement and subtitle typography.
+- Keep the existing `AutomationProperties.Name="Editor selection explanation"` on the message block unchanged
+  (it already exists in `ModelEditorDocumentView.axaml`); it stays non-focus reaching.
+  `ui-visual-contract.md` §7.9 documents the top placement and subtitle typography.
 
 ## 8. Site 2D P1 preview bug
 
@@ -266,20 +314,29 @@ Decision:
   (300), `Focusable=False`, `IsHitTestVisible=False`, accessible name `P1 projection`, and a help/summary text
   that names the plane and point count. It rebuilds ellipses on `ProjectionPoints.CollectionChanged` and sets
   `Canvas.SetLeft/Top` directly on the ellipses.
-- Replace the `Border`/`ItemsControl` block in `CellSiteDetailView.axaml` with this control (keeping the 1 px
-  border frame and 300 × 300 size). The control resolves its brushes with `ActualThemeVariant` and repaints on
-  theme change, consistent with §2.
+- Replace the `Border`/`ItemsControl` block in `CellSiteDetailView.axaml` with this control (keeping the
+  `BorderBrush`/`BorderThickness` token frame and 300 × 300 size; the frame is 1 px normally and 2 px in high
+  contrast). The control is one of the five controls in §2: it resolves its brushes with `ActualThemeVariant` and
+  rebuilds on both `ActualThemeVariantChanged` and `ResourcesChanged`, so a live light/dark/high-contrast change
+  refreshes the ellipses.
 - Extend `SiteProjectionPointViewModel` with `IsSelectedOrbit` (derived from the selected site's current orbit
-  `PositionIndices` in `CellSiteDetailViewModel.Preview.cs`). Render selected-orbit points larger (5 px radius)
-  in `AccentBrush` and the other P1 positions smaller (3 px) in `ForegroundMutedBrush`; the size difference keeps
-  the selected-site meaning from being colour-only. Changing the selected site changes which points are larger;
-  changing the plane changes all coordinates; editing the candidate changes the candidate preview as today.
+  `PositionIndices` in `CellSiteDetailViewModel.Preview.cs`). Derive the orbit index with the existing preview
+  fallback (`candidatePreview ?? currentPreview`) and guard the range: only when the resolved site index satisfies
+  `0 <= index && index < preview.Orbits.Length` is the orbit `PositionIndices` set used; otherwise the selected
+  orbit set is empty and every point degrades to "not selected" without throwing (covering a new site whose
+  candidate preview is unavailable while the current preview is shown). Render selected-orbit points larger
+  (5 px radius) in `AccentBrush` and the other P1 positions smaller (3 px) in `ForegroundMutedBrush`; the size
+  difference keeps the selected-site meaning from being colour-only. Changing the selected site changes which
+  points are larger and their radius/brush (the P1 whole-structure coordinates stay the same); changing the plane
+  changes all coordinates; editing the candidate changes the candidate preview as today.
 - Rebuilding the projection keeps the same deterministic points and coordinate system; `SiteProjection` is
   unchanged, and the existing `CellSiteEditorTests` projection determinism test continues to pass.
 
-Tests: extend `CellSiteEditorTests` for `IsSelectedOrbit`; add a headless view test that asserts the realized
-ellipses equal the point count, have non-identical positions (not all at `0,0`), stay inside the 300 px canvas,
-and change when `SelectedPlane` changes and when another site is selected.
+Tests: extend `CellSiteEditorTests` for `IsSelectedOrbit` including the out-of-range/new-site fallback; add a
+headless view test (`CellSiteProjectionTests`) that asserts the realized ellipses equal the point count, have
+non-identical positions (not all at `0,0`), stay inside the 300 px canvas, change positions when `SelectedPlane`
+changes, and change selected-orbit emphasis (radius and brush) when another site is selected; include the control
+in `CustomControlThemeTests` for dark-theme resolution and post-realization high-contrast on/off refresh.
 
 ## 9. Files expected to change
 
@@ -301,35 +358,47 @@ Views/theme:
 - `src/dotnet/Mocassin.App.Views/Editors/Sites/CellSiteProjectionControl.cs` (new)
 - `src/dotnet/Mocassin.App.ViewModels/Editors/Sites/SiteProjectionPointViewModel.cs`
 - `src/dotnet/Mocassin.App.ViewModels/Editors/Sites/CellSiteDetailViewModel.Preview.cs`
+- `src/dotnet/Mocassin.App.ViewModels/Editors/ModelTable/ModelColumn.cs` (optional `AccessibleHeader`)
 - `src/dotnet/Mocassin.App.Views/Editors/Lattice/DopingDetailView.axaml`
 - `src/dotnet/Mocassin.App.Views/Editors/Lattice/DopingEditorAuxiliaryView.axaml`
-- `src/dotnet/Mocassin.App.ViewModels/Editors/Lattice/DopingEditorViewModel.cs`
+- `src/dotnet/Mocassin.App.ViewModels/Editors/Lattice/DopingEditorViewModel.cs` (short visible headers plus full `AccessibleHeader`)
 - `src/dotnet/Mocassin.App.Views/Editors/Lattice/OccupationExchangeDetailView.axaml`
 - Editor heading files listed in §5.1 (the `TitleFontSize` sweep set).
 
 Documentation:
 
-- `dev/docs/development/ui-visual-contract.md` (§2 theme resolution, §3.1/§3.5/§11 inset token, §4 typography and
-  labels, §6 normal state, §7.9 structure summary/matrix/detail message, §11.1 contrast pairs, §13 verification).
+- `dev/docs/development/ui-visual-contract.md` (§2 theme-variant and resource-change refresh rule, §3.1/§3.5/§11
+  inset token, §3.2 `AccentTextBrush` diagram-boundary use, §4 typography/labels/accessible header, §6 normal
+  state, §7.9 structure summary/matrix/detail message, §11.1 contrast pairs, §13 verification).
 - No `ui-interaction-contract.md` change: no focus order, key handling, splitter, or layer behaviour changes.
-  `ui-architecture.md` is not changed unless implementation reveals a new seam beyond the four custom controls.
+  `ui-architecture.md` is not changed unless implementation reveals a new seam beyond the five code-behind
+  controls named in §2.
 
 Tests:
 
-- `src/dotnet/Mocassin.App.Tests/Visual/ThemeContrastTests.cs` (new role, matrix/inset/ring pairs).
+- `src/dotnet/Mocassin.App.Tests/Visual/ThemeContrastTests.cs` (new role; matrix/inset/radial-line/cutoff pairs;
+  high-contrast role override).
 - `src/dotnet/Mocassin.App.Tests/Visual/MatrixThemeTests.cs` (new: light/dark/high-contrast realized matrix
-  brushes, selected text, theme switch).
-- `src/dotnet/Mocassin.App.Tests/Visual/CustomControlThemeTests.cs` (new: ring/cluster/kinetic theme resolution
-  and theme-switch redraw).
+  brushes, selected text, and `MatrixHighContrastToggleAfterRealizationRefreshesBrushesAndBorderThickness`:
+  realize in target theme, toggle high contrast on and off through `IThemeApplier`/`AvaloniaThemeApplier`, assert
+  new brushes and 1 px ↔ 2 px borders both ways).
+- `src/dotnet/Mocassin.App.Tests/Visual/CustomControlThemeTests.cs` (new:
+  `AllCustomDrawingControlsRefreshOnHighContrastToggleAfterRealization` over `EnergyRingDiagramControl`,
+  `ClusterMiniPreviewControl`, `KineticPathProjectionControl`, and `CellSiteProjectionControl`; dark-theme
+  resolution and post-realization high-contrast on/off refresh for each, asserting child-shape brushes where
+  realized from a `Canvas` and sampled rendered pixels for the two `Render`-drawn controls).
 - `src/dotnet/Mocassin.App.Tests/Visual/EditorTypographyTests.cs` (new: heading line-height and descender
-  clipping in both themes and 1.5× compact, Doping/Occupation label strings, static label clipping sweep).
-- `src/dotnet/Mocassin.App.Tests/Editors/ModelTableSurfaceTests.cs` (header sort indicator bounds).
+  clipping in both themes and 1.5× compact, Doping/Occupation visible label strings, full Doping accessible
+  header names, static label clipping sweep).
+- `src/dotnet/Mocassin.App.Tests/Editors/ModelTableSurfaceTests.cs` (header sort indicator bounds and full
+  `AccessibleHeader` accessible names with short visible headers).
 - `src/dotnet/Mocassin.App.Tests/Editors/StructureEditors/StructureSummaryTests.cs` or
   `StructureEditorLayoutTests.cs` (summary rounded box chrome).
-- `src/dotnet/Mocassin.App.Tests/Editors/Particles/` view layout test (void message top/subtitle; existing
-  `ParticleEditorTests` remains).
+- `src/dotnet/Mocassin.App.Tests/Editors/Particles/` view layout test (void message top/subtitle and preserved
+  `Editor selection explanation` name; existing `ParticleEditorTests` remains).
 - `src/dotnet/Mocassin.App.Tests/Editors/Sites/CellSiteEditorTests.cs` and `CellSiteProjectionTests.cs`
-  (selected orbit flag; realized projection positions/dots/plane/site changes).
+  (selected orbit flag with out-of-range fallback; realized projection point count/positions, plane coordinate
+  changes, and selected-site radius/brush changes).
 - Affected visual baselines in `src/dotnet/Mocassin.App.Tests/Visual/Baselines/`: regenerate the editor
   light/dark/high-contrast baselines affected by inset surfaces, heading line heights, the structure summary box,
   matrices, and labels; add site-energy light/dark/high-contrast captures to `EnergyEditorScreenshotTests` so the
@@ -340,15 +409,16 @@ Tests:
 - `./tools/verify.sh all --require` at the freeze; focused red/green runs use the `Mocassin.App.Tests --filter`
   command from `gates.md`.
 - `ThemeContrastTests` proves every new role/pair and the high-contrast override; `MatrixThemeTests` and
-  `CustomControlThemeTests` fail before the theme-resolution fix in dark and pass after; the new heading test
-  fails before the line-height fix; the projection and void-layout tests fail before their view fixes.
+  `CustomControlThemeTests` fail before the theme-resolution and live-high-contrast refresh fixes in dark and
+  pass after; `EditorTypographyTests`/`ModelTableSurfaceTests` fail before the heading and accessible-header
+  fixes; the projection and void-layout tests fail before their view fixes.
 - Existing tests that must continue to pass unchanged: `HighlightedCellsUseTheSelectedTextRoleInHighContrast`,
   `CellSiteEditorTests.TheProjectionIsDeterministicAndFollowsTheSelectedPlane`,
   `StructureEditorLayoutTests`, `EditorCardLayoutTests`, `AccessibilityTests.ViewXamlUsesTokensInsteadOfColourLiterals`,
   `WelcomeCentringTests`, scroll-gutter tests, and all light/dark/high-contrast shell smoke tests.
 - No new dependency, format, or project reference is introduced.
 
-## 11. Risks, coordination, and open questions
+## 11. Risks, coordination, and review resolutions
 
 Coordination and likely shared-file conflicts:
 
@@ -361,25 +431,34 @@ Coordination and likely shared-file conflicts:
   `DopingEditorAuxiliaryView.axaml`, `OccupationExchangeDetailView.axaml`, `KineticTransitionDetailView.axaml`,
   `MetropolisTransitionDetailView.axaml`, `StableEnvironmentFormView.axaml`, `EnergyFilterTableView.axaml`, and
   `ClusterDetailView.axaml`. Package C also edits several of these for heading classes/labels (and
-  `ModelEditorDocumentView.axaml` for the detail-message row). Merge order should be coordinated; a final merged
-  branch must keep Package B's action/search/layout removals and Package C's heading/label/contrast changes.
+  `ModelEditorDocumentView.axaml` for the detail-message row). Package B additionally owns the unstable
+  radial-shell heading placement (recorded in §1 and carried on the Package B brief/tracked list by the lead), so
+  that layout change does not fall through Package C. Merge order should be coordinated; a final merged branch
+  must keep Package B's action/search/layout removals and heading-placement item, and Package C's
+  heading/label/contrast changes.
 - **Shared tests/baselines:** `ModelEditorScreenshotTests`, `EnergyEditorScreenshotTests`,
   `TransitionScreenshotTests`, `AccessibilityTests`, and `ThemeContrastTests` may be regenerated by A/B/C; each
   package should regenerate only its own additions after the merge and the final baselines are taken once.
 
-Open questions for the design reviewer:
+Resolutions from the first design review (incorporated above):
 
-1. Approve `Mocassin.InsetBackground` (`#FFFFFF` light / `#1E1E1E` dark / `#000000` HC) and the global `ListBox`
-   style applied to all non-transparent list boxes (including `ChoiceDialogView`), rather than a class on the 14
-   editor lists. The global style is recommended because it prevents the same light-theme defect from reappearing
-   in later editors.
-2. Confirm the generic `DetailMessage` placement at the top of the detail card and subtitle typography should
-   apply to every null-detail read-only row, not only the void particle. The shared-framework rule is recommended.
-3. Confirm the Doping and Occupation-exchange short labels (`Primary`, `Dependent`, `Source`, `Target`) while
-   accessible names keep the full wording; any additional label caught by the sweep will be reported in the
-   implementation delta.
-4. Confirm the selected-orbit emphasis on the site P1 projection (`IsSelectedOrbit`, larger accent dots) is the
-   intended way to make the preview reflect the selected site. An alternative is rendering all points identically
-   and relying only on the candidate/plane updates.
-5. Confirm the unstable radial-shell heading placement remains with Package B/lead and is not pulled into this
-   change.
+1. **Live high-contrast refresh:** all five code-behind controls now resolve with `ActualThemeVariant` and refresh
+   on both `ActualThemeVariantChanged` and `ResourcesChanged`; named high-contrast on/off post-realization tests
+   cover `MatrixControl`, the ring/cluster render controls, the kinetic path projection, and the new cell-site
+   projection.
+2. **Accessible table header names:** `ModelColumn.AccessibleHeader` (default `Header`) preserves the full
+   `Primary exchange`/`Dependent exchange` accessible names while the visible Doping headers stay `Primary`/
+   `Dependent`; tests pin both.
+3. **Control count/test gap:** §2/§4/§8/§9 consistently name the five controls including
+   `CellSiteProjectionControl`, and all five are in the theme/refresh test set.
+4. **Radial-shell heading ownership:** named as owned by Package B (`change/ui-b-editor`) in §1 and §11, not left
+   to implicit lead routing.
+5. **Design-note consistency:** the void message keeps the existing `Editor selection explanation` accessible
+   name and uses `ForegroundBrush`; the projection frame uses the border tokens (1 px / 2 px HC); the selected
+   orbit has an explicit range guard; the projection test distinguishes plane coordinate changes from
+   selected-site radius/brush changes; the radial cutoff ring uses `AccentTextBrush` and the contrast statement
+   covers every diagram line.
+
+No open questions remain for the design reviewer; the review's approved choices (global inset `ListBox` style
+including `ChoiceDialogView`, generic top-placed `DetailMessage`, short labels with full accessible names, and
+selected-orbit emphasis) are settled in this revision.
