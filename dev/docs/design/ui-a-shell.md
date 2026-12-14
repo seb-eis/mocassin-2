@@ -27,10 +27,15 @@ Non-goals and boundaries:
 - **Separate track D** (site energies in the parameterization/customization template) is out of scope.
 - **Explicitly deferred or excluded:** tab dragging out of the strip (spec 23A defers it); notification auto-dismiss
   and severity icons (visual contract defers them, and the interaction contract says notifications close only by
-  their own button); keyboard tab reordering (drag is the requested interaction; see open questions); context menus
-  for read-only/navigation lists (project switcher, explorer, validation console, console log, settings recent
-  files, usage/preview lists, site-energy invalid-entry list); tooltips on static labels/captions except truncated
-  values whose full text is the tooltip; and Package B's removed controls.
+  their own button); keyboard tab reordering (pointer-only drag is accepted for this change and the follow-up is
+  recorded in the interaction contract); context menus for read-only/navigation lists (project switcher, explorer,
+  validation console, console log, settings recent files, usage/preview lists, site-energy invalid-entry list);
+  tooltips on static labels/captions except truncated values whose full text is the tooltip; Package B's removed
+  controls; and **domain editor detail-field help text**, which uses this change's shared tooltip bridge but is
+  deferred until after Packages B and C so this change stays one reviewable scope. The first tooltip slice covers
+  the shell, overlays/dialogs, Welcome/Overview/JSON, settings, notifications, console/validation, explorer, document
+  tabs, and the shared editor framework/chrome only (`ModelEditorDocumentView`, `ModelTableSurface`, `MatrixControl`,
+  `ReferencePicker`, `EnergyFilterTableView`, shared splitters, and generated list-action menus).
 
 The audit's "Welcome: master seed wraps" is a location correction: the Welcome document has no master seed; the
 master seed is rendered by `ProjectOverviewView` (`ProjectOverviewViewModel.MasterSeed`). The fix is applied to the
@@ -54,7 +59,7 @@ non-blank values, enforced by `ArgumentException.ThrowIfNullOrWhiteSpace` in `Co
 ordinal behavior are unchanged.
 
 Canonical prefixes are `New:`, `Open:`, `Save:`, `Close:`, `Reload:`, `Edit:`, `Show:`, `Toggle:`, `Reset:`,
-`Navigate:`, and `Theme:`. Current commands use:
+`Navigate:`, `Theme:`, and `Exit:`. Current commands use:
 
 | Command id | Palette label |
 | --- | --- |
@@ -131,7 +136,8 @@ icon key in addition to its current arguments; `ProjectExplorerNodeProvider` sup
   `chains` (`link`), `kmcTransitions` (`lightning`), `mmcTransitions` (`shuffle`), `energy` (`thermometer`),
   `stableEnvironment` (`shield-check`), `unstableEnvironments` (`warning`), `clusters` (`dots-three`),
   `siteEnergies` (`grid-four`), `lattice` (`cubes`), `buildingBlock` (`cube`), `occupationExchanges`
-  (`arrows-down-up`), `dopings` (`flask`). Existing `welcome`, `overview`, `json`, `project`, and `missing` stay.
+  (`arrows-down-up`), `dopings` (`flask`). Existing `welcome`, `overview`, `json`, and `project` keys stay; the
+  `Mocassin.Icon.Missing` resource is a fallback marker, not an `IconKeys` key, and stays as-is.
   `IconsProvenance.md` and `IconAssetTests` gain the exact pins, paths, SHA-256 checksums, and new expected resource
   set; `NOTICE.md` keeps the existing Phosphor attribution (the subset is widened under the same pin/licence).
   `ModelEditorDocumentViewModel.Icon` returns the descriptor's icon so node and tab share the same glyph.
@@ -142,70 +148,127 @@ icon key in addition to its current arguments; `ProjectExplorerNodeProvider` sup
 - **Help text.** Each node's `HelpText` is also shown in the inspector (2.6) and bound as the node label tooltip.
   Roots describe their group; children reuse descriptor `Description`.
 
-### 2.4 Shared tooltip/help-text bridge
+### 2.4 Shared tooltip/help-text bridge (shell/shared-framework first slice)
 
 **One explanation source:** `AutomationProperties.HelpText` (accessible help text) is the source of truth for a
-control's mouse-over explanation. The shared mechanism mirrors a non-empty `HelpText` to `ToolTip.Tip` for every
-`Control` through a single style-setter binding in the application style sheet (`ShellStyles.axaml` or a small
-style include that `App.axaml` merges):
-
-`ToolTip.Tip = {Binding $self.(AutomationProperties.HelpText)}` on the control.
+control's mouse-over explanation. The shared mechanism mirrors a **non-empty** `HelpText` to `ToolTip.Tip` for every
+`Control` through a single style-setter in the application style sheet (`ShellStyles.axaml` or a small style include
+that `App.axaml` merges), using a first-party `NonEmptyHelpTextConverter`: null, empty, or whitespace input yields
+`null` (no tooltip is created), and non-whitespace text is trimmed and returned. The explicit null guard is required
+because existing controls set empty help text (`MatrixControl` clears its cell help text to `""`).
 
 A local `ToolTip.Tip` value (tab full path, status-bar full text, master seed full value) has higher precedence and
 stays valid. Dynamic `HelpText` changes update both the accessible help and the tooltip. Menu items get their
 tooltip from the command `Description` in `MenuBuilder`; palette rows show the description inline rather than a
-redundant tooltip. No per-view tooltip strings are duplicated in `ToolTip.Tip` attributes unless the tooltip is a
-deliberate full-value override.
+redundant tooltip. Generated list-action menus set each item's accessible help text and tooltip from the
+`EditableListAction.HelpText` field (2.5). No per-view tooltip strings are duplicated in `ToolTip.Tip` attributes
+unless the tooltip is a deliberate full-value override.
 
-**Pattern and scope.** Every interactive control in the shell, overlays, Welcome/Overview/JSON documents, settings,
-dialogs, notifications, console/validation, explorer, document tabs, and editor surfaces gets a concise
-`AutomationProperties.HelpText` sentence that explains its effect, expected format, or keyboard gesture. Where a
-concept repeats, the help text comes from the descriptor/command/action/view-model contract (model-editor command
-descriptions, list-action labels, reference-picker/table/matrix hints, dialog button roles) rather than a new
-one-off string. Controls whose action is fully explained by their label still get a brief effect/scope explanation;
-icon-only, compact, destructive, disabled-by-rule, and format-constrained controls are mandatory. Help text never
-replaces an accessible name or visible label and never carries the only copy of critical information. Static
-headings, captions, banners, and paragraphs are not given tooltips; truncated data values use an explicit full-value
-`ToolTip.Tip`.
+**Pattern and first-slice scope.** The source and bridge are application-wide, but this change populates and
+enforces help text only for the **shell/shared-framework first slice**:
 
-The mechanism is enforced in two tiers: a headless test opens the shell and representative overlay/editor surfaces
-and asserts a non-empty `HelpText` and matching realized `ToolTip.Tip` on visible interactive controls; a static
-markup test scans view XAML interactive controls against a short, documented exemption table for controls generated
-in code or owned by a custom control template. Code-owned controls (matrix cells, generated menu items, generated
-list-action menus) are covered by realized tests. Tooltip content is not a new token; Fluent's tooltip template and
-existing palette roles remain.
+- shell chrome, menu bar/command menu items, status bar, splitters, document tabs, explorer, inspector, and
+  project switcher;
+- Welcome, Project Overview, Project JSON, and every overlay/utility: command palette, shortcut cheat sheet,
+  settings dialog, notifications, all dialogs (confirm/choice/prompt/progress/error/crash), console, and validation;
+- shared editor framework/chrome only: `ModelEditorDocumentView` (toolbar, banners, action bar, fixed Add footer,
+  editor/auxiliary splitters), `ModelTableSurface` (search, severity filter, column sort headers, row list, empty
+  states), `MatrixControl` (focusable cells/editor), `ReferencePicker`, `EnergyFilterTableView` (shared nested filter
+  list), and all context-menu actions generated by `EditableListContextMenu`.
+
+Domain editor detail fields/views (the 24A/24B/25A/25B detail XAML beyond those shared controls) are **deferred to
+a follow-up after Packages B and C**; they will use the same bridge without changing its contract. No help text is
+added to controls Package B removes or renames.
+
+Where a concept repeats, the help text comes from the descriptor/command/action/view-model contract (command
+`Description`, `EditableListAction.HelpText`, reference-picker/table/matrix hints, dialog button roles) rather than a
+new one-off string. Controls whose action is fully explained by their label still get a brief effect/scope
+explanation; icon-only, compact, destructive, disabled-by-rule, and format-constrained controls are mandatory. Help
+text never replaces an accessible name or visible label and never carries the only copy of critical information.
+Static headings, captions, banners, and paragraphs are not given tooltips; truncated data values use an explicit
+full-value `ToolTip.Tip`.
+
+The first slice is enforced in two tiers: a headless test opens the shell and representative overlay/shared-editor
+surfaces and asserts a non-empty `HelpText` and matching realized `ToolTip.Tip` on visible interactive controls in
+that scope, plus an empty/whitespace `HelpText` produces no tooltip (`ToolTip.GetTip` is null) including the
+`MatrixControl` cleared-cell case; a static markup test scans only the named first-slice shell/shared views against a
+short documented exemption table for controls generated in code or owned by a custom template. Code-owned controls
+(matrix cells, generated menu items, generated list-action menus) are covered by realized tests. Tooltip content is
+not a new token; Fluent's tooltip template and existing palette roles remain.
 
 ### 2.5 Editable-list context menus and the Package B boundary
 
 A shared first-party mechanism owns the right-click menu for editable lists:
 
-- **View-model contract.** `EditableListAction` is a record `{ Label, Command }`; each owning editor/list view
-  model exposes `IReadOnlyList<EditableListAction> ListActions`, built from the commands it already owns. This is the
-  one action list used by the context menu and, when Package B renders the visible button set, by the button
-  presentation; Package B owns the visible button set/placement, while this change owns the action descriptor shape
-  and the context-menu presentation. Package B must update the same `ListActions` when it changes what a list can
-  do, so the menu never advertises a removed action.
+- **Action record.** `EditableListAction` is a record with stable `Id`, visible `Label`, `ICommand Command`,
+  `bool RequiresSelection`, and non-empty `string HelpText`:
+
+  ```csharp
+  internal sealed record EditableListAction(
+      string Id,
+      string Label,
+      ICommand Command,
+      bool RequiresSelection,
+      string HelpText);
+  ```
+
+  `RequiresSelection` is true when the action targets the clicked/selected row (Remove, Duplicate, Move up/down,
+  Show usages, source-list Add to set/group, KMC Insert/Remove) and false for list-level actions that work with no
+  target row (main-table Add, filter Add, cluster offset Add, chain Add, KMC Add/Derive/Refresh). `HelpText` is the
+  accessible help/tooltip text for the generated menu item and cannot be blank.
+- **Per-list action source (multi-list capable).** A view model never has one ambiguous `ListActions` property.
+  Each `ListBox` is bound to its own named list-action property:
+  - `ModelEditorViewModel.TableActions` (main table); `DopingEditorViewModel` overrides it to include Move up/down.
+  - `EnergyFilterTableViewModel.ListActions`.
+  - `ClusterDetailViewModel.OffsetListActions`.
+  - `ParticleSetDetailViewModel.SourceListActions` and `.MemberListActions`.
+  - `StateChangeGroupDetailViewModel.SourceListActions` and `.MemberListActions`.
+  - `TransitionChainDetailViewModel.PositionListActions`.
+  - `KineticTransitionDetailViewModel.PointListActions`.
+
+  Both lists in the particle-set and state-change-group detail views therefore bind distinct action properties and
+  distinct commands: the source list binds `SourceListActions` (`Add to set` / `Add to group`, both
+  `RequiresSelection = true`), and the ordered-members list binds `MemberListActions` (`Remove`, `Move up`,
+  `Move down`, all `RequiresSelection = true`). `KineticTransitionDetailViewModel` binds `PointListActions` to the
+  reference-path list only; the KMC auto-fill source-site list is not wired because Package B removes it.
+- **Canonical order and Package B ownership.** Package B owns the visible editor action-button set and placement and
+  must update the same per-list action properties when it changes what a list can do or the button set/order, so the
+  context menu never advertises a removed action. Shared canonical order is: creation (`Add`), `Duplicate`, reorder
+  (`Move up`, `Move down`), removal (`Remove`), then navigation (`Show usages`), with source-list-specific
+  `Add to set`/`Add to group` replacing `Add` and KMC path actions ordered `Add`, `Insert`, `Remove`, `Derive`,
+  `Refresh`. Package B may add/remove actions but uses the same records/labels/help text and id vocabulary; this
+  change does not move or replace visible buttons.
 - **View mechanism.** `EditableListContextMenu` (attached property/behavior in `Mocassin.App.Views/Editors`) is set
-  on each editable `ListBox`: it binds/rebuilds a `ContextMenu` from `ListActions`, re-evaluates command
-  `CanExecute` on opening, and uses a `ContextRequested` handler to select the clicked row before the menu opens.
-  For multi-select tables, a right-click on an already-selected row preserves the multi-selection; a right-click on
-  an unselected row replaces the selection with that row. Right-click on empty list space leaves the selection and
-  opens the menu with selection-dependent commands disabled; `Add` remains available when `CanExecute` allows it.
-  Read-only editors show disabled commands through the same `CanExecute` path; no special menu branch.
-  Menu items display the action label; no new visual template or colour role is introduced.
-- **Surfaces and actions.** The action list is the existing command set, not a new command set:
-  - Main model table (`ModelTableSurface`; all master-detail editors): `Add`, `Duplicate`, `Remove`, `Show usages`;
-    `DopingEditorViewModel` adds `Move up`, `Move down` for its priority-ordered table. Read-only/default-building-
-    block rows disable mutating actions through `CanExecute`.
-  - `EnergyFilterTableView` filters list: `Add`, `Remove`, `Duplicate`.
-  - `ClusterDetailView` offsets list: `Add`, `Duplicate`, `Remove`, `Move up`, `Move down`.
-  - `ParticleSetDetailView`: project-particles source list: `Add to set` (equivalent of `Add →`); ordered-members
-    list: `Remove`, `Move up`, `Move down`.
-  - `StateChangeGroupDetailView`: project-state-changes source list: `Add to group`; ordered-members list:
-    `Remove`, `Move up`, `Move down`.
-  - `TransitionChainDetailView` positions list: `Add`, `Remove`, `Move up`, `Move down`.
-  - `KineticTransitionDetailView` reference-path points list: `Add`, `Insert`, `Remove`, `Derive`, `Refresh`.
-    The KMC auto-fill source-site list is **not** wired because Package B removes that feature.
+  on each editable `ListBox` with its own `Actions` binding (e.g. `SourceListActions` on the source list,
+  `MemberListActions` on the member list). On `ContextRequested` it locates the row container under the pointer:
+  - With a row target, a right-click on an already-selected multi-select row preserves the multi-selection; a
+    right-click on an unselected row replaces the selection with that row; single-select lists always select the
+    clicked row.
+  - With no row target (empty list space), the existing selection is left untouched and the menu opens in an
+    **empty-target** state.
+  - On opening, each action becomes a menu item with `Header = Label` and
+    `AutomationProperties.HelpText = HelpText` (plus the tooltip bridge); the item's command is a per-open adapter
+    whose `CanExecute` is `(hasRowTarget || !action.RequiresSelection) && action.Command.CanExecute(null)` and whose
+    `Execute` delegates to `action.Command.Execute(null)`. Thus on empty space every `RequiresSelection` item is
+    disabled even when a row happens to remain selected, while Add-type actions stay available if their own
+    `CanExecute` allows it. On a row target, normal command `CanExecute` gates each item. Read-only editors disable
+    mutating items through the same path; no special menu branch.
+  - Menu items display the action label; no new visual template or colour role is introduced. Generated items set
+    their help text/tooltip from `EditableListAction.HelpText`.
+- **Surfaces and actions.** The action set is the existing commands, not new commands:
+  - Main model table (`ModelTableSurface`; all master-detail editors): `Add` (not selection-required), `Duplicate`,
+    `Remove`, `Show usages` (selection-required); `DopingEditorViewModel` adds `Move up`, `Move down` for its
+    priority-ordered table. Read-only/default-building-block rows disable mutating actions through `CanExecute`.
+  - `EnergyFilterTableView` filters list: `Add` (not selection-required), `Remove`, `Duplicate`.
+  - `ClusterDetailView` offsets list: `Add` (not selection-required), `Duplicate`, `Remove`, `Move up`, `Move down`.
+  - `ParticleSetDetailView`: project-particles source list `Add to set`; ordered-members list `Remove`, `Move up`,
+    `Move down`.
+  - `StateChangeGroupDetailView`: project-state-changes source list `Add to group`; ordered-members list `Remove`,
+    `Move up`, `Move down`.
+  - `TransitionChainDetailView` positions list: `Add` (not selection-required), `Remove`, `Move up`, `Move down`.
+  - `KineticTransitionDetailView` reference-path points list: `Add`, `Derive`, `Refresh` (not selection-required),
+    `Insert`, `Remove` (selection-required). The KMC auto-fill source-site list is **not** wired because Package B
+    removes that feature.
 - **Excluded lists.** Read-only preview/usage/orbit/structure-summary/space-group-operation lists, validation
   console and application console, project switcher/explorer, settings recent files, and the site-energy
   invalid-entry repair list (per-row inline `Repair` plus `Remove invalid entries`) are not editable model lists;
@@ -228,16 +291,27 @@ active document; activating a document still updates its document section. Explo
 and caption text using existing roles; it adds no focus stop. The single `InspectorSelection` passed to document
 contributors is unchanged.
 
-### 2.7 Canonical project JSON syntax highlighting
+### 2.7 Canonical project JSON: syntax highlighting, search, copy, and save-a-copy
 
-`ProjectJsonView` replaces its read-only `TextBox` with a first-party `JsonCodeView` control composed from a
-`ScrollViewer Classes="scroll-gutter-both"` and a focusable `SelectableTextBlock` (`FontFamily="monospace"`,
-`TextWrapping="NoWrap"`, full `JsonText` value), retaining the existing `Copy JSON` toolbar button and read-only
-caption. A pure view-layer `JsonSyntaxTokenizer` scans the canonical string into whitespace, punctuation, property
-name (a string token followed by `:`), string, number, and `true`/`false`/`null` literal tokens; it never parses,
-validates, reserializes, or changes the text, never throws on unexpected input, and coalesces adjacent same-kind
-tokens. The control builds `Run`s in `SelectableTextBlock.Inlines` and binds each run's foreground to an existing
-`Mocassin.*` dynamic role, so theme and high-contrast switches update live without new palette keys:
+Spec 23A requires the Project JSON document to be “indented canonical JSON in a read-only searchable view with copy
+and save-a-copy; it is never parsed back.” This change restores that full contract while adding syntax
+highlighting; no spec change or deferral is needed.
+
+`ProjectJsonView` replaces its read-only `TextBox` with a first-party `JsonCodeView` control composed from a header
+with **Copy JSON** and **Save a copy…** actions, a search row (`Search` text box, **Previous**, **Next**, match
+summary/caption, **Clear**), and a `ScrollViewer Classes="scroll-gutter-both"` with
+`HorizontalScrollBarVisibility="Auto"` and `VerticalScrollBarVisibility="Auto"` containing a focusable
+`SelectableTextBlock` (`FontFamily="monospace"`, `TextWrapping="NoWrap"`, full `JsonText` value). The explicit
+scrollbar visibility preserves horizontal scrolling for no-wrap lines and vertical scrolling for long documents and
+keeps the scroll-gutter contract (the existing `ScrollGutterTests` checks horizontal and vertical extent/clearance).
+
+- **Tokenizer and rendering.** A pure view-layer `JsonSyntaxTokenizer` scans the canonical string into whitespace,
+  punctuation, property name (a string token followed by `:`), string, number, and `true`/`false`/`null` literal
+  tokens; it never parses, validates, reserializes, or changes the text, never throws on unexpected/malformed input,
+  and coalesces adjacent same-kind tokens. String scanning handles escapes (`\"`, `\\`, `\/`, `\b`, `\f`, `\n`, `\r`,
+  `\t`, `\uXXXX`) and treats an unterminated string or trailing garbage as ordinary/fallback text while preserving
+  every character. The control builds `Run`s in `SelectableTextBlock.Inlines` and binds each run's foreground to an
+  existing `Mocassin.*` dynamic role, so theme and high-contrast switches update live without new palette keys:
 
 | Token | Existing role |
 | --- | --- |
@@ -248,11 +322,26 @@ tokens. The control builds `Run`s in `SelectableTextBlock.Inlines` and binds eac
 | punctuation | `Mocassin.ForegroundMutedBrush` |
 | whitespace/fallback | `Mocassin.ForegroundBrush` |
 
-The control keeps one focus stop (the selectable text; `Copy JSON` remains separately actionable), exposes an
-accessible name/help text, and updates runs when `JsonText` changes (including edit/refresh while open; `Saved`
-still skips JSON regeneration). Selection/copy behavior and the scroll gutter are preserved; no search UI is added
-because the current view has none (selection/copy is retained). The view model's `JsonText` and `ProjectJson`
-round-trip remain the data contract.
+- **Search.** `ProjectJsonViewModel` owns `SearchText`, `Matches` (plain ordinal-ignore-case non-overlapping ranges
+  computed by a pure view-model `JsonTextSearch` helper; not JSON parsing), `CurrentMatchIndex`, `MatchCount`,
+  `MatchSummaryText` (`"3 of 12"`, `"No matches"`), and `FindNextCommand`, `FindPreviousCommand`, `ClearSearchCommand`;
+  Enter in the search box advances to the next match. On `JsonText` change, matches recompute and the current index
+  is retained when possible. `JsonCodeView` receives the search state and highlights all matches using existing
+  roles (`Mocassin.HoverBackground` with `Mocassin.ForegroundBrush` for other matches, `Mocassin.SelectedBackground`
+  with `Mocassin.SelectedForeground` for the current match), scrolls the current match into view, and updates runs
+  when text or search state changes. The search field has no new focus stop beyond the existing view; its commands
+  are buttons/Enter actions.
+- **Copy and save-a-copy.** `Copy JSON` continues to call `IClipboardService.SetTextAsync(JsonText)`. `Save a
+  copy…` uses the existing `IStorageService` text-file boundary (already used by site-energy CSV export):
+  `PickSaveTextAsync("Save JSON copy", $"{entry.Name}.json", "json")`, then `WriteTextAsync(path, JsonText)`;
+  cancel is a no-op, success/failure updates an inline `StatusMessage` (caught picker/write failures become an
+  inline message, not a crash), and the project file is never written or parsed back. `ProjectJsonViewModel` gains an
+  `IStorageService` constructor dependency; `ProjectNavigationTargetProvider` and DI pass it through.
+- **Contract preservation.** The control keeps one focus stop for the selectable text (`Copy JSON`, search controls,
+  and `Save a copy…` are separate actionable controls), exposes accessible names/help text, and updates runs when
+  `JsonText` changes (including edit/refresh while open; `Saved` still skips JSON regeneration). Selection/copy
+  behavior and the scroll gutter are preserved. The view model's `JsonText` and `ProjectJson` round-trip remain the
+  data contract.
 
 ### 2.8 Notifications/toasts: finding and fix
 
@@ -261,15 +350,28 @@ and are registered in `AppHost`, but no production code calls `INotificationServ
 written only to the Application console or shown as a modal dialog, so a toast could never appear and the audit
 could not observe one. The host is otherwise discoverable (bottom-right, close button, no focus steal) once shown.
 
-**Fix.** Wire the existing service into the shell failure path required by spec 23A: inject `INotificationService`
-into `ShellProjectOperations` and `ShellLifecycleCoordinator`. Their existing `ReportFailure` paths keep writing the
-durable Application-console entry and also call `Show(new NotificationRequest(message, severity))`, with Error for
-`SaveFailed`/`InvalidContent`/`TooLarge`/`Io` and Warning for the other recoverable failures. This covers `--project`
-startup open failures (which flow through `ShellProjectOperations.OpenAsync`), user open/create/save/reload/recovery
-failures, and save/close failures during exit. Successful operations do not toast; durable diagnostics and settings
-warnings stay in the console or inline UI. No auto-dismiss or severity icon is added (visual/interaction contracts
-own those deferrals); the existing close button gets help text under 2.4, and the passive-layer behavior is
-unchanged.
+**Fix.** Introduce one small `ShellFailureReporter` in the shell view-model layer, constructed from
+`IConsoleService` and `INotificationService`, so every shell failure path shares the same durable console entry and
+transient toast. `Report(message, outcome)` writes the Application console entry (source `project`) and calls
+`notifications.Show(new NotificationRequest(message, severity))`, mapping Error for
+`SaveFailed`/`InvalidContent`/`TooLarge`/`Io` and Warning for the other recoverable failures. `ShellViewModel`
+receives `INotificationService` through DI and passes the shared reporter to `ShellProjectOperations` and
+`ShellLifecycleCoordinator`; all existing `ReportFailure` paths use it. This explicitly covers:
+
+- `--project` startup open failures and user open/save/save-as/reload/recovery failures through
+  `ShellProjectOperations.ApplyResultAsync`/`ReportFailure`;
+- **create failures**: `ShellViewModel.NewProjectAsync`, when `sessions.CreateAsync` fails, calls the same reporter
+  before (and while retaining) its existing `ShowErrorAsync` dialog, so a failed create gets a console entry and
+  toast as well as the modal error;
+- **restore failures**: `ShellLifecycleCoordinator.RestoreSessionAsync` reports every missing project path (the
+  pre-check path that never calls `OpenAsync`), every failed `OpenAsync`/`RecoverAsync`, and any failed
+  `ActivateAsync` through the same reporter (warning + console entry) while retaining the existing error dialog
+  listing missing paths; each failed/missing restore path produces one console entry and one toast;
+- save/close failures during exit through `ShellLifecycleCoordinator.ReportFailure`.
+
+Successful operations do not toast; durable diagnostics and settings warnings stay in the console or inline UI. No
+auto-dismiss or severity icon is added (visual/interaction contracts own those deferrals); the existing close button
+gets help text under 2.4, and the passive-layer behavior is unchanged.
 
 ### 2.9 Tab drag-and-drop reordering
 
@@ -290,7 +392,9 @@ deferred by spec 23A):
   contracts are unchanged.
 - No `DragDrop` operating-system data format is introduced; this avoids drag-out behavior and works with the same
   headless pointer test infrastructure as the splitters. Tab overflow scrolling remains the known gap in the
-  interaction/visual contract.
+  interaction/visual contract. Keyboard tab reordering is explicitly deferred for this change (pointer-only is
+  accepted; a later per-tab Move Left/Right action can reuse `MoveToInsertion`); the deferral is recorded in the
+  interaction contract.
 
 ### 2.10 Save/navigation and dirty-marker contracts
 
@@ -341,14 +445,14 @@ Two shell bugs are fixed at their root:
 | Welcome master seed wraps | Resolved on the actual owner, `ProjectOverviewView`; full-width non-wrapping value with ellipsis fallback and tooltip; no new Welcome field. | `ProjectOverviewView.axaml`; layout test at 1200/900. |
 | Explorer all entries open by default | Resolved with explorer-scoped expanded container default; user collapse remains local. | `ProjectsRegionView.axaml`; headless expansion test. |
 | Explorer icons only Overview/Data | Resolved with descriptor/root icon keys, vendored Phosphor glyphs/provenance, shared node/tab icon mapping; every shipped node/tab has a resolved glyph. | `IconKeys`, `Icons.axaml`, `IconsProvenance.md`, providers/descriptor/docs; `IconAssetTests`. |
-| Tab drag reorder | Resolved with pointer-driven internal reorder, insertion marker, `MoveToInsertion`, cancel rules; drag-out deferred as spec says. | `DocumentCollectionViewModel`, `DocumentsRegionView`; drag tests. |
-| Palette category prefixes + descriptions | Resolved with required `PaletteLabel`/`Description` on every command, explicit prefix table, descriptor descriptions; palette search/order updated. | `ShellCommand`, `CommandCatalog`, registrars, palette VM/view; command tests. |
-| Theme toggle command | Resolved with two palette commands (light/dark toggle respecting System via `IThemeApplier`, high-contrast toggle preserving theme), persisted via settings; palette-only, no gesture. | `IThemeApplier`, `AvaloniaThemeApplier`, `ThemeToggle`, `ShellViewModel`; theme toggle tests. |
-| Missing tooltips across UI | Resolved with one shared `HelpText -> ToolTip.Tip` bridge and mandatory help text on interactive controls/shared metadata; full-value overrides allowed. | `ShellStyles`/style include, menus, views, metadata; tooltip coverage tests. |
+| Tab drag reorder | Resolved with pointer-driven internal reorder, insertion marker, `MoveToInsertion`, cancel rules; drag-out and keyboard reordering explicitly deferred and recorded in the interaction contract. | `DocumentCollectionViewModel`, `DocumentsRegionView`; drag tests. |
+| Palette category prefixes + descriptions | Resolved with required `PaletteLabel`/`Description` on every command, explicit canonical prefix set including `Exit:`, allowed-prefix validation, descriptor descriptions; palette search/order updated. | `ShellCommand`, `CommandCatalog`, registrars, palette VM/view; command tests. |
+| Theme toggle command | Resolved with two palette commands (light/dark toggle respecting System via `IThemeApplier.ResolveEffectiveTheme`, high-contrast toggle preserving theme), persisted via settings; palette-only, no gesture. | `IThemeApplier`, `AvaloniaThemeApplier`, `ThemeToggle`, `ShellViewModel`; theme toggle tests. |
+| Missing tooltips across UI | **First slice resolved; domain detail text deferred:** shared empty-guarded `HelpText -> ToolTip.Tip` bridge and mandated help text on shell/overlays/documents/settings/explorer/tabs/console/validation/shared editor framework chrome; domain editor detail fields follow after Packages B and C using the same bridge. | `NonEmptyHelpTextConverter`, `ShellStyles`/style include, menus, first-slice views, metadata; tooltip coverage tests. |
 | Inspector lacks value/help | Resolved by composing selected explorer-node help (label, description, open hint) with the existing document inspector. | `InspectorPanelViewModel`, `InspectorPanelView`, shell/explorer providers; inspector tests. |
-| List context menus | Resolved with shared `EditableListContextMenu` + `EditableListAction` contract and explicit editable-list mapping; Package B owns visible button set/placement and shares the action list; removed KMC auto-fill list excluded. | `EditableListContextMenu`, list VMs/views; context-menu tests. |
-| JSON syntax highlighting | Resolved with first-party tokenizer + `SelectableTextBlock` inline runs using existing theme roles, no new dependency; copy/selection/scroll gutter preserved. | `JsonCodeView`/`JsonSyntaxTokenizer`, `ProjectJsonView`; tokenizer/render tests, updated scroll-gutter test. |
-| Toast notifications not noticed | Finding: service/host exist but no production producer, so no toast ever displays. Fixed by emitting existing notifications from shell failure paths (including `--project` startup failure) alongside console; no visual/auto-dismiss redesign. | `ShellProjectOperations`, `ShellLifecycleCoordinator`, DI; notification tests. |
+| List context menus | Resolved with shared `EditableListContextMenu` + `EditableListAction { Id, Label, Command, RequiresSelection, HelpText }`, per-list action properties (including two-list detail VMs), empty-space selection-dependent disabling, canonical order coordinated with Package B; removed KMC auto-fill list excluded. | `EditableListContextMenu`, list action properties on list VMs/views; context-menu tests. |
+| JSON syntax highlighting | Resolved with first-party tokenizer + `SelectableTextBlock` inline runs using existing theme roles, plus spec-23A search (next/previous/highlight) and save-a-copy via `IStorageService`; explicit Auto scrollbars, copy/selection/scroll gutter preserved; no spec change/deferral. | `JsonCodeView`/`JsonSyntaxTokenizer`/`JsonTextSearch`, `ProjectJsonViewModel`, `ProjectJsonView`; tokenizer/search/save/render tests, updated scroll-gutter test. |
+| Toast notifications not noticed | Finding: service/host exist but no production producer, so no toast ever displays. Fixed with shared `ShellFailureReporter` emitting console + notification on startup/open/save/reload/recovery, **new-project create**, **session restore missing/open/recover/activate**, and exit save/close failures; no visual/auto-dismiss redesign. | `ShellFailureReporter`, `ShellViewModel`, `ShellProjectOperations`, `ShellLifecycleCoordinator`, DI; notification tests. |
 
 ## 4. Files and documentation expected in implementation
 
@@ -356,13 +460,16 @@ Key implementation paths (new files noted as new):
 
 - **Shell/lifecycle:** `Shell/ShellViewModel.cs`, `Shell/ShellViewModel.Layout.cs` (only if command wiring needs),
   `Shell/ShellProjectOperations.cs`, `Shell/ShellLifecycleCoordinator.cs`; new `Shell/InspectorPanelViewModel.cs`,
-  `Shell/InspectorHelpViewModel.cs` (or equivalent records); `Composition/AppServiceRegistration.cs`.
+  `Shell/InspectorHelpViewModel.cs` (or equivalent records), `Shell/ShellFailureReporter.cs`;
+  `Composition/AppServiceRegistration.cs` (DI passes `IThemeApplier`, `INotificationService`, and the JSON
+  `IStorageService` seam).
 - **Documents/commands:** `Documents/DocumentViewModel.cs`; new `Documents/Project/ProjectDocumentViewModel.cs`;
-  `Documents/Project/ProjectOverviewViewModel.cs`, `ProjectJsonViewModel.cs`; `Editors/ModelEditorDocumentViewModel.cs`
-  and derived document types; `Commands/ShellCommand.cs`, `ICommandCatalog.cs`, `CommandCatalog.cs`,
-  `CommandPaletteViewModel.cs`, `ShellMenuFactory.cs`, `MenuItemViewModel.cs`; `Shell/ShellEditCommands.cs`,
-  `Editors/Navigation/ModelEditorCommandRegistrar.cs`; `Views/Shell/MenuBuilder.cs`;
-  `Views/Commands/CommandPaletteView.axaml`.
+  `Documents/Project/ProjectOverviewViewModel.cs`, `ProjectJsonViewModel.cs`, new `JsonTextSearch.cs`;
+  `Navigation/ProjectNavigationTargetProvider.cs` (storage seam for JSON save-a-copy);
+  `Editors/ModelEditorDocumentViewModel.cs` and derived document types; `Commands/ShellCommand.cs`,
+  `ICommandCatalog.cs`, `CommandCatalog.cs`, `CommandPaletteViewModel.cs`, `ShellMenuFactory.cs`,
+  `MenuItemViewModel.cs`; `Shell/ShellEditCommands.cs`, `Editors/Navigation/ModelEditorCommandRegistrar.cs`;
+  `Views/Shell/MenuBuilder.cs`; `Views/Commands/CommandPaletteView.axaml`.
 - **Explorer/inspector icons/help:** `Navigation/ExplorerNode.cs`, `Navigation/ProjectExplorerNodeProvider.cs`,
   `Editors/Navigation/ModelEditorExplorerNodeProvider.cs`, `Navigation/ProjectExplorerViewModel.cs`,
   `Icons/IconKeys.cs`, `Views/Icons/Icons.axaml`, `Views/Icons/IconsProvenance.md`;
@@ -373,23 +480,32 @@ Key implementation paths (new files noted as new):
   `Views/Theming/AvaloniaThemeApplier.cs`; `Views/Notifications/NotificationHostView.axaml` only for help text if
   needed.
 - **Tooltips/context menus/JSON:** `Views/Styles/ShellStyles.axaml` (or a new help-tooltip style include merged by
-  `App.axaml`), relevant view XAML help-text attributes; new
-  `Editors/EditableListContextMenu.cs` and `ViewModels/Editors/EditableListAction.cs`; list view models and views;
-  new `Views/Documents/Project/JsonCodeView.cs`, `JsonSyntaxTokenizer.cs`, and `ProjectJsonView.axaml(.cs)`.
+  `App.axaml`), new `Views/Styles/NonEmptyHelpTextConverter.cs` (or converter under `Platform/`/shared style),
+  first-slice shell/shared view XAML help-text attributes; new
+  `Editors/EditableListContextMenu.cs`, `ViewModels/Editors/EditableListAction.cs`, and per-list action properties
+  on the list view models; list views attach the context menu to each list with its own `Actions` binding; new
+  `Views/Documents/Project/JsonCodeView.cs`, `JsonSyntaxTokenizer.cs`, and `ProjectJsonView.axaml(.cs)`.
 
 Documentation updates in the same change:
 
 - [`ui-architecture.md`](../development/ui-architecture.md): command presentation metadata and tooltip source,
-  inspector panel composition, notification producers, JSON code view/tokenizer boundary, editable-list action
-  contract and Package B boundary, theme toggle seam.
+  `ProjectDocumentViewModel` dirty-tracking base and outcome-aware save navigation (only create/open/reload/recover
+  activate Overview), JSON code view/tokenizer/search/save-a-copy and `IStorageService` seam, shared
+  `ShellFailureReporter` notification producers (including create/restore/startup), inspector panel composition,
+  empty-guarded tooltip bridge, editable-list action contract (per-list action properties, metadata, canonical
+  order, Package B boundary), theme toggle seam, and the deferred domain-detail tooltip follow-up.
 - [`ui-interaction-contract.md`](../development/ui-interaction-contract.md): pointer-driven tab reorder start/
-  threshold/cancel rules, no tab drag-out, explorer expansion/local state, right-click list selection semantics;
-  confirm tooltips add no focus/Enter/Escape changes.
+  threshold/cancel rules, no tab drag-out, pointer-only reorder deferral of keyboard parity, explorer
+  expansion/local state, right-click list selection semantics (preserve/replace/empty-space disabling of
+  selection-dependent actions), and that tooltips add no focus/Enter/Escape changes.
 - [`ui-visual-contract.md`](../development/ui-visual-contract.md): new icon mapping table rows and provenance
-  expectations, JSON token-role mapping, tab insertion marker using `FocusBrush`, inspector help section using
-  existing roles, tooltip style bridge; no token/typography changes.
-- No ADR is required: the decisions are internal, reversible UI/contract choices, not a hard-to-reverse data,
-  storage, workflow, or dependency decision.
+  expectations, JSON token/search-highlight role mapping and Auto-scrollbar no-wrap presentation, tab insertion
+  marker using `FocusBrush`, inspector help section using existing roles, tooltip bridge with empty/null guard,
+  and the **master-seed trimming exception**: §4's “trimming behaviour is unchanged” wording is updated to record
+  the master seed's single-line ellipsis at narrow widths with full-value tooltip; no token/typography changes.
+- No ADR and no specification change are required: the design implements spec 23A's JSON search/copy/save-a-copy
+  contract rather than deferring it, and the decisions are internal, reversible UI/contract choices rather than a
+  hard-to-reverse data, storage, workflow, or dependency decision.
 
 ## 5. Acceptance evidence and tests
 
@@ -397,7 +513,7 @@ Named tests (new or changed; each new guard must fail before its implementation)
 
 | Behaviour | Test / seam |
 | --- | --- |
-| File menu ends with Exit; every catalog command has non-blank `PaletteLabel` (prefix with `": "`) and `Description`; palette searches descriptions and displays prefixed labels; model-editor commands use `Edit: <Title>` | `CommandCatalogTests` (updated/new cases) |
+| File menu ends with Exit; every catalog command has non-blank `PaletteLabel` with a prefix from the canonical set (including `Exit:`) and non-blank `Description`; palette searches descriptions and displays prefixed labels; model-editor commands use `Edit: <Title>` | `CommandCatalogTests` (updated/new cases; allowed-prefix set asserted, not only `": "`) |
 | Ctrl+S/Save As keep the active document and focused control; no Overview document is opened/activated | new `ShellSavingTests` (headless, real shell/session, catalog command and key gesture) |
 | Editing marks Overview, JSON, and multiple model-editor tabs dirty; save clears every tab's `IsDirty` and realized `*` marker; undo/redo follow | `ShellLifecycleTests` extended and/or new multi-tab test in `ShellSavingTests` (real headless tab strip) |
 | Theme toggle Light/Dark including System resolution, high-contrast toggle preserving theme, settings persistence, and catalog labels/descriptions | new `ThemeToggleTests` plus `CommandCatalogTests` |
@@ -406,10 +522,10 @@ Named tests (new or changed; each new guard must fail before its implementation)
 | Every explorer node has a known icon key and non-empty help text; all nodes are expanded by default and user collapse persists; every node/tab realizes its mapped glyph (including new provenance checksums) | `ProjectExplorerTests` updated/expanded, `IconAssetTests` updated, `AccessibilityTests` updated |
 | Pointer drag reorders tabs, click does not reorder, drop outside/Escape/capture loss cancels, active document stays the dragged document; insertion math clamps edges | new `DocumentTabDragTests` (headless pointer events) + `DocumentCollectionTests` `MoveToInsertion` cases |
 | Selecting an explorer node updates inspector help without opening a document; document contributor and explorer help coexist; empty state remains; all shipped nodes have descriptions | new `InspectorHelpTests` (view-model and headless) + `ProjectExplorerTests` |
-| Shared tooltip bridge resolves `AutomationProperties.HelpText` to `ToolTip.Tip`, explicit full-value overrides win, dynamic updates follow, and interactive controls across shell/shared views/editor surfaces have non-empty help text | new `ToolTipContractTests` (headless realized + static markup coverage) |
-| Editable list context menus expose the declared action list, select the right-clicked row (preserving selected multi-row target), disable commands in read-only state, open on empty space with Add available, and are attached to every scoped list surface | new `EditableListContextMenuTests` (VM contract + headless menu/right-click tests) |
-| JSON view tokenizes property names/strings/numbers/literals/punctuation, preserves text exactly, renders token role colours in light/dark/high contrast, updates on text change, keeps copy/selection and scroll gutter | new `JsonSyntaxHighlightTests`; `ScrollGutterTests` updated for the new view |
-| Project failure (including missing `--project` startup) writes console and one notification; host renders it with close button and remains passive; toast severity mapping; successful operations do not toast | new `ShellNotificationTests` and `WorkspaceRenderTests` updated |
+| Shared tooltip bridge maps non-empty `AutomationProperties.HelpText` to `ToolTip.Tip` (trimmed), explicit full-value overrides win, dynamic updates follow; null/empty/whitespace HelpText produces no tooltip including the `MatrixControl` cleared-cell case; first-slice shell/overlay/document/settings/explorer/tabs/console/validation/shared-editor-chrome controls have non-empty help text; domain detail views are outside this slice | new `ToolTipContractTests` (headless realized + static markup coverage limited to first-slice views) |
+| Editable list action metadata (`Id`, `Label`, `Command`, `RequiresSelection`, non-empty `HelpText`) is complete; per-list action properties give distinct source/member lists for `ParticleSetDetailViewModel` and `StateChangeGroupDetailViewModel`; right-click selects the clicked row (preserving selected multi-row target, replacing unselected) and empty-space right-click leaves selection untouched while disabling every `RequiresSelection` action even when a row remains selected and keeping Add-type actions available per `CanExecute`; menus open on their own `Actions` binding, show accessible help text, disable in read-only state, and are attached to every scoped list surface | new `EditableListContextMenuTests` (VM contract for every list including both two-list details + headless menu/right-click/empty-space tests) |
+| JSON view tokenizes property names/strings/numbers/literals/punctuation including escapes and malformed/unterminated/trailing input without throwing and preserves text exactly; renders token roles in light/dark/high contrast; updates on text change; search yields ordinal-ignore-case matches, next/previous/clear updates match summary and highlights/scrolls current match; Copy JSON writes clipboard; Save a copy writes the exact canonical text through `IStorageService`, cancel is a no-op, and write errors surface inline; explicit Auto scrollbars expose both horizontal/vertical extent and keep the scroll gutter | new `JsonSyntaxHighlightTests`, new `JsonSearchAndSaveCopyTests`; `ScrollGutterTests` updated for the new view |
+| Project failure (including missing `--project` startup), **new-project create failure**, and **session-restore missing/failed-open/failed-recover/failed-activate paths** each write a console entry and one notification (restore still shows its error dialog and reports each failed/missing path once); host renders notifications with close button and stays passive; severity mapping; successful operations do not toast | new `ShellNotificationTests` (startup, create, restore, save/close cases) and `WorkspaceRenderTests` updated |
 | Screenshots affected by expanded explorer/icons/inspector/JSON are regenerated and compared on Linux (light/dark/high contrast, project/palette/cheat sheet/settings as affected) | `ScreenshotTests`, `ModelEditorScreenshotTests`, `EnergyEditorScreenshotTests`, `TransitionScreenshotTests`, `IconAssetTests` |
 | Manual platform checks: Windows/macOS pointer tab drag, tooltip hover and dismissal, notification placement/focus | recorded platform evidence; not a PR gate |
 
@@ -417,59 +533,70 @@ Named tests (new or changed; each new guard must fail before its implementation)
 
 ### 6.1 Package B and C coordination
 
-- **Shared contract with Package B:** `EditableListAction`/`ListActions` is the list-surface contract; Package B
-  owns the visible editor action-button set/placement and must publish its button changes through the same action
-  list. Package A does not change button placement or cleanup layout. The likely shared files are
-  `Editors/ModelEditorDocumentView.axaml`, `Editors/ModelEditorViewModel.cs`, all nested editable-list detail
-  views/view models (`ParticleSet`, `StateChangeGroup`, `TransitionChain`, `KineticTransition`, `EnergyFilterTable`,
-  `ClusterDetail`, `SiteEnergies`), `Editors/Lattice/Doping*`, `Editors/Transitions/Kmc/*`, and shared tests
-  `EditorCardLayoutTests`, `EditorAccessibilityTests`, `EditorKeyboardTests`, `DopingLayoutTests`,
-  `KineticTransitionEditorTests`, and `LatticeAccessibilityTests`. A's tooltip sweep also touches editor XAML; A
-  should not add help text to controls B removes (bulk charge bar, search boxes, KMC auto-fill/use-site, MMC notice)
-  and B should retain/update A's `HelpText`/`ListActions` when it edits those surfaces. Recommend landing A's shared
-  mechanism first (or rebasing A over B) and resolving conflicts by keeping both the shared action list and B's
-  button layout.
+- **Shared contract with Package B:** `EditableListAction { Id, Label, Command, RequiresSelection, HelpText }` and
+  the per-list action properties (`TableActions`, `ListActions`, `OffsetListActions`, `SourceListActions`,
+  `MemberListActions`, `PositionListActions`, `PointListActions`) are the list-surface contract; Package B owns the
+  visible editor action-button set/placement and must publish its changes through the same per-list action
+  properties, canonical order, labels, ids, and help text. Package A does not change button placement or cleanup
+  layout. The likely shared files are `Editors/ModelEditorDocumentView.axaml`, `Editors/ModelEditorViewModel.cs`,
+  the nested editable-list detail view models/views (`ParticleSet`, `StateChangeGroup`, `TransitionChain`,
+  `KineticTransition`, `EnergyFilterTable`, `ClusterDetail`), `Editors/Lattice/Doping*`,
+  `Editors/Transitions/Kmc/*`, and shared tests `EditorCardLayoutTests`, `EditorAccessibilityTests`,
+  `EditorKeyboardTests`, `DopingLayoutTests`, `KineticTransitionEditorTests`, and `LatticeAccessibilityTests`.
+  Package A's tooltip first slice touches only `ModelEditorDocumentView`, `ModelTableSurface`, `MatrixControl`,
+  `ReferencePicker`, and `EnergyFilterTableView` shared chrome; it does not add help text to controls B removes
+  (bulk charge bar, search boxes, KMC auto-fill/use-site, MMC notice), and B retains/updates A's `HelpText`/action
+  lists when it edits those surfaces. Recommend landing A's shared mechanism first (or rebasing A over B) and
+  resolving conflicts by keeping both the per-list action contract and B's button layout.
 - **Shared contract with Package C:** A adds no `Mocassin.*` token values, typography values, contrast pairs, or
-  heading/clipping fixes. A uses existing roles in the JSON view, tooltip bridge, tab insertion marker, inspector
-  help, and icons. Shared files likely to conflict: `Views/Styles/ShellStyles.axaml` (tooltip bridge vs C typography/
-  style adjustments), `App.axaml` (only if the tooltip style is merged there), `Views/Themes/*` (A must not touch),
-  `Views/Icons/Icons.axaml`/`IconsProvenance.md` (A owns new icon rows, C should not edit icon geometry), and visual
-  baselines (`ScreenshotTests`, editor screenshot tests) where both change rendered pixels. Regenerate baselines only
-  after both packages' visual changes are present, or accept a coordinated baseline pass. `IconAssetTests`
-  expected-count assertions change with expanded explorer nodes/tabs; coordinate with C's tests that assume explorer
-  collapse or icon counts.
-- **Scope risk from tooltip sweep:** the shared bridge makes help text cheap, but adding it to every editor view
-  touches the same XAML as B and C. The design keeps the contract small and the edits attribute-only; if the owner
-  prefers a narrower first slice, the shell/shared-framework tooltip coverage can land first and domain-detail
-  help text follows in a second commit on the same branch. This is listed as an open question for the design
-  reviewer, not a silent deferral.
+  heading/clipping fixes. A uses existing roles in the JSON view, search-match highlight, tooltip bridge, tab
+  insertion marker, inspector help, and icons. Shared files likely to conflict: `Views/Styles/ShellStyles.axaml`
+  (empty-guarded tooltip bridge vs C typography/style adjustments), `App.axaml` (only if the tooltip style is
+  merged there), `Views/Themes/*` (A must not touch), `Views/Icons/Icons.axaml`/`IconsProvenance.md` (A owns new
+  icon rows, C should not edit icon geometry), and visual baselines (`ScreenshotTests`, editor screenshot tests)
+  where both change rendered pixels. Regenerate baselines only after both packages' visual changes are present, or
+  accept a coordinated baseline pass. `IconAssetTests` expected-count assertions change with expanded explorer
+  nodes/tabs; coordinate with C's tests that assume explorer collapse or icon counts.
+- **Tooltip first-slice scope and deferred detail sweep:** the tooltip first slice is the shell, overlays/dialogs,
+  Welcome/Overview/JSON, settings, notifications, console/validation, explorer, document tabs, and shared editor
+  framework/chrome (`ModelEditorDocumentView`, `ModelTableSurface`, `MatrixControl`, `ReferencePicker`,
+  `EnergyFilterTableView`, shared splitters, generated list-action menus). Domain editor detail views are left
+  untouched so B/C can land their cleanup, contrast, and typography changes without a three-way XAML collision; a
+  follow-up after B/C adds help text to those detail views through the same style bridge with no contract change.
+  The first-slice static and headless guards enforce only the named first-slice surfaces.
 
 ### 6.2 Risks and owners
 
 | Risk | Mitigation | Owner |
 | --- | --- | --- |
 | Vendored Phosphor glyphs need exact upstream fetch/checksums; missing icon or checksum mismatch | Fetch only from pinned commit, verify SHA-256 and provenance table, stop and report if unavailable; no drawn substitutes | Builder |
-| Tooltip style binding to `AutomationProperties.HelpText` does not realize or overrides local `ToolTip.Tip` | Single style include tested headless across light/dark/HC; local override test; if binding path is unsupported, replace the style with one small attached helper in `Platform/` and keep the same contract/tests | Builder |
+| Tooltip bridge does not realize, overrides local `ToolTip.Tip`, or shows blank tips for empty/null/whitespace `HelpText` | Non-empty converter/guard tested headless across light/dark/HC including `MatrixControl` cleared help and local override; if style binding is unsupported, replace it with one small attached helper in `Platform/` keeping the same contract/tests | Builder |
 | Pointer tab drag conflicts with tab selection/close/context/middle-click or pointer capture across platforms | Tunnel handling excludes close button, movement threshold, explicit cancel paths, headless pointer tests, manual Windows/macOS check | Builder |
-| Tooltip/action-list edits collide with B/C | Shared action model and explicit ownership above; land/rebase coordination and regenerate baselines after visual changes | Lead/Builder/B/C |
+| Tooltip/action-list edits collide with B/C; domain detail help sweep deferred | First-slice tooltip scope only touches shared shell/editor chrome; per-list action contract published for B; land/rebase coordination and regenerate baselines after visual changes; detail-field help follows B/C | Lead/Builder/B/C |
 | Dirty-marker base refactor changes document lifecycle/subscription cleanup | Base owns one subscription per document, unsubscribes on close/dispose, leak/close tests and existing editor refresh tests | Builder |
-| Notification producer adds noise or blocks UI | Only failure paths produce notifications, console remains durable, passive host never takes focus; notification tests | Builder |
-| JSON inlines performance on large projects | Coalesce tokens, rebuild once per text change, keep `SelectableTextBlock` simple; ceria fixture test and existing editor responsiveness; no new parser/validation | Builder |
+| Notification producer adds noise, blocks UI, or misses create/restore paths | Shared `ShellFailureReporter` used by all failure paths including create and restore; only failures produce notifications, console stays durable, passive host never takes focus; notification tests | Builder |
+| JSON search/export adds IO/state risk or inlines performance on large projects | Uses existing `IStorageService` picker/text boundary with cancel/error handling; pure text search (not JSON parsing); coalesce tokens, rebuild once per text change, keep `SelectableTextBlock` simple; ceria fixture test and no project write/parse-back | Builder |
 | Expanded explorer + icons changes existing visual/icon/count assertions | Update named tests and regenerate affected baselines; assert collapse persistence and Missing-marker absence | Builder |
 
-## 7. Open questions for the design reviewer
+## 7. Review answers incorporated; no open questions
 
-1. **Tooltip sweep granularity:** should this change include help text on every individual editor detail field and
-   action (full sweep, largest conflict surface with Packages B and C), or should the first slice cover the shared
-   shell/overlay/shared-editor framework with per-domain detail-field help text following after B/C? The design
-   defines the shared mechanism and full target contract; the implementation can split at that seam without
-   changing the contract.
-2. **Theme command placement:** the design keeps the two theme toggles palette-only with no gesture, matching the
-   audit wording; should they also appear in the View menu (and if so, at what position)?
-3. **Theme toggle source in System mode:** the design resolves `System` through `IThemeApplier` reading the
-   platform's effective variant so the first toggle visibly flips the current appearance. Confirm that this
-   small `IThemeApplier` extension is preferred over a pure settings-state rule (`System -> Dark`).
-4. **Right-click multi-selection:** the design preserves an existing multi-row table selection when the clicked row
-   is already selected and replaces it when not; confirm that is the desired context-menu target rule.
-5. **Keyboard tab reorder:** drag is implemented pointer-only per the audit; should a keyboard equivalent
-   (for example context-menu Move Left/Right or a gesture) be added in this change for accessibility parity?
+The design-review answers are incorporated as settled decisions:
+
+- Tooltip scope is the shell/shared-framework first slice above; domain editor detail-field help text is explicitly
+  deferred until after Packages B and C and uses the same bridge. **Resolved.**
+- Theme commands are palette-only (`MenuKind = null`, no gesture), matching the audit wording. **Resolved.**
+- `System` theme toggling resolves the effective variant through `IThemeApplier.ResolveEffectiveTheme` in Views.
+  **Resolved.**
+- Right-click multi-selection preserves an already-selected row's multi-selection and replaces the selection when
+  clicking an unselected row; empty-space right-click leaves selection untouched and disables
+  `RequiresSelection` actions using the action metadata. **Resolved.**
+- Tab reorder is pointer-only; keyboard reorder and drag-out are recorded deferrals in the interaction contract.
+  **Resolved.**
+- The Project JSON view implements spec 23A's search, copy, and save-a-copy contract with syntax highlighting;
+  no spec change or deferral is needed. **Resolved.**
+- Create and restore failure paths use the shared console+toast reporter as well as their existing dialogs.
+  **Resolved.**
+
+No open questions remain for the design reviewer. Deferred follow-ups recorded for later changes are: domain
+editor detail-field help text after Packages B/C; keyboard tab reorder; tab drag-out; tab overflow scrolling;
+notification auto-dismiss/severity icons.
