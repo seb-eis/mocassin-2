@@ -33,7 +33,8 @@ or `.mcs` files.
 - **Current state:** steps 00–15, spec 16 slices 1–3 (the KMC cycle engine, pre-run, main run loop, aborts, live
   statistics, and direct KMC resume), spec 17 slices 17A and 17B (the MMC cycle and run/instrumentation), spec 18
   slices 18A and 18B (the neutral `.mcs` document, reader/writer, validation, atomic writer, solver file sinks,
-  `FileStateSource`/`ResumeAdapter`, and KMC file resume), GUI
+  `FileStateSource`/`ResumeAdapter`, and KMC file resume), spec 19A (the single-job `mocassin-sim` KMC run path,
+  1000-job sharded output, prefix-capable state adapters, signals, logs, and `solver.json`), GUI
   specs 23A, 23B, 24A, and 24B slices 1–6, and spec 25 slices 25A1, 25A2, 25A3, 25B1, and 25B2 are implemented: the model,
   compilation, package, and CLI; the Rust solver foundation, simulation context, energy engine, KMC run loop, and solver-side
   resume contract; the MMC cycle/selection/two-site exchange/acceptance/counter engine and the MMC run loop,
@@ -53,14 +54,14 @@ or `.mcs` files.
   undo/redo; and the 25B2 priority-ordered dopings editor with reorder, sequence, job-template usage, blocked
   delete, and the full-width doping preview over the shared lattice preview service and compiler, including
   model-hash staleness and `JobCountPreview`. Spec 17 slice 17C MMC resume, spec 18C derived transport
-  statistics/output, the Step 19 CLI/HPC run path, and spec 25C (simulations) are the next implementation work.
-  Spec 25A and 25B are complete. Spec 18B is implemented. Spec 24B slices
+  statistics/output, spec 19B batch/HPC, 19C extensions, 19D MMCFE, and spec 25C (simulations) are the next
+  implementation work. Spec 25A and 25B are complete. Spec 18B and 19A are implemented. Spec 24B slices
   1–6 are complete. The 25A energy surfaces also
   include the filter/cluster corrections: same-site filters are valid, `ENM002` is retired, duplicate/ring checks
   use raw geometry while periodic images stay distinct, cluster offsets are direct fractional entries with inferred
   sites,
-  and Add clears the stale table selection. MMC resume, 18C, the results API, remaining model editors, 3D
-  viewer, HPC tooling, and packaging are not implemented.
+  and Add clears the stale table selection. MMC resume, 18C, 19B batch/HPC, 19C extensions, 19D MMCFE, the
+  results API, remaining model editors, 3D viewer, HPC tooling, and packaging are not implemented.
 
 **Operating model:** one to three people and one accountable human owner. The owner may also build; the reviewer
 must still be a fresh context, and a solo review records its limits. The engineering sequence and acceptance

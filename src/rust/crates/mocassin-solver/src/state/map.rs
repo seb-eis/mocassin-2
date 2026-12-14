@@ -292,9 +292,9 @@ fn histogram(source: &JumpHistogram) -> McsHistogram {
     }
 }
 
-/// Formats a `SystemTime` as the fixed 20-character UTC form used by the writer.
+/// Formats a system time as an ISO-8601 UTC second-resolution timestamp.
 #[must_use]
-pub(crate) fn format_utc(now: SystemTime) -> String {
+pub fn format_utc(now: SystemTime) -> String {
     let seconds = now.duration_since(UNIX_EPOCH).unwrap_or_default().as_secs();
     let days = (seconds / 86_400) as i64;
     let day_seconds = seconds % 86_400;

@@ -1,43 +1,70 @@
 // SPDX-License-Identifier: MIT
 
 //! The `mocassin-sim` argument surface.
-//!
-//! The parser is the Step 13 inspection CLI: `--dry-run` loads and validates one job and prints a stable
-//! summary without writing anything. The simulation engines and the full option surface (batch, extension
-//! loading, `--stdout`, `--validate-only`, `--no-state`, `--log-file`) arrive in Steps 16–19.
-//!
-//! `--log-level` is the only log filter; `RUST_LOG` is deliberately not consulted so scripts get deterministic
-//! output. Parse errors are remapped to the invalid-arguments exit code by the caller.
 
 use std::path::PathBuf;
 
 use clap::{Parser, ValueEnum};
 
+fn long_version() -> &'static str {
+    let profile = if cfg!(debug_assertions) {
+        "debug"
+    } else {
+        "release"
+    };
+    let format = mocassin_msl::SUPPORTED_FORMAT_VERSION;
+    Box::leak(
+        format!(
+            "{}\ngit: {}\npackage-format: {format} (supported {format})\nprofile: {profile}",
+            env!("CARGO_PKG_VERSION"),
+            option_env!("MOCASSIN_GIT_SHA").unwrap_or("unknown")
+        )
+        .into_boxed_str(),
+    )
+}
+
 /// Command-line options for the MOCASSIN solver.
 #[derive(Debug, Parser)]
-#[command(name = "mocassin-sim", version, about = "MOCASSIN Monte Carlo solver")]
+#[command(
+    name = "mocassin-sim",
+    version,
+    long_version = long_version(),
+    about = "MOCASSIN Monte Carlo solver"
+)]
 pub struct Cli {
-    /// The immutable `.msl` package to inspect.
+    /// The immutable `.msl` package to inspect or run.
     #[arg(long, value_name = "path")]
     pub db: PathBuf,
 
     /// The 1-based job id.
-    #[arg(long, value_name = "id")]
+    #[arg(long, value_name = "id", value_parser = parse_job)]
     pub job: u32,
 
-    /// The job output directory; accepted in Step 13 but never created.
-    #[arg(long, value_name = "dir")]
+    /// The exact shard output directory; used verbatim.
+    #[arg(long, value_name = "shard-dir", conflicts_with = "io_root")]
     pub io: Option<PathBuf>,
+
+    /// The jobs root; the 1000-job shard is computed from the job id.
+    #[arg(long, value_name = "jobs-root", conflicts_with = "io")]
+    pub io_root: Option<PathBuf>,
+
+    /// Redirect the process statistics dump to a job-prefixed shard file.
+    #[arg(long, value_name = "file", conflicts_with_all = ["dry_run", "validate_only"])]
+    pub stdout: Option<PathBuf>,
 
     /// Override the effective seed for this process (exactly 64 hexadecimal characters).
     #[arg(long, value_name = "hex32", value_parser = parse_seed)]
     pub seed: Option<[u8; 32]>,
 
-    /// Worker threads in 1..=256; accepted and validated, unused until Step 19.
+    /// Worker threads in 1..=256; only 1 is effective in 19A.
     #[arg(long, value_name = "n", value_parser = parse_threads)]
     pub threads: Option<u16>,
 
-    /// Request a solver extension; the ABI is implemented in Step 19.
+    /// Jump-log energy threshold in eV.
+    #[arg(long, value_name = "ev", value_parser = parse_jump_log)]
+    pub jump_log_max_ev: Option<f64>,
+
+    /// Request a solver extension; the ABI is implemented in 19C.
     #[arg(
         long,
         value_name = "path",
@@ -46,13 +73,13 @@ pub struct Cli {
     )]
     pub extension: Vec<PathBuf>,
 
-    /// Disable all extensions; a no-op in Step 13.
+    /// Bounded JSON extension configuration; requires `--extension`.
+    #[arg(long, value_name = "json", requires = "extension")]
+    pub extension_config: Option<String>,
+
+    /// Disable all extensions; a no-op in 19A.
     #[arg(long)]
     pub no_extensions: bool,
-
-    /// Jump-log energy threshold in eV; accepted and validated, unused until Step 18.
-    #[arg(long, value_name = "ev", value_parser = parse_jump_log)]
-    pub jump_log_max_ev: Option<f64>,
 
     /// Log level (the only filter; `RUST_LOG` is ignored).
     #[arg(long, value_enum, default_value = "info")]
@@ -62,9 +89,21 @@ pub struct Cli {
     #[arg(long, value_enum, default_value = "human")]
     pub log_format: LogFormat,
 
+    /// Redirect the process structured log to a job-prefixed shard file.
+    #[arg(long, value_name = "file", conflicts_with_all = ["dry_run", "validate_only"])]
+    pub log_file: Option<PathBuf>,
+
     /// Load, validate, and print the summary; write nothing.
-    #[arg(long)]
+    #[arg(long, conflicts_with_all = ["validate_only", "no_state", "stdout", "log_file"])]
     pub dry_run: bool,
+
+    /// Validate the package/job and phase-0/phase-1 context binding; write nothing.
+    #[arg(long, conflicts_with_all = ["dry_run", "stdout", "log_file"])]
+    pub validate_only: bool,
+
+    /// Do not read or write `.mcs` state; benchmark mode.
+    #[arg(long, conflicts_with = "dry_run")]
+    pub no_state: bool,
 }
 
 /// The `--log-level` values.
@@ -103,6 +142,17 @@ pub enum LogFormat {
     Human,
     /// JSON log records.
     Json,
+}
+
+/// Parses a 1-based job id.
+fn parse_job(value: &str) -> Result<u32, String> {
+    let job = value
+        .parse::<u32>()
+        .map_err(|_| format!("the job id \"{value}\" is not an unsigned 32-bit integer"))?;
+    if job == 0 {
+        return Err("the job id is 1-based; 0 is not a job".to_owned());
+    }
+    Ok(job)
 }
 
 /// Parses a 64-character hexadecimal seed, case-insensitively.
@@ -150,9 +200,10 @@ fn parse_jump_log(value: &str) -> Result<f64, String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Cli, LogFormat, LogLevel, parse_jump_log, parse_seed, parse_threads};
     use clap::CommandFactory;
     use clap::Parser;
+
+    use super::{Cli, LogFormat, LogLevel, parse_job, parse_jump_log, parse_seed, parse_threads};
 
     fn parse(arguments: &[&str]) -> Result<Cli, clap::Error> {
         Cli::try_parse_from(arguments)
@@ -161,6 +212,13 @@ mod tests {
     #[test]
     fn the_parser_definition_is_valid() {
         Cli::command().debug_assert();
+    }
+
+    #[test]
+    fn a_job_id_is_positive() {
+        assert_eq!(parse_job("1"), Ok(1));
+        assert!(parse_job("0").is_err());
+        assert!(parse_job("x").is_err());
     }
 
     #[test]
@@ -203,6 +261,8 @@ mod tests {
         assert_eq!(cli.log_level, LogLevel::Info);
         assert_eq!(cli.log_format, LogFormat::Human);
         assert!(!cli.dry_run);
+        assert!(!cli.validate_only);
+        assert!(!cli.no_state);
         assert!(cli.extension.is_empty());
     }
 
@@ -220,6 +280,87 @@ mod tests {
         ])
         .expect_err("the options conflict");
         assert_eq!(error.kind(), clap::error::ErrorKind::ArgumentConflict);
+    }
+
+    #[test]
+    fn extension_config_requires_extension() {
+        let error = parse(&[
+            "mocassin-sim",
+            "--db",
+            "p.msl",
+            "--job",
+            "1",
+            "--extension-config",
+            "{}",
+        ])
+        .expect_err("extension-config requires extension");
+        assert_eq!(
+            error.kind(),
+            clap::error::ErrorKind::MissingRequiredArgument
+        );
+    }
+
+    #[test]
+    fn io_and_io_root_conflict() {
+        let error = parse(&[
+            "mocassin-sim",
+            "--db",
+            "p.msl",
+            "--job",
+            "1",
+            "--io",
+            "a",
+            "--io-root",
+            "b",
+        ])
+        .expect_err("the output options conflict");
+        assert_eq!(error.kind(), clap::error::ErrorKind::ArgumentConflict);
+    }
+
+    #[test]
+    fn write_free_modes_conflict_with_redirects_and_each_other() {
+        for arguments in [
+            vec![
+                "mocassin-sim",
+                "--db",
+                "p.msl",
+                "--job",
+                "1",
+                "--dry-run",
+                "--validate-only",
+            ],
+            vec![
+                "mocassin-sim",
+                "--db",
+                "p.msl",
+                "--job",
+                "1",
+                "--dry-run",
+                "--stdout",
+                "x",
+            ],
+            vec![
+                "mocassin-sim",
+                "--db",
+                "p.msl",
+                "--job",
+                "1",
+                "--validate-only",
+                "--log-file",
+                "x",
+            ],
+            vec![
+                "mocassin-sim",
+                "--db",
+                "p.msl",
+                "--job",
+                "1",
+                "--dry-run",
+                "--no-state",
+            ],
+        ] {
+            assert!(parse(&arguments).is_err(), "{arguments:?}");
+        }
     }
 
     #[test]

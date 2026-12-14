@@ -30,11 +30,15 @@ pub struct LoadedResume {
 /// A failure while selecting, reading, or adapting a `.mcs` resume source.
 #[derive(Debug, thiserror::Error)]
 pub enum StateSourceError {
-    /// Neither `run.mcs` nor `prerun.mcs` exists in the directory.
-    #[error("no .mcs state to resume in {directory}; expected run.mcs or prerun.mcs")]
+    /// Neither the run nor the pre-run state file exists in the directory.
+    #[error("no .mcs state to resume in {directory}; expected {run} or {prerun}")]
     NoStateFile {
         /// The directory that was searched.
         directory: PathBuf,
+        /// The expected main-run file name.
+        run: String,
+        /// The expected pre-run file name.
+        prerun: String,
     },
 
     /// A metadata probe failed for a reason other than "not found".
@@ -101,21 +105,58 @@ impl StateSourceError {
 #[derive(Clone, Debug)]
 pub struct FileStateSource {
     directory: PathBuf,
+    run_name: String,
+    prerun_name: String,
     reader: StateReader,
 }
 
 impl FileStateSource {
-    /// Creates a source using the default 4 GiB reader cap.
+    /// Creates a source using the default 4 GiB reader cap and the default names.
     #[must_use]
     pub fn new(directory: impl Into<PathBuf>) -> Self {
-        Self::with_reader(directory, StateReader::new())
+        Self::with_names(directory, "run.mcs", "prerun.mcs", StateReader::new())
     }
 
-    /// Creates a source with an explicit neutral reader.
+    /// Creates a source with an explicit neutral reader and the default names.
     #[must_use]
     pub fn with_reader(directory: impl Into<PathBuf>, reader: StateReader) -> Self {
+        Self::with_names(directory, "run.mcs", "prerun.mcs", reader)
+    }
+
+    /// Creates a source using the default reader and `<prefix>-run.mcs`/`<prefix>-prerun.mcs` names.
+    ///
+    /// The prefix is the job-id prefix used by the shard contract. It is a bare file-name prefix; the caller
+    /// validates it before constructing the source.
+    #[must_use]
+    pub fn with_prefix(directory: impl Into<PathBuf>, prefix: &str) -> Self {
+        Self::with_prefix_and_reader(directory, prefix, StateReader::new())
+    }
+
+    /// Creates a source with an explicit reader and `<prefix>-run.mcs`/`<prefix>-prerun.mcs` names.
+    #[must_use]
+    pub fn with_prefix_and_reader(
+        directory: impl Into<PathBuf>,
+        prefix: &str,
+        reader: StateReader,
+    ) -> Self {
+        Self::with_names(
+            directory,
+            format!("{prefix}-run.mcs"),
+            format!("{prefix}-prerun.mcs"),
+            reader,
+        )
+    }
+
+    fn with_names(
+        directory: impl Into<PathBuf>,
+        run_name: impl Into<String>,
+        prerun_name: impl Into<String>,
+        reader: StateReader,
+    ) -> Self {
         Self {
             directory: directory.into(),
+            run_name: run_name.into(),
+            prerun_name: prerun_name.into(),
             reader,
         }
     }
@@ -129,13 +170,13 @@ impl FileStateSource {
     /// Returns the main-run state path.
     #[must_use]
     pub fn run_path(&self) -> PathBuf {
-        self.directory.join("run.mcs")
+        self.directory.join(&self.run_name)
     }
 
     /// Returns the pre-run state path.
     #[must_use]
     pub fn prerun_path(&self) -> PathBuf {
-        self.directory.join("prerun.mcs")
+        self.directory.join(&self.prerun_name)
     }
 
     /// Selects `run.mcs` first, then `prerun.mcs`.
@@ -165,6 +206,8 @@ impl FileStateSource {
         let Some(path) = self.select()? else {
             return Err(StateSourceError::NoStateFile {
                 directory: self.directory.clone(),
+                run: self.run_name.clone(),
+                prerun: self.prerun_name.clone(),
             });
         };
         let state = self
@@ -200,7 +243,14 @@ impl FileStateSource {
 }
 
 fn probe(path: &Path) -> Result<bool, StateSourceError> {
-    match fs::metadata(path) {
+    match fs::symlink_metadata(path) {
+        Ok(metadata) if metadata.file_type().is_symlink() => Err(StateSourceError::Probe {
+            path: path.to_path_buf(),
+            source: std::io::Error::new(
+                ErrorKind::InvalidInput,
+                "refusing to read a symlinked state file",
+            ),
+        }),
         Ok(_) => Ok(true),
         Err(source) if source.kind() == ErrorKind::NotFound => Ok(false),
         Err(source) => Err(StateSourceError::Probe {

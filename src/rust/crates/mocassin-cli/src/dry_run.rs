@@ -7,7 +7,34 @@ use std::path::Path;
 
 use mocassin_msl::Package;
 use mocassin_rng::{RNG_ALGORITHM, seed_hash};
-use mocassin_types::JobPackage;
+use mocassin_types::{ExitCode, JobPackage, ReaderLimits};
+
+use crate::cli::Cli;
+use crate::run::reject_unsupported;
+
+/// Runs the write-free dry-run inspection.
+pub fn run(cli: &Cli) -> ExitCode {
+    if let Some(code) = reject_unsupported(cli) {
+        return code;
+    }
+    let package = match Package::open_readonly(&cli.db, ReaderLimits::default()) {
+        Ok(package) => package,
+        Err(error) => {
+            eprintln!("error: {error}");
+            return error.exit_code();
+        }
+    };
+    let job = match package.load_job_with_seed(cli.job, cli.seed) {
+        Ok(job) => job,
+        Err(error) => {
+            eprintln!("error: {error}");
+            return error.exit_code();
+        }
+    };
+    tracing::info!(job_id = cli.job, kind = job.kind.as_str(), "job loaded");
+    print!("{}", summary(&cli.db, &package, &job, &job.seed));
+    ExitCode::Completed
+}
 
 /// Builds the dry-run summary for one validated job.
 ///

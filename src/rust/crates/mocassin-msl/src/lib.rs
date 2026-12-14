@@ -16,6 +16,9 @@
 
 #![forbid(unsafe_op_in_unsafe_fn)]
 
+/// The only supported `.msl` package format version in this release.
+pub const SUPPORTED_FORMAT_VERSION: u32 = 1;
+
 mod decode;
 mod error;
 mod map;

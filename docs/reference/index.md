@@ -12,10 +12,11 @@ Reference material for the CLI, file formats, diagnostics, and repository toolin
 - [Transitions](transitions.md) — transition fields, semantic ordering, path matching, preview, and the `TRN` diagnostics.
 - [Energy](energy.md) — environments, filters, clusters, site energies, ordering, limits, `GeometryId`/`EnergyId`.
 - [CLI](cli.md) — the full `mocassin` command surface (`new`, `validate`, `compile`, `build`, `inspect`,
-  `verify`, `doctor`, `clean --dry-run`), the `mocassin-sim` solver foundation, options, exit codes, JSON
-  reports, and JSON-Lines events.
+  `verify`, `doctor`, `clean --dry-run`), the `mocassin-sim` single-job KMC run path, sharded job output, options,
+  exit codes, JSON reports, and JSON-Lines events.
 - **Formats** — the [immutable `.msl` package](msl-format.md) is defined here; the `.msr` results store, `.mcs`
-  state, job folders, and `solver.json` follow with the tracking and results layers.
+  state, sharded job folders, and `solver.json` are documented in the CLI and data-contract references; `.msr`
+  collection follows with the results layer.
 - [Diagnostics](diagnostics.md) — every stable diagnostic code with its severity, owner, and help.
 - [Troubleshooting validation errors](../troubleshooting/errors.md) — triage and common fixes.
 - **Extension ABI** — the opt-in extension boundary and versioned host table (added with the production solver CLI).

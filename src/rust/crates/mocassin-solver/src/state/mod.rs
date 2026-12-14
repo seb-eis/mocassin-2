@@ -17,6 +17,6 @@ mod resume;
 mod source;
 
 pub use file_sink::{FileStateSink, MmcFileStateSink};
-pub use map::{kmc_state, mmc_state};
+pub use map::{format_utc, kmc_state, mmc_state};
 pub use resume::{ResumeAdapter, ResumePayload};
 pub use source::{FileStateSource, LoadedResume, StateSourceError};

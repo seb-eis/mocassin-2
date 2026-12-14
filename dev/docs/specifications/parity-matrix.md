@@ -145,7 +145,7 @@ improvement or replacement; a feature marked `N` is optional or not required.
 | Build progress/cancel/log | Y | Typed stage/progress event stream, throttled JSON-Lines events, Ctrl+C/SIGTERM cancellation with temp cleanup and package preservation; build UI in the build UI specification. |
 | Package inspection/verification | Y | Read-only inspector/verifier, `PKG` diagnostics, `package-summary-v1`, and fixtures; CLI `inspect`/`verify` with `inspect-v1`/`verify-v1`, tolerant inspection, and exit/`CLI009` mapping. |
 | CLI `doctor` | N | Seven ordered checks (runtime, SQLite, write permission, disk, symmetry catalog, project templates, optional solver), `doctor-v1`, warning/failure semantics, and a healthy CI run; the original had no environment diagnosis |
-| Clean job folders (dry run) | Y | `clean --dry-run` lists `Job%05d` folders with age filtering and sizes, reports `clean-v1`, and never deletes; a no-dry-run request is refused with `CLI008`; deletion and `.msr` cleanup belong to the run-monitoring specification. |
+| Clean job folders (dry run) | Y | `clean --dry-run` lists legacy `Job%05d` folders with age filtering and sizes, reports `clean-v1`, and never deletes; a no-dry-run request is refused with `CLI008`; shard-aware listing and `.msr` cleanup remain follow-ups. |
 | `.msl` v1 format and fixtures | Y | Schema, content-addressed payloads, canonical summary, verification, checked-in `msl-v1` fixture, and the pre-switch compatibility fixture. The Rust reader consumes the fixture. |
 | Build history | N | |
 

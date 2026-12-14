@@ -24,6 +24,7 @@ consequences, and the alternatives considered.
 | [0016](0016-adopt-streamlined-workflow.md) | Adopt the streamlined workflow |
 | [0017](0017-retire-persisted-reviews.md) | Retire persisted reviews |
 | [0018](0018-rawmax-backjump-and-mcs-rate.md) | Preserve the KMC `RawMax` back-jump rule and abort on MCS/s |
+| [0019](0019-job-output-sharding.md) | 1000-job-id shards and job-prefixed output files |
 
 ## Writing a record
 

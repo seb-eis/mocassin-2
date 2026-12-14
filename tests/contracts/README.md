@@ -20,7 +20,8 @@ Versioned cross-language fixtures for the formats defined in
   `rngAlgorithm`, and never expose the RNG blob or key. Regenerate both pairs with
   `cargo test --manifest-path src/rust/Cargo.toml -p mocassin-solver --test state_fixture -- --ignored`; the
   `.mcs` bytes are an observation (`createdUtc` changes) and the summaries are deterministic;
-- `job-folder/` — a real solver job folder;
+- `packages/19a-cli/` — the low-barrier 19A CLI run fixture package written by the .NET writer from
+  `19a-cli-source.mocprj`, with its checksum and provenance; process tests copy it and tune job settings in place;
 - `events-*.jsonl` — machine-readable event streams;
 - `signature-vectors.json` — canonical projection bytes and SHA-256 digests;
 - `api-baseline/net11.0/` — checked-in assemblies for the `ApiCompat` gate.
