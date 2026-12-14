@@ -19,7 +19,7 @@ namespace Mocassin.App.ViewModels.Editors.Lattice;
 
 /// <summary>
 /// The doping master-detail editor: an unsortable priority-ordered list, an explicit up/down reorder, and the detail
-/// form. The full-width auxiliary card hosts the read-only sequence and the preview panel.
+/// form. The auxiliary region below the master-detail surface hosts the read-only sequence and the preview panel.
 /// </summary>
 internal sealed partial class DopingEditorViewModel : ModelEditorViewModel<Doping>
 {
@@ -92,6 +92,9 @@ internal sealed partial class DopingEditorViewModel : ModelEditorViewModel<Dopin
 
     /// <summary>Gets the auxiliary card view model, or <see langword="null"/> when hidden.</summary>
     public DopingEditorAuxiliaryViewModel? Auxiliary => auxiliary;
+
+    /// <inheritdoc />
+    public override ModelEditorAuxiliaryPlacement AuxiliaryPlacement => ModelEditorAuxiliaryPlacement.Bottom;
 
     /// <summary>Gets the command that moves the selected doping up one priority.</summary>
     public IRelayCommand MoveUpCommand { get; }

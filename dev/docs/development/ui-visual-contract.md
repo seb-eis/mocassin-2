@@ -701,7 +701,12 @@ vertical stack of cards inside the documents tab: the toolbar, the conditional u
 banners, the bulk action bar, the auxiliary panel, and the form or master/detail content. The stack has one
 **uniform 4 px outer inset** inside the tab control: the shared document tab content host supplies the 4 px
 left/right inset (`DocumentTabContentInset`) and the editor adds the matching 4 px `EditorVerticalInset`
-top/bottom. Do not add a second horizontal inset inside the editor.
+top/bottom. Do not add a second horizontal inset inside the editor. The 25B2 doping document is the one layout
+exception: its toolbar/banners/action-bar stack stays above, the master-detail surface is the upper star row, and
+the sequence/preview auxiliary card is the lower star row below a 5 px horizontal splitter (1:1 default). The
+row definitions carry 180 px editor and 140 px auxiliary minima, and the auxiliary card scrolls behind the
+standard `scroll-gutter-right` gutter so the sequence and preview stay reachable at the default share and after a
+resize.
 
 The structure form's content is two side-by-side cards separated by the 4 px `EditorCardGap` at a **0.45/0.55
 editable/derived split**. The left card holds the settable space-group and cell-parameter controls, their
@@ -715,9 +720,11 @@ search-result, and action rows wrap or compact, and the cell inputs use a star w
 The inter-card gap is **4 px** (`EditorCardGap`), consistently between the toolbar, banners, action bar, auxiliary
 panel, and the content below. The table/detail splitter is not an inter-card gap: it is the **4 px** editor
 splitter track and hit target. This is the deliberate model-editor exception to the 6 px shell splitter; there is
-no hidden 6 px target. There are no full-width strip rows and no bottom-border banner treatment in either
-model-editor shape. The toolbar, banners, action bar, and auxiliary panel use `RegionHeaderPadding`; the
-master/detail table and detail cards and the two structure-form content cards use `RegionPadding`.
+no hidden 6 px target. The doping horizontal splitter is also not an inter-card gap: it is a **5 px** row track and
+hit target, and the auxiliary card keeps the standard card chrome below it. There are no full-width strip rows and
+no bottom-border banner treatment in either model-editor shape. The toolbar, banners, action bar, and auxiliary
+panel use `RegionHeaderPadding`; the master/detail table and detail cards and the two structure-form content cards
+use `RegionPadding`.
 
 Every card has the full `BorderThickness` on all sides and `RadiusCard`. The toolbar, action bar, auxiliary panel,
 and form content use `CardBackground` + `BorderBrush`; the warning banners are rounded cards using

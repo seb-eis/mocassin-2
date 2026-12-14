@@ -170,15 +170,22 @@ internal abstract partial class ModelEditorViewModel : ObservableObject, IDispos
     }
 
     /// <summary>
-    /// Gets the optional domain-specific auxiliary panel rendered above the master-detail surface (for example an
-    /// Add/Duplicate refusal message or the doping sequence/preview panel). The shared document view resolves its
-    /// template through the view locator.
+    /// Gets the optional domain-specific auxiliary panel (for example an Add/Duplicate refusal message or the
+    /// doping sequence/preview panel). The shared document view resolves its template through the view locator and
+    /// places it according to <see cref="AuxiliaryPlacement"/>.
     /// </summary>
     public object? AuxiliaryPanel
     {
         get => auxiliaryPanel;
         protected set => SetProperty(ref auxiliaryPanel, value);
     }
+
+    /// <summary>
+    /// Gets where the shared document view places <see cref="AuxiliaryPanel"/>. The default is the top auto-sized
+    /// card stack, above the master-detail surface; an editor with a tall auxiliary panel overrides this to
+    /// <see cref="ModelEditorAuxiliaryPlacement.Bottom"/>.
+    /// </summary>
+    public virtual ModelEditorAuxiliaryPlacement AuxiliaryPlacement => ModelEditorAuxiliaryPlacement.Top;
 
     /// <summary>
     /// Gets the read-only explanation shown when a selected row has no editable detail (for example the void

@@ -9,7 +9,7 @@ using Mocassin.App.ViewModels.Editors.Lattice.Preview;
 namespace Mocassin.App.ViewModels.Editors.Lattice;
 
 /// <summary>
-/// The doping document's full-width auxiliary card: the read-only sequence plus the preview panel.
+/// The doping document's auxiliary region: the read-only sequence plus the preview panel.
 /// </summary>
 internal sealed partial class DopingEditorAuxiliaryViewModel : ObservableObject, IDisposable
 {
