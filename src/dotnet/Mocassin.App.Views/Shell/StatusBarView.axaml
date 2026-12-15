@@ -22,12 +22,11 @@
         </ItemsControl.ItemsPanel>
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="vm:StatusBarItemViewModel">
-            <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" automation:AutomationProperties.HelpText="{Binding ToolTip}">
+            <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" automation:AutomationProperties.HelpText="{Binding HelpText}">
               <TextBlock Text="{Binding Glyph}"
                          FontSize="{DynamicResource Mocassin.CaptionFontSize}"
                          Foreground="{DynamicResource Mocassin.StatusBarForeground}" />
               <TextBlock Text="{Binding Text}"
-                         ToolTip.Tip="{Binding ToolTip}"
                          FontSize="{DynamicResource Mocassin.CaptionFontSize}"
                          Foreground="{DynamicResource Mocassin.StatusBarForeground}" />
             </StackPanel>

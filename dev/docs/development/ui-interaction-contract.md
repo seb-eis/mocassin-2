@@ -345,7 +345,8 @@ tab, and switching tabs schedules the existing debounced persist. The visible la
   single-select list the clicked row becomes the selection.
 - Right-clicking empty list space leaves the existing selection untouched and opens the menu with every
   `RequiresSelection` action disabled, even when a row remains selected; list-level actions such as Add remain
-  available when their command allows it. Generated menu items expose their action help text/tooltip.
+  available when their command allows it. Generated menu items expose their action accessible help text only; no
+  tooltip is generated.
 
 ## 7. Accessibility expectations
 
@@ -361,9 +362,11 @@ tab, and switching tabs schedules the existing debounced persist. The visible la
 - Tab order is deterministic and stays inside the top layer while it is open.
 - Notifications are never announced as dialogs and never take focus. A live-region announcement is a future
   accessibility enhancement, not part of this contract.
-- Tooltip help is mirrored from `AutomationProperties.HelpText` (`HelpToolTip`); empty or whitespace help text
-  must not create a blank tooltip, local `ToolTip.Tip` overrides remain authoritative, and tooltips add no focus
-  stop or `Enter`/`Escape` behaviour.
+- `AutomationProperties.HelpText` is accessibility metadata only and never creates a tooltip. Tooltips are
+  explicit opt-in local `ToolTip.Tip` values for special cases only: truncated or full values, or useful
+  domain-specific hints not visible elsewhere. Menus, command-palette items, list boxes, large containers,
+  labelled action buttons, status-bar items, explorer rows, and splitters never get generic tooltips. An absent
+  or blank tip must not create a blank tooltip, and tooltips add no focus stop or `Enter`/`Escape` behaviour.
 - The selected explorer node's help is non-interactive inspector content and adds no focus stop; selecting a node
   does not open or activate its document.
 

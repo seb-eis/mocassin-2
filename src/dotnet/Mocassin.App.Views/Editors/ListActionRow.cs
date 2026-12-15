@@ -36,7 +36,7 @@ internal static class ListActionRow
     }
 
     /// <summary>
-    /// Creates one visible action button with the shared accessible name, help text, and tooltip mapping.
+    /// Creates one visible action button with the shared accessible name and help text.
     /// </summary>
     /// <param name="action">The shared action.</param>
     /// <returns>The realized button.</returns>
@@ -51,7 +51,6 @@ internal static class ListActionRow
         };
         AutomationProperties.SetName(button, AccessibleName(action));
         AutomationProperties.SetHelpText(button, action.HelpText);
-        ToolTip.SetTip(button, action.HelpText);
         return button;
     }
 

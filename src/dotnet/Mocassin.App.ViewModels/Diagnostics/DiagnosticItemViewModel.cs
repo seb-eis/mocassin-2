@@ -90,9 +90,9 @@ internal sealed class DiagnosticItemViewModel
     public string PathText => Diagnostic.Path?.ToString() ?? string.Empty;
 
     /// <summary>
-    /// Gets the optional hint.
+    /// Gets the optional hint, or <see langword="null"/> when it is absent or blank.
     /// </summary>
-    public string Hint => Diagnostic.Hint ?? string.Empty;
+    public string? Hint => string.IsNullOrWhiteSpace(Diagnostic.Hint) ? null : Diagnostic.Hint;
 
     /// <summary>
     /// Gets the optional help URI.

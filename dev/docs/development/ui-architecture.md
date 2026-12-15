@@ -419,13 +419,13 @@ is a pure policy; `System` resolves through `IThemeApplier.ResolveEffectiveTheme
 the live Avalonia theme variant). High contrast toggles the override without changing the light/dark selection;
 both commands persist through `ISettingsService.UpdateAsync`.
 
-Help text and tooltips have one source: `AutomationProperties.HelpText`. `HelpToolTip` mirrors non-empty help text
-to `ToolTip.Tip` through an application-wide style; null, empty, and whitespace help text produces no tooltip, and
-an explicit local `ToolTip.Tip` wins. The first coverage slice is the shell, overlays/dialogs, Welcome/Overview/
-JSON, settings, notifications, console/validation, explorer, document tabs, and shared editor chrome
-(`ModelEditorDocumentView`, `ModelTableSurface`, `MatrixControl`, `ReferencePicker`, `EnergyFilterTableView`, shared
-splitters, and generated list-action menus); domain detail-field help text is deferred until after Packages B/C and
-uses the same bridge.
+`AutomationProperties.HelpText` is accessibility metadata for screen-reader help only; it is never mirrored to a
+tooltip automatically. Tooltips are explicit opt-in local `ToolTip.Tip` values for special, high-value cases only:
+truncated or full values (the Project Overview master seed and the full project path on Overview, JSON, and
+model-editor document tabs), and useful domain-specific hints that are not visible elsewhere (matrix cell
+diagnostics and Validation diagnostic hints). Menus, command-palette items, explorer rows, list boxes, large containers, action
+buttons with visible labels, status-bar items, and splitters carry no generic tooltip; blank or absent tips are
+never attached.
 
 `ShellFailureReporter` owns the shell failure path: every failure writes the durable Application-console entry
 and a transient `NotificationRequest` with Error for `SaveFailed`/`InvalidContent`/`TooLarge`/`Io` and Warning

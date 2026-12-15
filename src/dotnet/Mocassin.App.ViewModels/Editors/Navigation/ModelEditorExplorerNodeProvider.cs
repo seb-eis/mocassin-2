@@ -24,7 +24,7 @@ internal sealed class ModelEditorExplorerNodeProvider : IExplorerNodeProvider
     /// <param name="rootKey">The stable root node key.</param>
     /// <param name="rootLabel">The visible root label.</param>
     /// <param name="rootIconKey">The root's icon key.</param>
-    /// <param name="rootHelpText">The root's inspector/tooltip help text.</param>
+    /// <param name="rootHelpText">The root's inspector and accessible help text.</param>
     public ModelEditorExplorerNodeProvider(
         IReadOnlyList<ModelEditorDescriptor> descriptors,
         string rootKey,

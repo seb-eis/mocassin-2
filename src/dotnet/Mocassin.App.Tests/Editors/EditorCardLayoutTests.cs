@@ -166,9 +166,10 @@ public sealed class EditorCardLayoutTests
                     Assert.Same(editor.AddCommand, buttons[0].Command);
                     Assert.Same(editor.RemoveCommand, buttons[1].Command);
                     Assert.Same(editor.DuplicateCommand, buttons[2].Command);
-                    Assert.Contains("Ctrl+N", ToolTip.GetTip(buttons[0])?.ToString() ?? string.Empty, StringComparison.Ordinal);
-                    Assert.Contains("Delete", ToolTip.GetTip(buttons[1])?.ToString() ?? string.Empty, StringComparison.Ordinal);
-                    Assert.Contains("Ctrl+D", ToolTip.GetTip(buttons[2])?.ToString() ?? string.Empty, StringComparison.Ordinal);
+                    Assert.Contains("Ctrl+N", AutomationProperties.GetHelpText(buttons[0]), StringComparison.Ordinal);
+                    Assert.Contains("Delete", AutomationProperties.GetHelpText(buttons[1]), StringComparison.Ordinal);
+                    Assert.Contains("Ctrl+D", AutomationProperties.GetHelpText(buttons[2]), StringComparison.Ordinal);
+                    Assert.All(buttons, button => Assert.Null(ToolTip.GetTip(button)));
                     Assert.All(buttons, button => Assert.Contains(button, view.TableCard.GetVisualDescendants()));
                     Assert.All(buttons, button => Assert.DoesNotContain(button, view.ToolbarCard.GetVisualDescendants()));
 
