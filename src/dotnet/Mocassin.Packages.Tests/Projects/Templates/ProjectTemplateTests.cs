@@ -30,6 +30,35 @@ public sealed class ProjectTemplateTests
     }
 
     [Fact]
+    public async Task EmbeddedCeriaAssetIsByteIdenticalToTheSample()
+    {
+        var samplePath = RepositoryPaths.Combine("samples", "ceria", "ceria.mocprj");
+        var assetPath = RepositoryPaths.Combine(
+            "src", "dotnet", "Mocassin.Packages", "Projects", "Templates", "Assets", "ceria.mocprj");
+        Assert.Equal(
+            await File.ReadAllBytesAsync(samplePath),
+            await File.ReadAllBytesAsync(assetPath));
+    }
+
+    [Fact]
+    public void CreateProjectPreservesCeriaTemplateSiteEnergiesAndIdentity()
+    {
+        var templateProject = ProjectTemplateFactory.Get(ProjectTemplateKind.Ceria).Project;
+        var originalTemplate = Assert.Single(templateProject.Parameterizations);
+        var timestamp = new DateTimeOffset(2026, 11, 17, 12, 0, 0, TimeSpan.Zero);
+
+        var created = ProjectTemplateFactory.CreateProject(ProjectTemplateKind.Ceria, "Created", timestamp);
+
+        var createdTemplate = Assert.Single(created.Parameterizations);
+        Assert.Equal(originalTemplate.Id, createdTemplate.Id);
+        Assert.Equal(originalTemplate.CreatedUtc, createdTemplate.CreatedUtc);
+        Assert.Equal(originalTemplate.ModelSignature, createdTemplate.ModelSignature);
+        Assert.Equal(originalTemplate.SiteEnergies.ToArray(), createdTemplate.SiteEnergies.ToArray());
+        Assert.Contains(createdTemplate.SiteEnergies, static entry => entry.Energy.Value == -0.5);
+        Assert.Contains(createdTemplate.SiteEnergies, static entry => entry.Energy.Value == 0.0);
+    }
+
+    [Fact]
     public void BlankTemplateIsAnEmptyValidProject()
     {
         var blank = ProjectTemplateFactory.Get(ProjectTemplateKind.Blank).Project;
@@ -54,6 +83,8 @@ public sealed class ProjectTemplateTests
         Assert.True(validation.IsValid);
         Assert.NotEmpty(ceria.Model.Particles);
         Assert.Empty(ceria.JobTemplates);
+        var template = Assert.Single(ceria.Parameterizations);
+        Assert.Equal(2, template.SiteEnergies.Length);
     }
 
     [Fact]

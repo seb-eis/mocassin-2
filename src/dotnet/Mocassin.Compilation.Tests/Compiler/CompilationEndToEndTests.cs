@@ -77,6 +77,108 @@ public sealed class CompilationEndToEndTests
         Assert.Same(cache, options.Cache);
     }
 
+
+    [Fact]
+    public async Task TemplateSiteEnergyEditReusesStructureRulesEncodingAndSigningCaches()
+    {
+        var bare = StageTestSupport.WithFirstSimulationTransition(
+            await StageTestSupport.LoadProjectAsync("samples/simulations/ceria-kmc.mocprj"),
+            kinetic: true);
+        var site = bare.Structure.Sites[0];
+        var set = bare.Model.ParticleSets.First(candidate => candidate.Id == site.ParticleSetId);
+        var template = new Core.Model.ParameterizationTemplate(
+            Core.Ids.ParameterizationId.New(),
+            "Template",
+            "signature",
+            DateTimeOffset.UnixEpoch,
+            siteEnergies:
+            [
+                new Core.Model.SiteEnergyValue(site.Id, set.ParticleIds[0], new Core.Units.EnergyEv(0.5)),
+            ]);
+        var project = bare with { Parameterizations = [template] };
+        var cache = new RecordingCache(256);
+        var compiler = new ModelCompiler();
+        var options = new CompilationOptions { Cache = cache };
+        var baseline = compiler.Compile(project, options);
+        Assert.True(baseline.IsSuccess);
+        cache.Hits.Clear();
+
+        var entry = template.SiteEnergies[0];
+        var edited = project with
+        {
+            Parameterizations =
+            [
+                template with
+                {
+                    SiteEnergies =
+                    [
+                        .. template.SiteEnergies.Where(candidate =>
+                            candidate.SiteId != entry.SiteId || candidate.ParticleId != entry.ParticleId),
+                        new Core.Model.SiteEnergyValue(
+                            entry.SiteId,
+                            entry.ParticleId,
+                            new Core.Units.EnergyEv(entry.Energy.Value + 0.25)),
+                    ],
+                },
+            ],
+        };
+        var updated = compiler.Compile(edited, options);
+
+        Assert.True(updated.IsSuccess);
+        Assert.Equal(baseline.Model!.ModelSignature, updated.Model!.ModelSignature);
+        Assert.Equal(
+            CompiledModelJson.Write(baseline.Model),
+            CompiledModelJson.Write(updated.Model));
+        Assert.Contains(cache.Hits, static key => key.StartsWith("structure|", StringComparison.Ordinal));
+        Assert.Contains(cache.Hits, static key => key.StartsWith("rules|", StringComparison.Ordinal));
+        Assert.Contains(cache.Hits, static key => key.StartsWith("encoding|", StringComparison.Ordinal));
+        Assert.Contains(cache.Hits, static key => key.StartsWith("signing|", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task EncodingKeyReusesOnParameterizationEditAndMissesOnModelOrRuntimeEdit()
+    {
+        var project = StageTestSupport.WithFirstSimulationTransition(
+            await StageTestSupport.LoadProjectAsync("samples/simulations/ceria-kmc.mocprj"),
+            kinetic: true);
+        var site = project.Structure.Sites[0];
+        var set = project.Model.ParticleSets.First(candidate => candidate.Id == site.ParticleSetId);
+        var template = new Core.Model.ParameterizationTemplate(
+            Core.Ids.ParameterizationId.New(),
+            "Template",
+            "signature",
+            DateTimeOffset.UnixEpoch,
+            siteEnergies:
+            [
+                new Core.Model.SiteEnergyValue(site.Id, set.ParticleIds[0], new Core.Units.EnergyEv(0.5)),
+            ]);
+        var withTemplate = project with { Parameterizations = [template] };
+        var cache = new RecordingCache(256);
+        var compiler = new ModelCompiler();
+        var options = new CompilationOptions { Cache = cache };
+        Assert.True(compiler.Compile(withTemplate, options).IsSuccess);
+
+        cache.Hits.Clear();
+        var changedTemplate = withTemplate with
+        {
+            Parameterizations = [template with { SiteEnergies = [new Core.Model.SiteEnergyValue(site.Id, set.ParticleIds[0], new Core.Units.EnergyEv(-0.5))] }],
+        };
+        Assert.True(compiler.Compile(changedTemplate, options).IsSuccess);
+        Assert.Contains(cache.Hits, static key => key.StartsWith("encoding|", StringComparison.Ordinal));
+
+        cache.Hits.Clear();
+        var simulation = (Core.Model.Simulations.KineticSimulation)changedTemplate.Model.Simulations[0];
+        var changedRuntime = changedTemplate with
+        {
+            Model = changedTemplate.Model with
+            {
+                Simulations = [simulation with { TemperatureK = 1500.0 }],
+            },
+        };
+        Assert.True(compiler.Compile(changedRuntime, options).IsSuccess);
+        Assert.DoesNotContain(cache.Hits, static key => key.StartsWith("encoding|", StringComparison.Ordinal));
+    }
+
     private sealed class RecordingCache(int capacity) : ICompilationCache
     {
         private readonly StageCache inner = new(capacity);
