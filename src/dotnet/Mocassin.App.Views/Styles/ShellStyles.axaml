@@ -13,6 +13,13 @@
     <Setter Property="Foreground" Value="{DynamicResource Mocassin.ForegroundStrongBrush}" />
     <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
+  <Style Selector="TextBlock.heading">
+    <Setter Property="FontSize" Value="{DynamicResource Mocassin.TitleFontSize}" />
+    <Setter Property="LineHeight" Value="{DynamicResource Mocassin.TitleLineHeight}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource Mocassin.ForegroundStrongBrush}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
 
   <Style Selector="Button">
     <Setter Property="Padding" Value="{DynamicResource Mocassin.ControlPadding}" />
@@ -58,6 +65,11 @@
     <Setter Property="MinHeight" Value="{DynamicResource Mocassin.ControlMinHeight}" />
     <Setter Property="CornerRadius" Value="{DynamicResource Mocassin.RadiusControl}" />
     <Setter Property="BorderThickness" Value="{DynamicResource Mocassin.ControlBorderThickness}" />
+  </Style>
+  <Style Selector="ListBox">
+    <Setter Property="Background" Value="{DynamicResource Mocassin.InsetBackground}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Mocassin.BorderBrush}" />
+    <Setter Property="BorderThickness" Value="{DynamicResource Mocassin.BorderThickness}" />
   </Style>
   <Style Selector="ListBoxItem">
     <Setter Property="Padding" Value="{DynamicResource Mocassin.ItemPadding}" />

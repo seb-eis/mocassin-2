@@ -30,8 +30,8 @@ internal sealed partial class DopingEditorViewModel : ModelEditorViewModel<Dopin
     [
         new("Priority", ModelColumnWidth.Fixed(70d), SortKind: ModelSortKind.Number, IsSortable: false),
         new("Name", ModelColumnWidth.Star(1.8d), IsSortable: false),
-        new("Primary exchange", ModelColumnWidth.Star(1.5d), IsSortable: false),
-        new("Dependent exchange", ModelColumnWidth.Star(1.5d), IsSortable: false),
+        new("Primary", ModelColumnWidth.Star(1.5d), IsSortable: false, AccessibleHeader: "Primary exchange"),
+        new("Dependent", ModelColumnWidth.Star(1.5d), IsSortable: false, AccessibleHeader: "Dependent exchange"),
         new("Compensation", ModelColumnWidth.Fixed(100d), IsSortable: false),
         new("Usage", ModelColumnWidth.Fixed(70d), SortKind: ModelSortKind.Number, IsSortable: false),
         new("Status", ModelColumnWidth.Fixed(85d), IsSortable: false),

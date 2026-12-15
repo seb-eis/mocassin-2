@@ -12,7 +12,7 @@
           Padding="10">
     <StackPanel Spacing="4">
       <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
-        <TextBlock Text="Compiled model" FontWeight="SemiBold" VerticalAlignment="Center" />
+        <TextBlock Text="Compiled model" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" />
         <Button Grid.Column="1" Content="Compile preview"
                 Command="{Binding CompileCommand}"
                 automation:AutomationProperties.Name="Compile the model preview" />
@@ -26,21 +26,21 @@
                  Classes="caption" TextWrapping="Wrap" />
       <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
             ColumnSpacing="12" RowSpacing="2" IsVisible="{Binding HasCompiled}">
-        <TextBlock Text="Stable positions" />
+        <TextBlock Text="Stable positions" TextWrapping="Wrap" />
         <TextBlock Grid.Column="1" Text="{Binding StablePositionCount}" />
-        <TextBlock Grid.Row="1" Text="Pair geometries" />
+        <TextBlock Grid.Row="1" Text="Pair geometries" TextWrapping="Wrap" />
         <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding PairGeometryCount}" />
-        <TextBlock Grid.Row="2" Text="Pair tables" />
+        <TextBlock Grid.Row="2" Text="Pair tables" TextWrapping="Wrap" />
         <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding PairTableCount}" />
-        <TextBlock Grid.Row="3" Text="Cluster tables" />
+        <TextBlock Grid.Row="3" Text="Cluster tables" TextWrapping="Wrap" />
         <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding ClusterTableCount}" />
-        <TextBlock Grid.Row="4" Text="Cluster occupations" />
+        <TextBlock Grid.Row="4" Text="Cluster occupations" TextWrapping="Wrap" />
         <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding ClusterOccupationCount}" />
-        <TextBlock Grid.Row="5" Text="Rules (actual)" />
+        <TextBlock Grid.Row="5" Text="Rules (actual)" TextWrapping="Wrap" />
         <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding RuleCount}" />
-        <TextBlock Grid.Row="6" Text="Collections" />
+        <TextBlock Grid.Row="6" Text="Collections" TextWrapping="Wrap" />
         <TextBlock Grid.Row="6" Grid.Column="1" Text="{Binding CollectionCount}" />
-        <TextBlock Grid.Row="7" Text="Simulations" />
+        <TextBlock Grid.Row="7" Text="Simulations" TextWrapping="Wrap" />
         <TextBlock Grid.Row="7" Grid.Column="1" Text="{Binding SimulationCount}" />
       </Grid>
       <TextBlock Text="{Binding DiagnosticsText}"

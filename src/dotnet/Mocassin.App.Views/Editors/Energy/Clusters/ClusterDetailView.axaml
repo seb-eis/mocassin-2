@@ -10,19 +10,19 @@
              x:DataType="vm:ClusterDetailViewModel">
   <ScrollViewer x:Name="detailScroll" Classes="scroll-gutter-right" Background="Transparent">
     <StackPanel Spacing="10">
-      <TextBlock Text="Cluster" FontWeight="SemiBold" FontSize="{DynamicResource Mocassin.TitleFontSize}" />
+      <TextBlock Text="Cluster" Classes="heading" TextWrapping="Wrap" />
       <TextBlock Text="This is an uncommitted new cluster. Apply is disabled until the geometry is valid."
                  IsVisible="{Binding IsNew}"
                  Classes="caption"
                  TextWrapping="Wrap" />
 
       <Grid ColumnDefinitions="120,240,*" RowDefinitions="Auto,Auto" RowSpacing="4" ColumnSpacing="8">
-        <TextBlock Text="Name" VerticalAlignment="Center" />
+        <TextBlock Text="Name" VerticalAlignment="Center" TextWrapping="Wrap" />
         <TextBox Grid.Column="1" x:Name="name"
                  Text="{Binding Name, Mode=TwoWay}"
                  IsEnabled="{Binding CanEditForm}"
                  automation:AutomationProperties.Name="Cluster name" />
-        <TextBlock Grid.Row="1" Text="Centre" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="1" Text="Centre" VerticalAlignment="Center" TextWrapping="Wrap" />
         <ComboBox Grid.Row="1" Grid.Column="1" x:Name="center"
                   ItemsSource="{Binding CenterSites}"
                   SelectedItem="{Binding CenterSite, Mode=TwoWay}"
@@ -37,7 +37,7 @@
       </Grid>
 
       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-        <TextBlock Text="Offsets" FontWeight="SemiBold" VerticalAlignment="Center" />
+        <TextBlock Text="Offsets" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" />
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
           <Button Content="Add" Command="{Binding AddOffsetCommand}"
                   automation:AutomationProperties.Name="Add cluster offset" />
@@ -75,7 +75,7 @@
 
       <Grid ColumnDefinitions="Auto,120,120,120,*" ColumnSpacing="8"
             IsVisible="{Binding SelectedOffsetRow, Converter={x:Static ObjectConverters.IsNotNull}}">
-        <TextBlock Text="Offset a/b/c" VerticalAlignment="Center" />
+        <TextBlock Text="Offset a/b/c" VerticalAlignment="Center" TextWrapping="Wrap" />
         <TextBox Grid.Column="1" Text="{Binding SelectedOffsetRow.AText, Mode=TwoWay}"
                  IsEnabled="{Binding CanEditForm}"
                  automation:AutomationProperties.Name="Offset fractional a" />
@@ -103,10 +103,10 @@
           <local:ClusterMiniPreviewControl DataContext="{Binding MiniPreview}" />
         </Border>
         <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Center">
-          <TextBlock Text="Mini preview" FontWeight="SemiBold" />
+          <TextBlock Text="Mini preview" FontWeight="SemiBold" TextWrapping="Wrap" />
           <TextBlock Text="{Binding MiniPreview.SummaryText}" TextWrapping="Wrap"
                      automation:AutomationProperties.Name="Cluster mini preview summary" />
-          <TextBlock Text="Plane" VerticalAlignment="Center" />
+          <TextBlock Text="Plane" VerticalAlignment="Center" TextWrapping="Wrap" />
           <ComboBox ItemsSource="{Binding MiniPreview.PlaneChoices}"
                     SelectedItem="{Binding MiniPreview.SelectedPlane, Mode=TwoWay}"
                     automation:AutomationProperties.Name="Cluster projection plane" />
@@ -120,15 +120,15 @@
               CornerRadius="{DynamicResource Mocassin.RadiusCard}"
               Padding="10">
         <StackPanel Spacing="4">
-          <TextBlock Text="Permutation preview" FontWeight="SemiBold" />
+          <TextBlock Text="Permutation preview" FontWeight="SemiBold" TextWrapping="Wrap" />
           <TextBlock Text="{Binding PreviewStatus}" automation:AutomationProperties.Name="Cluster preview status" />
           <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="2"
                 IsVisible="{Binding HasPermutationPreview}">
-            <TextBlock Text="Raw permutations" />
+            <TextBlock Text="Raw permutations" TextWrapping="Wrap" />
             <TextBlock Grid.Column="1" Text="{Binding RawPermutationCount}" />
-            <TextBlock Grid.Row="1" Text="Unique permutations" />
+            <TextBlock Grid.Row="1" Text="Unique permutations" TextWrapping="Wrap" />
             <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding UniquePermutationCount}" />
-            <TextBlock Grid.Row="2" Text="Estimated table size" />
+            <TextBlock Grid.Row="2" Text="Estimated table size" TextWrapping="Wrap" />
             <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding EstimatedBytesText}" />
           </Grid>
           <TextBlock Text="Permutation counts are unavailable; fix the geometry diagnostics to preview them."
@@ -162,7 +162,7 @@
                 automation:AutomationProperties.Name="Apply cluster" />
         <Button Content="Revert" Command="{Binding RevertCommand}"
                 automation:AutomationProperties.Name="Revert cluster" />
-        <TextBlock Text="Inspector and Problems show the dependents." VerticalAlignment="Center" Classes="caption" />
+        <TextBlock Text="Inspector and Problems show the dependents." VerticalAlignment="Center" Classes="caption" TextWrapping="Wrap" />
       </StackPanel>
 
       <TextBlock Text="{Binding ConflictMessage}"

@@ -65,11 +65,11 @@
       </Grid>
       <Grid ColumnDefinitions="Auto,180,Auto,120,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
             ColumnSpacing="6">
-        <TextBlock Text="Search" VerticalAlignment="Center" />
+        <TextBlock Text="Search" VerticalAlignment="Center" TextWrapping="Wrap" />
         <TextBox Grid.Column="1"
                  Text="{Binding SiteEnergies.SearchText, Mode=TwoWay}"
                  automation:AutomationProperties.Name="Site-name filter" />
-        <TextBlock Grid.Column="2" Text="Stability" VerticalAlignment="Center" />
+        <TextBlock Grid.Column="2" Text="Stability" VerticalAlignment="Center" TextWrapping="Wrap" />
         <ComboBox Grid.Column="3"
                   ItemsSource="{Binding SiteEnergies.StabilityFilters}"
                   SelectedItem="{Binding SiteEnergies.StabilityFilter, Mode=TwoWay}"
@@ -155,7 +155,7 @@
               Padding="{DynamicResource Mocassin.RegionPadding}"
               IsVisible="{Binding SiteEnergies.HasInvalidEntries}">
         <StackPanel Spacing="4">
-          <TextBlock Text="Invalid site-energy entries" FontWeight="SemiBold" />
+          <TextBlock Text="Invalid site-energy entries" FontWeight="SemiBold" TextWrapping="Wrap" />
           <ListBox ItemsSource="{Binding SiteEnergies.InvalidEntries}"
                    SelectedItem="{Binding SiteEnergies.SelectedInvalidEntry, Mode=TwoWay}"
                    MaxHeight="180"
@@ -184,7 +184,7 @@
               IsVisible="{Binding SiteEnergies.HasPendingImport}"
               VerticalAlignment="Top">
         <StackPanel Spacing="4">
-          <TextBlock Text="CSV import preview" FontWeight="SemiBold" />
+          <TextBlock Text="CSV import preview" FontWeight="SemiBold" TextWrapping="Wrap" />
           <TextBlock Text="{Binding SiteEnergies.PendingImport.Summary}" TextWrapping="Wrap" />
           <StackPanel Orientation="Horizontal" Spacing="6">
             <Button Content="Replace all site energies"

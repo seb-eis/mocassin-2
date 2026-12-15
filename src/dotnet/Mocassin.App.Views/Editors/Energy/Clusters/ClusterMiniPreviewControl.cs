@@ -6,6 +6,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Mocassin.App.ViewModels.Editors.Energy.Clusters;
+using Mocassin.App.Views.Theming;
 
 namespace Mocassin.App.Views.Editors.Energy.Clusters;
 
@@ -24,6 +25,7 @@ internal sealed class ClusterMiniPreviewControl : Control
         Focusable = false;
         IsHitTestVisible = false;
         DataContextChanged += (_, _) => AttachModel();
+        ThemeResource.AttachRefresh(this, InvalidateVisual);
     }
 
     /// <inheritdoc />
@@ -45,7 +47,8 @@ internal sealed class ClusterMiniPreviewControl : Control
         var foreground = FindBrush("Mocassin.ForegroundMutedBrush", Brushes.Gray);
         var accent = FindBrush("Mocassin.AccentBrush", Brushes.SteelBlue);
         var error = FindBrush("Mocassin.ErrorForeground", Brushes.IndianRed);
-        context.DrawRectangle(null, new Pen(border, 1d), new Rect(0, 0, Bounds.Width, Bounds.Height));
+        var borderThickness = ThemeResource.Thickness(this, "Mocassin.BorderThickness", new Thickness(1d)).Left;
+        context.DrawRectangle(null, new Pen(border, borderThickness), new Rect(0, 0, Bounds.Width, Bounds.Height));
         foreach (var point in viewModel.Points)
         {
             var position = new Point(point.X * scale, point.Y * scale);
@@ -84,6 +87,5 @@ internal sealed class ClusterMiniPreviewControl : Control
         InvalidateVisual();
     }
 
-    private IBrush FindBrush(string key, IBrush fallback) =>
-        this.TryFindResource(key, out var value) && value is IBrush brush ? brush : fallback;
+    private IBrush FindBrush(string key, IBrush fallback) => ThemeResource.Brush(this, key, fallback);
 }
