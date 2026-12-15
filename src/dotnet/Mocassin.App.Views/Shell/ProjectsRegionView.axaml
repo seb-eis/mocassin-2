@@ -83,7 +83,7 @@
         </TreeView.Styles>
         <TreeView.ItemTemplate>
           <TreeDataTemplate x:DataType="navigation:ExplorerNode" ItemsSource="{Binding ChildNodes}">
-            <Grid ColumnDefinitions="Auto,*" ToolTip.Tip="{Binding HelpText}">
+            <Grid ColumnDefinitions="Auto,*">
               <ContentControl Name="NodeIconSlot"
                               Width="{DynamicResource Mocassin.IconSize}"
                               Height="{DynamicResource Mocassin.IconSize}"
