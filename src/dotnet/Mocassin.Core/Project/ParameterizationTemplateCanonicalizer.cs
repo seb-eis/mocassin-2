@@ -36,7 +36,7 @@ internal static class ParameterizationTemplateCanonicalizer
             StablePairSets = NormalizePairSets(template.StablePairSets),
             UnstablePairSets = NormalizePairSets(template.UnstablePairSets),
             GroupSets = NormalizeGroupSets(template.GroupSets),
-            SiteEnergyOverrides = NormalizeSiteEnergyOverrides(template.SiteEnergyOverrides),
+            SiteEnergies = NormalizeSiteEnergies(template.SiteEnergies),
             TransitionRuleSets = NormalizeTransitionRuleSets(template.TransitionRuleSets),
         };
     }
@@ -162,17 +162,17 @@ internal static class ParameterizationTemplateCanonicalizer
         ];
     }
 
-    private static ImmutableArray<SiteEnergyOverride> NormalizeSiteEnergyOverrides(
-        ImmutableArray<SiteEnergyOverride> overrides)
+    private static ImmutableArray<SiteEnergyValue> NormalizeSiteEnergies(
+        ImmutableArray<SiteEnergyValue> entries)
     {
-        if (overrides.IsDefault)
+        if (entries.IsDefault)
         {
             return [];
         }
 
         return
         [
-            .. overrides
+            .. entries
                 .Where(static entry => entry is not null)
                 .OrderBy(static entry => entry.SiteId.Value)
                 .ThenBy(static entry => entry.ParticleId.Value)

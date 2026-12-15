@@ -44,7 +44,7 @@ public sealed class SiteEnergyUndoTests
         Assert.Equal(start + 1, entry.Session.Document.UndoStack.Length);
         Assert.True(entry.Session.EditCoordinator.Undo());
 
-        var csv = SiteEnergyCsv.Format(entry.Project).Replace(
+        var csv = SiteEnergyCsv.Format(entry.Project, Assert.Single(entry.Project.Parameterizations)).Replace(
             "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f07,O transition,,0,0",
             "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f07,O transition,,0.25,0",
             StringComparison.Ordinal);
@@ -84,6 +84,6 @@ public sealed class SiteEnergyUndoTests
         Assert.True(result.IsSuccess);
         Assert.False(result.HasChange);
         Assert.Equal(undoDepth, entry.Session.Document.UndoStack.Length);
-        Assert.Equal(-0.5, SiteEnergyTable.Value(entry.Project, oSite.Id, oxygen), 10);
+        Assert.Equal(-0.5, SiteEnergyTable.Value(Assert.Single(entry.Project.Parameterizations), oSite.Id, oxygen), 10);
     }
 }

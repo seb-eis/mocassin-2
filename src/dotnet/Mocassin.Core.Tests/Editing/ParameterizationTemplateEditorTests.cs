@@ -198,26 +198,26 @@ public sealed class ParameterizationTemplateEditorTests
     }
 
     [Fact]
-    public void SetAndRemoveSiteEnergyOverrideRestoresTheAuthoredValue()
+    public void SetAndClearSiteEnergyValueUsesTheSparseDefault()
     {
         var template = ParameterizationTestModels.CreatePopulatedTemplate();
 
-        var added = ParameterizationTemplateEditor.SetSiteEnergyOverride(
+        var added = ParameterizationTemplateEditor.SetSiteEnergy(
             template,
             ParameterizationTestModels.SiteA,
             ParameterizationTestModels.ParticleB,
             new EnergyEv(0.5));
 
         Assert.True(added.IsSuccess);
-        Assert.Equal(3, added.Template.SiteEnergyOverrides.Length);
+        Assert.Equal(3, added.Template.SiteEnergies.Length);
 
-        var removed = ParameterizationTemplateEditor.RemoveSiteEnergyOverride(
+        var removed = ParameterizationTemplateEditor.ClearSiteEnergy(
             added.Template,
             ParameterizationTestModels.SiteA,
             ParameterizationTestModels.ParticleB);
 
         Assert.True(removed.IsSuccess);
-        Assert.Equal(2, removed.Template.SiteEnergyOverrides.Length);
+        Assert.Equal(2, removed.Template.SiteEnergies.Length);
     }
 
     [Fact]
@@ -232,7 +232,7 @@ public sealed class ParameterizationTemplateEditorTests
         Assert.Single(result.Template.UnstablePairSets);
         Assert.Single(result.Template.GroupSets);
         Assert.Equal(2, result.Template.TransitionRuleSets.Length);
-        Assert.Empty(result.Template.SiteEnergyOverrides);
+        Assert.Empty(result.Template.SiteEnergies);
         Assert.All(result.Template.StablePairSets, static set => Assert.Empty(set.Entries));
         Assert.All(result.Template.UnstablePairSets, static set => Assert.Empty(set.Entries));
         Assert.All(result.Template.GroupSets, static set => Assert.Empty(set.Entries));

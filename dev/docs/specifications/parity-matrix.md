@@ -128,7 +128,7 @@ improvement or replacement; a feature marked `N` is optional or not required.
 | Parameterization signature | Y | Finalized `signatures.parameterization`; golden applied values and projection vectors |
 | Template defaults/completeness | N | Sparse defaults, `PRM003`/`PRM006` completeness warnings |
 | Template rebase/migration | Y | Diff + explicit report; no silent reuse; editor UI in the build UI. |
-| Site energy overrides in template | N | Reset-to-model; the original could not edit site energies through a template |
+| Site energies in template | N | Template-owned complete `siteEnergies` (ADR 0020); no model background/reset-to-model; the original could not edit site energies through a template |
 | `PRM` diagnostics | N | Structural Core checks + compiled-bound Packages checks; docs-drift checked |
 | Checked-in golden templates | N | Ceria and barium-zirconate templates; applied values and signatures regenerated through the real compiler/apply path |
 | `mocassin parameterize` CLI | N | `compile` and `build --parameterization` select, validate, apply, and rebase templates; no separate command |

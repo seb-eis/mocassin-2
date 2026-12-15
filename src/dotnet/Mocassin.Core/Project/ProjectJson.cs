@@ -106,7 +106,6 @@ public static class ProjectJson
         var metropolisTransitions = model.MetropolisTransitions.IsDefault ? [] : model.MetropolisTransitions;
         var unstableEnvironments = model.UnstableEnvironments.IsDefault ? [] : model.UnstableEnvironments;
         var clusters = model.Clusters.IsDefault ? [] : model.Clusters;
-        var siteEnergies = model.SiteEnergies.IsDefault ? [] : model.SiteEnergies;
         var occupationExchanges = model.OccupationExchanges.IsDefault ? [] : model.OccupationExchanges;
         var dopings = model.Dopings.IsDefault ? [] : model.Dopings;
         var simulations = model.Simulations.IsDefault ? [] : model.Simulations;
@@ -134,9 +133,6 @@ public static class ProjectJson
             Clusters = [.. clusters
                 .Select(NormalizeCluster)
                 .OrderBy(static cluster => cluster.Id.Value)],
-            SiteEnergies = [.. siteEnergies
-                .Select(NormalizeSiteEnergySet)
-                .OrderBy(static siteEnergySet => siteEnergySet.SiteId.Value)],
             OccupationExchanges = [.. occupationExchanges.OrderBy(static exchange => exchange.Id.Value)],
             Dopings = [.. dopings
                 .OrderBy(static doping => doping.Priority)
@@ -186,13 +182,6 @@ public static class ProjectJson
         cluster with
         {
             OffsetVectors = cluster.OffsetVectors.IsDefault ? [] : cluster.OffsetVectors,
-        };
-
-    private static SiteEnergySet NormalizeSiteEnergySet(SiteEnergySet siteEnergySet) =>
-        siteEnergySet with
-        {
-            Entries = [.. (siteEnergySet.Entries.IsDefault ? [] : siteEnergySet.Entries)
-                .OrderBy(static entry => entry.ParticleId.Value)],
         };
 
     private static StateChangeGroup NormalizeStateChangeGroup(StateChangeGroup group) =>
@@ -479,13 +468,9 @@ internal sealed class ProjectDto
 [JsonSerializable(typeof(UnstableEnvironment))]
 [JsonSerializable(typeof(InteractionFilter))]
 [JsonSerializable(typeof(Cluster))]
-[JsonSerializable(typeof(SiteEnergySet))]
-[JsonSerializable(typeof(SiteEnergyEntry))]
 [JsonSerializable(typeof(ImmutableArray<UnstableEnvironment>))]
 [JsonSerializable(typeof(ImmutableArray<InteractionFilter>))]
 [JsonSerializable(typeof(ImmutableArray<Cluster>))]
-[JsonSerializable(typeof(ImmutableArray<SiteEnergySet>))]
-[JsonSerializable(typeof(ImmutableArray<SiteEnergyEntry>))]
 [JsonSerializable(typeof(OccupationExchange))]
 [JsonSerializable(typeof(Doping))]
 [JsonSerializable(typeof(ImmutableArray<OccupationExchange>))]
@@ -504,7 +489,8 @@ internal sealed class ProjectDto
 [JsonSerializable(typeof(PairEnergyEntry))]
 [JsonSerializable(typeof(GroupEnergySet))]
 [JsonSerializable(typeof(GroupEnergyEntry))]
-[JsonSerializable(typeof(SiteEnergyOverride))]
+[JsonSerializable(typeof(SiteEnergyValue))]
+[JsonSerializable(typeof(ImmutableArray<SiteEnergyValue>))]
 [JsonSerializable(typeof(TransitionRuleSet))]
 [JsonSerializable(typeof(RuleFrequencyEntry))]
 [JsonSerializable(typeof(ImmutableArray<ParameterizationTemplate>))]
@@ -512,7 +498,6 @@ internal sealed class ProjectDto
 [JsonSerializable(typeof(ImmutableArray<PairEnergyEntry>))]
 [JsonSerializable(typeof(ImmutableArray<GroupEnergySet>))]
 [JsonSerializable(typeof(ImmutableArray<GroupEnergyEntry>))]
-[JsonSerializable(typeof(ImmutableArray<SiteEnergyOverride>))]
 [JsonSerializable(typeof(ImmutableArray<TransitionRuleSet>))]
 [JsonSerializable(typeof(ImmutableArray<RuleFrequencyEntry>))]
 [JsonSerializable(typeof(ImmutableArray<ParticleId>))]

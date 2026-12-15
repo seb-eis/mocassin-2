@@ -42,7 +42,6 @@ public sealed record ModelDefinition
         StableEnvironment = Energy.StableEnvironment.Default;
         UnstableEnvironments = [];
         Clusters = [];
-        SiteEnergies = [];
         OccupationExchanges = [];
         Dopings = [];
         Simulations = [];
@@ -107,11 +106,6 @@ public sealed record ModelDefinition
     /// Gets the authored multi-body interaction clusters.
     /// </summary>
     public ImmutableArray<Cluster> Clusters { get; init; }
-
-    /// <summary>
-    /// Gets the authored sparse site-energy sets.
-    /// </summary>
-    public ImmutableArray<SiteEnergySet> SiteEnergies { get; init; }
 
     /// <summary>
     /// Gets the authored occupation exchanges.

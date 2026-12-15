@@ -287,7 +287,7 @@ Mocassin.Packages.Parameterization.ParameterizationSummary
 Mocassin.Packages.Parameterization.ParameterizationSummary.<Clone>$() -> Mocassin.Packages.Parameterization.ParameterizationSummary!
 Mocassin.Packages.Parameterization.ParameterizationSummary.ChiralPairTableCount.get -> int
 Mocassin.Packages.Parameterization.ParameterizationSummary.ChiralPairTableCount.init -> void
-Mocassin.Packages.Parameterization.ParameterizationSummary.Deconstruct(out int StablePairTableCount, out int UnstablePairTableCount, out int PairSlotCount, out int ExplicitPairValueCount, out int GroupTableCount, out int GroupSlotCount, out int ExplicitGroupValueCount, out int KineticTransitionRuleSetCount, out int KineticRuleSlotCount, out int ExplicitRuleFrequencyCount, out int SiteEnergySlotCount, out int SiteEnergyOverrideCount, out int ChiralPairTableCount, out int RequiredSlotCount, out int SetValueCount, out int UnsetValueCount, out int NonDefaultValueCount, out double? EffectiveEnergyMinimumEv, out double? EffectiveEnergyMaximumEv, out double? EffectiveFrequencyMinimumHz, out double? EffectiveFrequencyMedianHz, out double? EffectiveFrequencyMaximumHz, out long EstimatedValueBytes, out double IdenticalValueShare, out int NonParameterizableRuleSetCount, out bool HasExplicitValues) -> void
+Mocassin.Packages.Parameterization.ParameterizationSummary.Deconstruct(out int StablePairTableCount, out int UnstablePairTableCount, out int PairSlotCount, out int ExplicitPairValueCount, out int GroupTableCount, out int GroupSlotCount, out int ExplicitGroupValueCount, out int KineticTransitionRuleSetCount, out int KineticRuleSlotCount, out int ExplicitRuleFrequencyCount, out int SiteEnergySlotCount, out int SiteEnergyCount, out int ChiralPairTableCount, out int RequiredSlotCount, out int SetValueCount, out int UnsetValueCount, out int NonDefaultValueCount, out double? EffectiveEnergyMinimumEv, out double? EffectiveEnergyMaximumEv, out double? EffectiveFrequencyMinimumHz, out double? EffectiveFrequencyMedianHz, out double? EffectiveFrequencyMaximumHz, out long EstimatedValueBytes, out double IdenticalValueShare, out int NonParameterizableRuleSetCount, out bool HasExplicitValues) -> void
 Mocassin.Packages.Parameterization.ParameterizationSummary.EffectiveEnergyMaximumEv.get -> double?
 Mocassin.Packages.Parameterization.ParameterizationSummary.EffectiveEnergyMaximumEv.init -> void
 Mocassin.Packages.Parameterization.ParameterizationSummary.EffectiveEnergyMinimumEv.get -> double?
@@ -325,13 +325,13 @@ Mocassin.Packages.Parameterization.ParameterizationSummary.NonParameterizableRul
 Mocassin.Packages.Parameterization.ParameterizationSummary.NonParameterizableRuleSetCount.init -> void
 Mocassin.Packages.Parameterization.ParameterizationSummary.PairSlotCount.get -> int
 Mocassin.Packages.Parameterization.ParameterizationSummary.PairSlotCount.init -> void
-Mocassin.Packages.Parameterization.ParameterizationSummary.ParameterizationSummary(int StablePairTableCount, int UnstablePairTableCount, int PairSlotCount, int ExplicitPairValueCount, int GroupTableCount, int GroupSlotCount, int ExplicitGroupValueCount, int KineticTransitionRuleSetCount, int KineticRuleSlotCount, int ExplicitRuleFrequencyCount, int SiteEnergySlotCount, int SiteEnergyOverrideCount, int ChiralPairTableCount, int RequiredSlotCount, int SetValueCount, int UnsetValueCount, int NonDefaultValueCount, double? EffectiveEnergyMinimumEv, double? EffectiveEnergyMaximumEv, double? EffectiveFrequencyMinimumHz, double? EffectiveFrequencyMedianHz, double? EffectiveFrequencyMaximumHz, long EstimatedValueBytes, double IdenticalValueShare, int NonParameterizableRuleSetCount, bool HasExplicitValues) -> void
+Mocassin.Packages.Parameterization.ParameterizationSummary.ParameterizationSummary(int StablePairTableCount, int UnstablePairTableCount, int PairSlotCount, int ExplicitPairValueCount, int GroupTableCount, int GroupSlotCount, int ExplicitGroupValueCount, int KineticTransitionRuleSetCount, int KineticRuleSlotCount, int ExplicitRuleFrequencyCount, int SiteEnergySlotCount, int SiteEnergyCount, int ChiralPairTableCount, int RequiredSlotCount, int SetValueCount, int UnsetValueCount, int NonDefaultValueCount, double? EffectiveEnergyMinimumEv, double? EffectiveEnergyMaximumEv, double? EffectiveFrequencyMinimumHz, double? EffectiveFrequencyMedianHz, double? EffectiveFrequencyMaximumHz, long EstimatedValueBytes, double IdenticalValueShare, int NonParameterizableRuleSetCount, bool HasExplicitValues) -> void
 Mocassin.Packages.Parameterization.ParameterizationSummary.RequiredSlotCount.get -> int
 Mocassin.Packages.Parameterization.ParameterizationSummary.RequiredSlotCount.init -> void
 Mocassin.Packages.Parameterization.ParameterizationSummary.SetValueCount.get -> int
 Mocassin.Packages.Parameterization.ParameterizationSummary.SetValueCount.init -> void
-Mocassin.Packages.Parameterization.ParameterizationSummary.SiteEnergyOverrideCount.get -> int
-Mocassin.Packages.Parameterization.ParameterizationSummary.SiteEnergyOverrideCount.init -> void
+Mocassin.Packages.Parameterization.ParameterizationSummary.SiteEnergyCount.get -> int
+Mocassin.Packages.Parameterization.ParameterizationSummary.SiteEnergyCount.init -> void
 Mocassin.Packages.Parameterization.ParameterizationSummary.SiteEnergySlotCount.get -> int
 Mocassin.Packages.Parameterization.ParameterizationSummary.SiteEnergySlotCount.init -> void
 Mocassin.Packages.Parameterization.ParameterizationSummary.StablePairTableCount.get -> int
@@ -419,7 +419,7 @@ Mocassin.Packages.Parameterization.ParameterizationValueKey.ParticleId.init -> v
 Mocassin.Packages.Parameterization.ParameterizationValueKey.SiteId.init -> void
 Mocassin.Packages.Parameterization.ParameterizationValueKind.UnstablePair = 1 -> Mocassin.Packages.Parameterization.ParameterizationValueKind
 Mocassin.Packages.Parameterization.ParameterizationValueKind.Group = 2 -> Mocassin.Packages.Parameterization.ParameterizationValueKind
-Mocassin.Packages.Parameterization.ParameterizationValueKind.SiteEnergyOverride = 4 -> Mocassin.Packages.Parameterization.ParameterizationValueKind
+Mocassin.Packages.Parameterization.ParameterizationValueKind.SiteEnergy = 4 -> Mocassin.Packages.Parameterization.ParameterizationValueKind
 Mocassin.Packages.Parameterization.ParameterizationValueKind.RuleFrequency = 3 -> Mocassin.Packages.Parameterization.ParameterizationValueKind
 Mocassin.Packages.Parameterization.ParameterizationValueKind.StablePair = 0 -> Mocassin.Packages.Parameterization.ParameterizationValueKind
 Mocassin.Packages.Parameterization.ParameterizationOptions
@@ -1748,3 +1748,20 @@ override Mocassin.Packages.Jobs.Preview.LatticePreviewCompilation.ToString() -> 
 static Mocassin.Packages.Jobs.Preview.LatticePreviewCompilation.Failed(System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> diagnostics) -> Mocassin.Packages.Jobs.Preview.LatticePreviewCompilation!
 static Mocassin.Packages.Jobs.Preview.LatticePreviewCompilation.operator !=(Mocassin.Packages.Jobs.Preview.LatticePreviewCompilation? left, Mocassin.Packages.Jobs.Preview.LatticePreviewCompilation? right) -> bool
 static Mocassin.Packages.Jobs.Preview.LatticePreviewCompilation.operator ==(Mocassin.Packages.Jobs.Preview.LatticePreviewCompilation? left, Mocassin.Packages.Jobs.Preview.LatticePreviewCompilation? right) -> bool
+Mocassin.Packages.Parameterization.ParameterizationTemplateCreationResult
+Mocassin.Packages.Parameterization.ParameterizationTemplateCreationResult.<Clone>$() -> Mocassin.Packages.Parameterization.ParameterizationTemplateCreationResult!
+Mocassin.Packages.Parameterization.ParameterizationTemplateCreationResult.Deconstruct(out Mocassin.Core.Model.ParameterizationTemplate? Template, out System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> Diagnostics) -> void
+Mocassin.Packages.Parameterization.ParameterizationTemplateCreationResult.Diagnostics.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!>
+Mocassin.Packages.Parameterization.ParameterizationTemplateCreationResult.Diagnostics.init -> void
+Mocassin.Packages.Parameterization.ParameterizationTemplateCreationResult.Equals(Mocassin.Packages.Parameterization.ParameterizationTemplateCreationResult? other) -> bool
+Mocassin.Packages.Parameterization.ParameterizationTemplateCreationResult.ParameterizationTemplateCreationResult(Mocassin.Core.Model.ParameterizationTemplate? Template, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> Diagnostics) -> void
+Mocassin.Packages.Parameterization.ParameterizationTemplateCreationResult.Template.get -> Mocassin.Core.Model.ParameterizationTemplate?
+Mocassin.Packages.Parameterization.ParameterizationTemplateCreationResult.Template.init -> void
+Mocassin.Packages.Parameterization.ParameterizationTemplateCreationService
+Mocassin.Packages.Parameterization.ParameterizationTemplateCreationService.Create(Mocassin.Core.Project.Project! project, Mocassin.Packages.Parameterization.ParameterizationTemplateOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Mocassin.Packages.Parameterization.ParameterizationTemplateCreationResult!
+Mocassin.Packages.Parameterization.ParameterizationTemplateCreationService.ParameterizationTemplateCreationService() -> void
+override Mocassin.Packages.Parameterization.ParameterizationTemplateCreationResult.Equals(object? obj) -> bool
+override Mocassin.Packages.Parameterization.ParameterizationTemplateCreationResult.GetHashCode() -> int
+override Mocassin.Packages.Parameterization.ParameterizationTemplateCreationResult.ToString() -> string!
+static Mocassin.Packages.Parameterization.ParameterizationTemplateCreationResult.operator !=(Mocassin.Packages.Parameterization.ParameterizationTemplateCreationResult? left, Mocassin.Packages.Parameterization.ParameterizationTemplateCreationResult? right) -> bool
+static Mocassin.Packages.Parameterization.ParameterizationTemplateCreationResult.operator ==(Mocassin.Packages.Parameterization.ParameterizationTemplateCreationResult? left, Mocassin.Packages.Parameterization.ParameterizationTemplateCreationResult? right) -> bool

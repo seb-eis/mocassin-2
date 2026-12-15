@@ -157,8 +157,9 @@ Spec-09's ownership follows the project graph: `Mocassin.Core` owns the project-
 records; `Mocassin.Contracts` owns the applied `ParameterizationValues` and the values-only
 `ParameterizationSignatureV1`; `Mocassin.Packages.Parameterization` owns the factory, apply, validation, diff,
 and rebase and returns a build-time `ParameterizedModel`. `Mocassin.Compilation` gains no parameterization
-type or dependency. The site-energy background is resolved by spec-09 from authored `model.siteEnergies` (the
-compiler does not compile it) and is persisted by spec-11 as `energy.defect_background`.
+type or dependency. Site energies are owned only by the parameterization template (ADR 0020); spec-09 resolves
+the selected template's sparse `(siteId, particleId)` entries onto the dense background (the compiler does not
+compile site energies), and spec-11 persists it as `energy.defect_background`.
 
 ## Particle and structure model (spec-03)
 

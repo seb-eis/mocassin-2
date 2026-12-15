@@ -18,7 +18,7 @@ namespace Mocassin.Packages.Tests.Parameterization;
 public sealed class ParameterizationSummaryTests
 {
     [Fact]
-    public async Task CeriaSummaryMatchesTheCompiledModelAndAuthoredBackground()
+    public async Task CeriaSummaryMatchesTheCompiledModelAndAllZeroImplicitDefault()
     {
         var (project, model) = await ParameterizationTestSupport.LoadAndCompileAsync(ParameterizationTestSupport.Ceria);
 
@@ -45,10 +45,10 @@ public sealed class ParameterizationSummaryTests
         Assert.Equal(0, summary.ExplicitPairValueCount);
         Assert.Equal(0, summary.ExplicitGroupValueCount);
         Assert.Equal(0, summary.ExplicitRuleFrequencyCount);
-        Assert.Equal(0, summary.SiteEnergyOverrideCount);
+        Assert.Equal(0, summary.SiteEnergyCount);
         Assert.Equal(EstimatedBytes(model), summary.EstimatedValueBytes);
         Assert.False(summary.HasExplicitValues);
-        Assert.Equal(-0.5, summary.EffectiveEnergyMinimumEv!.Value);
+        Assert.Equal(0.0, summary.EffectiveEnergyMinimumEv!.Value);
         Assert.Equal(0.0, summary.EffectiveEnergyMaximumEv!.Value);
         Assert.Null(summary.EffectiveFrequencyMinimumHz);
         Assert.Null(summary.EffectiveFrequencyMedianHz);
@@ -92,8 +92,8 @@ public sealed class ParameterizationSummaryTests
         Assert.Equal(pair.Slots, summary.PairSlotCount);
         Assert.Equal(pair.Slots, summary.RequiredSlotCount);
         Assert.Equal(7, summary.SiteEnergySlotCount);
-        Assert.Equal(-0.4, summary.EffectiveEnergyMinimumEv!.Value);
-        Assert.Equal(0.2, summary.EffectiveEnergyMaximumEv!.Value);
+        Assert.Equal(0.0, summary.EffectiveEnergyMinimumEv!.Value);
+        Assert.Equal(0.0, summary.EffectiveEnergyMaximumEv!.Value);
         Assert.False(summary.HasExplicitValues);
     }
 
@@ -122,7 +122,7 @@ public sealed class ParameterizationSummaryTests
         Assert.Equal(explicitPair + explicitGroup, summary.SetValueCount);
         Assert.Equal(required, summary.RequiredSlotCount);
         Assert.Equal(required - explicitPair - explicitGroup, summary.UnsetValueCount);
-        Assert.Equal(template.SiteEnergyOverrides.Length, summary.SiteEnergyOverrideCount);
+        Assert.Equal(template.SiteEnergies.Length, summary.SiteEnergyCount);
         Assert.True(summary.HasExplicitValues);
 
         var effective = EffectiveEnergies(project, model, template);
@@ -175,6 +175,27 @@ public sealed class ParameterizationSummaryTests
                sparseSummary.EstimatedValueBytes == denseSummary.EstimatedValueBytes &&
                denseSummary.SetValueCount == denseSummary.RequiredSlotCount &&
                denseSummary.UnsetValueCount == 0;
+    }
+
+    [Fact]
+    public async Task SiteCountsComeFromTemplateOnly()
+    {
+        var (project, model) = await ParameterizationTestSupport.LoadAndCompileAsync(
+            ParameterizationTestSupport.Ceria);
+        var template = Assert.Single(project.Parameterizations);
+
+        var implicitSummary = ParameterizationFactory.Describe(project, model);
+        Assert.Equal(0, implicitSummary.SiteEnergyCount);
+        Assert.False(implicitSummary.HasExplicitValues);
+        Assert.Equal(0.0, implicitSummary.EffectiveEnergyMinimumEv!.Value);
+        Assert.Equal(0.0, implicitSummary.EffectiveEnergyMaximumEv!.Value);
+
+        var explicitSummary = ParameterizationFactory.Describe(project, model, template);
+        Assert.Equal(2, explicitSummary.SiteEnergyCount);
+        Assert.Equal(1, explicitSummary.NonDefaultValueCount);
+        Assert.True(explicitSummary.HasExplicitValues);
+        Assert.Equal(-0.5, explicitSummary.EffectiveEnergyMinimumEv!.Value);
+        Assert.Equal(0.0, explicitSummary.EffectiveEnergyMaximumEv!.Value);
     }
 
     private static (int Stable, int Unstable, int Chiral, int Slots) PairFacts(CompiledModel model)
@@ -255,18 +276,7 @@ public sealed class ParameterizationSummaryTests
         }
 
         var authored = new Dictionary<(Mocassin.Core.Ids.CellSiteId Site, Mocassin.Core.Ids.ParticleId Particle), double>();
-        if (!project.Model.SiteEnergies.IsDefault)
-        {
-            foreach (var set in project.Model.SiteEnergies)
-            {
-                foreach (var entry in set.Entries)
-                {
-                    authored[(set.SiteId, entry.ParticleId)] = entry.Energy.Value;
-                }
-            }
-        }
-
-        foreach (var entry in template.SiteEnergyOverrides)
+        foreach (var entry in template.SiteEnergies)
         {
             authored[(entry.SiteId, entry.ParticleId)] = entry.Energy.Value;
         }
@@ -307,18 +317,7 @@ public sealed class ParameterizationSummaryTests
         }
 
         var authored = new Dictionary<(Mocassin.Core.Ids.CellSiteId Site, Mocassin.Core.Ids.ParticleId Particle), double>();
-        if (!project.Model.SiteEnergies.IsDefault)
-        {
-            foreach (var set in project.Model.SiteEnergies)
-            {
-                foreach (var entry in set.Entries)
-                {
-                    authored[(set.SiteId, entry.ParticleId)] = entry.Energy.Value;
-                }
-            }
-        }
-
-        foreach (var entry in template.SiteEnergyOverrides)
+        foreach (var entry in template.SiteEnergies)
         {
             if (authored.GetValueOrDefault((entry.SiteId, entry.ParticleId)) != entry.Energy.Value)
             {

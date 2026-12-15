@@ -27,7 +27,9 @@ public sealed class EnergySampleTests
         var cluster = Assert.Single(project.Model.Clusters);
         Assert.Equal("Oxygen migration edge", cluster.Name);
         Assert.Equal(2, cluster.OffsetVectors.Length);
-        Assert.NotEmpty(project.Model.SiteEnergies);
+        var ceriaTemplate = Assert.Single(project.Parameterizations);
+        Assert.Equal(2, ceriaTemplate.SiteEnergies.Length);
+        Assert.Contains(ceriaTemplate.SiteEnergies, static entry => entry.Energy.Value == -0.5);
     }
 
     [Fact]
@@ -41,7 +43,8 @@ public sealed class EnergySampleTests
         Assert.Equal(2.0, project.Model.StableEnvironment.Cutoff.Value);
         Assert.Empty(project.Model.UnstableEnvironments);
         Assert.Empty(project.Model.Clusters);
-        Assert.Equal(2, project.Model.SiteEnergies.Length);
+        var bariumTemplate = Assert.Single(project.Parameterizations);
+        Assert.Equal(4, bariumTemplate.SiteEnergies.Length);
     }
 
     private static ImmutableArray<Diagnostic> Validate(Project project) =>

@@ -24,7 +24,7 @@ public sealed class ParameterizationTemplateTests
         Assert.Empty(template.StablePairSets);
         Assert.Empty(template.UnstablePairSets);
         Assert.Empty(template.GroupSets);
-        Assert.Empty(template.SiteEnergyOverrides);
+        Assert.Empty(template.SiteEnergies);
         Assert.Empty(template.TransitionRuleSets);
         Assert.Empty(new PairEnergySet(ParameterizationTestModels.PairEnergyIdA, default, default, 0, false).Entries);
         Assert.Empty(new GroupEnergySet(
@@ -49,7 +49,7 @@ public sealed class ParameterizationTemplateTests
                 "stablePairSets",
                 "unstablePairSets",
                 "groupSets",
-                "siteEnergyOverrides",
+                "siteEnergies",
                 "transitionRuleSets",
             ],
             template.EnumerateObject().Select(static property => property.Name));
@@ -72,7 +72,7 @@ public sealed class ParameterizationTemplateTests
 
         Assert.Equal(
             ["siteId", "particleId", "energyEv"],
-            template.GetProperty("siteEnergyOverrides")[0].EnumerateObject().Select(static property => property.Name));
+            template.GetProperty("siteEnergies")[0].EnumerateObject().Select(static property => property.Name));
 
         var ruleSet = template.GetProperty("transitionRuleSets")[0];
         Assert.Equal(
@@ -122,7 +122,7 @@ public sealed class ParameterizationTemplateTests
                 ParameterizationTestModels.SiteA.Value.ToString("D"),
                 ParameterizationTestModels.SiteB.Value.ToString("D"),
             ],
-            template.GetProperty("siteEnergyOverrides")
+            template.GetProperty("siteEnergies")
                 .EnumerateArray()
                 .Select(static entry => entry.GetProperty("siteId").GetString()));
         Assert.Equal(
@@ -150,7 +150,7 @@ public sealed class ParameterizationTemplateTests
             StablePairSets = [.. template.StablePairSets.Reverse()],
             UnstablePairSets = [.. template.UnstablePairSets.Reverse()],
             GroupSets = [.. template.GroupSets.Reverse()],
-            SiteEnergyOverrides = [.. template.SiteEnergyOverrides.Reverse()],
+            SiteEnergies = [.. template.SiteEnergies.Reverse()],
             TransitionRuleSets = [.. template.TransitionRuleSets.Reverse()],
         };
 
@@ -272,7 +272,7 @@ public sealed class ParameterizationTemplateTests
                     .OrderBy(_ => random.Next())
                     .Select(set => set with { Entries = [.. set.Entries.OrderBy(_ => random.Next())] }),
             ],
-            SiteEnergyOverrides = [.. template.SiteEnergyOverrides.OrderBy(_ => random.Next())],
+            SiteEnergies = [.. template.SiteEnergies.OrderBy(_ => random.Next())],
             TransitionRuleSets =
             [
                 .. template.TransitionRuleSets
@@ -306,7 +306,7 @@ public sealed class ParameterizationTemplateTests
                     .OrderBy(_ => random.Next())
                     .Select(set => set with { Entries = [.. set.Entries.OrderBy(_ => random.Next())] }),
             ],
-            SiteEnergyOverrides = [.. original.SiteEnergyOverrides.OrderBy(_ => random.Next())],
+            SiteEnergies = [.. original.SiteEnergies.OrderBy(_ => random.Next())],
             TransitionRuleSets =
             [
                 .. original.TransitionRuleSets
@@ -391,7 +391,7 @@ public sealed class ParameterizationTemplateTests
         Assert.Equal(3, template.StablePairSets.Length);
         Assert.Single(template.UnstablePairSets);
         Assert.Single(template.GroupSets);
-        Assert.Equal(2, template.SiteEnergyOverrides.Length);
+        Assert.Equal(2, template.SiteEnergies.Length);
         Assert.Equal(2, template.TransitionRuleSets.Length);
         Assert.Equal(
             new EnergyEv(-0.5),
@@ -419,7 +419,7 @@ public sealed class ParameterizationTemplateTests
         template.Remove("stablePairSets");
         template.Remove("unstablePairSets");
         template.Remove("groupSets");
-        template.Remove("siteEnergyOverrides");
+        template.Remove("siteEnergies");
         template.Remove("transitionRuleSets");
 
         var loaded = ProjectJson.Deserialize(root.ToJsonString());
@@ -428,7 +428,7 @@ public sealed class ParameterizationTemplateTests
         Assert.Empty(loadedTemplate.StablePairSets);
         Assert.Empty(loadedTemplate.UnstablePairSets);
         Assert.Empty(loadedTemplate.GroupSets);
-        Assert.Empty(loadedTemplate.SiteEnergyOverrides);
+        Assert.Empty(loadedTemplate.SiteEnergies);
         Assert.Empty(loadedTemplate.TransitionRuleSets);
         Assert.DoesNotContain(
             ProjectValidator.Validate(loaded),
@@ -442,7 +442,7 @@ public sealed class ParameterizationTemplateTests
         AssertRejected(root => root["parameterizations"]![0]!["stablePairSets"]![0]!["unexpected"] = true);
         AssertRejected(root => root["parameterizations"]![0]!["stablePairSets"]![0]!["entries"]![0]!["unexpected"] = true);
         AssertRejected(root => root["parameterizations"]![0]!["groupSets"]![0]!["entries"]![0]!["unexpected"] = true);
-        AssertRejected(root => root["parameterizations"]![0]!["siteEnergyOverrides"]![0]!["unexpected"] = true);
+        AssertRejected(root => root["parameterizations"]![0]!["siteEnergies"]![0]!["unexpected"] = true);
         AssertRejected(root => root["parameterizations"]![0]!["transitionRuleSets"]![0]!["rules"]![0]!["unexpected"] = true);
     }
 

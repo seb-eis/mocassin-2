@@ -195,8 +195,9 @@ Only rules that cannot live in one domain are added. Existing domain diagnostics
   In a mixed model with one empty-transition simulation and one transition-bearing simulation without a mobile start,
   `SIM003` covers only the first and `SIM039` still fires for the second; `SIM003` never suppresses the model-wide
   diagnostic.
-- Do **not** duplicate `PAR004`, `PROJ034`, `LAT`, `TRN`, `ENM001`–`ENM017`, `ENM019`–`ENM021`, or `SIM001`–`SIM037`;
-  they come from the `Model` stage.
+- Do **not** duplicate `PAR004`, `PROJ034`, `LAT`, `TRN`, the active `ENM` codes (`ENM001`–`ENM013`,
+  `ENM017`–`ENM021`; `ENM002` and `ENM014`–`ENM016` are retired and never emitted), or `SIM001`–`SIM037`; they come
+  from the `Model` stage. Site energies are template values validated under `PRM004`/`PRM008`/`PRM014` (spec-09).
 - Parameterization signature checks, job-template references, supercell feasibility, and package limits are not rules
   here; they plug into the `Build` stage.
 - `ENM018` boundary: for each kinetic transition whose resolved path exists, walk consecutive reference-path positions

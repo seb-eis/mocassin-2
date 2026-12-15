@@ -15,7 +15,7 @@ A template stores stable compiled identities, compact display descriptors, and s
 - **Stable and unstable pair sets**, keyed by the shared pair `energyId`. A reciprocal chiral pair shares one
   `energyId` and one value; independent A→B and B→A values do not exist.
 - **Group sets**, keyed by `clusterEnergyId` plus the canonical particle occupation tuple.
-- **Site-energy overrides**, keyed by `(siteId, particleId)`.
+- **Site energies**, keyed by `(siteId, particleId)`.
 - **Kinetic transition rule sets**, keyed by `(transitionKind, transitionId)` and `ruleGeometryId`.
 
 Creating a template writes one **set header** for every compiled pair table, cluster table, and kinetic
@@ -29,7 +29,7 @@ Sparse means "not parameterized":
 | Pair energy | `0 eV` |
 | Group energy | `0 eV` |
 | Kinetic rule frequency | the compiled default (`1e13 Hz` in v1) |
-| Site-energy override | the authored model background |
+| Site energy | `0 eV` (missing entry; an explicit `0 eV` is a real entry) |
 
 An explicit `0 eV` or an explicit default frequency is a real entry. It records that the value was reviewed,
 which is different from leaving it unset.
@@ -40,9 +40,9 @@ canonical ordering, and limits.
 
 ## Creating a template
 
-Template creation is a library workflow (`ParameterizationFactory`); the graphical editor arrives in a later release.
-The factory consumes the same project snapshot that produced the compiled model, because the summary sees the
-authored site-energy background:
+Template creation is a library workflow (`ParameterizationFactory`); the full graphical template workspace
+arrives in a later release, while the site-energy form provides a minimal template picker and create action.
+The factory consumes the same project snapshot that produced the compiled model:
 
 ```csharp
 var project = await store.LoadAsync("samples/ceria/ceria.mocprj");
@@ -67,12 +67,12 @@ Creation:
 - records the compiled `ModelSignature`;
 - partitions pair tables into stable and unstable sets by the centre reference site's stability;
 - writes one header per compiled pair table, cluster table, and kinetic transition collection;
-- never writes site-energy headers and never fills values;
+- writes no site-energy entries and never fills values;
 - reports a case-insensitive duplicate name as the `PRM010` warning;
 - does not mutate the project.
 
 A newly created template therefore describes exactly the same effective values as an unparameterized build:
-zero pair and group energies, compiled rule frequencies, and the authored site-energy background.
+zero pair and group energies, compiled rule frequencies, and zero site energies.
 
 The template name is a label, not a reference. Identifiers are what build templates use. Two templates may
 target the same compiled model; a duplicate name is only a warning. Commit a template through
@@ -111,6 +111,10 @@ var group = ParameterizationTemplateEditor.SetGroupEnergy(
 var rule = ParameterizationTemplateEditor.SetRuleFrequency(
     template, TransitionKind.Kinetic, transitionId, ruleGeometryId, new FrequencyHz(2.0e13));
 
+// Site energy (eV); clear returns the sparse default 0 eV.
+var site = ParameterizationTemplateEditor.SetSiteEnergy(
+    template, siteId, particleId, new EnergyEv(-0.5));
+
 // Clear a value: the slot falls back to its default.
 var cleared = ParameterizationTemplateEditor.ClearPairEnergy(
     template, energyId, centerParticleId, partnerParticleId);
@@ -124,8 +128,8 @@ var renamed = ParameterizationTemplateEditor.Rename(template, "Ceria parameters 
 - `SetPairEnergy` normalizes a chiral entry to the lexicographically smaller particle orientation and stores one
   shared value. Writing the mirrored orientation updates the same entry.
 - `SetGroupEnergy` identifies the entry by the canonical occupation tuple in site order.
-- `ParameterizationTemplateEditor.ClearValues` removes every explicit value and override while keeping the
-  identity, name, model signature, and set headers.
+- `ParameterizationTemplateEditor.ClearValues` removes every explicit value, including site-energy entries,
+  while keeping the identity, name, model signature, and set headers.
 - Look up stable keys in the template or the compiled model, not in authored array positions. Unknown keys are
   reported as diagnostics rather than silently creating a new identity.
 
@@ -141,10 +145,10 @@ that creation returns. Passing `null` describes the implicit default template. T
 - stable and unstable pair-table counts, the number of required pair slots, and the explicitly set pair values;
 - group-table and group-slot counts, and explicitly set group values;
 - kinetic rule-set and kinetic rule-slot counts, and explicitly set rule frequencies;
-- site-energy slot and override counts;
+- site-energy slot and explicit site-energy entry counts;
 - the chiral pair-table count;
 - the total required, set, unset, and non-default value counts;
-- effective energy and frequency ranges, including the authored site background and explicit overrides;
+- effective energy and frequency ranges, including the effective site-energy values;
 - the estimated dense applied-value size in bytes;
 - the share of explicit pair/group values taken by their most frequent non-default value;
 - the count of non-parameterizable Metropolis rule collections;
@@ -189,10 +193,9 @@ Console.WriteLine(applied.Signature);
 
 A template is applied as follows:
 
-- A `null` template selects the **implicit default**. Projects such as `samples/ceria/ceria.mocprj` that have
-  `parameterizations: []` therefore remain buildable: pair and group energies are `0 eV`, kinetic rule
-  frequencies are the compiled default (`1e13 Hz` in v1), and the site-energy background is the authored
-  `model.siteEnergies` table.
+- A `null` template selects the **implicit default**. Projects such as
+  `samples/simulations/ceria-kmc.mocprj` that have `parameterizations: []` therefore remain buildable: pair,
+  group, and site energies are `0 eV`, and kinetic rule frequencies are the compiled default (`1e13 Hz` in v1).
 - The template's `modelSignature` must equal the compiled `CompiledModel.ModelSignature`. A mismatch returns
   `PRM001`, no `ParameterizedModel`, and a `ParameterizationDiff` on the result that lists the added, removed,
   and matched stable keys and any related geometry changes. Values are never silently reused across a changed
@@ -207,8 +210,8 @@ A template is applied as follows:
   cannot occupy is ignored with `PRM002` or `PRM012`; an invalid site-energy target is ignored with `PRM008`.
   The ignored entry does not change the applied values or the signature.
 
-The parameterization signature is distinct from the compiled-model signature. A value-only change, including an
-authored site-energy change, changes `ParameterizedModel.Signature` but not `ModelSignature`; a geometry,
+The parameterization signature is distinct from the compiled-model signature. A value-only change, including a
+template site-energy change, changes `ParameterizedModel.Signature` but not `ModelSignature`; a geometry,
 particle, transition, encoding, or catalog change invalidates the template.
 
 `ParameterizationOptions.MaxAppliedValueBytes` bounds the dense applied-value arrays before allocation. A model
@@ -217,14 +220,15 @@ whose dense values exceed the limit returns `PRM013` and no `ParameterizedModel`
 `ParameterizationService.Describe` returns the same `ParameterizationSummary` as
 `ParameterizationFactory.Describe`, including for the implicit default.
 
-## Site-energy overrides and reset
+## Site energies
 
-The authored `model.siteEnergies` table is the default site-energy background. A template may override one
-`(siteId, particleId)` value; the override applies to every compiled P1 position owned by that reference site.
-Particle `0` (void) and particles the site cannot occupy stay `0 eV`.
+Site energies are template-owned numerical values. There is no model site-energy background, no override layer,
+and no reset-to-model operation: a template stores a complete sparse site-energy array keyed by
+`(siteId, particleId)`, and a missing entry means `0 eV`. An explicit `0 eV` entry is real data and records that
+the value was reviewed; it is distinct from leaving the entry absent even though both apply `0 eV`.
 
 ```csharp
-var edited = ParameterizationTemplateEditor.SetSiteEnergyOverride(
+var edited = ParameterizationTemplateEditor.SetSiteEnergy(
     template,
     siteId,
     particleId,
@@ -233,19 +237,21 @@ var edited = ParameterizationTemplateEditor.SetSiteEnergyOverride(
 var applied = service.Apply(project, model, edited.Template);
 ```
 
-Reset-to-model is the removal of the override, not writing the old value:
+Each entry applies to every compiled P1 position owned by its reference site. Particle `0` (void) and particles
+the site cannot occupy stay `0 eV`. Clearing an entry returns it to the sparse default:
 
 ```csharp
-var reset = ParameterizationTemplateEditor.RemoveSiteEnergyOverride(template, siteId, particleId);
+var cleared = ParameterizationTemplateEditor.ClearSiteEnergy(template, siteId, particleId);
 ```
 
-Removing the override restores the authored background value. An override that names an unknown site or
-particle, or a particle the site cannot occupy, is a `PRM008` warning and is ignored; the rest of the
-background is unchanged. This keeps stale project data and a mismatched project/model pair from silently
-shifting the background.
+An entry that names an unknown site or particle, or a particle the site cannot occupy, is a `PRM008` warning and
+is ignored; it does not change applied values or the parameterization signature. Structural duplicate keys are
+`PRM014`, out-of-range or non-finite energies are `PRM004`, and template limits are `PRM013`. The implicit
+default (no template selected) applies all-zero site energies. Changing template site energies changes the
+parameterization signature and document hash, but not the compiled model signature.
 
-The applied background is the dense `[position][particle]` table in ascending P order, row-major, exactly as
-the package writer writes it to `energy.defect_background` and the energy engine consumes it.
+The applied site-energy table is the dense `[position][particle]` table in ascending P order, row-major, exactly
+as the package writer writes it to `energy.defect_background` and the energy engine consumes it.
 
 ## Diff and rebase
 
@@ -257,12 +263,12 @@ difference without applying or saving anything:
 var diff = new ParameterizationService().Diff(project, model, template);
 ```
 
-The diff classifies every pair, group, kinetic-rule, and site-override slot:
+The diff classifies every pair, group, kinetic-rule, and site-energy slot:
 
 - **Added** — the compiled model requires the slot, but the template has no entry; applying would use the
   default.
 - **Removed** — the template has an entry, but the compiled model no longer has that stable identity; applying
-  would ignore it.
+  would ignore it. Site-energy entries use its exact `(siteId, particleId)` identity.
 - **Matched** — the stable identity and the stored descriptor agree; the value is unchanged.
 - **Geometry changes** — a removed and an added pair or group key share a conservative logical descriptor, such
   as the same unordered site pair. This is display information only. It does not authorize copying a value.
@@ -280,11 +286,11 @@ the returned template through the project editor.
 | --- | --- | --- |
 | `KeepMatching` (default) | Copy only exact stable-identity matches. New slots default and removed entries are dropped. | Catalog or contract changes where the stable IDs survive. |
 | `NearestGeometry` | Do everything `KeepMatching` does, then copy a removed **pair** value into a unique added pair slot with the same logical site pair and chiral flag, the same particle pair, and a distance-bucket difference within `NearestDistanceToleranceFm`. | A cell or geometry change where the pair identity changes but the geometry is still recognizably the same. |
-| `Reset` | Keep the template ID, name, and creation time, adopt the new model signature and set headers, and clear every value and override. | Start over without breaking build-template references. |
+| `Reset` | Keep the template ID, name, and creation time, adopt the new model signature and set headers, and clear every value. | Start over without breaking build-template references. |
 
 `NearestGeometry` is deliberately conservative:
 
-- it matches pair values only — groups, kinetic rules, and site overrides require exact IDs;
+- it matches pair values only — groups, kinetic rules, and site energies require exact IDs;
 - a candidate must use the same particle pair; the strategy never copies a value between different particles;
 - more than one candidate is ambiguous, is reported, and copies nothing;
 - chiral entries are exact-ID only. A changed chiral link or a changed chiral geometry drops the old shared
@@ -325,4 +331,4 @@ resource limits, `PRM015` for suspiciously uniform values, and `PRM016` for impl
 additionally reports `PRM009` with the copied, defaulted, dropped, and ambiguous counts.
 
 See the [diagnostics reference](../reference/diagnostics.md) for the registered codes and the
-[energy model](energy.md#site-energies) for the authored site-energy background that a template overrides.
+[energy model](energy.md#site-energies) for how site energies act as local offsets and migration barriers.

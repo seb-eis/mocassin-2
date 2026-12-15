@@ -80,17 +80,18 @@ public static class EnergyDiagnosticCodes
     public const string ClusterPermutationLimit = "ENM013";
 
     /// <summary>
-    /// A site-energy entry references an unknown site or particle, or repeats a site/particle pair.
+    /// Reserved: site energies are template parameterization values; duplicate keys and unknown references are
+    /// <c>PRM014</c>/<c>PRM008</c>. Never emitted.
     /// </summary>
     public const string InvalidSiteEnergy = "ENM014";
 
     /// <summary>
-    /// A site energy is non-finite or outside the accepted energy range.
+    /// Reserved: site-energy range is <c>PRM004</c>. Never emitted.
     /// </summary>
     public const string SiteEnergyOutOfRange = "ENM015";
 
     /// <summary>
-    /// A site energy names a particle the site cannot occupy.
+    /// Reserved: forbidden site-energy occupancy is <c>PRM008</c>. Never emitted.
     /// </summary>
     public const string ForbiddenSiteEnergy = "ENM016";
 
@@ -143,9 +144,9 @@ public static class EnergyDiagnosticCodes
         DuplicateClusterGeometry => "Remove centre-equivalent or otherwise duplicate full-geometry positions.",
         ClusterPermutationWarning => "Reduce the cluster size or the occupation sets to lower the permutation count.",
         ClusterPermutationLimit => "Reduce the cluster to at most 5000 raw permutations.",
-        InvalidSiteEnergy => "Reference existing sites and particles and keep one entry per site/particle pair.",
-        SiteEnergyOutOfRange => "Use a finite site energy in the -100..100 eV range.",
-        ForbiddenSiteEnergy => "Remove the entry or add the particle to the site's occupation set.",
+        InvalidSiteEnergy => "Reserved: site energies are template values; use PRM014 for duplicate keys and PRM008 for unknown targets.",
+        SiteEnergyOutOfRange => "Reserved: site-energy range is PRM004 on the parameterization template.",
+        ForbiddenSiteEnergy => "Reserved: forbidden site-energy occupancy is PRM008 on the parameterization template.",
         EnvironmentSamplingWarning => "Adjust the cutoff, cell, or filters to sample at least one interaction.",
         KmcPathOutsideEnvironment => "Increase the environment cutoff or shorten the KMC transition path.",
         EnvironmentSamplingLimit => "Reduce the environment cutoff or cell size to stay within the sampling budget.",

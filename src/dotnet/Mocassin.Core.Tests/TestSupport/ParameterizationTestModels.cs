@@ -84,10 +84,10 @@ internal static class ParameterizationTestModels
                         new GroupEnergyEntry([ParticleA, ParticleA, ParticleB], new EnergyEv(0.48)),
                     ]),
             ],
-            SiteEnergyOverrides =
+            SiteEnergies =
             [
-                new SiteEnergyOverride(SiteB, ParticleB, new EnergyEv(-0.2)),
-                new SiteEnergyOverride(SiteA, ParticleA, new EnergyEv(0.1)),
+                new SiteEnergyValue(SiteB, ParticleB, new EnergyEv(-0.2)),
+                new SiteEnergyValue(SiteA, ParticleA, new EnergyEv(0.1)),
             ],
             TransitionRuleSets =
             [

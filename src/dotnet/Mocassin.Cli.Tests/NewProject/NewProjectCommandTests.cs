@@ -83,6 +83,11 @@ public sealed class NewProjectCommandTests
         Assert.Equal(ProjectHasher.Compute(sample), ProjectHasher.Compute(created));
         Assert.NotEmpty(created.Model.Particles);
         Assert.Empty(created.JobTemplates);
+        var template = Assert.Single(created.Parameterizations);
+        Assert.Equal(Assert.Single(sample.Parameterizations).ModelSignature, template.ModelSignature);
+        Assert.Equal(2, template.SiteEnergies.Length);
+        Assert.Contains(template.SiteEnergies, static entry => entry.Energy.Value == -0.5);
+        Assert.Contains(template.SiteEnergies, static entry => entry.Energy.Value == 0.0);
     }
 
     [Fact]

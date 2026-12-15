@@ -38,7 +38,6 @@ public sealed class SiteEnergyPerformanceTests
             StableEnvironment = StableEnvironment.Default,
             UnstableEnvironments = [],
             Clusters = [],
-            SiteEnergies = [],
             StateChanges = [],
             StateChangeGroups = [],
             Chains = [],
@@ -48,7 +47,12 @@ public sealed class SiteEnergyPerformanceTests
             Dopings = [],
             Simulations = [],
         };
-        var project = entry.Project with { Model = model };
+        var template = Assert.Single(entry.Project.Parameterizations) with { SiteEnergies = [] };
+        var project = entry.Project with
+        {
+            Model = model,
+            Parameterizations = [template],
+        };
         var session = ProjectSession.CreateStandalone(project, entry.Path);
         using var editor = new EnergySiteEnergiesEditorViewModel(
             session,
@@ -75,6 +79,6 @@ public sealed class SiteEnergyPerformanceTests
         Assert.Equal(1, cellChanges);
         Assert.Same(firstRow, editor.Table.Rows[0]);
         Assert.Equal(50, editor.Matrix.Matrix.Rows.Count);
-        Assert.Equal(0.1, SiteEnergyTable.Value(session.Project, site.Id, particle), 10);
+        Assert.Equal(0.1, SiteEnergyTable.Value(editor.SelectedTemplate, site.Id, particle), 10);
     }
 }

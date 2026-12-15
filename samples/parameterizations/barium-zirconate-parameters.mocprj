@@ -16,14 +16,14 @@
     "particles": [
       {
         "id": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f10",
-        "name": "Ba2\u002B",
+        "name": "Ba2+",
         "symbol": "Ba",
         "charge": 2,
         "isVacancy": false
       },
       {
         "id": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f11",
-        "name": "Zr4\u002B",
+        "name": "Zr4+",
         "symbol": "Zr",
         "charge": 4,
         "isVacancy": false
@@ -44,14 +44,14 @@
       },
       {
         "id": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f1a",
-        "name": "H\u002B",
+        "name": "H+",
         "symbol": "H",
         "charge": 1,
         "isVacancy": false
       },
       {
         "id": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f1e",
-        "name": "Y3\u002B",
+        "name": "Y3+",
         "symbol": "Y",
         "charge": 3,
         "isVacancy": false
@@ -156,35 +156,7 @@
     "stableEnvironment": {
       "cutoff": 2,
       "filters": []
-    },
-    "siteEnergies": [
-      {
-        "siteId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f19",
-        "entries": [
-          {
-            "particleId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f12",
-            "energyEv": -0.4
-          },
-          {
-            "particleId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f13",
-            "energyEv": 0
-          }
-        ]
-      },
-      {
-        "siteId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f1d",
-        "entries": [
-          {
-            "particleId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f13",
-            "energyEv": 0
-          },
-          {
-            "particleId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f1a",
-            "energyEv": 0.2
-          }
-        ]
-      }
-    ]
+    }
   },
   "parameterizations": [
     {
@@ -742,10 +714,30 @@
       ],
       "unstablePairSets": [],
       "groupSets": [],
-      "siteEnergyOverrides": [
+      "siteEnergies": [
         {
           "siteId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f17",
           "particleId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f10",
+          "energyEv": 0.2
+        },
+        {
+          "siteId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f19",
+          "particleId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f12",
+          "energyEv": -0.4
+        },
+        {
+          "siteId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f19",
+          "particleId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f13",
+          "energyEv": 0
+        },
+        {
+          "siteId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f1d",
+          "particleId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f13",
+          "energyEv": 0
+        },
+        {
+          "siteId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f1d",
+          "particleId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f1a",
           "energyEv": 0.2
         }
       ],

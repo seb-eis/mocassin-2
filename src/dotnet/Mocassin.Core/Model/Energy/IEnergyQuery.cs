@@ -26,11 +26,6 @@ public interface IEnergyQuery
     public ImmutableArray<Cluster> Clusters { get; }
 
     /// <summary>
-    /// Gets the authored sparse site-energy sets.
-    /// </summary>
-    public ImmutableArray<SiteEnergySet> SiteEnergies { get; }
-
-    /// <summary>
     /// Finds the environment of one unstable site.
     /// </summary>
     /// <param name="siteId">The unstable-site identifier.</param>
@@ -44,10 +39,4 @@ public interface IEnergyQuery
     /// <returns>The matching cluster, or <see langword="null"/> when the identifier is unknown.</returns>
     public Cluster? FindCluster(ClusterId id);
 
-    /// <summary>
-    /// Finds the site-energy set of one reference site.
-    /// </summary>
-    /// <param name="siteId">The reference-site identifier.</param>
-    /// <returns>The matching set, or <see langword="null"/> when no entry is authored.</returns>
-    public SiteEnergySet? FindSiteEnergies(CellSiteId siteId);
 }

@@ -4,7 +4,7 @@
   "projectId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d9c00",
   "masterSeed": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
   "name": "Ceria temperature and doping sweep",
-  "description": "Ceria Ce4\u002B reduction by Ce3\u002B and oxygen-vacancy compensation across a temperature and doping sweep.",
+  "description": "Ceria Ce4+ reduction by Ce3+ and oxygen-vacancy compensation across a temperature and doping sweep.",
   "createdUtc": "2026-11-15T12:00:00.0000000Z",
   "modifiedUtc": "2026-11-15T12:00:00.0000000Z",
   "model": {
@@ -25,14 +25,14 @@
       },
       {
         "id": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d9c01",
-        "name": "Ce4\u002B",
+        "name": "Ce4+",
         "symbol": "Ce",
         "charge": 4,
         "isVacancy": false
       },
       {
         "id": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d9c02",
-        "name": "Ce3\u002B",
+        "name": "Ce3+",
         "symbol": "Ce",
         "charge": 3,
         "isVacancy": false
@@ -122,19 +122,19 @@
     "stateChanges": [
       {
         "id": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d8f21",
-        "name": "O -\u003E vacancy",
+        "name": "O -> vacancy",
         "donorParticleId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d8f10",
         "acceptorParticleId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d8f11"
       },
       {
         "id": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d8f22",
-        "name": "Vacancy -\u003E O",
+        "name": "Vacancy -> O",
         "donorParticleId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d8f11",
         "acceptorParticleId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d8f10"
       },
       {
         "id": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d8f23",
-        "name": "O -\u003E void",
+        "name": "O -> void",
         "donorParticleId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d8f10",
         "acceptorParticleId": "00000000-0000-0000-0000-000000000001"
       }
@@ -233,14 +233,14 @@
     "occupationExchanges": [
       {
         "id": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d9c05",
-        "name": "Ce4\u002B -\u003E Ce3\u002B",
+        "name": "Ce4+ -> Ce3+",
         "siteId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d9c04",
         "sourceParticleId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d9c01",
         "targetParticleId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d9c02"
       },
       {
         "id": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d9c06",
-        "name": "O2- -\u003E VO",
+        "name": "O2- -> VO",
         "siteId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d8f15",
         "sourceParticleId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d8f10",
         "targetParticleId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d8f11"
@@ -298,7 +298,7 @@
       "stablePairSets": [],
       "unstablePairSets": [],
       "groupSets": [],
-      "siteEnergyOverrides": [],
+      "siteEnergies": [],
       "transitionRuleSets": []
     }
   ],

@@ -96,8 +96,8 @@ internal static class ParameterizationAnalyzer
                 DiagnosticSeverity.Error,
                 string.Create(
                     CultureInfo.InvariantCulture,
-                    $"The dense site-energy background requires {siteValueLength} values, which exceeds the supported array length."),
-                new ModelPath("parameterization", templateId, "siteEnergyOverrides"),
+                    $"The dense site-energy table requires {siteValueLength} values, which exceeds the supported array length."),
+                new ModelPath("parameterization", templateId, "siteEnergies"),
                 ParameterizationDiagnosticCodes.HelpFor(ParameterizationDiagnosticCodes.LimitExceeded)));
             return new ParameterizationAnalysis(summary, bag.Sorted, null, null);
         }
@@ -113,7 +113,7 @@ internal static class ParameterizationAnalyzer
                 new double[(int)siteValueLength]);
         }
 
-        var walker = new ParameterizationEntryWalker(project, model, effectiveTemplate, bag, options.Quality, descriptors, targets);
+        var walker = new ParameterizationEntryWalker(model, effectiveTemplate, bag, options.Quality, descriptors, targets);
         walker.Run();
         if (template is not null)
         {

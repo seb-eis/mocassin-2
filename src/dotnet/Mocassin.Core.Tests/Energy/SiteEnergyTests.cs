@@ -1,10 +1,7 @@
 // SPDX-License-Identifier: MIT
 
-using System.Collections.Immutable;
 using Mocassin.Core.Diagnostics;
-using Mocassin.Core.Ids;
 using Mocassin.Core.Model;
-using Mocassin.Core.Model.Energy;
 using Mocassin.Core.Project;
 using Mocassin.Core.Tests.TestSupport;
 using Mocassin.Core.Units;
@@ -15,9 +12,10 @@ namespace Mocassin.Core.Tests.Energy;
 public sealed class SiteEnergyTests
 {
     [Fact]
-    public void ValidSiteEnergiesProduceNoSiteEnergyDiagnostics()
+    public void RetiredSiteEnergyEnmCodesAreNeverEmitted()
     {
-        var diagnostics = Validate(EnergyTestModels.CreateCombinedModel());
+        var diagnostics = ProjectValidator.Validate(
+            EnergyTestModels.CreateProject(EnergyTestModels.CreateCombinedModel()));
 
         Assert.DoesNotContain(
             diagnostics,
@@ -28,137 +26,65 @@ public sealed class SiteEnergyTests
     }
 
     [Fact]
-    public void UnknownReferencesDuplicateEntriesAndDuplicateSetsProduceEnm014()
+    public void ValidTemplateSiteEnergiesProduceNoPrmEnergyDiagnostics()
     {
-        var model = EnergyTestModels.CreateCombinedModel();
-        var unknownSite = model with
+        var template = ParameterizationTestModels.CreateEmptyTemplate() with
         {
             SiteEnergies =
             [
-                new SiteEnergySet(
-                    CellSiteId.New(),
-                    [new SiteEnergyEntry(EnergyTestModels.OxygenId, new EnergyEv(0.1))]),
+                new SiteEnergyValue(
+                    ParameterizationTestModels.SiteA,
+                    ParameterizationTestModels.ParticleA,
+                    new EnergyEv(0.25)),
+                new SiteEnergyValue(
+                    ParameterizationTestModels.SiteA,
+                    ParameterizationTestModels.ParticleB,
+                    new EnergyEv(0.0)),
             ],
         };
-        var unknownParticle = model with
-        {
-            SiteEnergies =
-            [
-                new SiteEnergySet(
-                    EnergyTestModels.OxygenSiteId,
-                    [new SiteEnergyEntry(ParticleId.New(), new EnergyEv(0.1))]),
-            ],
-        };
-        var duplicateEntry = model with
-        {
-            SiteEnergies =
-            [
-                new SiteEnergySet(
-                    EnergyTestModels.OxygenSiteId,
-                    [
-                        new SiteEnergyEntry(EnergyTestModels.OxygenId, new EnergyEv(0.1)),
-                        new SiteEnergyEntry(EnergyTestModels.OxygenId, new EnergyEv(0.2)),
-                    ]),
-            ],
-        };
-        var duplicateSet = model with
-        {
-            SiteEnergies =
-            [
-                new SiteEnergySet(EnergyTestModels.OxygenSiteId, []),
-                new SiteEnergySet(EnergyTestModels.OxygenSiteId, []),
-            ],
-        };
+        var diagnostics = ProjectValidator.Validate(ParameterizationTestModels.CreateProject(template));
 
-        Assert.Contains(Validate(unknownSite), Code(EnergyDiagnosticCodes.InvalidSiteEnergy));
-        Assert.Contains(Validate(unknownParticle), Code(EnergyDiagnosticCodes.InvalidSiteEnergy));
-        Assert.Contains(Validate(duplicateEntry), Code(EnergyDiagnosticCodes.InvalidSiteEnergy));
-        Assert.Contains(Validate(duplicateSet), Code(EnergyDiagnosticCodes.InvalidSiteEnergy));
+        Assert.Empty(diagnostics);
     }
 
     [Theory]
     [InlineData(-101.0)]
     [InlineData(101.0)]
-    public void OutOfRangeSiteEnergyProducesEnm015(double value)
+    public void OutOfRangeTemplateSiteEnergyProducesPrm004(double value)
     {
-        var model = EnergyTestModels.CreateCombinedModel() with
+        var template = ParameterizationTestModels.CreateEmptyTemplate() with
         {
             SiteEnergies =
             [
-                new SiteEnergySet(
-                    EnergyTestModels.OxygenSiteId,
-                    [new SiteEnergyEntry(EnergyTestModels.OxygenId, new EnergyEv(value))]),
-            ],
-        };
-
-        Assert.Contains(Validate(model), Code(EnergyDiagnosticCodes.SiteEnergyOutOfRange));
-    }
-
-    [Fact]
-    public void EntryDiagnosticsUseTheOwningSiteAndEntryProperty()
-    {
-        var model = EnergyTestModels.CreateCombinedModel() with
-        {
-            SiteEnergies =
-            [
-                new SiteEnergySet(
-                    EnergyTestModels.OxygenSiteId,
-                    [
-                        new SiteEnergyEntry(EnergyTestModels.OxygenId, new EnergyEv(0.1)),
-                        new SiteEnergyEntry(EnergyTestModels.OxygenId, new EnergyEv(0.2)),
-                    ]),
-            ],
-        };
-
-        var diagnostic = Assert.Single(Validate(model).Where(static item =>
-            item.Code == EnergyDiagnosticCodes.InvalidSiteEnergy
-            && item.Path?.Domain == "siteEnergyEntry"));
-
-        Assert.Equal(EnergyTestModels.OxygenSiteId.Value, diagnostic.Path!.ObjectId);
-        Assert.Equal($"entry:{EnergyTestModels.OxygenId.Value:D}", diagnostic.Path.Property);
-    }
-
-    [Fact]
-    public void RangeDiagnosticUsesTheOwningSiteAndEntryProperty()
-    {
-        var model = EnergyTestModels.CreateCombinedModel() with
-        {
-            SiteEnergies =
-            [
-                new SiteEnergySet(
-                    EnergyTestModels.OxygenSiteId,
-                    [new SiteEnergyEntry(EnergyTestModels.OxygenId, new EnergyEv(101))]),
-            ],
-        };
-
-        var diagnostic = Assert.Single(Validate(model).Where(static item =>
-            item.Code == EnergyDiagnosticCodes.SiteEnergyOutOfRange));
-
-        Assert.Equal(EnergyTestModels.OxygenSiteId.Value, diagnostic.Path!.ObjectId);
-        Assert.Equal($"entry:{EnergyTestModels.OxygenId.Value:D}", diagnostic.Path.Property);
-    }
-
-    [Fact]
-    public void ForbiddenOccupancyProducesEnm016Warning()
-    {
-        var model = EnergyTestModels.CreateCombinedModel() with
-        {
-            SiteEnergies =
-            [
-                new SiteEnergySet(
-                    EnergyTestModels.OxygenSiteId,
-                    [new SiteEnergyEntry(EnergyTestModels.CeriumId, new EnergyEv(0.1))]),
+                new SiteEnergyValue(
+                    ParameterizationTestModels.SiteA,
+                    ParameterizationTestModels.ParticleA,
+                    new EnergyEv(value)),
             ],
         };
 
         var diagnostic = Assert.Single(
-            Validate(model).Where(static diagnostic => diagnostic.Code == EnergyDiagnosticCodes.ForbiddenSiteEnergy));
+            ProjectValidator.Validate(ParameterizationTestModels.CreateProject(template)),
+            static item => item.Code == ParameterizationDiagnosticCodes.InvalidEnergy);
 
-        Assert.Equal(DiagnosticSeverity.Warning, diagnostic.Severity);
+        Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
+        Assert.Equal("parameterization", diagnostic.Path!.Domain);
+        Assert.Contains("siteEnergies", diagnostic.Path.Property, StringComparison.Ordinal);
     }
 
-    private static ImmutableArray<Diagnostic> Validate(ModelDefinition model) =>
-        ProjectValidator.Validate(EnergyTestModels.CreateProject(model));
+    [Fact]
+    public void ModelSiteEnergiesPropertyIsRejectedByProjectJson()
+    {
+        var json = ProjectJson.Serialize(
+            EnergyTestModels.CreateProject(EnergyTestModels.CreateCombinedModel()));
+        var node = System.Text.Json.Nodes.JsonNode.Parse(json)!.AsObject();
+        node["model"]!["siteEnergies"] = new System.Text.Json.Nodes.JsonArray(
+            new System.Text.Json.Nodes.JsonObject
+            {
+                ["siteId"] = EnergyTestModels.OxygenSiteId.Value.ToString("D"),
+                ["entries"] = new System.Text.Json.Nodes.JsonArray(),
+            });
 
-    private static Predicate<Diagnostic> Code(string code) => diagnostic => diagnostic.Code == code;
+        Assert.Throws<System.Text.Json.JsonException>(() => ProjectJson.Deserialize(node.ToJsonString()));
+    }
 }

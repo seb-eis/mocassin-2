@@ -93,7 +93,7 @@ public sealed class SiteEnergyAccessibilityTests
                     window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
                     HeadlessSession.Pump(window);
 
-                    Assert.Equal(0.25, SiteEnergyTable.Value(entry.Project, oSite.Id, oxygen), 10);
+                    Assert.Equal(0.25, SiteEnergyTable.Value(editor.SelectedTemplate, oSite.Id, oxygen), 10);
                     var namesAfter = control.GetVisualDescendants()
                         .OfType<TextBlock>()
                         .Select(AutomationProperties.GetName)

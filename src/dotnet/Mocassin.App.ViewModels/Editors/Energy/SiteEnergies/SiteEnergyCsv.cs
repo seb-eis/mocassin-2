@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Text;
 using Mocassin.Core.Diagnostics;
 using Mocassin.Core.Ids;
+using Mocassin.Core.Model;
 using Mocassin.Core.Model.Energy;
 using ProjectModel = Mocassin.Core.Project.Project;
 
@@ -30,12 +31,14 @@ internal sealed record SiteEnergyCsvResult(
 /// </summary>
 internal static class SiteEnergyCsv
 {
-    /// <summary>Formats the current table as a full snapshot.</summary>
+    /// <summary>Formats the selected template's site energies as a full snapshot.</summary>
     /// <param name="project">The project snapshot.</param>
+    /// <param name="template">The selected parameterization template.</param>
     /// <returns>The CSV text.</returns>
-    public static string Format(ProjectModel project)
+    public static string Format(ProjectModel project, ParameterizationTemplate template)
     {
         ArgumentNullException.ThrowIfNull(project);
+        ArgumentNullException.ThrowIfNull(template);
         var sites = project.Model.Structure.Sites.IsDefault ? [] : project.Model.Structure.Sites;
         var particles = SiteEnergyTable.UsedParticles(project);
         var particleById = (project.Model.Particles.IsDefault ? [] : project.Model.Particles)
@@ -62,7 +65,7 @@ internal static class SiteEnergyCsv
                     continue;
                 }
 
-                var value = SiteEnergyTable.Value(project, site.Id, particleId);
+                var value = SiteEnergyTable.Value(template, site.Id, particleId);
                 builder.Append(value.ToString("G", CultureInfo.InvariantCulture));
             }
 
@@ -126,7 +129,7 @@ internal static class SiteEnergyCsv
                     $"Unknown particle column '{header[column]}'.",
                     1,
                     column + 1,
-                    EnergyDiagnosticCodes.InvalidSiteEnergy);
+                    ParameterizationDiagnosticCodes.InvalidSiteEnergyTarget);
             }
 
             if (!seenColumns.Add(particleId))
@@ -135,7 +138,7 @@ internal static class SiteEnergyCsv
                     $"Duplicate particle column '{header[column]}'.",
                     1,
                     column + 1,
-                    EnergyDiagnosticCodes.InvalidSiteEnergy);
+                    ParameterizationDiagnosticCodes.InvalidSiteEnergyTarget);
             }
 
             particleColumns[column - 2] = particleId;
@@ -171,7 +174,7 @@ internal static class SiteEnergyCsv
                     $"Unknown site id '{row[0]}'.",
                     rowIndex + 1,
                     1,
-                    EnergyDiagnosticCodes.InvalidSiteEnergy);
+                    ParameterizationDiagnosticCodes.InvalidSiteEnergyTarget);
             }
 
             var siteId = CellSiteId.Create(siteGuid);
@@ -181,7 +184,7 @@ internal static class SiteEnergyCsv
                     "The CSV contains a site more than once.",
                     rowIndex + 1,
                     1,
-                    EnergyDiagnosticCodes.InvalidSiteEnergy);
+                    ParameterizationDiagnosticCodes.InvalidSiteEnergyTarget);
             }
 
             for (var column = 2; column < header.Count; column++)
@@ -203,7 +206,7 @@ internal static class SiteEnergyCsv
                         $"Cell '{textValue}' is not a finite invariant number.",
                         rowIndex + 1,
                         column + 1,
-                        EnergyDiagnosticCodes.SiteEnergyOutOfRange);
+                        ParameterizationDiagnosticCodes.InvalidEnergy);
                 }
 
                 if (value < EnergyLimits.MinEnergy.Value || value > EnergyLimits.MaxEnergy.Value)
@@ -212,7 +215,7 @@ internal static class SiteEnergyCsv
                         "Every site energy must be within -100..100 eV.",
                         rowIndex + 1,
                         column + 1,
-                        EnergyDiagnosticCodes.SiteEnergyOutOfRange);
+                        ParameterizationDiagnosticCodes.InvalidEnergy);
                 }
 
                 if (value == 0d)
@@ -227,7 +230,7 @@ internal static class SiteEnergyCsv
                         $"Particle '{header[column]}' cannot occupy site '{row[1]}'.",
                         rowIndex + 1,
                         column + 1,
-                        EnergyDiagnosticCodes.ForbiddenSiteEnergy);
+                        ParameterizationDiagnosticCodes.InvalidSiteEnergyTarget);
                 }
 
                 cells.Add(new SiteEnergyCellValue(siteId, particleId, value));
@@ -240,7 +243,7 @@ internal static class SiteEnergyCsv
                 "The CSV must contain every current site exactly once.",
                 1,
                 1,
-                EnergyDiagnosticCodes.InvalidSiteEnergy);
+                ParameterizationDiagnosticCodes.InvalidSiteEnergyTarget);
         }
 
         return new SiteEnergyCsvResult(true, cells.ToImmutable());

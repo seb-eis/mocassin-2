@@ -1500,24 +1500,6 @@ Mocassin.Core.Model.Energy.InteractionFilter.SiteBId.get -> Mocassin.Core.Ids.Ce
 Mocassin.Core.Model.Energy.InteractionFilter.SiteBId.init -> void
 Mocassin.Core.Model.Energy.InteractionFilter.Start.get -> Mocassin.Core.Units.LengthAngstrom
 Mocassin.Core.Model.Energy.InteractionFilter.Start.init -> void
-Mocassin.Core.Model.Energy.SiteEnergyEntry
-Mocassin.Core.Model.Energy.SiteEnergyEntry.<Clone>$() -> Mocassin.Core.Model.Energy.SiteEnergyEntry!
-Mocassin.Core.Model.Energy.SiteEnergyEntry.Deconstruct(out Mocassin.Core.Ids.ParticleId ParticleId, out Mocassin.Core.Units.EnergyEv Energy) -> void
-Mocassin.Core.Model.Energy.SiteEnergyEntry.Energy.get -> Mocassin.Core.Units.EnergyEv
-Mocassin.Core.Model.Energy.SiteEnergyEntry.Energy.init -> void
-Mocassin.Core.Model.Energy.SiteEnergyEntry.Equals(Mocassin.Core.Model.Energy.SiteEnergyEntry? other) -> bool
-Mocassin.Core.Model.Energy.SiteEnergyEntry.ParticleId.get -> Mocassin.Core.Ids.ParticleId
-Mocassin.Core.Model.Energy.SiteEnergyEntry.ParticleId.init -> void
-Mocassin.Core.Model.Energy.SiteEnergyEntry.SiteEnergyEntry(Mocassin.Core.Ids.ParticleId ParticleId, Mocassin.Core.Units.EnergyEv Energy) -> void
-Mocassin.Core.Model.Energy.SiteEnergySet
-Mocassin.Core.Model.Energy.SiteEnergySet.<Clone>$() -> Mocassin.Core.Model.Energy.SiteEnergySet!
-Mocassin.Core.Model.Energy.SiteEnergySet.Deconstruct(out Mocassin.Core.Ids.CellSiteId SiteId, out System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.Energy.SiteEnergyEntry!> Entries) -> void
-Mocassin.Core.Model.Energy.SiteEnergySet.Entries.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.Energy.SiteEnergyEntry!>
-Mocassin.Core.Model.Energy.SiteEnergySet.Entries.init -> void
-Mocassin.Core.Model.Energy.SiteEnergySet.Equals(Mocassin.Core.Model.Energy.SiteEnergySet? other) -> bool
-Mocassin.Core.Model.Energy.SiteEnergySet.SiteEnergySet(Mocassin.Core.Ids.CellSiteId SiteId, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.Energy.SiteEnergyEntry!> Entries) -> void
-Mocassin.Core.Model.Energy.SiteEnergySet.SiteId.get -> Mocassin.Core.Ids.CellSiteId
-Mocassin.Core.Model.Energy.SiteEnergySet.SiteId.init -> void
 Mocassin.Core.Model.Energy.StableEnvironment
 Mocassin.Core.Model.Energy.StableEnvironment.<Clone>$() -> Mocassin.Core.Model.Energy.StableEnvironment!
 Mocassin.Core.Model.Energy.StableEnvironment.Cutoff.get -> Mocassin.Core.Units.LengthAngstrom
@@ -1540,8 +1522,6 @@ Mocassin.Core.Model.Energy.UnstableEnvironment.SiteId.init -> void
 Mocassin.Core.Model.Energy.UnstableEnvironment.UnstableEnvironment(Mocassin.Core.Ids.CellSiteId SiteId, Mocassin.Core.Units.LengthAngstrom Cutoff, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.Energy.InteractionFilter!> Filters) -> void
 Mocassin.Core.Model.ModelDefinition.Clusters.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.Energy.Cluster!>
 Mocassin.Core.Model.ModelDefinition.Clusters.init -> void
-Mocassin.Core.Model.ModelDefinition.SiteEnergies.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.Energy.SiteEnergySet!>
-Mocassin.Core.Model.ModelDefinition.SiteEnergies.init -> void
 Mocassin.Core.Model.ModelDefinition.StableEnvironment.get -> Mocassin.Core.Model.Energy.StableEnvironment!
 Mocassin.Core.Model.ModelDefinition.StableEnvironment.init -> void
 Mocassin.Core.Model.ModelDefinition.UnstableEnvironments.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.Energy.UnstableEnvironment!>
@@ -1562,12 +1542,6 @@ override Mocassin.Core.Model.Energy.Cluster.ToString() -> string!
 override Mocassin.Core.Model.Energy.InteractionFilter.Equals(object? obj) -> bool
 override Mocassin.Core.Model.Energy.InteractionFilter.GetHashCode() -> int
 override Mocassin.Core.Model.Energy.InteractionFilter.ToString() -> string!
-override Mocassin.Core.Model.Energy.SiteEnergyEntry.Equals(object? obj) -> bool
-override Mocassin.Core.Model.Energy.SiteEnergyEntry.GetHashCode() -> int
-override Mocassin.Core.Model.Energy.SiteEnergyEntry.ToString() -> string!
-override Mocassin.Core.Model.Energy.SiteEnergySet.Equals(object? obj) -> bool
-override Mocassin.Core.Model.Energy.SiteEnergySet.GetHashCode() -> int
-override Mocassin.Core.Model.Energy.SiteEnergySet.ToString() -> string!
 override Mocassin.Core.Model.Energy.StableEnvironment.Equals(object? obj) -> bool
 override Mocassin.Core.Model.Energy.StableEnvironment.GetHashCode() -> int
 override Mocassin.Core.Model.Energy.StableEnvironment.ToString() -> string!
@@ -1580,10 +1554,6 @@ static Mocassin.Core.Model.Energy.EnergyLimits.MaxEnergy.get -> Mocassin.Core.Un
 static Mocassin.Core.Model.Energy.EnergyLimits.MinEnergy.get -> Mocassin.Core.Units.EnergyEv
 static Mocassin.Core.Model.Energy.InteractionFilter.operator !=(Mocassin.Core.Model.Energy.InteractionFilter? left, Mocassin.Core.Model.Energy.InteractionFilter? right) -> bool
 static Mocassin.Core.Model.Energy.InteractionFilter.operator ==(Mocassin.Core.Model.Energy.InteractionFilter? left, Mocassin.Core.Model.Energy.InteractionFilter? right) -> bool
-static Mocassin.Core.Model.Energy.SiteEnergyEntry.operator !=(Mocassin.Core.Model.Energy.SiteEnergyEntry? left, Mocassin.Core.Model.Energy.SiteEnergyEntry? right) -> bool
-static Mocassin.Core.Model.Energy.SiteEnergyEntry.operator ==(Mocassin.Core.Model.Energy.SiteEnergyEntry? left, Mocassin.Core.Model.Energy.SiteEnergyEntry? right) -> bool
-static Mocassin.Core.Model.Energy.SiteEnergySet.operator !=(Mocassin.Core.Model.Energy.SiteEnergySet? left, Mocassin.Core.Model.Energy.SiteEnergySet? right) -> bool
-static Mocassin.Core.Model.Energy.SiteEnergySet.operator ==(Mocassin.Core.Model.Energy.SiteEnergySet? left, Mocassin.Core.Model.Energy.SiteEnergySet? right) -> bool
 static Mocassin.Core.Model.Energy.StableEnvironment.Default.get -> Mocassin.Core.Model.Energy.StableEnvironment!
 static Mocassin.Core.Model.Energy.StableEnvironment.operator !=(Mocassin.Core.Model.Energy.StableEnvironment? left, Mocassin.Core.Model.Energy.StableEnvironment? right) -> bool
 static Mocassin.Core.Model.Energy.StableEnvironment.operator ==(Mocassin.Core.Model.Energy.StableEnvironment? left, Mocassin.Core.Model.Energy.StableEnvironment? right) -> bool
@@ -1615,14 +1585,11 @@ const Mocassin.Core.Diagnostics.EnergyDiagnosticCodes.SiteEnergyOutOfRange = "EN
 static Mocassin.Core.Diagnostics.EnergyDiagnosticCodes.HelpFor(string! code) -> string?
 Mocassin.Core.Editing.ProjectEditor.AddCluster(Mocassin.Core.Project.Project! project, Mocassin.Core.Model.Energy.Cluster! cluster) -> Mocassin.Core.Editing.ProjectEditResult!
 Mocassin.Core.Editing.ProjectEditor.AddUnstableEnvironment(Mocassin.Core.Project.Project! project, Mocassin.Core.Model.Energy.UnstableEnvironment! environment) -> Mocassin.Core.Editing.ProjectEditResult!
-Mocassin.Core.Editing.ProjectEditor.ClearSiteEnergies(Mocassin.Core.Project.Project! project, Mocassin.Core.Ids.CellSiteId siteId) -> Mocassin.Core.Editing.ProjectEditResult!
 Mocassin.Core.Editing.ProjectEditor.RebaseEnergyReferences(Mocassin.Core.Project.Project! project, Mocassin.Core.Ids.CellSiteId oldId, Mocassin.Core.Ids.CellSiteId newId) -> Mocassin.Core.Editing.ProjectEditResult!
 Mocassin.Core.Editing.ProjectEditor.RemoveCellSiteAndEnergyReferences(Mocassin.Core.Project.Project! project, Mocassin.Core.Ids.CellSiteId id) -> Mocassin.Core.Editing.ProjectEditResult!
 Mocassin.Core.Editing.ProjectEditor.RemoveCluster(Mocassin.Core.Project.Project! project, Mocassin.Core.Ids.ClusterId id) -> Mocassin.Core.Editing.ProjectEditResult!
 Mocassin.Core.Editing.ProjectEditor.RemoveUnstableEnvironment(Mocassin.Core.Project.Project! project, Mocassin.Core.Ids.CellSiteId siteId) -> Mocassin.Core.Editing.ProjectEditResult!
 Mocassin.Core.Editing.ProjectEditor.SetClusterOffsets(Mocassin.Core.Project.Project! project, Mocassin.Core.Ids.ClusterId id, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Geometry.Fractional3> offsetVectors) -> Mocassin.Core.Editing.ProjectEditResult!
-Mocassin.Core.Editing.ProjectEditor.SetSiteEnergies(Mocassin.Core.Project.Project! project, Mocassin.Core.Model.Energy.SiteEnergySet! siteEnergies) -> Mocassin.Core.Editing.ProjectEditResult!
-Mocassin.Core.Editing.ProjectEditor.ReplaceSiteEnergies(Mocassin.Core.Project.Project! project, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.Energy.SiteEnergySet!> siteEnergies) -> Mocassin.Core.Editing.ProjectEditResult!
 Mocassin.Core.Editing.ProjectEditor.SetStableEnvironment(Mocassin.Core.Project.Project! project, Mocassin.Core.Model.Energy.StableEnvironment! environment) -> Mocassin.Core.Editing.ProjectEditResult!
 Mocassin.Core.Editing.ProjectEditor.SetStableEnvironmentCutoff(Mocassin.Core.Project.Project! project, Mocassin.Core.Units.LengthAngstrom cutoff) -> Mocassin.Core.Editing.ProjectEditResult!
 Mocassin.Core.Editing.ProjectEditor.SetStableEnvironmentFilters(Mocassin.Core.Project.Project! project, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.Energy.InteractionFilter!> filters) -> Mocassin.Core.Editing.ProjectEditResult!
@@ -1632,15 +1599,11 @@ Mocassin.Core.Model.Energy.IEnergyQuery
 Mocassin.Core.Model.Energy.IEnergyQuery.Clusters.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.Energy.Cluster!>
 Mocassin.Core.Model.Energy.IEnergyQuery.FindCluster(Mocassin.Core.Ids.ClusterId id) -> Mocassin.Core.Model.Energy.Cluster?
 Mocassin.Core.Model.Energy.IEnergyQuery.FindEnvironment(Mocassin.Core.Ids.CellSiteId siteId) -> Mocassin.Core.Model.Energy.UnstableEnvironment?
-Mocassin.Core.Model.Energy.IEnergyQuery.FindSiteEnergies(Mocassin.Core.Ids.CellSiteId siteId) -> Mocassin.Core.Model.Energy.SiteEnergySet?
-Mocassin.Core.Model.Energy.IEnergyQuery.SiteEnergies.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.Energy.SiteEnergySet!>
 Mocassin.Core.Model.Energy.IEnergyQuery.StableEnvironment.get -> Mocassin.Core.Model.Energy.StableEnvironment!
 Mocassin.Core.Model.Energy.IEnergyQuery.UnstableEnvironments.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.Energy.UnstableEnvironment!>
 Mocassin.Core.Project.Project.Clusters.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.Energy.Cluster!>
 Mocassin.Core.Project.Project.FindCluster(Mocassin.Core.Ids.ClusterId id) -> Mocassin.Core.Model.Energy.Cluster?
 Mocassin.Core.Project.Project.FindEnvironment(Mocassin.Core.Ids.CellSiteId siteId) -> Mocassin.Core.Model.Energy.UnstableEnvironment?
-Mocassin.Core.Project.Project.FindSiteEnergies(Mocassin.Core.Ids.CellSiteId siteId) -> Mocassin.Core.Model.Energy.SiteEnergySet?
-Mocassin.Core.Project.Project.SiteEnergies.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.Energy.SiteEnergySet!>
 Mocassin.Core.Project.Project.StableEnvironment.get -> Mocassin.Core.Model.Energy.StableEnvironment!
 Mocassin.Core.Project.Project.UnstableEnvironments.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.Energy.UnstableEnvironment!>
 Mocassin.Core.Diagnostics.LatticeDiagnosticCodes
@@ -1969,9 +1932,9 @@ Mocassin.Core.Model.PairEnergySet.PartnerSiteId.init -> void
 Mocassin.Core.Model.ParameterizationLimits
 Mocassin.Core.Model.ParameterizationTemplate.GroupSets.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.GroupEnergySet!>
 Mocassin.Core.Model.ParameterizationTemplate.GroupSets.init -> void
-Mocassin.Core.Model.ParameterizationTemplate.ParameterizationTemplate(Mocassin.Core.Ids.ParameterizationId id, string! name, string! modelSignature, System.DateTimeOffset createdUtc, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.PairEnergySet!> stablePairSets = default(System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.PairEnergySet!>), System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.PairEnergySet!> unstablePairSets = default(System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.PairEnergySet!>), System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.GroupEnergySet!> groupSets = default(System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.GroupEnergySet!>), System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.SiteEnergyOverride!> siteEnergyOverrides = default(System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.SiteEnergyOverride!>), System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.TransitionRuleSet!> transitionRuleSets = default(System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.TransitionRuleSet!>)) -> void
-Mocassin.Core.Model.ParameterizationTemplate.SiteEnergyOverrides.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.SiteEnergyOverride!>
-Mocassin.Core.Model.ParameterizationTemplate.SiteEnergyOverrides.init -> void
+Mocassin.Core.Model.ParameterizationTemplate.ParameterizationTemplate(Mocassin.Core.Ids.ParameterizationId id, string! name, string! modelSignature, System.DateTimeOffset createdUtc, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.PairEnergySet!> stablePairSets = default(System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.PairEnergySet!>), System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.PairEnergySet!> unstablePairSets = default(System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.PairEnergySet!>), System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.GroupEnergySet!> groupSets = default(System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.GroupEnergySet!>), System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.SiteEnergyValue!> siteEnergies = default(System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.SiteEnergyValue!>), System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.TransitionRuleSet!> transitionRuleSets = default(System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.TransitionRuleSet!>)) -> void
+Mocassin.Core.Model.ParameterizationTemplate.SiteEnergies.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.SiteEnergyValue!>
+Mocassin.Core.Model.ParameterizationTemplate.SiteEnergies.init -> void
 Mocassin.Core.Model.ParameterizationTemplate.StablePairSets.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.PairEnergySet!>
 Mocassin.Core.Model.ParameterizationTemplate.StablePairSets.init -> void
 Mocassin.Core.Model.ParameterizationTemplate.TransitionRuleSets.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.TransitionRuleSet!>
@@ -1987,17 +1950,17 @@ Mocassin.Core.Model.RuleFrequencyEntry.Frequency.init -> void
 Mocassin.Core.Model.RuleFrequencyEntry.RuleFrequencyEntry(string! RuleGeometryId, Mocassin.Core.Units.FrequencyHz Frequency) -> void
 Mocassin.Core.Model.RuleFrequencyEntry.RuleGeometryId.get -> string!
 Mocassin.Core.Model.RuleFrequencyEntry.RuleGeometryId.init -> void
-Mocassin.Core.Model.SiteEnergyOverride
-Mocassin.Core.Model.SiteEnergyOverride.<Clone>$() -> Mocassin.Core.Model.SiteEnergyOverride!
-Mocassin.Core.Model.SiteEnergyOverride.Deconstruct(out Mocassin.Core.Ids.CellSiteId SiteId, out Mocassin.Core.Ids.ParticleId ParticleId, out Mocassin.Core.Units.EnergyEv Energy) -> void
-Mocassin.Core.Model.SiteEnergyOverride.Energy.get -> Mocassin.Core.Units.EnergyEv
-Mocassin.Core.Model.SiteEnergyOverride.Energy.init -> void
-Mocassin.Core.Model.SiteEnergyOverride.Equals(Mocassin.Core.Model.SiteEnergyOverride? other) -> bool
-Mocassin.Core.Model.SiteEnergyOverride.ParticleId.get -> Mocassin.Core.Ids.ParticleId
-Mocassin.Core.Model.SiteEnergyOverride.ParticleId.init -> void
-Mocassin.Core.Model.SiteEnergyOverride.SiteEnergyOverride(Mocassin.Core.Ids.CellSiteId SiteId, Mocassin.Core.Ids.ParticleId ParticleId, Mocassin.Core.Units.EnergyEv Energy) -> void
-Mocassin.Core.Model.SiteEnergyOverride.SiteId.get -> Mocassin.Core.Ids.CellSiteId
-Mocassin.Core.Model.SiteEnergyOverride.SiteId.init -> void
+Mocassin.Core.Model.SiteEnergyValue
+Mocassin.Core.Model.SiteEnergyValue.<Clone>$() -> Mocassin.Core.Model.SiteEnergyValue!
+Mocassin.Core.Model.SiteEnergyValue.Deconstruct(out Mocassin.Core.Ids.CellSiteId SiteId, out Mocassin.Core.Ids.ParticleId ParticleId, out Mocassin.Core.Units.EnergyEv Energy) -> void
+Mocassin.Core.Model.SiteEnergyValue.Energy.get -> Mocassin.Core.Units.EnergyEv
+Mocassin.Core.Model.SiteEnergyValue.Energy.init -> void
+Mocassin.Core.Model.SiteEnergyValue.Equals(Mocassin.Core.Model.SiteEnergyValue? other) -> bool
+Mocassin.Core.Model.SiteEnergyValue.ParticleId.get -> Mocassin.Core.Ids.ParticleId
+Mocassin.Core.Model.SiteEnergyValue.ParticleId.init -> void
+Mocassin.Core.Model.SiteEnergyValue.SiteEnergyValue(Mocassin.Core.Ids.CellSiteId SiteId, Mocassin.Core.Ids.ParticleId ParticleId, Mocassin.Core.Units.EnergyEv Energy) -> void
+Mocassin.Core.Model.SiteEnergyValue.SiteId.get -> Mocassin.Core.Ids.CellSiteId
+Mocassin.Core.Model.SiteEnergyValue.SiteId.init -> void
 Mocassin.Core.Model.TransitionRuleSet
 Mocassin.Core.Model.TransitionRuleSet.<Clone>$() -> Mocassin.Core.Model.TransitionRuleSet!
 Mocassin.Core.Model.TransitionRuleSet.Equals(Mocassin.Core.Model.TransitionRuleSet? other) -> bool
@@ -2029,7 +1992,7 @@ const Mocassin.Core.Model.ParameterizationLimits.MaxAppliedValueBytes = 21474836
 const Mocassin.Core.Model.ParameterizationLimits.PairEntriesPerSet = 4096 -> int
 const Mocassin.Core.Model.ParameterizationLimits.PairSetsPerTemplate = 100000 -> int
 const Mocassin.Core.Model.ParameterizationLimits.RuleEntriesPerSet = 1000000 -> int
-const Mocassin.Core.Model.ParameterizationLimits.SiteOverridesPerTemplate = 1000000 -> int
+const Mocassin.Core.Model.ParameterizationLimits.SiteEnergiesPerTemplate = 1000000 -> int
 const Mocassin.Core.Model.ParameterizationLimits.StableIdLength = 64 -> int
 const Mocassin.Core.Model.ParameterizationLimits.TemplateNameLength = 200 -> int
 const Mocassin.Core.Model.ParameterizationLimits.TemplatesPerProject = 256 -> int
@@ -2053,9 +2016,9 @@ override Mocassin.Core.Model.PairEnergySet.ToString() -> string!
 override Mocassin.Core.Model.RuleFrequencyEntry.Equals(object? obj) -> bool
 override Mocassin.Core.Model.RuleFrequencyEntry.GetHashCode() -> int
 override Mocassin.Core.Model.RuleFrequencyEntry.ToString() -> string!
-override Mocassin.Core.Model.SiteEnergyOverride.Equals(object? obj) -> bool
-override Mocassin.Core.Model.SiteEnergyOverride.GetHashCode() -> int
-override Mocassin.Core.Model.SiteEnergyOverride.ToString() -> string!
+override Mocassin.Core.Model.SiteEnergyValue.Equals(object? obj) -> bool
+override Mocassin.Core.Model.SiteEnergyValue.GetHashCode() -> int
+override Mocassin.Core.Model.SiteEnergyValue.ToString() -> string!
 override Mocassin.Core.Model.TransitionRuleSet.Equals(object? obj) -> bool
 override Mocassin.Core.Model.TransitionRuleSet.GetHashCode() -> int
 override Mocassin.Core.Model.TransitionRuleSet.ToString() -> string!
@@ -2067,12 +2030,12 @@ static Mocassin.Core.Editing.ParameterizationTemplateEditor.ClearGroupEnergy(Moc
 static Mocassin.Core.Editing.ParameterizationTemplateEditor.ClearPairEnergy(Mocassin.Core.Model.ParameterizationTemplate! template, string! energyId, Mocassin.Core.Ids.ParticleId centerParticleId, Mocassin.Core.Ids.ParticleId partnerParticleId) -> Mocassin.Core.Editing.ParameterizationTemplateEditResult!
 static Mocassin.Core.Editing.ParameterizationTemplateEditor.ClearRuleFrequency(Mocassin.Core.Model.ParameterizationTemplate! template, Mocassin.Core.Model.Transitions.TransitionKind transitionKind, System.Guid transitionId, string! ruleGeometryId) -> Mocassin.Core.Editing.ParameterizationTemplateEditResult!
 static Mocassin.Core.Editing.ParameterizationTemplateEditor.ClearValues(Mocassin.Core.Model.ParameterizationTemplate! template) -> Mocassin.Core.Editing.ParameterizationTemplateEditResult!
-static Mocassin.Core.Editing.ParameterizationTemplateEditor.RemoveSiteEnergyOverride(Mocassin.Core.Model.ParameterizationTemplate! template, Mocassin.Core.Ids.CellSiteId siteId, Mocassin.Core.Ids.ParticleId particleId) -> Mocassin.Core.Editing.ParameterizationTemplateEditResult!
+static Mocassin.Core.Editing.ParameterizationTemplateEditor.ClearSiteEnergy(Mocassin.Core.Model.ParameterizationTemplate! template, Mocassin.Core.Ids.CellSiteId siteId, Mocassin.Core.Ids.ParticleId particleId) -> Mocassin.Core.Editing.ParameterizationTemplateEditResult!
 static Mocassin.Core.Editing.ParameterizationTemplateEditor.Rename(Mocassin.Core.Model.ParameterizationTemplate! template, string! name) -> Mocassin.Core.Editing.ParameterizationTemplateEditResult!
 static Mocassin.Core.Editing.ParameterizationTemplateEditor.SetGroupEnergy(Mocassin.Core.Model.ParameterizationTemplate! template, string! clusterEnergyId, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Ids.ParticleId> occupationParticleIds, Mocassin.Core.Units.EnergyEv energy) -> Mocassin.Core.Editing.ParameterizationTemplateEditResult!
 static Mocassin.Core.Editing.ParameterizationTemplateEditor.SetPairEnergy(Mocassin.Core.Model.ParameterizationTemplate! template, string! energyId, Mocassin.Core.Ids.ParticleId centerParticleId, Mocassin.Core.Ids.ParticleId partnerParticleId, Mocassin.Core.Units.EnergyEv energy) -> Mocassin.Core.Editing.ParameterizationTemplateEditResult!
 static Mocassin.Core.Editing.ParameterizationTemplateEditor.SetRuleFrequency(Mocassin.Core.Model.ParameterizationTemplate! template, Mocassin.Core.Model.Transitions.TransitionKind transitionKind, System.Guid transitionId, string! ruleGeometryId, Mocassin.Core.Units.FrequencyHz frequency) -> Mocassin.Core.Editing.ParameterizationTemplateEditResult!
-static Mocassin.Core.Editing.ParameterizationTemplateEditor.SetSiteEnergyOverride(Mocassin.Core.Model.ParameterizationTemplate! template, Mocassin.Core.Ids.CellSiteId siteId, Mocassin.Core.Ids.ParticleId particleId, Mocassin.Core.Units.EnergyEv energy) -> Mocassin.Core.Editing.ParameterizationTemplateEditResult!
+static Mocassin.Core.Editing.ParameterizationTemplateEditor.SetSiteEnergy(Mocassin.Core.Model.ParameterizationTemplate! template, Mocassin.Core.Ids.CellSiteId siteId, Mocassin.Core.Ids.ParticleId particleId, Mocassin.Core.Units.EnergyEv energy) -> Mocassin.Core.Editing.ParameterizationTemplateEditResult!
 static Mocassin.Core.Model.GroupEnergyEntry.operator !=(Mocassin.Core.Model.GroupEnergyEntry? left, Mocassin.Core.Model.GroupEnergyEntry? right) -> bool
 static Mocassin.Core.Model.GroupEnergyEntry.operator ==(Mocassin.Core.Model.GroupEnergyEntry? left, Mocassin.Core.Model.GroupEnergyEntry? right) -> bool
 static Mocassin.Core.Model.GroupEnergySet.operator !=(Mocassin.Core.Model.GroupEnergySet? left, Mocassin.Core.Model.GroupEnergySet? right) -> bool
@@ -2083,8 +2046,8 @@ static Mocassin.Core.Model.PairEnergySet.operator !=(Mocassin.Core.Model.PairEne
 static Mocassin.Core.Model.PairEnergySet.operator ==(Mocassin.Core.Model.PairEnergySet? left, Mocassin.Core.Model.PairEnergySet? right) -> bool
 static Mocassin.Core.Model.RuleFrequencyEntry.operator !=(Mocassin.Core.Model.RuleFrequencyEntry? left, Mocassin.Core.Model.RuleFrequencyEntry? right) -> bool
 static Mocassin.Core.Model.RuleFrequencyEntry.operator ==(Mocassin.Core.Model.RuleFrequencyEntry? left, Mocassin.Core.Model.RuleFrequencyEntry? right) -> bool
-static Mocassin.Core.Model.SiteEnergyOverride.operator !=(Mocassin.Core.Model.SiteEnergyOverride? left, Mocassin.Core.Model.SiteEnergyOverride? right) -> bool
-static Mocassin.Core.Model.SiteEnergyOverride.operator ==(Mocassin.Core.Model.SiteEnergyOverride? left, Mocassin.Core.Model.SiteEnergyOverride? right) -> bool
+static Mocassin.Core.Model.SiteEnergyValue.operator !=(Mocassin.Core.Model.SiteEnergyValue? left, Mocassin.Core.Model.SiteEnergyValue? right) -> bool
+static Mocassin.Core.Model.SiteEnergyValue.operator ==(Mocassin.Core.Model.SiteEnergyValue? left, Mocassin.Core.Model.SiteEnergyValue? right) -> bool
 static Mocassin.Core.Model.TransitionRuleSet.operator !=(Mocassin.Core.Model.TransitionRuleSet? left, Mocassin.Core.Model.TransitionRuleSet? right) -> bool
 static Mocassin.Core.Model.TransitionRuleSet.operator ==(Mocassin.Core.Model.TransitionRuleSet? left, Mocassin.Core.Model.TransitionRuleSet? right) -> bool
 Mocassin.Core.Ids.JobCollectionId

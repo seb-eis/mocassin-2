@@ -89,19 +89,19 @@
     "stateChanges": [
       {
         "id": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d8f21",
-        "name": "O -\u003E vacancy",
+        "name": "O -> vacancy",
         "donorParticleId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d8f10",
         "acceptorParticleId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d8f11"
       },
       {
         "id": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d8f22",
-        "name": "Vacancy -\u003E O",
+        "name": "Vacancy -> O",
         "donorParticleId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d8f11",
         "acceptorParticleId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d8f10"
       },
       {
         "id": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d8f23",
-        "name": "O -\u003E void",
+        "name": "O -> void",
         "donorParticleId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d8f10",
         "acceptorParticleId": "00000000-0000-0000-0000-000000000001"
       }
@@ -258,33 +258,37 @@
           ]
         ]
       }
-    ],
-    "siteEnergies": [
-      {
-        "siteId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d8f15",
-        "entries": [
-          {
-            "particleId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d8f10",
-            "energyEv": -0.5
-          },
-          {
-            "particleId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d8f11",
-            "energyEv": 0
-          }
-        ]
-      },
-      {
-        "siteId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d8f17",
-        "entries": [
-          {
-            "particleId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d8f10",
-            "energyEv": 0.1
-          }
-        ]
-      }
     ]
   },
-  "parameterizations": [],
+  "parameterizations": [
+    {
+      "id": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5e94",
+      "name": "Energy populated parameters",
+      "modelSignature": "7a49a77e20e93c44fbd1abf42fc371759c14931823e37e6ae10cfdbc06f8960d",
+      "createdUtc": "2026-11-09T12:00:00Z",
+      "stablePairSets": [],
+      "unstablePairSets": [],
+      "groupSets": [],
+      "siteEnergies": [
+        {
+          "siteId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d8f15",
+          "particleId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d8f10",
+          "energyEv": -0.5
+        },
+        {
+          "siteId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d8f15",
+          "particleId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d8f11",
+          "energyEv": 0
+        },
+        {
+          "siteId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d8f17",
+          "particleId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d8f10",
+          "energyEv": 0.1
+        }
+      ],
+      "transitionRuleSets": []
+    }
+  ],
   "jobTemplates": [],
   "buildTemplates": [],
   "viewSettings": {

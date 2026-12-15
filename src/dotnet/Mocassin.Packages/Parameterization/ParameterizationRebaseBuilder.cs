@@ -116,7 +116,7 @@ internal static class ParameterizationRebaseBuilder
         var matchedRequired = 0;
         foreach (var matched in comparison.Matched)
         {
-            if (matched.Target.Key.Kind != ParameterizationValueKind.SiteEnergyOverride)
+            if (matched.Target.Key.Kind != ParameterizationValueKind.SiteEnergy)
             {
                 matchedRequired++;
             }
@@ -243,14 +243,14 @@ internal static class ParameterizationRebaseBuilder
         var unstablePairs = BuildPairSets(headers.UnstablePairSets, copies, ParameterizationValueKind.UnstablePair);
         var groups = BuildGroupSets(headers.GroupSets, copies);
         var rules = BuildRuleSets(headers.TransitionRuleSets, copies);
-        var overrides = BuildSiteOverrides(copies);
+        var siteEnergies = BuildSiteEnergies(copies);
         return headers with
         {
             StablePairSets = stablePairs,
             UnstablePairSets = unstablePairs,
             GroupSets = groups,
             TransitionRuleSets = rules,
-            SiteEnergyOverrides = overrides,
+            SiteEnergies = siteEnergies,
         };
     }
 
@@ -333,11 +333,11 @@ internal static class ParameterizationRebaseBuilder
                 .OrderBy(static entry => entry.RuleGeometryId, StringComparer.Ordinal),
         ];
 
-    private static ImmutableArray<SiteEnergyOverride> BuildSiteOverrides(IEnumerable<CopiedValue> copies) =>
+    private static ImmutableArray<SiteEnergyValue> BuildSiteEnergies(IEnumerable<CopiedValue> copies) =>
         [
             .. copies
-                .Where(static copy => copy.Target.Key.Kind == ParameterizationValueKind.SiteEnergyOverride)
-                .Select(copy => new SiteEnergyOverride(
+                .Where(static copy => copy.Target.Key.Kind == ParameterizationValueKind.SiteEnergy)
+                .Select(copy => new SiteEnergyValue(
                     copy.Target.Key.SiteId!.Value,
                     copy.Target.Key.ParticleId!.Value,
                     new EnergyEv(copy.Source.Value!.Value)))

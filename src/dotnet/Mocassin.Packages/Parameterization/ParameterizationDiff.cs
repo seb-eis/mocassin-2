@@ -25,8 +25,8 @@ public enum ParameterizationValueKind
     /// <summary>An absolute attempt frequency of one compiled rule.</summary>
     RuleFrequency = 3,
 
-    /// <summary>A site-energy override.</summary>
-    SiteEnergyOverride = 4,
+    /// <summary>A template site-energy value.</summary>
+    SiteEnergy = 4,
 }
 
 /// <summary>
@@ -40,8 +40,8 @@ public enum ParameterizationValueKind
 /// The canonical entry key: particle IDs for a pair, comma-joined occupation particle IDs for a group, or the
 /// rule geometry identifier for a rule frequency.
 /// </param>
-/// <param name="SiteId">The reference site for a site-energy override; otherwise <see langword="null"/>.</param>
-/// <param name="ParticleId">The occupying particle for a site-energy override; otherwise <see langword="null"/>.</param>
+/// <param name="SiteId">The reference site for a site-energy value; otherwise <see langword="null"/>.</param>
+/// <param name="ParticleId">The occupying particle for a site-energy value; otherwise <see langword="null"/>.</param>
 public sealed record ParameterizationValueKey(
     ParameterizationValueKind Kind,
     string? SetId,

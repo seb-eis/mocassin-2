@@ -16,7 +16,7 @@
     "particles": [
       {
         "id": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f00",
-        "name": "Ce4\u002B",
+        "name": "Ce4+",
         "symbol": "Ce",
         "charge": 4,
         "isVacancy": false
@@ -152,24 +152,32 @@
           ]
         ]
       }
-    ],
-    "siteEnergies": [
-      {
-        "siteId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f06",
-        "entries": [
-          {
-            "particleId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f01",
-            "energyEv": -0.5
-          },
-          {
-            "particleId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f02",
-            "energyEv": 0
-          }
-        ]
-      }
     ]
   },
-  "parameterizations": [],
+  "parameterizations": [
+    {
+      "id": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5e90",
+      "name": "Ceria parameters",
+      "modelSignature": "a9e0a45aec33294202b59fdb17c82335121d292ca96f579c479b85898cd0d113",
+      "createdUtc": "2026-11-09T12:00:00Z",
+      "stablePairSets": [],
+      "unstablePairSets": [],
+      "groupSets": [],
+      "siteEnergies": [
+        {
+          "siteId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f06",
+          "particleId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f01",
+          "energyEv": -0.5
+        },
+        {
+          "siteId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f06",
+          "particleId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f02",
+          "energyEv": 0
+        }
+      ],
+      "transitionRuleSets": []
+    }
+  ],
   "jobTemplates": [],
   "buildTemplates": [],
   "viewSettings": {

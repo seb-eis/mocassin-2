@@ -13,8 +13,9 @@ namespace Mocassin.Core.Model;
 /// A versioned set of numerical values that parameterizes a compiled model.
 /// </summary>
 /// <remarks>
-/// Templates are sparse: a missing pair or group value means zero electronvolt, a missing rule frequency
-/// means the compiled default, and a missing site-energy override means the authored model background.
+/// Templates are sparse: a missing pair, group, or site-energy value means zero electronvolt, and a missing
+/// rule frequency means the compiled default. Site energies are template-owned values, not overrides over a
+/// model background.
 /// Canonical ordering and signed-zero normalization are applied by the project serializer at write time, so
 /// record copies made through <c>with</c> cannot bypass them.
 /// </remarks>
@@ -30,7 +31,7 @@ public sealed record ParameterizationTemplate
     /// <param name="stablePairSets">Stable-site pair-energy sets.</param>
     /// <param name="unstablePairSets">Unstable-site pair-energy sets.</param>
     /// <param name="groupSets">Cluster/group-energy sets.</param>
-    /// <param name="siteEnergyOverrides">Site-energy overrides.</param>
+    /// <param name="siteEnergies">Template-owned sparse site-energy values.</param>
     /// <param name="transitionRuleSets">Kinetic transition rule-frequency sets.</param>
     [JsonConstructor]
     public ParameterizationTemplate(
@@ -41,7 +42,7 @@ public sealed record ParameterizationTemplate
         ImmutableArray<PairEnergySet> stablePairSets = default,
         ImmutableArray<PairEnergySet> unstablePairSets = default,
         ImmutableArray<GroupEnergySet> groupSets = default,
-        ImmutableArray<SiteEnergyOverride> siteEnergyOverrides = default,
+        ImmutableArray<SiteEnergyValue> siteEnergies = default,
         ImmutableArray<TransitionRuleSet> transitionRuleSets = default)
     {
         Id = id;
@@ -51,7 +52,7 @@ public sealed record ParameterizationTemplate
         StablePairSets = stablePairSets.IsDefault ? [] : stablePairSets;
         UnstablePairSets = unstablePairSets.IsDefault ? [] : unstablePairSets;
         GroupSets = groupSets.IsDefault ? [] : groupSets;
-        SiteEnergyOverrides = siteEnergyOverrides.IsDefault ? [] : siteEnergyOverrides;
+        SiteEnergies = siteEnergies.IsDefault ? [] : siteEnergies;
         TransitionRuleSets = transitionRuleSets.IsDefault ? [] : transitionRuleSets;
     }
 
@@ -92,9 +93,9 @@ public sealed record ParameterizationTemplate
     public ImmutableArray<GroupEnergySet> GroupSets { get; init; }
 
     /// <summary>
-    /// Gets the site-energy overrides.
+    /// Gets the template-owned sparse site-energy values.
     /// </summary>
-    public ImmutableArray<SiteEnergyOverride> SiteEnergyOverrides { get; init; }
+    public ImmutableArray<SiteEnergyValue> SiteEnergies { get; init; }
 
     /// <summary>
     /// Gets the kinetic transition rule-frequency sets.
@@ -255,12 +256,12 @@ public sealed record GroupEnergyEntry
 }
 
 /// <summary>
-/// One site-energy override. The stable key is the site/particle pair.
+/// One template-owned site-energy value. The stable key is the site/particle pair.
 /// </summary>
 /// <param name="SiteId">The reference site.</param>
 /// <param name="ParticleId">The particle occupying the site.</param>
 /// <param name="Energy">The site energy in electronvolt.</param>
-public sealed record SiteEnergyOverride(
+public sealed record SiteEnergyValue(
     CellSiteId SiteId,
     ParticleId ParticleId,
     [property: JsonPropertyName("energyEv")] EnergyEv Energy);
@@ -317,8 +318,7 @@ public sealed record RuleFrequencyEntry(
 /// </summary>
 /// <remarks>
 /// The default template is never persisted. It carries the reserved empty <see cref="ParameterizationId"/>,
-/// has no set headers or values, and therefore applies the compiled defaults and the authored site-energy
-/// background. <c>ProjectValidator</c> rejects a persisted template with the empty identifier as <c>PRM014</c>.
+/// has no set headers or values, and therefore applies the compiled defaults and all-zero site energies. <c>ProjectValidator</c> rejects a persisted template with the empty identifier as <c>PRM014</c>.
 /// </remarks>
 public static class ParameterizationTemplateDefaults
 {

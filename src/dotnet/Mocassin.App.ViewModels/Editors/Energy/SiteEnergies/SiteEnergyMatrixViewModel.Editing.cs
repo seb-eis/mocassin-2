@@ -60,25 +60,22 @@ internal sealed partial class SiteEnergyMatrixViewModel
             return MatrixEditResult.Rejected("Site energy must be finite and within -100..100 eV.");
         }
 
-        var table = SiteEnergyTable.SetCell(project, site.Id, particle, value);
+        var selectedTemplate = template!;
+        var table = SiteEnergyTable.SetCell(project, selectedTemplate, site.Id, particle, value);
         if (!table.IsSuccess)
         {
             return MatrixEditResult.Rejected(table.Error ?? "The site energy was refused.");
         }
 
-        var replacement = table.Sets.FirstOrDefault(set => set.SiteId == site.Id);
+        var replacement = selectedTemplate with { SiteEnergies = table.Entries };
         pendingLocalSiteId = site.Id.Value;
         pendingLocalParticleId = particle;
         EditApplyResult result;
         try
         {
-            result = replacement is null
-                ? coordinator.Apply(
-                    "Clear site energy",
-                    (editor, candidate) => editor.ClearSiteEnergies(candidate, site.Id))
-                : coordinator.Apply(
-                    "Set site energy",
-                    (editor, candidate) => editor.SetSiteEnergies(candidate, replacement));
+            result = coordinator.Apply(
+                "Set site energy",
+                (editor, candidate) => editor.UpdateParameterizationTemplate(candidate, replacement));
         }
         finally
         {
@@ -99,7 +96,7 @@ internal sealed partial class SiteEnergyMatrixViewModel
     /// <inheritdoc />
     public async Task CopyAsync(MatrixSelection selection)
     {
-        if (!CanEdit)
+        if (!CanEdit || template is null)
         {
             return;
         }
@@ -192,7 +189,7 @@ internal sealed partial class SiteEnergyMatrixViewModel
             }
         }
 
-        ApplyTable(SiteEnergyTable.ApplyBlock(project, values), "Paste site energies");
+        ApplyTable(SiteEnergyTable.ApplyBlock(project, template!, values), "Paste site energies");
     }
 
     /// <inheritdoc />
@@ -219,7 +216,7 @@ internal sealed partial class SiteEnergyMatrixViewModel
             }
         }
 
-        ApplyTable(SiteEnergyTable.ApplyBlock(project, values), "Clear site energies");
+        ApplyTable(SiteEnergyTable.ApplyBlock(project, template!, values), "Clear site energies");
     }
 
 }

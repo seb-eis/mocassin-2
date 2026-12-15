@@ -7,10 +7,12 @@ model, so they must show costs, geometric relationships, and the effect of chang
 
 ## Scope
 
-In scope: editors for stable and unstable interaction environments, clusters, site energies, the default building
+In scope: editors for stable and unstable interaction environments, clusters, site energies (template-owned values,
+including the slice-1 minimal parameterization template picker and create-template host), the default building
 block, occupation exchanges, dopings and their preview, and MMC/KMC simulations with cost previews and live
-validation. Out of scope: parameterization templates, job templates, and build UI (spec-26); 3D rendering
-(spec-27); and solver execution (spec-19).
+validation. Out of scope: the full parameterization workspace and template editors (pair/group/frequency editors,
+template list/lifecycle/rebase/import, spec-26), job templates, and build UI (spec-26); 3D rendering (spec-27); and
+solver execution (spec-19).
 
 ### Original reference
 
@@ -62,10 +64,19 @@ matrix control, not a general table. No Avalonia `DataGrid`, `TreeDataGrid` Pro,
 
 **Site energies**
 
-- Matrix editor: rows are sites, columns are particles (only valid combinations), cells are eV.
-- Bulk actions: set row/column to 0, copy/paste a rectangular block, import/export CSV.
+- Site energies are template-owned parameterization values (ADR 0020), not model data. The matrix editor
+  operates on the selected parameterization template's `siteEnergies`; the form includes a template picker and,
+  when no template exists, a guided empty state with a minimal create-template action (the full template
+  workspace is spec-26).
+- Matrix editor: rows are sites, columns are particles (only valid combinations), cells are eV. The matrix,
+  CSV/TSV, and undo behavior are unchanged, but every commit updates the selected template in one undo entry;
+  clearing an entry sets it to the sparse default `0 eV` (there is no "reset to model").
+- Bulk actions: set row/column to 0, copy/paste a rectangular block, import/export a full-snapshot CSV of the
+  selected template's site energies.
 - Highlight non-zero values and unstable-site barrier values.
-- Inline validation for range and invalid particle/site combinations.
+- Inline validation for range (`PRM004`), duplicate keys (`PRM014`), and unknown/forbidden targets (`PRM008`);
+  a project with no template cannot edit model site energies because none exist. Read-only sessions allow export
+  and disable template creation/editing.
 
 **Cost preview**
 
@@ -166,7 +177,12 @@ matrix control, not a general table. No Avalonia `DataGrid`, `TreeDataGrid` Pro,
 - Each editor is a master-detail **or form** document over the spec-24A framework and the spec-23B edit
   coordinator. List/table surfaces use master-detail; single-object editors (the stable environment and the
   site-energy matrix) may use the form shape.
-- Energy tables are matrices or virtualized tables; the site-energy matrix uses the shared matrix control.
+- Energy tables are matrices or virtualized tables; the site-energy matrix uses the shared matrix control and edits
+  a selected parameterization template rather than the model.
+- Site-energy diagnostics/navigation use the template path
+  `parameterization/{templateId}/siteEnergies/{siteId}/{particleId}/energyEv`; Problems navigation targets the
+  template site-energy form, selects the site/particle, and focuses the cell. The retired model
+  `siteEnergySet`/`siteEnergyEntry` domains are no longer emitted.
 - Doping preview uses the same lattice preview service and supercell generator as the build; the UI never
   recomputes counts.
 - Simulation edits are typed model operations; kind is immutable after creation.
@@ -175,10 +191,11 @@ matrix control, not a general table. No Avalonia `DataGrid`, `TreeDataGrid` Pro,
 
 ## Acceptance criteria
 
-- A user can define the ceria stable environment, migration-edge cluster, and site energies in the GUI.
+- A user can define the ceria stable environment, migration-edge cluster, and template site energies in the GUI.
 - Filters are editable as a table and reflected in the radial diagram.
 - Cluster geometry shows offsets and rejects rings/duplicates inline.
-- Site energies support bulk edit and CSV import/export.
+- Site energies support bulk edit and CSV import/export against the selected parameterization template; a project
+  with no template shows the guided create-template empty state, and read-only/no-template editing is disabled.
 - The cost preview matches the compiler counts for the ceria sample.
 - A ceria reduction doping can be defined and previewed for charge neutrality.
 - KMC/MMC simulations can be created with all settings and transitions.
@@ -189,10 +206,12 @@ matrix control, not a general table. No Avalonia `DataGrid`, `TreeDataGrid` Pro,
 
 25A1, 25A2, and 25A3 are implemented. 25A is complete: the stable/unstable environments, clusters, and the
 site-energy form with the shared editable matrix control, 50-site paging/filters, row/column zero, TSV paste,
-full-snapshot CSV import/export, non-zero/unstable-barrier highlighting, `ENM014`/`ENM015`/`ENM016` validation,
-the invalid-entries card (including duplicate sets and void), the explicit remove-all repair, descriptor/
-navigation/Problems focus, `ModelUsageIndex` template usage, and inspector statistics. The 25A3 acceptance is
-`SiteEnergyEditorAcceptanceTests` on the ceria sample.
+full-snapshot CSV import/export, non-zero/unstable-barrier highlighting, validation, the invalid-entries card,
+the explicit remove-all repair, descriptor/navigation/Problems focus, `ModelUsageIndex` template usage, and
+inspector statistics. The 25A3 acceptance is `SiteEnergyEditorAcceptanceTests` on the ceria sample. Under ADR 0020
+(slice 1) the site-energy form targets the selected parameterization template's `siteEnergies` instead of the
+model; it uses `PRM004`/`PRM014`/`PRM008` validation, drops the retired duplicate-set/void-set rows, and adds the
+minimal template picker/create host. The full parameterization workspace remains spec-26.
 
 25B1 is implemented: the read-only **Default building block** master-detail document (derived rows, read-only
 detail, particle-set/site links, `AllLattice` root) and the editable **Occupation exchanges** master-detail
@@ -228,7 +247,7 @@ implemented; the 25A test-strategy table is unchanged by this status note.
 | Environments | Cutoff/filter edits, validation, preview counts |
 | Filters | Add/remove/duplicate and radial-diagram data |
 | Clusters | Offset add/remove/pick, ring/duplicate rejection |
-| Site energies | Matrix edit, bulk fill, CSV |
+| Site energies | Matrix edit, bulk fill, CSV against the selected template; no-template/create-template state; undo |
 | Cost preview | Matches compiler for samples |
 | Exchanges | Source/target constraints and usage |
 | Dopings | Priority reorder, compensation ratio, preview |
@@ -238,7 +257,8 @@ implemented; the 25A test-strategy table is unchanged by this status note.
 
 ## Dependencies
 
-- Depends on spec-24A for the editor framework and on specs 05–06 for the energy/lattice/simulation models.
+- Depends on spec-24A for the editor framework, specs 05–06 for the energy/lattice/simulation models, and spec-09
+  (ADR 0020) for template-owned site energies.
 - Uses the compiler, lattice preview service, and job-count preview from the build pipeline.
 - Constrains spec-26 (parameterization/job templates/build), spec-27 (3D), and spec-28 (run monitoring).
 - Open question: the mini cluster preview's 2D/3D split is an implementation choice; the numeric table is the
