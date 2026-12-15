@@ -6,6 +6,10 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.VisualTree;
+using Microsoft.Extensions.DependencyInjection;
+using Mocassin.App.Composition;
+using Mocassin.App.ViewModels.Shell;
+using Mocassin.App.Views.Shell;
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Editors.Matrix;
 using Mocassin.App.Views.Editors.Matrix;
@@ -143,13 +147,44 @@ public sealed class ToolTipContractTests
                 }
 
                 var hasHelp = element.Attributes().Any(attribute =>
-                    attribute.Name.LocalName is "HelpText" or "Tip");
+                    attribute.Name.LocalName.EndsWith(".HelpText", StringComparison.Ordinal)
+                    || attribute.Name.LocalName.EndsWith(".Tip", StringComparison.Ordinal));
                 Assert.True(
                     hasHelp,
                     $"{relative}:{((System.Xml.IXmlLineInfo)element).LineNumber} {element.Name.LocalName} has no HelpText or explicit tooltip.");
             }
         }
     }
+
+    [Fact]
+    public Task MainMenuItemsUseCommandDescriptionsAsAccessibleHelpText() =>
+        HeadlessSession.DispatchAsync(
+            () =>
+            {
+                using var workspace = new TempWorkspace();
+                using var host = AppHost.Build(new AppStartupOptions { DataDirectory = workspace.Path });
+                var window = host.Services.GetRequiredService<ShellWindow>();
+                window.Show();
+                HeadlessSession.Pump(window);
+                try
+                {
+                    var menu = window.GetVisualDescendants().OfType<Menu>()
+                        .Single(control => AutomationProperties.GetName(control) == "Main menu");
+                    var file = menu.Items.OfType<MenuItem>().Single(item => item.Header?.ToString() == "_File");
+                    var items = file.Items.OfType<MenuItem>().ToList();
+                    Assert.NotEmpty(items);
+                    Assert.All(items, item =>
+                    {
+                        var help = AutomationProperties.GetHelpText(item);
+                        Assert.False(string.IsNullOrWhiteSpace(help), $"Menu item '{item.Header}' has no help text.");
+                        Assert.Equal(help, ToolTip.GetTip(item));
+                    });
+                }
+                finally
+                {
+                    window.Close();
+                }
+            });
 
     private sealed class PlainEditHandler : IMatrixEditHandler
     {

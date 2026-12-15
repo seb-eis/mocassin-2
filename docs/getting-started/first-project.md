@@ -33,9 +33,9 @@ Menu
 - `Alt+1`, `Alt+2`, and `Alt+0` toggle the Projects, Inspector, and Console regions. Visibility is persisted in
   the layout settings; **View → Reset Layout** restores the default 20 % / 22 % / 32 % shares.
 - The project switcher activates an open project and its last document.
-- The explorer opens the project-level Overview and Data nodes; later releases contribute model nodes. The
-  Overview metadata form and Validation tab are available now, and the title/tabs/switcher mark unsaved
-  projects.
+- The explorer opens every project root and model node by default, each with its own icon and inspector help;
+  selecting a node explains it, while Enter or double-click opens it. The Overview metadata form and Validation
+  tab are available now, and the title/tabs/switcher mark unsaved projects.
 
 ## Tabs
 
@@ -43,12 +43,14 @@ Menu
 - Opening the same project-scoped key activates the existing tab.
 - The close button, middle-click, `Ctrl+W`, and the tab context menu close a tab.
 - `Ctrl+Tab` and `Ctrl+Shift+Tab` move to the next/previous tab; `Ctrl+1`–`Ctrl+9` activate a tab by position.
-- A tab shows the document title and its full path as a tooltip.
+- A tab shows the document title and its full path as a tooltip. Drag a tab horizontally to reorder it inside the
+  strip; a short click selects it.
 
 ## Commands and keyboard
 
-The command palette (`Ctrl+Shift+P`) searches every registered shell command by title, id, category, or gesture.
-The shortcut cheat sheet (`F1`) groups the keyboard-reachable commands by category. `Primary` gestures map to
+The command palette (`Ctrl+Shift+P`) shows category-prefixed labels and a short description for every command and
+searches label, title, description, id, category, or gesture. The shortcut cheat sheet (`F1`) groups the
+keyboard-reachable commands by category. `Primary` gestures map to
 `Ctrl` on Windows/Linux and `Cmd` on macOS.
 
 Common gestures:

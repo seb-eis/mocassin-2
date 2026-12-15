@@ -83,14 +83,14 @@ public sealed class JsonSyntaxHighlightTests
                         .Single(control => control.Name == "JsonTextBlock");
                     var runs = block.Inlines!.OfType<Run>().ToList();
                     Assert.NotEmpty(runs);
-                    var propertyRun = Assert.Single(runs, run => run.Text == "\"name\"");
+                    var propertyRun = runs.First(run => run.Text == "\"name\"");
                     var light = Assert.IsAssignableFrom<ISolidColorBrush>(propertyRun.Foreground).Color;
                     Assert.Equal("#1F1F1F", $"#{light.R:X2}{light.G:X2}{light.B:X2}");
                     Assert.Equal(document.JsonText, string.Concat(runs.Select(run => run.Text)));
 
                     new AvaloniaThemeApplier().Apply(AppSettings.Default with { Theme = ThemeSelection.Dark });
                     HeadlessSession.Pump(window);
-                    propertyRun = Assert.Single(block.Inlines!.OfType<Run>(), run => run.Text == "\"name\"");
+                    propertyRun = block.Inlines!.OfType<Run>().First(run => run.Text == "\"name\"");
                     var dark = Assert.IsAssignableFrom<ISolidColorBrush>(propertyRun.Foreground).Color;
                     Assert.Equal("#FFFFFF", $"#{dark.R:X2}{dark.G:X2}{dark.B:X2}");
 

@@ -82,6 +82,8 @@ internal sealed class ShellTestHost : IDisposable
 
     public string DataDirectory => Get<AppPaths>().RootDirectory;
 
+    public string WorkspaceDirectory => workspace.Path;
+
     public T Get<T>()
         where T : notnull =>
         provider.GetRequiredService<T>();

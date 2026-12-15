@@ -323,6 +323,28 @@ tab, and switching tabs schedules the existing debounced persist. The visible la
 - A focused splitter shows a visible focus indicator. This is an accessibility requirement, not a restyle.
 - Hiding a region from the menu keeps its splitter out of the tab order.
 
+### 6.6 Document tab drag reordering
+
+- A left-button press on a document tab (not on its close button) records the source document and pointer origin;
+  after a 4 px movement threshold the view captures the pointer and shows a 2 px insertion marker in the tab strip.
+- Pointer movement computes the insertion slot from realized tab bounds. Release inside the strip calls
+  `DocumentCollectionViewModel.MoveToInsertion` and keeps the dragged document active; release outside the strip,
+  `Escape`, or pointer capture loss cancels the drag with no ordering change. Short clicks select normally;
+  middle-click close, `Ctrl+W`, the tab context menu, and the tab's `Enter` no-op rule are unchanged.
+- Only internal reordering is supported. Drag-out/cross-window and keyboard tab reordering are deferred follow-ups
+  recorded here; a later per-tab Move Left/Right action can reuse `MoveToInsertion`.
+
+### 6.7 Explorer expansion and list context menus
+
+- All collapsible explorer nodes start expanded. A user collapse writes the container's local expanded state and
+  remains collapsed until the tree is rebuilt for a project switch.
+- Right-clicking an editable list row selects it before the menu opens. In a multi-select table, clicking an
+  already-selected row preserves the multi-selection; clicking an unselected row replaces it with that row. In a
+  single-select list the clicked row becomes the selection.
+- Right-clicking empty list space leaves the existing selection untouched and opens the menu with every
+  `RequiresSelection` action disabled, even when a row remains selected; list-level actions such as Add remain
+  available when their command allows it. Generated menu items expose their action help text/tooltip.
+
 ## 7. Accessibility expectations
 
 - Every overlay root has an accessible name: "Command palette", "Keyboard shortcuts", "Settings".
@@ -337,6 +359,11 @@ tab, and switching tabs schedules the existing debounced persist. The visible la
 - Tab order is deterministic and stays inside the top layer while it is open.
 - Notifications are never announced as dialogs and never take focus. A live-region announcement is a future
   accessibility enhancement, not part of this contract.
+- Tooltip help is mirrored from `AutomationProperties.HelpText` (`HelpToolTip`); empty or whitespace help text
+  must not create a blank tooltip, local `ToolTip.Tip` overrides remain authoritative, and tooltips add no focus
+  stop or `Enter`/`Escape` behaviour.
+- The selected explorer node's help is non-interactive inspector content and adds no focus stop; selecting a node
+  does not open or activate its document.
 
 ## 8. Rules for the model editors
 

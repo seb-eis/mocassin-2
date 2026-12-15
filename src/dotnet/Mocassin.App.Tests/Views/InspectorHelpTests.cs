@@ -73,7 +73,10 @@ public sealed class InspectorHelpTests
                 {
                     var shell = Assert.IsType<ShellViewModel>(window.DataContext);
                     await shell.OpenProjectPathAsync(target);
-                    var node = shell.Explorer.Nodes.Single(candidate => candidate.Key == "model.particles");
+                    var node = shell.Explorer.Nodes
+                        .Single(candidate => candidate.Key == "model")
+                        .ChildNodes
+                        .Single(candidate => candidate.Key == "model.particle");
                     shell.Explorer.SelectedNode = node;
                     HeadlessSession.Pump(window);
 

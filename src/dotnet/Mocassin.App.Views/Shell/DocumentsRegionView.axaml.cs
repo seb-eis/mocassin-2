@@ -140,6 +140,10 @@ internal sealed partial class DocumentsRegionView : UserControl
             if (new Rect(Bounds.Size).Contains(position))
             {
                 shell.Documents.MoveToInsertion(dragSourceIndex, dropInsertionIndex);
+                if (dragDocument is not null)
+                {
+                    shell.Documents.ActiveDocument = dragDocument;
+                }
             }
 
             e.Handled = true;

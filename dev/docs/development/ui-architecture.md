@@ -73,6 +73,37 @@ real document opens. The application `ViewLocator` claims only classes named `*V
 assembly and maps them to the matching view; enums, settings records, and other model objects keep their ordinary
 content rendering.
 
+Project-scoped documents derive from `ProjectDocumentViewModel`. The base owns one subscription to the project
+edit coordinator and raises `IsDirty` for every `ProjectChanged` kind, including `Saved` and `Replaced`, so every
+open project tab clears or shows its `*` marker together. `ProjectJsonViewModel` still skips canonical JSON
+regeneration on `Saved`, but the base still notifies the dirty marker. `ShellProjectOperations.ApplyResultAsync`
+navigates to the Overview only for create/open/reload/recover outcomes; `Saved` and `Activated` leave the active
+document and focus unchanged, so `Ctrl+S` has no navigation side effect.
+
+The document tab strip supports pointer-driven internal reordering. A left-button drag past a 4 px threshold
+captures the pointer, shows a 2 px `Mocassin.FocusBrush` insertion marker, and drops through
+`DocumentCollectionViewModel.MoveToInsertion`; release outside the strip, `Escape`, or capture loss cancels. The
+dragged document remains active. No OS drag-out format is introduced, and keyboard tab reordering is a recorded
+follow-up.
+
+Explorer nodes expose a required icon key, a help text, and their children. All collapsible nodes start expanded
+through an explorer-scoped style; a user collapse writes the container's local expanded value. `ModelEditorDescriptor`
+supplies the shared description and icon key for each editor node and document tab, so the mapping stays one
+source. Document and project icons use the vendored Phosphor subset and provenance table; the `Missing` resource is
+an unresolved-key marker, not an icon key.
+
+The inspector composes two independent sections: help for the selected explorer node (label, `HelpText`, and an
+open hint when it has a navigation path) and the active document's `IInspectorContributor` summary. Selecting an
+explorer node updates the inspector without opening a document; the existing neutral empty state remains when
+both sections are absent.
+
+`ProjectJsonView` uses the first-party `JsonCodeView` (`ScrollViewer` with both-axis `Auto` scrollbars and a
+focusable no-wrap `SelectableTextBlock`) plus `JsonSyntaxTokenizer` for lexical presentation and `JsonTextSearch`
+for ordinal-ignore-case matches. Search, next/previous/clear, match highlighting, `Copy JSON`, and `Save a copy…`
+implement spec 23A; save-a-copy writes through the `IStorageService` text-file boundary and never writes or parses
+the project file. Syntax and match colours use existing `Mocassin.*` roles with dynamic resources, so theme and
+high-contrast switches update live.
+
 ## Interaction contract
 
 Panel proportions, overlay focus, and the `Enter`/`Escape` mapping are normative in
@@ -330,8 +361,44 @@ object id returns `null` and the shell reports it. Transition usage entries use 
 `kineticTransition`/`metropolisTransition` domains, so a "Show usages" action from a particle or site resolves.
 
 Commands are explicit `ShellCommand` entries with a stable id, category, optional menu, framework-neutral
-gesture, and `ICommand`. The palette and cheat sheet read the same catalog. `Primary` maps to Control on
-Windows/Linux and Command on macOS.
+gesture, `PaletteLabel`, `Description`, and `ICommand`. `CommandCatalog.Add` rejects blank palette labels or
+descriptions. `PaletteLabel` is category-prefixed from the canonical `New`, `Open`, `Save`, `Close`, `Reload`,
+`Edit`, `Show`, `Toggle`, `Reset`, `Navigate`, `Theme`, and `Exit` set; the palette displays that label, searches
+label/title/description/id/category/gesture, and orders by label then title. Model-editor command descriptions and
+palette labels come from the descriptor (`Edit: <Title>`); `ShellMenuFactory` carries the description and
+`MenuBuilder` sets it as `AutomationProperties.HelpText`, never as a separate local tooltip. The palette and cheat
+sheet read the same catalog. `Primary` maps to Control on Windows/Linux and Command on macOS.
+
+`view.toggleTheme` and `view.toggleHighContrast` are palette-only commands (no menu, no gesture). `ThemeToggle`
+is a pure policy; `System` resolves through `IThemeApplier.ResolveEffectiveTheme` (the Views implementation reads
+the live Avalonia theme variant). High contrast toggles the override without changing the light/dark selection;
+both commands persist through `ISettingsService.UpdateAsync`.
+
+Help text and tooltips have one source: `AutomationProperties.HelpText`. `HelpToolTip` mirrors non-empty help text
+to `ToolTip.Tip` through an application-wide style; null, empty, and whitespace help text produces no tooltip, and
+an explicit local `ToolTip.Tip` wins. The first coverage slice is the shell, overlays/dialogs, Welcome/Overview/
+JSON, settings, notifications, console/validation, explorer, document tabs, and shared editor chrome
+(`ModelEditorDocumentView`, `ModelTableSurface`, `MatrixControl`, `ReferencePicker`, `EnergyFilterTableView`, shared
+splitters, and generated list-action menus); domain detail-field help text is deferred until after Packages B/C and
+uses the same bridge.
+
+`ShellFailureReporter` owns the shell failure path: every failure writes the durable Application-console entry
+and a transient `NotificationRequest` with Error for `SaveFailed`/`InvalidContent`/`TooLarge`/`Io` and Warning
+otherwise. It covers `--project` startup failures, open/create/save/reload/recovery failures, session-restore
+missing/failed-open/recover/activate paths, and exit save/close failures; successful operations do not toast.
+
+Editable lists use `EditableListAction { Id, Label, Command, RequiresSelection, HelpText }` and ordered
+`ListActions` properties (with `SourceListActions` alongside `ListActions` for the two membership editors).
+Package B owns the visible action row/set and consumes the same ordered lists; `Show usages` remains toolbar-only
+and is not in `ListActions`. The canonical order is Add/Remove/Duplicate for main tables, `Add, Remove, Duplicate,
+Move up, Move down` for Dopings and cluster offsets, `Add, Remove, Move up, Move down` for chain positions,
+`Add, Insert, Remove, Derive, Refresh` for the KMC path, `Add to set` / `Add to group` for membership source lists
+with `Remove, Move up, Move down` for ordered members, and disabled Add/Remove/Duplicate for the Default building
+block. `EditableListContextMenu` renders those same actions on right-click: a clicked row is selected (preserving
+an existing multi-selection when that row is already selected, otherwise replacing it); empty-space right-click
+leaves the selection untouched and disables every `RequiresSelection` action; each generated item carries its
+`HelpText`. Read-only editors disable actions through `Command.CanExecute`. Cluster offset commands and handlers
+also guard `CanEditForm`.
 
 ## Project sessions
 
@@ -347,6 +414,10 @@ stamp, load diagnostics, and validation result. Services never prompt; the shell
 entry per committed field, and raises `ProjectChanged` (`Edited`, `Undo`, `Redo`, `Saved`, `Replaced`) and
 `EditRejected`. `ProjectDocument.MaxUndoDepth` defaults to unbounded (`0`) for the library; the GUI constructs
 its documents with 200. Metadata editing is one `Apply` per committed field, not per keystroke.
+
+Project-document dirty markers are owned by `ProjectDocumentViewModel`, which subscribes to the coordinator and
+raises `IsDirty` for every change kind including `Saved` and `Replaced`. `ProjectWorkspaceEntry` keeps the
+switcher dirty state, while tabs use the shared base.
 
 The Overview metadata form uses `ProjectPathRules` for the project name before applying the edit. A structural
 validation failure leaves the project, stacks, save point, and dirty state unchanged and shows the inline error;

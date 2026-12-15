@@ -98,7 +98,7 @@ public sealed class ShellNotificationTests
             Session = new SessionSettings
             {
                 OpenProjects = [missing, invalid],
-                ActiveProject = missing,
+                ActiveProject = null,
                 CleanExit = false,
             },
         };
@@ -125,4 +125,61 @@ public sealed class ShellNotificationTests
         var error = Assert.Single(host.Dialogs.ErrorRequests);
         Assert.Equal(2, error.Details!.Count);
     }
+
+    [Fact]
+    public async Task SaveFailureWritesConsoleAndErrorToast()
+    {
+        using var host = new ShellTestHost();
+        var created = await host.Sessions.CreateAsync(
+            ProjectTemplateKind.Blank,
+            "SaveFail",
+            host.WorkspaceDirectory);
+        Assert.True(created.IsSuccess, created.Message);
+        var session = created.Session!;
+        session.EditCoordinator.Apply(
+            "Rename",
+            project => project with { Metadata = project.Metadata with { Name = "Changed" } });
+        await File.WriteAllTextAsync(session.Path, "externally changed");
+        var command = Assert.IsAssignableFrom<IAsyncRelayCommand>(
+            host.Shell.Commands.Find("project.save")!.Command);
+
+        await command.ExecuteAsync(null);
+
+        var notification = Assert.Single(host.Notifications.Notifications);
+        Assert.Equal(NotificationSeverity.Error, notification.Severity);
+        Assert.Contains("changed externally", notification.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(
+            host.Shell.Console.ActiveChannel!.VisibleEntries,
+            entry => entry.Message == notification.Message);
+    }
+
+    [Fact]
+    public async Task CloseSaveFailureWritesConsoleAndErrorToastAndLeavesSessionOpen()
+    {
+        using var host = new ShellTestHost();
+        var created = await host.Sessions.CreateAsync(
+            ProjectTemplateKind.Blank,
+            "CloseFail",
+            host.WorkspaceDirectory);
+        Assert.True(created.IsSuccess, created.Message);
+        var session = created.Session!;
+        session.EditCoordinator.Apply(
+            "Rename",
+            project => project with { Metadata = project.Metadata with { Name = "Changed" } });
+        await File.WriteAllTextAsync(session.Path, "externally changed");
+        host.Dialogs.ChoiceHandler = _ => new DialogResult(
+            DialogResultKind.ChoiceSelected,
+            ChoiceId: "save");
+
+        var closed = await host.Shell.RequestCloseAsync();
+
+        Assert.False(closed);
+        var notification = Assert.Single(host.Notifications.Notifications);
+        Assert.Equal(NotificationSeverity.Error, notification.Severity);
+        Assert.Contains(
+            host.Shell.Console.ActiveChannel!.VisibleEntries,
+            entry => entry.Message == notification.Message);
+        Assert.Single(host.Sessions.Sessions);
+    }
+
 }

@@ -335,8 +335,9 @@ set must not claim one. Adding a link surface is deferred.
   use `ForegroundMutedBrush`.
 - Font scale applies to every token above, including captions. A view must not hard-code `12`, `14`, `16`, `20`,
   or `28` for text size.
-- Text wrapping and trimming behaviour is unchanged from the current views. Path text ellipsises; dialog and
-  banner text wraps.
+- Text wrapping and trimming behaviour is unchanged from the current views, with one master-seed exception: the
+  Project Overview master seed renders on one line at normal widths and ellipsises at narrow widths with the full
+  seed as a tooltip. Path text ellipsises; dialog and banner text wraps.
 
 ## 5. Spacing, shape, and density
 
@@ -447,6 +448,27 @@ same target share one glyph.
 | `overview` | `Mocassin.Icon.Overview` | `info` | `project.overview` explorer node; project overview tab |
 | `json` | `Mocassin.Icon.Json` | `brackets-curly` | `project.json` explorer node; project JSON tab |
 | `project` | `Mocassin.Icon.Project` | `cube` | open-projects row; future project-scope nodes |
+| `model` | `Mocassin.Icon.Model` | `atom` | Model explorer root |
+| `particles` | `Mocassin.Icon.Particles` | `circles-three` | Particles node and tab |
+| `particleSets` | `Mocassin.Icon.ParticleSets` | `stack` | Particle sets node and tab |
+| `structure` | `Mocassin.Icon.Structure` | `diamond` | Structure node and tab |
+| `sites` | `Mocassin.Icon.Sites` | `map-pin` | Sites node and tab |
+| `dummyPositions` | `Mocassin.Icon.DummyPositions` | `push-pin` | Dummy positions node and tab |
+| `transitions` | `Mocassin.Icon.Transitions` | `arrows-left-right` | Transitions explorer root |
+| `stateChanges` | `Mocassin.Icon.StateChanges` | `swap` | State changes node and tab |
+| `stateChangeGroups` | `Mocassin.Icon.StateChangeGroups` | `list-checks` | State-change groups node and tab |
+| `chains` | `Mocassin.Icon.Chains` | `link` | Transition chains node and tab |
+| `kmcTransitions` | `Mocassin.Icon.KmcTransitions` | `lightning` | KMC transitions node and tab |
+| `mmcTransitions` | `Mocassin.Icon.MmcTransitions` | `shuffle` | MMC transitions node and tab |
+| `energy` | `Mocassin.Icon.Energy` | `thermometer` | Energy explorer root |
+| `stableEnvironment` | `Mocassin.Icon.StableEnvironment` | `shield-check` | Stable environment node and tab |
+| `unstableEnvironments` | `Mocassin.Icon.UnstableEnvironments` | `warning` | Unstable environments node and tab |
+| `clusters` | `Mocassin.Icon.Clusters` | `dots-three` | Clusters node and tab |
+| `siteEnergies` | `Mocassin.Icon.SiteEnergies` | `grid-four` | Site energies node and tab |
+| `lattice` | `Mocassin.Icon.Lattice` | `cube-focus` | Lattice explorer root |
+| `buildingBlock` | `Mocassin.Icon.BuildingBlock` | `cube` | Default building block node and tab |
+| `occupationExchanges` | `Mocassin.Icon.OccupationExchanges` | `arrows-down-up` | Occupation exchanges node and tab |
+| `dopings` | `Mocassin.Icon.Dopings` | `flask` | Dopings node and tab |
 | — | `Mocassin.Icon.Missing` | `warning-circle` | the missing-asset marker; never mapped from a kind or node |
 
 A new document kind or explorer node maps through a new row in this table plus a vendored geometry. An
@@ -472,10 +494,10 @@ shipped surface may show it, and the tests assert its absence on every shipped i
 is not the missing case: it collapses the slot and leaves the surface text-only, which is the console tabs'
 deliberate state.
 
-**Coverage.** Explorer tree nodes, open-projects rows, and document tabs carry icons. Console/Validation tabs,
-the welcome recent-project list, settings, dialogs, and notifications stay text-only: no slot is added to them,
-and the console strip's existing `TabIconSlot` stays collapsed because `ConsoleChannelViewModel.Icon` remains
-null.
+**Coverage.** Every shipped explorer tree node, open-projects row, and document tab carries a mapped icon.
+Console/Validation tabs, the welcome recent-project list, settings, dialogs, and notifications stay text-only:
+no slot is added to them, and the console strip's existing `TabIconSlot` stays collapsed because
+`ConsoleChannelViewModel.Icon` remains null.
 
 **Provenance.** The glyphs are a vendored subset of Phosphor Icons (MIT), committed as geometry resources with
 the pinned source release and commit, per-icon SHA-256 checksums, the upstream licence copy, and a `NOTICE.md`
@@ -746,6 +768,16 @@ reuse the read-only matrix card and table role. The summary and compiler-preview
 the preview is read-only, carries a visible progress state while running, and keeps project-wide counters visually
 distinct from the selected transition's own counts.
 
+### 7.10 Project JSON view
+
+The Project JSON document shows syntax-highlighted no-wrap text in a scroll viewer with a both-axis scroll gutter
+and `Auto` horizontal/vertical scrollbars. Syntax roles use existing colours only: property names use
+`Mocassin.ForegroundStrongBrush`, strings use `Mocassin.SuccessForeground`, numbers use `Mocassin.InfoForeground`,
+literals use `Mocassin.WarningForeground`, punctuation uses `Mocassin.ForegroundMutedBrush`, and fallback text uses
+`Mocassin.ForegroundBrush`. Search matches use `Mocassin.HoverBackground`/`Mocassin.ForegroundBrush`, with the
+current match using `Mocassin.SelectedBackground`/`Mocassin.SelectedForeground`. Search, copy, and save-a-copy
+controls are ordinary compact/default actions; copying/saving never alters the project.
+
 ## 8. Console tab model
 
 The console region has exactly two fixed tabs, in this order:
@@ -802,7 +834,7 @@ The console region has exactly two fixed tabs, in this order:
 
 | Surface | Rule |
 | --- | --- |
-| Command palette | `OverlayScrim` behind a `CardBackground` card with `RadiusCard`, 1 px border, `CardPadding`, 620 px width, and the existing search/list structure. The selected result uses `SelectedBackground`/`SelectedForeground`. |
+| Command palette | `OverlayScrim` behind a `CardBackground` card with `RadiusCard`, 1 px border, `CardPadding`, 620 px width, and the existing search/list structure. Results show the category-prefixed palette label and short description; the selected result uses `SelectedBackground`/`SelectedForeground`. |
 | Shortcut cheat sheet | Same card chrome; title uses `TitleFontSize`; groups use `SemiBold` headings and caption gestures. |
 | Settings | Same card chrome; 680 px width; `CardPadding`; section spacing on the 4 px grid. Labels use `ForegroundBrush`; captions use `ForegroundMutedBrush`; the recent-file list uses caption size. |
 | Dialogs | `DialogHost` uses the same card chrome, `CardPadding`, and scrim. Dialog titles use `TitleFontSize`; messages use body size. The default action uses the accent button style; a destructive confirm uses the error outline style and is never the initial focus. |
@@ -810,7 +842,9 @@ The console region has exactly two fixed tabs, in this order:
 | Error and status banners | Use the matching background, border, and foreground tokens. The old hard-coded light-only banner colours are removed. |
 
 Overlay layout, focus, modality, `Escape`, and `Enter` remain governed by the interaction contract. This section
-changes only colour, border, radius, padding, and type. Every scroll surface in these overlays also follows
+changes only colour, border, radius, padding, and type. Help text and tooltips use one `AutomationProperties.HelpText`
+source mirrored by `HelpToolTip`; null/empty/whitespace help creates no tooltip, local tooltips win, and the
+first-slice coverage is shell/shared chrome only (domain editor detail help text is deferred). Every scroll surface in these overlays also follows
 §5.1: the palette results, the shortcut list, the settings content, the crash details, and the choice list
 reserve a right gutter, and the Validation filter row reserves a bottom gutter. Content never sits under a
 scrollbar.
@@ -901,7 +935,7 @@ against `#000000` (about 15:1). They are tested separately.
 - No Visual Studio Code asset, icon, font, trademark, screenshot, theme file, or stylesheet content is copied
   into the repository. The implementation uses Avalonia Fluent 12.1.6 control templates and the token values
   above.
-- The one third-party asset family is the vendored Phosphor Icons subset of §5.2: MIT-licensed geometry
+- The one third-party asset family is the vendored Phosphor Icons subset of §5.2 (26 glyphs): MIT-licensed geometry
   committed under `src/dotnet/Mocassin.App.Views/Icons/` with the pinned upstream release and commit, per-icon
   SHA-256 checksums, the upstream licence copy, and a `NOTICE.md` entry — the same provenance boundary as the
   spglib catalog. No icon font, icon package, or third-party theme is introduced, and nothing is downloaded at

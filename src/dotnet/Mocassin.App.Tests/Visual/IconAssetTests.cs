@@ -111,9 +111,7 @@ public sealed class IconAssetTests
                     var missingGeometry = GeometryResource("Missing");
                     foreach (var node in nodes)
                     {
-                        var slot = Assert.Single(
-                            node.GetVisualDescendants().OfType<ContentControl>(),
-                            control => control.Name == "NodeIconSlot");
+                        var slot = OwnSlot(node, "NodeIconSlot");
                         Assert.True(slot.IsEffectivelyVisible);
                         var icon = Assert.IsAssignableFrom<AppIcon>(slot.Content);
                         Assert.True(IconKeys.IsKnown(icon.Key), $"Unresolved explorer icon key '{icon.Key}'.");
@@ -201,7 +199,9 @@ public sealed class IconAssetTests
                         AssertGlyphFill(nodes[1], "NodeIconSlot", "Mocassin.ForegroundMutedBrush");
                         foreach (var node in nodes.Skip(2))
                         {
-                            AssertGlyphFill(node, "NodeIconSlot", "Mocassin.ForegroundMutedBrush");
+                            AssertGlyphFillOnSlot(
+                                OwnSlot(node, "NodeIconSlot"),
+                                "Mocassin.ForegroundMutedBrush");
                         }
 
                         var rows = projects.GetVisualDescendants().OfType<ListBoxItem>().ToList();
@@ -439,6 +439,12 @@ public sealed class IconAssetTests
             .OfType<ContentControl>()
             .Single(control => control.Name == name);
 
+    private static ContentControl OwnSlot(Control ancestor, string name) =>
+        ancestor.GetVisualDescendants()
+            .OfType<ContentControl>()
+            .Single(control => control.Name == name
+                && control.FindAncestorOfType<TreeViewItem>() == ancestor);
+
     private static void AssertGlyph(Control ancestor, string slotName, string geometryName, string key)
     {
         var slot = FindSlot(ancestor, slotName);
@@ -452,6 +458,11 @@ public sealed class IconAssetTests
     private static void AssertGlyphFill(Control ancestor, string slotName, string role)
     {
         var slot = FindSlot(ancestor, slotName);
+        AssertGlyphFillOnSlot(slot, role);
+    }
+
+    private static void AssertGlyphFillOnSlot(ContentControl slot, string role)
+    {
         Assert.Equal(
             ResourceBrush(role).Color,
             Assert.IsAssignableFrom<ISolidColorBrush>(slot.Foreground).Color);

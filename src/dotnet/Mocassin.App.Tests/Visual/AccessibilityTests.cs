@@ -483,7 +483,8 @@ public sealed class AccessibilityTests
                     {
                         var slot = node.GetVisualDescendants()
                             .OfType<ContentControl>()
-                            .Single(control => control.Name == "NodeIconSlot");
+                            .Single(control => control.Name == "NodeIconSlot"
+                                && control.FindAncestorOfType<TreeViewItem>() == node);
                         AssertDecorativeIconSlot(slot);
                         Assert.True(slot.IsEffectivelyVisible);
                         Assert.Equal(16d, slot.Bounds.Width);

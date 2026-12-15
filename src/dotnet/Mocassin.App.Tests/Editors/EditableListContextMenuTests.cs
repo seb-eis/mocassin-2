@@ -146,9 +146,9 @@ public sealed class EditableListContextMenuTests
                     var items = list.GetVisualDescendants().OfType<ListBoxItem>().ToList();
                     Assert.True(items.Count >= 3);
 
-                    editor.Table.UpdateSelection([editor.Table.Rows[0], editor.Table.Rows[1]]);
+                    editor.Table.UpdateSelection([editor.Table.Rows[1], editor.Table.Rows[2]]);
                     HeadlessSession.Pump(window);
-                    RightClick(window, items[0]);
+                    RightClick(window, items[1]);
                     var menu = Assert.IsType<ContextMenu>(list.ContextMenu);
                     Assert.Equal(["Add", "Remove", "Duplicate"], menu.Items.OfType<MenuItem>().Select(item => item.Header));
                     Assert.Equal(2, editor.Table.SelectedRows.Count);
@@ -157,10 +157,13 @@ public sealed class EditableListContextMenuTests
                         menu.Items.OfType<MenuItem>(),
                         item => Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetHelpText(item))));
 
-                    RightClick(window, items[2]);
+                    var selectedIds = editor.Table.SelectedRows.Select(row => row.ObjectId).ToHashSet();
+                    var targetRow = editor.Table.Rows.First(row => !selectedIds.Contains(row.ObjectId));
+                    var targetItem = items.Single(item => ReferenceEquals(item.DataContext, targetRow));
+                    RightClick(window, targetItem);
                     HeadlessSession.Pump(window);
                     Assert.Single(editor.Table.SelectedRows);
-                    Assert.Equal(editor.Table.Rows[2].ObjectId, editor.Table.SelectedRows[0].ObjectId);
+                    Assert.Equal(targetRow.ObjectId, editor.Table.SelectedRows[0].ObjectId);
 
                     var emptyPoint = list.TranslatePoint(
                         new Point(8, list.Bounds.Height - 6),
@@ -187,8 +190,12 @@ public sealed class EditableListContextMenuTests
             async () =>
             {
                 var entry = await ProjectFixtures.LoadCeriaAsync();
+                using var editor = new Mocassin.App.ViewModels.Editors.Sets.ParticleSetsEditorViewModel(
+                    entry.Session,
+                    new ShellRegionsViewModel());
                 var set = entry.Project.Model.ParticleSets.First();
-                var detail = new ParticleSetDetailViewModel(set, entry.Project);
+                Assert.True(editor.RequestSelection(set.Id.Value));
+                var detail = Assert.IsType<ParticleSetDetailViewModel>(editor.Detail);
                 var view = new ParticleSetDetailView { DataContext = detail };
                 var window = new Window { Width = 900, Height = 600, Content = view };
                 window.Show();
@@ -199,6 +206,7 @@ public sealed class EditableListContextMenuTests
                         .Single(list => list.Name == "ProjectParticles");
                     var members = view.GetVisualDescendants().OfType<ListBox>()
                         .Single(list => list.Name == "Members");
+                    Assert.True(detail.CanEditForm);
                     var sourceItem = source.GetVisualDescendants().OfType<ListBoxItem>().First();
                     RightClick(window, sourceItem);
                     var sourceMenu = Assert.IsType<ContextMenu>(source.ContextMenu);

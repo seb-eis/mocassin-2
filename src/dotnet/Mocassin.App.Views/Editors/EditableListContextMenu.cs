@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: MIT
 
+using System.Runtime.CompilerServices;
 using System.Windows.Input;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using Mocassin.App.ViewModels.Editors;
 
@@ -15,6 +17,8 @@ namespace Mocassin.App.Views.Editors;
 /// </summary>
 internal static class EditableListContextMenu
 {
+    private static readonly ConditionalWeakTable<ListBox, PointerState> pointerStates = [];
+
     public static readonly AttachedProperty<IReadOnlyList<EditableListAction>?> ActionsProperty =
         AvaloniaProperty.RegisterAttached<ListBox, IReadOnlyList<EditableListAction>?>(
             "Actions",
@@ -43,6 +47,25 @@ internal static class EditableListContextMenu
     {
         list.RemoveHandler(InputElement.ContextRequestedEvent, OnContextRequested);
         list.AddHandler(InputElement.ContextRequestedEvent, OnContextRequested);
+        list.RemoveHandler(InputElement.PointerPressedEvent, OnPointerPressed);
+        list.AddHandler(InputElement.PointerPressedEvent, OnPointerPressed, RoutingStrategies.Tunnel, handledEventsToo: true);
+    }
+
+    private static void OnPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (sender is not ListBox list || !e.GetCurrentPoint(list).Properties.IsRightButtonPressed)
+        {
+            return;
+        }
+
+        var item = FindContainer(e.Source as Visual) ?? FindContainerAtPoint(list, e.GetPosition(list));
+        var state = pointerStates.GetOrCreateValue(list);
+        state.Item = item;
+        state.HasRowTarget = item?.DataContext is not null;
+        if (item?.DataContext is not null)
+        {
+            SelectTargetRow(list, item);
+        }
     }
 
     private static void OnContextRequested(object? sender, ContextRequestedEventArgs e)
@@ -52,12 +75,21 @@ internal static class EditableListContextMenu
             return;
         }
 
-        var item = FindContainer(e.Source as Visual);
-        var hasRowTarget = item?.DataContext is not null;
-        if (item?.DataContext is not null)
+        var state = pointerStates.GetOrCreateValue(list);
+        var item = state.HasRowTarget is not null
+            ? state.Item
+            : FindContainer(e.Source as Visual) ?? FindContainerAt(list, e);
+        var hasRowTarget = state.HasRowTarget ?? (item?.DataContext is not null || list.SelectedItem is not null);
+        if (state.HasRowTarget is not null && item?.DataContext is not null)
         {
             SelectTargetRow(list, item);
         }
+        if (item?.DataContext is not null && state.HasRowTarget is null)
+        {
+            SelectTargetRow(list, item);
+        }
+        state.Item = null;
+        state.HasRowTarget = null;
 
         var menu = new ContextMenu { Placement = PlacementMode.Pointer };
         foreach (var action in actions)
@@ -79,6 +111,23 @@ internal static class EditableListContextMenu
         list.ContextMenu = menu;
         menu.Open(list);
         e.Handled = true;
+    }
+
+    private static ListBoxItem? FindContainerAt(ListBox list, ContextRequestedEventArgs e) =>
+        e.TryGetPosition(list, out var point) ? FindContainerAtPoint(list, point) : null;
+
+    private static ListBoxItem? FindContainerAtPoint(ListBox list, Point point)
+    {
+        foreach (var candidate in list.GetVisualDescendants().OfType<ListBoxItem>())
+        {
+            var origin = candidate.TranslatePoint(new Point(0, 0), list);
+            if (origin is { } top && new Rect(top, candidate.Bounds.Size).Contains(point))
+            {
+                return candidate;
+            }
+        }
+
+        return null;
     }
 
     private static ListBoxItem? FindContainer(Visual? source)
@@ -117,6 +166,13 @@ internal static class EditableListContextMenu
         }
 
         list.SelectedItem = item.DataContext;
+    }
+
+    private sealed class PointerState
+    {
+        public ListBoxItem? Item { get; set; }
+
+        public bool? HasRowTarget { get; set; }
     }
 
     private sealed class ListActionCommand : ICommand
