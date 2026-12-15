@@ -32,6 +32,7 @@ public sealed class ProjectSchemaTests
         "tests/contracts/project-job-templates-populated.mocprj",
         "tests/contracts/project-chiral-p4mm.mocprj",
         "tests/contracts/project-chiral-p1.mocprj",
+        "src/dotnet/Mocassin.Packages/Projects/Templates/Assets/ceria.mocprj",
         "samples/blank/blank.mocprj",
         "samples/ceria/ceria.mocprj",
         "samples/parameterizations/ceria-parameters.mocprj",
@@ -95,7 +96,40 @@ public sealed class ProjectSchemaTests
         Assert.True(populatedModel.TryGetProperty("stableEnvironment", out _));
         Assert.True(populatedModel.TryGetProperty("unstableEnvironments", out _));
         Assert.True(populatedModel.TryGetProperty("clusters", out _));
-        Assert.True(populatedModel.TryGetProperty("siteEnergies", out _));
+        Assert.False(populatedModel.TryGetProperty("siteEnergies", out _));
+        var populatedTemplate = populated.RootElement.GetProperty("parameterizations")[0];
+        Assert.True(populatedTemplate.GetProperty("siteEnergies").GetArrayLength() > 0);
+    }
+
+    [Fact]
+    public void GeneratedSchemaRejectsModelSiteEnergiesAndAcceptsTemplateSiteEnergies()
+    {
+        var root = JsonNode.Parse(
+            File.ReadAllText(RepositoryPaths.Combine("tests", "contracts", "project-energy-populated.mocprj")))!.AsObject();
+        root["model"]!["siteEnergies"] = new JsonArray();
+
+        using (var document = JsonDocument.Parse(root.ToJsonString()))
+        {
+            Assert.False(projectSchema.Evaluate(document.RootElement).IsValid);
+        }
+
+        var valid = JsonNode.Parse(
+            File.ReadAllText(RepositoryPaths.Combine("tests", "contracts", "project-energy-populated.mocprj")))!.AsObject();
+        using var validDocument = JsonDocument.Parse(valid.ToJsonString());
+        Assert.True(projectSchema.Evaluate(validDocument.RootElement).IsValid);
+    }
+
+    [Fact]
+    public void FixturesUseTemplateSiteEnergies()
+    {
+        var asset = JsonDocument.Parse(File.ReadAllText(
+            RepositoryPaths.Combine("src", "dotnet", "Mocassin.Packages", "Projects", "Templates", "Assets", "ceria.mocprj")));
+        Assert.False(asset.RootElement.GetProperty("model").TryGetProperty("siteEnergies", out _));
+        Assert.True(asset.RootElement.GetProperty("parameterizations")[0].GetProperty("siteEnergies").GetArrayLength() > 0);
+        Assert.Equal(
+            ["siteId", "particleId", "energyEv"],
+            asset.RootElement.GetProperty("parameterizations")[0].GetProperty("siteEnergies")[0]
+                .EnumerateObject().Select(static property => property.Name));
     }
 
     [Fact]
@@ -193,7 +227,7 @@ public sealed class ProjectSchemaTests
         template.Remove("stablePairSets");
         template.Remove("unstablePairSets");
         template.Remove("groupSets");
-        template.Remove("siteEnergyOverrides");
+        template.Remove("siteEnergies");
         template.Remove("transitionRuleSets");
 
         using var document = JsonDocument.Parse(root.ToJsonString());
@@ -211,7 +245,7 @@ public sealed class ProjectSchemaTests
         Assert.True(ceriaTemplate.GetProperty("stablePairSets").GetArrayLength() > 0);
         Assert.True(ceriaTemplate.GetProperty("unstablePairSets").GetArrayLength() > 0);
         Assert.True(ceriaTemplate.GetProperty("groupSets").GetArrayLength() > 0);
-        Assert.True(ceriaTemplate.GetProperty("siteEnergyOverrides").GetArrayLength() > 0);
+        Assert.True(ceriaTemplate.GetProperty("siteEnergies").GetArrayLength() > 0);
 
         var barium = JsonDocument.Parse(
             File.ReadAllText(RepositoryPaths.Combine(

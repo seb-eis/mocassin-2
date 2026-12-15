@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+using Mocassin.Core.Ids;
 using Mocassin.Core.Model;
 using Mocassin.Core.Model.Energy;
 using Mocassin.Core.Project;
@@ -23,7 +24,6 @@ public sealed class EnergyHashTests
             },
             UnstableEnvironments = [.. energyModel.UnstableEnvironments.Reverse()],
             Clusters = [.. energyModel.Clusters.Reverse()],
-            SiteEnergies = [.. energyModel.SiteEnergies.Reverse()],
         };
         var combined = EnergyTestModels.CreateCombinedModel();
 
@@ -43,7 +43,6 @@ public sealed class EnergyHashTests
     [InlineData("filter")]
     [InlineData("unstable")]
     [InlineData("cluster")]
-    [InlineData("siteEnergy")]
     public void ComputeEnergyChangesWithEveryEnergySection(string section)
     {
         var model = EnergyTestModels.CreateEnergyOnlyModel();
@@ -81,21 +80,6 @@ public sealed class EnergyHashTests
                     model.Clusters[1],
                 ],
             },
-            "siteEnergy" => model with
-            {
-                SiteEnergies =
-                [
-                    model.SiteEnergies[0] with
-                    {
-                        Entries =
-                        [
-                            model.SiteEnergies[0].Entries[0] with { Energy = new EnergyEv(2.0) },
-                            model.SiteEnergies[0].Entries[1],
-                        ],
-                    },
-                    model.SiteEnergies[1],
-                ],
-            },
             _ => throw new ArgumentOutOfRangeException(nameof(section)),
         };
 
@@ -111,11 +95,46 @@ public sealed class EnergyHashTests
             StableEnvironment = new StableEnvironment(new LengthAngstrom(1.0), []),
             UnstableEnvironments = [],
             Clusters = [],
-            SiteEnergies = [],
         };
 
         Assert.Equal(ProjectHasher.ComputeEnergy(empty), ProjectHasher.ComputeEnergy(explicitDefault));
         Assert.Equal(ProjectHasher.ComputeEnergy(empty), ProjectHasher.ComputeEnergy(new ModelDefinition()));
+    }
+
+    [Fact]
+    public void ComputeEnergyIsInvariantToTemplateSiteEnergies()
+    {
+        var project = EnergyTestModels.CreateProject(EnergyTestModels.CreateCombinedModel());
+        var template = new ParameterizationTemplate(
+            ParameterizationId.New(),
+            "Site energies",
+            "signature",
+            DateTimeOffset.UnixEpoch,
+            siteEnergies:
+            [
+                new SiteEnergyValue(EnergyTestModels.OxygenSiteId, EnergyTestModels.OxygenId, new EnergyEv(-0.5)),
+            ]);
+        var withTemplate = project with { Parameterizations = [template] };
+        var changedTemplate = withTemplate with
+        {
+            Parameterizations =
+            [
+                template with
+                {
+                    SiteEnergies =
+                    [
+                        new SiteEnergyValue(
+                            EnergyTestModels.OxygenSiteId,
+                            EnergyTestModels.OxygenId,
+                            new EnergyEv(0.25)),
+                    ],
+                },
+            ],
+        };
+
+        Assert.Equal(ProjectHasher.ComputeEnergy(project.Model), ProjectHasher.ComputeEnergy(withTemplate.Model));
+        Assert.Equal(ProjectHasher.Compute(withTemplate), ProjectHasher.Compute(changedTemplate));
+        Assert.NotEqual(ProjectHasher.ComputeDocument(withTemplate), ProjectHasher.ComputeDocument(changedTemplate));
     }
 
     private static InteractionFilter NewFilter() => new(
