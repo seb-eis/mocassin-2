@@ -23,13 +23,13 @@ internal sealed partial class StatusBarItemViewModel : ObservableObject
     /// Initializes a status-bar item.
     /// </summary>
     /// <param name="text">The initial text.</param>
-    /// <param name="toolTip">The optional tooltip.</param>
+    /// <param name="helpText">The optional accessible help text.</param>
     /// <param name="command">The optional command.</param>
     /// <param name="severity">The optional severity used for the glyph colour.</param>
     /// <param name="glyph">The optional status glyph.</param>
     public StatusBarItemViewModel(
         string text,
-        string? toolTip = null,
+        string? helpText = null,
         ICommand? command = null,
         StatusBarSeverity severity = StatusBarSeverity.Normal,
         string? glyph = null)
@@ -37,14 +37,14 @@ internal sealed partial class StatusBarItemViewModel : ObservableObject
         this.text = text;
         this.severity = severity;
         this.glyph = glyph;
-        ToolTip = toolTip;
+        HelpText = helpText;
         Command = command;
     }
 
     /// <summary>
-    /// Gets the optional tooltip.
+    /// Gets the optional accessible help text.
     /// </summary>
-    public string? ToolTip { get; }
+    public string? HelpText { get; }
 
     /// <summary>
     /// Gets the optional command.

@@ -62,8 +62,9 @@ Later steps add parameterization, job-template, build, and results nodes through
 The command catalog is explicit and duplicate ids are rejected. The palette shows category-prefixed labels and a
 short description for every command (`Show: Settings`, `Edit: Particles`, `New: Project`, and so on), searches
 label, title, description, id, category, or gesture, and includes palette-only commands for toggling light/dark and
-high contrast. The shortcut cheat sheet groups commands with gestures. Help text mirrored from accessible help
-appears as mouse-over tooltips; an explicit full-value tooltip stays authoritative.
+high contrast. The shortcut cheat sheet groups commands with gestures. Accessible help text is screen-reader
+metadata, not a mouse-over tooltip; tooltips appear only as explicit special cases such as full values for
+truncated fields.
 
 Framework-neutral gestures use a `Primary` modifier that maps to `Ctrl` on Windows/Linux and `Cmd` on macOS. The
 view layer translates the same descriptor into Avalonia key bindings, so menus, the palette, and the cheat sheet

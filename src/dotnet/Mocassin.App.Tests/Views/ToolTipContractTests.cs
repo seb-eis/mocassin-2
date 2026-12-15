@@ -11,6 +11,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Mocassin.App.Composition;
 using Mocassin.App.Views.Shell;
 using Mocassin.App.Tests.TestSupport;
+using Mocassin.App.ViewModels.Documents;
+using Mocassin.App.ViewModels.Diagnostics;
 using Mocassin.App.ViewModels.Editors.Matrix;
 using Mocassin.App.Views.Editors.Matrix;
 using Mocassin.App.ViewModels.Shell;
@@ -23,7 +25,7 @@ using Mocassin.Core.Diagnostics;
 
 namespace Mocassin.App.Tests.Views;
 
-/// <summary>Verifies the single-source HelpText to ToolTip bridge and first-slice XAML coverage.</summary>
+/// <summary>Verifies the explicit tooltip policy and first-slice XAML accessibility coverage.</summary>
 [Trait("Tier", "PR-fast")]
 public sealed class ToolTipContractTests
 {
@@ -63,7 +65,7 @@ public sealed class ToolTipContractTests
     };
 
     [Fact]
-    public Task BridgeMirrorsNonEmptyHelpTextAndSuppressesBlankHelp() =>
+    public Task HelpTextAloneCreatesNoTooltipAndExplicitLocalTipWins() =>
         HeadlessSession.DispatchAsync(
             () =>
             {
@@ -83,7 +85,8 @@ public sealed class ToolTipContractTests
                 HeadlessSession.Pump(window);
                 try
                 {
-                    Assert.Equal("Helpful text.", ToolTip.GetTip(normal));
+                    Assert.Equal("  Helpful text.  ", AutomationProperties.GetHelpText(normal));
+                    Assert.Null(ToolTip.GetTip(normal));
                     Assert.Null(ToolTip.GetTip(blank));
                     Assert.Equal("Local tip", ToolTip.GetTip(explicitTip));
 
@@ -93,11 +96,12 @@ public sealed class ToolTipContractTests
 
                     AutomationProperties.SetHelpText(blank, "Changed");
                     HeadlessSession.Pump(window);
-                    Assert.Equal("Changed", ToolTip.GetTip(blank));
+                    Assert.Null(ToolTip.GetTip(blank));
 
                     AutomationProperties.SetHelpText(blank, " ");
                     HeadlessSession.Pump(window);
                     Assert.Null(ToolTip.GetTip(blank));
+                    Assert.Equal("Local tip", ToolTip.GetTip(explicitTip));
                 }
                 finally
                 {
@@ -132,6 +136,46 @@ public sealed class ToolTipContractTests
                         box => box.IsVisible);
                     Assert.Equal(string.Empty, AutomationProperties.GetHelpText(editor));
                     Assert.Null(ToolTip.GetTip(editor));
+                }
+                finally
+                {
+                    window.Close();
+                }
+            });
+
+    [Fact]
+    public Task MatrixControlKeepsExplicitCellTooltip() =>
+        HeadlessSession.DispatchAsync(
+            () =>
+            {
+                var matrix = new MatrixViewModel();
+                matrix.EnableEditing(new PlainEditHandler());
+                matrix.Set(
+                    "Test",
+                    "Editable matrix",
+                    "Row \\ Column",
+                    ["C"],
+                    [
+                        new MatrixRowViewModel(
+                            "R",
+                            [
+                                new MatrixCellViewModel(
+                                    "2",
+                                    "Position 1: A → A",
+                                    MatrixCellState.Highlighted,
+                                    "R C 2"),
+                            ]),
+                    ]);
+                var control = new MatrixControl { DataContext = matrix };
+                var window = new Window { Width = 400, Height = 200, Content = control };
+                window.Show();
+                HeadlessSession.Pump(window);
+                try
+                {
+                    var cell = control.GetVisualDescendants().OfType<TextBlock>()
+                        .Single(block => block.Text == "2");
+                    Assert.Contains("R C 2", AutomationProperties.GetName(cell), StringComparison.Ordinal);
+                    Assert.Equal("Position 1: A → A", ToolTip.GetTip(cell));
                 }
                 finally
                 {
@@ -182,6 +226,9 @@ public sealed class ToolTipContractTests
                 {
                     var menu = window.GetVisualDescendants().OfType<Menu>()
                         .Single(control => AutomationProperties.GetName(control) == "Main menu");
+                    Assert.All(
+                        menu.Items.OfType<MenuItem>(),
+                        topLevel => Assert.Null(ToolTip.GetTip(topLevel)));
                     var file = menu.Items.OfType<MenuItem>().Single(item => item.Header?.ToString() == "_File");
                     var items = file.Items.OfType<MenuItem>().ToList();
                     Assert.NotEmpty(items);
@@ -189,7 +236,7 @@ public sealed class ToolTipContractTests
                     {
                         var help = AutomationProperties.GetHelpText(item);
                         Assert.False(string.IsNullOrWhiteSpace(help), $"Menu item '{item.Header}' has no help text.");
-                        Assert.Equal(help, ToolTip.GetTip(item));
+                        Assert.Null(ToolTip.GetTip(item));
                     });
                 }
                 finally
@@ -199,7 +246,132 @@ public sealed class ToolTipContractTests
             });
 
     [Fact]
-    public Task FirstSliceRealizedControlsExposeHelpTextAndMatchingTooltips() =>
+    public Task KeptSpecialTooltipsRemainExplicit() =>
+        HeadlessSession.DispatchAsync(
+            async () =>
+            {
+                using var workspace = new TempWorkspace();
+                var target = workspace.Combine("special-tooltips.mocprj");
+                File.Copy(RepositoryPaths.Combine("samples", "ceria", "ceria.mocprj"), target);
+                using var host = AppHost.Build(new AppStartupOptions { DataDirectory = workspace.Path });
+                var window = host.Services.GetRequiredService<ShellWindow>();
+                window.Show();
+                HeadlessSession.Pump(window);
+                try
+                {
+                    var shell = Assert.IsType<ShellViewModel>(window.DataContext);
+                    await shell.OpenProjectPathAsync(target);
+                    HeadlessSession.Pump(window);
+
+                    var seedBlock = window.GetVisualDescendants().OfType<TextBlock>()
+                        .Single(candidate => candidate.Name == "MasterSeedText");
+                    Assert.Equal(
+                        shell.Workspace.ActiveProject!.Project.Metadata.MasterSeed,
+                        ToolTip.GetTip(seedBlock));
+
+                    var tabs = window.GetVisualDescendants().OfType<TabControl>()
+                        .Single(control => AutomationProperties.GetName(control) == "Document tabs");
+                    AssertTabTitleTooltip(tabs, DocumentKinds.ProjectOverview);
+                    Assert.Equal(target, shell.Workspace.ActiveProject!.Path);
+
+                    Assert.True(await shell.Navigation.NavigateToAsync(
+                        new ModelPath("project", shell.Workspace.ActiveProject!.Id, "json"),
+                        NavigationIntent.Activate));
+                    HeadlessSession.Pump(window);
+                    AssertTabTitleTooltip(tabs, DocumentKinds.ProjectJson);
+
+                    Assert.True(await shell.Navigation.NavigateToAsync(
+                        new ModelPath(ModelEditorDomains.Particle, shell.Workspace.ActiveProject!.Id),
+                        NavigationIntent.Activate));
+                    HeadlessSession.Pump(window);
+                    AssertTabTitleTooltip(tabs, DocumentKinds.ModelParticles);
+                }
+                finally
+                {
+                    window.Close();
+                }
+            });
+
+    [Fact]
+    public Task ProblemsHintTooltipIsExplicitAndBlankHintHasNoTooltip() =>
+        HeadlessSession.DispatchAsync(
+            () =>
+            {
+                using var workspace = new TempWorkspace();
+                using var host = AppHost.Build(new AppStartupOptions { DataDirectory = workspace.Path });
+                var window = host.Services.GetRequiredService<ShellWindow>();
+                window.Show();
+                HeadlessSession.Pump(window);
+                try
+                {
+                    var shell = Assert.IsType<ShellViewModel>(window.DataContext);
+                    var problems = shell.Console.Channels.OfType<ProblemsChannelViewModel>().Single();
+                    shell.Console.ActiveChannel = problems;
+                    var launcher = host.Services.GetRequiredService<IShellLauncher>();
+                    problems.Items.Add(
+                        new DiagnosticItemViewModel(
+                            new Diagnostic(
+                                "TRN001",
+                                DiagnosticSeverity.Error,
+                                "Invalid transition.",
+                                hint: "Use an authored particle ID or the implicit void particle."),
+                            "validation",
+                            shell.Navigation,
+                            launcher));
+                    problems.Items.Add(
+                        new DiagnosticItemViewModel(
+                            new Diagnostic("TRN002", DiagnosticSeverity.Warning, "Missing reverse link."),
+                            "validation",
+                            shell.Navigation,
+                            launcher));
+                    problems.Items.Add(
+                        new DiagnosticItemViewModel(
+                            new Diagnostic("TRN003", DiagnosticSeverity.Info, "Blank hint diagnostic.", hint: "   "),
+                            "validation",
+                            shell.Navigation,
+                            launcher));
+                    HeadlessSession.Pump(window);
+
+                    var list = window.GetVisualDescendants().OfType<ListBox>()
+                        .Single(control => AutomationProperties.GetName(control) == "Validation entries");
+                    var items = list.GetVisualDescendants().OfType<ListBoxItem>().ToList();
+                    Assert.Equal(3, items.Count);
+                    foreach (var listItem in items)
+                    {
+                        var item = Assert.IsType<DiagnosticItemViewModel>(listItem.DataContext);
+                        var row = listItem.GetVisualDescendants().OfType<Grid>()
+                            .Single(grid => grid.ColumnDefinitions.Count == 5);
+                        if (string.IsNullOrWhiteSpace(item.Diagnostic.Hint))
+                        {
+                            Assert.Null(item.Hint);
+                            Assert.Null(ToolTip.GetTip(row));
+                        }
+                        else
+                        {
+                            Assert.Equal(item.Diagnostic.Hint, item.Hint);
+                            Assert.Equal(item.Diagnostic.Hint, ToolTip.GetTip(row));
+                        }
+                    }
+
+                    Assert.Contains(
+                        items,
+                        candidate => ((DiagnosticItemViewModel)candidate.DataContext!).Diagnostic.Hint is null);
+                    Assert.Contains(
+                        items,
+                        candidate => ((DiagnosticItemViewModel)candidate.DataContext!).Diagnostic.Hint == "   ");
+                    Assert.Contains(
+                        items,
+                        candidate => !string.IsNullOrWhiteSpace(
+                            ((DiagnosticItemViewModel)candidate.DataContext!).Diagnostic.Hint));
+                }
+                finally
+                {
+                    window.Close();
+                }
+            });
+
+    [Fact]
+    public Task FirstSliceRealizedControlsExposeHelpTextAndNoGenericTooltips() =>
         HeadlessSession.DispatchAsync(
             async () =>
             {
@@ -215,30 +387,56 @@ public sealed class ToolTipContractTests
                     var shell = Assert.IsType<ShellViewModel>(window.DataContext);
                     await shell.OpenProjectPathAsync(target);
                     HeadlessSession.Pump(window);
-                    AssertRealizedHelpAndTooltips(window, "overview");
+                    AssertRealizedHelpAndNoGenericTooltips(window, "overview");
+                    AssertAllControlsHaveNoTooltips(
+                        window.GetVisualDescendants().OfType<ProjectsRegionView>().Single(),
+                        "projects region");
+                    AssertAllControlsHaveNoTooltips(
+                        window.GetVisualDescendants().OfType<StatusBarView>().Single(),
+                        "status bar");
+
+                    var projectsRegion = window.GetVisualDescendants().OfType<ProjectsRegionView>().Single();
+                    var explorerLabel = projectsRegion.GetVisualDescendants().OfType<TextBlock>()
+                        .First(block => block.DataContext is ExplorerNode node && block.Text == node.Label);
+                    Assert.Equal(
+                        ((ExplorerNode)explorerLabel.DataContext!).HelpText,
+                        AutomationProperties.GetHelpText(explorerLabel));
+
+                    Assert.All(
+                        window.GetVisualDescendants().OfType<GridSplitter>(),
+                        splitter =>
+                        {
+                            Assert.Null(ToolTip.GetTip(splitter));
+                            Assert.False(
+                                string.IsNullOrWhiteSpace(AutomationProperties.GetHelpText(splitter)),
+                                $"Splitter '{AutomationProperties.GetName(splitter)}' has no HelpText.");
+                        });
 
                     shell.ShowPaletteCommand.Execute(null);
                     HeadlessSession.Pump(window);
-                    AssertRealizedHelpAndTooltips(window, "palette");
+                    AssertRealizedHelpAndNoGenericTooltips(window, "palette");
+                    var palette = window.GetVisualDescendants().OfType<Grid>()
+                        .Single(control => AutomationProperties.GetName(control) == "Command palette");
+                    AssertAllControlsHaveNoTooltips(palette, "command palette");
                     shell.IsPaletteOpen = false;
                     HeadlessSession.Pump(window);
 
                     shell.ShowShortcutsCommand.Execute(null);
                     HeadlessSession.Pump(window);
-                    AssertRealizedHelpAndTooltips(window, "cheat sheet");
+                    AssertRealizedHelpAndNoGenericTooltips(window, "cheat sheet");
                     shell.IsCheatSheetOpen = false;
                     HeadlessSession.Pump(window);
 
                     shell.Settings.Open();
                     HeadlessSession.Pump(window);
-                    AssertRealizedHelpAndTooltips(window, "settings");
+                    AssertRealizedHelpAndNoGenericTooltips(window, "settings");
                     shell.Settings.CloseCommand.Execute(null);
                     HeadlessSession.Pump(window);
 
                     host.Services.GetRequiredService<INotificationService>().Show(
                         new NotificationRequest("Sweep notification.", NotificationSeverity.Warning));
                     HeadlessSession.Pump(window);
-                    AssertRealizedHelpAndTooltips(window, "notification");
+                    AssertRealizedHelpAndNoGenericTooltips(window, "notification");
 
                     var session = host.Services
                         .GetRequiredService<Mocassin.App.ViewModels.Projects.IProjectSessionService>()
@@ -247,13 +445,13 @@ public sealed class ToolTipContractTests
                         new ModelPath("project", session.Id, "json"),
                         NavigationIntent.Activate));
                     HeadlessSession.Pump(window);
-                    AssertRealizedHelpAndTooltips(window, "project JSON");
+                    AssertRealizedHelpAndNoGenericTooltips(window, "project JSON");
 
                     Assert.True(await shell.Navigation.NavigateToAsync(
                         new ModelPath(ModelEditorDomains.Particle, session.Id),
                         NavigationIntent.Activate));
                     HeadlessSession.Pump(window);
-                    AssertRealizedHelpAndTooltips(window, "particle editor");
+                    AssertRealizedHelpAndNoGenericTooltips(window, "particle editor");
 
                     var tabs = window.GetVisualDescendants().OfType<TabControl>()
                         .Single(control => AutomationProperties.GetName(control) == "Document tabs");
@@ -266,7 +464,7 @@ public sealed class ToolTipContractTests
                     Assert.NotEmpty(tabMenuItems);
                     Assert.All(
                         tabMenuItems,
-                        item => AssertHelpAndTooltip(item, "tab context menu"));
+                        item => AssertHelpWithoutGenericTooltip(item, "tab context menu"));
                     contextTarget.ContextMenu.Close();
 
                     var rows = window.GetVisualDescendants().OfType<ListBox>()
@@ -283,7 +481,7 @@ public sealed class ToolTipContractTests
                     Assert.NotEmpty(listMenuItems);
                     Assert.All(
                         listMenuItems,
-                        item => AssertHelpAndTooltip(item, "list context menu"));
+                        item => AssertHelpWithoutGenericTooltip(item, "list context menu"));
                     listMenu.Close();
                 }
                 finally
@@ -304,7 +502,7 @@ public sealed class ToolTipContractTests
                 {
                     filterWindow.Show();
                     HeadlessSession.Pump(filterWindow);
-                    AssertRealizedHelpAndTooltips(filterWindow, "energy filters");
+                    AssertRealizedHelpAndNoGenericTooltips(filterWindow, "energy filters");
                 }
                 finally
                 {
@@ -312,23 +510,52 @@ public sealed class ToolTipContractTests
                 }
             });
 
-    private static void AssertRealizedHelpAndTooltips(Avalonia.Visual root, string surface)
+    private static void AssertTabTitleTooltip(TabControl tabs, string kind)
+    {
+        var tabItem = tabs.GetVisualDescendants().OfType<TabItem>()
+            .Single(tab => tab.DataContext is DocumentViewModel candidate && candidate.Key.Kind == kind);
+        var document = Assert.IsAssignableFrom<DocumentViewModel>(tabItem.DataContext);
+        var title = tabItem.GetVisualDescendants().OfType<TextBlock>()
+            .Single(block => block.Text == document.Title);
+        Assert.False(string.IsNullOrWhiteSpace(document.ToolTip));
+        Assert.Equal(document.ToolTip, ToolTip.GetTip(title));
+    }
+
+    private static void AssertRealizedHelpAndNoGenericTooltips(Avalonia.Visual root, string surface)
     {
         var interactive = root.GetVisualDescendants()
             .OfType<Control>()
             .Where(control => control.IsEffectivelyVisible && interactiveTags.Contains(control.GetType().Name))
             .ToList();
         Assert.NotEmpty(interactive);
-        Assert.All(interactive, control => AssertHelpAndTooltip(control, surface));
+        Assert.All(interactive, control => AssertHelpWithoutGenericTooltip(control, surface));
     }
 
-    private static void AssertHelpAndTooltip(Control control, string surface)
+    private static void AssertHelpWithoutGenericTooltip(Control control, string surface)
     {
         var help = AutomationProperties.GetHelpText(control);
         Assert.False(
             string.IsNullOrWhiteSpace(help),
             $"{surface}: {control.GetType().Name} '{AutomationProperties.GetName(control)}' has no HelpText.");
-        Assert.Equal(help.Trim(), ToolTip.GetTip(control));
+        var tip = ToolTip.GetTip(control);
+        Assert.True(
+            tip is null,
+            $"{surface}: {control.GetType().Name} '{AutomationProperties.GetName(control)}' has a generic tooltip '{tip}'.");
+    }
+
+    private static void AssertAllControlsHaveNoTooltips(Avalonia.Visual root, string surface)
+    {
+        var controls = root.GetVisualDescendants().OfType<Control>().ToList();
+        Assert.NotEmpty(controls);
+        Assert.All(
+            controls,
+            control =>
+            {
+                var tip = ToolTip.GetTip(control);
+                Assert.True(
+                    tip is null,
+                    $"{surface}: {control.GetType().Name} '{AutomationProperties.GetName(control)}' has a tooltip '{tip}'.");
+            });
     }
 
     private sealed class PlainEditHandler : IMatrixEditHandler

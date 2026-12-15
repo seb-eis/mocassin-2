@@ -289,7 +289,7 @@ internal sealed partial class ProblemsChannelViewModel : ConsoleChannelViewModel
         return item.Message.Contains(TextFilter, StringComparison.OrdinalIgnoreCase)
             || item.Code.Contains(TextFilter, StringComparison.OrdinalIgnoreCase)
             || item.PathText.Contains(TextFilter, StringComparison.OrdinalIgnoreCase)
-            || item.Hint.Contains(TextFilter, StringComparison.OrdinalIgnoreCase)
+            || (item.Hint?.Contains(TextFilter, StringComparison.OrdinalIgnoreCase) ?? false)
             || item.SourceText.Contains(TextFilter, StringComparison.OrdinalIgnoreCase);
     }
 
