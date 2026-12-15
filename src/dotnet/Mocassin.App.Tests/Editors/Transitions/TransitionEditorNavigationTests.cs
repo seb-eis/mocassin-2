@@ -178,11 +178,13 @@ public sealed class TransitionEditorNavigationTests
         var entry = await ProjectFixtures.LoadAsync("samples", "transitions", "ceria-kmc.mocprj");
         var providers = new IExplorerNodeProvider[]
         {
-            new ModelEditorExplorerNodeProvider(ModelEditorDomains.AllModel, "model", "Model"),
+            new ModelEditorExplorerNodeProvider(ModelEditorDomains.AllModel, "model", "Model", "model", "Model help"),
             new ModelEditorExplorerNodeProvider(
                 ModelEditorDomains.AllTransitions,
                 "transitions",
-                "Transitions"),
+                "Transitions",
+                "transitions",
+                "Transitions help"),
         };
         var nodes = providers.SelectMany(provider => provider.CreateNodes(entry)).ToArray();
 

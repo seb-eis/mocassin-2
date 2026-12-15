@@ -47,7 +47,9 @@ public sealed class SiteEnergyNavigationTests
                     var nodes = new ModelEditorExplorerNodeProvider(
                             ModelEditorDomains.AllParameterizations,
                             "parameterizations",
-                            "Parameterizations")
+                            "Parameterizations",
+                            "parameterizations",
+                            "Edit parameterization templates and their template-owned site energies.")
                         .CreateNodes(entry)
                         .Single();
                     Assert.Contains(

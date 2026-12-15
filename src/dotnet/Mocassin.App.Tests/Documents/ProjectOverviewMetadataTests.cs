@@ -201,7 +201,8 @@ public sealed class ProjectOverviewMetadataTests
         var provider = new ProjectNavigationTargetProvider(
             workspace,
             documents,
-            new RecordingClipboardService());
+            new RecordingClipboardService(),
+            new FakeStorageService());
 
         var byAuthor = await provider.CreateAsync(
             new ModelPath("project", session.Id, "author"),
@@ -234,7 +235,7 @@ public sealed class ProjectOverviewMetadataTests
     {
         var (session, overview) = Create();
         var entry = new ProjectWorkspaceEntry(session);
-        var json = new ProjectJsonViewModel(entry, new RecordingClipboardService());
+        var json = new ProjectJsonViewModel(entry, new RecordingClipboardService(), new FakeStorageService());
         var before = json.JsonText;
 
         overview.NameDraft = "Renamed";

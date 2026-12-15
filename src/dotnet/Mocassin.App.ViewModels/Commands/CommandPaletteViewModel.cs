@@ -44,7 +44,8 @@ internal sealed partial class CommandPaletteViewModel : ObservableObject
         var query = SearchText.Trim();
         var matches = catalog.Commands
             .Where(command => Matches(command, query))
-            .OrderBy(command => command.Title, StringComparer.OrdinalIgnoreCase);
+            .OrderBy(command => command.PaletteLabel, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(command => command.Title, StringComparer.OrdinalIgnoreCase);
         Results.Clear();
         foreach (var command in matches)
         {
@@ -85,7 +86,9 @@ internal sealed partial class CommandPaletteViewModel : ObservableObject
             return true;
         }
 
-        return command.Title.Contains(query, StringComparison.OrdinalIgnoreCase)
+        return command.PaletteLabel.Contains(query, StringComparison.OrdinalIgnoreCase)
+            || command.Title.Contains(query, StringComparison.OrdinalIgnoreCase)
+            || command.Description.Contains(query, StringComparison.OrdinalIgnoreCase)
             || command.Id.Contains(query, StringComparison.OrdinalIgnoreCase)
             || command.Category.Contains(query, StringComparison.OrdinalIgnoreCase)
             || command.GestureText.Contains(query, StringComparison.OrdinalIgnoreCase);

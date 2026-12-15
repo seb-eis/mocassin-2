@@ -134,7 +134,7 @@ public sealed class ProblemsChannelViewModelTests
             documents,
             workspace,
             console,
-            [new ProjectNavigationTargetProvider(workspace, documents, new RecordingClipboardService())]);
+            [new ProjectNavigationTargetProvider(workspace, documents, new RecordingClipboardService(), new FakeStorageService())]);
         var channel = new ProblemsChannelViewModel(workspace, navigation, new RecordingShellLauncher());
 
         Assert.False(channel.HasProject);
@@ -346,7 +346,7 @@ public sealed class ProblemsChannelViewModelTests
             documents,
             workspace,
             console,
-            [new ProjectNavigationTargetProvider(workspace, documents, new RecordingClipboardService())]);
+            [new ProjectNavigationTargetProvider(workspace, documents, new RecordingClipboardService(), new FakeStorageService())]);
         var launcher = new RecordingShellLauncher();
         var channel = new ProblemsChannelViewModel(workspace, navigation, launcher);
         return new TestContext(session.Session, session.Time, workspace, documents, console, launcher, channel);

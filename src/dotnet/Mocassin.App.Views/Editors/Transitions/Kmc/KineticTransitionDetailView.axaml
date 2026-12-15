@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Mocassin.App.ViewModels.Editors.Transitions.Kmc"
+             xmlns:editors="using:Mocassin.App.Views.Editors"
              xmlns:kmc="using:Mocassin.App.Views.Editors.Transitions.Kmc"
              xmlns:automation="using:Avalonia.Automation"
              x:Class="Mocassin.App.Views.Editors.Transitions.Kmc.KineticTransitionDetailView"
@@ -81,6 +82,7 @@
       </StackPanel>
 
       <ListBox ItemsSource="{Binding Points}"
+               editors:EditableListContextMenu.Actions="{Binding ListActions}"
                SelectedItem="{Binding SelectedPoint, Mode=TwoWay}"
                IsEnabled="{Binding CanEditForm}"
                MaxHeight="360"

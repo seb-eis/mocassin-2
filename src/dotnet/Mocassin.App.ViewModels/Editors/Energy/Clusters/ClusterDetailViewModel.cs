@@ -80,10 +80,10 @@ internal sealed partial class ClusterDetailViewModel : ModelDetailViewModel, IDi
         project = session.Project;
         MiniPreview = new ClusterMiniPreviewViewModel();
         AddOffsetCommand = new RelayCommand(AddOffset, () => CanEditForm && OffsetRows.Count < EnergyLimits.ClusterOffsetsMax);
-        RemoveOffsetCommand = new RelayCommand(RemoveOffset, () => SelectedOffsetRow is not null);
-        DuplicateOffsetCommand = new RelayCommand(DuplicateOffset, () => SelectedOffsetRow is not null && OffsetRows.Count < EnergyLimits.ClusterOffsetsMax);
-        MoveUpCommand = new RelayCommand(() => MoveOffset(-1), () => SelectedOffsetRow is not null);
-        MoveDownCommand = new RelayCommand(() => MoveOffset(1), () => SelectedOffsetRow is not null);
+        RemoveOffsetCommand = new RelayCommand(RemoveOffset, () => CanEditForm && SelectedOffsetRow is not null);
+        DuplicateOffsetCommand = new RelayCommand(DuplicateOffset, () => CanEditForm && SelectedOffsetRow is not null && OffsetRows.Count < EnergyLimits.ClusterOffsetsMax);
+        MoveUpCommand = new RelayCommand(() => MoveOffset(-1), () => CanEditForm && SelectedOffsetRow is not null);
+        MoveDownCommand = new RelayCommand(() => MoveOffset(1), () => CanEditForm && SelectedOffsetRow is not null);
         LoadFrom(cluster, isNew);
     }
 
@@ -159,6 +159,16 @@ internal sealed partial class ClusterDetailViewModel : ModelDetailViewModel, IDi
 
     /// <summary>Gets the move-down command.</summary>
     public IRelayCommand MoveDownCommand { get; }
+
+    /// <summary>Gets the ordered shared list actions for the offsets list.</summary>
+    public IReadOnlyList<EditableListAction> ListActions =>
+    [
+        new("add", "Add", AddOffsetCommand, false, "Add a cluster offset."),
+        new("remove", "Remove", RemoveOffsetCommand, true, "Remove the selected cluster offset."),
+        new("duplicate", "Duplicate", DuplicateOffsetCommand, true, "Duplicate the selected cluster offset."),
+        new("moveUp", "Move up", MoveUpCommand, true, "Move the selected cluster offset up."),
+        new("moveDown", "Move down", MoveDownCommand, true, "Move the selected cluster offset down."),
+    ];
 
     /// <summary>Gets a value indicating whether this is the uncommitted add form.</summary>
     public bool IsNew => isNew;
@@ -546,7 +556,7 @@ internal sealed partial class ClusterDetailViewModel : ModelDetailViewModel, IDi
 
     private void AddOffset()
     {
-        if (OffsetRows.Count >= EnergyLimits.ClusterOffsetsMax)
+        if (!CanEditForm || OffsetRows.Count >= EnergyLimits.ClusterOffsetsMax)
         {
             return;
         }
@@ -559,7 +569,7 @@ internal sealed partial class ClusterDetailViewModel : ModelDetailViewModel, IDi
 
     private void DuplicateOffset()
     {
-        if (SelectedOffsetRow is not { } selected || OffsetRows.Count >= EnergyLimits.ClusterOffsetsMax)
+        if (!CanEditForm || SelectedOffsetRow is not { } selected || OffsetRows.Count >= EnergyLimits.ClusterOffsetsMax)
         {
             return;
         }
@@ -579,7 +589,7 @@ internal sealed partial class ClusterDetailViewModel : ModelDetailViewModel, IDi
 
     private void RemoveOffset()
     {
-        if (SelectedOffsetRow is not { } selected)
+        if (!CanEditForm || SelectedOffsetRow is not { } selected)
         {
             return;
         }
@@ -598,7 +608,7 @@ internal sealed partial class ClusterDetailViewModel : ModelDetailViewModel, IDi
 
     private void MoveOffset(int delta)
     {
-        if (SelectedOffsetRow is not { } selected)
+        if (!CanEditForm || SelectedOffsetRow is not { } selected)
         {
             return;
         }

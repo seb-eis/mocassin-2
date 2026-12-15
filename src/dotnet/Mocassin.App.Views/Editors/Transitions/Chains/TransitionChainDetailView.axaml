@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Mocassin.App.ViewModels.Editors.Transitions.Chains"
+             xmlns:editors="using:Mocassin.App.Views.Editors"
              xmlns:matrix="using:Mocassin.App.Views.Editors.Matrix"
              xmlns:matrixvm="using:Mocassin.App.ViewModels.Editors.Matrix"
              xmlns:automation="using:Avalonia.Automation"
@@ -68,6 +69,7 @@
       </StackPanel>
 
       <ListBox ItemsSource="{Binding Positions}"
+               editors:EditableListContextMenu.Actions="{Binding ListActions}"
                SelectedItem="{Binding SelectedPosition, Mode=TwoWay}"
                IsEnabled="{Binding CanEditForm}"
                MaxHeight="280"

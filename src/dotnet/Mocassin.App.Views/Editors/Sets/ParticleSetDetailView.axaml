@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Mocassin.App.ViewModels.Editors.Sets"
+             xmlns:editors="using:Mocassin.App.Views.Editors"
              xmlns:automation="using:Avalonia.Automation"
              x:Class="Mocassin.App.Views.Editors.Sets.ParticleSetDetailView"
              x:DataType="vm:ParticleSetDetailViewModel">
@@ -25,6 +26,7 @@
 
         <ListBox Grid.Row="1" Grid.Column="0"
                  x:Name="ProjectParticles"
+                 editors:EditableListContextMenu.Actions="{Binding SourceListActions}"
                  ItemsSource="{Binding ProjectParticles}"
                  SelectedItem="{Binding SelectedProjectParticle, Mode=TwoWay}"
                  IsEnabled="{Binding CanEditForm}"
@@ -55,6 +57,7 @@
 
         <ListBox Grid.Row="1" Grid.Column="2"
                  x:Name="Members"
+                 editors:EditableListContextMenu.Actions="{Binding ListActions}"
                  ItemsSource="{Binding Members}"
                  SelectedItem="{Binding SelectedMember, Mode=TwoWay}"
                  IsEnabled="{Binding CanEditForm}"

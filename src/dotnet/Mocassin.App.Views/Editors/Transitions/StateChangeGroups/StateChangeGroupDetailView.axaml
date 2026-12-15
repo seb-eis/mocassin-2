@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Mocassin.App.ViewModels.Editors.Transitions.StateChangeGroups"
+             xmlns:editors="using:Mocassin.App.Views.Editors"
              xmlns:automation="using:Avalonia.Automation"
              x:Class="Mocassin.App.Views.Editors.Transitions.StateChangeGroups.StateChangeGroupDetailView"
              x:CompileBindings="False"
@@ -31,6 +32,7 @@
 
         <ListBox Grid.Row="1" Grid.Column="0"
                  x:Name="ProjectStateChanges"
+                 editors:EditableListContextMenu.Actions="{Binding SourceListActions}"
                  ItemsSource="{Binding ProjectStateChanges}"
                  SelectedItem="{Binding SelectedProjectStateChange, Mode=TwoWay}"
                  IsEnabled="{Binding CanEditForm}"
@@ -59,6 +61,7 @@
 
         <ListBox Grid.Row="1" Grid.Column="2"
                  x:Name="stateChangeIds"
+                 editors:EditableListContextMenu.Actions="{Binding ListActions}"
                  ItemsSource="{Binding Members}"
                  SelectedItem="{Binding SelectedMember, Mode=TwoWay}"
                  IsEnabled="{Binding CanEditForm}"

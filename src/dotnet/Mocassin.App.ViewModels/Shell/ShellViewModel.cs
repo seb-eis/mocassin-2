@@ -10,6 +10,7 @@ using Mocassin.App.ViewModels.Documents;
 using Mocassin.App.ViewModels.Editing;
 using Mocassin.App.ViewModels.Editors;
 using Mocassin.App.ViewModels.Navigation;
+using Mocassin.App.ViewModels.Notifications;
 using Mocassin.App.ViewModels.Projects;
 using Mocassin.Packages.Projects.Templates;
 using Mocassin.Core.Diagnostics;
@@ -43,13 +44,15 @@ internal sealed partial class ShellViewModel : ObservableObject
     private readonly IProjectSessionService sessions;
     private readonly IStorageService storage;
     private readonly IDialogService dialogs;
+    private readonly IThemeApplier themeApplier;
+    private readonly ShellFailureReporter failures;
     private readonly string? startupProjectPath;
 
     [ObservableProperty]
     private string windowTitle = "MOCASSIN";
 
     [ObservableProperty]
-    private object? inspectorContent;
+    private InspectorPanelViewModel? inspectorPanel;
 
     [ObservableProperty]
     private bool isPaletteOpen;
@@ -86,6 +89,8 @@ internal sealed partial class ShellViewModel : ObservableObject
     /// <param name="sessions">The project session service.</param>
     /// <param name="storage">The picker service.</param>
     /// <param name="dialogs">The dialog service.</param>
+    /// <param name="notifications">The transient notification service.</param>
+    /// <param name="themeApplier">The theme applier used to resolve the effective light/dark variant.</param>
     /// <param name="startupProjectPath">The optional project path from the startup options.</param>
     /// <param name="probe">The project file probe used by the recent list.</param>
     public ShellViewModel(
@@ -107,6 +112,8 @@ internal sealed partial class ShellViewModel : ObservableObject
         IProjectSessionService sessions,
         IStorageService storage,
         IDialogService dialogs,
+        INotificationService notifications,
+        IThemeApplier themeApplier,
         string? startupProjectPath,
         IProjectFileProbe probe)
     {
@@ -126,14 +133,16 @@ internal sealed partial class ShellViewModel : ObservableObject
         this.sessions = sessions;
         this.storage = storage;
         this.dialogs = dialogs;
+        this.themeApplier = themeApplier ?? throw new ArgumentNullException(nameof(themeApplier));
+        failures = new ShellFailureReporter(consoleService, notifications);
         this.startupProjectPath = startupProjectPath;
         Settings = settingsDialog;
         RecentProjects = new RecentProjectsViewModel(settings, probe, OpenProjectPathAsync);
         Console = new ConsoleViewModel(consoleService, consoleChannels);
 
         editCommands = new ShellEditCommands(sessions);
-        lifecycle = new ShellLifecycleCoordinator(sessions, settings, dialogs, consoleService, probe, lifetime);
-        projectOperations = new ShellProjectOperations(sessions, dialogs, consoleService, Navigation, Documents, lifecycle);
+        lifecycle = new ShellLifecycleCoordinator(sessions, settings, dialogs, failures, probe, lifetime);
+        projectOperations = new ShellProjectOperations(sessions, dialogs, failures, Navigation, Documents, lifecycle);
         backCommand = new AsyncRelayCommand(() => Navigation.GoBackAsync(), () => Navigation.CanGoBack);
         forwardCommand = new AsyncRelayCommand(() => Navigation.GoForwardAsync(), () => Navigation.CanGoForward);
         closeActiveCommand = new AsyncRelayCommand(CloseActiveAsync, () => Documents.ActiveDocument is not null);
@@ -149,6 +158,7 @@ internal sealed partial class ShellViewModel : ObservableObject
 
         documents.ActiveDocumentChanged += OnActiveDocumentChanged;
         workspace.ActiveProjectChanged += OnActiveProjectChanged;
+        explorer.PropertyChanged += OnExplorerPropertyChanged;
         navigation.HistoryChanged += OnHistoryChanged;
         settings.Changed += OnSettingsChanged;
         Regions.PropertyChanged += OnRegionPropertyChanged;
@@ -340,139 +350,6 @@ internal sealed partial class ShellViewModel : ObservableObject
     [RelayCommand]
     private void ClosePalette() => IsPaletteOpen = false;
 
-    private void RegisterCommands(ICommandCatalog catalog)
-    {
-        catalog.Add("shell.exit", "Exit", "File", MenuKind.File, null, ExitCommand);
-        catalog.Add(
-            "view.projects",
-            "Toggle Projects",
-            "View",
-            MenuKind.View,
-            new KeyGestureDescriptor("1", GestureModifier.Alt),
-            Regions.ToggleProjectsCommand);
-        catalog.Add(
-            "view.inspector",
-            "Toggle Inspector",
-            "View",
-            MenuKind.View,
-            new KeyGestureDescriptor("2", GestureModifier.Alt),
-            Regions.ToggleInspectorCommand);
-        catalog.Add(
-            "view.console",
-            "Toggle Console",
-            "View",
-            MenuKind.View,
-            new KeyGestureDescriptor("0", GestureModifier.Alt),
-            Regions.ToggleConsoleCommand);
-        catalog.Add(
-            "view.resetLayout",
-            "Reset Layout",
-            "View",
-            MenuKind.View,
-            null,
-            ResetLayoutCommand);
-        catalog.Add(
-            "project.new",
-            "New Project…",
-            "Project",
-            MenuKind.File,
-            new KeyGestureDescriptor("N", GestureModifier.Primary | GestureModifier.Shift),
-            NewProjectCommand);
-        catalog.Add(
-            "project.open",
-            "Open Project…",
-            "Project",
-            MenuKind.File,
-            new KeyGestureDescriptor("O", GestureModifier.Primary),
-            OpenProjectCommand);
-        catalog.Add(
-            "project.save",
-            "Save Project",
-            "Project",
-            MenuKind.File,
-            new KeyGestureDescriptor("S", GestureModifier.Primary),
-            saveProjectCommand);
-        catalog.Add(
-            "project.saveAs",
-            "Save Project As…",
-            "Project",
-            MenuKind.File,
-            new KeyGestureDescriptor("S", GestureModifier.Primary | GestureModifier.Shift),
-            saveAsProjectCommand);
-        catalog.Add("project.close", "Close Project", "Project", MenuKind.File, null, closeProjectCommand);
-        catalog.Add(
-            "project.reload",
-            "Reload Project",
-            "Project",
-            MenuKind.File,
-            new KeyGestureDescriptor("F5"),
-            reloadProjectCommand);
-        editCommands.Register(catalog);
-        catalog.Add(
-            "view.settings",
-            "Settings…",
-            "View",
-            MenuKind.View,
-            new KeyGestureDescriptor("OemComma", GestureModifier.Primary),
-            new RelayCommand(() => Settings.Open()));
-        catalog.Add(
-            "view.palette",
-            "Command Palette",
-            "View",
-            MenuKind.View,
-            new KeyGestureDescriptor("P", GestureModifier.Primary | GestureModifier.Shift),
-            ShowPaletteCommand);
-        catalog.Add(
-            "help.shortcuts",
-            "Keyboard Shortcuts",
-            "Help",
-            MenuKind.Help,
-            new KeyGestureDescriptor("F1"),
-            ShowShortcutsCommand);
-        catalog.Add(
-            "navigation.back",
-            "Back",
-            "Navigation",
-            null,
-            new KeyGestureDescriptor("Left", GestureModifier.Alt),
-            backCommand);
-        catalog.Add(
-            "navigation.forward",
-            "Forward",
-            "Navigation",
-            null,
-            new KeyGestureDescriptor("Right", GestureModifier.Alt),
-            forwardCommand);
-        catalog.Add(
-            "document.close",
-            "Close Document",
-            "Document",
-            null,
-            new KeyGestureDescriptor("W", GestureModifier.Primary),
-            closeActiveCommand);
-        catalog.Add(
-            "document.closeAll",
-            "Close All Documents",
-            "Document",
-            null,
-            new KeyGestureDescriptor("W", GestureModifier.Primary | GestureModifier.Shift),
-            new AsyncRelayCommand(Documents.CloseAllAsync));
-        catalog.Add(
-            "document.next",
-            "Next Document",
-            "Document",
-            null,
-            new KeyGestureDescriptor("Tab", GestureModifier.Primary),
-            new RelayCommand(NextDocument));
-        catalog.Add(
-            "document.previous",
-            "Previous Document",
-            "Document",
-            null,
-            new KeyGestureDescriptor("Tab", GestureModifier.Primary | GestureModifier.Shift),
-            new RelayCommand(PreviousDocument));
-    }
-
     private async Task CloseActiveAsync(CancellationToken cancellationToken)
     {
         if (Documents.ActiveDocument is { } document)
@@ -541,6 +418,14 @@ internal sealed partial class ShellViewModel : ObservableObject
         UpdateActiveProject();
     }
 
+    private void OnExplorerPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
+    {
+        if (args.PropertyName == nameof(ProjectExplorerViewModel.SelectedNode))
+        {
+            UpdateInspector();
+        }
+    }
+
     private void OnSettingsChanged(object? sender, AppSettings updated)
     {
         if (!suppressSettingsApply)
@@ -591,6 +476,7 @@ internal sealed partial class ShellViewModel : ObservableObject
         var result = await sessions.CreateAsync(kind, name, directory, cancellationToken);
         if (!result.IsSuccess)
         {
+            projectOperations.ReportFailure(result);
             await dialogs.ShowErrorAsync(
                 new ErrorDialogRequest(
                     "New project",
@@ -675,21 +561,7 @@ internal sealed partial class ShellViewModel : ObservableObject
             ? $"{dirtyMarker}MOCASSIN"
             : $"{dirtyMarker}{active.Title} — MOCASSIN";
 
-        if (active is IInspectorContributor contributor)
-        {
-            InspectorContent = contributor.CreateInspector(
-                new InspectorSelection(
-                    active.Key,
-                    active.Key.ScopeId,
-                    [],
-                    active.Key.Kind.Split('.')[0]));
-        }
-        else
-        {
-            InspectorContent = null;
-        }
-
-        HasInspectorContent = InspectorContent is not null;
+        UpdateInspector();
 
         if (active?.Key.ScopeId is { } projectId)
         {
@@ -700,6 +572,37 @@ internal sealed partial class ShellViewModel : ObservableObject
                 project.LastDocumentTitle = active.Title;
             }
         }
+    }
+
+    private void UpdateInspector()
+    {
+        var active = Documents.ActiveDocument;
+        object? documentContent = null;
+        if (active is IInspectorContributor contributor)
+        {
+            documentContent = contributor.CreateInspector(
+                new InspectorSelection(
+                    active.Key,
+                    active.Key.ScopeId,
+                    [],
+                    active.Key.Kind.Split('.')[0]));
+        }
+
+        InspectorExplorerHelpViewModel? explorerHelp = null;
+        if (Explorer.SelectedNode is { } node)
+        {
+            explorerHelp = new InspectorExplorerHelpViewModel(
+                node.Label,
+                string.IsNullOrWhiteSpace(node.HelpText)
+                    ? "Select this item to inspect or open its document."
+                    : node.HelpText!,
+                node.Path is null ? null : "Double-click or press Enter to open.");
+        }
+
+        InspectorPanel = explorerHelp is null && documentContent is null
+            ? null
+            : new InspectorPanelViewModel(explorerHelp, documentContent);
+        HasInspectorContent = InspectorPanel is not null;
     }
 
     private void UpdateActiveProject()

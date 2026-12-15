@@ -72,7 +72,7 @@ public sealed class NavigationServiceTests
         workspace.Add(entry);
         var console = new ConsoleService(new InlineUiDispatcher(), new ManualTimeProvider());
         var documents = new DocumentCollectionViewModel();
-        var provider = new ProjectNavigationTargetProvider(workspace, documents, new RecordingClipboardService());
+        var provider = new ProjectNavigationTargetProvider(workspace, documents, new RecordingClipboardService(), new FakeStorageService());
 
         var exception = Assert.Throws<InvalidOperationException>(
             () => new NavigationService(
@@ -95,7 +95,7 @@ public sealed class NavigationServiceTests
             documents,
             workspace,
             console,
-            [new ProjectNavigationTargetProvider(workspace, documents, new RecordingClipboardService())]);
+            [new ProjectNavigationTargetProvider(workspace, documents, new RecordingClipboardService(), new FakeStorageService())]);
         var explorer = new ProjectExplorerViewModel(
             workspace,
             [new ProjectExplorerNodeProvider()],

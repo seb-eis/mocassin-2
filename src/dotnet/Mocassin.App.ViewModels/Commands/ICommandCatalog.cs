@@ -33,7 +33,8 @@ internal interface ICommandCatalog
     /// <param name="menu">The optional menu placement.</param>
     /// <param name="gesture">The optional gesture.</param>
     /// <param name="command">The executable command.</param>
-    /// <param name="description">The optional description.</param>
+    /// <param name="paletteLabel">The category-prefixed palette label.</param>
+    /// <param name="description">The command description.</param>
     /// <returns>The registered command.</returns>
     public ShellCommand Add(
         string id,
@@ -42,5 +43,6 @@ internal interface ICommandCatalog
         MenuKind? menu,
         KeyGestureDescriptor? gesture,
         System.Windows.Input.ICommand command,
-        string? description = null);
+        string paletteLabel,
+        string description);
 }

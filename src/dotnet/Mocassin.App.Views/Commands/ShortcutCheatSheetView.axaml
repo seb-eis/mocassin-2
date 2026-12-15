@@ -41,6 +41,7 @@
                 x:Name="CloseButton"
                 Content="Close"
                 Command="{Binding CloseCommand}"
+                automation:AutomationProperties.HelpText="Close the keyboard shortcut reference."
                 Classes="accent"
                 IsDefault="True"
                 IsCancel="True"

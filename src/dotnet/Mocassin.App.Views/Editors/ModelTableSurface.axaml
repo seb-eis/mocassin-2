@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Mocassin.App.ViewModels.Editors"
+             xmlns:editors="using:Mocassin.App.Views.Editors"
              xmlns:automation="using:Avalonia.Automation"
              x:Class="Mocassin.App.Views.Editors.ModelTableSurface"
              x:DataType="vm:ModelEditorViewModel">
@@ -36,11 +37,13 @@
       <TextBox Text="{Binding Table.SearchText, Mode=TwoWay}"
                PlaceholderText="Search"
                automation:AutomationProperties.Name="Model table search"
+               automation:AutomationProperties.HelpText="Filter table rows by text."
                Margin="0,0,8,0" />
       <ComboBox Grid.Column="1"
                 ItemsSource="{Binding Table.SeverityFilters}"
                 SelectedItem="{Binding Table.SeverityFilter, Mode=TwoWay}"
                 automation:AutomationProperties.Name="Model table severity filter"
+                automation:AutomationProperties.HelpText="Filter table rows by diagnostic severity."
                 MinWidth="120"
                 Margin="0,0,8,0" />
       <TextBlock Grid.Column="2"
@@ -60,6 +63,7 @@
              Background="Transparent"
              BorderThickness="0"
              KeyboardNavigation.TabNavigation="Once"
+             editors:EditableListContextMenu.Actions="{Binding ListActions}"
              automation:AutomationProperties.Name="Model table rows"
              automation:AutomationProperties.HelpText="Use the arrow keys to move, Enter to open the detail, Tab to leave the table.">
       <ListBox.ItemsPanel>

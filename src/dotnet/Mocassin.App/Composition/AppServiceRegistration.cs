@@ -108,7 +108,12 @@ internal static class AppServiceRegistration
         services.AddSingleton<WorkspaceViewModel>();
         services.AddSingleton<IProjectWorkspace>(provider => provider.GetRequiredService<WorkspaceViewModel>());
         services.AddSingleton<DocumentCollectionViewModel>();
-        services.AddSingleton<INavigationTargetProvider, ProjectNavigationTargetProvider>();
+        services.AddSingleton<INavigationTargetProvider>(
+            provider => new ProjectNavigationTargetProvider(
+                provider.GetRequiredService<IProjectWorkspace>(),
+                provider.GetRequiredService<DocumentCollectionViewModel>(),
+                provider.GetRequiredService<IClipboardService>(),
+                provider.GetRequiredService<IStorageService>()));
         services.AddSingleton<INavigationService, NavigationService>();
         services.AddSingleton<IExplorerNodeProvider, ProjectExplorerNodeProvider>();
         services.AddSingleton<ProjectExplorerViewModel>();
@@ -196,18 +201,40 @@ internal static class AppServiceRegistration
                 provider.GetRequiredService<IEditorPaneLayout>(),
                 ModelEditorDomains.AllParameterizations));
         services.AddSingleton<IExplorerNodeProvider>(
-            _ => new ModelEditorExplorerNodeProvider(ModelEditorDomains.AllModel, "model", "Model"));
+            _ => new ModelEditorExplorerNodeProvider(
+                ModelEditorDomains.AllModel,
+                "model",
+                "Model",
+                "model",
+                "Define particles, particle sets, structure parameters, reference sites, and dummy positions."));
         services.AddSingleton<IExplorerNodeProvider>(
-            _ => new ModelEditorExplorerNodeProvider(ModelEditorDomains.AllTransitions, "transitions", "Transitions"));
+            _ => new ModelEditorExplorerNodeProvider(
+                ModelEditorDomains.AllTransitions,
+                "transitions",
+                "Transitions",
+                "transitions",
+                "Author state changes, groups, chains, and kinetic and Metropolis transition rules."));
         services.AddSingleton<IExplorerNodeProvider>(
-            _ => new ModelEditorExplorerNodeProvider(ModelEditorDomains.AllEnergy, "energy", "Energy"));
+            _ => new ModelEditorExplorerNodeProvider(
+                ModelEditorDomains.AllEnergy,
+                "energy",
+                "Energy",
+                "energy",
+                "Set stable and unstable pair environments and define clusters."));
         services.AddSingleton<IExplorerNodeProvider>(
-            _ => new ModelEditorExplorerNodeProvider(ModelEditorDomains.AllLattice, "lattice", "Lattice"));
+            _ => new ModelEditorExplorerNodeProvider(
+                ModelEditorDomains.AllLattice,
+                "lattice",
+                "Lattice",
+                "lattice",
+                "Inspect the default building block and define occupation exchanges and dopings."));
         services.AddSingleton<IExplorerNodeProvider>(
             _ => new ModelEditorExplorerNodeProvider(
                 ModelEditorDomains.AllParameterizations,
                 "parameterizations",
-                "Parameterizations"));
+                "Parameterizations",
+                "parameterizations",
+                "Edit parameterization templates and their template-owned site energies."));
         services.AddSingleton(
             provider => new ModelEditorCommandRegistrar(
                 provider.GetRequiredService<ICommandCatalog>(),
@@ -289,6 +316,8 @@ internal static class AppServiceRegistration
             provider.GetRequiredService<IProjectSessionService>(),
             provider.GetRequiredService<IStorageService>(),
             provider.GetRequiredService<IDialogService>(),
+            provider.GetRequiredService<INotificationService>(),
+            provider.GetRequiredService<IThemeApplier>(),
             provider.GetRequiredService<AppStartupOptions>().ProjectPath,
             provider.GetRequiredService<IProjectFileProbe>()));
         services.AddSingleton<ShellWindow>();

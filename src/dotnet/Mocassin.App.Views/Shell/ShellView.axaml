@@ -6,7 +6,7 @@
              x:Class="Mocassin.App.Views.Shell.ShellView"
              x:DataType="vm:ShellViewModel">
   <Grid RowDefinitions="Auto,Auto,*,Auto" Background="{DynamicResource Mocassin.ChromeBackground}">
-    <Menu Grid.Row="0" x:Name="MainMenu" automation:AutomationProperties.Name="Main menu" />
+    <Menu Grid.Row="0" x:Name="MainMenu" automation:AutomationProperties.Name="Main menu" automation:AutomationProperties.HelpText="Application menus for project, editing, view, model, and help actions." />
 
     <Border Grid.Row="1"
             Classes="banner-warning"

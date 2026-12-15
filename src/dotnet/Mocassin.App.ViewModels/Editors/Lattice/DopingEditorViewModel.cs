@@ -103,6 +103,14 @@ internal sealed partial class DopingEditorViewModel : ModelEditorViewModel<Dopin
     public IRelayCommand MoveDownCommand { get; }
 
     /// <inheritdoc />
+    public override IReadOnlyList<EditableListAction> ListActions =>
+    [
+        .. base.ListActions,
+        new("moveUp", "Move up", MoveUpCommand, true, "Move the selected doping up one priority."),
+        new("moveDown", "Move down", MoveDownCommand, true, "Move the selected doping down one priority."),
+    ];
+
+    /// <inheritdoc />
     protected override ImmutableArray<Doping> GetModels(ProjectModel project) =>
         project.Dopings.IsDefault
             ? ImmutableArray<Doping>.Empty

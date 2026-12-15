@@ -42,7 +42,9 @@ public sealed class LatticeNavigationTests
                     var nodes = new ModelEditorExplorerNodeProvider(
                         ModelEditorDomains.AllLattice,
                         "lattice",
-                        "Lattice").CreateNodes(entry).Single();
+                        "Lattice",
+                        "lattice",
+                        "Lattice help").CreateNodes(entry).Single();
                     Assert.Contains(
                         nodes.ChildNodes,
                         node => node.Path?.Domain == ModelEditorDomains.BuildingBlock);

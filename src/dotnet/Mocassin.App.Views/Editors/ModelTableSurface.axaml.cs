@@ -245,6 +245,11 @@ internal sealed partial class ModelTableSurface : UserControl
                 Classes = { "model-column-header" },
             };
             AutomationProperties.SetName(button, $"{column.AccessibleHeaderText} column header");
+            AutomationProperties.SetHelpText(
+                button,
+                column.IsSortable
+                    ? $"Sort rows by {column.AccessibleHeaderText}."
+                    : $"{column.AccessibleHeaderText} column.");
             button.Click += (_, _) =>
             {
                 viewModel.Table.SortBy(column);
