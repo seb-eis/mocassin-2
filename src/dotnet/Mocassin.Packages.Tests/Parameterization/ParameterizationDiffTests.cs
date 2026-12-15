@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 using Mocassin.Core.Model;
+using Mocassin.Core.Units;
 using Mocassin.Packages.Parameterization;
 
 namespace Mocassin.Packages.Tests.Parameterization;
@@ -62,10 +63,10 @@ public sealed class ParameterizationDiffTests
         Assert.All(diff.Matched, static entry => Assert.NotNull(entry.TemplateValue));
         Assert.Contains(
             diff.Matched,
-            static entry => entry.Key.Kind == ParameterizationValueKind.SiteEnergyOverride);
+            static entry => entry.Key.Kind == ParameterizationValueKind.SiteEnergy);
         Assert.DoesNotContain(
             diff.Added,
-            static entry => entry.Key.Kind == ParameterizationValueKind.SiteEnergyOverride);
+            static entry => entry.Key.Kind == ParameterizationValueKind.SiteEnergy);
     }
 
     [Fact]
@@ -139,10 +140,53 @@ public sealed class ParameterizationDiffTests
             static entry => Assert.Equal(ParameterizationValueKind.RuleFrequency, entry.Key.Kind));
     }
 
+    [Fact]
+    public async Task SiteEnergyEntriesUseExactSiteParticleIdentity()
+    {
+        var (project, model) = await ParameterizationTestSupport.LoadAndCompileAsync(
+            ParameterizationTestSupport.CeriaParameters);
+        var template = Assert.Single(project.Parameterizations);
+        var oSite = Mocassin.Core.Ids.CellSiteId.Create(
+            Guid.Parse("018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f06"));
+        var oxygen = Mocassin.Core.Ids.ParticleId.Create(
+            Guid.Parse("018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f01"));
+        var extraSite = Mocassin.Core.Ids.CellSiteId.Create(Guid.NewGuid());
+        var extended = template with
+        {
+            SiteEnergies =
+            [
+                .. template.SiteEnergies,
+                new SiteEnergyValue(extraSite, oxygen, new EnergyEv(0.3)),
+            ],
+        };
+        var service = new ParameterizationService();
+
+        var current = service.Diff(project, model, template);
+        var matched = Assert.Single(
+            current.Matched,
+            entry => entry.Key.Kind == ParameterizationValueKind.SiteEnergy &&
+                entry.Key.SiteId == oSite &&
+                entry.Key.ParticleId == oxygen);
+        Assert.Null(matched.Key.SetId);
+        Assert.Null(matched.Key.EntryId);
+        Assert.Equal(0.1, matched.TemplateValue);
+
+        var changed = service.Diff(project, model, extended);
+        var removed = Assert.Single(
+            changed.Removed,
+            entry => entry.Key.Kind == ParameterizationValueKind.SiteEnergy);
+        Assert.Equal(extraSite, removed.Key.SiteId);
+        Assert.Equal(oxygen, removed.Key.ParticleId);
+        Assert.Equal(0.3, removed.TemplateValue);
+        Assert.DoesNotContain(
+            changed.GeometryChanges,
+            change => change.Kind == ParameterizationValueKind.SiteEnergy);
+    }
+
     private static int ExplicitCount(ParameterizationTemplate template) =>
         template.StablePairSets.Sum(static set => set.Entries.Length) +
         template.UnstablePairSets.Sum(static set => set.Entries.Length) +
         template.GroupSets.Sum(static set => set.Entries.Length) +
         template.TransitionRuleSets.Sum(static set => set.Rules.Length) +
-        template.SiteEnergyOverrides.Length;
+        template.SiteEnergies.Length;
 }

@@ -6,7 +6,7 @@ using Mocassin.Core.Project;
 namespace Mocassin.Core.Tests;
 
 [Trait("Tier", "PR-fast")]
-public sealed class ProjectMigrationTests
+public sealed class ProjectMigrationsTests
 {
     [Fact]
     public void MigrationWritesResultingSchemaVersion()
@@ -22,6 +22,20 @@ public sealed class ProjectMigrationTests
         Assert.Empty(result.Diagnostics);
         Assert.Equal(1, result.Document["schemaVersion"]!.GetValue<int>());
         Assert.Equal(1, result.Document["value"]!.GetValue<int>());
+    }
+
+    [Fact]
+    public void NoMigrationIsRegisteredForThePreReleaseSiteEnergyMove()
+    {
+        Assert.Empty(ProjectMigrations.All);
+        var document = JsonNode.Parse(
+            """{"schemaVersion":1,"model":{"siteEnergies":[]}}""")!.AsObject();
+
+        var result = ProjectMigrations.Apply(document, 1);
+
+        Assert.Empty(result.Diagnostics);
+        Assert.Equal(1, result.Version);
+        Assert.NotNull(result.Document["model"]!["siteEnergies"]);
     }
 
     private sealed class VersionZeroToOneMigration : IProjectMigration

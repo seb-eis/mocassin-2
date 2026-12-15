@@ -358,6 +358,26 @@ public sealed class ProjectStoreTests
     }
 
     [Fact]
+    public async Task PreReleaseModelSiteEnergiesFailsClosedAsInvalidContent()
+    {
+        using var directory = new TempDirectory();
+        var path = directory.File("legacy-site-energies.mocprj");
+        var root = JsonNode.Parse(File.ReadAllText(
+            RepositoryPaths.Combine("samples", "ceria", "ceria.mocprj")))!.AsObject();
+        root["model"]!["siteEnergies"] = new JsonArray();
+        await File.WriteAllTextAsync(path, root.ToJsonString());
+
+        var loaded = await new ProjectStore(new FixedTimeProvider(now)).LoadAsync(path);
+
+        Assert.False(loaded.IsSuccess);
+        Assert.Null(loaded.Project);
+        Assert.Equal(ProjectLoadFailureKind.InvalidContent, loaded.FailureKind);
+        Assert.Contains(
+            loaded.Diagnostics,
+            static diagnostic => diagnostic.Code == ProjectDiagnosticCodes.InvalidDocument);
+    }
+
+    [Fact]
     public async Task SaveReturnsDiagnosticForNonFiniteStyleScale()
     {
         using var directory = new TempDirectory();

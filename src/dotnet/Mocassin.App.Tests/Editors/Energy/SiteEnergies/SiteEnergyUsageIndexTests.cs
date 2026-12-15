@@ -16,7 +16,7 @@ namespace Mocassin.App.Tests.Editors.Energy.SiteEnergies;
 public sealed class SiteEnergyUsageIndexTests
 {
     [Fact]
-    public async Task TemplateSiteEnergyOverrideIsAttributedToTheSiteSetAndIsNonBlocking()
+    public async Task TemplateSiteEnergyIsAttributedToTheReferencedSiteAndNonBlocking()
     {
         var entry = await ProjectFixtures.LoadCeriaAsync();
         var oSite = entry.Project.Structure.Sites.Single(site => site.Name == "O");
@@ -26,9 +26,9 @@ public sealed class SiteEnergyUsageIndexTests
             "Site energy template",
             "signature",
             DateTimeOffset.UnixEpoch,
-            siteEnergyOverrides:
+            siteEnergies:
             [
-                new SiteEnergyOverride(oSite.Id, oxygen, new EnergyEv(0.2)),
+                new SiteEnergyValue(oSite.Id, oxygen, new EnergyEv(0.2)),
             ]);
         var project = entry.Project with
         {
@@ -36,12 +36,13 @@ public sealed class SiteEnergyUsageIndexTests
         };
 
         var dependents = ModelUsageIndex.Create(project)
-            .GetDependents(ModelObjectRef.SiteEnergySet(oSite.Id));
+            .GetDependents(ModelObjectRef.CellSite(oSite.Id));
 
         var usage = Assert.Single(dependents, entry => entry.Kind == ModelUsageKind.ParameterizationTemplate);
         Assert.Equal("Site energy template", usage.DisplayName);
+        Assert.Equal("Parameterization template (site energies)", usage.Description);
         Assert.False(usage.IsBlocking);
         Assert.False(usage.IsNavigable);
-        Assert.Equal(1, ModelUsageIndex.Create(project).Count(ModelObjectRef.SiteEnergySet(oSite.Id)));
+        Assert.Equal(1, ModelUsageIndex.Create(project).Count(ModelObjectRef.CellSite(oSite.Id)));
     }
 }

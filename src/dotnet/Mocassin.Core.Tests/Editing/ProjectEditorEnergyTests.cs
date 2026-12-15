@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
 
 using System.Collections.Immutable;
-using Mocassin.Core.Diagnostics;
 using Mocassin.Core.Editing;
 using Mocassin.Core.Geometry;
 using Mocassin.Core.Ids;
+using Mocassin.Core.Model;
 using Mocassin.Core.Model.Energy;
 using Mocassin.Core.Model.Structure;
 using Mocassin.Core.Tests.TestSupport;
@@ -84,76 +84,6 @@ public sealed class ProjectEditorEnergyTests
     }
 
     [Fact]
-    public void SiteEnergySetAndClearAreApplied()
-    {
-        var editor = new ProjectEditor();
-        var project = EnergyTestModels.CreateProject(EnergyTestModels.CreateCombinedModel());
-        ImmutableArray<SiteEnergyEntry> entries =
-        [
-            new SiteEnergyEntry(EnergyTestModels.OxygenId, new EnergyEv(-0.25)),
-            new SiteEnergyEntry(EnergyTestModels.VacancyId, new EnergyEv(0.5)),
-        ];
-
-        var updated = Apply(editor.SetSiteEnergies(
-            project,
-            new SiteEnergySet(EnergyTestModels.OxygenSiteId, entries)));
-        var set = updated.Model.SiteEnergies.Single(candidate => candidate.SiteId == EnergyTestModels.OxygenSiteId);
-        Assert.Equal(entries.ToArray(), set.Entries.ToArray());
-
-        var cleared = Apply(editor.ClearSiteEnergies(updated, EnergyTestModels.OxygenSiteId));
-        Assert.DoesNotContain(cleared.Model.SiteEnergies, candidate => candidate.SiteId == EnergyTestModels.OxygenSiteId);
-    }
-
-    [Fact]
-    public void ReplaceSiteEnergiesReplacesTheWholeTableAsOneChange()
-    {
-        var editor = new ProjectEditor();
-        var project = EnergyTestModels.CreateProject(EnergyTestModels.CreateCombinedModel());
-        ImmutableArray<SiteEnergySet> replacement =
-        [
-            new SiteEnergySet(
-                EnergyTestModels.OxygenSiteId,
-                [new SiteEnergyEntry(EnergyTestModels.OxygenId, new EnergyEv(-0.75))]),
-        ];
-
-        var result = editor.ReplaceSiteEnergies(project, replacement);
-
-        Assert.True(result.IsSuccess);
-        Assert.NotNull(result.Change);
-        Assert.Equal(replacement.ToArray(), result.Project.Model.SiteEnergies.ToArray());
-        Assert.Same(project, result.Change!.Before);
-        Assert.Same(result.Project, result.Change.After);
-
-        var noOp = editor.ReplaceSiteEnergies(project, project.Model.SiteEnergies);
-        Assert.True(noOp.IsSuccess);
-        Assert.Null(noOp.Change);
-    }
-
-    [Fact]
-    public void ReplaceSiteEnergiesRejectsInvalidDataWithoutAChange()
-    {
-        var editor = new ProjectEditor();
-        var project = EnergyTestModels.CreateProject(EnergyTestModels.CreateCombinedModel());
-        ImmutableArray<SiteEnergySet> invalid =
-        [
-            new SiteEnergySet(
-                EnergyTestModels.OxygenSiteId,
-                [
-                    new SiteEnergyEntry(EnergyTestModels.OxygenId, new EnergyEv(0.1)),
-                    new SiteEnergyEntry(EnergyTestModels.OxygenId, new EnergyEv(0.2)),
-                ]),
-        ];
-
-        var result = editor.ReplaceSiteEnergies(project, invalid);
-
-        Assert.False(result.IsSuccess);
-        Assert.Null(result.Change);
-        Assert.Contains(result.Diagnostics, static item =>
-            item.Code == EnergyDiagnosticCodes.InvalidSiteEnergy);
-        Assert.Equal(project.Model.SiteEnergies.ToArray(), result.Project.Model.SiteEnergies.ToArray());
-    }
-
-    [Fact]
     public void RemovingSiteCascadesEnergyReferences()
     {
         var editor = new ProjectEditor();
@@ -171,13 +101,6 @@ public sealed class ProjectEditorEnergyTests
                         EnergyTestModels.OxygenSiteId),
                 ],
             },
-            SiteEnergies =
-            [
-                .. baseModel.SiteEnergies,
-                new SiteEnergySet(
-                    EnergyTestModels.UnstableSiteId,
-                    [new SiteEnergyEntry(EnergyTestModels.OxygenId, new EnergyEv(0.2))]),
-            ],
         };
         var project = EnergyTestModels.CreateProject(model);
 
@@ -190,9 +113,6 @@ public sealed class ProjectEditorEnergyTests
         Assert.DoesNotContain(
             result.Model.Clusters,
             cluster => cluster.CenterSiteId == EnergyTestModels.UnstableSiteId);
-        Assert.DoesNotContain(
-            result.Model.SiteEnergies,
-            set => set.SiteId == EnergyTestModels.UnstableSiteId);
         Assert.DoesNotContain(
             result.Model.StableEnvironment.Filters,
             filter => filter.SiteAId == EnergyTestModels.UnstableSiteId ||
@@ -208,12 +128,6 @@ public sealed class ProjectEditorEnergyTests
             StableEnvironment = new StableEnvironment(new LengthAngstrom(6.0), []),
             UnstableEnvironments = [],
             Clusters = [EnergyTestModels.SecondCluster],
-            SiteEnergies =
-            [
-                new SiteEnergySet(
-                    EnergyTestModels.CeriumSiteId,
-                    [new SiteEnergyEntry(EnergyTestModels.CeriumId, new EnergyEv(1.0))]),
-            ],
         };
         var project = EnergyTestModels.CreateProject(model);
 
@@ -225,9 +139,30 @@ public sealed class ProjectEditorEnergyTests
         Assert.Equal(
             EnergyTestModels.OxygenSiteId,
             result.Model.Clusters.Single().CenterSiteId);
-        Assert.Equal(
-            EnergyTestModels.OxygenSiteId,
-            result.Model.SiteEnergies.Single().SiteId);
+    }
+
+    [Fact]
+    public void RemovingSiteLeavesTemplateSiteEnergiesUntouched()
+    {
+        var editor = new ProjectEditor();
+        var project = EnergyTestModels.CreateProject(EnergyTestModels.CreateCombinedModel());
+        var template = new ParameterizationTemplate(
+            ParameterizationId.New(),
+            "Site template",
+            "signature",
+            DateTimeOffset.UnixEpoch,
+            siteEnergies:
+            [
+                new SiteEnergyValue(
+                    EnergyTestModels.UnstableSiteId,
+                    EnergyTestModels.OxygenId,
+                    new EnergyEv(0.2)),
+            ]);
+        var withTemplate = project with { Parameterizations = [template] };
+
+        var result = Apply(editor.RemoveCellSiteAndEnergyReferences(withTemplate, EnergyTestModels.UnstableSiteId));
+
+        Assert.Equal(template.SiteEnergies.ToArray(), result.Parameterizations.Single().SiteEnergies.ToArray());
     }
 
     private static ProjectModel Apply(ProjectEditResult result)

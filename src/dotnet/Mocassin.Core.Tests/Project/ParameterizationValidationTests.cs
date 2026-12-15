@@ -256,15 +256,15 @@ public sealed class ParameterizationValidationTests
     }
 
     [Fact]
-    public void ValidatorRejectsDuplicateSiteEnergyOverride()
+    public void ValidatorRejectsDuplicateSiteEnergyValue()
     {
-        var entry = new SiteEnergyOverride(
+        var entry = new SiteEnergyValue(
             ParameterizationTestModels.SiteA,
             ParameterizationTestModels.ParticleA,
             new EnergyEv(0.1));
         var template = ParameterizationTestModels.CreateEmptyTemplate() with
         {
-            SiteEnergyOverrides = [entry, entry],
+            SiteEnergies = [entry, entry],
         };
 
         Assert.Contains(

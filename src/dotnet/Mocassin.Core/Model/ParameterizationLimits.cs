@@ -42,9 +42,9 @@ public static class ParameterizationLimits
     public const int GroupEntriesPerSet = 1_000_000;
 
     /// <summary>
-    /// The maximum number of site-energy overrides in one template.
+    /// The maximum number of site-energy entries in one template.
     /// </summary>
-    public const int SiteOverridesPerTemplate = 1_000_000;
+    public const int SiteEnergiesPerTemplate = 1_000_000;
 
     /// <summary>
     /// The maximum number of transition rule sets in one template.

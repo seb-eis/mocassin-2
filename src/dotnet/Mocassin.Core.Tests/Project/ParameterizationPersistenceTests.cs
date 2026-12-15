@@ -27,7 +27,13 @@ public sealed class ParameterizationPersistenceTests
             Assert.Equal(12, template.StablePairSets.Length);
             Assert.Equal(24, template.UnstablePairSets.Length);
             Assert.Single(template.GroupSets);
-            Assert.Single(template.SiteEnergyOverrides);
+            Assert.Equal(2, template.SiteEnergies.Length);
+            Assert.Contains(
+                template.SiteEnergies,
+                static entry => entry.Energy.Value == 0.1);
+            Assert.Contains(
+                template.SiteEnergies,
+                static entry => entry.Energy.Value == 0.0);
             Assert.Empty(template.TransitionRuleSets);
 
             var target = Path.Combine(directory.FullName, "ceria-parameters.mocprj");
@@ -80,7 +86,7 @@ public sealed class ParameterizationPersistenceTests
             template.Remove("stablePairSets");
             template.Remove("unstablePairSets");
             template.Remove("groupSets");
-            template.Remove("siteEnergyOverrides");
+            template.Remove("siteEnergies");
             template.Remove("transitionRuleSets");
 
             var path = Path.Combine(directory.FullName, "missing-arrays.mocprj");
@@ -92,7 +98,7 @@ public sealed class ParameterizationPersistenceTests
             Assert.Empty(loadedTemplate.StablePairSets);
             Assert.Empty(loadedTemplate.UnstablePairSets);
             Assert.Empty(loadedTemplate.GroupSets);
-            Assert.Empty(loadedTemplate.SiteEnergyOverrides);
+            Assert.Empty(loadedTemplate.SiteEnergies);
             Assert.Empty(loadedTemplate.TransitionRuleSets);
         }
         finally

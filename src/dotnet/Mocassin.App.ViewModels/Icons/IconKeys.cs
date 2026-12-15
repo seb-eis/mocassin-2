@@ -49,6 +49,7 @@ internal static class IconKeys
     public const string StableEnvironment = "stableEnvironment";
     public const string UnstableEnvironments = "unstableEnvironments";
     public const string Clusters = "clusters";
+    public const string Parameterizations = "parameterizations";
     public const string SiteEnergies = "siteEnergies";
     public const string Lattice = "lattice";
     public const string BuildingBlock = "buildingBlock";
@@ -83,6 +84,7 @@ internal static class IconKeys
             [StableEnvironment] = "Mocassin.Icon.StableEnvironment",
             [UnstableEnvironments] = "Mocassin.Icon.UnstableEnvironments",
             [Clusters] = "Mocassin.Icon.Clusters",
+            [Parameterizations] = "Mocassin.Icon.Parameterizations",
             [SiteEnergies] = "Mocassin.Icon.SiteEnergies",
             [Lattice] = "Mocassin.Icon.Lattice",
             [BuildingBlock] = "Mocassin.Icon.BuildingBlock",

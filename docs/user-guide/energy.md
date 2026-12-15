@@ -1,7 +1,8 @@
 # Energy Model
 
-The energy model describes which interactions are sampled, which clusters exist, and which site energies
-apply. It is geometric and symbolic: parameter values are supplied later by parameterization templates.
+The energy model describes which interactions are sampled, which clusters exist, and which reference
+site/particle slots can carry site energies. It is geometric and symbolic: parameter values, including site
+energies, are supplied later by parameterization templates.
 
 ## Stable environment
 
@@ -55,16 +56,24 @@ compilation.
 
 ## Site energies
 
-Site energies are sparse per site and particle:
+Site energies are parameterization-template values, not model data. A template stores sparse flat entries keyed
+by `(siteId, particleId)`:
 
-- missing entries mean `0 eV`;
-- a `(siteId, particleId)` pair may appear once (`ENM014`);
-- values must be finite and within `-100..100 eV` (`ENM015`);
-- an entry for a particle the site cannot occupy is a warning (`ENM016`).
+- a missing entry means `0 eV`; an explicit `0 eV` entry is a preserved "reviewed and left zero" value;
+- templates have no model background and there is no "override" or "reset to model" operation; clearing an entry
+  returns it to `0 eV`;
+- a `(siteId, particleId)` pair may appear once (`PRM014`); malformed keys are `PRM014`;
+- values must be finite and within `-100..100 eV` (`PRM004`);
+- a template entry for an unknown site/particle or a particle the site cannot occupy is a warning (`PRM008`)
+  and is ignored without changing applied values or the signature;
+- template limits are `PRM013`, and missing pair/group/kinetic-rule slots remain `PRM003` while site entries are
+  optional sparse values rather than required slots.
 
-Site energies act as local offsets and can represent fixed migration barriers on unstable sites. A
-[parameterization template](parameterization.md#site-energy-overrides-and-reset) may override the model value;
-the authored value remains the default.
+Each entry applies to every compiled P1 position owned by its reference site; the void particle and forbidden
+combinations stay `0 eV`. The implicit default build (no template selected) applies all-zero site energies.
+Site energies act as local offsets and can represent fixed migration barriers on unstable sites. See
+[parameterization templates](parameterization.md#site-energies) for editing, signatures, and the dense applied
+table persisted as `energy.defect_background`.
 
 ## Costs and limits
 
@@ -115,10 +124,17 @@ no partial counts, and a stale request shows "Stale — compile again." without 
 
 ## Authoring site energies in the GUI (25A3)
 
-Open **Energy → Site energies**. Rows are reference sites, columns are the custom particles used by at least one
-site's occupation set, and values are electronvolt. The form pages 50 sites at a time; the site-name search, the
-`All`/`Stable`/`Unstable` filter, and the **Non-zero only** toggle narrow the page without changing the model.
-Navigation from Problems selects the site and the exact particle cell.
+Open **Parameterizations → Site energies** (or the site-energy Problems entry). The form edits the site-energy
+entries of the selected parameterization template: choose a template in the picker, or use **Create template**
+to compile the model and add a factory template as one undo entry. A project with no template shows the empty
+state and cannot edit site energies until a template exists; read-only sessions can export but cannot edit,
+create a template, or remove invalid entries.
+
+Rows are reference sites, columns are the custom particles used by at least one site's occupation set, and values
+are electronvolt. The form pages 50 sites at a time; the site-name search, the `All`/`Stable`/`Unstable` filter,
+and the **Non-zero only** toggle narrow the page without changing the model. Navigation from Problems uses
+`parameterization/{templateId}/siteEnergies/{siteId}/{particleId}/energyEv` and selects the template, site, and
+exact particle cell.
 
 - A cell is editable only when the particle can occupy that site; other cells show an em dash with a text reason.
 - `Enter`/`F2` edits, `Enter` commits and moves down, `Escape` cancels, and arrow keys move the roving active
@@ -126,19 +142,19 @@ Navigation from Problems selects the site and the exact particle cell.
   clears a sparse entry. A paste must fit the visible page and is all-or-nothing.
 - **Row → 0** and **Column → 0** clear the selected rows or columns. A cell, row, column, paste, or import is one
   undo entry.
-- Bold cells are non-zero. Amber cells are non-zero site energies on unstable sites — the model's fixed
-  migration-barrier offsets. The value is the site-energy offset, not a computed total barrier.
-- Non-zero values must be finite and within `-100..100 eV` (`ENM015`); a stored particle that cannot occupy the
-  site is `ENM016`; a duplicate entry or duplicate set is `ENM014`.
-- The **Invalid site-energy entries** card lists every stored item that cannot be a matrix cell, including
-  duplicate sets and a particle set that contains the implicit void. While it is non-empty, every matrix edit and
-  Export are disabled. Use its single **Remove all invalid site-energy entries** action to drop the listed
-  invalid items in one undo entry; a void-set row links to the **Particle sets** document, where the set membership
-  is repaired.
+- Bold cells are non-zero. Amber cells are non-zero site energies on unstable sites — fixed migration-barrier
+  offsets. The value is the site-energy offset, not a computed total barrier.
+- Non-zero values must be finite and within `-100..100 eV` (`PRM004`); a stored particle that cannot occupy the
+  site or an unknown site/particle is `PRM008`; a duplicate `(siteId, particleId)` key is `PRM014`.
+- The **Invalid site-energy entries** card lists every stored item that cannot be a matrix cell: duplicate keys,
+  out-of-range values, and unknown or forbidden site/particle targets. While it is non-empty, every matrix edit
+  and Export are disabled. Use its single **Remove all invalid site-energy entries** action to rewrite the
+  selected template's site energies to the valid subset in one undo entry.
 - **Import CSV** reads a full snapshot: `siteId,siteName,<particle names>` with positional metadata, UTF-8,
   invariant `.` decimals, and blank/`0` for no entry. Every current site and used particle must appear exactly
-  once. The preview asks before replacing the complete table; malformed input changes nothing. **Export CSV**
-  writes the same full snapshot and is disabled while the invalid card is non-empty. Import is available only in
-  a writable session; Export is available in a read-only session only while the card is empty.
+  once. The preview asks before replacing the selected template's complete site-energy array; malformed input
+  changes nothing, other templates and pair/group/rule values are untouched. **Export CSV** writes the same full
+  snapshot for the selected template and is disabled while the invalid card is non-empty. Import is available
+  only in a writable session; Export is available in a read-only session only while the card is empty.
 - The 24B read-only exchange matrices use the same control and remain read-only; only the site-energy matrix is
   editable.

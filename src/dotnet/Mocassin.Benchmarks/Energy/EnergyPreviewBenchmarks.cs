@@ -151,18 +151,6 @@ public class EnergyPreviewBenchmarks
                         new Fractional3(0.25, 0.0, 0.0),
                     ]),
             ],
-            SiteEnergies =
-            [
-                new SiteEnergySet(
-                    centerId,
-                    [
-                        new SiteEnergyEntry(oxygen.Id, new EnergyEv(-0.5)),
-                        new SiteEnergyEntry(vacancy.Id, new EnergyEv(0.0)),
-                    ]),
-                new SiteEnergySet(
-                    cationId,
-                    [new SiteEnergyEntry(cation.Id, new EnergyEv(1.2))]),
-            ],
         };
     }
 }

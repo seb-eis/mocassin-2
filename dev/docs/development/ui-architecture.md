@@ -178,9 +178,10 @@ projection, and its detail editors.
   back through the shared state, so Reset Layout and Apply reach every open editor.
 - **Services.** `AddMocassinModelEditors` registers `IStructurePreviewService`, `IStructureValidator`,
   `ITransitionPreviewService`, `TransitionPathValidator`, `TransitionRulePreviewService`, and the app-internal
-  `ITransitionRulePreviewSource` as singletons, the editor factories, three navigation target providers, three
-  explorer node providers, and three Model-menu command registrars. `AppHost` registers every
-  `ModelEditorCommandRegistrar` it resolves, so the 24A, 24B, and 25B1 command sets do not replace each other.
+  `ITransitionRulePreviewSource` as singletons, the editor factories, five navigation target providers, five
+  explorer node providers, and five Model-menu command registrars. `AppHost` registers every
+  `ModelEditorCommandRegistrar` it resolves, so the 24A, 24B, 25A, 25B1, and parameterization command sets do not
+  replace each other.
   `Mocassin.App.ViewModels` gains a direct `Mocassin.Symmetry` project reference; the editor consumes spec-02
   services and never re-derives exact symmetry or a resolved path.
 
@@ -194,6 +195,10 @@ KMC-transition, and MMC-transition documents. The descriptor lists are disjoint:
 - `ModelEditorDomains.AllTransitions`: the implemented 24B descriptors (`stateChange`, `stateChangeGroup`,
   `chain`, `kineticTransition`, `metropolisTransition`), claimed by the `Transitions` explorer root and its own
   navigation provider/registrar.
+- `ModelEditorDomains.AllEnergy`: the 25A environment descriptors, claimed by the `Energy` explorer root and the
+  energy navigation provider/registrar.
+- `ModelEditorDomains.AllParameterizations`: the slice-1 `parameterization` site-energy descriptor, claimed by the
+  `Parameterizations` explorer root and its own navigation provider/registrar.
 - `ModelEditorDomains.All`: the concatenation, used only by `Find(domain)` lookups; no provider claims it, so
   `NavigationService.ValidateProviders` never sees a duplicate domain.
 
@@ -279,21 +284,30 @@ master-detail document otherwise. The structure document and the stable-environm
   filtered status, a deterministic 2D mini preview, raw/unique permutation counts, and informational
   parameterization-template usage. The add form is uncommitted until Apply; the Core cluster rules and the
   Symmetry geometry validator gate the commit.
-- **Site energies** (`model.energySiteEnergies`) is a form document over `CellSite`. The shared
-  `MatrixViewModel`/`MatrixControl` gains the optional `IMatrixEditHandler`; the 24B previews keep the read-only
-  branch. The form pages 50 sites, filters by name/stability/non-zero, uses the matrix row header as the site
-  selection, and shows the invalid-entry card. A cell commit is a local `SetSiteEnergies` operation inside a
+- **Site energies** (`parameterization` domain, document kind `parameterization.siteEnergies`) is a form
+  document over `CellSite` that edits the selected parameterization template's `SiteEnergies`. Because the full
+  spec-26 workspace is not implemented in slice 1, the form hosts a minimal template picker over
+  `project.Parameterizations` and a **Create template** action backed by
+  `ParameterizationTemplateCreationService` that adds a factory template in one undo entry; a project with no
+  template shows the guided empty state and disables editing. The shared `MatrixViewModel`/`MatrixControl`
+  gains the optional `IMatrixEditHandler`; the 24B previews keep the read-only branch. The form pages 50 sites,
+  filters by name/stability/non-zero, uses the matrix row header as the site selection, and shows the
+  invalid-entry card. A cell commit is a local `UpdateParameterizationTemplate` operation inside a
   `PendingLocalCellCommit`; `ModelEditorViewModel.ShouldReload` returns false for that one `Edited` event,
-  `RefreshOptions` calls `UpdateCell`, and the page does not rebuild. Row/column zero, TSV paste, and CSV import
-  use one `ReplaceSiteEnergies` and one undo entry; while the invalid card is non-empty every matrix edit and
-  export is gated and the single remove-all action builds the repaired table. CSV is the positional
-  `siteId,siteName,<particle names>` full snapshot; a void-set card row links to the Particle sets document.
-  Navigation handles `siteEnergySet` and the exact `siteEnergyEntry` `entry:<particleGuid>` property; Problems
-  uses the property-aware `FocusProperty` intent. Template overrides are attributed to `SiteEnergySet(siteId)`.
+  `RefreshOptions` updates the cell, and the page does not rebuild. Row/column zero, TSV paste, and CSV import
+  replace only the selected template's `SiteEnergies` in one undo entry; while the invalid card is non-empty
+  every matrix edit and export is gated and the single remove-all action rewrites the valid subset. CSV is the
+  positional `siteId,siteName,<particle names>` full snapshot; invalid entries map to `PRM004`/`PRM008`/`PRM014`
+  and retired duplicate-set/void-set rows are omitted. Navigation handles
+  `parameterization/{templateId}/siteEnergies/{siteId}/{particleId}/energyEv`; Problems uses the
+  property-aware `FocusProperty` intent, selects the template/site/particle, and focuses the matrix cell.
+  Template site-energy usage is attributed to the referenced `CellSite` as advisory/non-blocking
+  `ParameterizationTemplate` usage.
 - **Form navigation.** `ModelEditorViewModel.TryNavigate` is virtual; the document delegates to it. The form
   resolves `stableEnvironment` properties, `interactionFilter` rows, and site-energy row/cell paths without a table
   row. The energy navigation provider maps `interactionFilter` to the stable or unstable document by the filter's
-  centre site, maps `cluster` to the cluster document, and maps both site-energy domains to the site-energy form.
+  centre site and maps `cluster` to the cluster document; the parameterization provider owns the site-energy
+  form.
 - **Geometry preview.** `IEnergyGeometryPreviewService`/`EnergyGeometryPreviewService` returns the unfiltered
   shell and cluster geometry from the shared `EnergyGeometryContext`, marks filter membership, and classifies
   duplicate/centre-equivalent/filtered/unresolved offsets through one shared classifier. The ring/mini-preview

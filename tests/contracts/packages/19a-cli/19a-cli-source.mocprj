@@ -287,7 +287,7 @@
       "stablePairSets": [],
       "unstablePairSets": [],
       "groupSets": [],
-      "siteEnergyOverrides": [
+      "siteEnergies": [
         {
           "siteId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d8f16",
           "particleId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d8f10",

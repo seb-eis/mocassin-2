@@ -32,7 +32,16 @@ public sealed class EnergyModelTests
         Assert.Empty(loaded.Model.StableEnvironment.Filters);
         Assert.Empty(loaded.Model.UnstableEnvironments);
         Assert.Empty(loaded.Model.Clusters);
-        Assert.Empty(loaded.Model.SiteEnergies);
+    }
+
+    [Fact]
+    public void ModelSiteEnergiesPropertyIsRejectedAsUnknown()
+    {
+        var root = System.Text.Json.Nodes.JsonNode.Parse(
+            ProjectCanonicalizer.ToCanonicalJson(EnergyTestModels.CreateProject(new ModelDefinition())))!.AsObject();
+        root["model"]!["siteEnergies"] = new System.Text.Json.Nodes.JsonArray();
+
+        Assert.Throws<JsonException>(() => ProjectJson.Deserialize(root.ToJsonString()));
     }
 
     [Fact]
@@ -64,7 +73,6 @@ public sealed class EnergyModelTests
         Assert.Equal(2, loaded.Model.StableEnvironment.Filters.Length);
         Assert.Single(loaded.Model.UnstableEnvironments);
         Assert.Equal(2, loaded.Model.Clusters.Length);
-        Assert.Equal(2, loaded.Model.SiteEnergies.Length);
         Assert.Equal(
             EnergyTestModels.MigrationCluster.OffsetVectors.ToArray(),
             loaded.Model.Clusters.Single(static cluster => cluster.Id == EnergyTestModels.ClusterIdA)
@@ -90,7 +98,6 @@ public sealed class EnergyModelTests
                 ProjectCanonicalizer.ToCanonicalJson(saved.SavedProject!),
                 ProjectCanonicalizer.ToCanonicalJson(loaded.Project!));
             Assert.Equal(2, loaded.Project!.Model.Clusters.Length);
-            Assert.Equal(2, loaded.Project.Model.SiteEnergies.Length);
             Assert.Equal(
                 EnergyTestModels.UnstableEnvironment.Filters.ToArray(),
                 loaded.Project.Model.UnstableEnvironments.Single().Filters.ToArray());
@@ -113,12 +120,6 @@ public sealed class EnergyModelTests
             },
             UnstableEnvironments = [.. model.UnstableEnvironments.Reverse()],
             Clusters = [.. model.Clusters.Reverse()],
-            SiteEnergies =
-            [
-                .. model.SiteEnergies
-                    .Reverse()
-                    .Select(static set => set with { Entries = [.. set.Entries.Reverse()] }),
-            ],
         };
 
         Assert.Equal(

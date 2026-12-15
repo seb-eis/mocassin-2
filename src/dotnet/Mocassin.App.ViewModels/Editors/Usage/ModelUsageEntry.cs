@@ -20,8 +20,9 @@ internal sealed record ModelUsageEntry(
     bool IsNavigable = true)
 {
     /// <summary>
-    /// Gets a value indicating whether this is an energy reference. The site-deletion cascade is offered only when
-    /// every dependent is an energy reference.
+    /// Gets a value indicating whether this is a model energy reference. The site-deletion cascade is offered only
+    /// when every blocking dependent is an energy reference and at least one exists; advisory non-blocking
+    /// template site-energy usage does not affect eligibility.
     /// </summary>
     public bool IsEnergyReference => Kind == ModelUsageKind.EnergyReference;
 }

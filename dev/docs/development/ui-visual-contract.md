@@ -477,6 +477,7 @@ same target share one glyph.
 | `stableEnvironment` | `Mocassin.Icon.StableEnvironment` | `shield-check` | Stable environment node and tab |
 | `unstableEnvironments` | `Mocassin.Icon.UnstableEnvironments` | `warning` | Unstable environments node and tab |
 | `clusters` | `Mocassin.Icon.Clusters` | `dots-three` | Clusters node and tab |
+| `parameterizations` | `Mocassin.Icon.Parameterizations` | `sliders-horizontal` | Parameterizations explorer root |
 | `siteEnergies` | `Mocassin.Icon.SiteEnergies` | `grid-four` | Site energies node and tab |
 | `lattice` | `Mocassin.Icon.Lattice` | `cube-focus` | Lattice explorer root |
 | `buildingBlock` | `Mocassin.Icon.BuildingBlock` | `cube` | Default building block node and tab |
@@ -965,7 +966,7 @@ against `#000000` (about 15:1). They are tested separately.
 - No Visual Studio Code asset, icon, font, trademark, screenshot, theme file, or stylesheet content is copied
   into the repository. The implementation uses Avalonia Fluent 12.1.6 control templates and the token values
   above.
-- The one third-party asset family is the vendored Phosphor Icons subset of §5.2 (26 glyphs): MIT-licensed geometry
+- The one third-party asset family is the vendored Phosphor Icons subset of §5.2 (27 glyphs): MIT-licensed geometry
   committed under `src/dotnet/Mocassin.App.Views/Icons/` with the pinned upstream release and commit, per-icon
   SHA-256 checksums, the upstream licence copy, and a `NOTICE.md` entry — the same provenance boundary as the
   spglib catalog. No icon font, icon package, or third-party theme is introduced, and nothing is downloaded at

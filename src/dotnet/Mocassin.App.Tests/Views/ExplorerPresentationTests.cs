@@ -43,7 +43,7 @@ public sealed class ExplorerPresentationTests
                     var tree = window.GetVisualDescendants().OfType<TreeView>()
                         .Single(control => AutomationProperties.GetName(control) == "Project explorer");
                     var items = tree.GetVisualDescendants().OfType<TreeViewItem>().ToList();
-                    Assert.Equal(23, items.Count);
+                    Assert.Equal(24, items.Count);
                     Assert.All(items, item => Assert.True(item.IsExpanded, "Explorer item is collapsed by default."));
                     Assert.All(items, item =>
                     {

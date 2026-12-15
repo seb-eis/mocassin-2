@@ -48,8 +48,9 @@ have different jobs:
   candidate has no preview because `TryCreatePreview` returns null for an overlap, so the form lists the
   `STR007` diagnostics instead of claiming preview rows.
 - A blocked delete is not an error code; it is the usage index's pre-check. The detail lists the dependents
-  (MMC/KMC transitions, occupation exchanges/dopings, energy references) and offers navigation. The
-  energy-reference-only action is available only when every dependent is an energy reference.
+  (MMC/KMC transitions, occupation exchanges/dopings, and model energy references) and offers navigation.
+  The energy-reference-only action is available only when the blocking dependents are model energy references
+  and at least one exists; advisory non-blocking template site-energy usage does not block it.
 - Expression parse failures (for example `1e` or `2 pi`), an out-of-range numeric value, and the read-only
   “changes cannot be saved” message are app-level messages, not diagnostic codes. They keep the project, undo
   stack, save point, and dirty state unchanged.
@@ -83,7 +84,7 @@ have different jobs:
 | `PAR` errors | Duplicate names, unknown set members, or reserved identifiers | Correct the particle and particle-set sections. |
 | `TRN` errors | Invalid chain, path, or state change | Correct the transition chain and its reference path. |
 | `LAT`/`SIM` errors | Invalid exchange, doping, or simulation settings | Correct the lattice/simulation section. |
-| `ENM001`–`ENM021` | Invalid cutoff, filter, cluster, or site energy | Correct the energy environment; `ENM018` also warns when a KMC hop leaves the environment cutoff. |
+| `ENM001`–`ENM021` | Invalid cutoff, filter, or cluster; `ENM014`–`ENM016` are reserved and never emitted | Correct the energy environment; `ENM018` also warns when a KMC hop leaves the environment cutoff. Site-energy problems use `PRM` codes on the parameterization template. |
 | `SIM003` warning | A simulation has no transitions | Add transitions or remove the simulation. |
 | `SIM038` warning | A KMC simulation has transitions but no mobile start particle | Make a particle mobile at the first stable position. |
 | `SIM039` warning | No KMC simulation has a mobile start particle | Fix the start pools; this suppresses the per-simulation `SIM038`. |
@@ -105,10 +106,10 @@ checked-in golden fixtures.
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
 | `PRM001` error | The model geometry, rules, or catalog changed after the template was created | Rebase the template, or recreate it from the current compiled model; never reuse values across changed geometry. |
-| `PRM002` warning | A template entry references a pair/group/rule ID that the current model no longer has, or its descriptor disagrees | Remove the stale entry or rebase the template; the model value wins. |
+| `PRM002` warning | A template entry references a pair/group/rule ID that the current model no longer has, or its descriptor disagrees | Remove the stale entry or rebase the template; removed entries are ignored. |
 | `PRM003` warning | Required pair, group, or kinetic-rule slots are unset; defaults are applied | Review the applied defaults for the reported counts, or set the missing values explicitly. |
 | `PRM006` warning | The selected explicit template contains no explicit values at all | Set at least one value, or build without selecting an empty template so the implicit default is used. |
-| `PRM008` warning | A site-energy override or authored background entry targets an unknown site/particle or a particle the site cannot occupy | Correct the site/particle key or remove the entry. |
+| `PRM008` warning | A template site-energy entry targets an unknown site/particle or a particle the site cannot occupy | Correct the site/particle key or remove the entry. |
 | `PRM009` info | A template was rebased; the message carries the copied, defaulted, dropped, and ambiguous counts | Review the rebase report before saving the rebound template. |
 | `PRM011` warning | The template contains a Metropolis rule set | MMC rules are not parameterizable; remove the set. The compiled default remains. |
 | `PRM012` warning | A pair or group entry names a particle the reference site cannot occupy | Use a particle from the site's particle set, or remove the entry. |
@@ -125,7 +126,7 @@ the **Added**, **Removed**, **Matched**, and **Changed** (geometry-change) slots
 | Values disappeared after `KeepMatching` | The model geometry, particle order, or chiral link changed, so the stable IDs changed | This is intended. Use `NearestGeometry` only when the model offers a unique matching geometry, or re-enter the values. |
 | `NearestGeometry` copied nothing and reported ambiguity | More than one added pair slot shares the logical site pair and distance tolerance | Reduce `NearestDistanceToleranceFm` so only one candidate qualifies, or keep the safe default behavior and re-enter the values. |
 | Chiral values disappeared after a geometry change | Chiral entries are exact-ID only; a changed shared `EnergyId` or chiral link cannot be proven equivalent | Re-enter the shared value once. Independent A→B and B→A values do not exist by design. |
-| A group or site override disappeared | Groups and site overrides have no nearest-geometry path | Re-enter the group value, or reset the site override to the authored background. |
+| A group or site-energy entry disappeared | Groups and site energies have no nearest-geometry path | Re-enter the group or site-energy value, or leave the site energy at its `0 eV` default. |
 | A rebase report says every value was dropped | The `Reset` strategy discards all values but keeps the template identity and headers | Apply the intended values again. Use `ParameterizationFactory.Create` instead if a genuinely new template is wanted. |
 | `PRM009` appears after a successful rebase | The rebase report is informational | Inspect the copied, defaulted, dropped, and ambiguous counts before committing the template. |
 

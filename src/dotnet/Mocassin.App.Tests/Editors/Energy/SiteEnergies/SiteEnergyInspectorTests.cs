@@ -28,7 +28,9 @@ public sealed class SiteEnergyInspectorTests
 
         Assert.Contains(inspector.Details, detail => detail.StartsWith("Non-zero entries: 1", StringComparison.Ordinal));
         Assert.Contains(inspector.Details, detail => detail.StartsWith("Unstable barrier entries: 0", StringComparison.Ordinal));
-        Assert.Contains(inspector.Details, detail => detail.StartsWith("Templates:", StringComparison.Ordinal));
+        Assert.Contains(
+            inspector.Details,
+            detail => detail.StartsWith("Templates defining site energies: Ceria parameters", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -60,9 +62,9 @@ public sealed class SiteEnergyInspectorTests
                     "Ceria site template",
                     "signature",
                     DateTimeOffset.UnixEpoch,
-                    siteEnergyOverrides:
+                    siteEnergies:
                     [
-                        new SiteEnergyOverride(oSite.Id, oxygen, new EnergyEv(0.2)),
+                        new SiteEnergyValue(oSite.Id, oxygen, new EnergyEv(0.2)),
                     ]),
             ],
         };

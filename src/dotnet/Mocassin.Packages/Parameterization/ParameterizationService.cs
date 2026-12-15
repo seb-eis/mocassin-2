@@ -15,8 +15,8 @@ namespace Mocassin.Packages.Parameterization;
 /// to 12 decimals with round-half-away-from-zero, and signs the dense result. Validate runs the same compiled-bound
 /// checks without allocating the dense tables or computing the signature. Describe, Diff, and Rebase compare
 /// stable identities without applying values. None of the operations mutates the project, compiled model, or
-/// template. Missing values use the sparse defaults: <c>0 eV</c>, the compiled rule frequency, and the authored
-/// site-energy background.
+/// template. Missing values use the sparse defaults: <c>0 eV</c> for pair/group/site values and the compiled
+/// rule frequency for rules.
 /// </remarks>
 public sealed partial class ParameterizationService : IParameterizationService
 {

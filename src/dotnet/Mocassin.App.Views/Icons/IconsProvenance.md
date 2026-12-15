@@ -45,6 +45,7 @@ resource. No build-time or run-time URL is dereferenced.
 | `stableEnvironment` | `Mocassin.Icon.StableEnvironment` | `shield-check` | `assets/regular/shield-check.svg` | `bb04d552c0baaaabd90f7eb60760cb0c7ddb7e9f47e4b76e9599ddd7dfd8eaa7` |
 | `unstableEnvironments` | `Mocassin.Icon.UnstableEnvironments` | `warning` | `assets/regular/warning.svg` | `047c8edbdfddb9f1692bbf56acc85b7e4649b567c60eb39470e98e4f9ddc6a2e` |
 | `clusters` | `Mocassin.Icon.Clusters` | `dots-three` | `assets/regular/dots-three.svg` | `ca4e748007101155641ec3041cd129bb03a8030d0eed16e313b9dd75e6beac77` |
+| `parameterizations` | `Mocassin.Icon.Parameterizations` | `sliders-horizontal` | `assets/regular/sliders-horizontal.svg` | `1d937baa3bc51ec4052364edf30cf8991d550920534f5d413eb9f60535cc1916` |
 | `siteEnergies` | `Mocassin.Icon.SiteEnergies` | `grid-four` | `assets/regular/grid-four.svg` | `9e48ec8047eb0f26a0a59ffa2dbd6cb33d972390d52197ddc37e3a56859e879c` |
 | `lattice` | `Mocassin.Icon.Lattice` | `cube-focus` | `assets/regular/cube-focus.svg` | `b7fa0ddf7a385c3ad752a31fac52fddf98884d777c820a66d9dcbb0a8680c480` |
 | `buildingBlock` | `Mocassin.Icon.BuildingBlock` | `cube` | `assets/regular/cube.svg` | `7c0f13cb492d0dd212e48ab259dabec4627df32d71aa00ce31b3228c0f35112b` |
@@ -52,7 +53,7 @@ resource. No build-time or run-time URL is dereferenced.
 | `dopings` | `Mocassin.Icon.Dopings` | `flask` | `assets/regular/flask.svg` | `6fe1929c860962cadddc917a3d119145444537ccaee6a9d618e7d856c16f8501` |
 | — | `Mocassin.Icon.Missing` | `warning-circle` | `assets/regular/warning-circle.svg` | `e48a90760a68659fd3f06dd9187e471aead4877c72e915339071b2c7f7bd714c` |
 
-The subset has 26 glyphs (21 explorer/model icon keys plus the five original keys/resources). The `Missing` resource is not an icon key: it is the fallback marker for a non-null key with no vendored
+The subset has 27 glyphs (22 explorer/model icon keys plus the five original keys/resources). The `Missing` resource is not an icon key: it is the fallback marker for a non-null key with no vendored
 geometry, and no shipped kind or node maps to it.
 
 ## Conversion note

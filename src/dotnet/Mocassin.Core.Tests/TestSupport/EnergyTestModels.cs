@@ -96,18 +96,6 @@ internal static class EnergyTestModels
             [StableFilterB, StableFilterA]),
         UnstableEnvironments = [UnstableEnvironment],
         Clusters = [SecondCluster, MigrationCluster],
-        SiteEnergies =
-        [
-            new SiteEnergySet(
-                EndpointSiteId,
-                [
-                    new SiteEnergyEntry(VacancyId, new EnergyEv(0.25)),
-                    new SiteEnergyEntry(OxygenId, new EnergyEv(-0.5)),
-                ]),
-            new SiteEnergySet(
-                CeriumSiteId,
-                [new SiteEnergyEntry(CeriumId, new EnergyEv(1.5))]),
-        ],
     };
 
     public static ModelDefinition CreateCombinedModel()

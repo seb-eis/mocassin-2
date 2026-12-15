@@ -53,8 +53,9 @@ public sealed class ParameterizationValidationTests
     {
         var (project, model) = await ParameterizationTestSupport.LoadAndCompileAsync(
             ParameterizationTestSupport.Ceria);
+        var templateFree = project with { Parameterizations = [] };
 
-        var diagnostics = new ParameterizationService().Validate(project, model);
+        var diagnostics = new ParameterizationService().Validate(templateFree, model);
 
         Assert.Empty(diagnostics);
     }
@@ -322,7 +323,7 @@ public sealed class ParameterizationValidationTests
             StablePairSets = [stalePair],
             UnstablePairSets = [],
             GroupSets = [staleGroup],
-            SiteEnergyOverrides = [],
+            SiteEnergies = [],
             TransitionRuleSets = [],
         };
         var required = ParameterizationFactory.Describe(project, model, template).RequiredSlotCount;
@@ -508,9 +509,9 @@ public sealed class ParameterizationValidationTests
             UnstablePairSets = created.UnstablePairSets.Select(set => set.EnergyId == slot.EnergyId
                 ? forbiddenSet
                 : set).ToImmutableArray(),
-            SiteEnergyOverrides =
+            SiteEnergies =
             [
-                new SiteEnergyOverride(
+                new SiteEnergyValue(
                     CellSiteId.Create(Guid.Parse("11111111-1111-7111-8111-111111111111")),
                     ParticleId.Create(Guid.Parse("22222222-2222-7222-8222-222222222222")),
                     new EnergyEv(1.0)),

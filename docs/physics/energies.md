@@ -48,8 +48,11 @@ different cluster definition.
 
 ## Site energies
 
-Site energies are local offsets. A missing entry is zero. They are also the mechanism for fixed migration
-barriers on unstable sites. The model value is the default; a parameterization template may override it.
+Site energies are local offsets and the mechanism for fixed migration barriers on unstable sites. Their
+values live in the selected parameterization template as sparse `(siteId, particleId)` entries; a missing entry is
+zero, an explicit zero is a real entry, and the implicit default build uses all-zero site energies. Each entry
+applies to every compiled P1 position owned by its reference site, while the void particle and forbidden
+combinations stay zero. There is no model site-energy background or override layer.
 
 ## Chirality and shared energy tables
 

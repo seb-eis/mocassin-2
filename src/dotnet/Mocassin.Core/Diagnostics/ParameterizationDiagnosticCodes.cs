@@ -96,7 +96,7 @@ public static class ParameterizationDiagnosticCodes
         ModelSignatureMismatch => "Rebase or recreate the template against the current compiled model.",
         UnknownReference => "Remove the stale entry or rebase the template against the current model.",
         RequiredValuesUnset => "Set the missing values explicitly, or review the applied defaults before building.",
-        InvalidSiteEnergyTarget => "Correct the site/particle key or remove the site-energy override.",
+        InvalidSiteEnergyTarget => "Correct the site/particle key or remove the site-energy entry.",
         RebaseReport => "Review every copied, defaulted, dropped, and ambiguous value before saving the rebased template.",
         ForbiddenParticle => "Use a particle the reference site can occupy, or remove the entry.",
         InvalidEnergy => "Set the energy to a finite value within the accepted -100..100 eV range.",

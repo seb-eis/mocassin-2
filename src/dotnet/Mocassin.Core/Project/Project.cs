@@ -168,11 +168,6 @@ public sealed record Project : IProjectQuery
     public ImmutableArray<Cluster> Clusters => Model.Clusters;
 
     /// <summary>
-    /// Gets the authored sparse site-energy sets.
-    /// </summary>
-    public ImmutableArray<SiteEnergySet> SiteEnergies => Model.SiteEnergies;
-
-    /// <summary>
     /// Gets the authored occupation exchanges.
     /// </summary>
     public ImmutableArray<OccupationExchange> OccupationExchanges => Model.OccupationExchanges;
@@ -233,29 +228,6 @@ public sealed record Project : IProjectQuery
             if (cluster.Id == id)
             {
                 return cluster;
-            }
-        }
-
-        return null;
-    }
-
-    /// <summary>
-    /// Finds the site-energy set of one reference site.
-    /// </summary>
-    /// <param name="siteId">The reference-site identifier.</param>
-    /// <returns>The matching set, or <see langword="null"/> when no entry is authored.</returns>
-    public SiteEnergySet? FindSiteEnergies(CellSiteId siteId)
-    {
-        if (Model.SiteEnergies.IsDefault)
-        {
-            return null;
-        }
-
-        foreach (var siteEnergies in Model.SiteEnergies)
-        {
-            if (siteEnergies.SiteId == siteId)
-            {
-                return siteEnergies;
             }
         }
 

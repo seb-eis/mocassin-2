@@ -20,8 +20,9 @@ namespace Mocassin.Packages.Parameterization;
 /// </param>
 /// <remarks>
 /// The factory is pure and synchronous. It takes the same project snapshot that produced the compiled model so
-/// the summary sees the authored site-energy background, and it never mutates the project. Creation writes one
-/// set header per compiled pair table, cluster table, and kinetic transition collection; values stay sparse.
+/// the summary sees the current template set, and it never mutates the project. Creation writes one set header
+/// per compiled pair table, cluster table, and kinetic transition collection; values stay sparse, and no
+/// site-energy entries are written.
 /// </remarks>
 public sealed class ParameterizationFactory(TimeProvider? timeProvider = null)
 {

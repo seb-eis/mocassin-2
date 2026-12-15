@@ -92,7 +92,7 @@ in the new architecture. It is a navigation aid, not a line-by-line port list.
 | Unstable environments per site | Energy model / GUI | — |
 | Auto-sampled pair interactions | Compiler | Stable geometry IDs, chiral linking |
 | Group interactions (up to 9 positions) | Energy model / compiler | Center + 8 offsets |
-| Site/defect energies | Energy model / GUI | Also overridable in parameterization |
+| Site/defect energies | Parameterization template / GUI | Moved out of the model by ADR 0020; original GUI edited model values |
 | Pair/cluster energy tables | Compiler / package writer | Dense arrays in compiled package |
 | Permutation/cost limits | Energy model / validation | Preview and warnings |
 | Chiral pair linking | Energy / compiler / parameterization | Single energy table |
@@ -122,7 +122,7 @@ in the new architecture. It is a navigation aid, not a line-by-line port list.
 | Chiral mirroring | Parameterization / GUI | Single storage |
 | Model hash compatibility | Parameterization | SHA-256, stable across processes |
 | Template migration/rebase | Parameterization / GUI | Diff + report; no silent reuse |
-| Site energy overrides in template | Parameterization | New capability |
+| Site energies in template | Parameterization | Template-owned `siteEnergies` (ADR 0020); new capability replacing model placement |
 | Job collections/configurations | Jobs | Inheritance, overrides |
 | Job multiplier/duplicates | Jobs | Deterministic seeds |
 | Selection optimizers | Jobs | Apply once, correctly |

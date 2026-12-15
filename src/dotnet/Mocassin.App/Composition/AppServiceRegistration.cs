@@ -133,6 +133,7 @@ internal static class AppServiceRegistration
         services.AddSingleton<IEnergyGeometryPreviewService, EnergyGeometryPreviewService>();
         services.AddSingleton<EnergyGeometryValidator>();
         services.AddSingleton<EnergyCompilePreviewService>();
+        services.AddSingleton<Mocassin.Packages.Parameterization.ParameterizationTemplateCreationService>();
         services.AddSingleton<EnergyPreviewController>();
         services.AddSingleton<IEnergyCompilePreviewSource, EnergyCompilePreviewSource>();
         services.AddSingleton<IProjectDocumentHasher, ProjectDocumentHasher>();
@@ -192,6 +193,13 @@ internal static class AppServiceRegistration
                 provider.GetServices<IModelEditorFactory>(),
                 provider.GetRequiredService<IEditorPaneLayout>(),
                 ModelEditorDomains.AllLattice));
+        services.AddSingleton<INavigationTargetProvider>(
+            provider => new ModelEditorNavigationTargetProvider(
+                provider.GetRequiredService<IProjectWorkspace>(),
+                provider.GetRequiredService<DocumentCollectionViewModel>(),
+                provider.GetServices<IModelEditorFactory>(),
+                provider.GetRequiredService<IEditorPaneLayout>(),
+                ModelEditorDomains.AllParameterizations));
         services.AddSingleton<IExplorerNodeProvider>(
             _ => new ModelEditorExplorerNodeProvider(
                 ModelEditorDomains.AllModel,
@@ -212,7 +220,7 @@ internal static class AppServiceRegistration
                 "energy",
                 "Energy",
                 "energy",
-                "Set stable and unstable pair environments, clusters, and site energies."));
+                "Set stable and unstable pair environments and define clusters."));
         services.AddSingleton<IExplorerNodeProvider>(
             _ => new ModelEditorExplorerNodeProvider(
                 ModelEditorDomains.AllLattice,
@@ -220,6 +228,13 @@ internal static class AppServiceRegistration
                 "Lattice",
                 "lattice",
                 "Inspect the default building block and define occupation exchanges and dopings."));
+        services.AddSingleton<IExplorerNodeProvider>(
+            _ => new ModelEditorExplorerNodeProvider(
+                ModelEditorDomains.AllParameterizations,
+                "parameterizations",
+                "Parameterizations",
+                "parameterizations",
+                "Edit parameterization templates and their template-owned site energies."));
         services.AddSingleton(
             provider => new ModelEditorCommandRegistrar(
                 provider.GetRequiredService<ICommandCatalog>(),
@@ -244,6 +259,12 @@ internal static class AppServiceRegistration
                 provider.GetRequiredService<INavigationService>(),
                 provider.GetRequiredService<IProjectWorkspace>(),
                 ModelEditorDomains.AllLattice));
+        services.AddSingleton(
+            provider => new ModelEditorCommandRegistrar(
+                provider.GetRequiredService<ICommandCatalog>(),
+                provider.GetRequiredService<INavigationService>(),
+                provider.GetRequiredService<IProjectWorkspace>(),
+                ModelEditorDomains.AllParameterizations));
         return services;
     }
 

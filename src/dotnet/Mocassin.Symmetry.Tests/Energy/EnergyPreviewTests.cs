@@ -326,10 +326,10 @@ public sealed class EnergyPreviewTests
         Assert.Equal(2, local.Cache.Count);
         var changed = model with
         {
-            SiteEnergies =
-            [
-                new SiteEnergySet(siteAId, [new SiteEnergyEntry(Particles[0].Id, new EnergyEv(0.5))]),
-            ],
+            StableEnvironment = model.StableEnvironment with
+            {
+                Cutoff = new LengthAngstrom(model.StableEnvironment.Cutoff.Value + 0.5),
+            },
         };
         Assert.NotNull(local.TryCreatePreview(changed, 1, 1, 1, out _));
         Assert.Equal(3, local.Cache.Count);

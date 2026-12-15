@@ -55,21 +55,22 @@ internal static class ParameterizationSummaryBuilder
         ParameterizationTemplate? template,
         ImmutableArray<PairTableDescriptor> descriptors)
     {
+        ArgumentNullException.ThrowIfNull(project);
         var stableSets = ValidSets(template?.StablePairSets ?? default);
         var unstableSets = ValidSets(template?.UnstablePairSets ?? default);
         var groupSets = ValidGroupSets(template?.GroupSets ?? default);
-        var overrides = ValidOverrides(template?.SiteEnergyOverrides ?? default);
+        var siteEnergies = ValidSiteEnergies(template?.SiteEnergies ?? default);
         var ruleSets = ValidRuleSets(template?.TransitionRuleSets ?? default);
 
         var pairMetrics = PairMetrics.Build(model, descriptors, stableSets, unstableSets);
         var groupMetrics = GroupMetrics.Build(model, groupSets);
         var ruleMetrics = RuleMetrics.Build(model, ruleSets);
-        var siteMetrics = SiteMetrics.Build(project, model, overrides);
+        var siteMetrics = SiteMetrics.Build(model, siteEnergies);
 
         var explicitPairValues = pairMetrics.ExplicitCount;
         var explicitGroupValues = groupMetrics.ExplicitCount;
         var explicitRuleValues = ruleMetrics.ExplicitCount;
-        var explicitSiteValues = overrides.Length;
+        var explicitSiteValues = siteEnergies.Length;
         var hasExplicitValues = explicitPairValues > 0 ||
                                 explicitGroupValues > 0 ||
                                 explicitRuleValues > 0 ||
@@ -178,8 +179,8 @@ internal static class ParameterizationSummaryBuilder
     private static ImmutableArray<GroupEnergySet> ValidGroupSets(ImmutableArray<GroupEnergySet> sets) =>
         sets.IsDefault ? [] : [.. sets.Where(static set => set is not null)];
 
-    private static ImmutableArray<SiteEnergyOverride> ValidOverrides(ImmutableArray<SiteEnergyOverride> overrides) =>
-        overrides.IsDefault ? [] : [.. overrides.Where(static entry => entry is not null)];
+    private static ImmutableArray<SiteEnergyValue> ValidSiteEnergies(ImmutableArray<SiteEnergyValue> siteEnergies) =>
+        siteEnergies.IsDefault ? [] : [.. siteEnergies.Where(static entry => entry is not null)];
 
     private static ImmutableArray<TransitionRuleSet> ValidRuleSets(ImmutableArray<TransitionRuleSet> sets) =>
         sets.IsDefault ? [] : [.. sets.Where(static set => set is not null)];
@@ -618,44 +619,11 @@ internal static class ParameterizationSummaryBuilder
     private sealed record SiteMetrics(int SlotCount, int NonDefaultCount, EnergyRange EnergyRange)
     {
         public static SiteMetrics Build(
-            Project project,
             CompiledModel model,
-            ImmutableArray<SiteEnergyOverride> overrides)
+            ImmutableArray<SiteEnergyValue> siteEnergies)
         {
-            var authored = new Dictionary<CellSiteId, Dictionary<ParticleId, double>>();
-            var siteEnergies = project.Model.SiteEnergies;
-            if (!siteEnergies.IsDefault)
-            {
-                foreach (var set in siteEnergies)
-                {
-                    if (set is null)
-                    {
-                        continue;
-                    }
-
-                    if (!authored.TryGetValue(set.SiteId, out var entries))
-                    {
-                        entries = [];
-                        authored[set.SiteId] = entries;
-                    }
-
-                    if (set.Entries.IsDefault)
-                    {
-                        continue;
-                    }
-
-                    foreach (var entry in set.Entries)
-                    {
-                        if (entry is not null)
-                        {
-                            entries.TryAdd(entry.ParticleId, entry.Energy.Value);
-                        }
-                    }
-                }
-            }
-
             var bySite = new Dictionary<CellSiteId, Dictionary<ParticleId, double>>();
-            foreach (var entry in overrides)
+            foreach (var entry in siteEnergies)
             {
                 if (!bySite.TryGetValue(entry.SiteId, out var entries))
                 {
@@ -684,9 +652,7 @@ internal static class ParameterizationSummaryBuilder
             {
                 var mask = CompiledModelContract.SiteMask(model.Structure, site.Index);
                 slots += CompiledModelContract.PopCount(mask);
-                var hasSiteAuthored = authored.TryGetValue(site.Id, out var siteAuthored);
-                var hasSiteOverrides = bySite.TryGetValue(site.Id, out var siteOverrides);
-                if (!hasSiteAuthored && !hasSiteOverrides)
+                if (!bySite.TryGetValue(site.Id, out var entries))
                 {
                     continue;
                 }
@@ -699,34 +665,44 @@ internal static class ParameterizationSummaryBuilder
                     }
 
                     var particleId = model.Particles.Particles[particleIndex].Id;
-                    double authoredValue = 0.0;
-                    var hasAuthored = hasSiteAuthored && siteAuthored!.TryGetValue(particleId, out authoredValue);
-                    double overrideValue = 0.0;
-                    var hasOverride = hasSiteOverrides && siteOverrides!.TryGetValue(particleId, out overrideValue);
-                    if (hasOverride)
+                    if (!entries.TryGetValue(particleId, out var value))
                     {
-                        range.Add(overrideValue);
-                        if (!hasAuthored || authoredValue != overrideValue)
-                        {
-                            nonDefaultCount++;
-                        }
+                        continue;
                     }
-                    else if (hasAuthored)
+
+                    range.Add(value);
+                    if (value != 0.0)
                     {
-                        range.Add(authoredValue);
+                        nonDefaultCount++;
                     }
                 }
             }
 
-            foreach (var entry in overrides)
+            foreach (var (siteId, entries) in bySite)
             {
-                if (!siteIndexById.TryGetValue(entry.SiteId, out var siteIndex) ||
-                    !model.Particles.TryGetIndex(entry.ParticleId, out var particleIndex) ||
-                    !Contains(CompiledModelContract.SiteMask(model.Structure, siteIndex), particleIndex))
+                if (!siteIndexById.TryGetValue(siteId, out var siteIndex))
                 {
-                    if (entry.Energy.Value != 0.0)
+                    foreach (var value in entries.Values)
                     {
-                        nonDefaultCount++;
+                        if (value != 0.0)
+                        {
+                            nonDefaultCount++;
+                        }
+                    }
+
+                    continue;
+                }
+
+                var mask = CompiledModelContract.SiteMask(model.Structure, siteIndex);
+                foreach (var (particleId, value) in entries)
+                {
+                    if (!model.Particles.TryGetIndex(particleId, out var particleIndex) ||
+                        !Contains(mask, particleIndex))
+                    {
+                        if (value != 0.0)
+                        {
+                            nonDefaultCount++;
+                        }
                     }
                 }
             }

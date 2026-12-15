@@ -12,8 +12,7 @@ namespace Mocassin.App.ViewModels.Editors.Energy;
 
 /// <summary>
 /// The energy navigation provider. The 25A1 domains include <c>interactionFilter</c>, which is not a descriptor
-/// domain; the provider maps it to the stable or unstable document by the filter's centre site. The 25A2
-/// <c>siteEnergySet</c>/<c>siteEnergyEntry</c> mappings are reserved for that slice.
+/// domain; the provider maps it to the stable or unstable document by the filter's centre site.
 /// </summary>
 internal sealed class EnergyModelEditorNavigationTargetProvider : INavigationTargetProvider
 {
@@ -51,8 +50,6 @@ internal sealed class EnergyModelEditorNavigationTargetProvider : INavigationTar
         ModelEditorDomains.UnstableEnvironment,
         ModelEditorDomains.InteractionFilter,
         ModelEditorDomains.Cluster,
-        ModelEditorDomains.SiteEnergySet,
-        ModelEditorDomains.SiteEnergyEntry,
     ];
 
     /// <inheritdoc />
@@ -110,8 +107,6 @@ internal sealed class EnergyModelEditorNavigationTargetProvider : INavigationTar
             ModelEditorDomains.UnstableEnvironment => ModelEditorDomains.UnstableEnvironmentsEditor,
             ModelEditorDomains.InteractionFilter => ResolveFilterDescriptor(project, path),
             ModelEditorDomains.Cluster => ModelEditorDomains.ClustersEditor,
-            ModelEditorDomains.SiteEnergySet => ModelEditorDomains.SiteEnergiesEditor,
-            ModelEditorDomains.SiteEnergyEntry => ModelEditorDomains.SiteEnergiesEditor,
             _ => null,
         };
     }
