@@ -29,13 +29,17 @@ have an Overview or Project JSON tab.
 - Opening an existing key activates its tab instead of creating a duplicate.
 - The welcome tab closes when the first real document opens.
 - A tab has a title, a path tooltip, a dirty `*` marker, a close button, a context menu, and keyboard access.
+- Tabs stay on one horizontal row. When open tabs exceed the strip width, compact left/right arrow buttons appear
+  at the left of the strip; they scroll by a tab width and disable at the ends. With no overflow the arrows are
+  hidden. Opening or activating a tab scrolls it into view.
 - The window title and the project switcher also mark the active project with `*` while it has unsaved changes.
 - `Ctrl+W` closes the active document; `Ctrl+Tab`/`Ctrl+Shift+Tab` move to the next/previous tab.
 - `Ctrl+1`–`Ctrl+9` activate a tab by position.
 - Middle-click closes a tab.
 
-- Drag a tab horizontally to reorder it inside the strip; a short click still selects, and Escape or releasing
-  outside the strip cancels the reorder. Keyboard tab reordering and dragging a tab out of the strip are deferred.
+- Drag a tab horizontally to reorder it inside the strip; dragging near an edge scrolls the strip, a short click
+  still selects, and Escape or releasing outside the visible strip cancels the reorder. Keyboard tab reordering
+  and dragging a tab out of the strip are deferred.
 
 ## Project explorer and switcher
 
@@ -62,8 +66,9 @@ Later steps add parameterization, job-template, build, and results nodes through
 The command catalog is explicit and duplicate ids are rejected. The palette shows category-prefixed labels and a
 short description for every command (`Show: Settings`, `Edit: Particles`, `New: Project`, and so on), searches
 label, title, description, id, category, or gesture, and includes palette-only commands for toggling light/dark and
-high contrast. The shortcut cheat sheet groups commands with gestures. Help text mirrored from accessible help
-appears as mouse-over tooltips; an explicit full-value tooltip stays authoritative.
+high contrast. The shortcut cheat sheet groups commands with gestures. Accessible help text is screen-reader
+metadata, not a mouse-over tooltip; tooltips appear only as explicit special cases such as full values for
+truncated fields.
 
 Framework-neutral gestures use a `Primary` modifier that maps to `Ctrl` on Windows/Linux and `Cmd` on macOS. The
 view layer translates the same descriptor into Avalonia key bindings, so menus, the palette, and the cheat sheet

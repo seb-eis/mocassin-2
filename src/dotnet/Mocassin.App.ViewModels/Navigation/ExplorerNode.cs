@@ -21,7 +21,7 @@ internal sealed record ExplorerNode(
     IReadOnlyList<ExplorerNode>? Children = null)
 {
     /// <summary>
-    /// Gets the concise explanation shown in the inspector and node tooltip.
+    /// Gets the concise explanation shown in the inspector and as accessible help text.
     /// </summary>
     public string? HelpText { get; init; }
 

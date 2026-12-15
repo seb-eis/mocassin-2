@@ -3,7 +3,6 @@
 using System.Collections.Specialized;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -30,7 +29,7 @@ internal sealed partial class DocumentsRegionView : UserControl
     private bool dragging;
     private int dropInsertionIndex;
     private TopLevel? attachedTopLevel;
-    private TabControl? documentTabs;
+    private readonly TabControl? documentTabs;
     private ScrollViewer? tabStripScrollViewer;
     private StackPanel? tabScrollButtons;
     private Button? tabScrollLeftButton;

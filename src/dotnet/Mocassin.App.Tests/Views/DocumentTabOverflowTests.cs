@@ -82,6 +82,9 @@ public sealed class DocumentTabOverflowTests
                 Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetHelpText(right)));
                 Assert.Equal("←", left.Content?.ToString());
                 Assert.Equal("→", right.Content?.ToString());
+                Assert.Null(ToolTip.GetTip(left));
+                Assert.Null(ToolTip.GetTip(right));
+                Assert.Null(ToolTip.GetTip(fixture.ScrollButtons));
             });
 
     [Fact]
@@ -104,6 +107,8 @@ public sealed class DocumentTabOverflowTests
                 Assert.True(fixture.ScrollButtons.IsVisible);
                 Assert.False(left.IsEnabled);
                 Assert.True(right.IsEnabled);
+                Assert.Null(ToolTip.GetTip(left));
+                Assert.Null(ToolTip.GetTip(right));
 
                 Click(window, right);
                 Assert.True(scroll.Offset.X > 0d, "The right arrow did not scroll the strip.");

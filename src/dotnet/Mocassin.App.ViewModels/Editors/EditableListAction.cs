@@ -11,7 +11,7 @@ namespace Mocassin.App.ViewModels.Editors;
 /// <param name="Label">The visible label.</param>
 /// <param name="Command">The command executed by the action.</param>
 /// <param name="RequiresSelection">Whether the action targets the clicked or selected row.</param>
-/// <param name="HelpText">The accessible help/tooltip text for the action.</param>
+/// <param name="HelpText">The accessible help text for the action.</param>
 internal sealed record EditableListAction(
     string Id,
     string Label,

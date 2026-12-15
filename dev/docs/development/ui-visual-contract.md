@@ -903,10 +903,12 @@ The console region has exactly two fixed tabs, in this order:
 | Error and status banners | Use the matching background, border, and foreground tokens. The old hard-coded light-only banner colours are removed. |
 
 Overlay layout, focus, modality, `Escape`, and `Enter` remain governed by the interaction contract. This section
-changes only colour, border, radius, padding, and type. Help text and tooltips use one `AutomationProperties.HelpText`
-source mirrored by `HelpToolTip`; null/empty/whitespace help creates no tooltip, local tooltips win, and the
-first-slice coverage is shell/shared chrome only (domain editor detail help text is deferred). Every scroll surface in these overlays also follows
-§5.1: the palette results, the shortcut list, the settings content, the crash details, and the choice list
+changes only colour, border, radius, padding, and type. `AutomationProperties.HelpText` is accessibility metadata
+only and is never mirrored into a tooltip. Tooltips are explicit opt-in local `ToolTip.Tip` values for special
+cases only: truncated or full values, or useful domain-specific hints not visible elsewhere. Generic tooltips on
+menus, command-palette items, list boxes, large containers, labelled buttons, status-bar items, explorer rows, and
+splitters are prohibited, and a blank or absent tip never creates a blank tooltip. Every scroll surface in these
+overlays also follows §5.1: the palette results, the shortcut list, the settings content, the crash details, and the choice list
 reserve a right gutter, and the Validation filter row reserves a bottom gutter. Content never sits under a
 scrollbar.
 
