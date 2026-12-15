@@ -107,9 +107,16 @@ projection, and its detail editors.
   two halves bind the same form view models, so no logic or binding is duplicated.
 - **Table and column policy.** `ModelTableSurface` is a composition of a header `Grid`, a virtualized `ListBox`,
   and the `scroll-gutter-right` class — not a `TemplatedControl`. One `ModelColumn` list feeds both the header and
-  every row, so columns cannot drift; `ModelColumnWidth` maps to a grid length in the view. Sorting is typed
-  (`ModelSortKind.Text`/`Number`/`Id`) over `ModelTableCell.SortKey`, never over formatted text. Search and the
-  severity filter run app-side over the projection and announce the match count.
+  every row, so columns cannot drift; `ModelColumnWidth` maps to a grid length in the view. `ModelColumn` also
+  carries an optional `AccessibleHeader` (defaulting to `Header`) so a shortened visible header keeps its full
+  accessible name. Header text ellipsises in a star column while the sort indicator stays in an always-visible
+  Auto column. Sorting is typed (`ModelSortKind.Text`/`Number`/`Id`) over `ModelTableCell.SortKey`, never over
+  formatted text. Search and the severity filter run app-side over the projection and announce the match count.
+- **Site P1 preview.** `CellSiteProjectionControl` in `Editors/Sites` renders the deterministic
+  `SiteProjection` points on a `Canvas`, marks the selected site's orbit with larger accent points (with an
+  out-of-range guard for a new site whose candidate preview is unavailable), and updates its plane/point help
+  text. `CellSiteDetailViewModel` derives `IsSelectedOrbit` and `ProjectionHelpText`; the orbit and
+  whole-structure lists remain the text equivalent.
 - **Focus and keyboard.** The selection surface is exactly one tab stop: row containers are not tab stops and the
   list uses one-shot tab navigation, with a deterministic tunnel `Tab` handler that moves focus to the detail
   pane's first actionable field after `Home`/`End`. `Enter` and double-click activate the detail; arrows keep the
@@ -184,6 +191,10 @@ KMC-transition, and MMC-transition documents. The descriptor lists are disjoint:
   `Table` automation role through a custom peer and is not a focus stop. The 25A3 site-energy editor installs an
   `IMatrixEditHandler`; its editable branch adds the roving active cell, one tab stop, the single cell editor,
   keyboard/clipboard, and accessible cell names. The preview branch adds no selection, sorting, or editing.
+  `MatrixControl` and the other code-behind controls (`EnergyRingDiagramControl`, `ClusterMiniPreviewControl`,
+  `KineticPathProjectionControl`, `CellSiteProjectionControl`) resolve palette roles through `ThemeResource` with
+  the control's `ActualThemeVariant` and refresh on both `ActualThemeVariantChanged` and `ResourcesChanged`, so
+  light/dark and live high-contrast merged-dictionary switches update realized brushes and border thicknesses.
 - **KMC transitions.** The table shows name, chain, path length, advisory expanded count, stability summary,
   and reverse-link count. The detail restricts the chain to kinetic-compatible patterns, offers an optional
   same-kind reverse link (`TRN018`/`TRN027`), and edits the ordered reference path: three expression fields or

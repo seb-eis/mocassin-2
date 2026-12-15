@@ -12,6 +12,7 @@ using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Editors;
 using Mocassin.App.ViewModels.Editors.Energy;
 using Mocassin.App.ViewModels.Editors.Energy.Clusters;
+using Mocassin.App.ViewModels.Editors.Energy.SiteEnergies;
 using Mocassin.App.ViewModels.Navigation;
 using Mocassin.App.ViewModels.Settings;
 using Mocassin.App.ViewModels.Shell;
@@ -90,6 +91,13 @@ public sealed class EnergyEditorScreenshotTests
                     Light(),
                     ModelEditorDomains.Cluster,
                     scrollToCompiled: true);
+                await CaptureAsync("energy-site-energies-light", Light(), ModelEditorDomains.SiteEnergySet, configureSiteEnergies: true);
+                await CaptureAsync("energy-site-energies-dark", Dark(), ModelEditorDomains.SiteEnergySet, configureSiteEnergies: true);
+                await CaptureAsync(
+                    "energy-site-energies-highcontrast",
+                    HighContrast(),
+                    ModelEditorDomains.SiteEnergySet,
+                    configureSiteEnergies: true);
             });
 
     private static AppSettings Light() => new() { Theme = ThemeSelection.Light };
@@ -112,7 +120,8 @@ public sealed class EnergyEditorScreenshotTests
         double height = 900,
         bool configureFilter = false,
         bool scrollToCost = false,
-        bool scrollToCompiled = false)
+        bool scrollToCompiled = false,
+        bool configureSiteEnergies = false)
     {
         using var workspace = new TempWorkspace();
         using var host = AppHost.Build(new AppStartupOptions { DataDirectory = workspace.Path });
@@ -170,6 +179,13 @@ public sealed class EnergyEditorScreenshotTests
                 HeadlessSession.Pump(window);
                 Assert.True(detail.SampledImages > 0, "The unstable sampled pair count is empty.");
                 Assert.True(detail.Ring.Points.Count > 0, "The unstable radial shell is empty.");
+            }
+            else if (shell.Documents.ActiveDocument is EnergySiteEnergiesEditorDocumentViewModel siteDocument)
+            {
+                var oSite = entry.Project.Structure.Sites.Single(site => site.Name == "O");
+                var oxygen = entry.Project.Particles.Single(particle => particle.Name == "O2-").Id;
+                siteDocument.SiteEnergies.Matrix.SelectSite(oSite.Id.Value, oxygen, focus: false);
+                HeadlessSession.Pump(window);
             }
             else if (shell.Documents.ActiveDocument is ModelEditorDocumentViewModel clusterDocument
                 && clusterDocument.Editor is EnergyClustersEditorViewModel clusterEditor)

@@ -5,6 +5,7 @@
       <SolidColorBrush x:Key="Mocassin.ChromeBackground" Color="#F3F3F3" />
       <SolidColorBrush x:Key="Mocassin.WorkspaceBackground" Color="#FFFFFF" />
       <SolidColorBrush x:Key="Mocassin.CardBackground" Color="#F3F3F3" />
+      <SolidColorBrush x:Key="Mocassin.InsetBackground" Color="#FFFFFF" />
       <SolidColorBrush x:Key="Mocassin.BorderBrush" Color="#E0E0E0" />
       <SolidColorBrush x:Key="Mocassin.InputBackground" Color="#FFFFFF" />
       <SolidColorBrush x:Key="Mocassin.InputBorderBrush" Color="#CECECE" />
@@ -200,6 +201,7 @@
       <SolidColorBrush x:Key="Mocassin.ChromeBackground" Color="#F3F3F3" />
       <SolidColorBrush x:Key="Mocassin.WorkspaceBackground" Color="#FFFFFF" />
       <SolidColorBrush x:Key="Mocassin.CardBackground" Color="#F3F3F3" />
+      <SolidColorBrush x:Key="Mocassin.InsetBackground" Color="#FFFFFF" />
       <SolidColorBrush x:Key="Mocassin.BorderBrush" Color="#E0E0E0" />
       <SolidColorBrush x:Key="Mocassin.InputBackground" Color="#FFFFFF" />
       <SolidColorBrush x:Key="Mocassin.InputBorderBrush" Color="#CECECE" />
@@ -395,6 +397,7 @@
       <SolidColorBrush x:Key="Mocassin.ChromeBackground" Color="#1E1E1E" />
       <SolidColorBrush x:Key="Mocassin.WorkspaceBackground" Color="#252526" />
       <SolidColorBrush x:Key="Mocassin.CardBackground" Color="#2D2D30" />
+      <SolidColorBrush x:Key="Mocassin.InsetBackground" Color="#1E1E1E" />
       <SolidColorBrush x:Key="Mocassin.BorderBrush" Color="#3C3C3C" />
       <SolidColorBrush x:Key="Mocassin.InputBackground" Color="#3C3C3C" />
       <SolidColorBrush x:Key="Mocassin.InputBorderBrush" Color="#3C3C3C" />

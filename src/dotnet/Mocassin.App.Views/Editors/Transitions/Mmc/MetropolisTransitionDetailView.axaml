@@ -9,16 +9,16 @@
              x:DataType="vm:MetropolisTransitionDetailViewModel">
   <ScrollViewer x:Name="detailScroll" Classes="scroll-gutter-right" Background="Transparent">
     <StackPanel Spacing="10">
-      <TextBlock Text="MMC transition" FontWeight="SemiBold" FontSize="{DynamicResource Mocassin.TitleFontSize}" />
+      <TextBlock Text="MMC transition" Classes="heading" TextWrapping="Wrap" />
 
       <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="8">
-        <TextBlock Text="Name" VerticalAlignment="Center" />
+        <TextBlock Text="Name" VerticalAlignment="Center" TextWrapping="Wrap" />
         <TextBox Grid.Column="1" x:Name="name"
                  Text="{Binding Name, Mode=TwoWay}"
                  IsEnabled="{Binding CanEditForm}"
                  automation:AutomationProperties.Name="Metropolis-transition name" />
 
-        <TextBlock Grid.Row="1" Text="Chain" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="1" Text="Chain" VerticalAlignment="Center" TextWrapping="Wrap" />
         <StackPanel Grid.Row="1" Grid.Column="1" Spacing="2">
           <TextBox Text="{Binding ChainPicker.SearchText, Mode=TwoWay}"
                    PlaceholderText="Search chains"
@@ -35,7 +35,7 @@
           </ComboBox>
         </StackPanel>
 
-        <TextBlock Grid.Row="2" Text="Site A" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="2" Text="Site A" VerticalAlignment="Center" TextWrapping="Wrap" />
         <ComboBox Grid.Row="2" Grid.Column="1"
                   ItemsSource="{Binding SiteAPicker.FilteredOptions}"
                   SelectedItem="{Binding SiteAPicker.Selected, Mode=TwoWay}"
@@ -47,7 +47,7 @@
           </ComboBox.ItemTemplate>
         </ComboBox>
 
-        <TextBlock Grid.Row="3" Text="Site B" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="3" Text="Site B" VerticalAlignment="Center" TextWrapping="Wrap" />
         <ComboBox Grid.Row="3" Grid.Column="1"
                   ItemsSource="{Binding SiteBPicker.FilteredOptions}"
                   SelectedItem="{Binding SiteBPicker.Selected, Mode=TwoWay}"
@@ -59,7 +59,7 @@
           </ComboBox.ItemTemplate>
         </ComboBox>
 
-        <TextBlock Grid.Row="4" Text="Reverse" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="4" Text="Reverse" VerticalAlignment="Center" TextWrapping="Wrap" />
         <Grid Grid.Row="4" Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="6">
           <ComboBox ItemsSource="{Binding ReversePicker.FilteredOptions}"
                     SelectedItem="{Binding ReversePicker.Selected, Mode=TwoWay}"
@@ -113,7 +113,7 @@
               CornerRadius="{DynamicResource Mocassin.RadiusCard}"
               Padding="10">
         <StackPanel Spacing="6">
-          <TextBlock Text="Exchange matrices" FontWeight="SemiBold" />
+          <TextBlock Text="Exchange matrices" FontWeight="SemiBold" TextWrapping="Wrap" />
           <Border Background="{DynamicResource Mocassin.WarningBackground}"
                   BorderBrush="{DynamicResource Mocassin.WarningBorderBrush}"
                   BorderThickness="{DynamicResource Mocassin.BorderThickness}"
@@ -142,7 +142,7 @@
               CornerRadius="{DynamicResource Mocassin.RadiusCard}"
               Padding="10">
         <StackPanel Spacing="3">
-          <TextBlock Text="Transition summary" FontWeight="SemiBold" />
+          <TextBlock Text="Transition summary" FontWeight="SemiBold" TextWrapping="Wrap" />
           <TextBlock Text="{Binding Summary.ChainText, StringFormat='Chain: {0}'}" />
           <TextBlock Text="{Binding Summary.PositionCount, StringFormat='Positions: {0}'}" />
           <TextBlock Text="{Binding Summary.ExpandedPathsText, StringFormat='Expanded paths (advisory): {0}'}" />

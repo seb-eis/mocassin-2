@@ -99,6 +99,7 @@ internal sealed partial class CellSiteDetailViewModel
         var preview = candidatePreview ?? currentPreview;
         if (preview is null)
         {
+            OnPropertyChanged(nameof(ProjectionHelpText));
             return;
         }
 
@@ -111,9 +112,14 @@ internal sealed partial class CellSiteDetailViewModel
             .ToArray();
         if (points.Length == 0)
         {
+            OnPropertyChanged(nameof(ProjectionHelpText));
             return;
         }
 
+        var orbitIndex = SiteIndex();
+        var selectedOrbit = orbitIndex >= 0 && orbitIndex < preview.Orbits.Length
+            ? preview.Orbits[orbitIndex].PositionIndices.ToHashSet()
+            : [];
         var minU = points.Min(static point => point.U);
         var maxU = points.Max(static point => point.U);
         var minV = points.Min(static point => point.V);
@@ -123,8 +129,14 @@ internal sealed partial class CellSiteDetailViewModel
         {
             var x = SiteProjection.Normalize(point.U, minU, maxU, span);
             var y = SiteProjection.Canvas - SiteProjection.Normalize(point.V, minV, maxV, span);
-            ProjectionPoints.Add(new SiteProjectionPointViewModel(point.P, x, y));
+            ProjectionPoints.Add(new SiteProjectionPointViewModel(
+                point.P,
+                x,
+                y,
+                selectedOrbit.Contains(point.P)));
         }
+
+        OnPropertyChanged(nameof(ProjectionHelpText));
     }
 
 }

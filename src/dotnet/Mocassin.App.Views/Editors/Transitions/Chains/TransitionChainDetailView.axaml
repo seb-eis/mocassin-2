@@ -9,15 +9,15 @@
              x:DataType="vm:TransitionChainDetailViewModel">
   <ScrollViewer x:Name="detailScroll" Classes="scroll-gutter-right" Background="Transparent">
     <StackPanel Spacing="10">
-      <TextBlock Text="Transition chain" FontWeight="SemiBold" FontSize="{DynamicResource Mocassin.TitleFontSize}" />
+      <TextBlock Text="Transition chain" Classes="heading" TextWrapping="Wrap" />
 
       <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="8">
-        <TextBlock Text="Name" VerticalAlignment="Center" />
+        <TextBlock Text="Name" VerticalAlignment="Center" TextWrapping="Wrap" />
         <TextBox Grid.Column="1" x:Name="name"
                  Text="{Binding Name, Mode=TwoWay}"
                  IsEnabled="{Binding CanEditForm}"
                  automation:AutomationProperties.Name="Transition-chain name" />
-        <TextBlock Grid.Row="1" Text="Pattern" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="1" Text="Pattern" VerticalAlignment="Center" TextWrapping="Wrap" />
         <ComboBox Grid.Row="1" Grid.Column="1" x:Name="pattern"
                   ItemsSource="{Binding PatternChoices}"
                   SelectedItem="{Binding SelectedPattern, Mode=TwoWay}"
@@ -39,7 +39,7 @@
               Padding="10">
         <StackPanel Spacing="4">
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-            <TextBlock Text="Automatic inverse" FontWeight="SemiBold" VerticalAlignment="Center" />
+            <TextBlock Text="Automatic inverse" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" />
             <Button Grid.Column="1" Content="Set derived value"
                     Command="{Binding RepairInverseCommand}"
                     Tag="generatesReverse"
@@ -54,7 +54,7 @@
       </Border>
 
       <StackPanel Spacing="4">
-        <TextBlock Text="Positions" FontWeight="SemiBold" />
+        <TextBlock Text="Positions" FontWeight="SemiBold" TextWrapping="Wrap" />
         <StackPanel Orientation="Horizontal" Spacing="6">
           <Button Content="Add" Command="{Binding AddPositionCommand}"
                   automation:AutomationProperties.Name="Add chain position" />
@@ -107,7 +107,7 @@
                  Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap"
                  automation:AutomationProperties.Name="Chain pattern position-count error" />
 
-      <TextBlock Text="Linkers" FontWeight="SemiBold" />
+      <TextBlock Text="Linkers" FontWeight="SemiBold" TextWrapping="Wrap" />
       <ItemsControl ItemsSource="{Binding Linkers}"
                     IsEnabled="{Binding CanEditForm}"
                     automation:AutomationProperties.Name="Chain linkers">
@@ -137,7 +137,7 @@
               CornerRadius="{DynamicResource Mocassin.RadiusCard}"
               Padding="10">
         <StackPanel Spacing="6">
-          <TextBlock Text="Position matrices" FontWeight="SemiBold" />
+          <TextBlock Text="Position matrices" FontWeight="SemiBold" TextWrapping="Wrap" />
           <Border Background="{DynamicResource Mocassin.WarningBackground}"
                   BorderBrush="{DynamicResource Mocassin.WarningBorderBrush}"
                   BorderThickness="{DynamicResource Mocassin.BorderThickness}"
@@ -147,7 +147,7 @@
             <StackPanel Spacing="4">
               <TextBlock Text="{Binding MatrixExplanation}" TextWrapping="Wrap"
                          automation:AutomationProperties.Name="Matrix preview explanation" />
-              <TextBlock Text="Group-role skeleton" FontWeight="SemiBold" />
+              <TextBlock Text="Group-role skeleton" FontWeight="SemiBold" TextWrapping="Wrap" />
               <ItemsControl ItemsSource="{Binding PositionSkeleton}"
                             automation:AutomationProperties.Name="Chain group-role skeleton">
                 <ItemsControl.ItemTemplate>
@@ -157,7 +157,7 @@
             </StackPanel>
           </Border>
           <Grid ColumnDefinitions="Auto,240" ColumnSpacing="8" IsVisible="{Binding HasBoundTransitions}">
-            <TextBlock Text="Bound transition" VerticalAlignment="Center" />
+            <TextBlock Text="Bound transition" VerticalAlignment="Center" TextWrapping="Wrap" />
             <ComboBox Grid.Column="1"
                       ItemsSource="{Binding BoundTransitions}"
                       SelectedItem="{Binding SelectedBoundTransition, Mode=TwoWay}"
@@ -186,7 +186,7 @@
         <Button Content="Revert" Command="{Binding RevertCommand}"
                 automation:AutomationProperties.Name="Revert transition chain" />
         <TextBlock Text="Inspector and Problems show the dependents."
-                   VerticalAlignment="Center" Classes="caption" />
+                   VerticalAlignment="Center" Classes="caption" TextWrapping="Wrap" />
       </StackPanel>
 
       <TextBlock Text="{Binding ConflictMessage}" IsVisible="{Binding HasConflict}"

@@ -63,6 +63,11 @@ Rules:
   3. the compact-density merged dictionary;
   4. the active light/dark palette theme dictionary;
   5. the stock Fluent theme.
+- Code-behind resource lookup for custom-drawn or imperatively built controls must resolve against the element's
+  `ActualThemeVariant` and refresh on both `ActualThemeVariantChanged` and `ResourcesChanged`, coalescing multiple
+  notifications into one UI-thread refresh. `ResourcesChanged` is required because high contrast is a merged
+  dictionary add/remove without a requested-theme-variant change; theme-less `TryFindResource(key, out value)`
+  resolves the Light-mirroring `Default` dictionary and is a defect.
 - The accent is a **fixed family**, not a runtime selection. There is no user-facing accent setting and no
   per-accent overlay. The fixed base roles, the fixed Fluent derived colours, and the shipped-control alias
   keys live in the palette `Light`/`Dark` theme dictionaries (with `Default` mirroring `Light`).
@@ -83,6 +88,7 @@ Rules:
 | `Mocassin.ChromeBackground` | `#1E1E1E` | `#F3F3F3` | shell backdrop, menu bar, splitter gaps |
 | `Mocassin.WorkspaceBackground` | `#252526` | `#FFFFFF` | region cards, document content, editor surface, tab strips |
 | `Mocassin.CardBackground` | `#2D2D30` | `#F3F3F3` | palette, settings, dialogs, notifications, nested cards |
+| `Mocassin.InsetBackground` | `#1E1E1E` | `#FFFFFF` | nested list, filter, offset, and scrollable box surfaces (`ListBox`) |
 | `Mocassin.BorderBrush` | `#3C3C3C` | `#E0E0E0` | 1 px card and control borders |
 | `Mocassin.InputBackground` | `#3C3C3C` | `#FFFFFF` | `TextBox` and `ComboBox` fill |
 | `Mocassin.InputBorderBrush` | `#3C3C3C` | `#CECECE` | input border when not focused |
@@ -111,7 +117,7 @@ equal the `Mocassin.Tab*` role of the same state (§7.4).
 | `Mocassin.DisabledForegroundBrush` | `#6B6B6B` | `#9A9A9A` | disabled text |
 | `Mocassin.DisabledBackgroundBrush` | `#2A2A2A` | `#EDEDED` | disabled control fill |
 | `Mocassin.AccentBrush` | `#007ACC` | `#007ACC` | accent fill, accent-button fill, decorative splitter line |
-| `Mocassin.AccentTextBrush` | `#4DA6FF` | `#005A9E` | accent-coloured text and links on a card or workspace |
+| `Mocassin.AccentTextBrush` | `#4DA6FF` | `#005A9E` | accent-coloured text, links, and content/diagram boundaries on a card or workspace |
 | `Mocassin.OnAccentBrush` | `#FFFFFF` | `#FFFFFF` | text and glyphs on an accent fill |
 | `Mocassin.FocusBrush` | `#248DD3` | `#007ACC` | focus ring, focus border, selected-pipe indicator |
 | `Mocassin.TabActiveForeground` | `#FFFFFF` | `#1F1F1F` | selected tab text |
@@ -195,7 +201,7 @@ When high contrast is enabled, every token in §3.1–§3.3 and every key in §3
 
 | Role | High-contrast value |
 | --- | --- |
-| All backgrounds (`Chrome`, `Workspace`, `Card`, `Input`, menu, tab strip, status bar, banners) | `#000000` |
+| All backgrounds (`Chrome`, `Workspace`, `Card`, `Inset`, `Input`, menu, tab strip, status bar, banners) | `#000000` |
 | All borders, focus rings, accent fill, selected pipe, active tab indicator | `#FFD700` |
 | Body and heading text, status text | `#FFFFFF` |
 | Muted text | `#E0E0E0` |
@@ -333,10 +339,16 @@ set must not claim one. Adding a link surface is deferred.
   height.
 - Weights are `Normal` and `SemiBold` only. A heading is `SemiBold` and uses `ForegroundStrongBrush`. Captions
   use `ForegroundMutedBrush`.
+- `TextBlock.heading` is the shared title style: `TitleFontSize`, `TitleLineHeight`, `SemiBold`,
+  `ForegroundStrongBrush`, and wrapping. Every TextBlock title using `TitleFontSize` must use this style or an
+  explicit `TitleLineHeight`; a title must never inherit `BodyLineHeight` for its font size (which clips
+  descenders). Body-sized `SemiBold` section headings keep `BodyFontSize`/`BodyLineHeight`.
 - Font scale applies to every token above, including captions. A view must not hard-code `12`, `14`, `16`, `20`,
   or `28` for text size.
 - Text wrapping and trimming behaviour is unchanged from the current views. Path text ellipsises; dialog and
-  banner text wraps.
+  banner text wraps. Long fixed-width form labels wrap rather than clip; a shortened table header keeps the full
+  wording in its accessible name via `ModelColumn.AccessibleHeader` (defaulting to `Header`), and
+  `ModelTableSurface` announces `"{accessibleHeader} column header"`.
 
 ## 5. Spacing, shape, and density
 
@@ -487,7 +499,7 @@ checksums are recorded beside the resources.
 
 | State | Rule |
 | --- | --- |
-| Normal | `CardBackground` or `InputBackground`; `BorderBrush`; `ForegroundBrush`. |
+| Normal | `CardBackground` or `InputBackground` (nested list/filter/offset `ListBox` uses `InsetBackground` with `BorderBrush`/`BorderThickness`); `ForegroundBrush`. |
 | Hover | `HoverBackground`; the border stays `BorderBrush`; text stays `ForegroundBrush`. |
 | Pressed | `PressedBackground`; no scale transform; text stays `ForegroundBrush`. |
 | Selected | `SelectedBackground` and `SelectedForeground` for list, tree, and combo rows; the TreeView selected foreground is delivered by the targeted style in §3.6. The active tab uses `TabActiveBackground`, `TabActiveForeground`, and a 2 px `FocusBrush` line on its top edge, inset by `TabIndicatorInset`; it has no bottom border and its fill equals the content surface. |
@@ -712,10 +724,12 @@ The structure form's content is two side-by-side cards separated by the 4 px `Ed
 editable/derived split**. The left card holds the settable space-group and cell-parameter controls, their
 apply/revert/reset actions, and the inline lock/validation text next to each field; the right card holds the
 derived space-group details, the resolved cell crystal system, cell vectors/volume/geometry diagnostics, and the
-structure summary. The toolbar and read-only banner stay above both cards, and each card owns its own
-`ScrollViewer`, so the editable controls never scroll away behind the derived lists. The operation, orbit, summary,
-search-result, and action rows wrap or compact, and the cell inputs use a star width, so the recorded 684 px and
-510 px editor widths do not clip content.
+structure summary. The structure summary facts grid sits in a nested rounded card with the same
+`CardBackground`/`BorderBrush`/`BorderThickness`/`RadiusCard` chrome as the cell-geometry information box. The
+toolbar and read-only banner stay above both cards, and each card owns its own `ScrollViewer`, so the editable
+controls never scroll away behind the derived lists. The operation, orbit, summary, search-result, and action rows
+wrap or compact, and the cell inputs use a star width, so the recorded 684 px and 510 px editor widths do not clip
+content.
 
 The inter-card gap is **4 px** (`EditorCardGap`), consistently between the toolbar, banners, action bar, auxiliary
 panel, and the content below. The table/detail splitter is not an inter-card gap: it is the **4 px** editor
@@ -733,18 +747,30 @@ rule in §7.7: its banners are cards in the editor stack, not full-width strips.
 
 The table and detail panes remain the two nested cards separated by the 4 px splitter track. The splitter has the
 standard 2 px `FocusBrush` focus adorner and remains keyboard-resizable; the panes keep the 0.42/0.58 fraction
-model. The table column minimum remains 280 px. The Add action is the selection card's fixed footer below the row
-list, not a toolbar action; it keeps the shared Add command and `Ctrl+N` gesture. Forward `Tab` from the table
-reaches the Add footer and then the detail pane's first field. The cluster mini preview and the compiled/advisory
+model. The table column minimum remains 280 px. Table headers render the label in a star column with character
+ellipsis trimming and the sort indicator in an always-visible Auto column so the indicator never clips in a narrow
+fixed column; the header button's accessible name uses `ModelColumn.AccessibleHeader` (defaulting to `Header`). The
+Add action is the selection card's fixed footer below the row list, not a toolbar action; it keeps the shared Add
+command and `Ctrl+N` gesture. Forward `Tab` from the table reaches the Add footer and then the detail pane's first
+field. When a selected row has no editable detail, its read-only `DetailMessage` appears at the top of the detail
+card above the detail host in `SubtitleFontSize`/`SubtitleLineHeight` with `ForegroundBrush` and wrapping, keeping
+the existing `Editor selection explanation` accessible name. The cluster mini preview and the compiled/advisory
 preview cards use the same `CardBackground`/`RadiusCard`/4 px rhythm; both previews are read-only, not focus
 stops, and carry text equivalents. The read-only 24B matrix preview is also a card with the same rhythm and
 `BorderBrush` cell borders; it is a single `Table` automation object rather than a focus stop, and the later 25A3
-editable matrix reuses the control and adds the focus ring and roving active cell. The KMC path editor and 2D
+editable matrix reuses the control and adds the focus ring and roving active cell. Matrix cells use the theme
+roles resolved in the active variant and refreshed on `ResourcesChanged`: normal cell `ForegroundBrush` on
+`CardBackground`; header `ForegroundStrongBrush`; highlighted/selected `SelectedForeground` on
+`SelectedBackground`; barrier `WarningForeground` on `WarningBackground`; invalid `ErrorForeground` on
+`ErrorBackground`; disabled `DisabledForegroundBrush`; grid border `BorderBrush`. The KMC path editor and 2D
 projection use the same card rhythm; projection points carry a glyph plus an index, with a text alternative below,
-so stability is never colour-only. The MMC same-site explanation uses the success card role; the exchange matrices
-reuse the read-only matrix card and table role. The summary and compiler-preview cards use the same card rhythm;
-the preview is read-only, carries a visible progress state while running, and keeps project-wide counters visually
-distinct from the selected transition's own counts.
+so stability is never colour-only. The site P1 projection is a `Canvas` control that positions each ellipse
+directly, renders selected-orbit points larger in `AccentBrush` and other positions smaller in
+`ForegroundMutedBrush`, and refreshes its accessible help text on plane, point, site, and theme changes. The MMC
+same-site explanation uses the success card role; the exchange matrices reuse the read-only matrix card and table
+role. The summary and compiler-preview cards use the same card rhythm; the preview is read-only, carries a visible
+progress state while running, and keeps project-wide counters visually distinct from the selected transition's own
+counts.
 
 ## 8. Console tab model
 
@@ -835,6 +861,9 @@ The following minimum ratios are measured on the final composited colours. Norma
 | Selected and hover text (`SystemControlHighlightAltBaseHighBrush`) on selected/hover fills | `#FFFFFF` | `#1F1F1F` | 4.5:1 |
 | On-accent glyphs on Fluent accent controls and derived states | `#FFFFFF` on `#248DD3`/`#3A9CDD`/`#248CD1` | `#FFFFFF` on `#007ACC`/`#0090F0`/`#005994` | 3:1 |
 | Selected-row text on selected fill | `#FFFFFF` on `#094771` | `#1F1F1F` on `#CCE5FF` | 4.5:1 |
+| Inset surface text (`ForegroundBrush`, `ForegroundStrongBrush`, muted on `InsetBackground`) | `#D4D4D4`/`#FFFFFF`/`#9D9D9D` on `#1E1E1E` | `#333333`/`#1F1F1F`/`#6F6F6F` on `#FFFFFF` | 4.5:1 |
+| Matrix normal/header/selection/barrier/invalid cells | `ForegroundBrush`/`ForegroundStrongBrush`/`SelectedForeground`/`WarningForeground`/`ErrorForeground` on their paired role fills | the same roles on their paired light fills | 4.5:1 |
+| Radial diagram muted lines and cutoff boundary on card | `#9D9D9D` and `#4DA6FF` on `#2D2D30` | `#6F6F6F` and `#005A9E` on `#F3F3F3` | 3:1 |
 | Tab text on its own fill | `#FFFFFF` on `#252526` (active), `#9D9D9D` on `#2D2D30` (inactive) | `#1F1F1F` on `#FFFFFF` (active), `#616161` on `#ECECEC` (inactive) | 4.5:1 |
 | Status-bar text, glyphs, and progress on status bar | `#FFFFFF` on `#007ACC` | `#FFFFFF` on `#007ACC` | 4.5:1 |
 | Text selection pair (`SelectionBrush`/`SelectionForegroundBrush`) | `#FFFFFF` on `#007ACC`; HC `#000000` on `#FFD700` | `#FFFFFF` on `#007ACC`; HC `#000000` on `#FFD700` | 4.5:1 |
@@ -934,6 +963,11 @@ requirement; the record supplies the implementation and evidence plan. At minimu
 | Scroll gutter: the realized content edge is at least 3 px clear of the realized scrollbar edge for every §5.1 surface at 1000 × 700, 900 × 600, and 1.5× compact, with the palette and cheat sheet actually scrolled | PR-fast headless |
 | Console tab persistence, unknown-id fallback, `Enter` no-op, focus order | PR-fast headless |
 | Welcome button label centring at comfortable and compact density | PR-fast headless |
+| Inset `ListBox` surface and high-contrast border token; flush shell lists remain transparent | PR-fast headless |
+| Matrix theme brushes and 1 px ↔ 2 px border thickness in light, dark, high contrast, and post-realization high-contrast on/off toggles | PR-fast headless |
+| All five code-behind controls (`MatrixControl`, radial ring, cluster preview, kinetic path projection, cell-site projection) refresh on `ActualThemeVariantChanged` and `ResourcesChanged` after realization | PR-fast headless |
+| Editor heading line-height rule and descender non-clipping at 1.5× compact; short labels with full accessible header names; sort indicator fully visible | PR-fast headless |
+| Structure summary facts nested card chrome; void `DetailMessage` top placement/subtitle type; site P1 projection point positions, plane/site refresh, orbit emphasis, and help text | PR-fast headless |
 | 1.5× font scale with compact density: no clipping on primary surfaces; the tab header grows above `TabHeight` | PR-fast headless |
 | Screenshot baselines for light, dark, high contrast, console tabs, settings, palette, cheat sheet, and the dark tab-hover state; the icon-pass regeneration adds the icon surfaces and open-project captures per §5.2 | PR-medium |
 | Screen-reader pass, 125 %/150 % display scaling, Windows/macOS keyboard pass | Manual; recorded as platform evidence |

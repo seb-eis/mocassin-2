@@ -1,12 +1,19 @@
 // SPDX-License-Identifier: MIT
 
 using System.Collections.Immutable;
+using System.Globalization;
+using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Media;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.VisualTree;
+using Mocassin.App.Tests.Editors.Lattice;
+using Mocassin.App.Tests.Editors.Lattice.Dopings;
 using Mocassin.App.Tests.TestSupport;
+using Mocassin.App.ViewModels.Editors.Particles;
 using Mocassin.App.ViewModels.Projects;
+using Mocassin.App.ViewModels.Shell;
 using Mocassin.App.Views.Editors;
 using Mocassin.Core.Ids;
 using Mocassin.Core.Model.Particles;
@@ -21,6 +28,8 @@ namespace Mocassin.App.Tests.Editors;
 [Trait("Tier", "PR-fast")]
 public sealed class ModelTableSurfaceTests
 {
+    private static readonly string[] narrowHeaderNames = ["Vacancy", "Index", "Usage"];
+
     [Theory]
     [InlineData(1280)]
     [InlineData(720)]
@@ -153,6 +162,80 @@ public sealed class ModelTableSurfaceTests
                 }
             });
     }
+
+    [Fact]
+    public Task SortIndicatorsStayFullyVisibleInNarrowColumns() =>
+        HeadlessSession.DispatchAsync(
+            async () =>
+            {
+                var entry = await ProjectFixtures.LoadCeriaAsync();
+                using var editor = new ParticlesEditorViewModel(entry.Session, new ShellRegionsViewModel());
+                var surface = new ModelTableSurface { DataContext = editor };
+                var window = new Window { Width = 900, Height = 500, Content = surface };
+                window.Show();
+                HeadlessSession.Pump(window);
+                try
+                {
+                    foreach (var header in narrowHeaderNames)
+                    {
+                        var column = editor.Table.Columns.Single(candidate => candidate.Header == header);
+                        editor.Table.SortBy(column);
+                        HeadlessSession.Pump(window);
+                        var button = surface.Header.Children.OfType<Button>()
+                            .Single(candidate => AutomationProperties.GetName(candidate) == $"{header} column header");
+                        var indicator = button.GetVisualDescendants().OfType<TextBlock>()
+                            .Single(block => block.IsVisible && (block.Text == "▲" || block.Text == "▼"));
+                        Assert.True(indicator.Bounds.Width > 0d, $"{header} sort indicator has no width.");
+                        var formatted = new FormattedText(
+                            indicator.Text!,
+                            CultureInfo.CurrentCulture,
+                            FlowDirection.LeftToRight,
+                            new Typeface(indicator.FontFamily, indicator.FontStyle, indicator.FontWeight),
+                            indicator.FontSize,
+                            indicator.Foreground);
+                        Assert.True(
+                            indicator.Bounds.Width + 0.5 >= formatted.Width,
+                            $"{header} sort indicator is clipped ({indicator.Bounds.Width:F1} < {formatted.Width:F1}).");
+                    }
+                }
+                finally
+                {
+                    window.Close();
+                }
+            });
+
+    [Fact]
+    public Task DopingHeadersKeepVisibleShortLabelsAndFullAccessibleNames() =>
+        HeadlessSession.DispatchAsync(
+            async () =>
+            {
+                var entry = await LatticeTestSupport.LoadCeriaReductionAsync();
+                using var editor = DopingTestSupport.Editor(entry);
+                var surface = new ModelTableSurface { DataContext = editor };
+                var window = new Window { Width = 1200, Height = 500, Content = surface };
+                window.Show();
+                HeadlessSession.Pump(window);
+                try
+                {
+                    var primaryButton = surface.Header.Children.OfType<Button>()
+                        .Single(candidate => AutomationProperties.GetName(candidate) == "Primary exchange column header");
+                    var dependentButton = surface.Header.Children.OfType<Button>()
+                        .Single(candidate => AutomationProperties.GetName(candidate) == "Dependent exchange column header");
+                    Assert.Contains(
+                        primaryButton.GetVisualDescendants().OfType<TextBlock>(),
+                        block => block.IsVisible && block.Text == "Primary");
+                    Assert.Contains(
+                        dependentButton.GetVisualDescendants().OfType<TextBlock>(),
+                        block => block.IsVisible && block.Text == "Dependent");
+                    Assert.DoesNotContain(
+                        primaryButton.GetVisualDescendants().OfType<TextBlock>(),
+                        block => block.Text == "Primary exchange");
+                }
+                finally
+                {
+                    window.Close();
+                }
+            });
 
     [Fact]
     public async Task SearchAndTypedSortOperateOnTheRowProjection()

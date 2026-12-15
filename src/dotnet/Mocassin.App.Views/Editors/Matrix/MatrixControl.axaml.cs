@@ -9,6 +9,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Mocassin.App.ViewModels.Editors.Matrix;
+using Mocassin.App.Views.Theming;
 
 namespace Mocassin.App.Views.Editors.Matrix;
 
@@ -37,6 +38,7 @@ internal sealed partial class MatrixControl : UserControl
         Focusable = false;
         DataContextChanged += (_, _) => AttachModel();
         AttachedToVisualTree += (_, _) => Rebuild();
+        ThemeResource.AttachRefresh(this, Rebuild);
         KeyDown += OnKeyDown;
         PointerMoved += OnPointerMoved;
         PointerReleased += OnPointerReleased;
@@ -595,6 +597,7 @@ internal sealed partial class MatrixControl : UserControl
                 border.Background = FindBrush("Mocassin.SelectedBackground", Brushes.Transparent);
                 if (border.Child is TextBlock selectedBlock && cell is not null)
                 {
+                    selectedBlock.Foreground = FindBrush("Mocassin.SelectedForeground", Brushes.White);
                     AutomationProperties.SetName(selectedBlock, $"{cell.AccessibleName}, selected");
                 }
             }
@@ -664,9 +667,7 @@ internal sealed partial class MatrixControl : UserControl
         }
     }
 
-    private IBrush FindBrush(string key, IBrush fallback) =>
-        this.TryFindResource(key, out var value) && value is IBrush brush ? brush : fallback;
+    private IBrush FindBrush(string key, IBrush fallback) => ThemeResource.Brush(this, key, fallback);
 
-    private Thickness FindThickness(string key, Thickness fallback) =>
-        this.TryFindResource(key, out var value) && value is Thickness thickness ? thickness : fallback;
+    private Thickness FindThickness(string key, Thickness fallback) => ThemeResource.Thickness(this, key, fallback);
 }

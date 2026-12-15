@@ -6,10 +6,10 @@
              x:DataType="vm:ParticleDetailViewModel">
   <ScrollViewer Classes="scroll-gutter-right" Background="Transparent">
     <StackPanel Spacing="10">
-      <TextBlock Text="Particle" FontWeight="SemiBold" FontSize="{DynamicResource Mocassin.TitleFontSize}" />
+      <TextBlock Text="Particle" Classes="heading" TextWrapping="Wrap" />
 
       <Grid ColumnDefinitions="120,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="8">
-        <TextBlock Grid.Row="0" Grid.Column="0" Text="Name" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="0" Grid.Column="0" Text="Name" VerticalAlignment="Center" TextWrapping="Wrap" />
         <TextBox Grid.Row="0" Grid.Column="1"
                  x:Name="name"
                  Text="{Binding Name, Mode=TwoWay}"
@@ -18,7 +18,7 @@
                  LostFocus="OnNameLostFocus"
                  KeyDown="OnFieldKeyDown" />
 
-        <TextBlock Grid.Row="1" Grid.Column="0" Text="Symbol" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="1" Grid.Column="0" Text="Symbol" VerticalAlignment="Center" TextWrapping="Wrap" />
         <TextBox Grid.Row="1" Grid.Column="1"
                  x:Name="symbol"
                  Text="{Binding Symbol, Mode=TwoWay}"
@@ -28,7 +28,7 @@
                  LostFocus="OnSymbolLostFocus"
                  KeyDown="OnFieldKeyDown" />
 
-        <TextBlock Grid.Row="2" Grid.Column="0" Text="Charge (e)" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="2" Grid.Column="0" Text="Charge (e)" VerticalAlignment="Center" TextWrapping="Wrap" />
         <TextBox Grid.Row="2" Grid.Column="1"
                  x:Name="charge"
                  Text="{Binding Charge, Mode=TwoWay}"
@@ -37,7 +37,7 @@
                  LostFocus="OnChargeLostFocus"
                  KeyDown="OnFieldKeyDown" />
 
-        <TextBlock Grid.Row="3" Grid.Column="0" Text="Vacancy" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="3" Grid.Column="0" Text="Vacancy" VerticalAlignment="Center" TextWrapping="Wrap" />
         <CheckBox Grid.Row="3" Grid.Column="1"
                   x:Name="isVacancy"
                   IsChecked="{Binding IsVacancy, Mode=TwoWay}"
@@ -70,7 +70,7 @@
         <TextBlock Text="No unsaved changes"
                    IsVisible="{Binding !HasUncommittedChanges}"
                    VerticalAlignment="Center"
-                   Classes="caption" />
+                   Classes="caption" TextWrapping="Wrap" />
       </StackPanel>
     </StackPanel>
   </ScrollViewer>

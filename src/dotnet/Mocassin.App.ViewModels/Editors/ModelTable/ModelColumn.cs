@@ -10,9 +10,18 @@ namespace Mocassin.App.ViewModels.Editors.ModelTable;
 /// <param name="Minimum">The minimum pixel width the view enforces.</param>
 /// <param name="SortKind">The typed comparer.</param>
 /// <param name="IsSortable">Whether a header click may sort by this column.</param>
+/// <param name="AccessibleHeader">
+/// The full accessible header wording; defaults to <paramref name="Header"/> when null or blank.
+/// </param>
 internal sealed record ModelColumn(
     string Header,
     ModelColumnWidth Width,
     double Minimum = 48d,
     ModelSortKind SortKind = ModelSortKind.Text,
-    bool IsSortable = true);
+    bool IsSortable = true,
+    string? AccessibleHeader = null)
+{
+    /// <summary>Gets the accessible header text, falling back to the visible header.</summary>
+    public string AccessibleHeaderText =>
+        string.IsNullOrWhiteSpace(AccessibleHeader) ? Header : AccessibleHeader;
+}

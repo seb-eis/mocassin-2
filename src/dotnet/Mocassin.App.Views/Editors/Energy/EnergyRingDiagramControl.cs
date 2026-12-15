@@ -6,6 +6,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Mocassin.App.ViewModels.Editors.Energy;
+using Mocassin.App.Views.Theming;
 
 namespace Mocassin.App.Views.Editors.Energy;
 
@@ -25,6 +26,7 @@ internal sealed class EnergyRingDiagramControl : Control
         Focusable = false;
         IsHitTestVisible = false;
         DataContextChanged += (_, _) => AttachModel();
+        ThemeResource.AttachRefresh(this, InvalidateVisual);
     }
 
     /// <inheritdoc />
@@ -46,18 +48,17 @@ internal sealed class EnergyRingDiagramControl : Control
             return;
         }
 
-        var accent = FindBrush("Mocassin.AccentBrush", Brushes.SteelBlue);
-        var border = FindBrush("Mocassin.BorderBrush", Brushes.Gray);
+        var cutoffBrush = FindBrush("Mocassin.AccentTextBrush", Brushes.SteelBlue);
         var error = FindBrush("Mocassin.ErrorForeground", Brushes.IndianRed);
         var foreground = FindBrush("Mocassin.ForegroundMutedBrush", Brushes.Gray);
 
-        context.DrawEllipse(null, new Pen(border, 1d), center, radius, radius);
+        context.DrawEllipse(null, new Pen(foreground, 1d), center, radius, radius);
         var cutoffRadius = radius * Math.Clamp(viewModel.Cutoff / maxDistance, 0d, 1d);
-        context.DrawEllipse(null, new Pen(accent, 2d), center, cutoffRadius, cutoffRadius);
+        context.DrawEllipse(null, new Pen(cutoffBrush, 2d), center, cutoffRadius, cutoffRadius);
         foreach (var ring in viewModel.Rings)
         {
             var ringRadius = radius * Math.Clamp(ring.Distance / maxDistance, 0d, 1d);
-            context.DrawEllipse(null, new Pen(border, 1d, new DashStyle([2d, 3d], 0d)), center, ringRadius, ringRadius);
+            context.DrawEllipse(null, new Pen(foreground, 1d, new DashStyle([2d, 3d], 0d)), center, ringRadius, ringRadius);
         }
 
         foreach (var point in viewModel.Points)
@@ -100,6 +101,5 @@ internal sealed class EnergyRingDiagramControl : Control
         InvalidateVisual();
     }
 
-    private IBrush FindBrush(string key, IBrush fallback) =>
-        this.TryFindResource(key, out var value) && value is IBrush brush ? brush : fallback;
+    private IBrush FindBrush(string key, IBrush fallback) => ThemeResource.Brush(this, key, fallback);
 }
