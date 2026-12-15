@@ -18,7 +18,8 @@ namespace Mocassin.Core.Model;
 /// <remarks>
 /// Missing <c>particles</c>, <c>particleSets</c>, <c>structure</c>, transition, energy, lattice, or simulation
 /// properties load as the empty/default model. Unknown or duplicate properties are rejected to preserve the
-/// project-format contract. Empty optional transition, energy, lattice, and simulation sections are omitted when
+/// project-format contract; site energies are parameterization-template values, so a model <c>siteEnergies</c>
+/// property is rejected. Empty optional transition, energy, lattice, and simulation sections are omitted when
 /// writing so that projects without authored data keep their earlier canonical model and document hashes.
 /// </remarks>
 public sealed class ModelDefinitionJsonConverter : JsonConverter<ModelDefinition>
@@ -44,7 +45,6 @@ public sealed class ModelDefinitionJsonConverter : JsonConverter<ModelDefinition
         var stableEnvironment = StableEnvironment.Default;
         var unstableEnvironments = ImmutableArray<UnstableEnvironment>.Empty;
         var clusters = ImmutableArray<Cluster>.Empty;
-        var siteEnergies = ImmutableArray<SiteEnergySet>.Empty;
         var occupationExchanges = ImmutableArray<OccupationExchange>.Empty;
         var dopings = ImmutableArray<Doping>.Empty;
         var simulations = ImmutableArray<Simulation>.Empty;
@@ -100,9 +100,6 @@ public sealed class ModelDefinitionJsonConverter : JsonConverter<ModelDefinition
                 case "clusters":
                     clusters = ReadArray<Cluster>(property.Value, options, "clusters");
                     break;
-                case "siteEnergies":
-                    siteEnergies = ReadArray<SiteEnergySet>(property.Value, options, "siteEnergies");
-                    break;
                 case "occupationExchanges":
                     occupationExchanges = ReadArray<OccupationExchange>(
                         property.Value,
@@ -133,7 +130,6 @@ public sealed class ModelDefinitionJsonConverter : JsonConverter<ModelDefinition
             StableEnvironment = NormalizeEnvironment(stableEnvironment),
             UnstableEnvironments = [.. unstableEnvironments.Select(NormalizeEnvironment)],
             Clusters = [.. clusters.Select(NormalizeCluster)],
-            SiteEnergies = [.. siteEnergies.Select(NormalizeSiteEnergySet)],
             OccupationExchanges = occupationExchanges,
             Dopings = dopings,
             Simulations = [.. simulations.Select(SimulationCanonicalizer.Normalize)],
@@ -148,9 +144,6 @@ public sealed class ModelDefinitionJsonConverter : JsonConverter<ModelDefinition
 
     private static Cluster NormalizeCluster(Cluster cluster) =>
         cluster with { OffsetVectors = cluster.OffsetVectors.IsDefault ? [] : cluster.OffsetVectors };
-
-    private static SiteEnergySet NormalizeSiteEnergySet(SiteEnergySet siteEnergySet) =>
-        siteEnergySet with { Entries = siteEnergySet.Entries.IsDefault ? [] : siteEnergySet.Entries };
 
     /// <inheritdoc />
     public override void Write(Utf8JsonWriter writer, ModelDefinition value, JsonSerializerOptions options)
@@ -173,7 +166,6 @@ public sealed class ModelDefinitionJsonConverter : JsonConverter<ModelDefinition
         WriteStableEnvironment(writer, value.StableEnvironment, options);
         WriteArrayIfNotEmpty(writer, "unstableEnvironments", value.UnstableEnvironments, options);
         WriteArrayIfNotEmpty(writer, "clusters", value.Clusters, options);
-        WriteArrayIfNotEmpty(writer, "siteEnergies", value.SiteEnergies, options);
         WriteArrayIfNotEmpty(writer, "occupationExchanges", value.OccupationExchanges, options);
         WriteArrayIfNotEmpty(writer, "dopings", value.Dopings, options);
         WriteArrayIfNotEmpty(writer, "simulations", value.Simulations, options);

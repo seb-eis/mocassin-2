@@ -21,6 +21,7 @@
                 ItemsSource="{Binding SeverityOptions}"
                 SelectedItem="{Binding SeverityOption}"
                 automation:AutomationProperties.Name="Validation severity filter"
+                automation:AutomationProperties.HelpText="Filter validation entries by severity."
                 Margin="0,0,8,4"
                 MinWidth="130">
         <ComboBox.ItemTemplate>
@@ -31,35 +32,42 @@
       </ComboBox>
       <TextBox Text="{Binding CodeFilter}"
                automation:AutomationProperties.Name="Validation code filter"
+               automation:AutomationProperties.HelpText="Filter validation entries by diagnostic code."
                PlaceholderText="Code"
                Margin="0,0,8,4"
                Width="100" />
       <ComboBox ItemsSource="{Binding SourceOptions}"
                 SelectedItem="{Binding SourceFilter}"
                 automation:AutomationProperties.Name="Validation source filter"
+                automation:AutomationProperties.HelpText="Filter validation entries by source."
                 Margin="0,0,8,4"
                 MinWidth="110" />
       <TextBox Text="{Binding TextFilter}"
                automation:AutomationProperties.Name="Validation text filter"
+               automation:AutomationProperties.HelpText="Filter validation entries by message or path text."
                PlaceholderText="Filter text"
                Margin="0,0,8,4"
                Width="180" />
       <ComboBox ItemsSource="{Binding SortModes}"
                 SelectedItem="{Binding SortMode}"
                 automation:AutomationProperties.Name="Validation sort column"
+                automation:AutomationProperties.HelpText="Choose the validation column to sort by."
                 Margin="0,0,8,4"
                 MinWidth="100" />
       <CheckBox Content="Descending"
                 IsChecked="{Binding SortDescending}"
                 automation:AutomationProperties.Name="Validation descending sort"
+                automation:AutomationProperties.HelpText="Reverse the validation sort order."
                 Margin="0,0,8,4" />
       <Button Content="Revalidate"
               Command="{Binding RevalidateCommand}"
               automation:AutomationProperties.Name="Revalidate project"
+              automation:AutomationProperties.HelpText="Run the validation pipeline on the active project."
               Margin="0,0,8,4" />
       <Button Content="Clear filters"
               Command="{Binding ClearFiltersCommand}"
               automation:AutomationProperties.Name="Clear validation filters"
+              automation:AutomationProperties.HelpText="Clear all validation filters."
               Margin="0,0,0,4" />
       </StackPanel>
     </ScrollViewer>
@@ -75,6 +83,7 @@
                Classes="scroll-gutter-right"
                ItemsSource="{Binding Items}"
                automation:AutomationProperties.Name="Validation entries"
+               automation:AutomationProperties.HelpText="Select a diagnostic and press Enter or double-click to navigate to it."
                SelectionMode="Single"
                Background="Transparent"
                BorderThickness="0"
@@ -91,13 +100,17 @@
                 <ContextMenu>
                   <MenuItem Header="Open help"
                             Command="{Binding OpenHelpCommand}"
-                            IsVisible="{Binding HasHelp}" />
+                            IsVisible="{Binding HasHelp}"
+                            automation:AutomationProperties.HelpText="Open the help page for this diagnostic." />
                   <MenuItem Header="Related paths"
                             ItemsSource="{Binding RelatedItems}"
-                            IsVisible="{Binding HasRelated}">
+                            IsVisible="{Binding HasRelated}"
+                            automation:AutomationProperties.HelpText="Show related paths for this diagnostic.">
                     <MenuItem.ItemTemplate>
                       <DataTemplate x:DataType="vm:DiagnosticRelatedItemViewModel">
-                        <MenuItem Header="{Binding Display}" Command="{Binding NavigateCommand}" />
+                        <MenuItem Header="{Binding Display}"
+                                  Command="{Binding NavigateCommand}"
+                                  automation:AutomationProperties.HelpText="Open the related path in the editor." />
                       </DataTemplate>
                     </MenuItem.ItemTemplate>
                   </MenuItem>

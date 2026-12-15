@@ -22,6 +22,16 @@ internal sealed record ModelEditorDescriptor(
     string ObjectNoun)
 {
     /// <summary>
+    /// Gets the concise description shared by the palette command and explorer/inspector help.
+    /// </summary>
+    public string Description { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Gets the semantic icon key shared by the explorer node and document tab.
+    /// </summary>
+    public string IconKey { get; init; } = string.Empty;
+
+    /// <summary>
     /// Gets the document shape; the default is master-detail.
     /// </summary>
     public ModelEditorDocumentShape Shape { get; init; } = ModelEditorDocumentShape.MasterDetail;

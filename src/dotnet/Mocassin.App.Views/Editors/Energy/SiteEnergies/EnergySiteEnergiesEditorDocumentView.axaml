@@ -41,13 +41,35 @@
     </StackPanel>
 
     <StackPanel Grid.Row="1" Spacing="6">
+      <Grid ColumnDefinitions="Auto,220,Auto,160,*" ColumnSpacing="6">
+        <TextBlock Text="Template" VerticalAlignment="Center" />
+        <ComboBox Grid.Column="1"
+                  ItemsSource="{Binding Editor.Templates}"
+                  SelectedItem="{Binding Editor.SelectedTemplate, Mode=TwoWay}"
+                  automation:AutomationProperties.Name="Parameterization template picker">
+          <ComboBox.ItemTemplate>
+            <DataTemplate>
+              <TextBlock Text="{Binding Name}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+        <Button Grid.Column="2"
+                Content="Create template"
+                Command="{Binding Editor.CreateTemplateCommand}"
+                automation:AutomationProperties.Name="Create a parameterization template" />
+        <TextBlock Grid.Column="4"
+                   Text="{Binding Editor.TemplateMessage}"
+                   IsVisible="{Binding Editor.HasTemplateMessage}"
+                   TextWrapping="Wrap"
+                   Foreground="{DynamicResource Mocassin.ErrorForeground}" />
+      </Grid>
       <Grid ColumnDefinitions="Auto,180,Auto,120,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
             ColumnSpacing="6">
-        <TextBlock Text="Search" VerticalAlignment="Center" />
+        <TextBlock Text="Search" VerticalAlignment="Center" TextWrapping="Wrap" />
         <TextBox Grid.Column="1"
                  Text="{Binding SiteEnergies.SearchText, Mode=TwoWay}"
                  automation:AutomationProperties.Name="Site-name filter" />
-        <TextBlock Grid.Column="2" Text="Stability" VerticalAlignment="Center" />
+        <TextBlock Grid.Column="2" Text="Stability" VerticalAlignment="Center" TextWrapping="Wrap" />
         <ComboBox Grid.Column="3"
                   ItemsSource="{Binding SiteEnergies.StabilityFilters}"
                   SelectedItem="{Binding SiteEnergies.StabilityFilter, Mode=TwoWay}"
@@ -101,6 +123,14 @@
                     HorizontalAlignment="Left"
                     automation:AutomationProperties.Name="Open the Sites document" />
           </StackPanel>
+          <StackPanel Spacing="4" IsVisible="{Binding !Editor.HasTemplate}">
+            <TextBlock Text="No parameterization template yet — create a template to define site energies."
+                       TextWrapping="Wrap" />
+            <Button Content="Create template"
+                    Command="{Binding Editor.CreateTemplateCommand}"
+                    HorizontalAlignment="Left"
+                    automation:AutomationProperties.Name="Create a parameterization template" />
+          </StackPanel>
           <StackPanel Spacing="4" IsVisible="{Binding Editor.NeedsParticleSetsHint}">
             <TextBlock Text="No occupation sets — add or repair a particle set before assigning site energies."
                        TextWrapping="Wrap" />
@@ -125,7 +155,7 @@
               Padding="{DynamicResource Mocassin.RegionPadding}"
               IsVisible="{Binding SiteEnergies.HasInvalidEntries}">
         <StackPanel Spacing="4">
-          <TextBlock Text="Invalid site-energy entries" FontWeight="SemiBold" />
+          <TextBlock Text="Invalid site-energy entries" FontWeight="SemiBold" TextWrapping="Wrap" />
           <ListBox ItemsSource="{Binding SiteEnergies.InvalidEntries}"
                    SelectedItem="{Binding SiteEnergies.SelectedInvalidEntry, Mode=TwoWay}"
                    MaxHeight="180"
@@ -154,7 +184,7 @@
               IsVisible="{Binding SiteEnergies.HasPendingImport}"
               VerticalAlignment="Top">
         <StackPanel Spacing="4">
-          <TextBlock Text="CSV import preview" FontWeight="SemiBold" />
+          <TextBlock Text="CSV import preview" FontWeight="SemiBold" TextWrapping="Wrap" />
           <TextBlock Text="{Binding SiteEnergies.PendingImport.Summary}" TextWrapping="Wrap" />
           <StackPanel Orientation="Horizontal" Spacing="6">
             <Button Content="Replace all site energies"

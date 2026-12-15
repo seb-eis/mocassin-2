@@ -49,14 +49,18 @@ internal sealed class ShellEditCommands
             "Edit",
             MenuKind.Edit,
             new KeyGestureDescriptor("Z", GestureModifier.Primary),
-            UndoCommand);
+            UndoCommand,
+            "Edit: Undo",
+            "Undo the last edit in the active project.");
         catalog.Add(
             "edit.redo",
             "Redo",
             "Edit",
             MenuKind.Edit,
             new KeyGestureDescriptor("Y", GestureModifier.Primary),
-            RedoCommand);
+            RedoCommand,
+            "Edit: Redo",
+            "Redo the last undone edit in the active project.");
     }
 
     /// <summary>

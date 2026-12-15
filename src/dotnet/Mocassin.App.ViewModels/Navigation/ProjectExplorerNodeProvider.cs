@@ -17,11 +17,17 @@ internal sealed class ProjectExplorerNodeProvider : IExplorerNodeProvider
             "project.overview",
             "Overview",
             "overview",
-            new ModelPath("project", project.Id, "overview"));
+            new ModelPath("project", project.Id, "overview"))
+        {
+            HelpText = "Project identity, metadata, timestamps, master seed, lock state, and validation summary.",
+        };
         yield return new ExplorerNode(
             "project.json",
             "Data (JSON)",
             "json",
-            new ModelPath("project", project.Id, "json"));
+            new ModelPath("project", project.Id, "json"))
+        {
+            HelpText = "Read-only canonical project JSON with syntax highlighting, search, copy, and save-a-copy.",
+        };
     }
 }

@@ -299,51 +299,51 @@ public static class ParameterizationTemplateEditor
     }
 
     /// <summary>
-    /// Sets one site-energy override.
+    /// Sets one site-energy value.
     /// </summary>
     /// <param name="template">The current template.</param>
     /// <param name="siteId">The reference site.</param>
     /// <param name="particleId">The occupying particle.</param>
     /// <param name="energy">The site energy.</param>
     /// <returns>The edit result.</returns>
-    public static ParameterizationTemplateEditResult SetSiteEnergyOverride(
+    public static ParameterizationTemplateEditResult SetSiteEnergy(
         ParameterizationTemplate template,
         CellSiteId siteId,
         ParticleId particleId,
         EnergyEv energy)
     {
         ArgumentNullException.ThrowIfNull(template);
-        var overrides = template.SiteEnergyOverrides.IsDefault
-            ? ImmutableArray<SiteEnergyOverride>.Empty
-            : template.SiteEnergyOverrides;
-        var index = FindSiteOverrideIndex(overrides, siteId, particleId);
-        var replacement = new SiteEnergyOverride(siteId, particleId, energy);
-        overrides = index >= 0
-            ? ReplaceAt(overrides, index, replacement)
-            : [.. overrides, replacement];
-        return Result(template with { SiteEnergyOverrides = overrides });
+        var siteEnergies = template.SiteEnergies.IsDefault
+            ? ImmutableArray<SiteEnergyValue>.Empty
+            : template.SiteEnergies;
+        var index = FindSiteEnergyIndex(siteEnergies, siteId, particleId);
+        var replacement = new SiteEnergyValue(siteId, particleId, energy);
+        siteEnergies = index >= 0
+            ? ReplaceAt(siteEnergies, index, replacement)
+            : [.. siteEnergies, replacement];
+        return Result(template with { SiteEnergies = siteEnergies });
     }
 
     /// <summary>
-    /// Removes one site-energy override, restoring the authored model value.
+    /// Clears one site-energy entry, returning the slot to the sparse default zero.
     /// </summary>
     /// <param name="template">The current template.</param>
     /// <param name="siteId">The reference site.</param>
     /// <param name="particleId">The occupying particle.</param>
     /// <returns>The edit result.</returns>
-    public static ParameterizationTemplateEditResult RemoveSiteEnergyOverride(
+    public static ParameterizationTemplateEditResult ClearSiteEnergy(
         ParameterizationTemplate template,
         CellSiteId siteId,
         ParticleId particleId)
     {
         ArgumentNullException.ThrowIfNull(template);
-        var overrides = template.SiteEnergyOverrides.IsDefault
-            ? ImmutableArray<SiteEnergyOverride>.Empty
-            : template.SiteEnergyOverrides;
-        var index = FindSiteOverrideIndex(overrides, siteId, particleId);
+        var siteEnergies = template.SiteEnergies.IsDefault
+            ? ImmutableArray<SiteEnergyValue>.Empty
+            : template.SiteEnergies;
+        var index = FindSiteEnergyIndex(siteEnergies, siteId, particleId);
         return index < 0
             ? Result(template)
-            : Result(template with { SiteEnergyOverrides = RemoveAt(overrides, index) });
+            : Result(template with { SiteEnergies = RemoveAt(siteEnergies, index) });
     }
 
     /// <summary>
@@ -380,7 +380,7 @@ public static class ParameterizationTemplateEditor
             StablePairSets = stable,
             UnstablePairSets = unstable,
             GroupSets = groups,
-            SiteEnergyOverrides = [],
+            SiteEnergies = [],
             TransitionRuleSets = rules,
         });
     }
@@ -657,21 +657,21 @@ public static class ParameterizationTemplateEditor
         return -1;
     }
 
-    private static int FindSiteOverrideIndex(
-        ImmutableArray<SiteEnergyOverride> overrides,
+    private static int FindSiteEnergyIndex(
+        ImmutableArray<SiteEnergyValue> siteEnergies,
         CellSiteId siteId,
         ParticleId particleId)
     {
-        if (overrides.IsDefault)
+        if (siteEnergies.IsDefault)
         {
             return -1;
         }
 
-        for (var index = 0; index < overrides.Length; index++)
+        for (var index = 0; index < siteEnergies.Length; index++)
         {
-            if (overrides[index] is not null &&
-                overrides[index].SiteId == siteId &&
-                overrides[index].ParticleId == particleId)
+            if (siteEnergies[index] is not null &&
+                siteEnergies[index].SiteId == siteId &&
+                siteEnergies[index].ParticleId == particleId)
             {
                 return index;
             }

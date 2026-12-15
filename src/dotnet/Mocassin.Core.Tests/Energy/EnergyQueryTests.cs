@@ -17,15 +17,12 @@ public sealed class EnergyQueryTests
         Assert.Equal(2, project.StableEnvironment.Filters.Length);
         Assert.Single(project.UnstableEnvironments);
         Assert.Equal(2, project.Clusters.Length);
-        Assert.Equal(2, project.SiteEnergies.Length);
 
         Assert.Same(
             project.UnstableEnvironments[0],
             project.FindEnvironment(EnergyTestModels.UnstableSiteId));
         Assert.NotNull(project.FindCluster(EnergyTestModels.ClusterIdA));
-        Assert.NotNull(project.FindSiteEnergies(EnergyTestModels.CeriumSiteId));
         Assert.Null(project.FindEnvironment(CellSiteId.New()));
         Assert.Null(project.FindCluster(ClusterId.New()));
-        Assert.Null(project.FindSiteEnergies(CellSiteId.New()));
     }
 }

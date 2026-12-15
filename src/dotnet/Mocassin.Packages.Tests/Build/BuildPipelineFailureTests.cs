@@ -276,7 +276,7 @@ public sealed class BuildPipelineFailureTests
             ["stablePairSets"] = new JsonArray(),
             ["unstablePairSets"] = new JsonArray(),
             ["groupSets"] = new JsonArray(),
-            ["siteEnergyOverrides"] = new JsonArray(),
+            ["siteEnergies"] = new JsonArray(),
             ["transitionRuleSets"] = new JsonArray(),
         });
     }

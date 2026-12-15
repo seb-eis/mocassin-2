@@ -12,7 +12,7 @@
           Padding="10">
     <StackPanel Spacing="6">
       <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
-        <TextBlock Text="Real compiler preview" FontWeight="SemiBold" VerticalAlignment="Center" />
+        <TextBlock Text="Real compiler preview" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" />
         <Button Grid.Column="1" Content="Run preview" Command="{Binding RunCommand}"
                 automation:AutomationProperties.Name="Run compiler preview" />
         <Button Grid.Column="2" Content="Cancel" Command="{Binding CancelCommand}"
@@ -25,7 +25,7 @@
       <TextBlock Text="The project changed; run the preview again."
                  IsVisible="{Binding HasStaleMessage}"
                  Foreground="{DynamicResource Mocassin.WarningForeground}"
-                 automation:AutomationProperties.Name="Compiler preview stale warning" />
+                 automation:AutomationProperties.Name="Compiler preview stale warning" TextWrapping="Wrap" />
       <TextBlock Text="{Binding ModelSignatureText}" IsVisible="{Binding HasModelSignature}"
                  Classes="caption" TextWrapping="Wrap"
                  automation:AutomationProperties.Name="Compiler model signature" />
@@ -42,7 +42,7 @@
                  TextWrapping="Wrap"
                  automation:AutomationProperties.Name="No collection explanation" />
 
-      <TextBlock Text="Collections" FontWeight="SemiBold" IsVisible="{Binding HasPreview}" />
+      <TextBlock Text="Collections" FontWeight="SemiBold" IsVisible="{Binding HasPreview}" TextWrapping="Wrap" />
       <ItemsControl ItemsSource="{Binding Collections}"
                     automation:AutomationProperties.Name="Compiled transition collections">
         <ItemsControl.ItemTemplate>
@@ -50,7 +50,7 @@
         </ItemsControl.ItemTemplate>
       </ItemsControl>
 
-      <TextBlock Text="Rules" FontWeight="SemiBold" IsVisible="{Binding HasPreview}" />
+      <TextBlock Text="Rules" FontWeight="SemiBold" IsVisible="{Binding HasPreview}" TextWrapping="Wrap" />
       <ItemsControl ItemsSource="{Binding Rules}"
                     automation:AutomationProperties.Name="Compiled transition rules">
         <ItemsControl.ItemTemplate>

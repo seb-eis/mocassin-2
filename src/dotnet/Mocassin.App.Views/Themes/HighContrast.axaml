@@ -3,6 +3,7 @@
     <SolidColorBrush x:Key="Mocassin.ChromeBackground" Color="#000000" />
     <SolidColorBrush x:Key="Mocassin.WorkspaceBackground" Color="#000000" />
     <SolidColorBrush x:Key="Mocassin.CardBackground" Color="#000000" />
+    <SolidColorBrush x:Key="Mocassin.InsetBackground" Color="#000000" />
     <SolidColorBrush x:Key="Mocassin.BorderBrush" Color="#FFD700" />
     <SolidColorBrush x:Key="Mocassin.InputBackground" Color="#000000" />
     <SolidColorBrush x:Key="Mocassin.InputBorderBrush" Color="#FFD700" />

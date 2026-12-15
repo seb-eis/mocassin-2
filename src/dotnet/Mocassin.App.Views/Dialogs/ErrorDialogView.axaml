@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:automation="using:Avalonia.Automation"
              xmlns:overlay="using:Mocassin.App.ViewModels.Dialogs"
              xmlns:dialogs="using:Mocassin.App.ViewModels.Dialogs.Requests"
              xmlns:dialogViews="using:Mocassin.App.Views.Dialogs"
@@ -22,6 +23,7 @@
               Command="{Binding DismissCommand}"
               IsDefault="True"
               IsCancel="True"
+              automation:AutomationProperties.HelpText="Close this error dialog."
               dialogViews:DialogFocus.InitialFocus="True" />
     </StackPanel>
   </StackPanel>

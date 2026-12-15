@@ -55,6 +55,20 @@ public sealed class EnergyDiagnosticCodeTests
     }
 
     [Fact]
+    public void RetiredSiteEnergyEnmCodesAreNotEmitted()
+    {
+        var diagnostics = ProjectValidator.Validate(
+            EnergyTestModels.CreateProject(EnergyTestModels.CreateCombinedModel()));
+
+        Assert.DoesNotContain(
+            diagnostics,
+            static diagnostic => diagnostic.Code is
+                EnergyDiagnosticCodes.InvalidSiteEnergy or
+                EnergyDiagnosticCodes.SiteEnergyOutOfRange or
+                EnergyDiagnosticCodes.ForbiddenSiteEnergy);
+    }
+
+    [Fact]
     public void Enm018IsDefinedButNotEmittedByStep05Validation()
     {
         var diagnostics = ProjectValidator.Validate(

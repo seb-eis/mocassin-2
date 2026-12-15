@@ -152,6 +152,34 @@ internal sealed partial class DocumentCollectionViewModel : ObservableObject
         Documents.Move(fromIndex, toIndex);
     }
 
+    /// <summary>
+    /// Moves a document to an insertion slot in the tab strip, where slot 0 is before the first tab and slot
+    /// <see cref="Documents"/> count is after the last tab.
+    /// </summary>
+    /// <param name="fromIndex">The current index.</param>
+    /// <param name="insertionIndex">The insertion slot before removing the source.</param>
+    public void MoveToInsertion(int fromIndex, int insertionIndex)
+    {
+        if (fromIndex < 0 || fromIndex >= Documents.Count)
+        {
+            return;
+        }
+
+        var slot = Math.Clamp(insertionIndex, 0, Documents.Count);
+        if (slot > fromIndex)
+        {
+            slot--;
+        }
+
+        slot = Math.Clamp(slot, 0, Documents.Count - 1);
+        if (slot == fromIndex)
+        {
+            return;
+        }
+
+        Documents.Move(fromIndex, slot);
+    }
+
     partial void OnActiveDocumentChanged(DocumentViewModel? value) =>
         ActiveDocumentChanged?.Invoke(this, value);
 

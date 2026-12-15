@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
-using Mocassin.App.ViewModels.Documents;
+using Mocassin.App.ViewModels.Documents.Project;
+using Mocassin.App.ViewModels.Icons;
 using Mocassin.App.ViewModels.Navigation;
 using Mocassin.Core.Diagnostics;
 
@@ -10,17 +11,15 @@ namespace Mocassin.App.ViewModels.Editors;
 /// A master-detail model-editor document: the table selects and the detail pane edits. The document owns the tab
 /// identity, the dirty marker, the inspector content, and the navigation intent.
 /// </summary>
-internal class ModelEditorDocumentViewModel : DocumentViewModel, IInspectorContributor, IDisposable
+internal class ModelEditorDocumentViewModel : ProjectDocumentViewModel, IInspectorContributor
 {
-    private bool disposed;
-
     /// <summary>
     /// Initializes a model-editor document around one editor.
     /// </summary>
     /// <param name="descriptor">The domain descriptor.</param>
     /// <param name="editor">The editor view model.</param>
     public ModelEditorDocumentViewModel(ModelEditorDescriptor descriptor, ModelEditorViewModel editor)
-        : base(descriptor.KeyFor(editor.Session.Id))
+        : base(descriptor.KeyFor(editor.Session.Id), editor.Coordinator)
     {
         Descriptor = descriptor ?? throw new ArgumentNullException(nameof(descriptor));
         Editor = editor ?? throw new ArgumentNullException(nameof(editor));
@@ -46,10 +45,10 @@ internal class ModelEditorDocumentViewModel : DocumentViewModel, IInspectorContr
     public override string Title => Descriptor.Title;
 
     /// <inheritdoc />
-    public override string? ToolTip => Editor.Session.Path;
+    public override object? Icon => new AppIcon(Descriptor.IconKey);
 
     /// <inheritdoc />
-    public override bool IsDirty => Editor.Coordinator.IsDirty;
+    public override string? ToolTip => Editor.Session.Path;
 
     /// <summary>
     /// Applies a navigation intent to the editor.
@@ -70,23 +69,9 @@ internal class ModelEditorDocumentViewModel : DocumentViewModel, IInspectorContr
         NavigationRequested?.Invoke(this, path);
 
     /// <inheritdoc />
-    public override Task OnClosingAsync(CancellationToken cancellationToken = default)
+    protected override void OnDisposed()
     {
-        Dispose();
-        return Task.CompletedTask;
-    }
-
-    /// <inheritdoc />
-    public void Dispose()
-    {
-        if (disposed)
-        {
-            return;
-        }
-
-        disposed = true;
         Editor.NavigationRequested -= OnEditorNavigationRequested;
         Editor.Dispose();
-        GC.SuppressFinalize(this);
     }
 }

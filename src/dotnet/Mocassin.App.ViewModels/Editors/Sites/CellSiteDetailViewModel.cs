@@ -36,9 +36,7 @@ internal sealed partial class CellSiteDetailViewModel : ModelDetailViewModel
     private SiteStability stability;
     private string? fieldError;
     private string? stabilityWarning;
-    private string? pendingEnergyDelete;
     private ImmutableArray<Diagnostic> candidateDiagnostics = [];
-    private ImmutableArray<ModelUsageEntry> dependents = [];
     private StructurePreview? candidatePreview;
     private StructurePreview? currentPreview;
     private ImmutableArray<CellSite> previewSites;
@@ -299,48 +297,12 @@ internal sealed partial class CellSiteDetailViewModel : ModelDetailViewModel
     public ObservableCollection<SiteProjectionPointViewModel> ProjectionPoints { get; } = [];
 
     /// <summary>
-    /// Gets the usage-index dependents of the selected site.
+    /// Gets the accessible help/summary text for the P1 projection.
     /// </summary>
-    public ImmutableArray<ModelUsageEntry> Dependents
-    {
-        get => dependents;
-        private set
-        {
-            if (SetProperty(ref dependents, value))
-            {
-                OnPropertyChanged(nameof(HasDependents));
-                OnPropertyChanged(nameof(CanDeleteEnergyOnly));
-                OnPropertyChanged(nameof(EnergyDeleteText));
-                RequestEnergyDeleteCommand.NotifyCanExecuteChanged();
-            }
-        }
-    }
-
-    /// <summary>
-    /// Gets a value indicating whether the site has any dependent.
-    /// </summary>
-    public bool HasDependents => !Dependents.IsDefaultOrEmpty;
-
-    /// <summary>
-    /// Gets a value indicating whether every dependent is an energy reference.
-    /// </summary>
-    public bool CanDeleteEnergyOnly =>
-        !IsNew
-        && HasDependents
-        && Dependents.All(static entry => entry.IsEnergyReference);
-
-    /// <summary>
-    /// Gets the confirmation text for the energy-reference-only cascade.
-    /// </summary>
-    public string EnergyDeleteText => CanDeleteEnergyOnly
-        ? "This removes the site and its energy references: "
-            + string.Join(", ", Dependents.Select(static entry => entry.DisplayName)) + "."
-        : "The energy-reference-only action is offered only when every dependent is an energy reference.";
-
-    /// <summary>
-    /// Gets a value indicating whether an energy-reference delete awaits confirmation.
-    /// </summary>
-    public bool HasPendingEnergyDelete => !string.IsNullOrWhiteSpace(pendingEnergyDelete);
+    public string ProjectionHelpText => string.Create(
+        CultureInfo.InvariantCulture,
+        $"P1 projection on plane {SelectedPlane}: {ProjectionPoints.Count} point(s), "
+            + $"{ProjectionPoints.Count(static point => point.IsSelectedOrbit)} selected-orbit point(s).");
 
     /// <summary>
     /// Gets the stability warning when an MMC/KMC transition uses the site.
@@ -472,52 +434,6 @@ internal sealed partial class CellSiteDetailViewModel : ModelDetailViewModel
         {
             Added?.Invoke(this, ObjectId);
         }
-    }
-
-    /// <summary>
-    /// Requests the energy-reference-only delete confirmation.
-    /// </summary>
-    public void RequestEnergyDelete()
-    {
-        if (CanDeleteEnergyOnly)
-        {
-            pendingEnergyDelete = "confirm";
-            OnPropertyChanged(nameof(HasPendingEnergyDelete));
-            ConfirmEnergyDeleteCommand.NotifyCanExecuteChanged();
-            CancelEnergyDeleteCommand.NotifyCanExecuteChanged();
-        }
-    }
-
-    /// <summary>
-    /// Applies the energy-reference-only delete as one undo entry.
-    /// </summary>
-    public void ConfirmEnergyDelete()
-    {
-        if (!CanDeleteEnergyOnly)
-        {
-            return;
-        }
-
-        pendingEnergyDelete = null;
-        OnPropertyChanged(nameof(HasPendingEnergyDelete));
-        ConfirmEnergyDeleteCommand.NotifyCanExecuteChanged();
-        CancelEnergyDeleteCommand.NotifyCanExecuteChanged();
-        CommitOperation(
-            "Delete site and energy references",
-            (editor, projectSnapshot) => editor.RemoveCellSiteAndEnergyReferences(
-                projectSnapshot,
-                CellSiteId.Create(ObjectId)));
-    }
-
-    /// <summary>
-    /// Cancels the energy-reference delete confirmation.
-    /// </summary>
-    public void CancelEnergyDelete()
-    {
-        pendingEnergyDelete = null;
-        OnPropertyChanged(nameof(HasPendingEnergyDelete));
-        ConfirmEnergyDeleteCommand.NotifyCanExecuteChanged();
-        CancelEnergyDeleteCommand.NotifyCanExecuteChanged();
     }
 
     private void OnParticleSetChanged(object? sender, ReferenceOption<ParticleSetId>? option)
@@ -728,20 +644,6 @@ internal sealed partial class CellSiteDetailViewModel : ModelDetailViewModel
         StructurePreview? Current,
         ImmutableArray<Diagnostic> Diagnostics,
         ImmutableArray<CellSite> PreviewSites);
-
-    private void RefreshDependents()
-    {
-        if (IsNew || Coordinator is null)
-        {
-            Dependents = [];
-            StabilityWarning = null;
-            return;
-        }
-
-        var index = ModelUsageIndex.Create(Coordinator.Document.Project);
-        Dependents = index.GetDependents(ModelObjectRef.CellSite(CellSiteId.Create(ObjectId)));
-        UpdateStabilityWarning();
-    }
 
     private void UpdateStabilityWarning()
     {

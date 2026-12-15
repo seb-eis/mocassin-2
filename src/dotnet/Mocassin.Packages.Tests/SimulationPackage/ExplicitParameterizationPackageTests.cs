@@ -70,7 +70,7 @@ public sealed class ExplicitParameterizationPackageTests
         var mask = ParameterizationTestSupport.SiteMask(compiled, site.Index);
         Assert.NotEqual(0UL, mask);
         var particleId = compiled.Particles.Particles[BitOperations.TrailingZeroCount(mask)].Id;
-        template = Edit(ParameterizationTemplateEditor.SetSiteEnergyOverride(
+        template = Edit(ParameterizationTemplateEditor.SetSiteEnergy(
             template,
             site.Id,
             particleId,
@@ -129,6 +129,21 @@ public sealed class ExplicitParameterizationPackageTests
             storedValues.TransitionRuleFrequencies.ToArray());
         Assert.Contains(authoredFrequencyHz, storedValues.TransitionRuleFrequencies);
         Assert.DoesNotContain(authoredFrequencyHz, implicitModel.Values.TransitionRuleFrequencies);
+    }
+
+    [Fact]
+    public async Task SelectedTemplateSiteEnergiesReachPackageDefectBackground()
+    {
+        var (project, compiled) = ParameterizationTestSupport.LoadAndCompile(energySample);
+        var template = Assert.Single(project.Parameterizations);
+
+        var (applied, implicitModel, storedValues, storedSignature) =
+            await ApplyAndReadAsync(project, compiled, template);
+
+        Assert.Equal(applied.Signature, storedSignature);
+        Assert.Equal(applied.Values.SiteEnergies.ToArray(), storedValues.SiteEnergies.ToArray());
+        Assert.Contains(0.1, storedValues.SiteEnergies);
+        Assert.All(implicitModel.Values.SiteEnergies, static value => Assert.Equal(0.0, value));
     }
 
     private static async Task<(

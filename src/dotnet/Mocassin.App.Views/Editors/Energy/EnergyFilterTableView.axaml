@@ -9,18 +9,19 @@
              editors:NestedEditorScope.IsScope="True">
   <StackPanel Spacing="6">
     <Grid ColumnDefinitions="70,70,*,*,58,*" ColumnSpacing="4" Margin="0,0,20,0">
-      <TextBlock Text="Start" FontWeight="SemiBold" />
-      <TextBlock Grid.Column="1" Text="End" FontWeight="SemiBold" />
-      <TextBlock Grid.Column="2" Text="Site A" FontWeight="SemiBold" />
-      <TextBlock Grid.Column="3" Text="Site B" FontWeight="SemiBold" />
-      <TextBlock Grid.Column="4" Text="Enabled" FontWeight="SemiBold" />
-      <TextBlock Grid.Column="5" Text="Status" FontWeight="SemiBold" />
+      <TextBlock Text="Start" FontWeight="SemiBold" TextWrapping="Wrap" />
+      <TextBlock Grid.Column="1" Text="End" FontWeight="SemiBold" TextWrapping="Wrap" />
+      <TextBlock Grid.Column="2" Text="Site A" FontWeight="SemiBold" TextWrapping="Wrap" />
+      <TextBlock Grid.Column="3" Text="Site B" FontWeight="SemiBold" TextWrapping="Wrap" />
+      <TextBlock Grid.Column="4" Text="Enabled" FontWeight="SemiBold" TextWrapping="Wrap" />
+      <TextBlock Grid.Column="5" Text="Status" FontWeight="SemiBold" TextWrapping="Wrap" />
     </Grid>
 
     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
       <ListBox x:Name="filters"
                Focusable="True"
                IsTabStop="True"
+               editors:EditableListContextMenu.Actions="{Binding ListActions}"
                ItemsSource="{Binding Rows}"
                SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
                SelectionMode="Single"
@@ -63,13 +64,16 @@
                 Content="Add"
                 Command="{Binding AddCommand}"
                 IsEnabled="{Binding CanMutate}"
-                automation:AutomationProperties.Name="Add interaction filter" />
+                automation:AutomationProperties.Name="Add interaction filter"
+                automation:AutomationProperties.HelpText="Add an interaction filter." />
         <Button Content="Remove"
                 Command="{Binding RemoveCommand}"
-                automation:AutomationProperties.Name="Remove selected interaction filter" />
+                automation:AutomationProperties.Name="Remove selected interaction filter"
+                automation:AutomationProperties.HelpText="Remove the selected interaction filter." />
         <Button Content="Duplicate"
                 Command="{Binding DuplicateCommand}"
-                automation:AutomationProperties.Name="Duplicate selected interaction filter" />
+                automation:AutomationProperties.Name="Duplicate selected interaction filter"
+                automation:AutomationProperties.HelpText="Duplicate the selected interaction filter." />
       </StackPanel>
     </Grid>
 
@@ -86,30 +90,34 @@
             IsVisible="{Binding SelectedRow, Converter={x:Static ObjectConverters.IsNotNull}}">
       <Grid ColumnDefinitions="70,120,120,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="6" ColumnSpacing="6"
             DataContext="{Binding SelectedRow}">
-        <TextBlock Text="Start (Å)" VerticalAlignment="Center" />
+        <TextBlock Text="Start (Å)" VerticalAlignment="Center" TextWrapping="Wrap" />
         <TextBox Grid.Column="1" x:Name="filterStartText" Text="{Binding StartText, Mode=TwoWay}"
                  IsEnabled="{Binding DataContext.CanMutate, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                 automation:AutomationProperties.Name="Filter start distance" />
-        <TextBlock Grid.Column="2" Text="End (Å)" VerticalAlignment="Center" />
+                 automation:AutomationProperties.Name="Filter start distance"
+                 automation:AutomationProperties.HelpText="Minimum sampled pair distance in angstroms." />
+        <TextBlock Grid.Column="2" Text="End (Å)" VerticalAlignment="Center" TextWrapping="Wrap" />
         <TextBox Grid.Column="3" x:Name="filterEndText" Text="{Binding EndText, Mode=TwoWay}"
                  IsEnabled="{Binding DataContext.CanMutate, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                 automation:AutomationProperties.Name="Filter end distance" />
+                 automation:AutomationProperties.Name="Filter end distance"
+                 automation:AutomationProperties.HelpText="Maximum sampled pair distance in angstroms." />
 
-        <TextBlock Grid.Row="1" Text="Site A" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="1" Text="Site A" VerticalAlignment="Center" TextWrapping="Wrap" />
         <ComboBox Grid.Row="1" Grid.Column="1" x:Name="filterSiteA"
                   ItemsSource="{Binding SiteAPicker.FilteredOptions}"
                   SelectedItem="{Binding SiteAPicker.Selected, Mode=TwoWay}"
                   IsEnabled="{Binding SiteAPicker.IsEnabled}"
-                  automation:AutomationProperties.Name="Filter centre site">
+                  automation:AutomationProperties.Name="Filter centre site"
+                  automation:AutomationProperties.HelpText="Select the centre reference site for this filter.">
           <ComboBox.ItemTemplate>
             <DataTemplate><TextBlock Text="{Binding DisplayName}" /></DataTemplate>
           </ComboBox.ItemTemplate>
         </ComboBox>
-        <TextBlock Grid.Row="1" Grid.Column="2" Text="Site B" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="1" Grid.Column="2" Text="Site B" VerticalAlignment="Center" TextWrapping="Wrap" />
         <ComboBox Grid.Row="1" Grid.Column="3" x:Name="filterSiteB"
                   ItemsSource="{Binding SiteBPicker.FilteredOptions}"
                   SelectedItem="{Binding SiteBPicker.Selected, Mode=TwoWay}"
-                  automation:AutomationProperties.Name="Filter partner site">
+                  automation:AutomationProperties.Name="Filter partner site"
+                  automation:AutomationProperties.HelpText="Select the partner reference site for this filter.">
           <ComboBox.ItemTemplate>
             <DataTemplate><TextBlock Text="{Binding DisplayName}" /></DataTemplate>
           </ComboBox.ItemTemplate>
@@ -117,7 +125,8 @@
 
         <CheckBox Grid.Row="2" Grid.Column="1" Content="Enabled"
                   IsChecked="{Binding IsEnabled, Mode=TwoWay}"
-                  automation:AutomationProperties.Name="Include this filter" />
+                  automation:AutomationProperties.Name="Include this filter"
+                  automation:AutomationProperties.HelpText="Include or disable this filter in the environment." />
         <TextBlock Grid.Row="2" Grid.Column="2" Grid.ColumnSpan="2"
                    Text="{Binding Error}"
                    IsVisible="{Binding HasError}"

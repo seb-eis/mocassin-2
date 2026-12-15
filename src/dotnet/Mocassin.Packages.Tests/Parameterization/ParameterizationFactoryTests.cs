@@ -20,19 +20,19 @@ public sealed class ParameterizationFactoryTests
         CultureInfo.InvariantCulture);
 
     [Fact]
-    public async Task CeriaCreatesOneHeaderPerCompiledTableAndNoValues()
+    public async Task CreatedTemplateHasNoSiteEntries()
     {
         var (project, model) = await ParameterizationTestSupport.LoadAndCompileAsync(ParameterizationTestSupport.Ceria);
         var factory = new ParameterizationFactory(new FixedTimeProvider(created));
 
-        var result = factory.Create(project, model, new ParameterizationTemplateOptions { Name = "Ceria parameters" });
+        var result = factory.Create(project, model, new ParameterizationTemplateOptions { Name = "Ceria copy parameters" });
 
         Assert.Empty(result.Diagnostics);
         Assert.Equal(model.ModelSignature, result.Template.ModelSignature);
-        Assert.Equal("Ceria parameters", result.Template.Name);
+        Assert.Equal("Ceria copy parameters", result.Template.Name);
         Assert.Equal(created, result.Template.CreatedUtc);
         Assert.Equal(7, result.Template.Id.Value.Version);
-        Assert.Empty(result.Template.SiteEnergyOverrides);
+        Assert.Empty(result.Template.SiteEnergies);
 
         var sets = result.Template.StablePairSets.AddRange(result.Template.UnstablePairSets);
         Assert.Equal(model.Energy.PairTableCount, sets.Length);
@@ -208,7 +208,7 @@ public sealed class ParameterizationFactoryTests
     {
         var (project, model) = await ParameterizationTestSupport.LoadAndCompileAsync(ParameterizationTestSupport.Ceria);
         var factory = new ParameterizationFactory(new FixedTimeProvider(created));
-        var options = new ParameterizationTemplateOptions { Name = "Ceria parameters" };
+        var options = new ParameterizationTemplateOptions { Name = "Ceria copy parameters" };
         var invariant = factory.Create(project, model, options);
         var previousCulture = CultureInfo.CurrentCulture;
         var previousUiCulture = CultureInfo.CurrentUICulture;

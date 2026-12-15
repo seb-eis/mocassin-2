@@ -8,7 +8,7 @@ The shell is a fixed, resizable workspace rather than a docking system.
 | --- | --- |
 | Projects | Project switcher and project-level explorer. |
 | Documents | Tab strip and the active document. |
-| Inspector | Summary for the active document or a neutral empty state. |
+| Inspector | Help for the selected explorer item, the active document summary, or a neutral empty state. |
 | Console | Fixed **Console** and **Validation** tabs; the Console tab has severity/text filtering and clear, and Validation shows the active project diagnostics. |
 | Status bar | Active document, project/path/lock and dirty state, validation status, autosave status, appearance, version, and progress. |
 
@@ -34,21 +34,23 @@ have an Overview or Project JSON tab.
 - `Ctrl+1`–`Ctrl+9` activate a tab by position.
 - Middle-click closes a tab.
 
-Drag-reorder between tab positions is not wired in the Avalonia tab strip yet. The document collection already
-exposes `Move(from, to)`, but the drag gesture and its accessibility story need a dedicated tab-strip control;
-this is recorded as a workspace limitation rather than a silent omission.
+- Drag a tab horizontally to reorder it inside the strip; a short click still selects, and Escape or releasing
+  outside the strip cancels the reorder. Keyboard tab reordering and dragging a tab out of the strip are deferred.
 
 ## Project explorer and switcher
 
 The switcher lists open projects with their path, lock state, dirty marker, and last active document. Activating
-a project restores its last active document. A read-only project also shows a banner above the workspace. The
-explorer exposes these roots:
+a project restores its last active document. A read-only project also shows a banner above the workspace. All
+collapsible explorer nodes start expanded, and every node carries its mapped icon and inspector help text. Selecting
+a node updates the inspector without opening its document; Enter or double-click opens it. The explorer exposes
+these roots:
 
 - **Overview** — editable project name, description, author, and notes through the shared edit pipeline, plus
   project identity, seed, schema/symmetry information, file path, lock state, validation banner, and the explicit
   statistics panel.
-- **Data (JSON)** — the canonical indented project JSON, read-only, with copy; it refreshes after a content
-  change and does not reload on a save-only event.
+- **Data (JSON)** — the canonical indented project JSON, read-only, with syntax highlighting, search
+  (next/previous/clear), copy, and save-a-copy; it refreshes after a content change and does not reload on a
+  save-only event.
 - **Model** — particles, particle sets, structure, sites, and dummy positions.
 - **Transitions** — state changes, state-change groups, transition chains, KMC transitions, MMC transitions, and
   the transition summary/compiler preview.
@@ -57,16 +59,21 @@ Later steps add parameterization, job-template, build, and results nodes through
 
 ## Commands and palette
 
-The command catalog is explicit and duplicate ids are rejected. The palette searches every registered command by
-title, id, category, or gesture. The shortcut cheat sheet groups commands with gestures.
+The command catalog is explicit and duplicate ids are rejected. The palette shows category-prefixed labels and a
+short description for every command (`Show: Settings`, `Edit: Particles`, `New: Project`, and so on), searches
+label, title, description, id, category, or gesture, and includes palette-only commands for toggling light/dark and
+high contrast. The shortcut cheat sheet groups commands with gestures. Help text mirrored from accessible help
+appears as mouse-over tooltips; an explicit full-value tooltip stays authoritative.
 
 Framework-neutral gestures use a `Primary` modifier that maps to `Ctrl` on Windows/Linux and `Cmd` on macOS. The
 view layer translates the same descriptor into Avalonia key bindings, so menus, the palette, and the cheat sheet
 show the same gesture.
 
-The shell registers File, Edit, View, and Help menus. The Edit menu contains Undo (`Ctrl+Z`) and Redo (`Ctrl+Y`),
-which follow the active project and are disabled for a read-only project or an empty stack. `Model`, `Build`, and
-`Run` menus appear only when a later release contributes items.
+The shell registers File, Edit, View, and Help menus, with Exit last in the File menu. The Edit menu contains
+Undo (`Ctrl+Z`) and Redo (`Ctrl+Y`), which follow the active project and are disabled for a read-only project or
+an empty stack. `Model`, `Build`, and `Run` menus appear only when a later release contributes items. Saving keeps
+the active document and focus and clears the dirty `*` marker from every open project tab; failures are written to
+the Console and shown as a transient notification alongside any dialog.
 
 ## Console tabs
 

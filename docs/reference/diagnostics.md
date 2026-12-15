@@ -47,9 +47,9 @@ has no diagnostic code. No GUI-specific codes are added.
 | [`ENM011`](#enm011) | error | Energy model | A cluster full geometry contains a centre-equivalent or otherwise duplicate raw position | Review the referenced model object, correct the reported condition, and revalidate. |
 | [`ENM012`](#enm012) | warning | Energy model | A cluster raw-permutation count exceeds the warning limit | Review the referenced model object, correct the reported condition, and revalidate. |
 | [`ENM013`](#enm013) | error | Energy model | A cluster raw-permutation count exceeds the hard limit | Review the referenced model object, correct the reported condition, and revalidate. |
-| [`ENM014`](#enm014) | error | Energy model | A site-energy entry references an unknown site or particle, or repeats a site/particle pair | Review the referenced model object, correct the reported condition, and revalidate. |
-| [`ENM015`](#enm015) | error | Energy model | A site energy is non-finite or outside the accepted energy range | Review the referenced model object, correct the reported condition, and revalidate. |
-| [`ENM016`](#enm016) | warning | Energy model | A site energy names a particle the site cannot occupy | Review the referenced model object, correct the reported condition, and revalidate. |
+| [`ENM014`](#enm014) | warning | Energy model | Reserved (retired): site energies are template values; duplicate keys and unknown targets use PRM014/PRM008 | Site energies are parameterization-template values; use PRM014 for duplicate keys and PRM008 for unknown targets. |
+| [`ENM015`](#enm015) | warning | Energy model | Reserved (retired): site-energy range uses PRM004 | Site-energy range is validated on the parameterization template as PRM004. |
+| [`ENM016`](#enm016) | warning | Energy model | Reserved (retired): forbidden site-energy occupancy uses PRM008 | Forbidden site-energy occupancy is reported as PRM008 on the parameterization template. |
 | [`ENM017`](#enm017) | warning | Energy model | An environment sampling estimate is below one or above the warning limit | Review the referenced model object, correct the reported condition, and revalidate. |
 | [`ENM018`](#enm018) | warning | Energy model | A KMC transition path leaves the relevant stable or unstable environment cutoff | Review the referenced model object, correct the reported condition, and revalidate. |
 | [`ENM019`](#enm019) | error | Energy model | An environment sampling estimate exceeds the hard limit | Review the referenced model object, correct the reported condition, and revalidate. |
@@ -113,7 +113,7 @@ has no diagnostic code. No GUI-specific codes are added.
 | [`PRM004`](#prm004) | error | Parameterization | An energy is non-finite or outside the accepted range | Set the energy to a finite value within the accepted -100..100 eV range. |
 | [`PRM005`](#prm005) | error | Parameterization | A frequency is non-positive, non-finite, or too large for the canonical projection | Set the attempt frequency to a positive, finite value that survives 12-decimal quantization. |
 | [`PRM006`](#prm006) | warning | Parameterization | An explicit template contains no explicit values | Set at least one value, or build with the implicit default parameterization. |
-| [`PRM008`](#prm008) | warning | Parameterization | A site-energy value targets an unknown or forbidden site/particle | Correct the site/particle key or remove the site-energy override. |
+| [`PRM008`](#prm008) | warning | Parameterization | A site-energy value targets an unknown or forbidden site/particle | Correct the site/particle key or remove the site-energy entry. |
 | [`PRM009`](#prm009) | info | Parameterization | A parameterization template was rebased against the current compiled model | Review every copied, defaulted, dropped, and ambiguous value before saving the rebased template. |
 | [`PRM010`](#prm010) | warning | Parameterization | Two parameterization templates use the same name | Give each parameterization template a distinct name. |
 | [`PRM011`](#prm011) | warning | Parameterization | A Metropolis transition rule set is not parameterizable and is ignored | Remove the Metropolis rule set; MMC rules are not parameterizable. |
@@ -360,15 +360,15 @@ has no diagnostic code. No GUI-specific codes are added.
 
 ### ENM014
 
-**A site-energy entry references an unknown site or particle, or repeats a site/particle pair.** Review the referenced model object, correct the reported condition, and revalidate.
+**Reserved (retired): site energies are template values; duplicate keys and unknown targets use PRM014/PRM008.** Site energies are parameterization-template values; use PRM014 for duplicate keys and PRM008 for unknown targets.
 
 ### ENM015
 
-**A site energy is non-finite or outside the accepted energy range.** Review the referenced model object, correct the reported condition, and revalidate.
+**Reserved (retired): site-energy range uses PRM004.** Site-energy range is validated on the parameterization template as PRM004.
 
 ### ENM016
 
-**A site energy names a particle the site cannot occupy.** Review the referenced model object, correct the reported condition, and revalidate.
+**Reserved (retired): forbidden site-energy occupancy uses PRM008.** Forbidden site-energy occupancy is reported as PRM008 on the parameterization template.
 
 ### ENM017
 
@@ -624,7 +624,7 @@ has no diagnostic code. No GUI-specific codes are added.
 
 ### PRM008
 
-**A site-energy value targets an unknown or forbidden site/particle.** Correct the site/particle key or remove the site-energy override.
+**A site-energy value targets an unknown or forbidden site/particle.** Correct the site/particle key or remove the site-energy entry.
 
 ### PRM009
 

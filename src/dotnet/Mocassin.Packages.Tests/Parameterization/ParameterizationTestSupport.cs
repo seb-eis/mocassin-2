@@ -321,7 +321,7 @@ internal static class ParameterizationTestSupport
             StablePairSets = ShuffleSets(template.StablePairSets, random),
             UnstablePairSets = ShuffleSets(template.UnstablePairSets, random),
             GroupSets = [.. template.GroupSets.OrderBy(_ => random.Next())],
-            SiteEnergyOverrides = [.. template.SiteEnergyOverrides.OrderBy(_ => random.Next())],
+            SiteEnergies = [.. template.SiteEnergies.OrderBy(_ => random.Next())],
             TransitionRuleSets = [.. template.TransitionRuleSets.OrderBy(_ => random.Next())],
         };
     }

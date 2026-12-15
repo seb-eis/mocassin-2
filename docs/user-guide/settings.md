@@ -23,7 +23,8 @@ sidecar next to a user project and the settings document are user state.
 
 **View → Settings…** (`Ctrl+,`) edits:
 
-- theme (`system`, `light`, `dark`);
+- theme (`system`, `light`, `dark`); the command palette also offers `Theme: Toggle Light/Dark` and
+  `Theme: Toggle High Contrast`;
 - density (`comfortable`, `compact`);
 - font scale `0.85`–`1.5`;
 - high contrast and reduce motion;

@@ -32,20 +32,40 @@ namespace Mocassin.App.Tests.Visual;
 [Trait("Tier", "PR-fast")]
 public sealed class IconAssetTests
 {
-    private static readonly string[] geometryNames = ["Welcome", "Overview", "Json", "Project", "Missing"];
+    private static readonly string[] geometryNames = ["BuildingBlock", "Chains", "Clusters", "Dopings", "DummyPositions", "Energy", "Json", "KmcTransitions", "Lattice", "Missing", "MmcTransitions", "Model", "OccupationExchanges", "Overview", "Parameterizations", "ParticleSets", "Particles", "Project", "SiteEnergies", "Sites", "StableEnvironment", "StateChangeGroups", "StateChanges", "Structure", "Transitions", "UnstableEnvironments", "Welcome"];
 
     private static readonly IReadOnlyDictionary<string, string> expectedChecksums =
         new Dictionary<string, string>(StringComparer.Ordinal)
         {
+            ["arrows-down-up"] = "64046920e174a406b080ec61e040bf73bf231be019d92ce8caec14d2035e167d",
+            ["arrows-left-right"] = "84c43373542a3ac2e7de3d22ddef0c8eb61ef6ba7a270c6aca5aa493dd40f8b4",
+            ["atom"] = "fcaf798c130924dd93a3de5c66ee492143ba2a2c72cd3f606a3087c597d59961",
+            ["brackets-curly"] = "170562ad2b247d86bf2b5fd727cf3f96681b0cbef92aab49346ec6e235802ca9",
+            ["circles-three"] = "21915c91ae1c546d8219f70046eacbdb9e96d04d8c2f135c7134e8d8ba77195b",
+            ["cube"] = "7c0f13cb492d0dd212e48ab259dabec4627df32d71aa00ce31b3228c0f35112b",
+            ["cube-focus"] = "b7fa0ddf7a385c3ad752a31fac52fddf98884d777c820a66d9dcbb0a8680c480",
+            ["diamond"] = "7f9ebf5bb51a955c248da77b9b8a50226a7ecd81706b59e78233d7ad2a9d9d45",
+            ["dots-three"] = "ca4e748007101155641ec3041cd129bb03a8030d0eed16e313b9dd75e6beac77",
+            ["flask"] = "6fe1929c860962cadddc917a3d119145444537ccaee6a9d618e7d856c16f8501",
+            ["grid-four"] = "9e48ec8047eb0f26a0a59ffa2dbd6cb33d972390d52197ddc37e3a56859e879c",
             ["hand-waving"] = "07c4c9d18c9a4c86508fde52cddaf95aa1499552c99bfeebc404d5b991fdf41f",
             ["info"] = "438a1f319d53d86e840af73fb7b1d224c9224a437b9fa449a4e2cb45a82a3552",
-            ["brackets-curly"] = "170562ad2b247d86bf2b5fd727cf3f96681b0cbef92aab49346ec6e235802ca9",
-            ["cube"] = "7c0f13cb492d0dd212e48ab259dabec4627df32d71aa00ce31b3228c0f35112b",
-            ["warning-circle"] = "e48a90760a68659fd3f06dd9187e471aead4877c72e915339071b2c7f7bd714c",
+            ["lightning"] = "3a50c776266b21812f8ec5b5a841a81f54aa942569a31eb03a36fb0a5bfbe66e",
+            ["link"] = "526d89480e3064c614b7d46a93888c187696d7776f684527d48eb94e2d7cd5d4",
+            ["list-checks"] = "b2d11fc95de627d6abe9feeced5f7e0cdce3ccdf8d9f9d2334d596b8b5cc5cc4",
+            ["map-pin"] = "523f024fa467fc285d95c1db4ed6c32b640513c79780d14310bebf342b6f94fb",
+            ["push-pin"] = "64c2dc8e17ac0dc1107990c1843654804f7960c35c49acdb5df5c45286910de1",
+            ["shield-check"] = "bb04d552c0baaaabd90f7eb60760cb0c7ddb7e9f47e4b76e9599ddd7dfd8eaa7",
+            ["shuffle"] = "c3fdac72b005805ddf1078b858eecb55f288d7bc34573ffae276de02373bb6f2",
+            ["sliders-horizontal"] = "1d937baa3bc51ec4052364edf30cf8991d550920534f5d413eb9f60535cc1916",
+            ["stack"] = "ee9eaaeb345e8a28c9662cf8a59147cb86080bd922e41f143444189e0116ea7e",
+            ["swap"] = "8d9a481c5042552cede51fff91e460bba77b466da65e326a51f7247de857fd28",
+            ["thermometer"] = "fbe42cf4910d02a41df98cd26044da36d706c347d4656b56ce343f67d2674cde",
+            ["warning"] = "047c8edbdfddb9f1692bbf56acc85b7e4649b567c60eb39470e98e4f9ddc6a2e",
         };
 
     [Fact]
-    public Task TheFiveGeometryResourcesResolveAsStreamGeometry() =>
+    public Task EveryIconGeometryResourceResolvesAsStreamGeometry() =>
         HeadlessSession.DispatchAsync(
             () =>
             {
@@ -86,9 +106,18 @@ public sealed class IconAssetTests
 
                     var tree = FindTree(window);
                     var nodes = tree.GetVisualDescendants().OfType<TreeViewItem>().ToList();
-                    Assert.Equal(6, nodes.Count);
+                    Assert.Equal(24, nodes.Count);
                     AssertGlyph(nodes[0], "NodeIconSlot", "Overview", IconKeys.Overview);
                     AssertGlyph(nodes[1], "NodeIconSlot", "Json", IconKeys.Json);
+                    var missingGeometry = GeometryResource("Missing");
+                    foreach (var node in nodes)
+                    {
+                        var slot = OwnSlot(node, "NodeIconSlot");
+                        Assert.True(slot.IsEffectivelyVisible);
+                        var icon = Assert.IsAssignableFrom<AppIcon>(slot.Content);
+                        Assert.True(IconKeys.IsKnown(icon.Key), $"Unresolved explorer icon key '{icon.Key}'.");
+                        Assert.NotSame(missingGeometry, VisibleGlyph(slot).Data);
+                    }
 
                     await shell.Navigation.NavigateToAsync(
                         new ModelPath("project", entry.Id, "overview"),
@@ -166,9 +195,15 @@ public sealed class IconAssetTests
                         }
 
                         var nodes = FindTree(window).GetVisualDescendants().OfType<TreeViewItem>().ToList();
-                        Assert.Equal(6, nodes.Count);
+                        Assert.Equal(24, nodes.Count);
                         AssertGlyphFill(nodes[0], "NodeIconSlot", "Mocassin.SelectedForeground");
                         AssertGlyphFill(nodes[1], "NodeIconSlot", "Mocassin.ForegroundMutedBrush");
+                        foreach (var node in nodes.Skip(2))
+                        {
+                            AssertGlyphFillOnSlot(
+                                OwnSlot(node, "NodeIconSlot"),
+                                "Mocassin.ForegroundMutedBrush");
+                        }
 
                         var rows = projects.GetVisualDescendants().OfType<ListBoxItem>().ToList();
                         Assert.Equal(2, rows.Count);
@@ -322,7 +357,34 @@ public sealed class IconAssetTests
             geometryNames.OrderBy(name => name, StringComparer.Ordinal),
             resources);
 
-        var keys = new[] { IconKeys.Welcome, IconKeys.Overview, IconKeys.Json, IconKeys.Project };
+        string[] keys = [
+            "welcome",
+            "overview",
+            "json",
+            "project",
+            "model",
+            "particles",
+            "particleSets",
+            "structure",
+            "sites",
+            "dummyPositions",
+            "transitions",
+            "stateChanges",
+            "stateChangeGroups",
+            "chains",
+            "kmcTransitions",
+            "mmcTransitions",
+            "energy",
+            "stableEnvironment",
+            "unstableEnvironments",
+            "clusters",
+            "parameterizations",
+            "siteEnergies",
+            "lattice",
+            "buildingBlock",
+            "occupationExchanges",
+            "dopings",
+        ];
         foreach (var key in keys)
         {
             Assert.Contains($"`{key}`", provenance, StringComparison.Ordinal);
@@ -379,6 +441,12 @@ public sealed class IconAssetTests
             .OfType<ContentControl>()
             .Single(control => control.Name == name);
 
+    private static ContentControl OwnSlot(Control ancestor, string name) =>
+        ancestor.GetVisualDescendants()
+            .OfType<ContentControl>()
+            .Single(control => control.Name == name
+                && control.FindAncestorOfType<TreeViewItem>() == ancestor);
+
     private static void AssertGlyph(Control ancestor, string slotName, string geometryName, string key)
     {
         var slot = FindSlot(ancestor, slotName);
@@ -392,6 +460,11 @@ public sealed class IconAssetTests
     private static void AssertGlyphFill(Control ancestor, string slotName, string role)
     {
         var slot = FindSlot(ancestor, slotName);
+        AssertGlyphFillOnSlot(slot, role);
+    }
+
+    private static void AssertGlyphFillOnSlot(ContentControl slot, string role)
+    {
         Assert.Equal(
             ResourceBrush(role).Color,
             Assert.IsAssignableFrom<ISolidColorBrush>(slot.Foreground).Color);

@@ -7,26 +7,23 @@
              x:DataType="vm:BuildingBlockDetailViewModel">
   <ScrollViewer Classes="scroll-gutter-right" Background="Transparent">
     <StackPanel Spacing="10">
-      <TextBlock Text="Default building block"
-                 FontWeight="SemiBold"
-                 FontSize="{DynamicResource Mocassin.TitleFontSize}"
-                 automation:AutomationProperties.Name="Building block detail" />
+      <TextBlock Text="Default building block" automation:AutomationProperties.Name="Building block detail" Classes="heading" TextWrapping="Wrap" />
 
       <Grid ColumnDefinitions="130,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6">
-        <TextBlock Grid.Row="0" Text="Site" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="0" Text="Site" VerticalAlignment="Center" TextWrapping="Wrap" />
         <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding SiteName}" />
-        <TextBlock Grid.Row="1" Text="Stability" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="1" Text="Stability" VerticalAlignment="Center" TextWrapping="Wrap" />
         <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding StabilityText}" />
-        <TextBlock Grid.Row="2" Text="Default" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="2" Text="Default" VerticalAlignment="Center" TextWrapping="Wrap" />
         <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding DefaultText}" />
-        <TextBlock Grid.Row="3" Text="Source rule" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="3" Text="Source rule" VerticalAlignment="Center" TextWrapping="Wrap" />
         <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding SourceText}" TextWrapping="Wrap" />
       </Grid>
 
       <Grid ColumnDefinitions="130,*" RowDefinitions="Auto,Auto" RowSpacing="6">
-        <TextBlock Grid.Row="0" Text="Particle set" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="0" Text="Particle set" VerticalAlignment="Center" TextWrapping="Wrap" />
         <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding SetName}" />
-        <TextBlock Grid.Row="1" Text="Charge" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="1" Text="Charge" VerticalAlignment="Center" TextWrapping="Wrap" />
         <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding ChargeText}" />
       </Grid>
 

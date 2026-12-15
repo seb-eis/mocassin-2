@@ -1,15 +1,16 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Mocassin.App.ViewModels.Editors.Sets"
+             xmlns:editors="using:Mocassin.App.Views.Editors"
              xmlns:automation="using:Avalonia.Automation"
              x:Class="Mocassin.App.Views.Editors.Sets.ParticleSetDetailView"
              x:DataType="vm:ParticleSetDetailViewModel">
   <ScrollViewer Classes="scroll-gutter-right" Background="Transparent">
     <StackPanel Spacing="10">
-      <TextBlock Text="Particle set" FontWeight="SemiBold" FontSize="{DynamicResource Mocassin.TitleFontSize}" />
+      <TextBlock Text="Particle set" Classes="heading" TextWrapping="Wrap" />
 
       <Grid ColumnDefinitions="120,*">
-        <TextBlock Text="Name" VerticalAlignment="Center" />
+        <TextBlock Text="Name" VerticalAlignment="Center" TextWrapping="Wrap" />
         <TextBox Grid.Column="1"
                  x:Name="name"
                  Text="{Binding Name, Mode=TwoWay}"
@@ -20,11 +21,12 @@
       </Grid>
 
       <Grid ColumnDefinitions="*,Auto,*" RowDefinitions="Auto,*" ColumnSpacing="8" RowSpacing="6">
-        <TextBlock Grid.Row="0" Grid.Column="0" Text="Project particles" FontWeight="SemiBold" />
-        <TextBlock Grid.Row="0" Grid.Column="2" Text="Ordered members" FontWeight="SemiBold" />
+        <TextBlock Grid.Row="0" Grid.Column="0" Text="Project particles" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <TextBlock Grid.Row="0" Grid.Column="2" Text="Ordered members" FontWeight="SemiBold" TextWrapping="Wrap" />
 
         <ListBox Grid.Row="1" Grid.Column="0"
                  x:Name="ProjectParticles"
+                 editors:EditableListContextMenu.Actions="{Binding SourceListActions}"
                  ItemsSource="{Binding ProjectParticles}"
                  SelectedItem="{Binding SelectedProjectParticle, Mode=TwoWay}"
                  IsEnabled="{Binding CanEditForm}"
@@ -55,6 +57,7 @@
 
         <ListBox Grid.Row="1" Grid.Column="2"
                  x:Name="Members"
+                 editors:EditableListContextMenu.Actions="{Binding ListActions}"
                  ItemsSource="{Binding Members}"
                  SelectedItem="{Binding SelectedMember, Mode=TwoWay}"
                  IsEnabled="{Binding CanEditForm}"
@@ -72,7 +75,7 @@
       </Grid>
 
       <TextBlock Text="Occupation chips (member order; the first is the default occupation)"
-                 FontWeight="SemiBold" />
+                 FontWeight="SemiBold" TextWrapping="Wrap" />
       <ItemsControl ItemsSource="{Binding OccupationChips}"
                     automation:AutomationProperties.Name="Occupation chips">
         <ItemsControl.ItemsPanel>

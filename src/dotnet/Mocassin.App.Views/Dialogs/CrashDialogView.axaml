@@ -22,10 +22,12 @@
               Command="{Binding WriteRecoveryFilesCommand}"
               IsVisible="{Binding HasRecoverySnapshots}"
               automation:AutomationProperties.Name="Write recovery files"
+              automation:AutomationProperties.HelpText="Write recovery snapshots for dirty projects before exiting."
               dialogs:DialogFocus.InitialFocus="True" />
       <Button Content="Open log folder" Command="{Binding OpenLogFolderCommand}"
+              automation:AutomationProperties.HelpText="Open the folder containing the application logs."
               IsVisible="{Binding CanOpenLogFolder}" />
-      <Button Content="Exit" Command="{Binding ExitCommand}" IsDefault="True" />
+      <Button Content="Exit" Command="{Binding ExitCommand}" automation:AutomationProperties.HelpText="Exit MOCASSIN with code 1." IsDefault="True" />
     </StackPanel>
   </StackPanel>
 </UserControl>

@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Mocassin.App.ViewModels.Editors.Transitions.Kmc"
+             xmlns:editors="using:Mocassin.App.Views.Editors"
              xmlns:kmc="using:Mocassin.App.Views.Editors.Transitions.Kmc"
              xmlns:automation="using:Avalonia.Automation"
              x:Class="Mocassin.App.Views.Editors.Transitions.Kmc.KineticTransitionDetailView"
@@ -8,15 +9,15 @@
              x:DataType="vm:KineticTransitionDetailViewModel">
   <ScrollViewer x:Name="detailScroll" Classes="scroll-gutter-right" Background="Transparent">
     <StackPanel Spacing="10">
-      <TextBlock Text="KMC transition" FontWeight="SemiBold" FontSize="{DynamicResource Mocassin.TitleFontSize}" />
+      <TextBlock Text="KMC transition" Classes="heading" TextWrapping="Wrap" />
 
       <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="8">
-        <TextBlock Text="Name" VerticalAlignment="Center" />
+        <TextBlock Text="Name" VerticalAlignment="Center" TextWrapping="Wrap" />
         <TextBox Grid.Column="1" x:Name="name"
                  Text="{Binding Name, Mode=TwoWay}"
                  IsEnabled="{Binding CanEditForm}"
                  automation:AutomationProperties.Name="Kinetic-transition name" />
-        <TextBlock Grid.Row="1" Text="Chain" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="1" Text="Chain" VerticalAlignment="Center" TextWrapping="Wrap" />
         <StackPanel Grid.Row="1" Grid.Column="1" Spacing="2">
           <TextBox Text="{Binding ChainPicker.SearchText, Mode=TwoWay}"
                    PlaceholderText="Search chains"
@@ -32,7 +33,7 @@
             </ComboBox.ItemTemplate>
           </ComboBox>
         </StackPanel>
-        <TextBlock Grid.Row="2" Text="Reverse" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="2" Text="Reverse" VerticalAlignment="Center" TextWrapping="Wrap" />
         <Grid Grid.Row="2" Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="6">
           <ComboBox ItemsSource="{Binding ReversePicker.FilteredOptions}"
                     SelectedItem="{Binding ReversePicker.Selected, Mode=TwoWay}"
@@ -65,7 +66,7 @@
                  automation:AutomationProperties.Name="Kinetic reverse warning" />
 
       <StackPanel Spacing="4">
-        <TextBlock Text="Reference path" FontWeight="SemiBold" />
+        <TextBlock Text="Reference path" FontWeight="SemiBold" TextWrapping="Wrap" />
         <WrapPanel ItemSpacing="6" LineSpacing="4">
           <Button Content="Add" Command="{Binding AddPointCommand}"
                   automation:AutomationProperties.Name="Add path point" />
@@ -81,6 +82,7 @@
       </StackPanel>
 
       <ListBox ItemsSource="{Binding Points}"
+               editors:EditableListContextMenu.Actions="{Binding ListActions}"
                SelectedItem="{Binding SelectedPoint, Mode=TwoWay}"
                IsEnabled="{Binding CanEditForm}"
                MaxHeight="360"
@@ -142,7 +144,7 @@
               CornerRadius="{DynamicResource Mocassin.RadiusCard}"
               Padding="10">
         <StackPanel Spacing="4">
-          <TextBlock Text="Auto-fill from sites" FontWeight="SemiBold" />
+          <TextBlock Text="Auto-fill from sites" FontWeight="SemiBold" TextWrapping="Wrap" />
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
             <ComboBox ItemsSource="{Binding SourceSitePicker.FilteredOptions}"
                       SelectedItem="{Binding SourceSitePicker.Selected, Mode=TwoWay}"
@@ -179,7 +181,7 @@
               CornerRadius="{DynamicResource Mocassin.RadiusCard}"
               Padding="10">
         <StackPanel Spacing="6">
-          <TextBlock Text="2D path preview" FontWeight="SemiBold" />
+          <TextBlock Text="2D path preview" FontWeight="SemiBold" TextWrapping="Wrap" />
           <ComboBox ItemsSource="{Binding PlaneChoices}"
                     SelectedItem="{Binding SelectedPlane, Mode=TwoWay}"
                     Width="120"
@@ -202,7 +204,7 @@
               CornerRadius="{DynamicResource Mocassin.RadiusCard}"
               Padding="10">
         <StackPanel Spacing="4">
-          <TextBlock Text="Path preview summary" FontWeight="SemiBold" />
+          <TextBlock Text="Path preview summary" FontWeight="SemiBold" TextWrapping="Wrap" />
           <TextBlock Text="{Binding PathLength, StringFormat='Path points: {0}'}" />
           <TextBlock Text="{Binding StabilitySummary, StringFormat='Stability sequence: {0}'}" />
           <TextBlock Text="{Binding PreviewStatus}" TextWrapping="Wrap"
@@ -227,7 +229,7 @@
               CornerRadius="{DynamicResource Mocassin.RadiusCard}"
               Padding="10">
         <StackPanel Spacing="3">
-          <TextBlock Text="Transition summary" FontWeight="SemiBold" />
+          <TextBlock Text="Transition summary" FontWeight="SemiBold" TextWrapping="Wrap" />
           <TextBlock Text="{Binding Summary.ChainText, StringFormat='Chain: {0}'}" />
           <TextBlock Text="{Binding Summary.PositionCount, StringFormat='Positions: {0}'}" />
           <TextBlock Text="{Binding Summary.ExpandedPathsText, StringFormat='Expanded paths (advisory): {0}'}" />

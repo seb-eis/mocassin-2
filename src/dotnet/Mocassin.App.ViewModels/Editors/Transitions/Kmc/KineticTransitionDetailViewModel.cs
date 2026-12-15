@@ -384,6 +384,16 @@ internal sealed partial class KineticTransitionDetailViewModel : ModelDetailView
     /// <summary>Gets the immediate-preview command.</summary>
     public IRelayCommand RefreshPreviewCommand { get; }
 
+    /// <summary>Gets the ordered shared list actions for the reference-path list.</summary>
+    public IReadOnlyList<EditableListAction> ListActions =>
+    [
+        new("add", "Add", AddPointCommand, false, "Add a path point at the end."),
+        new("insert", "Insert", InsertPointCommand, true, "Insert a path point before the selected point."),
+        new("remove", "Remove", RemovePointCommand, true, "Remove the selected path point."),
+        new("derive", "Derive", DeriveFromChainCommand, false, "Derive the path length from the transition chain."),
+        new("refresh", "Refresh", RefreshPreviewCommand, false, "Refresh the path preview."),
+    ];
+
     /// <summary>Gets a value indicating whether the form is editable.</summary>
     public bool CanEditForm => Coordinator?.CanEdit == true && !IsRemoved;
 

@@ -37,10 +37,13 @@ internal sealed class CommandCatalog : ICommandCatalog
         MenuKind? menu,
         KeyGestureDescriptor? gesture,
         System.Windows.Input.ICommand command,
-        string? description = null)
+        string paletteLabel,
+        string description)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
         ArgumentException.ThrowIfNullOrWhiteSpace(title);
+        ArgumentException.ThrowIfNullOrWhiteSpace(paletteLabel);
+        ArgumentException.ThrowIfNullOrWhiteSpace(description);
         ArgumentNullException.ThrowIfNull(command);
         if (Find(id) is not null)
         {
@@ -55,6 +58,7 @@ internal sealed class CommandCatalog : ICommandCatalog
             gesture,
             command,
             gesture is null ? string.Empty : formatter.Format(gesture.Value),
+            paletteLabel,
             description);
         commands.Add(registered);
         CommandsChanged?.Invoke(this, EventArgs.Empty);

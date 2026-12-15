@@ -108,6 +108,14 @@ internal sealed partial class EnergyFilterTableViewModel : ObservableObject
     /// <summary>Gets the duplicate command.</summary>
     public IRelayCommand DuplicateCommand { get; }
 
+    /// <summary>Gets the ordered shared list actions for the filter list.</summary>
+    public IReadOnlyList<EditableListAction> ListActions =>
+    [
+        new("add", "Add", AddCommand, false, "Add an interaction filter."),
+        new("remove", "Remove", RemoveCommand, true, "Remove the selected interaction filter."),
+        new("duplicate", "Duplicate", DuplicateCommand, true, "Duplicate the selected interaction filter."),
+    ];
+
     /// <summary>
     /// Replaces the stable-site options after a project change.
     /// </summary>

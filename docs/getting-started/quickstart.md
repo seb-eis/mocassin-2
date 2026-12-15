@@ -27,18 +27,19 @@ recorded in the recent-file list and application settings.
 
 - **Projects** contains the project switcher and the project-level explorer (Overview and Data).
 - **Documents** contains the tab strip. Each project has its own Overview and Project JSON tabs.
-- **Inspector** shows a short summary for the active document.
+- **Inspector** shows help for the selected explorer item and a short summary for the active document.
 - **Console** has the **Console** and **Validation** tabs. Console shows the application log; Validation shows the active project diagnostics.
 - **Status** shows the active document, project path/lock state, appearance, and version.
 
 The Overview edits the project name, description, author, and notes; the Edit menu provides Undo/Redo across the
 save point. The Validation tab shows live validation results and lets you navigate to a model path.
-The Project JSON document remains read-only; it is the canonical, indented project document and refreshes after
-content changes.
+The Project JSON document remains read-only; it is the canonical, indented project document with syntax
+highlighting, search, copy, and save-a-copy, and refreshes after content changes.
 
 ## Save and close
 
-- **File → Save Project** (`Ctrl+S`) writes through the atomic store.
+- **File → Save Project** (`Ctrl+S`) writes through the atomic store without changing the active document or
+  focus; saving clears the dirty marker from every open project tab.
 - **File → Save Project As…** (`Ctrl+Shift+S`) writes to a new path and migrates the project lock.
 - **File → Reload Project** (`F5`) re-reads the file.
 - **File → Close Project** releases the lock and closes the project's documents.

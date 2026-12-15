@@ -17,7 +17,7 @@ namespace Mocassin.Packages.Parameterization;
 /// <param name="KineticRuleSlotCount">The number of parameterizable kinetic jump rules.</param>
 /// <param name="ExplicitRuleFrequencyCount">The number of rule frequencies explicitly present in the template and inside the required slot space.</param>
 /// <param name="SiteEnergySlotCount">The number of admissible reference-site/particle site-energy slots.</param>
-/// <param name="SiteEnergyOverrideCount">The number of site-energy overrides present in the template.</param>
+/// <param name="SiteEnergyCount">The number of site-energy entries present in the template.</param>
 /// <param name="ChiralPairTableCount">The number of reciprocal chiral pair tables; each contributes one shared value per particle pair.</param>
 /// <param name="RequiredSlotCount">The number of required pair, group, and kinetic-rule values.</param>
 /// <param name="SetValueCount">The number of explicit pair, group, and kinetic-rule values inside the required slot space.</param>
@@ -36,10 +36,10 @@ namespace Mocassin.Packages.Parameterization;
 /// <param name="NonParameterizableRuleSetCount">The number of Metropolis rule collections; their compiled defaults always remain.</param>
 /// <param name="HasExplicitValues">Whether the template contains at least one explicit pair, group, site, or rule value.</param>
 /// <remarks>
-/// Effective values are the values an apply operation would produce: unset pair and group values are
-/// <c>0 eV</c>, unset kinetic rule frequencies use the compiled default, and the site-energy background is the
-/// authored model background plus template overrides. The summary does not validate the template; compiled-bound
-/// diagnostics belong to the parameterization validation feature.
+/// Effective values are the values an apply operation would produce: unset pair, group, and site-energy values
+/// are <c>0 eV</c>, and unset kinetic rule frequencies use the compiled default. Site energies are template-owned;
+/// there is no model background. The summary does not validate the template; compiled-bound diagnostics belong
+/// to the parameterization validation feature.
 /// </remarks>
 public sealed record ParameterizationSummary(
     int StablePairTableCount,
@@ -53,7 +53,7 @@ public sealed record ParameterizationSummary(
     int KineticRuleSlotCount,
     int ExplicitRuleFrequencyCount,
     int SiteEnergySlotCount,
-    int SiteEnergyOverrideCount,
+    int SiteEnergyCount,
     int ChiralPairTableCount,
     int RequiredSlotCount,
     int SetValueCount,

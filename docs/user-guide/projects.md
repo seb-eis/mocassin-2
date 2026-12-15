@@ -41,7 +41,7 @@ state from before this open, so a clean exit stays silent and a genuine prior se
 
 **Save** writes through the project store, including its atomic temporary-file replacement, and updates the
 document's save point and last-written timestamp. The Overview's last-saved value and the file stamp refresh.
-Saving clears the dirty markers and deletes the `.autosave` sidecar and any recovery snapshot when no deferred
+Saving clears the dirty markers from every open project tab and deletes the `.autosave` sidecar and any recovery snapshot when no deferred
 recovery candidate is pending. A save with a deferred sidecar candidate preserves that candidate until Recover or
 Discard.
 
@@ -98,6 +98,13 @@ dirty project prompts Save / Discard / Cancel:
 The prompt is per project. Closing the window uses the same per-project decisions, but collects all of them
 before it saves or closes anything: **Cancel** in any prompt keeps every project open and its sidecar intact.
 A clean window close writes `cleanExit = true`; a cancel or failed shutdown leaves it `false`.
+
+## Failure notifications
+
+Project operation failures (startup `--project`, open, create, save, reload, recovery, session restore, and exit
+save/close) write a durable entry to the Console and show a transient notification with the same message. The
+notification is passive, never takes focus, and closes only through its Close button. Successful operations do not
+show a toast.
 
 ## Autosave and recovery
 

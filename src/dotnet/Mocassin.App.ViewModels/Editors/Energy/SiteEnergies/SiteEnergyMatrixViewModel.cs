@@ -12,6 +12,7 @@ using Mocassin.App.ViewModels.Projects;
 using Mocassin.App.ViewModels.Shell;
 using Mocassin.Core.Diagnostics;
 using Mocassin.Core.Ids;
+using Mocassin.Core.Model;
 using Mocassin.Core.Model.Structure;
 using ProjectModel = Mocassin.Core.Project.Project;
 
@@ -46,6 +47,7 @@ internal sealed partial class SiteEnergyMatrixViewModel : ObservableObject, IMat
     private readonly Action<Guid>? selectSite;
     private readonly Action<ModelPath>? navigate;
     private ProjectModel project;
+    private ParameterizationTemplate? template;
     private ImmutableArray<ParticleId> usedParticles = [];
     private Dictionary<ParticleId, string> particleNames = [];
     private Dictionary<(Guid SiteId, Guid ParticleId), SiteEnergyInvalidEntry> invalidPairs = [];
@@ -96,7 +98,7 @@ internal sealed partial class SiteEnergyMatrixViewModel : ObservableObject, IMat
             Matrix.EnableEditing(this);
         }
 
-        Refresh(project);
+        Refresh(project, null);
     }
 
     /// <summary>Gets the shared matrix surface.</summary>
@@ -228,7 +230,7 @@ internal sealed partial class SiteEnergyMatrixViewModel : ObservableObject, IMat
     public bool HasInvalidEntries => InvalidEntries.Count > 0;
 
     /// <summary>Gets a value indicating whether a normal cell/bulk edit is allowed.</summary>
-    public bool CanBulkEdit => CanEdit && !HasInvalidEntries;
+    public bool CanBulkEdit => CanEdit && template is not null && !HasInvalidEntries;
 
     /// <summary>Gets a value indicating whether the visible page has a row selection.</summary>
     public bool CanClearRows => CanBulkEdit && filteredSites.Count > 0 && Matrix.Rows.Count > 0;
@@ -237,11 +239,16 @@ internal sealed partial class SiteEnergyMatrixViewModel : ObservableObject, IMat
     public bool CanClearColumns => CanClearRows && Matrix.ColumnCount > 0;
 
     /// <summary>Gets a value indicating whether export is allowed.</summary>
-    public bool CanExport => !HasInvalidEntries;
+    public bool CanExport => template is not null && !HasInvalidEntries;
 
     /// <summary>Gets a value indicating whether the remove-all repair action is allowed.</summary>
-    public bool CanRemoveAllInvalid => CanEdit
-        && InvalidEntries.Any(static entry => entry.Entry.Kind != SiteEnergyInvalidKind.VoidSet);
+    public bool CanRemoveAllInvalid => CanEdit && template is not null && InvalidEntries.Count > 0;
+
+    /// <summary>Gets the selected parameterization template.</summary>
+    public ParameterizationTemplate? Template => template;
+
+    /// <summary>Gets a value indicating whether a template is selected for editing.</summary>
+    public bool HasTemplate => template is not null;
 
     /// <summary>Gets the selected site id.</summary>
     public Guid? SelectedSiteId => selectedSiteId;
@@ -285,18 +292,19 @@ internal sealed partial class SiteEnergyMatrixViewModel : ObservableObject, IMat
     /// <summary>Gets the remove-all-invalid command.</summary>
     public IRelayCommand RemoveAllInvalidCommand { get; }
 
-    /// <summary>Replaces the project snapshot and rebuilds the page and card.</summary>
-    public void Refresh(ProjectModel value)
+    /// <summary>Replaces the project snapshot and rebuilds the page and card for the selected template.</summary>
+    public void Refresh(ProjectModel value, ParameterizationTemplate? selectedTemplate)
     {
         ArgumentNullException.ThrowIfNull(value);
         project = value;
+        template = selectedTemplate;
         PendingImport = null;
         SelectedInvalidEntry = null;
         InvalidEntries.Clear();
         invalidPairs = [];
-        foreach (var entry in SiteEnergyTable.InvalidEntries(project))
+        foreach (var entry in SiteEnergyTable.InvalidEntries(project, template))
         {
-            InvalidEntries.Add(new SiteEnergyInvalidEntryViewModel(entry, navigate));
+            InvalidEntries.Add(new SiteEnergyInvalidEntryViewModel(entry, template?.Id, navigate));
             if (entry.SiteId is { } siteId && entry.ParticleId is { } particleId)
             {
                 invalidPairs[(siteId.Value, particleId.Value)] = entry;
@@ -310,6 +318,8 @@ internal sealed partial class SiteEnergyMatrixViewModel : ObservableObject, IMat
         ImportError = null;
         RefreshPage(resetPage: true);
         OnPropertyChanged(nameof(CanEdit));
+        OnPropertyChanged(nameof(Template));
+        OnPropertyChanged(nameof(HasTemplate));
         OnPropertyChanged(nameof(HasInvalidEntries));
         OnPropertyChanged(nameof(CanBulkEdit));
         OnPropertyChanged(nameof(CanClearRows));
@@ -381,6 +391,10 @@ internal sealed partial class SiteEnergyMatrixViewModel : ObservableObject, IMat
             ?? InvalidEntries.FirstOrDefault(entry => entry.Entry.SiteId?.Value == siteId);
     }
 
+    /// <summary>Reports one inline status message.</summary>
+    /// <param name="message">The message, or null to clear it.</param>
+    public void ReportStatus(string? message) => StatusMessage = message;
+
     /// <summary>
     /// Applies the diagnostics summary to the matrix cell error state. The project-derived invalid card remains
     /// authoritative; this only enriches cell tooltips/codes.
@@ -393,7 +407,7 @@ internal sealed partial class SiteEnergyMatrixViewModel : ObservableObject, IMat
     /// <summary>
     /// Consumes the pending local cell commit during the coordinator's synchronous refresh.
     /// </summary>
-    public bool TryConsumePendingLocalCell(ProjectModel value)
+    public bool TryConsumePendingLocalCell(ProjectModel value, ParameterizationTemplate? selectedTemplate)
     {
         if (pendingLocalSiteId is not { } siteId || pendingLocalParticleId is not { } particleId)
         {
@@ -414,6 +428,7 @@ internal sealed partial class SiteEnergyMatrixViewModel : ObservableObject, IMat
         }
 
         project = value;
+        template = selectedTemplate;
         PendingImport = null;
         selectedSiteId = site.Id.Value;
         activeParticleId = particleId;
@@ -588,7 +603,7 @@ internal sealed partial class SiteEnergyMatrixViewModel : ObservableObject, IMat
     private MatrixCellViewModel BuildCell(CellSite site, ParticleId particle)
     {
         var valid = SiteEnergyTable.IsValidCombination(project, site.Id, particle);
-        var value = SiteEnergyTable.Value(project, site.Id, particle);
+        var value = SiteEnergyTable.Value(template, site.Id, particle);
         invalidPairs.TryGetValue((site.Id.Value, particle.Value), out var invalid);
         var hasEntry = HasEntry(site.Id, particle);
         var editable = CanBulkEdit && valid;
@@ -601,7 +616,7 @@ internal sealed partial class SiteEnergyMatrixViewModel : ObservableObject, IMat
         if (!valid)
         {
             state = MatrixCellState.Disabled;
-            tooltip = $"Particle {ParticleName(particle)} cannot occupy site {site.Name} (ENM016).";
+            tooltip = $"Particle {ParticleName(particle)} cannot occupy site {site.Name} (PRM008).";
             name += ", not occupiable by this site";
         }
         else
@@ -685,15 +700,14 @@ internal sealed partial class SiteEnergyMatrixViewModel : ObservableObject, IMat
     private bool HasNonZero(CellSite site) =>
         usedParticles.Any(particle =>
             SiteEnergyTable.IsValidCombination(project, site.Id, particle)
-            && SiteEnergyTable.Value(project, site.Id, particle) != 0d);
+            && SiteEnergyTable.Value(template, site.Id, particle) != 0d);
 
-    private bool HasEntry(CellSiteId siteId, ParticleId particleId)
-    {
-        var sets = project.Model.SiteEnergies.IsDefault ? [] : project.Model.SiteEnergies;
-        return sets.Any(set => set.SiteId == siteId
-            && !set.Entries.IsDefault
-            && set.Entries.Any(entry => entry.ParticleId == particleId));
-    }
+    private bool HasEntry(CellSiteId siteId, ParticleId particleId) =>
+        template is not null
+        && !template.SiteEnergies.IsDefaultOrEmpty
+        && template.SiteEnergies.Any(entry => entry is not null
+            && entry.SiteId == siteId
+            && entry.ParticleId == particleId);
 
     private bool TryMap(MatrixCellAddress address, out CellSite site, out ParticleId particle)
     {
@@ -748,7 +762,9 @@ internal sealed partial class SiteEnergyMatrixViewModel : ObservableObject, IMat
         return index >= 0 ? normalized[(index + 1)..] : normalized;
     }
 
-    private string GateMessage => CanEdit
-        ? "Repair invalid site-energy entries before editing."
-        : "This project is open read-only.";
+    private string GateMessage => !CanEdit
+        ? "This project is open read-only."
+        : template is null
+            ? "Create or select a parameterization template before editing site energies."
+            : "Repair invalid site-energy entries before editing.";
 }

@@ -21,41 +21,44 @@ namespace Mocassin.Packages.Tests.Parameterization;
 public sealed class ParameterizationApplyTests
 {
     [Fact]
-    public async Task ImplicitDefaultAppliesZeroEnergiesAndTheAuthoredSiteBackground()
+    public async Task ImplicitDefaultAppliesZeroEnergiesOnTemplateFreeSamples()
     {
-        var (project, model) = await ParameterizationTestSupport.LoadAndCompileAsync(
-            ParameterizationTestSupport.Ceria);
-
-        var result = new ParameterizationService().Apply(project, model);
-
-        Assert.True(result.IsSuccess);
-        Assert.Empty(result.Diagnostics);
-        Assert.Null(result.Diff);
-        Assert.NotNull(result.Model);
-        var applied = result.Model!;
-        Assert.Equal(model.ModelSignature, applied.ModelSignature);
-        Assert.Equal(model.Energy.PairTableCount, applied.Values.PairTables.Length);
-        Assert.All(applied.Values.PairTables, static table => Assert.All(table, static value => Assert.Equal(0.0, value)));
-        Assert.All(applied.Values.GroupSets, static table => Assert.All(table, static value => Assert.Equal(0.0, value)));
-        Assert.All(
-            applied.Values.TransitionRuleFrequencies,
-            static value => Assert.Equal(CompiledJumpRule.DefaultFrequencyHz, value));
-
-        var ceriaSite = model.Structure.Sites.Single(
-            site => site.Id == CellSiteId.Create(Guid.Parse("018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f06")));
-        var oxygen = model.Particles.IndexById[
-            ParticleId.Create(Guid.Parse("018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f01"))];
-        foreach (var positionIndex in ceriaSite.PositionIndices)
+        foreach (var path in new[]
         {
-            Assert.Equal(-0.5, SiteEnergy(applied, model, positionIndex, oxygen));
-        }
-
-        Assert.Equal(ParameterizationFactory.Describe(project, model), result.Summary);
-        Assert.False(result.Summary.HasExplicitValues);
-        Assert.Equal(applied.Values.SiteEnergies.Length, model.Structure.PositionCount * model.Particles.Count);
-        for (var position = 0; position < model.Structure.PositionCount; position++)
+            ParameterizationTestSupport.CeriaKmc,
+            ParameterizationTestSupport.BariumZirconate,
+        })
         {
-            Assert.Equal(0.0, applied.Values.SiteEnergies[position * model.Particles.Count]);
+            var (loaded, _) = await ParameterizationTestSupport.LoadAndCompileAsync(path);
+            var project = loaded with { Parameterizations = [] };
+            var model = ParameterizationTestSupport.Compile(project);
+
+            var result = new ParameterizationService().Apply(project, model);
+
+            Assert.True(result.IsSuccess);
+            Assert.Empty(result.Diagnostics);
+            Assert.Null(result.Diff);
+            Assert.NotNull(result.Model);
+            var applied = result.Model!;
+            Assert.Equal(model.ModelSignature, applied.ModelSignature);
+            Assert.Equal(model.Energy.PairTableCount, applied.Values.PairTables.Length);
+            Assert.All(
+                applied.Values.PairTables,
+                static table => Assert.All(table, static value => Assert.Equal(0.0, value)));
+            Assert.All(
+                applied.Values.GroupSets,
+                static table => Assert.All(table, static value => Assert.Equal(0.0, value)));
+            Assert.All(
+                applied.Values.TransitionRuleFrequencies,
+                static value => Assert.Equal(CompiledJumpRule.DefaultFrequencyHz, value));
+            Assert.Equal(ParameterizationFactory.Describe(project, model), result.Summary);
+            Assert.False(result.Summary.HasExplicitValues);
+            Assert.Equal(
+                applied.Values.SiteEnergies.Length,
+                model.Structure.PositionCount * model.Particles.Count);
+            Assert.All(
+                applied.Values.SiteEnergies,
+                static value => Assert.Equal(0.0, value));
         }
     }
 
@@ -81,7 +84,7 @@ public sealed class ParameterizationApplyTests
         var applied = result.Model!;
         AssertPairEntries(applied, model, template);
         AssertGroupEntries(applied, model, template);
-        foreach (var entry in template.SiteEnergyOverrides)
+        foreach (var entry in template.SiteEnergies)
         {
             var site = model.Structure.Sites.Single(site => site.Id == entry.SiteId);
             var particle = model.Particles.IndexById[entry.ParticleId];
@@ -191,8 +194,8 @@ public sealed class ParameterizationApplyTests
         var repeated = service.Apply(project, model, template).Model!;
         Assert.Equal(baseline.Signature, repeated.Signature);
 
-        var overrideEntry = Assert.Single(template.SiteEnergyOverrides);
-        var edit = ParameterizationTemplateEditor.SetSiteEnergyOverride(
+        var overrideEntry = template.SiteEnergies.Single(entry => entry.Energy.Value == 0.1);
+        var edit = ParameterizationTemplateEditor.SetSiteEnergy(
             template,
             overrideEntry.SiteId,
             overrideEntry.ParticleId,
@@ -349,7 +352,7 @@ public sealed class ParameterizationApplyTests
         Assert.Empty(template.StablePairSets);
         Assert.Empty(template.UnstablePairSets);
         Assert.Empty(template.GroupSets);
-        Assert.Empty(template.SiteEnergyOverrides);
+        Assert.Empty(template.SiteEnergies);
         Assert.Empty(template.TransitionRuleSets);
     }
 

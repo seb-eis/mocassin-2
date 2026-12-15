@@ -1,22 +1,64 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Mocassin.App.ViewModels.Documents.Project"
+             xmlns:project="using:Mocassin.App.Views.Documents.Project"
+             xmlns:automation="using:Avalonia.Automation"
              x:Class="Mocassin.App.Views.Documents.Project.ProjectJsonView"
              x:DataType="vm:ProjectJsonViewModel">
-  <Grid RowDefinitions="Auto,*" Margin="12">
+  <Grid RowDefinitions="Auto,Auto,Auto,*" Margin="12">
     <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,8">
-      <Button Content="Copy JSON" Command="{Binding CopyJsonCommand}" />
-      <TextBlock Text="Read-only canonical project JSON"
-                 Classes="caption"
-                 VerticalAlignment="Center" />
+      <Button Content="Copy JSON"
+              Command="{Binding CopyJsonCommand}"
+              automation:AutomationProperties.Name="Copy JSON"
+              automation:AutomationProperties.HelpText="Copy the canonical project JSON to the clipboard." />
+      <Button Content="Save a copy…"
+              Command="{Binding SaveCopyCommand}"
+              automation:AutomationProperties.Name="Save a copy of the project JSON"
+              automation:AutomationProperties.HelpText="Save a copy of the canonical project JSON to a file." />
+      <TextBlock Text="Read-only canonical project JSON" Classes="caption" VerticalAlignment="Center" />
     </StackPanel>
-    <TextBox Grid.Row="1"
-             Classes="scroll-gutter-both"
-             Text="{Binding JsonText, Mode=OneWay}"
-             IsReadOnly="True"
-             AcceptsReturn="True"
-             TextWrapping="NoWrap"
-             FontFamily="monospace"
-             VerticalContentAlignment="Top" />
+    <Grid Grid.Row="1" ColumnDefinitions="Auto,220,Auto,Auto,Auto,*" ColumnSpacing="6" Margin="0,0,0,8">
+      <TextBlock Text="Search" VerticalAlignment="Center" />
+      <TextBox Grid.Column="1"
+               x:Name="SearchBox"
+               Text="{Binding SearchText, Mode=TwoWay}"
+               PlaceholderText="Search JSON"
+               automation:AutomationProperties.Name="Search project JSON"
+               automation:AutomationProperties.HelpText="Search the canonical JSON text; press Enter to find the next match."
+               KeyDown="OnSearchKeyDown" />
+      <Button Grid.Column="2"
+              Content="Previous"
+              Command="{Binding FindPreviousCommand}"
+              automation:AutomationProperties.Name="Previous JSON match"
+              automation:AutomationProperties.HelpText="Move to the previous search match." />
+      <Button Grid.Column="3"
+              Content="Next"
+              Command="{Binding FindNextCommand}"
+              automation:AutomationProperties.Name="Next JSON match"
+              automation:AutomationProperties.HelpText="Move to the next search match." />
+      <Button Grid.Column="4"
+              Content="Clear"
+              Command="{Binding ClearSearchCommand}"
+              automation:AutomationProperties.Name="Clear JSON search"
+              automation:AutomationProperties.HelpText="Clear the JSON search text." />
+      <TextBlock Grid.Column="5"
+                 Text="{Binding MatchSummaryText}"
+                 VerticalAlignment="Center"
+                 Classes="caption"
+                 automation:AutomationProperties.Name="JSON search match count" />
+    </Grid>
+    <TextBlock Grid.Row="2"
+               Text="{Binding StatusMessage}"
+               IsVisible="{Binding HasStatusMessage}"
+               Classes="caption"
+               TextWrapping="Wrap"
+               Margin="0,0,0,6" />
+    <project:JsonCodeView Grid.Row="3"
+                          x:Name="CodeView"
+                          Text="{Binding JsonText}"
+                          Matches="{Binding Matches}"
+                          CurrentMatchIndex="{Binding CurrentMatchIndex}"
+                          automation:AutomationProperties.Name="Project JSON code view"
+                          automation:AutomationProperties.HelpText="Read-only canonical project JSON with syntax highlighting and search match highlighting." />
   </Grid>
 </UserControl>

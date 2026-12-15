@@ -8,7 +8,7 @@
              x:DataType="vm:ShellViewModel">
   <Border Classes="region-card"
           automation:AutomationProperties.Name="Projects panel">
-    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
+    <Grid RowDefinitions="Auto,Auto,Auto,*">
       <TextBlock Text="Projects"
                  FontWeight="SemiBold"
                  Foreground="{DynamicResource Mocassin.ForegroundStrongBrush}"
@@ -16,6 +16,7 @@
       <ListBox Grid.Row="1"
                Classes="scroll-gutter-right"
                automation:AutomationProperties.Name="Open projects"
+               automation:AutomationProperties.HelpText="Select an open project to activate its last document."
                ItemsSource="{Binding Workspace.ProjectsInternal}"
                SelectedItem="{Binding Workspace.ActiveProject}"
                MaxHeight="180"
@@ -73,10 +74,16 @@
                 Background="Transparent"
                 BorderThickness="0"
                 Margin="4,0"
-                DoubleTapped="OnExplorerDoubleTapped">
+                DoubleTapped="OnExplorerDoubleTapped"
+                automation:AutomationProperties.HelpText="Select a project item and press Enter or double-click to open it.">
+        <TreeView.Styles>
+          <Style Selector="TreeViewItem">
+            <Setter Property="IsExpanded" Value="True" />
+          </Style>
+        </TreeView.Styles>
         <TreeView.ItemTemplate>
           <TreeDataTemplate x:DataType="navigation:ExplorerNode" ItemsSource="{Binding ChildNodes}">
-            <Grid ColumnDefinitions="Auto,*">
+            <Grid ColumnDefinitions="Auto,*" ToolTip.Tip="{Binding HelpText}">
               <ContentControl Name="NodeIconSlot"
                               Width="{DynamicResource Mocassin.IconSize}"
                               Height="{DynamicResource Mocassin.IconSize}"
@@ -92,18 +99,13 @@
               <TextBlock Grid.Column="1"
                          Text="{Binding Label}"
                          VerticalAlignment="Center"
-                         TextTrimming="CharacterEllipsis" />
+                         TextTrimming="CharacterEllipsis"
+                         automation:AutomationProperties.HelpText="{Binding HelpText}" />
             </Grid>
           </TreeDataTemplate>
         </TreeView.ItemTemplate>
       </TreeView>
 
-      <Button Grid.Row="4"
-              automation:AutomationProperties.Name="Open selected project node"
-              Content="Open selected"
-              Command="{Binding Explorer.OpenSelectedCommand}"
-              HorizontalAlignment="Left"
-              Margin="12,8,12,12" />
     </Grid>
   </Border>
 </UserControl>

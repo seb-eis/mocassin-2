@@ -33,6 +33,29 @@ internal static class IconKeys
     /// </summary>
     public const string Project = "project";
 
+    public const string Model = "model";
+    public const string Particles = "particles";
+    public const string ParticleSets = "particleSets";
+    public const string Structure = "structure";
+    public const string Sites = "sites";
+    public const string DummyPositions = "dummyPositions";
+    public const string Transitions = "transitions";
+    public const string StateChanges = "stateChanges";
+    public const string StateChangeGroups = "stateChangeGroups";
+    public const string Chains = "chains";
+    public const string KmcTransitions = "kmcTransitions";
+    public const string MmcTransitions = "mmcTransitions";
+    public const string Energy = "energy";
+    public const string StableEnvironment = "stableEnvironment";
+    public const string UnstableEnvironments = "unstableEnvironments";
+    public const string Clusters = "clusters";
+    public const string Parameterizations = "parameterizations";
+    public const string SiteEnergies = "siteEnergies";
+    public const string Lattice = "lattice";
+    public const string BuildingBlock = "buildingBlock";
+    public const string OccupationExchanges = "occupationExchanges";
+    public const string Dopings = "dopings";
+
     /// <summary>
     /// The fallback marker for a key with no vendored geometry, never mapped from a kind or node.
     /// </summary>
@@ -45,6 +68,28 @@ internal static class IconKeys
             [Overview] = "Mocassin.Icon.Overview",
             [Json] = "Mocassin.Icon.Json",
             [Project] = "Mocassin.Icon.Project",
+            [Model] = "Mocassin.Icon.Model",
+            [Particles] = "Mocassin.Icon.Particles",
+            [ParticleSets] = "Mocassin.Icon.ParticleSets",
+            [Structure] = "Mocassin.Icon.Structure",
+            [Sites] = "Mocassin.Icon.Sites",
+            [DummyPositions] = "Mocassin.Icon.DummyPositions",
+            [Transitions] = "Mocassin.Icon.Transitions",
+            [StateChanges] = "Mocassin.Icon.StateChanges",
+            [StateChangeGroups] = "Mocassin.Icon.StateChangeGroups",
+            [Chains] = "Mocassin.Icon.Chains",
+            [KmcTransitions] = "Mocassin.Icon.KmcTransitions",
+            [MmcTransitions] = "Mocassin.Icon.MmcTransitions",
+            [Energy] = "Mocassin.Icon.Energy",
+            [StableEnvironment] = "Mocassin.Icon.StableEnvironment",
+            [UnstableEnvironments] = "Mocassin.Icon.UnstableEnvironments",
+            [Clusters] = "Mocassin.Icon.Clusters",
+            [Parameterizations] = "Mocassin.Icon.Parameterizations",
+            [SiteEnergies] = "Mocassin.Icon.SiteEnergies",
+            [Lattice] = "Mocassin.Icon.Lattice",
+            [BuildingBlock] = "Mocassin.Icon.BuildingBlock",
+            [OccupationExchanges] = "Mocassin.Icon.OccupationExchanges",
+            [Dopings] = "Mocassin.Icon.Dopings",
         }.ToFrozenDictionary(StringComparer.Ordinal);
 
     /// <summary>

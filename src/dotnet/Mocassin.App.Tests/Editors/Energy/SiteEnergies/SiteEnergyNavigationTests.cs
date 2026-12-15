@@ -7,29 +7,27 @@ using Mocassin.App.ViewModels.Diagnostics;
 using Mocassin.App.ViewModels.Editors;
 using Mocassin.App.ViewModels.Editors.Energy.SiteEnergies;
 using Mocassin.App.ViewModels.Editors.Navigation;
-using Mocassin.App.ViewModels.Editors.Sets;
 using Mocassin.App.ViewModels.Navigation;
 using Mocassin.App.ViewModels.Projects;
 using Mocassin.App.ViewModels.Shell;
 using Mocassin.App.Views.Editors.Matrix;
 using Mocassin.App.Views.Shell;
 using Mocassin.Core.Diagnostics;
-using Mocassin.Core.Ids;
-using Mocassin.Core.Model.Energy;
+using Mocassin.Core.Model;
 using Mocassin.Core.Units;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Mocassin.App.Tests.Editors.Energy.SiteEnergies;
 
 /// <summary>
-/// Pins the site-energy descriptor/root discovery, the exact `entry:` cell navigation, the real Problems
-/// channel path, the read-only degradation, and the void-set Particle-sets repair.
+/// Pins the parameterization site-energy descriptor/root discovery, the exact template-cell navigation, the
+/// real Problems channel path, the read-only degradation, and the invalid-entry template-cell repair.
 /// </summary>
 [Trait("Tier", "PR-fast")]
 public sealed class SiteEnergyNavigationTests
 {
     [Fact]
-    public Task EnergyRootAndCommandIncludeSiteEnergies() =>
+    public Task ParameterizationRootAndCommandIncludeSiteEnergies() =>
         HeadlessSession.DispatchAsync(
             async () =>
             {
@@ -45,17 +43,22 @@ public sealed class SiteEnergyNavigationTests
                     shell.Workspace.Add(entry);
                     HeadlessSession.Pump(window);
 
-                    Assert.NotNull(shell.Commands.Find("model.open.siteEnergySet"));
-                    var nodes = new ModelEditorExplorerNodeProvider(ModelEditorDomains.AllEnergy, "energy", "Energy")
+                    Assert.NotNull(shell.Commands.Find("model.open.parameterization"));
+                    var nodes = new ModelEditorExplorerNodeProvider(
+                            ModelEditorDomains.AllParameterizations,
+                            "parameterizations",
+                            "Parameterizations",
+                            "parameterizations",
+                            "Edit parameterization templates and their template-owned site energies.")
                         .CreateNodes(entry)
                         .Single();
                     Assert.Contains(
                         nodes.ChildNodes,
-                        node => node.Key == "model.siteEnergySet"
-                            && node.Path?.Domain == ModelEditorDomains.SiteEnergySet);
+                        node => node.Key == "model.parameterization"
+                            && node.Path?.Domain == ModelEditorDomains.Parameterization);
 
                     Assert.True(await shell.Navigation.NavigateToAsync(
-                        new ModelPath(ModelEditorDomains.SiteEnergySet, Guid.Empty),
+                        new ModelPath(ModelEditorDomains.Parameterization, Guid.Empty),
                         NavigationIntent.Activate));
                     Assert.IsType<EnergySiteEnergiesEditorDocumentViewModel>(shell.Documents.ActiveDocument);
                 }
@@ -66,7 +69,7 @@ public sealed class SiteEnergyNavigationTests
             });
 
     [Fact]
-    public Task ExactEntryPathSelectsAndFocusesTheCell() =>
+    public Task ParameterizationSiteEnergyPathOpensTemplateEditorAndFocusesCell() =>
         HeadlessSession.DispatchAsync(
             async () =>
             {
@@ -83,12 +86,13 @@ public sealed class SiteEnergyNavigationTests
                     HeadlessSession.Pump(window);
                     var oSite = entry.Project.Structure.Sites.Single(site => site.Name == "O");
                     var oxygen = entry.Project.Particles.Single(particle => particle.Name == "O2-").Id;
+                    var template = Assert.Single(entry.Project.Parameterizations);
 
                     Assert.True(await shell.Navigation.NavigateToAsync(
                         new ModelPath(
-                            ModelEditorDomains.SiteEnergyEntry,
-                            oSite.Id.Value,
-                            $"entry:{oxygen.Value:D}"),
+                            ModelEditorDomains.Parameterization,
+                            template.Id.Value,
+                            $"siteEnergies/{oSite.Id.Value:D}/{oxygen.Value:D}/energyEv"),
                         NavigationIntent.FocusProperty));
                     var document = Assert.IsType<EnergySiteEnergiesEditorDocumentViewModel>(
                         shell.Documents.ActiveDocument);
@@ -124,17 +128,21 @@ public sealed class SiteEnergyNavigationTests
                     var oSite = entry.Project.Structure.Sites.Single(site => site.Name == "O");
                     var oxygen = entry.Project.Particles.Single(particle => particle.Name == "O2-").Id;
 
+                    var template = Assert.Single(entry.Project.Parameterizations);
                     var rejected = entry.Session.EditCoordinator.Apply(
                         "Out of range",
-                        (editor, project) => editor.SetSiteEnergies(
+                        (editor, project) => editor.UpdateParameterizationTemplate(
                             project,
-                            new SiteEnergySet(oSite.Id, [new SiteEnergyEntry(oxygen, new EnergyEv(101))])));
+                            template with
+                            {
+                                SiteEnergies = [new SiteEnergyValue(oSite.Id, oxygen, new EnergyEv(101))],
+                            }));
                     Assert.Equal(Mocassin.App.ViewModels.Editing.EditApplyOutcome.Rejected, rejected.Outcome);
 
                     var problems = shell.Console.Channels.OfType<ProblemsChannelViewModel>().Single();
                     var item = Assert.Single(problems.Items, candidate =>
-                        candidate.Code == EnergyDiagnosticCodes.SiteEnergyOutOfRange
-                        && candidate.Diagnostic.Path?.Domain == ModelEditorDomains.SiteEnergyEntry);
+                        candidate.Code == ParameterizationDiagnosticCodes.InvalidEnergy
+                        && candidate.Diagnostic.Path?.Domain == ModelEditorDomains.Parameterization);
                     await item.NavigateCommand.ExecuteAsync(null);
                     HeadlessSession.Pump(window);
 
@@ -156,15 +164,16 @@ public sealed class SiteEnergyNavigationTests
         var entry = await ProjectFixtures.LoadCeriaAsync();
         var oSite = entry.Project.Structure.Sites.Single(site => site.Name == "O");
         var oxygen = entry.Project.Particles.Single(particle => particle.Name == "O2-").Id;
+        var template = Assert.Single(entry.Project.Parameterizations);
         var invalid = entry.Project with
         {
-            Model = entry.Project.Model with
-            {
-                SiteEnergies =
-                [
-                    new SiteEnergySet(oSite.Id, [new SiteEnergyEntry(oxygen, new EnergyEv(101))]),
-                ],
-            },
+            Parameterizations =
+            [
+                template with
+                {
+                    SiteEnergies = [new SiteEnergyValue(oSite.Id, oxygen, new EnergyEv(101))],
+                },
+            ],
         };
         var session = ProjectSession.CreateStandalone(invalid, entry.Path, isReadOnly: true);
         using var editor = new EnergySiteEnergiesEditorViewModel(
@@ -175,9 +184,9 @@ public sealed class SiteEnergyNavigationTests
 
         Assert.True(editor.TryNavigate(
             new ModelPath(
-                ModelEditorDomains.SiteEnergyEntry,
-                oSite.Id.Value,
-                $"entry:{oxygen.Value:D}"),
+                ModelEditorDomains.Parameterization,
+                template.Id.Value,
+                $"siteEnergies/{oSite.Id.Value:D}/{oxygen.Value:D}/energyEv"),
             NavigationIntent.FocusProperty));
 
         Assert.Equal(oSite.Id.Value, editor.Matrix.SelectedSiteId);
@@ -199,18 +208,35 @@ public sealed class SiteEnergyNavigationTests
             new RecordingClipboardService(),
             new FakeStorageService());
         var oSite = entry.Project.Structure.Sites.Single(site => site.Name == "O");
+        var oxygen = entry.Project.Particles.Single(particle => particle.Name == "O2-").Id;
+        var template = Assert.Single(entry.Project.Parameterizations);
+        var initialSite = editor.Matrix.SelectedSiteId;
 
-        Assert.False(editor.TryNavigate(
-            new ModelPath(ModelEditorDomains.SiteEnergySet, Guid.NewGuid()),
-            NavigationIntent.SelectObject));
         Assert.True(editor.TryNavigate(
-            new ModelPath(ModelEditorDomains.SiteEnergyEntry, oSite.Id.Value, "entry:not-a-guid"),
+            new ModelPath(ModelEditorDomains.Parameterization, Guid.NewGuid()),
+            NavigationIntent.SelectObject));
+        Assert.Equal(template.Id, editor.SelectedTemplate!.Id);
+        Assert.Equal(initialSite, editor.Matrix.SelectedSiteId);
+        Assert.True(editor.TryNavigate(
+            new ModelPath(
+                ModelEditorDomains.Parameterization,
+                template.Id.Value,
+                "siteEnergies/not-a-guid"),
             NavigationIntent.FocusProperty));
+        Assert.Equal(initialSite, editor.Matrix.SelectedSiteId);
+        Assert.True(editor.TryNavigate(
+            new ModelPath(
+                ModelEditorDomains.Parameterization,
+                Guid.NewGuid(),
+                $"siteEnergies/{oSite.Id.Value:D}/{oxygen.Value:D}/energyEv"),
+            NavigationIntent.FocusProperty));
+        Assert.Equal(template.Id, editor.SelectedTemplate!.Id);
         Assert.Equal(oSite.Id.Value, editor.Matrix.SelectedSiteId);
+        Assert.Equal(oxygen, editor.Matrix.ActiveParticleId);
     }
 
     [Fact]
-    public Task VoidSetCardLinksToParticleSets() =>
+    public Task ForbiddenEntryRepairOpensParameterizationSiteEnergyEditor() =>
         HeadlessSession.DispatchAsync(
             async () =>
             {
@@ -224,17 +250,21 @@ public sealed class SiteEnergyNavigationTests
                     var shell = Assert.IsType<ShellViewModel>(window.DataContext);
                     var entry = await ProjectFixtures.LoadCeriaAsync();
                     var oSite = entry.Project.Structure.Sites.Single(site => site.Name == "O");
-                    var set = entry.Project.Model.ParticleSets.First(candidate => candidate.Id == oSite.ParticleSetId);
+                    var cerium = entry.Project.Particles.Single(particle => particle.Name == "Ce4+").Id;
+                    var template = Assert.Single(entry.Project.Parameterizations);
                     var invalid = entry.Project with
                     {
-                        Model = entry.Project.Model with
-                        {
-                            ParticleSets =
-                            [
-                                .. entry.Project.Model.ParticleSets.Where(candidate => candidate.Id != set.Id),
-                                set with { ParticleIds = [.. set.ParticleIds, ParticleId.Void] },
-                            ],
-                        },
+                        Parameterizations =
+                        [
+                            template with
+                            {
+                                SiteEnergies =
+                                [
+                                    .. template.SiteEnergies,
+                                    new SiteEnergyValue(oSite.Id, cerium, new EnergyEv(0.3)),
+                                ],
+                            },
+                        ],
                     };
                     var session = ProjectSession.CreateStandalone(invalid, entry.Path);
                     var projectEntry = new ProjectWorkspaceEntry(session);
@@ -248,16 +278,21 @@ public sealed class SiteEnergyNavigationTests
                     editor.NavigationRequested += async (_, path) =>
                         await shell.Navigation.NavigateToAsync(path, NavigationIntent.SelectObject);
 
-                    var voidEntry = Assert.Single(
+                    var forbidden = Assert.Single(
                         editor.Matrix.InvalidEntries,
-                        item => item.Entry.Kind == SiteEnergyInvalidKind.VoidSet);
-                    Assert.Equal("particleSet", voidEntry.RepairPath!.Domain);
-                    Assert.Equal(set.Id.Value, voidEntry.RepairPath.ObjectId);
-                    voidEntry.OpenRepairCommand.Execute(null);
+                        item => item.Entry.Kind == SiteEnergyInvalidKind.Forbidden);
+                    Assert.Equal("parameterization", forbidden.RepairPath!.Domain);
+                    Assert.Equal(template.Id.Value, forbidden.RepairPath.ObjectId);
+                    forbidden.OpenRepairCommand.Execute(null);
                     HeadlessSession.Pump(window);
 
-                    var document = Assert.IsType<ModelEditorDocumentViewModel>(shell.Documents.ActiveDocument);
-                    Assert.IsType<ParticleSetsEditorViewModel>(document.Editor);
+                    var document = Assert.IsType<EnergySiteEnergiesEditorDocumentViewModel>(
+                        shell.Documents.ActiveDocument);
+                    Assert.Equal(template.Id, document.SiteEnergies.SelectedTemplate!.Id);
+                    Assert.Equal(oSite.Id.Value, document.SiteEnergies.Matrix.SelectedSiteId);
+                    Assert.Contains(
+                        document.SiteEnergies.Matrix.InvalidEntries,
+                        item => item.Entry.Kind == SiteEnergyInvalidKind.Forbidden);
                 }
                 finally
                 {

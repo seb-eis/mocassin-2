@@ -30,8 +30,8 @@ internal sealed partial class DopingEditorViewModel : ModelEditorViewModel<Dopin
     [
         new("Priority", ModelColumnWidth.Fixed(70d), SortKind: ModelSortKind.Number, IsSortable: false),
         new("Name", ModelColumnWidth.Star(1.8d), IsSortable: false),
-        new("Primary exchange", ModelColumnWidth.Star(1.5d), IsSortable: false),
-        new("Dependent exchange", ModelColumnWidth.Star(1.5d), IsSortable: false),
+        new("Primary", ModelColumnWidth.Star(1.5d), IsSortable: false, AccessibleHeader: "Primary exchange"),
+        new("Dependent", ModelColumnWidth.Star(1.5d), IsSortable: false, AccessibleHeader: "Dependent exchange"),
         new("Compensation", ModelColumnWidth.Fixed(100d), IsSortable: false),
         new("Usage", ModelColumnWidth.Fixed(70d), SortKind: ModelSortKind.Number, IsSortable: false),
         new("Status", ModelColumnWidth.Fixed(85d), IsSortable: false),
@@ -101,6 +101,14 @@ internal sealed partial class DopingEditorViewModel : ModelEditorViewModel<Dopin
 
     /// <summary>Gets the command that moves the selected doping down one priority.</summary>
     public IRelayCommand MoveDownCommand { get; }
+
+    /// <inheritdoc />
+    public override IReadOnlyList<EditableListAction> ListActions =>
+    [
+        .. base.ListActions,
+        new("moveUp", "Move up", MoveUpCommand, true, "Move the selected doping up one priority."),
+        new("moveDown", "Move down", MoveDownCommand, true, "Move the selected doping down one priority."),
+    ];
 
     /// <inheritdoc />
     protected override ImmutableArray<Doping> GetModels(ProjectModel project) =>

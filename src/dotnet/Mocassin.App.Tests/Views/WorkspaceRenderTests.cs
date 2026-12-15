@@ -58,7 +58,7 @@ public sealed class WorkspaceRenderTests
 
                     var entry = await ProjectFixtures.LoadCeriaAsync();
                     shell.Workspace.Add(entry);
-                    Assert.Equal(6, shell.Explorer.Nodes.Count);
+                    Assert.Equal(7, shell.Explorer.Nodes.Count);
 
                     await shell.Navigation.NavigateToAsync(
                         new ModelPath("project", entry.Id, "overview"),

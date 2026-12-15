@@ -17,6 +17,7 @@
                     Classes="compact"
                     Command="{Binding CloseCommand}"
                     automation:AutomationProperties.Name="Close notification"
+                     automation:AutomationProperties.HelpText="Dismiss this notification."
                     Margin="8,0,0,0" />
           </Grid>
         </Border>

@@ -66,7 +66,7 @@ public static class ParameterizationDiagnosticCatalog
             DiagnosticSeverity.Warning,
             "Step 09 — parameterization templates",
             "A site-energy value targets an unknown or forbidden site/particle",
-            "Correct the site/particle key or remove the site-energy override.",
+            "Correct the site/particle key or remove the site-energy entry.",
             "#prm008"),
         new(
             ParameterizationDiagnosticCodes.RebaseReport,

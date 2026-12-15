@@ -441,13 +441,6 @@ internal sealed class ModelUsageIndex
                 EnergyEntry(cluster.Name, "Cluster centre site"));
         }
 
-        foreach (var siteEnergies in project.SiteEnergies)
-        {
-            Add(
-                ModelObjectRef.CellSite(siteEnergies.SiteId),
-                EnergyEntry("Site energies", "Site-energy set"));
-        }
-
         foreach (var template in project.Parameterizations)
         {
             foreach (var group in template.GroupSets)
@@ -463,15 +456,15 @@ internal sealed class ModelUsageIndex
                         IsNavigable: false));
             }
 
-            foreach (var siteOverride in template.SiteEnergyOverrides)
+            foreach (var siteEnergy in template.SiteEnergies)
             {
                 Add(
-                    ModelObjectRef.SiteEnergySet(siteOverride.SiteId),
+                    ModelObjectRef.CellSite(siteEnergy.SiteId),
                     new ModelUsageEntry(
                         ModelObjectRef.ParameterizationTemplate(template.Id),
                         ModelUsageKind.ParameterizationTemplate,
                         template.Name,
-                        "Parameterization template (site-energy override)",
+                        "Parameterization template (site energies)",
                         IsBlocking: false,
                         IsNavigable: false));
             }

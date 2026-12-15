@@ -278,16 +278,16 @@ the persisted DTO.
   quality metrics.
 - `ParameterizationService.Apply` rejects a model-signature mismatch (`PRM001`), maps template values to dense
   compiled tables, defaults missing pair/group values to `0 eV`, missing frequencies to the compiled `1e13 Hz`,
-  and missing site overrides to the authored `model.siteEnergies` background. It quantizes to 12 decimals
-  before storage and signing and returns a build-time `ParameterizedModel`.
-- The site-energy background is **not** part of `CompiledModel`; spec-09 resolves it per
-  `[position][particle]`, applies overrides, and spec-11 persists it as `energy.defect_background`. Spec-15
-  consumes that table unchanged.
+  and missing site-energy entries to `0 eV` (the implicit default applies all-zero site energies). It quantizes
+  to 12 decimals before storage and signing and returns a build-time `ParameterizedModel`.
+- The dense site-energy background is **not** part of `CompiledModel`; spec-09 resolves the selected
+  template's sparse `(siteId, particleId)` entries onto every owned `[position][particle]` slot, and spec-11
+  persists it as `energy.defect_background`. Spec-15 consumes that table unchanged.
 - Structural `PRM` checks run in Core `ProjectValidator`; compiled-bound checks run in
   `ParameterizationService.Validate`, which spec-12 calls after compilation. Spec-09 adds no
   `IValidationStage` because `ValidationContext` has no compiled model and compiling inside validation would
   duplicate spec-12. There is no `mocassin parameterize` command.
-- Diff/rebase is explicit. `Diff` classifies every pair, group, kinetic-rule, and site-override slot as
+- Diff/rebase is explicit. `Diff` classifies every pair, group, kinetic-rule, and site-energy slot as
   `Matched`, `Added`, or `Removed` by stable identity and reports related geometry changes as display-only
   information. `KeepMatching` copies only exact stable IDs; `NearestGeometry` copies only unique, reported
   **pair** descriptor matches (it is pair-only); `Reset` copies nothing. Values are never silently reused
@@ -306,7 +306,7 @@ the persisted DTO.
    `NearestGeometry` is opt-in for a pair geometry change and copies only a unique candidate with the same
    unordered site pair, chiral flag, stability kind, particle pair, and a distance bucket within
    `NearestDistanceToleranceFm`. Ambiguous candidates copy nothing and are counted. Groups, kinetic rules, and
-   site overrides require exact IDs; a changed group identity defaults rather than copying.
+   site energies require exact IDs; a changed group identity defaults rather than copying.
 4. Review `ParameterizationRebaseReport` before committing the returned template. `DescriptorMatchDetails`
    lists every nearest copy with its source/target buckets; `CopiedValues` equals exact matches plus
    `DescriptorMatches`. A changed chiral link has no exact ID and is excluded from nearest copying, so the old
@@ -389,16 +389,18 @@ ParameterizedModel.Signature
 - Keys include catalog version/SHA-256, symmetry contract version, and stage-specific content hashes. The cheap
   resolve stage always runs and is not keyed by the whole-model hash. Pair/cluster work keys on energy +
   structure hashes; rules key on the active-transition-set hash + transition closures + structure; encoding
-  keys on rules + simulations + energy links; indexing includes the energy and simulation hashes and rebuilds
-  for site-energy or runtime-only edits; signing uses the canonical projection and excludes energy values and
-  runtime settings.
+  keys on the canonical model hash (`ProjectHasher.Compute`, excluding parameterization/job/build templates,
+  view settings, and metadata); indexing includes the energy and simulation hashes and rebuilds for runtime-only
+  edits; signing uses the canonical projection and excludes energy values and runtime settings.
   `ProjectHasher.ComputeSimulationSelection` hashes the referenced simulation transition set so adding/removing
-  a reference invalidates rules.
+  a reference invalidates rules; template site-energy edits reuse structure, rules, encoding, and signing.
 - Editing structure invalidates everything; editing energy rebuilds environments/pairs/clusters/encoding/indexing
-  and reuses structure and rules, while site-energy-only edits reuse signing because values are excluded;
-  editing transitions rebuilds rules/encoding but reuses geometry; changing a simulation's active-transition
-  set rebuilds rules/encoding, while changing runtime settings rebuilds the encoding defaults and the indexed
-  runtime snapshot but not the signature. Tests use a recording cache to prove the graph.
+  and reuses structure and rules. Editing a parameterization template's site energies reuses the cached
+  structure, rules, encoding, and signing stages because encoding keys on the canonical model hash and signing
+  excludes energy values; the non-cached energy stages recompute identical compiled tables. Editing transitions
+  rebuilds rules/encoding but reuses geometry; changing a simulation's active-transition set rebuilds
+  rules/encoding, while changing runtime settings rebuilds the encoding defaults and the indexed runtime
+  snapshot but not the signature. Tests use a recording cache to prove the graph.
 - Output order is fixed independently of parallelism, cache insertion, or hash iteration. No parallel
   floating-point reductions. All projected floating-point values are quantized with
   round-half-away-from-zero on the binary64 product before persistence/signing.

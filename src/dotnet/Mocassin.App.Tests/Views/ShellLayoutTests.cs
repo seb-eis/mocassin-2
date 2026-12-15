@@ -231,7 +231,7 @@ public sealed class ShellLayoutTests
             });
 
     [Fact]
-    public Task TheProjectsTreeFillsTheStarRowAndTheButtonIsPinned() =>
+    public Task TheProjectsTreeFillsTheStarRowWithoutTheOpenButton() =>
         HeadlessSession.DispatchAsync(
             () =>
             {
@@ -246,15 +246,13 @@ public sealed class ShellLayoutTests
                     var tree = window.GetVisualDescendants()
                         .OfType<TreeView>()
                         .Single(control => AutomationProperties.GetName(control) == "Project explorer");
-                    var button = window.GetVisualDescendants()
-                        .OfType<Button>()
-                        .Single(control => AutomationProperties.GetName(control) == "Open selected project node");
+                    Assert.DoesNotContain(
+                        window.GetVisualDescendants().OfType<Button>(),
+                        control => AutomationProperties.GetName(control) == "Open selected project node");
                     var grid = Assert.IsType<Grid>(tree.Parent);
-                    Assert.Equal(5, grid.RowDefinitions.Count);
+                    Assert.Equal(4, grid.RowDefinitions.Count);
                     Assert.True(grid.RowDefinitions[3].Height.IsStar);
-                    Assert.True(grid.RowDefinitions[4].Height.IsAuto);
                     Assert.Equal(3, Grid.GetRow(tree));
-                    Assert.Equal(4, Grid.GetRow(button));
                     Assert.Single(grid.RowDefinitions, row => row.Height.IsStar);
                 }
                 finally

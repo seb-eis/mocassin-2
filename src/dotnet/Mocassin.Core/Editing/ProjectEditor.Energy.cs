@@ -221,81 +221,6 @@ public sealed partial class ProjectEditor
     }
 
     /// <summary>
-    /// Sets the sparse site-energy entries of one reference site.
-    /// </summary>
-    /// <param name="project">The current project.</param>
-    /// <param name="siteEnergies">The replacement site-energy set.</param>
-    /// <returns>The edit result.</returns>
-    public ProjectEditResult SetSiteEnergies(ProjectModel project, SiteEnergySet siteEnergies)
-    {
-        ArgumentNullException.ThrowIfNull(project);
-        ArgumentNullException.ThrowIfNull(siteEnergies);
-        if (!Contains(project.Model.Structure.Sites, site => site.Id == siteEnergies.SiteId))
-        {
-            return Unknown(
-                project,
-                "cellSite",
-                siteEnergies.SiteId.Value,
-                $"Cell site '{siteEnergies.SiteId:D}' does not exist.");
-        }
-
-        return Apply(project, "Set site energies", current =>
-        {
-            var model = current.Model;
-            return TryReplace(
-                model.SiteEnergies,
-                candidate => candidate.SiteId == siteEnergies.SiteId,
-                siteEnergies,
-                out var sets)
-                ? current with { Model = model with { SiteEnergies = sets } }
-                : current with
-                {
-                    Model = model with { SiteEnergies = Append(model.SiteEnergies, siteEnergies) },
-                };
-        });
-    }
-
-    /// <summary>
-    /// Replaces the complete sparse site-energy table.
-    /// </summary>
-    /// <param name="project">The current project.</param>
-    /// <param name="siteEnergies">The replacement canonical sets; empty means no authored site energies.</param>
-    /// <returns>The edit result.</returns>
-    public ProjectEditResult ReplaceSiteEnergies(
-        ProjectModel project,
-        ImmutableArray<SiteEnergySet> siteEnergies)
-    {
-        ArgumentNullException.ThrowIfNull(project);
-        return Apply(project, "Replace site energies", current => current with
-        {
-            Model = current.Model with
-            {
-                SiteEnergies = siteEnergies.IsDefault ? [] : siteEnergies,
-            },
-        });
-    }
-
-    /// <summary>
-    /// Clears all site energies of one reference site.
-    /// </summary>
-    /// <param name="project">The current project.</param>
-    /// <param name="siteId">The reference-site identifier.</param>
-    /// <returns>The edit result.</returns>
-    public ProjectEditResult ClearSiteEnergies(ProjectModel project, CellSiteId siteId)
-    {
-        ArgumentNullException.ThrowIfNull(project);
-        return Apply(project, "Clear site energies", current => current with
-        {
-            Model = current.Model with
-            {
-                SiteEnergies = RemoveWhere(
-                    current.Model.SiteEnergies,
-                    candidate => candidate.SiteId == siteId),
-            },
-        });
-    }
-
-    /// <summary>
     /// Removes one cell site together with every energy object that names it.
     /// </summary>
     /// <param name="project">The current project.</param>
@@ -372,16 +297,12 @@ public sealed partial class ProjectEditor
         var clusters = (model.Clusters.IsDefault ? [] : model.Clusters)
             .Where(cluster => cluster.CenterSiteId != siteId)
             .ToImmutableArray();
-        var siteEnergies = (model.SiteEnergies.IsDefault ? [] : model.SiteEnergies)
-            .Where(siteEnergySet => siteEnergySet.SiteId != siteId)
-            .ToImmutableArray();
 
         return model with
         {
             StableEnvironment = stable with { Filters = stableFilters },
             UnstableEnvironments = unstable,
             Clusters = clusters,
-            SiteEnergies = siteEnergies,
         };
     }
 
@@ -416,18 +337,12 @@ public sealed partial class ProjectEditor
                 ? cluster with { CenterSiteId = newId }
                 : cluster)
             .ToImmutableArray();
-        var siteEnergies = (model.SiteEnergies.IsDefault ? [] : model.SiteEnergies)
-            .Select(siteEnergySet => siteEnergySet.SiteId == oldId
-                ? siteEnergySet with { SiteId = newId }
-                : siteEnergySet)
-            .ToImmutableArray();
 
         return model with
         {
             StableEnvironment = stable with { Filters = stableFilters },
             UnstableEnvironments = unstable,
             Clusters = clusters,
-            SiteEnergies = siteEnergies,
         };
     }
 }

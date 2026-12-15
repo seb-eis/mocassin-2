@@ -25,6 +25,17 @@ internal sealed class AvaloniaThemeApplier : IThemeApplier
     private static ResourceDictionary? compactDensity;
 
     /// <inheritdoc />
+    public ThemeSelection ResolveEffectiveTheme(ThemeSelection selection) =>
+        selection switch
+        {
+            ThemeSelection.Light => ThemeSelection.Light,
+            ThemeSelection.Dark => ThemeSelection.Dark,
+            _ => Application.Current?.ActualThemeVariant == ThemeVariant.Dark
+                ? ThemeSelection.Dark
+                : ThemeSelection.Light,
+        };
+
+    /// <inheritdoc />
     public void Apply(AppSettings settings)
     {
         var application = Application.Current;

@@ -1,5 +1,20 @@
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:automation="using:Avalonia.Automation"
+        xmlns:styles="using:Mocassin.App.Views.Styles"
+        xmlns:platform="using:Mocassin.App.Views.Platform">
+  <Styles.Resources>
+    <styles:NonEmptyHelpTextConverter x:Key="NonEmptyHelpTextConverter" />
+  </Styles.Resources>
+
+  <!--
+    One explanation source: accessible HelpText is mirrored to the tooltip. HelpToolTip suppresses null, empty, and
+    whitespace help text so cleared help never creates a blank tooltip. Local ToolTip.Tip values still win.
+  -->
+  <Style Selector=":is(Control)">
+    <Setter Property="platform:HelpToolTip.Auto" Value="True" />
+  </Style>
+
   <Style Selector="TextBlock">
     <Setter Property="FontSize" Value="{DynamicResource Mocassin.BodyFontSize}" />
     <Setter Property="LineHeight" Value="{DynamicResource Mocassin.BodyLineHeight}" />
@@ -12,6 +27,13 @@
   <Style Selector="TextBlock.strong">
     <Setter Property="Foreground" Value="{DynamicResource Mocassin.ForegroundStrongBrush}" />
     <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="TextBlock.heading">
+    <Setter Property="FontSize" Value="{DynamicResource Mocassin.TitleFontSize}" />
+    <Setter Property="LineHeight" Value="{DynamicResource Mocassin.TitleLineHeight}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource Mocassin.ForegroundStrongBrush}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
   </Style>
 
   <Style Selector="Button">
@@ -58,6 +80,11 @@
     <Setter Property="MinHeight" Value="{DynamicResource Mocassin.ControlMinHeight}" />
     <Setter Property="CornerRadius" Value="{DynamicResource Mocassin.RadiusControl}" />
     <Setter Property="BorderThickness" Value="{DynamicResource Mocassin.ControlBorderThickness}" />
+  </Style>
+  <Style Selector="ListBox">
+    <Setter Property="Background" Value="{DynamicResource Mocassin.InsetBackground}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Mocassin.BorderBrush}" />
+    <Setter Property="BorderThickness" Value="{DynamicResource Mocassin.BorderThickness}" />
   </Style>
   <Style Selector="ListBoxItem">
     <Setter Property="Padding" Value="{DynamicResource Mocassin.ItemPadding}" />

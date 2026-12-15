@@ -73,6 +73,37 @@ real document opens. The application `ViewLocator` claims only classes named `*V
 assembly and maps them to the matching view; enums, settings records, and other model objects keep their ordinary
 content rendering.
 
+Project-scoped documents derive from `ProjectDocumentViewModel`. The base owns one subscription to the project
+edit coordinator and raises `IsDirty` for every `ProjectChanged` kind, including `Saved` and `Replaced`, so every
+open project tab clears or shows its `*` marker together. `ProjectJsonViewModel` still skips canonical JSON
+regeneration on `Saved`, but the base still notifies the dirty marker. `ShellProjectOperations.ApplyResultAsync`
+navigates to the Overview only for create/open/reload/recover outcomes; `Saved` and `Activated` leave the active
+document and focus unchanged, so `Ctrl+S` has no navigation side effect.
+
+The document tab strip supports pointer-driven internal reordering. A left-button drag past a 4 px threshold
+captures the pointer, shows a 2 px `Mocassin.FocusBrush` insertion marker, and drops through
+`DocumentCollectionViewModel.MoveToInsertion`; release outside the strip, `Escape`, or capture loss cancels. The
+dragged document remains active. No OS drag-out format is introduced, and keyboard tab reordering is a recorded
+follow-up.
+
+Explorer nodes expose a required icon key, a help text, and their children. All collapsible nodes start expanded
+through an explorer-scoped style; a user collapse writes the container's local expanded value. `ModelEditorDescriptor`
+supplies the shared description and icon key for each editor node and document tab, so the mapping stays one
+source. Document and project icons use the vendored Phosphor subset and provenance table; the `Missing` resource is
+an unresolved-key marker, not an icon key.
+
+The inspector composes two independent sections: help for the selected explorer node (label, `HelpText`, and an
+open hint when it has a navigation path) and the active document's `IInspectorContributor` summary. Selecting an
+explorer node updates the inspector without opening a document; the existing neutral empty state remains when
+both sections are absent.
+
+`ProjectJsonView` uses the first-party `JsonCodeView` (`ScrollViewer` with both-axis `Auto` scrollbars and a
+focusable no-wrap `SelectableTextBlock`) plus `JsonSyntaxTokenizer` for lexical presentation and `JsonTextSearch`
+for ordinal-ignore-case matches. Search, next/previous/clear, match highlighting, `Copy JSON`, and `Save a copy…`
+implement spec 23A; save-a-copy writes through the `IStorageService` text-file boundary and never writes or parses
+the project file. Syntax and match colours use existing `Mocassin.*` roles with dynamic resources, so theme and
+high-contrast switches update live.
+
 ## Interaction contract
 
 Panel proportions, overlay focus, and the `Enter`/`Escape` mapping are normative in
@@ -107,9 +138,16 @@ projection, and its detail editors.
   two halves bind the same form view models, so no logic or binding is duplicated.
 - **Table and column policy.** `ModelTableSurface` is a composition of a header `Grid`, a virtualized `ListBox`,
   and the `scroll-gutter-right` class — not a `TemplatedControl`. One `ModelColumn` list feeds both the header and
-  every row, so columns cannot drift; `ModelColumnWidth` maps to a grid length in the view. Sorting is typed
-  (`ModelSortKind.Text`/`Number`/`Id`) over `ModelTableCell.SortKey`, never over formatted text. Search and the
-  severity filter run app-side over the projection and announce the match count.
+  every row, so columns cannot drift; `ModelColumnWidth` maps to a grid length in the view. `ModelColumn` also
+  carries an optional `AccessibleHeader` (defaulting to `Header`) so a shortened visible header keeps its full
+  accessible name. Header text ellipsises in a star column while the sort indicator stays in an always-visible
+  Auto column. Sorting is typed (`ModelSortKind.Text`/`Number`/`Id`) over `ModelTableCell.SortKey`, never over
+  formatted text. Search and the severity filter run app-side over the projection and announce the match count.
+- **Site P1 preview.** `CellSiteProjectionControl` in `Editors/Sites` renders the deterministic
+  `SiteProjection` points on a `Canvas`, marks the selected site's orbit with larger accent points (with an
+  out-of-range guard for a new site whose candidate preview is unavailable), and updates its plane/point help
+  text. `CellSiteDetailViewModel` derives `IsSelectedOrbit` and `ProjectionHelpText`; the orbit and
+  whole-structure lists remain the text equivalent.
 - **Focus and keyboard.** The selection surface is exactly one tab stop: row containers are not tab stops and the
   list uses one-shot tab navigation, with a deterministic tunnel `Tab` handler that moves focus to the detail
   pane's first actionable field after `Home`/`End`. `Enter` and double-click activate the detail; arrows keep the
@@ -140,9 +178,10 @@ projection, and its detail editors.
   back through the shared state, so Reset Layout and Apply reach every open editor.
 - **Services.** `AddMocassinModelEditors` registers `IStructurePreviewService`, `IStructureValidator`,
   `ITransitionPreviewService`, `TransitionPathValidator`, `TransitionRulePreviewService`, and the app-internal
-  `ITransitionRulePreviewSource` as singletons, the editor factories, three navigation target providers, three
-  explorer node providers, and three Model-menu command registrars. `AppHost` registers every
-  `ModelEditorCommandRegistrar` it resolves, so the 24A, 24B, and 25B1 command sets do not replace each other.
+  `ITransitionRulePreviewSource` as singletons, the editor factories, five navigation target providers, five
+  explorer node providers, and five Model-menu command registrars. `AppHost` registers every
+  `ModelEditorCommandRegistrar` it resolves, so the 24A, 24B, 25A, 25B1, and parameterization command sets do not
+  replace each other.
   `Mocassin.App.ViewModels` gains a direct `Mocassin.Symmetry` project reference; the editor consumes spec-02
   services and never re-derives exact symmetry or a resolved path.
 
@@ -156,6 +195,10 @@ KMC-transition, and MMC-transition documents. The descriptor lists are disjoint:
 - `ModelEditorDomains.AllTransitions`: the implemented 24B descriptors (`stateChange`, `stateChangeGroup`,
   `chain`, `kineticTransition`, `metropolisTransition`), claimed by the `Transitions` explorer root and its own
   navigation provider/registrar.
+- `ModelEditorDomains.AllEnergy`: the 25A environment descriptors, claimed by the `Energy` explorer root and the
+  energy navigation provider/registrar.
+- `ModelEditorDomains.AllParameterizations`: the slice-1 `parameterization` site-energy descriptor, claimed by the
+  `Parameterizations` explorer root and its own navigation provider/registrar.
 - `ModelEditorDomains.All`: the concatenation, used only by `Find(domain)` lookups; no provider claims it, so
   `NavigationService.ValidateProviders` never sees a duplicate domain.
 
@@ -184,6 +227,10 @@ KMC-transition, and MMC-transition documents. The descriptor lists are disjoint:
   `Table` automation role through a custom peer and is not a focus stop. The 25A3 site-energy editor installs an
   `IMatrixEditHandler`; its editable branch adds the roving active cell, one tab stop, the single cell editor,
   keyboard/clipboard, and accessible cell names. The preview branch adds no selection, sorting, or editing.
+  `MatrixControl` and the other code-behind controls (`EnergyRingDiagramControl`, `ClusterMiniPreviewControl`,
+  `KineticPathProjectionControl`, `CellSiteProjectionControl`) resolve palette roles through `ThemeResource` with
+  the control's `ActualThemeVariant` and refresh on both `ActualThemeVariantChanged` and `ResourcesChanged`, so
+  light/dark and live high-contrast merged-dictionary switches update realized brushes and border thicknesses.
 - **KMC transitions.** The table shows name, chain, path length, advisory expanded count, stability summary,
   and reverse-link count. The detail restricts the chain to kinetic-compatible patterns, offers an optional
   same-kind reverse link (`TRN018`/`TRN027`), and edits the ordered reference path: three expression fields or
@@ -237,21 +284,30 @@ master-detail document otherwise. The structure document and the stable-environm
   filtered status, a deterministic 2D mini preview, raw/unique permutation counts, and informational
   parameterization-template usage. The add form is uncommitted until Apply; the Core cluster rules and the
   Symmetry geometry validator gate the commit.
-- **Site energies** (`model.energySiteEnergies`) is a form document over `CellSite`. The shared
-  `MatrixViewModel`/`MatrixControl` gains the optional `IMatrixEditHandler`; the 24B previews keep the read-only
-  branch. The form pages 50 sites, filters by name/stability/non-zero, uses the matrix row header as the site
-  selection, and shows the invalid-entry card. A cell commit is a local `SetSiteEnergies` operation inside a
+- **Site energies** (`parameterization` domain, document kind `parameterization.siteEnergies`) is a form
+  document over `CellSite` that edits the selected parameterization template's `SiteEnergies`. Because the full
+  spec-26 workspace is not implemented in slice 1, the form hosts a minimal template picker over
+  `project.Parameterizations` and a **Create template** action backed by
+  `ParameterizationTemplateCreationService` that adds a factory template in one undo entry; a project with no
+  template shows the guided empty state and disables editing. The shared `MatrixViewModel`/`MatrixControl`
+  gains the optional `IMatrixEditHandler`; the 24B previews keep the read-only branch. The form pages 50 sites,
+  filters by name/stability/non-zero, uses the matrix row header as the site selection, and shows the
+  invalid-entry card. A cell commit is a local `UpdateParameterizationTemplate` operation inside a
   `PendingLocalCellCommit`; `ModelEditorViewModel.ShouldReload` returns false for that one `Edited` event,
-  `RefreshOptions` calls `UpdateCell`, and the page does not rebuild. Row/column zero, TSV paste, and CSV import
-  use one `ReplaceSiteEnergies` and one undo entry; while the invalid card is non-empty every matrix edit and
-  export is gated and the single remove-all action builds the repaired table. CSV is the positional
-  `siteId,siteName,<particle names>` full snapshot; a void-set card row links to the Particle sets document.
-  Navigation handles `siteEnergySet` and the exact `siteEnergyEntry` `entry:<particleGuid>` property; Problems
-  uses the property-aware `FocusProperty` intent. Template overrides are attributed to `SiteEnergySet(siteId)`.
+  `RefreshOptions` updates the cell, and the page does not rebuild. Row/column zero, TSV paste, and CSV import
+  replace only the selected template's `SiteEnergies` in one undo entry; while the invalid card is non-empty
+  every matrix edit and export is gated and the single remove-all action rewrites the valid subset. CSV is the
+  positional `siteId,siteName,<particle names>` full snapshot; invalid entries map to `PRM004`/`PRM008`/`PRM014`
+  and retired duplicate-set/void-set rows are omitted. Navigation handles
+  `parameterization/{templateId}/siteEnergies/{siteId}/{particleId}/energyEv`; Problems uses the
+  property-aware `FocusProperty` intent, selects the template/site/particle, and focuses the matrix cell.
+  Template site-energy usage is attributed to the referenced `CellSite` as advisory/non-blocking
+  `ParameterizationTemplate` usage.
 - **Form navigation.** `ModelEditorViewModel.TryNavigate` is virtual; the document delegates to it. The form
   resolves `stableEnvironment` properties, `interactionFilter` rows, and site-energy row/cell paths without a table
   row. The energy navigation provider maps `interactionFilter` to the stable or unstable document by the filter's
-  centre site, maps `cluster` to the cluster document, and maps both site-energy domains to the site-energy form.
+  centre site and maps `cluster` to the cluster document; the parameterization provider owns the site-energy
+  form.
 - **Geometry preview.** `IEnergyGeometryPreviewService`/`EnergyGeometryPreviewService` returns the unfiltered
   shell and cluster geometry from the shared `EnergyGeometryContext`, marks filter membership, and classifies
   duplicate/centre-equivalent/filtered/unresolved offsets through one shared classifier. The ring/mini-preview
@@ -330,8 +386,45 @@ object id returns `null` and the shell reports it. Transition usage entries use 
 `kineticTransition`/`metropolisTransition` domains, so a "Show usages" action from a particle or site resolves.
 
 Commands are explicit `ShellCommand` entries with a stable id, category, optional menu, framework-neutral
-gesture, and `ICommand`. The palette and cheat sheet read the same catalog. `Primary` maps to Control on
-Windows/Linux and Command on macOS.
+gesture, `PaletteLabel`, `Description`, and `ICommand`. `CommandCatalog.Add` rejects blank palette labels or
+descriptions. `PaletteLabel` is category-prefixed from the canonical `New`, `Open`, `Save`, `Close`, `Reload`,
+`Edit`, `Show`, `Toggle`, `Reset`, `Navigate`, `Theme`, and `Exit` set; the palette displays that label, searches
+label/title/description/id/category/gesture, and orders by label then title. Model-editor command descriptions and
+palette labels come from the descriptor (`Edit: <Title>`); `ShellMenuFactory` carries the top-level menu and
+command descriptions, and `MenuBuilder` sets them as `AutomationProperties.HelpText`, never as a separate local
+tooltip. The palette and cheat sheet read the same catalog. `Primary` maps to Control on Windows/Linux and Command
+on macOS.
+
+`view.toggleTheme` and `view.toggleHighContrast` are palette-only commands (no menu, no gesture). `ThemeToggle`
+is a pure policy; `System` resolves through `IThemeApplier.ResolveEffectiveTheme` (the Views implementation reads
+the live Avalonia theme variant). High contrast toggles the override without changing the light/dark selection;
+both commands persist through `ISettingsService.UpdateAsync`.
+
+Help text and tooltips have one source: `AutomationProperties.HelpText`. `HelpToolTip` mirrors non-empty help text
+to `ToolTip.Tip` through an application-wide style; null, empty, and whitespace help text produces no tooltip, and
+an explicit local `ToolTip.Tip` wins. The first coverage slice is the shell, overlays/dialogs, Welcome/Overview/
+JSON, settings, notifications, console/validation, explorer, document tabs, and shared editor chrome
+(`ModelEditorDocumentView`, `ModelTableSurface`, `MatrixControl`, `ReferencePicker`, `EnergyFilterTableView`, shared
+splitters, and generated list-action menus); domain detail-field help text is deferred until after Packages B/C and
+uses the same bridge.
+
+`ShellFailureReporter` owns the shell failure path: every failure writes the durable Application-console entry
+and a transient `NotificationRequest` with Error for `SaveFailed`/`InvalidContent`/`TooLarge`/`Io` and Warning
+otherwise. It covers `--project` startup failures, open/create/save/reload/recovery failures, session-restore
+missing/failed-open/recover/activate paths, and exit save/close failures; successful operations do not toast.
+
+Editable lists use `EditableListAction { Id, Label, Command, RequiresSelection, HelpText }` and ordered
+`ListActions` properties (with `SourceListActions` alongside `ListActions` for the two membership editors).
+Package B owns the visible action row/set and consumes the same ordered lists; `Show usages` remains toolbar-only
+and is not in `ListActions`. The canonical order is Add/Remove/Duplicate for main tables, `Add, Remove, Duplicate,
+Move up, Move down` for Dopings and cluster offsets, `Add, Remove, Move up, Move down` for chain positions,
+`Add, Insert, Remove, Derive, Refresh` for the KMC path, `Add to set` / `Add to group` for membership source lists
+with `Remove, Move up, Move down` for ordered members, and disabled Add/Remove/Duplicate for the Default building
+block. `EditableListContextMenu` renders those same actions on right-click: a clicked row is selected (preserving
+an existing multi-selection when that row is already selected, otherwise replacing it); empty-space right-click
+leaves the selection untouched and disables every `RequiresSelection` action; each generated item carries its
+`HelpText`. Read-only editors disable actions through `Command.CanExecute`. Cluster offset commands and handlers
+also guard `CanEditForm`.
 
 ## Project sessions
 
@@ -347,6 +440,10 @@ stamp, load diagnostics, and validation result. Services never prompt; the shell
 entry per committed field, and raises `ProjectChanged` (`Edited`, `Undo`, `Redo`, `Saved`, `Replaced`) and
 `EditRejected`. `ProjectDocument.MaxUndoDepth` defaults to unbounded (`0`) for the library; the GUI constructs
 its documents with 200. Metadata editing is one `Apply` per committed field, not per keystroke.
+
+Project-document dirty markers are owned by `ProjectDocumentViewModel`, which subscribes to the coordinator and
+raises `IsDirty` for every change kind including `Saved` and `Replaced`. `ProjectWorkspaceEntry` keeps the
+switcher dirty state, while tabs use the shared base.
 
 The Overview metadata form uses `ProjectPathRules` for the project name before applying the edit. A structural
 validation failure leaves the project, stacks, save point, and dirty state unchanged and shows the inline error;

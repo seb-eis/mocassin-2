@@ -11,7 +11,7 @@
   </UserControl.Styles>
 
   <StackPanel Spacing="8">
-    <TextBlock Text="Space-group details" FontWeight="SemiBold" FontSize="{DynamicResource Mocassin.TitleFontSize}" />
+    <TextBlock Text="Space-group details" Classes="heading" TextWrapping="Wrap" />
 
     <Border Background="{DynamicResource Mocassin.CardBackground}"
             BorderBrush="{DynamicResource Mocassin.BorderBrush}"
@@ -19,13 +19,13 @@
             CornerRadius="{DynamicResource Mocassin.RadiusCard}"
             Padding="10">
       <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="10">
-        <TextBlock Text="Operations" FontWeight="SemiBold" />
+        <TextBlock Text="Operations" FontWeight="SemiBold" TextWrapping="Wrap" />
         <TextBlock Grid.Column="1" Text="{Binding OperationCount}" />
-        <TextBlock Grid.Row="1" Text="General multiplicity" FontWeight="SemiBold" />
+        <TextBlock Grid.Row="1" Text="General multiplicity" FontWeight="SemiBold" TextWrapping="Wrap" />
         <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding GeneralMultiplicity}" />
-        <TextBlock Grid.Row="2" Text="Crystal system" FontWeight="SemiBold" />
+        <TextBlock Grid.Row="2" Text="Crystal system" FontWeight="SemiBold" TextWrapping="Wrap" />
         <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding CrystalSystemText}" TextWrapping="Wrap" />
-        <TextBlock Grid.Row="3" Text="Current" FontWeight="SemiBold" />
+        <TextBlock Grid.Row="3" Text="Current" FontWeight="SemiBold" TextWrapping="Wrap" />
         <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding CurrentSettingText}" TextWrapping="Wrap" />
       </Grid>
     </Border>
@@ -65,7 +65,7 @@
               <TextBlock Grid.Column="1"
                          Text="overlap"
                          IsVisible="{Binding HasOverlap}"
-                         Foreground="{DynamicResource Mocassin.ErrorForeground}" />
+                         Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap" />
             </Grid>
           </StackPanel>
         </DataTemplate>

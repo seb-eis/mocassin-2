@@ -61,7 +61,7 @@ public sealed class DocumentCollectionTests
         var entry = await ProjectFixtures.LoadCeriaAsync();
         var documents = new DocumentCollectionViewModel();
         var overview = new ProjectOverviewViewModel(entry, new RecordingClipboardService());
-        var json = new ProjectJsonViewModel(entry, new RecordingClipboardService());
+        var json = new ProjectJsonViewModel(entry, new RecordingClipboardService(), new FakeStorageService());
         documents.OpenOrActivate(overview);
         documents.OpenOrActivate(json);
 
@@ -77,7 +77,7 @@ public sealed class DocumentCollectionTests
         var entry = await ProjectFixtures.LoadCeriaAsync();
         var documents = new DocumentCollectionViewModel();
         documents.OpenOrActivate(new ProjectOverviewViewModel(entry, new RecordingClipboardService()));
-        documents.OpenOrActivate(new ProjectJsonViewModel(entry, new RecordingClipboardService()));
+        documents.OpenOrActivate(new ProjectJsonViewModel(entry, new RecordingClipboardService(), new FakeStorageService()));
 
         await documents.CloseAllAsync();
 
@@ -91,7 +91,7 @@ public sealed class DocumentCollectionTests
         var entry = await ProjectFixtures.LoadCeriaAsync();
         var documents = new DocumentCollectionViewModel();
         var overview = new ProjectOverviewViewModel(entry, new RecordingClipboardService());
-        var json = new ProjectJsonViewModel(entry, new RecordingClipboardService());
+        var json = new ProjectJsonViewModel(entry, new RecordingClipboardService(), new FakeStorageService());
         documents.OpenOrActivate(overview);
         documents.OpenOrActivate(json);
 

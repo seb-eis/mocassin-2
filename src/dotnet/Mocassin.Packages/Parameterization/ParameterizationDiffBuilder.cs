@@ -124,7 +124,7 @@ internal static class ParameterizationDiffBuilder
             var identity = Identity(entry.Key);
             if (entry.DescriptorAgrees)
             {
-                if (entry.Key.Kind == ParameterizationValueKind.SiteEnergyOverride)
+                if (entry.Key.Kind == ParameterizationValueKind.SiteEnergy)
                 {
                     matched[identity] = new ParameterizationMatchedValue(entry, entry);
                     continue;
@@ -569,7 +569,7 @@ internal static class ParameterizationDiffBuilder
         ParameterizationTemplate template,
         List<ParameterizationValueSlot> entries)
     {
-        if (template.SiteEnergyOverrides.IsDefault)
+        if (template.SiteEnergies.IsDefault)
         {
             return;
         }
@@ -580,7 +580,7 @@ internal static class ParameterizationDiffBuilder
             siteIndices[model.Structure.Sites[index].Id] = index;
         }
 
-        foreach (var entry in template.SiteEnergyOverrides)
+        foreach (var entry in template.SiteEnergies)
         {
             if (entry is null)
             {
@@ -591,7 +591,7 @@ internal static class ParameterizationDiffBuilder
                          model.Particles.TryGetIndex(entry.ParticleId, out var particleIndex) &&
                          Contains(CompiledModelContract.SiteMask(model.Structure, siteIndex), particleIndex);
             var key = new ParameterizationValueKey(
-                ParameterizationValueKind.SiteEnergyOverride,
+                ParameterizationValueKind.SiteEnergy,
                 null,
                 null,
                 null,
@@ -692,7 +692,7 @@ internal static class ParameterizationDiffBuilder
         descriptor ??
         key.Kind switch
         {
-            ParameterizationValueKind.SiteEnergyOverride =>
+            ParameterizationValueKind.SiteEnergy =>
                 $"{key.SiteId?.Value:D}/{key.ParticleId?.Value:D}",
             ParameterizationValueKind.RuleFrequency when key.TransitionId is not null =>
                 $"{key.TransitionKind} {key.TransitionId:D}",

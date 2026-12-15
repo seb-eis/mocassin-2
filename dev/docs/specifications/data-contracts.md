@@ -21,8 +21,9 @@ solver, and external tooling. Contracts are versioned and covered by golden and 
   - particle IDs in a particle set,
   - job collections/configurations.
 - All other arrays of identifiable objects are sorted by `id` when serialized, so identical models produce
-  byte-identical JSON. A section may define a more specific canonical key; for example, energy filters and
-  site-energy entries have no `id` and use the keys stated in §2.2 Energy.
+  byte-identical JSON. A section may define a more specific canonical key; for example, energy filters have no
+  `id` and use the keys stated in §2.2 Energy, and template site-energy entries use `(siteId, particleId)` as stated
+  in §2.3.
 - Compiled objects receive dense integer indices (`ParticleIndex`, `PositionIndex`, `JumpCollectionIndex`,
   `RuleIndex`) during compilation. These indices are **not** stable across model edits; they are valid only
   inside one compiled package and are recorded with the model signature.
@@ -102,7 +103,9 @@ projection is a fixed six-field MessagePack array:
 - Values are in compiled table/rule order and are the **quantized applied** values, not the sparse template.
   `modelSignature` binds the order and identity; no stable IDs are projected, so a reader can reproduce the
   digest from the `.msl` payload alone.
-- `siteEnergies` is the dense `[position][particle]` background with void at index 0 of each row.
+- `siteEnergies` is the dense `[position][particle]` site-energy table applied from the selected parameterization
+  template (all zero when unset/for the implicit default), with void at index 0 of each row. It is not read from the
+  model; the model has no site-energy section.
 - Excluded: template ID/name/timestamps, set headers, display descriptors, unset markers, diagnostics,
   summaries, timings, file names, and every runtime job/simulation setting.
 - Every float is quantized to 12 decimals (round half away from zero) and `-0.0` normalizes to `+0.0`.
@@ -415,12 +418,6 @@ parameterization, and lattice signatures use the MessagePack projection (section
       "centerSiteId": "…",
       "offsetVectors": [[0.25, 0.25, 0.0], [0.25, 0.0, 0.25]]
     }
-  ],
-  "siteEnergies": [
-    {
-      "siteId": "…",
-      "entries": [{ "particleId": "…", "energyEv": 0.48 }]
-    }
   ]
 }
 ```
@@ -428,9 +425,10 @@ parameterization, and lattice signatures use the MessagePack projection (section
 - `cutoff` and filter radii are in Å. Every environment cutoff (stable and unstable) must be positive and
   finite; the sampling-count guards warn or fail on the actual sampled positions.
 - A missing `stableEnvironment` loads the default cutoff `1.0 Å` with no filters. The default environment is
-  omitted on write when it equals the default. The empty `unstableEnvironments`, `clusters`, and
-  `siteEnergies` arrays are omitted when empty, so a model without authored energy data keeps its previous
-  canonical JSON and hashes.
+  omitted on write when it equals the default. The empty `unstableEnvironments` and `clusters` arrays are omitted
+  when empty, so a model without authored energy geometry keeps its previous canonical JSON and hashes. Site
+  energies are **not** model data (ADR 0020): they live in parameterization templates as `siteEnergies` (§2.3);
+  `model.siteEnergies` is removed and rejected as an unknown property.
 - Filters remove pair interactions whose centre-to-partner distance is in the inclusive range
   `[start, end]`, with the 1e-5 Å distance-equality tolerance. A stable-environment filter is symmetric:
   `(siteAId, siteBId)` removes both directions. An unstable-environment filter is one-directional:
@@ -442,18 +440,19 @@ parameterization, and lattice signatures use the MessagePack projection (section
   checks compare the raw offsets/full raw geometry with the model fractional tolerance; periodic images of one
   position are distinct and are not rejected merely for being periodic images. The symmetry layer still resolves
   each offset to a canonical P1 position to find its stable site, filter, and minimum-image distance.
-- Site energies are in eV; missing entries default to 0. Energy entries are sorted by `particleId` when
-  serialized. A `(siteId, particleId)` pair may appear at most once.
-- Unstable environments are sorted by `siteId`, clusters by `id`, and site-energy sets by `siteId`. Each
-  environment's `filters` array and each site-energy set's `entries` array use their stated sort keys.
+- Unstable environments are sorted by `siteId`, clusters by `id`, and each environment's `filters` array uses
+  `(start, end, siteAId, siteBId)`.
 - `ProjectJson.CanonicalizeModel` applies these rules before save and hashing. The generated project schema is
   produced separately from `contracts/manifest.json` by `tools/contracts/generate.py`.
-  `ProjectHasher.Compute` and `ComputeDocument` therefore include the energy sections, and
-  `ProjectHasher.ComputeEnergy(ModelDefinition)` hashes only the canonical energy projection for the compiler's
-  energy-model cache key.
-- The energy sections are additive and the project `schemaVersion` remains 1 under the model-definition layer/04 additive-v1
-  precedent. ADR 0009's version-bump rule is not waived generally: the manifest `status`/`notes` and fixtures
-  are updated now, and the first released format starts the normal bump discipline.
+  `ProjectHasher.Compute` and `ComputeDocument` therefore include the energy geometry sections, and
+  `ProjectHasher.ComputeEnergy(ModelDefinition)` hashes only the canonical energy geometry projection (stable and
+  unstable environments plus clusters) for the compiler's energy-model cache key; template site-energy edits do not
+  change it.
+- Energy geometry sections are additive and the project `schemaVersion` remains 1 under the pre-release v1
+  convention. The site-energy move out of the model is a non-additive pre-release clean break recorded in
+  ADR 0020: the manifest `status`/`notes` and fixtures are updated now, old `model.siteEnergies`/
+  `siteEnergyOverrides` properties are rejected, and the first released format starts the normal bump and
+  migration discipline.
 
 #### Lattice and doping
 
@@ -623,7 +622,7 @@ target the same compiled model.
       ]
     }
   ],
-  "siteEnergyOverrides": [
+  "siteEnergies": [
     { "siteId": "…", "particleId": "…", "energyEv": 0.0 }
   ],
   "transitionRuleSets": [
@@ -645,10 +644,11 @@ target the same compiled model.
   cannot be used to build jobs; `Apply` rejects it with `PRM001`, and the GUI offers "rebase" and shows which
   sets changed.
 - **Sparse values.** Absence means "not parameterized": a missing pair/group value defaults to `0 eV`, a
-  missing rule frequency defaults to the compiled `1e13 Hz` default, and a missing site-energy override means
-  the authored model background. An explicit `0 eV` or explicit `1e13 Hz` is a real entry. Creation writes one
-  set header for every compiled pair table, cluster table, and kinetic transition collection but no value
-  entries; `ParameterizationService.Describe` enumerates the individual required slots.
+  missing rule frequency defaults to the compiled `1e13 Hz` default, and a missing site-energy entry defaults
+  to `0 eV`. An explicit `0 eV` or explicit `1e13 Hz` is a real entry. Creation writes one set header for every
+  compiled pair table, cluster table, and kinetic transition collection but no value entries; site energies are
+  headerless sparse entries and `ParameterizationService.Describe` enumerates the individual required slots
+  (site energies are not required slots).
 - **Pair identity** is `energyId`, the energy model/08 shared pair energy identity. It equals `GeometryId` for an
   achiral or unstable–stable pair and is the lexicographically smaller `GeometryId` for a reciprocal chiral
   pair. Each direction keeps its own `GeometryId` for display, but a template stores one value per
@@ -666,18 +666,19 @@ target the same compiled model.
   compiled default and are not written into a template. Both kind and ID are stored so a hand-written or stale
   Metropolis set is unambiguous and is warned/ignored with `PRM011`, and because kinetic and Metropolis
   transitions are separate domains. The dense `.msl` `rule_id` is never a template identity.
-- **Site overrides** are keyed by `(siteId, particleId)`. Site energies are per reference site, not per P1
-  position. `siteEnergyOverrides` is an intentional improvement over the original, which could not edit site
-  energies through a template. A missing override uses the authored `model.siteEnergies` background; removing
-  an override is "reset to model".
+- **Site energies** are template-owned values keyed by `(siteId, particleId)`, per reference site, not per P1
+  position (ADR 0020). `siteEnergies` replaces the former `siteEnergyOverrides`; there is no model site-energy
+  background and no override layer. Missing entries are `0 eV`; clearing an entry is "return to zero", not
+  "reset to model". Unknown or forbidden targets are `PRM008` warnings and are ignored.
 - **Versioning.** The template shape is part of the project `schemaVersion`; it has no separate
-  `formatVersion`. the parameterization layer extends the project-format layer template stub additively before the first released `.mocprj`,
-  so `schemaVersion` stays `1` and no migration is needed. After release, a semantic template change requires
-  a `schemaVersion` bump and a migration in `Core.Project.ProjectMigrations`. Never reinterpret an existing
-  field.
+  `formatVersion`. The site-energy move is a pre-release clean break under ADR 0020: `schemaVersion` stays `1`,
+  old `model.siteEnergies` and `siteEnergyOverrides` properties are rejected as unknown fields, no migration is
+  registered, and all checked-in fixtures/samples are updated. After release, a semantic template change
+  requires a `schemaVersion` bump and a migration in `Core.Project.ProjectMigrations`. Never reinterpret an
+  existing field.
 - **Canonical order.** `parameterizations` sorts by `id`. Within a template: pair sets sort by `energyId`,
   pair entries by `(centerParticleId, partnerParticleId)`, group sets by `clusterEnergyId`, group entries by
-  the `occupationParticleIds` sequence in site order, site overrides by `(siteId, particleId)`, rule sets by
+  the `occupationParticleIds` sequence in site order, site energies by `(siteId, particleId)`, rule sets by
   `(transitionKind, transitionId)`, and rule entries by `ruleGeometryId`. The canonicalizer applies this at
   write time (record construction may also normalize for convenience); `with`-based edits cannot bypass it.
   Values format invariantly and `-0.0` normalizes to `0.0`.
@@ -690,9 +691,11 @@ target the same compiled model.
   shape. The generator is run, the new template-bearing fixtures are added to `ProjectSchemaTests.fixturePaths`,
   and `verify.sh contracts` is a gate. The manifest remains the single source; no hand-edited schema.
 - **Validation.** Structural checks (`PRM004`, `PRM005`, `PRM010`, `PRM013`, `PRM014`) run in Core
-  `ProjectValidator` on load, save, and edit. Compiled-bound checks (`PRM001`–`PRM003`, `PRM006`, `PRM008`,
-  `PRM009`, `PRM011`, `PRM012`, `PRM015`, `PRM016`) run in `Mocassin.Packages` after compilation. `PRM007` is
-  retired and not registered.
+  `ProjectValidator` on load, save, and edit, including duplicate `(siteId, particleId)` keys (`PRM014`) and
+  non-finite/out-of-range site energies (`PRM004`). Compiled-bound checks (`PRM001`–`PRM003`, `PRM006`, `PRM008`,
+  `PRM009`, `PRM011`, `PRM012`, `PRM015`, `PRM016`) run in `Mocassin.Packages` after compilation; unknown or
+  forbidden site-energy targets are `PRM008` warnings and are ignored. `PRM007` is retired and not registered;
+  `ENM014`–`ENM016` are retired with the model site-energy section and never emitted.
 
 ### 2.4 Job templates
 
@@ -993,7 +996,7 @@ MessagePack map with snake_case keys. Top-level:
 | --- | --- | --- |
 | `pair_tables` | array | `{object_id, energies:[f64; n_particles*n_particles]}` |
 | `cluster_tables` | array | `{object_id, occupation_codes:[u64], code_expansions, energies:[f64], particle_table_mapping:[u8]}`; `code_expansions` is described below |
-| `defect_background` | array | `[position][particle]` site energy in eV, row-major; the parameterization layer resolves the authored `siteEnergies` background, applies template overrides, and quantizes it |
+| `defect_background` | array | `[position][particle]` site energy in eV, row-major; the parameterization layer resolves the selected template's `siteEnergies` entries onto owned positions (zero default) and quantizes it |
 
 - Pair tables are in canonical shell order: `(distanceBucket, targetP, cellA, cellB, cellC)`, then site
   indices. The stable geometry ID is a content hash used for parameterization matching, not table order; its
@@ -1062,8 +1065,8 @@ MessagePack map with snake_case keys. Top-level:
   A solver must keep the cluster term separate from the site/pair environment sum; folding it into a
   `0.5 × Σ` total halves it.
 - Pair and cluster energies are the **applied** the parameterization layer values in compiled table/occupation order, never the
-  compiler's zero defaults. `defect_background` is likewise the resolved background, not the authored sparse
-  site-energy list.
+  compiler's zero defaults. `defect_background` is likewise the resolved dense table, not the sparse template
+  `siteEnergies` entries.
 - Pair shells use the `1 fm` distance bucket. Candidate enumeration uses a `cutoff + 1 fm` margin and includes
   shells with `bucket <= cutoffBucket`.
 - Minimum-image and radial-search results always carry the cell offset; no implicit wrapping is allowed.
@@ -1194,9 +1197,10 @@ index = ((a * B + b) * C + c) * position_count + P
 
 The same layout is used by the job layer's generator/preview, the `.msl` writer, and the solver foundation reader.
 
-The solver derives the site-energy background from the compiled model's `[position][particle]` table repeated
-over the supercell. Per-job background overrides are not part of version 1; a future extension can add a
-sparse `background_overrides` map without changing the base layout.
+The solver derives the site-energy background from the package model's `[position][particle]` table repeated
+over the supercell; that table comes from the selected parameterization template. Per-job background overrides
+are not part of version 1; a future extension can add a sparse `background_overrides` map without changing the
+base layout.
 
 #### Solver read bounds (`mocassin-msl`)
 

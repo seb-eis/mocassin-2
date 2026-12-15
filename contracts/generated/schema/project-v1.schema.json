@@ -559,40 +559,6 @@
             "additionalProperties": false
           }
         },
-        "siteEnergies": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "siteId": {
-                "type": "string"
-              },
-              "entries": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "particleId": {
-                      "type": "string"
-                    },
-                    "energyEv": {
-                      "type": "number"
-                    }
-                  },
-                  "required": [
-                    "particleId",
-                    "energyEv"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            },
-            "required": [
-              "siteId"
-            ],
-            "additionalProperties": false
-          }
-        },
         "occupationExchanges": {
           "type": "array",
           "items": {
@@ -970,7 +936,7 @@
               "additionalProperties": false
             }
           },
-          "siteEnergyOverrides": {
+          "siteEnergies": {
             "type": "array",
             "items": {
               "type": "object",

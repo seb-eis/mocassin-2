@@ -16,8 +16,14 @@ internal sealed class FakeStorageService : IStorageService
     /// <summary>Gets or sets the path returned by the open picker.</summary>
     public string? OpenPath { get; set; }
 
-    /// <summary>Gets or sets the path returned by the save picker.</summary>
+    /// <summary>Gets or sets the path returned by the project save picker.</summary>
+    public string? SaveProjectPath { get; set; }
+
+    /// <summary>Gets or sets the path returned by the text save picker.</summary>
     public string? SavePath { get; set; }
+
+    /// <summary>Gets or sets the folder returned by the folder picker.</summary>
+    public string? FolderPath { get; set; }
 
     /// <summary>Gets the last written text.</summary>
     public string? LastWritten { get; private set; }
@@ -25,17 +31,20 @@ internal sealed class FakeStorageService : IStorageService
     /// <summary>Gets or sets an exception thrown by <see cref="ReadTextAsync"/>.</summary>
     public Exception? ReadException { get; set; }
 
+    /// <summary>Gets or sets an exception thrown by <see cref="WriteTextAsync"/>.</summary>
+    public Exception? WriteException { get; set; }
+
     /// <inheritdoc />
     public Task<string?> PickOpenProjectAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult<string?>(null);
 
     /// <inheritdoc />
     public Task<string?> PickSaveProjectAsync(string suggestedName, CancellationToken cancellationToken = default) =>
-        Task.FromResult<string?>(null);
+        Task.FromResult(SaveProjectPath);
 
     /// <inheritdoc />
     public Task<string?> PickFolderAsync(CancellationToken cancellationToken = default) =>
-        Task.FromResult<string?>(null);
+        Task.FromResult(FolderPath);
 
     /// <inheritdoc />
     public Task<string?> PickOpenTextAsync(
@@ -61,6 +70,11 @@ internal sealed class FakeStorageService : IStorageService
     /// <inheritdoc />
     public Task WriteTextAsync(string path, string text, CancellationToken cancellationToken = default)
     {
+        if (WriteException is not null)
+        {
+            return Task.FromException(WriteException);
+        }
+
         Files[path] = text;
         LastWritten = text;
         return Task.CompletedTask;

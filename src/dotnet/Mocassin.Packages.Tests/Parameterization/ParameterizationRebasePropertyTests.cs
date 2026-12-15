@@ -134,5 +134,5 @@ public sealed class ParameterizationRebasePropertyTests
         template.UnstablePairSets.Sum(static set => set.Entries.Length) +
         template.GroupSets.Sum(static set => set.Entries.Length) +
         template.TransitionRuleSets.Sum(static set => set.Rules.Length) +
-        template.SiteEnergyOverrides.Length;
+        template.SiteEnergies.Length;
 }

@@ -4,26 +4,28 @@ using Mocassin.App.ViewModels.Dialogs;
 using Mocassin.App.ViewModels.Editors.Navigation;
 using Mocassin.App.ViewModels.Projects;
 using Mocassin.App.ViewModels.Shell;
+using Mocassin.Packages.Parameterization;
 
 namespace Mocassin.App.ViewModels.Editors.Energy.SiteEnergies;
 
-/// <summary>Creates the site-energy form editor.</summary>
 internal sealed class EnergySiteEnergiesEditorViewModelFactory : IModelEditorFactory
 {
     private readonly IClipboardService clipboard;
     private readonly IStorageService storage;
+    private readonly ParameterizationTemplateCreationService templateCreator;
 
-    /// <summary>Initializes the factory.</summary>
-    public EnergySiteEnergiesEditorViewModelFactory(IClipboardService clipboard, IStorageService storage)
+    public EnergySiteEnergiesEditorViewModelFactory(
+        IClipboardService clipboard,
+        IStorageService storage,
+        ParameterizationTemplateCreationService? templateCreator = null)
     {
         this.clipboard = clipboard ?? throw new ArgumentNullException(nameof(clipboard));
         this.storage = storage ?? throw new ArgumentNullException(nameof(storage));
+        this.templateCreator = templateCreator ?? new ParameterizationTemplateCreationService();
     }
 
-    /// <inheritdoc />
     public ModelEditorDescriptor Descriptor => ModelEditorDomains.SiteEnergiesEditor;
 
-    /// <inheritdoc />
     public ModelEditorViewModel Create(ProjectSession session, IEditorPaneLayout layout) =>
-        new EnergySiteEnergiesEditorViewModel(session, layout, clipboard, storage);
+        new EnergySiteEnergiesEditorViewModel(session, layout, clipboard, storage, templateCreator);
 }

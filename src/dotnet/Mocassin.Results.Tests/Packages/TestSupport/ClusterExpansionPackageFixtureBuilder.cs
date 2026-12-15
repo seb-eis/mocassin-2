@@ -45,7 +45,7 @@ internal static class ClusterExpansionPackageFixtureBuilder
         var project = ProjectJson.Deserialize(File.ReadAllBytes(RepositoryPaths.Combine(Sample)));
         var compiled = new ModelCompiler().Compile(project, cancellationToken: cancellationToken).Model
             ?? throw new InvalidOperationException("The cluster-expansion fixture project did not compile.");
-        var applied = new ParameterizationService().Apply(project, compiled, template: null, cancellationToken: cancellationToken).Model
+        var applied = new ParameterizationService().Apply(project, compiled, template: project.Parameterizations.Single(), cancellationToken: cancellationToken).Model
             ?? throw new InvalidOperationException("The cluster-expansion fixture project did not parameterize.");
         var expansion = JobTemplateExpander.Expand(project, compiled, project.JobTemplates.Single());
         if (!expansion.IsSuccess)

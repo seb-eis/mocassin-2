@@ -522,12 +522,13 @@ missing array loads as empty.
 | `stablePairSets` | Shared stable-site pair-energy tables keyed by `energyId`. |
 | `unstablePairSets` | Shared unstable-site pair-energy tables keyed by `energyId`. |
 | `groupSets` | Cluster-energy tables keyed by `clusterEnergyId` plus the canonical `occupationParticleIds` tuple. |
-| `siteEnergyOverrides` | Site-energy overrides keyed by `(siteId, particleId)`. |
+| `siteEnergies` | Site-energy entries keyed by `(siteId, particleId)`. |
 | `transitionRuleSets` | Kinetic rule frequencies keyed by `(transitionKind, transitionId)` and `ruleGeometryId`. |
 
 - Values are sparse: a missing pair or group value means `0 eV`, a missing rule frequency means the compiled
-  default, and a missing site override means the authored model background. An explicit `0` or default frequency
-  is a real entry.
+  default, and a missing site-energy entry means `0 eV`; an explicit `0` site-energy entry is a real entry
+  ("reviewed and left zero"). Site energies are template-owned; there is no model site-energy background. An
+  explicit `0` or default frequency is a real entry.
 - Pair and cluster identities are 64-character lowercase hexadecimal content hashes. A chiral pair table stores
   one shared value per `energyId`; independent A→B and B→A values are not representable.
 - The writer sorts sets and entries by their stable keys, formats numbers invariantly, and normalizes `-0.0` to
@@ -542,7 +543,7 @@ missing array loads as empty.
 | Pair energy | `energyId` | The shared compiled pair identity; the lexicographically smaller directed geometry for a reciprocal chiral pair. |
 | Group energy | `clusterEnergyId` + canonical `occupationParticleIds` tuple | The compiled cluster identity and the canonical occupation in site order. |
 | Rule frequency | `ruleGeometryId` inside `(transitionKind, transitionId)` | The compiled rule geometry identity. |
-| Site-energy override | `(siteId, particleId)` | The authored reference site and particle. |
+| Site energy | `(siteId, particleId)` | The authored reference site and particle. |
 
 Dense compiled indices are never template identities. An unknown or malformed key is `PRM014`; a key that no
 longer exists in the current model is `PRM002` and is ignored. Applying a template whose `modelSignature`
@@ -553,7 +554,7 @@ differs from the compiled model is `PRM001`; rebase is an explicit operation.
 1. `stablePairSets`, `unstablePairSets` by `energyId` ordinal; entries by
    `(centerParticleId, partnerParticleId)`.
 2. `groupSets` by `clusterEnergyId` ordinal; entries by the `occupationParticleIds` GUID sequence in site order.
-3. `siteEnergyOverrides` by `(siteId, particleId)`.
+3. `siteEnergies` by `(siteId, particleId)`.
 4. `transitionRuleSets` by `(transitionKind, transitionId)`; `rules` by `ruleGeometryId` ordinal.
 
 The canonical document orders `parameterizations` by `id`. Two templates that differ only beyond the 12th
@@ -569,7 +570,7 @@ quantizes to 12 decimals with round-half-away-from-zero before storing and signi
 | Pair entries per set | 4,096 table cells (64 compiled particles including void) | `PRM013` |
 | Group sets per template | 100,000 | `PRM013` |
 | Group entries per set | 1,000,000 | `PRM013` |
-| Site overrides per template | 1,000,000 | `PRM013` |
+| Site-energy entries per template | 1,000,000 | `PRM013` |
 | Transition rule sets per template | 100,000 | `PRM013` |
 | Rule entries per set | 1,000,000 | `PRM013` |
 | Explicit value entries per template | 2,000,000 | `PRM013` |
