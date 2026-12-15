@@ -85,15 +85,15 @@ internal static class ParameterizationTemplateValidator
                 "groupSets"));
         }
 
-        if (Length(template.SiteEnergyOverrides) > ParameterizationLimits.SiteOverridesPerTemplate)
+        if (Length(template.SiteEnergies) > ParameterizationLimits.SiteEnergiesPerTemplate)
         {
             bag.Add(Error(
                 ParameterizationDiagnosticCodes.LimitExceeded,
                 string.Create(
                     CultureInfo.InvariantCulture,
-                    $"A template may contain at most {ParameterizationLimits.SiteOverridesPerTemplate} site-energy overrides."),
+                    $"A template may contain at most {ParameterizationLimits.SiteEnergiesPerTemplate} site-energy entries."),
                 templateId,
-                "siteEnergyOverrides"));
+                "siteEnergies"));
         }
 
         if (Length(template.TransitionRuleSets) > ParameterizationLimits.TransitionRuleSetsPerTemplate)
@@ -112,7 +112,7 @@ internal static class ParameterizationTemplateValidator
         ValidatePairSets(template, template.StablePairSets, "stablePairSets", pairIds, ref totalEntries, bag);
         ValidatePairSets(template, template.UnstablePairSets, "unstablePairSets", pairIds, ref totalEntries, bag);
         ValidateGroupSets(template, ref totalEntries, bag);
-        ValidateSiteEnergyOverrides(template, ref totalEntries, bag);
+        ValidateSiteEnergies(template, ref totalEntries, bag);
         ValidateTransitionRuleSets(template, ref totalEntries, bag);
 
         if (totalEntries > ParameterizationLimits.TotalExplicitValueEntriesPerTemplate)
@@ -323,47 +323,47 @@ internal static class ParameterizationTemplateValidator
         }
     }
 
-    private static void ValidateSiteEnergyOverrides(
+    private static void ValidateSiteEnergies(
         ParameterizationTemplate template,
         ref long totalEntries,
         DiagnosticBag bag)
     {
-        var overrides = template.SiteEnergyOverrides.IsDefault
-            ? ImmutableArray<SiteEnergyOverride>.Empty
-            : template.SiteEnergyOverrides;
+        var siteEnergies = template.SiteEnergies.IsDefault
+            ? ImmutableArray<SiteEnergyValue>.Empty
+            : template.SiteEnergies;
         var templateId = template.Id.Value;
-        if (overrides.Length > ParameterizationLimits.SiteOverridesPerTemplate)
+        if (siteEnergies.Length > ParameterizationLimits.SiteEnergiesPerTemplate)
         {
             bag.Add(Error(
                 ParameterizationDiagnosticCodes.LimitExceeded,
                 string.Create(
                     CultureInfo.InvariantCulture,
-                    $"A template may contain at most {ParameterizationLimits.SiteOverridesPerTemplate} site-energy overrides."),
+                    $"A template may contain at most {ParameterizationLimits.SiteEnergiesPerTemplate} site-energy entries."),
                 templateId,
-                "siteEnergyOverrides"));
+                "siteEnergies"));
         }
 
-        totalEntries += overrides.Length;
+        totalEntries += siteEnergies.Length;
         var keys = new HashSet<(Guid Site, Guid Particle)>();
-        foreach (var entry in overrides)
+        foreach (var entry in siteEnergies)
         {
             if (entry is null)
             {
                 bag.Add(Error(
                     ParameterizationDiagnosticCodes.InvalidKey,
-                    "siteEnergyOverrides contains a null entry.",
+                    "siteEnergies contains a null entry.",
                     templateId,
-                    "siteEnergyOverrides"));
+                    "siteEnergies"));
                 continue;
             }
 
             var key = (Site: entry.SiteId.Value, Particle: entry.ParticleId.Value);
-            var entryPath = $"siteEnergyOverrides/{Key(key.Site)}/{Key(key.Particle)}/energyEv";
+            var entryPath = $"siteEnergies/{Key(key.Site)}/{Key(key.Particle)}/energyEv";
             if (!keys.Add(key))
             {
                 bag.Add(Error(
                     ParameterizationDiagnosticCodes.InvalidKey,
-                    "The same site-energy override key occurs more than once.",
+                    "The same site-energy key occurs more than once.",
                     templateId,
                     entryPath));
             }

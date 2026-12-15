@@ -10,7 +10,6 @@ using Mocassin.Core.Ids;
 using Mocassin.Core.Model;
 using Mocassin.Core.Model.Energy;
 using Mocassin.Core.Model.Transitions;
-using Mocassin.Core.Project;
 
 namespace Mocassin.Packages.Parameterization;
 
@@ -19,7 +18,6 @@ namespace Mocassin.Packages.Parameterization;
 /// </summary>
 internal sealed class ParameterizationEntryWalker
 {
-    private readonly Project project;
     private readonly CompiledModel model;
     private readonly ParameterizationTemplate template;
     private readonly DiagnosticBag bag;
@@ -36,7 +34,6 @@ internal sealed class ParameterizationEntryWalker
     private readonly Guid templateId;
 
     public ParameterizationEntryWalker(
-        Project project,
         CompiledModel model,
         ParameterizationTemplate template,
         DiagnosticBag bag,
@@ -44,7 +41,6 @@ internal sealed class ParameterizationEntryWalker
         ImmutableArray<PairTableDescriptor> descriptors,
         ParameterizationTargets? targets)
     {
-        this.project = project;
         this.model = model;
         this.template = template;
         this.bag = bag;
@@ -93,8 +89,7 @@ internal sealed class ParameterizationEntryWalker
 
     public void Run()
     {
-        ResolveAuthoredBackground();
-        ApplySiteOverrides();
+        ApplySiteEnergies();
         ApplyPairSets(template.StablePairSets, "stablePairSets");
         ApplyPairSets(template.UnstablePairSets, "unstablePairSets");
         ApplyGroupSets();
@@ -102,86 +97,14 @@ internal sealed class ParameterizationEntryWalker
         ValidateCompiledRuleFrequencies(overriddenRules);
     }
 
-    private void ResolveAuthoredBackground()
+    private void ApplySiteEnergies()
     {
-        var authored = project.Model.SiteEnergies;
-        if (authored.IsDefault)
+        if (template.SiteEnergies.IsDefault)
         {
             return;
         }
 
-        foreach (var set in authored)
-        {
-            if (set is null)
-            {
-                continue;
-            }
-
-            if (!siteIndexById.TryGetValue(set.SiteId, out var siteIndex))
-            {
-                if (!set.Entries.IsDefault)
-                {
-                    foreach (var entry in set.Entries)
-                    {
-                        if (entry is not null)
-                        {
-                            AddInvalidSiteDiagnostic(
-                                set.SiteId,
-                                entry.ParticleId,
-                                "The authored site-energy entry references an unknown reference site.");
-                        }
-                    }
-                }
-
-                continue;
-            }
-
-            if (set.Entries.IsDefault)
-            {
-                continue;
-            }
-
-            var mask = siteMasks[siteIndex];
-            foreach (var entry in set.Entries)
-            {
-                if (entry is null)
-                {
-                    continue;
-                }
-
-                if (!model.Particles.TryGetIndex(entry.ParticleId, out var particleIndex) ||
-                    !Contains(mask, particleIndex))
-                {
-                    AddInvalidSiteDiagnostic(
-                        set.SiteId,
-                        entry.ParticleId,
-                        "The authored site-energy entry targets a particle the reference site cannot occupy.");
-                    continue;
-                }
-
-                var value = entry.Energy.Value;
-                ValidateEnergy(value, $"siteEnergyOverrides/{set.SiteId:D}/{entry.ParticleId:D}/energyEv");
-                if (targets is null)
-                {
-                    continue;
-                }
-
-                foreach (var positionIndex in model.Structure.Sites[siteIndex].PositionIndices)
-                {
-                    targets.SiteEnergies[(model.Structure.Positions[positionIndex].P * particleCount) + particleIndex] = value;
-                }
-            }
-        }
-    }
-
-    private void ApplySiteOverrides()
-    {
-        if (template.SiteEnergyOverrides.IsDefault)
-        {
-            return;
-        }
-
-        foreach (var entry in template.SiteEnergyOverrides)
+        foreach (var entry in template.SiteEnergies)
         {
             if (entry is null)
             {
@@ -195,12 +118,12 @@ internal sealed class ParameterizationEntryWalker
                 AddInvalidSiteDiagnostic(
                     entry.SiteId,
                     entry.ParticleId,
-                    "The site-energy override targets an unknown site/particle or a particle the site cannot occupy.");
+                    "The site-energy entry targets an unknown site/particle or a particle the site cannot occupy.");
                 continue;
             }
 
             var value = entry.Energy.Value;
-            ValidateEnergy(value, $"siteEnergyOverrides/{entry.SiteId:D}/{entry.ParticleId:D}/energyEv");
+            ValidateEnergy(value, $"siteEnergies/{entry.SiteId:D}/{entry.ParticleId:D}/energyEv");
             if (targets is null)
             {
                 continue;
@@ -588,7 +511,7 @@ internal sealed class ParameterizationEntryWalker
             ParameterizationDiagnosticCodes.InvalidSiteEnergyTarget,
             DiagnosticSeverity.Warning,
             message,
-            new ModelPath("parameterization", templateId, $"siteEnergyOverrides/{siteId:D}/{particleId:D}/energyEv"),
+            new ModelPath("parameterization", templateId, $"siteEnergies/{siteId:D}/{particleId:D}/energyEv"),
             ParameterizationDiagnosticCodes.HelpFor(ParameterizationDiagnosticCodes.InvalidSiteEnergyTarget)));
 
     private static Dictionary<string, int> BuildOccupationIndex(CompiledClusterTable table)

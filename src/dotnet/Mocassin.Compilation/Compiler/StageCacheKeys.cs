@@ -96,13 +96,15 @@ internal static class StageCacheKeys
     }
 
     /// <summary>
-    /// Creates the encoding-stage key.
+    /// Creates the encoding-stage key from the canonical model content and structure. Parameterization,
+    /// job-template, build-template, view, and metadata edits do not affect the compiled encoding output and
+    /// therefore do not invalidate this cache entry.
     /// </summary>
     public static string Encoding(CompilationContext context) =>
         Key(
             "encoding",
             context,
-            ProjectHasher.ComputeDocument(context.Project),
+            ProjectHasher.Compute(context.Project),
             ProjectHasher.ComputeStructure(context.Project.Structure));
 
     /// <summary>

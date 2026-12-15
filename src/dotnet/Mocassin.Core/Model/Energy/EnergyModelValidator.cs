@@ -4,7 +4,6 @@ using System.Collections.Immutable;
 using Mocassin.Core.Diagnostics;
 using Mocassin.Core.Geometry;
 using Mocassin.Core.Ids;
-using Mocassin.Core.Model.Particles;
 using Mocassin.Core.Model.Structure;
 
 namespace Mocassin.Core.Model.Energy;
@@ -19,7 +18,8 @@ namespace Mocassin.Core.Model.Energy;
 internal static class EnergyModelValidator
 {
     /// <summary>
-    /// Validates environments, filters, clusters, and site energies.
+    /// Validates environments, filters, and clusters. Site energies are template-owned parameterization values
+    /// and are validated by the parameterization template validator and service.
     /// </summary>
     /// <param name="model">The model to validate.</param>
     /// <returns>The diagnostics in stable order.</returns>
@@ -29,31 +29,15 @@ internal static class EnergyModelValidator
 
         var bag = new DiagnosticBag();
         var sites = model.Structure.Sites.IsDefault ? [] : model.Structure.Sites;
-        var particles = model.Particles.IsDefault ? [] : model.Particles;
-        var particleSets = model.ParticleSets.IsDefault ? [] : model.ParticleSets;
         var siteById = new Dictionary<CellSiteId, CellSite>();
         foreach (var site in sites)
         {
             siteById.TryAdd(site.Id, site);
         }
 
-        var particleById = new Dictionary<ParticleId, Particle>();
-        foreach (var particle in particles)
-        {
-            particleById.TryAdd(particle.Id, particle);
-        }
-
-        particleById[ParticleId.Void] = Particle.Void;
-        var particleSetById = new Dictionary<ParticleSetId, ParticleSet>();
-        foreach (var particleSet in particleSets)
-        {
-            particleSetById.TryAdd(particleSet.Id, particleSet);
-        }
-
         ValidateStableEnvironment(model.StableEnvironment, siteById, bag);
         ValidateUnstableEnvironments(model.UnstableEnvironments, siteById, bag);
         ValidateClusters(model.Clusters, model.UnstableEnvironments, siteById, bag);
-        ValidateSiteEnergies(model.SiteEnergies, siteById, particleById, particleSetById, bag);
         return bag.Sorted;
     }
 
@@ -307,109 +291,6 @@ internal static class EnergyModelValidator
             }
         }
     }
-
-    private static void ValidateSiteEnergies(
-        ImmutableArray<SiteEnergySet> siteEnergies,
-        Dictionary<CellSiteId, CellSite> siteById,
-        Dictionary<ParticleId, Particle> particleById,
-        Dictionary<ParticleSetId, ParticleSet> particleSetById,
-        DiagnosticBag bag)
-    {
-        if (siteEnergies.IsDefaultOrEmpty)
-        {
-            return;
-        }
-
-        var seenSets = new HashSet<CellSiteId>();
-        var seenEntries = new HashSet<(CellSiteId SiteId, ParticleId ParticleId)>();
-        foreach (var siteEnergySet in siteEnergies)
-        {
-            if (!seenSets.Add(siteEnergySet.SiteId))
-            {
-                bag.Add(Error(
-                    EnergyDiagnosticCodes.InvalidSiteEnergy,
-                    $"Site '{siteEnergySet.SiteId:D}' has more than one site-energy set.",
-                    "siteEnergySet",
-                    siteEnergySet.SiteId.Value,
-                    "siteId"));
-            }
-
-            var siteKnown = siteById.TryGetValue(siteEnergySet.SiteId, out var site);
-            if (!siteKnown)
-            {
-                bag.Add(Error(
-                    EnergyDiagnosticCodes.InvalidSiteEnergy,
-                    $"Site-energy set references unknown site '{siteEnergySet.SiteId:D}'.",
-                    "siteEnergySet",
-                    siteEnergySet.SiteId.Value,
-                    "siteId"));
-            }
-
-            if (siteEnergySet.Entries.IsDefaultOrEmpty)
-            {
-                continue;
-            }
-
-            foreach (var entry in siteEnergySet.Entries)
-            {
-                var particleKnown = particleById.ContainsKey(entry.ParticleId);
-                if (!particleKnown)
-                {
-                    bag.Add(Error(
-                        EnergyDiagnosticCodes.InvalidSiteEnergy,
-                        $"Site-energy entry references unknown particle '{entry.ParticleId:D}'.",
-                        "siteEnergyEntry",
-                        siteEnergySet.SiteId.Value,
-                        $"entry:{entry.ParticleId.Value:D}"));
-                }
-
-                if (!seenEntries.Add((siteEnergySet.SiteId, entry.ParticleId)))
-                {
-                    bag.Add(Error(
-                        EnergyDiagnosticCodes.InvalidSiteEnergy,
-                        $"Site '{siteEnergySet.SiteId:D}' repeats the site energy for particle " +
-                        $"'{entry.ParticleId:D}'.",
-                        "siteEnergyEntry",
-                        siteEnergySet.SiteId.Value,
-                        $"entry:{entry.ParticleId.Value:D}"));
-                }
-
-                if (!double.IsFinite(entry.Energy.Value) ||
-                    entry.Energy.Value < EnergyLimits.MinEnergy.Value ||
-                    entry.Energy.Value > EnergyLimits.MaxEnergy.Value)
-                {
-                    bag.Add(Error(
-                        EnergyDiagnosticCodes.SiteEnergyOutOfRange,
-                        $"Site energy must be finite and within {EnergyLimits.MinEnergy.Value}.." +
-                        $"{EnergyLimits.MaxEnergy.Value} eV.",
-                        "siteEnergyEntry",
-                        siteEnergySet.SiteId.Value,
-                        $"entry:{entry.ParticleId.Value:D}"));
-                }
-
-                if (siteKnown &&
-                    particleKnown &&
-                    site is not null &&
-                    !CanOccupy(site, entry.ParticleId, particleSetById))
-                {
-                    bag.Add(Warning(
-                        EnergyDiagnosticCodes.ForbiddenSiteEnergy,
-                        $"Particle '{entry.ParticleId:D}' cannot occupy site '{site.Id:D}'.",
-                        "siteEnergyEntry",
-                        siteEnergySet.SiteId.Value,
-                        $"entry:{entry.ParticleId.Value:D}"));
-                }
-            }
-        }
-    }
-
-    private static bool CanOccupy(
-        CellSite site,
-        ParticleId particleId,
-        Dictionary<ParticleSetId, ParticleSet> particleSetById) =>
-        particleSetById.TryGetValue(site.ParticleSetId, out var particleSet) &&
-        !particleSet.ParticleIds.IsDefault &&
-        particleSet.ParticleIds.Contains(particleId);
 
     private static Diagnostic Error(
         string code,

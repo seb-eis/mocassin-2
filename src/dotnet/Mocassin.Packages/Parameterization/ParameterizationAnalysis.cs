@@ -11,7 +11,7 @@ namespace Mocassin.Packages.Parameterization;
 /// <param name="PairValues">The pair tables in compiled order.</param>
 /// <param name="GroupValues">The cluster tables in compiled order.</param>
 /// <param name="RuleFrequencies">The absolute rule frequencies in compiled rule order.</param>
-/// <param name="SiteEnergies">The dense site-energy background in position-major order.</param>
+/// <param name="SiteEnergies">The dense template-derived site-energy table in position-major order.</param>
 internal sealed record ParameterizationTargets(
     double[][] PairValues,
     double[][] GroupValues,
