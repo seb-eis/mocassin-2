@@ -293,6 +293,15 @@ internal sealed partial class TransitionChainDetailViewModel : ModelDetailViewMo
     /// <summary>Gets the move-down command.</summary>
     public IRelayCommand MoveDownCommand { get; }
 
+    /// <summary>Gets the ordered shared list actions for the positions list.</summary>
+    public IReadOnlyList<EditableListAction> ListActions =>
+    [
+        new("add", "Add", AddPositionCommand, false, "Add a chain position."),
+        new("remove", "Remove", RemovePositionCommand, true, "Remove the selected chain position."),
+        new("moveUp", "Move up", MoveUpCommand, true, "Move the selected chain position up."),
+        new("moveDown", "Move down", MoveDownCommand, true, "Move the selected chain position down."),
+    ];
+
     /// <summary>Gets the derived-inverse repair command.</summary>
     public IRelayCommand RepairInverseCommand { get; }
 

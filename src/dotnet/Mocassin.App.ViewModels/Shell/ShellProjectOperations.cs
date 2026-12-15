@@ -17,7 +17,7 @@ internal sealed class ShellProjectOperations
 {
     private readonly IProjectSessionService sessions;
     private readonly IDialogService dialogs;
-    private readonly IConsoleService console;
+    private readonly ShellFailureReporter failures;
     private readonly INavigationService navigation;
     private readonly DocumentCollectionViewModel documents;
     private readonly ShellLifecycleCoordinator lifecycle;
@@ -27,21 +27,21 @@ internal sealed class ShellProjectOperations
     /// </summary>
     /// <param name="sessions">The project sessions.</param>
     /// <param name="dialogs">The dialog service.</param>
-    /// <param name="console">The console.</param>
+    /// <param name="failures">The shared failure reporter.</param>
     /// <param name="navigation">The navigation service.</param>
     /// <param name="documents">The open documents.</param>
     /// <param name="lifecycle">The lifecycle coordinator.</param>
     public ShellProjectOperations(
         IProjectSessionService sessions,
         IDialogService dialogs,
-        IConsoleService console,
+        ShellFailureReporter failures,
         INavigationService navigation,
         DocumentCollectionViewModel documents,
         ShellLifecycleCoordinator lifecycle)
     {
         this.sessions = sessions ?? throw new ArgumentNullException(nameof(sessions));
         this.dialogs = dialogs ?? throw new ArgumentNullException(nameof(dialogs));
-        this.console = console ?? throw new ArgumentNullException(nameof(console));
+        this.failures = failures ?? throw new ArgumentNullException(nameof(failures));
         this.navigation = navigation ?? throw new ArgumentNullException(nameof(navigation));
         this.documents = documents ?? throw new ArgumentNullException(nameof(documents));
         this.lifecycle = lifecycle ?? throw new ArgumentNullException(nameof(lifecycle));
@@ -88,10 +88,13 @@ internal sealed class ShellProjectOperations
                 await PromptRecoveryAsync(session, candidate, cancellationToken).ConfigureAwait(true);
             }
 
-            await navigation.NavigateToAsync(
-                new ModelPath("project", session.Id, "overview"),
-                NavigationIntent.Activate,
-                cancellationToken).ConfigureAwait(true);
+            if (ShouldNavigateToOverview(result.Outcome))
+            {
+                await navigation.NavigateToAsync(
+                    new ModelPath("project", session.Id, "overview"),
+                    NavigationIntent.Activate,
+                    cancellationToken).ConfigureAwait(true);
+            }
         }
     }
 
@@ -211,9 +214,16 @@ internal sealed class ShellProjectOperations
         }
     }
 
-    private void ReportFailure(ProjectSessionResult result) =>
-        console.Write(
-            ConsoleSeverity.Warning,
-            "project",
-            result.Message ?? $"The project operation ended with {result.Outcome}.");
+    /// <summary>
+    /// Reports a failed project result through the shared console and notification path.
+    /// </summary>
+    /// <param name="result">The failed result.</param>
+    internal void ReportFailure(ProjectSessionResult result) => failures.Report(result);
+
+    private static bool ShouldNavigateToOverview(ProjectSessionOutcome outcome) =>
+        outcome is ProjectSessionOutcome.Created
+            or ProjectSessionOutcome.Opened
+            or ProjectSessionOutcome.OpenedReadOnly
+            or ProjectSessionOutcome.Reloaded
+            or ProjectSessionOutcome.Recovered;
 }

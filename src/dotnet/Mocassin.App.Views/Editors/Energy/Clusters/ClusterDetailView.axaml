@@ -53,6 +53,7 @@
       </Grid>
 
       <ListBox x:Name="offsetRows"
+               editors:EditableListContextMenu.Actions="{Binding ListActions}"
                ItemsSource="{Binding OffsetRows}"
                SelectedItem="{Binding SelectedOffsetRow, Mode=TwoWay}"
                MaxHeight="250"

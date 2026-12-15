@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Mocassin.App.ViewModels.Editors"
+             xmlns:editors="using:Mocassin.App.Views.Editors"
              xmlns:automation="using:Avalonia.Automation"
              x:Class="Mocassin.App.Views.Editors.ModelTableSurface"
              x:DataType="vm:ModelEditorViewModel">
@@ -60,6 +61,7 @@
              Background="Transparent"
              BorderThickness="0"
              KeyboardNavigation.TabNavigation="Once"
+             editors:EditableListContextMenu.Actions="{Binding ListActions}"
              automation:AutomationProperties.Name="Model table rows"
              automation:AutomationProperties.HelpText="Use the arrow keys to move, Enter to open the detail, Tab to leave the table.">
       <ListBox.ItemsPanel>

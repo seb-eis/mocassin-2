@@ -14,6 +14,8 @@ internal sealed class ModelEditorExplorerNodeProvider : IExplorerNodeProvider
     private readonly IReadOnlyList<ModelEditorDescriptor> descriptors;
     private readonly string rootKey;
     private readonly string rootLabel;
+    private readonly string rootIconKey;
+    private readonly string rootHelpText;
 
     /// <summary>
     /// Initializes the provider for one descriptor set.
@@ -21,14 +23,20 @@ internal sealed class ModelEditorExplorerNodeProvider : IExplorerNodeProvider
     /// <param name="descriptors">The descriptors whose children this root owns.</param>
     /// <param name="rootKey">The stable root node key.</param>
     /// <param name="rootLabel">The visible root label.</param>
+    /// <param name="rootIconKey">The root's icon key.</param>
+    /// <param name="rootHelpText">The root's inspector/tooltip help text.</param>
     public ModelEditorExplorerNodeProvider(
         IReadOnlyList<ModelEditorDescriptor> descriptors,
         string rootKey,
-        string rootLabel)
+        string rootLabel,
+        string rootIconKey,
+        string rootHelpText)
     {
         this.descriptors = descriptors ?? throw new ArgumentNullException(nameof(descriptors));
         this.rootKey = rootKey ?? throw new ArgumentNullException(nameof(rootKey));
         this.rootLabel = rootLabel ?? throw new ArgumentNullException(nameof(rootLabel));
+        this.rootIconKey = rootIconKey ?? throw new ArgumentNullException(nameof(rootIconKey));
+        this.rootHelpText = rootHelpText ?? throw new ArgumentNullException(nameof(rootHelpText));
     }
 
     /// <inheritdoc />
@@ -39,8 +47,15 @@ internal sealed class ModelEditorExplorerNodeProvider : IExplorerNodeProvider
             .Select(descriptor => new ExplorerNode(
                 $"model.{descriptor.Domain}",
                 descriptor.Title,
-                Path: descriptor.ActivationPath(project.Id)))
+                descriptor.IconKey,
+                descriptor.ActivationPath(project.Id))
+            {
+                HelpText = descriptor.Description,
+            })
             .ToArray();
-        yield return new ExplorerNode(rootKey, rootLabel, Children: children);
+        yield return new ExplorerNode(rootKey, rootLabel, rootIconKey, Children: children)
+        {
+            HelpText = rootHelpText,
+        };
     }
 }

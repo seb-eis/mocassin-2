@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Mocassin.App.ViewModels.Commands;
 using Mocassin.App.Views.Platform;
@@ -33,6 +34,11 @@ internal static class MenuBuilder
                 if (item.Gesture is { } gesture)
                 {
                     menuItem.InputGesture = GestureTranslator.ToKeyGesture(gesture, platform);
+                }
+
+                if (!string.IsNullOrWhiteSpace(item.Description))
+                {
+                    AutomationProperties.SetHelpText(menuItem, item.Description);
                 }
 
                 topLevel.Items.Add(menuItem);

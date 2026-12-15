@@ -1,0 +1,23 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Mocassin.App.ViewModels.Shell"
+             xmlns:automation="using:Avalonia.Automation"
+             x:Class="Mocassin.App.Views.Shell.InspectorPanelView"
+             x:DataType="vm:InspectorPanelViewModel">
+  <StackPanel Spacing="12">
+    <StackPanel Spacing="4" IsVisible="{Binding HasExplorerHelp}">
+      <TextBlock Text="Selected item" FontWeight="SemiBold" Foreground="{DynamicResource Mocassin.ForegroundStrongBrush}" />
+      <TextBlock Text="{Binding ExplorerHelp.Title}" FontWeight="SemiBold" TextWrapping="Wrap"
+                 automation:AutomationProperties.Name="Selected explorer item" />
+      <TextBlock Text="{Binding ExplorerHelp.HelpText}" TextWrapping="Wrap"
+                 automation:AutomationProperties.Name="Selected explorer item help" />
+      <TextBlock Text="{Binding ExplorerHelp.OpenHint}" Classes="caption" TextWrapping="Wrap"
+                 IsVisible="{Binding ExplorerHelp.OpenHint, Converter={x:Static ObjectConverters.IsNotNull}}"
+                 automation:AutomationProperties.Name="Selected explorer item open hint" />
+    </StackPanel>
+    <StackPanel Spacing="4" IsVisible="{Binding HasDocumentContent}">
+      <TextBlock Text="Document" FontWeight="SemiBold" Foreground="{DynamicResource Mocassin.ForegroundStrongBrush}" />
+      <ContentControl Content="{Binding DocumentContent}" />
+    </StackPanel>
+  </StackPanel>
+</UserControl>

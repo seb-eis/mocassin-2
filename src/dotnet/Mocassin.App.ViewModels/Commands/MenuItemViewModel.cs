@@ -11,8 +11,10 @@ namespace Mocassin.App.ViewModels.Commands;
 /// <param name="Command">The optional command.</param>
 /// <param name="Gesture">The optional gesture.</param>
 /// <param name="GestureText">The formatted gesture.</param>
+/// <param name="Description">The optional command description used as accessible help text.</param>
 internal sealed record MenuItemViewModel(
     string Header,
     ICommand? Command,
     KeyGestureDescriptor? Gesture = null,
-    string GestureText = "");
+    string GestureText = "",
+    string Description = "");

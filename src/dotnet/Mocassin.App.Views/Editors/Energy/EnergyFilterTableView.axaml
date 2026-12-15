@@ -21,6 +21,7 @@
       <ListBox x:Name="filters"
                Focusable="True"
                IsTabStop="True"
+               editors:EditableListContextMenu.Actions="{Binding ListActions}"
                ItemsSource="{Binding Rows}"
                SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
                SelectionMode="Single"

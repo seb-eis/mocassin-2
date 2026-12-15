@@ -12,4 +12,11 @@ internal interface IThemeApplier
     /// </summary>
     /// <param name="settings">The current settings.</param>
     public void Apply(AppSettings settings);
+
+    /// <summary>
+    /// Resolves the effective light/dark theme for a theme selection.
+    /// </summary>
+    /// <param name="selection">The configured theme selection.</param>
+    /// <returns>Light or Dark; System resolves from the live platform theme.</returns>
+    public ThemeSelection ResolveEffectiveTheme(ThemeSelection selection);
 }

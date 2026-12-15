@@ -29,10 +29,8 @@
             <DataTemplate x:DataType="vm:ShellCommand">
               <Grid ColumnDefinitions="*,Auto">
                 <StackPanel>
-                  <TextBlock Text="{Binding Title}" />
-                  <TextBlock Text="{Binding Description}"
-                             Classes="caption"
-                             IsVisible="{Binding Description, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                  <TextBlock Text="{Binding PaletteLabel}" />
+                  <TextBlock Text="{Binding Description}" Classes="caption" />
                 </StackPanel>
                 <TextBlock Grid.Column="1" Text="{Binding GestureText}" Classes="caption" />
               </Grid>

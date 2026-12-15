@@ -17,10 +17,13 @@
                  Classes="caption"
                  Margin="{DynamicResource Mocassin.RegionPadding}"
                  IsVisible="{Binding !HasInspectorContent}" />
-      <ContentControl Grid.Row="1"
-                      Content="{Binding InspectorContent}"
-                      IsVisible="{Binding HasInspectorContent}"
-                      Margin="{DynamicResource Mocassin.RegionPadding}" />
+      <ScrollViewer Grid.Row="1"
+                    Classes="scroll-gutter-right"
+                    IsVisible="{Binding HasInspectorContent}"
+                    VerticalScrollBarVisibility="Auto">
+        <ContentControl Content="{Binding InspectorPanel}"
+                        Margin="{DynamicResource Mocassin.RegionPadding}" />
+      </ScrollViewer>
     </Grid>
   </Border>
 </UserControl>

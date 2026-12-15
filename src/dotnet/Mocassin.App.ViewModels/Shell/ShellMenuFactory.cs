@@ -26,7 +26,8 @@ internal static class ShellMenuFactory
                     command.Title,
                     command.Command,
                     command.Gesture,
-                    command.GestureText))
+                    command.GestureText,
+                    command.Description))
                 .ToList();
             if (items.Count > 0)
             {

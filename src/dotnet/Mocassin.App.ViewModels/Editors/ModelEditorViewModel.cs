@@ -234,6 +234,16 @@ internal abstract partial class ModelEditorViewModel : ObservableObject, IDispos
     public IRelayCommand ShowUsagesCommand { get; }
 
     /// <summary>
+    /// Gets the ordered shared list actions for the main table.
+    /// </summary>
+    public virtual IReadOnlyList<EditableListAction> ListActions =>
+    [
+        new("add", "Add", AddCommand, false, "Add a new object (Ctrl+N)."),
+        new("remove", "Remove", RemoveCommand, true, "Remove the selected object."),
+        new("duplicate", "Duplicate", DuplicateCommand, true, "Duplicate the selected object (Ctrl+D)."),
+    ];
+
+    /// <summary>
     /// Gets the command that navigates to one usage entry.
     /// </summary>
     public IRelayCommand<ModelUsageEntry> OpenUsageCommand { get; }

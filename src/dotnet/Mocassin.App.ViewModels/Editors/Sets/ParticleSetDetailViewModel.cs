@@ -177,6 +177,20 @@ internal sealed class ParticleSetDetailViewModel : ModelDetailViewModel
     /// </summary>
     public IRelayCommand MoveDownCommand { get; }
 
+    /// <summary>Gets the ordered shared list actions for the ordered-members list.</summary>
+    public IReadOnlyList<EditableListAction> ListActions =>
+    [
+        new("remove", "Remove", RemoveMemberCommand, true, "Remove the selected member from the set."),
+        new("moveUp", "Move up", MoveUpCommand, true, "Move the selected member up."),
+        new("moveDown", "Move down", MoveDownCommand, true, "Move the selected member down."),
+    ];
+
+    /// <summary>Gets the ordered shared list actions for the project-particles source list.</summary>
+    public IReadOnlyList<EditableListAction> SourceListActions =>
+    [
+        new("addToSet", "Add to set", AddMemberCommand, true, "Add the selected particle to the ordered members."),
+    ];
+
     /// <inheritdoc />
     public override bool CanApply => base.CanApply && memberIds.Count > 0;
 

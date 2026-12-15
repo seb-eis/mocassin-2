@@ -64,7 +64,8 @@ internal sealed class ModelEditorCommandRegistrar
                 MenuKind.Model,
                 gesture: null,
                 command,
-                descriptor.EmptyMessage);
+                $"Edit: {descriptor.Title}",
+                descriptor.Description);
         }
 
         workspace.ActiveProjectChanged += (_, _) =>

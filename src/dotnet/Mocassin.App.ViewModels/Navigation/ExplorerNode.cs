@@ -21,6 +21,11 @@ internal sealed record ExplorerNode(
     IReadOnlyList<ExplorerNode>? Children = null)
 {
     /// <summary>
+    /// Gets the concise explanation shown in the inspector and node tooltip.
+    /// </summary>
+    public string? HelpText { get; init; }
+
+    /// <summary>
     /// Gets the child nodes, never <see langword="null"/>.
     /// </summary>
     public IReadOnlyList<ExplorerNode> ChildNodes => Children ?? [];

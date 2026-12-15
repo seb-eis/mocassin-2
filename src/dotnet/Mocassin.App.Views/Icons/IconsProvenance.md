@@ -19,7 +19,7 @@ and the conversion rule, so the committed subset can be re-verified without a ne
 
 ## Vendored subset
 
-The five upstream files below were fetched once from the pinned commit. Each is a single 256 × 256 `viewBox`
+The upstream files below were fetched once from the pinned commit. Each is a single 256 × 256 `viewBox`
 path with `fill="currentColor"`; the `d` attribute is copied verbatim into the matching `StreamGeometry`
 resource. No build-time or run-time URL is dereferenced.
 
@@ -29,9 +29,30 @@ resource. No build-time or run-time URL is dereferenced.
 | `overview` | `Mocassin.Icon.Overview` | `info` | `assets/regular/info.svg` | `438a1f319d53d86e840af73fb7b1d224c9224a437b9fa449a4e2cb45a82a3552` |
 | `json` | `Mocassin.Icon.Json` | `brackets-curly` | `assets/regular/brackets-curly.svg` | `170562ad2b247d86bf2b5fd727cf3f96681b0cbef92aab49346ec6e235802ca9` |
 | `project` | `Mocassin.Icon.Project` | `cube` | `assets/regular/cube.svg` | `7c0f13cb492d0dd212e48ab259dabec4627df32d71aa00ce31b3228c0f35112b` |
+| `model` | `Mocassin.Icon.Model` | `atom` | `assets/regular/atom.svg` | `fcaf798c130924dd93a3de5c66ee492143ba2a2c72cd3f606a3087c597d59961` |
+| `particles` | `Mocassin.Icon.Particles` | `circles-three` | `assets/regular/circles-three.svg` | `21915c91ae1c546d8219f70046eacbdb9e96d04d8c2f135c7134e8d8ba77195b` |
+| `particleSets` | `Mocassin.Icon.ParticleSets` | `stack` | `assets/regular/stack.svg` | `ee9eaaeb345e8a28c9662cf8a59147cb86080bd922e41f143444189e0116ea7e` |
+| `structure` | `Mocassin.Icon.Structure` | `diamond` | `assets/regular/diamond.svg` | `7f9ebf5bb51a955c248da77b9b8a50226a7ecd81706b59e78233d7ad2a9d9d45` |
+| `sites` | `Mocassin.Icon.Sites` | `map-pin` | `assets/regular/map-pin.svg` | `523f024fa467fc285d95c1db4ed6c32b640513c79780d14310bebf342b6f94fb` |
+| `dummyPositions` | `Mocassin.Icon.DummyPositions` | `push-pin` | `assets/regular/push-pin.svg` | `64c2dc8e17ac0dc1107990c1843654804f7960c35c49acdb5df5c45286910de1` |
+| `transitions` | `Mocassin.Icon.Transitions` | `arrows-left-right` | `assets/regular/arrows-left-right.svg` | `84c43373542a3ac2e7de3d22ddef0c8eb61ef6ba7a270c6aca5aa493dd40f8b4` |
+| `stateChanges` | `Mocassin.Icon.StateChanges` | `swap` | `assets/regular/swap.svg` | `8d9a481c5042552cede51fff91e460bba77b466da65e326a51f7247de857fd28` |
+| `stateChangeGroups` | `Mocassin.Icon.StateChangeGroups` | `list-checks` | `assets/regular/list-checks.svg` | `b2d11fc95de627d6abe9feeced5f7e0cdce3ccdf8d9f9d2334d596b8b5cc5cc4` |
+| `chains` | `Mocassin.Icon.Chains` | `link` | `assets/regular/link.svg` | `526d89480e3064c614b7d46a93888c187696d7776f684527d48eb94e2d7cd5d4` |
+| `kmcTransitions` | `Mocassin.Icon.KmcTransitions` | `lightning` | `assets/regular/lightning.svg` | `3a50c776266b21812f8ec5b5a841a81f54aa942569a31eb03a36fb0a5bfbe66e` |
+| `mmcTransitions` | `Mocassin.Icon.MmcTransitions` | `shuffle` | `assets/regular/shuffle.svg` | `c3fdac72b005805ddf1078b858eecb55f288d7bc34573ffae276de02373bb6f2` |
+| `energy` | `Mocassin.Icon.Energy` | `thermometer` | `assets/regular/thermometer.svg` | `fbe42cf4910d02a41df98cd26044da36d706c347d4656b56ce343f67d2674cde` |
+| `stableEnvironment` | `Mocassin.Icon.StableEnvironment` | `shield-check` | `assets/regular/shield-check.svg` | `bb04d552c0baaaabd90f7eb60760cb0c7ddb7e9f47e4b76e9599ddd7dfd8eaa7` |
+| `unstableEnvironments` | `Mocassin.Icon.UnstableEnvironments` | `warning` | `assets/regular/warning.svg` | `047c8edbdfddb9f1692bbf56acc85b7e4649b567c60eb39470e98e4f9ddc6a2e` |
+| `clusters` | `Mocassin.Icon.Clusters` | `dots-three` | `assets/regular/dots-three.svg` | `ca4e748007101155641ec3041cd129bb03a8030d0eed16e313b9dd75e6beac77` |
+| `siteEnergies` | `Mocassin.Icon.SiteEnergies` | `grid-four` | `assets/regular/grid-four.svg` | `9e48ec8047eb0f26a0a59ffa2dbd6cb33d972390d52197ddc37e3a56859e879c` |
+| `lattice` | `Mocassin.Icon.Lattice` | `cube-focus` | `assets/regular/cube-focus.svg` | `b7fa0ddf7a385c3ad752a31fac52fddf98884d777c820a66d9dcbb0a8680c480` |
+| `buildingBlock` | `Mocassin.Icon.BuildingBlock` | `cube` | `assets/regular/cube.svg` | `7c0f13cb492d0dd212e48ab259dabec4627df32d71aa00ce31b3228c0f35112b` |
+| `occupationExchanges` | `Mocassin.Icon.OccupationExchanges` | `arrows-down-up` | `assets/regular/arrows-down-up.svg` | `64046920e174a406b080ec61e040bf73bf231be019d92ce8caec14d2035e167d` |
+| `dopings` | `Mocassin.Icon.Dopings` | `flask` | `assets/regular/flask.svg` | `6fe1929c860962cadddc917a3d119145444537ccaee6a9d618e7d856c16f8501` |
 | — | `Mocassin.Icon.Missing` | `warning-circle` | `assets/regular/warning-circle.svg` | `e48a90760a68659fd3f06dd9187e471aead4877c72e915339071b2c7f7bd714c` |
 
-The `Missing` resource is not an icon key: it is the fallback marker for a non-null key with no vendored
+The subset has 26 glyphs (21 explorer/model icon keys plus the five original keys/resources). The `Missing` resource is not an icon key: it is the fallback marker for a non-null key with no vendored
 geometry, and no shipped kind or node maps to it.
 
 ## Conversion note

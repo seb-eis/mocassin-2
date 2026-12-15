@@ -224,6 +224,20 @@ internal sealed class StateChangeGroupDetailViewModel : ModelDetailViewModel
     /// <summary>Gets the move-down command.</summary>
     public IRelayCommand MoveDownCommand { get; }
 
+    /// <summary>Gets the ordered shared list actions for the ordered-members list.</summary>
+    public IReadOnlyList<EditableListAction> ListActions =>
+    [
+        new("remove", "Remove", RemoveMemberCommand, true, "Remove the selected member from the group."),
+        new("moveUp", "Move up", MoveUpCommand, true, "Move the selected member up."),
+        new("moveDown", "Move down", MoveDownCommand, true, "Move the selected member down."),
+    ];
+
+    /// <summary>Gets the ordered shared list actions for the project-state-changes source list.</summary>
+    public IReadOnlyList<EditableListAction> SourceListActions =>
+    [
+        new("addToGroup", "Add to group", AddMemberCommand, true, "Add the selected state change to the ordered members."),
+    ];
+
     /// <summary>Gets the command that arms the confirmed cascade.</summary>
     public IRelayCommand RequestCascadeCommand { get; }
 

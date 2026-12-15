@@ -1,5 +1,20 @@
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:automation="using:Avalonia.Automation"
+        xmlns:styles="using:Mocassin.App.Views.Styles">
+  <Styles.Resources>
+    <styles:NonEmptyHelpTextConverter x:Key="NonEmptyHelpTextConverter" />
+  </Styles.Resources>
+
+  <!--
+    One explanation source: accessible HelpText is mirrored to the tooltip. The converter suppresses null, empty,
+    and whitespace help text so cleared help never creates a blank tooltip. Local ToolTip.Tip values still win.
+  -->
+  <Style Selector="Control">
+    <Setter Property="ToolTip.Tip"
+            Value="{Binding $self.(automation:AutomationProperties.HelpText), Converter={StaticResource NonEmptyHelpTextConverter}}" />
+  </Style>
+
   <Style Selector="TextBlock">
     <Setter Property="FontSize" Value="{DynamicResource Mocassin.BodyFontSize}" />
     <Setter Property="LineHeight" Value="{DynamicResource Mocassin.BodyLineHeight}" />

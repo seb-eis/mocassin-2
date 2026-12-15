@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 using Mocassin.App.ViewModels.Documents;
+using Mocassin.App.ViewModels.Icons;
 
 namespace Mocassin.App.ViewModels.Editors;
 
@@ -115,7 +116,11 @@ internal static class ModelEditorDomains
         DocumentKinds.ModelParticles,
         "Particles",
         "No particles yet — add a particle or open a sample project.",
-        "particle");
+        "particle")
+    {
+        IconKey = IconKeys.Particles,
+        Description = "Define the particles that occupy sites, their symbols, charges, and vacancy status.",
+    };
 
     /// <summary>
     /// Gets the particle-set editor descriptor.
@@ -125,7 +130,11 @@ internal static class ModelEditorDomains
         DocumentKinds.ModelParticleSets,
         "Particle sets",
         "No particle sets yet — add a set and choose its ordered members.",
-        "particle set");
+        "particle set")
+    {
+        IconKey = IconKeys.ParticleSets,
+        Description = "Edit ordered particle occupations and the default occupation for each set.",
+    };
 
     /// <summary>
     /// Gets the structure editor descriptor.
@@ -137,6 +146,8 @@ internal static class ModelEditorDomains
         "Choose a space group and cell parameters to describe the structure.",
         "structure")
     {
+        IconKey = IconKeys.Structure,
+        Description = "Choose the space group and cell parameters that describe the crystal structure.",
         Shape = ModelEditorDocumentShape.Form,
     };
 
@@ -148,7 +159,11 @@ internal static class ModelEditorDomains
         DocumentKinds.ModelSites,
         "Sites",
         "No sites yet — add a reference site with its particle set and position.",
-        "site");
+        "site")
+    {
+        IconKey = IconKeys.Sites,
+        Description = "Manage reference sites, their stability, particle set, and fractional position.",
+    };
 
     /// <summary>
     /// Gets the dummy-position editor descriptor.
@@ -158,7 +173,11 @@ internal static class ModelEditorDomains
         DocumentKinds.ModelDummyPositions,
         "Dummy positions",
         "No dummy positions yet — add a visual-only marker.",
-        "dummy position");
+        "dummy position")
+    {
+        IconKey = IconKeys.DummyPositions,
+        Description = "Place visual-only marker positions that carry no physics.",
+    };
 
     /// <summary>
     /// Gets the state-change editor descriptor.
@@ -168,7 +187,11 @@ internal static class ModelEditorDomains
         DocumentKinds.ModelStateChanges,
         "State changes",
         "No state changes yet — add a donor/acceptor pair before building groups and chains.",
-        "state change");
+        "state change")
+    {
+        IconKey = IconKeys.StateChanges,
+        Description = "Define donor/acceptor state-change pairs used to build transition rules.",
+    };
 
     /// <summary>
     /// Gets the state-change-group editor descriptor.
@@ -178,7 +201,11 @@ internal static class ModelEditorDomains
         DocumentKinds.ModelStateChangeGroups,
         "State-change groups",
         "No state-change groups yet — add a group or make one from selected state changes.",
-        "state-change group");
+        "state-change group")
+    {
+        IconKey = IconKeys.StateChangeGroups,
+        Description = "Group ordered state changes that participate in a transition chain.",
+    };
 
     /// <summary>
     /// Gets the stable-environment editor descriptor.
@@ -190,6 +217,8 @@ internal static class ModelEditorDomains
         "Set a cutoff and optional filters for stable-site pair sampling.",
         "stable environment")
     {
+        IconKey = IconKeys.StableEnvironment,
+        Description = "Set the stable-site pair cutoff, interaction filters, and radial shell.",
         Shape = ModelEditorDocumentShape.Form,
     };
 
@@ -201,7 +230,11 @@ internal static class ModelEditorDomains
         DocumentKinds.ModelEnergyUnstable,
         "Unstable environments",
         "No unstable sites yet — add an unstable reference site before giving it a custom environment.",
-        "custom environment");
+        "custom environment")
+    {
+        IconKey = IconKeys.UnstableEnvironments,
+        Description = "Give unstable reference sites a custom pair environment or inherit stable settings.",
+    };
 
     /// <summary>
     /// Gets every 24A descriptor in explorer order. This is the set the model navigation/explorer/command
@@ -224,7 +257,11 @@ internal static class ModelEditorDomains
         DocumentKinds.ModelChains,
         "Transition chains",
         "No transition chains yet — add a chain and choose its pattern and state-change groups.",
-        "transition chain");
+        "transition chain")
+    {
+        IconKey = IconKeys.Chains,
+        Description = "Build ordered position-and-linker patterns for kinetic and Metropolis transitions.",
+    };
 
     /// <summary>
     /// Gets the kinetic-transition editor descriptor.
@@ -234,7 +271,11 @@ internal static class ModelEditorDomains
         DocumentKinds.ModelKmcTransitions,
         "KMC transitions",
         "No kinetic transitions yet — add one after a kinetic-compatible chain exists.",
-        "kinetic transition");
+        "kinetic transition")
+    {
+        IconKey = IconKeys.KmcTransitions,
+        Description = "Edit kinetic transition chains, reference paths, and reverse links.",
+    };
 
     /// <summary>
     /// Gets the Metropolis-transition editor descriptor.
@@ -244,7 +285,11 @@ internal static class ModelEditorDomains
         DocumentKinds.ModelMmcTransitions,
         "MMC transitions",
         "No Metropolis transitions yet — add one after a Metropolis-compatible chain exists.",
-        "metropolis transition");
+        "metropolis transition")
+    {
+        IconKey = IconKeys.MmcTransitions,
+        Description = "Edit Metropolis transition chains and the exchanging site pair.",
+    };
 
     /// <summary>
     /// Gets every implemented transition descriptor in explorer order.
@@ -266,7 +311,11 @@ internal static class ModelEditorDomains
         DocumentKinds.ModelEnergyClusters,
         "Clusters",
         "No clusters yet — add a cluster and choose its centre and offsets.",
-        "cluster");
+        "cluster")
+    {
+        IconKey = IconKeys.Clusters,
+        Description = "Define local clusters of offsets around a centre site for energy sampling.",
+    };
 
     /// <summary>
     /// Gets the site-energy editor descriptor.
@@ -278,6 +327,8 @@ internal static class ModelEditorDomains
         "No sites yet — add reference sites before assigning site energies.",
         "site-energy set")
     {
+        IconKey = IconKeys.SiteEnergies,
+        Description = "Edit site-energy entries for reference sites and occupation pairs.",
         Shape = ModelEditorDocumentShape.Form,
     };
 
@@ -300,7 +351,11 @@ internal static class ModelEditorDomains
         DocumentKinds.ModelLattice,
         "Default building block",
         "No sites yet — add a site and a particle set before the default building block can be shown.",
-        "site");
+        "site")
+    {
+        IconKey = IconKeys.BuildingBlock,
+        Description = "Inspect the derived default building block for each reference site.",
+    };
 
     /// <summary>
     /// Gets the occupation-exchange editor descriptor.
@@ -310,7 +365,11 @@ internal static class ModelEditorDomains
         DocumentKinds.ModelOccupationExchanges,
         "Occupation exchanges",
         "No occupation exchanges yet — add one after a stable site has a two-particle set.",
-        "occupation exchange");
+        "occupation exchange")
+    {
+        IconKey = IconKeys.OccupationExchanges,
+        Description = "Define allowed occupation exchanges for stable sites and lattice models.",
+    };
 
     /// <summary>
     /// Gets the doping editor descriptor.
@@ -320,7 +379,11 @@ internal static class ModelEditorDomains
         DocumentKinds.ModelDopings,
         "Dopings",
         "No dopings yet — add one after an occupation exchange exists.",
-        "doping");
+        "doping")
+    {
+        IconKey = IconKeys.Dopings,
+        Description = "Order dopings, charge compensation, and their exchange pairs.",
+    };
 
     /// <summary>
     /// Gets the implemented lattice descriptors in explorer order.

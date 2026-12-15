@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+using Mocassin.App.ViewModels.Dialogs;
 using Mocassin.App.ViewModels.Documents;
 using Mocassin.App.ViewModels.Documents.Project;
 using Mocassin.App.ViewModels.Projects;
@@ -16,6 +17,7 @@ internal sealed class ProjectNavigationTargetProvider : INavigationTargetProvide
     private readonly IProjectWorkspace workspace;
     private readonly DocumentCollectionViewModel documents;
     private readonly IClipboardService clipboard;
+    private readonly IStorageService storage;
 
     /// <summary>
     /// Initializes the project target provider.
@@ -23,14 +25,17 @@ internal sealed class ProjectNavigationTargetProvider : INavigationTargetProvide
     /// <param name="workspace">The project workspace.</param>
     /// <param name="documents">The open documents, used to focus an existing Overview.</param>
     /// <param name="clipboard">The clipboard boundary.</param>
+    /// <param name="storage">The text-file picker/write boundary for JSON save-a-copy.</param>
     public ProjectNavigationTargetProvider(
         IProjectWorkspace workspace,
         DocumentCollectionViewModel documents,
-        IClipboardService clipboard)
+        IClipboardService clipboard,
+        IStorageService storage)
     {
         this.workspace = workspace;
         this.documents = documents;
         this.clipboard = clipboard;
+        this.storage = storage ?? throw new ArgumentNullException(nameof(storage));
     }
 
     /// <inheritdoc />
@@ -54,7 +59,7 @@ internal sealed class ProjectNavigationTargetProvider : INavigationTargetProvide
 
         if (string.Equals(path.Property, "json", StringComparison.Ordinal))
         {
-            return Task.FromResult<DocumentViewModel?>(new ProjectJsonViewModel(project, clipboard));
+            return Task.FromResult<DocumentViewModel?>(new ProjectJsonViewModel(project, clipboard, storage));
         }
 
         var overview = documents.Find(new DocumentKey(DocumentKinds.ProjectOverview, project.Id))

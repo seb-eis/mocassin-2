@@ -14,7 +14,8 @@ namespace Mocassin.App.ViewModels.Commands;
 /// <param name="Gesture">The optional gesture.</param>
 /// <param name="Command">The executable command.</param>
 /// <param name="GestureText">The formatted platform gesture.</param>
-/// <param name="Description">The optional palette description.</param>
+/// <param name="PaletteLabel">The category-prefixed palette label.</param>
+/// <param name="Description">The command description.</param>
 internal sealed record ShellCommand(
     string Id,
     string Title,
@@ -23,7 +24,8 @@ internal sealed record ShellCommand(
     KeyGestureDescriptor? Gesture,
     ICommand Command,
     string GestureText,
-    string? Description = null)
+    string PaletteLabel,
+    string Description)
 {
     /// <summary>
     /// Gets a value indicating whether the command can execute.

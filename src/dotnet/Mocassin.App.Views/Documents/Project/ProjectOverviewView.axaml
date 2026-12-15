@@ -92,10 +92,22 @@
           <TextBlock Grid.Row="8" Grid.Column="1" Text="{Binding SymmetryText}" TextWrapping="Wrap" Margin="0,4,0,0" />
           <TextBlock Grid.Row="9" Grid.Column="0" Text="State" FontWeight="SemiBold" Margin="0,4,0,0" />
           <TextBlock Grid.Row="9" Grid.Column="1" Text="{Binding LockStateText}" TextWrapping="Wrap" Margin="0,4,0,0" />
-          <TextBlock Grid.Row="10" Grid.Column="0" Text="Master seed" FontWeight="SemiBold" Margin="0,4,0,0" />
-          <StackPanel Grid.Row="10" Grid.Column="1" Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
-            <TextBlock Text="{Binding MasterSeed}" TextWrapping="Wrap" MaxWidth="460" />
-            <Button Content="Copy" Command="{Binding CopyMasterSeedCommand}" automation:AutomationProperties.Name="Copy master seed" />
+          <StackPanel Grid.Row="10" Grid.Column="0" Grid.ColumnSpan="2" Spacing="4" Margin="0,4,0,0">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Text="Master seed" FontWeight="SemiBold" />
+              <Button Grid.Column="1"
+                      Content="Copy"
+                      Command="{Binding CopyMasterSeedCommand}"
+                      automation:AutomationProperties.Name="Copy master seed"
+                      automation:AutomationProperties.HelpText="Copy the project master seed to the clipboard." />
+            </Grid>
+            <TextBlock x:Name="MasterSeedText"
+                       Text="{Binding MasterSeed}"
+                       TextWrapping="NoWrap"
+                       TextTrimming="CharacterEllipsis"
+                       FontFamily="monospace"
+                       ToolTip.Tip="{Binding MasterSeed}"
+                       automation:AutomationProperties.Name="Master seed" />
           </StackPanel>
         </Grid>
       </Border>

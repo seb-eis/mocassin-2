@@ -17,7 +17,7 @@ namespace Mocassin.App.ViewModels.Documents.Project;
 /// <summary>
 /// Project overview document with the editable metadata form, validation banner, and statistics toggle.
 /// </summary>
-internal sealed partial class ProjectOverviewViewModel : DocumentViewModel, IInspectorContributor
+internal sealed partial class ProjectOverviewViewModel : ProjectDocumentViewModel, IInspectorContributor
 {
     private readonly ProjectWorkspaceEntry entry;
     private readonly ProjectSession session;
@@ -48,14 +48,13 @@ internal sealed partial class ProjectOverviewViewModel : DocumentViewModel, IIns
     /// <param name="entry">The project workspace entry.</param>
     /// <param name="clipboard">The clipboard boundary.</param>
     public ProjectOverviewViewModel(ProjectWorkspaceEntry entry, IClipboardService clipboard)
-        : base(new DocumentKey(DocumentKinds.ProjectOverview, entry.Id))
+        : base(new DocumentKey(DocumentKinds.ProjectOverview, entry.Id), entry.Session.EditCoordinator)
     {
         this.entry = entry ?? throw new ArgumentNullException(nameof(entry));
         this.clipboard = clipboard ?? throw new ArgumentNullException(nameof(clipboard));
         session = entry.Session;
         editor = session.EditCoordinator;
         RefreshFromProject();
-        editor.ProjectChanged += OnProjectChanged;
         editor.EditRejected += OnEditRejected;
     }
 
@@ -82,11 +81,6 @@ internal sealed partial class ProjectOverviewViewModel : DocumentViewModel, IIns
     /// Gets a value indicating whether the session is read-only.
     /// </summary>
     public bool IsReadOnly => session.IsReadOnly;
-
-    /// <summary>
-    /// Gets a value indicating whether the document differs from the save point.
-    /// </summary>
-    public override bool IsDirty => editor.IsDirty;
 
     /// <summary>
     /// Gets the dirty-state text.
@@ -228,12 +222,10 @@ internal sealed partial class ProjectOverviewViewModel : DocumentViewModel, IIns
             [FilePath, LockStateText, $"Project {ProjectIdText}"]);
 
     /// <inheritdoc />
-    public override Task OnClosingAsync(CancellationToken cancellationToken = default)
+    protected override void OnDisposed()
     {
-        editor.ProjectChanged -= OnProjectChanged;
         editor.EditRejected -= OnEditRejected;
         FocusRequested = null;
-        return Task.CompletedTask;
     }
 
     /// <summary>
@@ -357,7 +349,8 @@ internal sealed partial class ProjectOverviewViewModel : DocumentViewModel, IIns
         }
     }
 
-    private void OnProjectChanged(object? sender, ProjectChangedEventArgs args)
+    /// <inheritdoc />
+    protected override void OnProjectChanged(ProjectChangedEventArgs args)
     {
         NameError = null;
         InlineError = null;

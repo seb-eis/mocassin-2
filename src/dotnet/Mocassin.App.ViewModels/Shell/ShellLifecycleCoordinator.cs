@@ -17,7 +17,7 @@ internal sealed class ShellLifecycleCoordinator
     private readonly IProjectSessionService sessions;
     private readonly ISettingsService settings;
     private readonly IDialogService dialogs;
-    private readonly IConsoleService console;
+    private readonly ShellFailureReporter failures;
     private readonly IProjectFileProbe probe;
     private readonly IShellLifetime lifetime;
 
@@ -27,21 +27,21 @@ internal sealed class ShellLifecycleCoordinator
     /// <param name="sessions">The project sessions.</param>
     /// <param name="settings">The application settings.</param>
     /// <param name="dialogs">The dialog service.</param>
-    /// <param name="console">The console used for non-blocking reports.</param>
+    /// <param name="failures">The shared failure reporter.</param>
     /// <param name="probe">The project file probe.</param>
     /// <param name="lifetime">The application lifetime.</param>
     public ShellLifecycleCoordinator(
         IProjectSessionService sessions,
         ISettingsService settings,
         IDialogService dialogs,
-        IConsoleService console,
+        ShellFailureReporter failures,
         IProjectFileProbe probe,
         IShellLifetime lifetime)
     {
         this.sessions = sessions ?? throw new ArgumentNullException(nameof(sessions));
         this.settings = settings ?? throw new ArgumentNullException(nameof(settings));
         this.dialogs = dialogs ?? throw new ArgumentNullException(nameof(dialogs));
-        this.console = console ?? throw new ArgumentNullException(nameof(console));
+        this.failures = failures ?? throw new ArgumentNullException(nameof(failures));
         this.probe = probe ?? throw new ArgumentNullException(nameof(probe));
         this.lifetime = lifetime ?? throw new ArgumentNullException(nameof(lifetime));
     }
@@ -169,6 +169,7 @@ internal sealed class ShellLifecycleCoordinator
             if (!probe.GetStamp(path).Exists)
             {
                 missing.Add(path);
+                failures.Report($"The project file was not found and could not be restored: {path}");
                 continue;
             }
 
@@ -176,6 +177,7 @@ internal sealed class ShellLifecycleCoordinator
             if (!opened.IsSuccess || opened.Session is null)
             {
                 missing.Add(path);
+                failures.Report(opened);
                 continue;
             }
 
@@ -192,7 +194,12 @@ internal sealed class ShellLifecycleCoordinator
 
         if (!string.IsNullOrWhiteSpace(state.ActiveProject))
         {
-            await sessions.ActivateAsync(state.ActiveProject, cancellationToken).ConfigureAwait(true);
+            var activated = await sessions.ActivateAsync(state.ActiveProject, cancellationToken)
+                .ConfigureAwait(true);
+            if (!activated.IsSuccess)
+            {
+                ReportFailure(activated);
+            }
         }
 
         if (missing.Count > 0)
@@ -234,11 +241,7 @@ internal sealed class ShellLifecycleCoordinator
         };
     }
 
-    private void ReportFailure(ProjectSessionResult result) =>
-        console.Write(
-            ConsoleSeverity.Warning,
-            "project",
-            result.Message ?? $"The project operation ended with {result.Outcome}.");
+    private void ReportFailure(ProjectSessionResult result) => failures.Report(result);
 }
 
 /// <summary>
