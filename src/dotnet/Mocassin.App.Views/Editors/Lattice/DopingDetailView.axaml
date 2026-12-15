@@ -41,26 +41,21 @@
 
       <Grid ColumnDefinitions="130,*" RowDefinitions="Auto,Auto" RowSpacing="6">
         <TextBlock Grid.Row="0" Text="Primary" VerticalAlignment="Center" TextWrapping="Wrap" />
-        <StackPanel Grid.Row="0" Grid.Column="1" Spacing="2">
-          <TextBox Text="{Binding PrimaryPicker.SearchText, Mode=TwoWay}"
-                   PlaceholderText="Search occupation exchanges"
-                   IsEnabled="{Binding CanEditForm}"
-                   automation:AutomationProperties.Name="Doping primary exchange search" />
-          <ComboBox x:Name="primaryExchangeId"
-                    ItemsSource="{Binding PrimaryPicker.FilteredOptions}"
-                    SelectedItem="{Binding PrimaryPicker.Selected, Mode=TwoWay}"
-                    IsEnabled="{Binding CanEditForm}"
-                    automation:AutomationProperties.Name="Doping primary exchange">
-            <ComboBox.ItemTemplate>
-              <DataTemplate>
-                <StackPanel Orientation="Horizontal" Spacing="6">
-                  <TextBlock Text="{Binding DisplayName}" />
-                  <TextBlock Text="{Binding Details}" Classes="caption" />
-                </StackPanel>
-              </DataTemplate>
-            </ComboBox.ItemTemplate>
-          </ComboBox>
-        </StackPanel>
+        <ComboBox Grid.Row="0" Grid.Column="1"
+                  x:Name="primaryExchangeId"
+                  ItemsSource="{Binding PrimaryPicker.FilteredOptions}"
+                  SelectedItem="{Binding PrimaryPicker.Selected, Mode=TwoWay}"
+                  IsEnabled="{Binding CanEditForm}"
+                  automation:AutomationProperties.Name="Doping primary exchange">
+          <ComboBox.ItemTemplate>
+            <DataTemplate>
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <TextBlock Text="{Binding DisplayName}" />
+                <TextBlock Text="{Binding Details}" Classes="caption" />
+              </StackPanel>
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
         <TextBlock Grid.Row="1" Grid.Column="1"
                    Text="{Binding PrimaryError}"
                    IsVisible="{Binding HasPrimaryError}"
@@ -78,10 +73,6 @@
       <Grid ColumnDefinitions="130,*" RowDefinitions="Auto,Auto" RowSpacing="6">
         <TextBlock Grid.Row="0" Text="Dependent" VerticalAlignment="Center" TextWrapping="Wrap" />
         <StackPanel Grid.Row="0" Grid.Column="1" Spacing="2">
-          <TextBox Text="{Binding DependentPicker.SearchText, Mode=TwoWay}"
-                   PlaceholderText="Search occupation exchanges"
-                   IsEnabled="{Binding CanEditDependent}"
-                   automation:AutomationProperties.Name="Doping dependent exchange search" />
           <ComboBox x:Name="dependentExchangeId"
                     ItemsSource="{Binding DependentPicker.FilteredOptions}"
                     SelectedItem="{Binding DependentPicker.Selected, Mode=TwoWay}"
@@ -100,7 +91,8 @@
                   Command="{Binding ClearDependentCommand}"
                   IsVisible="{Binding CanClearDependent}"
                   HorizontalAlignment="Left"
-                  automation:AutomationProperties.Name="Clear doping dependent exchange" />
+                  automation:AutomationProperties.Name="Clear doping dependent exchange"
+                  automation:AutomationProperties.HelpText="Clear the loaded dependent exchange while compensation is off." />
         </StackPanel>
         <TextBlock Grid.Row="1" Grid.Column="1"
                    Text="{Binding DependentError}"

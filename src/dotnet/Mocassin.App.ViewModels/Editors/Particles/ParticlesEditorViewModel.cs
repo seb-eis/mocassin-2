@@ -16,7 +16,8 @@ namespace Mocassin.App.ViewModels.Editors.Particles;
 
 /// <summary>
 /// The particles master-detail editor. The implicit void particle is pinned first and is read-only; authored
-/// particles support add, per-field edit, duplicate, bulk charge, and blocked delete via the shared usage index.
+/// particles support add, per-field edit, duplicate, multi-select bulk delete, and blocked delete via the shared
+/// usage index.
 /// </summary>
 internal sealed class ParticlesEditorViewModel : ModelEditorViewModel<Particle>
 {
@@ -34,8 +35,6 @@ internal sealed class ParticlesEditorViewModel : ModelEditorViewModel<Particle>
         new("Status", ModelColumnWidth.Fixed(90d), IsSortable: false),
     ];
 
-    private string? bulkChargeError;
-
     /// <summary>
     /// Initializes the particles editor.
     /// </summary>
@@ -46,33 +45,8 @@ internal sealed class ParticlesEditorViewModel : ModelEditorViewModel<Particle>
     {
         Table.SetColumns(Columns);
         Table.IsMultiSelectEnabled = true;
-        ActionBar = new ModelEditorActionBarViewModel(
-            "Bulk set charge",
-            "Charge (e)",
-            ApplyBulkChargeText,
-            () => CanEdit);
         RebuildRows();
     }
-
-    /// <summary>
-    /// Gets the bulk-charge validation message.
-    /// </summary>
-    public string? BulkChargeError
-    {
-        get => bulkChargeError;
-        private set
-        {
-            if (SetProperty(ref bulkChargeError, value))
-            {
-                OnPropertyChanged(nameof(HasBulkChargeError));
-            }
-        }
-    }
-
-    /// <summary>
-    /// Gets a value indicating whether the bulk-charge input is invalid.
-    /// </summary>
-    public bool HasBulkChargeError => !string.IsNullOrWhiteSpace(BulkChargeError);
 
     /// <inheritdoc />
     protected override ImmutableArray<Particle> GetModels(ProjectModel project)
@@ -184,82 +158,11 @@ internal sealed class ParticlesEditorViewModel : ModelEditorViewModel<Particle>
     }
 
     /// <summary>
-    /// Applies one charge to every selected authored particle as one composed, all-or-nothing undo entry.
-    /// </summary>
-    /// <param name="charge">The charge in elementary units.</param>
-    /// <returns>The app-level result, or <see langword="null"/> for an invalid input or no selection.</returns>
-    public EditApplyResult? SetChargeForSelection(double charge)
-    {
-        if (!double.IsFinite(charge) || charge < ChargeElementary.Minimum || charge > ChargeElementary.Maximum)
-        {
-            SetBulkChargeError(
-                $"The charge must be between {ChargeElementary.Minimum} and {ChargeElementary.Maximum}.");
-            return null;
-        }
-
-        BulkChargeError = null;
-        var ids = Table.SelectedRows
-            .Select(static row => row.ObjectId)
-            .Where(id => id != ParticleId.Void.Value)
-            .Distinct()
-            .ToArray();
-        if (ids.Length == 0)
-        {
-            SetBulkChargeError("Select at least one authored particle.");
-            return null;
-        }
-
-        var value = new ChargeElementary(charge);
-        var steps = ids
-            .Select(id => (Func<ProjectEditor, ProjectModel, ProjectEditResult>)((editor, project) =>
-            {
-                var particle = project.Find(ParticleId.Create(id));
-                return particle is null
-                    ? new ProjectEditResult(project, null, [])
-                    : editor.UpdateParticle(project, particle with { Charge = value });
-            }))
-            .ToArray();
-
-        var result = Coordinator.Apply("Set particle charge", BulkEditComposer.Compose(steps));
-        if (result.Outcome == EditApplyOutcome.Rejected)
-        {
-            SetBulkChargeError(result.Message);
-        }
-        else
-        {
-            SetBulkChargeError(null);
-        }
-
-        return result;
-    }
-
-    /// <summary>
     /// Gets the usage count text for the inspector.
     /// </summary>
     /// <param name="id">The particle id.</param>
     /// <returns>The usage count.</returns>
     public int UsageCount(ParticleId id) => id == ParticleId.Void ? 0 : Usages.Count(ModelObjectRef.Particle(id));
-
-    private void ApplyBulkChargeText(string text)
-    {
-        if (!double.TryParse(
-                text,
-                System.Globalization.NumberStyles.Float,
-                System.Globalization.CultureInfo.InvariantCulture,
-                out var charge))
-        {
-            SetBulkChargeError("Enter a number such as 0, -2, or 3.5.");
-            return;
-        }
-
-        SetChargeForSelection(charge);
-    }
-
-    private void SetBulkChargeError(string? message)
-    {
-        BulkChargeError = message;
-        ActionBar?.SetError(message);
-    }
 
     private int IndexOfAuthored(ParticleId id)
     {

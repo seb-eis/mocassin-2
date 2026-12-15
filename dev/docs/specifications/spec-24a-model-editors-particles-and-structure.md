@@ -184,12 +184,21 @@ The production surface is one `UserControl` (`ModelTableSurface`) in `Mocassin.A
   right comparer; do not sort formatted text.
 - **Search and filter** are app-side over the row projection (one search box, one severity filter), with the match
   count announced to assistive technology.
+- **Content-height list and action row.** The selection card places one horizontal **Add / Remove / Duplicate**
+  action row directly under the row list (4 px gap), rendered from the same ordered `ListActions` the context menu
+  uses. The virtualized list takes its content height up to the available card height, so a short list keeps the
+  action row immediately under the rows and a long list fills and scrolls. Command enablement stays authoritative:
+  read-only sessions and the read-only default building block render the same row disabled. Filter lists put the
+  horizontal action row above their header/list; nested cluster offset, chain position, and KMC reference-path
+  rows sit directly under their lists with their domain action sets. `Show usages` stays a toolbar action.
 - **Focus and tab order.** The selection surface is exactly one tab stop, whatever the selection state. Row
   containers are not tab stops (`ListBoxItem.IsTabStop="False"`), and the list uses one-shot tab navigation
-  (`KeyboardNavigation.TabNavigation="Once"`), so `Tab` moves to the detail pane's first field, including
-  immediately after `Home` or `End`. If one-shot mode does not produce that behavior on the pinned Avalonia
-  version, a deterministic `KeyDown` handler on the list moves focus on `Tab` and only then. A real-key headless
-  test proves `Home → Tab` and `End → Tab` focus the detail pane.
+  (`KeyboardNavigation.TabNavigation="Once"`), so forward `Tab` moves from the list to the first enabled action
+  button (Add, then the other enabled actions in order), then to the detail pane's first editable field, including
+  immediately after `Home` or `End`. When no action is enabled, focus falls through to the detail. If one-shot
+  mode does not produce that behavior on the pinned Avalonia version, a deterministic `KeyDown` handler on the
+  list moves focus on `Tab` and only then. A real-key headless test proves `Home → Tab` and `End → Tab` reach the
+  action path and the detail pane.
 - **Row activation.** `Enter` on a focused row opens/focuses the detail editor; double-click does the same. Arrow
   keys keep list selection; `Ctrl`/`Shift` extend it where multi-select is enabled.
 - **Multi-select** is enabled for particles, sets, and sites where bulk deletion is safe under the same
@@ -205,11 +214,13 @@ The production surface is one `UserControl` (`ModelTableSurface`) in `Mocassin.A
 
 ### 4. Reference pickers and numeric expressions
 
-**Reference picker.** Avalonia has no searchable combo, so `ReferencePickerViewModel<TReference>` composes a search
-box with a filtered combo: `SearchText`, `Options` (display name plus disambiguating details), `Selected`,
-`Placeholder`, `IsEnabled`, and `ValidationMessage`. Typing filters; `Down`/`Up` moves; `Enter` selects; `Escape`
-closes. It is used for the particle set on a site, particle members of a set, and later every group/site/chain
-reference.
+**Reference picker.** Avalonia has no searchable combo, so `ReferencePickerViewModel<TReference>` provides
+`SearchText`, `Options` (display name plus disambiguating details), `Selected`, `Placeholder`, `IsEnabled`, and
+`ValidationMessage`, and can compose a search box with a filtered combo. Views where the option set is small
+(occupation-exchange site/source/target, doping primary/dependent, chain-position group, and KMC/MMC chain
+pickers) render the drop-down directly without a search box; the cell-site particle-set and state-change
+donor/acceptor pickers retain the search box, as do the space-group catalog and other explicitly searchable
+fields. When shown, typing filters; `Down`/`Up` moves; `Enter` selects; `Escape` closes.
 
 **Numeric expression.** Cell lengths, angles, and fractional coordinates accept `+ - * / ^`, parentheses, unary
 minus, constants `pi` and `e`, and functions `sqrt`, `ln`, `exp`, `abs`. Parsing is culture-invariant
@@ -239,8 +250,8 @@ errors.
   as one undo entry.
 - Charge and symbol edits commit as one undo entry per field and refresh dependents immediately.
 - The vacancy toggle warns when the default occupation is charged.
-- Duplicate copies fields with a new id and unique name; bulk set-charge is one composed operation and one undo
-  entry.
+- Duplicate copies fields with a new id and unique name and selects the copy as one undo entry. Multi-select and
+  bulk delete remain one composed all-or-nothing operation; there is no bulk set-charge action.
 - Delete is **blocked** when referenced: list dependents from the usage index and offer "Show usages" navigation.
   The structural validator also rejects a dangling particle reference; tests assert pre-check and rejection agree.
 
@@ -309,7 +320,9 @@ duplicates no logic or binding and keeps the initial focus on the space-group se
   an orbit member. The editor shows positions and indices only and does not re-derive the operation in a view
   model. A labelled operation needs a later preview API and a design decision.
 - Add requires stability, a particle set, and three coordinates; it is refused with an empty/duplicate-name or
-  missing-set error and is never added half-valid.
+  missing-set error and is never added half-valid. Duplicate copies the fields and ids through `AddCellSite` with a
+  new id and unique name as one undo entry; the copy keeps the same coordinates, so `STR007` flags the overlap
+  until its coordinates are edited.
 - **Deletion.** Blocking dependents come from the usage index and are exactly: MMC transitions selecting the site
   (`SiteAId`/`SiteBId`); KMC transitions whose resolved reference path lands on it; occupation exchanges at the
   site and their dopings; and model energy references (stable/unstable environment filters and cluster centre
@@ -333,8 +346,9 @@ duplicates no logic or binding and keeps the initial focus on the space-group se
   Problems channel reports resulting diagnostics after the edit; the editor warns but does not block.
 
 **Dummy-positions document** (`model.dummyPositions`) — a small master-detail with name and three fractional
-fields, a distinct marker glyph in every list and preview, and no physics. It is its own document, not a nested tab
-inside the structure editor.
+fields, a distinct marker glyph in every list and preview, and no physics. **Duplicate** copies the name (unique)
+and fractional position through `AddDummyPosition` as one undo entry and selects the copy. It is its own document,
+not a nested tab inside the structure editor.
 
 ### 7. Validation, navigation, and commands
 
@@ -348,8 +362,8 @@ inside the structure editor.
   or `cell`), so the structure provider activates and focuses regardless of id. A stale path returns `null` and the
   shell reports it; nothing throws. An unregistered domain still produces the information notice.
 - **Commands.** Document-scoped commands carry the editor gestures: `Enter` applies the focused field or form,
-  `Escape` reverts it, `Ctrl+N` adds the editor's next object and is also the toolbar **Add** button, `Ctrl+D`
-  duplicates the selected row, and `Delete` removes after confirmation. Global catalog entries are limited to
+  `Escape` reverts it, `Ctrl+N` adds the editor's next object and is also the selection-card **Add** action,
+  `Ctrl+D` duplicates the selected row, and `Delete` removes after confirmation. Global catalog entries are limited to
   opening editors from the Model menu and "Show usages"; gestures acting on a focused editor stay document-local
   so two editors cannot claim the same key. The shell's New Project gesture is `Ctrl+Shift+N`; a focused model
   editor keeps `Ctrl+N` for Add.
@@ -479,18 +493,18 @@ Implementation-time resolutions folded into the design:
 | `ModelEditorAcceptanceTests` | From `samples/blank`, author ceria particles, sets, structure, and sites through the real store, compare by name/value to ceria (ids may differ), and undo every edit back to blank; a second case edits one field on populated ceria |
 | `ModelTableSurfaceTests` | Header/rows share columns; alignment at 1280 and 720 px with scroll gutter; 1,000 sites realize bounded containers and the last row is selectable |
 | `ModelTableKeyboardTests` | Arrows/Home/End/Tab/Enter/Escape; `Home → Tab` and `End → Tab` focus the detail's first field; row containers are not tab stops |
-| `ParticleEditorTests` | Add/rename/charge/symbol/duplicate/bulk; void pinned and read-only; `PAR001`, `PAR004`, `PAR008` inline; referenced delete refused and project unchanged |
+| `ParticleEditorTests` | Add/rename/charge/symbol/duplicate/bulk delete; void pinned and read-only; `PAR001`, `PAR004`, `PAR008` inline; no bulk set-charge control; referenced delete refused and project unchanged |
 | `ParticleSetEditorTests` | Ordered membership, default badge, void refused, empty set refused, duplicate gets a new id, drag and keyboard produce the same order, use by a site blocks deletion |
 | `NumericExpressionTests` | Precedence, associativity, unary minus, constants, functions, `1/3`; lexing of `1e5`, `2e-3`, `1e`, `e`, `2e`, `2 pi`; malformed/over-long/deep input and `NaN`/`Inf` rejected; culture-invariant under `de-DE` and `en-US` |
 | `SpaceGroupPreviewTests` | Candidate setting previews orbit sizes and overlap before apply; cancel changes nothing; apply is one undo entry; incompatible candidates show `STR003`/`STR007` |
 | `CellParameterTests` | Locks match `CellGeometry` for every crystal system; invalid angles show the geometry diagnostic; reset commands are undoable; live vectors/volume match |
-| `CellSiteEditorTests` | Expressions, stability/set rules, overlap inline, orbit size/multiplicity match preview; blocking deletion dependents include MMC transitions, KMC resolved paths, exchanges/dopings, and model energy references (filters/cluster centres); template site-energy entries are advisory/non-blocking and untouched by the cascade; default delete blocked; energy-reference action only when remaining blocking dependents are model energy references and is one undo entry; index agrees with Core where Core checks; stability change warns |
+| `CellSiteEditorTests` | Expressions, stability/set rules, overlap inline, orbit size/multiplicity match preview, duplicate copies fields as one undo entry and flags overlap until moved; blocking deletion dependents include MMC transitions, KMC resolved paths, exchanges/dopings, and model energy references (filters/cluster centres); template site-energy entries are advisory/non-blocking and untouched by the cascade; default delete blocked; energy-reference action only when remaining blocking dependents are model energy references and is one undo entry; index agrees with Core where Core checks; stability change warns |
 | `P1PreviewTests` | Whole-structure list equals `StructurePreview.PositionList` in canonical `P` order; per-orbit indices match the engine; no operation field or label is rendered; 2D projection is deterministic; >1,000 positions virtualized and cancellable |
 | `DummyPositionTests`, `StructureSummaryTests` | Dummies round-trip with the distinct glyph; summary counts, volume, orbit table, and reference-site density equal recomputed values; no `ModelStatistics` call |
 | `EditorNavigationTests` | Five domains open/select/focus; stale id returns `null`; domain diagnostics navigate to their fields |
-| `EditorUndoTests` | Undo/redo across every operation, save point intact, dirty marker follows coordinator; bulk delete and bulk set-charge are one entry; mid-batch failure changes nothing |
+| `EditorUndoTests` | Undo/redo across every operation, save point intact, dirty marker follows coordinator; bulk delete is one entry; mid-batch failure changes nothing |
 | `ProjectDocumentApplyOverloadTests` | One change with caller description, correct before/after, redo cleared; rejection and no-op leave state untouched; malformed result throws |
-| `EditorReadOnlyTests` | Add/Remove/Duplicate/Apply/Enter disabled, banner rendered, coordinator never called, no undo/dirty change, forced Apply returns `ReadOnly` |
+| `EditorReadOnlyTests`, `EditorListActionContractTests`, `EditorListActionLayoutTests` | Shared Add/Remove/Duplicate row under the list with disabled read-only/default-building-block actions, same ordered `ListActions` as the context menu, filter row above the list and nested rows under their lists; Add/Remove/Duplicate/Apply/Enter disabled, banner rendered, coordinator never called, no undo/dirty change, forced Apply returns `ReadOnly` |
 | `EditorRefreshTests` | `Saved` does not rebuild; other-domain edits refresh options only; open-object edit shows conflict; removal disables Apply; `Replaced` rebuilds and discards forms |
 | `EditorScreenshotTests` | Light/dark/high-contrast captures of particles, sets, structure, sites, P1 preview, and narrow window |
 | `EditorAccessibilityTests` | Names on all interactive controls; table list role; severity text; splitter named, focusable, keyboard-resizable, and its ratio persisted |

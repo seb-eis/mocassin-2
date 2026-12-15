@@ -18,21 +18,16 @@
                  IsEnabled="{Binding CanEditForm}"
                  automation:AutomationProperties.Name="Kinetic-transition name" />
         <TextBlock Grid.Row="1" Text="Chain" VerticalAlignment="Center" TextWrapping="Wrap" />
-        <StackPanel Grid.Row="1" Grid.Column="1" Spacing="2">
-          <TextBox Text="{Binding ChainPicker.SearchText, Mode=TwoWay}"
-                   PlaceholderText="Search chains"
-                   IsEnabled="{Binding CanEditForm}"
-                   automation:AutomationProperties.Name="Search kinetic transition chains" />
-          <ComboBox ItemsSource="{Binding ChainPicker.FilteredOptions}"
-                    SelectedItem="{Binding ChainPicker.Selected, Mode=TwoWay}"
-                    IsEnabled="{Binding CanEditForm}"
-                    Tag="chainId"
-                    automation:AutomationProperties.Name="Kinetic transition chain">
-            <ComboBox.ItemTemplate>
-              <DataTemplate><TextBlock Text="{Binding DisplayName}" /></DataTemplate>
-            </ComboBox.ItemTemplate>
-          </ComboBox>
-        </StackPanel>
+        <ComboBox Grid.Row="1" Grid.Column="1"
+                  ItemsSource="{Binding ChainPicker.FilteredOptions}"
+                  SelectedItem="{Binding ChainPicker.Selected, Mode=TwoWay}"
+                  IsEnabled="{Binding CanEditForm}"
+                  Tag="chainId"
+                  automation:AutomationProperties.Name="Kinetic transition chain">
+          <ComboBox.ItemTemplate>
+            <DataTemplate><TextBlock Text="{Binding DisplayName}" /></DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
         <TextBlock Grid.Row="2" Text="Reverse" VerticalAlignment="Center" TextWrapping="Wrap" />
         <Grid Grid.Row="2" Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="6">
           <ComboBox ItemsSource="{Binding ReversePicker.FilteredOptions}"
@@ -65,21 +60,7 @@
                  Foreground="{DynamicResource Mocassin.WarningForeground}" TextWrapping="Wrap"
                  automation:AutomationProperties.Name="Kinetic reverse warning" />
 
-      <StackPanel Spacing="4">
-        <TextBlock Text="Reference path" FontWeight="SemiBold" TextWrapping="Wrap" />
-        <WrapPanel ItemSpacing="6" LineSpacing="4">
-          <Button Content="Add" Command="{Binding AddPointCommand}"
-                  automation:AutomationProperties.Name="Add path point" />
-          <Button Content="Insert" Command="{Binding InsertPointCommand}"
-                  automation:AutomationProperties.Name="Insert path point" />
-          <Button Content="Remove" Command="{Binding RemovePointCommand}"
-                  automation:AutomationProperties.Name="Remove path point" />
-          <Button Content="Derive" Command="{Binding DeriveFromChainCommand}"
-                  automation:AutomationProperties.Name="Derive path length from chain" />
-          <Button Content="Refresh" Command="{Binding RefreshPreviewCommand}"
-                  automation:AutomationProperties.Name="Refresh path preview" />
-        </WrapPanel>
-      </StackPanel>
+      <TextBlock Text="Reference path" FontWeight="SemiBold" TextWrapping="Wrap" />
 
       <ListBox ItemsSource="{Binding Points}"
                editors:EditableListContextMenu.Actions="{Binding ListActions}"
@@ -90,7 +71,7 @@
                automation:AutomationProperties.Name="Reference path points">
         <ListBox.ItemTemplate>
           <DataTemplate x:DataType="vm:KineticPathPointViewModel">
-            <Grid ColumnDefinitions="32,*" Margin="0,3">
+            <Grid ColumnDefinitions="32,4*,1*" ColumnSpacing="6" Margin="0,3">
               <TextBlock Text="{Binding Index, StringFormat='{}{0}.'}" VerticalAlignment="Top" />
               <StackPanel Grid.Column="1" Spacing="4">
                 <Grid ColumnDefinitions="*,*,*" ColumnSpacing="4">
@@ -107,73 +88,52 @@
                            IsEnabled="{Binding $parent[UserControl].DataContext.CanEditForm}"
                            automation:AutomationProperties.Name="Path point c component" />
                 </Grid>
-                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
-                  <ComboBox ItemsSource="{Binding SitePicker.FilteredOptions}"
-                            SelectedItem="{Binding SitePicker.Selected, Mode=TwoWay}"
-                            automation:AutomationProperties.Name="Path point site picker">
-                    <ComboBox.ItemTemplate>
-                      <DataTemplate><TextBlock Text="{Binding DisplayName}" /></DataTemplate>
-                    </ComboBox.ItemTemplate>
-                  </ComboBox>
-                  <Button Grid.Column="1" Content="Use site" Command="{Binding UseSiteCommand}"
-                          automation:AutomationProperties.Name="Use site for path point" />
-                  <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding StabilityGlyph}" />
-                    <TextBlock Text="{Binding StabilityWord}" />
-                    <TextBlock Text="{Binding SiteName}" Classes="caption" />
-                  </StackPanel>
-                </Grid>
                 <TextBlock Text="{Binding FieldError}" IsVisible="{Binding HasFieldError}"
                            Foreground="{DynamicResource Mocassin.ErrorForeground}"
                            TextWrapping="Wrap" />
+              </StackPanel>
+              <StackPanel Grid.Column="2"
+                          Spacing="1"
+                          VerticalAlignment="Top"
+                          automation:AutomationProperties.Name="{Binding AccessibleStatus}">
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                  <TextBlock Text="{Binding StabilityGlyph}" />
+                  <TextBlock Text="{Binding StabilityWord}" TextWrapping="Wrap" />
+                </StackPanel>
+                <TextBlock Text="{Binding SiteName}"
+                           Classes="caption"
+                           TextWrapping="Wrap"
+                           TextTrimming="CharacterEllipsis" />
               </StackPanel>
             </Grid>
           </DataTemplate>
         </ListBox.ItemTemplate>
       </ListBox>
+
+      <WrapPanel ItemSpacing="6" LineSpacing="4" HorizontalAlignment="Left">
+        <Button Content="Add" Command="{Binding AddPointCommand}"
+                automation:AutomationProperties.Name="Add path point"
+                automation:AutomationProperties.HelpText="Add a path point at the end." />
+        <Button Content="Insert" Command="{Binding InsertPointCommand}"
+                automation:AutomationProperties.Name="Insert path point"
+                automation:AutomationProperties.HelpText="Insert a path point before the selected point." />
+        <Button Content="Remove" Command="{Binding RemovePointCommand}"
+                automation:AutomationProperties.Name="Remove path point"
+                automation:AutomationProperties.HelpText="Remove the selected path point." />
+        <Button Content="Derive" Command="{Binding DeriveFromChainCommand}"
+                automation:AutomationProperties.Name="Derive path length from chain"
+                automation:AutomationProperties.HelpText="Derive the path length from the transition chain." />
+        <Button Content="Refresh" Command="{Binding RefreshPreviewCommand}"
+                automation:AutomationProperties.Name="Refresh path preview"
+                automation:AutomationProperties.HelpText="Refresh the path preview." />
+      </WrapPanel>
+
       <TextBlock Text="{Binding PointError}" IsVisible="{Binding HasPointError}"
                  Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap"
                  automation:AutomationProperties.Name="Path point field error" />
       <TextBlock Text="{Binding PathError}" IsVisible="{Binding HasPathError}"
                  Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap"
                  automation:AutomationProperties.Name="Reference path error" />
-
-      <Border Background="{DynamicResource Mocassin.CardBackground}"
-              BorderBrush="{DynamicResource Mocassin.BorderBrush}"
-              BorderThickness="{DynamicResource Mocassin.BorderThickness}"
-              CornerRadius="{DynamicResource Mocassin.RadiusCard}"
-              Padding="10">
-        <StackPanel Spacing="4">
-          <TextBlock Text="Auto-fill from sites" FontWeight="SemiBold" TextWrapping="Wrap" />
-          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
-            <ComboBox ItemsSource="{Binding SourceSitePicker.FilteredOptions}"
-                      SelectedItem="{Binding SourceSitePicker.Selected, Mode=TwoWay}"
-                      automation:AutomationProperties.Name="Auto-fill source site">
-              <ComboBox.ItemTemplate>
-                <DataTemplate><TextBlock Text="{Binding DisplayName}" /></DataTemplate>
-              </ComboBox.ItemTemplate>
-            </ComboBox>
-            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
-              <Button Content="Add site" Command="{Binding AddSourceSiteCommand}"
-                      automation:AutomationProperties.Name="Add auto-fill site" />
-              <Button Content="Remove" Command="{Binding RemoveSourceSiteCommand}"
-                      automation:AutomationProperties.Name="Remove auto-fill site" />
-              <Button Content="Clear" Command="{Binding ClearSourceSitesCommand}"
-                      automation:AutomationProperties.Name="Clear auto-fill sites" />
-              <Button Content="Fill" Command="{Binding AutoFillFromSitesCommand}"
-                      automation:AutomationProperties.Name="Auto-fill path from sites" />
-            </StackPanel>
-          </Grid>
-          <ListBox ItemsSource="{Binding SourceSites}"
-                   SelectedItem="{Binding SelectedSourceSite, Mode=TwoWay}"
-                   MaxHeight="120"
-                   automation:AutomationProperties.Name="Auto-fill sites in order">
-            <ListBox.ItemTemplate>
-              <DataTemplate><TextBlock Text="{Binding DisplayName}" /></DataTemplate>
-            </ListBox.ItemTemplate>
-          </ListBox>
-        </StackPanel>
-      </Border>
 
       <Border Background="{DynamicResource Mocassin.CardBackground}"
               BorderBrush="{DynamicResource Mocassin.BorderBrush}"

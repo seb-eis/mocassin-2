@@ -17,253 +17,287 @@
                  automation:AutomationProperties.Name="Doping edit error" />
     </Border>
 
-    <StackPanel Spacing="4">
-      <TextBlock Text="Doping sequence" Classes="heading" TextWrapping="Wrap" />
-      <ItemsControl ItemsSource="{Binding Sequence.Rows}"
-                    automation:AutomationProperties.Name="Doping sequence rows">
-        <ItemsControl.ItemTemplate>
-          <DataTemplate>
-            <Border Background="{DynamicResource Mocassin.CardBackground}"
-                    BorderBrush="{DynamicResource Mocassin.BorderBrush}"
-                    BorderThickness="{DynamicResource Mocassin.BorderThickness}"
-                    CornerRadius="{DynamicResource Mocassin.RadiusCard}"
-                    Padding="8"
-                    Margin="0,2">
-              <StackPanel Spacing="2">
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                  <TextBlock Text="{Binding PriorityText}" FontWeight="SemiBold" />
-                  <TextBlock Text="{Binding Name}" />
-                  <TextBlock Text="{Binding CompensationText}" Classes="caption" />
-                </StackPanel>
-                <TextBlock Text="{Binding PrimaryText}" Classes="caption" />
-                <TextBlock Text="{Binding DependentText}" Classes="caption" />
-                <TextBlock Text="{Binding RatioText}" Classes="caption" />
-                <TextBlock Text="{Binding AppliedText}" Classes="caption" />
-              </StackPanel>
-            </Border>
-          </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
-    </StackPanel>
+    <Grid x:Name="PreviewColumns"
+          ColumnDefinitions="*,*"
+          ColumnSpacing="16"
+          MinWidth="0">
+      <StackPanel Grid.Column="0"
+                  x:Name="PreviewControlsColumn"
+                  Spacing="10"
+                  MinWidth="0"
+                  automation:AutomationProperties.Name="Doping preview controls column">
+        <TextBlock Text="Doping preview" Classes="heading" TextWrapping="Wrap" />
 
-    <StackPanel Spacing="6">
-      <TextBlock Text="Doping preview" Classes="heading" TextWrapping="Wrap" />
+        <StackPanel Spacing="2">
+          <TextBlock Text="Source template" TextWrapping="Wrap" />
+          <ComboBox x:Name="previewTemplate"
+                    HorizontalAlignment="Stretch"
+                    ItemsSource="{Binding Preview.Templates}"
+                    SelectedItem="{Binding Preview.SelectedTemplate, Mode=TwoWay}"
+                    automation:AutomationProperties.Name="Doping preview source template">
+            <ComboBox.ItemTemplate>
+              <DataTemplate>
+                <TextBlock Text="{Binding Name}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+          <TextBlock Text="No job templates in this project."
+                     IsVisible="{Binding !Preview.HasTemplates}"
+                     Classes="caption" TextWrapping="Wrap" />
+        </StackPanel>
 
-      <Grid ColumnDefinitions="130,*" RowDefinitions="Auto,Auto" RowSpacing="6">
-        <TextBlock Grid.Row="0" Text="Source template" VerticalAlignment="Center" TextWrapping="Wrap" />
-        <ComboBox Grid.Row="0" Grid.Column="1"
-                  x:Name="previewTemplate"
-                  ItemsSource="{Binding Preview.Templates}"
-                  SelectedItem="{Binding Preview.SelectedTemplate, Mode=TwoWay}"
-                  automation:AutomationProperties.Name="Doping preview source template">
-          <ComboBox.ItemTemplate>
+        <StackPanel Spacing="2">
+          <TextBlock Text="Supercell" TextWrapping="Wrap" />
+          <Grid ColumnDefinitions="*,*,*" ColumnSpacing="6">
+            <TextBox Text="{Binding Preview.SupercellA, Mode=TwoWay}"
+                     HorizontalAlignment="Stretch"
+                     automation:AutomationProperties.Name="Doping preview supercell A" />
+            <TextBox Grid.Column="1"
+                     Text="{Binding Preview.SupercellB, Mode=TwoWay}"
+                     HorizontalAlignment="Stretch"
+                     automation:AutomationProperties.Name="Doping preview supercell B" />
+            <TextBox Grid.Column="2"
+                     Text="{Binding Preview.SupercellC, Mode=TwoWay}"
+                     HorizontalAlignment="Stretch"
+                     automation:AutomationProperties.Name="Doping preview supercell C" />
+          </Grid>
+        </StackPanel>
+
+        <ItemsControl ItemsSource="{Binding Preview.Fractions}"
+                      automation:AutomationProperties.Name="Doping preview fractions">
+          <ItemsControl.ItemTemplate>
             <DataTemplate>
-              <TextBlock Text="{Binding Name}" />
+              <StackPanel Spacing="2" Margin="0,2">
+                <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+                <TextBox Text="{Binding FractionText, Mode=TwoWay}"
+                         HorizontalAlignment="Stretch"
+                         automation:AutomationProperties.Name="Doping preview fraction" />
+              </StackPanel>
             </DataTemplate>
-          </ComboBox.ItemTemplate>
-        </ComboBox>
-        <TextBlock Grid.Row="1" Grid.Column="1"
-                   Text="No job templates in this project."
-                   IsVisible="{Binding !Preview.HasTemplates}"
-                   Classes="caption" TextWrapping="Wrap" />
-      </Grid>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
 
-      <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="6">
-        <TextBlock Text="Supercell" VerticalAlignment="Center" TextWrapping="Wrap" />
-        <TextBox Grid.Column="1"
-                 Text="{Binding Preview.SupercellA, Mode=TwoWay}"
-                 Width="70"
-                 automation:AutomationProperties.Name="Doping preview supercell A" />
-        <TextBox Grid.Column="2"
-                 Text="{Binding Preview.SupercellB, Mode=TwoWay}"
-                 Width="70"
-                 automation:AutomationProperties.Name="Doping preview supercell B" />
-        <TextBox Grid.Column="3"
-                 Text="{Binding Preview.SupercellC, Mode=TwoWay}"
-                 Width="70"
-                 automation:AutomationProperties.Name="Doping preview supercell C" />
-      </Grid>
+        <TextBlock Text="{Binding Preview.InputError}"
+                   IsVisible="{Binding Preview.HasInputError}"
+                   Foreground="{DynamicResource Mocassin.ErrorForeground}"
+                   TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Doping preview input error" />
 
-      <ItemsControl ItemsSource="{Binding Preview.Fractions}"
-                    automation:AutomationProperties.Name="Doping preview fractions">
-        <ItemsControl.ItemTemplate>
-          <DataTemplate>
-            <Grid ColumnDefinitions="180,*" Margin="0,2">
-              <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
-              <TextBox Grid.Column="1"
-                       Text="{Binding FractionText, Mode=TwoWay}"
-                       Width="120"
-                       HorizontalAlignment="Left"
-                       automation:AutomationProperties.Name="Doping preview fraction" />
-            </Grid>
-          </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
+        <StackPanel Spacing="4">
+          <WrapPanel ItemSpacing="8" LineSpacing="4">
+            <Button Content="{Binding Preview.CompileLabel}"
+                    Command="{Binding Preview.CompileCommand}"
+                    automation:AutomationProperties.Name="Compile doping preview"
+                    automation:AutomationProperties.HelpText="Compile the model once before previewing the doping fractions." />
+            <Button Content="Preview"
+                    Command="{Binding Preview.PreviewCommand}"
+                    automation:AutomationProperties.Name="Run doping preview"
+                    automation:AutomationProperties.HelpText="Run the doping preview with the current fractions." />
+            <Button Content="Cancel"
+                    Command="{Binding Preview.CancelCommand}"
+                    automation:AutomationProperties.Name="Cancel doping preview"
+                    automation:AutomationProperties.HelpText="Cancel the active compile or preview." />
+          </WrapPanel>
+          <TextBlock Text="{Binding Preview.StatusText}"
+                     TextWrapping="Wrap"
+                     automation:AutomationProperties.Name="Doping preview status" />
+        </StackPanel>
 
-      <TextBlock Text="{Binding Preview.InputError}"
-                 IsVisible="{Binding Preview.HasInputError}"
-                 Foreground="{DynamicResource Mocassin.ErrorForeground}"
-                 TextWrapping="Wrap"
-                 automation:AutomationProperties.Name="Doping preview input error" />
-
-      <StackPanel Orientation="Horizontal" Spacing="8">
-        <Button Content="{Binding Preview.CompileLabel}"
-                Command="{Binding Preview.CompileCommand}"
-                automation:AutomationProperties.Name="Compile doping preview" />
-        <Button Content="Preview"
-                Command="{Binding Preview.PreviewCommand}"
-                automation:AutomationProperties.Name="Run doping preview" />
-        <Button Content="Cancel"
-                Command="{Binding Preview.CancelCommand}"
-                automation:AutomationProperties.Name="Cancel doping preview" />
-        <TextBlock Text="{Binding Preview.StatusText}"
-                   VerticalAlignment="Center"
-                   automation:AutomationProperties.Name="Doping preview status" />
+        <StackPanel Spacing="2">
+          <TextBlock Text="Job count" FontWeight="SemiBold" TextWrapping="Wrap" />
+          <TextBlock Text="Simulation" TextWrapping="Wrap" />
+          <ComboBox x:Name="previewSimulation"
+                    HorizontalAlignment="Stretch"
+                    ItemsSource="{Binding Preview.Simulations}"
+                    SelectedItem="{Binding Preview.SelectedSimulation, Mode=TwoWay}"
+                    automation:AutomationProperties.Name="Doping preview job-count simulation">
+            <ComboBox.ItemTemplate>
+              <DataTemplate>
+                <TextBlock Text="{Binding Name}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+          <TextBlock Text="{Binding Preview.JobCountError}"
+                     IsVisible="{Binding Preview.HasJobCountError}"
+                     Foreground="{DynamicResource Mocassin.ErrorForeground}"
+                     TextWrapping="Wrap"
+                     automation:AutomationProperties.Name="Doping job-count error" />
+        </StackPanel>
       </StackPanel>
 
-      <ItemsControl ItemsSource="{Binding Preview.Diagnostics}"
-                    automation:AutomationProperties.Name="Doping preview diagnostics">
-        <ItemsControl.ItemTemplate>
-          <DataTemplate>
-            <TextBlock Classes="caption"
-                       Foreground="{DynamicResource Mocassin.WarningForeground}"
-                       TextWrapping="Wrap"
-                       automation:AutomationProperties.Name="Doping preview diagnostic">
-              <TextBlock.Text>
-                <MultiBinding StringFormat="{}{0} [{1}] {2}">
-                  <Binding Path="Code" />
-                  <Binding Path="SeverityText" />
-                  <Binding Path="Message" />
-                </MultiBinding>
-              </TextBlock.Text>
-            </TextBlock>
-          </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
+      <StackPanel Grid.Column="1"
+                  x:Name="PreviewResultsColumn"
+                  Spacing="10"
+                  MinWidth="0"
+                  automation:AutomationProperties.Name="Doping preview results column">
+        <StackPanel Spacing="4">
+          <TextBlock Text="Doping sequence" Classes="heading" TextWrapping="Wrap" />
+          <ItemsControl ItemsSource="{Binding Sequence.Rows}"
+                        automation:AutomationProperties.Name="Doping sequence rows">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Border Background="{DynamicResource Mocassin.CardBackground}"
+                        BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+                        BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+                        CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+                        Padding="8"
+                        Margin="0,2">
+                  <StackPanel Spacing="2">
+                    <WrapPanel ItemSpacing="8" LineSpacing="2">
+                      <TextBlock Text="{Binding PriorityText}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                      <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+                      <TextBlock Text="{Binding CompensationText}" Classes="caption" TextWrapping="Wrap" />
+                    </WrapPanel>
+                    <TextBlock Text="{Binding PrimaryText}" Classes="caption" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding DependentText}" Classes="caption" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding RatioText}" Classes="caption" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding AppliedText}" Classes="caption" TextWrapping="Wrap" />
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
 
-      <TextBlock Text="Applications" FontWeight="SemiBold" TextWrapping="Wrap" />
-      <TextBlock Text="{Binding Preview.RequestEchoText}"
-                 Classes="caption"
-                 automation:AutomationProperties.Name="Doping preview request echo" />
-      <Grid ColumnDefinitions="2*,55,70,70,70,70,70,80" ColumnSpacing="4">
-        <TextBlock Text="Doping" Classes="caption" TextWrapping="Wrap" />
-        <TextBlock Grid.Column="1" Text="Priority" Classes="caption" TextWrapping="Wrap" />
-        <TextBlock Grid.Column="2" Text="Fraction" Classes="caption" TextWrapping="Wrap" />
-        <TextBlock Grid.Column="3" Text="Requested" Classes="caption" TextWrapping="Wrap" />
-        <TextBlock Grid.Column="4" Text="Available" Classes="caption" TextWrapping="Wrap" />
-        <TextBlock Grid.Column="5" Text="Applied P" Classes="caption" TextWrapping="Wrap" />
-        <TextBlock Grid.Column="6" Text="Applied D" Classes="caption" TextWrapping="Wrap" />
-        <TextBlock Grid.Column="7" Text="Effective" Classes="caption" TextWrapping="Wrap" />
-      </Grid>
-      <ItemsControl ItemsSource="{Binding Preview.Applications}"
-                    automation:AutomationProperties.Name="Doping preview applications">
-        <ItemsControl.ItemTemplate>
-          <DataTemplate>
-            <Grid ColumnDefinitions="2*,55,70,70,70,70,70,80" ColumnSpacing="4">
-              <TextBlock Text="{Binding DopingName}" TextTrimming="CharacterEllipsis" />
-              <TextBlock Grid.Column="1" Text="{Binding Priority}" />
-              <TextBlock Grid.Column="2" Text="{Binding RequestedFractionText}" />
-              <TextBlock Grid.Column="3" Text="{Binding RequestedPrimary}"
-                         automation:AutomationProperties.Name="Doping preview requested primary" />
-              <TextBlock Grid.Column="4" Text="{Binding AvailablePrimary}" />
-              <TextBlock Grid.Column="5" Text="{Binding AppliedPrimary}"
-                         automation:AutomationProperties.Name="Doping preview applied primary" />
-              <TextBlock Grid.Column="6" Text="{Binding AppliedDependent}" />
-              <TextBlock Grid.Column="7" Text="{Binding EffectiveFractionText}" />
-            </Grid>
-          </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
-
-      <TextBlock Text="Remaining populations" FontWeight="SemiBold" TextWrapping="Wrap" />
-      <ItemsControl ItemsSource="{Binding Preview.RemainingPopulations}"
-                    automation:AutomationProperties.Name="Doping preview remaining populations">
-        <ItemsControl.ItemTemplate>
-          <DataTemplate>
-            <TextBlock Classes="caption">
-              <TextBlock.Text>
-                <MultiBinding StringFormat="{}{0} — {1}: {2}">
-                  <Binding Path="SiteName" />
-                  <Binding Path="ParticleName" />
-                  <Binding Path="Count" />
-                </MultiBinding>
-              </TextBlock.Text>
-            </TextBlock>
-          </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
-
-      <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="4">
-        <TextBlock Text="Positions" TextWrapping="Wrap" />
-        <TextBlock Grid.Column="1" Text="{Binding Preview.TotalPositionsText}"
-                   automation:AutomationProperties.Name="Doping preview total positions" />
-        <TextBlock Grid.Row="1" Text="Charge before" TextWrapping="Wrap" />
-        <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Preview.TotalChargeBeforeText}"
-                   automation:AutomationProperties.Name="Doping preview charge before" />
-        <TextBlock Grid.Row="2" Text="Charge after" TextWrapping="Wrap" />
-        <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Preview.TotalChargeAfterText}"
-                   automation:AutomationProperties.Name="Doping preview charge after" />
-        <TextBlock Grid.Row="3" Text="Neutrality" TextWrapping="Wrap" />
-        <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding Preview.NeutralityText}"
-                   automation:AutomationProperties.Name="Doping preview neutrality" />
-      </Grid>
-
-      <TextBlock Text="Job count" FontWeight="SemiBold" TextWrapping="Wrap" />
-      <Grid ColumnDefinitions="130,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="4">
-        <TextBlock Text="Simulation" VerticalAlignment="Center" TextWrapping="Wrap" />
-        <ComboBox Grid.Row="0" Grid.Column="1"
-                  x:Name="previewSimulation"
-                  ItemsSource="{Binding Preview.Simulations}"
-                  SelectedItem="{Binding Preview.SelectedSimulation, Mode=TwoWay}"
-                  automation:AutomationProperties.Name="Doping preview job-count simulation">
-          <ComboBox.ItemTemplate>
+        <ItemsControl ItemsSource="{Binding Preview.Diagnostics}"
+                      automation:AutomationProperties.Name="Doping preview diagnostics">
+          <ItemsControl.ItemTemplate>
             <DataTemplate>
-              <TextBlock Text="{Binding Name}" />
+              <TextBlock Classes="caption"
+                         Foreground="{DynamicResource Mocassin.WarningForeground}"
+                         TextWrapping="Wrap"
+                         automation:AutomationProperties.Name="Doping preview diagnostic">
+                <TextBlock.Text>
+                  <MultiBinding StringFormat="{}{0} [{1}] {2}">
+                    <Binding Path="Code" />
+                    <Binding Path="SeverityText" />
+                    <Binding Path="Message" />
+                  </MultiBinding>
+                </TextBlock.Text>
+              </TextBlock>
             </DataTemplate>
-          </ComboBox.ItemTemplate>
-        </ComboBox>
-        <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="12">
-          <StackPanel Orientation="Horizontal" Spacing="4">
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <TextBlock Text="Applications" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <TextBlock Text="{Binding Preview.RequestEchoText}"
+                   Classes="caption"
+                   TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Doping preview request echo" />
+        <ScrollViewer x:Name="applicationsScroll"
+                      Classes="scroll-gutter-bottom"
+                      Focusable="False"
+                      IsTabStop="False"
+                      HorizontalScrollBarVisibility="Auto"
+                      VerticalScrollBarVisibility="Disabled"
+                      automation:AutomationProperties.Name="Doping preview applications scroll">
+          <StackPanel MinWidth="650" Spacing="4">
+            <Grid ColumnDefinitions="160,55,70,70,70,70,70,80" ColumnSpacing="4">
+              <TextBlock Text="Doping" Classes="caption" TextWrapping="Wrap" />
+              <TextBlock Grid.Column="1" Text="Priority" Classes="caption" TextWrapping="Wrap" />
+              <TextBlock Grid.Column="2" Text="Fraction" Classes="caption" TextWrapping="Wrap" />
+              <TextBlock Grid.Column="3" Text="Requested" Classes="caption" TextWrapping="Wrap" />
+              <TextBlock Grid.Column="4" Text="Available" Classes="caption" TextWrapping="Wrap" />
+              <TextBlock Grid.Column="5" Text="Applied P" Classes="caption" TextWrapping="Wrap" />
+              <TextBlock Grid.Column="6" Text="Applied D" Classes="caption" TextWrapping="Wrap" />
+              <TextBlock Grid.Column="7" Text="Effective" Classes="caption" TextWrapping="Wrap" />
+            </Grid>
+            <ItemsControl ItemsSource="{Binding Preview.Applications}"
+                          automation:AutomationProperties.Name="Doping preview applications">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Grid ColumnDefinitions="160,55,70,70,70,70,70,80" ColumnSpacing="4">
+                    <TextBlock Text="{Binding DopingName}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="1" Text="{Binding Priority}" />
+                    <TextBlock Grid.Column="2" Text="{Binding RequestedFractionText}" />
+                    <TextBlock Grid.Column="3" Text="{Binding RequestedPrimary}"
+                               automation:AutomationProperties.Name="Doping preview requested primary" />
+                    <TextBlock Grid.Column="4" Text="{Binding AvailablePrimary}" />
+                    <TextBlock Grid.Column="5" Text="{Binding AppliedPrimary}"
+                               automation:AutomationProperties.Name="Doping preview applied primary" />
+                    <TextBlock Grid.Column="6" Text="{Binding AppliedDependent}" />
+                    <TextBlock Grid.Column="7" Text="{Binding EffectiveFractionText}" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </ScrollViewer>
+
+        <TextBlock Text="Remaining populations" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <ItemsControl ItemsSource="{Binding Preview.RemainingPopulations}"
+                      automation:AutomationProperties.Name="Doping preview remaining populations">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <TextBlock Classes="caption" TextWrapping="Wrap">
+                <TextBlock.Text>
+                  <MultiBinding StringFormat="{}{0} — {1}: {2}">
+                    <Binding Path="SiteName" />
+                    <Binding Path="ParticleName" />
+                    <Binding Path="Count" />
+                  </MultiBinding>
+                </TextBlock.Text>
+              </TextBlock>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="8">
+          <TextBlock Text="Positions" TextWrapping="Wrap" />
+          <TextBlock Grid.Column="1" Text="{Binding Preview.TotalPositionsText}"
+                     automation:AutomationProperties.Name="Doping preview total positions" />
+          <TextBlock Grid.Row="1" Text="Charge before" TextWrapping="Wrap" />
+          <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Preview.TotalChargeBeforeText}"
+                     automation:AutomationProperties.Name="Doping preview charge before" />
+          <TextBlock Grid.Row="2" Text="Charge after" TextWrapping="Wrap" />
+          <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Preview.TotalChargeAfterText}"
+                     automation:AutomationProperties.Name="Doping preview charge after" />
+          <TextBlock Grid.Row="3" Text="Neutrality" TextWrapping="Wrap" />
+          <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding Preview.NeutralityText}"
+                     TextWrapping="Wrap"
+                     automation:AutomationProperties.Name="Doping preview neutrality" />
+        </Grid>
+
+        <TextBlock Text="Job count" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <WrapPanel x:Name="jobCountResults"
+                   ItemSpacing="12"
+                   LineSpacing="4"
+                   automation:AutomationProperties.Name="Doping job-count results">
+          <WrapPanel ItemSpacing="4" LineSpacing="2">
             <TextBlock Text="Default" Classes="caption" TextWrapping="Wrap" />
             <TextBlock Text="{Binding Preview.JobCountDefaultText}"
                        automation:AutomationProperties.Name="Doping job-count default" />
-          </StackPanel>
-          <StackPanel Orientation="Horizontal" Spacing="4">
+          </WrapPanel>
+          <WrapPanel ItemSpacing="4" LineSpacing="2">
             <TextBlock Text="Effective" Classes="caption" TextWrapping="Wrap" />
             <TextBlock Text="{Binding Preview.JobCountEffectiveText}"
                        automation:AutomationProperties.Name="Doping job-count effective" />
-          </StackPanel>
-          <StackPanel Orientation="Horizontal" Spacing="4">
+          </WrapPanel>
+          <WrapPanel ItemSpacing="4" LineSpacing="2">
             <TextBlock Text="Total" Classes="caption" TextWrapping="Wrap" />
             <TextBlock Text="{Binding Preview.JobCountTotalText}"
                        automation:AutomationProperties.Name="Doping job-count total" />
-          </StackPanel>
-        </StackPanel>
-        <TextBlock Grid.Row="2" Grid.Column="1"
-                   Text="{Binding Preview.JobCountError}"
-                   IsVisible="{Binding Preview.HasJobCountError}"
-                   Foreground="{DynamicResource Mocassin.ErrorForeground}"
-                   TextWrapping="Wrap"
-                   automation:AutomationProperties.Name="Doping job-count error" />
-      </Grid>
-      <ItemsControl ItemsSource="{Binding Preview.JobCountDiagnostics}"
-                    automation:AutomationProperties.Name="Doping job-count diagnostics">
-        <ItemsControl.ItemTemplate>
-          <DataTemplate>
-            <TextBlock Classes="caption"
-                       TextWrapping="Wrap"
-                       automation:AutomationProperties.Name="Doping job-count diagnostic">
-              <TextBlock.Text>
-                <MultiBinding StringFormat="{}{0} [{1}] {2}">
-                  <Binding Path="Code" />
-                  <Binding Path="SeverityText" />
-                  <Binding Path="Message" />
-                </MultiBinding>
-              </TextBlock.Text>
-            </TextBlock>
-          </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
-    </StackPanel>
+          </WrapPanel>
+        </WrapPanel>
+        <ItemsControl ItemsSource="{Binding Preview.JobCountDiagnostics}"
+                      automation:AutomationProperties.Name="Doping job-count diagnostics">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <TextBlock Classes="caption"
+                         TextWrapping="Wrap"
+                         automation:AutomationProperties.Name="Doping job-count diagnostic">
+                <TextBlock.Text>
+                  <MultiBinding StringFormat="{}{0} [{1}] {2}">
+                    <Binding Path="Code" />
+                    <Binding Path="SeverityText" />
+                    <Binding Path="Message" />
+                  </MultiBinding>
+                </TextBlock.Text>
+              </TextBlock>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </Grid>
   </StackPanel>
 </UserControl>

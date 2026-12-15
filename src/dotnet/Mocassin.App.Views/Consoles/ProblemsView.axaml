@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Mocassin.App.ViewModels.Diagnostics"
+             xmlns:consoles="using:Mocassin.App.Views.Consoles"
              xmlns:automation="using:Avalonia.Automation"
              x:Class="Mocassin.App.Views.Consoles.ProblemsView"
              x:DataType="vm:ProblemsChannelViewModel">
@@ -71,15 +72,18 @@
               Margin="0,0,0,4" />
       </StackPanel>
     </ScrollViewer>
-    <Grid Grid.Row="2" ColumnDefinitions="Auto,Auto,*,Auto,Auto" Margin="12,0,12,4">
-      <TextBlock Text="Severity" FontWeight="SemiBold" Width="60" />
-      <TextBlock Grid.Column="1" Text="Code" FontWeight="SemiBold" Width="70" />
-      <TextBlock Grid.Column="2" Text="Message" FontWeight="SemiBold" />
-      <TextBlock Grid.Column="3" Text="Path" FontWeight="SemiBold" Width="150" />
-      <TextBlock Grid.Column="4" Text="Source" FontWeight="SemiBold" Width="80" />
+    <Grid x:Name="HeaderContainer" Grid.Row="2" Margin="12,0,12,4">
+      <Grid x:Name="HeaderContent" consoles:ProblemsColumnPolicy.Apply="True">
+        <TextBlock Text="Severity" FontWeight="SemiBold" />
+        <TextBlock Grid.Column="1" Text="Code" FontWeight="SemiBold" />
+        <TextBlock Grid.Column="2" Text="Message" FontWeight="SemiBold" />
+        <TextBlock Grid.Column="3" Text="Path" FontWeight="SemiBold" />
+        <TextBlock Grid.Column="4" Text="Source" FontWeight="SemiBold" />
+      </Grid>
     </Grid>
     <Grid Grid.Row="3">
       <ListBox x:Name="Entries"
+               Margin="12,0,12,0"
                Classes="scroll-gutter-right"
                ItemsSource="{Binding Items}"
                automation:AutomationProperties.Name="Validation entries"
@@ -90,7 +94,7 @@
                DoubleTapped="OnItemsDoubleTapped">
         <ListBox.ItemTemplate>
           <DataTemplate x:DataType="vm:DiagnosticItemViewModel">
-            <Grid ColumnDefinitions="60,70,*,150,80" ToolTip.Tip="{Binding Hint}">
+            <Grid consoles:ProblemsColumnPolicy.Apply="True" ToolTip.Tip="{Binding Hint}">
               <TextBlock Text="{Binding SeverityGlyph}" />
               <TextBlock Grid.Column="1" Text="{Binding Code}" />
               <TextBlock Grid.Column="2" Text="{Binding Message}" TextWrapping="Wrap" />

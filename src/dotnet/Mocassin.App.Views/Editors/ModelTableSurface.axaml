@@ -21,7 +21,8 @@
     </Style>
   </UserControl.Styles>
 
-  <Grid RowDefinitions="Auto,Auto,*"
+  <Grid x:Name="TableGrid"
+        RowDefinitions="Auto,Auto,*"
         RowSpacing="4"
         Background="Transparent">
     <Grid Grid.Row="0"
@@ -32,6 +33,7 @@
           automation:AutomationProperties.Name="Model table column headers" />
 
     <Grid Grid.Row="1"
+          x:Name="SearchRow"
           ColumnDefinitions="*,Auto,Auto"
           Margin="{DynamicResource Mocassin.ScrollGutterRight}">
       <TextBox Text="{Binding Table.SearchText, Mode=TwoWay}"

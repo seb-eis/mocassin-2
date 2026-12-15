@@ -23,6 +23,8 @@ internal sealed partial class ModelEditorDocumentView : UserControl
 
     private ModelEditorDocumentViewModel? viewModel;
     private ScrollViewer? auxiliaryScrollViewer;
+    private readonly List<Button> actionButtons = [];
+    private Button? addButton;
 
     /// <summary>
     /// Initializes the document view.
@@ -32,7 +34,6 @@ internal sealed partial class ModelEditorDocumentView : UserControl
         InitializeComponent();
         DataContextChanged += (_, _) => AttachModel();
         TableSurface.DetailPane = DetailHost;
-        TableSurface.NextTabTarget = AddButton;
         TableSurface.TabToDetailRequested += (_, _) =>
         {
             var pending = viewModel?.Editor.ConsumePendingFocus();
@@ -47,9 +48,16 @@ internal sealed partial class ModelEditorDocumentView : UserControl
         };
         EditorSplitter.AddHandler(PointerReleasedEvent, OnSplitterReleased, RoutingStrategies.Bubble);
         AddHandler(KeyDownEvent, OnEditorKeyDown, RoutingStrategies.Tunnel, handledEventsToo: true);
-        AddButton.AddHandler(KeyDownEvent, OnAddKeyDown, RoutingStrategies.Bubble, handledEventsToo: true);
         EditorKeyGestures.ApplyOnEnter(DetailHost, () => viewModel?.Editor.Detail?.ApplyCommand);
-        AttachedToVisualTree += (_, _) => Dispatcher.UIThread.Post(FocusInitial);
+        TableCardBorder.SizeChanged += (_, _) => UpdateListHeight();
+        TableActionRow.SizeChanged += (_, _) => UpdateListHeight();
+        TableSurface.SizeChanged += (_, _) => UpdateListHeight();
+        TableActionRow.AddHandler(KeyDownEvent, OnActionRowKeyDown, RoutingStrategies.Bubble, handledEventsToo: true);
+        AttachedToVisualTree += (_, _) => Dispatcher.UIThread.Post(() =>
+        {
+            UpdateListHeight();
+            FocusInitial();
+        });
     }
 
     /// <summary>
@@ -83,14 +91,20 @@ internal sealed partial class ModelEditorDocumentView : UserControl
     internal Border DetailCard => DetailCardBorder;
 
     /// <summary>
-    /// Gets the fixed Add footer inside the selection card, used by the headless tests.
+    /// Gets the shared action row inside the selection card, used by the headless tests.
     /// </summary>
-    internal Grid TableFooter => TableFooterGrid;
+    internal StackPanel ActionRow => TableActionRow;
 
     /// <summary>
-    /// Gets the Add button, used by the headless tests.
+    /// Gets the realized visible action buttons in order, used by the headless tests.
     /// </summary>
-    internal Button Add => AddButton;
+    internal IReadOnlyList<Button> ActionButtons => actionButtons;
+
+    /// <summary>
+    /// Gets the Add action button, used by the headless tests.
+    /// </summary>
+    internal Button Add => addButton
+        ?? throw new InvalidOperationException("The editor action row has not been built.");
 
     /// <summary>
     /// Gets the resizable master-detail grid, used by the headless splitter test.
@@ -157,10 +171,55 @@ internal sealed partial class ModelEditorDocumentView : UserControl
         }
 
         TableSurface.DetailPane = DetailHost;
-        TableSurface.NextTabTarget = AddButton;
+        RebuildActionRow();
         ApplyAuxiliaryPlacement();
         ApplyEditorFraction();
         ApplyPendingFocus();
+    }
+
+    private void RebuildActionRow()
+    {
+        TableActionRow.Children.Clear();
+        actionButtons.Clear();
+        addButton = null;
+        if (viewModel is not null)
+        {
+            foreach (var action in viewModel.Editor.ListActions)
+            {
+                var button = ListActionRow.CreateButton(action);
+                actionButtons.Add(button);
+                TableActionRow.Children.Add(button);
+                if (action.Id == "add")
+                {
+                    addButton = button;
+                }
+            }
+        }
+
+        TableSurface.NextTabTargets = actionButtons;
+        UpdateListHeight();
+    }
+
+    private void UpdateListHeight()
+    {
+        if (viewModel is null)
+        {
+            return;
+        }
+
+        var innerHeight = TableCardBorder.Bounds.Height
+            - TableCardBorder.BorderThickness.Top
+            - TableCardBorder.BorderThickness.Bottom
+            - TableCardBorder.Padding.Top
+            - TableCardBorder.Padding.Bottom;
+        var actionSpacing = TableCardBorder.Child is Grid grid ? grid.RowSpacing : 0d;
+        var chrome = TableSurface.Header.Bounds.Height
+            + TableSurface.Search.Bounds.Height
+            + (TableSurface.RowSpacing * 2d)
+            + TableActionRow.Bounds.Height
+            + actionSpacing;
+        var available = innerHeight - chrome;
+        TableSurface.SetMaximumListHeight(available > 0d ? available : 0d);
     }
 
     private void OnEditorPropertyChanged(object? sender, PropertyChangedEventArgs args)
@@ -234,12 +293,30 @@ internal sealed partial class ModelEditorDocumentView : UserControl
         }
     }
 
-    private void OnAddKeyDown(object? sender, KeyEventArgs args)
+    private void OnActionRowKeyDown(object? sender, KeyEventArgs args)
     {
         if (args.Key != Key.Tab
             || (args.KeyModifiers & (KeyModifiers.Shift | KeyModifiers.Control)) != 0)
         {
             return;
+        }
+
+        var focused = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() as Control;
+        var index = focused is Button button ? actionButtons.IndexOf(button) : -1;
+        if (index < 0)
+        {
+            return;
+        }
+
+        for (var next = index + 1; next < actionButtons.Count; next++)
+        {
+            var candidate = actionButtons[next];
+            if (candidate.Focusable && candidate.IsEffectivelyEnabled && candidate.IsEffectivelyVisible)
+            {
+                candidate.Focus();
+                args.Handled = true;
+                return;
+            }
         }
 
         if (TableSurface.FocusDetailFirstField())

@@ -7,15 +7,13 @@ using Mocassin.Core.Ids;
 namespace Mocassin.App.ViewModels.Editors.Transitions.Kmc;
 
 /// <summary>
-/// Path-list half of the KMC detail: options, add/remove/insert, derive-from-chain, and auto-fill.
+/// Path-list half of the KMC detail: options, add/remove/insert, and derive-from-chain.
 /// </summary>
 internal sealed partial class KineticTransitionDetailViewModel
 {
     private void RefreshPickers()
     {
         var sites = ReferenceSites();
-        SourceSitePicker.SetOptions(sites.Select(static site =>
-            new ReferenceOption<CellSiteId>(site.Id, site.Name)));
         foreach (var point in Points)
         {
             point.SetSites(sites);
@@ -103,77 +101,6 @@ internal sealed partial class KineticTransitionDetailViewModel
             {
                 Points.RemoveAt(Points.Count - 1);
             }
-        }
-
-        ReindexPoints();
-        SelectedPoint = Points.FirstOrDefault();
-        HasUncommittedChanges = true;
-        RefreshValidation();
-        SchedulePreview();
-    }
-
-    private void AddSourceSite()
-    {
-        if (!CanEditForm || SourceSitePicker.Selected?.Value is not { } id)
-        {
-            return;
-        }
-
-        if (SourceSites.Any(site => site.Id == id))
-        {
-            return;
-        }
-
-        var site = ReferenceSites().FirstOrDefault(candidate => candidate.Id == id);
-        if (site is null)
-        {
-            return;
-        }
-
-        SourceSites.Add(new KineticSiteChoiceViewModel(site.Id, site.Name));
-        SelectedSourceSite = SourceSites[^1];
-        ClearSourceSitesCommand.NotifyCanExecuteChanged();
-        AutoFillFromSitesCommand.NotifyCanExecuteChanged();
-    }
-
-    private void RemoveSourceSite()
-    {
-        if (!CanEditForm || SelectedSourceSite is not { } selected)
-        {
-            return;
-        }
-
-        var index = SourceSites.IndexOf(selected);
-        SourceSites.Remove(selected);
-        SelectedSourceSite = SourceSites.ElementAtOrDefault(Math.Min(index, SourceSites.Count - 1));
-        ClearSourceSitesCommand.NotifyCanExecuteChanged();
-        AutoFillFromSitesCommand.NotifyCanExecuteChanged();
-    }
-
-    private void ClearSourceSites()
-    {
-        SourceSites.Clear();
-        SelectedSourceSite = null;
-        ClearSourceSitesCommand.NotifyCanExecuteChanged();
-        AutoFillFromSitesCommand.NotifyCanExecuteChanged();
-    }
-
-    private void AutoFillFromSites()
-    {
-        if (!CanEditForm || SourceSites.Count == 0)
-        {
-            return;
-        }
-
-        var sites = ReferenceSites().ToDictionary(static site => site.Id, static site => site);
-        var points = SourceSites
-            .Where(site => sites.ContainsKey(site.Id))
-            .Select(site => sites[site.Id].Fractional)
-            .ToArray();
-        Points.Clear();
-        for (var index = 0; index < points.Length; index++)
-        {
-            Points.Add(new KineticPathPointViewModel(index, points[index], ReferenceSites(), OnPointChanged));
         }
 
         ReindexPoints();

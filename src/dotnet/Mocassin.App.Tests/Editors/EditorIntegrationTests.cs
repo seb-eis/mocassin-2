@@ -78,8 +78,17 @@ public sealed class EditorIntegrationTests
                     Assert.Contains(
                         window.GetVisualDescendants().OfType<GridSplitter>(),
                         splitter => AutomationProperties.GetName(splitter) == "Resize editor panes");
-                    Assert.NotNull(window.GetVisualDescendants().OfType<TextBox>()
+                    Assert.Null(window.GetVisualDescendants().OfType<TextBox>()
                         .FirstOrDefault(box => Avalonia.Automation.AutomationProperties.GetName(box) == "Bulk action value"));
+                    Assert.DoesNotContain(
+                        window.GetVisualDescendants().OfType<TextBlock>(),
+                        block => block.Text?.Contains("Bulk set charge", StringComparison.Ordinal) == true);
+                    Assert.Equal(
+                        ["Add", "Remove", "Duplicate"],
+                        window.GetVisualDescendants().OfType<Button>()
+                            .Where(button => AutomationProperties.GetName(button) is
+                                "Add model object" or "Remove selected model object" or "Duplicate selected model object")
+                            .Select(static button => button.Content?.ToString()));
 
                     Assert.True(await shell.Navigation.NavigateToAsync(
                         new ModelPath(ModelEditorDomains.ParticleSet, Guid.Empty),

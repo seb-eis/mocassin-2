@@ -104,6 +104,31 @@ internal sealed class DummiesEditorViewModel : ModelEditorViewModel<CellDummyPos
     }
 
     /// <inheritdoc />
+    protected override void DuplicateCore(Guid objectId)
+    {
+        var source = Project.Structure.DummyPositions.IsDefault
+            ? null
+            : Project.Structure.DummyPositions.FirstOrDefault(candidate => candidate.Id.Value == objectId);
+        if (source is null)
+        {
+            return;
+        }
+
+        var copy = source with
+        {
+            Id = CellDummyPositionId.New(),
+            Name = UniqueName(source.Name + " copy"),
+        };
+        var result = Coordinator.Apply(
+            "Duplicate dummy position",
+            (editor, project) => editor.AddDummyPosition(project, copy));
+        if (result.Outcome == EditApplyOutcome.Applied && result.HasChange)
+        {
+            RequestSelection(copy.Id.Value);
+        }
+    }
+
+    /// <inheritdoc />
     protected override bool RemoveCore(Guid objectId)
     {
         var result = Coordinator.Apply(
@@ -153,11 +178,7 @@ internal sealed class DummiesEditorViewModel : ModelEditorViewModel<CellDummyPos
 
     private string NextName()
     {
-        var names = Project.Structure.DummyPositions.IsDefault
-            ? new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-            : Project.Structure.DummyPositions
-                .Select(static dummy => dummy.Name)
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var names = Names();
         for (var index = 1; ; index++)
         {
             var candidate = string.Create(CultureInfo.InvariantCulture, $"Dummy {index}");
@@ -167,4 +188,29 @@ internal sealed class DummiesEditorViewModel : ModelEditorViewModel<CellDummyPos
             }
         }
     }
+
+    private string UniqueName(string baseName)
+    {
+        var names = Names();
+        if (!names.Contains(baseName))
+        {
+            return baseName;
+        }
+
+        for (var suffix = 2; ; suffix++)
+        {
+            var candidate = string.Create(CultureInfo.InvariantCulture, $"{baseName} {suffix}");
+            if (!names.Contains(candidate))
+            {
+                return candidate;
+            }
+        }
+    }
+
+    private HashSet<string> Names() =>
+        Project.Structure.DummyPositions.IsDefault
+            ? new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            : Project.Structure.DummyPositions
+                .Select(static dummy => dummy.Name)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
 }

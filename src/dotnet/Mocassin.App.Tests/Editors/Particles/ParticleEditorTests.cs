@@ -12,9 +12,8 @@ using Mocassin.Core.Ids;
 namespace Mocassin.App.Tests.Editors.Particles;
 
 /// <summary>
-/// Pins the particle editor's feature-2 acceptance rows: the pinned void row, add/rename/charge/symbol/duplicate,
-/// the PAR001/PAR004/PAR008 inline surface, blocked delete with dependents, bulk charge, bulk delete, and the
-/// read-only path.
+/// Pins the particle editor's acceptance rows: the pinned void row, add/rename/charge/symbol/duplicate, the
+/// PAR001/PAR004/PAR008 inline surface, blocked delete with dependents, bulk delete, and the read-only path.
 /// </summary>
 [Trait("Tier", "PR-fast")]
 public sealed class ParticleEditorTests
@@ -41,7 +40,7 @@ public sealed class ParticleEditorTests
     }
 
     [Fact]
-    public async Task AddRenameChargeSymbolDuplicateAndBulkChargeAreUndoable()
+    public async Task AddRenameChargeSymbolAndDuplicateAreUndoable()
     {
         var entry = await ProjectFixtures.LoadCeriaAsync();
         using var editor = new ParticlesEditorViewModel(entry.Session, new ShellRegionsViewModel());
@@ -82,19 +81,16 @@ public sealed class ParticleEditorTests
         Assert.NotEqual(added.ObjectId, duplicate.ObjectId);
         Assert.EndsWith("copy", entry.Session.Project.Find(ParticleId.Create(duplicate.ObjectId))?.Name ?? string.Empty, StringComparison.Ordinal);
 
-        var authoredRows = editor.Table.Rows.Where(row => row.ObjectId != ParticleId.Void.Value).ToArray();
-        editor.Table.UpdateSelection(authoredRows);
-        Assert.NotNull(editor.ActionBar);
-        editor.ActionBar!.ValueText = "1";
-        editor.ActionBar.ApplyCommand.Execute(null);
-        Assert.False(editor.ActionBar.HasError);
-        Assert.All(
-            entry.Session.Project.Particles,
-            particle => Assert.Equal(1d, particle.Charge.Value));
         var undoDepth = entry.Session.Document.UndoStack.Length;
         Assert.True(entry.Session.Document.Undo());
         Assert.Equal(undoDepth - 1, entry.Session.Document.UndoStack.Length);
-        Assert.DoesNotContain(entry.Session.Project.Particles, particle => particle.Charge.Value == 1d && particle.Name == "O2-");
+        Assert.Equal(originalCount + 1, entry.Session.Project.Particles.Length);
+        Assert.DoesNotContain(
+            entry.Session.Project.Particles,
+            particle => particle.Id.Value == duplicate.ObjectId);
+        Assert.Contains(
+            entry.Session.Project.Particles,
+            particle => particle.Name == "Renamed");
     }
 
     [Fact]
@@ -177,8 +173,6 @@ public sealed class ParticleEditorTests
         Assert.True(editor.RequestSelection(entry.Project.Particles[0].Id.Value));
         Assert.False(editor.RemoveCommand.CanExecute(null));
         Assert.False(editor.DuplicateCommand.CanExecute(null));
-        Assert.NotNull(editor.ActionBar);
-        Assert.False(editor.ActionBar!.ApplyCommand.CanExecute(null));
         Assert.NotNull(editor.Detail);
         Assert.False(editor.Detail!.ApplyCommand.CanExecute(null));
         Assert.Equal(ModelEditorState.ReadOnly, editor.State);

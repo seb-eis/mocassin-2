@@ -6,6 +6,7 @@ using Avalonia.Input;
 using Avalonia.VisualTree;
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Editors;
+using Mocassin.App.ViewModels.Editors.Lattice;
 using Mocassin.App.Views.Editors;
 using Mocassin.Core.Diagnostics;
 
@@ -148,6 +149,48 @@ public sealed class DopingAccessibilityTests
                     Assert.Equal("3", requested.Text);
                     Assert.Equal("2", applied.Text);
                     Assert.Contains("10 × 10 × 10", echo.Text, StringComparison.Ordinal);
+                }
+                finally
+                {
+                    window.Close();
+                }
+            });
+
+    [Fact]
+    public Task RedundantDopingSearchBoxesAreRemovedAndTheDropDownsStillSelect() =>
+        HeadlessSession.DispatchAsync(
+            async () =>
+            {
+                var entry = await LatticeTestSupport.LoadCeriaReductionAsync();
+                using var editor = DopingTestSupport.Editor(entry);
+                var doping = entry.Project.Dopings.Single();
+                Assert.True(editor.RequestSelection(doping.Id.Value));
+                var detail = Assert.IsType<DopingDetailViewModel>(editor.Detail);
+                var document = new ModelEditorDocumentViewModel(
+                    ModelEditorDomains.DopingsEditor,
+                    editor);
+                var view = new ModelEditorDocumentView { DataContext = document };
+                var window = new Window { Width = 1400, Height = 1000, Content = view };
+                window.Show();
+                HeadlessSession.Pump(window);
+                try
+                {
+                    Assert.DoesNotContain(
+                        window.GetVisualDescendants().OfType<TextBox>(),
+                        box => AutomationProperties.GetName(box) is
+                            "Doping primary exchange search" or "Doping dependent exchange search");
+                    var primary = window.GetVisualDescendants().OfType<ComboBox>()
+                        .Single(combo => AutomationProperties.GetName(combo) == "Doping primary exchange");
+                    var dependent = window.GetVisualDescendants().OfType<ComboBox>()
+                        .Single(combo => AutomationProperties.GetName(combo) == "Doping dependent exchange");
+                    Assert.True(primary.IsEffectivelyEnabled);
+                    Assert.True(dependent.IsEffectivelyEnabled);
+                    var oxygen = LatticeTestSupport.OxygenExchange(entry.Project);
+                    primary.SelectedItem = primary.Items.Cast<object>()
+                        .Single(option => ((Mocassin.App.ViewModels.Editors.ReferencePicker.ReferenceOption<
+                            Mocassin.Core.Ids.OccupationExchangeId>)option).Value == oxygen.Id);
+                    HeadlessSession.Pump(window);
+                    Assert.Equal(oxygen.Id, detail.RawPrimaryExchangeId);
                 }
                 finally
                 {

@@ -148,11 +148,18 @@ projection, and its detail editors.
   out-of-range guard for a new site whose candidate preview is unavailable), and updates its plane/point help
   text. `CellSiteDetailViewModel` derives `IsSelectedOrbit` and `ProjectionHelpText`; the orbit and
   whole-structure lists remain the text equivalent.
+- **List action row and list height.** The selection card renders one horizontal **Add / Remove / Duplicate** row
+  directly under the virtualized row list from the ordered `ListActions` (Dopings append **Move up** / **Move
+  down**; the Default building block renders the three shared buttons disabled; filters put the row above their
+  header/list; cluster offsets, chain positions, and the KMC path put their rows directly under their lists).
+  The list is content-height up to the available card height, so the action row follows short lists and long lists
+  fill and scroll. `Show usages` remains toolbar-only.
 - **Focus and keyboard.** The selection surface is exactly one tab stop: row containers are not tab stops and the
-  list uses one-shot tab navigation, with a deterministic tunnel `Tab` handler that moves focus to the detail
-  pane's first actionable field after `Home`/`End`. `Enter` and double-click activate the detail; arrows keep the
-  selection; `Ctrl+N` (the toolbar **Add** button), `Delete`, `Ctrl+D`, `Enter`, and `Escape` are document-scoped
-  commands.
+  list uses one-shot tab navigation, with deterministic `Tab` handling that moves focus from the list to the
+  first enabled action button, through the remaining enabled actions in order, and then to the detail pane's
+  first actionable field after `Home`/`End`; when no action is enabled focus falls through to the detail. `Enter`
+  and double-click activate the detail; arrows keep the selection; `Ctrl+N` (Add), `Delete`, `Ctrl+D`,
+  `Enter`, and `Escape` are document-scoped commands.
 - **Detail and write path.** `ModelDetailViewModel` owns the editable fields (`ObservableValidator`) and assembles
   one typed `ProjectEditor` operation. It commits through `ProjectEditCoordinator.Apply(description,
   Func<ProjectEditor, Project, ProjectEditResult>)`; the coordinator remains the only write path and the Core
@@ -168,7 +175,10 @@ projection, and its detail editors.
   transition→chain, and transition→reverse transition, gives transition entries the real
   `kineticTransition`/`metropolisTransition` domains, and exposes `GetTransitiveDependents` for cascade
   confirmations.
-- **Reference picker and expressions.** `ReferencePickerViewModel<T>` is the one reusable searchable picker.
+- **Reference picker and expressions.** `ReferencePickerViewModel<T>` is the one reusable picker: the search box
+  is retained where its option set warrants it (cell-site particle set, state-change donor/acceptor, space-group
+  catalog), while small option sets (occupation-exchange site/source/target, doping primary/dependent,
+  chain-position group, KMC/MMC chain) render the drop-down directly with no search box.
   `NumericExpression` is an in-house, bounded, culture-invariant recursive-descent parser: `+ - * / ^`,
   parentheses, unary minus, `pi`/`e`, and `sqrt`/`ln`/`exp`/`abs`; exponent notation is part of a number, the bare
   `e` is the constant, there is no implicit multiplication, and trigonometric functions are deliberately absent
@@ -204,14 +214,15 @@ KMC-transition, and MMC-transition documents. The descriptor lists are disjoint:
 
 - **State changes.** The table shows name, donor, acceptor, the direct group count, and a severity badge. Donor and
   acceptor are particle reference pickers that include the implicit void; the detail shows derived badges ("void
-  acceptor", "void donor (explicit reverse pair)", "charged vacancy"), the informational self-change notice, and
-  inline `TRN003`/`TRN004`/`TRN017`. The self-change row never claims `TRN002`; that code belongs to the
+  acceptor", "void donor (explicit reverse pair)", "charged vacancy"; the derived-facts display shows a single
+  `none` entry when nothing derives while the raw badge list stays empty), the informational self-change notice,
+  and inline `TRN003`/`TRN004`/`TRN017`. The self-change row never claims `TRN002`; that code belongs to the
   chain/position validator. Delete is blocked by direct group dependents; the explicit cascade lists the group,
   chain, transition, and reverse-link removals and is one typed `ProjectEditor` operation and one undo entry.
 - **State-change groups.** The table shows name, member count, and direct chain count. The detail keeps the ordered
   membership semantic (add/remove/move), pre-checks `TRN005`/`TRN006`/`TRN017`/`TRN025`, and blocks deletion by
-  direct chain dependents. The toolbar **Add** creates a group through one `ProjectEditor.MakeStateChangeGroup`
-  operation and one undo entry; the group cascade is likewise one operation.
+  direct chain dependents. The shared action row **Add** creates a group through one
+  `ProjectEditor.MakeStateChangeGroup` operation and one undo entry; the group cascade is likewise one operation.
 - **Transition chains.** The table shows the pattern, position and linker shape, the derived automatic-inverse
   value, and the domain severity. The detail is the visual builder: a pattern picker with an inline confirmation,
   ordered position cards with a group reference picker and a derived `start`/`end`/`spectator`/`unstable`/
@@ -232,25 +243,27 @@ KMC-transition, and MMC-transition documents. The descriptor lists are disjoint:
   the control's `ActualThemeVariant` and refresh on both `ActualThemeVariantChanged` and `ResourcesChanged`, so
   light/dark and live high-contrast merged-dictionary switches update realized brushes and border thicknesses.
 - **KMC transitions.** The table shows name, chain, path length, advisory expanded count, stability summary,
-  and reverse-link count. The detail restricts the chain to kinetic-compatible patterns, offers an optional
-  same-kind reverse link (`TRN018`/`TRN027`), and edits the ordered reference path: three expression fields or
-  "Use site" per point, add/remove/insert, derive-from-chain length, and ordered auto-fill from selected reference
-  sites. Each point shows a stability glyph and word plus its resolved owning site; the 2D projection uses the
-  shared `SiteProjection` helper and carries the same text alternative. Expanded count and expected rules come
-  from `ITransitionPreviewService` at `(1,1,1)`; resolved positions come from `TransitionPathResolver`/the shared
-  preview, never a re-derived symmetry calculation. `TransitionPathValidator.Validate(candidate.Model)` runs
-  synchronously before commit, so an invalid candidate changes nothing; Core validation still runs through
-  `ProjectEditor`.
+  and reverse-link count. The detail restricts the chain to kinetic-compatible patterns (a direct drop-down with
+  no search box), offers an optional same-kind reverse link (`TRN018`/`TRN027`), and edits the ordered reference
+  path: each point row is `index | 4* expression fields | * stability/site info` so the three expression fields
+  take ~80 % of the row body and the stability glyph/word and resolved site sit directly to their right on the
+  same row. The action row (**Add, Insert, Remove, Derive, Refresh**) sits directly under the path list; there
+  is no Use-site, auto-fill, or source-site list. The 2D projection uses the shared `SiteProjection` helper and
+  carries the same text alternative. Expanded count and expected rules come from `ITransitionPreviewService` at
+  `(1,1,1)`; resolved positions come from `TransitionPathResolver`/the shared preview, never a re-derived
+  symmetry calculation. `TransitionPathValidator.Validate(candidate.Model)` runs synchronously before commit, so
+  an invalid candidate changes nothing; Core validation still runs through `ProjectEditor`.
 - **Shared corrections.** `ModelEditorViewModel` exposes `IsUsageBannerVisible`, so a standalone "Show usages"
   request shows the dependents banner without a prior blocked delete. `EditorKeyGestures.ApplyOnEnter` ignores an
   open `ComboBox` (`IsDropDownOpen`) so `Enter` commits the highlighted item instead of the form.
 - **MMC transitions.** The table shows name, chain, site A, site B, and reverse-link count. The detail restricts
-  the chain to `Metropolis2` or a two-position `Custom` (`TRN015`) and the sites to existing stable reference sites
-  (`TRN016`). A same-site exchange is legal and is explained in place, never warned. The optional same-kind reverse
-  picker mirrors the KMC `TRN018`/`TRN027` handling and preserves loaded invalid/self values. The exchange matrix
-  is the shared `TransitionPreview` output rendered by `MatrixControl`, with `ParticleOrder` on both axes; an
-  unavailable preview shows the explanation rather than zeros. The synchronous path gate and the Core `TRN012`
-  group-stability rule block a candidate with an error.
+  the chain to `Metropolis2` or a two-position `Custom` (`TRN015`) via a direct drop-down with no search box and
+  the sites to existing stable reference sites (`TRN016`). A same-site exchange is legal by design and is accepted
+  with no notice, warning, or error. The optional same-kind reverse picker mirrors the KMC `TRN018`/`TRN027`
+  handling and preserves loaded invalid/self values. The exchange matrix is the shared `TransitionPreview` output
+  rendered by `MatrixControl`, with `ParticleOrder` on both axes; an unavailable preview shows the explanation
+  rather than zeros. The synchronous path gate and the Core `TRN012` group-stability rule block a candidate with
+  an error.
 - **Summary and compiler preview.** KMC and MMC details host the shared transition summary: chain and position
   count, `TransitionPreview.ExpandedPaths.Length`, `ExpectedRuleCount` labelled before conservation filtering, the
   derived automatic inverse, the reverse-link state, and the transition-filtered validation state. The real
@@ -332,32 +345,38 @@ registration. The documents are master-detail; no `Form` shape or spec-24A/25 ex
   default, the source rule, the owning set/charge, the explanation, and `Open particle set`/`Open site` links.
   Rows are projected from one hoisted `Project.DefaultBuildingBlock` call; a missing entry is a `Warning` /
   `No default` row, not a re-derived rule. `CanAdd` is overridden false (the small internal
-  `ModelEditorViewModel` seam), `IsReadOnlyObject` is true, and the detail's `CanApply` is false.
+  `ModelEditorViewModel` seam), `IsReadOnlyObject` is true, the shared Add/Remove/Duplicate action row renders
+  visible with all three buttons disabled, and the detail's `CanApply` is false.
   `IsValueChanged` returns false and `RefreshOptionsCore` reloads the derived facts, so a set/site edit updates
   the open detail without a conflict banner.
-- **Occupation exchanges** (`model.occupationExchanges`) is an editable master-detail. Columns are name, site,
+- **Occupation exchanges** (`model.occupationExchanges`) is an editable master-detail with the shared
+  Add/Remove/Duplicate action row. Columns are name, site,
   source, target, `Δq (e)`, usage, and status. The detail keeps raw `siteId`/`sourceParticleId`/
-  `targetParticleId` values separately from the filtered pickers; `SetOptions` may blank a loaded invalid
+  `targetParticleId` values separately from the filtered direct drop-downs (no search boxes); `SetOptions` may blank a loaded invalid
   value's display but never the raw id, and a loading guard suppresses the refresh notification. Site changes
   reset source/target locally; Apply is one update; duplicate is one app-side add with a new id and unique name.
   Inline `LAT001`–`LAT005`/`LAT011`, source-not-default and charged-vacancy advisories, and the direct/in-direct
   usage summary are implemented. A referenced delete is blocked before Core and names the doping; 25B1 exposes
   no dependent cascade.
 - **Dopings (25B2)** (`model.dopings`) is an editable master-detail. The table is an unsortable priority-ordered
-  list (priority, name, primary/dependent exchange, compensation, job-template usage, status); the detail edits
-  name, priority, primary/dependent exchange, and the compensation toggle with raw-id pickers and inline
-  `LAT006`–`LAT011`; the derived primary/dependent deltas and required ratio are display only. Add picks the next
-  unused priority, duplicate picks a new id/name/priority, up/down calls `ReorderDopings` (renumber `0..n-1`), and
-  delete is blocked by a job template and names it. A resizable auxiliary region below the master-detail editor
-  hosts the read-only sequence and the preview panel: the two star rows default to 50/50, a 5 px horizontal
-  splitter with `ResizeDirection=Rows` and `ResizeBehavior=PreviousAndNext` separates them, the row definitions
-  enforce 180 px editor and 140 px auxiliary minima, and the auxiliary content scrolls behind the standard
-  `scroll-gutter-right` gutter. This below-editor placement is selected by the doping editor's
-  `ModelEditorAuxiliaryPlacement.Bottom`; every other editor keeps its auxiliary card in the top auto-sized stack.
-  The panel: template-driven A/B/C and fraction defaults, explicit **Compile to preview** over the shared
-  validation/compiler, debounced previews over `ILatticePreviewService`, requested/applied/dependent counts,
-  remaining populations, charge/neutrality, service warnings, failed-preview diagnostics with no partial result,
-  model-hash staleness, and the simulation-scoped `JobCountPreview`. The panel never computes a count or charge.
+  list (priority, name, primary/dependent exchange, compensation, job-template usage, status) with the shared
+  Add/Remove/Duplicate action row plus visible Move up/Move down reorder buttons; the detail edits name, priority,
+  primary/dependent exchange through direct drop-downs without search boxes, and the compensation toggle with
+  inline `LAT006`–`LAT011`; the derived primary/dependent deltas and required ratio are display only. Add selects
+  the next unused priority and defaults compensation on with the first compatible opposing exchange when one
+  exists (falling back to a valid uncompensated doping), duplicate picks a new id/name/priority, up/down calls
+  `ReorderDopings` (renumber `0..n-1`), and delete is blocked by a job template and names it. A resizable
+  auxiliary region below the master-detail editor hosts the read-only sequence and the preview panel: the two
+  star rows default to 50/50, a 5 px horizontal splitter with `ResizeDirection=Rows` and
+  `ResizeBehavior=PreviousAndNext` separates them with a realized 5 px track gap (root row spacing zero and a 4 px
+  top-stack margin), the row definitions enforce 180 px editor and 140 px auxiliary minima, and the auxiliary content
+  scrolls behind the standard `scroll-gutter-right` gutter. This below-editor placement is selected by the
+  doping editor's `ModelEditorAuxiliaryPlacement.Bottom`; every other editor keeps its auxiliary card in the top
+  auto-sized stack. The preview is two equal responsive columns (controls left, outputs right): template-driven
+  A/B/C and fraction defaults, explicit **Compile to preview** over the shared validation/compiler, debounced
+  previews over `ILatticePreviewService`, requested/applied/dependent counts, remaining populations,
+  charge/neutrality, service warnings, failed-preview diagnostics with no partial result, model-hash staleness,
+  and the simulation-scoped `JobCountPreview`. The panel never computes a count or charge.
 - **Preview seam.** `IProjectModelHasher` in `App.ViewModels` is implemented in `Mocassin.App` by
   `ProjectModelHasher` (`ProjectHasher.Compute`); `TheViewModelSourcesDoNotHashProjects` keeps the hashing token
   out of the view-model assembly. `LatticePreviewHost` in Packages composes the existing validation service and
@@ -415,7 +434,7 @@ missing/failed-open/recover/activate paths, and exit save/close failures; succes
 
 Editable lists use `EditableListAction { Id, Label, Command, RequiresSelection, HelpText }` and ordered
 `ListActions` properties (with `SourceListActions` alongside `ListActions` for the two membership editors).
-Package B owns the visible action row/set and consumes the same ordered lists; `Show usages` remains toolbar-only
+The visible action row renders the same ordered lists as the context menu; `Show usages` remains toolbar-only
 and is not in `ListActions`. The canonical order is Add/Remove/Duplicate for main tables, `Add, Remove, Duplicate,
 Move up, Move down` for Dopings and cluster offsets, `Add, Remove, Move up, Move down` for chain positions,
 `Add, Insert, Remove, Derive, Refresh` for the KMC path, `Add to set` / `Add to group` for membership source lists
@@ -464,9 +483,10 @@ A newer edit cancels the previous run; a late result is discarded. Statistics ar
 cached per immutable snapshot, and are never requested on open.
 
 The status bar shows a text glyph and severity plus the validation text. The Validation console tab follows
-the active project, shows severity/code/message/path/source, supports severity/code/text/source filters and
-sorting, navigates via `INavigationService` on double-click/Enter, opens catalog help anchors, and offers the
-`Related` paths. Diagnostics are never invented in the UI; an unknown code is rendered unlinked.
+the active project, shows severity/code/message/path/source through one shared column policy (`60 | 70 | * | * | 80`
+so Message and Path share the flexible width and header/row cells align through matching insets/gutter), supports
+severity/code/text/source filters and sorting, navigates via `INavigationService` on double-click/Enter, opens
+catalog help anchors, and offers the `Related` paths. Diagnostics are never invented in the UI; an unknown code is rendered unlinked.
 
 ## Recovery, autosave, and the session gate
 

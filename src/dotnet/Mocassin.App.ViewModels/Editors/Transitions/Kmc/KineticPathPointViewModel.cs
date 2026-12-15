@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: MIT
 
 using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
-using Mocassin.App.ViewModels.Editors.ReferencePicker;
 using Mocassin.Core.Ids;
 using Mocassin.Core.Model.Structure;
 using Mocassin.Core.Model.Transitions;
@@ -11,7 +9,7 @@ namespace Mocassin.App.ViewModels.Editors.Transitions.Kmc;
 
 /// <summary>
 /// One ordered kinetic reference-path point. The three fractional components are expression-capable text fields;
-/// a reference-site picker fills them with the site's authored fractional position.
+/// stability and the resolved owning site come from the shared path resolver.
 /// </summary>
 internal sealed class KineticPathPointViewModel : ObservableObject
 {
@@ -32,7 +30,7 @@ internal sealed class KineticPathPointViewModel : ObservableObject
     /// </summary>
     /// <param name="index">The zero-based display index.</param>
     /// <param name="point">The authored fractional point.</param>
-    /// <param name="sites">The reference sites offered by the use-site picker.</param>
+    /// <param name="sites">The reference sites used to resolve the owning site name.</param>
     /// <param name="changed">The change callback.</param>
     public KineticPathPointViewModel(
         int index,
@@ -45,16 +43,7 @@ internal sealed class KineticPathPointViewModel : ObservableObject
         aText = KineticTransitionRules.Format(point.A);
         bText = KineticTransitionRules.Format(point.B);
         cText = KineticTransitionRules.Format(point.C);
-        SitePicker = new ReferencePickerViewModel<CellSiteId>("Use a reference site");
         SetSites(sites);
-        UseSiteCommand = new RelayCommand(UseSite, () => SitePicker.Selected is not null);
-        SitePicker.PropertyChanged += (_, args) =>
-        {
-            if (args.PropertyName == nameof(ReferencePickerViewModel<CellSiteId>.Selected))
-            {
-                UseSiteCommand.NotifyCanExecuteChanged();
-            }
-        };
     }
 
     /// <summary>Gets or sets the zero-based display index.</summary>
@@ -103,12 +92,6 @@ internal sealed class KineticPathPointViewModel : ObservableObject
         }
     }
 
-    /// <summary>Gets the reference-site picker used by "Use site".</summary>
-    public ReferencePickerViewModel<CellSiteId> SitePicker { get; }
-
-    /// <summary>Gets the command that fills the three components from the selected site.</summary>
-    public IRelayCommand UseSiteCommand { get; }
-
     /// <summary>Gets or sets the exact-field parse error.</summary>
     public string? FieldError
     {
@@ -145,6 +128,9 @@ internal sealed class KineticPathPointViewModel : ObservableObject
         private set => SetProperty(ref siteName, value);
     }
 
+    /// <summary>Gets a text alternative combining stability and resolved site, never colour alone.</summary>
+    public string AccessibleStatus => $"{StabilityWord}; site {SiteName}";
+
     /// <summary>Gets the resolved position, or null when the point is unresolved.</summary>
     public ResolvedPathPosition? Resolved => resolved;
 
@@ -158,7 +144,6 @@ internal sealed class KineticPathPointViewModel : ObservableObject
     public void SetSites(IReadOnlyList<CellSite> value)
     {
         sites = value ?? throw new ArgumentNullException(nameof(value));
-        SitePicker.SetOptions(value.Select(static site => new ReferenceOption<CellSiteId>(site.Id, site.Name)));
     }
 
     /// <summary>
@@ -172,6 +157,7 @@ internal sealed class KineticPathPointViewModel : ObservableObject
         SiteName = position is null ? "unresolved" : FindSiteName(position.SiteId);
         OnPropertyChanged(nameof(StabilityGlyph));
         OnPropertyChanged(nameof(StabilityWord));
+        OnPropertyChanged(nameof(AccessibleStatus));
         OnPropertyChanged(nameof(IsResolved));
     }
 
@@ -180,28 +166,6 @@ internal sealed class KineticPathPointViewModel : ObservableObject
     /// </summary>
     /// <param name="message">The error, or null.</param>
     public void SetFieldError(string? message) => FieldError = message;
-
-    private void UseSite()
-    {
-        if (SitePicker.Selected?.Value is not { } id)
-        {
-            return;
-        }
-
-        var site = sites.FirstOrDefault(candidate => candidate.Id == id);
-        if (site is null)
-        {
-            return;
-        }
-
-        aText = KineticTransitionRules.Format(site.Fractional.A);
-        bText = KineticTransitionRules.Format(site.Fractional.B);
-        cText = KineticTransitionRules.Format(site.Fractional.C);
-        OnPropertyChanged(nameof(AText));
-        OnPropertyChanged(nameof(BText));
-        OnPropertyChanged(nameof(CText));
-        changed();
-    }
 
     private string FindSiteName(CellSiteId id) =>
         sites.FirstOrDefault(site => site.Id == id)?.Name ?? id.Value.ToString("D");

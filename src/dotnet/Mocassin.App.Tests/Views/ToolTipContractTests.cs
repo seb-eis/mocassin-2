@@ -56,16 +56,6 @@ public sealed class ToolTipContractTests
         "Editors/Energy/EnergyFilterTableView.axaml",
     ];
 
-    /// <summary>
-    /// Controls deliberately outside the first-slice help-text sweep because Package B removes them before their
-    /// replacement UI is settled. Their absence keeps Package A and Package B from conflicting on removed controls.
-    /// </summary>
-    private static readonly HashSet<(string File, string Name)> helpTextExemptions = new()
-    {
-        ("Editors/ModelEditorDocumentView.axaml", "Bulk action value"),
-        ("Editors/ModelEditorDocumentView.axaml", "Apply bulk action"),
-    };
-
     private static readonly HashSet<string> interactiveTags = new(StringComparer.Ordinal)
     {
         "Button", "TextBox", "ComboBox", "CheckBox", "Slider", "ListBox", "TreeView", "TabControl",
@@ -160,14 +150,6 @@ public sealed class ToolTipContractTests
             foreach (var element in document.Descendants())
             {
                 if (!interactiveTags.Contains(element.Name.LocalName))
-                {
-                    continue;
-                }
-
-                var automationName = element.Attributes()
-                    .FirstOrDefault(attribute => attribute.Name.LocalName.EndsWith(".Name", StringComparison.Ordinal))
-                    ?.Value;
-                if (helpTextExemptions.Contains((relative, automationName ?? string.Empty)))
                 {
                     continue;
                 }
@@ -337,15 +319,7 @@ public sealed class ToolTipContractTests
             .Where(control => control.IsEffectivelyVisible && interactiveTags.Contains(control.GetType().Name))
             .ToList();
         Assert.NotEmpty(interactive);
-        Assert.All(interactive, control =>
-        {
-            if (control.FindAncestorOfType<Border>()?.Name == "ActionBarCard")
-            {
-                return;
-            }
-
-            AssertHelpAndTooltip(control, surface);
-        });
+        Assert.All(interactive, control => AssertHelpAndTooltip(control, surface));
     }
 
     private static void AssertHelpAndTooltip(Control control, string surface)

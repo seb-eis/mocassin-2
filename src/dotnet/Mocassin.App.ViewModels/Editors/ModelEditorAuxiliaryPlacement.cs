@@ -8,7 +8,7 @@ namespace Mocassin.App.ViewModels.Editors;
 internal enum ModelEditorAuxiliaryPlacement
 {
     /// <summary>
-    /// The auxiliary card shares the top auto-sized card stack with the toolbar, banners, and action bar. This is the
+    /// The auxiliary card shares the top auto-sized card stack with the toolbar and banners. This is the
     /// default for every editor whose auxiliary content is a short leading panel.
     /// </summary>
     Top,

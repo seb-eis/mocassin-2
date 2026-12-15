@@ -13,7 +13,7 @@ project lifecycle, editing, validation, autosave, and recovery delivered through
 The project is written through the real project store and opens in a project-scoped Overview tab. New never
 overwrites an existing file; the same name, path, and message rules are used by `mocassin new`.
 
-Inside a model editor, the toolbar **Add** button and `Ctrl+N` create the editor's next object (a particle, set,
+Inside a model editor, the selection-card **Add** action and `Ctrl+N` create the editor's next object (a particle, set,
 site, dummy position, state change, or state-change group). `Ctrl+Shift+N` stays the shell-level New Project
 gesture, so the focused editor owns plain `Ctrl+N`.
 

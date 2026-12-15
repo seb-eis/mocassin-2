@@ -57,13 +57,11 @@ Add three path points with these fractional coordinates:
 | 2 | `0` | `0.25` | `0.25` |
 | 3 | `0.25` | `0.25` | `0.75` |
 
-The fields accept expressions. Alternatively, use the site pickers: choose `O` and press **Use site** for point 1,
-choose `O transition` and press **Use site** for point 2, and choose `O` and press **Use site** for point 3. The
-sample stores neighbouring periodic images, so change point 2's `a` from `0.5` to `0` and point 3's `c` from
-`0.25` to `0.75`; point 3 must not stay identical to point 1, which is `TRN014`. You can also add `O` and
-`O transition` to the source-site list and press **Auto-fill from sites**, but that fills only the unique sites;
-add the third point yourself and enter `0.25, 0.25, 0.75`. The source list is add-ordered, has no reorder command,
-and ignores a duplicate site.
+The fields accept expressions. Enter the three coordinates for each point directly in its `a`, `b`, and `c`
+fields; there is no separate site picker or auto-fill step. The vector fields occupy most of each point row, with
+the resolved stability glyph/word and owning site shown directly to their right. The sample stores neighbouring
+periodic images, so point 2 uses `0` for `a` and point 3 uses `0.75` for `c`; point 3 must not stay identical to
+point 1, which is `TRN014`.
 
 The points must resolve to stable, unstable, stable; the stability column shows a glyph, the word, and the owning
 site. A ring, a repeated encoding, consecutive unstable positions, an unstable endpoint, or a wrong length blocks
@@ -91,6 +89,6 @@ project-wide mass, charge, and invalid-state counters are labelled as project-wi
 ## 8. Optional MMC check
 
 The same transition model can carry a Metropolis exchange. Open `samples/transitions/ceria-mmc.mocprj`, select
-**MMC transitions → O/V exchange**, and confirm that site A and site B are the same `O` site. The detail explains
-that the same-site exchange is legal; an incompatible chain or an unstable site is `TRN015`/`TRN016`. Run the real
-compiler preview from `samples/simulations/ceria-mmc.mocprj` to see its collection and rules.
+**MMC transitions → O/V exchange**, and confirm that site A and site B are the same `O` site. A same-site exchange
+is accepted without a warning or notice; an incompatible chain or an unstable site is `TRN015`/`TRN016`. Run the
+real compiler preview from `samples/simulations/ceria-mmc.mocprj` to see its collection and rules.

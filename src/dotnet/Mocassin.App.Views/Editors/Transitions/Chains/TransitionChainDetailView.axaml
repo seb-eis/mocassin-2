@@ -54,19 +54,7 @@
         </StackPanel>
       </Border>
 
-      <StackPanel Spacing="4">
-        <TextBlock Text="Positions" FontWeight="SemiBold" TextWrapping="Wrap" />
-        <StackPanel Orientation="Horizontal" Spacing="6">
-          <Button Content="Add" Command="{Binding AddPositionCommand}"
-                  automation:AutomationProperties.Name="Add chain position" />
-          <Button Content="Remove" Command="{Binding RemovePositionCommand}"
-                  automation:AutomationProperties.Name="Remove chain position" />
-          <Button Content="Up" Command="{Binding MoveUpCommand}"
-                  automation:AutomationProperties.Name="Move chain position up" />
-          <Button Content="Down" Command="{Binding MoveDownCommand}"
-                  automation:AutomationProperties.Name="Move chain position down" />
-        </StackPanel>
-      </StackPanel>
+      <TextBlock Text="Positions" FontWeight="SemiBold" TextWrapping="Wrap" />
 
       <ListBox ItemsSource="{Binding Positions}"
                editors:EditableListContextMenu.Actions="{Binding ListActions}"
@@ -82,22 +70,33 @@
               <TextBlock Text="{Binding Index, StringFormat='{}{0}.'}" VerticalAlignment="Center" />
               <TextBlock Grid.Column="1" Text="{Binding RoleLabel}" VerticalAlignment="Center"
                          automation:AutomationProperties.Name="Derived position role" />
-              <StackPanel Grid.Column="2" Spacing="2">
-                <TextBox Text="{Binding GroupPicker.SearchText, Mode=TwoWay}"
-                         PlaceholderText="Search groups"
-                         automation:AutomationProperties.Name="Search chain position groups" />
-                <ComboBox ItemsSource="{Binding GroupPicker.FilteredOptions}"
-                          SelectedItem="{Binding GroupPicker.Selected, Mode=TwoWay}"
-                          automation:AutomationProperties.Name="Chain position group">
-                  <ComboBox.ItemTemplate>
-                    <DataTemplate><TextBlock Text="{Binding DisplayName}" /></DataTemplate>
-                  </ComboBox.ItemTemplate>
-                </ComboBox>
-              </StackPanel>
+              <ComboBox Grid.Column="2"
+                        ItemsSource="{Binding GroupPicker.FilteredOptions}"
+                        SelectedItem="{Binding GroupPicker.Selected, Mode=TwoWay}"
+                        automation:AutomationProperties.Name="Chain position group">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate><TextBlock Text="{Binding DisplayName}" /></DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
             </Grid>
           </DataTemplate>
         </ListBox.ItemTemplate>
       </ListBox>
+
+      <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Left">
+        <Button Content="Add" Command="{Binding AddPositionCommand}"
+                automation:AutomationProperties.Name="Add chain position"
+                automation:AutomationProperties.HelpText="Add a chain position." />
+        <Button Content="Remove" Command="{Binding RemovePositionCommand}"
+                automation:AutomationProperties.Name="Remove chain position"
+                automation:AutomationProperties.HelpText="Remove the selected chain position." />
+        <Button Content="Move up" Command="{Binding MoveUpCommand}"
+                automation:AutomationProperties.Name="Move chain position up"
+                automation:AutomationProperties.HelpText="Move the selected chain position up." />
+        <Button Content="Move down" Command="{Binding MoveDownCommand}"
+                automation:AutomationProperties.Name="Move chain position down"
+                automation:AutomationProperties.HelpText="Move the selected chain position down." />
+      </StackPanel>
 
       <TextBlock Text="{Binding GroupError}" IsVisible="{Binding HasGroupError}"
                  Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap"

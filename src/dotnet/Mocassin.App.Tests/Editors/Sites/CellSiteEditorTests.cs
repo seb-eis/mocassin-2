@@ -93,6 +93,64 @@ public sealed class CellSiteEditorTests
     }
 
     [Fact]
+    public async Task DuplicateCreatesACopyAsOneUndoEntryAndFlagsTheOverlapUntilMoved()
+    {
+        var entry = await ProjectFixtures.LoadCeriaAsync();
+        var p1 = new SpaceGroupRef(1, AxisSetting.None, OriginChoice.None);
+        var cell = new Mocassin.Core.Model.CellParameters(
+            new Mocassin.Core.Units.LengthAngstrom(5d),
+            new Mocassin.Core.Units.LengthAngstrom(5d),
+            new Mocassin.Core.Units.LengthAngstrom(5d),
+            new Mocassin.Core.Units.AngleDegrees(90d),
+            new Mocassin.Core.Units.AngleDegrees(90d),
+            new Mocassin.Core.Units.AngleDegrees(90d));
+        var set = entry.Project.Model.ParticleSets[0];
+        var source = new CellSite(
+            CellSiteId.New(),
+            "S0",
+            new Mocassin.Core.Geometry.Fractional3(0.1, 0.2, 0.3),
+            set.Id,
+            SiteStability.Stable);
+        var structure = entry.Project.Structure with
+        {
+            SpaceGroup = p1,
+            Cell = cell,
+            Sites = [source],
+            DummyPositions = [],
+        };
+        var model = new Mocassin.Core.Model.ModelDefinition
+        {
+            Particles = entry.Project.Model.Particles,
+            ParticleSets = entry.Project.Model.ParticleSets,
+            Structure = structure,
+        };
+        var session = ProjectSession.CreateStandalone(entry.Project with { Model = model }, "duplicate-site.mocprj");
+        using var editor = CreateEditor(session);
+        Assert.True(editor.RequestSelection(source.Id.Value));
+        var undoDepth = session.Document.UndoStack.Length;
+
+        editor.DuplicateCommand.Execute(null);
+
+        Assert.Equal(2, session.Project.Structure.Sites.Length);
+        Assert.Equal(undoDepth + 1, session.Document.UndoStack.Length);
+        var copy = session.Project.Structure.Sites.Single(site => site.Id != source.Id);
+        Assert.Equal("S0 copy", copy.Name);
+        Assert.Equal(source.Fractional, copy.Fractional);
+        Assert.Equal(source.Stability, copy.Stability);
+        Assert.Equal(source.ParticleSetId, copy.ParticleSetId);
+        Assert.Equal(copy.Id.Value, editor.Table.SelectedRow?.ObjectId);
+        var detail = Assert.IsType<CellSiteDetailViewModel>(editor.Detail);
+        Assert.True(detail.HasOverlap);
+        Assert.Contains("STR007", detail.DiagnosticsText, StringComparison.Ordinal);
+        Assert.False(detail.CanApply);
+
+        detail.FieldA = "0.6";
+        Assert.False(detail.HasOverlap);
+        Assert.True(detail.CanApply);
+        Assert.Equal(source.Fractional, session.Project.Find(source.Id)!.Fractional);
+    }
+
+    [Fact]
     public async Task AnOverlappingCandidateIsShownAndRefused()
     {
         var entry = await ProjectFixtures.LoadCeriaAsync();

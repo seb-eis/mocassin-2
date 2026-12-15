@@ -8,6 +8,23 @@
              x:DataType="vm:EnergyFilterTableViewModel"
              editors:NestedEditorScope.IsScope="True">
   <StackPanel Spacing="6">
+    <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Left">
+      <Button x:Name="addFilter"
+              Content="Add"
+              Command="{Binding AddCommand}"
+              IsEnabled="{Binding CanMutate}"
+              automation:AutomationProperties.Name="Add interaction filter"
+              automation:AutomationProperties.HelpText="Add an interaction filter." />
+      <Button Content="Remove"
+              Command="{Binding RemoveCommand}"
+              automation:AutomationProperties.Name="Remove selected interaction filter"
+              automation:AutomationProperties.HelpText="Remove the selected interaction filter." />
+      <Button Content="Duplicate"
+              Command="{Binding DuplicateCommand}"
+              automation:AutomationProperties.Name="Duplicate selected interaction filter"
+              automation:AutomationProperties.HelpText="Duplicate the selected interaction filter." />
+    </StackPanel>
+
     <Grid ColumnDefinitions="70,70,*,*,58,*" ColumnSpacing="4" Margin="0,0,20,0">
       <TextBlock Text="Start" FontWeight="SemiBold" TextWrapping="Wrap" />
       <TextBlock Grid.Column="1" Text="End" FontWeight="SemiBold" TextWrapping="Wrap" />
@@ -17,65 +34,46 @@
       <TextBlock Grid.Column="5" Text="Status" FontWeight="SemiBold" TextWrapping="Wrap" />
     </Grid>
 
-    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-      <ListBox x:Name="filters"
-               Focusable="True"
-               IsTabStop="True"
-               editors:EditableListContextMenu.Actions="{Binding ListActions}"
-               ItemsSource="{Binding Rows}"
-               SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
-               SelectionMode="Single"
-               Height="150"
-               Classes="scroll-gutter-right"
-               KeyboardNavigation.TabNavigation="Once"
-               automation:AutomationProperties.Name="Interaction filters"
-               automation:AutomationProperties.HelpText="Use the arrow keys to move, Enter to edit, Tab to leave the list.">
-        <ListBox.Styles>
-          <Style Selector="ListBoxItem">
-            <Setter Property="IsTabStop" Value="False" />
-            <Setter Property="Padding" Value="0" />
-            <Setter Property="MinHeight" Value="24" />
-          </Style>
-          <Style Selector="ListBoxItem:selected /template/ ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource Mocassin.SelectedBackground}" />
-            <Setter Property="Foreground" Value="{DynamicResource Mocassin.SelectedForeground}" />
-          </Style>
-        </ListBox.Styles>
-        <ListBox.ItemTemplate>
-          <DataTemplate x:DataType="vm:EnergyFilterRowViewModel">
-            <Grid ColumnDefinitions="70,70,*,*,58,*" ColumnSpacing="4" MinHeight="24">
-              <TextBlock Text="{Binding StartText}" Margin="4,3" VerticalAlignment="Center" />
-              <TextBlock Grid.Column="1" Text="{Binding EndText}" Margin="4,3" VerticalAlignment="Center" />
-              <TextBlock Grid.Column="2" Text="{Binding SiteAText}" Margin="4,3" VerticalAlignment="Center"
-                         TextTrimming="CharacterEllipsis" />
-              <TextBlock Grid.Column="3" Text="{Binding SiteBText}" Margin="4,3" VerticalAlignment="Center"
-                         TextTrimming="CharacterEllipsis" />
-              <TextBlock Grid.Column="4" Text="{Binding IsEnabled}" Margin="4,3" VerticalAlignment="Center" />
-              <TextBlock Grid.Column="5" Text="{Binding Error, FallbackValue=''}" Margin="4,3"
-                         VerticalAlignment="Center" Foreground="{DynamicResource Mocassin.ErrorForeground}"
-                         TextTrimming="CharacterEllipsis" />
-            </Grid>
-          </DataTemplate>
-        </ListBox.ItemTemplate>
-      </ListBox>
-
-      <StackPanel Grid.Column="1" Orientation="Vertical" Spacing="4" VerticalAlignment="Top">
-        <Button x:Name="addFilter"
-                Content="Add"
-                Command="{Binding AddCommand}"
-                IsEnabled="{Binding CanMutate}"
-                automation:AutomationProperties.Name="Add interaction filter"
-                automation:AutomationProperties.HelpText="Add an interaction filter." />
-        <Button Content="Remove"
-                Command="{Binding RemoveCommand}"
-                automation:AutomationProperties.Name="Remove selected interaction filter"
-                automation:AutomationProperties.HelpText="Remove the selected interaction filter." />
-        <Button Content="Duplicate"
-                Command="{Binding DuplicateCommand}"
-                automation:AutomationProperties.Name="Duplicate selected interaction filter"
-                automation:AutomationProperties.HelpText="Duplicate the selected interaction filter." />
-      </StackPanel>
-    </Grid>
+    <ListBox x:Name="filters"
+             Focusable="True"
+             IsTabStop="True"
+             editors:EditableListContextMenu.Actions="{Binding ListActions}"
+             ItemsSource="{Binding Rows}"
+             SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
+             SelectionMode="Single"
+             Height="150"
+             Classes="scroll-gutter-right"
+             KeyboardNavigation.TabNavigation="Once"
+             automation:AutomationProperties.Name="Interaction filters"
+             automation:AutomationProperties.HelpText="Use the arrow keys to move, Enter to edit, Tab to leave the list.">
+      <ListBox.Styles>
+        <Style Selector="ListBoxItem">
+          <Setter Property="IsTabStop" Value="False" />
+          <Setter Property="Padding" Value="0" />
+          <Setter Property="MinHeight" Value="24" />
+        </Style>
+        <Style Selector="ListBoxItem:selected /template/ ContentPresenter">
+          <Setter Property="Background" Value="{DynamicResource Mocassin.SelectedBackground}" />
+          <Setter Property="Foreground" Value="{DynamicResource Mocassin.SelectedForeground}" />
+        </Style>
+      </ListBox.Styles>
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="vm:EnergyFilterRowViewModel">
+          <Grid ColumnDefinitions="70,70,*,*,58,*" ColumnSpacing="4" MinHeight="24">
+            <TextBlock Text="{Binding StartText}" Margin="4,3" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1" Text="{Binding EndText}" Margin="4,3" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="2" Text="{Binding SiteAText}" Margin="4,3" VerticalAlignment="Center"
+                       TextTrimming="CharacterEllipsis" />
+            <TextBlock Grid.Column="3" Text="{Binding SiteBText}" Margin="4,3" VerticalAlignment="Center"
+                       TextTrimming="CharacterEllipsis" />
+            <TextBlock Grid.Column="4" Text="{Binding IsEnabled}" Margin="4,3" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="5" Text="{Binding Error, FallbackValue=''}" Margin="4,3"
+                       VerticalAlignment="Center" Foreground="{DynamicResource Mocassin.ErrorForeground}"
+                       TextTrimming="CharacterEllipsis" />
+          </Grid>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
 
     <TextBlock Text="{Binding StatusMessage}"
                IsVisible="{Binding HasStatusMessage}"

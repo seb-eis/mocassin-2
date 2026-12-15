@@ -19,17 +19,17 @@ preserved as a marked option so the diagnostic is visible rather than silently c
 
 ## Reference path
 
-Each point has three expression-capable fractional fields (`+ - * / ^`, parentheses, `pi`, `e`, `sqrt`, `ln`,
-`exp`, `abs`). A point can instead select a reference site and press **Use site** to fill the three fields with the
-site's authored fractional position.
+Each point row shows its index, three expression-capable fractional fields (`+ - * / ^`, parentheses, `pi`, `e`,
+`sqrt`, `ln`, `exp`, `abs`), and the resolved stability/site information directly to the fields' right. The vector
+fields use about 80 % of the row body; the stability glyph and word plus owning site share the same vertical band.
+Enter coordinates directly in the fields; there is no site-picker or auto-fill action.
 
-- **Add**, **Insert**, and **Remove** change the ordered list.
+The path action row sits directly under the list: **Add**, **Insert**, **Remove**, **Derive**, and **Refresh**.
+
+- **Add**, **Insert**, and **Remove** change the ordered list; **Insert** places a point before the selection.
 - **Derive** changes the point count to the selected chain's position count. New points start at zero; use the
-  fields or auto-fill to provide geometry.
-- **Auto-fill from sites** replaces the path with one point per unique source site, in the order you added the
-  sites. Use the picker to add a site, select a row to remove it, or clear the list; the list has no reorder
-  command and ignores a duplicate site. Because a site can appear only once, auto-fill cannot produce a path that
-  visits the same site twice; add the repeated position as a separate point and give it the other periodic image.
+  expression fields to provide geometry.
+- **Refresh** refreshes the path preview immediately.
 - The path length must equal the chain position count (`TRN010`).
 
 ## Stability and 2D preview

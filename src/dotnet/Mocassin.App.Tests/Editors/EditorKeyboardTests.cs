@@ -7,6 +7,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.VisualTree;
+using Mocassin.App.Tests.Editors.Lattice.Dopings;
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Editors;
 using Mocassin.App.ViewModels.Editors.Particles;
@@ -116,7 +117,7 @@ public sealed class EditorKeyboardTests
     }
 
     [Fact]
-    public async Task TheSelectionCardFooterAddButtonAddsAParticleAsOneUndoEntry()
+    public async Task TheSelectionCardAddActionAddsAParticleAsOneUndoEntry()
     {
         var entry = await ProjectFixtures.LoadCeriaAsync();
         await HeadlessSession.DispatchAsync(
@@ -158,7 +159,7 @@ public sealed class EditorKeyboardTests
     }
 
     [Fact]
-    public async Task TabFromTheListReachesTheAddFooterThenTheDetail()
+    public async Task TabFromTheListReachesEachEnabledActionThenTheDetail()
     {
         var entry = await ProjectFixtures.LoadCeriaAsync();
         await HeadlessSession.DispatchAsync(
@@ -172,6 +173,7 @@ public sealed class EditorKeyboardTests
                 HeadlessSession.Pump(window);
                 try
                 {
+                    Assert.Equal(["Add", "Remove", "Duplicate"], view.ActionButtons.Select(static button => button.Content?.ToString()));
                     Assert.True(editor.RequestSelection(
                         entry.Project.Particles.First(particle => particle.Name == "O2-").Id.Value));
                     HeadlessSession.Pump(window);
@@ -183,7 +185,15 @@ public sealed class EditorKeyboardTests
                     HeadlessSession.Pump(window);
                     window.KeyPress(Key.Tab, RawInputModifiers.None, PhysicalKey.Tab, null);
                     HeadlessSession.Pump(window);
-                    Assert.Same(view.Add, window.FocusManager?.GetFocusedElement());
+                    Assert.Same(view.ActionButtons[0], window.FocusManager?.GetFocusedElement());
+
+                    window.KeyPress(Key.Tab, RawInputModifiers.None, PhysicalKey.Tab, null);
+                    HeadlessSession.Pump(window);
+                    Assert.Same(view.ActionButtons[1], window.FocusManager?.GetFocusedElement());
+
+                    window.KeyPress(Key.Tab, RawInputModifiers.None, PhysicalKey.Tab, null);
+                    HeadlessSession.Pump(window);
+                    Assert.Same(view.ActionButtons[2], window.FocusManager?.GetFocusedElement());
 
                     window.KeyPress(Key.Tab, RawInputModifiers.None, PhysicalKey.Tab, null);
                     HeadlessSession.Pump(window);
@@ -196,7 +206,59 @@ public sealed class EditorKeyboardTests
                     var next = window.FocusManager?.GetFocusedElement();
                     Assert.NotNull(next);
                     Assert.NotSame(detailField, next);
-                    Assert.NotSame(view.Add, next);
+                    Assert.NotSame(view.ActionButtons[2], next);
+                }
+                finally
+                {
+                    window.Close();
+                }
+            });
+    }
+
+    [Fact]
+    public async Task TabThroughTheDopingActionRowVisitsMoveUpAndMoveDownThenTheDetail()
+    {
+        var entry = await ProjectFixtures.LoadAsync("samples", "lattice", "ceria-hydration.mocprj");
+        await HeadlessSession.DispatchAsync(
+            () =>
+            {
+                using var editor = DopingTestSupport.Editor(entry);
+                editor.AddCommand.Execute(null);
+                Assert.Null(editor.LastEditError);
+                var ordered = entry.Project.Dopings.OrderBy(static doping => doping.Priority).ToArray();
+                Assert.Equal(3, ordered.Length);
+                var middle = ordered[1];
+                Assert.True(editor.RequestSelection(middle.Id.Value));
+                Assert.True(editor.MoveUpCommand.CanExecute(null));
+                Assert.True(editor.MoveDownCommand.CanExecute(null));
+                var document = new ModelEditorDocumentViewModel(
+                    ModelEditorDomains.DopingsEditor,
+                    editor);
+                var view = new ModelEditorDocumentView { DataContext = document };
+                var window = new Window { Width = 1100, Height = 800, Content = view };
+                window.Show();
+                HeadlessSession.Pump(window);
+                try
+                {
+                    Assert.Equal(
+                        ["Add", "Remove", "Duplicate", "Move up", "Move down"],
+                        view.ActionButtons.Select(static button => button.Content?.ToString()));
+                    Assert.All(view.ActionButtons, button => Assert.True(button.IsEffectivelyEnabled));
+
+                    view.Table.Rows.Focus();
+                    HeadlessSession.Pump(window);
+                    foreach (var expected in view.ActionButtons)
+                    {
+                        window.KeyPress(Key.Tab, RawInputModifiers.None, PhysicalKey.Tab, null);
+                        HeadlessSession.Pump(window);
+                        Assert.Same(expected, window.FocusManager?.GetFocusedElement());
+                    }
+
+                    window.KeyPress(Key.Tab, RawInputModifiers.None, PhysicalKey.Tab, null);
+                    HeadlessSession.Pump(window);
+                    var detailField = Assert.IsType<TextBox>(window.FocusManager?.GetFocusedElement());
+                    Assert.Equal("Doping name", AutomationProperties.GetName(detailField));
+                    Assert.False(view.Table.Rows.IsKeyboardFocusWithin);
                 }
                 finally
                 {

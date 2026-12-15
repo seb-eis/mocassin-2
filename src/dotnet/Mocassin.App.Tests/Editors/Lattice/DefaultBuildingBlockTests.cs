@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -206,6 +207,55 @@ public sealed class DefaultBuildingBlockTests
                     var button = window.GetVisualDescendants().OfType<Button>()
                         .Single(candidate => AutomationProperties.GetName(candidate) == "Open particle set");
                     Assert.True(button.IsFocused);
+                }
+                finally
+                {
+                    window.Close();
+                }
+            });
+
+    [Fact]
+    public Task SharedActionRowIsRenderedUnderTheListWithAllThreeButtonsDisabled() =>
+        HeadlessSession.DispatchAsync(
+            async () =>
+            {
+                var entry = await LatticeTestSupport.LoadCeriaReductionAsync();
+                using var editor = new DefaultBuildingBlockEditorViewModel(
+                    entry.Session,
+                    new ShellRegionsViewModel());
+                var ce = LatticeTestSupport.Site(entry.Project, "Ce");
+                Assert.True(editor.RequestSelection(ce.Id.Value));
+                var document = new ModelEditorDocumentViewModel(
+                    ModelEditorDomains.DefaultBuildingBlockEditor,
+                    editor);
+                var view = new ModelEditorDocumentView { DataContext = document };
+                var window = new Window { Width = 1100, Height = 800, Content = view };
+                window.Show();
+                HeadlessSession.Pump(window);
+                HeadlessSession.Pump(window);
+                try
+                {
+                    Assert.Equal(
+                        ["Add", "Remove", "Duplicate"],
+                        view.ActionButtons.Select(static button => button.Content?.ToString()));
+                    Assert.Equal(
+                        ["Add model object", "Remove selected model object", "Duplicate selected model object"],
+                        view.ActionButtons.Select(AutomationProperties.GetName));
+                    Assert.All(view.ActionButtons, button => Assert.True(button.IsVisible));
+                    Assert.All(view.ActionButtons, button => Assert.False(button.IsEffectivelyEnabled));
+                    var listBottom = view.Table.Rows.TranslatePoint(
+                        new Avalonia.Point(0, view.Table.Rows.Bounds.Height),
+                        view)!.Value.Y;
+                    var actionTop = view.ActionRow.TranslatePoint(new Avalonia.Point(0, 0), view)!.Value.Y;
+                    Assert.InRange(actionTop - listBottom, 3.5, 5.0);
+
+                    view.Table.Rows.Focus();
+                    HeadlessSession.Pump(window);
+                    window.KeyPress(Key.Tab, RawInputModifiers.None, PhysicalKey.Tab, null);
+                    HeadlessSession.Pump(window);
+                    var focused = window.FocusManager?.GetFocusedElement() as Control;
+                    Assert.NotNull(focused);
+                    Assert.DoesNotContain(focused!, view.ActionButtons);
                 }
                 finally
                 {

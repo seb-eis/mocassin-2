@@ -257,7 +257,9 @@ The 25B2 doping document adds one horizontal splitter: a 5 px row splitter betwe
 upper star row) and the sequence/preview auxiliary panel (the lower star row). The two star rows default to 1:1,
 and `ResizeDirection="Rows"` with `ResizeBehavior="PreviousAndNext"` rebalances only those two rows. The row
 definitions carry 180 px editor and 140 px auxiliary minima, so the splitter clamps at those bounds instead of
-overflowing a row. It is focusable, keyboard-resizable, and uses the same focus adorner as the column splitter.
+overflowing a row. The realized gap between the master-detail bottom and auxiliary top is the 5 px splitter track
+itself (root row spacing is zero so no extra spacing is added around the splitter; the 4 px top-stack gap is kept
+separately). It is focusable, keyboard-resizable, and uses the same focus adorner as the column splitter.
 Every other editor keeps its auxiliary panel in the top auto-sized card stack with no horizontal splitter.
 
 ### 6.2 Invariants
@@ -382,17 +384,21 @@ An editor added later must satisfy all of the following before it is done:
    baselines are not a substitute.
 8. **The selection surface is exactly one tab stop**, whatever the selection state. Row containers are not tab
    stops (`ListBoxItem.IsTabStop="False"`) and the list uses one-shot tab navigation; `Tab` from the list moves
-   to the selection-card footer's **Add** action, then to the detail pane's first actionable field, including
-   immediately after `Home` or `End`. When Add is disabled or hidden, focus falls through to the detail. A
-   deterministic tunnel `KeyDown` handler is the fallback if one-shot navigation does not produce that. `Enter`
-   on a focused row opens or focuses the detail, double-click is the same action, `Escape` reverts an
-   uncommitted form, `Ctrl+N` adds through the selection-card footer's **Add** command, `Delete` removes after
-   confirmation, and `Ctrl+D` duplicates (24A framework). A read-only-by-nature master-detail document disables
-   those paths through `CanAdd`/`IsReadOnlyObject`; the 25B1 default building block keeps the shared Add footer
-   disabled and `Enter` opens/focuses its read-only detail's first enabled link.
+   to the first enabled action in the shared **Add / Remove / Duplicate** action row directly under the list, then
+   through the remaining enabled action buttons in order (Dopings append **Move up** / **Move down**), then to the
+   detail pane's first actionable field, including immediately after `Home` or `End`. Disabled buttons are
+   skipped; when no action is enabled, focus falls through to the detail. A deterministic `KeyDown` handler on
+   the list/action row is the fallback when one-shot navigation does not produce that. `Enter` on a focused row
+   opens or focuses the detail, double-click is the same action, `Escape` reverts an uncommitted form, `Ctrl+N`
+   adds through the action row's **Add** command, `Delete` removes after confirmation (the visible **Remove**
+   button uses the direct command), and `Ctrl+D` duplicates (24A framework). A read-only-by-nature master-detail
+   document disables those paths through `CanAdd`/`IsReadOnlyObject`; the 25B1 default building block renders the
+   same Add/Remove/Duplicate row with all three buttons disabled and `Enter` opens/focuses its read-only detail's
+   first enabled link.
 9. The model-editor card rhythm is 4 px: the shared document tab content host and editor vertical inset give a
-   uniform 4 px outer inset, stacked cards are 4 px apart, and the table/detail splitter track is 4 px. The
-   table keeps its 280 px column minimum, and the splitter keeps its focus and keyboard behaviour.
+   uniform 4 px outer inset, stacked cards are 4 px apart, the selection-card action row is one 4 px gap below
+   the row list, and the table/detail splitter track is 4 px. The table keeps its 280 px column minimum, and the
+   splitter keeps its focus and keyboard behaviour.
 10. **Nested editor scopes.** A child list or matrix that owns `Escape`, `Delete`, `Ctrl+N`, or `Ctrl+D` marks
     its root with `NestedEditorScope`. The shared document view checks `args.Handled` and the event source/focus
     scope before running a document gesture, so the nested control receives the key first. Form document views
@@ -400,12 +406,14 @@ An editor added later must satisfy all of the following before it is done:
     Headless tests pin `Delete`/`Ctrl+N`/`Ctrl+D` in the 25A1 filter list and the 25A2 cluster offset list; the
     25A3 matrix cell editor's `Escape` case is owned inside the matrix scope. The read-only 24B matrix preview is a table
     automation object, not a tab stop; it exposes no selection, sorting, or editing. The KMC path list is a named
-    surface with named Add/Insert/Remove/Derive/Refresh actions; each point exposes three named expression fields
-    and a named "Use site" action, and its stability is conveyed by a glyph and word, never colour alone. The MMC
-    detail names the chain, both stable-site pickers, the reverse picker, and the read-only exchange matrices; the
-    same-site explanation is a text alternative and never a warning. The summary and compiler-preview panel exposes
-    named Run/Cancel actions, a progress indicator, status/stale text, and read-only collection/rule/diagnostic
-    lists; project-wide counters are labelled as project-wide.
+    surface with named Add/Insert/Remove/Derive/Refresh actions in one row directly under the list; each point
+    exposes three named expression fields in a ~80 % field column and an adjacent stability/site text block (glyph
+    and word, never colour alone). There is no Use-site or auto-fill control. The chain-position, KMC-chain, and
+    MMC-chain pickers are direct drop-downs without search boxes. The MMC detail names the chain, both
+    stable-site pickers, the reverse picker, and the read-only exchange matrices; a same-site exchange is legal
+    with no notice, warning, or error. The summary and compiler-preview panel exposes named Run/Cancel actions, a
+    progress indicator, status/stale text, and read-only collection/rule/diagnostic lists; project-wide counters
+    are labelled as project-wide.
 11. **Form document shape.** The stable-environment and site-energy surfaces are form documents: no table
     selection, a named first field, and the same `Enter`/`Escape`/focus rules at the form level. The
     site-energy matrix's roving active cell is one tab stop; its cell editor owns `Enter`/`Escape` inside the
@@ -421,10 +429,10 @@ An editor added later must satisfy all of the following before it is done:
 | Palette/cheat sheet/settings initial focus, `Escape`, restore | PR-fast headless |
 | Dialog initial focus, `Escape`, `Enter`, progress opt-out | PR-fast headless |
 | List/tree `Enter` activation, single-line commit, multiline opt-out when the first multiline editor lands | PR-fast headless |
-| Editor selection surface is one tab stop; `Home`/`End` + `Tab` reaches the Add footer then the detail; row activation | PR-fast headless |
+| Editor selection surface is one tab stop; `Home`/`End` + `Tab` reaches each enabled action in the Add/Remove/Duplicate row then the detail; row activation | PR-fast headless |
 | Site-energy matrix is one tab stop; `Enter`/`F2`/`Escape`, arrows, copy/paste, and cell focus | PR-fast headless |
 | Lattice tables are one tab stop; the read-only building-block `Enter` focuses its first enabled link; exchange raw-id pickers focus by diagnostic property | PR-fast headless |
-| Doping editor is above a 1:1 auxiliary row with a named, focusable row splitter; both regions drag- and keyboard-resize, clamp at the row minima, collapse when absent, and scroll with a gutter | PR-fast headless |
+| Doping editor is above a 1:1 auxiliary row with a named, focusable row splitter; realized master/auxiliary gap is the 5 px track, both regions drag- and keyboard-resize, clamp at the row minima, collapse when absent, and scroll with a gutter; two-column preview controls/results stay contained at narrow widths | PR-fast headless |
 | Splitter names, roles, focus indicator, and the 4 px model-editor splitter | PR-fast headless |
 | Shell appearance after the layout change | PR-medium screenshot baselines |
 
