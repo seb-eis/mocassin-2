@@ -11,7 +11,7 @@
   </UserControl.Styles>
 
   <StackPanel Spacing="8">
-    <TextBlock Text="Structure summary" Classes="heading" />
+    <TextBlock Text="Structure summary" Classes="heading" TextWrapping="Wrap" />
     <TextBlock Text="{Binding PreviewStatus}" Classes="caption" TextWrapping="Wrap"
                automation:AutomationProperties.Name="Structure summary preview status" />
 
@@ -47,7 +47,7 @@
                  automation:AutomationProperties.Name="Large P1 warning" />
     </Border>
 
-    <TextBlock Text="Orbit table" FontWeight="SemiBold" />
+    <TextBlock Text="Orbit table" FontWeight="SemiBold" TextWrapping="Wrap" />
     <ListBox ItemsSource="{Binding Orbits}"
              MaxHeight="200"
              ScrollViewer.HorizontalScrollBarVisibility="Disabled"

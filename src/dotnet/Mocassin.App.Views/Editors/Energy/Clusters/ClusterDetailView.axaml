@@ -10,7 +10,7 @@
              x:DataType="vm:ClusterDetailViewModel">
   <ScrollViewer x:Name="detailScroll" Classes="scroll-gutter-right" Background="Transparent">
     <StackPanel Spacing="10">
-      <TextBlock Text="Cluster" Classes="heading" />
+      <TextBlock Text="Cluster" Classes="heading" TextWrapping="Wrap" />
       <TextBlock Text="This is an uncommitted new cluster. Apply is disabled until the geometry is valid."
                  IsVisible="{Binding IsNew}"
                  Classes="caption"
@@ -124,11 +124,11 @@
           <TextBlock Text="{Binding PreviewStatus}" automation:AutomationProperties.Name="Cluster preview status" />
           <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="2"
                 IsVisible="{Binding HasPermutationPreview}">
-            <TextBlock Text="Raw permutations" />
+            <TextBlock Text="Raw permutations" TextWrapping="Wrap" />
             <TextBlock Grid.Column="1" Text="{Binding RawPermutationCount}" />
-            <TextBlock Grid.Row="1" Text="Unique permutations" />
+            <TextBlock Grid.Row="1" Text="Unique permutations" TextWrapping="Wrap" />
             <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding UniquePermutationCount}" />
-            <TextBlock Grid.Row="2" Text="Estimated table size" />
+            <TextBlock Grid.Row="2" Text="Estimated table size" TextWrapping="Wrap" />
             <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding EstimatedBytesText}" />
           </Grid>
           <TextBlock Text="Permutation counts are unavailable; fix the geometry diagnostics to preview them."

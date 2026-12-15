@@ -8,7 +8,7 @@
              x:DataType="vm:StableEnvironmentFormViewModel">
   <ScrollViewer x:Name="formScroll" Classes="scroll-gutter-right" Background="Transparent">
     <StackPanel Spacing="10">
-      <TextBlock Text="Stable environment" Classes="heading" />
+      <TextBlock Text="Stable environment" Classes="heading" TextWrapping="Wrap" />
 
       <Grid ColumnDefinitions="120,160,*" RowDefinitions="Auto,Auto" RowSpacing="4" ColumnSpacing="8">
         <TextBlock Text="Cutoff (Å)" VerticalAlignment="Center" TextWrapping="Wrap" />
@@ -72,15 +72,15 @@
         <StackPanel Spacing="4">
           <TextBlock Text="Stable live totals" FontWeight="SemiBold" TextWrapping="Wrap" />
           <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="2">
-            <TextBlock Text="Stable P1 positions" />
+            <TextBlock Text="Stable P1 positions" TextWrapping="Wrap" />
             <TextBlock Grid.Column="1" Text="{Binding Summary.StableP1Positions}" />
-            <TextBlock Grid.Row="1" Text="Pair images" />
+            <TextBlock Grid.Row="1" Text="Pair images" TextWrapping="Wrap" />
             <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Summary.PairImages}" />
-            <TextBlock Grid.Row="2" Text="Pair geometries" />
+            <TextBlock Grid.Row="2" Text="Pair geometries" TextWrapping="Wrap" />
             <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Summary.PairGeometries}" />
-            <TextBlock Grid.Row="3" Text="Unique pair tables" />
+            <TextBlock Grid.Row="3" Text="Unique pair tables" TextWrapping="Wrap" />
             <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding Summary.UniquePairTables}" />
-            <TextBlock Grid.Row="4" Text="Estimated memory" />
+            <TextBlock Grid.Row="4" Text="Estimated memory" TextWrapping="Wrap" />
             <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding Summary.MemoryText}" />
           </Grid>
           <TextBlock Text="{Binding Summary.DiagnosticsText}"
@@ -104,21 +104,21 @@
                      Foreground="{DynamicResource Mocassin.WarningForeground}" />
           <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="2"
                 IsVisible="{Binding CostPreview.IsAvailable}">
-            <TextBlock Text="Stable P1 positions" />
+            <TextBlock Text="Stable P1 positions" TextWrapping="Wrap" />
             <TextBlock Grid.Column="1" Text="{Binding CostPreview.StableP1Positions}" />
-            <TextBlock Grid.Row="1" Text="Pair images (all environments)" />
+            <TextBlock Grid.Row="1" Text="Pair images (all environments)" TextWrapping="Wrap" />
             <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding CostPreview.PairImages}" />
-            <TextBlock Grid.Row="2" Text="Pair geometries" />
+            <TextBlock Grid.Row="2" Text="Pair geometries" TextWrapping="Wrap" />
             <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding CostPreview.PairGeometries}" />
-            <TextBlock Grid.Row="3" Text="Unique pair tables" />
+            <TextBlock Grid.Row="3" Text="Unique pair tables" TextWrapping="Wrap" />
             <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding CostPreview.UniquePairTables}" />
-            <TextBlock Grid.Row="4" Text="Clusters / unique permutations" />
+            <TextBlock Grid.Row="4" Text="Clusters / unique permutations" TextWrapping="Wrap" />
             <TextBlock Grid.Row="4" Grid.Column="1">
               <Run Text="{Binding CostPreview.Clusters}" />
               <Run Text=" / " />
               <Run Text="{Binding CostPreview.UniquePermutations}" />
             </TextBlock>
-            <TextBlock Grid.Row="5" Text="Estimated memory" />
+            <TextBlock Grid.Row="5" Text="Estimated memory" TextWrapping="Wrap" />
             <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding CostPreview.MemoryText}" />
           </Grid>
           <TextBlock Text="{Binding CostPreview.EstimatedRulesText}" Classes="caption" />

@@ -5,7 +5,7 @@
              x:Class="Mocassin.App.Views.Editors.Structure.CellParametersView"
              x:DataType="vm:CellParameterEditorViewModel">
   <StackPanel Spacing="8">
-    <TextBlock Text="Cell parameters" Classes="heading" />
+    <TextBlock Text="Cell parameters" Classes="heading" TextWrapping="Wrap" />
 
     <ItemsControl ItemsSource="{Binding Fields}" automation:AutomationProperties.Name="Cell parameter fields">
       <ItemsControl.ItemTemplate>

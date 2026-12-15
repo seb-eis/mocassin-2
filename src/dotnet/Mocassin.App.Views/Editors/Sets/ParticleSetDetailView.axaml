@@ -6,7 +6,7 @@
              x:DataType="vm:ParticleSetDetailViewModel">
   <ScrollViewer Classes="scroll-gutter-right" Background="Transparent">
     <StackPanel Spacing="10">
-      <TextBlock Text="Particle set" Classes="heading" />
+      <TextBlock Text="Particle set" Classes="heading" TextWrapping="Wrap" />
 
       <Grid ColumnDefinitions="120,*">
         <TextBlock Text="Name" VerticalAlignment="Center" TextWrapping="Wrap" />

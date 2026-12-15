@@ -10,7 +10,7 @@
     <StackPanel Spacing="10">
       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
         <StackPanel Spacing="2">
-          <TextBlock Text="Unstable environment" Classes="heading" />
+          <TextBlock Text="Unstable environment" Classes="heading" TextWrapping="Wrap" />
           <TextBlock Text="{Binding SiteName, StringFormat='Site: {0}'}" Classes="caption" />
         </StackPanel>
         <TextBlock Grid.Column="1" Text="{Binding ModeText}" FontWeight="SemiBold" VerticalAlignment="Center" />

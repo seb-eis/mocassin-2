@@ -5,12 +5,12 @@
              x:Class="Mocassin.App.Views.Editors.Structure.CellParametersInformationView"
              x:DataType="vm:CellParameterEditorViewModel">
   <StackPanel Spacing="8">
-    <TextBlock Text="Cell geometry" Classes="heading" />
+    <TextBlock Text="Cell geometry" Classes="heading" TextWrapping="Wrap" />
 
     <WrapPanel ItemSpacing="4" LineSpacing="2">
-      <TextBlock Text="Crystal system:" Classes="caption" />
+      <TextBlock Text="Crystal system:" Classes="caption" TextWrapping="Wrap" />
       <TextBlock Text="{Binding CrystalSystemText}" Classes="caption" />
-      <TextBlock Text="· axis" Classes="caption" />
+      <TextBlock Text="· axis" Classes="caption" TextWrapping="Wrap" />
       <TextBlock Text="{Binding AxisText}" Classes="caption" />
     </WrapPanel>
 
@@ -20,11 +20,11 @@
             CornerRadius="{DynamicResource Mocassin.RadiusCard}"
             Padding="10">
       <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="10">
-        <TextBlock Text="Cell vectors" FontWeight="SemiBold" VerticalAlignment="Top" />
+        <TextBlock Text="Cell vectors" FontWeight="SemiBold" VerticalAlignment="Top" TextWrapping="Wrap" />
         <TextBlock Grid.Column="1" Text="{Binding VectorsText}" TextWrapping="Wrap" />
-        <TextBlock Grid.Row="1" Text="Volume" FontWeight="SemiBold" />
+        <TextBlock Grid.Row="1" Text="Volume" FontWeight="SemiBold" TextWrapping="Wrap" />
         <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding VolumeText}" />
-        <TextBlock Grid.Row="2" Text="Geometry" FontWeight="SemiBold" VerticalAlignment="Top" />
+        <TextBlock Grid.Row="2" Text="Geometry" FontWeight="SemiBold" VerticalAlignment="Top" TextWrapping="Wrap" />
         <TextBlock Grid.Row="2" Grid.Column="1"
                    Text="{Binding DiagnosticsText}"
                    TextWrapping="Wrap"

@@ -68,6 +68,33 @@ public sealed class MatrixThemeTests
             });
 
     [Fact]
+    public Task MatrixLiveLightDarkSwitchAfterRealizationRefreshesBrushes() =>
+        HeadlessSession.DispatchAsync(
+            () =>
+            {
+                new AvaloniaThemeApplier().Apply(lightTheme);
+                var matrix = CreateMatrix();
+                var control = new MatrixControl { DataContext = matrix };
+                var window = new Window { Width = 500, Height = 320, Content = control };
+                window.Show();
+                HeadlessSession.Pump(window);
+                try
+                {
+                    AssertMatrixColors(control, "#333333", "#1F1F1F", "#E0E0E0", 1d, "#CCE5FF", "#1F1F1F");
+                    new AvaloniaThemeApplier().Apply(darkTheme);
+                    HeadlessSession.Pump(window);
+                    AssertMatrixColors(control, "#D4D4D4", "#FFFFFF", "#3C3C3C", 1d, "#094771", "#FFFFFF");
+                    new AvaloniaThemeApplier().Apply(lightTheme);
+                    HeadlessSession.Pump(window);
+                    AssertMatrixColors(control, "#333333", "#1F1F1F", "#E0E0E0", 1d, "#CCE5FF", "#1F1F1F");
+                }
+                finally
+                {
+                    window.Close();
+                }
+            });
+
+    [Fact]
     public Task EditableSelectionUsesSelectedBackgroundAndForeground() =>
         HeadlessSession.DispatchAsync(
             () =>

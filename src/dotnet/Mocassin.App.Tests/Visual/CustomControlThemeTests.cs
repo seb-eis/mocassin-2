@@ -33,6 +33,7 @@ namespace Mocassin.App.Tests.Visual;
 [Trait("Tier", "PR-fast")]
 public sealed class CustomControlThemeTests
 {
+    private static readonly AppSettings lightTheme = new() { Theme = ThemeSelection.Light };
     private static readonly AppSettings darkTheme = new() { Theme = ThemeSelection.Dark };
     private static readonly AppSettings highContrastTheme = new()
     {
@@ -76,13 +77,16 @@ public sealed class CustomControlThemeTests
             center.X + (pointRadius * Math.Cos(radians)),
             center.Y + (pointRadius * Math.Sin(radians)));
 
-        new AvaloniaThemeApplier().Apply(darkTheme);
+        new AvaloniaThemeApplier().Apply(lightTheme);
         var control = new EnergyRingDiagramControl { DataContext = ring, Width = 240d, Height = 240d };
         var window = new Window { Width = 240d, Height = 240d, Content = control };
         window.Show();
         HeadlessSession.Pump(window);
         try
         {
+            AssertPixel(window, sample, "#6F6F6F");
+            new AvaloniaThemeApplier().Apply(darkTheme);
+            HeadlessSession.Pump(window);
             AssertPixel(window, sample, "#9D9D9D");
             new AvaloniaThemeApplier().Apply(highContrastTheme);
             HeadlessSession.Pump(window);
@@ -90,6 +94,9 @@ public sealed class CustomControlThemeTests
             new AvaloniaThemeApplier().Apply(darkTheme);
             HeadlessSession.Pump(window);
             AssertPixel(window, sample, "#9D9D9D");
+            new AvaloniaThemeApplier().Apply(lightTheme);
+            HeadlessSession.Pump(window);
+            AssertPixel(window, sample, "#6F6F6F");
         }
         finally
         {
@@ -120,13 +127,16 @@ public sealed class CustomControlThemeTests
         var centerPoint = preview.Points.First(candidate => candidate.Glyph == "●");
         var sample = new Point(centerPoint.X, centerPoint.Y);
 
-        new AvaloniaThemeApplier().Apply(darkTheme);
+        new AvaloniaThemeApplier().Apply(lightTheme);
         var control = new ClusterMiniPreviewControl { DataContext = preview, Width = 300d, Height = 300d };
         var window = new Window { Width = 300d, Height = 300d, Content = control };
         window.Show();
         HeadlessSession.Pump(window);
         try
         {
+            AssertPixel(window, sample, "#6F6F6F");
+            new AvaloniaThemeApplier().Apply(darkTheme);
+            HeadlessSession.Pump(window);
             AssertPixel(window, sample, "#9D9D9D");
             new AvaloniaThemeApplier().Apply(highContrastTheme);
             HeadlessSession.Pump(window);
@@ -134,6 +144,9 @@ public sealed class CustomControlThemeTests
             new AvaloniaThemeApplier().Apply(darkTheme);
             HeadlessSession.Pump(window);
             AssertPixel(window, sample, "#9D9D9D");
+            new AvaloniaThemeApplier().Apply(lightTheme);
+            HeadlessSession.Pump(window);
+            AssertPixel(window, sample, "#6F6F6F");
         }
         finally
         {
@@ -154,26 +167,26 @@ public sealed class CustomControlThemeTests
         var detail = Assert.IsType<KineticTransitionDetailViewModel>(editor.Detail);
         Assert.True(detail.HasProjection);
 
-        new AvaloniaThemeApplier().Apply(darkTheme);
+        new AvaloniaThemeApplier().Apply(lightTheme);
         var control = new KineticPathProjectionControl { DataContext = detail };
         var window = new Window { Width = 300d, Height = 300d, Content = control };
         window.Show();
         HeadlessSession.Pump(window);
         try
         {
-            var dot = control.Children.OfType<Ellipse>().First();
-            AssertColor("#007ACC", dot.Fill);
-            AssertColor("#3C3C3C", dot.Stroke);
-            new AvaloniaThemeApplier().Apply(highContrastTheme);
-            HeadlessSession.Pump(window);
-            dot = control.Children.OfType<Ellipse>().First();
-            AssertColor("#FFD700", dot.Fill);
-            AssertColor("#FFD700", dot.Stroke);
+            AssertKineticColors(control, "#007ACC", "#E0E0E0", "#1F1F1F");
             new AvaloniaThemeApplier().Apply(darkTheme);
             HeadlessSession.Pump(window);
-            dot = control.Children.OfType<Ellipse>().First();
-            AssertColor("#007ACC", dot.Fill);
-            AssertColor("#3C3C3C", dot.Stroke);
+            AssertKineticColors(control, "#007ACC", "#3C3C3C", "#FFFFFF");
+            new AvaloniaThemeApplier().Apply(highContrastTheme);
+            HeadlessSession.Pump(window);
+            AssertKineticColors(control, "#FFD700", "#FFD700", "#FFFFFF");
+            new AvaloniaThemeApplier().Apply(darkTheme);
+            HeadlessSession.Pump(window);
+            AssertKineticColors(control, "#007ACC", "#3C3C3C", "#FFFFFF");
+            new AvaloniaThemeApplier().Apply(lightTheme);
+            HeadlessSession.Pump(window);
+            AssertKineticColors(control, "#007ACC", "#E0E0E0", "#1F1F1F");
         }
         finally
         {
@@ -196,36 +209,62 @@ public sealed class CustomControlThemeTests
         var other = detail.ProjectionPoints.First(point => !point.IsSelectedOrbit);
         var selectedIndex = detail.ProjectionPoints.IndexOf(selected);
 
-        new AvaloniaThemeApplier().Apply(darkTheme);
+        new AvaloniaThemeApplier().Apply(lightTheme);
         var control = new CellSiteProjectionControl { DataContext = detail };
         var window = new Window { Width = 300d, Height = 300d, Content = control };
         window.Show();
         HeadlessSession.Pump(window);
         try
         {
-            var dots = control.Children.OfType<Ellipse>().ToArray();
-            Assert.Equal(detail.ProjectionPoints.Count, dots.Length);
-            AssertColor("#007ACC", dots[selectedIndex].Fill);
             var otherIndex = detail.ProjectionPoints.IndexOf(other);
-            AssertColor("#9D9D9D", dots[otherIndex].Fill);
-            Assert.True(dots[selectedIndex].Width > dots[otherIndex].Width);
+            AssertSiteProjectionColors(control, detail, selectedIndex, otherIndex, "#007ACC", "#6F6F6F");
             Assert.Contains("plane", AutomationProperties.GetHelpText(control), StringComparison.OrdinalIgnoreCase);
 
-            new AvaloniaThemeApplier().Apply(highContrastTheme);
-            HeadlessSession.Pump(window);
-            dots = control.Children.OfType<Ellipse>().ToArray();
-            AssertColor("#FFD700", dots[selectedIndex].Fill);
-            AssertColor("#E0E0E0", dots[otherIndex].Fill);
             new AvaloniaThemeApplier().Apply(darkTheme);
             HeadlessSession.Pump(window);
-            dots = control.Children.OfType<Ellipse>().ToArray();
-            AssertColor("#007ACC", dots[selectedIndex].Fill);
-            AssertColor("#9D9D9D", dots[otherIndex].Fill);
+            AssertSiteProjectionColors(control, detail, selectedIndex, otherIndex, "#007ACC", "#9D9D9D");
+            new AvaloniaThemeApplier().Apply(highContrastTheme);
+            HeadlessSession.Pump(window);
+            AssertSiteProjectionColors(control, detail, selectedIndex, otherIndex, "#FFD700", "#E0E0E0");
+            new AvaloniaThemeApplier().Apply(darkTheme);
+            HeadlessSession.Pump(window);
+            AssertSiteProjectionColors(control, detail, selectedIndex, otherIndex, "#007ACC", "#9D9D9D");
+            new AvaloniaThemeApplier().Apply(lightTheme);
+            HeadlessSession.Pump(window);
+            AssertSiteProjectionColors(control, detail, selectedIndex, otherIndex, "#007ACC", "#6F6F6F");
         }
         finally
         {
             window.Close();
         }
+    }
+
+    private static void AssertKineticColors(
+        KineticPathProjectionControl control,
+        string fill,
+        string stroke,
+        string labelForeground)
+    {
+        var dot = control.Children.OfType<Ellipse>().First();
+        AssertColor(fill, dot.Fill);
+        AssertColor(stroke, dot.Stroke);
+        var label = control.Children.OfType<TextBlock>().First();
+        AssertColor(labelForeground, label.Foreground);
+    }
+
+    private static void AssertSiteProjectionColors(
+        CellSiteProjectionControl control,
+        CellSiteDetailViewModel detail,
+        int selectedIndex,
+        int otherIndex,
+        string selectedFill,
+        string otherFill)
+    {
+        var dots = control.Children.OfType<Ellipse>().ToArray();
+        Assert.Equal(detail.ProjectionPoints.Count, dots.Length);
+        AssertColor(selectedFill, dots[selectedIndex].Fill);
+        AssertColor(otherFill, dots[otherIndex].Fill);
+        Assert.True(dots[selectedIndex].Width > dots[otherIndex].Width);
     }
 
     private static void AssertPixel(Window window, Point logicalPoint, string expected)

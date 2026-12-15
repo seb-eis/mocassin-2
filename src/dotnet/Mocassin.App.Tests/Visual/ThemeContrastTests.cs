@@ -7,7 +7,11 @@ using Avalonia.Styling;
 using Avalonia.VisualTree;
 using Mocassin.App.ViewModels.Dialogs;
 using Mocassin.App.ViewModels.Dialogs.Requests;
+using Mocassin.App.Views.Commands;
+using Mocassin.App.Views.Consoles;
 using Mocassin.App.Views.Dialogs;
+using Mocassin.App.Views.Editors;
+using Mocassin.App.Views.Shell;
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Settings;
 using Mocassin.App.Views.Theming;
@@ -551,7 +555,7 @@ public sealed class ThemeContrastTests
     }
 
     [Fact]
-    public Task InsetListBoxStyleIncludesChoiceDialogAndFlushListsStayTransparent() =>
+    public Task InsetListBoxStyleIncludesChoiceDialogAndActualFlushShellListsStayTransparent() =>
         HeadlessSession.DispatchAsync(
             () =>
             {
@@ -613,24 +617,35 @@ public sealed class ThemeContrastTests
                     dialogWindow.Close();
                 }
 
-                var flush = new ListBox
+                var flushViews = new (string Name, Control View, string ListName)[]
                 {
-                    Width = 120,
-                    Height = 80,
-                    Background = Brushes.Transparent,
-                    BorderThickness = new Thickness(0),
+                    ("ModelTableSurface", new ModelTableSurface(), "Model table rows"),
+                    ("ProjectsRegionView", new ProjectsRegionView(), "Open projects"),
+                    ("ProblemsView", new ProblemsView(), "Validation entries"),
+                    ("ApplicationConsoleView", new ApplicationConsoleView(), "Application console entries"),
+                    ("CommandPaletteView", new CommandPaletteView(), "Filtered commands"),
                 };
-                var flushWindow = new Window { Width = 160, Height = 120, Content = flush };
-                flushWindow.Show();
-                HeadlessSession.Pump(flushWindow);
-                try
+                foreach (var (name, view, listName) in flushViews)
                 {
-                    Assert.Equal(Colors.Transparent, Assert.IsAssignableFrom<ISolidColorBrush>(flush.Background).Color);
-                    Assert.Equal(new Thickness(0), flush.BorderThickness);
-                }
-                finally
-                {
-                    flushWindow.Close();
+                    var flushWindow = new Window { Width = 400, Height = 300, Content = view };
+                    flushWindow.Show();
+                    HeadlessSession.Pump(flushWindow);
+                    try
+                    {
+                        var flushList = flushWindow.GetVisualDescendants().OfType<ListBox>()
+                            .Single(list => Avalonia.Automation.AutomationProperties.GetName(list) == listName);
+                        Assert.True(
+                            Assert.IsAssignableFrom<ISolidColorBrush>(flushList.Background).Color
+                                == Colors.Transparent,
+                            $"{name} list '{listName}' lost its transparent background.");
+                        Assert.True(
+                            flushList.BorderThickness == new Thickness(0),
+                            $"{name} list '{listName}' lost its zero border thickness.");
+                    }
+                    finally
+                    {
+                        flushWindow.Close();
+                    }
                 }
             });
 

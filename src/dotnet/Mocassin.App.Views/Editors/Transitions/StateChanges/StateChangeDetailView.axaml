@@ -7,10 +7,10 @@
              x:DataType="vm:StateChangeDetailViewModel">
   <ScrollViewer Classes="scroll-gutter-right" Background="Transparent">
     <StackPanel Spacing="10">
-      <TextBlock Text="State change" Classes="heading" />
+      <TextBlock Text="State change" Classes="heading" TextWrapping="Wrap" />
 
       <Grid ColumnDefinitions="120,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="8">
-        <TextBlock Grid.Row="0" Text="Name" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="0" Text="Name" VerticalAlignment="Center" TextWrapping="Wrap" />
         <TextBox Grid.Row="0" Grid.Column="1"
                  x:Name="name"
                  Text="{Binding Name, Mode=TwoWay}"
@@ -24,7 +24,7 @@
                    TextWrapping="Wrap"
                    automation:AutomationProperties.Name="State-change name error" />
 
-        <TextBlock Grid.Row="2" Text="Donor" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="2" Text="Donor" VerticalAlignment="Center" TextWrapping="Wrap" />
         <StackPanel Grid.Row="2" Grid.Column="1" Spacing="2">
           <TextBox Text="{Binding DonorPicker.SearchText, Mode=TwoWay}"
                    PlaceholderText="Search donor particles"
@@ -45,7 +45,7 @@
       </Grid>
 
       <Grid ColumnDefinitions="120,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="8">
-        <TextBlock Grid.Row="0" Text="Acceptor" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="0" Text="Acceptor" VerticalAlignment="Center" TextWrapping="Wrap" />
         <StackPanel Grid.Row="0" Grid.Column="1" Spacing="2">
           <TextBox Text="{Binding AcceptorPicker.SearchText, Mode=TwoWay}"
                    PlaceholderText="Search acceptor particles"
@@ -92,7 +92,7 @@
                    automation:AutomationProperties.Name="State-change self-change explanation" />
       </StackPanel>
 
-      <TextBlock Text="Derived facts (not stored fields)" FontWeight="SemiBold" />
+      <TextBlock Text="Derived facts (not stored fields)" FontWeight="SemiBold" TextWrapping="Wrap" />
       <ItemsControl ItemsSource="{Binding Badges}"
                     automation:AutomationProperties.Name="State-change derived badges">
         <ItemsControl.ItemsPanel>
@@ -138,7 +138,7 @@
               Padding="10"
               IsVisible="{Binding HasCascadeDependents}">
         <StackPanel Spacing="6">
-          <TextBlock Text="Delete with dependents" FontWeight="SemiBold" />
+          <TextBlock Text="Delete with dependents" FontWeight="SemiBold" TextWrapping="Wrap" />
           <TextBlock Text="{Binding CascadeSummary}" TextWrapping="Wrap" Classes="caption" />
           <ItemsControl ItemsSource="{Binding CascadeDependents}"
                         automation:AutomationProperties.Name="State-change cascade dependents">

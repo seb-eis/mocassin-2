@@ -7,7 +7,7 @@
              x:DataType="vm:DopingDetailViewModel">
   <ScrollViewer Classes="scroll-gutter-right" Background="Transparent">
     <StackPanel Spacing="10">
-      <TextBlock Text="Doping" Classes="heading" />
+      <TextBlock Text="Doping" Classes="heading" TextWrapping="Wrap" />
 
       <Grid ColumnDefinitions="130,*" RowDefinitions="Auto,Auto" RowSpacing="6">
         <TextBlock Grid.Row="0" Text="Name" VerticalAlignment="Center" TextWrapping="Wrap" />

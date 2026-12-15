@@ -18,7 +18,7 @@
     </Border>
 
     <StackPanel Spacing="4">
-      <TextBlock Text="Doping sequence" Classes="heading" />
+      <TextBlock Text="Doping sequence" Classes="heading" TextWrapping="Wrap" />
       <ItemsControl ItemsSource="{Binding Sequence.Rows}"
                     automation:AutomationProperties.Name="Doping sequence rows">
         <ItemsControl.ItemTemplate>
@@ -47,7 +47,7 @@
     </StackPanel>
 
     <StackPanel Spacing="6">
-      <TextBlock Text="Doping preview" Classes="heading" />
+      <TextBlock Text="Doping preview" Classes="heading" TextWrapping="Wrap" />
 
       <Grid ColumnDefinitions="130,*" RowDefinitions="Auto,Auto" RowSpacing="6">
         <TextBlock Grid.Row="0" Text="Source template" VerticalAlignment="Center" TextWrapping="Wrap" />
@@ -194,16 +194,16 @@
       </ItemsControl>
 
       <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="4">
-        <TextBlock Text="Positions" />
+        <TextBlock Text="Positions" TextWrapping="Wrap" />
         <TextBlock Grid.Column="1" Text="{Binding Preview.TotalPositionsText}"
                    automation:AutomationProperties.Name="Doping preview total positions" />
-        <TextBlock Grid.Row="1" Text="Charge before" />
+        <TextBlock Grid.Row="1" Text="Charge before" TextWrapping="Wrap" />
         <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Preview.TotalChargeBeforeText}"
                    automation:AutomationProperties.Name="Doping preview charge before" />
-        <TextBlock Grid.Row="2" Text="Charge after" />
+        <TextBlock Grid.Row="2" Text="Charge after" TextWrapping="Wrap" />
         <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Preview.TotalChargeAfterText}"
                    automation:AutomationProperties.Name="Doping preview charge after" />
-        <TextBlock Grid.Row="3" Text="Neutrality" />
+        <TextBlock Grid.Row="3" Text="Neutrality" TextWrapping="Wrap" />
         <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding Preview.NeutralityText}"
                    automation:AutomationProperties.Name="Doping preview neutrality" />
       </Grid>

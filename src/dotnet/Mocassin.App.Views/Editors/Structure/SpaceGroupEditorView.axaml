@@ -12,7 +12,7 @@
   </UserControl.Styles>
 
   <StackPanel Spacing="8">
-    <TextBlock Text="Space group" Classes="heading" />
+    <TextBlock Text="Space group" Classes="heading" TextWrapping="Wrap" />
 
     <TextBox Text="{Binding SearchText, Mode=TwoWay}"
              PlaceholderText="Search by number, Hermann–Mauguin, Hall symbol, crystal system, axis, or origin"
@@ -46,7 +46,7 @@
     </ListBox>
 
     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-      <TextBlock Text="Settings" VerticalAlignment="Center" />
+      <TextBlock Text="Settings" VerticalAlignment="Center" TextWrapping="Wrap" />
       <ComboBox Grid.Column="1"
                 ItemsSource="{Binding GroupSettings}"
                 SelectedItem="{Binding SelectedSetting, Mode=TwoWay}"
@@ -55,7 +55,7 @@
           <DataTemplate x:DataType="space:SpaceGroupSetting">
             <StackPanel Orientation="Horizontal" Spacing="4">
               <TextBlock Text="{Binding Axis}" />
-              <TextBlock Text="/" />
+              <TextBlock Text="/" TextWrapping="Wrap" />
               <TextBlock Text="{Binding Origin}" />
             </StackPanel>
           </DataTemplate>
