@@ -177,6 +177,27 @@ public sealed class ParameterizationSummaryTests
                denseSummary.UnsetValueCount == 0;
     }
 
+    [Fact]
+    public async Task SiteCountsComeFromTemplateOnly()
+    {
+        var (project, model) = await ParameterizationTestSupport.LoadAndCompileAsync(
+            ParameterizationTestSupport.Ceria);
+        var template = Assert.Single(project.Parameterizations);
+
+        var implicitSummary = ParameterizationFactory.Describe(project, model);
+        Assert.Equal(0, implicitSummary.SiteEnergyCount);
+        Assert.False(implicitSummary.HasExplicitValues);
+        Assert.Equal(0.0, implicitSummary.EffectiveEnergyMinimumEv!.Value);
+        Assert.Equal(0.0, implicitSummary.EffectiveEnergyMaximumEv!.Value);
+
+        var explicitSummary = ParameterizationFactory.Describe(project, model, template);
+        Assert.Equal(2, explicitSummary.SiteEnergyCount);
+        Assert.Equal(1, explicitSummary.NonDefaultValueCount);
+        Assert.True(explicitSummary.HasExplicitValues);
+        Assert.Equal(-0.5, explicitSummary.EffectiveEnergyMinimumEv!.Value);
+        Assert.Equal(0.0, explicitSummary.EffectiveEnergyMaximumEv!.Value);
+    }
+
     private static (int Stable, int Unstable, int Chiral, int Slots) PairFacts(CompiledModel model)
     {
         var stable = 0;

@@ -89,8 +89,8 @@ building it. A useful ceria job sample is `samples/jobs/ceria-temperature-sweep.
 - `--parameterization <id>` overrides the build template’s parameterization.
 - With no options, a project with exactly one build template uses it; a project with no build template and
   exactly one job template uses that; several candidates are an error listing the IDs.
-- A project with `parameterizations: []` uses the implicit default: `0 eV` pair/group values, the compiled
-  `1e13 Hz` kinetic frequencies, and the authored site-energy background. It emits no `PRM003`/`PRM006`.
+- A project with `parameterizations: []` uses the implicit default: `0 eV` pair/group and site energies, and the
+  compiled `1e13 Hz` kinetic frequencies. It emits no `PRM003`/`PRM006`.
 
 ### Partial jobs
 

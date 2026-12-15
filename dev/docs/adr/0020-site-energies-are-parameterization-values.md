@@ -1,6 +1,6 @@
 # ADR 0020 — Site Energies Are Parameterization Values
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-14
 - **Deciders:** Project owner
 
@@ -92,8 +92,9 @@ semantics:
   and `ModelObjectRef.SiteEnergySet` are renamed or removed.
 - Existing projects with zero templates now build with all-zero site energies unless a template is selected;
   fixtures, samples, and the embedded ceria starter that need nonzero site energies carry a template, while
-  template-free samples such as `ceria-kmc`, `ceria-temperature-sweep`, and the Step 13/14 package samples keep
-  implicit-default coverage.
+  template-free samples such as `ceria-kmc`, `ceria-temperature-sweep`, `step-13-centered`, the Step 14 samples,
+  and the other no-energy fixtures keep implicit-default coverage. `step-13-populated` is value-preserving and
+  carries its parameterization template.
 
 ## Alternatives considered
 

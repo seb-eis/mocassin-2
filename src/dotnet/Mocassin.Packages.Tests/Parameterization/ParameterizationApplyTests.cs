@@ -21,33 +21,44 @@ namespace Mocassin.Packages.Tests.Parameterization;
 public sealed class ParameterizationApplyTests
 {
     [Fact]
-    public async Task ImplicitDefaultAppliesZeroEnergiesAndZeroSiteEnergies()
+    public async Task ImplicitDefaultAppliesZeroEnergiesOnTemplateFreeSamples()
     {
-        var (project, model) = await ParameterizationTestSupport.LoadAndCompileAsync(
-            ParameterizationTestSupport.Ceria);
-
-        var result = new ParameterizationService().Apply(project, model);
-
-        Assert.True(result.IsSuccess);
-        Assert.Empty(result.Diagnostics);
-        Assert.Null(result.Diff);
-        Assert.NotNull(result.Model);
-        var applied = result.Model!;
-        Assert.Equal(model.ModelSignature, applied.ModelSignature);
-        Assert.Equal(model.Energy.PairTableCount, applied.Values.PairTables.Length);
-        Assert.All(applied.Values.PairTables, static table => Assert.All(table, static value => Assert.Equal(0.0, value)));
-        Assert.All(applied.Values.GroupSets, static table => Assert.All(table, static value => Assert.Equal(0.0, value)));
-        Assert.All(
-            applied.Values.TransitionRuleFrequencies,
-            static value => Assert.Equal(CompiledJumpRule.DefaultFrequencyHz, value));
-
-
-        Assert.Equal(ParameterizationFactory.Describe(project, model), result.Summary);
-        Assert.False(result.Summary.HasExplicitValues);
-        Assert.Equal(applied.Values.SiteEnergies.Length, model.Structure.PositionCount * model.Particles.Count);
-        for (var position = 0; position < model.Structure.PositionCount; position++)
+        foreach (var path in new[]
         {
-            Assert.Equal(0.0, applied.Values.SiteEnergies[position * model.Particles.Count]);
+            ParameterizationTestSupport.CeriaKmc,
+            ParameterizationTestSupport.BariumZirconate,
+        })
+        {
+            var (loaded, _) = await ParameterizationTestSupport.LoadAndCompileAsync(path);
+            var project = loaded with { Parameterizations = [] };
+            var model = ParameterizationTestSupport.Compile(project);
+
+            var result = new ParameterizationService().Apply(project, model);
+
+            Assert.True(result.IsSuccess);
+            Assert.Empty(result.Diagnostics);
+            Assert.Null(result.Diff);
+            Assert.NotNull(result.Model);
+            var applied = result.Model!;
+            Assert.Equal(model.ModelSignature, applied.ModelSignature);
+            Assert.Equal(model.Energy.PairTableCount, applied.Values.PairTables.Length);
+            Assert.All(
+                applied.Values.PairTables,
+                static table => Assert.All(table, static value => Assert.Equal(0.0, value)));
+            Assert.All(
+                applied.Values.GroupSets,
+                static table => Assert.All(table, static value => Assert.Equal(0.0, value)));
+            Assert.All(
+                applied.Values.TransitionRuleFrequencies,
+                static value => Assert.Equal(CompiledJumpRule.DefaultFrequencyHz, value));
+            Assert.Equal(ParameterizationFactory.Describe(project, model), result.Summary);
+            Assert.False(result.Summary.HasExplicitValues);
+            Assert.Equal(
+                applied.Values.SiteEnergies.Length,
+                model.Structure.PositionCount * model.Particles.Count);
+            Assert.All(
+                applied.Values.SiteEnergies,
+                static value => Assert.Equal(0.0, value));
         }
     }
 

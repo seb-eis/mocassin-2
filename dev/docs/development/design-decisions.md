@@ -222,15 +222,17 @@ A parameterization template is part of the `.mocprj` document, not a compiled ar
 shape is versioned by the project `schemaVersion`; there is no second template version axis in v1. Spec-09
 extends the spec-01 stub additively before the first release.
 
-Values are sparse: absence means unset, not zero. Pair/group absence defaults to `0 eV`, rule-frequency
-absence to the compiled `1e13 Hz`, and site-override absence to the authored `model.siteEnergies` background.
-Creation writes only set headers, so a fresh template is visibly unparameterized and `PRM003`/`PRM006` can
-report it. This is deliberately different from the original dense default-filled sets: it distinguishes
-"reviewed and left at default" from "not reviewed" and keeps large templates small.
+Values are sparse: absence means `0 eV` (or the compiled `1e13 Hz` for rule frequencies), while an explicit
+`0 eV` or default frequency is real data. Site energies have no model background or override layer: a template
+owns the complete sparse `(siteId, particleId)` set, clearing an entry returns it to `0 eV`, and the implicit
+default build applies all-zero site energies. Creation writes only set headers, so a fresh template is visibly
+unparameterized and `PRM003`/`PRM006` can report it. This is deliberately different from the original dense
+default-filled sets: it distinguishes "reviewed and left at default" from "not reviewed" and keeps large
+templates small.
 
 Identities are content identities, never dense indices: `EnergyId`, `ClusterEnergyId` plus the canonical
 occupation tuple, `RuleGeometryId` inside `(transitionKind, transitionId)`, and `(siteId, particleId)` for site
-overrides. A model-signature change invalidates the template before ID matching; diff/rebase is explicit and
+energies. A model-signature change invalidates the template before ID matching; diff/rebase is explicit and
 reported, and values are never silently reused across changed geometry.
 
 ### Diff and rebase are reported, never implicit
@@ -242,7 +244,7 @@ separate explicit operation with three strategies:
 - `KeepMatching` copies only exact stable IDs and defaults every new slot.
 - `NearestGeometry` is pair-only and opt-in. It copies a removed pair value only into a unique added slot with
   the same unordered site pair, chiral flag, stability kind, particle pair, and a distance bucket within the
-  configured tolerance. Ambiguous candidates copy nothing and are counted. Groups, rules, and site overrides
+  configured tolerance. Ambiguous candidates copy nothing and are counted. Groups, rules, and site energies
   remain exact-ID-only because the template stores no offset or geometry hash that could justify a nearest
   match.
 - `Reset` preserves the template identity and creation time, adopts the new signature and headers, and clears
@@ -274,32 +276,31 @@ to 12 decimals before storage and signing; the sparse template is not signed dir
 the same effective values produce the same package signature.
 
 Spec-08's implemented `CompiledEnergyModel` has pair and cluster tables but no site-energy background.
-Spec-09 resolves the authored `model.siteEnergies` onto the compiled `[position][particle]` table, applies
-template overrides, and spec-11 writes it as `energy.defect_background`. Spec-15 consumes the same table.
-This keeps the completed compiler unchanged and the authored site energies in their existing Core home.
+Site energies are parameterization-template values (ADR 0020); spec-09 resolves the selected template's sparse
+`(siteId, particleId)` entries onto the compiled `[position][particle]` table, and spec-11 writes it as
+`energy.defect_background`. Spec-15 consumes the same table. This keeps the completed compiler unchanged and
+leaves no site-energy data in the model.
 
 ### Site-energy background resolution
 
-`ParameterizationService.Apply` builds the dense background directly from the supplied `Project` snapshot:
+`ParameterizationService.Apply` builds the dense background directly from the selected template:
 
-1. Resolve each authored `SiteEnergySet` by `CellSiteId` to the compiled reference site and each
-   `SiteEnergyEntry` by `ParticleId` to the compiled particle index.
+1. Resolve each template `SiteEnergyValue` by `CellSiteId` to the compiled reference site and by `ParticleId`
+   to the compiled particle index.
 2. Copy the value to every `CompiledPosition` owned by that reference site, at row-major index
    `P * particleCount + particleIndex`. Particle `0` (void) and particles outside the site's allowed mask stay
-   `0 eV`; a missing authored entry also stays `0 eV`.
-3. Apply template `SiteEnergyOverrides` last. An override replaces the authored value at every owned position,
-   so "reset to model" is removal of the override, never a copied value.
-4. Report an authored entry or override whose site/particle does not map, or whose particle the site cannot
-   occupy, as `PRM008` **Warning** and ignore it. A stale entry therefore cannot silently shift the background.
-   A structural mismatch that changes the compiled-model signature is `PRM001` **Error** and produces no
-   `ParameterizedModel`.
+   `0 eV`; a missing entry also stays `0 eV`. The implicit default template applies all-zero site energies.
+3. Report an entry whose site/particle does not map, or whose particle the site cannot occupy, as `PRM008`
+   **Warning** and ignore it. A structural mismatch that changes the compiled-model signature is `PRM001`
+   **Error** and produces no `ParameterizedModel`. Clearing an entry returns it to the sparse `0 eV` default;
+   there is no model background or override layer.
 
 The table is quantized to 12 decimals before signing, like every other applied value. The dense table is
 `[position][particle]` row-major in ascending P order, matching spec-11's `energy.defect_background` and spec-
-15's per-position consumption. Because the project is the source of the authored background, `Apply` requires
-the same `Project` snapshot that produced the compiled model. The compiled model does not persist a project
-hash, so spec-12 and the GUI pass a real project/model pair; a mismatched pair is a caller contract violation,
-while an individual stale site entry is recoverable user data reported as `PRM008`.
+15's per-position consumption. `Apply` still takes a `Project`/compiled-model pair because the service API also
+resolves model-owned pair/group/rule contracts and displays model-derived descriptors; the compiled model does
+not persist a project hash, so spec-12 and the GUI pass a real project/model pair. A mismatched pair is a caller
+contract violation, while an individual stale template site entry is recoverable user data reported as `PRM008`.
 
 At spec-09, `ValidationContext` had no compiled model, and compiling inside validation would duplicate spec-12,
 so spec-09 adds no `IValidationStage`. Structural `PRM` checks run in Core `ProjectValidator`; compiled-bound

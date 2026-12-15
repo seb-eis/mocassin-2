@@ -41,7 +41,7 @@ public sealed class ProjectTemplateTests
     }
 
     [Fact]
-    public void CreateProjectPreservesCeriaTemplateSiteEnergiesAndIdentity()
+    public void CreateProjectPreservesCeriaParameterizationTemplateSiteEnergiesAndIdentity()
     {
         var templateProject = ProjectTemplateFactory.Get(ProjectTemplateKind.Ceria).Project;
         var originalTemplate = Assert.Single(templateProject.Parameterizations);

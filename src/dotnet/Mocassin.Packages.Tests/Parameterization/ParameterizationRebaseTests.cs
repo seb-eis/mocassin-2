@@ -2,6 +2,7 @@
 
 using Mocassin.Core.Diagnostics;
 using Mocassin.Core.Model;
+using Mocassin.Core.Units;
 using Mocassin.Packages.Parameterization;
 
 namespace Mocassin.Packages.Tests.Parameterization;
@@ -357,6 +358,33 @@ public sealed class ParameterizationRebaseTests
         Assert.Equal(DiagnosticSeverity.Info, diagnostic.Severity);
         Assert.NotNull(diagnostic.Path);
         Assert.Equal(strategy, rebase.Report.Strategy);
+    }
+
+    [Fact]
+    public async Task SiteEnergiesSurviveExactMatchAndDropRemovedSite()
+    {
+        var (project, model) = await ParameterizationTestSupport.LoadAndCompileAsync(
+            ParameterizationTestSupport.CeriaParameters);
+        var template = Assert.Single(project.Parameterizations);
+        var removedSite = Mocassin.Core.Ids.CellSiteId.Create(Guid.NewGuid());
+        var removedParticle = template.SiteEnergies[0].ParticleId;
+        var withStale = template with
+        {
+            SiteEnergies =
+            [
+                .. template.SiteEnergies,
+                new SiteEnergyValue(removedSite, removedParticle, new EnergyEv(0.4)),
+            ],
+        };
+        var service = new ParameterizationService();
+
+        var rebase = service.Rebase(project, model, withStale, ParameterizationRebaseOptions.Default);
+
+        Assert.Equal(template.SiteEnergies.ToArray(), rebase.Template.SiteEnergies.ToArray());
+        Assert.DoesNotContain(
+            rebase.Template.SiteEnergies,
+            entry => entry.SiteId == removedSite);
+        Assert.Equal(1, rebase.Report.DroppedValues);
     }
 
     private static int ExplicitCount(ParameterizationTemplate template) =>

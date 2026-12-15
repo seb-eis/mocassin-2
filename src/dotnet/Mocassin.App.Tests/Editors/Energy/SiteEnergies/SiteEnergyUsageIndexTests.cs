@@ -16,7 +16,7 @@ namespace Mocassin.App.Tests.Editors.Energy.SiteEnergies;
 public sealed class SiteEnergyUsageIndexTests
 {
     [Fact]
-    public async Task TemplateSiteEnergyValueIsAttributedToTheSiteSetAndIsNonBlocking()
+    public async Task TemplateSiteEnergyIsAttributedToTheReferencedSiteAndNonBlocking()
     {
         var entry = await ProjectFixtures.LoadCeriaAsync();
         var oSite = entry.Project.Structure.Sites.Single(site => site.Name == "O");

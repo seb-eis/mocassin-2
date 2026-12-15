@@ -191,6 +191,38 @@ public sealed class SiteEnergyEditorTests
     }
 
     [Fact]
+    public async Task TemplatePickerSelectsTargetAndCreateTemplateAddsOneUndoEntry()
+    {
+        var entry = await ProjectFixtures.LoadCeriaAsync();
+        using var editor = CreateEditor(entry);
+        var original = Assert.Single(editor.Templates);
+        var oSite = entry.Project.Structure.Sites.Single(site => site.Name == "O");
+        var oxygen = entry.Project.Particles.Single(particle => particle.Name == "O2-").Id;
+        Assert.Equal(original.Id, editor.SelectedTemplate!.Id);
+        Assert.Equal(-0.5, SiteEnergyTable.Value(editor.SelectedTemplate, oSite.Id, oxygen), 10);
+        var undoDepth = entry.Session.Document.UndoStack.Length;
+
+        await editor.CreateTemplateCommand.ExecuteAsync(null);
+
+        Assert.Equal(undoDepth + 1, entry.Session.Document.UndoStack.Length);
+        Assert.Equal(2, editor.Templates.Count);
+        var created = Assert.Single(editor.Templates, template => template.Id != original.Id);
+        Assert.Equal(created.Id, editor.SelectedTemplate!.Id);
+        Assert.Equal(created.Id, editor.Matrix.Template!.Id);
+        Assert.Empty(created.SiteEnergies);
+        Assert.Equal(0d, SiteEnergyTable.Value(editor.SelectedTemplate, oSite.Id, oxygen), 10);
+
+        editor.SelectedTemplate = original;
+        Assert.Equal(original.Id, editor.SelectedTemplate!.Id);
+        Assert.Equal(original.Id, editor.Matrix.Template!.Id);
+        Assert.Equal(-0.5, SiteEnergyTable.Value(editor.SelectedTemplate, oSite.Id, oxygen), 10);
+
+        Assert.True(entry.Session.EditCoordinator.Undo());
+        Assert.Single(editor.Templates);
+        Assert.Equal(original.Id, Assert.Single(entry.Session.Project.Parameterizations).Id);
+    }
+
+    [Fact]
     public async Task EmptyFilteredPageDisablesRowAndColumnZeroAndTheHandlerIsNoOp()
     {
         var entry = await ProjectFixtures.LoadCeriaAsync();

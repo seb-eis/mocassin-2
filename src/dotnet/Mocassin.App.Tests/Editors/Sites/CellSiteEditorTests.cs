@@ -417,6 +417,30 @@ public sealed class CellSiteEditorTests
     }
 
     [Fact]
+    public async Task TemplateSiteEnergyUsageIsAdvisoryAndLeavesTheEntryUntouched()
+    {
+        var entry = await ProjectFixtures.LoadCeriaAsync();
+        using var editor = CreateEditor(entry);
+        var site = entry.Project.Structure.Sites.Single(candidate => candidate.Name == "O");
+        var oxygen = entry.Project.Particles.Single(particle => particle.Name == "O2-").Id;
+        Assert.True(editor.RequestSelection(site.Id.Value));
+        var detail = Assert.IsType<CellSiteDetailViewModel>(editor.Detail);
+
+        var usage = Assert.Single(detail.Dependents);
+        Assert.Equal(ModelUsageKind.ParameterizationTemplate, usage.Kind);
+        Assert.Equal("Parameterization template (site energies)", usage.Description);
+        Assert.False(usage.IsBlocking);
+        Assert.False(usage.IsNavigable);
+        Assert.False(detail.CanDeleteEnergyOnly);
+        Assert.True(editor.TryRemoveSelected());
+        Assert.False(editor.HasBlockedDelete);
+        Assert.DoesNotContain(entry.Session.Project.Structure.Sites, candidate => candidate.Id == site.Id);
+        Assert.Contains(
+            Assert.Single(entry.Session.Project.Parameterizations).SiteEnergies,
+            candidate => candidate.SiteId == site.Id && candidate.ParticleId == oxygen);
+    }
+
+    [Fact]
     public async Task ANonEnergyDependentDisablesTheEnergyOnlyActionAndWarnsOnStability()
     {
         var entry = await LoadAsync("samples", "transitions", "ceria-mmc.mocprj");

@@ -69,7 +69,9 @@ section or background (ADR 0020).
 - A template lives in the `.mocprj` `parameterizations` array; there is no separate file, sidecar, or second
   serialization path in v1. A build selects one template by `ParameterizationId`.
 - `ParameterizationId` is a Core typed UUIDv7 assigned at creation, never derived from the model, and preserved by
-  rebase so build templates keep working. A copy gets a new ID.
+  rebase so build templates keep working. A user copy gets a new ID; the embedded ceria starter asset is the
+  documented exception, copied unchanged (including its project-scoped ID) when a new project is created
+  (spec-12).
 - Canonical JSON sorts `parameterizations` by `Id.Value`. Within a template, write-time normalization sorts
   sets/entries by stable keys and normalizes `-0.0` to `+0.0`; the serializer is authoritative so `with`-based edits
   cannot bypass it.

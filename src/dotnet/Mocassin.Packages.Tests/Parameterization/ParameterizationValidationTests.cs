@@ -53,8 +53,9 @@ public sealed class ParameterizationValidationTests
     {
         var (project, model) = await ParameterizationTestSupport.LoadAndCompileAsync(
             ParameterizationTestSupport.Ceria);
+        var templateFree = project with { Parameterizations = [] };
 
-        var diagnostics = new ParameterizationService().Validate(project, model);
+        var diagnostics = new ParameterizationService().Validate(templateFree, model);
 
         Assert.Empty(diagnostics);
     }

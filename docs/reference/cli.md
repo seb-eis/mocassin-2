@@ -204,7 +204,7 @@ payloads, writes the package, publishes it atomically, and verifies it.
    template. A project with no job template cannot build.
 4. The parameterization comes from `--parameterization`, then the build template, then exactly one project
    parameterization. A project with **no** parameterizations uses the implicit default: all pair/group values
-   `0 eV`, kinetic rule frequencies the compiled `1e13 Hz`, and the authored site-energy background.
+   and site energies `0 eV`, and kinetic rule frequencies the compiled `1e13 Hz`.
 5. Explicit overrides are allowed for experimentation. The report records the effective IDs.
 
 ### Output and replacement

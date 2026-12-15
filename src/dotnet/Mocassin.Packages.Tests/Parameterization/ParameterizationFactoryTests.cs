@@ -20,7 +20,7 @@ public sealed class ParameterizationFactoryTests
         CultureInfo.InvariantCulture);
 
     [Fact]
-    public async Task CeriaCreatesOneHeaderPerCompiledTableAndNoValues()
+    public async Task CreatedTemplateHasNoSiteEntries()
     {
         var (project, model) = await ParameterizationTestSupport.LoadAndCompileAsync(ParameterizationTestSupport.Ceria);
         var factory = new ParameterizationFactory(new FixedTimeProvider(created));

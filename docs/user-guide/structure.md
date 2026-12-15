@@ -128,9 +128,11 @@ toggle.
 - **Delete site** is blocked whenever the usage index reports a dependent. The detail lists the dependents
   (MMC transitions, resolved KMC path points, occupation exchanges and dopings, and energy references) and each
   row has a **Go** action. There is no cascade for transitions, exchanges, or dopings.
-- **Delete site and energy references** is offered only when every dependent is an energy reference (stable or
-  unstable environment/filter, cluster centre, or site-energy set). It asks for confirmation, lists the energy
-  objects that will be removed, and records one undo entry.
+- **Delete site and energy references** is offered only when every dependent is a synchronous energy reference
+  (stable or unstable environment/filter, or cluster centre). It asks for confirmation, lists the energy objects
+  that will be removed, and records one undo entry. Parameterization-template site-energy entries are advisory
+  non-blocking usage; deleting a site leaves them untouched, and the template reports `PRM001` (stale signature)
+  until rebased or the entry is removed.
 - Changing stability shows a warning when an MMC transition or a resolved KMC path point uses the site, because
   the structural validator does not block that edit. Apply is still allowed; the Problems channel reports the
   resulting `TRN012`/`TRN020` diagnostics after the edit.

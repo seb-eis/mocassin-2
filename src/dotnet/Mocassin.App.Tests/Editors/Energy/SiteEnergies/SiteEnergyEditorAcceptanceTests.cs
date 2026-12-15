@@ -15,7 +15,7 @@ namespace Mocassin.App.Tests.Editors.Energy.SiteEnergies;
 public sealed class SiteEnergyEditorAcceptanceTests
 {
     [Fact]
-    public async Task CeriaSiteEnergiesCanBeAuthoredInTheMatrixAndUndone()
+    public async Task TemplateSiteEnergiesCanBeAuthoredInTheMatrixAndUndone()
     {
         var entry = await ProjectFixtures.LoadCeriaAsync();
         var clipboard = new RecordingClipboardService();

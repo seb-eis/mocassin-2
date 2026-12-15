@@ -186,6 +186,62 @@ public sealed class ParameterizationSiteEnergyTests
             entry => entry.ParticleId == ParticleId.Create(Guid.Parse("018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f02"))).Energy.Value);
     }
 
+    [Fact]
+    public async Task MissingAndExplicitZeroAreDistinguishedInSummary()
+    {
+        var (project, model) = await ParameterizationTestSupport.LoadAndCompileAsync(
+            ParameterizationTestSupport.Ceria);
+        var oSite = CellSiteId.Create(CeriaSiteGuid);
+        var oxygen = ParticleId.Create(CeriaOxygenGuid);
+        var missing = ParameterizationTestSupport.CreateTemplate(project, model);
+        var explicitZero = missing with
+        {
+            SiteEnergies = [new SiteEnergyValue(oSite, oxygen, new EnergyEv(0.0))],
+        };
+
+        var missingSummary = ParameterizationFactory.Describe(project, model, missing);
+        var zeroSummary = ParameterizationFactory.Describe(project, model, explicitZero);
+
+        Assert.Equal(0, missingSummary.SiteEnergyCount);
+        Assert.False(missingSummary.HasExplicitValues);
+        Assert.Equal(1, zeroSummary.SiteEnergyCount);
+        Assert.True(zeroSummary.HasExplicitValues);
+        Assert.Equal(0, zeroSummary.NonDefaultValueCount);
+        Assert.Equal(0.0, zeroSummary.EffectiveEnergyMinimumEv!.Value);
+        Assert.Equal(0.0, zeroSummary.EffectiveEnergyMaximumEv!.Value);
+    }
+
+    [Fact]
+    public async Task VoidAndForbiddenParticlesStayZero()
+    {
+        var (project, model) = await ParameterizationTestSupport.LoadAndCompileAsync(
+            ParameterizationTestSupport.CeriaParameters);
+        var template = Assert.Single(project.Parameterizations);
+        var oSite = CellSiteId.Create(CeriaSiteGuid);
+        var forbidden = FindForbiddenTarget(model);
+        var edited = template with
+        {
+            SiteEnergies =
+            [
+                new SiteEnergyValue(oSite, ParticleId.Void, new EnergyEv(0.5)),
+                new SiteEnergyValue(forbidden.SiteId, forbidden.ParticleId, new EnergyEv(0.7)),
+            ],
+        };
+
+        var result = new ParameterizationService().Apply(project, model, edited);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(
+            2,
+            result.Diagnostics.Count(
+                item => item.Code == ParameterizationDiagnosticCodes.InvalidSiteEnergyTarget));
+        Assert.All(result.Model!.Values.SiteEnergies, static value => Assert.Equal(0.0, value));
+        Assert.DoesNotContain(
+            result.Diagnostics,
+            item => item.Code == ParameterizationDiagnosticCodes.InvalidSiteEnergyTarget &&
+                item.Severity != DiagnosticSeverity.Warning);
+    }
+
     private static (CellSiteId SiteId, ParticleId ParticleId) FindForbiddenTarget(
         Mocassin.Compilation.Compiler.CompiledModel model)
     {

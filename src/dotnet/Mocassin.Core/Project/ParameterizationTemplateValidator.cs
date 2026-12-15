@@ -332,17 +332,6 @@ internal static class ParameterizationTemplateValidator
             ? ImmutableArray<SiteEnergyValue>.Empty
             : template.SiteEnergies;
         var templateId = template.Id.Value;
-        if (siteEnergies.Length > ParameterizationLimits.SiteEnergiesPerTemplate)
-        {
-            bag.Add(Error(
-                ParameterizationDiagnosticCodes.LimitExceeded,
-                string.Create(
-                    CultureInfo.InvariantCulture,
-                    $"A template may contain at most {ParameterizationLimits.SiteEnergiesPerTemplate} site-energy entries."),
-                templateId,
-                "siteEnergies"));
-        }
-
         totalEntries += siteEnergies.Length;
         var keys = new HashSet<(Guid Site, Guid Particle)>();
         foreach (var entry in siteEnergies)

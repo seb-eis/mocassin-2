@@ -4,10 +4,13 @@ using System.Globalization;
 using System.Text;
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Editors.Energy.SiteEnergies;
+using Mocassin.App.ViewModels.Projects;
 using Mocassin.App.ViewModels.Settings;
 using Mocassin.App.ViewModels.Shell;
 using Mocassin.App.Views.Platform;
 using Mocassin.Core.Ids;
+using Mocassin.Core.Model;
+using Mocassin.Core.Units;
 
 namespace Mocassin.App.Tests.Editors.Energy.SiteEnergies;
 
@@ -90,6 +93,59 @@ public sealed class SiteEnergyCsvTests
         Assert.Contains("O transition", text, StringComparison.Ordinal);
         var parsed = SiteEnergyCsv.Parse(text, project);
         Assert.True(parsed.IsSuccess, parsed.Error);
+    }
+
+    [Fact]
+    public async Task ImportReplacesOnlySelectedTemplateSiteEnergies()
+    {
+        var entry = await ProjectFixtures.LoadCeriaAsync();
+        var oSite = entry.Project.Structure.Sites.Single(site => site.Name == "O");
+        var oxygen = entry.Project.Particles.Single(particle => particle.Name == "O2-").Id;
+        var template = Assert.Single(entry.Project.Parameterizations);
+        var other = new ParameterizationTemplate(
+            ParameterizationId.New(),
+            "Other parameters",
+            template.ModelSignature,
+            DateTimeOffset.UnixEpoch,
+            siteEnergies:
+            [
+                new SiteEnergyValue(oSite.Id, oxygen, new EnergyEv(0.7)),
+            ]);
+        var project = entry.Project with { Parameterizations = [template, other] };
+        var session = ProjectSession.CreateStandalone(project, entry.Path);
+        var csvTemplate = Assert.Single(project.Parameterizations, item => item.Id == template.Id);
+        var csv = SiteEnergyCsv.Format(project, csvTemplate);
+        var lines = csv.Split('\n', StringSplitOptions.RemoveEmptyEntries).ToList();
+        var header = lines[0].Split(',');
+        var oxygenColumn = Array.IndexOf(header, "O2-");
+        var oxygenRow = lines.FindIndex(line => line.Contains(",O,", StringComparison.Ordinal));
+        var fields = lines[oxygenRow].Split(',');
+        fields[oxygenColumn] = "0.3";
+        lines[oxygenRow] = string.Join(',', fields);
+        var storage = new FakeStorageService
+        {
+            OpenPath = "in.csv",
+            Files = { ["in.csv"] = string.Join('\n', lines) },
+        };
+        using var editor = new EnergySiteEnergiesEditorViewModel(
+            session,
+            new ShellRegionsViewModel(),
+            new RecordingClipboardService(),
+            storage);
+        editor.SelectedTemplate = csvTemplate;
+
+        await editor.Matrix.ImportCommand.ExecuteAsync(null);
+        Assert.NotNull(editor.Matrix.PendingImport);
+        editor.Matrix.ApplyImportCommand.Execute(null);
+
+        var updatedProject = session.Project;
+        var updated = Assert.Single(updatedProject.Parameterizations, item => item.Id == template.Id);
+        var untouched = Assert.Single(updatedProject.Parameterizations, item => item.Id == other.Id);
+        Assert.Equal(0.3, SiteEnergyTable.Value(updated, oSite.Id, oxygen), 10);
+        Assert.Equal(template.StablePairSets.ToArray(), updated.StablePairSets.ToArray());
+        Assert.Equal(template.GroupSets.ToArray(), updated.GroupSets.ToArray());
+        Assert.Equal(other.SiteEnergies.ToArray(), untouched.SiteEnergies.ToArray());
+        Assert.Equal(template.Id, editor.SelectedTemplate!.Id);
     }
 
     [Fact]

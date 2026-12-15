@@ -70,7 +70,7 @@ public sealed class SiteEnergyNavigationTests
             });
 
     [Fact]
-    public Task ExactEntryPathSelectsAndFocusesTheCell() =>
+    public Task ParameterizationSiteEnergyPathOpensTemplateEditorAndFocusesCell() =>
         HeadlessSession.DispatchAsync(
             async () =>
             {
