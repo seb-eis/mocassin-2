@@ -28,7 +28,7 @@ internal sealed partial class SiteEnergyMatrixViewModel
             return;
         }
 
-        ApplyTable(SiteEnergyTable.ClearRows(project, siteIds), "Clear site-energy rows");
+        ApplyTable(SiteEnergyTable.ClearRows(template!, siteIds), "Clear site-energy rows");
     }
 
     private void ClearColumns()
@@ -51,7 +51,7 @@ internal sealed partial class SiteEnergyMatrixViewModel
             return;
         }
 
-        ApplyTable(SiteEnergyTable.ClearColumns(project, particles), "Clear site-energy columns");
+        ApplyTable(SiteEnergyTable.ClearColumns(template!, particles), "Clear site-energy columns");
     }
 
     [System.Diagnostics.CodeAnalysis.SuppressMessage(
@@ -108,7 +108,7 @@ internal sealed partial class SiteEnergyMatrixViewModel
             return;
         }
 
-        ApplyTable(SiteEnergyTable.ReplaceAll(project, pending.Cells), "Import site energies");
+        ApplyTable(SiteEnergyTable.ReplaceAll(project, template!, pending.Cells), "Import site energies");
         PendingImport = null;
     }
 
@@ -118,15 +118,17 @@ internal sealed partial class SiteEnergyMatrixViewModel
         Justification = "The file-picker and text-file boundary failures must become an inline status, not a crash.")]
     private async Task ExportAsync()
     {
-        if (!CanExport)
+        if (!CanExport || template is not { } selectedTemplate)
         {
-            StatusMessage = "Repair invalid site-energy entries before exporting.";
+            StatusMessage = template is null
+                ? "Select a parameterization template before exporting."
+                : "Repair invalid site-energy entries before exporting.";
             return;
         }
 
         try
         {
-            var text = SiteEnergyCsv.Format(project);
+            var text = SiteEnergyCsv.Format(project, selectedTemplate);
             var path = await storage.PickSaveTextAsync("Export site energies", "site-energies.csv", "csv");
             if (path is null)
             {
@@ -150,10 +152,11 @@ internal sealed partial class SiteEnergyMatrixViewModel
             return;
         }
 
-        var repaired = SiteEnergyTable.BuildRepairedTable(project);
+        var repaired = SiteEnergyTable.BuildRepairedEntries(project, template!);
+        var updated = template! with { SiteEnergies = repaired };
         var result = coordinator.Apply(
             "Remove all invalid site energy entries",
-            (editor, candidate) => editor.ReplaceSiteEnergies(candidate, repaired));
+            (editor, candidate) => editor.UpdateParameterizationTemplate(candidate, updated));
         StatusMessage = result.Outcome switch
         {
             EditApplyOutcome.Applied when result.HasChange => "Removed the listed invalid site-energy entries.",
@@ -170,9 +173,10 @@ internal sealed partial class SiteEnergyMatrixViewModel
             return;
         }
 
+        var updated = template! with { SiteEnergies = table.Entries };
         var result = coordinator.Apply(
             description,
-            (editor, candidate) => editor.ReplaceSiteEnergies(candidate, table.Sets));
+            (editor, candidate) => editor.UpdateParameterizationTemplate(candidate, updated));
         StatusMessage = result.Outcome switch
         {
             EditApplyOutcome.Applied when result.HasChange => null,

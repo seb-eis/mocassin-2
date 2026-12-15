@@ -41,6 +41,28 @@
     </StackPanel>
 
     <StackPanel Grid.Row="1" Spacing="6">
+      <Grid ColumnDefinitions="Auto,220,Auto,160,*" ColumnSpacing="6">
+        <TextBlock Text="Template" VerticalAlignment="Center" />
+        <ComboBox Grid.Column="1"
+                  ItemsSource="{Binding Editor.Templates}"
+                  SelectedItem="{Binding Editor.SelectedTemplate, Mode=TwoWay}"
+                  automation:AutomationProperties.Name="Parameterization template picker">
+          <ComboBox.ItemTemplate>
+            <DataTemplate>
+              <TextBlock Text="{Binding Name}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+        <Button Grid.Column="2"
+                Content="Create template"
+                Command="{Binding Editor.CreateTemplateCommand}"
+                automation:AutomationProperties.Name="Create a parameterization template" />
+        <TextBlock Grid.Column="4"
+                   Text="{Binding Editor.TemplateMessage}"
+                   IsVisible="{Binding Editor.HasTemplateMessage}"
+                   TextWrapping="Wrap"
+                   Foreground="{DynamicResource Mocassin.ErrorForeground}" />
+      </Grid>
       <Grid ColumnDefinitions="Auto,180,Auto,120,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
             ColumnSpacing="6">
         <TextBlock Text="Search" VerticalAlignment="Center" />
@@ -100,6 +122,14 @@
                     Command="{Binding Editor.OpenSitesCommand}"
                     HorizontalAlignment="Left"
                     automation:AutomationProperties.Name="Open the Sites document" />
+          </StackPanel>
+          <StackPanel Spacing="4" IsVisible="{Binding !Editor.HasTemplate}">
+            <TextBlock Text="No parameterization template yet — create a template to define site energies."
+                       TextWrapping="Wrap" />
+            <Button Content="Create template"
+                    Command="{Binding Editor.CreateTemplateCommand}"
+                    HorizontalAlignment="Left"
+                    automation:AutomationProperties.Name="Create a parameterization template" />
           </StackPanel>
           <StackPanel Spacing="4" IsVisible="{Binding Editor.NeedsParticleSetsHint}">
             <TextBlock Text="No occupation sets — add or repair a particle set before assigning site energies."

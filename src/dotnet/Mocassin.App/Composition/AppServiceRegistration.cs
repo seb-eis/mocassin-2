@@ -128,6 +128,7 @@ internal static class AppServiceRegistration
         services.AddSingleton<IEnergyGeometryPreviewService, EnergyGeometryPreviewService>();
         services.AddSingleton<EnergyGeometryValidator>();
         services.AddSingleton<EnergyCompilePreviewService>();
+        services.AddSingleton<Mocassin.Packages.Parameterization.ParameterizationTemplateCreationService>();
         services.AddSingleton<EnergyPreviewController>();
         services.AddSingleton<IEnergyCompilePreviewSource, EnergyCompilePreviewSource>();
         services.AddSingleton<IProjectDocumentHasher, ProjectDocumentHasher>();
@@ -187,6 +188,13 @@ internal static class AppServiceRegistration
                 provider.GetServices<IModelEditorFactory>(),
                 provider.GetRequiredService<IEditorPaneLayout>(),
                 ModelEditorDomains.AllLattice));
+        services.AddSingleton<INavigationTargetProvider>(
+            provider => new ModelEditorNavigationTargetProvider(
+                provider.GetRequiredService<IProjectWorkspace>(),
+                provider.GetRequiredService<DocumentCollectionViewModel>(),
+                provider.GetServices<IModelEditorFactory>(),
+                provider.GetRequiredService<IEditorPaneLayout>(),
+                ModelEditorDomains.AllParameterizations));
         services.AddSingleton<IExplorerNodeProvider>(
             _ => new ModelEditorExplorerNodeProvider(ModelEditorDomains.AllModel, "model", "Model"));
         services.AddSingleton<IExplorerNodeProvider>(
@@ -195,6 +203,11 @@ internal static class AppServiceRegistration
             _ => new ModelEditorExplorerNodeProvider(ModelEditorDomains.AllEnergy, "energy", "Energy"));
         services.AddSingleton<IExplorerNodeProvider>(
             _ => new ModelEditorExplorerNodeProvider(ModelEditorDomains.AllLattice, "lattice", "Lattice"));
+        services.AddSingleton<IExplorerNodeProvider>(
+            _ => new ModelEditorExplorerNodeProvider(
+                ModelEditorDomains.AllParameterizations,
+                "parameterizations",
+                "Parameterizations"));
         services.AddSingleton(
             provider => new ModelEditorCommandRegistrar(
                 provider.GetRequiredService<ICommandCatalog>(),
@@ -219,6 +232,12 @@ internal static class AppServiceRegistration
                 provider.GetRequiredService<INavigationService>(),
                 provider.GetRequiredService<IProjectWorkspace>(),
                 ModelEditorDomains.AllLattice));
+        services.AddSingleton(
+            provider => new ModelEditorCommandRegistrar(
+                provider.GetRequiredService<ICommandCatalog>(),
+                provider.GetRequiredService<INavigationService>(),
+                provider.GetRequiredService<IProjectWorkspace>(),
+                ModelEditorDomains.AllParameterizations));
         return services;
     }
 

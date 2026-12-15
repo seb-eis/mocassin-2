@@ -83,14 +83,10 @@ internal static class ModelEditorDomains
     public const string Cluster = "cluster";
 
     /// <summary>
-    /// The site-energy-set domain.
+    /// The parameterization domain. Diagnostic paths for template values use this domain; the slice-1
+    /// site-energy editor owns the <c>siteEnergies/...</c> paths under it.
     /// </summary>
-    public const string SiteEnergySet = "siteEnergySet";
-
-    /// <summary>
-    /// The site-energy-entry diagnostic/usage domain.
-    /// </summary>
-    public const string SiteEnergyEntry = "siteEnergyEntry";
+    public const string Parameterization = "parameterization";
 
     /// <summary>
     /// The read-only default-building-block domain. It has no diagnostics of its own.
@@ -269,14 +265,15 @@ internal static class ModelEditorDomains
         "cluster");
 
     /// <summary>
-    /// Gets the site-energy editor descriptor.
+    /// Gets the parameterization site-energy editor descriptor. It edits the selected parameterization
+    /// template's site energies (ADR 0020); the full parameterization workspace remains spec-26.
     /// </summary>
     public static ModelEditorDescriptor SiteEnergiesEditor { get; } = new(
-        SiteEnergySet,
-        DocumentKinds.ModelEnergySiteEnergies,
+        Parameterization,
+        DocumentKinds.ParameterizationSiteEnergies,
         "Site energies",
-        "No sites yet — add reference sites before assigning site energies.",
-        "site-energy set")
+        "No parameterization template yet — create a template to define site energies.",
+        "site-energy template")
     {
         Shape = ModelEditorDocumentShape.Form,
     };
@@ -289,6 +286,13 @@ internal static class ModelEditorDomains
         StableEnvironmentEditor,
         UnstableEnvironmentsEditor,
         ClustersEditor,
+    ];
+
+    /// <summary>
+    /// Gets the slice-1 parameterization descriptors in explorer order.
+    /// </summary>
+    public static IReadOnlyList<ModelEditorDescriptor> AllParameterizations { get; } =
+    [
         SiteEnergiesEditor,
     ];
 
@@ -343,6 +347,7 @@ internal static class ModelEditorDomains
         .. AllTransitions,
         .. AllEnergy,
         .. AllLattice,
+        .. AllParameterizations,
     ];
 
     /// <summary>
