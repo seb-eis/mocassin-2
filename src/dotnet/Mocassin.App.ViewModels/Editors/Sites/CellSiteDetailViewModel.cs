@@ -330,20 +330,50 @@ internal sealed partial class CellSiteDetailViewModel : ModelDetailViewModel
     public bool HasDependents => !Dependents.IsDefaultOrEmpty;
 
     /// <summary>
-    /// Gets a value indicating whether every dependent is an energy reference.
+    /// Gets a value indicating whether the site has only blocking model energy references as blocking dependents.
+    /// Advisory non-blocking dependents such as parameterization-template site-energy usage do not affect eligibility.
     /// </summary>
-    public bool CanDeleteEnergyOnly =>
-        !IsNew
-        && HasDependents
-        && Dependents.All(static entry => entry.IsEnergyReference);
+    public bool CanDeleteEnergyOnly
+    {
+        get
+        {
+            if (IsNew || Dependents.IsDefaultOrEmpty)
+            {
+                return false;
+            }
+
+            var hasBlockingEnergyReference = false;
+            foreach (var entry in Dependents)
+            {
+                if (!entry.IsBlocking)
+                {
+                    continue;
+                }
+
+                if (!entry.IsEnergyReference)
+                {
+                    return false;
+                }
+
+                hasBlockingEnergyReference = true;
+            }
+
+            return hasBlockingEnergyReference;
+        }
+    }
 
     /// <summary>
-    /// Gets the confirmation text for the energy-reference-only cascade.
+    /// Gets the confirmation text for the energy-reference-only cascade, listing only the blocking model energy
+    /// references that will be removed.
     /// </summary>
     public string EnergyDeleteText => CanDeleteEnergyOnly
         ? "This removes the site and its energy references: "
-            + string.Join(", ", Dependents.Select(static entry => entry.DisplayName)) + "."
-        : "The energy-reference-only action is offered only when every dependent is an energy reference.";
+            + string.Join(
+                ", ",
+                Dependents
+                    .Where(static entry => entry.IsBlocking && entry.IsEnergyReference)
+                    .Select(static entry => entry.DisplayName)) + "."
+        : "The energy-reference-only action is offered only when the blocking dependents are model energy references.";
 
     /// <summary>
     /// Gets a value indicating whether an energy-reference delete awaits confirmation.

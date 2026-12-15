@@ -125,14 +125,16 @@ toggle.
 
 ### Deletion and stability
 
-- **Delete site** is blocked whenever the usage index reports a dependent. The detail lists the dependents
-  (MMC transitions, resolved KMC path points, occupation exchanges and dopings, and energy references) and each
-  row has a **Go** action. There is no cascade for transitions, exchanges, or dopings.
-- **Delete site and energy references** is offered only when every dependent is a synchronous energy reference
-  (stable or unstable environment/filter, or cluster centre). It asks for confirmation, lists the energy objects
-  that will be removed, and records one undo entry. Parameterization-template site-energy entries are advisory
-  non-blocking usage; deleting a site leaves them untouched, and the template reports `PRM001` (stale signature)
-  until rebased or the entry is removed.
+- **Delete site** is blocked when any blocking dependent exists: MMC transitions selecting the site, resolved KMC
+  path points, occupation exchanges and their dopings, or model energy references (stable or unstable
+  environment/filter or cluster centre). The detail lists the dependents and each row has a **Go** action. There is
+  no cascade for transitions, exchanges, or dopings. Parameterization-template site-energy entries are advisory
+  non-blocking usage and do not block deletion.
+- **Delete site and energy references** is offered only when the blocking dependents are model energy references
+  (filters and cluster centres); advisory template site-energy usage does not affect eligibility. It asks for
+  confirmation, lists only the model energy objects that will be removed, and records one undo entry. Deleting
+  leaves template site-energy entries untouched; the template reports `PRM001` (stale signature) until rebased or
+  the entry is removed.
 - Changing stability shows a warning when an MMC transition or a resolved KMC path point uses the site, because
   the structural validator does not block that edit. Apply is still allowed; the Problems channel reports the
   resulting `TRN012`/`TRN020` diagnostics after the edit.

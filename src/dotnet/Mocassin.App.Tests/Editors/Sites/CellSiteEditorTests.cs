@@ -13,6 +13,8 @@ using Mocassin.App.ViewModels.Projects;
 using Mocassin.App.ViewModels.Shell;
 using Mocassin.Core.Diagnostics;
 using Mocassin.Core.Ids;
+using Mocassin.Core.Model;
+using Mocassin.Core.Units;
 using Mocassin.Core.Model.Structure;
 using Mocassin.Core.Symmetry;
 using Mocassin.Packages.Projects;
@@ -437,6 +439,65 @@ public sealed class CellSiteEditorTests
         Assert.DoesNotContain(entry.Session.Project.Structure.Sites, candidate => candidate.Id == site.Id);
         Assert.Contains(
             Assert.Single(entry.Session.Project.Parameterizations).SiteEnergies,
+            candidate => candidate.SiteId == site.Id && candidate.ParticleId == oxygen);
+    }
+
+    [Fact]
+    public async Task CombinedBlockingEnergyReferenceAndTemplateSiteEnergyStillOffersEnergyOnlyDelete()
+    {
+        var entry = await ProjectFixtures.LoadCeriaAsync();
+        var site = entry.Project.Structure.Sites.Single(candidate => candidate.Name == "O transition");
+        var oxygen = entry.Project.Particles.Single(particle => particle.Name == "O2-").Id;
+        var template = Assert.Single(entry.Project.Parameterizations);
+        var combined = entry.Project with
+        {
+            Parameterizations =
+            [
+                template with
+                {
+                    SiteEnergies =
+                    [
+                        .. template.SiteEnergies,
+                        new SiteEnergyValue(site.Id, oxygen, new EnergyEv(0.2)),
+                    ],
+                },
+            ],
+        };
+        var session = ProjectSession.CreateStandalone(combined, entry.Path);
+        using var editor = CreateEditor(session);
+        Assert.True(editor.RequestSelection(site.Id.Value));
+        var detail = Assert.IsType<CellSiteDetailViewModel>(editor.Detail);
+
+        Assert.True(detail.HasDependents);
+        Assert.Contains(
+            detail.Dependents,
+            usage => usage.Kind == ModelUsageKind.ParameterizationTemplate && !usage.IsBlocking);
+        Assert.Contains(
+            detail.Dependents,
+            usage => usage.IsBlocking && usage.IsEnergyReference);
+        Assert.True(detail.CanDeleteEnergyOnly);
+        Assert.True(detail.RequestEnergyDeleteCommand.CanExecute(null));
+        Assert.Contains("Unstable environment", detail.EnergyDeleteText, StringComparison.Ordinal);
+        Assert.Contains("Oxygen migration edge", detail.EnergyDeleteText, StringComparison.Ordinal);
+        Assert.DoesNotContain("Ceria parameters", detail.EnergyDeleteText, StringComparison.Ordinal);
+
+        detail.RequestEnergyDeleteCommand.Execute(null);
+        Assert.True(detail.HasPendingEnergyDelete);
+        var undoDepth = session.Document.UndoStack.Length;
+        detail.ConfirmEnergyDeleteCommand.Execute(null);
+
+        Assert.Equal(undoDepth + 1, session.Document.UndoStack.Length);
+        Assert.DoesNotContain(session.Project.Structure.Sites, candidate => candidate.Id == site.Id);
+        Assert.Empty(session.Project.UnstableEnvironments);
+        Assert.Empty(session.Project.Clusters);
+        Assert.Contains(
+            Assert.Single(session.Project.Parameterizations).SiteEnergies,
+            candidate => candidate.SiteId == site.Id && candidate.ParticleId == oxygen);
+        Assert.True(session.EditCoordinator.Undo());
+        Assert.Contains(session.Project.Structure.Sites, candidate => candidate.Id == site.Id);
+        Assert.NotEmpty(session.Project.UnstableEnvironments);
+        Assert.Contains(
+            Assert.Single(session.Project.Parameterizations).SiteEnergies,
             candidate => candidate.SiteId == site.Id && candidate.ParticleId == oxygen);
     }
 
