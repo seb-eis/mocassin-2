@@ -16,7 +16,7 @@
     "particles": [
       {
         "id": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f00",
-        "name": "Ce4\u002B",
+        "name": "Ce4+",
         "symbol": "Ce",
         "charge": 4,
         "isVacancy": false
@@ -150,21 +150,6 @@
             0,
             0
           ]
-        ]
-      }
-    ],
-    "siteEnergies": [
-      {
-        "siteId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f06",
-        "entries": [
-          {
-            "particleId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f01",
-            "energyEv": -0.5
-          },
-          {
-            "particleId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f02",
-            "energyEv": 0
-          }
         ]
       }
     ]
@@ -700,11 +685,16 @@
           ]
         }
       ],
-      "siteEnergyOverrides": [
+      "siteEnergies": [
         {
           "siteId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f06",
           "particleId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f01",
           "energyEv": 0.1
+        },
+        {
+          "siteId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f06",
+          "particleId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f02",
+          "energyEv": 0
         }
       ],
       "transitionRuleSets": []

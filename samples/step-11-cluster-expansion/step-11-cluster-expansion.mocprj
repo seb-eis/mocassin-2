@@ -153,21 +153,6 @@
         ]
       }
     ],
-    "siteEnergies": [
-      {
-        "siteId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f06",
-        "entries": [
-          {
-            "particleId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f01",
-            "energyEv": -0.5
-          },
-          {
-            "particleId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f02",
-            "energyEv": 0
-          }
-        ]
-      }
-    ],
     "stateChanges": [
       {
         "id": "018f4c9a-7f6b-7c3a-9d2e-000000001121",
@@ -277,7 +262,30 @@
       }
     ]
   },
-  "parameterizations": [],
+  "parameterizations": [
+    {
+      "id": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5e92",
+      "name": "Step 11 cluster expansion parameters",
+      "modelSignature": "af2efa6298044cbafe39d62eac3140e241cdef5f5c4195fb61f4f14de841d610",
+      "createdUtc": "2026-11-09T12:00:00Z",
+      "stablePairSets": [],
+      "unstablePairSets": [],
+      "groupSets": [],
+      "siteEnergies": [
+        {
+          "siteId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f06",
+          "particleId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f01",
+          "energyEv": -0.5
+        },
+        {
+          "siteId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f06",
+          "particleId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f02",
+          "energyEv": 0
+        }
+      ],
+      "transitionRuleSets": []
+    }
+  ],
   "jobTemplates": [
     {
       "id": "018f4c9a-7f6b-7c3a-9d2e-000000001190",

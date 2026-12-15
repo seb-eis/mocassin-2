@@ -268,34 +268,6 @@
         ]
       }
     ],
-    "siteEnergies": [
-      {
-        "siteId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d8f15",
-        "entries": [
-          {
-            "particleId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d8f10",
-            "energyEv": -0.5
-          },
-          {
-            "particleId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d8f11",
-            "energyEv": 0
-          }
-        ]
-      },
-      {
-        "siteId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d8f17",
-        "entries": [
-          {
-            "particleId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d8f10",
-            "energyEv": 0.1
-          },
-          {
-            "particleId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d8f12",
-            "energyEv": 0.2
-          }
-        ]
-      }
-    ],
     "simulations": [
       {
         "id": "018f4c9a-7f6b-7c3a-9d2e-000000002070",
@@ -350,7 +322,40 @@
       }
     ]
   },
-  "parameterizations": [],
+  "parameterizations": [
+    {
+      "id": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5e93",
+      "name": "Step 13 populated parameters",
+      "modelSignature": "f0dd41980d90e803a00f726e588f2895852d15f9fa7f658965b5c91495b94ba0",
+      "createdUtc": "2026-11-09T12:00:00Z",
+      "stablePairSets": [],
+      "unstablePairSets": [],
+      "groupSets": [],
+      "siteEnergies": [
+        {
+          "siteId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d8f15",
+          "particleId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d8f10",
+          "energyEv": -0.5
+        },
+        {
+          "siteId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d8f15",
+          "particleId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d8f11",
+          "energyEv": 0
+        },
+        {
+          "siteId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d8f17",
+          "particleId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d8f10",
+          "energyEv": 0.1
+        },
+        {
+          "siteId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d8f17",
+          "particleId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d8f12",
+          "energyEv": 0.2
+        }
+      ],
+      "transitionRuleSets": []
+    }
+  ],
   "jobTemplates": [
     {
       "id": "018f4c9a-7f6b-7c3a-9d2e-000000002090",

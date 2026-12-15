@@ -16,14 +16,14 @@
     "particles": [
       {
         "id": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f10",
-        "name": "Ba2\u002B",
+        "name": "Ba2+",
         "symbol": "Ba",
         "charge": 2,
         "isVacancy": false
       },
       {
         "id": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f11",
-        "name": "Zr4\u002B",
+        "name": "Zr4+",
         "symbol": "Zr",
         "charge": 4,
         "isVacancy": false
@@ -44,14 +44,14 @@
       },
       {
         "id": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f1a",
-        "name": "H\u002B",
+        "name": "H+",
         "symbol": "H",
         "charge": 1,
         "isVacancy": false
       },
       {
         "id": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f1e",
-        "name": "Y3\u002B",
+        "name": "Y3+",
         "symbol": "Y",
         "charge": 3,
         "isVacancy": false
@@ -156,37 +156,42 @@
     "stableEnvironment": {
       "cutoff": 2,
       "filters": []
-    },
-    "siteEnergies": [
-      {
-        "siteId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f19",
-        "entries": [
-          {
-            "particleId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f12",
-            "energyEv": -0.4
-          },
-          {
-            "particleId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f13",
-            "energyEv": 0
-          }
-        ]
-      },
-      {
-        "siteId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f1d",
-        "entries": [
-          {
-            "particleId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f13",
-            "energyEv": 0
-          },
-          {
-            "particleId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f1a",
-            "energyEv": 0.2
-          }
-        ]
-      }
-    ]
+    }
   },
-  "parameterizations": [],
+  "parameterizations": [
+    {
+      "id": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5e91",
+      "name": "Barium zirconate parameters",
+      "modelSignature": "5e62f9dd602110edc5007ad8eb384b0b25047a9205dfe3a5af9797e0f4e38b62",
+      "createdUtc": "2026-11-09T12:00:00Z",
+      "stablePairSets": [],
+      "unstablePairSets": [],
+      "groupSets": [],
+      "siteEnergies": [
+        {
+          "siteId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f19",
+          "particleId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f12",
+          "energyEv": -0.4
+        },
+        {
+          "siteId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f19",
+          "particleId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f13",
+          "energyEv": 0
+        },
+        {
+          "siteId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f1d",
+          "particleId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f13",
+          "energyEv": 0
+        },
+        {
+          "siteId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f1d",
+          "particleId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f1a",
+          "energyEv": 0.2
+        }
+      ],
+      "transitionRuleSets": []
+    }
+  ],
   "jobTemplates": [],
   "buildTemplates": [],
   "viewSettings": {
