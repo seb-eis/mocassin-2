@@ -125,7 +125,10 @@ public sealed class ClusterExpansionPayloadTests
         LoadParameterized(string projectPath)
     {
         var (project, compiled) = ParameterizationTestSupport.LoadAndCompile(projectPath);
-        var result = new ParameterizationService().Apply(project, compiled, template: null);
+        var template = project.Parameterizations.IsDefaultOrEmpty
+            ? null
+            : project.Parameterizations.Single();
+        var result = new ParameterizationService().Apply(project, compiled, template);
         Assert.True(
             result.IsSuccess,
             string.Join(Environment.NewLine, result.Diagnostics.Select(static diagnostic => diagnostic.ToString())));

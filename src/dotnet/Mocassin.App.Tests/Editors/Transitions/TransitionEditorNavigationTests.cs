@@ -30,23 +30,29 @@ public sealed class TransitionEditorNavigationTests
         var transitions = ModelEditorDomains.AllTransitions.Select(static descriptor => descriptor.Domain).ToArray();
         var energy = ModelEditorDomains.AllEnergy.Select(static descriptor => descriptor.Domain).ToArray();
         var lattice = ModelEditorDomains.AllLattice.Select(static descriptor => descriptor.Domain).ToArray();
+        var parameterizations = ModelEditorDomains.AllParameterizations
+            .Select(static descriptor => descriptor.Domain)
+            .ToArray();
 
         Assert.Equal(5, model.Length);
         Assert.Equal(
             ["stateChange", "stateChangeGroup", "chain", "kineticTransition", "metropolisTransition"],
             transitions);
-        Assert.Equal(
-            ["stableEnvironment", "unstableEnvironment", "cluster", "siteEnergySet"],
-            energy);
+        Assert.Equal(["stableEnvironment", "unstableEnvironment", "cluster"], energy);
         Assert.Equal(["buildingBlock", "occupationExchange", "doping"], lattice);
+        Assert.Equal(["parameterization"], parameterizations);
         Assert.Empty(model.Intersect(transitions, StringComparer.Ordinal));
         Assert.Empty(model.Intersect(energy, StringComparer.Ordinal));
         Assert.Empty(model.Intersect(lattice, StringComparer.Ordinal));
         Assert.Empty(transitions.Intersect(energy, StringComparer.Ordinal));
         Assert.Empty(transitions.Intersect(lattice, StringComparer.Ordinal));
         Assert.Empty(energy.Intersect(lattice, StringComparer.Ordinal));
+        Assert.Empty(model.Intersect(parameterizations, StringComparer.Ordinal));
+        Assert.Empty(transitions.Intersect(parameterizations, StringComparer.Ordinal));
+        Assert.Empty(energy.Intersect(parameterizations, StringComparer.Ordinal));
+        Assert.Empty(lattice.Intersect(parameterizations, StringComparer.Ordinal));
         Assert.Equal(
-            model.Length + transitions.Length + energy.Length + lattice.Length,
+            model.Length + transitions.Length + energy.Length + lattice.Length + parameterizations.Length,
             ModelEditorDomains.All.Count);
         Assert.Equal(
             ModelEditorDomains.All.Count,
