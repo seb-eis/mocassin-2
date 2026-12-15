@@ -4,7 +4,6 @@ using Mocassin.Core.Diagnostics;
 using Mocassin.Core.Editing;
 using Mocassin.Core.Ids;
 using Mocassin.Core.Model;
-using Mocassin.Core.Model.Energy;
 using Mocassin.Core.Units;
 using Mocassin.Packages.Parameterization;
 
@@ -17,8 +16,8 @@ namespace Mocassin.Packages.Tests.Parameterization;
 [Trait("Tier", "PR-fast")]
 public sealed class ParameterizationSiteEnergyTests
 {
-    private static readonly Guid CeriaSiteGuid = Guid.Parse("018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f06");
-    private static readonly Guid CeriaOxygenGuid = Guid.Parse("018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f01");
+    private static readonly Guid ceriaSiteGuid = Guid.Parse("018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f06");
+    private static readonly Guid ceriaOxygenGuid = Guid.Parse("018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f01");
 
     [Fact]
     public async Task TemplateSiteEnergiesAreCopiedToEveryOwnedPosition()
@@ -54,8 +53,8 @@ public sealed class ParameterizationSiteEnergyTests
         var (project, model) = await ParameterizationTestSupport.LoadAndCompileAsync(
             ParameterizationTestSupport.CeriaParameters);
         var template = Assert.Single(project.Parameterizations);
-        var siteId = CellSiteId.Create(CeriaSiteGuid);
-        var oxygen = ParticleId.Create(CeriaOxygenGuid);
+        var siteId = CellSiteId.Create(ceriaSiteGuid);
+        var oxygen = ParticleId.Create(ceriaOxygenGuid);
         var entry = template.SiteEnergies.Single(
             candidate => candidate.SiteId == siteId && candidate.ParticleId == oxygen);
         Assert.Equal(0.1, entry.Energy.Value);
@@ -117,8 +116,8 @@ public sealed class ParameterizationSiteEnergyTests
             SiteEnergies =
             [
                 new SiteEnergyValue(
-                    CellSiteId.Create(CeriaSiteGuid),
-                    ParticleId.Create(CeriaOxygenGuid),
+                    CellSiteId.Create(ceriaSiteGuid),
+                    ParticleId.Create(ceriaOxygenGuid),
                     new EnergyEv(-0.5)),
             ],
         };
@@ -148,8 +147,8 @@ public sealed class ParameterizationSiteEnergyTests
             ParameterizationTestSupport.CeriaParameters);
         var template = Assert.Single(project.Parameterizations);
         var baseline = new ParameterizationService().Apply(project, model, template).Model!;
-        var siteId = CellSiteId.Create(CeriaSiteGuid);
-        var oxygen = ParticleId.Create(CeriaOxygenGuid);
+        var siteId = CellSiteId.Create(ceriaSiteGuid);
+        var oxygen = ParticleId.Create(ceriaOxygenGuid);
         var edit = ParameterizationTemplateEditor.SetSiteEnergy(
             template,
             siteId,
@@ -170,8 +169,8 @@ public sealed class ParameterizationSiteEnergyTests
             ParameterizationTestSupport.Ceria);
         var template = Assert.Single(project.Parameterizations);
         var applied = new ParameterizationService().Apply(project, model, template).Model!;
-        var site = model.Structure.Sites.Single(candidate => candidate.Id == CellSiteId.Create(CeriaSiteGuid));
-        var oxygen = model.Particles.IndexById[ParticleId.Create(CeriaOxygenGuid)];
+        var site = model.Structure.Sites.Single(candidate => candidate.Id == CellSiteId.Create(ceriaSiteGuid));
+        var oxygen = model.Particles.IndexById[ParticleId.Create(ceriaOxygenGuid)];
         foreach (var position in model.Structure.Positions)
         {
             var expected = site.PositionIndices.Contains(position.P) ? -0.5 : 0.0;
@@ -181,7 +180,7 @@ public sealed class ParameterizationSiteEnergyTests
         var entryCount = template.SiteEnergies.Length;
         Assert.Equal(2, entryCount);
         Assert.Equal(-0.5, template.SiteEnergies.Single(
-            entry => entry.ParticleId == ParticleId.Create(CeriaOxygenGuid)).Energy.Value);
+            entry => entry.ParticleId == ParticleId.Create(ceriaOxygenGuid)).Energy.Value);
         Assert.Equal(0.0, template.SiteEnergies.Single(
             entry => entry.ParticleId == ParticleId.Create(Guid.Parse("018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f02"))).Energy.Value);
     }
@@ -191,8 +190,8 @@ public sealed class ParameterizationSiteEnergyTests
     {
         var (project, model) = await ParameterizationTestSupport.LoadAndCompileAsync(
             ParameterizationTestSupport.Ceria);
-        var oSite = CellSiteId.Create(CeriaSiteGuid);
-        var oxygen = ParticleId.Create(CeriaOxygenGuid);
+        var oSite = CellSiteId.Create(ceriaSiteGuid);
+        var oxygen = ParticleId.Create(ceriaOxygenGuid);
         var missing = ParameterizationTestSupport.CreateTemplate(project, model);
         var explicitZero = missing with
         {
@@ -217,7 +216,7 @@ public sealed class ParameterizationSiteEnergyTests
         var (project, model) = await ParameterizationTestSupport.LoadAndCompileAsync(
             ParameterizationTestSupport.CeriaParameters);
         var template = Assert.Single(project.Parameterizations);
-        var oSite = CellSiteId.Create(CeriaSiteGuid);
+        var oSite = CellSiteId.Create(ceriaSiteGuid);
         var forbidden = FindForbiddenTarget(model);
         var edited = template with
         {

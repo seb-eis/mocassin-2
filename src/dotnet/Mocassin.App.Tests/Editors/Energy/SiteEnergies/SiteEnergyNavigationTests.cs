@@ -7,16 +7,13 @@ using Mocassin.App.ViewModels.Diagnostics;
 using Mocassin.App.ViewModels.Editors;
 using Mocassin.App.ViewModels.Editors.Energy.SiteEnergies;
 using Mocassin.App.ViewModels.Editors.Navigation;
-using Mocassin.App.ViewModels.Editors.Sets;
 using Mocassin.App.ViewModels.Navigation;
 using Mocassin.App.ViewModels.Projects;
 using Mocassin.App.ViewModels.Shell;
 using Mocassin.App.Views.Editors.Matrix;
 using Mocassin.App.Views.Shell;
 using Mocassin.Core.Diagnostics;
-using Mocassin.Core.Ids;
 using Mocassin.Core.Model;
-using Mocassin.Core.Model.Energy;
 using Mocassin.Core.Units;
 using Microsoft.Extensions.DependencyInjection;
 

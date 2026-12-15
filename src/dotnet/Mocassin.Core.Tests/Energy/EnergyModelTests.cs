@@ -98,7 +98,7 @@ public sealed class EnergyModelTests
                 ProjectCanonicalizer.ToCanonicalJson(saved.SavedProject!),
                 ProjectCanonicalizer.ToCanonicalJson(loaded.Project!));
             Assert.Equal(2, loaded.Project!.Model.Clusters.Length);
-                Assert.Equal(
+            Assert.Equal(
                 EnergyTestModels.UnstableEnvironment.Filters.ToArray(),
                 loaded.Project.Model.UnstableEnvironments.Single().Filters.ToArray());
         }

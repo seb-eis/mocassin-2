@@ -3,7 +3,6 @@
 using System.Globalization;
 using Mocassin.App.ViewModels.Editing;
 using Mocassin.App.ViewModels.Editors.Matrix;
-using Mocassin.Core.Model;
 using Mocassin.Core.Model.Energy;
 
 namespace Mocassin.App.ViewModels.Editors.Energy.SiteEnergies;

@@ -5,7 +5,6 @@ using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Editors.Energy.SiteEnergies;
 using Mocassin.Core.Ids;
 using Mocassin.Core.Model;
-using Mocassin.Core.Model.Energy;
 using Mocassin.Core.Units;
 
 namespace Mocassin.App.Tests.Editors.Energy.SiteEnergies;

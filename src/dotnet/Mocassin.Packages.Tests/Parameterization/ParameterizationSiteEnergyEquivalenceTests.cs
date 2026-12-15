@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-using Mocassin.Core.Model;
 using Mocassin.Packages.Parameterization;
 
 namespace Mocassin.Packages.Tests.Parameterization;
