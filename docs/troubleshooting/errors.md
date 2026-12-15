@@ -48,8 +48,9 @@ have different jobs:
   candidate has no preview because `TryCreatePreview` returns null for an overlap, so the form lists the
   `STR007` diagnostics instead of claiming preview rows.
 - A blocked delete is not an error code; it is the usage index's pre-check. The detail lists the dependents
-  (MMC/KMC transitions, occupation exchanges/dopings, energy references) and offers navigation. The
-  energy-reference-only action is available only when every dependent is an energy reference.
+  (MMC/KMC transitions, occupation exchanges/dopings, and model energy references) and offers navigation.
+  The energy-reference-only action is available only when the blocking dependents are model energy references
+  and at least one exists; advisory non-blocking template site-energy usage does not block it.
 - Expression parse failures (for example `1e` or `2 pi`), an out-of-range numeric value, and the read-only
   “changes cannot be saved” message are app-level messages, not diagnostic codes. They keep the project, undo
   stack, save point, and dirty state unchanged.
