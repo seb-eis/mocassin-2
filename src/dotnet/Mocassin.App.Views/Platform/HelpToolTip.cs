@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-using System.ComponentModel;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;

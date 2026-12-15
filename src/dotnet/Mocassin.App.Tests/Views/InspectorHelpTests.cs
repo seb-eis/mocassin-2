@@ -49,7 +49,7 @@ public sealed class InspectorHelpTests
     }
 
     [Fact]
-    public void NoSelectionAndNoDocumentShowsTheEmptyInspector() 
+    public void NoSelectionAndNoDocumentShowsTheEmptyInspector()
     {
         using var host = new ShellTestHost();
         host.Shell.Explorer.SelectedNode = null;

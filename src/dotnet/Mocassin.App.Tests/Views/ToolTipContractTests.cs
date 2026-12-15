@@ -8,7 +8,6 @@ using Avalonia.Input;
 using Avalonia.VisualTree;
 using Microsoft.Extensions.DependencyInjection;
 using Mocassin.App.Composition;
-using Mocassin.App.ViewModels.Shell;
 using Mocassin.App.Views.Shell;
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Editors.Matrix;

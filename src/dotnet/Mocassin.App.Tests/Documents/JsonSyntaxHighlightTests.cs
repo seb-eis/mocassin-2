@@ -1,12 +1,10 @@
 // SPDX-License-Identifier: MIT
 
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
-using CommunityToolkit.Mvvm.Input;
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Documents.Project;
 using Mocassin.App.ViewModels.Settings;

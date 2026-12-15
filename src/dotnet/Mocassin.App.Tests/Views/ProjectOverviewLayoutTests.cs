@@ -1,14 +1,12 @@
 // SPDX-License-Identifier: MIT
 
 using System.Globalization;
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.VisualTree;
 using Microsoft.Extensions.DependencyInjection;
 using Mocassin.App.Composition;
 using Mocassin.App.Tests.TestSupport;
-using Mocassin.App.ViewModels.Navigation;
 using Mocassin.App.ViewModels.Shell;
 using Mocassin.App.Views.Documents.Project;
 using Mocassin.App.Views.Shell;

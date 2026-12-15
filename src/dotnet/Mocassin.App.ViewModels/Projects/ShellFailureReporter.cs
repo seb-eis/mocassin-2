@@ -2,9 +2,8 @@
 
 using Mocassin.App.ViewModels.Consoles;
 using Mocassin.App.ViewModels.Notifications;
-using Mocassin.App.ViewModels.Projects;
 
-namespace Mocassin.App.ViewModels.Shell;
+namespace Mocassin.App.ViewModels.Projects;
 
 /// <summary>
 /// Writes every shell project failure to the durable Application console and a transient notification.

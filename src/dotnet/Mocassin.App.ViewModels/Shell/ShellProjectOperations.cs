@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-using Mocassin.App.ViewModels.Consoles;
 using Mocassin.App.ViewModels.Dialogs;
 using Mocassin.App.ViewModels.Dialogs.Requests;
 using Mocassin.App.ViewModels.Documents;
