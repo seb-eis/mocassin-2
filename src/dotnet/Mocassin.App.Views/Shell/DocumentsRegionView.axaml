@@ -40,13 +40,18 @@
                       Classes="compact"
                       FontSize="{DynamicResource Mocassin.CaptionFontSize}"
                       Background="Transparent"
-                      BorderThickness="0"
-                      ToolTip.Tip="Close document" />
+                      BorderThickness="0" />
               <StackPanel.ContextMenu>
                 <ContextMenu>
-                  <MenuItem Header="Close" Command="{Binding CloseCommand}" />
-                  <MenuItem Header="Close Others" Command="{Binding CloseOthersCommand}" />
-                  <MenuItem Header="Close All" Command="{Binding CloseAllCommand}" />
+                  <MenuItem Header="Close"
+                            Command="{Binding CloseCommand}"
+                            automation:AutomationProperties.HelpText="Close this document tab." />
+                  <MenuItem Header="Close Others"
+                            Command="{Binding CloseOthersCommand}"
+                            automation:AutomationProperties.HelpText="Close every other open document tab." />
+                  <MenuItem Header="Close All"
+                            Command="{Binding CloseAllCommand}"
+                            automation:AutomationProperties.HelpText="Close all open document tabs." />
                 </ContextMenu>
               </StackPanel.ContextMenu>
             </StackPanel>

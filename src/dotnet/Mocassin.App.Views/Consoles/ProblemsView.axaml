@@ -100,13 +100,17 @@
                 <ContextMenu>
                   <MenuItem Header="Open help"
                             Command="{Binding OpenHelpCommand}"
-                            IsVisible="{Binding HasHelp}" />
+                            IsVisible="{Binding HasHelp}"
+                            automation:AutomationProperties.HelpText="Open the help page for this diagnostic." />
                   <MenuItem Header="Related paths"
                             ItemsSource="{Binding RelatedItems}"
-                            IsVisible="{Binding HasRelated}">
+                            IsVisible="{Binding HasRelated}"
+                            automation:AutomationProperties.HelpText="Show related paths for this diagnostic.">
                     <MenuItem.ItemTemplate>
                       <DataTemplate x:DataType="vm:DiagnosticRelatedItemViewModel">
-                        <MenuItem Header="{Binding Display}" Command="{Binding NavigateCommand}" />
+                        <MenuItem Header="{Binding Display}"
+                                  Command="{Binding NavigateCommand}"
+                                  automation:AutomationProperties.HelpText="Open the related path in the editor." />
                       </DataTemplate>
                     </MenuItem.ItemTemplate>
                   </MenuItem>

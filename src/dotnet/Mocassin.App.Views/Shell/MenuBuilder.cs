@@ -24,6 +24,11 @@ internal static class MenuBuilder
         foreach (var menuModel in menus)
         {
             var topLevel = new MenuItem { Header = menuModel.Header };
+            if (!string.IsNullOrWhiteSpace(menuModel.Description))
+            {
+                AutomationProperties.SetHelpText(topLevel, menuModel.Description);
+            }
+
             foreach (var item in menuModel.Items)
             {
                 var menuItem = new MenuItem

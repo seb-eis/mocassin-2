@@ -376,9 +376,10 @@ gesture, `PaletteLabel`, `Description`, and `ICommand`. `CommandCatalog.Add` rej
 descriptions. `PaletteLabel` is category-prefixed from the canonical `New`, `Open`, `Save`, `Close`, `Reload`,
 `Edit`, `Show`, `Toggle`, `Reset`, `Navigate`, `Theme`, and `Exit` set; the palette displays that label, searches
 label/title/description/id/category/gesture, and orders by label then title. Model-editor command descriptions and
-palette labels come from the descriptor (`Edit: <Title>`); `ShellMenuFactory` carries the description and
-`MenuBuilder` sets it as `AutomationProperties.HelpText`, never as a separate local tooltip. The palette and cheat
-sheet read the same catalog. `Primary` maps to Control on Windows/Linux and Command on macOS.
+palette labels come from the descriptor (`Edit: <Title>`); `ShellMenuFactory` carries the top-level menu and
+command descriptions, and `MenuBuilder` sets them as `AutomationProperties.HelpText`, never as a separate local
+tooltip. The palette and cheat sheet read the same catalog. `Primary` maps to Control on Windows/Linux and Command
+on macOS.
 
 `view.toggleTheme` and `view.toggleHighContrast` are palette-only commands (no menu, no gesture). `ThemeToggle`
 is a pure policy; `System` resolves through `IThemeApplier.ResolveEffectiveTheme` (the Views implementation reads

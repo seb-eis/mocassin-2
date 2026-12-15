@@ -16,7 +16,10 @@ internal sealed class FakeStorageService : IStorageService
     /// <summary>Gets or sets the path returned by the open picker.</summary>
     public string? OpenPath { get; set; }
 
-    /// <summary>Gets or sets the path returned by the save picker.</summary>
+    /// <summary>Gets or sets the path returned by the project save picker.</summary>
+    public string? SaveProjectPath { get; set; }
+
+    /// <summary>Gets or sets the path returned by the text save picker.</summary>
     public string? SavePath { get; set; }
 
     /// <summary>Gets or sets the folder returned by the folder picker.</summary>
@@ -37,7 +40,7 @@ internal sealed class FakeStorageService : IStorageService
 
     /// <inheritdoc />
     public Task<string?> PickSaveProjectAsync(string suggestedName, CancellationToken cancellationToken = default) =>
-        Task.FromResult<string?>(null);
+        Task.FromResult(SaveProjectPath);
 
     /// <inheritdoc />
     public Task<string?> PickFolderAsync(CancellationToken cancellationToken = default) =>

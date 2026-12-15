@@ -5,6 +5,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using Microsoft.Extensions.DependencyInjection;
 using Mocassin.App.Composition;
@@ -91,6 +92,76 @@ public sealed class DocumentTabDragTests
                 HeadlessSession.Pump(window);
                 window.MouseUp(new Point(4, 4), MouseButton.Left, RawInputModifiers.LeftMouseButton);
                 HeadlessSession.Pump(window);
+                Assert.Equal(original, shell.Documents.Documents.Select(document => document.Key.Kind));
+            });
+
+    [Fact]
+    public Task DroppingInsideTheDocumentsRegionButOutsideTheTabStripDoesNotReorderTabs() =>
+        HeadlessSession.DispatchAsync(
+            async () =>
+            {
+                using var fixture = await TabFixture.CreateAsync();
+                var (window, shell) = (fixture.Window, fixture.Shell);
+                var original = shell.Documents.Documents.Select(document => document.Key.Kind).ToArray();
+                var tabs = fixture.Tabs();
+                var start = Centre(tabs[0], window);
+                var target = new Point(
+                    Translate(tabs[^1], new Point(tabs[^1].Bounds.Width - 2, tabs[^1].Bounds.Height / 2), window).X,
+                    start.Y);
+                var region = window.GetVisualDescendants().OfType<DocumentsRegionView>().Single();
+                var regionOrigin = Translate(region, new Point(0, 0), window);
+                var stripBottom = tabs.Max(tab =>
+                    Translate(tab, new Point(0, tab.Bounds.Height), window).Y);
+                var outsideStrip = new Point(start.X, stripBottom + 20d);
+                Assert.True(new Rect(regionOrigin, region.Bounds.Size).Contains(outsideStrip));
+
+                window.MouseDown(start, MouseButton.Left, RawInputModifiers.LeftMouseButton);
+                window.MouseMove(target, RawInputModifiers.LeftMouseButton);
+                HeadlessSession.Pump(window);
+                window.MouseUp(outsideStrip, MouseButton.Left, RawInputModifiers.LeftMouseButton);
+                HeadlessSession.Pump(window);
+
+                Assert.Equal(original, shell.Documents.Documents.Select(document => document.Key.Kind));
+            });
+
+    [Fact]
+    public Task PointerCaptureLossCancelsTheDrag() =>
+        HeadlessSession.DispatchAsync(
+            async () =>
+            {
+                using var fixture = await TabFixture.CreateAsync();
+                var (window, shell) = (fixture.Window, fixture.Shell);
+                var original = shell.Documents.Documents.Select(document => document.Key.Kind).ToArray();
+                var tabs = fixture.Tabs();
+                var start = Centre(tabs[0], window);
+                var target = new Point(
+                    Translate(tabs[^1], new Point(tabs[^1].Bounds.Width - 2, tabs[^1].Bounds.Height / 2), window).X,
+                    start.Y);
+                IPointer? pointer = null;
+                window.AddHandler(
+                    InputElement.PointerMovedEvent,
+                    (_, args) => pointer = args.Pointer,
+                    RoutingStrategies.Tunnel,
+                    handledEventsToo: true);
+                var region = window.GetVisualDescendants().OfType<DocumentsRegionView>().Single();
+                var indicator = window.GetVisualDescendants().OfType<Border>()
+                    .Single(border => border.Name == "TabDropIndicator");
+
+                window.MouseDown(start, MouseButton.Left, RawInputModifiers.LeftMouseButton);
+                HeadlessSession.Pump(window);
+                window.MouseMove(target, RawInputModifiers.LeftMouseButton);
+                HeadlessSession.Pump(window);
+                Assert.True(region.IsDragging);
+                Assert.True(indicator.IsVisible);
+                Assert.NotNull(pointer);
+
+                pointer!.Capture(null);
+                HeadlessSession.Pump(window);
+                Assert.False(region.IsDragging);
+                Assert.False(indicator.IsVisible);
+                window.MouseUp(target, MouseButton.Left, RawInputModifiers.LeftMouseButton);
+                HeadlessSession.Pump(window);
+
                 Assert.Equal(original, shell.Documents.Documents.Select(document => document.Key.Kind));
             });
 

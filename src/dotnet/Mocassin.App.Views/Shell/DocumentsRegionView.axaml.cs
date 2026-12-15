@@ -2,6 +2,7 @@
 
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
@@ -31,7 +32,7 @@ internal sealed partial class DocumentsRegionView : UserControl
         AddHandler(PointerPressedEvent, OnPointerPressed, RoutingStrategies.Tunnel);
         AddHandler(PointerMovedEvent, OnPointerMoved, RoutingStrategies.Tunnel);
         AddHandler(PointerReleasedEvent, OnPointerReleased, RoutingStrategies.Tunnel);
-        AddHandler(PointerCaptureLostEvent, OnPointerCaptureLost, RoutingStrategies.Tunnel);
+        AddHandler(PointerCaptureLostEvent, OnPointerCaptureLost, RoutingStrategies.Direct);
         AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel, handledEventsToo: true);
         AttachedToVisualTree += OnAttachedToVisualTree;
         DetachedFromVisualTree += OnDetachedFromVisualTree;
@@ -137,7 +138,7 @@ internal sealed partial class DocumentsRegionView : UserControl
         if (dragging && DataContext is ShellViewModel shell)
         {
             var position = e.GetPosition(this);
-            if (new Rect(Bounds.Size).Contains(position))
+            if (IsInsideTabStrip(position))
             {
                 shell.Documents.MoveToInsertion(dragSourceIndex, dropInsertionIndex);
                 if (dragDocument is not null)
@@ -194,6 +195,21 @@ internal sealed partial class DocumentsRegionView : UserControl
         {
             pointer?.Capture(null);
         }
+    }
+
+    private bool IsInsideTabStrip(Point position)
+    {
+        var tabControl = this.GetVisualDescendants().OfType<TabControl>().FirstOrDefault();
+        var presenter = tabControl?.GetVisualDescendants().OfType<ItemsPresenter>()
+            .FirstOrDefault(candidate => candidate.Name == "PART_ItemsPresenter");
+        if (presenter is null)
+        {
+            return false;
+        }
+
+        var origin = presenter.TranslatePoint(new Point(0, 0), this);
+        return origin is not null
+            && new Rect(origin.Value, presenter.Bounds.Size).Contains(position);
     }
 
     private int ComputeInsertionIndex(double pointerX)
