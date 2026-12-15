@@ -15,11 +15,13 @@
       <Grid RowDefinitions="Auto,*" RowSpacing="8">
         <TextBox x:Name="SearchBox"
                  automation:AutomationProperties.Name="Command palette search"
+                  automation:AutomationProperties.HelpText="Search commands by label, description, category, or gesture."
                  Text="{Binding SearchText}"
                  PlaceholderText="Type a command" />
         <ListBox Grid.Row="1"
                  Classes="scroll-gutter-right"
                  automation:AutomationProperties.Name="Filtered commands"
+                  automation:AutomationProperties.HelpText="Select a command and press Enter to run it."
                  Background="Transparent"
                  BorderThickness="0"
                  ItemsSource="{Binding Results}"

@@ -16,10 +16,10 @@ public sealed class CommandCatalogTests
     public void DuplicateCommandIdsAreRejected()
     {
         var catalog = new CommandCatalog(new GestureFormatter(GesturePlatform.Linux));
-        catalog.Add("test.run", "Run", "Test", MenuKind.View, null, new RelayCommand(() => { }));
+        catalog.Add("test.run", "Run", "Test", MenuKind.View, null, new RelayCommand(() => { }), "Run: Test", "Run a test command.");
 
         Assert.Throws<InvalidOperationException>(
-            () => catalog.Add("test.run", "Again", "Test", null, null, new RelayCommand(() => { })));
+            () => catalog.Add("test.run", "Again", "Test", null, null, new RelayCommand(() => { }), "Run: Again", "Run again."));
     }
 
     [Fact]
@@ -43,8 +43,10 @@ public sealed class CommandCatalogTests
             "View",
             MenuKind.View,
             new KeyGestureDescriptor("P", GestureModifier.Primary | GestureModifier.Shift),
-            new RelayCommand(() => executed = true));
-        catalog.Add("shell.exit", "Exit", "File", MenuKind.File, null, new RelayCommand(() => { }));
+            new RelayCommand(() => executed = true),
+            "Show: Command Palette",
+            "Open the command palette.");
+        catalog.Add("shell.exit", "Exit", "File", MenuKind.File, null, new RelayCommand(() => { }), "Exit: Application", "Exit the application.");
         var closed = false;
         var palette = new CommandPaletteViewModel(catalog, () => closed = true);
 
@@ -71,8 +73,8 @@ public sealed class CommandCatalogTests
     public void TheMenuProviderReturnsCommandsByMenu()
     {
         var catalog = new CommandCatalog(new GestureFormatter(GesturePlatform.Windows));
-        catalog.Add("file.exit", "Exit", "File", MenuKind.File, null, new RelayCommand(() => { }));
-        catalog.Add("view.projects", "Projects", "View", MenuKind.View, null, new RelayCommand(() => { }));
+        catalog.Add("file.exit", "Exit", "File", MenuKind.File, null, new RelayCommand(() => { }), "Exit: Application", "Exit the application.");
+        catalog.Add("view.projects", "Projects", "View", MenuKind.View, null, new RelayCommand(() => { }), "Toggle: Projects Panel", "Toggle the projects panel.");
         var provider = new ShellMenuProvider(catalog);
 
         Assert.Single(provider.CreateMenuItems(MenuKind.File));
@@ -105,8 +107,10 @@ public sealed class CommandCatalogTests
             "View",
             MenuKind.View,
             new KeyGestureDescriptor("P", GestureModifier.Primary),
-            new RelayCommand(() => { }));
-        catalog.Add("shell.exit", "Exit", "File", MenuKind.File, null, new RelayCommand(() => { }));
+            new RelayCommand(() => { }),
+            "Show: Command Palette",
+            "Open the command palette.");
+        catalog.Add("shell.exit", "Exit", "File", MenuKind.File, null, new RelayCommand(() => { }), "Exit: Application", "Exit the application.");
 
         var cheatSheet = new ShortcutCheatSheetViewModel(catalog, () => { });
 

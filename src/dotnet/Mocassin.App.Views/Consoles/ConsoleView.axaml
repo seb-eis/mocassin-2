@@ -8,6 +8,7 @@
              x:DataType="vm:ConsoleViewModel">
   <TabControl x:Name="ConsoleTabs"
               automation:AutomationProperties.Name="Console tabs"
+              automation:AutomationProperties.HelpText="Switch between the Console and Validation tabs with arrow keys or a click."
               ItemsSource="{Binding Channels}"
               SelectedItem="{Binding ActiveChannel, Mode=TwoWay}"
               TabStripPlacement="Top"

@@ -16,6 +16,7 @@
       <ListBox Grid.Row="1"
                Classes="scroll-gutter-right"
                automation:AutomationProperties.Name="Open projects"
+               automation:AutomationProperties.HelpText="Select an open project to activate its last document."
                ItemsSource="{Binding Workspace.ProjectsInternal}"
                SelectedItem="{Binding Workspace.ActiveProject}"
                MaxHeight="180"

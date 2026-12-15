@@ -21,18 +21,18 @@
                         x:Name="ThemeBox"
                         ItemsSource="{Binding Themes}"
                         SelectedItem="{Binding Theme}"
-                        automation:AutomationProperties.Name="Theme" />
+                        automation:AutomationProperties.Name="Theme" automation:AutomationProperties.HelpText="Choose the light, dark, or system theme." />
               <TextBlock Grid.Row="1" Text="Density" VerticalAlignment="Center" Margin="0,6,0,0" />
               <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding Densities}" SelectedItem="{Binding Density}"
-                             automation:AutomationProperties.Name="Density" Margin="0,6,0,0" />
+                             automation:AutomationProperties.Name="Density" automation:AutomationProperties.HelpText="Choose comfortable or compact control spacing." Margin="0,6,0,0" />
               <TextBlock Grid.Row="2" Text="Font scale" VerticalAlignment="Center" Margin="0,6,0,0" />
               <Grid Grid.Row="2" Grid.Column="1" ColumnDefinitions="*,Auto" Margin="0,6,0,0">
-                <Slider automation:AutomationProperties.Name="Font scale" Minimum="0.85" Maximum="1.5" TickFrequency="0.05" Value="{Binding FontScale}" />
+                <Slider automation:AutomationProperties.Name="Font scale" automation:AutomationProperties.HelpText="Scale application text between 0.85 and 1.5." Minimum="0.85" Maximum="1.5" TickFrequency="0.05" Value="{Binding FontScale}" />
                 <TextBlock Grid.Column="1" Text="{Binding FontScale, StringFormat='{}{0:0.00}×'}" VerticalAlignment="Center" Margin="8,0,0,0" />
               </Grid>
               <TextBlock Grid.Row="3" Text="Log level" VerticalAlignment="Center" Margin="0,6,0,0" />
               <ComboBox Grid.Row="3" Grid.Column="1" ItemsSource="{Binding LogLevels}" SelectedItem="{Binding LogLevel}"
-                             automation:AutomationProperties.Name="Log level" Margin="0,6,0,0" />
+                             automation:AutomationProperties.Name="Log level" automation:AutomationProperties.HelpText="Select the minimum level written to the application log." Margin="0,6,0,0" />
               <TextBlock Grid.Row="4" Text="Culture" VerticalAlignment="Center" Margin="0,6,0,0" />
               <TextBlock Grid.Row="4" Grid.Column="1" Text="Invariant English (localization is deferred)" Classes="caption" Margin="0,6,0,0" />
               <TextBlock Grid.Row="5" Text="Paths" VerticalAlignment="Top" Margin="0,6,0,0" />
@@ -43,15 +43,16 @@
             </Grid>
 
             <StackPanel Spacing="6">
-              <CheckBox automation:AutomationProperties.Name="High contrast" Content="High contrast" IsChecked="{Binding HighContrast}" />
-              <CheckBox automation:AutomationProperties.Name="Reduce motion" Content="Reduce motion" IsChecked="{Binding ReduceMotion}" />
-              <CheckBox automation:AutomationProperties.Name="Confirm before reloading an externally changed project" Content="Confirm before reloading an externally changed project" IsChecked="{Binding ConfirmOnExternalChange}" />
-              <CheckBox automation:AutomationProperties.Name="Show the welcome document on a fresh start" Content="Show the welcome document on a fresh start" IsChecked="{Binding ShowWelcomeOnStart}" />
-              <CheckBox automation:AutomationProperties.Name="Enable autosave" Content="Enable autosave" IsChecked="{Binding AutosaveEnabled}" />
+              <CheckBox automation:AutomationProperties.Name="High contrast" Content="High contrast" automation:AutomationProperties.HelpText="Use high-contrast colours and thicker borders." IsChecked="{Binding HighContrast}" />
+              <CheckBox automation:AutomationProperties.Name="Reduce motion" Content="Reduce motion" automation:AutomationProperties.HelpText="Disable non-essential transition animations." IsChecked="{Binding ReduceMotion}" />
+              <CheckBox automation:AutomationProperties.Name="Confirm before reloading an externally changed project" Content="Confirm before reloading an externally changed project" automation:AutomationProperties.HelpText="Ask before reloading a project changed on disk." IsChecked="{Binding ConfirmOnExternalChange}" />
+              <CheckBox automation:AutomationProperties.Name="Show the welcome document on a fresh start" Content="Show the welcome document on a fresh start" automation:AutomationProperties.HelpText="Open the Welcome tab when starting with no project." IsChecked="{Binding ShowWelcomeOnStart}" />
+              <CheckBox automation:AutomationProperties.Name="Enable autosave" Content="Enable autosave" automation:AutomationProperties.HelpText="Periodically write a recovery sidecar for dirty projects." IsChecked="{Binding AutosaveEnabled}" />
               <StackPanel Orientation="Horizontal" Spacing="8">
                 <TextBlock Text="Autosave interval (minutes)" VerticalAlignment="Center" />
                 <TextBox Text="{Binding AutosaveIntervalMinutes}"
                          automation:AutomationProperties.Name="Autosave interval minutes"
+                         automation:AutomationProperties.HelpText="Minutes between autosave snapshots (1 to 60)."
                          Width="80" />
               </StackPanel>
             </StackPanel>
@@ -59,7 +60,7 @@
             <StackPanel Spacing="6">
               <Grid ColumnDefinitions="*,Auto">
                 <TextBlock Text="Recent projects" FontWeight="SemiBold" />
-                <Button Grid.Column="1" Content="Clear recent" Command="{Binding ClearRecentCommand}" />
+                <Button Grid.Column="1" Content="Clear recent" Command="{Binding ClearRecentCommand}" automation:AutomationProperties.HelpText="Remove every entry from the recent-project list." />
               </Grid>
               <ItemsControl ItemsSource="{Binding RecentFiles}">
                 <ItemsControl.ItemTemplate>
@@ -71,8 +72,8 @@
             </StackPanel>
 
             <StackPanel Orientation="Horizontal" Spacing="8">
-              <Button Content="Open config folder" Command="{Binding OpenConfigFolderCommand}" />
-              <Button Content="Clear logs and cache" Command="{Binding ClearLogsCommand}" />
+              <Button Content="Open config folder" Command="{Binding OpenConfigFolderCommand}" automation:AutomationProperties.HelpText="Open the application configuration folder." />
+              <Button Content="Clear logs and cache" Command="{Binding ClearLogsCommand}" automation:AutomationProperties.HelpText="Delete closed log and cache files." />
             </StackPanel>
 
             <Border Classes="banner-error"
@@ -95,9 +96,9 @@
         </ScrollViewer>
 
         <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-          <Button Content="Reset to defaults" Command="{Binding ResetCommand}" />
-          <Button Content="Cancel" Command="{Binding CloseCommand}" IsCancel="True" />
-          <Button Content="Save" Command="{Binding SaveCommand}" Classes="accent" IsDefault="True" />
+          <Button Content="Reset to defaults" Command="{Binding ResetCommand}" automation:AutomationProperties.HelpText="Restore default settings in the dialog." />
+          <Button Content="Cancel" Command="{Binding CloseCommand}" automation:AutomationProperties.HelpText="Close the settings dialog without saving." IsCancel="True" />
+          <Button Content="Save" Command="{Binding SaveCommand}" automation:AutomationProperties.HelpText="Save and apply settings." Classes="accent" IsDefault="True" />
         </StackPanel>
       </Grid>
     </Border>

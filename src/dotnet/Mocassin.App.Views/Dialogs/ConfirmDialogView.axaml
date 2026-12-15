@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:automation="using:Avalonia.Automation"
              xmlns:overlay="using:Mocassin.App.ViewModels.Dialogs"
              xmlns:dialogs="using:Mocassin.App.Views.Dialogs"
              x:Class="Mocassin.App.Views.Dialogs.ConfirmDialogView"
@@ -10,9 +11,10 @@
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
       <Button Content="{Binding CancelText}"
               Command="{Binding CancelCommand}"
+              automation:AutomationProperties.HelpText="Cancel this confirmation."
               IsCancel="True"
               dialogs:DialogFocus.InitialFocus="True" />
-      <Button Content="{Binding ConfirmText}" Command="{Binding ConfirmCommand}" Classes="danger" IsDefault="True" />
+      <Button Content="{Binding ConfirmText}" Command="{Binding ConfirmCommand}" automation:AutomationProperties.HelpText="Confirm this action." Classes="danger" IsDefault="True" />
     </StackPanel>
   </StackPanel>
 </UserControl>

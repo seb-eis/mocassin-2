@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:automation="using:Avalonia.Automation"
              xmlns:overlay="using:Mocassin.App.ViewModels.Dialogs"
              xmlns:dialogs="using:Mocassin.App.Views.Dialogs"
              x:Class="Mocassin.App.Views.Dialogs.ChoiceDialogView"
@@ -11,6 +12,8 @@
              ItemsSource="{Binding Choices}"
              SelectedItem="{Binding SelectedChoice}"
              MinHeight="80"
+             automation:AutomationProperties.Name="Choices"
+             automation:AutomationProperties.HelpText="Select one choice and press Enter to continue."
              dialogs:DialogFocus.InitialFocus="True">
       <ListBox.ItemTemplate>
         <DataTemplate x:DataType="overlay:DialogChoice">
@@ -19,8 +22,8 @@
       </ListBox.ItemTemplate>
     </ListBox>
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-      <Button Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" />
-      <Button Content="Continue" Command="{Binding ConfirmCommand}" Classes="accent" IsDefault="True" />
+      <Button Content="Cancel" Command="{Binding CancelCommand}" automation:AutomationProperties.HelpText="Cancel without choosing." IsCancel="True" />
+      <Button Content="Continue" Command="{Binding ConfirmCommand}" automation:AutomationProperties.HelpText="Continue with the selected choice." Classes="accent" IsDefault="True" />
     </StackPanel>
   </StackPanel>
 </UserControl>

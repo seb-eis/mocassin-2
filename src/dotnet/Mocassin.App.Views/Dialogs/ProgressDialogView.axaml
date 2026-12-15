@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:automation="using:Avalonia.Automation"
              xmlns:overlay="using:Mocassin.App.ViewModels.Dialogs"
              xmlns:dialogs="using:Mocassin.App.Views.Dialogs"
              x:Class="Mocassin.App.Views.Dialogs.ProgressDialogView"
@@ -12,7 +13,7 @@
                  Value="{Binding Fraction, TargetNullValue=0}"
                  IsIndeterminate="{Binding IsIndeterminate}" />
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-      <Button Content="Cancel" Command="{Binding RequestCancelCommand}" IsVisible="{Binding IsCancelable}" />
+      <Button Content="Cancel" Command="{Binding RequestCancelCommand}" automation:AutomationProperties.HelpText="Request cancellation of the active operation." IsVisible="{Binding IsCancelable}" />
     </StackPanel>
   </StackPanel>
 </UserControl>

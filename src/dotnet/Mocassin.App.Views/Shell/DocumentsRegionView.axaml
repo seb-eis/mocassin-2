@@ -35,6 +35,7 @@
                          FontWeight="Bold" />
               <Button Content="×"
                       automation:AutomationProperties.Name="Close document"
+                      automation:AutomationProperties.HelpText="Close this document tab."
                       Command="{Binding CloseCommand}"
                       Classes="compact"
                       FontSize="{DynamicResource Mocassin.CaptionFontSize}"

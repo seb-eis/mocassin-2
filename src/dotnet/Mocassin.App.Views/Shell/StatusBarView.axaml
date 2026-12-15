@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:automation="using:Avalonia.Automation"
              xmlns:vm="using:Mocassin.App.ViewModels.Shell"
              x:Class="Mocassin.App.Views.Shell.StatusBarView"
              x:DataType="vm:ShellViewModel">
@@ -21,7 +22,7 @@
         </ItemsControl.ItemsPanel>
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="vm:StatusBarItemViewModel">
-            <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+            <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" automation:AutomationProperties.HelpText="{Binding ToolTip}">
               <TextBlock Text="{Binding Glyph}"
                          FontSize="{DynamicResource Mocassin.CaptionFontSize}"
                          Foreground="{DynamicResource Mocassin.StatusBarForeground}" />
@@ -34,6 +35,8 @@
         </ItemsControl.ItemTemplate>
       </ItemsControl>
       <ProgressBar Grid.Column="2"
+                   automation:AutomationProperties.Name="Progress"
+                   automation:AutomationProperties.HelpText="Shows the progress of the active long-running operation."
                    Width="140"
                    Margin="16,2,0,2"
                    Height="4"

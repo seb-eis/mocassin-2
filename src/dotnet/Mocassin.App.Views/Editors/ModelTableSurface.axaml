@@ -37,11 +37,13 @@
       <TextBox Text="{Binding Table.SearchText, Mode=TwoWay}"
                PlaceholderText="Search"
                automation:AutomationProperties.Name="Model table search"
+               automation:AutomationProperties.HelpText="Filter table rows by text."
                Margin="0,0,8,0" />
       <ComboBox Grid.Column="1"
                 ItemsSource="{Binding Table.SeverityFilters}"
                 SelectedItem="{Binding Table.SeverityFilter, Mode=TwoWay}"
                 automation:AutomationProperties.Name="Model table severity filter"
+                automation:AutomationProperties.HelpText="Filter table rows by diagnostic severity."
                 MinWidth="120"
                 Margin="0,0,8,0" />
       <TextBlock Grid.Column="2"

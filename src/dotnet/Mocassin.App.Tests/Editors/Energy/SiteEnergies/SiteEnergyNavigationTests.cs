@@ -46,7 +46,7 @@ public sealed class SiteEnergyNavigationTests
                     HeadlessSession.Pump(window);
 
                     Assert.NotNull(shell.Commands.Find("model.open.siteEnergySet"));
-                    var nodes = new ModelEditorExplorerNodeProvider(ModelEditorDomains.AllEnergy, "energy", "Energy")
+                    var nodes = new ModelEditorExplorerNodeProvider(ModelEditorDomains.AllEnergy, "energy", "Energy", "energy", "Energy help")
                         .CreateNodes(entry)
                         .Single();
                     Assert.Contains(

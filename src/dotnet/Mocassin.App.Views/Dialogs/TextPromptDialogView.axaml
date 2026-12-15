@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:automation="using:Avalonia.Automation"
              xmlns:overlay="using:Mocassin.App.ViewModels.Dialogs"
              xmlns:dialogs="using:Mocassin.App.Views.Dialogs"
              x:Class="Mocassin.App.Views.Dialogs.TextPromptDialogView"
@@ -10,10 +11,12 @@
     <TextBox Text="{Binding Text}"
              PlaceholderText="{Binding Watermark}"
              AcceptsReturn="False"
+             automation:AutomationProperties.Name="Prompt value"
+             automation:AutomationProperties.HelpText="Enter the requested value and press Enter to confirm."
              dialogs:DialogFocus.InitialFocus="True" />
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-      <Button Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" />
-      <Button Content="OK" Command="{Binding ConfirmCommand}" Classes="accent" IsDefault="True" />
+      <Button Content="Cancel" Command="{Binding CancelCommand}" automation:AutomationProperties.HelpText="Cancel without applying the value." IsCancel="True" />
+      <Button Content="OK" Command="{Binding ConfirmCommand}" automation:AutomationProperties.HelpText="Confirm the entered value." Classes="accent" IsDefault="True" />
     </StackPanel>
   </StackPanel>
 </UserControl>

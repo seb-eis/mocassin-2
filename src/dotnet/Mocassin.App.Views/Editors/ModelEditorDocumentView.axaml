@@ -31,12 +31,14 @@
                   Content="Show usages"
                   Command="{Binding Editor.ShowUsagesCommand}"
                   Margin="0,0,8,0"
-                  automation:AutomationProperties.Name="Show the selected object's usages" />
+                  automation:AutomationProperties.Name="Show the selected object's usages"
+                  automation:AutomationProperties.HelpText="Show dependents of the selected object." />
           <Button Grid.Column="3"
                   Content="Open Problems"
                   Command="{Binding Editor.DiagnosticSummary.OpenProblemsCommand}"
                   IsVisible="{Binding Editor.DiagnosticSummary.HasDiagnostics}"
-                  automation:AutomationProperties.Name="Open the Problems channel" />
+                  automation:AutomationProperties.Name="Open the Problems channel"
+                  automation:AutomationProperties.HelpText="Activate the Validation console tab." />
         </Grid>
       </Border>
 
@@ -62,7 +64,8 @@
                           Content="Go"
                           Command="{Binding DataContext.Editor.OpenUsageCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                           CommandParameter="{Binding}"
-                          automation:AutomationProperties.Name="Navigate to dependent" />
+                          automation:AutomationProperties.Name="Navigate to dependent"
+                          automation:AutomationProperties.HelpText="Open the dependent object." />
                 </Grid>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
@@ -93,10 +96,12 @@
           <TextBlock Text="{Binding Editor.PendingRemoveText}" VerticalAlignment="Center" TextWrapping="Wrap" />
           <Button Content="Remove"
                   Command="{Binding Editor.ConfirmRemoveCommand}"
-                  automation:AutomationProperties.Name="Confirm removal" />
+                  automation:AutomationProperties.Name="Confirm removal"
+                  automation:AutomationProperties.HelpText="Confirm removing the selected object." />
           <Button Content="Cancel"
                   Command="{Binding Editor.CancelRemoveCommand}"
-                  automation:AutomationProperties.Name="Cancel removal" />
+                  automation:AutomationProperties.Name="Cancel removal"
+                  automation:AutomationProperties.HelpText="Cancel removing the selected object." />
         </StackPanel>
       </Border>
 
@@ -112,10 +117,12 @@
           <TextBox Text="{Binding Editor.ActionBar.ValueText, Mode=TwoWay}"
                    PlaceholderText="{Binding Editor.ActionBar.Placeholder}"
                    Width="130"
-                   automation:AutomationProperties.Name="Bulk action value" />
+                   automation:AutomationProperties.Name="Bulk action value"
+                   automation:AutomationProperties.HelpText="Enter the value for the bulk action." />
           <Button Content="Apply"
                   Command="{Binding Editor.ActionBar.ApplyCommand}"
-                  automation:AutomationProperties.Name="Apply bulk action" />
+                  automation:AutomationProperties.Name="Apply bulk action"
+                  automation:AutomationProperties.HelpText="Apply the bulk action to the selection." />
           <TextBlock Text="{Binding Editor.ActionBar.ErrorText}"
                      IsVisible="{Binding Editor.ActionBar.HasError}"
                      Foreground="{DynamicResource Mocassin.ErrorForeground}"
@@ -158,8 +165,8 @@
                     Content="Add"
                     Command="{Binding Editor.AddCommand}"
                     HorizontalAlignment="Left"
-                    ToolTip.Tip="Add a new object (Ctrl+N)"
-                    automation:AutomationProperties.Name="Add model object" />
+                    automation:AutomationProperties.Name="Add model object"
+                    automation:AutomationProperties.HelpText="Add a new object (Ctrl+N)." />
           </Grid>
         </Grid>
       </Border>

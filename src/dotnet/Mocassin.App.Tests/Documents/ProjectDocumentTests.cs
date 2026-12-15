@@ -37,7 +37,7 @@ public sealed class ProjectDocumentTests
     public async Task TheJsonDocumentRoundTripsThroughTheCanonicalProjectJson()
     {
         var entry = await ProjectFixtures.LoadCeriaAsync();
-        var document = new ProjectJsonViewModel(entry, new RecordingClipboardService());
+        var document = new ProjectJsonViewModel(entry, new RecordingClipboardService(), new FakeStorageService());
 
         var parsed = ProjectJson.Deserialize(document.JsonText);
 
