@@ -91,12 +91,12 @@ public sealed class EnergyEditorScreenshotTests
                     Light(),
                     ModelEditorDomains.Cluster,
                     scrollToCompiled: true);
-                await CaptureAsync("energy-site-energies-light", Light(), ModelEditorDomains.SiteEnergySet, configureSiteEnergies: true);
-                await CaptureAsync("energy-site-energies-dark", Dark(), ModelEditorDomains.SiteEnergySet, configureSiteEnergies: true);
+                await CaptureAsync("energy-site-energies-light", Light(), ModelEditorDomains.Parameterization, configureSiteEnergies: true);
+                await CaptureAsync("energy-site-energies-dark", Dark(), ModelEditorDomains.Parameterization, configureSiteEnergies: true);
                 await CaptureAsync(
                     "energy-site-energies-highcontrast",
                     HighContrast(),
-                    ModelEditorDomains.SiteEnergySet,
+                    ModelEditorDomains.Parameterization,
                     configureSiteEnergies: true);
             });
 
