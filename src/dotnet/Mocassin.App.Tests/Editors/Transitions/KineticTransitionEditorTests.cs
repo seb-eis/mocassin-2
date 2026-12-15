@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.VisualTree;
+using Avalonia;
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Editing;
 using Mocassin.App.ViewModels.Editors.Sites;
@@ -166,7 +167,7 @@ public sealed class KineticTransitionEditorTests
 
 
     [Fact]
-    public async Task SitePickerRouteMatchesTheSamplePathAfterPeriodicImageEdits()
+    public async Task ExpressionRouteMatchesTheSamplePathAfterPeriodicImageEdits()
     {
         var entry = await ProjectFixtures.LoadAsync("samples", "transitions", "ceria-kmc.mocprj");
         using var editor = CreateEditor(entry);
@@ -174,10 +175,14 @@ public sealed class KineticTransitionEditorTests
         Assert.True(editor.RequestSelection(transition.Id.Value));
         var detail = Assert.IsType<KineticTransitionDetailViewModel>(editor.Detail);
 
-        UseSite(detail.Points[0], "O");
-        UseSite(detail.Points[1], "O transition");
-        UseSite(detail.Points[2], "O");
+        detail.Points[0].AText = "0.25";
+        detail.Points[0].BText = "0.25";
+        detail.Points[0].CText = "0.25";
         detail.Points[1].AText = "0";
+        detail.Points[1].BText = "0.25";
+        detail.Points[1].CText = "0.25";
+        detail.Points[2].AText = "0.25";
+        detail.Points[2].BText = "0.25";
         detail.Points[2].CText = "0.75";
 
         Assert.Equal(transition.ReferencePath.ToArray(), detail.Points
@@ -192,7 +197,7 @@ public sealed class KineticTransitionEditorTests
     }
 
     [Fact]
-    public async Task PathMechanicsAddInsertRemoveDeriveAndAutoFill()
+    public async Task PathMechanicsAddInsertRemoveAndDerive()
     {
         var entry = await ProjectFixtures.LoadAsync("samples", "transitions", "ceria-kmc.mocprj");
         using var editor = CreateEditor(entry);
@@ -217,31 +222,6 @@ public sealed class KineticTransitionEditorTests
         Assert.Equal(3, detail.Points.Count);
         Assert.False(detail.HasPathError);
         Assert.NotEqual("—", detail.ExpandedPathCountText);
-
-        var sites = entry.Project.Structure.Sites;
-        foreach (var site in sites)
-        {
-            detail.SourceSitePicker.Selected = detail.SourceSitePicker.FilteredOptions
-                .Single(option => option.Value == site.Id);
-            detail.AddSourceSiteCommand.Execute(null);
-        }
-
-        detail.AutoFillFromSitesCommand.Execute(null);
-        Assert.Equal(3, detail.Points.Count);
-        Assert.Equal("0", detail.Points[0].AText);
-        Assert.Equal("0", detail.Points[0].BText);
-        Assert.Equal("0", detail.Points[0].CText);
-        Assert.Equal("0.25", detail.Points[1].AText);
-        Assert.Equal("0.25", detail.Points[1].BText);
-        Assert.Equal("0.25", detail.Points[1].CText);
-        var point = detail.Points[0];
-        var transitionSite = entry.Project.Structure.Sites.Single(candidate => candidate.Name == "O transition");
-        point.SitePicker.Selected = point.SitePicker.FilteredOptions
-            .Single(option => option.Value == transitionSite.Id);
-        point.UseSiteCommand.Execute(null);
-        Assert.Equal("0.5", point.AText);
-        Assert.Equal("0.25", point.BText);
-        Assert.Equal("0.25", point.CText);
     }
 
     [Fact]
@@ -525,7 +505,7 @@ public sealed class KineticTransitionEditorTests
     }
 
     [Fact]
-    public Task DetailExposesNamedPathAndPreviewControls() =>
+    public Task DetailExposesNamedPathControlsAndTheNewPointLayout() =>
         HeadlessSession.DispatchAsync(
             async () =>
             {
@@ -537,6 +517,7 @@ public sealed class KineticTransitionEditorTests
                 var window = new Window { Width = 1100, Height = 900, Content = view };
                 window.Show();
                 HeadlessSession.Pump(window);
+                HeadlessSession.Pump(window);
                 try
                 {
                     var named = view.GetVisualDescendants().OfType<Control>()
@@ -547,12 +528,45 @@ public sealed class KineticTransitionEditorTests
                     Assert.All(named, control => Assert.False(
                         string.IsNullOrWhiteSpace(AutomationProperties.GetName(control)),
                         $"{control.GetType().Name} has no accessible name."));
-                    Assert.All(
-                        named.Where(static control => control is Button or TextBox or ComboBox),
-                        static control => Assert.True(control.Focusable));
+                    Assert.DoesNotContain(
+                        view.GetVisualDescendants().OfType<Control>(),
+                        control => AutomationProperties.GetName(control) is
+                            "Auto-fill source site" or "Add auto-fill site" or "Remove auto-fill site"
+                            or "Clear auto-fill sites" or "Auto-fill path from sites"
+                            or "Use site for path point" or "Path point site picker"
+                            or "Search kinetic transition chains");
+                    Assert.DoesNotContain(
+                        view.GetVisualDescendants().OfType<TextBlock>(),
+                        text => text.Text == "Auto-fill from sites");
+                    Assert.Contains(
+                        view.GetVisualDescendants().OfType<ComboBox>(),
+                        combo => AutomationProperties.GetName(combo) == "Kinetic transition chain");
                     var list = view.GetVisualDescendants().OfType<ListBox>()
                         .Single(box => AutomationProperties.GetName(box) == "Reference path points");
                     Assert.NotNull(list);
+                    var fieldGrid = list.GetVisualDescendants().OfType<Grid>()
+                        .First(grid => grid.ColumnDefinitions.Count == 3
+                            && grid.Children.OfType<TextBox>().Count() == 3);
+                    var rowGrid = fieldGrid.GetVisualAncestors().OfType<Grid>()
+                        .First(grid => grid.ColumnDefinitions.Count == 3
+                            && grid.ColumnDefinitions[0].Width.IsAbsolute
+                            && grid.ColumnDefinitions[1].Width.IsStar
+                            && grid.ColumnDefinitions[2].Width.IsStar);
+                    Assert.Equal(32d, rowGrid.ColumnDefinitions[0].Width.Value);
+                    Assert.Equal(4d, rowGrid.ColumnDefinitions[1].Width.Value, 3);
+                    Assert.Equal(1d, rowGrid.ColumnDefinitions[2].Width.Value, 3);
+                    var fieldsPane = rowGrid.Children.OfType<StackPanel>().Single(panel => Grid.GetColumn(panel) == 1);
+                    var infoPane = rowGrid.Children.OfType<StackPanel>().Single(panel => Grid.GetColumn(panel) == 2);
+                    var ratio = fieldsPane.Bounds.Width / (fieldsPane.Bounds.Width + infoPane.Bounds.Width);
+                    Assert.InRange(ratio, 0.75d, 0.85d);
+                    var fieldsRight = fieldsPane.TranslatePoint(
+                        new Avalonia.Point(fieldsPane.Bounds.Width, 0),
+                        rowGrid)!.Value.X;
+                    var infoLeft = infoPane.TranslatePoint(new Avalonia.Point(0, 0), rowGrid)!.Value.X;
+                    Assert.True(fieldsRight <= infoLeft + 0.5, $"Fields right ({fieldsRight:F1}) must precede info left ({infoLeft:F1}).");
+                    Assert.True(
+                        infoPane.Bounds.Top < fieldsPane.Bounds.Bottom && infoPane.Bounds.Bottom > fieldsPane.Bounds.Top,
+                        "The stability/site info block must share the fields' vertical band.");
                     var projection = view.GetVisualDescendants().OfType<KineticPathProjectionControl>().Single();
                     Assert.Equal(detail.ProjectionPoints.Count * 2, projection.Children.Count);
                     Assert.All(
@@ -595,12 +609,6 @@ public sealed class KineticTransitionEditorTests
             $"{code}: chain={detail.ChainError}; point={detail.PointError}; path={detail.PathError}; name={detail.NameError}");
         Assert.Contains(code, detail.PathError!, StringComparison.Ordinal);
         Assert.False(detail.CanApply);
-    }
-
-    private static void UseSite(KineticPathPointViewModel point, string siteName)
-    {
-        point.SitePicker.Selected = point.SitePicker.FilteredOptions.Single(option => option.DisplayName == siteName);
-        point.UseSiteCommand.Execute(null);
     }
 
     private static KineticTransitionEditorViewModel CreateEditor(ProjectWorkspaceEntry entry) =>

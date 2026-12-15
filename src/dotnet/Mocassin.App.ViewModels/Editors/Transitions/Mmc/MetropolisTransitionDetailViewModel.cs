@@ -21,7 +21,8 @@ namespace Mocassin.App.ViewModels.Editors.Transitions.Mmc;
 
 /// <summary>
 /// The MMC-transition detail: Metropolis-compatible chain, stable site A/B reference pickers, optional same-kind
-/// reverse link, same-site explanation, exchange-matrix preview, and the synchronous path gate.
+/// reverse link, exchange-matrix preview, and the synchronous path gate. A same-site exchange is legal by design and
+/// produces no notice, warning, or error.
 /// </summary>
 internal sealed partial class MetropolisTransitionDetailViewModel : ModelDetailViewModel, IDisposable
 {
@@ -123,18 +124,6 @@ internal sealed partial class MetropolisTransitionDetailViewModel : ModelDetailV
         get => matrixExplanation;
         private set => SetProperty(ref matrixExplanation, value);
     }
-
-    /// <summary>Gets a value indicating whether A and B are the same site.</summary>
-    public bool IsSameSite =>
-        SiteAPicker.Selected?.Value is { } a && SiteBPicker.Selected?.Value is { } b && a == b;
-
-    /// <summary>Gets the same-site explanation; the case is legal and is never warned.</summary>
-    public string? SameSiteExplanation => IsSameSite
-        ? "Same-site exchange: legal intra-sublattice exchange; no warning is raised."
-        : null;
-
-    /// <summary>Gets a value indicating whether the same-site explanation is present.</summary>
-    public bool HasSameSiteExplanation => !string.IsNullOrWhiteSpace(SameSiteExplanation);
 
     /// <summary>Gets the name error.</summary>
     public string? NameError
@@ -365,9 +354,6 @@ internal sealed partial class MetropolisTransitionDetailViewModel : ModelDetailV
         RefreshValidation();
         RefreshPreview();
         UpdateCompilePreview();
-        OnPropertyChanged(nameof(IsSameSite));
-        OnPropertyChanged(nameof(SameSiteExplanation));
-        OnPropertyChanged(nameof(HasSameSiteExplanation));
     }
 
     private void OnPickerChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
@@ -378,9 +364,6 @@ internal sealed partial class MetropolisTransitionDetailViewModel : ModelDetailV
         }
 
         HasUncommittedChanges = true;
-        OnPropertyChanged(nameof(IsSameSite));
-        OnPropertyChanged(nameof(SameSiteExplanation));
-        OnPropertyChanged(nameof(HasSameSiteExplanation));
         RefreshValidation();
         RefreshPreview();
     }

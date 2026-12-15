@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+using System.Collections.Immutable;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -12,19 +13,24 @@ using Mocassin.App.ViewModels.Editors;
 using Mocassin.App.ViewModels.Editors.Particles;
 using Mocassin.App.ViewModels.Editors.Structure;
 using Mocassin.App.ViewModels.Navigation;
+using Mocassin.App.ViewModels.Projects;
 using Mocassin.App.ViewModels.Shell;
 using Mocassin.App.Views.Editors;
 using Mocassin.App.Views.Editors.Particles;
 using Mocassin.App.Views.Editors.Structure;
 using Mocassin.App.Views.Shell;
 using Mocassin.Core.Diagnostics;
+using Mocassin.Core.Ids;
+using Mocassin.Core.Model.Particles;
+using Mocassin.Core.Units;
 using Mocassin.Symmetry.Structure;
 
 namespace Mocassin.App.Tests.Editors;
 
 /// <summary>
 /// Pins the model-editor card layout: every content section is a card in one stack, the table and detail panes are
-/// the nested cards, the Add action is the selection-card footer, and the editor splitter keeps its focus treatment.
+/// the nested cards, the shared Add/Remove/Duplicate action row sits under the list, and the editor splitter keeps
+/// its focus treatment.
 /// </summary>
 [Trait("Tier", "PR-fast")]
 public sealed class EditorCardLayoutTests
@@ -35,7 +41,6 @@ public sealed class EditorCardLayoutTests
         "UsageBannerCard",
         "ReadOnlyBannerCard",
         "PendingRemoveCard",
-        "ActionBarCard",
         "AuxiliaryCard",
     ];
 
@@ -68,8 +73,10 @@ public sealed class EditorCardLayoutTests
                     Assert.Equal(new Thickness(0, 4, 0, 4), outerInset);
                     Assert.Equal(outerInset, root.Margin);
                     Assert.Equal(4d, gap);
-                    Assert.Equal(gap, root.RowSpacing);
+                    Assert.Equal(0d, root.RowSpacing);
                     Assert.Equal(gap, view.TopCards.Spacing);
+                    Assert.Equal(gap, view.TopCards.Margin.Bottom);
+                    Assert.Equal(default, view.MasterDetail.Margin);
                     Assert.Equal(0, Grid.GetRow(view.TopCards));
                     Assert.Equal(1, Grid.GetRow(view.MasterDetail));
                     Assert.Equal(default, view.MasterDetail.Margin);
@@ -139,7 +146,7 @@ public sealed class EditorCardLayoutTests
     }
 
     [Fact]
-    public async Task TheAddButtonIsTheFixedFooterOfTheSelectionCard()
+    public async Task TheSelectionCardRendersTheSharedAddRemoveDuplicateActionRowUnderTheList()
     {
         var entry = await ProjectFixtures.LoadCeriaAsync();
         await HeadlessSession.DispatchAsync(
@@ -151,24 +158,154 @@ public sealed class EditorCardLayoutTests
                 var window = Show(view);
                 try
                 {
-                    Assert.True(view.Add.IsVisible);
-                    Assert.Same(editor.AddCommand, view.Add.Command);
-                    Assert.Equal("Add model object", AutomationProperties.GetName(view.Add));
-                    Assert.Contains("Ctrl+N", ToolTip.GetTip(view.Add)?.ToString() ?? string.Empty, StringComparison.Ordinal);
-                    Assert.Contains(view.Add, view.TableCard.GetVisualDescendants());
-                    Assert.DoesNotContain(view.Add, view.ToolbarCard.GetVisualDescendants());
+                    var buttons = view.ActionButtons;
+                    Assert.Equal(["Add", "Remove", "Duplicate"], buttons.Select(static button => button.Content?.ToString()));
+                    Assert.Equal(
+                        ["Add model object", "Remove selected model object", "Duplicate selected model object"],
+                        buttons.Select(AutomationProperties.GetName));
+                    Assert.Same(editor.AddCommand, buttons[0].Command);
+                    Assert.Same(editor.RemoveCommand, buttons[1].Command);
+                    Assert.Same(editor.DuplicateCommand, buttons[2].Command);
+                    Assert.Contains("Ctrl+N", ToolTip.GetTip(buttons[0])?.ToString() ?? string.Empty, StringComparison.Ordinal);
+                    Assert.Contains("Delete", ToolTip.GetTip(buttons[1])?.ToString() ?? string.Empty, StringComparison.Ordinal);
+                    Assert.Contains("Ctrl+D", ToolTip.GetTip(buttons[2])?.ToString() ?? string.Empty, StringComparison.Ordinal);
+                    Assert.All(buttons, button => Assert.Contains(button, view.TableCard.GetVisualDescendants()));
+                    Assert.All(buttons, button => Assert.DoesNotContain(button, view.ToolbarCard.GetVisualDescendants()));
 
                     var cardContent = Assert.IsType<Grid>(view.TableCard.Child);
                     Assert.Equal(0, Grid.GetRow(view.Table));
-                    Assert.Equal(1, Grid.GetRow(view.TableFooter));
-                    Assert.Same(view.TableFooter, cardContent.Children.Single(child => Grid.GetRow(child) == 1));
+                    Assert.Equal(1, Grid.GetRow(view.ActionRow));
+                    Assert.Equal(4d, cardContent.RowSpacing);
+                    Assert.Same(view.ActionRow, cardContent.Children.Single(child => Grid.GetRow(child) == 1));
                     var tableBottom = Translate(view.Table, new Point(0, view.Table.Bounds.Height), view).Y;
-                    var footerTop = Translate(view.TableFooter, new Point(0, 0), view).Y;
+                    var actionTop = Translate(view.ActionRow, new Point(0, 0), view).Y;
+                    Assert.InRange(actionTop - tableBottom, 3.5, 4.5);
+                    Assert.Equal(default, view.ActionRow.Margin);
+                    Assert.All(buttons, button => Assert.Equal(default, button.Margin));
+                    Assert.DoesNotContain(
+                        view.GetVisualDescendants().OfType<Border>(),
+                        border => border.Name == "ActionBarCard");
+                    Assert.DoesNotContain(
+                        view.GetVisualDescendants().OfType<TextBlock>(),
+                        text => text.Text?.Contains("Bulk set charge", StringComparison.Ordinal) == true);
+                }
+                finally
+                {
+                    window.Close();
+                }
+            });
+    }
+
+    [Fact]
+    public async Task AShortSelectionCardListKeepsTheActionRowImmediatelyBelowTheRows()
+    {
+        var entry = await ProjectFixtures.LoadCeriaAsync();
+        await HeadlessSession.DispatchAsync(
+            () =>
+            {
+                using var editor = new ParticlesEditorViewModel(entry.Session, new ShellRegionsViewModel());
+                var document = new ModelEditorDocumentViewModel(ModelEditorDomains.Particles, editor);
+                var view = new ModelEditorDocumentView { DataContext = document };
+                var window = new Window { Width = 1000, Height = 700, Content = view };
+                window.Show();
+                HeadlessSession.Pump(window);
+                HeadlessSession.Pump(window);
+                try
+                {
+                    var listBottom = Translate(view.Table.Rows, new Point(0, view.Table.Rows.Bounds.Height), view).Y;
+                    var actionTop = Translate(view.ActionRow, new Point(0, 0), view).Y;
+                    Assert.InRange(actionTop - listBottom, 3.5, 5.0);
+                    var cardBottom = Translate(
+                        view.TableCard,
+                        new Point(0, view.TableCard.Bounds.Height),
+                        view).Y;
+                    var actionBottom = Translate(
+                        view.ActionRow,
+                        new Point(0, view.ActionRow.Bounds.Height),
+                        view).Y;
                     Assert.True(
-                        footerTop >= tableBottom - 1,
-                        $"The Add footer top ({footerTop:F1}) is not below the table bottom ({tableBottom:F1}).");
-                    Assert.Equal(default, view.TableFooter.Margin);
-                    Assert.Equal(default, view.Add.Margin);
+                        actionBottom < cardBottom - 20d,
+                        $"Action row bottom ({actionBottom:F1}) should sit near a short list, not the card bottom ({cardBottom:F1}).");
+                }
+                finally
+                {
+                    window.Close();
+                }
+            });
+    }
+
+    [Fact]
+    public async Task ALongSelectionCardListFillsAndScrollsWhileTheActionRowStaysBeneathTheViewport()
+    {
+        var entry = await ProjectFixtures.LoadCeriaAsync();
+        var particles = Enumerable.Range(0, 1_000)
+            .Select(index => new Particle(
+                ParticleId.New(),
+                $"Particle {index}",
+                "X",
+                new ChargeElementary(0d),
+                false))
+            .ToImmutableArray();
+        var project = entry.Project with
+        {
+            Model = entry.Project.Model with { Particles = particles },
+        };
+        var session = ProjectSession.CreateStandalone(project, "overflow-card.mocprj");
+
+        await HeadlessSession.DispatchAsync(
+            () =>
+            {
+                using var editor = new ParticlesEditorViewModel(session, new ShellRegionsViewModel());
+                var document = new ModelEditorDocumentViewModel(ModelEditorDomains.Particles, editor);
+                var view = new ModelEditorDocumentView { DataContext = document };
+                var window = new Window { Width = 1000, Height = 700, Content = view };
+                window.Show();
+                HeadlessSession.Pump(window);
+                HeadlessSession.Pump(window);
+                try
+                {
+                    var list = view.Table.Rows;
+                    Assert.Equal(1_001, list.ItemCount);
+                    var scroll = list.GetVisualDescendants().OfType<ScrollViewer>().First();
+                    Assert.True(
+                        scroll.Extent.Height > scroll.Viewport.Height + 1d,
+                        $"The long list does not scroll ({scroll.Extent.Height:F1} <= {scroll.Viewport.Height:F1}).");
+
+                    var card = view.TableCard;
+                    var innerHeight = card.Bounds.Height
+                        - card.BorderThickness.Top
+                        - card.BorderThickness.Bottom
+                        - card.Padding.Top
+                        - card.Padding.Bottom;
+                    var cardContent = Assert.IsType<Grid>(card.Child);
+                    var expectedListHeight = innerHeight
+                        - view.Table.Header.Bounds.Height
+                        - view.Table.Search.Bounds.Height
+                        - (view.Table.RowSpacing * 2d)
+                        - view.ActionRow.Bounds.Height
+                        - cardContent.RowSpacing;
+                    Assert.True(
+                        list.Bounds.Height > view.Table.Header.Bounds.Height + view.Table.Search.Bounds.Height,
+                        "The long list did not expand past the table chrome.");
+                    Assert.InRange(
+                        list.Bounds.Height,
+                        expectedListHeight - 2d,
+                        expectedListHeight + 2d);
+
+                    var listBottom = Translate(list, new Point(0, list.Bounds.Height), view).Y;
+                    var actionTop = Translate(view.ActionRow, new Point(0, 0), view).Y;
+                    var actionBottom = Translate(
+                        view.ActionRow,
+                        new Point(0, view.ActionRow.Bounds.Height),
+                        view).Y;
+                    var cardBottom = Translate(card, new Point(0, card.Bounds.Height), view).Y;
+                    Assert.InRange(actionTop - listBottom, 3.5d, 4.5d);
+                    Assert.True(
+                        actionBottom <= cardBottom - card.Padding.Bottom - card.BorderThickness.Bottom + 1d,
+                        $"The action row overflows the padded card ({actionBottom:F1} > {cardBottom - card.Padding.Bottom:F1}).");
+                    Assert.True(
+                        actionBottom < cardBottom - 2d,
+                        $"The action row is pushed to the card edge ({actionBottom:F1}, card {cardBottom:F1}).");
                 }
                 finally
                 {

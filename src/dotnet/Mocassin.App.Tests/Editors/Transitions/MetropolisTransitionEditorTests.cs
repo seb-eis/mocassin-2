@@ -7,9 +7,11 @@ using Avalonia.Controls;
 using Avalonia.VisualTree;
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Editing;
+using Mocassin.App.ViewModels.Editors;
 using Mocassin.App.ViewModels.Editors.Transitions.Mmc;
 using Mocassin.App.ViewModels.Projects;
 using Mocassin.App.ViewModels.Shell;
+using Mocassin.App.Views.Editors;
 using Mocassin.App.Views.Editors.Transitions.Mmc;
 using Mocassin.Core.Ids;
 using Mocassin.Core.Model.Structure;
@@ -19,8 +21,8 @@ using Mocassin.Symmetry.Transitions;
 namespace Mocassin.App.Tests.Editors.Transitions;
 
 /// <summary>
-/// Pins the 24B slice-4 MMC editor: table, chain/site restrictions, same-site explanation, reverse constraints,
-/// exchange matrix, synchronous gate, undo, and accessibility.
+/// Pins the 24B slice-4 MMC editor: table, chain/site restrictions, legal same-site exchange without a notice,
+/// reverse constraints, exchange matrix, synchronous gate, undo, and accessibility.
 /// </summary>
 [Trait("Tier", "PR-fast")]
 public sealed class MetropolisTransitionEditorTests
@@ -54,9 +56,10 @@ public sealed class MetropolisTransitionEditorTests
         var preview = new TransitionPreviewService().TryCreatePreview(transition, entry.Project, 1, 1, 1, out _);
 
         Assert.NotNull(preview);
-        Assert.True(detail.IsSameSite);
-        Assert.True(detail.HasSameSiteExplanation);
-        Assert.Contains("legal", detail.SameSiteExplanation!, StringComparison.OrdinalIgnoreCase);
+        var siteA = entry.Project.Structure.Sites.Single(site => site.Id == transition.SiteAId);
+        Assert.Equal(siteA.Id, transition.SiteBId);
+        Assert.False(detail.HasSiteAError);
+        Assert.False(detail.HasSiteBError);
         Assert.True(detail.CanApply);
         Assert.True(detail.HasMatrices);
         Assert.Equal(preview!.StateChangeMatrices.Length, detail.Matrices.Count);
@@ -380,6 +383,62 @@ public sealed class MetropolisTransitionEditorTests
                     var matrices = view.GetVisualDescendants().OfType<ItemsControl>()
                         .Single(items => AutomationProperties.GetName(items) == "Exchange matrices");
                     Assert.NotNull(matrices);
+                    Assert.DoesNotContain(
+                        view.GetVisualDescendants().OfType<TextBlock>(),
+                        text => AutomationProperties.GetName(text) == "Same-site exchange explanation"
+                            || text.Text?.Contains("Same-site exchange", StringComparison.Ordinal) == true);
+                    Assert.DoesNotContain(
+                        view.GetVisualDescendants().OfType<Control>(),
+                        control => AutomationProperties.GetName(control) == "Search Metropolis transition chains");
+                    var chain = view.GetVisualDescendants().OfType<ComboBox>()
+                        .Single(combo => AutomationProperties.GetName(combo) == "Metropolis transition chain");
+                    Assert.True(chain.IsEffectivelyEnabled);
+                    Assert.NotEmpty(chain.Items);
+                }
+                finally
+                {
+                    window.Close();
+                }
+            });
+
+    [Fact]
+    public Task SameSiteExchangeHasNoNoticeAndStillAppliesWithNoWarningOrError() =>
+        HeadlessSession.DispatchAsync(
+            async () =>
+            {
+                var entry = await ProjectFixtures.LoadAsync("samples", "transitions", "ceria-mmc.mocprj");
+                using var editor = CreateEditor(entry);
+                var transition = entry.Project.MetropolisTransitions.Single();
+                Assert.True(editor.RequestSelection(transition.Id.Value));
+                var detail = Assert.IsType<MetropolisTransitionDetailViewModel>(editor.Detail);
+                var document = new ModelEditorDocumentViewModel(
+                    ModelEditorDomains.MetropolisTransitions,
+                    editor);
+                var view = new ModelEditorDocumentView { DataContext = document };
+                var window = new Window { Width = 1200, Height = 900, Content = view };
+                window.Show();
+                HeadlessSession.Pump(window);
+                try
+                {
+                    Assert.DoesNotContain(
+                        window.GetVisualDescendants().OfType<TextBlock>(),
+                        text => AutomationProperties.GetName(text) == "Same-site exchange explanation");
+                    Assert.DoesNotContain(
+                        window.GetVisualDescendants().OfType<TextBlock>(),
+                        text => text.Text?.Contains("same-site exchange", StringComparison.OrdinalIgnoreCase) == true);
+                    Assert.False(detail.HasSiteAError);
+                    Assert.False(detail.HasSiteBError);
+                    Assert.Null(detail.ReverseError);
+                    Assert.Null(detail.DefinitionError);
+                    Assert.True(detail.CanApply);
+                    detail.Name = "Same-site exchange applied";
+                    var undoDepth = entry.Session.Document.UndoStack.Length;
+                    var result = detail.Commit();
+                    Assert.Equal(EditApplyOutcome.Applied, result.Outcome);
+                    Assert.Equal(undoDepth + 1, entry.Session.Document.UndoStack.Length);
+                    Assert.Equal(
+                        "Same-site exchange applied",
+                        entry.Session.Project.Model.MetropolisTransitions.Single().Name);
                 }
                 finally
                 {

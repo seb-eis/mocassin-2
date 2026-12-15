@@ -174,22 +174,23 @@ Duplicating a chain or transition creates a new ID, a unique name, and no copied
 The **Transitions** explorer root exposes five master-detail documents:
 
 - **State changes** — name, donor/acceptor particle pickers including the implicit void, direct group count, and
-  derived facts (`TRN003`/`TRN004`/`TRN017`; self-change is informational because `TRN002` belongs to the
-  chain/position rule).
+  derived facts showing `none` when nothing is derived (`TRN003`/`TRN004`/`TRN017`; self-change is informational
+  because `TRN002` belongs to the chain/position rule).
 - **State-change groups** — ordered members with add/remove/move, **Add** to create a group, `TRN005`/`TRN006`/
   `TRN017`/`TRN025`, and blocked/cascade delete.
 - **Transition chains** — pattern picker, position cards, dynamic/static linkers, derived automatic inverse with
   `TRN024` repair, and the read-only per-position matrix preview. See [Transition chains](transition-chains.md).
 - **KMC transitions** — kinetic-compatible chain, optional same-kind reverse, ordered reference path,
   stability/2D preview, and the synchronous path gate. See [KMC transitions](transition-kmc.md).
-- **MMC transitions** — Metropolis-compatible chain, stable site A/B, legal same-site explanation, reverse link,
-  and the exchange matrix. See [MMC transitions](transition-mmc.md).
+- **MMC transitions** — Metropolis-compatible chain, stable site A/B, legal same-site exchange without a notice,
+  reverse link, and the exchange matrix. See [MMC transitions](transition-mmc.md).
 
 The KMC and MMC documents host the shared transition summary and the explicit real-compiler preview; the chain
 document hosts the per-position matrix preview. See [Summary and compiler preview](transition-preview.md).
 Delete is blocked with direct dependents; the explicit
-cascade is one undo entry. The shared toolbar **Add** (`Ctrl+N`) creates a new object, and each committed edit is
-one typed `ProjectEditor` operation and one undo entry.
+cascade is one undo entry. The shared selection-card action row under the table provides **Add** (`Ctrl+N`),
+**Remove**, and **Duplicate** (`Ctrl+D`); each committed edit is one typed `ProjectEditor` operation and one undo
+entry.
 
 ## Validation codes
 

@@ -94,6 +94,12 @@ internal sealed class StateChangeDetailViewModel : ModelDetailViewModel
     public IReadOnlyList<string> Badges => badges;
 
     /// <summary>
+    /// Gets the display list for the derived-facts surface: the raw badges when any are derived, otherwise a single
+    /// <c>none</c> entry. The raw <see cref="Badges"/> list stays empty in that case.
+    /// </summary>
+    public IReadOnlyList<string> DerivedFacts => badges.IsDefaultOrEmpty ? ["none"] : badges;
+
+    /// <summary>
     /// Gets a value indicating whether the donor equals the acceptor.
     /// </summary>
     public bool IsSelfChange { get; private set; }
@@ -347,6 +353,7 @@ internal sealed class StateChangeDetailViewModel : ModelDetailViewModel
             && donor.Value == acceptor.Value;
         badges = BuildBadges(donor?.Value, acceptor?.Value);
         OnPropertyChanged(nameof(Badges));
+        OnPropertyChanged(nameof(DerivedFacts));
         OnPropertyChanged(nameof(IsSelfChange));
         OnPropertyChanged(nameof(SelfChangeExplanation));
         OnPropertyChanged(nameof(CanEditForm));

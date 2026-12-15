@@ -143,36 +143,47 @@ exchanges** for the editable exchange pool.
 
 - **Default building block** is read-only. Each stable site shows the first particle of its ordered particle set;
   an unstable site shows the void particle. A stable site with a missing or empty set shows `—` with a
-  `No default` status. The read-only detail explains that dopings replace particles starting from this default,
-  and links to the owning particle set and site. Change the default by changing the first member of the particle
-  set; the value is never stored.
+  `No default` status. The shared Add/Remove/Duplicate action row under the list is visible but disabled. The
+  read-only detail explains that dopings replace particles starting from this default, and links to the owning
+  particle set and site. Change the default by changing the first member of the particle set; the value is never
+  stored.
 - **Occupation exchanges** lists name, site, source, target, derived charge delta (`target.charge −
-  source.charge`, in elementary charges), usage, and status. The detail edits the name and the stable site; the
-  source and target pickers show only that site's particle set. `Apply` commits one undoable edit; `Revert`
+  source.charge`, in elementary charges), usage, and status. The list action row under the table offers
+  Add/Remove/Duplicate, and the detail edits the name and the stable site; the site, source, and target drop-downs
+  show only valid choices directly, without separate search boxes. `Apply` commits one undoable edit; `Revert`
   restores the committed values. `Ctrl+N` adds a valid default exchange when a stable site has a two-particle
   set; `Ctrl+D` duplicates with a new identity; `Delete` removes an unused exchange. A referenced exchange is
   blocked with the owning doping named.
 - Inline `LAT001`–`LAT005` and `LAT011` errors block Apply. Source-not-default and charged-vacancy are
   advisories and do not block a legal exchange. Undo/redo works for add, edit, duplicate, and remove, and a
   read-only project disables every edit path.
-- **Dopings** (`Lattice → Dopings`) is an ordered master-detail list. The table order is priority order and is
+- **Dopings** (`Lattice → Dopings`) is an ordered master-detail list with the shared Add/Remove/Duplicate row plus
+  visible **Move up** / **Move down** reorder buttons under the table. The table order is priority order and is
   never changed by a view sort. The detail edits name, priority, primary exchange, the charge-compensation toggle,
-  and the dependent exchange; the derived primary/dependent charge deltas and the required compensation ratio are
-  shown below the form. Inline `LAT006`–`LAT011` errors block Apply. `Ctrl+N` adds a doping at the next unused
-  priority; `Ctrl+D` duplicates it with a new identity and priority; the up/down buttons renumber the priorities
-  from zero; `Delete` is blocked when a job template references the doping, and the template is named in the
-  banner. Undo/redo is one entry per action, and a read-only project keeps the preview but disables edits.
-- **Doping sequence** is the read-only card above the master-detail surface. It lists the dopings in priority
-  order with their exchanges, deltas, compensation ratio, and, after a preview, the applied counts from the same
-  report the build uses. It never computes a count or charge.
-- **Doping preview** takes supercell A/B/C and one fraction per doping; selecting a job template prefills them from
-  its first configuration (otherwise the defaults are 10×10×10 and zero fractions). Click **Compile to preview**
-  once; after that, input changes are previewed after a short debounce and can be cancelled. The preview shows
-  requested/applied/dependent counts, remaining populations, charge before/after and neutrality, and service
-  warnings such as `JOB010`/`JOB011`. A failed compile or preview shows its diagnostics and no partial result. A
-  model edit clears the preview and asks you to compile again; a metadata edit or save does not. The job-count
-  section reports the selected template/simulation's default, effective, and whole-template totals without
-  generating a lattice.
+  and the dependent exchange; the primary and dependent exchanges are direct drop-downs without search boxes. The
+  derived primary/dependent charge deltas and the required compensation ratio are shown below the form. A new
+  doping defaults to charge compensation checked with a compatible opposing exchange when the model has one; if no
+  compatible pair exists, Add creates a valid uncompensated doping instead. Inline `LAT006`–`LAT011` errors block
+  Apply. `Ctrl+N` adds a doping at the next unused priority; `Ctrl+D` duplicates it with a new identity and
+  priority; the reorder buttons renumber the priorities from zero; `Delete` is blocked when a job template
+  references the doping, and the template is named in the banner. Undo/redo is one entry per action, and a
+  read-only project keeps the preview but disables edits.
+- **Doping sequence** sits in the right results column of the lower auxiliary region below the master-detail
+  surface. It is read-only and lists the dopings in priority order with their exchanges, deltas, compensation
+  ratio, and, after a preview, the applied counts from the same report the build uses. It never computes a count
+  or charge.
+- **Doping preview** is arranged in two equal columns in that lower auxiliary region: preview controls (source
+  template, supercell A/B/C, one fraction per doping, the action buttons/status, and the job-count simulation
+  selector) on the left, and the actual preview output (sequence, diagnostics, applications, remaining
+  populations, charges/neutrality, and job-count results) on the right. The controls wrap and fit narrow editor
+  widths, and the wide applications table scrolls horizontally within its column. Selecting a job template
+  prefills the inputs from its first configuration (otherwise the defaults are 10×10×10 and zero fractions). Click
+  **Compile to preview** once; after that, input changes are previewed after a short debounce and can be cancelled.
+  The preview shows requested/applied/dependent counts, remaining populations, charge before/after and
+  neutrality, and service warnings such as `JOB010`/`JOB011`. A failed compile or preview shows its diagnostics
+  and no partial result. A model edit clears the preview and asks you to compile again; a metadata edit or save
+  does not. The job-count section reports the selected template/simulation's default, effective, and
+  whole-template totals without generating a lattice.
 
 A doping referenced by a job template cannot be deleted from the 25B2 GUI; job-template editing arrives in a later
 slice.

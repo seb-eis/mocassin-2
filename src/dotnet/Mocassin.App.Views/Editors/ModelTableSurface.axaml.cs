@@ -47,10 +47,18 @@ internal sealed partial class ModelTableSurface : UserControl
     public Control? DetailPane { get; set; }
 
     /// <summary>
-    /// Gets or sets the selection-card footer control that receives focus on the first forward <c>Tab</c> from the
-    /// table. When it is null, disabled, or hidden, focus falls through to the detail pane.
+    /// Gets or sets the single selection-card action control that receives focus on the first forward <c>Tab</c>
+    /// from the table. When it is null, disabled, or hidden, focus falls through to the detail pane. Prefer
+    /// <see cref="NextTabTargets"/> for the shared action row.
     /// </summary>
     public Control? NextTabTarget { get; set; }
+
+    /// <summary>
+    /// Gets or sets the ordered selection-card action controls that receive focus on forward <c>Tab</c> from the
+    /// table; the first enabled visible action is focused, and when none is available focus falls through to the
+    /// detail pane.
+    /// </summary>
+    public IReadOnlyList<Control>? NextTabTargets { get; set; }
 
     /// <summary>
     /// Raised when the surface wants the host to move focus into the detail pane and no pane is assigned.
@@ -68,12 +76,50 @@ internal sealed partial class ModelTableSurface : UserControl
     internal Grid Header => HeaderGrid;
 
     /// <summary>
-    /// Moves focus to the selection-card footer, or to the detail pane's first actionable field when the footer is
-    /// unavailable.
+    /// Gets the search/severity row, used by the content-height layout calculation.
+    /// </summary>
+    internal Grid Search => SearchRow;
+
+    /// <summary>
+    /// Gets the realized row spacing between the header, search, and list rows.
+    /// </summary>
+    internal double RowSpacing => TableGrid.RowSpacing;
+
+    /// <summary>
+    /// Clamps the row list to the available height so a short list keeps its content height and a long list fills
+    /// and scrolls within the selection card.
+    /// </summary>
+    /// <param name="height">The maximum list height in device-independent pixels.</param>
+    internal void SetMaximumListHeight(double height)
+    {
+        var value = double.IsFinite(height) && height >= 0d ? height : double.PositiveInfinity;
+        if (RowList.MaxHeight != value)
+        {
+            RowList.MaxHeight = value;
+        }
+    }
+
+    /// <summary>
+    /// Moves focus to the first enabled selection-card action, or to the detail pane's first actionable field when
+    /// no action is available.
     /// </summary>
     /// <returns><see langword="true"/> when a control received focus.</returns>
     public bool FocusForwardTabTarget()
     {
+        if (NextTabTargets is { } targets)
+        {
+            foreach (var target in targets)
+            {
+                if (target.Focusable && target.IsEffectivelyEnabled && target.IsEffectivelyVisible)
+                {
+                    target.Focus();
+                    return true;
+                }
+            }
+
+            return FocusDetailFirstField();
+        }
+
         if (NextTabTarget is { } footer
             && footer.Focusable
             && footer.IsEffectivelyEnabled

@@ -12,8 +12,7 @@ The table shows the transition name, chain, site A, site B, and reverse-link cou
 The chain must be `Metropolis2` or a two-position `Custom`; any other chain is `TRN015`. Site A and site B must be
 existing stable reference sites; an unknown or unstable site is `TRN016`.
 
-A same-site exchange (`Site A == Site B`) is a legal intra-sublattice exchange. The detail explains it in place
-with a success card and never raises a warning.
+A same-site exchange (`Site A == Site B`) is a legal intra-sublattice exchange. It is accepted without a notice, warning, or error.
 
 ## Reverse
 

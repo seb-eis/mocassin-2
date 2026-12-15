@@ -26,23 +26,18 @@
 
       <Grid ColumnDefinitions="130,*" RowDefinitions="Auto,Auto" RowSpacing="6">
         <TextBlock Grid.Row="0" Text="Site" VerticalAlignment="Center" TextWrapping="Wrap" />
-        <StackPanel Grid.Row="0" Grid.Column="1" Spacing="2">
-          <TextBox Text="{Binding SitePicker.SearchText, Mode=TwoWay}"
-                   PlaceholderText="Search stable sites"
-                   IsEnabled="{Binding CanEditForm}"
-                   automation:AutomationProperties.Name="Occupation-exchange site search" />
-          <ComboBox x:Name="siteId"
-                    ItemsSource="{Binding SitePicker.FilteredOptions}"
-                    SelectedItem="{Binding SitePicker.Selected, Mode=TwoWay}"
-                    IsEnabled="{Binding CanEditForm}"
-                    automation:AutomationProperties.Name="Occupation-exchange site">
-            <ComboBox.ItemTemplate>
-              <DataTemplate>
-                <TextBlock Text="{Binding DisplayName}" />
-              </DataTemplate>
-            </ComboBox.ItemTemplate>
-          </ComboBox>
-        </StackPanel>
+        <ComboBox Grid.Row="0" Grid.Column="1"
+                  x:Name="siteId"
+                  ItemsSource="{Binding SitePicker.FilteredOptions}"
+                  SelectedItem="{Binding SitePicker.Selected, Mode=TwoWay}"
+                  IsEnabled="{Binding CanEditForm}"
+                  automation:AutomationProperties.Name="Occupation-exchange site">
+          <ComboBox.ItemTemplate>
+            <DataTemplate>
+              <TextBlock Text="{Binding DisplayName}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
         <TextBlock Grid.Row="1" Grid.Column="1"
                    Text="{Binding SiteError}"
                    IsVisible="{Binding HasSiteError}"
@@ -53,23 +48,18 @@
 
       <Grid ColumnDefinitions="130,*" RowDefinitions="Auto,Auto" RowSpacing="6">
         <TextBlock Grid.Row="0" Text="Source" VerticalAlignment="Center" TextWrapping="Wrap" />
-        <StackPanel Grid.Row="0" Grid.Column="1" Spacing="2">
-          <TextBox Text="{Binding SourcePicker.SearchText, Mode=TwoWay}"
-                   PlaceholderText="Search the site's particles"
-                   IsEnabled="{Binding CanEditForm}"
-                   automation:AutomationProperties.Name="Occupation-exchange source search" />
-          <ComboBox x:Name="sourceParticleId"
-                    ItemsSource="{Binding SourcePicker.FilteredOptions}"
-                    SelectedItem="{Binding SourcePicker.Selected, Mode=TwoWay}"
-                    IsEnabled="{Binding CanEditForm}"
-                    automation:AutomationProperties.Name="Occupation-exchange source particle">
-            <ComboBox.ItemTemplate>
-              <DataTemplate>
-                <TextBlock Text="{Binding DisplayName}" />
-              </DataTemplate>
-            </ComboBox.ItemTemplate>
-          </ComboBox>
-        </StackPanel>
+        <ComboBox Grid.Row="0" Grid.Column="1"
+                  x:Name="sourceParticleId"
+                  ItemsSource="{Binding SourcePicker.FilteredOptions}"
+                  SelectedItem="{Binding SourcePicker.Selected, Mode=TwoWay}"
+                  IsEnabled="{Binding CanEditForm}"
+                  automation:AutomationProperties.Name="Occupation-exchange source particle">
+          <ComboBox.ItemTemplate>
+            <DataTemplate>
+              <TextBlock Text="{Binding DisplayName}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
         <TextBlock Grid.Row="1" Grid.Column="1"
                    Text="{Binding SourceError}"
                    IsVisible="{Binding HasSourceError}"
@@ -80,23 +70,18 @@
 
       <Grid ColumnDefinitions="130,*" RowDefinitions="Auto,Auto" RowSpacing="6">
         <TextBlock Grid.Row="0" Text="Target" VerticalAlignment="Center" TextWrapping="Wrap" />
-        <StackPanel Grid.Row="0" Grid.Column="1" Spacing="2">
-          <TextBox Text="{Binding TargetPicker.SearchText, Mode=TwoWay}"
-                   PlaceholderText="Search the site's particles"
-                   IsEnabled="{Binding CanEditForm}"
-                   automation:AutomationProperties.Name="Occupation-exchange target search" />
-          <ComboBox x:Name="targetParticleId"
-                    ItemsSource="{Binding TargetPicker.FilteredOptions}"
-                    SelectedItem="{Binding TargetPicker.Selected, Mode=TwoWay}"
-                    IsEnabled="{Binding CanEditForm}"
-                    automation:AutomationProperties.Name="Occupation-exchange target particle">
-            <ComboBox.ItemTemplate>
-              <DataTemplate>
-                <TextBlock Text="{Binding DisplayName}" />
-              </DataTemplate>
-            </ComboBox.ItemTemplate>
-          </ComboBox>
-        </StackPanel>
+        <ComboBox Grid.Row="0" Grid.Column="1"
+                  x:Name="targetParticleId"
+                  ItemsSource="{Binding TargetPicker.FilteredOptions}"
+                  SelectedItem="{Binding TargetPicker.Selected, Mode=TwoWay}"
+                  IsEnabled="{Binding CanEditForm}"
+                  automation:AutomationProperties.Name="Occupation-exchange target particle">
+          <ComboBox.ItemTemplate>
+            <DataTemplate>
+              <TextBlock Text="{Binding DisplayName}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
         <TextBlock Grid.Row="1" Grid.Column="1"
                    Text="{Binding TargetError}"
                    IsVisible="{Binding HasTargetError}"

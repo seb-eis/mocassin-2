@@ -166,7 +166,7 @@ public sealed class EditableListContextMenuTests
                     Assert.Equal(targetRow.ObjectId, editor.Table.SelectedRows[0].ObjectId);
 
                     var emptyPoint = list.TranslatePoint(
-                        new Point(8, list.Bounds.Height - 6),
+                        new Point(list.Bounds.Width - 8, list.Bounds.Height / 2d),
                         window)!.Value;
                     window.MouseDown(emptyPoint, MouseButton.Right, RawInputModifiers.RightMouseButton);
                     window.MouseUp(emptyPoint, MouseButton.Right, RawInputModifiers.RightMouseButton);

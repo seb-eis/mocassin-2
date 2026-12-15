@@ -37,7 +37,8 @@ matrix control, not a general table. No Avalonia `DataGrid`, `TreeDataGrid` Pro,
 **Stable environment**
 
 - Cutoff field in Å with a live "neighbor shells" summary: image count, unique pairs, estimated table size.
-- Filter table: start/end radius, site A/B, enabled flag, remove/duplicate. A same-site (A–A) filter is allowed.
+- Filter table: start/end radius, site A/B, enabled flag, remove/duplicate. The horizontal Add/Remove/Duplicate
+  action row sits directly above the column header and list. A same-site (A–A) filter is allowed.
 - A radial ring diagram shows cutoff and filter shells; selecting a filter highlights the affected site pair.
 - A large cutoff is not flagged merely for exceeding half the cell; the sampling-count guard reports the actual
   position count.
@@ -96,19 +97,31 @@ matrix control, not a general table. No Avalonia `DataGrid`, `TreeDataGrid` Pro,
 **Occupation exchanges**
 
 - Table: name, site, source particle, target particle, charge delta, usage.
-- Add/edit/remove; source/target pickers filtered to the site's set.
+- Add/edit/remove through the shared list action row; the site/source/target drop-downs are filtered to the
+  site's set and shown directly without search boxes.
 - Inline warnings for source == target, source not the default, or charged vacancy.
 
 **Dopings**
 
-- Ordered list with drag/reorder or up/down buttons; priority is explicit and unique.
+- Ordered list with the shared Add/Remove/Duplicate action row plus visible Move up/Move down buttons under the
+  table; priority is explicit and unique.
+- A new doping defaults to charge compensation checked with the first compatible opposing dependent exchange when
+  one exists; when no compatible pair exists it is created as a valid uncompensated doping. Duplicate copies the
+  source doping's values.
 - Detail form: name, priority; primary exchange; dependent exchange and charge-compensation toggle; charge-delta
-  summary and required ratio; usage in job templates.
-- A "doping sequence" visual shows order and cumulative effect on occupations.
+  summary and required ratio; usage in job templates. The exchange drop-downs are shown directly without search
+  boxes.
+- A "doping sequence" visual in the lower auxiliary results column shows order and cumulative effect on
+  occupations.
 - Delete shows dependents.
 
 **Doping preview**
 
+- The lower auxiliary region is two equal columns: preview controls on the left (source template, supercell
+  A/B/C, one fraction per doping, action buttons/status, and the job-count simulation selector) and preview output
+  on the right (sequence, diagnostics, applications, remaining populations, charge/neutrality, job-count results
+  and diagnostics). Left controls wrap and stay inside the column at narrow editor widths; the applications table
+  scrolls horizontally inside the right column, and the sequence header and job-count groups wrap without clipping.
 - Inputs: supercell A/B/C and doping fractions (defaults from the selected job template or 10×10×10).
 - Outputs:
   - requested versus applied counts;
@@ -221,17 +234,21 @@ blocked dependent delete, undo/redo, read-only). The exchange evidence is
 `LatticeEditorAcceptanceTests.CeriaReductionExchangesCanBeAuthoredInspectedAndUndone`; the
 `LatticeDiagnosticEvidenceTests` cover the loaded `LAT` evidence.
 
-25B2 is implemented: the **Dopings** master-detail document with a priority-ordered unsortable list, up/down
-reorder, name/priority/primary/dependent/compensation detail, derived charge deltas and required ratio, the
-read-only sequence visual, job-template usage, and delete blocked by a job template (named, with Core `JOB006`
-agreeing). A resizable auxiliary region below the master-detail editor hosts the read-only sequence and the
-preview: the two star rows default to 50/50 behind a 5 px focusable horizontal splitter, the row definitions
-carry 180 px editor and 140 px auxiliary minima, and the auxiliary content scrolls with the standard right
-gutter. The preview covers supercell A/B/C and per-doping fractions with template defaults, explicit
-**Compile to preview** over the shared validation/compiler, debounced previews over the shared
-`ILatticePreviewService`, requested/applied/dependent counts, remaining populations, charge before/after and
-neutrality, service warnings, failed-preview diagnostics with no partial result, model-hash staleness, and the
-simulation-scoped `JobCountPreview`. The app-local `IProjectModelHasher` keeps `ProjectHasher` out of
+25B2 is implemented: the **Dopings** master-detail document with a priority-ordered unsortable list, shared
+Add/Remove/Duplicate plus Move up/Move down reorder actions, name/priority/primary/dependent/compensation detail,
+derived charge deltas and required ratio, the read-only sequence visual, job-template usage, and delete blocked
+by a job template (named, with Core `JOB006` agreeing). A resizable auxiliary region below the master-detail
+editor hosts the read-only sequence and the preview: the two star rows default to 50/50 behind a 5 px focusable
+horizontal splitter whose realized master/auxiliary gap is the 5 px track, the row definitions carry 180 px
+editor and 140 px auxiliary minima, and the auxiliary content scrolls with the standard right gutter. The
+preview is two equal responsive columns (controls left, outputs right), covers supercell A/B/C and per-doping
+fractions with template defaults, explicit **Compile to preview** over the shared validation/compiler,
+debounced previews over the shared `ILatticePreviewService`, requested/applied/dependent counts, remaining
+populations, charge before/after and neutrality, service warnings, failed-preview diagnostics with no partial
+result, model-hash staleness, and the simulation-scoped `JobCountPreview`. New dopings default to compatible
+compensation when an opposing exchange exists and fall back to a valid uncompensated doping otherwise. The
+filter list action row sits above its header/list, the validation console shares the flexible Message/Path
+column policy with aligned header/row insets, and the unstable radial-shell heading sits above its diagram. The app-local `IProjectModelHasher` keeps `ProjectHasher` out of
 `Mocassin.App.ViewModels`. Evidence: `DopingPreviewAcceptanceTests` (ceria reduction at 10×10×10 and 1 % Ce, plus
 the reduced-applied shared-generator case), `DopingEditorTests`, `DopingEditorGuardTests`,
 `DopingDiagnosticEvidenceTests`, `DopingPreviewTests`, `DopingUndoTests`, `DopingReadOnlyTests`,

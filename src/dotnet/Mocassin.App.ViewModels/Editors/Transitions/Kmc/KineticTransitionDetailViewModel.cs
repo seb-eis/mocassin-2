@@ -40,7 +40,6 @@ internal sealed partial class KineticTransitionDetailViewModel : ModelDetailView
     private bool hasPathError;
     private bool hasIncompleteForm;
     private KineticPathPointViewModel? selectedPoint;
-    private KineticSiteChoiceViewModel? selectedSourceSite;
     private string selectedPlane = "a–b";
     private ImmutableArray<ResolvedPathPosition> resolvedPositions = [];
     private int expandedPathCount;
@@ -77,26 +76,12 @@ internal sealed partial class KineticTransitionDetailViewModel : ModelDetailView
         name = transition.Name;
         ChainPicker = new ReferencePickerViewModel<TransitionChainId>("Select a transition chain");
         ReversePicker = new ReferencePickerViewModel<KineticTransitionId>("No reverse transition");
-        SourceSitePicker = new ReferencePickerViewModel<CellSiteId>("Select a reference site");
         ChainPicker.PropertyChanged += OnPickerChanged;
         ReversePicker.PropertyChanged += OnPickerChanged;
-        SourceSitePicker.PropertyChanged += OnSourceSitePickerChanged;
         AddPointCommand = new RelayCommand(AddPoint, () => CanEditForm);
         RemovePointCommand = new RelayCommand(RemovePoint, () => CanEditForm && SelectedPoint is not null);
         InsertPointCommand = new RelayCommand(InsertPoint, () => CanEditForm && SelectedPoint is not null);
         DeriveFromChainCommand = new RelayCommand(DeriveFromChain, () => CanEditForm && CurrentChain is not null);
-        AddSourceSiteCommand = new RelayCommand(
-            AddSourceSite,
-            () => CanEditForm && SourceSitePicker.Selected is not null);
-        RemoveSourceSiteCommand = new RelayCommand(
-            RemoveSourceSite,
-            () => CanEditForm && SelectedSourceSite is not null);
-        ClearSourceSitesCommand = new RelayCommand(
-            ClearSourceSites,
-            () => CanEditForm && SourceSites.Count > 0);
-        AutoFillFromSitesCommand = new RelayCommand(
-            AutoFillFromSites,
-            () => CanEditForm && SourceSites.Count > 0);
         ClearReverseCommand = new RelayCommand(ClearReverse, () => CanEditForm && ReversePicker.Selected is not null);
         RefreshPreviewCommand = new RelayCommand(RefreshPreviewNow, () => CanEditForm);
         LoadFrom(transition);
@@ -107,9 +92,6 @@ internal sealed partial class KineticTransitionDetailViewModel : ModelDetailView
 
     /// <summary>Gets the same-kind reverse-transition picker.</summary>
     public ReferencePickerViewModel<KineticTransitionId> ReversePicker { get; }
-
-    /// <summary>Gets the reference-site picker used to build the auto-fill order.</summary>
-    public ReferencePickerViewModel<CellSiteId> SourceSitePicker { get; }
 
     /// <summary>Gets or sets the transition name.</summary>
     public string Name
@@ -149,22 +131,6 @@ internal sealed partial class KineticTransitionDetailViewModel : ModelDetailView
                 }
 
                 OnCanApplyChanged();
-            }
-        }
-    }
-
-    /// <summary>Gets the ordered reference sites used by auto-fill.</summary>
-    public ObservableCollection<KineticSiteChoiceViewModel> SourceSites { get; } = [];
-
-    /// <summary>Gets or sets the selected auto-fill source site.</summary>
-    public KineticSiteChoiceViewModel? SelectedSourceSite
-    {
-        get => selectedSourceSite;
-        set
-        {
-            if (SetProperty(ref selectedSourceSite, value))
-            {
-                RemoveSourceSiteCommand.NotifyCanExecuteChanged();
             }
         }
     }
@@ -366,18 +332,6 @@ internal sealed partial class KineticTransitionDetailViewModel : ModelDetailView
     /// <summary>Gets the derive-from-chain command.</summary>
     public IRelayCommand DeriveFromChainCommand { get; }
 
-    /// <summary>Gets the add-source-site command.</summary>
-    public IRelayCommand AddSourceSiteCommand { get; }
-
-    /// <summary>Gets the remove-source-site command.</summary>
-    public IRelayCommand RemoveSourceSiteCommand { get; }
-
-    /// <summary>Gets the clear-source-sites command.</summary>
-    public IRelayCommand ClearSourceSitesCommand { get; }
-
-    /// <summary>Gets the auto-fill command.</summary>
-    public IRelayCommand AutoFillFromSitesCommand { get; }
-
     /// <summary>Gets the clear-reverse command.</summary>
     public IRelayCommand ClearReverseCommand { get; }
 
@@ -486,10 +440,6 @@ internal sealed partial class KineticTransitionDetailViewModel : ModelDetailView
         RemovePointCommand.NotifyCanExecuteChanged();
         InsertPointCommand.NotifyCanExecuteChanged();
         DeriveFromChainCommand.NotifyCanExecuteChanged();
-        AddSourceSiteCommand.NotifyCanExecuteChanged();
-        RemoveSourceSiteCommand.NotifyCanExecuteChanged();
-        ClearSourceSitesCommand.NotifyCanExecuteChanged();
-        AutoFillFromSitesCommand.NotifyCanExecuteChanged();
         ClearReverseCommand.NotifyCanExecuteChanged();
         RefreshPreviewCommand.NotifyCanExecuteChanged();
     }
@@ -547,14 +497,6 @@ internal sealed partial class KineticTransitionDetailViewModel : ModelDetailView
         HasUncommittedChanges = true;
         RefreshValidation();
         SchedulePreview();
-    }
-
-    private void OnSourceSitePickerChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
-    {
-        if (args.PropertyName == nameof(ReferencePickerViewModel<CellSiteId>.Selected))
-        {
-            AddSourceSiteCommand.NotifyCanExecuteChanged();
-        }
     }
 
     private void OnPointChanged()

@@ -11,10 +11,12 @@ the CLI.
 
 In scope: state-change and group editors with group creation through Add / `ProjectEditor.MakeStateChangeGroup`;
 the visual chain builder (pattern picker, position cards, dynamic/static linkers, derived automatic inverse,
-per-position donor/acceptor matrix preview); the KMC path editor (add/remove/insert, fractional or site entry,
-non-colour stability coding, 2D preview, expanded count, ring/consecutive-unstable/endpoint warnings, auto-fill);
-the MMC editor (two-site chain, site A/B, same-site explanation, exchange matrix); the summary and real-compiler
-rule preview; the shared matrix control, navigation domains, explorer subtree, and inspector use; usage-index
+per-position donor/acceptor matrix preview); the KMC path editor (add/insert/remove/derive/refresh, expression
+fields with a ~80 % vector-field column and adjacent stability/site information, non-colour stability coding, 2D
+preview, expanded count, ring/consecutive-unstable/endpoint warnings); the MMC editor (two-site chain, site A/B,
+legal same-site exchange without a notice, exchange matrix); the summary and real-compiler rule preview; the
+shared list action rows, redundant search removal, derived-facts `none` empty state, shared matrix control,
+navigation domains, explorer subtree, and inspector use; usage-index
 edges/domain correction, the 2D projection helper, the usage-banner and open-combo corrections, one additive
 Packages API, tests, and documentation.
 
@@ -99,7 +101,9 @@ cover group→state-change, chain→group, transition→chain, reverse-link, and
   pair and warns with `TRN004` when the acceptor is charged.
 - Derived badges, not new fields: "void acceptor", "void donor (explicit reverse pair)", and "charged vacancy" (the
   selected particle is a vacancy with non-zero charge). The transition model has only `DonorParticleId` and
-  `AcceptorParticleId`; "vacancy pair"/"unstable pair" columns do not exist and must not be added.
+  `AcceptorParticleId`; "vacancy pair"/"unstable pair" columns do not exist and must not be added. The raw badge
+  list stays empty when nothing is derived; the detail's derived-facts display list renders a single `none` entry
+  in that case.
 - Inline validation:
   - both donor and acceptor void — **error** `TRN003` at the donor/acceptor fields;
   - void donor with charged acceptor — **warning** `TRN004` at the acceptor;
@@ -116,9 +120,10 @@ cover group→state-change, chain→group, transition→chain, reverse-link, and
 **Groups document** (`model.stateChangeGroups`)
 
 - Columns: name, member count, direct chain count.
-- Detail: ordered members (order is semantic and never re-sorted), add/remove/move up/down. The toolbar **Add**
-  creates a group through one `ProjectEditor.MakeStateChangeGroup(..., name, stateChangeIds)` call and one undo
-  entry; no modal dialog is required.
+- Detail: ordered members (order is semantic and never re-sorted), add/remove/move up/down. The shared
+  selection-card action row **Add** creates a group through one
+  `ProjectEditor.MakeStateChangeGroup(..., name, stateChangeIds)` call and one undo entry; no modal dialog is
+  required.
 - Mixed physical and charge-exchange members → error `TRN006`; mixed stable-role and unstable-role members → error
   `TRN025`; empty group → error `TRN005`; duplicate name → error `TRN017`.
 - Delete is blocked with direct chain dependents; the `removeDependents` cascade is offered only with a confirmation
@@ -195,9 +200,13 @@ One small presentation control:
 - Detail: chain reference picker (kinetic-compatible chains only: not `Metropolis2` and not a two-position
   `Custom`, else `TRN023`), reverse-transition picker (same kind only; optional, `TRN018` warning when a complex
   transition has no explicit reverse and `TRN027` for an invalid/asymmetric link), and the path editor.
-- **Path editor:** an ordered point list; each point is three fractional fields (expression-capable) or picked from
-  a reference site ("Use site"); add/remove/insert points; a derive-from-chain helper proposes the chain length;
-  "Auto-fill from sites" fills points from selected reference sites in order.
+- **Path editor:** an ordered point list; each point row is `index | 4* vector fields | * stability/site info`
+  with 6 px column spacing. The left cell holds the three expression-capable fractional fields and takes ~80 % of
+  the body width; the right cell sits directly beside them on the same row and shows the stability glyph and word
+  plus the resolved owning site (with a text alternative). The path action row (**Add, Insert, Remove, Derive,
+  Refresh**) sits directly under the list. There is no site picker or automatic site entry and no auto-fill
+  section; points are entered through the expression fields and resolved by the shared path resolver. The chain
+  picker is a direct drop-down with no search box.
 - **Stability coding is never colour-only.** Each point shows a glyph, the word (`stable`/`unstable`), and the
   resolved owning reference site; the 2D projection marks the same glyphs. Data comes from
   `TransitionPreview.ResolvedPath`/`TransitionPathResolver`, not a re-derived symmetry calculation.
@@ -228,10 +237,11 @@ One small presentation control:
 
 - Columns: name, chain, site A, site B, reverse-link count.
 - Detail: a `Metropolis2`-compatible chain picker (`Metropolis2` or a two-position `Custom`, else `TRN015`), site
-  A/B reference pickers (stable sites only, else `TRN016`), an explanation when A and B are the same site
-  (intra-sublattice exchange is legal and **not** warned), the reverse-transition picker (`TRN018`/`TRN027`), and
-  the exchange-matrix preview from `TransitionPreview` rendered by the shared matrix control.
-- The same-site case is explained in place; the editor does not warn about a legal exchange.
+  A/B reference pickers (stable sites only, else `TRN016`), the optional reverse-transition picker
+  (`TRN018`/`TRN027`), and the exchange-matrix preview from `TransitionPreview` rendered by the shared matrix
+  control. The chain picker is a direct drop-down with no search box.
+- A same-site exchange (`Site A == Site B`) is legal by design: the editor shows no notice, warning, or error for
+  it and still commits through the existing typed update.
 - `TRN012` (a Metropolis chain position uses an unstable-role group) and the synchronous path-validation gate also
   apply.
 
@@ -399,7 +409,7 @@ public sealed record TransitionRulePreviewNode(
 | 1 | State-change and group editors, usage-index graph edges, usage-banner and open-combo corrections |
 | 2 | Chain builder, pattern cards/linkers, derived inverse, matrix control, projection helper |
 | 3 | KMC transition editor, path editing/preview, stability coding, path-validation gate |
-| 4 | MMC transition editor, chain/site restrictions, same-site explanation, exchange matrix |
+| 4 | MMC transition editor, chain/site restrictions, legal same-site exchange without a notice, exchange matrix |
 | 5 | Summary and compile preview, additive Packages service, cache, `CMP009`/no-simulation handling |
 | 6 | Tests, documentation, ceria KMC tutorial, and release checks |
 
@@ -448,12 +458,12 @@ public sealed record TransitionRulePreviewNode(
 | Test | Assertion |
 | --- | --- |
 | `TransitionEditorAcceptanceTests` | Open ceria (particles, sets, structure, sites; no transitions), author the oxygen KMC migration from the GUI, compare by name/value to the transitions sample (ids may differ), then undo every edit |
-| `StateChangeEditorTests` | Donor/acceptor rules, void acceptor, both-void error `TRN003`, void-donor warning `TRN004`, self-change badge (not `TRN002`), duplicate `TRN017`, direct group count, blocked delete, cascade confirmation and one undo entry |
+| `StateChangeEditorTests` | Donor/acceptor rules, void acceptor, both-void error `TRN003`, void-donor warning `TRN004`, self-change badge (not `TRN002`), derived-facts `none` display when no badge is derived, duplicate `TRN017`, direct group count, blocked delete, cascade confirmation and one undo entry |
 | `StateChangeGroupEditorTests` | Ordered membership, empty `TRN005`, mixed physical/charge `TRN006`, mixed stability `TRN025`, duplicate name, chain count, group creation through Add and method-level `MakeGroupFromSelection` one undo entry, cascade only with confirmation |
 | `ChainBuilderTests` | All six patterns produce documented position/linker sequences; `Custom` 2–8, all-`D` or `D+ S+ D+` with `D S D` rejected (`TRN009`); `TRN007`/`TRN008`/`TRN021`; derived `GeneratesReverse` and `TRN024` repair; pattern confirmation; reorder only for `Custom`; one undo entry per edit |
 | `ChainMatrixPreviewTests` | One matrix per position; rows/columns equal `ParticleOrder` (void last); values equal `StateChangeMatrices`; multi-bound chain offers a picker; no bound transition shows the explanatory state; matrix control has table role and name |
-| `KmcPathEditorTests` | Add/remove/insert; fractional and site-picked entry agree; stability glyphs and words; expanded count equals `ExpandedPaths.Length`; `TRN010`–`TRN014`, `TRN020`, `TRN022`, `TRN026`, `TRN028` appear; form checks mark exact controls; validator diagnostic focuses `referencePath` and names the index; auto-fill; synchronous gate refuses a path only the symmetry validator rejects |
-| `MmcEditorTests` | Two-site chain restriction (`TRN015`), site validation (`TRN016`), same-site exchange explained and accepted, exchange matrix matches preview, `TRN012`/`TRN027`, synchronous gate |
+| `KmcPathEditorTests` | Add/insert/remove/derive/refresh; expression entry after periodic-image edits; point layout fields ~80 % with stability/site directly right; no Use-site/auto-fill/search controls; stability glyphs and words; expanded count equals `ExpandedPaths.Length`; `TRN010`–`TRN014`, `TRN020`, `TRN022`, `TRN026`, `TRN028` appear; form checks mark exact controls; validator diagnostic focuses `referencePath` and names the index; synchronous gate refuses a path only the symmetry validator rejects |
+| `MmcEditorTests` | Two-site chain restriction (`TRN015`), site validation (`TRN016`), legal same-site exchange with no notice, warning, or error and still applied, exchange matrix matches preview, `TRN012`/`TRN027`, synchronous gate |
 | `CompilePreviewTests` | On a ceria KMC sample (one referenced kinetic transition, one unreferenced Metropolis transition) shows 1 collection, 4 rules, 2 inverse rules, decoded triplets, movement/charge vector, and `CMP009` explanation; on a transitions-only sample reports "no rules, no simulation references" without claiming `CMP009`; a counting source proves one compile per snapshot, stale after change, then one more; project-wide counters labelled; cancellation leaves the document unchanged; invalid snapshot returns validation diagnostics with null signature |
 | `TransitionRulePreviewServiceTests` | Real compiler counts/inverse flags; rejection counters equal compiled-model counters; deterministic; writes nothing; pre-cancelled token throws; public surface mentions no Compilation type |
 | `TransitionLimitTests` | The 101st kinetic-or-Metropolis transition is refused with the `TRN019` message, no project change, no undo entry |

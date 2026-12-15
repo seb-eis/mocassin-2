@@ -19,21 +19,16 @@
                  automation:AutomationProperties.Name="Metropolis-transition name" />
 
         <TextBlock Grid.Row="1" Text="Chain" VerticalAlignment="Center" TextWrapping="Wrap" />
-        <StackPanel Grid.Row="1" Grid.Column="1" Spacing="2">
-          <TextBox Text="{Binding ChainPicker.SearchText, Mode=TwoWay}"
-                   PlaceholderText="Search chains"
-                   IsEnabled="{Binding CanEditForm}"
-                   automation:AutomationProperties.Name="Search Metropolis transition chains" />
-          <ComboBox ItemsSource="{Binding ChainPicker.FilteredOptions}"
-                    SelectedItem="{Binding ChainPicker.Selected, Mode=TwoWay}"
-                    IsEnabled="{Binding CanEditForm}"
-                    Tag="chainId"
-                    automation:AutomationProperties.Name="Metropolis transition chain">
-            <ComboBox.ItemTemplate>
-              <DataTemplate><TextBlock Text="{Binding DisplayName}" /></DataTemplate>
-            </ComboBox.ItemTemplate>
-          </ComboBox>
-        </StackPanel>
+        <ComboBox Grid.Row="1" Grid.Column="1"
+                  ItemsSource="{Binding ChainPicker.FilteredOptions}"
+                  SelectedItem="{Binding ChainPicker.Selected, Mode=TwoWay}"
+                  IsEnabled="{Binding CanEditForm}"
+                  Tag="chainId"
+                  automation:AutomationProperties.Name="Metropolis transition chain">
+          <ComboBox.ItemTemplate>
+            <DataTemplate><TextBlock Text="{Binding DisplayName}" /></DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
 
         <TextBlock Grid.Row="2" Text="Site A" VerticalAlignment="Center" TextWrapping="Wrap" />
         <ComboBox Grid.Row="2" Grid.Column="1"
@@ -74,16 +69,6 @@
                   automation:AutomationProperties.Name="Clear Metropolis reverse link" />
         </Grid>
       </Grid>
-
-      <Border Background="{DynamicResource Mocassin.SuccessBackground}"
-              BorderBrush="{DynamicResource Mocassin.SuccessBorderBrush}"
-              BorderThickness="{DynamicResource Mocassin.BorderThickness}"
-              CornerRadius="{DynamicResource Mocassin.RadiusCard}"
-              Padding="8"
-              IsVisible="{Binding HasSameSiteExplanation}">
-        <TextBlock Text="{Binding SameSiteExplanation}" TextWrapping="Wrap"
-                   automation:AutomationProperties.Name="Same-site exchange explanation" />
-      </Border>
 
       <TextBlock Text="{Binding NameError}" IsVisible="{Binding HasNameError}"
                  Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap"

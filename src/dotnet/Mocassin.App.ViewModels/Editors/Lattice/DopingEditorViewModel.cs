@@ -169,13 +169,22 @@ internal sealed partial class DopingEditorViewModel : ModelEditorViewModel<Dopin
             return;
         }
 
+        var primaryDelta = DopingText.Delta(Project, exchange.Id);
+        var dependent = primaryDelta is { } primary && primary != 0d
+            ? Project.OccupationExchanges
+                .Where(candidate => candidate.Id != exchange.Id)
+                .FirstOrDefault(candidate =>
+                    DopingText.Delta(Project, candidate.Id) is { } delta
+                    && delta != 0d
+                    && Math.Sign(delta) != Math.Sign(primary))
+            : null;
         AddDoping(new Doping(
             DopingId.New(),
             NextName(),
             priority.Value,
             exchange.Id,
-            DependentExchangeId: null,
-            ChargeCompensation: false));
+            DependentExchangeId: dependent?.Id,
+            ChargeCompensation: dependent is not null));
     }
 
     /// <inheritdoc />

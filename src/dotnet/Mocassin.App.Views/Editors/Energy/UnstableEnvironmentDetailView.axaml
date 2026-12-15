@@ -76,6 +76,7 @@
                 automation:AutomationProperties.Name="Copy the selected unstable environment" />
       </Grid>
 
+      <TextBlock Text="Radial shell" FontWeight="SemiBold" TextWrapping="Wrap" />
       <Grid ColumnDefinitions="2*,1*" ColumnSpacing="10">
         <Border Background="{DynamicResource Mocassin.CardBackground}"
                 BorderBrush="{DynamicResource Mocassin.BorderBrush}"
@@ -86,7 +87,6 @@
           <local:EnergyRingDiagramControl DataContext="{Binding Ring}" />
         </Border>
         <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
-          <TextBlock Text="Radial shell" FontWeight="SemiBold" TextWrapping="Wrap" />
           <TextBlock Text="{Binding Ring.SummaryText}" TextWrapping="Wrap"
                      automation:AutomationProperties.Name="Unstable radial shell summary" />
           <TextBlock Text="The numeric filter table is authoritative." Classes="caption" TextWrapping="Wrap" />

@@ -36,21 +36,7 @@
                    Classes="caption" VerticalAlignment="Center" TextWrapping="Wrap" />
       </Grid>
 
-      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-        <TextBlock Text="Offsets" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" />
-        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
-          <Button Content="Add" Command="{Binding AddOffsetCommand}"
-                  automation:AutomationProperties.Name="Add cluster offset" />
-          <Button Content="Duplicate" Command="{Binding DuplicateOffsetCommand}"
-                  automation:AutomationProperties.Name="Duplicate cluster offset" />
-          <Button Content="Remove" Command="{Binding RemoveOffsetCommand}"
-                  automation:AutomationProperties.Name="Remove cluster offset" />
-          <Button Content="Up" Command="{Binding MoveUpCommand}"
-                  automation:AutomationProperties.Name="Move cluster offset up" />
-          <Button Content="Down" Command="{Binding MoveDownCommand}"
-                  automation:AutomationProperties.Name="Move cluster offset down" />
-        </StackPanel>
-      </Grid>
+      <TextBlock Text="Offsets" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" />
 
       <ListBox x:Name="offsetRows"
                editors:EditableListContextMenu.Actions="{Binding ListActions}"
@@ -73,6 +59,24 @@
           </DataTemplate>
         </ListBox.ItemTemplate>
       </ListBox>
+
+      <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Left">
+        <Button Content="Add" Command="{Binding AddOffsetCommand}"
+                automation:AutomationProperties.Name="Add cluster offset"
+                automation:AutomationProperties.HelpText="Add a cluster offset." />
+        <Button Content="Remove" Command="{Binding RemoveOffsetCommand}"
+                automation:AutomationProperties.Name="Remove cluster offset"
+                automation:AutomationProperties.HelpText="Remove the selected cluster offset." />
+        <Button Content="Duplicate" Command="{Binding DuplicateOffsetCommand}"
+                automation:AutomationProperties.Name="Duplicate cluster offset"
+                automation:AutomationProperties.HelpText="Duplicate the selected cluster offset." />
+        <Button Content="Move up" Command="{Binding MoveUpCommand}"
+                automation:AutomationProperties.Name="Move cluster offset up"
+                automation:AutomationProperties.HelpText="Move the selected cluster offset up." />
+        <Button Content="Move down" Command="{Binding MoveDownCommand}"
+                automation:AutomationProperties.Name="Move cluster offset down"
+                automation:AutomationProperties.HelpText="Move the selected cluster offset down." />
+      </StackPanel>
 
       <Grid ColumnDefinitions="Auto,120,120,120,*" ColumnSpacing="8"
             IsVisible="{Binding SelectedOffsetRow, Converter={x:Static ObjectConverters.IsNotNull}}">

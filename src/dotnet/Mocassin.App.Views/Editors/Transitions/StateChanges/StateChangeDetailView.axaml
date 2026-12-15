@@ -93,7 +93,7 @@
       </StackPanel>
 
       <TextBlock Text="Derived facts (not stored fields)" FontWeight="SemiBold" TextWrapping="Wrap" />
-      <ItemsControl ItemsSource="{Binding Badges}"
+      <ItemsControl ItemsSource="{Binding DerivedFacts}"
                     automation:AutomationProperties.Name="State-change derived badges">
         <ItemsControl.ItemsPanel>
           <ItemsPanelTemplate>

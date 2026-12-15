@@ -1,8 +1,14 @@
 // SPDX-License-Identifier: MIT
 
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.VisualTree;
+using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Editing;
+using Mocassin.App.ViewModels.Editors;
 using Mocassin.App.ViewModels.Editors.Lattice;
 using Mocassin.App.ViewModels.Shell;
+using Mocassin.App.Views.Editors;
 using Mocassin.Core.Ids;
 using Mocassin.Core.Units;
 
@@ -34,6 +40,49 @@ public sealed class OccupationExchangeEditorTests
         Assert.Equal(LatticeTestSupport.Particle(entry.Project, "Ce3+").Id, added.TargetParticleId);
         Assert.Equal(added.Id.Value, editor.Table.SelectedRow?.ObjectId);
     }
+
+    [Fact]
+    public Task RedundantOccupationExchangeSearchBoxesAreRemovedAndTheDropDownsStillSelect() =>
+        HeadlessSession.DispatchAsync(
+            async () =>
+            {
+                var entry = await LatticeTestSupport.LoadCeriaReductionAsync();
+                using var editor = new OccupationExchangeEditorViewModel(
+                    entry.Session,
+                    new ShellRegionsViewModel());
+                var exchange = LatticeTestSupport.CeriumExchange(entry.Project);
+                Assert.True(editor.RequestSelection(exchange.Id.Value));
+                var detail = Assert.IsType<OccupationExchangeDetailViewModel>(editor.Detail);
+                var document = new ModelEditorDocumentViewModel(
+                    ModelEditorDomains.OccupationExchangesEditor,
+                    editor);
+                var view = new ModelEditorDocumentView { DataContext = document };
+                var window = new Window { Width = 1200, Height = 900, Content = view };
+                window.Show();
+                HeadlessSession.Pump(window);
+                try
+                {
+                    Assert.DoesNotContain(
+                        window.GetVisualDescendants().OfType<TextBox>(),
+                        box => AutomationProperties.GetName(box) is
+                            "Occupation-exchange site search"
+                            or "Occupation-exchange source search"
+                            or "Occupation-exchange target search");
+                    var source = window.GetVisualDescendants().OfType<ComboBox>()
+                        .Single(combo => AutomationProperties.GetName(combo) == "Occupation-exchange source particle");
+                    Assert.True(source.IsEffectivelyEnabled);
+                    var ce3 = LatticeTestSupport.Particle(entry.Project, "Ce3+").Id;
+                    source.SelectedItem = source.Items.Cast<object>()
+                        .Single(option => ((Mocassin.App.ViewModels.Editors.ReferencePicker.ReferenceOption<
+                            Mocassin.Core.Ids.ParticleId>)option).Value == ce3);
+                    HeadlessSession.Pump(window);
+                    Assert.Equal(ce3, detail.RawSourceParticleId);
+                }
+                finally
+                {
+                    window.Close();
+                }
+            });
 
     [Fact]
     public async Task AddRefusesWhenNoStableSiteHasATwoParticleSet()

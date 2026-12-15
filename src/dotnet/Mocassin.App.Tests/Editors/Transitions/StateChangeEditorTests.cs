@@ -1,10 +1,15 @@
 // SPDX-License-Identifier: MIT
 
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.VisualTree;
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Editing;
+using Mocassin.App.ViewModels.Editors;
 using Mocassin.App.ViewModels.Editors.Transitions.StateChanges;
 using Mocassin.App.ViewModels.Editors.Usage;
 using Mocassin.App.ViewModels.Shell;
+using Mocassin.App.Views.Editors;
 using Mocassin.Core.Ids;
 using Mocassin.Core.Model.Transitions;
 using Mocassin.Core.Units;
@@ -169,6 +174,59 @@ public sealed class StateChangeEditorTests
             chargedVacancyDetail.Badges,
             badge => badge.Contains("charged vacancy", StringComparison.Ordinal));
     }
+
+    [Fact]
+    public async Task EmptyDerivedFactsShowNoneWhileBadgesStayEmpty()
+    {
+        var entry = await ProjectFixtures.LoadAsync("samples", "transitions", "ceria-kmc.mocprj");
+        var donor = entry.Project.Particles.Single(particle => particle.Name == "Ce4+").Id;
+        var acceptor = entry.Project.Particles.Single(particle => particle.Name == "O2-").Id;
+        var change = new StateChange(StateChangeId.New(), "Ce change", donor, acceptor);
+        var detail = new StateChangeDetailViewModel(change, entry.Project);
+
+        Assert.Empty(detail.Badges);
+        Assert.Equal(["none"], detail.DerivedFacts);
+    }
+
+    [Fact]
+    public Task EmptyDerivedFactsRenderTheNoneEntry() =>
+        HeadlessSession.DispatchAsync(
+            async () =>
+            {
+                var entry = await ProjectFixtures.LoadAsync("samples", "transitions", "ceria-kmc.mocprj");
+                var donor = entry.Project.Particles.Single(particle => particle.Name == "Ce4+").Id;
+                var acceptor = entry.Project.Particles.Single(particle => particle.Name == "O2-").Id;
+                var change = new StateChange(StateChangeId.New(), "Ce change", donor, acceptor);
+                var project = entry.Project with
+                {
+                    Model = entry.Project.Model with
+                    {
+                        StateChanges = [.. entry.Project.Model.StateChanges, change],
+                    },
+                };
+                var session = Mocassin.App.ViewModels.Projects.ProjectSession.CreateStandalone(project, entry.Path);
+                using var editor = new StateChangeEditorViewModel(session, new ShellRegionsViewModel());
+                Assert.True(editor.RequestSelection(change.Id.Value));
+                var document = new ModelEditorDocumentViewModel(
+                    ModelEditorDomains.StateChanges,
+                    editor);
+                var view = new ModelEditorDocumentView { DataContext = document };
+                var window = new Window { Width = 1100, Height = 800, Content = view };
+                window.Show();
+                HeadlessSession.Pump(window);
+                try
+                {
+                    var badges = window.GetVisualDescendants().OfType<ItemsControl>()
+                        .Single(items => AutomationProperties.GetName(items) == "State-change derived badges");
+                    Assert.Contains(
+                        badges.GetVisualDescendants().OfType<TextBlock>(),
+                        text => text.Text == "none");
+                }
+                finally
+                {
+                    window.Close();
+                }
+            });
 
     [Fact]
     public async Task DuplicateOrEmptyNameIsInlineTrn017()

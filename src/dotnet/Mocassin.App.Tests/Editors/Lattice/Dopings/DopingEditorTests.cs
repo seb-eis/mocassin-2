@@ -26,10 +26,48 @@ public sealed class DopingEditorTests
         Assert.Equal(undoDepth + 1, entry.Session.Document.UndoStack.Length);
         var added = Assert.Single(entry.Project.Dopings, doping => doping.Name == "Doping 1");
         Assert.Equal(1, added.Priority);
-        Assert.Equal(entry.Project.OccupationExchanges[0].Id, added.PrimaryExchangeId);
+        var primary = entry.Project.OccupationExchanges[0];
+        var oxygen = LatticeTestSupport.OxygenExchange(entry.Project);
+        Assert.Equal(primary.Id, added.PrimaryExchangeId);
+        Assert.Equal(oxygen.Id, added.DependentExchangeId);
+        Assert.True(added.ChargeCompensation);
+        Assert.Equal(added.Id.Value, editor.Table.SelectedRow?.ObjectId);
+        var detail = Assert.IsType<DopingDetailViewModel>(editor.Detail);
+        Assert.True(detail.ChargeCompensation);
+        Assert.Equal(oxygen.Id, detail.RawDependentExchangeId);
+        Assert.Equal(oxygen.Id, detail.DependentPicker.Selected?.Value);
+        Assert.NotEqual("—", detail.RatioText);
+        Assert.True(detail.CanApply);
+    }
+
+    [Fact]
+    public async Task AddFallsBackToAValidUncompensatedDopingWhenNoOpposingExchangeExists()
+    {
+        var fixture = await LatticeTestSupport.LoadCeriaReductionAsync();
+        var single = fixture.Project with
+        {
+            Model = fixture.Project.Model with
+            {
+                OccupationExchanges = [LatticeTestSupport.CeriumExchange(fixture.Project)],
+                Dopings = [],
+            },
+        };
+        var session = LatticeTestSupport.Session(single, fixture.Path);
+        using var editor = DopingTestSupport.Editor(session);
+        var undoDepth = session.Document.UndoStack.Length;
+
+        editor.AddCommand.Execute(null);
+
+        Assert.Null(editor.LastEditError);
+        Assert.Equal(undoDepth + 1, session.Document.UndoStack.Length);
+        var added = Assert.Single(session.Project.Dopings);
         Assert.Null(added.DependentExchangeId);
         Assert.False(added.ChargeCompensation);
         Assert.Equal(added.Id.Value, editor.Table.SelectedRow?.ObjectId);
+        var detail = Assert.IsType<DopingDetailViewModel>(editor.Detail);
+        Assert.False(detail.ChargeCompensation);
+        Assert.Null(detail.RawDependentExchangeId);
+        Assert.True(detail.CanApply);
     }
 
     [Fact]

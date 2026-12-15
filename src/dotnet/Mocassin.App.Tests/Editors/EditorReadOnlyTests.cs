@@ -60,6 +60,9 @@ public sealed class EditorReadOnlyTests
                     Assert.Contains(add, view.TableCard.GetVisualDescendants());
                     Assert.DoesNotContain(add, view.ToolbarCard.GetVisualDescendants());
                     Assert.False(add.IsEffectivelyEnabled);
+                    Assert.All(
+                        view.ActionButtons,
+                        button => Assert.False(button.IsEffectivelyEnabled));
                     var particleCount = session.Project.Particles.Length;
                     var gestureUndoDepth = session.Document.UndoStack.Length;
                     view.Table.Rows.Focus();

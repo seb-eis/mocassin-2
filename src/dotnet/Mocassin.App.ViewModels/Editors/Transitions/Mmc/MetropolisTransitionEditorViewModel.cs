@@ -19,7 +19,8 @@ namespace Mocassin.App.ViewModels.Editors.Transitions.Mmc;
 
 /// <summary>
 /// The MMC-transition master-detail editor. The table shows the chain, site A, site B, and reverse-link count;
-/// the detail owns the two stable-site pickers, the same-site explanation, and the exchange-matrix preview.
+/// the detail owns the two stable-site pickers and the exchange-matrix preview; a same-site exchange is legal with
+/// no notice, warning, or error.
 /// </summary>
 internal sealed class MetropolisTransitionEditorViewModel : ModelEditorViewModel<MetropolisTransition>
 {

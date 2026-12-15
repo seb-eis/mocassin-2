@@ -194,7 +194,7 @@ public sealed class EditorTypographyTests
                         }
                     }
 
-                    Assert.True(checkedLabels >= 100, $"Only {checkedLabels} actual editor labels were checked.");
+                    Assert.True(checkedLabels >= 90, $"Only {checkedLabels} actual editor labels were checked.");
                 }
             });
 

@@ -138,6 +138,29 @@ internal sealed class SitesEditorViewModel : ModelEditorViewModel<CellSite>
     }
 
     /// <inheritdoc />
+    protected override void DuplicateCore(Guid objectId)
+    {
+        var source = Project.Find(CellSiteId.Create(objectId));
+        if (source is null)
+        {
+            return;
+        }
+
+        var copy = source with
+        {
+            Id = CellSiteId.New(),
+            Name = UniqueName(source.Name + " copy"),
+        };
+        var result = Coordinator.Apply(
+            "Duplicate cell site",
+            (editor, project) => editor.AddCellSite(project, copy));
+        if (result.Outcome == EditApplyOutcome.Applied && result.HasChange)
+        {
+            RequestSelection(copy.Id.Value);
+        }
+    }
+
+    /// <inheritdoc />
     protected override bool RemoveCore(Guid objectId)
     {
         var result = Coordinator.Apply(
@@ -209,9 +232,7 @@ internal sealed class SitesEditorViewModel : ModelEditorViewModel<CellSite>
 
     private string NextName()
     {
-        var names = Project.Structure.Sites
-            .Select(static site => site.Name)
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var names = Names();
         for (var index = 1; ; index++)
         {
             var candidate = string.Create(CultureInfo.InvariantCulture, $"Site {index}");
@@ -221,6 +242,29 @@ internal sealed class SitesEditorViewModel : ModelEditorViewModel<CellSite>
             }
         }
     }
+
+    private string UniqueName(string baseName)
+    {
+        var names = Names();
+        if (!names.Contains(baseName))
+        {
+            return baseName;
+        }
+
+        for (var suffix = 2; ; suffix++)
+        {
+            var candidate = string.Create(CultureInfo.InvariantCulture, $"{baseName} {suffix}");
+            if (!names.Contains(candidate))
+            {
+                return candidate;
+            }
+        }
+    }
+
+    private HashSet<string> Names() =>
+        Project.Structure.Sites
+            .Select(static site => site.Name)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
     private static string FormatCartesian(Cartesian3 value) =>
         string.Create(

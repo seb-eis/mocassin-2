@@ -102,14 +102,17 @@ toggle.
 - Columns: name, fractional A/B/C, stability, particle set, orbit size, multiplicity, and the representative
   Cartesian position. The fractional fields accept the numeric expression grammar; the particle set uses the
   searchable reference picker.
-- **Add** (`Ctrl+N`) opens a new-site form (`Site 1`, `Site 2`, …) and never inserts a half-valid site. Apply
-  requires a name, a particle set, and three finite fractional coordinates.
+- The shared action row under the table provides **Add** (`Ctrl+N`), **Remove**, and **Duplicate** (`Ctrl+D`).
+  **Add** opens a new-site form (`Site 1`, `Site 2`, …) and never inserts a half-valid site. Apply requires a
+  name, a particle set, and three finite fractional coordinates. **Duplicate** copies the fields through one undo
+  entry with a new id and unique name; it does not shift coordinates, so the copied site's overlap (`STR007`) is
+  flagged until you edit its coordinates.
 - The candidate is validated with `IStructureValidator` before Apply. An overlapping candidate (`STR007`), a
   cell violation (`STR003`), or any other error is shown inline and **Apply is disabled**. In particular, a
   candidate whose symmetry expansion overlaps another site has no preview; the editor surfaces the `STR007`
   diagnostics rather than marking non-existent preview rows (m-14).
 - Applying an add or edit is one undo entry; Revert restores the committed values. Read-only sessions disable
-  the fields, Add, Apply, and the deletion actions.
+  the fields, the visible Add/Remove/Duplicate actions, Apply, and the deletion actions.
 
 ### P1 preview
 
@@ -147,10 +150,11 @@ the **visual-only** status in the table and detail.
 
 - Each dummy has a name and three expression-capable fractional fields. It has no particle set, stability,
   energy, or transition meaning, and may coincide with a reference site.
-- **Add** (`Ctrl+N`), edit (one undo entry per Apply), and **Delete** use the same coordinator and undo rules as
-  the other model editors. The multi-field forms apply on **Enter** in a focused single-line field or on the
-  Apply button, and **Delete** asks for confirmation before it records one undo entry. Read-only sessions disable
-  the actions.
+- The shared action row under the table provides **Add** (`Ctrl+N`), **Remove**, and **Duplicate** (`Ctrl+D`);
+  **Duplicate** copies the name (made unique) and fractional position through one undo entry and selects the
+  copy. Edit (one undo entry per Apply) and **Delete** use the same coordinator and undo rules as the other model
+  editors. The multi-field forms apply on **Enter** in a focused single-line field or on the Apply button, and
+  **Delete** asks for confirmation before it records one undo entry. Read-only sessions disable the actions.
 - Dummies are persisted under `structure.dummyPositions` and round-trip through save/load unchanged. They are
   excluded from all simulation compilation.
 

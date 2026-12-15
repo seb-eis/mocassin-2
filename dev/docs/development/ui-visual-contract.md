@@ -734,15 +734,16 @@ user can re-drag at any time; the drag persistence path is unchanged.
 
 Both model-editor shapes use the same card language. The master-detail editor and the structure form are one
 vertical stack of cards inside the documents tab: the toolbar, the conditional usage/read-only/pending-remove
-banners, the bulk action bar, the auxiliary panel, and the form or master/detail content. The stack has one
-**uniform 4 px outer inset** inside the tab control: the shared document tab content host supplies the 4 px
+banners, the auxiliary panel, and the form or master/detail content. There is no bulk action bar. The stack has
+one **uniform 4 px outer inset** inside the tab control: the shared document tab content host supplies the 4 px
 left/right inset (`DocumentTabContentInset`) and the editor adds the matching 4 px `EditorVerticalInset`
 top/bottom. Do not add a second horizontal inset inside the editor. The 25B2 doping document is the one layout
-exception: its toolbar/banners/action-bar stack stays above, the master-detail surface is the upper star row, and
-the sequence/preview auxiliary card is the lower star row below a 5 px horizontal splitter (1:1 default). The
-row definitions carry 180 px editor and 140 px auxiliary minima, and the auxiliary card scrolls behind the
-standard `scroll-gutter-right` gutter so the sequence and preview stay reachable at the default share and after a
-resize.
+exception: its toolbar/banners stack stays above, the master-detail surface is the upper star row, and the
+sequence/preview auxiliary card is the lower star row below a 5 px horizontal splitter (1:1 default). The row
+definitions carry 180 px editor and 140 px auxiliary minima, root row spacing is zero and the top stack keeps a
+4 px bottom margin so the realized master/auxiliary gap is the 5 px splitter track itself. The auxiliary card
+scrolls behind the standard `scroll-gutter-right` gutter so the sequence and preview stay reachable at the default
+share and after a resize.
 
 The structure form's content is two side-by-side cards separated by the 4 px `EditorCardGap` at a **0.45/0.55
 editable/derived split**. The left card holds the settable space-group and cell-parameter controls, their
@@ -755,28 +756,33 @@ controls never scroll away behind the derived lists. The operation, orbit, summa
 wrap or compact, and the cell inputs use a star width, so the recorded 684 px and 510 px editor widths do not clip
 content.
 
-The inter-card gap is **4 px** (`EditorCardGap`), consistently between the toolbar, banners, action bar, auxiliary
-panel, and the content below. The table/detail splitter is not an inter-card gap: it is the **4 px** editor
-splitter track and hit target. This is the deliberate model-editor exception to the 6 px shell splitter; there is
-no hidden 6 px target. The doping horizontal splitter is also not an inter-card gap: it is a **5 px** row track and
-hit target, and the auxiliary card keeps the standard card chrome below it. There are no full-width strip rows and
-no bottom-border banner treatment in either model-editor shape. The toolbar, banners, action bar, and auxiliary
-panel use `RegionHeaderPadding`; the master/detail table and detail cards and the two structure-form content cards
-use `RegionPadding`.
+The inter-card gap is **4 px** (`EditorCardGap`), consistently between the toolbar, banners, auxiliary panel, and
+the content below. The table/detail splitter is not an inter-card gap: it is the **4 px** editor splitter track
+and hit target. This is the deliberate model-editor exception to the 6 px shell splitter; there is no hidden 6 px
+target. The doping horizontal splitter is also not an inter-card gap: it is a **5 px** row track and hit target,
+and the auxiliary card keeps the standard card chrome below it. There are no full-width strip rows and no
+bottom-border banner treatment in either model-editor shape. The toolbar, banners, and auxiliary panel use
+`RegionHeaderPadding`; the master/detail table and detail cards and the two structure-form content cards use
+`RegionPadding`.
 
-Every card has the full `BorderThickness` on all sides and `RadiusCard`. The toolbar, action bar, auxiliary panel,
-and form content use `CardBackground` + `BorderBrush`; the warning banners are rounded cards using
-`WarningBackground` + `WarningBorderBrush`. The model editor is the documented exception to the shell banner-strip
-rule in §7.7: its banners are cards in the editor stack, not full-width strips.
+Every card has the full `BorderThickness` on all sides and `RadiusCard`. The toolbar, auxiliary panel, and form
+content use `CardBackground` + `BorderBrush`; the warning banners are rounded cards using `WarningBackground` +
+`WarningBorderBrush`. The model editor is the documented exception to the shell banner-strip rule in §7.7: its
+banners are cards in the editor stack, not full-width strips.
 
 The table and detail panes remain the two nested cards separated by the 4 px splitter track. The splitter has the
 standard 2 px `FocusBrush` focus adorner and remains keyboard-resizable; the panes keep the 0.42/0.58 fraction
 model. The table column minimum remains 280 px. Table headers render the label in a star column with character
 ellipsis trimming and the sort indicator in an always-visible Auto column so the indicator never clips in a narrow
 fixed column; the header button's accessible name uses `ModelColumn.AccessibleHeader` (defaulting to `Header`). The
-Add action is the selection card's fixed footer below the row list, not a toolbar action; it keeps the shared Add
-command and `Ctrl+N` gesture. Forward `Tab` from the table reaches the Add footer and then the detail pane's first
-field. When a selected row has no editable detail, its read-only `DetailMessage` appears at the top of the detail
+selection card places the shared horizontal **Add / Remove / Duplicate** action row one 4 px gap below the
+content-height row list, not at the card bottom; the list fills the remaining card height and scrolls when it
+overflows. Dopings append Move up/Move down, the filter list places its action row horizontally above its header
+and list, and cluster offsets, chain positions, and the KMC reference path place their action rows directly under
+their lists. The Default building block renders the same shared row with all three buttons disabled. `Show usages`
+remains a toolbar action, not a row action. Forward `Tab` from the table reaches the first enabled action, then the
+other enabled actions, then the detail pane's first field. When a selected row has no editable detail, its
+read-only `DetailMessage` appears at the top of the detail
 card above the detail host in `SubtitleFontSize`/`SubtitleLineHeight` with `ForegroundBrush` and wrapping, keeping
 the existing `Editor selection explanation` accessible name. The cluster mini preview and the compiled/advisory
 preview cards use the same `CardBackground`/`RadiusCard`/4 px rhythm; both previews are read-only, not focus
@@ -787,14 +793,22 @@ roles resolved in the active variant and refreshed on `ResourcesChanged`: normal
 `CardBackground`; header `ForegroundStrongBrush`; highlighted/selected `SelectedForeground` on
 `SelectedBackground`; barrier `WarningForeground` on `WarningBackground`; invalid `ErrorForeground` on
 `ErrorBackground`; disabled `DisabledForegroundBrush`; grid border `BorderBrush`. The KMC path editor and 2D
-projection use the same card rhythm; projection points carry a glyph plus an index, with a text alternative below,
-so stability is never colour-only. The site P1 projection is a `Canvas` control that positions each ellipse
+projection use the same card rhythm; each point row is `index | 4* vector fields | * stability/site info`, with
+the three fields taking about 80 % of the body and the stability glyph/word and resolved site directly to their
+right on the same row; projection points carry a glyph plus an index, with a text alternative below, so stability
+is never colour-only. The site P1 projection is a `Canvas` control that positions each ellipse
 directly, renders selected-orbit points larger in `AccentBrush` and other positions smaller in
-`ForegroundMutedBrush`, and refreshes its accessible help text on plane, point, site, and theme changes. The MMC
-same-site explanation uses the success card role; the exchange matrices reuse the read-only matrix card and table
-role. The summary and compiler-preview cards use the same card rhythm; the preview is read-only, carries a visible
-progress state while running, and keeps project-wide counters visually distinct from the selected transition's own
-counts.
+`ForegroundMutedBrush`, and refreshes its accessible help text on plane, point, site, and theme changes. A
+same-site MMC exchange has no success card or notice; the exchange matrices reuse the read-only matrix card and
+table role. The summary and compiler-preview cards use the same card rhythm; the preview is read-only, carries a
+visible progress state while running, and keeps project-wide counters visually distinct from the selected
+transition's own counts.
+
+The 25B2 doping auxiliary preview is two equal responsive columns (`*,*`, 16 px spacing) with controls on the
+left and actual output on the right. Left labels sit above their fields, the supercell inputs use three star
+columns, fraction and template fields span the column, and action/status controls wrap; the applications table
+keeps a non-focusable horizontal scroll gutter, while sequence headers and job-count result groups wrap without
+clipping at narrow widths.
 
 ### 7.10 Project JSON view
 
@@ -839,6 +853,10 @@ The console region has exactly two fixed tabs, in this order:
   decision.
 - The console card has no separate title row and no extra strip padding. The tab strip is the header; each tab
   header carries its own `TabItemHeaderMargin` inset (§7.4).
+- The Validation header and diagnostic rows share one column policy (`Severity 60 | Code 70 | Message * | Path * |
+  Source 80`), so Message and Path receive equal flexible width. The filter row, header container, and entries list
+  share the same 12 px left/right inset, with the header inner content inset by the item padding and scroll gutter
+  so header and row cells align within 1 px at 1280 and 900×600.
 
 ## 9. Welcome page
 

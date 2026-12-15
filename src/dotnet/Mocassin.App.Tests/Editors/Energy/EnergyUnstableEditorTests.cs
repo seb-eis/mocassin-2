@@ -1,8 +1,14 @@
 // SPDX-License-Identifier: MIT
 
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.VisualTree;
 using Mocassin.App.Tests.TestSupport;
+using Mocassin.App.ViewModels.Editors;
 using Mocassin.App.ViewModels.Editors.Energy;
 using Mocassin.App.ViewModels.Shell;
+using Mocassin.App.Views.Editors;
+using Mocassin.App.Views.Editors.Energy;
 using Mocassin.Symmetry.Energy;
 
 namespace Mocassin.App.Tests.Editors.Energy;
@@ -95,6 +101,44 @@ public sealed class EnergyUnstableEditorTests
 
         Assert.True(detail.HasConflict);
     }
+
+    [Fact]
+    public Task RadialShellHeadingSitsAboveTheDiagramLikeTheStableEnvironment() =>
+        HeadlessSession.DispatchAsync(
+            async () =>
+            {
+                var entry = await ProjectFixtures.LoadCeriaAsync();
+                using var editor = CreateEditor(entry);
+                var site = entry.Project.Structure.Sites.Single(
+                    candidate => candidate.Stability == Core.Model.Structure.SiteStability.Unstable);
+                Assert.True(editor.RequestSelection(site.Id.Value));
+                var document = new ModelEditorDocumentViewModel(
+                    ModelEditorDomains.UnstableEnvironmentsEditor,
+                    editor);
+                var view = new ModelEditorDocumentView { DataContext = document };
+                var window = new Window { Width = 1100, Height = 900, Content = view };
+                window.Show();
+                HeadlessSession.Pump(window);
+                try
+                {
+                    var heading = window.GetVisualDescendants().OfType<TextBlock>()
+                        .Single(text => text.Text == "Radial shell");
+                    var diagram = window.GetVisualDescendants().OfType<EnergyRingDiagramControl>().Single();
+                    var diagramCard = diagram.GetVisualAncestors().OfType<Border>().First();
+                    var headingTop = heading.TranslatePoint(new Point(0, 0), window)!.Value.Y;
+                    var diagramTop = diagram.TranslatePoint(new Point(0, 0), window)!.Value.Y;
+                    var headingLeft = heading.TranslatePoint(new Point(0, 0), window)!.Value.X;
+                    var cardLeft = diagramCard.TranslatePoint(new Point(0, 0), window)!.Value.X;
+                    Assert.True(
+                        headingTop < diagramTop,
+                        $"Radial shell heading top ({headingTop:F1}) must precede the diagram top ({diagramTop:F1}).");
+                    Assert.InRange(Math.Abs(headingLeft - cardLeft), 0d, 1d);
+                }
+                finally
+                {
+                    window.Close();
+                }
+            });
 
     private static EnergyUnstableEditorViewModel CreateEditor(
         Mocassin.App.ViewModels.Projects.ProjectWorkspaceEntry entry) =>

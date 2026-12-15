@@ -57,6 +57,39 @@ public sealed class DummyPositionTests
     }
 
     [Fact]
+    public async Task DuplicateCopiesNameFieldsAndMarkerAsOneUndoEntry()
+    {
+        var entry = await ProjectFixtures.LoadCeriaAsync();
+        using var editor = new DummiesEditorViewModel(entry.Session, new ShellRegionsViewModel());
+        editor.AddCommand.Execute(null);
+        var firstDetail = Assert.IsType<DummyPositionDetailViewModel>(editor.Detail);
+        firstDetail.Name = "Marker A";
+        firstDetail.FieldA = "0.125";
+        firstDetail.FieldB = "0.25";
+        firstDetail.FieldC = "0.375";
+        firstDetail.ApplyCommand.Execute(null);
+        var first = entry.Session.Project.Structure.DummyPositions
+            .Single(dummy => dummy.Id.Value == firstDetail.ObjectId);
+        Assert.True(editor.RequestSelection(first.Id.Value));
+        var count = entry.Session.Project.Structure.DummyPositions.Length;
+        var undoDepth = entry.Session.Document.UndoStack.Length;
+
+        editor.DuplicateCommand.Execute(null);
+
+        Assert.Equal(count + 1, entry.Session.Project.Structure.DummyPositions.Length);
+        Assert.Equal(undoDepth + 1, entry.Session.Document.UndoStack.Length);
+        var copyId = editor.Table.SelectedRow!.ObjectId;
+        Assert.NotEqual(first.Id.Value, copyId);
+        var copy = entry.Session.Project.Structure.DummyPositions.Single(dummy => dummy.Id.Value == copyId);
+        Assert.Equal("Marker A copy", copy.Name);
+        Assert.Equal(first.Fractional, copy.Fractional);
+        var row = editor.Table.Rows.Single(candidate => candidate.ObjectId == copyId);
+        Assert.Equal(DummiesEditorViewModel.MarkerGlyph, row.Cells[0].Text);
+        Assert.True(entry.Session.EditCoordinator.Undo());
+        Assert.Equal(count, entry.Session.Project.Structure.DummyPositions.Length);
+    }
+
+    [Fact]
     public async Task ADummyRoundTripsThroughSaveAndLoad()
     {
         var entry = await ProjectFixtures.LoadCeriaAsync();
