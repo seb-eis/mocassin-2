@@ -70,7 +70,7 @@ public sealed class ExplicitParameterizationPackageTests
         var mask = ParameterizationTestSupport.SiteMask(compiled, site.Index);
         Assert.NotEqual(0UL, mask);
         var particleId = compiled.Particles.Particles[BitOperations.TrailingZeroCount(mask)].Id;
-        template = Edit(ParameterizationTemplateEditor.SetSiteEnergyOverride(
+        template = Edit(ParameterizationTemplateEditor.SetSiteEnergy(
             template,
             site.Id,
             particleId,

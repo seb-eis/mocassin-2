@@ -62,10 +62,10 @@ public sealed class ParameterizationDiffTests
         Assert.All(diff.Matched, static entry => Assert.NotNull(entry.TemplateValue));
         Assert.Contains(
             diff.Matched,
-            static entry => entry.Key.Kind == ParameterizationValueKind.SiteEnergyOverride);
+            static entry => entry.Key.Kind == ParameterizationValueKind.SiteEnergy);
         Assert.DoesNotContain(
             diff.Added,
-            static entry => entry.Key.Kind == ParameterizationValueKind.SiteEnergyOverride);
+            static entry => entry.Key.Kind == ParameterizationValueKind.SiteEnergy);
     }
 
     [Fact]
@@ -144,5 +144,5 @@ public sealed class ParameterizationDiffTests
         template.UnstablePairSets.Sum(static set => set.Entries.Length) +
         template.GroupSets.Sum(static set => set.Entries.Length) +
         template.TransitionRuleSets.Sum(static set => set.Rules.Length) +
-        template.SiteEnergyOverrides.Length;
+        template.SiteEnergies.Length;
 }

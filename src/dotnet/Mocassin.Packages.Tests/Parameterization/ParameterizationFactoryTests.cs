@@ -32,7 +32,7 @@ public sealed class ParameterizationFactoryTests
         Assert.Equal("Ceria parameters", result.Template.Name);
         Assert.Equal(created, result.Template.CreatedUtc);
         Assert.Equal(7, result.Template.Id.Value.Version);
-        Assert.Empty(result.Template.SiteEnergyOverrides);
+        Assert.Empty(result.Template.SiteEnergies);
 
         var sets = result.Template.StablePairSets.AddRange(result.Template.UnstablePairSets);
         Assert.Equal(model.Energy.PairTableCount, sets.Length);

@@ -11,56 +11,68 @@ using Mocassin.Packages.Parameterization;
 namespace Mocassin.Packages.Tests.Parameterization;
 
 /// <summary>
-/// Acceptance tests for the dense site-energy background, overrides, and reset-to-model.
+/// Acceptance tests for template-owned site energies: owned-position application, sparse defaults,
+/// clearing, invalid targets, completeness, and signature model separation.
 /// </summary>
 [Trait("Tier", "PR-fast")]
 public sealed class ParameterizationSiteEnergyTests
 {
+    private static readonly Guid CeriaSiteGuid = Guid.Parse("018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f06");
+    private static readonly Guid CeriaOxygenGuid = Guid.Parse("018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f01");
+
     [Fact]
-    public async Task AuthoredBackgroundIsCopiedToEveryOwnedPosition()
+    public async Task TemplateSiteEnergiesAreCopiedToEveryOwnedPosition()
     {
         var (project, model) = await ParameterizationTestSupport.LoadAndCompileAsync(
             ParameterizationTestSupport.Ceria);
-        var result = new ParameterizationService().Apply(project, model);
+        var template = Assert.Single(project.Parameterizations);
+        var result = new ParameterizationService().Apply(project, model, template);
 
         Assert.True(result.IsSuccess);
         var applied = result.Model!;
-        AssertAuthoredBackground(applied, project, model);
+        AssertSiteEnergiesMatchTemplate(applied, model, template);
+        for (var position = 0; position < model.Structure.PositionCount; position++)
+        {
+            Assert.Equal(0.0, applied.Values.SiteEnergies[position * model.Particles.Count]);
+        }
     }
 
     [Fact]
-    public async Task OverrideReplacesEveryOwnedPositionAndResetRestoresTheAuthoredValue()
+    public async Task ImplicitDefaultBuildHasZeroSiteEnergies()
+    {
+        var (project, model) = await ParameterizationTestSupport.LoadAndCompileAsync(
+            ParameterizationTestSupport.CeriaKmc);
+        var result = new ParameterizationService().Apply(project, model);
+
+        Assert.True(result.IsSuccess);
+        Assert.All(result.Model!.Values.SiteEnergies, static value => Assert.Equal(0.0, value));
+    }
+
+    [Fact]
+    public async Task ClearSiteEnergyReturnsToSparseZero()
     {
         var (project, model) = await ParameterizationTestSupport.LoadAndCompileAsync(
             ParameterizationTestSupport.CeriaParameters);
         var template = Assert.Single(project.Parameterizations);
-        var authoredSite = model.Structure.Sites.Single(
-            site => site.Id == CellSiteId.Create(Guid.Parse("018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f06")));
-        var oxygen = model.Particles.IndexById[
-            ParticleId.Create(Guid.Parse("018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f01"))];
-        var overrideEntry = Assert.Single(template.SiteEnergyOverrides);
-        Assert.Equal(0.1, overrideEntry.Energy.Value);
+        var siteId = CellSiteId.Create(CeriaSiteGuid);
+        var oxygen = ParticleId.Create(CeriaOxygenGuid);
+        var entry = template.SiteEnergies.Single(
+            candidate => candidate.SiteId == siteId && candidate.ParticleId == oxygen);
+        Assert.Equal(0.1, entry.Energy.Value);
 
-        var applied = new ParameterizationService().Apply(project, model, template).Model!;
-        foreach (var positionIndex in authoredSite.PositionIndices)
+        var cleared = ParameterizationTemplateEditor.ClearSiteEnergy(template, siteId, oxygen);
+        Assert.Empty(cleared.Diagnostics);
+        var applied = new ParameterizationService().Apply(project, model, cleared.Template).Model!;
+        var site = model.Structure.Sites.Single(candidate => candidate.Id == siteId);
+        var particleIndex = model.Particles.IndexById[oxygen];
+        foreach (var positionIndex in site.PositionIndices)
         {
-            Assert.Equal(0.1, SiteEnergy(applied, model, positionIndex, oxygen));
-        }
-
-        var reset = ParameterizationTemplateEditor.RemoveSiteEnergyOverride(
-            template,
-            overrideEntry.SiteId,
-            overrideEntry.ParticleId);
-        Assert.Empty(reset.Diagnostics);
-        var restored = new ParameterizationService().Apply(project, model, reset.Template).Model!;
-        foreach (var positionIndex in authoredSite.PositionIndices)
-        {
-            Assert.Equal(-0.5, SiteEnergy(restored, model, positionIndex, oxygen));
+            Assert.Equal(0.0, SiteEnergy(applied, model, positionIndex, particleIndex));
         }
     }
 
     [Fact]
-    public async Task InvalidOverrideTargetsAreWarningsAndLeaveTheBackgroundUnchanged()
+    public async Task UnknownAndForbiddenTargetsArePrm008WarningsAndIgnored()
     {
         var (project, model) = await ParameterizationTestSupport.LoadAndCompileAsync(
             ParameterizationTestSupport.CeriaParameters);
@@ -68,13 +80,14 @@ public sealed class ParameterizationSiteEnergyTests
         var baseline = new ParameterizationService().Apply(project, model, template).Model!;
         var unknownSite = CellSiteId.Create(Guid.Parse("11111111-1111-7111-8111-111111111111"));
         var unknownParticle = ParticleId.Create(Guid.Parse("22222222-2222-7222-8222-222222222222"));
+        var forbidden = FindForbiddenTarget(model);
         var edited = template with
         {
-            SiteEnergyOverrides =
+            SiteEnergies =
             [
-                .. template.SiteEnergyOverrides,
-                new SiteEnergyOverride(unknownSite, unknownParticle, new EnergyEv(1.0)),
-                new SiteEnergyOverride(template.SiteEnergyOverrides[0].SiteId, unknownParticle, new EnergyEv(2.0)),
+                .. template.SiteEnergies,
+                new SiteEnergyValue(unknownSite, unknownParticle, new EnergyEv(1.0)),
+                new SiteEnergyValue(forbidden.SiteId, forbidden.ParticleId, new EnergyEv(2.0)),
             ],
         };
 
@@ -82,95 +95,133 @@ public sealed class ParameterizationSiteEnergyTests
 
         Assert.True(result.IsSuccess);
         Assert.NotNull(result.Model);
-        Assert.Equal(2, result.Diagnostics.Count(
-            item => item.Code == ParameterizationDiagnosticCodes.InvalidSiteEnergyTarget));
-        Assert.All(result.Diagnostics, item => Assert.Equal(DiagnosticSeverity.Warning, item.Severity));
-        Assert.Equal(baseline.Values.SiteEnergies.AsEnumerable(), result.Model!.Values.SiteEnergies.AsEnumerable());
+        Assert.Equal(
+            2,
+            result.Diagnostics.Count(
+                item => item.Code == ParameterizationDiagnosticCodes.InvalidSiteEnergyTarget));
+        Assert.All(
+            result.Diagnostics,
+            item => Assert.Equal(DiagnosticSeverity.Warning, item.Severity));
+        Assert.Equal(
+            baseline.Values.SiteEnergies.AsEnumerable(),
+            result.Model!.Values.SiteEnergies.AsEnumerable());
     }
 
     [Fact]
-    public async Task StaleAuthoredBackgroundEntryIsIgnoredWithPrm008()
+    public async Task SiteEntriesCountAsExplicitForPrm006ButNotRequiredSlots()
     {
         var (project, model) = await ParameterizationTestSupport.LoadAndCompileAsync(
             ParameterizationTestSupport.Ceria);
-        var baseline = new ParameterizationService().Apply(project, model).Model!;
-        var unknownSite = CellSiteId.Create(Guid.Parse("33333333-3333-7333-8333-333333333333"));
-        var unknownParticle = ParticleId.Create(Guid.Parse("44444444-4444-7444-8444-444444444444"));
-        var stale = project with
+        var template = ParameterizationTestSupport.CreateTemplate(project, model) with
         {
-            Model = project.Model with
-            {
-                SiteEnergies =
-                [
-                    .. project.Model.SiteEnergies,
-                    new SiteEnergySet(
-                        unknownSite,
-                        [new SiteEnergyEntry(unknownParticle, new EnergyEv(3.0))]),
-                ],
-            },
+            SiteEnergies =
+            [
+                new SiteEnergyValue(
+                    CellSiteId.Create(CeriaSiteGuid),
+                    ParticleId.Create(CeriaOxygenGuid),
+                    new EnergyEv(-0.5)),
+            ],
         };
+        var summary = ParameterizationFactory.Describe(project, model, template);
+        var diagnostics = new ParameterizationService().Validate(project, model, template);
 
-        var result = new ParameterizationService().Apply(stale, model);
-
-        Assert.True(result.IsSuccess);
-        Assert.NotNull(result.Model);
-        var diagnostic = Assert.Single(result.Diagnostics);
-        Assert.Equal(ParameterizationDiagnosticCodes.InvalidSiteEnergyTarget, diagnostic.Code);
-        Assert.Equal(DiagnosticSeverity.Warning, diagnostic.Severity);
-        Assert.Equal(baseline.Values.SiteEnergies.AsEnumerable(), result.Model!.Values.SiteEnergies.AsEnumerable());
+        Assert.True(summary.HasExplicitValues);
+        Assert.Equal(1, summary.SiteEnergyCount);
+        Assert.Equal(
+            summary.PairSlotCount + summary.GroupSlotCount + summary.KineticRuleSlotCount,
+            summary.RequiredSlotCount);
+        Assert.DoesNotContain(
+            diagnostics,
+            item => item.Code == ParameterizationDiagnosticCodes.NoExplicitValues);
+        if (summary.UnsetValueCount > 0)
+        {
+            Assert.Contains(
+                diagnostics,
+                item => item.Code == ParameterizationDiagnosticCodes.RequiredValuesUnset);
+        }
     }
 
     [Fact]
-    public async Task ChangingOnlyTheAuthoredBackgroundChangesTheParameterizationSignature()
+    public async Task TemplateSiteEnergyEditChangesParameterizationNotModelSignature()
+    {
+        var (project, model) = await ParameterizationTestSupport.LoadAndCompileAsync(
+            ParameterizationTestSupport.CeriaParameters);
+        var template = Assert.Single(project.Parameterizations);
+        var baseline = new ParameterizationService().Apply(project, model, template).Model!;
+        var siteId = CellSiteId.Create(CeriaSiteGuid);
+        var oxygen = ParticleId.Create(CeriaOxygenGuid);
+        var edit = ParameterizationTemplateEditor.SetSiteEnergy(
+            template,
+            siteId,
+            oxygen,
+            new EnergyEv(0.15));
+        Assert.Empty(edit.Diagnostics);
+        var changed = new ParameterizationService().Apply(project, model, edit.Template).Model!;
+
+        Assert.NotEqual(baseline.Signature, changed.Signature);
+        Assert.Equal(baseline.ModelSignature, changed.ModelSignature);
+        Assert.Equal(model.ModelSignature, changed.ModelSignature);
+    }
+
+    [Fact]
+    public async Task CeriaTemplateSiteEnergiesReproduceTheLegacyDenseBackgroundAndSignature()
     {
         var (project, model) = await ParameterizationTestSupport.LoadAndCompileAsync(
             ParameterizationTestSupport.Ceria);
-        var service = new ParameterizationService();
-        var baseline = service.Apply(project, model).Model!;
-        var set = Assert.Single(project.Model.SiteEnergies);
-        var entry = set.Entries[0];
-        var changed = project with
+        var template = Assert.Single(project.Parameterizations);
+        var applied = new ParameterizationService().Apply(project, model, template).Model!;
+        var site = model.Structure.Sites.Single(candidate => candidate.Id == CellSiteId.Create(CeriaSiteGuid));
+        var oxygen = model.Particles.IndexById[ParticleId.Create(CeriaOxygenGuid)];
+        foreach (var position in model.Structure.Positions)
         {
-            Model = project.Model with
-            {
-                SiteEnergies =
-                [
-                    new SiteEnergySet(
-                        set.SiteId,
-                        [new SiteEnergyEntry(entry.ParticleId, new EnergyEv(-0.25))]),
-                ],
-            },
-        };
+            var expected = site.PositionIndices.Contains(position.P) ? -0.5 : 0.0;
+            Assert.Equal(expected, SiteEnergy(applied, model, position.P, oxygen));
+        }
 
-        var result = service.Apply(changed, model);
-
-        Assert.True(result.IsSuccess);
-        Assert.NotEqual(baseline.Signature, result.Model!.Signature);
-        Assert.Equal(baseline.ModelSignature, result.Model.ModelSignature);
+        var entryCount = template.SiteEnergies.Length;
+        Assert.Equal(2, entryCount);
+        Assert.Equal(-0.5, template.SiteEnergies.Single(
+            entry => entry.ParticleId == ParticleId.Create(CeriaOxygenGuid)).Energy.Value);
+        Assert.Equal(0.0, template.SiteEnergies.Single(
+            entry => entry.ParticleId == ParticleId.Create(Guid.Parse("018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f02"))).Energy.Value);
     }
 
-    private static void AssertAuthoredBackground(
-        ParameterizedModel applied,
-        Mocassin.Core.Project.Project project,
+    private static (CellSiteId SiteId, ParticleId ParticleId) FindForbiddenTarget(
         Mocassin.Compilation.Compiler.CompiledModel model)
+    {
+        foreach (var site in model.Structure.Sites)
+        {
+            var mask = ParameterizationTestSupport.SiteMask(model, site.Index);
+            for (var particle = 1; particle < model.Particles.Count; particle++)
+            {
+                if ((mask & (1UL << particle)) == 0)
+                {
+                    return (site.Id, model.Particles.Particles[particle].Id);
+                }
+            }
+        }
+
+        throw new InvalidOperationException("The model has no forbidden site/particle combination.");
+    }
+
+    private static void AssertSiteEnergiesMatchTemplate(
+        ParameterizedModel applied,
+        Mocassin.Compilation.Compiler.CompiledModel model,
+        ParameterizationTemplate template)
     {
         foreach (var position in model.Structure.Positions)
         {
             Assert.Equal(0.0, applied.Values.SiteEnergies[position.P * model.Particles.Count]);
         }
 
-        foreach (var set in project.Model.SiteEnergies)
+        foreach (var entry in template.SiteEnergies)
         {
-            var site = model.Structure.Sites.Single(candidate => candidate.Id == set.SiteId);
-            var owned = site.PositionIndices.ToHashSet();
-            foreach (var entry in set.Entries)
+            var site = model.Structure.Sites.Single(candidate => candidate.Id == entry.SiteId);
+            var particle = model.Particles.IndexById[entry.ParticleId];
+            foreach (var position in model.Structure.Positions)
             {
-                var particle = model.Particles.IndexById[entry.ParticleId];
-                foreach (var position in model.Structure.Positions)
-                {
-                    var expected = owned.Contains(position.P) ? entry.Energy.Value : 0.0;
-                    Assert.Equal(expected, SiteEnergy(applied, model, position.P, particle));
-                }
+                var expected = site.PositionIndices.Contains(position.P) ? entry.Energy.Value : 0.0;
+                Assert.Equal(expected, SiteEnergy(applied, model, position.P, particle));
             }
         }
     }

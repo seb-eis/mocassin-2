@@ -287,7 +287,7 @@ public sealed class ParameterizationRebaseTests
         Assert.All(rebase.Template.UnstablePairSets, static set => Assert.Empty(set.Entries));
         Assert.All(rebase.Template.GroupSets, static set => Assert.Empty(set.Entries));
         Assert.All(rebase.Template.TransitionRuleSets, static set => Assert.Empty(set.Rules));
-        Assert.Empty(rebase.Template.SiteEnergyOverrides);
+        Assert.Empty(rebase.Template.SiteEnergies);
         Assert.Equal(
             changedModel.Energy.PairTableCount,
             rebase.Template.StablePairSets.Length + rebase.Template.UnstablePairSets.Length);
@@ -364,5 +364,5 @@ public sealed class ParameterizationRebaseTests
         template.UnstablePairSets.Sum(static set => set.Entries.Length) +
         template.GroupSets.Sum(static set => set.Entries.Length) +
         template.TransitionRuleSets.Sum(static set => set.Rules.Length) +
-        template.SiteEnergyOverrides.Length;
+        template.SiteEnergies.Length;
 }
