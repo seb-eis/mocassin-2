@@ -56,14 +56,15 @@ public sealed class SiteEnergyRefreshTests
         entry.Session.EditCoordinator.NotifySaved();
         Assert.Equal(0, contentEvents);
 
+        var template = Assert.Single(entry.Project.Parameterizations);
         var replacement = entry.Project with
         {
-            Model = entry.Project.Model with { SiteEnergies = [] },
+            Parameterizations = [template with { SiteEnergies = [] }],
         };
         entry.Session.Document = new ProjectDocument(replacement);
         entry.Session.EditCoordinator.ReplaceDocument(entry.Session.Document, canEdit: true);
         Assert.True(contentEvents > 0);
-        Assert.Empty(editor.Session.Project.Model.SiteEnergies);
+        Assert.Empty(Assert.Single(editor.Session.Project.Parameterizations).SiteEnergies);
     }
 
     [Fact]
@@ -99,7 +100,7 @@ public sealed class SiteEnergyRefreshTests
         var storage = new FakeStorageService
         {
             OpenPath = "in.csv",
-            Files = { ["in.csv"] = SiteEnergyCsv.Format(entry.Project) },
+            Files = { ["in.csv"] = SiteEnergyCsv.Format(entry.Project, Assert.Single(entry.Project.Parameterizations)) },
         };
         using var editor = new EnergySiteEnergiesEditorViewModel(
             entry.Session,
@@ -124,7 +125,7 @@ public sealed class SiteEnergyRefreshTests
         var storage = new FakeStorageService
         {
             OpenPath = "in.csv",
-            Files = { ["in.csv"] = SiteEnergyCsv.Format(entry.Project) },
+            Files = { ["in.csv"] = SiteEnergyCsv.Format(entry.Project, Assert.Single(entry.Project.Parameterizations)) },
         };
         using var editor = new EnergySiteEnergiesEditorViewModel(
             entry.Session,

@@ -33,30 +33,34 @@ public sealed class SiteEnergyEditorAcceptanceTests
 
         editor.Matrix.SelectSite(oSite.Id.Value, oxygen, focus: false);
         editor.Matrix.ClearRowCommand.Execute(null);
-        Assert.Null(entry.Project.FindSiteEnergies(oSite.Id));
+        Assert.DoesNotContain(
+            Assert.Single(entry.Project.Parameterizations).SiteEnergies,
+            item => item.SiteId == oSite.Id);
         Assert.Equal(startUndo + 1, entry.Session.Document.UndoStack.Length);
 
         editor.Matrix.SelectSite(oSite.Id.Value, oxygen, focus: false);
         Assert.True(editor.Matrix.Commit(editor.Matrix.Matrix.ActiveCell, "-0.5").IsSuccess);
         Assert.Equal(startUndo + 2, entry.Session.Document.UndoStack.Length);
-        var set = Assert.Single(entry.Project.Model.SiteEnergies);
-        Assert.Equal(oSite.Id, set.SiteId);
-        Assert.Equal(oxygen, Assert.Single(set.Entries).ParticleId);
+        var template = Assert.Single(entry.Project.Parameterizations);
+        var entryValue = Assert.Single(template.SiteEnergies);
+        Assert.Equal(oSite.Id, entryValue.SiteId);
+        Assert.Equal(oxygen, entryValue.ParticleId);
+        Assert.Equal(-0.5, entryValue.Energy.Value);
 
         editor.Matrix.SelectSite(oSite.Id.Value, oxygen, focus: false);
         editor.Matrix.ClearColumnCommand.Execute(null);
         Assert.Equal(startUndo + 3, entry.Session.Document.UndoStack.Length);
         Assert.True(entry.Session.EditCoordinator.Undo());
-        Assert.Equal(-0.5, SiteEnergyTable.Value(entry.Project, oSite.Id, oxygen), 10);
+        Assert.Equal(-0.5, SiteEnergyTable.Value(Assert.Single(entry.Project.Parameterizations), oSite.Id, oxygen), 10);
 
         clipboard.Text = "0.25\t0\n0\t0";
         editor.Matrix.SelectSite(oSite.Id.Value, oxygen, focus: false);
         await editor.Matrix.PasteCommand.ExecuteAsync(null);
         Assert.Equal(startUndo + 3, entry.Session.Document.UndoStack.Length);
-        Assert.Equal(0.25, SiteEnergyTable.Value(entry.Project, oSite.Id, oxygen), 10);
-        Assert.Equal(0d, SiteEnergyTable.Value(entry.Project, transition.Id, vacancy), 10);
+        Assert.Equal(0.25, SiteEnergyTable.Value(Assert.Single(entry.Project.Parameterizations), oSite.Id, oxygen), 10);
+        Assert.Equal(0d, SiteEnergyTable.Value(Assert.Single(entry.Project.Parameterizations), transition.Id, vacancy), 10);
 
-        var csv = SiteEnergyCsv.Format(entry.Project).Replace(
+        var csv = SiteEnergyCsv.Format(entry.Project, Assert.Single(entry.Project.Parameterizations)).Replace(
             $"{transition.Id.Value:D},O transition,,0,0",
             $"{transition.Id.Value:D},O transition,,0.3,0",
             StringComparison.Ordinal);
@@ -66,19 +70,22 @@ public sealed class SiteEnergyEditorAcceptanceTests
         Assert.NotNull(editor.Matrix.PendingImport);
         editor.Matrix.ApplyImportCommand.Execute(null);
         Assert.Equal(startUndo + 4, entry.Session.Document.UndoStack.Length);
-        Assert.Equal(0.3, SiteEnergyTable.Value(entry.Project, transition.Id, oxygen), 10);
+        Assert.Equal(0.3, SiteEnergyTable.Value(Assert.Single(entry.Project.Parameterizations), transition.Id, oxygen), 10);
 
         Assert.True(entry.Session.EditCoordinator.Undo());
-        Assert.Equal(0d, SiteEnergyTable.Value(entry.Project, transition.Id, oxygen), 10);
+        Assert.Equal(0d, SiteEnergyTable.Value(Assert.Single(entry.Project.Parameterizations), transition.Id, oxygen), 10);
         Assert.True(entry.Session.EditCoordinator.Redo());
-        Assert.Equal(0.3, SiteEnergyTable.Value(entry.Project, transition.Id, oxygen), 10);
+        Assert.Equal(0.3, SiteEnergyTable.Value(Assert.Single(entry.Project.Parameterizations), transition.Id, oxygen), 10);
 
-        Assert.Empty(SiteEnergyTable.InvalidEntries(entry.Project));
+        var currentTemplate = Assert.Single(entry.Project.Parameterizations);
+        Assert.Empty(SiteEnergyTable.InvalidEntries(entry.Project, currentTemplate));
         Assert.DoesNotContain(
             entry.Session.ValidationCoordinator.Diagnostics,
             diagnostic => diagnostic.Code is EnergyDiagnosticCodes.SiteEnergyOutOfRange
                 or EnergyDiagnosticCodes.InvalidSiteEnergy
-                or EnergyDiagnosticCodes.ForbiddenSiteEnergy);
+                or EnergyDiagnosticCodes.ForbiddenSiteEnergy
+                or Mocassin.Core.Diagnostics.ParameterizationDiagnosticCodes.InvalidEnergy
+                or Mocassin.Core.Diagnostics.ParameterizationDiagnosticCodes.InvalidSiteEnergyTarget);
 
         while (entry.Session.EditCoordinator.CanUndo)
         {
@@ -86,7 +93,7 @@ public sealed class SiteEnergyEditorAcceptanceTests
         }
 
         Assert.False(entry.Session.Document.IsDirty);
-        Assert.Equal(-0.5, SiteEnergyTable.Value(entry.Project, oSite.Id, oxygen), 10);
+        Assert.Equal(-0.5, SiteEnergyTable.Value(Assert.Single(entry.Project.Parameterizations), oSite.Id, oxygen), 10);
 
         var expected = await ProjectFixtures.LoadCeriaAsync();
         foreach (var site in expected.Project.Structure.Sites)
@@ -94,8 +101,8 @@ public sealed class SiteEnergyEditorAcceptanceTests
             foreach (var particle in SiteEnergyTable.UsedParticles(expected.Project))
             {
                 Assert.Equal(
-                    SiteEnergyTable.Value(expected.Project, site.Id, particle),
-                    SiteEnergyTable.Value(entry.Project, site.Id, particle),
+                    SiteEnergyTable.Value(Assert.Single(expected.Project.Parameterizations), site.Id, particle),
+                    SiteEnergyTable.Value(Assert.Single(entry.Project.Parameterizations), site.Id, particle),
                     10);
             }
         }

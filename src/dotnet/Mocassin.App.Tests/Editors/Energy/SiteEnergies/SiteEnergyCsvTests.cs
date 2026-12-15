@@ -22,7 +22,8 @@ public sealed class SiteEnergyCsvTests
     public async Task CeriaRoundTripsWithTheExactHeader()
     {
         var entry = await ProjectFixtures.LoadCeriaAsync();
-        var text = SiteEnergyCsv.Format(entry.Project);
+        var template = Assert.Single(entry.Project.Parameterizations);
+        var text = SiteEnergyCsv.Format(entry.Project, template);
         var lines = text.Split('\n', StringSplitOptions.RemoveEmptyEntries);
 
         Assert.Equal("siteId,siteName,Ce4+,O2-,Vacancy", lines[0]);
@@ -55,7 +56,8 @@ public sealed class SiteEnergyCsvTests
             },
         };
 
-        var text = SiteEnergyCsv.Format(project);
+        var template = Assert.Single(project.Parameterizations);
+        var text = SiteEnergyCsv.Format(project, template);
         Assert.StartsWith("siteId,siteName,", text, StringComparison.Ordinal);
         Assert.Contains("siteId,siteName", text, StringComparison.Ordinal);
 
@@ -81,7 +83,8 @@ public sealed class SiteEnergyCsvTests
             },
         };
 
-        var text = SiteEnergyCsv.Format(project);
+        var template = Assert.Single(project.Parameterizations);
+        var text = SiteEnergyCsv.Format(project, template);
         Assert.DoesNotContain("∅", text, StringComparison.Ordinal);
         Assert.Contains("O2-", text.Split('\n')[0], StringComparison.Ordinal);
         Assert.Contains("O transition", text, StringComparison.Ordinal);
@@ -93,7 +96,8 @@ public sealed class SiteEnergyCsvTests
     public async Task MissingOrDuplicateSitesColumnsAndRowsFail()
     {
         var entry = await ProjectFixtures.LoadCeriaAsync();
-        var text = SiteEnergyCsv.Format(entry.Project);
+        var template = Assert.Single(entry.Project.Parameterizations);
+        var text = SiteEnergyCsv.Format(entry.Project, template);
         var lines = text.Split('\n', StringSplitOptions.RemoveEmptyEntries).ToList();
 
         var missingColumn = string.Join('\n', [string.Join(',', lines[0].Split(',').Take(4)), .. lines.Skip(1)]);
@@ -128,7 +132,8 @@ public sealed class SiteEnergyCsvTests
                 },
             },
         };
-        var text = SiteEnergyCsv.Format(project);
+        var template = Assert.Single(project.Parameterizations);
+        var text = SiteEnergyCsv.Format(project, template);
         Assert.Contains("\"O, \"\"quoted\"\"\"", text, StringComparison.Ordinal);
 
         var previous = CultureInfo.CurrentCulture;
@@ -151,7 +156,8 @@ public sealed class SiteEnergyCsvTests
     public async Task NonNumericRangeAndForbiddenCellsFailAllOrNothing()
     {
         var entry = await ProjectFixtures.LoadCeriaAsync();
-        var text = SiteEnergyCsv.Format(entry.Project);
+        var template = Assert.Single(entry.Project.Parameterizations);
+        var text = SiteEnergyCsv.Format(entry.Project, template);
         var lines = text.Split('\n', StringSplitOptions.RemoveEmptyEntries).ToList();
         var oxygenLine = lines.FindIndex(line => line.Contains(",O,", StringComparison.Ordinal));
         var fields = lines[oxygenLine].Split(',');
@@ -178,7 +184,7 @@ public sealed class SiteEnergyCsvTests
         {
             OpenPath = "in.csv",
             SavePath = "out.csv",
-            Files = { ["in.csv"] = SiteEnergyCsv.Format(entry.Project) },
+            Files = { ["in.csv"] = SiteEnergyCsv.Format(entry.Project, Assert.Single(entry.Project.Parameterizations)) },
         };
         using var editor = new EnergySiteEnergiesEditorViewModel(
             entry.Session,
