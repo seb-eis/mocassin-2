@@ -1,7 +1,8 @@
 # Design — `change/ui-b-editor` (UI Package B: editor usability and cleanup)
 
 - **Static slug:** `ui-b-editor`
-- **Branch:** `change/ui-b-editor`, based on `main` `a7d7be3664668a46d3a757ad04a2f2ff4dba3794`
+- **Branch:** `change/ui-b-editor`, based on `main` `a7d7be3664668a46d3a757ad04a2f2ff4dba3794` and re-frozen after merging
+  current `main` `9e8df6d1c34dab9393543aa11d934f5e93157e44` (Packages A and C and Track D)
 - **Extras:** `design-review`
 - **Scope:** one reviewable change covering the Package B editor-usability items from the UI audit. No model,
   compiler, format, public-API, diagnostic-contract, or dependency change; the UI development contracts are
@@ -295,7 +296,10 @@ combo remains present and enabled, and selecting an option still reaches the sam
   editable at all three widths.
 - The read-only application table keeps its columns and automation names; because its fixed columns can exceed
   the right column at the recorded centre width, it is wrapped in a non-focusable horizontal `ScrollViewer`
-  with the standard `scroll-gutter-bottom` so no value is clipped at 900×600 or 1200×800. The auxiliary card's
+  with the standard `scroll-gutter-bottom` so no value is clipped at 900×600 or 1200×800. The doping sequence
+  header row and the job-count result groups are the other right-column non-wrapping horizontal rows: they wrap
+  or trim within the right column at narrow widths (no horizontal clipping) and are included in the narrow-width
+  no-clip/reachability evidence. The auxiliary card's
   vertical `scroll-gutter-right` wrapper, row minima, splitter, and all existing automation names/read-only
   behaviours stay.
 - **Tests (real-width evidence):** a headless parameterized layout test runs the doping document at explicit
@@ -303,12 +307,15 @@ combo remains present and enabled, and selecting an option still reaches the sam
   1200×800 (measured ~684 px editor), 900×600 (~510 px editor), and 1400×900 (~792 px editor). At every width it
   asserts: the named controls column is left of the named results column and they overlap vertically; every
   left-column interactive control's realized bounds lie inside the left column (within 1 px) and left of the right
-  column's left edge; controls are effectively visible and enabled and their realized widths/heights are positive
-  (supercell fields non-trivial width, fraction/template fields near full column width); the named automation
-  names survive; and the applications table's horizontal scroll surface/gutter keeps its content reachable.
-  Typing into the fraction and supercell fields in the narrowest (510) layout still updates the view-model text,
-  proving editability. `DopingAccessibilityTests` continues to name-check every interactive control and text
-  alternative.
+  column's left edge; editable inputs/selectors are effectively visible and enabled and their realized
+  widths/heights are positive (supercell fields non-trivial width, fraction/template fields near full column
+  width), while command buttons' enabled state matches their command `CanExecute` (in the initial un-compiled
+  state `Compile to preview` is enabled and `Preview`/`Cancel` are disabled by design; a compiled state enables
+  Preview); the named automation names survive; the applications table's horizontal scroll surface/gutter keeps
+  its content reachable; and the right-column sequence header and job-count result groups do not clip at the
+  narrow widths. Typing into the fraction and supercell fields in the narrowest (510) layout still updates the
+  view-model text, proving editability. `DopingAccessibilityTests` continues to name-check every interactive
+  control and text alternative.
 
 **Horizontal splitter gap (`ModelEditorDocumentView.axaml`/`.cs`):**
 
@@ -386,7 +393,7 @@ commands are used during iteration and `./tools/verify.sh all --require` runs on
 | MMC notice removal | `MetropolisTransitionEditorTests` updated | Rendered view has no legal-same-site notice; same-site selection has no error/warning and applies; red before: notice present/properties exist. |
 | State-change Derived facts | `StateChangeEditorTests` + view test updated | Empty derived facts display `none`; non-empty facts unchanged; raw `Badges` semantics preserved; red before: blank list. |
 | Doping compensation default | `DopingEditorTests` updated + fallback case in `DopingEditorGuardTests` | Compatible-pair Add sets compensation true and compatible dependent, one undo, detail checked; one-exchange project falls back to valid uncompensated Add; red before: unchecked/always false. |
-| Doping preview layout | `DopingLayoutTests`, `DopingAccessibilityTests` updated/new parameterized layout test | At editor widths 684/510/1400 (direct) and real shell 1200×800/900×600/1400×900: controls column left of results, vertically overlapping; every left interactive control contained in left column, left of right column, visible/enabled with positive usable width; typing fraction/supercell text works at 510; sequence/results right; job-count selector left; applications table horizontally scrollable with gutter; names/text alternatives preserved; red before: single stacked column with fixed-width controls overflowing. |
+| Doping preview layout | `DopingLayoutTests`, `DopingAccessibilityTests` updated/new parameterized layout test | At editor widths 684/510/1400 (direct) and real shell 1200×800/900×600/1400×900: controls column left of results, vertically overlapping; every left interactive control contained in left column, left of right column, visible with positive usable width; inputs/selectors enabled and command buttons matching `CanExecute` (Preview/Cancel disabled before compile); typing fraction/supercell text works at 510; sequence/results right; job-count selector left; applications table horizontally scrollable with gutter; right-column sequence/job-count rows non-clipping; names/text alternatives preserved; red before: single stacked column with fixed-width controls overflowing. |
 | Doping splitter gap | `DopingLayoutTests` updated | Master/aux auxiliary realized gap is 5 px (≤6), top-stack gap remains 4 px; existing rows/minima/drag/keyboard/scroll assertions pass; red before: 13 px gap. |
 | Validation console balance | `ValidationSurfaceRenderTests` or new `ProblemsLayoutTests` | Header/row cell left and width equal within 1 px at 1280 and 900×600 (including matching content insets/gutter); Message and Path share flexible width; path > 150 at 1280; row content outside scrollbar; red before: fixed 150 path and 12/4/20 px inset mismatch. |
 | Unstable radial-shell heading | Existing unstable energy layout/render test (updated/new bounds assertion) | Heading bounds top precede ring diagram top and align with the diagram card; red before: heading sits beside the diagram. |
@@ -461,8 +468,9 @@ Normative pages (always-code; builder path, completion review):
   Add/Remove/Duplicate action row and extended Tab order; remove Use-site/same-site-explanation wording; keep
   splitter minima/keyboard rules and add the horizontal gap rule.
 - `dev/docs/development/ui-visual-contract.md` — update §7.9 from the fixed Add footer to the action row under
-  the list; remove the MMC same-site success card claim; describe the two-column preview and the splitter gap;
-  leave Package C's colour/typography rules untouched.
+  the list; explicitly remove the "bulk action bar"/"action bar" references from the §7.9 card enumeration and
+  `RegionHeaderPadding` sentence (the action bar is deleted); remove the MMC same-site success card claim;
+  describe the two-column preview and the splitter gap; leave Package C's colour/typography rules untouched.
 
 User-facing docs:
 
