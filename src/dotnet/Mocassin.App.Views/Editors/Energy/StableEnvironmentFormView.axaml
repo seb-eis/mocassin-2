@@ -8,16 +8,16 @@
              x:DataType="vm:StableEnvironmentFormViewModel">
   <ScrollViewer x:Name="formScroll" Classes="scroll-gutter-right" Background="Transparent">
     <StackPanel Spacing="10">
-      <TextBlock Text="Stable environment" FontWeight="SemiBold" FontSize="{DynamicResource Mocassin.TitleFontSize}" />
+      <TextBlock Text="Stable environment" Classes="heading" TextWrapping="Wrap" />
 
       <Grid ColumnDefinitions="120,160,*" RowDefinitions="Auto,Auto" RowSpacing="4" ColumnSpacing="8">
-        <TextBlock Text="Cutoff (Å)" VerticalAlignment="Center" />
+        <TextBlock Text="Cutoff (Å)" VerticalAlignment="Center" TextWrapping="Wrap" />
         <TextBox Grid.Column="1" x:Name="cutoff"
                  Text="{Binding CutoffText, Mode=TwoWay}"
                  IsEnabled="{Binding CanEditForm}"
                  automation:AutomationProperties.Name="Stable-environment cutoff" />
         <TextBlock Grid.Column="2" Text="Maximum stable–stable pair distance."
-                   Classes="caption" VerticalAlignment="Center" />
+                   Classes="caption" VerticalAlignment="Center" TextWrapping="Wrap" />
         <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2"
                    Text="{Binding CutoffError}"
                    IsVisible="{Binding HasCutoffError}"
@@ -26,15 +26,15 @@
                    automation:AutomationProperties.Name="Stable-environment cutoff error" />
       </Grid>
 
-      <TextBlock Text="Filters" FontWeight="SemiBold" />
+      <TextBlock Text="Filters" FontWeight="SemiBold" TextWrapping="Wrap" />
       <local:EnergyFilterTableView x:Name="filterSection" DataContext="{Binding Filters}" />
       <TextBlock Text="Disabled filters stay in this form for comparison but are not saved."
                  Classes="caption" TextWrapping="Wrap" />
 
       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-        <TextBlock Text="Radial shell" FontWeight="SemiBold" VerticalAlignment="Center" />
+        <TextBlock Text="Radial shell" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" />
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
-          <TextBlock Text="Centre" VerticalAlignment="Center" />
+          <TextBlock Text="Centre" VerticalAlignment="Center" TextWrapping="Wrap" />
           <ComboBox Width="180"
                     ItemsSource="{Binding DiagramSites}"
                     SelectedItem="{Binding SelectedDiagramSite, Mode=TwoWay}"
@@ -70,17 +70,17 @@
               CornerRadius="{DynamicResource Mocassin.RadiusCard}"
               Padding="10">
         <StackPanel Spacing="4">
-          <TextBlock Text="Stable live totals" FontWeight="SemiBold" />
+          <TextBlock Text="Stable live totals" FontWeight="SemiBold" TextWrapping="Wrap" />
           <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="2">
-            <TextBlock Text="Stable P1 positions" />
+            <TextBlock Text="Stable P1 positions" TextWrapping="Wrap" />
             <TextBlock Grid.Column="1" Text="{Binding Summary.StableP1Positions}" />
-            <TextBlock Grid.Row="1" Text="Pair images" />
+            <TextBlock Grid.Row="1" Text="Pair images" TextWrapping="Wrap" />
             <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Summary.PairImages}" />
-            <TextBlock Grid.Row="2" Text="Pair geometries" />
+            <TextBlock Grid.Row="2" Text="Pair geometries" TextWrapping="Wrap" />
             <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Summary.PairGeometries}" />
-            <TextBlock Grid.Row="3" Text="Unique pair tables" />
+            <TextBlock Grid.Row="3" Text="Unique pair tables" TextWrapping="Wrap" />
             <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding Summary.UniquePairTables}" />
-            <TextBlock Grid.Row="4" Text="Estimated memory" />
+            <TextBlock Grid.Row="4" Text="Estimated memory" TextWrapping="Wrap" />
             <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding Summary.MemoryText}" />
           </Grid>
           <TextBlock Text="{Binding Summary.DiagnosticsText}"
@@ -96,7 +96,7 @@
               CornerRadius="{DynamicResource Mocassin.RadiusCard}"
               Padding="10">
         <StackPanel Spacing="4">
-          <TextBlock Text="Advisory cost preview" FontWeight="SemiBold" />
+          <TextBlock Text="Advisory cost preview" FontWeight="SemiBold" TextWrapping="Wrap" />
           <TextBlock Text="{Binding CostPreview.AvailabilityText}" Classes="caption" />
           <TextBlock Text="Preview unavailable; fix the environment diagnostics to see the advisory counts."
                      IsVisible="{Binding !CostPreview.IsAvailable}"
@@ -104,21 +104,21 @@
                      Foreground="{DynamicResource Mocassin.WarningForeground}" />
           <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="2"
                 IsVisible="{Binding CostPreview.IsAvailable}">
-            <TextBlock Text="Stable P1 positions" />
+            <TextBlock Text="Stable P1 positions" TextWrapping="Wrap" />
             <TextBlock Grid.Column="1" Text="{Binding CostPreview.StableP1Positions}" />
-            <TextBlock Grid.Row="1" Text="Pair images (all environments)" />
+            <TextBlock Grid.Row="1" Text="Pair images (all environments)" TextWrapping="Wrap" />
             <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding CostPreview.PairImages}" />
-            <TextBlock Grid.Row="2" Text="Pair geometries" />
+            <TextBlock Grid.Row="2" Text="Pair geometries" TextWrapping="Wrap" />
             <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding CostPreview.PairGeometries}" />
-            <TextBlock Grid.Row="3" Text="Unique pair tables" />
+            <TextBlock Grid.Row="3" Text="Unique pair tables" TextWrapping="Wrap" />
             <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding CostPreview.UniquePairTables}" />
-            <TextBlock Grid.Row="4" Text="Clusters / unique permutations" />
+            <TextBlock Grid.Row="4" Text="Clusters / unique permutations" TextWrapping="Wrap" />
             <TextBlock Grid.Row="4" Grid.Column="1">
               <Run Text="{Binding CostPreview.Clusters}" />
               <Run Text=" / " />
               <Run Text="{Binding CostPreview.UniquePermutations}" />
             </TextBlock>
-            <TextBlock Grid.Row="5" Text="Estimated memory" />
+            <TextBlock Grid.Row="5" Text="Estimated memory" TextWrapping="Wrap" />
             <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding CostPreview.MemoryText}" />
           </Grid>
           <TextBlock Text="{Binding CostPreview.EstimatedRulesText}" Classes="caption" />
@@ -148,7 +148,7 @@
                 automation:AutomationProperties.Name="Apply stable environment" />
         <Button Content="Revert" Command="{Binding RevertCommand}"
                 automation:AutomationProperties.Name="Revert stable environment" />
-        <TextBlock Text="Apply commits one undo entry." Classes="caption" VerticalAlignment="Center" />
+        <TextBlock Text="Apply commits one undo entry." Classes="caption" VerticalAlignment="Center" TextWrapping="Wrap" />
       </StackPanel>
     </StackPanel>
   </ScrollViewer>

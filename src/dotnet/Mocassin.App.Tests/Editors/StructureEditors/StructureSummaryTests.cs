@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: MIT
 
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Media;
+using Avalonia.VisualTree;
 using Mocassin.App.Tests.TestSupport;
+using Mocassin.App.ViewModels.Settings;
+using Mocassin.App.Views.Editors.Structure;
+using Mocassin.App.Views.Theming;
 using Mocassin.App.ViewModels.Editors.Structure;
 using Mocassin.Core.Model.Structure;
 using Mocassin.Symmetry.Structure;
@@ -55,6 +62,38 @@ public sealed class StructureSummaryTests
 
         Assert.False(summary.HasLargeP1Warning);
     }
+
+    [Fact]
+    public Task SummaryFactsSitInARoundedCardMatchingCellGeometry() =>
+        HeadlessSession.DispatchAsync(
+            async () =>
+            {
+                var entry = await ProjectFixtures.LoadCeriaAsync();
+                var previewService = new StructurePreviewService();
+                var validator = new StructureValidator();
+                using var summary = new StructureSummaryViewModel(entry.Session, previewService, validator);
+                new AvaloniaThemeApplier().Apply(new AppSettings { Theme = ThemeSelection.Light });
+                var view = new StructureSummaryView { DataContext = summary };
+                var window = new Window { Width = 500, Height = 700, Content = view };
+                window.Show();
+                HeadlessSession.Pump(window);
+                try
+                {
+                    var label = window.GetVisualDescendants().OfType<TextBlock>()
+                        .Single(text => text.Text == "Reference sites");
+                    var grid = Assert.IsType<Grid>(label.Parent);
+                    var border = Assert.IsType<Border>(grid.Parent);
+                    Assert.Equal(Color.Parse("#F3F3F3"), Assert.IsType<SolidColorBrush>(border.Background).Color);
+                    Assert.Equal(Color.Parse("#E0E0E0"), Assert.IsType<SolidColorBrush>(border.BorderBrush).Color);
+                    Assert.Equal(new Thickness(1), border.BorderThickness);
+                    Assert.Equal(new CornerRadius(6), border.CornerRadius);
+                    Assert.Equal(new Thickness(10), border.Padding);
+                }
+                finally
+                {
+                    window.Close();
+                }
+            });
 
     [Fact]
     public void TheSummaryDoesNotDependOnTheStatisticsService()

@@ -299,6 +299,14 @@ internal sealed partial class CellSiteDetailViewModel : ModelDetailViewModel
     public ObservableCollection<SiteProjectionPointViewModel> ProjectionPoints { get; } = [];
 
     /// <summary>
+    /// Gets the accessible help/summary text for the P1 projection.
+    /// </summary>
+    public string ProjectionHelpText => string.Create(
+        CultureInfo.InvariantCulture,
+        $"P1 projection on plane {SelectedPlane}: {ProjectionPoints.Count} point(s), "
+            + $"{ProjectionPoints.Count(static point => point.IsSelectedOrbit)} selected-orbit point(s).");
+
+    /// <summary>
     /// Gets the usage-index dependents of the selected site.
     /// </summary>
     public ImmutableArray<ModelUsageEntry> Dependents

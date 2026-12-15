@@ -9,6 +9,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Mocassin.App.ViewModels.Editors.Sites;
 using Mocassin.App.ViewModels.Editors.Transitions.Kmc;
+using Mocassin.App.Views.Theming;
 
 namespace Mocassin.App.Views.Editors.Transitions.Kmc;
 
@@ -30,6 +31,7 @@ internal sealed class KineticPathProjectionControl : Canvas
         AutomationProperties.SetName(this, "Path projection");
         DataContextChanged += (_, _) => AttachModel();
         AttachedToVisualTree += (_, _) => Rebuild();
+        ThemeResource.AttachRefresh(this, Rebuild);
     }
 
     private void AttachModel()
@@ -98,6 +100,5 @@ internal sealed class KineticPathProjectionControl : Canvas
         }
     }
 
-    private IBrush FindBrush(string key, IBrush fallback) =>
-        this.TryFindResource(key, out var value) && value is IBrush brush ? brush : fallback;
+    private IBrush FindBrush(string key, IBrush fallback) => ThemeResource.Brush(this, key, fallback);
 }

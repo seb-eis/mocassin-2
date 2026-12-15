@@ -9,12 +9,12 @@
              editors:NestedEditorScope.IsScope="True">
   <StackPanel Spacing="6">
     <Grid ColumnDefinitions="70,70,*,*,58,*" ColumnSpacing="4" Margin="0,0,20,0">
-      <TextBlock Text="Start" FontWeight="SemiBold" />
-      <TextBlock Grid.Column="1" Text="End" FontWeight="SemiBold" />
-      <TextBlock Grid.Column="2" Text="Site A" FontWeight="SemiBold" />
-      <TextBlock Grid.Column="3" Text="Site B" FontWeight="SemiBold" />
-      <TextBlock Grid.Column="4" Text="Enabled" FontWeight="SemiBold" />
-      <TextBlock Grid.Column="5" Text="Status" FontWeight="SemiBold" />
+      <TextBlock Text="Start" FontWeight="SemiBold" TextWrapping="Wrap" />
+      <TextBlock Grid.Column="1" Text="End" FontWeight="SemiBold" TextWrapping="Wrap" />
+      <TextBlock Grid.Column="2" Text="Site A" FontWeight="SemiBold" TextWrapping="Wrap" />
+      <TextBlock Grid.Column="3" Text="Site B" FontWeight="SemiBold" TextWrapping="Wrap" />
+      <TextBlock Grid.Column="4" Text="Enabled" FontWeight="SemiBold" TextWrapping="Wrap" />
+      <TextBlock Grid.Column="5" Text="Status" FontWeight="SemiBold" TextWrapping="Wrap" />
     </Grid>
 
     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
@@ -90,18 +90,18 @@
             IsVisible="{Binding SelectedRow, Converter={x:Static ObjectConverters.IsNotNull}}">
       <Grid ColumnDefinitions="70,120,120,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="6" ColumnSpacing="6"
             DataContext="{Binding SelectedRow}">
-        <TextBlock Text="Start (Å)" VerticalAlignment="Center" />
+        <TextBlock Text="Start (Å)" VerticalAlignment="Center" TextWrapping="Wrap" />
         <TextBox Grid.Column="1" x:Name="filterStartText" Text="{Binding StartText, Mode=TwoWay}"
                  IsEnabled="{Binding DataContext.CanMutate, RelativeSource={RelativeSource AncestorType=UserControl}}"
                  automation:AutomationProperties.Name="Filter start distance"
                  automation:AutomationProperties.HelpText="Minimum sampled pair distance in angstroms." />
-        <TextBlock Grid.Column="2" Text="End (Å)" VerticalAlignment="Center" />
+        <TextBlock Grid.Column="2" Text="End (Å)" VerticalAlignment="Center" TextWrapping="Wrap" />
         <TextBox Grid.Column="3" x:Name="filterEndText" Text="{Binding EndText, Mode=TwoWay}"
                  IsEnabled="{Binding DataContext.CanMutate, RelativeSource={RelativeSource AncestorType=UserControl}}"
                  automation:AutomationProperties.Name="Filter end distance"
                  automation:AutomationProperties.HelpText="Maximum sampled pair distance in angstroms." />
 
-        <TextBlock Grid.Row="1" Text="Site A" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="1" Text="Site A" VerticalAlignment="Center" TextWrapping="Wrap" />
         <ComboBox Grid.Row="1" Grid.Column="1" x:Name="filterSiteA"
                   ItemsSource="{Binding SiteAPicker.FilteredOptions}"
                   SelectedItem="{Binding SiteAPicker.Selected, Mode=TwoWay}"
@@ -112,7 +112,7 @@
             <DataTemplate><TextBlock Text="{Binding DisplayName}" /></DataTemplate>
           </ComboBox.ItemTemplate>
         </ComboBox>
-        <TextBlock Grid.Row="1" Grid.Column="2" Text="Site B" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="1" Grid.Column="2" Text="Site B" VerticalAlignment="Center" TextWrapping="Wrap" />
         <ComboBox Grid.Row="1" Grid.Column="3" x:Name="filterSiteB"
                   ItemsSource="{Binding SiteBPicker.FilteredOptions}"
                   SelectedItem="{Binding SiteBPicker.Selected, Mode=TwoWay}"

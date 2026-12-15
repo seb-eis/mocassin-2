@@ -8,10 +8,10 @@
              x:DataType="vm:StateChangeGroupDetailViewModel">
   <ScrollViewer Classes="scroll-gutter-right" Background="Transparent">
     <StackPanel Spacing="10">
-      <TextBlock Text="State-change group" FontWeight="SemiBold" FontSize="{DynamicResource Mocassin.TitleFontSize}" />
+      <TextBlock Text="State-change group" Classes="heading" TextWrapping="Wrap" />
 
       <Grid ColumnDefinitions="120,*" RowDefinitions="Auto,Auto" RowSpacing="8">
-        <TextBlock Text="Name" VerticalAlignment="Center" />
+        <TextBlock Text="Name" VerticalAlignment="Center" TextWrapping="Wrap" />
         <TextBox Grid.Column="1"
                  x:Name="name"
                  Text="{Binding Name, Mode=TwoWay}"
@@ -27,8 +27,8 @@
       </Grid>
 
       <Grid ColumnDefinitions="*,Auto,*" RowDefinitions="Auto,*" ColumnSpacing="8" RowSpacing="6">
-        <TextBlock Grid.Row="0" Grid.Column="0" Text="Project state changes" FontWeight="SemiBold" />
-        <TextBlock Grid.Row="0" Grid.Column="2" Text="Ordered members" FontWeight="SemiBold" />
+        <TextBlock Grid.Row="0" Grid.Column="0" Text="Project state changes" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <TextBlock Grid.Row="0" Grid.Column="2" Text="Ordered members" FontWeight="SemiBold" TextWrapping="Wrap" />
 
         <ListBox Grid.Row="1" Grid.Column="0"
                  x:Name="ProjectStateChanges"
@@ -109,7 +109,7 @@
               Padding="10"
               IsVisible="{Binding HasCascadeDependents}">
         <StackPanel Spacing="6">
-          <TextBlock Text="Delete with dependents" FontWeight="SemiBold" />
+          <TextBlock Text="Delete with dependents" FontWeight="SemiBold" TextWrapping="Wrap" />
           <TextBlock Text="{Binding CascadeSummary}" TextWrapping="Wrap" Classes="caption" />
           <ItemsControl ItemsSource="{Binding CascadeDependents}"
                         automation:AutomationProperties.Name="State-change-group cascade dependents">
