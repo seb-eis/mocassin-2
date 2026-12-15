@@ -18,9 +18,10 @@ provenance and legal boundary are in §12.
 3. **Density and contrast are overrides, not forks.** Compact density changes spacing and control height only.
    High contrast changes colour and border thickness only. Neither may change layout structure, labels, focus
    order, or behaviour.
-4. **No new control templates in this pass.** Fluent 12.1.6 remains the control implementation. The palette
-   overrides Fluent resource keys and the app style sheet sets control properties from app tokens. Custom
-   scrollbar, menu, tooltip, and context-menu templates are deferred.
+4. **Fluent templates remain the control implementation.** Fluent 12.1.6 remains the control implementation;
+   the palette overrides Fluent resource keys and the app style sheet sets control properties from app tokens.
+   The document tab strip overrides only the `TabControl` template to host its single-row horizontal strip and
+   overflow buttons (§7.4). No `TabItem`, scrollbar, menu, tooltip, or context-menu template is introduced.
 5. **The interaction contract is unchanged.** Tabs select with arrows/clicks, `Enter` on a tab strip is a no-op,
    the shell splitters keep their 6 px hit target and keyboard behaviour, the model-editor splitter uses its
    4 px editor rhythm, and overlays keep their layer/focus rules.
@@ -422,8 +423,9 @@ scrollbar edge.
   the node icon never pushes content under the vertical bar at large font scales.
 - No custom scrollbar template is introduced. A surface whose scrollbar cannot be kept clear with a gutter is a
   contract change and needs a recorded decision, not a local template.
-- The tab strip has no scroll viewer in the Fluent `TabControl` template today, so it is not a scroll surface;
-  tab-strip scrolling is a separate change.
+- The document tab strip's hidden horizontal scroll viewer (`HorizontalScrollBarVisibility="Hidden"`,
+  `VerticalScrollBarVisibility="Disabled"`) has no visible scrollbar, so it is not a visible scroll surface and
+  reserves no gutter; tab-strip scrolling is provided by the arrow buttons in §7.4.
 
 ### 5.2 Icon slots and glyphs
 
@@ -662,8 +664,21 @@ bound to `Icon` on the view model, collapsed while `Icon` is null, `IsHitTestVis
 stays collapsed because `ConsoleChannelViewModel.Icon` remains null, so console tabs stay text-only. The slot
 carries no accessible name and no text, so the visible header remains the tab's meaning and name.
 
-**Overflow.** Tabs never wrap to a second row. The Fluent `TabControl` template has no strip scroll viewer, so
-horizontal overflow is a known gap recorded in the maintenance record; it is not changed by this pass.
+**Overflow.** The document strip is a single horizontal row; tabs never wrap or stack. Its document-only
+`TabControl` template hosts the stock `ItemsPresenter` in a horizontal `StackPanel` inside a `ScrollViewer` with
+`HorizontalScrollBarVisibility="Hidden"` and `VerticalScrollBarVisibility="Disabled"`, clipped to the strip
+height, so overflow stays scrollable with no visible scrollbar and the header stays one tab row tall. The
+`TabItem` treatment (fills, selected pipe, focus adorner, close button, dirty marker, icon slot, context menu)
+is unchanged.
+
+A left arrow button pair (`←` / `→`, compact buttons) sits on the left of the strip and scrolls by one tab width,
+clamped at the ends. The pair is hidden when there is no horizontal overflow; when overflow exists, each button
+is enabled only while scrolling in that direction is possible and disabled at its end (left disabled at offset
+zero, right disabled at the maximum offset). Both buttons carry meaningful names and help text. Changing the
+active tab and opening a new tab scroll the selected tab into view. Drag reordering uses the horizontal scroll
+offset for insertion math, auto-scrolls near the left/right strip edges, and cancels when released outside the
+visible tab strip (including over the arrow buttons or below the header). The console strip keeps the stock
+Fluent `TabControl` template and has no overflow controls because its two fixed tabs do not overflow.
 
 ### 7.5 Console tab strip
 
@@ -958,8 +973,8 @@ against `#000000` (about 15:1). They are tested separately.
 - The validation content uses `Validation` in user-facing automation names; the tab itself is `Validation`.
 - Overlay roots keep `Command palette`, `Keyboard shortcuts`, and `Settings`; `DialogHost` keeps the active
   dialog title; the notification host is never announced as a dialog and never takes focus.
-- Icon-only buttons, including the document close button and the notification close button, keep an
-  `AutomationProperties.Name`.
+- Icon-only buttons, including the document close button, the document tab overflow arrows, and the
+  notification close button, keep an `AutomationProperties.Name`.
 - A new icon or glyph is not the only carrier of meaning. Status severity keeps its glyph and text; the dirty
   marker keeps `*` and its accessible name.
 
@@ -1023,5 +1038,6 @@ requirement; the record supplies the implementation and evidence plan. At minimu
 | Editor heading line-height rule and descender non-clipping at 1.5× compact; short labels with full accessible header names; sort indicator fully visible | PR-fast headless |
 | Structure summary facts nested card chrome; void `DetailMessage` top placement/subtitle type; site P1 projection point positions, plane/site refresh, orbit emphasis, and help text | PR-fast headless |
 | 1.5× font scale with compact density: no clipping on primary surfaces; the tab header grows above `TabHeight` | PR-fast headless |
+| Document tab strip overflow: single horizontal row, hidden scroll viewer with extent beyond viewport, hidden arrow pair without overflow, arrow enable/disable and clamped click-scroll to both ends, selected/new-tab visibility, and close/middle-click/context/drag reordering with offset and outside-visible-strip rejection | PR-fast headless |
 | Screenshot baselines for light, dark, high contrast, console tabs, settings, palette, cheat sheet, and the dark tab-hover state; the icon-pass regeneration adds the icon surfaces and open-project captures per §5.2 | PR-medium |
 | Screen-reader pass, 125 %/150 % display scaling, Windows/macOS keyboard pass | Manual; recorded as platform evidence |
