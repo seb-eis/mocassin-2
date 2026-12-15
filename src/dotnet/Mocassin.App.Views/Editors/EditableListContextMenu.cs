@@ -76,6 +76,7 @@ internal static class EditableListContextMenu
         }
 
         AutomationProperties.SetName(menu, "Editable list actions");
+        list.ContextMenu = menu;
         menu.Open(list);
         e.Handled = true;
     }

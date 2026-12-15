@@ -91,20 +91,21 @@ public sealed class ScrollGutterTests
         Assert.Equal(default, overviewScroll.Padding);
         AssertVerticalGutter(window, overviewScroll, Content(overviewScroll), "project overview", expectBar: true);
 
-        // Project JSON: the scoped TextBox class reaches the internal scroll viewer.
+        // Project JSON: the code view scroll viewer owns the both-axis gutter and auto scrollbars.
         await shell.Navigation.NavigateToAsync(
             new ModelPath("project", projects[0].Id, "json"),
             NavigationIntent.Activate);
         HeadlessSession.Pump(window);
         var json = window.GetVisualDescendants().OfType<ProjectJsonView>().Single();
-        var jsonBox = json.GetVisualDescendants().OfType<TextBox>().Single();
-        Assert.Contains("scroll-gutter-both", jsonBox.Classes);
-        var jsonScroll = jsonBox.GetVisualDescendants().OfType<ScrollViewer>()
-            .Single(viewer => viewer.Name == "PART_ScrollViewer");
+        var jsonScroll = json.GetVisualDescendants().OfType<ScrollViewer>()
+            .Single(viewer => viewer.Name == "JsonScroll");
+        Assert.Contains("scroll-gutter-both", jsonScroll.Classes);
         Assert.Equal(gutterBoth, jsonScroll.Padding);
         Assert.Equal(
             gutterBoth,
             jsonScroll.GetVisualDescendants().OfType<ScrollContentPresenter>().Single().Padding);
+        Assert.Equal(ScrollBarVisibility.Auto, jsonScroll.HorizontalScrollBarVisibility);
+        Assert.Equal(ScrollBarVisibility.Auto, jsonScroll.VerticalScrollBarVisibility);
         Assert.True(jsonScroll.Extent.Width > jsonScroll.Viewport.Width, $"{configuration.Name}: JSON has no horizontal extent.");
         Assert.True(jsonScroll.Extent.Height > jsonScroll.Viewport.Height, $"{configuration.Name}: JSON has no vertical extent.");
 

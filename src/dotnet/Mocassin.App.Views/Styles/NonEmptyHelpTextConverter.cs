@@ -10,9 +10,15 @@ namespace Mocassin.App.Views.Styles;
 /// </summary>
 internal sealed class NonEmptyHelpTextConverter : IValueConverter
 {
+    /// <summary>Normalizes help text to a trimmed tooltip tip, or null when blank.</summary>
+    /// <param name="value">The help text.</param>
+    /// <returns>The tip, or null.</returns>
+    public static string? Normalize(string? value) =>
+        !string.IsNullOrWhiteSpace(value) ? value.Trim() : null;
+
     /// <inheritdoc />
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
-        value is string text && !string.IsNullOrWhiteSpace(text) ? text.Trim() : null;
+        Normalize(value as string);
 
     /// <inheritdoc />
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>

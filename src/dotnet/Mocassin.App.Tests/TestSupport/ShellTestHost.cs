@@ -3,6 +3,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Mocassin.App.Composition;
 using Mocassin.App.ViewModels.Dialogs;
+using Mocassin.App.ViewModels.Notifications;
 using Mocassin.App.ViewModels.Projects;
 using Mocassin.App.ViewModels.Settings;
 using Mocassin.App.ViewModels.Shell;
@@ -18,7 +19,10 @@ internal sealed class ShellTestHost : IDisposable
     private readonly TempWorkspace workspace = new();
     private readonly ServiceProvider provider;
 
-    public ShellTestHost(AppSettings? initialSettings = null, string? startupProjectPath = null)
+    public ShellTestHost(
+        AppSettings? initialSettings = null,
+        string? startupProjectPath = null,
+        IStorageService? storage = null)
     {
         Time = new ManualTimeProvider();
         SettingsStore = new InMemorySettingsStore();
@@ -48,6 +52,11 @@ internal sealed class ShellTestHost : IDisposable
         services.AddSingleton<IUiDispatcher>(new InlineUiDispatcher());
         services.AddSingleton<IDialogService>(Dialogs);
         services.AddSingleton<IClipboardService>(new RecordingClipboardService());
+        if (storage is not null)
+        {
+            services.AddSingleton(storage);
+        }
+
         services.AddMocassinShell();
         provider = services.BuildServiceProvider();
         Shell = provider.GetRequiredService<ShellViewModel>();
@@ -64,6 +73,8 @@ internal sealed class ShellTestHost : IDisposable
     public ShellViewModel Shell { get; }
 
     public WorkspaceViewModel Workspace => Get<WorkspaceViewModel>();
+
+    public INotificationService Notifications => Get<INotificationService>();
 
     public ProjectStore ProjectStore => Get<ProjectStore>();
 
