@@ -650,8 +650,10 @@ remain for inventory.
 
 **Keyboard, focus, and names.**
 
-- Arrow keys select, a click selects, `Tab` leaves the strip, and plain `Enter` is a no-op, as in the
-  interaction contract §5.2. The visual change does not add or remove a focus stop.
+- Arrow keys select, a click selects, and plain `Enter` is a no-op, as in the interaction contract §5.2. The
+  `TabItem` treatment adds or removes no focus stop; the document overflow arrow buttons are ordinary focusable
+  controls while visible and enabled and are skipped by `Tab` while hidden or disabled, as recorded in the
+  interaction contract §7.
 - A focused tab shows a 2 px `FocusBrush` `FocusAdorner` with the tab's top corner radius. `TabItem` has no
   Fluent focus visual; the app supplies the adorner. The indicator is not a focus cue.
 - The strip keeps the names `Document tabs` and `Console tabs`; each tab's accessible name is its visible
