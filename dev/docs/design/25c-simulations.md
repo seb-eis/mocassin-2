@@ -60,7 +60,7 @@ test suites of 25C1 and 25C2 be run independently, while the final freeze is one
   labels; a defaults command; validation and canonicalization.
 - KMC settings: pre-run MCSP, normalization energy (automatic/fixed), maximum attempt frequency, electric-field
   modulus and fractional direction with crystal-direction presets, and the normalized Cartesian field preview with
-  the zero-direction/non-zero-modulus warning.
+  the zero-direction/non-zero-modulus validation error.
 - MMC settings: break tolerance, break sample length, break sample interval, result sample MCSP, and the
   equilibrium-detection/disable-with-zero explanation.
 - Transition assignment: a kind-filtered checkbox list of available transitions with mechanism, path length,
@@ -97,7 +97,8 @@ Every new behaviour crosses one of four seams:
 
 1. the simulation editor view model/detail through the existing `ProjectEditCoordinator` and typed `ProjectEditor`
    operations;
-2. the app-local simulation preview source over the existing shared compiler/preview/statistics services;
+2. the app-local simulation preview source and dependency hasher over the existing shared
+   compiler/preview/statistics services and Core hashes (production adapters in `Mocassin.App`);
 3. `ModelUsageIndex` and the existing navigation/explorer/command registrars;
 4. the one additive Core `AddJobTemplate` operation and a small optional validation-refresh hook.
 
@@ -107,28 +108,38 @@ their results.
 ### Planned paths
 
 - Core: `src/dotnet/Mocassin.Core/Editing/ProjectEditor.Jobs.cs` (new, `AddJobTemplate`),
-  `PublicAPI.Unshipped.txt`; `ProjectEditor.Simulations.cs` unchanged.
+  `PublicAPI.Unshipped.txt`, and the refreshed `tests/contracts/api-baseline/net11.0/Mocassin.Core.dll` produced by
+  `./tools/update-api-baseline.sh`; `ProjectEditor.Simulations.cs` unchanged.
 - `src/dotnet/Mocassin.App.ViewModels/Editors/Simulations/`:
   `SimulationEditorViewModel.cs`, `SimulationDetailViewModel.cs` (and `.Validation.cs`/`.Transitions.cs`/`.Preview.cs`
   partials to stay under the line limit), `SimulationEditorViewModelFactory.cs`,
   `SimulationTransitionOptionViewModel.cs`, `SimulationPreviewViewModel.cs`, `SimulationPreviewSource.cs`,
-  `ISimulationPreviewSource.cs`, row/format helpers.
-- `src/dotnet/Mocassin.App.ViewModels/Editors/ModelEditorDomains.cs` (`Simulation` constant, descriptor,
-  `AllSimulations`), `Documents/DocumentKinds.cs` (`ModelSimulations`), `ModelObjectRef.cs` (`Simulation` helper),
-  `Editors/Usage/ModelUsageKind.cs` (`Simulation`), `Editors/ModelUsageIndex.cs` (simulation edges),
-  `Editors/ModelEditorViewModel.cs` (small protected validation hook); `Editors/ModelEditorDomains` listing order.
+  `ISimulationPreviewSource.cs`, `ISimulationDependencyHasher.cs`, row/format helpers.
+- `src/dotnet/Mocassin.App.ViewModels/Editors/Navigation/SimulationProjectNavigationTargetProvider.cs` (new;
+  claims the project-level `model` domain for `SIM039`), `src/dotnet/Mocassin.App/Composition/SimulationDependencyHasher.cs`
+  (new; the only `ProjectHasher` caller for the dependency signature), and
+  `src/dotnet/Mocassin.App.ViewModels/Editors/ModelEditorDomains.cs` (`Simulation` constant, `Model = "model"`
+  project-diagnostic constant, descriptor, `AllSimulations`), `Documents/DocumentKinds.cs` (`ModelSimulations`),
+  `ModelObjectRef.cs` (`Simulation` helper), `Editors/Usage/ModelUsageKind.cs` (`Simulation`),
+  `Editors/ModelUsageIndex.cs` (simulation edges), `Editors/ModelEditorViewModel.cs` (small protected validation
+  hook); `Editors/ModelEditorDomains` listing order. The new `simulation` factory, `ISimulationDependencyHasher`
+  registration, and `ISimulationPreviewSource` registration use the existing lattice-preview/model-hasher pattern
+  so no view-model source names `ProjectHasher` (`AppBoundaryTests.TheViewModelSourcesDoNotHashProjects`).
 - `src/dotnet/Mocassin.App.Views/Editors/Simulations/SimulationDetailView.axaml(.cs)` (new) and any small named
   control/view for the field preview; no new grid control.
 - `src/dotnet/Mocassin.App/Composition/AppServiceRegistration.cs` (factory, `ModelStatisticsService`,
-  `ISimulationPreviewSource`, navigation/explorer/command registrars).
+  `ISimulationPreviewSource`, `ISimulationDependencyHasher`/`SimulationDependencyHasher`, the simulation
+  navigation/explorer/command registrars, and the `INavigationTargetProvider` for the `model` `SIM039` path).
 - `src/dotnet/Mocassin.App.Tests/Editors/Simulations/*.cs` (new), plus the updated shared tests listed in §8.
 - `src/dotnet/Mocassin.App.Tests/Editors/ListActions/EditorListActionContractTests.cs`,
   `EditorListActionLayoutTests`, `Views/ToolTipContractTests.cs`, `Visual/EditorTypographyTests.cs`,
-  `Visual/IconAssetTests.cs`, `Editors/ModelUsageIndexTests.cs` / navigation tests, and the new icon resource/provenance.
+  `Visual/IconAssetTests.cs`, `Editors/ModelUsageIndexTests.cs` / navigation tests,
+  `Editors/Transitions/TransitionEditorNavigationTests.cs`, and the new icon resource/provenance.
 - Docs updated in the implementation change: `dev/docs/development/ui-architecture.md`,
   `ui-interaction-contract.md`, `ui-visual-contract.md`, `dev/docs/specifications/spec-25-...md` (status),
-  `dev/docs/specifications/README.md` (boundary), `AGENTS.md` (current state), and
-  `docs/user-guide/simulations.md` (GUI workflow). The design note itself is deleted before merge; no format,
+  `dev/docs/specifications/README.md` (boundary), `AGENTS.md` (current state), root `README.md` (status paragraph
+  and Current state table row for the simulation editor), and `docs/user-guide/simulations.md` (GUI workflow,
+  including the spec-26 shortcut limitation). The design note itself is deleted before merge; no format,
   data-contract, or diagnostics page changes are expected.
 
 ## 2. Surface shape
@@ -147,7 +158,9 @@ their results.
   provider, explorer node provider, and command registrar claim `AllSimulations`; the explorer root is `Simulations`
   (key `simulations`) with the one child, and the command is `model.open.simulation` in the Model menu. The
   `ModelEditorCommandRegistrar`/`ModelEditorNavigationTargetProvider`/`ModelEditorExplorerNodeProvider` patterns are
-  reused unchanged.
+  reused unchanged for this `simulation` descriptor set (the `AllSimulations` provider claims only `simulation`).
+  The separate `SimulationProjectNavigationTargetProvider` claims only `ModelEditorDomains.Model = "model"` for the
+  `SIM039` path, so `NavigationService`'s duplicate-claim check passes and both Problem targets resolve.
 - New factory `SimulationEditorViewModelFactory : IModelEditorFactory`; registered in
   `AddMocassinModelEditors` alongside a new `ModelStatisticsService` registration and the app-internal preview source.
 - New icon key `simulations` and a new vendored Phosphor regular glyph (documented source path and SHA-256 in
@@ -285,14 +298,27 @@ Remove/Add/Duplicate gestures.
   only and is not turned into a tooltip. The new views are included in the shared tooltip/typography/list-action
   contract tests.
 - **Navigation:** `simulation/<simulationId>` supports `Activate`, `SelectObject`, and `FocusProperty`; stale ids
-  return `null` without throwing. Property names match the validator paths and the form fields:
+  return `false`/`null` without throwing. Property names match the validator paths and the form fields:
   `name`, `kind`, `temperatureK`, `targetMcsp`, `writeOutCount`, `timeLimitSeconds`, `minSuccessRate`, `jobCount`,
   `rngSeed`, `executionFlags`, `instruction`, `preRunMcsp`, `electricFieldModulusVm`, `electricFieldDirection`,
   `normalizationEnergyEv`, `maxAttemptFrequencyHz`, `breakTolerance`, `breakSampleLengthMcsp`,
-  `breakSampleIntervalMcsp`, `resultSampleMcsp`, and `transitionIds` (focuses the transition section). Problems
-  double-click/Enter on a `SIM` diagnostic opens/selects the simulation and focuses the owning field/section.
-  `SIM039` (domain `model`) is shown as the project-wide note in the transition section; it is not added to the
-  simulation diagnostic summary.
+  `breakSampleIntervalMcsp`, `resultSampleMcsp`, and `transitionIds` (focuses the transition section). Field
+  properties focus the named/tagged field control; `transitionIds` maps to the section target
+  `transitionSection`; any unknown/bad property maps to `generalSection` instead of forwarding the unknown token.
+  `SimulationDetailView` declares focusable section targets `generalSection`, `commonSection`, `kmcSection`,
+  `mmcSection`, `transitionSection`, and `previewSection` with `Focusable=True`, `IsTabStop=False`, and matching
+  `Name`/`Tag`; `SimulationEditorViewModel.TryNavigate` performs the mapping, selects a valid id, keeps selection
+  intact for an unknown property, sets `PendingFocus` to the mapped target (`generalSection` for unknown), and
+  returns `true`, so `ModelTableSurface.FocusDetailField` finds the section without adding a tab stop.
+- **Problems navigation:** double-click/Enter on a `SIM` diagnostic opens/selects the target: `SIM038`
+  (`simulation/<id>/transitionIds`) selects that simulation and focuses `transitionSection`; `SIM039`
+  (`model/Guid.Empty/simulations`) is routed by the new `SimulationProjectNavigationTargetProvider` (which claims
+  `ModelEditorDomains.Model = "model"`) to the `model.simulations` document, selects the first KMC simulation with
+  at least one transition in authored model order, and focuses `transitionSection` where the project-wide note is
+  shown; if no qualifying simulation exists (for example a stale diagnostic) it opens/activates the document,
+  leaves selection unchanged, and returns success without focus. Other `model` paths return no target. `SIM039` is
+  not in the simulation-domain diagnostic summary (`Domains` contains only `simulation`), and no Core path or
+  spec-07 diagnostic contract changes.
 
 ## 3. Model operations, usage, undo, and invalidation
 
@@ -326,8 +352,8 @@ invalid-edit diagnostic on `kind`.
   `ProjectEditCoordinator`; nothing is written before Apply; a rejected edit leaves project, undo/redo, save point,
   and dirty state untouched. The editor calls typed operations only and never constructs a `ProjectChange`.
 - **No-op Apply:** the UI canonicalizes equivalent values before building the candidate (empty RNG seed → null,
-  min-success 0 → null, normalization 0/automatic → null), so applying only a canonical no-op produces no change
-  and no undo entry, matching the Core `ProjectEditor.Apply` document-hash check.
+  min-success 0 → null, Automatic or Fixed 0 normalization → null), so applying only a canonical no-op produces no
+  change and no undo entry, matching the Core `ProjectEditor.Apply` document-hash check.
 
 ### Additive Core operation for the shortcut
 
@@ -340,8 +366,16 @@ public ProjectEditResult AddJobTemplate(ProjectModel project, JobTemplate templa
 
 It appends to `project.JobTemplates` and runs the normal `Apply`/`ProjectValidator` validation (including the
 structural `JOB` checks and template-count cap). Duplicate/empty names and invalid job-template references are
-rejected with the existing diagnostics unchanged. `Mocassin.Core/PublicAPI.Unshipped.txt` records the additive line;
-no ApiCompat baseline change is expected. No other Core model/validator/persistence change is made.
+rejected with the existing diagnostics unchanged. `PublicAPI.Unshipped.txt` records the additive line plus XML
+documentation, and a Core proof test pins the public surface.
+
+**API/reversibility decision:** `AddJobTemplate` is an intentional additive public method on `Mocassin.Core`, an
+ApiCompat project. No new ADR is added: ADR 0013 already sets the public-API versioning policy, and this is a
+non-breaking additive operation within the current major with no format, schema, data-contract, or signature
+change; before release it is reversible by removing an unreleased member. The repository's API-change procedure
+still applies: after implementing the method and its test, run `./tools/update-api-baseline.sh` to refresh
+`tests/contracts/api-baseline/net11.0/Mocassin.Core.dll` (review the generated diff and commit it in 25C1), and
+`./tools/check-api-compat.sh` must pass. No other Core model/validator/persistence change is made.
 
 ### Usage index changes
 
@@ -363,10 +397,24 @@ lazy per-snapshot affordance/pre-check, not a validator; Core `JOB002`/`SIM001` 
 
 ### Cross-editor invalidation and banner
 
-`SimulationEditorViewModel` stores a dependency signature for the selected simulation computed with existing public
-hashes: `ProjectHasher.ComputeStructure(project.Model.Structure)`, `ProjectHasher.ComputeParticles(project)`,
-`ProjectHasher.ComputeEnergy(project.Model)`, and `ProjectHasher.ComputeTransition(project, ref)` for each currently
-assigned transition (ordered by authored transition list). On `ProjectChanged`:
+`SimulationEditorViewModel` stores a dependency signature for the selected simulation through a new app-local seam,
+`ISimulationDependencyHasher` (`Mocassin.App.ViewModels/Editors/Simulations/ISimulationDependencyHasher.cs`):
+
+```csharp
+internal interface ISimulationDependencyHasher
+{
+    string ComputeDependencySignature(Project project, Simulation simulation);
+}
+```
+
+Its production implementation `SimulationDependencyHasher` in `Mocassin.App/Composition` is the only place that
+calls the Core hashes: it composes `ProjectHasher.ComputeStructure(project.Model.Structure)`,
+`ProjectHasher.ComputeParticles(project)`, `ProjectHasher.ComputeEnergy(project.Model)`, and
+`ProjectHasher.ComputeTransition(project, ref)` for each currently assigned transition (ordered by authored
+transition list) into an ordinal-comparable signature string with fixed separators. It is registered in
+`AddMocassinModelEditors` and injected through `SimulationEditorViewModelFactory` into the editor/detail. No
+`Mocassin.App.ViewModels` source references `ProjectHasher`, which the existing architecture test
+`AppBoundaryTests.TheViewModelSourcesDoNotHashProjects` enforces. On `ProjectChanged`:
 
 - `Saved` does not rebuild or clear the form or preview;
 - `Edited`/`Undo`/`Redo` rebuild rows preserving selection; the open detail refreshes transition rows, usage,
@@ -378,8 +426,9 @@ assigned transition (ordered by authored transition list). On `ProjectChanged`:
 - a selected object changed elsewhere marks the conflict; a removed object disables Apply; a foreign edit changes
   reference options only otherwise.
 
-The preview separately keyed by `ProjectHasher.Compute` marks its compiled/statistics results stale on any model
-change (metadata/save excluded), matching 25B2. A small protected virtual `OnValidationStateChanged()` hook on
+The preview separately keyed by the existing app-local `IProjectModelHasher.ComputeModel` marks its
+compiled/statistics results stale on any model change (metadata/save excluded), matching 25B2. A small protected
+virtual `OnValidationStateChanged()` hook on
 `ModelEditorViewModel` (called after its private diagnostics refresh) lets the open simulation detail refresh the
 `SIM003`/`SIM038`/`SIM039` transition-section notes when the debounced validation result arrives, without
 re-running validation or duplicating the feasibility rule. Existing editors are unaffected.
@@ -428,8 +477,9 @@ Core so obviously invalid input does not reach the coordinator; Core remains aut
 - **Restore defaults:** restores the documented defaults for the common settings and the selected kind's settings,
   leaves Name/Kind/Transitions untouched, stages the values, and requires Apply (one undo entry).
 - **Canonicalization:** the detail builds the candidate with empty seed → null, min-success `0` → null, and
-  automatic/zero normalization → null; this agrees with `SimulationCanonicalizer` and avoids no-op undo entries.
-  No raw `0`/empty sentinel is persisted by the UI.
+  Automatic or Fixed `0` normalization → null (so a committed Fixed `0` reopens in Automatic with a blank field);
+  this agrees with spec 06/`SimulationCanonicalizer` and avoids no-op undo entries. No raw `0`/empty sentinel is
+  persisted by the UI.
 
 ### Validation and diagnostics
 
@@ -447,10 +497,10 @@ Shown only for `KineticSimulation`. All numeric inputs use the expression/unit c
 | Field | Model property | Default | Validation / behaviour |
 | --- | --- | --- | --- |
 | Pre-run MCSP | `PreRunMcsp` (long, MCSP) | `100` | integral `0..1,000,000`; `SIM008`; `>1000` warning `SIM027`; `0` disables the relaxation pre-run and the caption says so. |
-| Normalization energy | `NormalizationEnergyEv` (double?, eV) | `null` | Mode **Automatic** (`null`, no fixed normalization energy) or **Fixed** (finite positive value). Fixed `0` or negative is an editor error; negative/non-finite is `SIM014`; `>10` warning `SIM034`. `0` canonicalizes to `null`. |
+| Normalization energy | `NormalizationEnergyEv` (double?, eV) | `null` | Mode **Automatic** (`null`, no normalization; field disabled/cleared) or **Fixed** (field required). Fixed accepts a finite non-negative value: `0` is accepted and canonicalizes to `null` (Automatic/no normalization) when building the candidate, so Apply persists `null` and the form reopens in Automatic with a blank field; a positive finite value persists and `>10` shows warning `SIM034`; a negative or non-finite value is an editor error and `SIM014` (Apply disabled); an empty Fixed field is an editor error ("Enter a normalization energy or choose Automatic"). |
 | Max attempt frequency | `MaxAttemptFrequencyHz` (double?, Hz) | `null` | Empty = use the maximum from the transition rules; a present value must be finite and positive (`SIM015`). |
 | Electric-field modulus | `ElectricFieldModulusVm` (double, V/m) | `1.0e7` | finite non-negative; `SIM013`; outside `1e4..1e9` warning `SIM029`. |
-| Field direction | `ElectricFieldDirection` (fractional vector A/B/C) | `(1, 0, 0)` | Three expression fields, each finite; `SIM007` for a non-finite component or `(0,0,0)` with non-zero modulus. |
+| Field direction | `ElectricFieldDirection` (fractional vector A/B/C) | `(1, 0, 0)` | Three expression fields, each finite; `SIM007` error for a non-finite component or `(0,0,0)` with non-zero modulus (Apply disabled). |
 
 **Direction presets.** A direct drop-down offers `Custom` and fractional crystal-direction presets `[100]` (1,0,0),
 `[010]` (0,1,0), `[001]` (0,0,1), `[110]` (1,1,0), and `[111]` (1,1,1). Selecting a preset writes the three
@@ -463,9 +513,9 @@ fractional fields and marks the picker with that preset; manually editing any co
 
 - the normalized Cartesian direction `(ux, uy, uz)` and the input magnitude `|E|` in V/m;
 - the field vector `E = |E| · (ux, uy, uz)` in V/m (zero when the modulus is zero);
-- when the direction is zero and modulus is non-zero, the inline warning `SIM007` at the direction section and a
-  preview text alternative "Direction is zero while the field modulus is non-zero; the field direction is
-  undefined." with no numeric unit vector (no fictional fallback direction);
+- when the direction is zero and modulus is non-zero, the inline error `SIM007` at the direction section (Apply
+  disabled) and a preview text alternative "Direction is zero while the field modulus is non-zero; the field
+  direction is undefined." with no numeric unit vector (no fictional fallback direction);
 - when the modulus is zero, the preview shows the zero field `(0, 0, 0) V/m` and does not warn merely because the
   authored direction is zero. A non-zero direction with zero modulus is valid; the stored direction is retained.
 
@@ -542,9 +592,13 @@ sorting, column filtering, or row actions beyond the checkbox).
   the `SIM002` message; it has only a **Remove reference** action and is preserved (not silently dropped) until
   removed. Apply is disabled while an invalid reference remains.
 - **Unknown reference (`SIM001`):** the same invalid sub-list shows the unresolved id and a Remove reference action.
-- **Duplicate reference (`SIM022`):** loaded duplicates are displayed with the `SIM022` error; an explicit **Remove
-  duplicates** repair action removes later duplicates while preserving the first authored occurrence and the
-  remaining order. No silent deduplication occurs on open or on an unrelated Apply.
+- **Duplicate reference (`SIM022`):** loaded duplicates are displayed with the `SIM022` error; a transition that
+  has one or more loaded occurrences shows its row checked (membership semantics). Unchecking that row removes
+  every occurrence of the transition reference from the staged selection (not just one), checking a row appends
+  one occurrence only when none is present, and `Select all`/`Select none` add/remove all currently visible
+  matching-kind transitions including duplicates. An explicit **Remove duplicates** repair action removes later
+  duplicates while preserving the first authored occurrence and the remaining order. No silent deduplication
+  occurs on open or on an unrelated Apply.
 - **Over-limit/high count (`SIM021`/`SIM036`):** the local count and Core diagnostics show the error/warning;
   loaded >100 references are shown with the same sub-list/removal handling.
 - **Missing mobile species (`SIM038`/`SIM039`):** these are feasibility diagnostics emitted by the shared validation
@@ -589,8 +643,9 @@ production source. The shared services reused vs deferred are:
   `ILatticePreviewService.TryCreateJobCountPreview`/`JobCountPreview` for service-owned default/effective/total job
   counts and `JOB002`/`JOB008` diagnostics; `ModelStatisticsService`/`ModelStatistics` for the advisory
   energy-table memory/position/rule estimate; `ITransitionPreviewService` for transition expected rules;
-  `ProjectHasher`/`IProjectModelHasher` for staleness; `JobTemplate`/`JobCollection`/`JobConfig` records for the
-  template created by the shortcut.
+  the app-local hashers (`ISimulationDependencyHasher`, `IProjectModelHasher`) for dependency/staleness (their
+  `Mocassin.App` production adapters call `ProjectHasher`); `JobTemplate`/`JobCollection`/`JobConfig` records for
+  the template created by the shortcut.
 - **Deferred to spec 26:** the job-template editor (creating arbitrary collections/configs/overrides/optimizers,
   doping fractions and template lattice configuration, template list/lifecycle/rebase/import/removal), build
   templates, build/package UI, and optimizer/template preview beyond the minimal single-collection shortcut.
@@ -662,8 +717,12 @@ production source. The shared services reused vs deferred are:
   validation error) shows the diagnostics inline, leaves the project and undo stack unchanged, and selects nothing.
   Because the new template references the simulation, the simulation's dependent usage becomes visible and its
   delete is blocked (naming the template) until spec 26 adds template editing/removal; the user can still undo the
-  creation immediately or edit the project JSON. This is the same dependency honesty as 25B2's blocked doping
-  delete; no template editing/removal UI is added in 25C.
+  creation immediately or edit the project JSON. The post-save limitation is documented in
+  `docs/user-guide/simulations.md` (the create-job-template shortcut section) and in the risk table: after
+  save/reload the created template cannot be edited or removed until spec 26, and the bound simulation cannot be
+  deleted until then, so the guide recommends creating the template only when the simulation is expected to stay
+  (or undoing before save). This is the same dependency honesty as 25B2's blocked doping delete; no template
+  editing/removal UI is added in 25C.
 
 ## 8. Tests and focused commands
 
@@ -676,9 +735,12 @@ production source. The shared services reused vs deferred are:
   fake returns discriminating compile/job-count/statistics values and failures, while the production
   `SimulationPreviewSource` is used for the ceria/job sample acceptance.
 - **Core seam:** `ProjectEditor.AddJobTemplate` through `ProjectEditor`/`ProjectValidator`, plus existing
-  simulation operations and `JOB002` agreement.
-- **Shell seam:** `AppHost` for document kind, explorer root, command `model.open.simulation`, navigation, and
-  read-only/Problems paths.
+  simulation operations and `JOB002` agreement; `tools/check-api-compat.sh` after the baseline refresh.
+- **Dependency-hash seam:** the production `ISimulationDependencyHasher`/`SimulationDependencyHasher` adapter and
+  the existing `IProjectModelHasher` (both implemented in `Mocassin.App/Composition`), with
+  `AppBoundaryTests.TheViewModelSourcesDoNotHashProjects` pinning that no view-model source names `ProjectHasher`.
+- **Shell seam:** `AppHost` for document kind, explorer root, command `model.open.simulation`, navigation
+  (`simulation/<id>` and `model/Guid.Empty/simulations`), and read-only/Problems paths.
 
 ### New and changed test files/classes
 
@@ -689,7 +751,9 @@ production source. The shared services reused vs deferred are:
   - `AddFormChoosesKmcOrMmcKindAndAppliesDefaultsAsOneUndoEntry`
   - `CommonSettingsAcceptExpressionsAndUnitsAndFormatsRoundTrip`
   - `OptionalFieldsEmptyOrZeroCanonicalizeToNull`
-  - `KmcSettingsDefaultsPresetsAndAutoOrFixedNormalization`
+  - `KmcSettingsDefaultsPresetsAndAutoOrFixedNormalization` (Automatic `null`; Fixed positive persisted; Fixed `0`
+    accepted and canonicalizes to `null`; Fixed empty editor error; negative/non-finite `SIM014`)
+  - `FixedZeroNormalizationCanonicalizesToNullAndReopensAutomatic`
   - `KmcFieldPreviewShowsNormalizedCartesianDirectionAndFieldVector`
   - `ZeroDirectionWithNonZeroModulusShowsSim007AndClearsUnitVector`
   - `ZeroModulusWithZeroDirectionIsValidAndShowsZeroField`
@@ -699,7 +763,8 @@ production source. The shared services reused vs deferred are:
 - `src/dotnet/Mocassin.App.Tests/Editors/Simulations/SimulationEditorGuardTests.cs` — `SimulationEditorGuardTests`
   - `DuplicateOrEmptyNameShowsSim009AndCannotReachTheCoordinator`
   - `OutOfRangeSettingsShowSimCodesAndDisableApply` (`SIM004`, `SIM005`, `SIM006`, `SIM008`, `SIM010`–`SIM020`,
-    `SIM030`–`SIM037` representative boundary values; local error + Core `UpdateSimulation` rejection agreement)
+    `SIM030`–`SIM037` representative boundary values; normalization `0` is accepted and canonicalized, negative or
+    non-finite shows `SIM014`; local error + Core `UpdateSimulation` rejection agreement)
   - `NonFiniteAndNonIntegralExpressionsShowInlineErrorsAndDoNotRound`
   - `ExecutionFlagsOnlyExposeAuthoredBitsAndLoadedInvalidBitsNeedExplicitRepair`
   - `SimulationKindIsReadOnlyOnExistingRowsAndUpdateSimulationRejectsAKindChange`
@@ -711,6 +776,7 @@ production source. The shared services reused vs deferred are:
   `SimulationTransitionAssignmentTests`
   - `AssignmentListsMatchingKindWithMechanismPathLengthExpectedRulesAndUsage`
   - `CheckingAndUncheckingTransitionsPreservesExistingAuthoredOrderAndAppendsNewOnes`
+  - `UncheckingADuplicatedTransitionRemovesAllOccurrencesAndRepairPreservesFirstOrder`
   - `SelectAllAndSelectNoneOperateOnVisibleRows`
   - `SearchAppearsOnlyAboveTenTransitionsAndFiltersByNameChainAndPattern`
   - `NoTransitionsShowsSim003WarningWithoutBlockingApply`
@@ -749,18 +815,29 @@ production source. The shared services reused vs deferred are:
   - `ForcedApplyAndCreateTemplateReturnReadOnlyAndLeaveUndoUntouched`
 - `src/dotnet/Mocassin.App.Tests/Editors/Simulations/SimulationEditorRefreshTests.cs` —
   `SimulationEditorRefreshTests`
-  - `TransitionSiteOrParticleChangeShowsDependencyBannerAndRefreshesTransitionRows`
+  - `TransitionSiteOrParticleChangeShowsDependencyBannerAndRefreshesTransitionRows` (uses the injected
+    `ISimulationDependencyHasher`; changing structure/particles/energy or an assigned transition changes the
+    signature and shows the banner; own Apply updates the baseline and does not self-warn)
   - `ForeignSimulationEditRefreshesOptionsAndMarksPreviewStale`
   - `SavedDoesNotRebuildOrInvalidateTheCompiledPreview`
   - `ValidationChangeRefreshesSim003Sim038AndSim039Notes` (pins the `OnValidationStateChanged` hook)
+- `src/dotnet/Mocassin.App.Tests/Editors/Simulations/SimulationDependencyHasherTests.cs` —
+  `SimulationDependencyHasherTests`
+  - `SignatureChangesForStructureParticleEnergyAndOrderedTransitionClosureEdits`
+  - `SignatureIgnoresSimulationMetadataSettingsAndSaveAndStaysOrderSensitiveForTransitions`
 - `src/dotnet/Mocassin.App.Tests/Editors/Simulations/SimulationUsageIndexTests.cs` — `SimulationUsageIndexTests`
   - `TransitionUsageIsBlockingAndNavigatesToTheSimulationEditor`
   - `JobTemplateUsageBlocksSimulationDeleteAndRemainsNonNavigable`
   - `SimulationInspectorShowsTransitionAndJobTemplateCounts`
 - `src/dotnet/Mocassin.App.Tests/Editors/Simulations/SimulationNavigationTests.cs` — `SimulationNavigationTests`
-  - `SimulationDomainOpensSelectsAndFocusesEveryDocumentedProperty`
-  - `StaleSimulationIdReturnsNullAndUnknownBadPropertyFallsBackToSection`
-  - `ShellCommandModelOpenSimulationAndSim039NavigationWork`
+  - `SimulationDomainOpensSelectsAndFocusesEveryDocumentedProperty` (includes `transitionIds` -> `transitionSection`)
+  - `StaleSimulationIdReturnsNullAndUnknownBadPropertyFallsBackToSection` (unknown property leaves selection
+    intact, sets `PendingFocus` to `generalSection`, and does not throw)
+  - `ShellCommandModelOpenSimulationAndSim039NavigationWork` (pins `SIM038` `simulation/<id>/transitionIds` and
+    `SIM039` `model/Guid.Empty/simulations`: the `model` provider opens the Simulations document, selects the
+    first KMC simulation with transitions, and focuses `transitionSection`; the `simulation` provider does not
+    claim `model`)
+  - `ModelDomainProviderOnlyHandlesSim039Path` (other `model` paths return no target)
 - `src/dotnet/Mocassin.App.Tests/Editors/Simulations/SimulationAccessibilityTests.cs` —
   `SimulationAccessibilityTests`
   - `EveryInteractiveControlIncludingTransitionCheckboxesAndPreviewHasAnAutomationName`
@@ -775,10 +852,12 @@ production source. The shared services reused vs deferred are:
 - `src/dotnet/Mocassin.App.Tests/Editors/Simulations/SimulationDiagnosticEvidenceTests.cs` —
   `SimulationDiagnosticEvidenceTests`
   - `LoadedSimulationDiagnosticsAppearInSummaryRowStatusAndProblemsNavigation` for `SIM001`–`SIM038`/`SIM039`
-    representative paths, including zero-field `SIM007`, duplicate name `SIM009`, transition kind `SIM002`,
-    missing transitions `SIM003`, and missing mobile `SIM038`/`SIM039`;
-  - `DiagnosticSummaryCountsSimulationDomainOnly` (project-level `SIM039` is shown in the transition note, not
-    counted as a simulation-domain diagnostic).
+    representative paths, including zero-field `SIM007` (error, Apply disabled), negative `SIM014` and normalization
+    `0` producing no diagnostic, duplicate name `SIM009`, transition kind `SIM002`, missing transitions `SIM003`,
+    and missing mobile `SIM038` (`simulation/<id>/transitionIds`) plus `SIM039`
+    (`model/Guid.Empty/simulations`) with both navigation targets;
+  - `DiagnosticSummaryCountsSimulationDomainOnly` (project-level `SIM039` is shown in the transition note and is
+    navigable from Problems, but not counted as a simulation-domain diagnostic).
 - `src/dotnet/Mocassin.App.Tests/Editors/Simulations/SimulationAcceptanceTests.cs` — `SimulationAcceptanceTests`
   - `CeriaKmcSimulationCanBeCreatedWithAllSettingsAndTransitionsAndUndone`
   - `CeriaMmcSimulationCanBeCreatedWithAllSettingsAndTransitionsAndUndone`
@@ -799,7 +878,15 @@ production source. The shared services reused vs deferred are:
     tooltips); `Visual/EditorTypographyTests.cs` (register `SimulationDetailView`); `Visual/IconAssetTests.cs`
     (new `simulations` geometry/provenance mapping); `Editors/ModelUsageIndexTests.cs` / navigation tests for the
     new usage kind and domain; `Editors/ModelEditorFrameworkTests.cs` only if the validation hook must be pinned.
-  - `src/dotnet/Mocassin.Core/PublicAPI.Unshipped.txt` / API test for `AddJobTemplate`.
+  - `src/dotnet/Mocassin.App.Tests/Editors/Transitions/TransitionEditorNavigationTests.cs`
+    (`StaticDescriptorSetsAreDisjointAndAllIsTheirConcatenation`: include `AllSimulations`/`simulation` in the
+    descriptor-set partition and `All` concatenation assertions).
+  - `src/dotnet/Mocassin.Architecture.Tests/AppBoundaryChecks/AppBoundaryTests.cs` remains unchanged as the guard;
+    its `TheViewModelSourcesDoNotHashProjects` test is run in the focused loop and must pass with the new
+    simulation view-model sources.
+  - `src/dotnet/Mocassin.Core/PublicAPI.Unshipped.txt`, the refreshed
+    `tests/contracts/api-baseline/net11.0/Mocassin.Core.dll` (via `./tools/update-api-baseline.sh`), and the API
+    test for `AddJobTemplate`.
 
 ### Focused commands
 
@@ -811,18 +898,23 @@ dotnet test src/dotnet/Mocassin.App.Tests/Mocassin.App.Tests.csproj -c Release -
 dotnet test src/dotnet/Mocassin.App.Tests/Mocassin.App.Tests.csproj -c Release --filter "FullyQualifiedName~SimulationEditorTests"
 dotnet test src/dotnet/Mocassin.App.Tests/Mocassin.App.Tests.csproj -c Release --filter "FullyQualifiedName~SimulationUndoTests"
 dotnet test src/dotnet/Mocassin.App.Tests/Mocassin.App.Tests.csproj -c Release --filter "FullyQualifiedName~SimulationReadOnlyTests"
-dotnet test src/dotnet/Mocassin.App.Tests/Mocassin.App.Tests.csproj -c Release --filter "FullyQualifiedName~SimulationEditorRefreshTests"
+dotnet test src/dotnet/Mocassin.App.Tests/Mocassin.App.Tests.csproj -c Release --filter "FullyQualifiedName~SimulationEditorRefreshTests|FullyQualifiedName~SimulationDependencyHasherTests"
 dotnet test src/dotnet/Mocassin.App.Tests/Mocassin.App.Tests.csproj -c Release --filter "FullyQualifiedName~SimulationUsageIndexTests"
 dotnet test src/dotnet/Mocassin.App.Tests/Mocassin.App.Tests.csproj -c Release --filter "FullyQualifiedName~SimulationNavigationTests"
 dotnet test src/dotnet/Mocassin.App.Tests/Mocassin.App.Tests.csproj -c Release --filter "FullyQualifiedName~SimulationAccessibilityTests|FullyQualifiedName~SimulationLayoutTests"
 dotnet test src/dotnet/Mocassin.App.Tests/Mocassin.App.Tests.csproj -c Release --filter "FullyQualifiedName~SimulationDiagnosticEvidenceTests"
 dotnet test src/dotnet/Mocassin.App.Tests/Mocassin.App.Tests.csproj -c Release --filter "FullyQualifiedName~SimulationAcceptanceTests"
 dotnet test src/dotnet/Mocassin.App.Tests/Mocassin.App.Tests.csproj -c Release --filter "FullyQualifiedName~EditorListActionContractTests|FullyQualifiedName~EditorListActionLayoutTests|FullyQualifiedName~ToolTipContractTests|FullyQualifiedName~EditorTypographyTests|FullyQualifiedName~IconAssetTests"
+dotnet test src/dotnet/Mocassin.App.Tests/Mocassin.App.Tests.csproj -c Release --filter "FullyQualifiedName~TransitionEditorNavigationTests.StaticDescriptorSetsAreDisjointAndAllIsTheirConcatenation"
+dotnet test src/dotnet/Mocassin.Architecture.Tests/Mocassin.Architecture.Tests.csproj -c Release --filter "FullyQualifiedName~AppBoundaryTests.TheViewModelSourcesDoNotHashProjects"
 dotnet test src/dotnet/Mocassin.Core.Tests/Mocassin.Core.Tests.csproj -c Release --filter "FullyQualifiedName~ProjectEditorJobTemplateTests"
+./tools/check-api-compat.sh
 ./tools/verify.sh docs --require
 ```
 
-The final implementation freeze runs the focused classes while iterating, merges current `main`, then runs
+After adding `AddJobTemplate`, 25C1 runs `./tools/update-api-baseline.sh` once and commits the reviewed
+`tests/contracts/api-baseline/net11.0/Mocassin.Core.dll` change before the focused API check. The final
+implementation freeze runs the focused classes while iterating, merges current `main`, then runs
 `./tools/verify.sh all --require` exactly once.
 
 ### Acceptance literals and discriminating evidence
@@ -833,7 +925,8 @@ The final implementation freeze runs the focused classes while iterating, merges
   energy and a preset-derived custom direction, authored flags, instruction, and the matching-kind transition),
   Apply, compare by name/value and transition id to the entered values and the sample's transition collection,
   then undo every edit back to the loaded state. The zero-field/modulus mismatch and no-transition cases show inline
-  `SIM007`/`SIM003` and remain unbuildable until fixed; no project mutation occurs while they are invalid.
+  `SIM007` error/`SIM003` warning and remain unbuildable until fixed; no project mutation occurs while they are
+  invalid. Fixed normalization `0` canonicalizes to Automatic/null (not persisted as `0`).
 - **Job-count discriminating test:** for `samples/jobs/ceria-temperature-sweep.mocprj`, the real service returns
   `DefaultJobCount = 12`, `EffectiveJobCount = 6`, `TotalJobs = 6` (collections 2 configs × 2 jobs and 2 configs ×
   1 job for the same simulation). The fake-source test returns `(7, 3, 9)` and the panel must display `7/3/9`;
@@ -843,13 +936,23 @@ The final implementation freeze runs the focused classes while iterating, merges
 - **Shortcut:** the shortcut creates exactly one template with one collection bound to the simulation and one
   `10×10×10` config with no overrides/dopings/optimizers; the job count after creation is the simulation's
   `JobCount` (1 config × default count); undo removes it; a referenced simulation delete is blocked with the
-  template named.
+  template named. The user guide states the post-save limitation and the spec-26 repair boundary.
 - **Guard-removal evidence (must fail if removed):**
   - `DuplicateOrEmptyNameShowsSim009AndCannotReachTheCoordinator` / `OutOfRangeSettingsShowSimCodesAndDisableApply`
     fail if local field guards are removed; assert Apply disabled, no `EditRejected`, unchanged undo stack, and
     Core `UpdateSimulation` rejection agreement for the same candidate.
-  - `ZeroDirectionWithNonZeroModulusShowsSim007AndClearsUnitVector` fails if the field-direction guard/preview warning
-    is removed; asserts inline `SIM007`, disabled Apply, and no `EditRejected`.
+  - `ZeroDirectionWithNonZeroModulusShowsSim007AndClearsUnitVector` fails if the field-direction guard/preview
+    error is removed; asserts inline `SIM007` error, disabled Apply, and no `EditRejected`.
+  - `FixedZeroNormalizationCanonicalizesToNullAndReopensAutomatic` / `KmcSettingsDefaultsPresetsAndAutoOrFixedNormalization`
+    fail if Fixed `0` is rejected as an editor error or persisted as raw `0` instead of canonicalizing to `null`.
+  - `SimulationDependencyHasherTests` and `SimulationEditorRefreshTests` fail if the dependency signature ignores
+    the structure/particle/energy/ordered-transition closure; `AppBoundaryTests.TheViewModelSourcesDoNotHashProjects`
+    fails if a view-model source names `ProjectHasher` instead of using `ISimulationDependencyHasher`.
+  - `ShellCommandModelOpenSimulationAndSim039NavigationWork` fails if the `model` provider/claim is missing or
+    `SIM039` is not routed to the Simulations document/transition section; `StaleSimulationIdReturnsNullAndUnknownBadPropertyFallsBackToSection`
+    fails if an unknown property is forwarded unmapped or throws.
+  - `UncheckingADuplicatedTransitionRemovesAllOccurrencesAndRepairPreservesFirstOrder` fails if unchecking removes
+    only one duplicate or is disabled; the explicit repair action must preserve first-authored order.
   - `SimulationDeleteIsBlockedByAJobTemplateAndNamesIt` fails if the simulation ← job-template usage edge is removed
     or unblocked; asserts no `EditRejected`, template name in the banner, and unchanged undo stack;
     `SimulationDeletePreCheckAgreesWithCoreJob002` proves Core agreement.
@@ -865,7 +968,7 @@ The final implementation freeze runs the focused classes while iterating, merges
   - `SimulationKindIsReadOnlyOnExistingRowsAndUpdateSimulationRejectsAKindChange` fails if a kind switch is exposed
     or `UpdateSimulation` accepts a changed kind.
 
-## 9. Non-goals, risks, and reviewer questions
+## 9. Non-goals, risks, and settled decisions
 
 ### Risks
 
@@ -875,13 +978,14 @@ The final implementation freeze runs the focused classes while iterating, merges
 | Expression parsing / unit or integer mistakes | Builder | Only `NumericExpression`; invariant culture under `de-DE`/`en-US`; integer fields require finite integral results, no rounding; optional empty/0 canonicalization tested; unit labels explicit; Core/UI guard agreement. |
 | Kind immutability surprises | Builder / Reviewer | Kind chosen on the new form; existing kind read-only with delete/recreate guidance; no UI call to `SwitchSimulationKind`; `UpdateSimulation` rejects kind changes; loaded `SIM023` displayed; tests pin all. |
 | Delete cascades leave dangling references | Builder | UI blocks on job templates via `ModelUsageIndex` and names them; Core `JOB002` independently rejects; no cascade until spec 26; transition deletion blocked by simulation usage with Core `SIM001` agreement. |
-| Shortcut-created template traps simulation deletion | Builder / Owner (spec 26) | The button states the consequence; one undo entry; deletion is blocked consistently with 25B2 and names the template; template editing/removal is explicitly deferred to spec 26 and recorded as a reviewer question. |
+| Shortcut-created template traps simulation deletion | Builder / Owner (spec 26) | The button states the consequence; one undo entry; deletion is blocked consistently with 25B2 and names the template; template editing/removal is explicitly deferred to spec 26; the post-save limitation is documented in `docs/user-guide/simulations.md` and this risk table (spec 26 repair, use undo before save or edit JSON as temporary escape). |
 | Transition-search clutter or missing discovery | Builder / Reviewer | Search is conditional at >10 matching transitions (the recommended maximum); 0–10 uses the compact checkbox list; single search matches name/chain/pattern; select all/none act on visible rows; tests pin the threshold. |
-| Invalid state via cross-editor changes | Builder | Dependency signature from `ProjectHasher` structure/particles/energy/transition closure; warning banner and refresh; preview model-hash staleness; `Saved` no invalidation; `SIM038`/`SIM039` from shared validation; tests. |
+| Invalid state via cross-editor changes | Builder | Dependency signature through the app-local `ISimulationDependencyHasher` (production `SimulationDependencyHasher` composes structure/particles/energy/ordered-transition closure; never `ProjectHasher` in view models); warning banner and refresh; preview model-hash staleness via `IProjectModelHasher`; `Saved` no invalidation; `SIM038`/`SIM039` from shared validation; architecture and refresh tests. |
+| `SIM039` project-level navigation target missing | Builder | Dedicated `SimulationProjectNavigationTargetProvider` claims the `model` domain for `model/Guid.Empty/simulations`, opens the Simulations document and focuses the transition note; `SIM038` stays `simulation/<id>`; navigation and diagnostic evidence tests. |
 | Expected-rule preview cost | Builder | Reuse cached `ITransitionPreviewService` at `(1,1,1)`, capped by the 100-transition limit; row refresh accompanies detail/snapshot changes; no compile on row selection; tests with the real service. |
 | Loaded invalid kind/shape or invalid references | Builder | Show `SIM001`/`SIM002`/`SIM021`/`SIM022`/`SIM023` diagnostics; explicit remove/repair actions; no silent rewrite on open; Core validation remains authoritative. |
 | Layout crowding at narrow widths | Builder | One-column detail sections with wrapping labels/actions, star fields, detail scroll gutter; no new splitter; narrow-width layout test; no `DataGrid`. |
-| New public API grows Core surface | Builder / Reviewer | Only `ProjectEditor.AddJobTemplate`; PublicAPI/ApiCompat/XML docs/tests; no Compilation/app public API; no new dependency. |
+| New public API grows Core surface | Builder / Reviewer | Only `ProjectEditor.AddJobTemplate`, additive under ADR 0013 (no new ADR); `PublicAPI.Unshipped.txt`, XML docs, `tests/contracts/api-baseline/net11.0/Mocassin.Core.dll` refreshed with `./tools/update-api-baseline.sh`, `./tools/check-api-compat.sh` green, Core API tests; no Compilation/app public API; no new dependency. |
 
 ### Deferred list (explicit)
 
@@ -894,25 +998,25 @@ The final implementation freeze runs the focused classes while iterating, merges
 - Model/format: no change to `Simulation` records, simulation/job validators, diagnostics codes, project JSON/schema,
   data contracts, hashes, compiler, or package format. The only Core addition is `AddJobTemplate`.
 
-### Open questions for the design reviewer
+### Settled decisions (design review incorporated)
 
-These are settled decisions for challenge, not deferred scope:
+These are accepted decisions, not deferred scope:
 
-1. **One change with two ordered slices vs two merges:** the design chooses one `change/25c-simulations` with 25C1
-   and 25C2 as ordered commits under one completion review, because the editor document is shared and the slice
-   acceptance needs transitions/preview. Is that review size acceptable, or should the boundary become two merges
-   with a second branch (the scope split above is already cut cleanly)?
+1. **One change with two ordered slices:** one `change/25c-simulations` with 25C1 and 25C2 as ordered commits
+   under one completion review remains the boundary; the scope split is unchanged.
 2. **Shortcut-created template lifecycle:** 25C creates a minimal template through `AddJobTemplate` and blocks the
    referenced simulation's delete, with undo as the immediate reversal and template editing/removal deferred to
-   spec 26 (matching 25B2's blocked doping delete). Is that acceptable, or should 25C include a minimal
-   `RemoveJobTemplate` repair action so the shortcut is reversible after save?
-3. **Search threshold:** 10 matching-kind transitions (the spec-06 recommended per-simulation maximum) is the
-   boundary between no search and the single search field. Is a different threshold or no search at all preferred?
-   The design chooses no search at ≤10 and one search at >10 to avoid redundant small-list search boxes.
-4. **Runtime/memory hint semantics:** the runtime hint is an advisory MCSP-job load (`TargetMcsp × effective jobs`,
-   plus pre-run/limit context), not a wall-clock estimate; the memory estimate is the shared
-   `ModelStatistics.EstimatedMemoryBytes` at the selected template's first config cell counts, not solver runtime
-   memory. Is this the intended "runtime hint" and "memory estimate"?
-5. **Transition order:** existing authored order is preserved and new checked transitions append in visible model
-   order; select-all/none operate on visible rows; no reorder UI is added (spec-06 preserves authored order; the
-   checkbox table has no order field). Is no explicit transition reordering acceptable?
+   spec 26 (matching 25B2's blocked doping delete). The after-save dead end is accepted because the post-save
+   limitation is documented in `docs/user-guide/simulations.md` (create-job-template shortcut section) and the
+   risk table; no `RemoveJobTemplate` is added in 25C.
+3. **Search threshold:** the single search field appears only above 10 matching-kind transitions (the spec-06
+   recommended per-simulation maximum); 0–10 uses the compact checkbox list. The threshold tests pin both sides.
+4. **Runtime/memory hint semantics:** the runtime hint is the advisory MCSP-job load (`TargetMcsp × effective
+   jobs`, plus pre-run/limit context), labelled as advisory with no wall-clock estimate; the memory estimate is the
+   shared `ModelStatistics.EstimatedMemoryBytes` (estimated energy-table memory) at the selected template's first
+   config cell counts, with the cell counts and advisory label visible. Neither claims solver wall-clock or solver
+   runtime memory.
+5. **Transition order:** existing authored order is preserved, new checked transitions append in visible model
+   order, select-all/none operate on visible matching-kind rows, and no explicit transition reordering UI is
+   added (spec-06 preserves authored order; the checkbox list has no order field). Loaded duplicate toggle/repair
+   semantics are stated in §7 and tested.
