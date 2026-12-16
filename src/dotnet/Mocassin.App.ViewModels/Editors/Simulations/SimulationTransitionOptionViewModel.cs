@@ -67,6 +67,20 @@ internal sealed partial class SimulationTransitionOptionViewModel : ObservableOb
     /// <summary>Gets the usage text.</summary>
     public string UsageText => UsageCount.ToString(CultureInfo.InvariantCulture);
 
+    /// <summary>Gets the labelled path-length text.</summary>
+    public string PathLengthDisplayText => $"Path length: {PathLengthText} points";
+
+    /// <summary>Gets the labelled expected-rules text with the conservation-filtering caveat.</summary>
+    public string ExpectedRulesDisplayText =>
+        $"Expected rules (before conservation filtering): {ExpectedRulesText}";
+
+    /// <summary>Gets the labelled usage text.</summary>
+    public string UsageDisplayText =>
+        UsageCount == 1 ? "Usage: 1 simulation" : $"Usage: {UsageCount} simulations";
+
+    /// <summary>Gets the accessible checkbox name including the transition name.</summary>
+    public string CheckBoxAccessibleName => $"Assign transition {Name}";
+
     /// <summary>Gets or sets a value indicating whether the row is checked.</summary>
     public bool IsChecked
     {

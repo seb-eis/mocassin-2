@@ -824,7 +824,7 @@ transition's own counts.
 
 The 25C simulation detail is one scrollable card in the existing detail column with 4 px section rhythm, a
 focusable (non-tab-stop) section target per section, inline field errors/warnings, a wrapping transition action
-row, a named transition checkbox list, and a preview section with Compose/Cancel/Create-job-template controls that
+row, a named transition checkbox list, and a preview section with Compile/Cancel/Create-job-template controls that
 wrap at narrow widths. It adds no splitter and no new table/grid control; the shared document tab strip keeps its
 hidden-scroll overflow arrows and drag ordering.
 

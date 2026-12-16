@@ -458,7 +458,6 @@
           <TextBox x:Name="transitionSearch"
                    Text="{Binding TransitionSearchText, Mode=TwoWay}"
                    IsVisible="{Binding HasTransitionSearch}"
-                   IsEnabled="{Binding CanEditForm}"
                    automation:AutomationProperties.Name="Search transitions"
                    automation:AutomationProperties.HelpText="Filter by transition name, chain name, or pattern." />
           <TextBlock Text="{Binding TransitionMatchCountText}" Classes="caption" TextWrapping="Wrap"
@@ -469,12 +468,29 @@
           <TextBlock Text="{Binding Sim003Message}" IsVisible="{Binding HasSim003Message}"
                      Foreground="{DynamicResource Mocassin.WarningForeground}" TextWrapping="Wrap"
                      automation:AutomationProperties.Name="SIM003 transition note" />
-          <TextBlock Text="{Binding Sim038Message}" IsVisible="{Binding HasSim038Message}"
-                     Foreground="{DynamicResource Mocassin.WarningForeground}" TextWrapping="Wrap"
-                     automation:AutomationProperties.Name="SIM038 transition note" />
-          <TextBlock Text="{Binding Sim039Message}" IsVisible="{Binding HasSim039Message}"
-                     Foreground="{DynamicResource Mocassin.WarningForeground}" TextWrapping="Wrap"
-                     automation:AutomationProperties.Name="SIM039 transition note" />
+          <StackPanel Spacing="2" IsVisible="{Binding HasSim038Message}">
+            <TextBlock Text="{Binding Sim038Message}"
+                       Foreground="{DynamicResource Mocassin.WarningForeground}" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="SIM038 transition note" />
+          </StackPanel>
+          <StackPanel Spacing="2" IsVisible="{Binding HasSim039Message}">
+            <TextBlock Text="{Binding Sim039Message}"
+                       Foreground="{DynamicResource Mocassin.WarningForeground}" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="SIM039 transition note" />
+          </StackPanel>
+          <StackPanel Spacing="2" IsVisible="{Binding HasMissingMobileNote}">
+            <TextBlock Text="{Binding ProblemsNoteHelpText}" Classes="caption" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="SIM038 SIM039 Problems help" />
+            <Button Content="Open Problems"
+                    Command="{Binding OpenProblemsCommand}"
+                    HorizontalAlignment="Left"
+                    automation:AutomationProperties.Name="Open Problems for missing mobile species"
+                    automation:AutomationProperties.HelpText="Activate the Problems channel for the full diagnostic details." />
+          </StackPanel>
+          <TextBlock Text="Transition columns: Assigned, Name and mechanism, Path length, Expected rules before conservation filtering, Usage."
+                     Classes="caption"
+                     TextWrapping="Wrap"
+                     automation:AutomationProperties.Name="Transition list column meanings" />
           <ListBox x:Name="transitionList"
                    ItemsSource="{Binding VisibleTransitions}"
                    MaxHeight="320"
@@ -482,19 +498,20 @@
                    automation:AutomationProperties.HelpText="Matching-kind transitions available for assignment.">
             <ListBox.ItemTemplate>
               <DataTemplate>
-                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8" Margin="0,2">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" Margin="0,2">
                   <CheckBox IsChecked="{Binding IsChecked, Mode=TwoWay}"
                             IsEnabled="{Binding $parent[UserControl].DataContext.CanEditForm}"
-                            automation:AutomationProperties.Name="{Binding Name}"
+                            automation:AutomationProperties.Name="{Binding CheckBoxAccessibleName}"
                             automation:AutomationProperties.HelpText="Assign this transition to the simulation." />
                   <StackPanel Grid.Column="1" Spacing="1">
                     <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
                     <TextBlock Text="{Binding Mechanism}" Classes="caption" TextWrapping="Wrap" />
-                  </StackPanel>
-                  <TextBlock Grid.Column="2" Text="{Binding PathLengthText}" Classes="caption" VerticalAlignment="Center" />
-                  <StackPanel Grid.Column="3" Spacing="1" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding ExpectedRulesText}" Classes="caption" TextWrapping="Wrap" />
-                    <TextBlock Text="{Binding UsageText}" Classes="caption" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding PathLengthDisplayText}" Classes="caption" TextWrapping="Wrap"
+                               automation:AutomationProperties.Name="{Binding PathLengthDisplayText}" />
+                    <TextBlock Text="{Binding ExpectedRulesDisplayText}" Classes="caption" TextWrapping="Wrap"
+                               automation:AutomationProperties.Name="{Binding ExpectedRulesDisplayText}" />
+                    <TextBlock Text="{Binding UsageDisplayText}" Classes="caption" TextWrapping="Wrap"
+                               automation:AutomationProperties.Name="{Binding UsageDisplayText}" />
                   </StackPanel>
                 </Grid>
               </DataTemplate>

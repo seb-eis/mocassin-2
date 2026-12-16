@@ -38,6 +38,7 @@ internal abstract partial class ModelEditorViewModel
             if (Detail is not null)
             {
                 Detail.NavigationRequested -= OnDetailNavigationRequested;
+                OnDetailReleased(Detail);
             }
 
             Detail = null;

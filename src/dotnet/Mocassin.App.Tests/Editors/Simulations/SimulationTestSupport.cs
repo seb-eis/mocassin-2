@@ -40,14 +40,16 @@ internal static class SimulationTestSupport
         ProjectWorkspaceEntry entry,
         ISimulationPreviewSource? source = null,
         ITransitionPreviewService? transitionPreview = null,
-        ISimulationDependencyHasher? dependencyHasher = null) =>
-        Editor(entry.Session, source, transitionPreview, dependencyHasher);
+        ISimulationDependencyHasher? dependencyHasher = null,
+        Action? openProblems = null) =>
+        Editor(entry.Session, source, transitionPreview, dependencyHasher, openProblems);
 
     public static SimulationEditorViewModel Editor(
         ProjectSession session,
         ISimulationPreviewSource? source = null,
         ITransitionPreviewService? transitionPreview = null,
-        ISimulationDependencyHasher? dependencyHasher = null) =>
+        ISimulationDependencyHasher? dependencyHasher = null,
+        Action? openProblems = null) =>
         new(
             session,
             new ShellRegionsViewModel(),
@@ -55,7 +57,8 @@ internal static class SimulationTestSupport
             source ?? RealSource(),
             new ProjectModelHasher(),
             dependencyHasher ?? new SimulationDependencyHasher(),
-            new InlineUiDispatcher());
+            new InlineUiDispatcher(),
+            openProblems);
 
     public static Task<ProjectWorkspaceEntry> LoadKmcAsync() =>
         ProjectFixtures.LoadAsync("samples", "transitions", "ceria-kmc.mocprj");

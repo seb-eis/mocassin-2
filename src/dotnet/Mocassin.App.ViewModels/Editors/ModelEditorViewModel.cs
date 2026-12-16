@@ -449,9 +449,14 @@ internal abstract partial class ModelEditorViewModel : ObservableObject, IDispos
             Table.UpdateSelection([]);
         }
 
-        if (Detail is not null)
+        var previousDetail = Detail;
+        if (previousDetail is not null)
         {
-            Detail.NavigationRequested -= OnDetailNavigationRequested;
+            previousDetail.NavigationRequested -= OnDetailNavigationRequested;
+            if (!ReferenceEquals(previousDetail, detail))
+            {
+                OnDetailReleased(previousDetail);
+            }
         }
 
         if (detail is not null)
@@ -579,6 +584,7 @@ internal abstract partial class ModelEditorViewModel : ObservableObject, IDispos
         if (Detail is not null)
         {
             Detail.NavigationRequested -= OnDetailNavigationRequested;
+            OnDetailReleased(Detail);
         }
 
         usageIndex = null;
@@ -586,6 +592,14 @@ internal abstract partial class ModelEditorViewModel : ObservableObject, IDispos
         FocusRequested = null;
         NavigationRequested = null;
         OnDisposed();
+    }
+
+    /// <summary>
+    /// Called when the current detail is replaced or cleared, so a disposable detail can release resources.
+    /// </summary>
+    /// <param name="detail">The detail that is no longer active.</param>
+    protected virtual void OnDetailReleased(ModelDetailViewModel? detail)
+    {
     }
 
     /// <summary>
@@ -706,6 +720,7 @@ internal abstract partial class ModelEditorViewModel : ObservableObject, IDispos
             if (Detail is not null)
             {
                 Detail.NavigationRequested -= OnDetailNavigationRequested;
+                OnDetailReleased(Detail);
             }
 
             Detail = null;
@@ -724,6 +739,7 @@ internal abstract partial class ModelEditorViewModel : ObservableObject, IDispos
         if (Detail is not null)
         {
             Detail.NavigationRequested -= OnDetailNavigationRequested;
+            OnDetailReleased(Detail);
         }
 
         var created = CreateDetail(session.Project, selected.ObjectId);

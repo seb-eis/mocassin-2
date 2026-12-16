@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 using System.Globalization;
+using Mocassin.App.ViewModels.Editing;
 using Mocassin.Core.Geometry;
 using Mocassin.Core.Model.Simulations;
 using Mocassin.Symmetry.Geometry;
@@ -334,6 +335,36 @@ public sealed class SimulationFormTests
         Assert.Equal(100, updated.PreRunMcsp);
         Assert.Equal("Custom name", updated.Name);
         Assert.Equal(startUndo + 1, session.Document.UndoStack.Length);
+    }
+
+    [Fact]
+    public async Task ExistingSimulationCanonicalNoOpApplyRefreshesCanonicalDisplay()
+    {
+        var entry = await SimulationTestSupport.LoadKmcAsync();
+        var simulation = SimulationTestSupport.Kinetic(entry.Project, "Canonical no-op") with
+        {
+            NormalizationEnergyEv = null,
+            MinSuccessRate = null,
+        };
+        var session = await SimulationTestSupport.RevalidatedSessionAsync(
+            SimulationTestSupport.WithSimulation(entry.Project, simulation),
+            entry.Path);
+        using var editor = SimulationTestSupport.Editor(session);
+        var detail = SimulationTestSupport.SelectSimulation(editor, simulation.Id);
+        var undoDepth = session.Document.UndoStack.Length;
+        detail.UseFixedNormalization = true;
+        detail.NormalizationEnergyText = "0";
+        detail.MinSuccessRateText = "0";
+
+        Assert.True(detail.ApplyCommand.CanExecute(null));
+        var result = detail.Commit();
+
+        Assert.Equal(EditApplyOutcome.Applied, result.Outcome);
+        Assert.False(result.HasChange);
+        Assert.Equal(undoDepth, session.Document.UndoStack.Length);
+        Assert.False(detail.UseFixedNormalization);
+        Assert.Equal(string.Empty, detail.NormalizationEnergyText);
+        Assert.Equal(string.Empty, detail.MinSuccessRateText);
     }
 
     [Fact]

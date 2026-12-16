@@ -1,11 +1,15 @@
 // SPDX-License-Identifier: MIT
 
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.VisualTree;
 using Mocassin.App.Composition;
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Diagnostics;
 using Mocassin.App.ViewModels.Editors;
 using Mocassin.App.ViewModels.Projects;
 using Mocassin.App.ViewModels.Shell;
+using Mocassin.App.Views.Editors;
 using Mocassin.App.Views.Shell;
 using Mocassin.Core.Diagnostics;
 using Mocassin.Core.Ids;
@@ -118,6 +122,74 @@ public sealed class SimulationDiagnosticEvidenceTests
                     window.Close();
                 }
             });
+    }
+
+    [Fact]
+    public async Task MissingMobileNotesShowProblemsHelpAndHideSim039OnMmcDetails()
+    {
+        var entry = await SimulationTestSupport.LoadKmcAsync();
+        var opened = false;
+        using var editor = SimulationTestSupport.Editor(entry, openProblems: () => opened = true);
+        var detail = SimulationTestSupport.NewForm(editor);
+        detail.RefreshValidationNotes(
+        [
+            new Diagnostic(
+                "SIM038",
+                DiagnosticSeverity.Warning,
+                "No mobile start particle.",
+                new ModelPath("simulation", detail.ObjectId, "transitionIds")),
+            new Diagnostic(
+                "SIM039",
+                DiagnosticSeverity.Warning,
+                "No KMC simulation has a mobile particle.",
+                new ModelPath("model", Guid.Empty, "simulations")),
+        ]);
+
+        Assert.True(detail.HasSim038Message);
+        Assert.True(detail.HasSim039Message);
+        Assert.True(detail.HasMissingMobileNote);
+        Assert.Contains("Problems", detail.ProblemsNoteHelpText, StringComparison.Ordinal);
+        Assert.True(detail.OpenProblemsCommand.CanExecute(null));
+        detail.OpenProblemsCommand.Execute(null);
+        Assert.True(opened);
+
+        await HeadlessSession.DispatchAsync(
+            () =>
+            {
+                var document = new ModelEditorDocumentViewModel(ModelEditorDomains.SimulationsEditor, editor);
+                var view = new ModelEditorDocumentView { DataContext = document };
+                var window = new Window { Width = 1200, Height = 900, Content = view };
+                window.Show();
+                HeadlessSession.Pump(window);
+                try
+                {
+                    var help = window.GetVisualDescendants().OfType<Avalonia.Controls.TextBlock>()
+                        .Single(text => AutomationProperties.GetName(text) == "SIM038 SIM039 Problems help");
+                    Assert.True(help.IsEffectivelyVisible);
+                    Assert.Contains("Problems", help.Text!, StringComparison.Ordinal);
+                    var button = window.GetVisualDescendants().OfType<Avalonia.Controls.Button>()
+                        .Single(button => AutomationProperties.GetName(button) == "Open Problems for missing mobile species");
+                    Assert.True(button.IsEffectivelyVisible);
+                    Assert.Contains("Problems", AutomationProperties.GetHelpText(button), StringComparison.Ordinal);
+                }
+                finally
+                {
+                    window.Close();
+                }
+            });
+
+        detail.Kind = Mocassin.Core.Model.Simulations.SimulationKind.Mmc;
+        detail.RefreshValidationNotes(
+        [
+            new Diagnostic(
+                "SIM039",
+                DiagnosticSeverity.Warning,
+                "No KMC simulation has a mobile particle.",
+                new ModelPath("model", Guid.Empty, "simulations")),
+        ]);
+        Assert.False(detail.HasSim039Message);
+        Assert.Equal(string.Empty, detail.Sim039Message);
+        Assert.False(detail.HasMissingMobileNote);
     }
 
     [Fact]

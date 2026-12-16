@@ -321,8 +321,10 @@ internal sealed partial class SimulationPreviewViewModel : ObservableObject, IDi
         currentHash = nextHash;
         if (isPersisted && (hashChanged || (compiled is not null && compiled.ProjectModelHash != currentHash)))
         {
-            cts?.Cancel();
             var hadCompiledOrCompiling = compiled is not null || IsCompiling;
+            cts?.Cancel();
+            Interlocked.Increment(ref version);
+            IsCompiling = false;
             if (hadCompiledOrCompiling)
             {
                 compiled = null;

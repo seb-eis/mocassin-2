@@ -289,6 +289,87 @@ public sealed class SimulationPreviewTests
     }
 
     [Fact]
+    public async Task DisposeCancelsInFlightCompileAndReleasesPreview()
+    {
+        var entry = await SimulationTestSupport.LoadJobSampleAsync();
+        var simulation = entry.Project.Model.Simulations.Single();
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var tokenSeen = CancellationToken.None;
+        var fake = new FakeSimulationPreviewSource(SimulationTestSupport.RealSource())
+        {
+            CompileFactory = (project, token) =>
+            {
+                tokenSeen = token;
+                started.TrySetResult();
+                token.WaitHandle.WaitOne();
+                token.ThrowIfCancellationRequested();
+                return SimulationTestSupport.RealSource().Compile(project, token);
+            },
+        };
+        var editor = SimulationTestSupport.Editor(entry, fake);
+        var detail = SimulationTestSupport.SelectSimulation(editor, simulation.Id);
+        var task = detail.Preview.CompileCommand.ExecuteAsync(null);
+        await started.Task;
+        Assert.True(detail.Preview.IsCompiling);
+
+        editor.Dispose();
+        await task;
+
+        Assert.True(tokenSeen.IsCancellationRequested);
+        Assert.False(detail.Preview.IsCompiling);
+    }
+
+    [Fact]
+    public async Task ModelChangeDuringCompileEndsWithStaleMessageAndDiscardsResult()
+    {
+        var entry = await SimulationTestSupport.LoadJobSampleAsync();
+        var simulation = entry.Project.Model.Simulations.Single();
+        var jobReal = SimulationTestSupport.RealSource();
+        var okCompilation = jobReal.Compile(entry.Project, CancellationToken.None);
+        Assert.True(okCompilation.IsSuccess);
+        var okStatistics = jobReal.TryCreateStatistics(
+            entry.Project,
+            new ValidationOptions { IncludeStatistics = true },
+            out var statisticsDiagnostics);
+        Assert.NotNull(okStatistics);
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var release = new ManualResetEventSlim(false);
+        var fake = new FakeSimulationPreviewSource(jobReal)
+        {
+            CompileFactory = (_, _) =>
+            {
+                started.TrySetResult();
+                release.Wait(CancellationToken.None);
+                return okCompilation;
+            },
+            StatisticsFactory = (_, _) => (okStatistics, statisticsDiagnostics),
+        };
+        using var editor = SimulationTestSupport.Editor(entry, fake);
+        var detail = SimulationTestSupport.SelectSimulation(editor, simulation.Id);
+        var preview = detail.Preview;
+        var task = preview.CompileCommand.ExecuteAsync(null);
+        await started.Task;
+        Assert.True(preview.IsCompiling);
+
+        var result = entry.Session.EditCoordinator.Apply(
+            "Edit simulation during compile",
+            (core, project) => core.UpdateSimulation(project, simulation with { TemperatureK = 900d }));
+        Assert.Equal(Mocassin.App.ViewModels.Editing.EditApplyOutcome.Applied, result.Outcome);
+        Assert.Equal("Model changed — compile to preview again.", preview.StatusText);
+        Assert.True(preview.IsStale);
+        Assert.False(preview.IsCompiling);
+
+        release.Set();
+        await task;
+
+        Assert.Equal("Model changed — compile to preview again.", preview.StatusText);
+        Assert.True(preview.IsStale);
+        Assert.False(preview.HasCompiled);
+        Assert.False(preview.IsCompiling);
+        Assert.True(preview.CompileCommand.CanExecute(null));
+    }
+
+    [Fact]
     public async Task CreateJobTemplateShortcutCreatesOneMinimalTemplateAndSelectsIt()
     {
         var entry = await SimulationTestSupport.LoadJobSampleAsync();

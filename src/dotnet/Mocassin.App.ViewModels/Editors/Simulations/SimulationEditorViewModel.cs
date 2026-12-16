@@ -86,8 +86,9 @@ internal sealed class SimulationEditorViewModel : ModelEditorViewModel<Simulatio
         ISimulationPreviewSource previewSource,
         IProjectModelHasher modelHasher,
         ISimulationDependencyHasher dependencyHasher,
-        IUiDispatcher dispatcher)
-        : base(session, ModelEditorDomains.SimulationsEditor, layout)
+        IUiDispatcher dispatcher,
+        Action? openProblems = null)
+        : base(session, ModelEditorDomains.SimulationsEditor, layout, openProblems)
     {
         this.transitionPreview = transitionPreview ?? throw new ArgumentNullException(nameof(transitionPreview));
         this.previewSource = previewSource ?? throw new ArgumentNullException(nameof(previewSource));
@@ -160,7 +161,8 @@ internal sealed class SimulationEditorViewModel : ModelEditorViewModel<Simulatio
             previewSource,
             modelHasher,
             dispatcher,
-            id => RequestSelection(id.Value));
+            id => RequestSelection(id.Value),
+            DiagnosticSummary.OpenProblemsCommand);
         detail.RefreshValidationNotes(Session.ValidationCoordinator.Diagnostics);
         selectedSimulationId = model.Id.Value;
         selectedSnapshot = Project;
@@ -181,7 +183,8 @@ internal sealed class SimulationEditorViewModel : ModelEditorViewModel<Simulatio
             previewSource,
             modelHasher,
             dispatcher,
-            id => RequestSelection(id.Value));
+            id => RequestSelection(id.Value),
+            DiagnosticSummary.OpenProblemsCommand);
         detail.RefreshValidationNotes(Session.ValidationCoordinator.Diagnostics);
         ShowDetail(detail);
         selectedSimulationId = null;
@@ -342,11 +345,12 @@ internal sealed class SimulationEditorViewModel : ModelEditorViewModel<Simulatio
                 simulation.Kind == SimulationKind.Kmc
                 && !simulation.TransitionIds.IsDefault
                 && simulation.TransitionIds.Length > 0);
-        if (target is not null)
+        if (target is null)
         {
-            RequestSelection(target.Id.Value);
+            return true;
         }
 
+        RequestSelection(target.Id.Value);
         RequestFocus("transitionSection");
         return true;
     }
@@ -364,6 +368,28 @@ internal sealed class SimulationEditorViewModel : ModelEditorViewModel<Simulatio
         }
 
         return fieldProperties.Contains(property) ? property : "generalSection";
+    }
+
+    /// <inheritdoc />
+    protected override void OnDetailReleased(ModelDetailViewModel? detail)
+    {
+        if (detail is SimulationDetailViewModel simulation)
+        {
+            simulation.Dispose();
+        }
+
+        base.OnDetailReleased(detail);
+    }
+
+    /// <inheritdoc />
+    protected override void OnDisposed()
+    {
+        if (Detail is SimulationDetailViewModel simulation)
+        {
+            simulation.Dispose();
+        }
+
+        base.OnDisposed();
     }
 
     private ImmutableArray<Diagnostic> DiagnosticsFor(Guid objectId) =>

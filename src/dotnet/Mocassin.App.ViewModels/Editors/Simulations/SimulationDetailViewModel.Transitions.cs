@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using System.Globalization;
 using CommunityToolkit.Mvvm.Input;
 using Mocassin.App.ViewModels.Editors.Usage;
+using Mocassin.Core.Diagnostics;
 using Mocassin.Core.Ids;
 using Mocassin.Core.Model.Transitions;
 
@@ -33,8 +34,8 @@ internal sealed partial class SimulationDetailViewModel
     /// <summary>Gets a value indicating whether the SIM038 note is present.</summary>
     public bool HasSim038Message => !string.IsNullOrWhiteSpace(Sim038Message);
 
-    /// <summary>Gets the validation SIM039 note.</summary>
-    public string Sim039Message => sim039Message;
+    /// <summary>Gets the validation SIM039 note (KMC details only).</summary>
+    public string Sim039Message => IsKmc ? sim039Message : string.Empty;
 
     /// <summary>Gets a value indicating whether the SIM039 note is present.</summary>
     public bool HasSim039Message => !string.IsNullOrWhiteSpace(Sim039Message);
@@ -384,4 +385,58 @@ internal sealed partial class SimulationDetailViewModel
 
     private static bool SameReference(TransitionRef left, TransitionRef right) =>
         left.Kind == right.Kind && left.Id == right.Id;
+    /// <summary>
+    /// Shows the cross-editor dependency banner.
+    /// </summary>
+    public void ShowDependencyChanged()
+    {
+        DependencyChangedMessage =
+            "A transition, site, or particle definition used by this simulation changed. Review the assignment and "
+            + "compile the preview again.";
+    }
+
+    /// <summary>
+    /// Clears the dependency banner.
+    /// </summary>
+    public void ClearDependencyChanged() => DependencyChangedMessage = string.Empty;
+
+    /// <summary>
+    /// Refreshes the transition-section validation notes from the shared validation state.
+    /// </summary>
+    /// <param name="diagnostics">The current validation diagnostics.</param>
+    public void RefreshValidationNotes(ImmutableArray<Diagnostic> diagnostics)
+    {
+        var simulationId = ObjectId;
+        sim003Message = diagnostics
+            .Where(diagnostic => diagnostic.Code == "SIM003"
+                && diagnostic.Path is { } path
+                && path.Domain == ModelEditorDomains.Simulation
+                && path.ObjectId == simulationId)
+            .Select(diagnostic => $"{diagnostic.Code}: {diagnostic.Message}")
+            .FirstOrDefault() ?? string.Empty;
+        sim038Message = diagnostics
+            .Where(diagnostic => diagnostic.Code == "SIM038"
+                && diagnostic.Path is { } path
+                && path.Domain == ModelEditorDomains.Simulation
+                && path.ObjectId == simulationId)
+            .Select(diagnostic => $"{diagnostic.Code}: {diagnostic.Message}")
+            .FirstOrDefault() ?? string.Empty;
+        sim039Message = IsKmc
+            ? diagnostics
+                .Where(diagnostic => diagnostic.Code == "SIM039"
+                    && diagnostic.Path is { } path
+                    && path.Domain == ModelEditorDomains.Model
+                    && path.Property == "simulations")
+                .Select(diagnostic => $"{diagnostic.Code}: {diagnostic.Message}")
+                .FirstOrDefault() ?? string.Empty
+            : string.Empty;
+        OnPropertyChanged(nameof(Sim003Message));
+        OnPropertyChanged(nameof(Sim038Message));
+        OnPropertyChanged(nameof(Sim039Message));
+        OnPropertyChanged(nameof(HasSim003Message));
+        OnPropertyChanged(nameof(HasSim038Message));
+        OnPropertyChanged(nameof(HasSim039Message));
+        OnPropertyChanged(nameof(HasMissingMobileNote));
+    }
+
 }

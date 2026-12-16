@@ -2,6 +2,12 @@
 
 using System.Collections.Immutable;
 using System.Globalization;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.VisualTree;
+using Mocassin.App.Tests.TestSupport;
+using Mocassin.App.ViewModels.Editors;
+using Mocassin.App.Views.Editors;
 using Mocassin.Core.Diagnostics;
 using Mocassin.Core.Ids;
 using Mocassin.Core.Model.Simulations;
@@ -35,11 +41,64 @@ public sealed class SimulationTransitionAssignmentTests
         Assert.Contains("3-site migration", option.Mechanism, StringComparison.Ordinal);
         Assert.Contains("Migration3", option.Mechanism, StringComparison.Ordinal);
         Assert.Equal(transition.ReferencePath.Length.ToString(CultureInfo.InvariantCulture), option.PathLengthText);
+        Assert.Equal($"Path length: {option.PathLengthText} points", option.PathLengthDisplayText);
         var preview = new TransitionPreviewService().TryCreatePreview(transition, entry.Project, 1, 1, 1, out _);
         Assert.Equal(preview!.ExpectedRuleCount.ToString(CultureInfo.InvariantCulture), option.ExpectedRulesText);
+        Assert.Equal(
+            $"Expected rules (before conservation filtering): {option.ExpectedRulesText}",
+            option.ExpectedRulesDisplayText);
         Assert.Equal(1, option.UsageCount);
+        Assert.Equal("Usage: 1 simulation", option.UsageDisplayText);
         Assert.True(option.IsChecked);
     }
+
+    [Fact]
+    public Task TransitionListRendersLabelledPathExpectedRulesAndUsage() =>
+        HeadlessSession.DispatchAsync(
+            async () =>
+            {
+                var entry = await SimulationTestSupport.LoadJobSampleAsync();
+                var simulation = entry.Project.Model.Simulations.Single();
+                using var editor = SimulationTestSupport.Editor(entry);
+                SimulationTestSupport.SelectSimulation(editor, simulation.Id);
+                var document = new ModelEditorDocumentViewModel(ModelEditorDomains.SimulationsEditor, editor);
+                var view = new ModelEditorDocumentView { DataContext = document };
+                var window = new Window { Width = 1200, Height = 900, Content = view };
+                window.Show();
+                HeadlessSession.Pump(window);
+                try
+                {
+                    var visibleText = window.GetVisualDescendants().OfType<TextBlock>()
+                        .Where(static text => text.IsEffectivelyVisible && !string.IsNullOrWhiteSpace(text.Text))
+                        .ToArray();
+                    Assert.Contains(visibleText, text => text.Text!.Contains("Transition columns:", StringComparison.Ordinal));
+                    Assert.Contains(visibleText, text => text.Text!.StartsWith("Path length:", StringComparison.Ordinal));
+                    Assert.Contains(
+                        visibleText,
+                        text => text.Text!.StartsWith(
+                            "Expected rules (before conservation filtering):",
+                            StringComparison.Ordinal));
+                    Assert.Contains(
+                        visibleText,
+                        text => text.Text!.StartsWith("Usage:", StringComparison.Ordinal));
+
+                    var path = visibleText.Single(text => text.Text!.StartsWith("Path length:", StringComparison.Ordinal));
+                    var rules = visibleText.Single(text => text.Text!.StartsWith(
+                        "Expected rules (before conservation filtering):",
+                        StringComparison.Ordinal));
+                    var usage = visibleText.Single(text => text.Text!.StartsWith("Usage:", StringComparison.Ordinal));
+                    Assert.Equal(path.Text, AutomationProperties.GetName(path));
+                    Assert.Equal(rules.Text, AutomationProperties.GetName(rules));
+                    Assert.Equal(usage.Text, AutomationProperties.GetName(usage));
+                    var checkbox = window.GetVisualDescendants().OfType<CheckBox>()
+                        .Single(box => (AutomationProperties.GetName(box) ?? string.Empty).Contains("O migration", StringComparison.Ordinal));
+                    Assert.StartsWith("Assign transition", AutomationProperties.GetName(checkbox) ?? string.Empty, StringComparison.Ordinal);
+                }
+                finally
+                {
+                    window.Close();
+                }
+            });
 
     [Fact]
     public async Task CheckingAndUncheckingTransitionsPreservesExistingAuthoredOrderAndAppendsNewOnes()

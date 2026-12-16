@@ -101,6 +101,23 @@ public sealed class SimulationNavigationTests
     }
 
     [Fact]
+    public async Task Sim039NavigationWithoutQualifyingSimulationDoesNotRequestFocus()
+    {
+        var entry = await SimulationTestSupport.LoadMmcAsync();
+        var simulation = SimulationTestSupport.Metropolis(entry.Project, "MMC only");
+        var project = SimulationTestSupport.WithSimulation(entry.Project, simulation);
+        using var editor = SimulationTestSupport.Editor(
+            SimulationTestSupport.CreateStandalone(project, entry.Path));
+        var focusRequested = false;
+        editor.FocusRequested += (_, _) => focusRequested = true;
+
+        Assert.True(editor.NavigateToProjectSimulationsNote());
+        Assert.Null(editor.PendingFocus);
+        Assert.False(focusRequested);
+        Assert.Null(editor.Table.SelectedRow);
+    }
+
+    [Fact]
     public Task ShellCommandModelOpenSimulationAndSim039NavigationWork() =>
         HeadlessSession.DispatchAsync(
             async () =>

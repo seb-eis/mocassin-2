@@ -1,6 +1,12 @@
 // SPDX-License-Identifier: MIT
 
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.VisualTree;
+using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Editing;
+using Mocassin.App.ViewModels.Editors;
+using Mocassin.App.Views.Editors;
 using Mocassin.App.ViewModels.Projects;
 
 namespace Mocassin.App.Tests.Editors.Simulations;
@@ -43,6 +49,44 @@ public sealed class SimulationReadOnlyTests
         Assert.True(detail.Preview.HasCompiled);
         Assert.Equal(12, detail.Preview.JobCountDefault);
     }
+
+    [Fact]
+    public Task ReadOnlyTransitionSearchRemainsAvailableAboveTenTransitions() =>
+        HeadlessSession.DispatchAsync(
+            async () =>
+            {
+                var entry = await SimulationTestSupport.LoadKmcAsync();
+                var project = SimulationTestSupport.WithKineticTransitions(entry.Project, 11);
+                var simulation = SimulationTestSupport.Kinetic(project, "Read-only search");
+                project = SimulationTestSupport.WithSimulation(project, simulation);
+                var session = ProjectSession.CreateStandalone(project, entry.Path, isReadOnly: true);
+                using var editor = SimulationTestSupport.Editor(session);
+                var detail = SimulationTestSupport.SelectSimulation(editor, simulation.Id);
+                Assert.True(detail.HasTransitionSearch);
+                detail.TransitionSearchText = "Transition 11";
+                Assert.Single(detail.VisibleTransitions);
+
+                var document = new ModelEditorDocumentViewModel(ModelEditorDomains.SimulationsEditor, editor);
+                var view = new ModelEditorDocumentView { DataContext = document };
+                var window = new Window { Width = 1200, Height = 900, Content = view };
+                window.Show();
+                HeadlessSession.Pump(window);
+                try
+                {
+                    var search = window.GetVisualDescendants().OfType<TextBox>()
+                        .Single(box => AutomationProperties.GetName(box) == "Search transitions");
+                    Assert.True(search.IsEffectivelyVisible);
+                    Assert.True(search.IsEffectivelyEnabled);
+                    search.Text = "Transition 1";
+                    HeadlessSession.Pump(window);
+                    Assert.True(detail.VisibleTransitions.Count > 1);
+                    Assert.All(detail.StagedTransitions, reference => Assert.NotEqual(default, reference));
+                }
+                finally
+                {
+                    window.Close();
+                }
+            });
 
     [Fact]
     public async Task ForcedApplyAndCreateTemplateReturnReadOnlyAndLeaveUndoUntouched()

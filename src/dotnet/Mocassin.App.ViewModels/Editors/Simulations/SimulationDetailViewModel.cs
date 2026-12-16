@@ -1,13 +1,11 @@
 // SPDX-License-Identifier: MIT
 
-using System.Collections.Immutable;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.Input;
 using Mocassin.App.ViewModels.Editing;
 using Mocassin.App.ViewModels.Editors.Lattice.Preview;
 using Mocassin.App.ViewModels.Shell;
-using Mocassin.Core.Diagnostics;
 using Mocassin.Core.Editing;
 using Mocassin.Core.Ids;
 using Mocassin.Core.Model.Simulations;
@@ -78,7 +76,8 @@ internal sealed partial class SimulationDetailViewModel : ModelDetailViewModel, 
         ISimulationPreviewSource previewSource,
         IProjectModelHasher modelHasher,
         IUiDispatcher dispatcher,
-        Action<SimulationId>? onCommitted = null)
+        Action<SimulationId>? onCommitted = null,
+        IRelayCommand? openProblemsCommand = null)
         : this(
             CreateDraft(kind, name),
             isNew: true,
@@ -87,7 +86,8 @@ internal sealed partial class SimulationDetailViewModel : ModelDetailViewModel, 
             previewSource,
             modelHasher,
             dispatcher,
-            onCommitted)
+            onCommitted,
+            openProblemsCommand)
     {
     }
 
@@ -101,7 +101,8 @@ internal sealed partial class SimulationDetailViewModel : ModelDetailViewModel, 
         ISimulationPreviewSource previewSource,
         IProjectModelHasher modelHasher,
         IUiDispatcher dispatcher,
-        Action<SimulationId>? onCommitted = null)
+        Action<SimulationId>? onCommitted = null,
+        IRelayCommand? openProblemsCommand = null)
         : this(
             simulation,
             isNew: false,
@@ -110,7 +111,8 @@ internal sealed partial class SimulationDetailViewModel : ModelDetailViewModel, 
             previewSource,
             modelHasher,
             dispatcher,
-            onCommitted)
+            onCommitted,
+            openProblemsCommand)
     {
     }
 
@@ -122,9 +124,11 @@ internal sealed partial class SimulationDetailViewModel : ModelDetailViewModel, 
         ISimulationPreviewSource previewSource,
         IProjectModelHasher modelHasher,
         IUiDispatcher dispatcher,
-        Action<SimulationId>? onCommitted)
+        Action<SimulationId>? onCommitted,
+        IRelayCommand? openProblemsCommand)
         : base(simulation.Id.Value)
     {
+        OpenProblemsCommand = openProblemsCommand ?? new RelayCommand(() => { }, () => false);
         this.project = project ?? throw new ArgumentNullException(nameof(project));
         this.transitionPreview = transitionPreview ?? throw new ArgumentNullException(nameof(transitionPreview));
         this.previewSource = previewSource ?? throw new ArgumentNullException(nameof(previewSource));
@@ -437,6 +441,16 @@ internal sealed partial class SimulationDetailViewModel : ModelDetailViewModel, 
     /// <summary>Gets a value indicating whether the create-template shortcut is enabled.</summary>
     public bool CanCreateJobTemplate => Preview.CanCreateTemplate;
 
+    /// <summary>Gets the command that activates the existing Problems channel.</summary>
+    public IRelayCommand OpenProblemsCommand { get; }
+
+    /// <summary>Gets the Problems-channel help text shown with the missing-mobile notes.</summary>
+    public string ProblemsNoteHelpText { get; } =
+        "Open the Problems channel for the full diagnostic list and help.";
+
+    /// <summary>Gets a value indicating whether either missing-mobile note is present.</summary>
+    public bool HasMissingMobileNote => HasSim038Message || HasSim039Message;
+
     /// <inheritdoc />
     public override bool CanApply => base.CanApply && CanEditForm && IsFormValid && !HasDependencyBlockingError;
 
@@ -445,57 +459,6 @@ internal sealed partial class SimulationDetailViewModel : ModelDetailViewModel, 
 
     /// <summary>Gets the ordered transitions assigned to the simulation.</summary>
     public IReadOnlyList<TransitionRef> StagedTransitions => stagedTransitions;
-
-    /// <summary>
-    /// Shows the cross-editor dependency banner.
-    /// </summary>
-    public void ShowDependencyChanged()
-    {
-        DependencyChangedMessage =
-            "A transition, site, or particle definition used by this simulation changed. Review the assignment and "
-            + "compile the preview again.";
-    }
-
-    /// <summary>
-    /// Clears the dependency banner.
-    /// </summary>
-    public void ClearDependencyChanged() => DependencyChangedMessage = string.Empty;
-
-    /// <summary>
-    /// Refreshes the transition-section validation notes from the shared validation state.
-    /// </summary>
-    /// <param name="diagnostics">The current validation diagnostics.</param>
-    public void RefreshValidationNotes(ImmutableArray<Diagnostic> diagnostics)
-    {
-        var simulationId = ObjectId;
-        sim003Message = diagnostics
-            .Where(diagnostic => diagnostic.Code == "SIM003"
-                && diagnostic.Path is { } path
-                && path.Domain == ModelEditorDomains.Simulation
-                && path.ObjectId == simulationId)
-            .Select(diagnostic => $"{diagnostic.Code}: {diagnostic.Message}")
-            .FirstOrDefault() ?? string.Empty;
-        sim038Message = diagnostics
-            .Where(diagnostic => diagnostic.Code == "SIM038"
-                && diagnostic.Path is { } path
-                && path.Domain == ModelEditorDomains.Simulation
-                && path.ObjectId == simulationId)
-            .Select(diagnostic => $"{diagnostic.Code}: {diagnostic.Message}")
-            .FirstOrDefault() ?? string.Empty;
-        sim039Message = diagnostics
-            .Where(diagnostic => diagnostic.Code == "SIM039"
-                && diagnostic.Path is { } path
-                && path.Domain == ModelEditorDomains.Model
-                && path.Property == "simulations")
-            .Select(diagnostic => $"{diagnostic.Code}: {diagnostic.Message}")
-            .FirstOrDefault() ?? string.Empty;
-        OnPropertyChanged(nameof(Sim003Message));
-        OnPropertyChanged(nameof(Sim038Message));
-        OnPropertyChanged(nameof(Sim039Message));
-        OnPropertyChanged(nameof(HasSim003Message));
-        OnPropertyChanged(nameof(HasSim038Message));
-        OnPropertyChanged(nameof(HasSim039Message));
-    }
 
     /// <summary>
     /// Refreshes the detail from a project snapshot.
@@ -552,7 +515,7 @@ internal sealed partial class SimulationDetailViewModel : ModelDetailViewModel, 
     /// <inheritdoc />
     protected override void OnCommitted(EditApplyResult result)
     {
-        if (result.Outcome != EditApplyOutcome.Applied || !result.HasChange || Coordinator is null)
+        if (result.Outcome != EditApplyOutcome.Applied || Coordinator is null)
         {
             return;
         }
@@ -568,7 +531,10 @@ internal sealed partial class SimulationDetailViewModel : ModelDetailViewModel, 
         }
 
         ClearDependencyChanged();
-        onCommitted?.Invoke(SimulationId.Create(ObjectId));
+        if (result.HasChange)
+        {
+            onCommitted?.Invoke(SimulationId.Create(ObjectId));
+        }
     }
 
     /// <inheritdoc />
