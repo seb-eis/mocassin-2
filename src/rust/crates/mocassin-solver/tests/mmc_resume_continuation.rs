@@ -15,8 +15,8 @@ use mocassin_solver::context::{
 };
 use mocassin_solver::mmc;
 use mocassin_solver::mmc::{
-    MmcAbort, MmcEnergySample, MmcEngine, MmcError, MmcOptions, MmcProgress, MmcProgressSink,
-    MmcResumePhase, MmcStateSink, MmcStateSinkError, MmcStateSnapshot, MmcSummary,
+    MmcAbort, MmcEnergySample, MmcEngine, MmcError, MmcOptions, MmcOutcome, MmcProgress,
+    MmcProgressSink, MmcResumePhase, MmcStateSink, MmcStateSinkError, MmcStateSnapshot, MmcSummary,
 };
 use mocassin_solver::state::{FileStateSource, LoadedMmcResume, MmcFileStateSink};
 use mocassin_state::{McsState, StateWriter};
@@ -25,9 +25,9 @@ use mocassin_types::{JobPackage, SimulationKind};
 use support::initialize;
 use support::kmc::ManualClock;
 use support::mmc::{
-    NoopMmcProgress, RecordingMmcProgress, RecordingMmcStateSink, set_break_settings,
-    set_no_saving, set_result_sample, set_target_mcsp, set_time_limit, set_write_out_count,
-    three_site,
+    NoopMmcProgress, RecordedMmcWrite, RecordingMmcProgress, RecordingMmcStateSink,
+    set_break_settings, set_no_saving, set_result_sample, set_target_mcsp, set_time_limit,
+    set_write_out_count, three_site,
 };
 use support::state::{TestDir, read};
 
@@ -171,6 +171,55 @@ fn run_resumed(
     (summary, context, samples, rng)
 }
 
+fn assert_writes_equal(left: &[RecordedMmcWrite], right: &[RecordedMmcWrite]) {
+    assert_eq!(left.len(), right.len());
+    for (left, right) in left.iter().zip(right) {
+        assert_eq!(left.reason, right.reason);
+        assert_eq!(left.is_final, right.is_final);
+        assert_eq!(left.wall_time_s, right.wall_time_s);
+        assert_eq!(left.goals, right.goals);
+        assert_eq!(left.mcs, right.mcs);
+        assert_eq!(left.cycles, right.cycles);
+        assert_eq!(left.time_s, right.time_s);
+        assert_eq!(left.kind, right.kind);
+        assert_eq!(left.sample_count, right.sample_count);
+        assert_eq!(left.accepted, right.accepted);
+        assert_eq!(left.rejected, right.rejected);
+        assert_eq!(left.blocked, right.blocked);
+        assert_eq!(left.lattice_energy_ev, right.lattice_energy_ev);
+        assert_eq!(left.particles, right.particles);
+        assert_eq!(left.counters, right.counters);
+    }
+}
+
+fn cycle_outcomes_from_resume(
+    job: &JobPackage,
+    loaded: LoadedMmcResume,
+) -> (Vec<MmcOutcome>, SimulationContext) {
+    let mut context = resumed_context(job, loaded.resume);
+    let mut engine = MmcEngine::new(
+        &mut context,
+        MmcOptions {
+            resume: Some(loaded.mmc),
+            ..MmcOptions::default()
+        },
+    )
+    .expect("resumed engine");
+    let target = engine.goals().target_mcs;
+    let mut outcomes = Vec::new();
+    let mut attempts = 0_u64;
+    while engine.context().counters.mcs < target {
+        outcomes.push(engine.run_cycle().expect("cycle"));
+        attempts += 1;
+        assert!(
+            attempts < 100_000,
+            "run_cycle loop did not reach the target"
+        );
+    }
+    drop(engine);
+    (outcomes, context)
+}
+
 #[test]
 fn a_real_interrupted_mmc_run_resumes_from_run_mcs_and_is_deterministic_from_the_checkpoint() {
     let job = job(3);
@@ -205,12 +254,16 @@ fn a_real_interrupted_mmc_run_resumes_from_run_mcs_and_is_deterministic_from_the
     );
     drop(restored);
 
+    // The selection pool is rebuilt in fresh ascending-environment order at resume; the live
+    // swap_remove/append member order is not persisted or restored. This test therefore proves determinism
+    // from the restored checkpoint, not uninterrupted-equivalent trajectory equality (design §3.6).
     let clock = ManualClock::default();
     let mut sink_a = RecordingMmcStateSink::default();
     let (summary_a, context_a, samples_a, rng_a) =
         run_resumed(&job, loaded.clone(), &mut sink_a, &clock);
     let mut sink_b = RecordingMmcStateSink::default();
-    let (summary_b, context_b, samples_b, rng_b) = run_resumed(&job, loaded, &mut sink_b, &clock);
+    let (summary_b, context_b, samples_b, rng_b) =
+        run_resumed(&job, loaded.clone(), &mut sink_b, &clock);
 
     assert_eq!(summary_a.abort, MmcAbort::Completed);
     assert_eq!(summary_a, summary_b);
@@ -218,11 +271,38 @@ fn a_real_interrupted_mmc_run_resumes_from_run_mcs_and_is_deterministic_from_the
     assert_eq!(context_a.lattice.particles(), context_b.lattice.particles());
     assert_eq!(rng_a, rng_b);
     assert_eq!(samples_a, samples_b);
-    assert_eq!(sink_a.writes.len(), sink_b.writes.len());
-    assert_eq!(sink_a.writes[0].particles, sink_b.writes[0].particles);
-    assert_eq!(sink_a.writes[0].counters, sink_b.writes[0].counters);
-    assert_eq!(sink_a.writes[0].accepted, sink_b.writes[0].accepted);
+    assert_writes_equal(&sink_a.writes, &sink_b.writes);
+    let final_a = sink_a.writes.last().expect("final write");
+    let final_b = sink_b.writes.last().expect("final write");
+    assert!(final_a.is_final && final_b.is_final);
+    assert_eq!(final_a.reason, "completed");
+    assert_eq!(final_a.mcs, summary_a.mcs);
+    assert_eq!(final_a.sample_count, samples_a.len());
+    assert_eq!(final_a.particles.as_slice(), context_a.lattice.particles());
+    assert_eq!(final_a.counters, context_a.counters.per_particle);
+    assert_eq!(
+        final_a.accepted,
+        final_a
+            .counters
+            .iter()
+            .map(|counter| counter.success)
+            .sum::<u64>()
+    );
     assert!(summary_a.mcs >= summary_a.target_mcs);
+
+    let (outcomes_a, cycle_context_a) = cycle_outcomes_from_resume(&job, loaded.clone());
+    let (outcomes_b, cycle_context_b) = cycle_outcomes_from_resume(&job, loaded);
+    assert!(!outcomes_a.is_empty());
+    assert_eq!(outcomes_a, outcomes_b);
+    assert_eq!(cycle_context_a.counters, cycle_context_b.counters);
+    assert_eq!(
+        cycle_context_a.lattice.particles(),
+        cycle_context_b.lattice.particles()
+    );
+    assert_eq!(
+        cycle_context_a.rng.export_state().to_bytes(),
+        cycle_context_b.rng.export_state().to_bytes()
+    );
 }
 
 #[test]
@@ -548,17 +628,37 @@ fn a_resumed_mmc_run_uses_remaining_write_out_targets() {
     let checkpoint_dir = TestDir::new("mmc-write-targets-checkpoint");
     let state = make_running_checkpoint(job.clone(), &source_dir, &checkpoint_dir, &[]);
     let checkpoint_mcs = state.metadata.mcs_count;
+    assert_eq!(state.metadata.abort_reason, "running");
+    assert_eq!(
+        checkpoint_mcs, 25,
+        "first target of writeOutCount=3 over 100"
+    );
     let loaded = load(&job, &checkpoint_dir);
     let mut sink = RecordingMmcStateSink::default();
     let (summary, _context, _samples, _rng) =
         run_resumed(&job, loaded, &mut sink, &ManualClock::default());
     assert_eq!(summary.abort, MmcAbort::Completed);
-    assert!(!sink.writes.is_empty());
-    for write in &sink.writes[..sink.writes.len().saturating_sub(1)] {
-        assert_eq!(write.reason, "running");
-        assert!(write.mcs > checkpoint_mcs);
-    }
-    assert_eq!(sink.writes.last().expect("final").reason, "completed");
+    let intermediate: Vec<u64> = sink
+        .writes
+        .iter()
+        .filter(|write| !write.is_final)
+        .map(|write| write.mcs)
+        .collect();
+    assert_eq!(
+        intermediate,
+        vec![50, 75],
+        "only the remaining targets may write; passed targets do not rewrite"
+    );
+    assert_eq!(
+        sink.writes.len(),
+        3,
+        "two remaining targets plus the final write"
+    );
+    assert_eq!(sink.writes[0].reason, "running");
+    assert_eq!(sink.writes[1].reason, "running");
+    assert_eq!(sink.writes[2].reason, "completed");
+    assert!(sink.writes.iter().all(|write| write.mcs > checkpoint_mcs));
+    assert!(sink.writes[2].mcs >= summary.target_mcs);
 }
 
 #[test]
@@ -575,6 +675,103 @@ fn a_resumed_mmc_run_no_saving_writes_nothing() {
     assert_eq!(summary.abort, MmcAbort::Completed);
     assert!(!summary.final_state_written);
     assert!(sink.writes.is_empty());
+}
+
+#[test]
+fn a_direct_engine_completed_resume_returns_already_completed_without_write() {
+    let directory = TestDir::new("mmc-direct-completed");
+    let job = job(33);
+    let mut sink = MmcFileStateSink::new(directory.path());
+    let mut source_context = initialize(job.clone());
+    let mut progress = NoopMmcProgress;
+    let clock = ManualClock::default();
+    let completed = {
+        let mut engine =
+            MmcEngine::new(&mut source_context, MmcOptions::default()).expect("engine");
+        engine
+            .run(&AtomicBool::new(false), &mut progress, &mut sink, &clock)
+            .expect("run")
+    };
+    assert_eq!(completed.abort, MmcAbort::Completed);
+    let loaded = load(&job, &directory);
+    assert_eq!(loaded.mmc.phase, MmcResumePhase::Completed);
+    assert_eq!(loaded.resume.phase, ResumePhase::Completed);
+
+    let mut resume = loaded.resume;
+    resume.phase = ResumePhase::Run;
+    let mut context = resumed_context(&job, resume);
+    let mut recording = RecordingMmcStateSink::default();
+    let mut finished = RecordingMmcProgress::new();
+    let summary = {
+        let mut engine = MmcEngine::new(
+            &mut context,
+            MmcOptions {
+                resume: Some(loaded.mmc),
+                ..MmcOptions::default()
+            },
+        )
+        .expect("direct completed engine");
+        engine
+            .run(
+                &AtomicBool::new(false),
+                &mut finished,
+                &mut recording,
+                &ManualClock::default(),
+            )
+            .expect("completed entry")
+    };
+    assert_eq!(summary.abort, MmcAbort::AlreadyCompleted);
+    assert_eq!(summary.exit_code().code(), 18);
+    assert!(!summary.final_state_written);
+    assert!(recording.writes.is_empty());
+    assert!(finished.entries.is_empty());
+    assert_eq!(finished.finished, Some(summary));
+}
+
+#[test]
+fn mmc_engine_rejects_invalid_resume_wall_time_and_samples() {
+    let job = job(35);
+    let directory = TestDir::new("mmc-engine-invalid-resume");
+    let _ = wait_for_checkpoint(job.clone(), &directory, 5);
+    let loaded = load(&job, &directory);
+
+    let mut bad_wall = loaded.clone();
+    bad_wall.mmc.wall_time_s = -1.0;
+    let mut context = resumed_context(&job, bad_wall.resume);
+    let error = MmcEngine::new(
+        &mut context,
+        MmcOptions {
+            resume: Some(bad_wall.mmc),
+            ..MmcOptions::default()
+        },
+    )
+    .expect_err("negative wall time");
+    assert!(matches!(
+        error,
+        MmcError::Context(ContextError::ResumeMismatch { what: "wall time" })
+    ));
+
+    let mut bad_samples = loaded;
+    bad_samples.mmc.energy_samples.push(MmcEnergySample {
+        mcs: u64::MAX,
+        lattice_energy_ev: 0.0,
+        mean_accepted_delta_ev: 0.0,
+    });
+    let mut context = resumed_context(&job, bad_samples.resume);
+    let error = MmcEngine::new(
+        &mut context,
+        MmcOptions {
+            resume: Some(bad_samples.mmc),
+            ..MmcOptions::default()
+        },
+    )
+    .expect_err("sample mcs beyond checkpoint");
+    assert!(matches!(
+        error,
+        MmcError::Context(ContextError::ResumeMismatch {
+            what: "energy samples"
+        })
+    ));
 }
 
 #[test]

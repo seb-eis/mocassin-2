@@ -688,7 +688,7 @@ fn adapter_rejects_an_mmc_document_for_an_mmc_job() {
     assert_eq!(state.metadata.kind, SimulationKind::Mmc);
     let error = FileStateSource::new(directory.path())
         .load_kmc(&job)
-        .expect_err("MMC resume is not implemented");
+        .expect_err("the KMC adapter rejects an MMC document");
     match error {
         StateSourceError::Rejected { source, .. } => {
             assert!(matches!(source, StateError::Metadata { field: "kind", .. }));

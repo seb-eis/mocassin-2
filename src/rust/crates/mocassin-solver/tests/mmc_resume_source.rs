@@ -157,9 +157,10 @@ fn load_mmc_reads_a_prefixed_run_state() {
     let mut sink = MmcFileStateSink::new(directory.path());
     run_mmc(completed_job(), &mut sink);
     let bytes = fs::read(directory.path().join("run.mcs")).expect("run bytes");
-    fs::remove_file(directory.path().join("run.mcs")).expect("remove run");
     let prefixed = directory.path().join("0001-run.mcs");
     fs::write(&prefixed, bytes).expect("prefixed run");
+    // Leave an invalid unprefixed file alongside the prefixed one: a prefixed source must ignore it.
+    fs::write(directory.path().join("run.mcs"), b"\xc1").expect("unprefixed decoy");
 
     let loaded = FileStateSource::with_prefix(directory.path(), "0001")
         .load_mmc(&completed_job())

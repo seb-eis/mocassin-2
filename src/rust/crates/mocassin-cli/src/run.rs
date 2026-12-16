@@ -97,7 +97,7 @@ pub fn execute(cli: &Cli) -> ExitCode {
     }
     if job.kind == SimulationKind::Mmc {
         eprintln!(
-            "error: unsupported: the 19A run path implements KMC only; MMC resume is 17C and the MMC run path is 19D"
+            "error: unsupported: the 19A run path implements KMC only; the MMC run path and CLI MMC resume are 19D"
         );
         return ExitCode::InvalidArguments;
     }
