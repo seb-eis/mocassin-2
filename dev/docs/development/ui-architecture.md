@@ -191,11 +191,13 @@ projection, and its detail editors.
   `ShellRegionsViewModel`). One serialized writer persists it; open editors observe it and write a splitter drag
   back through the shared state, so Reset Layout and Apply reach every open editor.
 - **Services.** `AddMocassinModelEditors` registers `IStructurePreviewService`, `IStructureValidator`,
-  `ITransitionPreviewService`, `TransitionPathValidator`, `TransitionRulePreviewService`, and the app-internal
-  `ITransitionRulePreviewSource` as singletons, the editor factories, five navigation target providers, five
-  explorer node providers, and five Model-menu command registrars. `AppHost` registers every
-  `ModelEditorCommandRegistrar` it resolves, so the 24A, 24B, 25A, 25B1, and parameterization command sets do not
-  replace each other.
+  `ITransitionPreviewService`, `TransitionPathValidator`, `TransitionRulePreviewService`, the app-internal
+  `ITransitionRulePreviewSource`, `ISimulationPreviewSource`/`SimulationPreviewSource`,
+  `ISimulationDependencyHasher`/`SimulationDependencyHasher`, and `ModelStatisticsService` as singletons, the
+  editor factories, the descriptor-set navigation target providers plus the `model` `SIM039` provider, the
+  explorer node providers, and the Model-menu command registrars. `AppHost` registers every
+  `ModelEditorCommandRegistrar` it resolves, so the 24A, 24B, 25A, 25B, and 25C command sets do not replace each
+  other.
   `Mocassin.App.ViewModels` gains a direct `Mocassin.Symmetry` project reference; the editor consumes spec-02
   services and never re-derives exact symmetry or a resolved path.
 
@@ -213,6 +215,9 @@ KMC-transition, and MMC-transition documents. The descriptor lists are disjoint:
   energy navigation provider/registrar.
 - `ModelEditorDomains.AllParameterizations`: the slice-1 `parameterization` site-energy descriptor, claimed by the
   `Parameterizations` explorer root and its own navigation provider/registrar.
+- `ModelEditorDomains.AllSimulations`: the 25C `simulation` descriptor, claimed by the `Simulations` explorer root
+  and its own navigation provider/registrar. A separate `SimulationProjectNavigationTargetProvider` claims the
+  project-level `model` domain only for `model/Guid.Empty/simulations` (`SIM039`).
 - `ModelEditorDomains.All`: the concatenation, used only by `Find(domain)` lookups; no provider claims it, so
   `NavigationService.ValidateProviders` never sees a duplicate domain.
 
@@ -396,7 +401,38 @@ registration. The documents are master-detail; no `Form` shape or spec-24A/25 ex
   `LatticeDiagnosticEvidenceTests`, `LatticeEditorRefreshTests`, `LatticeEditorGuardTests`,
   `LatticeUsageIndexTests`, `LatticeNavigationTests`, `LatticeAccessibilityTests`, and
   `LatticeEditorAcceptanceTests`.
-- **Status.** 25B1 and 25B2 are implemented; 25B is complete. 25C (simulations) remains a later specification.
+- **Status.** 25B1 and 25B2 are implemented; 25B is complete.
+
+## Simulation editor (25C)
+
+25C adds the last disjoint descriptor set, `ModelEditorDomains.AllSimulations`, the `Simulations` explorer root,
+`model.open.simulation`, and the `model.simulations` master-detail document. The table shows name, kind,
+temperature, target MCSP, transitions, jobs, usage, and status. Add opens an uncommitted KMC/MMC form; kind is
+chosen before Apply and is read-only afterwards. The detail is one scrollable card with common, KMC/MMC, transition
+assignment, and preview sections, each exposing a named focusable section target (`generalSection`,
+`commonSection`, `kmcSection`, `mmcSection`, `transitionSection`, `previewSection`, not tab stops). The simulation
+`TryNavigate` override maps `transitionIds` to `transitionSection` and unknown properties to `generalSection`,
+keeping the selection intact. `SIM039` is routed by `SimulationProjectNavigationTargetProvider` (domain `model`) to
+the Simulations document, the first KMC simulation with transitions, and `transitionSection`.
+
+- **Settings and writes.** The form is local until Apply and commits one `AddSimulation` or `UpdateSimulation`
+  through the coordinator. Numeric fields use `NumericExpression` with unit labels; defaults restore only common
+  and kind-specific settings; canonicalization maps empty optional fields, min-success 0, Automatic or Fixed 0
+  normalization to `null`. Kind changes after creation are blocked locally and by Core; delete is blocked by the
+  simulation ← job-template usage edge and names the template.
+- **Dependencies and preview.** `ISimulationDependencyHasher` in `App.ViewModels` is implemented by
+  `SimulationDependencyHasher` in `Mocassin.App`; it composes structure, particles, energy, and ordered transition
+  closure hashes, and the view-model assembly still never names the Core hashing token. A foreign dependency edit
+  shows the detail banner and marks the preview stale. `ISimulationPreviewSource` composes `ILatticePreviewSource`/
+  `LatticePreviewHost` for compile and job counts and `ModelStatisticsService` for statistics; the preview panel
+  projects service DTOs only (no UI count formula), keeps `IProjectModelHasher` staleness, cancellation, the
+  advisory MCSP-load runtime hint, and the shared energy-table memory estimate. The create-job-template shortcut
+  calls the additive `ProjectEditor.AddJobTemplate` with a minimal single-collection/config template; the
+  post-save spec-26 limitation is documented in the user guide.
+- **Usage and tests.** `ModelUsageIndex` adds transition ← simulation (blocking, navigable) and simulation ← job
+  template (blocking, non-navigable). Evidence is in `Simulation*Tests`, `ProjectEditorJobTemplateTests`, and
+  `AppBoundaryTests.TheViewModelSourcesDoNotHashProjects`. The `simulations` icon is a vendored Phosphor
+  `play-circle` glyph. 25C is complete; spec 25 is complete.
 
 ## Navigation and commands
 

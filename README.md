@@ -15,13 +15,14 @@ statistical rather than bit-exact parity.
 > `.mcs` document, reader/writer, validation, atomic writer, solver file sinks, `FileStateSource`/`ResumeAdapter`,
 > and KMC file resume), spec 19A (the single-job `mocassin-sim` KMC run path, 1000-job sharded output,
 > prefix-capable state adapters, signals, logs, and `solver.json`), GUI specifications 23A, 23B, 24A, and 24B, and
-> spec 25 slices 25A1, 25A2, 25A3, 25B1, and 25B2 are implemented, including the energy filter/cluster
-> corrections, the complete 25A energy editor, the default-building-block/occupation-exchange lattice editors, and
-> the dopings editor with its shared-service preview. Spec 25A and 25B are complete; spec 17C, 18B, and 19A are
-> implemented (17C is library-only; CLI MMC run/resume wiring remains 19D). Spec 18C (derived statistics/output),
-> spec 19B batch/HPC, 19C extensions, 19D MMCFE and CLI MMC run/resume, and spec 25C (simulations) are the next
-> solver/GUI work. The results API, remaining model editors, the 3D viewer, HPC tooling, and packaging are not
-> implemented; do not assume a documented workflow is runnable until its step is complete.
+> spec 25 slices 25A1, 25A2, 25A3, 25B1, 25B2, and 25C are implemented, including the energy filter/cluster
+> corrections, the complete 25A energy editor, the default-building-block/occupation-exchange lattice editors, the
+> dopings editor with its shared-service preview, and the simulation editor with transition assignment and the
+> shared-service preview. Spec 25 is complete; spec 17C, 18B, and 19A are implemented (17C is library-only; CLI
+> MMC run/resume wiring remains 19D). Spec 18C (derived statistics/output), spec 19B batch/HPC, 19C extensions, and
+> 19D MMCFE and CLI MMC run/resume are the next solver work; spec 26 (parameterization, job templates, and build
+> UI) is the next GUI work. The results API, remaining model editors, the 3D viewer, HPC tooling, and packaging are
+> not implemented; do not assume a documented workflow is runnable until its step is complete.
 
 ## Current state
 
@@ -39,7 +40,8 @@ statistical rather than bit-exact parity.
 | Transition editors (24B) | Implemented: state changes, groups, chain builder, KMC/MMC editors, summary and real-compiler preview |
 | Energy editors (25A1/25A2/25A3) | Implemented: environments, filters, clusters, site-energy matrix/CSV, invalid-card repair, navigation/usage/inspector; 25A complete |
 | Lattice editors (25B1/25B2) | Implemented: default building block (read-only), occupation exchanges (raw-id pickers, charge delta, usage, `LAT001`–`LAT005`/`LAT011`, undo/redo, read-only), dopings (priority/reorder, sequence, job-template usage, blocked delete), and the doping preview (shared compiler/generator, model-hash staleness, `JobCountPreview`, ceria acceptance); 25B complete |
-| Simulation editor (25C); parameterization, job templates, and build UI (26) | Not started |
+| Simulation editor (25C) | Implemented: `model.simulations` master-detail, uncommitted KMC/MMC add form, immutable kind, common/KMC/MMC settings with expressions and canonicalization, execution flags, instruction, usage edges, blocked job-template deletion, transition assignment with conditional search/repair, shared-service preview with job counts/runtime/memory and create-job-template shortcut, `SIM039` navigation, undo/redo/read-only; 25C complete |
+| Parameterization, job templates, and build UI (26) | Not started |
 | 3D viewer (27), run monitoring (28) | Not started |
 | Parity and performance (29), documentation (30), packaging and release (31) | Not started |
 

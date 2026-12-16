@@ -485,6 +485,7 @@ same target share one glyph.
 | `buildingBlock` | `Mocassin.Icon.BuildingBlock` | `cube` | Default building block node and tab |
 | `occupationExchanges` | `Mocassin.Icon.OccupationExchanges` | `arrows-down-up` | Occupation exchanges node and tab |
 | `dopings` | `Mocassin.Icon.Dopings` | `flask` | Dopings node and tab |
+| `simulations` | `Mocassin.Icon.Simulations` | `play-circle` | Simulations node and tab |
 | — | `Mocassin.Icon.Missing` | `warning-circle` | the missing-asset marker; never mapped from a kind or node |
 
 A new document kind or explorer node maps through a new row in this table plus a vendored geometry. An
@@ -820,6 +821,12 @@ same-site MMC exchange has no success card or notice; the exchange matrices reus
 table role. The summary and compiler-preview cards use the same card rhythm; the preview is read-only, carries a
 visible progress state while running, and keeps project-wide counters visually distinct from the selected
 transition's own counts.
+
+The 25C simulation detail is one scrollable card in the existing detail column with 4 px section rhythm, a
+focusable (non-tab-stop) section target per section, inline field errors/warnings, a wrapping transition action
+row, a named transition checkbox list, and a preview section with Compose/Cancel/Create-job-template controls that
+wrap at narrow widths. It adds no splitter and no new table/grid control; the shared document tab strip keeps its
+hidden-scroll overflow arrows and drag ordering.
 
 The 25B2 doping auxiliary preview is two equal responsive columns (`*,*`, 16 px spacing) with controls on the
 left and actual output on the right. Left labels sit above their fields, the supercell inputs use three star

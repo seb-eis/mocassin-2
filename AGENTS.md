@@ -54,15 +54,19 @@ or `.mcs` files.
   occupation exchanges with filtered raw-id pickers, charge delta, usage, inline lattice diagnostics, and
   undo/redo; and the 25B2 priority-ordered dopings editor with reorder, sequence, job-template usage, blocked
   delete, and the full-width doping preview over the shared lattice preview service and compiler, including
-  model-hash staleness and `JobCountPreview`. Spec 18C derived transport
-  statistics/output, spec 19B batch/HPC, 19C extensions, 19D MMCFE/CLI MMC resume, and spec 25C (simulations)
-  are the next implementation work. Spec 25A and 25B are complete. Spec 17C, 18B, and 19A are implemented. Spec 24B slices
-  1–6 are complete. The 25A energy surfaces also
+  model-hash staleness and `JobCountPreview`; and the 25C simulation editor with the `model.simulations`
+  master-detail document, uncommitted KMC/MMC add form, immutable kind, common/KMC/MMC settings with expressions
+  and canonicalization, execution flags, instruction, usage edges, blocked job-template deletion, inspector,
+  read-only/undo/redo, app-local dependency hasher, additive `AddJobTemplate`, kind-filtered transition assignment
+  with search/repair, the shared-service preview with job-count/runtime/memory projections and create-job-template
+  shortcut, `SIM039` navigation, and ceria acceptance. Spec 18C derived transport statistics/output, spec 19B
+  batch/HPC, 19C extensions, 19D MMCFE/CLI MMC resume are the next implementation work. Spec 25 is complete (25A,
+  25B, and 25C). Spec 17C, 18B, and 19A are implemented. Spec 24B slices 1–6 are complete. The 25A energy surfaces also
   include the filter/cluster corrections: same-site filters are valid, `ENM002` is retired, duplicate/ring checks
   use raw geometry while periodic images stay distinct, cluster offsets are direct fractional entries with inferred
   sites,
   and Add clears the stale table selection. 18C, 19B batch/HPC, 19C extensions, 19D MMCFE/CLI MMC resume, the
-  results API, remaining model editors, 3D viewer, HPC tooling, and packaging are not implemented.
+  results API, remaining model editors (spec 26), 3D viewer, HPC tooling, and packaging are not implemented.
 
 **Operating model:** one to three people and one accountable human owner. The owner may also build; the reviewer
 must still be a fresh context, and a solo review records its limits. The engineering sequence and acceptance

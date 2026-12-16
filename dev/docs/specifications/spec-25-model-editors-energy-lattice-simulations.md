@@ -215,7 +215,7 @@ matrix control, not a general table. No Avalonia `DataGrid`, `TreeDataGrid` Pro,
 - Zero-field/modulus mismatch and missing transitions are caught inline.
 - Undo/redo works across all edits.
 
-## Implementation status (25A3, 25B1, and 25B2)
+## Implementation status (25A3, 25B1, 25B2, and 25C)
 
 25A1, 25A2, and 25A3 are implemented. 25A is complete: the stable/unstable environments, clusters, and the
 site-energy form with the shared editable matrix control, 50-site paging/filters, row/column zero, TSV paste,
@@ -253,8 +253,30 @@ column policy with aligned header/row insets, and the unstable radial-shell head
 the reduced-applied shared-generator case), `DopingEditorTests`, `DopingEditorGuardTests`,
 `DopingDiagnosticEvidenceTests`, `DopingPreviewTests`, `DopingUndoTests`, `DopingReadOnlyTests`,
 `DopingEditorRefreshTests`, `DopingUsageIndexTests`, `DopingNavigationTests`, `DopingAccessibilityTests`,
-`DopingLayoutTests`, and `LatticePreviewHostTests`. 25B is complete. 25C (simulations) remains specified but not
-implemented; the 25A test-strategy table is unchanged by this status note.
+`DopingLayoutTests`, and `LatticePreviewHostTests`. 25B is complete.
+
+25C is implemented as one change with two ordered slices. 25C1 adds the `model.simulations` master-detail document
+(`AllSimulations` descriptor set, `Simulations` explorer root, `model.open.simulation` command), the uncommitted new
+KMC/MMC form with immutable kind after creation, common/KMC/MMC settings with numeric expressions, units, defaults,
+execution flags, instruction, canonicalization (`Fixed 0` normalization and empty optional fields canonicalize to
+`null`), local validation with Core agreement, kind immutability, duplicate, blocked deletion by dependent job
+templates, usage edges (transition ← simulation, simulation ← job template), inspector, read-only/undo/redo, and
+`SIM039` project-level navigation from Problems through a dedicated `model`-domain provider. It also adds the
+app-local `ISimulationDependencyHasher`/`SimulationDependencyHasher` seam (no Core hashing token in view models), the
+additive `ProjectEditor.AddJobTemplate` operation with the refreshed ApiCompat baseline, and the `simulations` icon.
+25C2 adds the kind-filtered transition checkbox assignment with mechanism/path length/expected rules/usage, search
+above 10 matching transitions, explicit loaded-invalid repair and duplicate-toggle semantics, select all/none, and
+the simulation preview over the shared compile/job-count/statistics services (`ISimulationPreviewSource`,
+`LatticePreviewHost`, `ModelStatisticsService`), including staleness/cancellation, the advisory MCSP-load runtime
+hint, the shared energy-table memory estimate, and the create-job-template shortcut with the documented spec-26
+post-save limitation. The cross-editor dependency banner refreshes transition rows and marks the preview stale.
+Evidence: `SimulationFormTests`, `SimulationEditorGuardTests`, `SimulationTransitionAssignmentTests`,
+`SimulationPreviewTests`, `SimulationEditorTests`, `SimulationUndoTests`, `SimulationReadOnlyTests`,
+`SimulationEditorRefreshTests`, `SimulationDependencyHasherTests`, `SimulationUsageIndexTests`,
+`SimulationNavigationTests`, `SimulationAccessibilityTests`, `SimulationLayoutTests`,
+`SimulationDiagnosticEvidenceTests`, `SimulationAcceptanceTests`, `ProjectEditorJobTemplateTests`, and
+`AppBoundaryTests.TheViewModelSourcesDoNotHashProjects`. Spec 25 is complete; the 25A test-strategy table is
+unchanged by this status note.
 
 ## Test strategy
 
