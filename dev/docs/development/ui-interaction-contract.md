@@ -325,14 +325,22 @@ tab, and switching tabs schedules the existing debounced persist. The visible la
 - A focused splitter shows a visible focus indicator. This is an accessibility requirement, not a restyle.
 - Hiding a region from the menu keeps its splitter out of the tab order.
 
-### 6.6 Document tab drag reordering
+### 6.6 Document tab strip overflow and drag reordering
 
+- The document tab strip is one horizontal row; tab headers never wrap. Horizontal overflow lives in a
+  `ScrollViewer` with a hidden horizontal scrollbar and disabled vertical scrolling, clipped to the strip height.
+- A compact left/right arrow pair on the left of the strip scrolls by one tab width and clamps at the ends. The
+  pair is hidden when there is no overflow; with overflow, each button is enabled only when scrolling in that
+  direction is possible and disabled at its end. The enabled state follows offset, extent, viewport, collection,
+  and size changes. Changing the active tab or opening a new tab scrolls the selected tab into view.
 - A left-button press on a document tab (not on its close button) records the source document and pointer origin;
   after a 4 px movement threshold the view captures the pointer and shows a 2 px insertion marker in the tab strip.
-- Pointer movement computes the insertion slot from realized tab bounds. Release inside the strip calls
-  `DocumentCollectionViewModel.MoveToInsertion` and keeps the dragged document active; release outside the strip,
-  `Escape`, or pointer capture loss cancels the drag with no ordering change. Short clicks select normally;
-  middle-click close, `Ctrl+W`, the tab context menu, and the tab's `Enter` no-op rule are unchanged.
+- Pointer movement computes the insertion slot from realized tab bounds adjusted by the horizontal scroll offset.
+  Dragging near the left or right visible edge auto-scrolls the strip. Release inside the visible tab strip calls
+  `DocumentCollectionViewModel.MoveToInsertion` and keeps the dragged document active; release outside the
+  visible strip (including over the arrow buttons or below the header), `Escape`, or pointer capture loss cancels
+  the drag with no ordering change. Short clicks select normally; middle-click close, `Ctrl+W`, the tab context
+  menu, the close button, and the tab's `Enter` no-op rule are unchanged.
 - Only internal reordering is supported. Drag-out/cross-window and keyboard tab reordering are deferred follow-ups
   recorded here; a later per-tab Move Left/Right action can reuse `MoveToInsertion`.
 
@@ -354,7 +362,9 @@ tab, and switching tabs schedules the existing debounced persist. The visible la
 - `DialogHost` exposes the active dialog's title as its accessible name, so a screen reader announces the
   dialog rather than an unnamed container.
 - Every actionable control in a layer has an accessible name; icon-only buttons use
-  `AutomationProperties.Name`.
+  `AutomationProperties.Name`. The document tab overflow arrows have accessible names and help text and are
+  skipped by `Tab` while disabled or hidden; the `Document tabs` and `Console tabs` names and each tab's visible
+  header remain unchanged.
 - The initial focus target is always an actionable control (or, for progress, the named container).
 - Focus is visible for every actionable keyboard-reachable control, including splitters. A non-actionable
   dialog container used as the progress fallback is exempt: it exists to keep `Enter` inert and is announced
