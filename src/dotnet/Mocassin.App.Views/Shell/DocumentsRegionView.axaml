@@ -7,12 +7,74 @@
              x:DataType="vm:ShellViewModel">
   <Border Classes="region-card" automation:AutomationProperties.Name="Documents panel">
     <Grid>
-      <TabControl automation:AutomationProperties.Name="Document tabs"
+      <TabControl x:Name="DocumentTabs"
+                  automation:AutomationProperties.Name="Document tabs"
                   automation:AutomationProperties.HelpText="Select a document tab with arrow keys or a click; drag a tab to reorder it."
                   ItemsSource="{Binding Documents.Documents}"
                   SelectedItem="{Binding Documents.ActiveDocument}"
                   TabStripPlacement="Top"
                   Padding="{DynamicResource Mocassin.DocumentTabContentInset}">
+        <TabControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <StackPanel Orientation="Horizontal" />
+          </ItemsPanelTemplate>
+        </TabControl.ItemsPanel>
+        <TabControl.Template>
+          <ControlTemplate>
+            <Border BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}"
+                    CornerRadius="{TemplateBinding CornerRadius}"
+                    Background="{TemplateBinding Background}"
+                    HorizontalAlignment="{TemplateBinding HorizontalAlignment}"
+                    VerticalAlignment="{TemplateBinding VerticalAlignment}">
+              <Grid RowDefinitions="Auto,*">
+                <Grid Grid.Row="0" ColumnDefinitions="Auto,*" Background="Transparent">
+                  <StackPanel x:Name="TabScrollButtons"
+                              Grid.Column="0"
+                              Orientation="Horizontal"
+                              VerticalAlignment="Center"
+                              IsVisible="False">
+                    <Button x:Name="TabScrollLeftButton"
+                            Classes="compact"
+                            Content="←"
+                            IsEnabled="False"
+                            automation:AutomationProperties.Name="Scroll document tabs left"
+                            automation:AutomationProperties.HelpText="Scroll the document tabs left." />
+                    <Button x:Name="TabScrollRightButton"
+                            Classes="compact"
+                            Content="→"
+                            IsEnabled="False"
+                            automation:AutomationProperties.Name="Scroll document tabs right"
+                            automation:AutomationProperties.HelpText="Scroll the document tabs right." />
+                  </StackPanel>
+                  <ScrollViewer x:Name="TabStripScrollViewer"
+                                Grid.Column="1"
+                                HorizontalScrollBarVisibility="Hidden"
+                                VerticalScrollBarVisibility="Disabled"
+                                ClipToBounds="True"
+                                Focusable="False"
+                                HorizontalAlignment="Stretch"
+                                VerticalAlignment="Stretch">
+                    <ItemsPresenter Name="PART_ItemsPresenter"
+                                    ItemsPanel="{TemplateBinding ItemsPanel}"
+                                    Margin="{DynamicResource TabControlTopPlacementItemMargin}" />
+                  </ScrollViewer>
+                </Grid>
+                <Panel Grid.Row="1" ClipToBounds="True">
+                  <ContentPresenter Name="PART_SelectedContentHost2"
+                                    Margin="{TemplateBinding Padding}"
+                                    HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                    VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                                    IsVisible="False" />
+                  <ContentPresenter Name="PART_SelectedContentHost"
+                                    Margin="{TemplateBinding Padding}"
+                                    HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                    VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+                </Panel>
+              </Grid>
+            </Border>
+          </ControlTemplate>
+        </TabControl.Template>
         <TabControl.ItemTemplate>
           <DataTemplate x:DataType="documents:DocumentViewModel">
             <StackPanel Orientation="Horizontal" Spacing="8">

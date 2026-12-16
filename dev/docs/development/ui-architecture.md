@@ -80,11 +80,15 @@ regeneration on `Saved`, but the base still notifies the dirty marker. `ShellPro
 navigates to the Overview only for create/open/reload/recover outcomes; `Saved` and `Activated` leave the active
 document and focus unchanged, so `Ctrl+S` has no navigation side effect.
 
-The document tab strip supports pointer-driven internal reordering. A left-button drag past a 4 px threshold
-captures the pointer, shows a 2 px `Mocassin.FocusBrush` insertion marker, and drops through
-`DocumentCollectionViewModel.MoveToInsertion`; release outside the strip, `Escape`, or capture loss cancels. The
-dragged document remains active. No OS drag-out format is introduced, and keyboard tab reordering is a recorded
-follow-up.
+The document tab strip is a single horizontal row in a hidden-scrollbar scroll viewer, with a compact left/right
+arrow pair on the left that scrolls through overflow, updates its enabled state from offset/extent/viewport/
+collection/size changes, and hides when there is no overflow. Active-tab changes and newly opened tabs bring the
+selected tab into view. The strip also supports pointer-driven internal reordering. A left-button drag past a 4 px
+threshold captures the pointer, shows a 2 px `Mocassin.FocusBrush` insertion marker, and drops through
+`DocumentCollectionViewModel.MoveToInsertion`; insertion math includes the horizontal scroll offset, dragging near
+an edge auto-scrolls, and release outside the visible strip (including over the arrow buttons), `Escape`, or
+capture loss cancels. The dragged document remains active. No OS drag-out format is introduced, and keyboard tab
+reordering is a recorded follow-up.
 
 Explorer nodes expose a required icon key, a help text, and their children. All collapsible nodes start expanded
 through an explorer-scoped style; a user collapse writes the container's local expanded value. `ModelEditorDescriptor`
