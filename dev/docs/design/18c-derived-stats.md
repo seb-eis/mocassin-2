@@ -39,7 +39,7 @@ implementation baseline.
 - The user-facing model/context data needed by derived statistics already exists without duplication:
   `ctx.job.model.particle.{charges,symbols,is_vacancy}`, `ctx.job.model.structure.cell_vectors_ang`,
   `ctx.dimensions.{cell_count,lattice_size,pc}`, `ctx.job.settings.{temperature_k,electric_field_vm}`,
-  `ctx.energy.field_direction()`, `ctx.counters.per_particle[i].success`, and `ctx.time_s`.
+  `ctx.field_direction()`, `ctx.counters.per_particle[i].success`, and `ctx.time_s`.
 - `mocassin-solver::mmc::statistics::format_statistics_dump` renders the 17B MMC dump from an `MmcSummary`, an
   `MmcStatistics`, and the context. It prints the shared global block, `n/a` for KMC-only fields, and one
   `Particle =>` line per compiled particle (including void). MMC has no tracker/histogram state, no
@@ -54,7 +54,9 @@ implementation baseline.
   (`<p>-stderr.log` and the process stderr/`--log-file` copy), and `solver.json` atomically. `--log-format
   json` currently emits tracing JSON records only; the `events-v1` `sim.started`/`sim.progress`/`sim.finished`
   events are defined in [data contracts §5.5](../specifications/data-contracts.md#55-machine-readable-events)
-  but are not emitted yet.
+  but are not emitted yet. `tests/contracts/events-v1.jsonl` is currently the build-only sequence and its
+  `contracts/manifest.json` fixture item is still `status: "planned"`; 18C updates that fixture evidence and
+  fixture status while leaving the event schema/fields unchanged (§1.5, §5.6).
 - The state contract's raw trackers, histograms, counters, metadata, and `solver.json` fields already contain
   every value needed for future evaluation. No derived value is currently computed or printed anywhere in
   the solver or CLI.
@@ -130,18 +132,28 @@ seam, or the CLI's stdout/stderr writer.
   and `src/rust/crates/mocassin-solver/src/statistics/{derive.rs,format.rs}`.
 - Documentation at implementation:
   - Normative: [spec 18](../specifications/spec-18-tracking-statistics-and-state-writer.md) (status, §3
-    exact formulas/sources/guards, §4 output grammar/cadence/final line/events, acceptance, test strategy,
-    dependencies), [spec 17](../specifications/spec-17-mmc-engine.md) (status and §7 shared formatter/n/a
-    extension), [spec 19](../specifications/spec-19-solver-cli-hpc-and-extensions.md) (status and logging/
-    statistics output), [data contracts](../specifications/data-contracts.md) §5.2/§5.5 (18C implemented in
-    the 19A KMC path; no schema change), and [AGENTS.md](../../../AGENTS.md) current state.
+    exact formulas/sources/guards/carrier-total definition, §4 output grammar/cadence/final line/events,
+    acceptance, test strategy, dependencies), [spec 17](../specifications/spec-17-mmc-engine.md) (status and
+    §7 shared formatter/n-a extension), [spec 19](../specifications/spec-19-solver-cli-hpc-and-extensions.md)
+    (status and logging/statistics output), [data contracts](../specifications/data-contracts.md) §5.2/§5.5
+    (18C implemented in the 19A KMC path; consumer event-filter rule; no schema change),
+    [specifications README](../specifications/README.md) implementation-boundary paragraph (18C becomes implemented),
+    root [README.md](../../../README.md) status/current-state rows, and [AGENTS.md](../../../AGENTS.md)
+    current state.
   - Development: [solver-architecture](../development/solver-architecture.md) and
     [code-structure](../development/code-structure.md) for the `statistics/` module and output flow.
   - Published: `docs/reference/cli.md` solver run/logging section for the extended dump, final line, and
     JSON Lines events.
+- Contract fixture update at implementation: append a real `sim.started`/`sim.progress`/`sim.finished`
+  sequence to `tests/contracts/events-v1.jsonl` (leaving the existing build sequence and the single
+  `build.finished` intact), set the `events-v1` fixture entry in `contracts/manifest.json` to
+  `status: "current"`, `step: "18"`, and regenerate `contracts/generated/fixtures/descriptors.json` with
+  `python3 tools/contracts/generate.py`. The events schema/fields and manifest event descriptors do not
+  change; existing .NET `EventsFixtureTests` remain green and validate the added `sim.*` lines.
 - No new dependency is added. The solver statistics module uses only `core`/`std`; the CLI already depends
   on `serde_json` for `solver.json` and reuses it for the existing event objects. No ADR is needed: the
-  scientific definitions are already settled in ADR 0012 and spec 18.
+  scientific definitions are already settled in ADR 0012 and spec 18; the exact carrier-total policy and
+  output grammar are written into spec 18 §3/§4 as the normative contract for spec-20/22 recomputation.
 
 ## 2. Settled decisions
 
@@ -153,15 +165,15 @@ seam, or the CLI's stdout/stderr writer.
 | D-4 | **`MCS_s` is the matching per-particle success counter.** `MCS_s = ctx.counters.per_particle[s].success` (accepted state advances, matching the 16/17 counter and the original per-particle `McsCount`). `JumpStatistics::accepted_count` (per global tracker, includes accepted and start-unstable, and counts each path-node tracker) is a distinct jump-statistic field and is not substituted for `MCS_s`. |
 | D-5 | **Total transport is the charge-carrier ensemble.** The total block sums only charge-carrying species `C = {s in 1..pc : !is_vacancy[s] && z_s != 0 && z_s finite}`. Per-species diffusion/movement/migration remain available for neutral and vacancy species when time and `N_s` are positive. This keeps `sigma_total`, `D_sigma,total`, and `H_total` mutually consistent as defined by ADR 0012 and keeps "total" from silently mixing non-carriers into conductivity. |
 | D-6 | **SI units and exact constants at output.** Fractional vectors become Cartesian ångström through the row-vector cell matrix, then metres via `1e-10`; cell volume in m³ uses `|det(a,b,c)| * A*B*C * 1e-30`; `e = 1.602176634e-19 C`, `k_B = 1.380649e-23 J/K`, temperature is `job.settings.temperature_k`, and simulated time is `ctx.time_s`. No other unit conversion is hidden. |
-| D-7 | **Every derived magnitude is `Option<f64>` with `n/a` rendering.** Zero/negative/non-finite time, zero/non-finite field, zero charge, vacancy, zero ensemble count, zero denominators, invalid volume, and any non-finite intermediate produce `None`; the formatter emits `n/a`. No `NaN`, `inf`, `-inf`, or `-0` token is ever emitted. |
+| D-7 | **Every derived magnitude is `Option<f64>` with `n/a` rendering.** Each guard removes only the values that depend on it (the exact per-formula rows and guard matrix are normative): zero/negative/non-finite time, zero/non-finite field, zero charge, vacancy, zero ensemble count, zero denominators, invalid volume, non-positive temperature, and any non-finite intermediate produce `None` for their dependent values; the formatter emits `n/a`. No `NaN`, `inf`, `-inf`, or `-0` token is ever emitted. |
 | D-8 | **`D_total,s` and `D_tracer,s` are one origin-based scalar.** `D_{x,y,z,s}` are axis values `MSD_axis/(2t)`; `D_total,s = D_tracer,s = (MSD_x+MSD_y+MSD_z)/(6t)` using the same origin-based mobile-tracker displacements. The spec-18 formula `D_total,s` and the bullet name `D_tracer,s` therefore name the same number. |
 | D-9 | **One shared formatter owns the dump grammar.** `mocassin-solver::statistics` owns the label/value/unit/scientific formatting and both KMC and MMC views; `mmc::format_statistics_dump` keeps its signature and delegates. CLI `StatisticsWriter` owns only sink I/O and CLI-only state paths/final exit code; it does not duplicate label or number formatting. |
 | D-10 | **Live statistics share moves through one additive hook.** `kmc::ProgressSink` gains a default `on_statistics(&mut self, KmcStatisticsSnapshot<'_>)`; the engine invokes it at the same pre-run chunk/main block boundaries as `on_progress`, with borrowed progress/context/collector. Existing progress sinks compile unchanged; `run_cycle` and the engine run loop stay allocation-free (the snapshot is a stack struct of references and the default method is a no-op). |
-| D-11 | **Output cadence stays 19A-compatible.** The CLI filters snapshot callbacks with the existing integer percent rule (emit when `mcs*100/goal` advances by at least 1, or the `SIGUSR1` flag is set) and always writes one final dump. Engine boundaries already occur at ~1 % pre-run chunks and main blocks; no new timer, state-write point, or progress event is added. |
-| D-12 | **The final line is one parseable key/value line.** On a final dump, a `Final => Summary` line carries `ERR_CODE`, `STATE_FLAGS`, `ABORT_REASON`, `WALL_TIME_S`, `SIMULATED_TIME_S`, `STATE_RUN`, and `STATE_PRERUN`; the existing 19A `ERR_CODE =>`/`ABORT_REASON =>`/`STATE_* =>` lines remain for compatibility. MMC has no measured time and prints `SIMULATED_TIME_S=n/a`. |
+| D-11 | **Cadence is per phase and stays 19A-compatible within each phase.** The CLI keys cadence by `KmcPhase`, records the phase-start `mcs` and resets the percentage baseline on every Prerun↔Main transition, then emits when the phase-relative integer percent advances by at least 1 or the `SIGUSR1` flag is set; it always writes one final dump. Engine boundaries remain the existing ~1 % pre-run chunks and main blocks; no new timer, state-write point, or progress event is added. |
+| D-12 | **The final line is one parseable key/value line on every constructed-engine terminal dump.** A `Final => Summary` line carries `ERR_CODE`, `STATE_FLAGS`, `ABORT_REASON`, `WALL_TIME_S`, `SIMULATED_TIME_S`, `STATE_RUN`, and `STATE_PRERUN`; the existing 19A `ERR_CODE =>`/`ABORT_REASON =>`/`STATE_* =>` lines remain for compatibility. It is emitted for `Ok` summaries (including engine-level `AlreadyCompleted`) and post-construction `Err` error dumps, and by `from_mmc` (`SIMULATED_TIME_S=n/a`, `STATE_RUN=null`, `STATE_PRERUN=null`). The pre-engine `InitOutcome::AlreadyCompleted` shortcut, package/context initialization failures, and `KmcEngine::new` failures have no context/statistics dump and emit only `solver.json`/logs. |
 | D-13 | **Streams stay separated.** The human dump remains stdout/`<p>-stdout.log` (+ `--stdout` copy); tracing logs and the existing `sim.*` events remain stderr/`<p>-stderr.log` (+ `--log-file` copy); `solver.json` remains the machine-readable run summary. No stdout JSON event, no new flag, and no `solver.json` field. |
-| D-14 | **Events use only the existing `events-v1` contract.** When `--log-format json` is active and the shard/log stream exists, the CLI writes `sim.started`, `sim.progress`, and `sim.finished` objects with only the already-documented required/optional fields (`jobId`, `mcs`, `target`, `rate`, `exitCode`, `abortReason`, `wallTimeS`) to the structured stderr sink. `--log-format human` emits no event objects; `--json` remains 19B. |
-| D-15 | **MMC never fabricates transport.** MMC passes `derived = None`; all per-species/total movement, diffusion, mobility, conductivity, D_sigma, Haven, migration, density, count, and KMC-only time/field lines are `n/a`; MMC lattice energy, mean energy, samples, acceptance rate, counters, abort reason/exit code, and break warnings stay numeric. 17B run/sink semantics are unchanged. |
+| D-14 | **Events use only the existing `events-v1` contract.** When `--log-format json` is active and the shard/log stream exists, the CLI writes `sim.started`, `sim.progress`, and `sim.finished` objects with only the already-documented required/optional fields (`jobId`, `mcs`, `target`, `rate`, `exitCode`, `abortReason`, `wallTimeS`) to the structured stderr sink. `--log-format human` emits no event objects; `--json` remains 19B. The event schema/descriptors and fixture JSONL lines are updated as evidence without adding a new event or field; events-v1 consumers filter lines by the presence of `schemaVersion`/`event` so tracing JSON lines in the same stream are ignored. |
+| D-15 | **MMC never fabricates transport.** MMC passes `derived = None`; all per-species/total movement, diffusion, mobility, conductivity, D_sigma, Haven, migration, density, count, and KMC-only time/field lines are `n/a`; MMC lattice energy, mean energy, samples, acceptance rate, completion ETA, counters, abort reason/exit code, and break warnings stay numeric exactly as in 17B. `from_mmc` emits the shared end marker and `Final => Summary` with `SIMULATED_TIME_S=n/a` and null state paths. 17B run/sink semantics are unchanged. |
 | D-16 | **No schema/wire/state-contract change.** `StatisticsCollector`, `SimulationContext`, `KmcProgress`, `KmcSummary`, `MmcProgress`, `MmcSummary`, `MmcStatistics`, `StateSnapshot`, `MmcStateSnapshot`, `solver.json`, `.mcs`, and `mocassin-state` keep their existing fields and bytes. The only public shape additions are the new statistics module and the default `ProgressSink::on_statistics` method/snapshot type. |
 
 ## 3. Derived-statistics contract
@@ -174,7 +186,7 @@ It reads only existing state; it allocates its result, never mutates the context
 in the cycle loop. For KMC the input data are:
 
 - `t = ctx.time_s` seconds; `T = ctx.job.settings.temperature_k` kelvin;
-  `E = ctx.job.settings.electric_field_vm` V/m; `e_hat = ctx.energy.field_direction()` (normalized Cartesian
+  `E = ctx.job.settings.electric_field_vm` V/m; `e_hat = ctx.field_direction()` (normalized Cartesian
   direction; validated by the package reader when `E > 0`).
 - `cell = ctx.job.model.structure.cell_vectors_ang` rows `a`, `b`, `c` in ångström;
   `volume_m3 = |a · (b × c)| * cell_count * 1e-30`, where `cell_count = ctx.dimensions.cell_count() = A*B*C`.
@@ -281,14 +293,17 @@ migration_rate_total = MCS_total / (t N_total)
 ```
 
 Total movement/moments/first-moment/field mobility use the same guards as the species values with `N_total`
-replacing `N_s` and `carrier` already implicit. `sigma_total` is `None` if field/time are invalid, if
-`N_total == 0`, or if any present carrier species has `sigma_s = None` (defensive; ordinarily all present
-carriers have finite sigma for a valid field/time). Absent carrier species (`N_s = 0`) contribute zero and do
-not force `n/a`. `D_sigma,total` additionally requires a finite positive denominator
-`Σ n_s (z_s e)²`; `H_total` requires both terms and a non-zero `D_sigma,total`; `migration_rate_total`
-requires valid time and `N_total > 0`. Neutral/vacancy species never enter `C`, so the total conductivity and
-Haven denominator are not diluted by non-carriers; their per-species blocks still report movement,
-diffusion, migration, and charge/counters.
+replacing `N_s` and `carrier` already implicit. When `N_total == 0` (no carrier species present), the total
+tracked count is the u64 `0` and is printed as `0`, while `R_total`, `R2_total`, means, diffusion, mobility,
+conductivity, D_sigma, Haven, and migration are all `None` (`n/a`) because their denominators are zero.
+`sigma_total` is `None` if field/time are invalid, if `N_total == 0`, or if any present carrier species has
+`sigma_s = None` (defensive; ordinarily all present carriers have finite sigma for a valid field/time).
+Absent carrier species (`N_s = 0`) contribute zero and do not force `n/a`. `D_sigma,total` additionally
+requires a finite positive denominator `Σ n_s (z_s e)²`; `H_total` requires both terms and a non-zero
+`D_sigma,total`; `migration_rate_total` requires valid time and `N_total > 0`. Neutral/vacancy species never
+enter `C`, so the total conductivity and Haven denominator are not diluted by non-carriers; their
+per-species blocks still report movement, diffusion, migration, and charge/counters. `u_field,total` depends
+only on `<R>_total`, field, and time, not on volume or temperature.
 
 ### 3.5 `Option<f64>` / `n/a` rules (no NaN/inf)
 
@@ -300,10 +315,11 @@ holds **and** the computed value is finite. `None` renders as `n/a`. The exact g
 | `t <= 0` or non-finite (fresh KMC start, MMC, or invalid time) | `D_x/y/z`, `D_total/tracer`, `u_field`, `sigma`, `D_sigma`, `H`, `migration_rate` are `None`; `R/R²/means` may still be reported for KMC when `N_s > 0` and trackers are valid. |
 | `E <= 0` or non-finite, or invalid direction (zero-field KMC, MMC) | `u_field`, `sigma`, `D_sigma`, `H` are `None`; diffusion and migration remain defined when time/`N_s` are positive. |
 | `z_s == 0` or non-finite, or `is_vacancy[s]` | `u_field,s`, `sigma_s`, `D_sigma,s`, `H_s` are `None` for that species; the species does not enter `C` or total transport. Diffusion/movement/migration still report per species. |
-| `N_s == 0` (absent non-void species), or `N_total == 0` | `R/R²/means/D/u/sigma/D_sigma/H/migration` are `None` for that ensemble (the formatter reports `n/a`); density is `0` when volume is valid for a non-void absent species. |
-| Void particle id `0` | Every derived detail is `None`/`n/a`; only its header counters are printed. |
+| `N_s == 0` (absent non-void species), or `N_total == 0` | `R/R²/means/D/u/sigma/D_sigma/H/migration` are `None` for that ensemble (the formatter reports `n/a`), except `Movement => Total Tracked count` is `0` for KMC; density is `0` when volume is valid for a non-void absent species. |
+| Void particle id `0` | Every derived detail is `None`/`n/a` (including `Tracked count`); only its header counters are printed. |
 | `D_sigma == 0.0` or non-finite when computing `H` | `H = None` (`n/a`), never `inf`/`0÷0`; `D_sigma` itself may be `Some(0.0)`. |
-| invalid cell volume (`|det|` zero/non-finite) or non-positive temperature | density, `u_field`/`sigma`/`D_sigma`/`H` (and total formulas needing them) are `None`; context validation already rejects valid packages with non-singular cells and positive temperature. |
+| invalid cell volume (`|det|` zero/non-finite) | `n_s`/density is `None`; per-species `sigma_s`, `D_sigma,s`, `H_s` are `None`; total `sigma_total`, `D_sigma,total`, `H_total` are `None` when they require density. `u_field,s` and `u_field,total` remain `Some` when their own field/time/carrier guards hold (volume is not an input to field mobility); movement, diffusion, and migration remain defined. |
+| non-positive or non-finite temperature | `D_sigma,s` and `D_sigma,total` (and `H_s`/`H_total` that depend on them) are `None`; `u_field,s`/`u_field,total`, `sigma_s`/`sigma_total`, movement, diffusion, and migration remain unaffected (temperature is not an input to field mobility or conductivity). Context validation already rejects valid packages with non-singular cells and positive temperature. |
 | any intermediate non-finite (`R`, `R²`, `D`, dot product, denominator, division) | that value is `None`; nothing is formatted from a non-finite f64. |
 
 `Some(0.0)` is valid and is rendered `+0.000000000000e+000` (negative zero normalized to positive zero).
@@ -336,8 +352,9 @@ identities are the independent test oracles in §6.
   index space empty, `MmcStatistics` has energy samples and aggregate counters only). The MMC formatter calls
   the shared formatter with `derived = None`; all KMC-derived lines and per-particle detail values render
   `n/a`. MMC still prints its existing lattice energy, mean lattice energy, energy sample count, acceptance
-  rate, per-particle counters, abort reason/exit code, break-guard warnings, and `<STATISTICS_DUMP>`/
-  `<END_STATISTICS_DUMP>` framing.
+  rate, completion ETA (retained numeric 17B calculation, §5.2), per-particle counters, abort reason/exit
+  code, break-guard warnings, the shared `<STATISTICS_DUMP>`/`<END_STATISTICS_DUMP>` framing, and the
+  `Final => Summary` line (§5.4).
 - **No divergence in formatting:** one formatter implementation owns labels, ordering, units, scientific
   formatting, and `n/a` rendering. `mmc::statistics::format_statistics_dump` keeps its public signature and
   delegates to `statistics::StatisticsDump::mmc(...)`; the 17B tests continue to exercise the same seam.
@@ -345,7 +362,8 @@ identities are the independent test oracles in §6.
   (19D wires its output through the same formatter).
 - **No KMC-only values on MMC:** the shared formatter never reads `time_s` as a valid MMC time (MMC passes
   `simulated_time = None`), and `derived = None` prevents any tracker calculation on MMC. An MMC dump contains
-  no `NaN`, `inf`, or numeric transport value.
+  no `NaN`, `inf`, or numeric transport value; its final summary line uses `SIMULATED_TIME_S=n/a`,
+  `STATE_RUN=null`, and `STATE_PRERUN=null`.
 
 ## 5. Output contract
 
@@ -363,36 +381,45 @@ Every dump is a single block:
 - A line is `label` (exactly the existing labels for retained lines; new labels are stable and contain no
   colon), padded with spaces to 35 columns when shorter, then `: `, then the value. A parser can split the
   first `: ` after a label; existing scripts matching `label: value` keep working.
-- Existing 17B/19A line labels and padding are preserved; new lines are additive. `<END_STATISTICS_DUMP>` is
-  emitted by both KMC and MMC (MMC previously ended after its last `Particle =>` line; the frame is additive
-  and parseable).
+- Existing 17B/19A line labels, padding, and **retained numeric value tokens** are preserved byte-for-byte:
+  retained lines do not gain a ` [unit]` suffix (units in the §5.2 table are documentation for those lines).
+  New total-derived and per-particle-detail numeric lines append ` [unit]` after the value. `<END_STATISTICS_DUMP>`
+  is emitted by both KMC and MMC (MMC previously ended after its last `Particle =>` line; the frame is
+  additive and parseable).
 - Numeric formatting is the 17B/19A convention: finite `f64` is `{value:+.12e}` with the exponent padded to
   at least three digits (`+5.000000000000e-001`, `+0.000000000000e+000`, `+1.234567890123e+004`); percentages
   are `{percent:+.3e}%` with the same padded exponent (`+5.000e+001%`); `-0.0` is normalized to `+0.0`.
   Integers are plain decimal without padding. Durations are `P{days:02}DT{hours:02}H{minutes:02}M{seconds:02}S`.
-- An absent/undefined numeric value is the single token `n/a` (no unit suffix after `n/a`). A numeric derived
-  line appends ` [unit]` after the number/vector. Vectors are three space-separated scientific numbers in
-  `x y z` order before the unit (for example `+1.000000000000e+000 +0.000000000000e+000 +0.000000000000e+000 [m]`).
-  Units use ASCII forms: `m`, `m^2`, `m^3`, `m^-3`, `s`, `Hz`, `eV`, `S m^-1`, `m^2 s^-1`,
-  `m^2 V^-1 s^-1`, `1` (dimensionless ratio). No line contains `NaN`, `nan`, `inf`, or `Infinity`.
-- Dump order: global header lines (status/cycles/time/rate/energy/probability/abort/final identifiers), total
-  derived lines, then per-particle blocks in ascending compiled particle id (including id `0` void), then the
-  final summary line only on a final dump. Progress dumps omit `Final => Summary`.
+- An absent/undefined numeric value is the single token `n/a` (no unit suffix after `n/a`). On new derived
+  lines a numeric value appends ` [unit]` after the number/vector. Vectors are three space-separated
+  scientific numbers in `x y z` order before the unit (for example
+  `+1.000000000000e+000 +0.000000000000e+000 +0.000000000000e+000 [m]`). Units use ASCII forms: `m`, `m^2`,
+  `m^3`, `m^-3`, `s`, `Hz`, `eV`, `S m^-1`, `m^2 s^-1`, `m^2 V^-1 s^-1`, `1` (dimensionless ratio). The
+  `Final => Summary` key/value tokens carry their units in the key names (`WALL_TIME_S`, `SIMULATED_TIME_S`)
+  and no bracket suffix. No line contains `NaN`, `nan`, `inf`, or `Infinity`.
+- Canonical global line order is the exact order of the §5.2 table: status, cycles, time, rate (Cycle then
+  Mcs then Acceptance), energy, probability, abort, warnings, 19A final identifier lines, then total derived
+  lines, per-particle blocks in ascending compiled particle id (including id `0` void), and the final summary
+  line only on a final dump. Label-based parsers remain compatible; the 19A `Rate => Mcs` before
+  `Rate => Cycle` ordering is replaced by the canonical `Rate => Cycle` before `Rate => Mcs` order (matching
+  the spec-18 sample and 17B) and pinned by a formatter test. Progress dumps omit `Final => Summary`.
 
 ### 5.2 Global lines and labels
 
-Retained lines (identical labels/padding to 17B/19A; units documented here):
+Retained lines (identical labels/padding and exact existing value tokens to 17B/19A; no `[unit]` suffix is
+appended to these retained values; the unit column documents their fixed semantics and the canonical order is
+this table's order):
 
-| Label | Value / unit | KMC source | MMC source |
+| Label | Value / unit (documented, not suffixed) | KMC source | MMC source |
 | --- | --- | --- | --- |
 | `Status => Completion` | `mcs / goal (percent)` or `n/a` | progress/summary `mcs`, `goal` | `mcs / target_mcs` |
 | `Status => Pre run completion` | `mcs / pre_run (percent)` or `n/a` | pre-run goal; `n/a` when no pre-run | `n/a` |
 | `Cycles => Total` | integer | `cycles` | `cycles` |
 | `Cycles => Success` | integer | `mcs` | `mcs` |
 | `Time => Program running` | ISO duration | `wall_time_s` | `wall_time_s` |
-| `Time => Completion ETA` | ISO duration or `n/a` | `eta_s` | `n/a` |
-| `Time => Simulated` | seconds `[s]` or `n/a` | `simulated_time_s` when finite (including `0`) else `n/a` | `n/a` |
-| `Time => Per cycle` | seconds `[s]` or `n/a` | `1/cycle_rate` when finite positive | `n/a` |
+| `Time => Completion ETA` | ISO duration or `n/a` | `eta_s` | `if mcs_rate > 0 { iso((target_mcs - mcs)/mcs_rate) } else { n/a }` (17B numeric ETA retained) |
+| `Time => Simulated` | seconds or `n/a` | `simulated_time_s` when finite (including `0`) else `n/a` | `n/a` |
+| `Time => Per cycle` | seconds or `n/a` | `1/cycle_rate` when finite positive | `n/a` |
 | `Rate => Cycle` | Hz | `cycle_rate` | `cycle_rate` |
 | `Rate => Mcs` | Hz | `mcs_rate` | `mcs_rate` |
 | `Rate => Acceptance` | percent or `n/a` | `n/a` | `acceptance_rate` |
@@ -410,15 +437,18 @@ Retained lines (identical labels/padding to 17B/19A; units documented here):
 | `STATE_PRERUN =>` | relative path or `null` | CLI state paths | `null` |
 
 `Time => Simulated` and `Time => Per cycle` retain the existing 17B/19A labels; KMC prints the numeric
-scientific seconds (existing 19A behavior) and MMC prints `n/a` (existing 17B behavior). `Energy => Mean
-lattice`/`Energy => Samples`/`Rate => Acceptance`/`Probability => Raw Max` are emitted by the shared formatter
-for both modes with `n/a` where the mode has no value, so the global block has one stable shape.
+scientific seconds (existing 19A behavior) and MMC prints `n/a` (existing 17B behavior). `Rate => Cycle`
+precedes `Rate => Mcs` in the shared canonical order (17B/spec-18 sample; the 19A inversion is replaced).
+MMC keeps its existing numeric completion ETA from `summary.mcs_rate` and remaining `target_mcs - mcs`; 17B's
+`P00DT00H00M37S` test value is pinned. `Energy => Mean lattice`/`Energy => Samples`/`Rate => Acceptance`/
+`Probability => Raw Max` are emitted by the shared formatter for both modes with `n/a` where the mode has no
+value, so the global block has one stable shape.
 
 New total derived lines (all KMC values; all `n/a` for MMC), with exact labels and units:
 
 | Label | Value / unit | Formula/source |
 | --- | --- | --- |
-| `Movement => Total Tracked count` | integer or `n/a` | `N_total` (§3.4) |
+| `Movement => Total Tracked count` | integer (KMC, `0` when `N_total == 0`) or `n/a` (MMC) | `N_total` (§3.4) |
 | `Movement => Total Ensemble R` | vector `[m]` | `R_total` |
 | `Movement => Total Ensemble R2` | vector `[m^2]` | `R2_total` |
 | `Movement => Total Mean <R>` | vector `[m]` | `<R>_total` |
@@ -445,7 +475,7 @@ It carries the id, symbol, charge number, and all six cycle counters. Follow it 
 
 | Label after `Particle => {id} ` | Value / unit | KMC source | MMC |
 | --- | --- | --- | --- |
-| `Tracked count` | integer or `n/a` | `N_s` (void `n/a`) | `n/a` |
+| `Tracked count` | integer (`0` for absent non-void species) or `n/a` (void) | `N_s` | `n/a` |
 | `Particle density` | scalar `[m^-3]` or `n/a` | `N_s/V` (void `n/a`) | `n/a` |
 | `Movement => Ensemble R` | vector `[m]` | `R_s` | `n/a` |
 | `Movement => Ensemble R2` | vector `[m^2]` | `R²_s` | `n/a` |
@@ -481,12 +511,28 @@ Final => Summary                   : ERR_CODE={exit_code} STATE_FLAGS={u64} ABOR
   or `null`. Path tokens are bare file names with no whitespace; `ABORT_REASON`/`null` are bare tokens, so
   the line parses by splitting the value on single spaces and `=`.
 - The existing `ERR_CODE =>`, `ABORT_REASON =>`, `STATE_RUN =>`, and `STATE_PRERUN =>` lines remain above it
-  for 19A compatibility. The final line is emitted for completion, limit aborts, cancellation, already
-  completed, and error dumps once the CLI has an engine/context; the `ERR_CODE`/reason reflect that outcome.
-- On an error before engine construction (load/package/initialization failure) there is no context-derived
-  dump; `solver.json` and stderr still carry the failure as in 19A. On an engine/run error after construction,
-  the CLI writes a final dump with `ERR_CODE`/`ABORT_REASON=error`, `STATE_FLAGS=context.state_flags`,
-  `WALL_TIME_S` from invocation elapsed, `SIMULATED_TIME_S=context.time_s`, and the recorded state paths.
+  for 19A compatibility. The final line is emitted by `from_mmc` (with `SIMULATED_TIME_S=n/a`,
+  `STATE_RUN=null`, `STATE_PRERUN=null`) and by any CLI final dump for an `Ok` summary (completion, limit
+  abort, cancellation, or engine-level `AlreadyCompleted`) or a post-construction `Err` error.
+- **Already-completed seam:** `InitOutcome::AlreadyCompleted` is returned by `SimulationContext::initialize`
+  before a runtime context, `StatisticsCollector`, or engine exists; it writes only `solver.json`/logs (no
+  `STATISTICS_DUMP`, matching 19A). `KmcEngine::run` can also return an `Ok` `KmcSummary` with
+  `KmcAbort::AlreadyCompleted` when the context/engine exists; that path uses `from_kmc_final` and emits the
+  final dump with `ERR_CODE=18` and `ABORT_REASON=completed`.
+- **Error seam:** package/load/context-initialization failures and `KmcEngine::new` failures occur before
+  both an engine and a statistics collector exist; they emit no statistics dump, only `solver.json`/stderr.
+  A `KmcEngine::run` error after construction uses `StatisticsDump::from_kmc_error` (§6.1) with header sources:
+  `exit_code = error.exit_code().code()`, `abort_reason = "error"`, `state_flags = context.state_flags`,
+  `cycles = context.counters.cycles`, `mcs = context.counters.mcs`, `wall_time_s` from CLI invocation
+  elapsed, `simulated_time_s = context.time_s`, `lattice_energy_ev = context.lattice_energy_ev`,
+  `k_norm = context.normalization.k_norm`, `raw_max = context.normalization.raw_max`, derived values from
+  `derive_statistics(context, statistics)`, and paths from the CLI's recorded state snapshot. Its phase is
+  `Prerun` when `context.goals.prerun > 0 && context.counters.mcs < context.goals.prerun`, otherwise `Main`;
+  the status goal is `context.goals.prerun` in the pre-run phase and `context.goals.total` in the main phase
+  (terminal diagnostic status; the effective post-reset overshoot total is not available from `KmcError`).
+  Rates, ETA, per-cycle time, acceptance, mean lattice energy, and sample count are `n/a` on an error dump.
+  The final line reports `ERR_CODE`, `STATE_FLAGS`, `ABORT_REASON=error`, `WALL_TIME_S`,
+  `SIMULATED_TIME_S=context.time_s` (scientific or `n/a` if non-finite), and the recorded state paths.
 
 ### 5.5 Cadence and live hook
 
@@ -511,13 +557,30 @@ pub trait ProgressSink {
   drive 17B/19A progress). It constructs only the stack snapshot of borrowed references; no engine cycle code
   changes, no state-write call changes, and `NoopProgress`/legacy sinks stay allocation-free (the run-loop
   allocation test remains zero-allocation with the default no-op method). `on_finish` is unchanged.
-- **CLI cadence:** `CliProgress` implements `on_statistics`, not `on_progress`, as the dump trigger. It keeps
-  the existing integer percent rule (`percent = mcs*100/goal`; emit if `percent >= last+1` or the `SIGUSR1`
-  dump flag is set), moves the flag consumption there, and writes one final dump after `engine.run` returns
-  (`Ok` summary or `Err` error with an engine context). The cadence is therefore ~1 % of the cumulative MCS
-  goal (equivalent to the 100-block MCSP target cadence) plus the final dump and `SIGUSR1`; no new timer or
-  state-save point exists. `NoSaving` still prints because the hook is independent of `StateSink`;
+- **CLI per-phase cadence:** `CliProgress` implements `on_statistics`, not `on_progress`, as the dump trigger.
+  It owns a small cadence state keyed by `KmcPhase`:
+
+  ```text
+  phase: Option<KmcPhase>       // resets on every Prerun <-> Main transition
+  phase_start_mcs: u64          // first snapshot mcs observed in that phase
+  last_percent: Option<u64>     // phase-relative integer percent last emitted
+  ```
+
+  On a snapshot, if `phase != Some(progress.phase)`, set `phase`, set `phase_start_mcs = progress.mcs`, and
+  set `last_percent = None`. Then let `span = progress.goal.saturating_sub(phase_start_mcs)`. The
+  phase-relative percent is `100` when `span == 0`, else
+  `min(100, (progress.mcs.saturating_sub(phase_start_mcs)).saturating_mul(100) / span)` using checked/saturating
+  u64 arithmetic. Emit when `last_percent.is_none()`, `percent >= last_percent + 1`, or the `SIGUSR1` dump flag
+  is set; on emit update `last_percent = Some(percent)` and write both the human dump and (when JSON logging is
+  active) the `sim.progress` event. The first snapshot of each phase always emits. This resets the baseline at
+  the pre-run reset so main-phase `mcs` (cumulative) is measured relative to the main-phase start and emits at
+  ~1 % of the remaining main goal instead of being suppressed by the pre-run's 100 %. It emits ~1 % of each
+  phase's MCSP span at the existing pre-run-chunk/main-block boundaries; no new timer, state-save point, or
+  engine boundary exists. `NoSaving` still prints because the hook is independent of `StateSink`;
   `NoJumpLogging` still yields all derived values because tracker values still update.
+- **Final dumps:** after `engine.run` returns, the CLI writes one final dump for `Ok(summary)` (including
+  engine-level `AlreadyCompleted`) or for a post-construction `Err(error)` via `from_kmc_error`. The
+  `InitOutcome::AlreadyCompleted` shortcut and pre-engine failures emit no statistics dump (§5.4).
 - **MMC:** 17B keeps its own `MmcProgressSink`/`MmcStateSink` semantics; its shared formatter is called by
   `format_statistics_dump` (and will be wired to 19D's MMC progress sink later). No MMC hook is added now.
 
@@ -529,11 +592,15 @@ pub trait ProgressSink {
 - **stderr stream:** `<p>-stderr.log`, process stderr, and an optional `--log-file` copy receive the tracing
   human/JSON logs. When `--log-format json` is active, the CLI also writes existing `events-v1` JSON Lines
   objects to that same structured stream: `sim.started` (`schemaVersion=1,event,jobId`), `sim.progress`
-  (`jobId,mcs,target,rate`) at the same ~1 %/dump cadence as the human dump, and `sim.finished`
-  (`jobId,exitCode,abortReason,wallTimeS`) once at the end for every outcome after the shard/log stream
-  exists. Event lines are compact one-line JSON written through the existing `SharedWriter` sinks; tracing
-  JSON records remain and both are valid JSON lines. No new event name, field, or `--json` flag is added;
-  `events-v1` in `contracts/manifest.json` is unchanged. `--log-format human` emits no event JSON.
+  (`jobId,mcs,target,rate`) on the same per-phase ~1 %/dump cadence as the human dump (including both pre-run
+  and main phases), and `sim.finished` (`jobId,exitCode,abortReason,wallTimeS`) once at the end for every
+  outcome after the shard/log stream exists. Event lines are compact one-line JSON written through the
+  existing `SharedWriter` sinks; tracing JSON records remain in the same stream, and both are valid JSON
+  lines. Events-v1 consumers select lines carrying `schemaVersion` and `event` and ignore the other JSON log
+  records; this filter rule is written into data-contracts §5.5 and asserted by the CLI test. No new event
+  name or field is added; `events-v1` schema/event descriptors are unchanged. `--log-format human` emits no
+  event JSON. The `events-v1` fixture gains a valid `sim.started`/`sim.progress`/`sim.finished` sequence and
+  its manifest fixture entry becomes `status: "current"`, `step: "18"` (§1.5).
 - **`solver.json`:** unchanged. It already carries `exitCode`, `abortReason`, `wallTimeS`,
   `simulatedTimeS`, `state.run`/`state.prerun`, `seedHash`, `counters`, `error`, and `createdUtc`; 18C adds
   no derived fields or schema version change. Event write failures are best-effort like the existing log
@@ -582,6 +649,9 @@ impl<'a> StatisticsDump<'a> {
     pub fn from_kmc_final(summary: &KmcSummary, context: &SimulationContext,
                           statistics: &StatisticsCollector, derived: &DerivedStatistics,
                           paths: OutputPaths<'a>, exit_code: i32) -> Self;
+    pub fn from_kmc_error(error: &KmcError, context: &SimulationContext,
+                          statistics: &StatisticsCollector, wall_time_s: f64,
+                          paths: OutputPaths<'a>) -> Self;
     pub fn from_mmc(summary: &MmcSummary, statistics: &MmcStatistics,
                     context: &SimulationContext) -> Self;
     pub fn format(&self) -> String;
@@ -596,11 +666,14 @@ pub fn derive_statistics(context: &SimulationContext, statistics: &StatisticsCol
   returns `DerivedStatistics`; no global state or file I/O. Missing/out-of-range mobile tracking entries are
   defensively skipped rather than panicking (normal context/resume invariants guarantee a permutation).
 - `format.rs` owns label/value formatting (35-column labels, `+%.12e` with three-digit exponent, `+%.3e%`,
-  `n/a`, bare `[unit]` suffix, vector formatting, ISO duration, `<STATISTICS_DUMP>`/
-  `<END_STATISTICS_DUMP>`, per-particle blocks, and `Final => Summary`). It formats only from the
-  `StatisticsDump` view; it does no I/O and does not read live state directly. `StatisticsDump::from_mmc`
-  sets `derived=None`, `simulated_time=None`, and MMC-available fields; `from_kmc_*` set the KMC fields and
-  `simulated_time`/field values.
+  `n/a`, bare `[unit]` suffix on new derived lines only, vector formatting, ISO duration,
+  `<STATISTICS_DUMP>`/`<END_STATISTICS_DUMP>`, per-particle blocks, and `Final => Summary`). It formats only
+  from the `StatisticsDump` view; it does no I/O and does not read live state directly.
+  `StatisticsDump::from_mmc` sets `derived=None`, `simulated_time=None`, `paths=None`, and MMC-available
+  fields, and emits `Final => Summary` with `SIMULATED_TIME_S=n/a` and null state paths. `from_kmc_progress`
+  / `from_kmc_final` / `from_kmc_error` set the KMC fields; `from_kmc_error` uses the header-source rules in
+  §5.4 (`KmcError::exit_code`, `"error"` reason, context counts/time/energy/normalization/state flags, CLI
+  wall time, derived statistics, and recorded paths; rates/ETA/acceptance/mean/samples `n/a`).
 - **Ownership:** KMC owns live tracker/histogram/counter updates (16) and emits the borrowed snapshot at its
   boundaries; 18C's statistics module owns derived computation and display grammar; MMC owns its 17B summary/
   statistics and calls the shared formatter; the CLI owns process streams, cadence filtering, state-path
@@ -619,11 +692,14 @@ pub fn derive_statistics(context: &SimulationContext, statistics: &StatisticsCol
   existing debug `tracing::debug!` progress record. The dump cadence flag/last-percent state moves unchanged
   into `on_statistics`.
 - `run.rs` keeps a `SharedWriter` clone for the event sink before installing the tracing subscriber; it
-  emits `sim.started` after the shard/log streams are ready, `sim.progress` from the accepted dump cadence,
-  and `sim.finished` on every terminal path after streams exist. For final dumps, `run.rs` has both
-  `summary` and `engine.context()/engine.statistics()` (and `started.elapsed()` on errors) to build the
-  final view with `state_snapshot(&state)`; the CLI's `--stdout`/`--log-file` tee behavior and path
-  validation are unchanged.
+  emits `sim.started` after the shard/log streams are ready, `sim.progress` from the accepted per-phase dump
+  cadence, and `sim.finished` on every terminal path after streams exist. For `Ok(summary)` final dumps,
+  `run.rs` has `summary`, `engine.context()`, and `engine.statistics()` and builds `from_kmc_final` with
+  `state_snapshot(&state)`; for `Err(error)` from `engine.run`, it has `error`, `engine.context()`,
+  `engine.statistics()`, `started.elapsed()`, and `state_snapshot(&state)` and builds `from_kmc_error`.
+  `InitOutcome::AlreadyCompleted` (no context/collector), context-initialization failures, and
+  `KmcEngine::new` failures write no statistics dump; `solver.json`/stderr and exit mapping are unchanged.
+  The CLI's `--stdout`/`--log-file` tee behavior and path validation are unchanged.
 
 ### 6.3 What does not change
 
@@ -635,8 +711,9 @@ pub fn derive_statistics(context: &SimulationContext, statistics: &StatisticsCol
 - `KmcProgress`, `KmcSummary`, `KmcOptions`, `StateSnapshot`, `StateSink`, `MmcProgress`, `MmcSummary`,
   `MmcStatistics`, `MmcStateSnapshot`, `MmcStateSink`: no field or semantic changes. (The new default
   `ProgressSink` method is the only public trait addition; its snapshot is a borrowed stack view.)
-- `solver.json`, `StatePaths`, `events-v1` manifest/fields, `.mcs` schema/reader/writer, `mocassin-state`,
-  `.msl`, `mocassin-msl`, and package/compiler code: unchanged. No new dependency in any crate.
+- `solver.json`, `StatePaths`, `events-v1` schema/event fields (only the fixture sequence and manifest fixture
+  status/step descriptor are updated), `.mcs` schema/reader/writer, `mocassin-state`, `.msl`, `mocassin-msl`,
+  and package/compiler code: unchanged. No new dependency in any crate.
 
 ## 7. Tests, focused commands, and guard-removal evidence
 
@@ -673,6 +750,9 @@ test uses the same interface as production, not private fields):
   for field mobility/conductivity/D_sigma/Haven; scans every `Option<f64>` for finite values.
 - `zero_tracked_count_and_zero_charge_denominator_are_na` — `N_s = 0`, zero `D_sigma` with non-zero
   `D_tracer` (Haven guard), and zero density never divide by zero; all results are `None` not `NaN`/`inf`.
+- `zero_carrier_system_reports_total_count_zero_and_na_ratios` — a system whose only present species are
+  neutral/vacancy has `N_total = 0`; `Movement => Total Tracked count` formats `0`, while total R/R²/means/
+  diffusion/mobility/conductivity/D_sigma/Haven/migration are `None` (`n/a`).
 
 New `src/rust/crates/mocassin-solver/tests/statistics_dump.rs` (shared formatter seam):
 
@@ -682,12 +762,20 @@ New `src/rust/crates/mocassin-solver/tests/statistics_dump.rs` (shared formatter
 - `scientific_formatting_matches_17b_19a_conventions` — exact `+%.12e`/three-digit exponent/percent/ISO/
   `n/a` strings and `-0.0` normalization.
 - `final_line_reports_exit_code_state_flags_abort_wall_simulated_and_paths` — parses the `Final => Summary`
-  key/value tokens for completion and a limit/error view, including `STATE_RUN`/`STATE_PRERUN` `null`/path.
+  key/value tokens for completion and a limit view, including `STATE_RUN`/`STATE_PRERUN` `null`/path.
+- `kmc_error_dump_reports_error_headers_and_state` — `from_kmc_error` with a public `KmcError` emits
+  `ERR_CODE=error.exit_code`, `ABORT_REASON=error`, context cycles/MCS/time/energy/normalization/state
+  flags, derived/per-particle blocks, rates/ETA/acceptance/mean/samples `n/a`, and the final summary line.
 - `progress_dump_omits_final_line_and_reports_pending_exit_code` — progress view has `ERR_CODE => pending`,
   phase abort reason, and no `Final => Summary`.
 - `mmc_statistics_dump_uses_na_for_kmc_derived_values` — 17B MMC view emits all derived/per-particle lines
   as `n/a`, retains lattice/mean/samples/acceptance/counters/abort/break-warning values, has the end marker,
-  and contains no `NaN`/`inf`/`nan`.
+  has the `Final => Summary` line with `SIMULATED_TIME_S=n/a` and null paths, and contains no `NaN`/`inf`/`nan`.
+- `mmc_statistics_dump_preserves_numeric_completion_eta` — the 17B synthetic MMC summary still prints the
+  numeric `Time => Completion ETA` (`P00DT00H00M37S` for `mcs=50`, `target=200`, `mcs_rate=4`), not `n/a`.
+- `retained_lines_keep_value_tokens_and_canonical_order` — retained 17B/19A numeric lines have no `[unit]`
+  suffix, `Rate => Cycle` precedes `Rate => Mcs` (the 19A inversion is replaced), and the canonical table
+  order is asserted.
 - `zero_field_kmc_dump_contains_no_nan_or_inf` — zero-field KMC view has numeric diffusion/migration,
   `n/a` for charge transport, and no non-finite token anywhere in the formatted string.
 
@@ -718,15 +806,28 @@ Extend `src/rust/crates/mocassin-cli/tests/run.rs`:
   has `n/a` for mobility/conductivity/D_sigma/Haven and no non-finite token; solver.json exit 0.
 - `stdout_dump_emits_progress_and_final_blocks_for_a_longer_run` — asserts at least one progress dump and a
   final dump with `<END_STATISTICS_DUMP>`; final line only in the final block.
+- `pre_run_and_main_phases_each_emit_progress_dumps_and_sim_progress_events` — run a job with
+  `pre_run_mcsp > 0` (a tuned 19A package or the default ceria fixture) to completion; read
+  `0001-run.mcs` metadata for `prerun_goal`/`total_goal`; assert the stdout log contains both a pre-run
+  progress block (`ERR_CODE => pending`, `Status => Completion : n/a`) and at least one main progress block
+  (`ERR_CODE => pending`, numeric `Status => Completion`) before the final dump; with `--log-format json`
+  assert `sim.progress` events include one with `target == prerun_goal` and at least one non-final event with
+  `target == total_goal` before `sim.finished`. This is the F-1 regression test for the pre-run reset.
 - `structured_json_lines_events_are_written_only_to_stderr_when_log_format_json` — solver with
-  `--log-format json`; every stderr/`0001-stderr.log` line parses as JSON; `sim.started`,
-  `sim.progress` (required `jobId,mcs,target`), and `sim.finished` (required `jobId,exitCode,abortReason,wallTimeS`)
-  are present with `schemaVersion=1`; stdout log contains only human dump blocks; default human run emits no
-  event lines; existing `"message":"job loaded"` tracing JSON still present; solver.json unchanged.
-- `final_error_dump_reports_error_exit_and_state_flags` — induce an engine/run error after context
-  construction (existing corrupt-rule/state or sink-failure fixture) and assert final dump has
-  `ERR_CODE`/`ABORT_REASON=error`, state flags, wall/simulated times, and state paths when the state sink
-  failed after construction; no dump is required for pre-context package failures.
+  `--log-format json`; every stderr/`0001-stderr.log` line parses as JSON; event selection filters lines
+  carrying `schemaVersion`/`event` and asserts `sim.started`, `sim.progress` (required `jobId,mcs,target`),
+  and `sim.finished` (required `jobId,exitCode,abortReason,wallTimeS`) with `schemaVersion=1`; other tracing
+  JSON lines without `event` are ignored; stdout log contains only human dump blocks; default human run
+  emits no event lines; existing `"message":"job loaded"` tracing JSON still present; solver.json unchanged.
+- `final_error_dump_reports_error_exit_and_state_flags` — induce an `engine.run` error after engine
+  construction (e.g. a rejected/symlinked state target causing `KmcError::StateSink`, or another public
+  post-construction run error) and assert `from_kmc_error` produced a final dump with
+  `ERR_CODE`/`ABORT_REASON=error`, state flags, wall/simulated times, derived blocks, and the recorded state
+  path tokens; no dump is expected for package/context/`KmcEngine::new` failures or the
+  `InitOutcome::AlreadyCompleted` shortcut (existing package/init failure tests remain dump-free).
+- `completed_prefixed_rerun_writes_no_new_statistics_dump` — after a completed run, rerun the same job
+  (exit 18 via `InitOutcome::AlreadyCompleted`); assert the stdout log gains no new `<STATISTICS_DUMP>`/
+  `Final => Summary` block while `solver.json` is refreshed as before.
 
 Extend `src/rust/crates/mocassin-cli/tests/signals.rs` and `tests/cli.rs`:
 
@@ -740,8 +841,12 @@ Extend `src/rust/crates/mocassin-cli/tests/signals.rs` and `tests/cli.rs`:
 Unit tests in `src/rust/crates/mocassin-cli/src/statistics.rs`:
 
 - `dump_cadence_emits_on_each_one_percent_step_and_on_dump_flag` — pure cadence decision over known
-  `(mcs, goal)` sequences: first callback, each +1 % integer step, suppressed repeated callback, consumed
-  `SIGUSR1` flag, and forced final.
+  phase `(mcs, goal)` sequences for one phase: first callback, each +1 % integer step, suppressed repeated
+  callback, consumed `SIGUSR1` flag, zero-span guard, and forced final.
+- `dump_cadence_resets_at_phase_transition_and_emits_main_progress` — pre-run snapshots reach ~100 %, then
+  a Main snapshot with cumulative `mcs` emits immediately and on subsequent main-relative percent steps
+  even though its absolute `mcs*100/total` is below the pre-run percentage; asserts baseline reset and main
+  emission.
 - `final_line_paths_and_exit_code_map_to_the_view` — CLI `StatePaths` -> `OutputPaths`/final token mapping,
   including `null` paths and `--no-state`.
 
@@ -753,17 +858,27 @@ cargo test --manifest-path src/rust/Cargo.toml -p mocassin-solver --test statist
 cargo test --manifest-path src/rust/Cargo.toml -p mocassin-solver --test statistics_hook
 cargo test --manifest-path src/rust/Cargo.toml -p mocassin-solver --test mmc_statistics
 cargo test --manifest-path src/rust/Cargo.toml -p mocassin-solver --test kmc_run
+cargo test --manifest-path src/rust/Cargo.toml -p mocassin-solver --test kmc_allocation
+cargo test --manifest-path src/rust/Cargo.toml -p mocassin-solver --test kmc_run_writes
+cargo test --manifest-path src/rust/Cargo.toml -p mocassin-solver --test state_write_kmc
+cargo test --manifest-path src/rust/Cargo.toml -p mocassin-solver --test resume_continuation
 cargo test --manifest-path src/rust/Cargo.toml -p mocassin-solver --lib statistics
 cargo test --manifest-path src/rust/Cargo.toml -p mocassin-cli --bins
 cargo test --manifest-path src/rust/Cargo.toml -p mocassin-cli --test run
 cargo test --manifest-path src/rust/Cargo.toml -p mocassin-cli --test signals
 cargo test --manifest-path src/rust/Cargo.toml -p mocassin-cli --test cli
+python3 tools/contracts/generate.py --check
+dotnet test src/dotnet/Mocassin.Cli.Tests/Mocassin.Cli.Tests.csproj -c Release --filter FullyQualifiedName~EventsFixtureTests
 cargo fmt --manifest-path src/rust/Cargo.toml -p mocassin-solver -- --check
 cargo fmt --manifest-path src/rust/Cargo.toml -p mocassin-cli -- --check
 cargo clippy --manifest-path src/rust/Cargo.toml -p mocassin-solver --all-targets -- -D warnings
 cargo clippy --manifest-path src/rust/Cargo.toml -p mocassin-cli --all-targets -- -D warnings
 ./tools/verify.sh docs --require
 ```
+
+`statistics_hook` is a functional seam test, not allocator evidence; `kmc_allocation` remains the
+zero-allocation run-loop proof. The state-write/resume focused suites
+(`kmc_run_writes`, `state_write_kmc`, `resume_continuation`) guard the unchanged 16/18 semantics.
 
 The design freeze runs only `./tools/verify.sh docs --require`; the implementation freeze runs
 `./tools/verify.sh all --require` once at the final freeze.
@@ -785,6 +900,18 @@ The design freeze runs only `./tools/verify.sh docs --require`; the implementati
 - Removing the `ProgressSink::on_statistics` call makes `statistics_hook` and the CLI progress-dump cadence
   tests fail; removing the default no-op implementation breaks existing sinks/compilation and the
   zero-allocation run-loop test if it adds engine work.
+- Removing the per-phase cadence baseline reset (returning to one `last_percent` across phases) suppresses
+  the main-phase dump and `sim.progress` event after a pre-run; both
+  `dump_cadence_resets_at_phase_transition_and_emits_main_progress` and
+  `pre_run_and_main_phases_each_emit_progress_dumps_and_sim_progress_events` fail.
+- Removing `from_kmc_error` or emitting a dump on the `InitOutcome::AlreadyCompleted` shortcut makes
+  `final_error_dump_reports_error_exit_and_state_flags` or
+  `completed_prefixed_rerun_writes_no_new_statistics_dump` fail.
+- Changing MMC `Time => Completion ETA` to `n/a`, omitting MMC `Final => Summary`, appending ` [unit]` to a
+  retained numeric line, or swapping `Rate => Cycle`/`Rate => Mcs` breaks the MMC/formatting tests.
+- Removing the sim lines from `tests/contracts/events-v1.jsonl`, changing the manifest fixture status, or
+  omitting the consumer event filter makes `EventsFixtureTests`, `generate.py --check`, or the JSON event
+  test fail.
 - Removing the final summary-line emission or its key/value fields makes the dump and CLI final-line tests
   fail; removing the JSON event sink makes the `--log-format json` event test fail; adding derived fields to
   `solver.json` or changing `.mcs` breaks the unchanged summary/state contract tests.
@@ -806,11 +933,14 @@ and no change to tracker recording, state-write points, pre-run reset, resume, o
 | Wrong denominator: `N_s` replaced by total lattice particles, void, passive/unrelated species, or global counters. | Builder / completion reviewer | Define `N_s` from live mobile identity ownership; hand tests with void + two species + absent species; guard-removal test; document that `MCS_s` is the per-particle success counter and not `accepted_count`. |
 | Unit/coordinate error: fractional↔Cartesian matrix orientation, Å vs m, Å³ vs m³, k_B/e constants, or `d=3` total factor. | Builder / completion reviewer | One conversion helper using the existing cell-vector convention; SI constants in one module; analytic 1D/3D and worked hand calculations; formula identity test. |
 | Zero/neutral/vacancy/zero-field/zero-time values produce `NaN`/`inf` or silently enter transport. | Builder / completion reviewer | `Option<f64>` guard matrix, zero-denominator Haven guard, non-finite defense in formatter; tests for every guard and a raw string scan for `NaN`/`inf`. |
-| KMC/MMC divergence or stale 17B dump shape. | Builder / completion reviewer | One shared formatter; MMC delegates with `derived=None`; preserve existing 17B/19A labels and test strings; MMC `n/a` tests. |
-| Output compatibility with 19A tests/scripts: begin/end markers, labels, cadence, SIGINT/SIGUSR1, stdout/stderr tee, logs, `solver.json`. | Builder / completion reviewer | Retain existing labels/padding/line order; additive lines; keep 19A cadence algorithm and path validation; run existing CLI/signal/exit-code suites; new final-line/event tests. |
+| KMC/MMC divergence or stale 17B dump shape. | Builder / completion reviewer | One shared formatter; MMC delegates with `derived=None`; preserve existing 17B/19A labels and exact retained value tokens (including numeric MMC ETA), canonical Cycle-before-Mcs order, shared end marker/final line; MMC `n/a` and ETA/final-line tests. |
+| Pre-run reset suppresses main-phase progress dumps/events because `mcs` stays cumulative. | Builder / completion reviewer | Per-phase cadence key/baseline reset on Prerun↔Main with phase-relative percentage; unit test for the transition; CLI pre-run+main test asserting main progress dump and `sim.progress` with `target == total_goal` before final. |
+| Output compatibility with 19A tests/scripts: begin/end markers, labels, cadence, SIGINT/SIGUSR1, stdout/stderr tee, logs, `solver.json`. | Builder / completion reviewer | Retain existing labels/padding/value tokens; additive derived lines with `[unit]`; canonical Cycle-before-Mcs order documented/tested; keep 19A path validation and per-phase cadence; run existing CLI/signal/exit-code suites; new final-line/event tests. |
+| Error/already-completed terminal paths invent or omit dump seams. | Builder / completion reviewer | Explicit `from_kmc_error` constructor with named header sources and `KmcError::exit_code`; `from_kmc_final` for `Ok` summaries including engine-level `AlreadyCompleted`; no dump for pre-engine `InitOutcome::AlreadyCompleted`/init/new failures; named tests for each. |
 | Tracker semantics: per-particle origin displacement confused with global/static sums, endpoint displacement, or per-species partition stale after mobile identity transfer. | Builder / completion reviewer | Use `mobile()` plus live `mobile_positions`; document global/static remain spec-20 raw data; hand tests compare mobile vs global/static independence; existing 16/18 tracker/resume tests remain unchanged. |
 | Hook/engine drift: new callback allocates in `run` or changes 17B/18B state-write/resume semantics. | Builder / completion reviewer | Default no-op method; stack borrowed snapshot; call only at existing progress boundaries; keep state sinks/writes untouched; existing allocation and state-write/resume suites stay green. |
-| Structured events mixed into stderr break a consumer expecting only tracing JSON or `--log-format json` semantics. | Builder / completion reviewer | Use only existing `events-v1` names/required fields; emit only when `--log-format json`; document additive JSON lines; keep tracing records and existing test; no new flag/schema; stdout remains solely the human dump. |
+| Structured events mixed into stderr break a consumer expecting only tracing JSON or `--log-format json` semantics. | Builder / completion reviewer | Use only existing `events-v1` names/required fields; emit only when `--log-format json`; document the `schemaVersion`/`event` consumer-filter rule in data-contracts §5.5; fixture/test filter only event lines; keep tracing records and existing test; no new flag/schema; stdout remains solely the human dump. |
+| Retained value drift in the shared formatter (MMC ETA, line order, accidental `[unit]`, missing MMC final line). | Builder / completion reviewer | Pin exact retained tokens, canonical table order (Cycle before Mcs), MMC numeric ETA and `Final => Summary` in `mmc_statistics`/`statistics_dump` tests; keep 19A labels/padding and add only new-line units. |
 | Dump volume from per-particle blocks at 1 % cadence. | Builder / completion reviewer | ~1 %/final/SIGUSR1 cadence only; per-particle list is bounded by compiled particle count (≤64) and deterministic order; output goes to the append log/stdout sink, not `.mcs`. |
 | Accidental schema/wire change. | Builder / completion reviewer | No edits to `mocassin-state`, state map/sinks, `solver.json`, manifest or event schema; run existing golden/state/summary tests at completion freeze. |
 
@@ -824,8 +954,16 @@ and no change to tracker recording, state-write points, pre-run reset, resume, o
   - `dev/docs/specifications/spec-19-solver-cli-hpc-and-extensions.md` — status and statistics/event output
     details; 19B/C/D still deferred.
   - `dev/docs/specifications/data-contracts.md` — §5.2/§5.5: 18C output/event behavior on the existing
-    19A path, no schema/wire change.
+    19A path, the events-v1 consumer filter rule (`schemaVersion`/`event` lines), no schema/wire change.
+  - `dev/docs/specifications/README.md` — implementation-boundary paragraph: 18C implemented; 19B/C/D and
+    later slices remain.
   - `AGENTS.md` — current-state paragraph includes 18C.
+- Repository status: root `README.md` — Status paragraph and Current-state table row show 18C implemented
+  and name 19B/C/D as next.
+- Contract fixture evidence: `tests/contracts/events-v1.jsonl` appends a real
+  `sim.started`/`sim.progress`/`sim.finished` sequence; `contracts/manifest.json` fixture item `events-v1`
+  becomes `status: "current"`, `step: "18"`; `contracts/generated/fixtures/descriptors.json` is regenerated;
+  the events schema/fields and manifest event descriptors do not change.
 - Development: `dev/docs/development/solver-architecture.md` and
   `dev/docs/development/code-structure.md` — new `statistics/` module, `events.rs`, and data flow.
 - Published: `docs/reference/cli.md` — solver run/logging section for the extended dump, final line, units,
@@ -842,10 +980,14 @@ The reviewer should confirm the following resolved points before implementation:
 2. **`MCS_s` source:** migration rate uses per-particle `success` (`McsCount` parity), not the global
    tracker `accepted_count` (which includes start-unstable and path-node multiplicity).
 3. **Derived output format:** additive global/per-particle lines with `Particle => {id} ...` prefixes,
-   retained 17B/19A labels, optional ` [unit]` suffix, and one `Final => Summary` key/value line; no new
-   `.mcs`/`solver.json` field.
+   retained 17B/19A labels and exact value tokens (no `[unit]` on retained lines), canonical `Rate => Cycle`
+   before `Rate => Mcs` order, numeric MMC completion ETA preserved, ` [unit]` only on new derived lines, and
+   one `Final => Summary` key/value line (including `from_mmc` with `SIMULATED_TIME_S=n/a` and null paths);
+   no new `.mcs`/`solver.json` field.
 4. **Hook and cadence:** the additive default `ProgressSink::on_statistics` snapshot at existing block/chunk
-   boundaries, CLI percent filter/SIGUSR1, and final/error dump placement.
+   boundaries, per-phase cadence key/baseline reset on Prerun↔Main (with pre-run+main regression test),
+   SIGUSR1, and explicit `from_kmc_final`/`from_kmc_error`/no-dump terminal seams.
 5. **Events:** `sim.started`/`sim.progress`/`sim.finished` emitted as additional JSON Lines on the
-   `--log-format json` stderr stream using only the existing `events-v1` fields; no `--json` flag or schema
-   change.
+   `--log-format json` stderr stream using only the existing `events-v1` fields; consumers filter by
+   `schemaVersion`/`event`; fixture sequence + manifest fixture status current/step 18; no `--json` flag,
+   schema, or event-field change.
