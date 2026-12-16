@@ -105,6 +105,17 @@ internal static class ModelEditorDomains
     public const string Doping = "doping";
 
     /// <summary>
+    /// The simulation domain. The domain string is also the diagnostic and usage domain.
+    /// </summary>
+    public const string Simulation = "simulation";
+
+    /// <summary>
+    /// The project-level model diagnostic domain used by <c>SIM039</c> (<c>model/Guid.Empty/simulations</c>).
+    /// It is not a descriptor domain.
+    /// </summary>
+    public const string Model = "model";
+
+    /// <summary>
     /// Gets the particle editor descriptor.
     /// </summary>
     public static ModelEditorDescriptor Particles { get; } = new(
@@ -400,9 +411,32 @@ internal static class ModelEditorDomains
     ];
 
     /// <summary>
+    /// Gets the simulation editor descriptor.
+    /// </summary>
+    public static ModelEditorDescriptor SimulationsEditor { get; } = new(
+        Simulation,
+        DocumentKinds.ModelSimulations,
+        "Simulations",
+        "No simulations yet — add a KMC or MMC simulation, or open a sample project.",
+        "simulation")
+    {
+        IconKey = IconKeys.Simulations,
+        Description = "Define KMC/MMC simulations, transition assignments, and run settings.",
+    };
+
+    /// <summary>
+    /// Gets the implemented simulation descriptors in explorer order.
+    /// </summary>
+    public static IReadOnlyList<ModelEditorDescriptor> AllSimulations { get; } =
+    [
+        SimulationsEditor,
+    ];
+
+    /// <summary>
     /// Gets every descriptor for lookups. Providers must claim <see cref="AllModel"/>,
-    /// <see cref="AllTransitions"/>, <see cref="AllEnergy"/>, or <see cref="AllLattice"/>, never this
-    /// concatenation, so no domain is claimed twice.
+    /// <see cref="AllTransitions"/>, <see cref="AllEnergy"/>, <see cref="AllLattice"/>,
+    /// <see cref="AllParameterizations"/>, or <see cref="AllSimulations"/>, never this concatenation, so no domain
+    /// is claimed twice.
     /// </summary>
     public static IReadOnlyList<ModelEditorDescriptor> All { get; } =
     [
@@ -411,6 +445,7 @@ internal static class ModelEditorDomains
         .. AllEnergy,
         .. AllLattice,
         .. AllParameterizations,
+        .. AllSimulations,
     ];
 
     /// <summary>

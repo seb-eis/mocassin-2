@@ -28,6 +28,7 @@ using Mocassin.App.ViewModels.Editors.Transitions.Chains;
 using Mocassin.App.ViewModels.Editors.Transitions.Kmc;
 using Mocassin.App.ViewModels.Editors.Transitions.Mmc;
 using Mocassin.App.ViewModels.Editors.Transitions.Preview;
+using Mocassin.App.ViewModels.Editors.Simulations;
 using Mocassin.App.ViewModels.Editors.Transitions.StateChanges;
 using Mocassin.App.ViewModels.Documents;
 using Mocassin.App.ViewModels.Navigation;
@@ -138,9 +139,12 @@ internal static class AppServiceRegistration
         services.AddSingleton<IEnergyCompilePreviewSource, EnergyCompilePreviewSource>();
         services.AddSingleton<IProjectDocumentHasher, ProjectDocumentHasher>();
         services.AddSingleton<IProjectModelHasher, ProjectModelHasher>();
+        services.AddSingleton<ISimulationDependencyHasher, SimulationDependencyHasher>();
         services.AddSingleton<ILatticePreviewService, LatticePreviewService>();
         services.AddSingleton<LatticePreviewHost>();
         services.AddSingleton<ILatticePreviewSource, LatticePreviewSource>();
+        services.AddSingleton<ModelStatisticsService>();
+        services.AddSingleton<ISimulationPreviewSource, SimulationPreviewSource>();
         services.AddSingleton<IModelEditorFactory, ParticlesEditorViewModelFactory>();
         services.AddSingleton<IModelEditorFactory, ParticleSetsEditorViewModelFactory>();
         services.AddSingleton<IModelEditorFactory, StructureEditorViewModelFactory>();
@@ -162,6 +166,7 @@ internal static class AppServiceRegistration
         services.AddSingleton<IModelEditorFactory, DefaultBuildingBlockEditorViewModelFactory>();
         services.AddSingleton<IModelEditorFactory, OccupationExchangeEditorViewModelFactory>();
         services.AddSingleton<IModelEditorFactory, DopingEditorViewModelFactory>();
+        services.AddSingleton<IModelEditorFactory, SimulationEditorViewModelFactory>();
 
         // One navigation provider, explorer root, and command registrar per descriptor set. The sets are disjoint,
         // so NavigationService's duplicate-domain check passes and 24A commands are registered by their own
@@ -200,6 +205,19 @@ internal static class AppServiceRegistration
                 provider.GetServices<IModelEditorFactory>(),
                 provider.GetRequiredService<IEditorPaneLayout>(),
                 ModelEditorDomains.AllParameterizations));
+        services.AddSingleton<INavigationTargetProvider>(
+            provider => new ModelEditorNavigationTargetProvider(
+                provider.GetRequiredService<IProjectWorkspace>(),
+                provider.GetRequiredService<DocumentCollectionViewModel>(),
+                provider.GetServices<IModelEditorFactory>(),
+                provider.GetRequiredService<IEditorPaneLayout>(),
+                ModelEditorDomains.AllSimulations));
+        services.AddSingleton<INavigationTargetProvider>(
+            provider => new SimulationProjectNavigationTargetProvider(
+                provider.GetRequiredService<IProjectWorkspace>(),
+                provider.GetRequiredService<DocumentCollectionViewModel>(),
+                provider.GetServices<IModelEditorFactory>(),
+                provider.GetRequiredService<IEditorPaneLayout>()));
         services.AddSingleton<IExplorerNodeProvider>(
             _ => new ModelEditorExplorerNodeProvider(
                 ModelEditorDomains.AllModel,
@@ -235,6 +253,13 @@ internal static class AppServiceRegistration
                 "Parameterizations",
                 "parameterizations",
                 "Edit parameterization templates and their template-owned site energies."));
+        services.AddSingleton<IExplorerNodeProvider>(
+            _ => new ModelEditorExplorerNodeProvider(
+                ModelEditorDomains.AllSimulations,
+                "simulations",
+                "Simulations",
+                "simulations",
+                "Define KMC/MMC simulations, transition assignments, and run settings."));
         services.AddSingleton(
             provider => new ModelEditorCommandRegistrar(
                 provider.GetRequiredService<ICommandCatalog>(),
@@ -265,6 +290,12 @@ internal static class AppServiceRegistration
                 provider.GetRequiredService<INavigationService>(),
                 provider.GetRequiredService<IProjectWorkspace>(),
                 ModelEditorDomains.AllParameterizations));
+        services.AddSingleton(
+            provider => new ModelEditorCommandRegistrar(
+                provider.GetRequiredService<ICommandCatalog>(),
+                provider.GetRequiredService<INavigationService>(),
+                provider.GetRequiredService<IProjectWorkspace>(),
+                ModelEditorDomains.AllSimulations));
         return services;
     }
 

@@ -115,6 +115,7 @@ internal sealed class ModelUsageIndex
         AddSiteUses();
         AddEnergyUses();
         AddJobTemplateUses();
+        AddSimulationUses();
     }
 
     private void AddParticleSetMembers()
@@ -391,6 +392,61 @@ internal sealed class ModelUsageIndex
                         "Job template (via doping)",
                         IsBlocking: true,
                         IsNavigable: false));
+            }
+        }
+    }
+
+
+    private void AddSimulationUses()
+    {
+        foreach (var simulation in project.Model.Simulations.IsDefault
+                     ? ImmutableArray<Mocassin.Core.Model.Simulations.Simulation>.Empty
+                     : project.Model.Simulations)
+        {
+            var simulationEntry = new ModelUsageEntry(
+                ModelObjectRef.Simulation(simulation.Id),
+                ModelUsageKind.Simulation,
+                simulation.Name,
+                "Simulation",
+                IsBlocking: true,
+                IsNavigable: true);
+            if (!simulation.TransitionIds.IsDefault)
+            {
+                foreach (var transition in simulation.TransitionIds)
+                {
+                    var target = transition.IsKinetic
+                        ? ModelObjectRef.KineticTransition(KineticTransitionId.Create(transition.Id))
+                        : ModelObjectRef.MetropolisTransition(MetropolisTransitionId.Create(transition.Id));
+                    Add(target, simulationEntry);
+                }
+            }
+
+            foreach (var template in project.JobTemplates.IsDefault
+                         ? ImmutableArray<Mocassin.Core.Model.Jobs.JobTemplate>.Empty
+                         : project.JobTemplates)
+            {
+                if (template is null || template.Collections is not { IsDefaultOrEmpty: false } collections)
+                {
+                    continue;
+                }
+
+                foreach (var collection in collections)
+                {
+                    if (collection is null || collection.SimulationId != simulation.Id)
+                    {
+                        continue;
+                    }
+
+                    Add(
+                        ModelObjectRef.Simulation(simulation.Id),
+                        new ModelUsageEntry(
+                            ModelObjectRef.JobTemplate(template.Id),
+                            ModelUsageKind.JobTemplate,
+                            template.Name,
+                            "Job template (via collection)",
+                            IsBlocking: true,
+                            IsNavigable: false));
+                }
             }
         }
     }

@@ -4,6 +4,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Mocassin.App.Tests.Editors.Lattice;
 using Mocassin.App.Tests.Editors.Lattice.Dopings;
+using Mocassin.App.Tests.Editors.Simulations;
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Editors;
 using Mocassin.App.ViewModels.Editors.Dummies;
@@ -139,6 +140,12 @@ public sealed class EditorListActionContractTests
         using (var doping = DopingTestSupport.Editor(lattice))
         {
             AssertActions(doping.ListActions, ["Add", "Remove", "Duplicate", "Move up", "Move down"]);
+        }
+
+        var jobSample = await SimulationTestSupport.LoadJobSampleAsync();
+        using (var simulations = SimulationTestSupport.Editor(jobSample))
+        {
+            AssertActions(simulations.ListActions, mainLabels);
         }
 
         var filters = new EnergyFilterTableViewModel(true);

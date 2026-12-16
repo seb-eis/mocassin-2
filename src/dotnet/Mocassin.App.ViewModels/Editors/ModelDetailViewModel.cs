@@ -156,7 +156,7 @@ internal abstract partial class ModelDetailViewModel : ObservableValidator
     /// <summary>
     /// Gets a value indicating whether Revert is enabled.
     /// </summary>
-    public bool CanRevert => !IsRemoved;
+    public virtual bool CanRevert => !IsRemoved;
 
     /// <summary>
     /// Gets the command that commits the assembled operation.

@@ -647,7 +647,20 @@ internal abstract partial class ModelEditorViewModel : ObservableObject, IDispos
         RefreshDiagnostics();
     }
 
-    private void OnValidationChanged(object? sender, EventArgs args) => RefreshDiagnostics();
+    private void OnValidationChanged(object? sender, EventArgs args)
+    {
+        RefreshDiagnostics();
+        OnValidationStateChanged();
+    }
+
+    /// <summary>
+    /// Called after the private diagnostics refresh when the validation coordinator reports a change.
+    /// A detail with validation-driven notes (for example the simulation transition section) overrides this
+    /// rather than re-running validation.
+    /// </summary>
+    protected virtual void OnValidationStateChanged()
+    {
+    }
 
     private void OnLayoutPropertyChanged(object? sender, PropertyChangedEventArgs args)
     {
