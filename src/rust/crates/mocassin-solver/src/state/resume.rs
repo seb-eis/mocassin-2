@@ -15,14 +15,27 @@ use mocassin_types::{JobPackage, ParticleId, SimulationKind, SolverJobFlags};
 
 use crate::context::{Goals, NormalizationState, ParticleCounters, ResumePhase, ResumeState};
 use crate::kmc::{JumpHistogram, JumpStatistics, KmcResumeState, LiveTrackerValues};
+use crate::mmc::{
+    MmcEnergySample, MmcGoals, MmcResumePhase, MmcResumeState, lattice_counts_match_bytes,
+    validate_counters,
+};
 
-/// The two resume values built from one `.mcs` document.
+/// The two resume values built from one KMC `.mcs` document.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ResumePayload {
     /// The spec-14 context resume state.
     pub resume: ResumeState,
     /// The spec-16 KMC payload.
     pub kmc: KmcResumeState,
+}
+
+/// The two resume values built from one MMC `.mcs` document.
+#[derive(Clone, Debug, PartialEq)]
+pub struct MmcResumePayload {
+    /// The spec-14 context resume state (`mobile_positions = None` for MMC).
+    pub resume: ResumeState,
+    /// The spec-17 MMC payload.
+    pub mmc: MmcResumeState,
 }
 
 /// Adapts one decoded `.mcs` document to the KMC resume contract for one job.
@@ -47,8 +60,7 @@ impl<'a> ResumeAdapter<'a> {
     /// # Errors
     ///
     /// Returns a [`StateError`] for a schema, binding, KMC-only, goal, phase/reason, completion, wall-time, or RNG
-    /// failure. A valid MMC document is rejected with a metadata error naming spec 17C; MMC resume is not
-    /// implemented.
+    /// failure. A valid MMC document is rejected with a metadata error pointing to [`Self::adapt_mmc`].
     pub fn adapt_kmc(&self, state: &McsState) -> Result<ResumePayload, StateError> {
         let seed_hash = mocassin_rng::seed_hash(&self.job.seed);
         let binding = McsBinding {
@@ -65,7 +77,7 @@ impl<'a> ResumeAdapter<'a> {
         if state.metadata.kind != SimulationKind::Kmc {
             return Err(metadata_error(
                 "kind",
-                "the KMC resume adapter cannot adapt an MMC state; MMC resume is spec 17C",
+                "the KMC resume adapter cannot adapt an MMC state; use the MMC resume adapter",
             ));
         }
 
@@ -201,6 +213,208 @@ impl<'a> ResumeAdapter<'a> {
         };
 
         Ok(ResumePayload { resume, kmc })
+    }
+
+    /// Builds the spec-14 and spec-17 resume values from a decoded MMC document.
+    ///
+    /// The document is re-validated against the job even when it was already decoded by the neutral reader, so
+    /// this function is safe to call directly. The engine remains the authority for the payload-vs-context
+    /// checks (goal equality, counters, samples, phase inequalities, and wall time).
+    ///
+    /// # Errors
+    ///
+    /// Returns a [`StateError`] for a schema, binding, MMC-only, lattice particle-count, target/goal, phase/
+    /// reason, completion, counter, wall-time, sample, or RNG failure.
+    pub fn adapt_mmc(&self, state: &McsState) -> Result<MmcResumePayload, StateError> {
+        let seed_hash = mocassin_rng::seed_hash(&self.job.seed);
+        let binding = McsBinding {
+            model_signature: &self.job.model.signature,
+            seed_hash: &seed_hash,
+            job_id: self.job.job_id,
+            kind: self.job.kind,
+            lattice_size: self.job.lattice.lattice_size,
+            position_count: self.job.lattice.position_count,
+            particle_count: self.job.model.counts.particle_count,
+        };
+        state.validate_against(&binding)?;
+
+        if state.metadata.kind != SimulationKind::Mmc {
+            return Err(metadata_error(
+                "kind",
+                "the MMC resume adapter cannot adapt a KMC state",
+            ));
+        }
+        if state.metadata.phase != McsPhase::Run {
+            return Err(metadata_error(
+                "phase",
+                "MMC documents must be in the run phase",
+            ));
+        }
+        if !lattice_counts_match_bytes(
+            state.lattice.as_ref(),
+            &self.job.lattice.particles,
+            self.job.model.counts.particle_count,
+        ) {
+            return Err(metadata_error(
+                "lattice",
+                "particle counts must match the job's initial lattice",
+            ));
+        }
+        if state.metadata.target_mcsp != self.job.settings.target_mcsp {
+            return Err(metadata_error(
+                "targetMcsp",
+                format!(
+                    "stored target MCSP {} does not match the job's target {}",
+                    state.metadata.target_mcsp, self.job.settings.target_mcsp
+                ),
+            ));
+        }
+        let mobile_count = mobile_count(state.lattice.as_ref())?;
+        let goals = MmcGoals::for_mmc(state.metadata.target_mcsp, u64::from(mobile_count))
+            .map_err(|error| metadata_error("goal", error.to_string()))?;
+        let mmc_phase = classify_mmc_phase(&state.metadata, self.job, goals)?;
+        let phase = match mmc_phase {
+            MmcResumePhase::Completed => ResumePhase::Completed,
+            MmcResumePhase::Run | MmcResumePhase::Equilibrium => ResumePhase::Run,
+        };
+
+        let counters: Vec<ParticleCounters> = state
+            .counters
+            .iter()
+            .map(|counter| ParticleCounters {
+                skip: counter.skip,
+                success: counter.success,
+                rejected: counter.rejected,
+                blocked: counter.blocked,
+                start_unstable: counter.start_unstable,
+                end_unstable: counter.end_unstable,
+            })
+            .collect();
+        validate_counters(
+            &counters,
+            state.metadata.cycle_count,
+            state.metadata.mcs_count,
+        )
+        .map_err(|detail| metadata_error("counters", detail))?;
+
+        let wall_time_s = state
+            .metadata
+            .wall_time_s
+            .ok_or(StateError::MissingWallTime)?;
+        if !wall_time_s.is_finite() || wall_time_s < 0.0 {
+            return Err(StateError::NonFinite { field: "wallTimeS" });
+        }
+        let rng_state =
+            RngStateV1::from_bytes(state.metadata.rng_state.as_ref()).map_err(|error| {
+                StateError::RngState {
+                    detail: error.to_string(),
+                }
+            })?;
+        let raw_max = state.metadata.raw_max_jump_probability;
+        let k_auto = if raw_max.is_finite() && raw_max > 0.0 {
+            1.0 / raw_max
+        } else {
+            1.0
+        };
+        let particles = state
+            .lattice
+            .as_ref()
+            .iter()
+            .copied()
+            .map(ParticleId::new)
+            .collect();
+        let resume = ResumeState {
+            phase,
+            model_signature: state.metadata.model_signature.clone(),
+            seed_hash,
+            job_id: state.metadata.job_id,
+            kind: state.metadata.kind,
+            lattice_size: state.metadata.lattice_size,
+            position_count: state.metadata.position_count,
+            particle_count: state.metadata.particle_count,
+            particles,
+            counters,
+            cycles: state.metadata.cycle_count,
+            mcs: state.metadata.mcs_count,
+            simulated_time_s: state.metadata.simulated_time_s,
+            normalization: NormalizationState {
+                k_fix: state.metadata.fixed_normalization_factor,
+                k_auto,
+                raw_max,
+                k_norm: state.metadata.normalization_factor,
+            },
+            rng_state,
+            state_flags: state.metadata.flags,
+            mobile_positions: None,
+        };
+        let energy_samples = state
+            .energy_samples
+            .iter()
+            .map(|sample| MmcEnergySample {
+                mcs: sample.mcs,
+                lattice_energy_ev: sample.lattice_energy_ev,
+                mean_accepted_delta_ev: sample.accepted_delta_ev,
+            })
+            .collect();
+        let mmc = MmcResumeState {
+            phase: mmc_phase,
+            goals,
+            wall_time_s,
+            energy_samples,
+        };
+        Ok(MmcResumePayload { resume, mmc })
+    }
+}
+
+fn classify_mmc_phase(
+    metadata: &McsMetadata,
+    job: &JobPackage,
+    goals: MmcGoals,
+) -> Result<MmcResumePhase, StateError> {
+    match metadata.abort_reason.as_str() {
+        "running" | "timeLimit" | "rateLimit" | "cancelled" | "error" => Ok(MmcResumePhase::Run),
+        "completed" => {
+            if metadata.mcs_count < goals.target_mcs {
+                return Err(metadata_error(
+                    "mcsCount",
+                    format!(
+                        "a completed MMC state has mcs {} below its target {}",
+                        metadata.mcs_count, goals.target_mcs
+                    ),
+                ));
+            }
+            Ok(MmcResumePhase::Completed)
+        }
+        "equilibrium" => {
+            if metadata.mcs_count >= goals.target_mcs {
+                return Err(metadata_error(
+                    "mcsCount",
+                    format!(
+                        "an equilibrium MMC state has mcs {} at or above its target {}",
+                        metadata.mcs_count, goals.target_mcs
+                    ),
+                ));
+            }
+            let break_enabled = job
+                .settings
+                .break_tolerance
+                .is_some_and(|tolerance| tolerance.is_finite() && tolerance > 0.0)
+                && job
+                    .settings
+                    .break_sample_length_mcsp
+                    .is_some_and(|length| length > 0);
+            if !break_enabled {
+                return Err(metadata_error(
+                    "abortReason",
+                    "an equilibrium MMC state requires an enabled job break check",
+                ));
+            }
+            Ok(MmcResumePhase::Equilibrium)
+        }
+        other => Err(metadata_error(
+            "abortReason",
+            format!("{other:?} is not a valid MMC run-phase reason"),
+        )),
     }
 }
 

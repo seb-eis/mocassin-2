@@ -16,6 +16,7 @@ use crate::energy::{EnergyEngine, acceptance_exponential};
 use super::break_check::{BreakCheck, BreakStatus, BreakWarnings};
 use super::error::MmcError;
 use super::outcome::{MmcCycleOutcome, MmcGoals, MmcOutcome};
+use super::resume::{MmcResumePhase, MmcResumeState};
 use super::rules::MmcRuleIndex;
 use super::selection;
 use super::statistics::MmcStatistics;
@@ -32,8 +33,9 @@ pub(super) struct MmcRunSettings {
 /// The options of one MMC engine construction.
 ///
 /// The caps and the zero-energy floor are consumed by 17B's break-check/sample plans; 17A validates them so a
-/// bad option is rejected at construction and the 17B plan cannot inherit an invalid value.
-#[derive(Clone, Copy, Debug, PartialEq)]
+/// bad option is rejected at construction and the 17B plan cannot inherit an invalid value. `resume` must be
+/// present exactly when the context origin is `Resumed`.
+#[derive(Clone, Debug, PartialEq)]
 pub struct MmcOptions {
     /// Maximum number of emitted energy samples; must be positive.
     pub max_energy_samples: u64,
@@ -41,6 +43,8 @@ pub struct MmcOptions {
     pub max_break_window_mcs: u64,
     /// Lattice-energy floor below which the break check is skipped; finite and non-negative, 0 disables.
     pub zero_energy_floor_ev: f64,
+    /// The solver-side MMC resume payload; required for a `Resumed` context and absent for a fresh one.
+    pub resume: Option<MmcResumeState>,
 }
 
 impl Default for MmcOptions {
@@ -49,6 +53,7 @@ impl Default for MmcOptions {
             max_energy_samples: 1_000_000,
             max_break_window_mcs: 10_000_000,
             zero_energy_floor_ev: 1e-12,
+            resume: None,
         }
     }
 }
@@ -73,6 +78,8 @@ pub struct MmcEngine<'a> {
     pub(super) terminal_equilibrium: bool,
     pub(super) terminal_zero_selectable: bool,
     pub(super) use_fast_exp: bool,
+    pub(super) wall_time_base_s: f64,
+    pub(super) resume_phase: Option<MmcResumePhase>,
 }
 
 impl<'a> MmcEngine<'a> {
@@ -80,9 +87,10 @@ impl<'a> MmcEngine<'a> {
     ///
     /// # Errors
     ///
-    /// Returns exit 12 for a non-MMC context, a resumed MMC context (MMC resume is 17C/Step 18), an invalid
-    /// option, an invalid active direction/rule, a zero mobile/target, a goal overflow, an over-cap pool plan,
-    /// or a zero selectable count.
+    /// Returns exit 12 for a non-MMC context, a resume origin/payload mismatch, a malformed resume payload
+    /// (goals, phase, wall time, counters, samples, particle counts, capacity), an invalid option, an invalid
+    /// active direction/rule, a zero mobile/target, a goal overflow, an over-cap pool plan, or a zero selectable
+    /// count.
     pub fn new(ctx: &'a mut SimulationContext, options: MmcOptions) -> Result<Self, MmcError> {
         if ctx.kind != SimulationKind::Mmc {
             return Err(ContextError::InvalidInput {
@@ -91,32 +99,60 @@ impl<'a> MmcEngine<'a> {
             }
             .into());
         }
-        if ctx.origin == ContextOrigin::Resumed {
-            return Err(ContextError::InvalidInput {
-                what: "MMC resume",
-                detail: "MMC resume is not implemented in 17B; Step 18/19 own the resume payload"
-                    .to_owned(),
+        let resumed = ctx.origin == ContextOrigin::Resumed;
+        if resumed != options.resume.is_some() {
+            return Err(ContextError::ResumeMismatch {
+                what: "resume presence",
             }
             .into());
         }
         validate_options(&options)?;
+        if resumed
+            && !super::lattice_counts_match_particles(
+                ctx.lattice.particles(),
+                &ctx.job.lattice.particles,
+                ctx.dimensions.pc(),
+            )
+        {
+            return Err(ContextError::ResumeMismatch {
+                what: "particle counts",
+            }
+            .into());
+        }
 
         let mobile_count = u64::from(ctx.lattice.mobile_count());
-        let goals = compute_goals(ctx, mobile_count)?;
+        let goals = MmcGoals::for_mmc(ctx.job.settings.target_mcsp, mobile_count)?;
+        let break_check = build_break_check(ctx, mobile_count, &options)?;
+        if let Some(resume) = &options.resume {
+            validate_resume(ctx, goals, resume, break_check.is_some())?;
+        }
         let settings = MmcRunSettings {
             no_saving: ctx.job.settings.flags.contains(SolverJobFlags::NO_SAVING),
             write_out_count: ctx.job.settings.write_out_count,
             time_limit_s: ctx.job.settings.time_limit_s,
             min_success_rate: ctx.job.settings.min_success_rate,
         };
-        let stats = MmcStatistics::new(
-            goals.target_mcs,
-            goals.cycles_per_block,
-            mobile_count,
-            ctx.job.settings.result_sample_mcsp,
-            options.max_energy_samples,
-        )?;
-        let break_check = build_break_check(ctx, mobile_count, options)?;
+        let stats = match &options.resume {
+            Some(resume) => MmcStatistics::resumed(
+                &ctx.counters.per_particle,
+                ctx.counters.cycles,
+                ctx.counters.mcs,
+                ctx.lattice_energy_ev,
+                goals.target_mcs,
+                goals.cycles_per_block,
+                mobile_count,
+                ctx.job.settings.result_sample_mcsp,
+                options.max_energy_samples,
+                &resume.energy_samples,
+            )?,
+            None => MmcStatistics::new(
+                goals.target_mcs,
+                goals.cycles_per_block,
+                mobile_count,
+                ctx.job.settings.result_sample_mcsp,
+                options.max_energy_samples,
+            )?,
+        };
 
         let model = Arc::clone(&ctx.job.model);
         let rules = MmcRuleIndex::build(ctx, &model)?;
@@ -149,6 +185,12 @@ impl<'a> MmcEngine<'a> {
             .settings
             .flags
             .contains(SolverJobFlags::USE_FAST_EXP);
+        let resume_phase = options.resume.as_ref().map(|resume| resume.phase);
+        let wall_time_base_s = options
+            .resume
+            .as_ref()
+            .map_or(0.0, |resume| resume.wall_time_s);
+        let terminal_equilibrium = matches!(resume_phase, Some(MmcResumePhase::Equilibrium));
 
         Ok(Self {
             ctx,
@@ -161,9 +203,11 @@ impl<'a> MmcEngine<'a> {
             pending_break_warnings: BreakWarnings::default(),
             break_warnings: 0,
             goals,
-            terminal_equilibrium: false,
+            terminal_equilibrium,
             terminal_zero_selectable: false,
             use_fast_exp,
+            wall_time_base_s,
+            resume_phase,
         })
     }
 
@@ -421,35 +465,47 @@ fn validate_options(options: &MmcOptions) -> Result<(), ContextError> {
     Ok(())
 }
 
-fn compute_goals(ctx: &SimulationContext, mobile_count: u64) -> Result<MmcGoals, ContextError> {
-    if mobile_count == 0 {
-        return Err(ContextError::InvalidInput {
-            what: "MMC mobile count",
-            detail: "the MMC job has no non-void environment".to_owned(),
-        });
+fn validate_resume(
+    ctx: &SimulationContext,
+    goals: MmcGoals,
+    resume: &MmcResumeState,
+    break_check_enabled: bool,
+) -> Result<(), ContextError> {
+    let mismatch = |what: &'static str| ContextError::ResumeMismatch { what };
+    if resume.goals != goals {
+        return Err(mismatch("goal"));
     }
-    let target_mcsp = ctx.job.settings.target_mcsp;
-    if target_mcsp == 0 {
-        return Err(ContextError::InvalidInput {
-            what: "MMC target",
-            detail: "target_mcsp must be positive for MMC".to_owned(),
-        });
+    match resume.phase {
+        MmcResumePhase::Completed => {
+            if ctx.counters.mcs < goals.target_mcs {
+                return Err(mismatch("phase"));
+            }
+        }
+        MmcResumePhase::Equilibrium => {
+            if ctx.counters.mcs >= goals.target_mcs || !break_check_enabled {
+                return Err(mismatch("phase"));
+            }
+        }
+        MmcResumePhase::Run => {}
     }
-    let base = target_mcsp
-        .checked_mul(mobile_count)
-        .ok_or_else(goal_overflow)?;
-    let target_mcs = round_up_100(base).ok_or_else(goal_overflow)?;
-    Ok(MmcGoals {
-        target_mcsp,
-        target_mcs,
-        cycles_per_block: (target_mcs / 100).max(1),
-    })
+    if !resume.wall_time_s.is_finite() || resume.wall_time_s < 0.0 {
+        return Err(mismatch("wall time"));
+    }
+    super::validate_counters(
+        &ctx.counters.per_particle,
+        ctx.counters.cycles,
+        ctx.counters.mcs,
+    )
+    .map_err(|_| mismatch("counters"))?;
+    super::validate_samples(&resume.energy_samples, ctx.counters.mcs)
+        .map_err(|_| mismatch("energy samples"))?;
+    Ok(())
 }
 
 fn build_break_check(
     ctx: &SimulationContext,
     mobile_count: u64,
-    options: MmcOptions,
+    options: &MmcOptions,
 ) -> Result<Option<BreakCheck>, ContextError> {
     let Some(tolerance) = ctx.job.settings.break_tolerance else {
         return Ok(None);
@@ -492,10 +548,6 @@ fn build_break_check(
         options.max_break_window_mcs,
     )
     .map(Some)
-}
-
-fn round_up_100(value: u64) -> Option<u64> {
-    value.checked_add(99)?.checked_div(100)?.checked_mul(100)
 }
 
 fn goal_overflow() -> ContextError {
@@ -545,15 +597,15 @@ fn plan_overflow() -> ContextError {
 
 #[cfg(test)]
 mod tests {
-    use super::round_up_100;
+    use super::MmcGoals;
 
     #[test]
     fn goals_round_up_to_a_hundred() {
-        assert_eq!(round_up_100(0), Some(0));
-        assert_eq!(round_up_100(1), Some(100));
-        assert_eq!(round_up_100(100), Some(100));
-        assert_eq!(round_up_100(101), Some(200));
-        assert!(round_up_100(u64::MAX - 99).is_some());
-        assert_eq!(round_up_100(u64::MAX - 98), None);
+        assert_eq!(MmcGoals::for_mmc(1, 1).expect("goals").target_mcs, 100);
+        assert_eq!(MmcGoals::for_mmc(1, 2).expect("goals").target_mcs, 100);
+        assert_eq!(MmcGoals::for_mmc(1, 101).expect("goals").target_mcs, 200);
+        assert!(MmcGoals::for_mmc(1, u64::MAX).is_err());
+        assert!(MmcGoals::for_mmc(0, 1).is_err());
+        assert!(MmcGoals::for_mmc(1, 0).is_err());
     }
 }

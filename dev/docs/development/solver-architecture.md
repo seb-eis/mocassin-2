@@ -313,19 +313,22 @@ member) is void has no canonical occupation row: the link/code is absent and the
 cluster). The energy engine must not call `cluster_lookup` for a void-member tuple; it uses the zero row. The
 amendment-2 `code_expansions` fail-closed behavior is unchanged for non-canonical non-void tuples.
 
-**MMC engine (spec 17, 17A/17B).** `mocassin-solver::mmc` implements the 17A cycle and the 17B
-run/instrumentation. `MmcEngine::new` builds an engine-owned `SelectionPools` (`apply_optimizers = false`, planned
-against `max_pool_bytes`), an active-MMC `(collection, StateCode0)` rule index, `MmcGoals`, the preallocated
-`MmcStatistics`, and the optional `BreakCheck`; `run_cycle` draws a selectable member/direction and a uniform
-offset cell, uses `direction.path[1].P` for `p1`, evaluates the shared `EnergyEngine::exchange_energies`, applies
-Metropolis acceptance with the shared `acceptance_exponential`, commits through
-`EnergyEngine::apply_exchange`, updates the engine pool with the two-call `set_selectable` form, increments the
-context counters, and records the accepted delta/break window. `run` owns the block loop, `writeOutCount` targets,
-time/rate/cancel/equilibrium aborts, progress/ETA, preallocated energy samples, the statistics dump formatter, and
-the in-memory `MmcStateSnapshot`/`MmcStateSink` seam. `SelectionPools::draw_slot`, `Clock`, and `TargetCursor` are
-shared with KMC; the MMC state/progress seams are separate because MMC has no time, field, normalization,
-trackers, or histograms. MMC resume is rejected. Spec 18A writes the neutral MMC document; MMC resume remains
-17C.
+**MMC engine (spec 17, 17A/17B/17C).** `mocassin-solver::mmc` implements the 17A cycle, the 17B
+run/instrumentation, and the 17C resume. `MmcEngine::new` builds an engine-owned `SelectionPools`
+(`apply_optimizers = false`, planned against `max_pool_bytes`), an active-MMC `(collection, StateCode0)` rule
+index, `MmcGoals`, the preallocated/replanned `MmcStatistics`, and the optional (fresh empty) `BreakCheck`;
+`run_cycle` draws a selectable member/direction and a uniform offset cell, uses `direction.path[1].P` for `p1`,
+evaluates the shared `EnergyEngine::exchange_energies`, applies Metropolis acceptance with the shared
+`acceptance_exponential`, commits through `EnergyEngine::apply_exchange`, updates the engine pool with the
+two-call `set_selectable` form, increments the context counters, and records the accepted delta/break window.
+`run` owns the block loop, `writeOutCount` targets, time/rate/cancel/equilibrium aborts, progress/ETA,
+preallocated energy samples, the statistics dump formatter, and the in-memory `MmcStateSnapshot`/`MmcStateSink`
+seam. `SelectionPools::draw_slot`, `Clock`, and `TargetCursor` are shared with KMC; the MMC state/progress seams
+are separate because MMC has no time, field, normalization, trackers, or histograms. 17C adds
+`MmcResumeState`/`MmcResumePhase`, `MmcOptions::resume`, the origin/payload pairing, derived-goal/counter/lattice
+validation, cumulative wall time, restored samples/schedule, completed/equilibrium terminal entries, and the
+deterministic-from-restored-state guarantee (pool member order is rebuilt ascending, not persisted). Spec 18A
+writes the neutral MMC document; `FileStateSource::load_mmc`/`ResumeAdapter::adapt_mmc` provide the read half.
 
 **State document (spec 18A/18B).** `mocassin-state` owns `McsState`, the camelCase map-form MessagePack schema,
 `rmp-serde` reader/writer, semantic validation, `McsBinding`, and the atomic writer (`StateWriter`: target-dir
@@ -336,12 +339,16 @@ lattice/counters from the context, the three tracker arrays and histograms from 
 derives `jumpStatistics` identity from `global_tracker_mapping`; `mobileMapping` is the live context vector, not a
 sorted re-derivation. MMC writes no KMC-only fields, zero simulated time/goals, and unit normalization. The
 sinks are library-only; spec 19 supplies job-folder paths and `NoSaving` wiring.
-`FileStateSource` is the read half: it selects `run.mcs` over `prerun.mcs`, decodes through the neutral
+`FileStateSource` is the read half: `load_kmc` selects `run.mcs` over `prerun.mcs`, decodes through the neutral
 `StateReader`, checks the file-name/phase agreement, and lets `ResumeAdapter` bind the document to the job and
 build the spec-14 `ResumeState` and spec-16 `KmcResumeState`. The adapter keys `jumpStatistics` by
 `globalTrackerIndex`, maps an empty array to `Some(Vec::new())`, sends the live `mobileMapping` only to the engine
 payload and the ascending environment set only to the context cross-check, and rejects a contradictory phase/goal/
-completion/RNG state. MMC resume remains 17C; spec-18C owns derived statistics and the statistics output.
+completion/RNG state. `load_mmc`/`adapt_mmc` read `run.mcs` only (prefixed when requested) into the spec-14
+`ResumeState` (`mobile_positions = None`) and the spec-17 `MmcResumeState`, validating target/goal, phase/reason,
+counters, lattice particle counts, samples (strictly increasing `mcs`), wall time, and RNG. The neutral
+`mocassin-state` validator also requires strictly increasing consecutive `energySamples` MCS values. Spec-18C owns
+derived statistics and the statistics output; 19D owns the CLI MMC wiring.
 
 ## RNG
 

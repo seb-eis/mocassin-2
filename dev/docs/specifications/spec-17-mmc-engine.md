@@ -13,14 +13,16 @@ Metropolis acceptance, state application, equilibrium break detection, energy sa
 statistics layout, determinism, and the MMC-specific state shape. Out of scope: KMC normalization and time
 (spec-16), tracking histograms (spec-18), and CLI (spec-19).
 
-**Implementation status — 17A/17B.** The 17A cycle and the 17B run/instrumentation slice are implemented in
+**Implementation status — 17A/17B/17C.** The 17A cycle and the 17B run/instrumentation slice are implemented in
 `mocassin-solver::mmc`: `MmcEngine::new`, `run_cycle`, the engine-owned MMC selection pool, the active-MMC rule
 index, the two-site `path[1].P` path, the shared `EnergyEngine::exchange_energies` evaluation, Metropolis
 acceptance, `EnergyEngine::apply_exchange`, the per-particle/global counters, and the 17B `run` block loop,
 `MmcStatistics`, `BreakCheck`, energy samples, progress, the `MmcStateSnapshot`/`MmcStateSink` seam, and the
-statistics dump formatter. The MMC `.mcs` writer/reader, MMC resume, and the spec-19 CLI/HPC run path remain
-**17C/Step 18/Step 19 and are not implemented**. Sections 5–7 below are the implemented 17B contract; the 17A
-cycle is sections 1–4 and 8.
+statistics dump formatter. Spec 18A/18B provide the neutral MMC `.mcs` writer/reader and file sink; 17C adds the
+solver-side MMC resume (`MmcResumeState`/`MmcResumePhase`, `MmcOptions::resume`, `ResumeAdapter::adapt_mmc`,
+`FileStateSource::load_mmc`, context/engine restore, completed/equilibrium/continuation outcomes, and the
+deterministic-from-restored-state guarantee). The spec-19 CLI/HPC MMC run/resume path remains 19D. Sections 5–7
+below are the implemented 17B contract; the 17A cycle is sections 1–4 and 8.
 
 ### Original reference
 
@@ -240,9 +242,22 @@ landed; the run/statistics behaviour is not.
 - 17A emits `MmcCycleOutcome`/`MmcOutcome` per cycle. `Accepted` carries the energy delta; `Rejected` carries it
   when an energy was evaluated, and `None` for a no-op.
 - 17B adds (implemented) `run`, `MmcSummary`, the break check, energy samples, statistics, progress, and the
-  in-memory state snapshot. The `.mcs` writer/reader, MMC resume, and spec-19 CLI remain 17C/Step 18/19.
-  17C/Step 18 owns the MMC `.mcs` shape/writer/reader; the 17B snapshot carries lattice, counters, goals, energy
-  samples, abort reason, and wall time, with no KMC tracker/histogram fields.
+  in-memory state snapshot; the spec-18 writer/reader owns the MMC `.mcs` shape and the 17B snapshot carries
+  lattice, counters, goals, energy samples, abort reason, and wall time, with no KMC tracker/histogram fields.
+- 17C adds (implemented, library-only) `MmcResumeState`/`MmcResumePhase`, `MmcOptions::resume` with the
+  origin/payload presence rule, `ResumeAdapter::adapt_mmc`/`MmcResumePayload`, and
+  `FileStateSource::load_mmc`/`LoadedMmcResume` (`run.mcs` only, no `prerun.mcs` fallback). The MMC context
+  `ResumeState.mobile_positions` is `None`; the adapter and engine check the resumed lattice's per-particle-id
+  counts against `job.lattice.particles`; the neutral reader rejects duplicate/decreasing `energySamples` MCS
+  values (a first sample may be 0).
+- Completed MMC resume returns `AlreadyCompleted` (exit 18, no write); an equilibrium-terminal resume returns
+  `EquilibriumReached` (exit 0, distinct reason, no write); in-progress/aborted resumes continue with cumulative
+  wall time, derived goals, restored counters/samples, and a fresh empty break check.
+- MMC resume is deterministic **from the restored state** (same checkpoint/job/seed/options/clock gives identical
+  continuation), not uninterrupted-equivalent: selection-pool member order is history-dependent and is rebuilt in
+  fresh ascending-environment order because the `.mcs` does not persist it. Break-check window/equilibrium/warning
+  state restarts, aggregate counters are recomputed, and sample means have the documented bridging limitation; the
+  spec-19 CLI stays KMC-only until 19D.
 - The abort reason `EquilibriumReached` is distinct from `Completed` in the statistics dump and `solver.json`.
 - No simulated time is written and no normalization factor exists; evaluation must treat MMC transport values as
   `n/a`.
@@ -269,8 +284,16 @@ landed; the run/statistics behaviour is not.
 - Evidence: `tests/mmc_run.rs`, `tests/mmc_break_check.rs`, `tests/mmc_statistics.rs`, and
   `tests/mmc_allocation.rs`; the KMC regression set remains unchanged.
 
-17C/Step 18 (not implemented):
+17C (implemented):
 - MMC state files contain lattice and counters only, with no time or KMC trackers.
+- A mid-run MMC `run.mcs` resumes deterministically from the restored state; repeated resumes from one checkpoint
+  produce identical outcomes, and the guarantee does not claim uninterrupted-equivalent selection order.
+- Completed states return `AlreadyCompleted` (exit 18, no write); equilibrium states return
+  `EquilibriumReached` (exit 0, no write); `cancelled`/`timeLimit`/`rateLimit`/`error` states continue.
+- Real `error` checkpoints whose sample boundary was crossed without a sample resume with the next target above
+  the checkpoint; duplicate/decreasing sample MCS values and changed lattice particle counts are rejected.
+- Evidence: `tests/mmc_resume_source.rs`, `tests/mmc_resume_continuation.rs`, `tests/mmc_cycle.rs`,
+  `tests/mmc_allocation.rs`, `src/mmc/resume.rs` and `statistics.rs` unit tests, and the neutral state tests.
 
 ## Test strategy
 
@@ -286,7 +309,8 @@ landed; the run/statistics behaviour is not.
 | Determinism/allocation (17A) | Same seed trajectory; zero allocations in `run_cycle` |
 | Energy conservation (17A) | Incremental lattice energy equals full recomputation |
 | Break check (17B, implemented) | Stops at tolerance; zero-energy and zero-sum guards prevent immediate abort; no false positive on a flat landscape |
-| State file (17C/Step 18) | MMC layout and offsets; KMC fields absent; round-trip |
+| State file (18A/17C) | MMC layout and offsets; KMC fields absent; round-trip |
+| MMC resume (17C) | Source `run.mcs`-only/prefixed loading; adapter classification/mapping/binding/counter/lattice/sample validation; completed/equilibrium/aborted continuation; deterministic-from-checkpoint repeated resumes; break-check/sample restart; error-checkpoint sample boundary; allocation; error exit 12/13/16 |
 
 ## Dependencies
 
@@ -294,9 +318,10 @@ landed; the run/statistics behaviour is not.
   tables.
 - Depends on spec-15 for the read-only two-site exchange energies and the shared state-application kernel.
 - 17A does not depend on spec-18. 17B consumes spec-18 for counters, energy samples, statistics, and the state
-  snapshot; 17C/Step 18 owns the `.mcs` persistence.
+  snapshot; 18A/18B own the `.mcs` document/reader and file adapters; 17C consumes them for the solver-side MMC
+  resume payload and continuation. The spec-19 CLI MMC run/resume wiring remains 19D.
 - Shares the `SimulationContext` and state machinery with spec-16 but keeps a separate engine and no time/field
-  concepts.
+  concepts, no mobile tracker identity, and no persistence of break-check or pool-order history.
 - Resolved O-1: the engine samples configurations; a symmetric proposal is Boltzmann, an asymmetric proposal uses
   the actual effective-total ratio, and a macrostate degeneracy is observed rather than silently weighted.
 
@@ -310,3 +335,5 @@ landed; the run/statistics behaviour is not.
 | Degeneracy mishandled | Document and test the macrostate occupation ratio |
 | MMC/KMC code divergence | Shared energy/state/pool code with separate engines |
 | Abort-buffer ambiguity (17B) | Fixed ring buffer and explicit window semantics |
+| MMC resume pool-order divergence | Selection-pool order is rebuilt ascending; the 17C guarantee is deterministic from the restored state, not uninterrupted-equivalent; documented and tested |
+| MMC resume unpersisted break check/sample accumulator | Fresh empty break check, reconstructed/reported sample limitations, and explicit checkpoint/validation tests |

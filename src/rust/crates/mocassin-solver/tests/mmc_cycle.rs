@@ -6,7 +6,9 @@ mod support;
 
 use mocassin_rng::Rng;
 use mocassin_solver::context::{ContextError, EnvId, ParticleId};
-use mocassin_solver::mmc::{MmcCycleOutcome, MmcEngine, MmcError, MmcOptions};
+use mocassin_solver::mmc::{
+    MmcCycleOutcome, MmcEngine, MmcError, MmcGoals, MmcOptions, MmcResumePhase, MmcResumeState,
+};
 use mocassin_types::{SelectionOptimizer, StateCode};
 
 use support::initialize;
@@ -290,16 +292,43 @@ fn mmc_same_seed_produces_identical_trajectories() {
     assert_eq!(first, second);
 }
 
+fn dummy_mmc_resume() -> MmcResumeState {
+    MmcResumeState {
+        phase: MmcResumePhase::Run,
+        goals: MmcGoals::for_mmc(100, 2).expect("goals"),
+        wall_time_s: 0.0,
+        energy_samples: Vec::new(),
+    }
+}
+
 #[test]
-fn mmc_resume_is_rejected() {
+fn mmc_resumed_context_requires_a_resume_payload() {
     let mut ctx = initialize_resumed(mmc_one_cell(&[2, 0, 1]));
     let error =
         MmcEngine::new(&mut ctx, MmcOptions::default()).expect_err("the resume is rejected");
     assert!(matches!(
         error,
-        MmcError::Context(ContextError::InvalidInput {
-            what: "MMC resume",
-            ..
+        MmcError::Context(ContextError::ResumeMismatch {
+            what: "resume presence"
+        })
+    ));
+}
+
+#[test]
+fn mmc_fresh_context_rejects_a_resume_payload() {
+    let mut ctx = initialize(mmc_one_cell(&[2, 0, 1]));
+    let error = MmcEngine::new(
+        &mut ctx,
+        MmcOptions {
+            resume: Some(dummy_mmc_resume()),
+            ..MmcOptions::default()
+        },
+    )
+    .expect_err("a fresh context rejects a resume payload");
+    assert!(matches!(
+        error,
+        MmcError::Context(ContextError::ResumeMismatch {
+            what: "resume presence"
         })
     ));
 }

@@ -7,7 +7,7 @@
 
 use mocassin_types::{ExitCode, JumpDirectionId, ParticleId, RuleId};
 
-use crate::context::EnvId;
+use crate::context::{ContextError, EnvId};
 
 /// The three outcomes of one MMC cycle.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -101,6 +101,48 @@ pub struct MmcGoals {
     pub target_mcs: u64,
     /// The number of cycle attempts in one block.
     pub cycles_per_block: u64,
+}
+
+impl MmcGoals {
+    /// Computes the MMC goals from the job target MCSP and the lattice mobile (non-void) count.
+    ///
+    /// # Errors
+    ///
+    /// Returns exit 12 for a zero mobile count or target, a product overflow, or a round-up overflow.
+    pub fn for_mmc(target_mcsp: u64, mobile_count: u64) -> Result<Self, ContextError> {
+        if mobile_count == 0 {
+            return Err(ContextError::InvalidInput {
+                what: "MMC mobile count",
+                detail: "the MMC job has no non-void environment".to_owned(),
+            });
+        }
+        if target_mcsp == 0 {
+            return Err(ContextError::InvalidInput {
+                what: "MMC target",
+                detail: "target_mcsp must be positive for MMC".to_owned(),
+            });
+        }
+        let base = target_mcsp
+            .checked_mul(mobile_count)
+            .ok_or_else(goal_overflow)?;
+        let target_mcs = base
+            .checked_add(99)
+            .and_then(|value| value.checked_div(100))
+            .and_then(|value| value.checked_mul(100))
+            .ok_or_else(goal_overflow)?;
+        Ok(Self {
+            target_mcsp,
+            target_mcs,
+            cycles_per_block: (target_mcs / 100).max(1),
+        })
+    }
+}
+
+fn goal_overflow() -> ContextError {
+    ContextError::InvalidInput {
+        what: "MMC goal overflow",
+        detail: "the target product or round-up exceeds u64".to_owned(),
+    }
 }
 
 /// The summary of one completed or aborted MMC run (17B).

@@ -14,8 +14,9 @@
 //! contract. Step 17 slice 17A adds the MMC cycle engine; 17B adds the MMC run loop, break check, samples,
 //! statistics, and state sink. Spec 18A adds [`state::FileStateSink`] and [`state::MmcFileStateSink`], which map
 //! the live snapshots to the neutral `.mcs` document in `mocassin-state`; 18B adds [`state::FileStateSource`] and
-//! [`state::ResumeAdapter`], which select and decode a state and build the spec-14/spec-16 resume values. The
-//! CLI/HPC run path remains Step 19; MMC resume remains 17C.
+//! [`state::ResumeAdapter`], which select and decode a state and build the spec-14/spec-16 resume values.
+//! Spec 17C adds the solver-side MMC resume payload, adapter/source path, context/engine restore, and continuation.
+//! The CLI/HPC run path remains Step 19 (including the CLI MMC run/resume wiring in 19D).
 
 #![forbid(unsafe_op_in_unsafe_fn)]
 

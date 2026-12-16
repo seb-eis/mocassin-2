@@ -31,7 +31,8 @@ or `.mcs` files.
   .NET never runs solver code in-process for production; scientific behaviour is never silently corrected. The
   ADRs in [`dev/docs/adr/`](dev/docs/adr/) are authoritative.
 - **Current state:** steps 00–15, spec 16 slices 1–3 (the KMC cycle engine, pre-run, main run loop, aborts, live
-  statistics, and direct KMC resume), spec 17 slices 17A and 17B (the MMC cycle and run/instrumentation), spec 18
+  statistics, and direct KMC resume), spec 17 slices 17A, 17B, and 17C (the MMC cycle/run/instrumentation and
+  solver-side MMC resume), spec 18
   slices 18A and 18B (the neutral `.mcs` document, reader/writer, validation, atomic writer, solver file sinks,
   `FileStateSource`/`ResumeAdapter`, and KMC file resume), spec 19A (the single-job `mocassin-sim` KMC run path,
   1000-job sharded output, prefix-capable state adapters, signals, logs, and `solver.json`), GUI
@@ -40,7 +41,7 @@ or `.mcs` files.
   resume contract; the MMC cycle/selection/two-site exchange/acceptance/counter engine and the MMC run loop,
   break check, energy samples, statistics, progress, and in-memory state snapshot; the neutral `.mcs` state
   document, canonical MessagePack reader/writer, semantic validation, atomic file writer, the KMC/MMC file
-  sinks, and the solver-side `.mcs` resume source/adapter with the real KMC continuation evidence; the Avalonia shell, project
+  sinks, and the solver-side `.mcs` resume source/adapter with the real KMC and MMC continuation evidence; the Avalonia shell, project
   lifecycle, editing, diagnostics, and recovery; the shared editor framework, particles, structure, sites, and
   dummies; the 24B state-change, state-change-group, transition-chain, KMC-transition, and MMC-transition editors,
   including the derived automatic inverse, the read-only per-position matrix control, the ordered reference-path
@@ -53,14 +54,14 @@ or `.mcs` files.
   occupation exchanges with filtered raw-id pickers, charge delta, usage, inline lattice diagnostics, and
   undo/redo; and the 25B2 priority-ordered dopings editor with reorder, sequence, job-template usage, blocked
   delete, and the full-width doping preview over the shared lattice preview service and compiler, including
-  model-hash staleness and `JobCountPreview`. Spec 17 slice 17C MMC resume, spec 18C derived transport
-  statistics/output, spec 19B batch/HPC, 19C extensions, 19D MMCFE, and spec 25C (simulations) are the next
-  implementation work. Spec 25A and 25B are complete. Spec 18B and 19A are implemented. Spec 24B slices
+  model-hash staleness and `JobCountPreview`. Spec 18C derived transport
+  statistics/output, spec 19B batch/HPC, 19C extensions, 19D MMCFE/CLI MMC resume, and spec 25C (simulations)
+  are the next implementation work. Spec 25A and 25B are complete. Spec 17C, 18B, and 19A are implemented. Spec 24B slices
   1–6 are complete. The 25A energy surfaces also
   include the filter/cluster corrections: same-site filters are valid, `ENM002` is retired, duplicate/ring checks
   use raw geometry while periodic images stay distinct, cluster offsets are direct fractional entries with inferred
   sites,
-  and Add clears the stale table selection. MMC resume, 18C, 19B batch/HPC, 19C extensions, 19D MMCFE, the
+  and Add clears the stale table selection. 18C, 19B batch/HPC, 19C extensions, 19D MMCFE/CLI MMC resume, the
   results API, remaining model editors, 3D viewer, HPC tooling, and packaging are not implemented.
 
 **Operating model:** one to three people and one accountable human owner. The owner may also build; the reviewer

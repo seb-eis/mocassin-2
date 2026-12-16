@@ -15,12 +15,13 @@ mod support;
 
 use std::sync::atomic::AtomicBool;
 
-use mocassin_solver::mmc::{MmcEngine, MmcOptions};
+use mocassin_solver::context::{ContextOptions, InitOutcome, SimulationContext};
+use mocassin_solver::mmc::{MmcEngine, MmcGoals, MmcOptions, MmcResumePhase, MmcResumeState};
 
 use support::initialize;
 use support::kmc::ManualClock;
 use support::mmc::{
-    NoopMmcProgress, NoopMmcStateSink, mmc_one_cell, three_site, with_zero_background,
+    NoopMmcProgress, NoopMmcStateSink, fresh_resume, mmc_one_cell, three_site, with_zero_background,
 };
 
 struct CountingAllocator;
@@ -83,6 +84,62 @@ fn a_loop_of_accepted_mmc_cycles_allocates_nothing() {
         "run_cycle allocated on the success path"
     );
     assert_eq!(engine.context().counters.mcs, 1_001);
+}
+
+#[test]
+fn a_resumed_mmc_run_with_noop_seams_allocates_nothing() {
+    let _guard = MEASURED_TEST_LOCK.lock().expect("alloc test lock");
+    let job = three_site(false, 0.0, [1, 2, 2], 1000.0, 8);
+    let fresh = initialize(job.clone());
+    let resume = fresh_resume(&fresh);
+    let goals = MmcGoals::for_mmc(
+        job.settings.target_mcsp,
+        u64::from(fresh.lattice.mobile_count()),
+    )
+    .expect("goals");
+    let mut ctx = match SimulationContext::initialize(
+        job,
+        &ContextOptions {
+            resume: Some(resume),
+            ..ContextOptions::default()
+        },
+        None,
+    )
+    .expect("resumed context")
+    {
+        InitOutcome::Ready(context) => *context,
+        InitOutcome::AlreadyCompleted { .. } => panic!("not completed"),
+    };
+    let mut engine = MmcEngine::new(
+        &mut ctx,
+        MmcOptions {
+            resume: Some(MmcResumeState {
+                phase: MmcResumePhase::Run,
+                goals,
+                wall_time_s: 0.0,
+                energy_samples: Vec::new(),
+            }),
+            ..MmcOptions::default()
+        },
+    )
+    .expect("resumed engine");
+    drop(fresh);
+    let mut sink = NoopMmcStateSink;
+    let mut progress = NoopMmcProgress;
+    let clock = ManualClock::default();
+    let cancel = AtomicBool::new(false);
+
+    reset();
+    let summary = engine
+        .run(&cancel, &mut progress, &mut sink, &clock)
+        .expect("resumed run");
+    let (allocations, bytes) = counters();
+    assert_eq!(
+        (allocations, bytes),
+        (0, 0),
+        "the resumed MMC run loop allocated with no-op seams"
+    );
+    assert!(summary.mcs >= summary.target_mcs);
 }
 
 #[test]

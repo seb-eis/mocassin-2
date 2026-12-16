@@ -19,10 +19,11 @@ and the engine's write decision points. It implements the data contract in this 
 writer/reader, atomic I/O, state hash, derived statistics, and the full resume validation. The state crate does not
 depend on `mocassin-solver`; the `FileStateSink` adapter that converts the snapshot lives in `mocassin-solver`.
 
-**Implementation status.** 18A (the neutral document, codec, validation, atomic writer, and file sinks) and 18B
+**Implementation status.** 18A (the neutral document, codec, validation, atomic writer, and file sinks), 18B
 (the solver-side `FileStateSource`/`ResumeAdapter`, `run.mcs` precedence, KMC resume continuation, and the
-`prerunGoal <= totalGoal` reader check) are implemented. 18C (derived transport statistics and the statistics
-dump), spec 17C (MMC resume), and the Step 19 CLI/HPC wiring remain unimplemented.
+`prerunGoal <= totalGoal` reader check), and spec 17C (the solver-side MMC resume payload, `load_mmc`/`adapt_mmc`,
+continuation, and the strict increasing `energySamples` validation) are implemented. 18C (derived transport
+statistics and the statistics dump) and the Step 19 CLI/HPC wiring remain unimplemented.
 
 ### Original reference
 
@@ -240,9 +241,10 @@ particlePositions: [ u32 ]        // optional diagnostics
   derived statistics and output.
 - Deserialize with `rmp_serde::from_read` or `MessagePackSerializer.Deserialize<McsState>`.
 - Validate `format`, `formatVersion`, metadata, lattice length, particle indices, tracker counts, mobile mapping,
-  histogram bin counts, finite numeric values, and the presence of `metadata.wallTimeS`. An old state that omits
-  `wallTimeS` is rejected fail-closed under ADR 0013 unless the owner separately approves a documented
-  compatibility default; it is never defaulted silently.
+  histogram bin counts, finite numeric values, strictly increasing consecutive `energySamples` MCS values (a
+  first sample at 0 is allowed; duplicates and decreasing values are rejected), and the presence of
+  `metadata.wallTimeS`. An old state that omits `wallTimeS` is rejected fail-closed under ADR 0013 unless the
+  owner separately approves a documented compatibility default; it is never defaulted silently.
 - Verify the model signature and lattice size against the job.
 - Ignore unknown fields for forward compatibility; reject unknown `format` or an unsupported `formatVersion`.
 - Load the full document into memory for resume; the documented workload is bounded below 4 GiB.
@@ -292,10 +294,12 @@ particlePositions: [ u32 ]        // optional diagnostics
 - Mobile trackers follow particle identity across a 3-site migration.
 - Histograms bin values correctly, including underflow and overflow.
 - MessagePack state files round-trip through the reader and pass semantic validation.
-- Resume restores lattice, cumulative counters, live trackers, histograms, RNG state, `K_fix`/`K_norm`/`RawMax`,
-  cumulative goals, and time, and continues identically; the live mobile mapping is not replaced by an ascending
-  re-derivation. The main `mcsCount`/`totalGoal` are cumulative, so a pre-run plus main run counts the overshoot
-  once.
+- KMC resume restores lattice, cumulative counters, live trackers, histograms, RNG state,
+  `K_fix`/`K_norm`/`RawMax`, cumulative goals, and time, and continues identically; the live mobile mapping is not
+  replaced by an ascending re-derivation. The main `mcsCount`/`totalGoal` are cumulative, so a pre-run plus main
+  run counts the overshoot once. MMC resume restores lattice, counters, cycles/MCS, RNG state, flags, cumulative
+  wall time, goals, and energy samples and is deterministic from the restored state, not uninterrupted-equivalent
+  (selection-pool member order is rebuilt; spec 17 17C).
 - The reader (`mocassin-state`) and the solver-side `FileStateSource` hand spec-16 the live
   mapping/tracker/histogram payload and the spec-14 state separately; the state crate has no solver dependency.
 - `metadata.phase` maps `Prerun -> "prerun"` and `Main -> "run"`.

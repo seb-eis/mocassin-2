@@ -48,8 +48,9 @@ mocassin-sim batch --db <project.msl> --jobs <range|file>
   shard folder) or `--io-root` (the jobs root); they conflict.
 - **Implementation status — 19A.** The single-job KMC run path is implemented: the option surface, sharded
   1000-job job output, prefixed state sink/source, KMC engine wiring, `--no-state`, `--seed`, `--validate-only`,
-  `--dry-run`, signals, logs, `solver.json`, and exit codes 0/10/11/12/13/14/15/16/18. Batch/HPC (19B), extension
-  execution (19C), MMCFE/MMC resume (19D/17C), and 18C derived statistics remain unimplemented.
+  `--dry-run`, signals, logs, `solver.json`, and exit codes 0/10/11/12/13/14/15/16/18. The 17C MMC resume library
+  is implemented in `mocassin-solver`; the CLI MMC run/resume wiring remains 19D. Batch/HPC (19B), extension
+  execution (19C), MMCFE/MMC CLI run and resume (19D), and 18C derived statistics remain unimplemented.
 - **Step 16 boundary.** The KMC engine is a library in `mocassin-solver`; 19A owns the production `mocassin-sim`
   run path, the shard mapping, and the wiring of the engine's `StateSink`, `StateSource`, `ProgressSink`, `Clock`,
   and `--jump-log-max-ev`.
@@ -65,7 +66,8 @@ mocassin-sim batch --db <project.msl> --jobs <range|file>
 - `--dry-run` loads and validates the package/job, prints the frozen summary, writes nothing, and exits.
 - `--validate-only` validates the package/job and the phase-0/phase-1 context input/resume binding without
   initializing a full context or writing anything. It does not run engine-only resume checks or later context
-  phases; a valid result is not a full pre-flight. MMC validation is without an MMC resume state (17C/19D).
+  phases; a valid result is not a full pre-flight. MMC validation is without an MMC resume state until 19D wires
+  the 17C library resume.
 - `--no-state` disables `.mcs` reads and writes for benchmarks: it starts fresh and forces `NoSaving`, so a
   previous completed state is not silently resumed.
 - `--version` prints semver, git SHA, supported package-format range, and build profile.

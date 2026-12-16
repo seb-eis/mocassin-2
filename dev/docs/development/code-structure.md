@@ -195,6 +195,7 @@ crates/mocassin-solver/
   src/mmc/break_check.rs         # BreakCheck/BreakStatus/BreakWarnings
   src/mmc/statistics.rs          # MmcStatistics/MmcEnergySample/dump formatter
   src/mmc/progress.rs            # MmcProgress/MmcProgressSink
+  src/mmc/resume.rs              # 17C MmcResumeState/MmcResumePhase and shared validation helpers
   src/mmc/sink.rs                # MmcStateSnapshot/MmcStateSink/MmcStateSinkError
   src/mmc/outcome.rs             # MmcCycleOutcome/MmcOutcome/SelectedExchange and run types
   src/mmc/rules.rs               # active-MMC (collection, StateCode0) rule index
@@ -203,20 +204,23 @@ crates/mocassin-solver/
   src/state/mod.rs               # 18A/18B solver-side `.mcs` adapters
   src/state/map.rs               # KMC/MMC snapshot -> McsState, identity mapping, UTC formatter
   src/state/file_sink.rs         # FileStateSink/MmcFileStateSink paths and error mapping
-  src/state/source.rs            # FileStateSource selection, neutral decode, path/phase and error mapping
-  src/state/resume.rs            # ResumeAdapter -> ResumeState/KmcResumeState, histogram keying, goal checks
+  src/state/source.rs            # FileStateSource selection/load_kmc/load_mmc, neutral decode, path/phase/error mapping
+  src/state/resume.rs            # ResumeAdapter -> ResumeState/KmcResumeState/MmcResumeState, checks and mapping
   tests/context_acceptance.rs
   tests/allocation.rs            # own test binary with the counting global allocator
   tests/resume_source.rs
   tests/resume_continuation.rs
+  tests/mmc_resume_source.rs
+  tests/mmc_resume_continuation.rs
   benches/context.rs
 ```
 
 The `mmc/` module is separate from `kmc/`: it reuses the shared context, `EnergyEngine`, `Clock`, and
 `TargetCursor` but has no time, field, normalization, tracker, or histogram state. 17A owns
 `engine.rs`/`rules.rs`/`selection.rs`; 17B adds `run.rs`, `break_check.rs`, `statistics.rs`, `progress.rs`, and
-`sink.rs`. 18A adds `state/` for the neutral-document adapters; 18B adds `state/source.rs`/`state/resume.rs` for
-the file source and resume mapping. MMC resume remains 17C.
+`sink.rs`; 17C adds `resume.rs` and the engine/statistics restore plus the MMC source/adapter path. 18A adds
+`state/` for the neutral-document adapters; 18B adds `state/source.rs`/`state/resume.rs` for the file source and
+KMC resume mapping; 17C extends those modules for MMC resume.
 
 - `context/` is the concept; the submodules name the data they own, not a type kind. `energy` here is the
   *runtime tables and vectors*, not the spec-15 delta engine; spec-15 adds `energy/` as its own concept module.

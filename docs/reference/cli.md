@@ -498,7 +498,8 @@ Unix `SIGUSR1` requests a statistics dump. Windows Ctrl+C is equivalent.
 
 `--validate-only` performs the phase-0 memory plan and phase-1 package/job/resume binding only. It does not run
 engine-only resume checks or later context phases, so `validation: ok` is not a guarantee that a run initializes.
-An MMC job validates without an MMC resume state; MMC resume is 17C/19D.
+An MMC job validates without an MMC resume state; the CLI MMC run/resume wiring is 19D (the solver library
+resume is implemented).
 
 ### Logging and streams
 

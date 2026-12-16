@@ -377,6 +377,44 @@ fn energy_samples_are_finite_and_within_the_mcs_count() {
 }
 
 #[test]
+fn energy_samples_mcs_must_be_strictly_increasing() {
+    let mut first_zero = state();
+    first_zero.metadata.mcs_count = 10;
+    first_zero.energy_samples = vec![mocassin_state::McsEnergySample {
+        mcs: 0,
+        lattice_energy_ev: 0.0,
+        accepted_delta_ev: 0.0,
+    }];
+    assert!(
+        read_bytes(&first_zero).is_ok(),
+        "a first sample at zero is valid"
+    );
+
+    for samples in [vec![0, 0], vec![5, 5], vec![5, 4]] {
+        let mut document = state();
+        document.metadata.mcs_count = 10;
+        document.energy_samples = samples
+            .into_iter()
+            .map(|mcs| mocassin_state::McsEnergySample {
+                mcs,
+                lattice_energy_ev: 0.0,
+                accepted_delta_ev: 0.0,
+            })
+            .collect();
+        assert!(
+            matches!(
+                read_bytes(&document),
+                Err(StateError::Metadata {
+                    field: "energySamples",
+                    ..
+                })
+            ),
+            "duplicate or decreasing sample mcs must be rejected"
+        );
+    }
+}
+
+#[test]
 fn missing_energy_samples_decodes_to_empty() {
     let document = state();
     let mirror = StateWithoutEnergy {
