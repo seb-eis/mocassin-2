@@ -61,13 +61,15 @@ criteria live in each page.
 
 ## Implementation boundary
 
-Implemented through spec 15, spec 16 slices 1–3, spec 17 slices 17A and 17B, spec 18 slices 18A and 18B, spec 19A,
-GUI
+Implemented through spec 15, spec 16 slices 1–3, spec 17 slices 17A, 17B, and 17C, spec 18 slices 18A and 18B,
+spec 19A, GUI
 specs 23A, 23B, 24A, and 24B slices 1–6, and spec 25 slices 25A1, 25A2, 25A3, 25B1, and 25B2. Spec 16 slices 1–3
 are the KMC cycle engine, pre-run, main run loop, aborts, live statistics, and the direct solver-side KMC resume
 contract. Spec 17 slice 17A is the MMC cycle engine: selection, two-site path/rule/energy, Metropolis acceptance,
 the shared exchange commit, and counters. Spec 17 slice 17B adds the MMC run loop, break check, energy samples,
-statistics, progress, and in-memory state snapshot. Spec 18 slice 18A adds the neutral `.mcs` document, canonical
+statistics, progress, and in-memory state snapshot. Spec 17 slice 17C adds the solver-side MMC resume payload,
+`load_mmc`/`adapt_mmc`, context/engine restore, completed/equilibrium/aborted outcomes, and deterministic
+continuation from the restored state. Spec 18 slice 18A adds the neutral `.mcs` document, canonical
 MessagePack reader/writer and validation, atomic file writer, and the solver-side `FileStateSink`/
 `MmcFileStateSink`; 18B adds the solver-side `FileStateSource`/`ResumeAdapter`, `run.mcs` precedence, the
 `KmcResumeState` construction and real continuation/completion evidence, the S-1 `prerunGoal <= totalGoal` reader
@@ -75,7 +77,7 @@ check, and the histogram keying/empty-statistics rules. Spec 19A is implemented:
 KMC run path, 1000-job sharded output with job-prefixed files, prefix-capable state sink/source, `--no-state`,
 `--seed`, `--validate-only`, `--dry-run`, signals, sharded logs, atomic `solver.json`, and exit codes
 0/10/11/12/13/14/15/16/18. Spec 18C (derived transport statistics and statistics output) remains unimplemented,
-as do spec 17 slice 17C MMC resume, spec 19B batch/HPC, 19C extensions, 19D MMCFE, the spec 20/22 readers, and
+as do spec 19B batch/HPC, 19C extensions, 19D MMCFE/CLI MMC resume, the spec 20/22 readers, and
 spec 29 fuzzing. Spec 24B slices
 1–6 are the state-change and state-change-group editors, the transition-chain builder with the derived automatic
 inverse and the read-only per-position matrix control, the KMC-transition editor with the ordered reference path,

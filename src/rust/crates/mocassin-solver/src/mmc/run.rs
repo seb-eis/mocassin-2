@@ -16,6 +16,7 @@ use super::engine::MmcEngine;
 use super::error::MmcError;
 use super::outcome::{MmcAbort, MmcSummary};
 use super::progress::{MmcProgress, MmcProgressSink};
+use super::resume::MmcResumePhase;
 use super::sink::{MmcStateSink, MmcStateSnapshot};
 
 impl MmcEngine<'_> {
@@ -49,9 +50,16 @@ impl MmcEngine<'_> {
             block_start,
             self.ctx.counters.mcs,
             self.ctx.counters.cycles,
+            self.wall_time_base_s,
         );
+        if matches!(self.resume_phase, Some(MmcResumePhase::Completed)) {
+            return self.entry_terminal(MmcAbort::AlreadyCompleted, entry, progress);
+        }
+        if matches!(self.resume_phase, Some(MmcResumePhase::Equilibrium)) {
+            return self.entry_terminal(MmcAbort::EquilibriumReached, entry, progress);
+        }
         if self.ctx.counters.mcs >= self.goals.target_mcs {
-            return self.entry_completed(MmcAbort::AlreadyCompleted, entry, progress);
+            return self.entry_terminal(MmcAbort::AlreadyCompleted, entry, progress);
         }
         if self.terminal_equilibrium {
             return self.finish(MmcAbort::EquilibriumReached, entry, state_sink, progress);
@@ -72,6 +80,7 @@ impl MmcEngine<'_> {
                         block_start,
                         self.ctx.counters.mcs,
                         self.ctx.counters.cycles,
+                        self.wall_time_base_s,
                     );
                     return self.cycle_error(error, boundary, state_sink);
                 }
@@ -84,6 +93,7 @@ impl MmcEngine<'_> {
                 block_start,
                 self.ctx.counters.mcs,
                 self.ctx.counters.cycles,
+                self.wall_time_base_s,
             );
             block_start = now;
             self.drain_break_warnings();
@@ -115,7 +125,7 @@ impl MmcEngine<'_> {
         }
     }
 
-    fn entry_completed(
+    fn entry_terminal(
         &self,
         abort: MmcAbort,
         boundary: Boundary,
@@ -291,8 +301,9 @@ impl Boundary {
         block_start: Duration,
         mcs: u64,
         cycles: u64,
+        wall_time_base_s: f64,
     ) -> Self {
-        let elapsed_s = now.saturating_sub(wall_start).as_secs_f64();
+        let elapsed_s = wall_time_base_s + now.saturating_sub(wall_start).as_secs_f64();
         let batch_s = now.saturating_sub(block_start).as_secs_f64();
         let (mcs_rate, cycle_rate) = if elapsed_s > 0.0 {
             (mcs as f64 / elapsed_s, cycles as f64 / elapsed_s)

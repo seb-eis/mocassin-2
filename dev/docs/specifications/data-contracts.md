@@ -1544,6 +1544,9 @@ A reader must:
 13. Require `rngAlgorithm = "chacha12-v1"` and a `rngState` of exactly 64 bytes for this format version; reject
     an unknown algorithm, a bad magic/version, or a different length. A new algorithm is a new state-format
     major.
+14. Validate `energySamples` `mcs` values are at most `metadata.mcsCount` and strictly increasing between
+    consecutive entries; a first sample at `mcs = 0` is allowed, while duplicate or decreasing values are
+    rejected.
 
 The collector and `.msr` readers verify `run_state_sha256` before storing or evaluating a state.
 
@@ -1674,7 +1677,7 @@ mocassin-sim --db <project.msl> --job <id>
 - `--no-state` disables `.mcs` reads and writes for a benchmark (fresh start plus `NoSaving`).
 - `--validate-only` validates the package/job and the phase-0/phase-1 context input/resume binding without a full
   context and writes nothing. It does not run engine-only resume checks or later context phases, so a valid result
-  is not a full pre-flight; MMC validation is without an MMC resume state (17C/19D).
+  is not a full pre-flight; MMC validation is without an MMC resume state until 19D wires the 17C library resume.
 - The solver never writes to the `.msl` or `.msr`; `collect` writes the `.msr`.
 - Exit codes are the canonical solver table in [`architecture.md`](architecture.md#73-error-handling-and-exit-codes):
   `0` completed, `5` batch partial success (reserved for 19B), `10` invalid arguments, `11` package,

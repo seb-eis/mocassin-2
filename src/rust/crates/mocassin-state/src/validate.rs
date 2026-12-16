@@ -637,15 +637,17 @@ fn reject_non_empty<T>(field: &'static str, value: Option<&[T]>) -> Result<(), S
 }
 
 fn validate_energy_samples(state: &McsState, environment_count: u64) -> Result<(), StateError> {
-    let mut previous = 0;
+    let mut previous: Option<u64> = None;
     for sample in &state.energy_samples {
-        if sample.mcs > state.metadata.mcs_count || sample.mcs < previous {
+        if sample.mcs > state.metadata.mcs_count
+            || previous.is_some_and(|previous| sample.mcs <= previous)
+        {
             return Err(metadata_error(
                 "energySamples",
-                "mcs values must be non-decreasing and at most mcsCount",
+                "mcs values must be strictly increasing and at most mcsCount",
             ));
         }
-        previous = sample.mcs;
+        previous = Some(sample.mcs);
         if !sample.lattice_energy_ev.is_finite() || !sample.accepted_delta_ev.is_finite() {
             return Err(StateError::NonFinite {
                 field: "energySamples",

@@ -14,9 +14,9 @@ use std::path::{Path, PathBuf};
 use mocassin_state::{McsPhase, StateError, StateReader};
 use mocassin_types::{ExitCode, JobPackage};
 
-use super::resume::{ResumeAdapter, ResumePayload};
+use super::resume::{MmcResumePayload, ResumeAdapter, ResumePayload};
 
-/// One validated resume loaded from a `.mcs` file.
+/// One validated KMC resume loaded from a `.mcs` file.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LoadedResume {
     /// The selected file (`run.mcs` or `prerun.mcs`).
@@ -25,6 +25,17 @@ pub struct LoadedResume {
     pub resume: crate::context::ResumeState,
     /// The spec-16 KMC resume payload.
     pub kmc: crate::kmc::KmcResumeState,
+}
+
+/// One validated MMC resume loaded from a `run.mcs` file.
+#[derive(Clone, Debug, PartialEq)]
+pub struct LoadedMmcResume {
+    /// The selected file (`run.mcs` or `<prefix>-run.mcs`).
+    pub path: PathBuf,
+    /// The spec-14 context resume state (`mobile_positions = None` for MMC).
+    pub resume: crate::context::ResumeState,
+    /// The spec-17 MMC payload.
+    pub mmc: crate::mmc::MmcResumeState,
 }
 
 /// A failure while selecting, reading, or adapting a `.mcs` resume source.
@@ -39,6 +50,15 @@ pub enum StateSourceError {
         run: String,
         /// The expected pre-run file name.
         prerun: String,
+    },
+
+    /// No MMC run state file exists in the directory.
+    #[error("no MMC .mcs state to resume in {directory}; expected {run}")]
+    NoMmcStateFile {
+        /// The directory that was searched.
+        directory: PathBuf,
+        /// The expected main-run file name.
+        run: String,
     },
 
     /// A metadata probe failed for a reason other than "not found".
@@ -90,7 +110,9 @@ impl StateSourceError {
     #[must_use]
     pub fn exit_code(&self) -> ExitCode {
         match self {
-            Self::NoStateFile { .. } | Self::Probe { .. } => ExitCode::IoError,
+            Self::NoStateFile { .. } | Self::NoMmcStateFile { .. } | Self::Probe { .. } => {
+                ExitCode::IoError
+            }
             Self::Read { source, .. } | Self::Rejected { source, .. } => match source {
                 StateError::Io { .. } => ExitCode::IoError,
                 StateError::RngState { .. } => ExitCode::InternalError,
@@ -239,6 +261,48 @@ impl FileStateSource {
                     source,
                 })?;
         Ok(LoadedResume { path, resume, kmc })
+    }
+
+    /// Reads and adapts one MMC `run.mcs` document.
+    ///
+    /// Only the run path is probed (prefixed when constructed with a prefix); there is no fallback to
+    /// `prerun.mcs`, and a corrupt run file fails instead of being replaced.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StateSourceError::NoMmcStateFile`] (16), a probe/read I/O error (16), a decode/schema/binding/
+    /// lattice/target/goal/phase/completion/counter/sample error (12), a malformed RNG blob (13), or a
+    /// file-name/phase mismatch (12).
+    pub fn load_mmc(&self, job: &JobPackage) -> Result<LoadedMmcResume, StateSourceError> {
+        let path = self.run_path();
+        if !probe(&path)? {
+            return Err(StateSourceError::NoMmcStateFile {
+                directory: self.directory.clone(),
+                run: self.run_name.clone(),
+            });
+        }
+        let state = self
+            .reader
+            .read_path(&path)
+            .map_err(|source| StateSourceError::Read {
+                path: path.clone(),
+                source,
+            })?;
+        if state.metadata.phase != McsPhase::Run {
+            return Err(StateSourceError::PhaseFileMismatch {
+                path,
+                expected: McsPhase::Run,
+                found: state.metadata.phase,
+            });
+        }
+        let MmcResumePayload { resume, mmc } =
+            ResumeAdapter::new(job)
+                .adapt_mmc(&state)
+                .map_err(|source| StateSourceError::Rejected {
+                    path: path.clone(),
+                    source,
+                })?;
+        Ok(LoadedMmcResume { path, resume, mmc })
     }
 }
 

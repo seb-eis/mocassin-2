@@ -8,8 +8,9 @@
 //!
 //! Step 18B adds the read half: [`FileStateSource`] selects `run.mcs` over `prerun.mcs` and decodes it through the
 //! neutral [`mocassin_state::StateReader`]; [`ResumeAdapter`] binds the document to the job and builds the spec-14
-//! [`ResumeState`](crate::context::ResumeState) and spec-16 [`KmcResumeState`](crate::kmc::KmcResumeState). MMC
-//! resume remains spec 17C.
+//! [`ResumeState`](crate::context::ResumeState) and spec-16 [`KmcResumeState`](crate::kmc::KmcResumeState).
+//! Spec 17C adds the MMC read half ([`FileStateSource::load_mmc`], [`ResumeAdapter::adapt_mmc`],
+//! [`LoadedMmcResume`], [`MmcResumePayload`], and [`MmcResumeState`](crate::mmc::MmcResumeState)).
 
 mod file_sink;
 mod map;
@@ -18,5 +19,5 @@ mod source;
 
 pub use file_sink::{FileStateSink, MmcFileStateSink};
 pub use map::{format_utc, kmc_state, mmc_state};
-pub use resume::{ResumeAdapter, ResumePayload};
-pub use source::{FileStateSource, LoadedResume, StateSourceError};
+pub use resume::{MmcResumePayload, ResumeAdapter, ResumePayload};
+pub use source::{FileStateSource, LoadedMmcResume, LoadedResume, StateSourceError};
