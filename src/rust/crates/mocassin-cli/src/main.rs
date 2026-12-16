@@ -4,6 +4,7 @@
 
 mod cli;
 mod dry_run;
+mod events;
 mod logging;
 mod run;
 mod shard;

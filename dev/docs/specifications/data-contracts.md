@@ -1683,12 +1683,14 @@ mocassin-sim --db <project.msl> --job <id>
   `0` completed, `5` batch partial success (reserved for 19B), `10` invalid arguments, `11` package,
   `12` model/data, `13` numerical/internal invariant, `14` limit abort, `15` cancelled, `16` I/O, `17` extension
   error (19C), `18` already completed. Parse errors are `10`; help and `--version` are `0`.
-- **Solver-foundation and 19A.** The foundation implements the inspection path: `--db`, `--job`, `--dry-run`,
+- **Solver-foundation, 19A, and 18C.** The foundation implements the inspection path: `--db`, `--job`, `--dry-run`,
   `--seed`, `--log-level`, `--log-format`, `--version`, and the validated-but-unused
   `--threads`/`--jump-log-max-ev`. `--dry-run` is write-free: it does not create `--io`/`--io-root`, does not
   write a log file or `solver.json`, and rejects `--stdout`, `--log-file`, `--no-state`, and `--validate-only` as
   usage errors. 19A implements `--io`/`--io-root`, `--stdout`, `--log-file`, `--validate-only`, `--no-state`,
-  `--extension-config`, sharded job output, and the single-job KMC run. `--extension` execution is 19C; any
+  `--extension-config`, sharded job output, and the single-job KMC run. 18C extends that run's human dump with
+  derived transport/per-particle/final-line output and emits the existing `sim.*` JSON Lines under
+  `--log-format json` (§5.5); `solver.json` and `.mcs` are unchanged. `--extension` execution is 19C; any
   `--extension`/`--extension-config` request is 10 in 19A, and `--no-extensions` is accepted. There is no `--json`
   or `batch` in 19A; those are 19B.
 - Parse errors are mapped to exit 10 (invalid arguments), not the parser library's default; help and `--version`
@@ -1829,8 +1831,12 @@ CREATE TABLE mmcfe_resume (
 
 ### 5.5 Machine-readable events
 
-Both CLIs support JSON Lines progress events on stderr when `--json`/`--log-format json` is active. Every
-event is one JSON object on one line with `schemaVersion = 1` and a stable `event` name:
+Both CLIs support JSON Lines progress events on stderr when `--json`/`--log-format json` is active. Since 18C,
+`mocassin-sim --log-format json` emits `sim.started`, `sim.progress`, and `sim.finished` using only the
+documented fields; `solver.json` and the event schema are unchanged. The structured stderr/log stream also
+contains tracing JSON records, so events-v1 consumers **select lines carrying `schemaVersion` and `event`** and
+ignore the other JSON lines. `--log-format human` emits no event objects; the batch `--json` surface remains
+19B. Every event is one JSON object on one line with `schemaVersion = 1` and a stable `event` name:
 
 ```json
 {"schemaVersion":1,"event":"build.started","total":6}
@@ -1873,7 +1879,10 @@ event is one JSON object on one line with `schemaVersion = 1` and a stable `even
 - Consumers ignore unknown events and unknown fields.
 - Ordering is guaranteed within one stream; `jobId` is present for per-job events.
 - stdout remains reserved for the human statistics dump or a single final JSON object.
-- Event names and fields are part of the contract manifest and are covered by cross-language tests.
+- Event names and fields are part of the contract manifest and are covered by cross-language tests. The
+  `tests/contracts/events-v1.jsonl` fixture includes the build sequence and a real `sim.started`/`sim.progress`/
+  `sim.finished` sequence and is registered as `current` in the manifest fixture list (step 18); no event field
+  or schema shape changes.
 
 
 ### 5.6 Validation report (`validation-v1`)

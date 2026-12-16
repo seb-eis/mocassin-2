@@ -93,6 +93,20 @@ fn assert_graceful(signal: i32, label: &str) {
     assert!(stderr.contains("job loaded"));
     let stdout = fs::read_to_string(shard.join("0001-stdout.log")).expect("stdout log");
     assert!(stdout.contains("<END_STATISTICS_DUMP>"));
+    assert!(
+        stdout.contains("Movement => Total Tracked count"),
+        "{stdout}"
+    );
+    assert!(stdout.contains("Final => Summary"), "{stdout}");
+    let final_line = stdout
+        .lines()
+        .find(|line| line.starts_with("Final => Summary"))
+        .expect("final summary line");
+    assert!(final_line.contains("ERR_CODE=15"), "{final_line}");
+    assert!(
+        final_line.contains("ABORT_REASON=cancelled"),
+        "{final_line}"
+    );
 }
 
 #[test]
@@ -176,11 +190,10 @@ fn sigusr1_dumps_statistics_and_does_not_stop() {
         }
         thread::sleep(Duration::from_millis(50));
     }
-    let after = fs::read_to_string(&stdout)
-        .expect("stdout")
-        .matches("<STATISTICS_DUMP>")
-        .count();
+    let text = fs::read_to_string(&stdout).expect("stdout");
+    let after = text.matches("<STATISTICS_DUMP>").count();
     assert!(after > before, "SIGUSR1 did not dump");
+    assert!(text.contains("Diffusion => Total D_Tracer (R^3)"));
     assert!(
         child.try_wait().expect("try_wait").is_none(),
         "SIGUSR1 stopped the run"
@@ -189,5 +202,16 @@ fn sigusr1_dumps_statistics_and_does_not_stop() {
     assert_eq!(
         wait_for_exit(&mut child, Duration::from_secs(30)).code(),
         Some(15)
+    );
+    let final_text = fs::read_to_string(&stdout).expect("stdout");
+    let final_line = final_text
+        .lines()
+        .rev()
+        .find(|line| line.starts_with("Final => Summary"))
+        .expect("final summary line");
+    assert!(final_line.contains("ERR_CODE=15"), "{final_line}");
+    assert!(
+        final_line.contains("ABORT_REASON=cancelled"),
+        "{final_line}"
     );
 }

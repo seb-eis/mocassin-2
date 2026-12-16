@@ -333,14 +333,14 @@ For one carrier species `s` with `z_s = +2`, two tracked particles with Cartesia
 
 - `N_s = 2`, `R_s = (2a, 0, 0)`, `R²_s = (2a², 0, 0)`, `<R>_s = (a, 0, 0)`,
   `<R²>_s = (a², 0, 0)`;
-- `D_{x,s} = a²/(2t)`, `D_{y,s}=D_{z,s}=0`, `D_total,s = D_tracer,s = a²/(3t)`;
+- `D_{x,s} = a²/(2t)`, `D_{y,s}=D_{z,s}=0`, `D_total,s = D_tracer,s = a²/(6t)`;
 - `u_field,s = a/(E t)`, `n_s = 2/V`, `sigma_s = (a/(E t)) * (2) * (2/V) * e = 4 a e/(E t V)`;
 - `D_sigma,s = sigma_s * k_B T / ((2/V) * (2e)²) = a k_B T/(2 E t e)` when denominators are non-zero;
 - `H_s = D_tracer,s / D_sigma,s`, and `migration_rate_s = MCS_s/(2t)`.
 
-If `d_1 = (+a,0,0)` and `d_2 = (-a,0,0)`, `R_s = 0`, `R²_s = (2a²,0,0)`, `D_tracer,s = a²/(3t)`,
+If `d_1 = (+a,0,0)` and `d_2 = (-a,0,0)`, `R_s = 0`, `R²_s = (2a²,0,0)`, `D_tracer,s = a²/(6t)`,
 `u_field,s = 0`, `sigma_s = 0`, `D_sigma,s = 0`, and `H_s = n/a` (zero denominator). These vectors and
-identities are the independent test oracles in §6.
+identities are the independent test oracles in §7.1.
 
 ## 4. KMC vs MMC boundary
 
@@ -527,9 +527,11 @@ Final => Summary                   : ERR_CODE={exit_code} STATE_FLAGS={u64} ABOR
   elapsed, `simulated_time_s = context.time_s`, `lattice_energy_ev = context.lattice_energy_ev`,
   `k_norm = context.normalization.k_norm`, `raw_max = context.normalization.raw_max`, derived values from
   `derive_statistics(context, statistics)`, and paths from the CLI's recorded state snapshot. Its phase is
-  `Prerun` when `context.goals.prerun > 0 && context.counters.mcs < context.goals.prerun`, otherwise `Main`;
-  the status goal is `context.goals.prerun` in the pre-run phase and `context.goals.total` in the main phase
-  (terminal diagnostic status; the effective post-reset overshoot total is not available from `KmcError`).
+  `Prerun` when `context.job.settings.flags.contains(SolverJobFlags::USE_PRERUN) && context.job.settings.pre_run_mcsp > 0 && context.counters.mcs < context.goals.prerun`, otherwise `Main` (matching the engine's
+  pre-run condition so `pre_run_mcsp > 0` without `USE_PRERUN` is a main run); the status goal is
+  `context.goals.prerun` in the pre-run phase and, in the main phase, `context.goals.total` when the pre-run
+  flag is active or `round_up_100(context.goals.main)` otherwise (the same initial-total rule as the engine;
+  the effective post-reset overshoot total is not available from `KmcError`).
   Rates, ETA, per-cycle time, acceptance, mean lattice energy, and sample count are `n/a` on an error dump.
   The final line reports `ERR_CODE`, `STATE_FLAGS`, `ABORT_REASON=error`, `WALL_TIME_S`,
   `SIMULATED_TIME_S=context.time_s` (scientific or `n/a` if non-finite), and the recorded state paths.
@@ -753,6 +755,10 @@ test uses the same interface as production, not private fields):
 - `zero_carrier_system_reports_total_count_zero_and_na_ratios` — a system whose only present species are
   neutral/vacancy has `N_total = 0`; `Movement => Total Tracked count` formats `0`, while total R/R²/means/
   diffusion/mobility/conductivity/D_sigma/Haven/migration are `None` (`n/a`).
+- `invalid_volume_keeps_field_mobility_but_removes_density_and_conductivity` — a degenerate cell volume
+  removes density/sigma/D_sigma/Haven while keeping field mobility, diffusion, and migration.
+- `non_positive_temperature_removes_nernst_einstein_and_haven_only` — zero and negative temperature remove
+  D_sigma/Haven while keeping field mobility, conductivity, diffusion, and migration.
 
 New `src/rust/crates/mocassin-solver/tests/statistics_dump.rs` (shared formatter seam):
 
@@ -766,6 +772,10 @@ New `src/rust/crates/mocassin-solver/tests/statistics_dump.rs` (shared formatter
 - `kmc_error_dump_reports_error_headers_and_state` — `from_kmc_error` with a public `KmcError` emits
   `ERR_CODE=error.exit_code`, `ABORT_REASON=error`, context cycles/MCS/time/energy/normalization/state
   flags, derived/per-particle blocks, rates/ETA/acceptance/mean/samples `n/a`, and the final summary line.
+- `kmc_error_phase_ignores_prerun_goal_without_use_prerun_flag` — a main run with `pre_run_mcsp > 0` but no
+  `USE_PRERUN` flag is labelled Main; with the flag and MCS below the pre-run goal it is labelled Prerun.
+- `engine_already_completed_summary_emits_exit_18_final_dump` — `from_kmc_final` with
+  `KmcAbort::AlreadyCompleted` emits `ERR_CODE=18` and `ABORT_REASON=completed` in the final summary line.
 - `progress_dump_omits_final_line_and_reports_pending_exit_code` — progress view has `ERR_CODE => pending`,
   phase abort reason, and no `Final => Summary`.
 - `mmc_statistics_dump_uses_na_for_kmc_derived_values` — 17B MMC view emits all derived/per-particle lines
@@ -888,8 +898,11 @@ The design freeze runs only `./tools/verify.sh docs --require`; the implementati
 - Removing the mobile-id species partition or substituting `environment_count()`/total lattice particle
   count for `N_s` makes `tracked_ensemble_count_is_not_total_particle_count` and the per-species hand test
   fail.
-- Removing the `t > 0`, `E > 0`, `carrier(s)`, zero-denominator, or finiteness guards makes
-  `zero_time_and_zero_field_return_none_never_nan_or_inf`, `zero_tracked_count_and_zero_charge_denominator_are_na`,
+- Removing the `t > 0`, `E > 0`, `carrier(s)`, zero-denominator, volume, temperature, or finiteness guards
+  makes `zero_time_and_zero_field_return_none_never_nan_or_inf`,
+  `zero_tracked_count_and_zero_charge_denominator_are_na`,
+  `invalid_volume_keeps_field_mobility_but_removes_density_and_conductivity`,
+  `non_positive_temperature_removes_nernst_einstein_and_haven_only`,
   `neutral_and_vacancy_species_have_na_transport_but_tracer_values`, or the no-NaN dump tests fail with a
   `Some(NaN/inf)` or a printed non-finite token.
 - Removing the fractional→Cartesian row/column convention or Å→m/m³ conversion makes the analytic 1D/3D

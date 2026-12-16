@@ -490,11 +490,16 @@ resolved job settings and composed flags. A dry run creates no directory, log, s
 ### Run and validate
 
 A run requires exactly one of `--io`/`--io-root` and a KMC job. It writes the shard files, emits the human
-statistics dump at block boundaries and at the end, and writes `<prefix>-solver.json` atomically on completion or
-failure. `--no-state` starts fresh and suppresses every `.mcs` read/write. An already-complete `<prefix>-run.mcs`
-returns 18 without rewriting state. `SIGINT`/`SIGTERM` finish the current block, write a resumable state unless
-`--no-state`, flush logs, write `solver.json` with exit 15, and return 15; a second signal exits 15 immediately.
-Unix `SIGUSR1` requests a statistics dump. Windows Ctrl+C is equivalent.
+statistics dump at ~1 % of each phase's MCSP target and at the end, and writes `<prefix>-solver.json` atomically
+on completion or failure. The dump includes the per-species/total derived transport values (tracked ensemble
+count, origin-based displacement/diffusion, field mobility, conductivity, Nernst–Einstein, Haven, migration, with
+`n/a` for undefined/zero-field/neutral/vacancy cases), per-particle blocks, and a `Final => Summary` line with
+`ERR_CODE`, state flags, abort reason, wall/simulated time, and state paths; units appear on the new derived
+lines and retained 17B/19A numeric lines keep their exact tokens. `--no-state` starts fresh and suppresses every
+`.mcs` read/write. An already-complete `<prefix>-run.mcs` returns 18 without rewriting state or appending a new
+statistics dump. `SIGINT`/`SIGTERM` finish the current block, write a resumable state unless `--no-state`, flush
+logs, write `solver.json` with exit 15, return 15, and append the cancelled final dump; a second signal exits 15
+immediately. Unix `SIGUSR1` requests a statistics dump. Windows Ctrl+C is equivalent.
 
 `--validate-only` performs the phase-0 memory plan and phase-1 package/job/resume binding only. It does not run
 engine-only resume checks or later context phases, so `validation: ok` is not a guarantee that a run initializes.
@@ -504,9 +509,12 @@ resume is implemented).
 ### Logging and streams
 
 The shard always receives `<prefix>-stdout.log` (human dump) and `<prefix>-stderr.log` (structured/human logs).
-Process stdout/stderr receive copies by default; `--stdout`/`--log-file` redirect only the process copy. Records
-carry the job id, model signature, kind, stage, and cycle/MCS where relevant. `RUST_LOG` is not consulted;
-`--log-level` is the only filter.
+The two streams are never mixed: the dump goes to stdout/`<prefix>-stdout.log`, while tracing logs and, with
+`--log-format json`, the existing `events-v1` `sim.started`/`sim.progress`/`sim.finished` JSON Lines go to
+stderr/`<prefix>-stderr.log`. Event consumers filter by `schemaVersion`/`event`; tracing JSON records remain in
+the same stream. Process stdout/stderr receive copies by default; `--stdout`/`--log-file` redirect only the
+process copy. Records carry the job id, model signature, kind, stage, and cycle/MCS where relevant. `RUST_LOG`
+is not consulted; `--log-level` is the only filter. `solver.json` is unchanged and has no derived fields.
 
 ### Solver exit codes
 

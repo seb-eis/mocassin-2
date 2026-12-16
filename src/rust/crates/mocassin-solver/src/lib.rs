@@ -26,4 +26,5 @@ pub mod energy;
 pub mod kmc;
 pub mod mmc;
 pub mod state;
+pub mod statistics;
 pub(crate) mod write_targets;

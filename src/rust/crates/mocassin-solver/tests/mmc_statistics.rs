@@ -164,9 +164,35 @@ fn mmc_statistics_dump_uses_na_for_kmc_only_fields() {
     assert!(dump.contains("Time => Simulated                  : n/a"));
     assert!(dump.contains("Time => Per cycle                  : n/a"));
     assert!(dump.contains("Probability => Norm. Factor        : n/a"));
+    assert!(dump.contains("Movement => Total Tracked count"));
+    assert!(dump.lines().any(|line| {
+        line.starts_with("Diffusion => Total D_Tracer (R^3)") && line.ends_with(": n/a")
+    }));
     assert!(dump.contains("Particle => 0 void (charge 0) :"));
+    assert!(dump.ends_with("<END_STATISTICS_DUMP>\n"));
+    assert!(dump.contains("Final => Summary"));
+    assert!(dump.contains("SIMULATED_TIME_S=n/a"));
+    assert!(dump.contains("STATE_RUN=null"));
+    assert!(dump.contains("STATE_PRERUN=null"));
     assert!(!dump.contains("NaN"));
+    assert!(!dump.contains("nan"));
     assert!(!dump.contains("inf"));
+}
+
+#[test]
+fn mmc_statistics_dump_preserves_numeric_completion_eta() {
+    let mut ctx = initialize(three_site(false, 0.0, [1, 2, 2], 1000.0, 8));
+    let engine = engine(&mut ctx);
+    let dump = format_statistics_dump(
+        &synthetic_summary(MmcAbort::Completed, 50),
+        engine.statistics(),
+        engine.context(),
+    );
+    let eta = dump
+        .lines()
+        .find(|line| line.starts_with("Time => Completion ETA"))
+        .expect("completion ETA line");
+    assert!(eta.ends_with(": P00DT00H00M37S"), "{eta}");
 }
 
 #[test]
