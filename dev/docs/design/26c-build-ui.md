@@ -181,13 +181,15 @@ direct `.cs` files, so their new files go in named subfolders.
     `PackageJobInfo.cs`, `PackageJobPage.cs` (direct count 5 → 9);
     `Packages/Internal/PackageJobReader.cs`; `PublicAPI.Unshipped.txt`. No change to `IMslPackageInspector`,
     `IPackageVerifier`, `PackageInspection`, `PKG` codes, or package verification behavior.
-- **App view models — `Mocassin.App.ViewModels/Editors/Build/` (18 direct files, namespace
+- **App view models — `Mocassin.App.ViewModels/Editors/Build/` (19 direct files, namespace
   `Mocassin.App.ViewModels.Editors.Build`):**
-  - workspace/template composition: `BuildWorkspaceEditorViewModel.cs` plus partials
-    `BuildWorkspaceEditorViewModel.Templates.cs`, `.Compile.cs`, `.Preflight.cs`, `.Run.cs`, `.Refresh.cs`,
-    `.Navigation.cs`, `.Recovery.cs` (8 files; all partials share the type's folder/namespace),
-    `BuildWorkspaceEditorViewModelFactory.cs`, `BuildTemplateDetailViewModel.cs`,
-    `BuildTemplateOptionViewModel.cs`, `BuildEditBuilder.cs`, `BuildRecoverySession.cs`;
+  - document/workspace/template composition: `BuildWorkspaceDocumentViewModel.cs` (F14: in the same
+    `Editors.Build` namespace/folder as its view so `ViewLocator` resolves it by convention),
+    `BuildWorkspaceEditorViewModel.cs` plus partials `BuildWorkspaceEditorViewModel.Templates.cs`,
+    `.Compile.cs`, `.Preflight.cs`, `.Run.cs`, `.Refresh.cs`, `.Navigation.cs`, `.Recovery.cs` (8 files; all
+    partials share the type's folder/namespace), `BuildWorkspaceEditorViewModelFactory.cs`,
+    `BuildTemplateDetailViewModel.cs`, `BuildTemplateOptionViewModel.cs`, `BuildEditBuilder.cs`,
+    `BuildRecoverySession.cs`;
   - seams/openers: `IBuildWorkspaceSource.cs`, `BuildWorkspaceSource.cs`, `IBuildWorkspaceOpener.cs`,
     `BuildWorkspaceOpener.cs`, `BuildTemplateShortcut.cs`;
   - subfolders (each under 20):
@@ -199,8 +201,13 @@ direct `.cs` files, so their new files go in named subfolders.
     - `Editors/Build/Deploy/` (namespace `...Editors.Build.Deploy`): `BuildDeployViewModel.cs`,
       `BuildHistoryViewModel.cs`, `BuildHistoryEntryViewModel.cs` (3 files).
 - **App view models — other folders:**
-  - `Documents/BuildWorkspaceDocumentViewModel.cs` (direct count 5 → 6) and `Documents/DocumentKinds.cs`
-    (`BuildWorkspace`);
+  - `Documents/DocumentKinds.cs` (`BuildWorkspace`); no document view model lives in `Documents/` in 26C because
+    `ViewLocator` maps `.ViewModels.Documents.*` to `.Views.Documents.*` (F14); the Build document view model is
+    `Editors/Build/BuildWorkspaceDocumentViewModel.cs` and its view is
+    `Views/Editors/Build/BuildWorkspaceDocumentView`, so `ViewLocator` maps
+    `Mocassin.App.ViewModels.Editors.Build.BuildWorkspaceDocumentViewModel` to
+    `Mocassin.App.Views.Editors.Build.BuildWorkspaceDocumentView` with no ViewLocator/DataTemplate edit. 26B's
+    mismatched job-template document is not relied on and is out of 26C scope.
   - `Editors/Navigation/ModelEditorDocumentViewModelFactory.cs` (special-case `build.workspace` to
     `BuildWorkspaceDocumentViewModel`, as 26B does for `model.jobTemplates`),
     `Editors/Navigation/BuildTemplateNavigationTargetProvider.cs`,
@@ -209,7 +216,9 @@ direct `.cs` files, so their new files go in named subfolders.
   - `Editors/ModelEditorDomains.cs` (`BuildTemplate`, `BuildWorkspaceEditor`, `AllBuildTemplates`, `All`),
     `Editors/ModelUsageIndex.cs`/`ModelObjectRef.cs` (navigability/paths), `Editors/Parameterization` boundary
     text/tests; `Editors/Parameterization/Signatures/ParameterizationSignatureStatusClassifier.cs` (new
-    subfolder; `Editors/Parameterization/` direct count remains 20) shared by 26A and 26C;
+    subfolder; `Editors/Parameterization/` direct count remains 20) shared by 26A and 26C, with the existing 26A
+    call sites updated to use it (`Editors/Parameterization/ParameterizationWorkspaceEditorViewModel.cs`,
+    `ParameterizationWorkspaceEditorViewModel.Helpers.cs`, `ParameterizationTemplateDetailViewModel.cs`);
   - `Diagnostics/IBuildDiagnosticsService.cs`, `Diagnostics/BuildDiagnosticsService.cs` (direct count 11 → 13);
     updates to `Diagnostics/ProblemsChannelViewModel.cs`, `Diagnostics/DiagnosticItemViewModel.cs` (`build`
     source);
@@ -236,15 +245,21 @@ direct `.cs` files, so their new files go in named subfolders.
     `IBuildWorkspaceOpener`, `PackageDeploymentService`, `HpcScriptGenerator`, `IMslPackageJobReader`/
     `MslPackageJobReader`, `IBuildSettingsService`/`BuildSettingsService`, `BuildTemplateShortcut` replacing
     `UnavailableBuildTemplateShortcut`, build editor factory, navigation provider, project route handler, builder
-    explorer root, `BuildCommandRegistrar` as `IModelEditorCommandRegistrar`/enumerable command registrar);
-  - `src/dotnet/Mocassin.App/Composition/AppHost.cs` (explicitly resolve and `Register()` the build command
-    registrar alongside the existing `ModelEditorCommandRegistrar` instances; the enumerable-registration shape of
-    the build registrar is part of the plan);
+    explorer root, a generic `ModelEditorCommandRegistrar` registration for
+    `ModelEditorDomains.AllBuildTemplates` (so its existing `model.open.buildTemplate` command is registered),
+    and a concrete `BuildCommandRegistrar` for `build.run`/`build.cancel`/`build.pickTemplate`);
+  - `src/dotnet/Mocassin.App/Composition/AppHost.cs` (keep the existing
+    `GetServices<ModelEditorCommandRegistrar>()` registration loop, which now includes
+    `AllBuildTemplates`; explicitly resolve and call `Register()` on the concrete `BuildCommandRegistrar`
+    alongside it);
   - `src/dotnet/Mocassin.App.Views/Platform/AvaloniaStorageService.cs` (`PickSavePackageAsync` with `.msl` file
     type and last save directory) and `src/dotnet/Mocassin.App.Tests/TestSupport/FakeStorageService.cs` (same
     picker member and configurable path).
-- **Tests:** named in §6 (includes new `BuildTargetParityTests` in CLI tests and settings/deploy metacharacter
-  tests). **Docs:** named in §7 (includes `README.md`, `spec-23a`, `docs/reference/file-layout.md`). No edit to
+- **Tests / test doubles:** named in §6 (includes new `BuildTargetParityTests` in CLI tests, updated
+  `src/dotnet/Mocassin.Cli.Tests/Build/ScriptedBuildPipeline.cs` implementing the two additive
+  `IBuildPipeline` methods for preview/in-memory calls, updated `Editors/Transitions/TransitionEditorNavigationTests.cs`
+  descriptor-set/`All` expectations for `AllBuildTemplates`, ViewLocator/shell render tests, and settings/deploy
+  metacharacter tests). **Docs:** named in §7 (includes `README.md`, `spec-23a`, `docs/reference/file-layout.md`). No edit to
   `contracts/**`, `data-contracts.md` shape, `docs/reference/cli.md`, `.msl`/`.msr`/`.mcs` docs, or any ADR.
 
 ## 2. Domain, data, and operation contracts
@@ -392,10 +407,10 @@ camera/3D view state), and the CLI selection token space is unchanged. Add one a
 | `projects` | array, max **50**; canonical write order ascending `projectId` (`D` lowercase, ordinal `StringComparer.Ordinal`); older projects pruned by smallest `lastUsedUtc` |
 | `projectId` | required UUID (`D` lowercase); duplicate project entries: later entry is dropped with a warning |
 | `projectPath` | string or null (last known path, display only; not identity) |
-| `lastUsedUtc` | UTC ISO-8601 timestamp; updated on default/history change; missing/invalid falls back to the newest history `completedUtc` or `DateTimeOffset.MinValue` with a warning |
+| `lastUsedUtc` | canonical UTC timestamp serialized by `UtcDateTimeOffsetJsonConverter` as `yyyy-MM-dd'T'HH:mm:ss.fffffff'Z'`; updated on default/history change; missing/invalid falls back to the newest history `completedUtc` or `DateTimeOffset.MinValue` with a warning |
 | `defaultBuildTemplateId` | UUID string or null; invalid Guid falls back to null with a warning; app-local marker (§ below) |
 | `history` | array, max **20 entries per project**, canonical newest-first by `completedUtc` descending (stable tie by prior order); oldest entries pruned beyond 20 |
-| `history.completedUtc` | required UTC ISO-8601 timestamp; missing/invalid drops the entry with a warning |
+| `history.completedUtc` | required canonical UTC timestamp, same `UtcDateTimeOffsetJsonConverter` `yyyy-MM-dd'T'HH:mm:ss.fffffff'Z'` format; missing/invalid drops the entry with a warning |
 | `history.outcome` | required string enum `succeeded`, `failed`, `cancelled`, `verificationFailed`; unknown drops the entry with a warning |
 | `history.packagePath` | string or null; published path when published, resolved target path when known, null when unresolved; empty string normalizes to null with a warning |
 | `history.buildTemplateId` | UUID string or null (identity snapshot; tells whether the template still exists; not used to resolve selection) |
@@ -406,8 +421,12 @@ camera/3D view state), and the CLI selection token space is unchanged. Add one a
 | `history.verification` | string enum `passed`, `failed`, `skipped`, or null; unknown falls back to null with a warning |
 
 - **Serialization/caps/tolerance:** source-generated `AppSettingsJsonContext` camelCase, nulls emitted
-  (`DefaultIgnoreCondition.Never`), UUID lowercase hyphenated, timestamps invariant UTC ISO-8601 round-trip
-  (`"O"`), history newest-first, projects sorted canonically by `projectId` after pruning. The existing atomic
+  (`DefaultIgnoreCondition.Never`), UUID lowercase hyphenated, timestamps serialized by the existing
+  `UtcDateTimeOffsetJsonConverter` (`yyyy-MM-dd'T'HH:mm:ss.fffffff'Z'`: UTC with seven fractional digits and a
+  literal `Z`; reader uses `DateTimeOffset.TryParse(... AssumeUniversal | AdjustToUniversal)` so offset inputs
+  normalize to UTC), matching the settings JSON example and `RecentFile.LastOpenedUtc`; `SessionSettings.SavedUtc`
+  is unchanged in 26C (no converter change). History is newest-first, projects sorted canonically by `projectId`
+  after pruning. The existing atomic
   settings write, 4 MiB cap, and failure behavior apply. `AppSettingsJsonReader` reads the block tolerantly:
   missing block is empty; non-object block warns and clears; non-array `projects`/`history` warns and clears; wrong
   field types fall back/drop per the table; unknown keys are ignored; caps are enforced (warnings when capped);
@@ -469,9 +488,11 @@ job template and zero parameterizations -> implicit default). `--template`/`--jo
 CLI semantics and `data-contracts §5.7.1` are unchanged; in particular the app-local default marker does **not**
 change CLI auto-selection (several build templates without `--template` remain `CLI004`). When several templates
 exist and no marker/selection exists, GUI shows a selection message and disables Build until the user selects or
-marks one; `Ctrl+Shift+B` opens the picker. The Build panel always reports the **effective** selection from the
-pipeline result (`BuildResult.Selection`), including implicit-default parameterization and resolved output path,
-matching `build-v1`.
+marks one; `Ctrl+Shift+B` opens the picker. The Build panel reports the **effective** selection from the pipeline result
+(`BuildResult.Selection`), including implicit-default parameterization and `OutputName`; `BuildSelection` has no
+resolved path field, so the effective target path is panel-computed via `BuildPathResolver` (for preflight/target
+check) and a published full build shows `BuildResult.Package.Path` (F17, §3), matching `build-v1` effective
+selection names.
 
 ### Build request options and output
 
@@ -479,8 +500,12 @@ The Build panel exposes exactly:
 
 - **Output path:** text field + **Browse…** (`IStorageService.PickSavePackageAsync`, `.msl`); default is
   `BuildPathResolver`'s result (build template `OutputName` stem + `.msl` in the project directory, else
-  `<project-stem>.msl`). Blank means the computed default; an explicit path is passed as `TargetPath` verbatim
-  after full-path resolution (same as CLI `-o`); the effective path is shown in the panel.
+  `<project-stem>.msl`). Blank means the computed default; an explicit path is resolved by the same
+  `BuildPathResolver.TryResolve(session.Path, panelOutputPathField, effectiveBuildTemplate, ...)` call with
+  full-path resolution (same as CLI `-o`). The panel computes and shows this effective target path from the
+  resolver (the pipeline result `BuildSelection` does not carry it, F17); the full-build request passes that
+  resolved absolute path as `BuildRequest.TargetPath`, and the published result displays
+  `BuildResult.Package.Path`.
 - **Overwrite (force):** unchecked by default; maps to `BuildRequest.Overwrite`; the CLI `--force` behavior.
 - **Compact Zstd:** unchecked by default; maps to `BuildRequest.Compact` (quality 9 + vacuum).
 - **Partial job range:** text field default `all`; uses `JobSelection.ValidateSyntax` for immediate inline syntax
@@ -559,42 +584,111 @@ public interface IBuildPipeline
   verification failure; pre-publication cancellation/failure deletes the temp file and leaves any existing package
   byte-identical (writer guarantee). No partial package is ever published.
 
-### Monotonic six-stage UI projection (F1)
+### Order-preserving six-stage UI projection and event-faithful state machine (F1/F13)
 
-The UI shows six stages named **Validate**, **Compile**, **Parameterize**, **Expand**, **Write**, **Verify**, but
-it maps the pipeline's actual event sequence **monotonically** so no stage completes before an underlying phase
-has run. `BuildPipeline` emits `Select`, `Validate`, `Compile`, `ValidateBuild`, `Parameterize`, `ExpandJobs`,
-`GenerateAndWriteJobs`, `Publish`; the build-stage validation (`ValidateBuild`) runs after compile and before
-parameterization. The mapping is:
+The UI shows six stages named **Validate**, **Compile**, **Parameterize**, **Expand**, **Write**, **Verify**. It
+maps the pipeline's actual event sequence monotonically, and it respects the emitted event contract: `BuildPipeline`
+emits `BuildStageStarted` then `BuildStageCompleted` for every stage, and `StageAsync` emits `BuildStageCompleted`
+in its `finally` block for a **failed stage as well**; the success/failure/cancellation decision arrives later in
+`BuildFinished(BuildResult)` (with `Status`, `Failure`, `Diagnostics`, `Timings`, `Package`, `Preview`). Mapping
+therefore uses **deferred completion**:
 
-| UI stage | Pipeline phase(s) mapped, in emitted order | Completion/failure rule |
+| UI stage | Underlying pipeline phase(s), in emitted order | Completion / failure rule |
 | --- | --- | --- |
-| **Validate** | `Select` (selection detail), `Validate` (pre-compile validation) | Completes on `BuildStageCompleted(Validate)`. `TemplateSelection`, `Load` (file path only), and `Validation` raised by this `Validate` fail **Validate**. |
-| **Compile** | `Compile`, then `ValidateBuild` (sub-step "Validate build") | Remains Running from `BuildStageStarted(Compile)` through `BuildStageCompleted(ValidateBuild)`; completes only after `ValidateBuild` completes. `Compilation` and `Validation` raised by `ValidateBuild` fail **Compile** with detail "Validate build". |
-| **Parameterize** | `Parameterize` | Completes on its completed event; `Parameterization` fails here. |
-| **Expand** | `ExpandJobs` (then the post-expansion `JobSelection.Parse`) | Completes after expansion/job selection; `JobExpansion`, `JobSelection`, and `Preview` (full build's preview stage is not used; preflight failure shown in its card) fail **Expand** when reached. |
-| **Write** | `GenerateAndWriteJobs`, then `Publish` (sub-step "Publish") | Remains Running through publish; completes on `BuildStageCompleted(Publish)`. `LatticeGeneration`, `Io`, `PackageWrite`, `Internal` raised here fail **Write** with detail "Write" or "Publish". |
-| **Verify** | Caller-composed `IPackageVerifier.VerifyAsync` | Runs only after successful publication; `IsValid == false` or verification exception fails **Verify** and leaves the published package. |
+| **Validate** | `Load` (file entry only), `Select`, `Validate` | Starts at the first of those `BuildStageStarted`. Its `BuildStageCompleted` only records phase elapsed/detail; **Validate becomes Completed only when `BuildStageStarted` for Compile arrives** (or on `BuildFinished` success before any next stage). `Load`/`TemplateSelection`/pre-compile `Validation` failures reported by `BuildFinished` fail Validate with detail Load/Select/Validate. |
+| **Compile** | `Compile`, then `ValidateBuild` (sub-step "Validate build") | Starts at `BuildStageStarted(Compile)`; stays Running through `BuildStageCompleted(Compile)` and `ValidateBuild`'s Started/Completed; **becomes Completed only when `BuildStageStarted(Parameterize)` arrives** (or on `BuildFinished` success). `Compilation` and `Validation` raised by `ValidateBuild` fail Compile with detail "Compile"/"Validate build" (never Complete first). |
+| **Parameterize** | `Parameterize` | Starts at its Started event; its Completed event records detail only; becomes Completed at `BuildStageStarted(ExpandJobs)` or `BuildFinished` success; `Parameterization` failure fails Parameterize. |
+| **Expand** | `ExpandJobs`, then post-expansion `JobSelection.Parse` (and preview evaluation for a preview run) | Starts at `BuildStageStarted(ExpandJobs)`; its Completed event does not complete the UI stage; becomes Completed at `BuildStageStarted(GenerateAndWriteJobs)` or `BuildFinished` success (preview success completes Expand at `BuildFinished`). `JobExpansion`, post-expansion `JobSelection`, and preview-evaluation failures fail Expand. |
+| **Write** | `GenerateAndWriteJobs`, then `Publish` (sub-step "Publish") | Starts at `BuildStageStarted(GenerateAndWriteJobs)`; stays Running through both Completed events; becomes Completed on `BuildFinished` success. Failure kinds raised in this run (`LatticeGeneration`, writer `Io`/`PackageWrite`, `Internal` during a write phase) fail Write with the underlying detail. |
+| **Verify** | Caller-composed `IPackageVerifier.VerifyAsync` | Not a pipeline stage; starts only after `BuildFinished` reports `Status == Succeeded` and `Package != null` (a full build). Completes/fails/cancels on the caller's verification task; `IsValid == false` fails Verify and keeps the published package. |
 
-- Stage status transitions are strictly monotonic: each UI stage is Pending → Running → Completed/Failed/Cancelled
-  in the table order; a later pipeline event is never applied to an earlier completed UI stage. The log and stage
-  detail text name the actual underlying pipeline phase (`select`, `validate`, `compile`, `validate-build`,
-  `parameterize`, `expand`, `write`, `publish`, `verify`), so the six-stage requirement does not hide the real
-  phases. Failure mapping uses the stage that was Running when `BuildFailureKind` was raised (the table above is
-  exhaustive; a `Validation` failure is disambiguated by whether `ValidateBuild` had started).
+**Deferred-completion state machine (exact):**
+
+1. Events are consumed in order. `BuildStageStarted(stage)` maps to the UI stage in the table; when the mapped
+   UI stage differs from the currently Running UI stage, the previous UI stage transitions Running → **Completed**
+   and the new UI stage transitions Pending → Running (phase detail updated). Multiple underlying phases mapped to
+   the same UI stage keep that UI stage Running and only update its phase detail/elapsed.
+2. `BuildStageCompleted(stage, elapsed)` records the phase elapsed/detail and emits a log phase-end line; it
+   **never** changes a UI stage to Completed. This applies equally to a failed stage: `StageAsync`'s `finally`
+   emits `BuildStageCompleted` before `BuildFinished`, so the UI stage must still be Running when `BuildFinished`
+   arrives.
+3. `BuildDiagnostic` events append diagnostics/log lines; `BuildProgress` updates progress/current job/ETA;
+   `BuildStarted` records expanded/selected counts.
+4. `BuildFinished(result)` is the single terminal event:
+   - **Succeeded:** the currently Running UI stage (if any) becomes Completed; if no stage ran, Verify is skipped;
+     for a full build (`Package != null`) start Verify, then mark it Completed/Failed/Cancelled from the caller's
+     verification task. For a preview (`Preview != null`, used by preflight; preflight shows its own summary/progress
+     card rather than the six-stage build list) the Expand stage completes at `BuildFinished`.
+   - **Failed:** the currently Running UI stage becomes **Failed** with the failure detail from the exhaustive
+     mapping below; stages already Completed stay Completed; later stages stay Pending. If no stage ever started
+     (failure before the first `BuildStageStarted`, e.g. pre-run `Internal`), Validate becomes Failed with detail
+     "Pre-run". A stage never transitions Completed → Failed because completion is deferred until a next distinct
+     stage start or `BuildFinished` success.
+   - **Cancelled:** if `Package != null` (cancellation after publication), Write becomes Completed (published),
+     Verify becomes Skipped when verification did not start (it becomes Cancelled if cancellation hits during
+     verify), and the result shows the published package; otherwise the currently Running UI stage becomes
+     **Cancelled** (Validate if no stage started), no later stage runs, and no Completed → Cancelled transition
+     occurs.
+5. Stage statuses are strictly monotonic (Pending → Running → Completed/Failed/Cancelled; later stages stay
+   Pending); a stage detail and log line name the actual underlying phase (`load`, `select`, `validate`,
+   `compile`, `validate-build`, `parameterize`, `expand`, `write`, `publish`, `verify`), so the six-stage
+   requirement does not hide the real phases. Logs record phase end without asserting success and record the final
+   Completed/Failed/Cancelled outcome only on the next stage transition or `BuildFinished`. If request validation
+   throws before the event stream starts (no `BuildFinished` is emitted by `BuildPipeline.Start`), the coordinator
+   catches it and applies the same no-stage Failed/Internal rule: Validate Failed with detail "Pre-run" and a plain
+   message.
+
+**Exhaustive failure mapping.** On `BuildFinished(Status == Failed)` the failure detail is chosen from
+`BuildResult.Failure` plus the last started underlying phase (the current Running UI stage's phase; `Load`/`Select`
+are Validate phases):
+
+| `BuildFailureKind` | Condition/phase | UI stage / detail |
+| --- | --- | --- |
+| `None` | Failed with no kind (unexpected) | current Running stage (or Validate if none) / detail current phase or "Pre-run"; plain message |
+| `Io` | last phase `Load` (file entry) | Validate / Load |
+| `Io` | last phase `Select` (file path resolution) | Validate / Select |
+| `Io` | any write/publish phase (`GenerateAndWriteJobs`, `Publish`) or no later phase | Write / Write or Publish |
+| `Load` | file entry load failed (or `Load` phase) | Validate / Load |
+| `TemplateSelection` | selection/path selection failed in `Select` | Validate / Select |
+| `JobSelection` | post-expansion job-selection parse/range outside `StageAsync` (Expand still Running) | Expand / Job selection |
+| `Compilation` | `Compile` | Compile / Compile |
+| `Validation` | last phase `Validate` (pre-compile, or Validate phase not `ValidateBuild`) | Validate / Validate |
+| `Validation` | `ValidateBuild` phase (last started phase) | Compile / Validate build |
+| `Parameterization` | `Parameterize` | Parameterize / Parameterize |
+| `JobExpansion` | `ExpandJobs` | Expand / Expand |
+| `Preview` | preview evaluation after `ExpandJobs` (preflight card, or six-stage if shown) | Expand / Preview |
+| `LatticeGeneration` | `GenerateAndWriteJobs` | Write / Write |
+| `PackageWrite` | writer/publish phase | Write / Write or Publish |
+| `Internal` | any unexpected exception while a stage is Running (including between phases, where the previous UI stage remains Running until `BuildFinished`) | current Running UI stage / its phase detail; if no stage ever started → Validate / Pre-run |
+| any other/unknown value | defensive fallback | current Running UI stage / its phase detail; if none → Validate / Pre-run |
+
+- `Io` is therefore split by phase (Load/Select → Validate; writer/publish → Write), `Internal` maps to the
+  actually Running stage (not a hard-coded Write), `Preview` maps to Expand, and `Load` is explicit even though the
+  GUI in-memory entry never emits a Load phase (the file/fake cases remain exhaustive and tested).
+- **F17 — resolved output path source:** `BuildSelection` carries only `OutputName`; neither
+  `BuildResult.Selection` nor `BuildResult` preview carries a resolved target path. The Build panel computes the
+  effective target path from `BuildPathResolver.TryResolve(session.Path, outputPathField, effectiveBuildTemplate,
+  out path, out error)` (the same resolver the pipeline uses) and shows/validates that value with
+  `BuildTargetValidator` (preflight card shows "Target for build" + panel path error; it does not read a path from
+  `BuildResult.Selection`). A full-build request receives that resolved absolute path as `BuildRequest.TargetPath`
+  (required for non-preview); after publication the result card displays `BuildResult.Package.Path` /
+  `PackageWriteResult.Path`, which is authoritative. History stores the published `Package.Path` or, before
+  publication, the panel-resolved target path when known.
 - **Preflight request:** `BuildRequest.TargetPath = null` and `Preview = true`. `BuildPipeline.Select` still
   resolves the default output path through `BuildPathResolver` in preview mode (using `ProjectPath` and the
   selected build template's `OutputName`), so an invalid template output stem can fail selection/preview and is
-  shown in the preflight error/selection message; the Build panel separately displays and validates the effective
-  full-build target path (default or explicit field) with `BuildTargetValidator` and does not pass it to preview.
+  shown in the preflight error/selection message; the Build panel separately computes the target path for a full
+  build (respecting an explicit output-path field) with `BuildPathResolver`/`BuildTargetValidator` and does not
+  pass it to preview.
 - Preflight is the same shared pipeline preview (`Select`..`Expand` + `BuildPreviewBuilder`), returning a
   `BuildResult` with `Preview`, `Selection`, `JobSelection`, `Identity`, `Diagnostics`, and `Timings`. There is no
   second preflight service or UI count formula. It displays only projections of that result: `Identity.
-  ModelSignature`; `Selection` build/job/parameterization/implicit-default/output-name; `JobSelection` counts and
-  canonical expression; `Preview.TotalJobs`/collection/config summary; diagnostics warnings/errors; and the
-  estimate below. Selection failures with no library diagnostic (ambiguity/wrong kind) show a plain selection
-  message (same categories as the CLI) and **no invented `Diagnostic` code**; library `PROJ010` diagnostics are
-  shown verbatim. A failed preflight clears previous model signature/counts/estimate (no stale partial summary).
+  ModelSignature`; `Selection` build/job/parameterization/implicit-default/output-name (never a path);
+  `JobSelection` counts and canonical expression; `Preview.TotalJobs`/collection/config summary; diagnostics
+  warnings/errors; and the estimate below. The effective target path is the panel-computed resolver value above.
+  Selection failures with no library diagnostic (ambiguity/wrong kind) show a plain selection message (same
+  categories as the CLI) and **no invented `Diagnostic` code**; library `PROJ010` diagnostics are shown verbatim. A
+  failed preflight clears previous model signature/counts/estimate (no stale partial summary).
 - Preflight runs off the UI thread with cancellation, a request version/snapshot guard, and a single in-flight
   request; a late/cancelled result is discarded. It auto-runs (debounced) when the workspace opens, when the
   effective build template selection changes, and when the job-range field changes to syntactically valid text;
@@ -616,8 +710,8 @@ parameterization. The mapping is:
 ### Progress, ETA, logging, and cancellation
 
 - Only one build per project coordinator runs at a time; Build/F5 are disabled/no-op while a build is active.
-  Build start cancels preflight, captures the immutable project snapshot, resolved selection/output, model hash
-  (`IProjectModelHasher.ComputeModel`), and options; it never mutates the project, saves it, moves the undo stack,
+  Build start cancels preflight, captures the immutable project snapshot, resolved selection, panel-resolved
+  effective target path (`BuildRequest.TargetPath`), model hash (`IProjectModelHasher.ComputeModel`), and options; it never mutates the project, saves it, moves the undo stack,
   or changes dirty/save-point state (GUI builds unsaved current edits; the package is built from that snapshot).
 - `BuildEvent` stream is consumed on a background task with a `CancellationTokenSource`; UI mutations are
   marshalled through `IUiDispatcher` and guarded by a run version; a late event/result after cancellation or
@@ -631,20 +725,19 @@ parameterization. The mapping is:
   (during verify) leaves the published package, reports cancelled with verification skipped, mirroring the CLI.
 - Log capture: the coordinator records timestamped `BuildLogEntry(TimestampUtc, Level, Text)` lines from an
   injected `TimeProvider`: workspace/build start (project, template/selection, output, options, captured model
-  hash), each underlying stage start/completion with elapsed (using the real pipeline phase label) and the UI stage
-  label, counts, each diagnostic (level from severity, code/message/path), generation progress milestones at
+  hash), each underlying stage start/end with elapsed (using the real pipeline phase label, without asserting
+  phase success on `BuildStageCompleted`), counts, each diagnostic (level from severity, code/message/path), generation progress milestones at
   progress throttling boundaries (not every job; current job is in progress UI), verify start/result,
   cancellation/failure summary. The log pane is a read-only virtualized list bounded to the latest 5,000 entries
   (oldest trimmed; header/export notes trimming); **Export log…** writes a UTF-8 no-BOM timestamped text file
   through `IStorageService.PickSaveTextAsync`/`WriteTextAsync` (extension `log`) with build metadata and retained
   entries.
-- Failure mapping uses the table in §3: `TemplateSelection`/pre-compile `Validation`/`Load` → **Validate**;
-  `Compilation`/`ValidateBuild` `Validation` → **Compile** with detail "Validate build"; `Parameterization` →
-  **Parameterize**; `JobExpansion`/`JobSelection`/`Preview` → **Expand**; `LatticeGeneration`/`Io`/`PackageWrite`/
-  `Internal` → **Write** with detail "Write"/"Publish"; post-publication verification → **Verify**. Each failure
-  shows a plain message for empty-diagnostic failures, the authoritative `BuildResult.Diagnostics` list
-  (code/severity/message/path/hint, navigable), and the log; the UI never invents CLI codes (`CLI001`–`CLI009`)
-  or rewrites domain codes.
+- Failure mapping uses the exhaustive table and deferred-completion state machine in §3: the UI stage is the
+  currently Running stage at `BuildFinished` (Validate if no stage started), with `Io`/`Load`/`Validation` split by
+  phase and `Internal`/`Preview` mapped to the actual running phase; failures never transition a stage from
+  Completed. Each failure shows a plain message for empty-diagnostic failures, the authoritative
+  `BuildResult.Diagnostics` list (code/severity/message/path/hint, navigable), and the log; the UI never invents
+  CLI codes (`CLI001`–`CLI009`) or rewrites domain codes.
 - Post-publication verify `IsValid == false` is a **verification-failed** result: build published, failed Verify
   stage, `PKG` diagnostics, package path/size/counts shown, package kept (matching CLI); cancellation/failure
   before publication always leaves no partial package and preserves any existing package.
@@ -652,7 +745,8 @@ parameterization. The mapping is:
 ### Success result, inspect/verify, job table, and summary parity
 
 - On success the result card shows package path, byte size, job count, duration (`BuildResult.Elapsed`),
-  verification state, selection summary (effective templates/implicit default/effective output), and actions:
+  verification state, selection summary (effective templates/implicit default/`Selection.OutputName`; the
+  authoritative published path is `BuildResult.Package.Path`), and actions:
   **Open folder** (`IShellLauncher.OpenFolderAsync` on `IProjectFileProbe.GetDirectoryName`), **Inspect**,
   **Verify**, **Copy summary** (`IClipboardService`), and log **Export log…**. Success summary counts (job count,
   model/lattice counts, reuse factor, selection) come from `PackageWriteResult` + the `PackageInspection` returned
@@ -878,8 +972,8 @@ no-`System.IO` boundary and tests use real files. **Settled public names (F8):**
   expanded/selected, advisory estimate exact label, warnings/diagnostics lists with path navigation, selection/
   failure message, stale banner + Refresh preflight, preflight progress/cancel); options form (output path +
   Browse…, Overwrite checkbox, Compact Zstd checkbox, Partial job range with HelpText grammar + inline syntax
-  error, Parallelism with HelpText 1–256 + inline error, effective output hint, target-check inline
-  message/block); Build/Cancel controls; six-stage list with text status/detail and elapsed (monotonic per §3),
+  error, Parallelism with HelpText 1–256 + inline error, panel-computed effective target path (`BuildPathResolver`)
+  hint, target-check inline message/block); Build/Cancel controls; six-stage list with text status/detail and elapsed (monotonic per §3),
   progress bar/`completed/total`/current job/ETA; log pane (bounded, gutter, read-only timestamp/level/text rows,
   Export log…); model-changed-during-build warning; result card (success/failure/verification-failed/cancelled;
   actions Open folder/Inspect/Verify/Copy summary; results-live-in-.msr note; inspect/verify sub-panels);
@@ -1120,7 +1214,8 @@ design phase, which runs only `./tools/verify.sh docs --require`).
 - `BuildPreflightTests.cs` (`BuildPreflightTests`):
   - `PreflightShowsModelSignatureSelectionJobCountsEstimateAndWarnings`
   - `PreflightEstimateUsesOwnerApprovedGuiAdvisoryOnlyAndStaysOutOfCliAndReport` (F3)
-  - `PreflightRequestUsesNullTargetPathAndShowsResolvedDefaultPath` (F1)
+  - `PreflightRequestUsesNullTargetPathAndPanelDisplaysComputedTargetPath` (F1/F17)
+  - `PreflightTargetPathComesFromBuildPathResolverNotBuildResultSelection` (F17)
   - `PreflightUsesCurrentInMemorySnapshotIncludingUnsavedEdits`
   - `PreflightAmbiguousSelectionShowsMessageWithoutInventedDiagnostic`
   - `PreflightPartialRangeReportsExpandedAndSelectedCounts`
@@ -1129,12 +1224,21 @@ design phase, which runs only `./tools/verify.sh docs --require`).
   - `PreflightCancellationAndNewerRequestDiscardLateResult`
   - `PreflightReadOnlyProjectIsAllowedAndDoesNotMutateProject`
 - `BuildRunTests.cs` (`BuildRunTests`):
-  - `BuildRunsSixUiStagesMonotonicallyMatchingPipelinePhaseOrder` (F1)
-  - `ValidateBuildFailureMapsToCompileStageWithValidateBuildDetailWithoutFalseValidateCompletion` (F1)
-  - `SelectionAndPreCompileValidationFailuresMapToValidateStage` (F1)
-  - `JobExpansionJobSelectionAndPreviewFailuresMapToExpandStage` (F1)
-  - `WritePublishAndLatticeFailuresMapToWriteStage` (F1)
-  - `VerificationFailureMapsToVerifyStageAndKeepsPublishedPackage` (F1)
+  - `BuildRunsSixUiStagesMonotonicallyWithDeferredCompletionUntilNextStageOrBuildFinished` (F1/F13)
+  - `FailedStageCompletedEventFollowedByFinishedFailureMarksValidateFailedWithoutCompletedTransition` (F13)
+  - `ValidateBuildFailureSequenceLeavesCompileRunningUntilFinishedFailure` (F13)
+  - `PreCompileValidateFailureLeavesCompileParameterizeExpandWritePending` (F13)
+  - `SelectionAndParameterizationFailuresMapToActualRunningStage` (F13)
+  - `JobSelectionFailureAfterExpandCompletedMapsExpandFailed` (F13)
+  - `PreviewFailureAfterExpandCompletedMapsExpandFailed` (F13)
+  - `InternalFailureMapsCurrentRunningStageAndPreRunInternalMapsValidate` (F13)
+  - `RequestValidationExceptionWithoutBuildFinishedMapsToValidatePreRun` (F13)
+  - `FileLoadFailureAndFileLoadIoMapValidateWithLoadDetail` (F13)
+  - `SuccessCompletesUiStageOnNextDistinctStartAndVerifyAfterBuildFinished` (F13)
+  - `CancelledAfterPublishLeavesWriteCompletedVerifySkippedAndPackageKept` (F13)
+  - `WritePublishAndLatticeFailuresMapToWriteStageWithDetail` (F13)
+  - `VerificationFailureMapsToVerifyStageAndKeepsPublishedPackage` (F13)
+  - `FullBuildResultUsesPackagePathAsResolvedOutputAndNotSelection` (F17)
   - `BuildProgressIsMonotonicAndLogEntriesHaveTimestampsPhaseLabelsAndDiagnostics`
   - `BuildUsesCurrentInMemoryProjectWithoutSavingOrChangingDirtyState`
   - `BuildCancelBeforePublishLeavesNoPartialPackageAndShowsCancelled`
@@ -1203,6 +1307,8 @@ design phase, which runs only `./tools/verify.sh docs --require`).
   - `BuildPickersConfirmationsAndSectionFocusUseInitialFocusAndEscape`
   - `NarrowWidthsWrapFormsActionsAndKeepScrollGuttersAndFourPixelRhythm`
   - `BuildDocumentTabExplorerNodeAndIconMappingRealizeBuildGlyph`
+  - `BuildWorkspaceViewModelResolvesThroughViewLocatorToBuildWorkspaceView` (F14)
+  - `ShellRendersBuildWorkspaceDocumentTabThroughViewLocatorWithoutNotFoundPanel` (F14)
   - `ReadOnlyRecoveryAndStaleBannersAnnounceTextWithoutColourOnly`
 - `BuildAcceptanceTests.cs` (`BuildAcceptanceTests`):
   - `CeriaBuildTemplateCreateCompilePreflightBuildInspectVerifyDeployAndHistoryFlow`
@@ -1224,6 +1330,7 @@ design phase, which runs only `./tools/verify.sh docs --require`).
   - `MissingBuildBlockDefaultsEmptyAndRoundTrips`
   - `BuildBlockReaderValidatesTypesCapsDuplicateProjectsAndMalformedEntries`
   - `BuildBlockWriterEmitsCanonicalProjectHistoryOrderAndNumericFields`
+  - `BuildBlockTimestampsUseExactUtcConverterFormatAndNormalizeOffsetInputs` (F15)
   - `SettingsSaveAndBuildMutateUseSharedGateWithoutLostUpdates` (F11)
 - Existing `Editors/ModelUsageIndexTests.cs` (`BuildTemplateUsageBlocksTheParameterizationTemplateAndIsNotNavigable`
   -> navigable), `Editors/Parameterization/ParameterizationWorkspaceLifecycleTests.cs`/`RecoveryTests.cs`/
@@ -1234,7 +1341,12 @@ design phase, which runs only `./tools/verify.sh docs --require`).
   tests for reload Ctrl+R, `Commands/CommandCatalogTests` or the unique-gesture test, `Settings/
   AppSettingsReaderTests.cs`, `SettingsContractTests.cs`, `AppSettingsStoreTests.cs` for the additive `build` block,
   `Boundaries/PublicSurfaceTests.cs` unchanged (no new public App types; `AppBoundaryTests` hashing token green),
-  `Views/ExplorerPresentationTests.cs`/`ViewLocatorTests.cs` for the new node/views, visual baselines/icons/
+  `Editors/Transitions/TransitionEditorNavigationTests.cs` (F16: descriptor-set lengths, disjointness, and `All`
+  concatenation updated for `AllBuildTemplates`, plus command `model.open.buildTemplate`) and any other
+  descriptor-set/`All`-count assertion in `Editors/*NavigationTests.cs` affected by the new descriptor,
+  `Views/ExplorerPresentationTests.cs`/`ViewLocatorTests.cs`/`Views/ShellRenderTests.cs` for the new node and the
+  Build document ViewLocator resolution (`BuildWorkspaceViewModelResolves...`/`ShellRenders...`), classifier
+  integration tests for 26A after extracting `ParameterizationSignatureStatusClassifier`, visual baselines/icons/
   tooltip/typography/scroll enumerations.
 
 ### Guard-removal evidence
@@ -1253,8 +1365,10 @@ ordering, jobs io-root, no seed/module/eval); `PackageJobReader...` bounds/read-
 `...Undo...` (commit gates); `SetDefaultPersists...`/`DeletingDefault...`/`ConcurrentBuildHistory...` (marker/
 history/gate); `BuildProblems...`/`ProblemsBuildSource...`/`LaterPreflight...`/`ProjectSwitch...` (Problems
 aggregation/clearing); `F5...`/`ShiftF5...`/`ControlShiftB...` (gesture wiring); `BuildTemplateShortcut...`/
-`JobTemplateBuildThisTemplate...` (shortcut seam); `BuildRunsSixUiStagesMonotonically...`/`ValidateBuildFailure...`
-(stage-order contract); `ExplorerBuildNodeAndModelMenuCommand...`/`DirectUnknown...` (activation contract);
+`JobTemplateBuildThisTemplate...` (shortcut seam); `BuildRunsSixUiStagesMonotonically...`/`FailedStageCompletedEventFollowedByFinishedFailure...`/
+`ValidateBuildFailureSequence...`/`InternalFailure...`/`FileLoadFailure...` (event-faithful deferred completion and
+failure mapping, F13); `BuildWorkspaceViewModelResolvesThroughViewLocator...`/`ShellRendersBuildWorkspace...`
+(ViewLocator document resolution, F14); `ExplorerBuildNodeAndModelMenuCommand...`/`DirectUnknown...` (activation contract);
 `PreflightEstimateUsesOwnerApprovedGuiAdvisoryOnly...` (estimate scope); `TemplateTableIsOneTabStop...`/
 `EveryInteractiveControl...`/`NoGenericTooltips`/`JobTablePager...` (accessibility/interaction/virtualization).
 
@@ -1275,8 +1389,8 @@ dotnet test src/dotnet/Mocassin.App.Tests/Mocassin.App.Tests.csproj -c Release -
 dotnet test src/dotnet/Mocassin.App.Tests/Mocassin.App.Tests.csproj -c Release --filter "FullyQualifiedName~BuildAccessibilityTests|FullyQualifiedName~BuildLayoutTests"
 dotnet test src/dotnet/Mocassin.App.Tests/Mocassin.App.Tests.csproj -c Release --filter "FullyQualifiedName~BuildAcceptanceTests"
 dotnet test src/dotnet/Mocassin.App.Tests/Mocassin.App.Tests.csproj -c Release --filter "FullyQualifiedName~BuildScreenshotTests|FullyQualifiedName~IconAssetTests|FullyQualifiedName~ToolTipContractTests|FullyQualifiedName~ScrollGutterTests|FullyQualifiedName~EditorTypographyTests"
-dotnet test src/dotnet/Mocassin.App.Tests/Mocassin.App.Tests.csproj -c Release --filter "FullyQualifiedName~ModelUsageIndexTests|FullyQualifiedName~JobTemplateUsageTests|FullyQualifiedName~JobTemplateExpansionPreviewTests|FullyQualifiedName~ParameterizationWorkspaceLifecycleTests|FullyQualifiedName~Problems"
-dotnet test src/dotnet/Mocassin.App.Tests/Mocassin.App.Tests.csproj -c Release --filter "FullyQualifiedName~AppSettingsReaderTests|FullyQualifiedName~SettingsContractTests|FullyQualifiedName~AppSettingsStoreTests"
+dotnet test src/dotnet/Mocassin.App.Tests/Mocassin.App.Tests.csproj -c Release --filter "FullyQualifiedName~ModelUsageIndexTests|FullyQualifiedName~JobTemplateUsageTests|FullyQualifiedName~JobTemplateExpansionPreviewTests|FullyQualifiedName~ParameterizationWorkspaceLifecycleTests|FullyQualifiedName~TransitionEditorNavigationTests|FullyQualifiedName~Problems"
+dotnet test src/dotnet/Mocassin.App.Tests/Mocassin.App.Tests.csproj -c Release --filter "FullyQualifiedName~AppSettingsReaderTests|FullyQualifiedName~SettingsContractTests|FullyQualifiedName~AppSettingsStoreTests|FullyQualifiedName~ViewLocatorTests|FullyQualifiedName~ShellRenderTests"
 ./tools/verify.sh docs --require
 ```
 
