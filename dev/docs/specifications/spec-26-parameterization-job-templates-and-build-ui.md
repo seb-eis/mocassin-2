@@ -217,3 +217,24 @@ editors that author the underlying model (specs 24–25), solver execution (spec
 | Long builds blocking the UI | Async pipeline, progress, cancellation |
 | Remote deploy security | Agent/key auth, no stored secrets, opt-in |
 | Stale template applied silently | Signature badge, preflight, and model-changed banner |
+
+
+## Implementation status (26A)
+
+26A is implemented as the `parameterization.workspace` master-detail document. The template list has Name,
+Signature, Created, Modified (session), Completeness, and Usage columns with absent-last sorting, hidden-id search,
+tone badges, multi-select, and the shared Add/Remove/Duplicate action row. The detail provides the overview/name
+form, explicit **Compile model**/Cancel with a model-only snapshot (parameterizations, job templates, and build
+templates withheld), signature classification `Incompatible` → `Unknown` → `Stale`/`Current`, model-change
+invalidation, stale diff banner, and lifecycle Add from model, Duplicate, Rename, and final-candidate batch Delete
+through `ProjectEditor.RemoveParameterizationTemplates`. Structural project validation gates mutations while Delete
+remains the recovery path; build-template-referenced templates name the blocker and explain the 26C boundary.
+
+The workspace hosts the site-energy section (replacing the standalone `parameterization.siteEnergies` document,
+descriptor, factory, picker, and create-template host), stable/unstable pair editors, group-energy editor, and
+kinetic transition-rule frequency editor with filtering, bulk operations, chiral shared-`EnergyId` editing,
+explicit-column CSV exchange, paging, and distribution/histogram. The completeness/quality panel, Markdown report
+export, fill-unset-with-defaults, merged Problems/navigation, rebase dialog with keep-matching/nearest/reset
+strategies and per-item nearest confirmation, JSON `.mocprj` fragment exchange, injected effective
+`ProjectStoreOptions.MaxDocumentBytes` preflight/cache, and `ProjectStore` save/autosave cap enforcement are
+implemented. Job templates (26B), build/deploy UI (26C), and later slices remain unimplemented.

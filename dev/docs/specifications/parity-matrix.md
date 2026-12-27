@@ -120,15 +120,15 @@ improvement or replacement; a feature marked `N` is optional or not required.
 | All original simulation settings | Y | Settings, defaults, hard limits, and recommended bands; editor UI in the energy/lattice editors. |
 | Transition assignment | Y | Authored-order, kind-filtered assignment and duplicate rejection; multi-select UI in the energy/lattice editors. |
 | Parameterization template persistence | Y | Project-resident `parameterizations`; UUIDv7 identity; canonical JSON/ordering/limits; project `schemaVersion`, no separate document |
-| Parameterization template creation | Y | Sparse values, set headers, required-slot summary; library API only |
-| Pair/group energy editing | Y | Compiled-bound apply/validation and pure editor operations; editor UI in the build UI. |
-| Attempt frequency editing | Y | Absolute `frequency_hz` values and pure editor operation; editor UI in the build UI; the KMC engine derives the per-job factor. |
-| Chiral linked editing | Y | Shared `EnergyId`, one value per chiral pair, independent values unrepresentable; editor UI in the build UI. |
+| Parameterization template creation | Y | Sparse values, set headers, required-slot summary; library API and the 26A **Parameterization templates** workspace Add action |
+| Pair/group energy editing | Y | Compiled-bound apply/validation and pure editor operations; the 26A workspace pair/group editors provide grouped catalog/filter, matrix/occupation editing, bulk, and explicit-column CSV. |
+| Attempt frequency editing | Y | Absolute `frequency_hz` values and pure editor operation; the 26A workspace frequency editor provides transition/rule filtering, bulk fill/scale/copy, distribution/histogram, and CSV; the KMC engine derives the per-job factor. |
+| Chiral linked editing | Y | Shared `EnergyId`, one value per chiral pair, independent values unrepresentable; the 26A workspace pair editors share one normalized entry and show the partner descriptor. |
 | Stable model signature | Y | Compiled geometry/rules/encoding signature; values-only parameterization signature. |
 | Parameterization signature | Y | Finalized `signatures.parameterization`; golden applied values and projection vectors |
-| Template defaults/completeness | N | Sparse defaults, `PRM003`/`PRM006` completeness warnings |
-| Template rebase/migration | Y | Diff + explicit report; no silent reuse; editor UI in the build UI. |
-| Site energies in template | N | Template-owned complete `siteEnergies` (ADR 0020); no model background/reset-to-model; the original could not edit site energies through a template |
+| Template defaults/completeness | N | Sparse defaults, `PRM003`/`PRM006` completeness warnings; 26A adds the workspace completeness/quality panel, fill defaults, report export, and merged diagnostics |
+| Template rebase/migration | Y | Diff + explicit report; no silent reuse; 26A adds the modal rebase dialog with keep-matching/nearest/reset strategies, tolerance, per-item nearest confirmation, snapshot guard, and retained `PRM009` |
+| Site energies in template | N | Template-owned complete `siteEnergies` (ADR 0020); no model background/reset-to-model; the original could not edit site energies through a template; 26A hosts the explicit-marker matrix/CSV in the workspace |
 | `PRM` diagnostics | N | Structural Core checks + compiled-bound Packages checks; docs-drift checked |
 | Checked-in golden templates | N | Ceria and barium-zirconate templates; applied values and signatures regenerated through the real compiler/apply path |
 | `mocassin parameterize` CLI | N | `compile` and `build --parameterization` select, validate, apply, and rebase templates; no separate command |
@@ -230,7 +230,7 @@ improvement or replacement; a feature marked `N` is optional or not required.
 | Energy editor | Y | |
 | Lattice/doping editor | Y | |
 | Simulation editor | Y | |
-| Parameterization editor | Y | |
+| Parameterization editor | Y | 26A implements the template workspace, hosted energy editors, completeness/quality, rebase, and JSON fragment exchange; 26B job templates and 26C build UI remain deferred |
 | Job template editor | Y | |
 | Build/deploy UI | Y | |
 | 3D viewer | Y | |

@@ -60,19 +60,23 @@ the largest legal cluster (`63⁹`) fits without overflow.
 
 ## Site-energy matrix and CSV exchange
 
-Site energies are parameterization-template values, stored sparsely per `(siteId, particleId)`. The site-energy
-form edits the selected template: rows are reference sites, columns are the custom particles used by at least
-one site's occupation set, and values are eV. The implicit void particle is never a column or a used-particle
-member. A project with no parameterization template has no site-energy values to edit until a template is
-created; the implicit default build uses all-zero site energies.
+Site energies are parameterization-template values, stored sparsely per `(siteId, particleId)`. The
+**Parameterization templates** workspace hosts the site-energy matrix in its template detail; there is no
+standalone site-energy document or picker. Rows are reference sites, columns are the custom particles used by
+at least one site's occupation set, and values are eV. The implicit void particle is never a column or a
+used-particle member. A project with no parameterization template has no site-energy values to edit until a
+template is created with **Add**; the implicit default build uses all-zero site energies. The workspace also shows
+a site table with an **Explicit** count beside **Non-zero**.
 
-The form pages 50 sites and narrows the page with a site-name filter, a stability filter, and a non-zero filter.
-Cell, row/column-zero, rectangular paste, and CSV import operations are one undo entry each. A cell is editable
-only for a valid site/particle combination; a missing entry is `0 eV` and an explicit stored zero is a real
-entry. The invalid card lists duplicate `(siteId, particleId)` keys (`PRM014`), out-of-range values (`PRM004`),
-and unknown site/particle or forbidden occupation entries (`PRM008`). While that card is non-empty, matrix edits
-and export are disabled; the card's single remove-all action rewrites the selected template's site energies to
-its valid subset in one undo entry.
+The section pages 50 sites and narrows the page with a site-name filter, a stability filter, and a non-zero filter.
+Cell, row/column-zero, rectangular paste, clear, and CSV import operations are one undo entry each. A cell is
+editable only for a valid site/particle combination and a non-incompatible template in a project without structural
+validation errors; a missing entry is `0 eV`, an explicit stored zero is a real entry, and a stored entry carries
+the `•` marker and `, template-edited` accessible suffix. The invalid card lists duplicate `(siteId, particleId)`
+keys (`PRM014`), out-of-range values (`PRM004`), and unknown site/particle or forbidden occupation entries
+(`PRM008`). While that card is non-empty, matrix edits and export are disabled; the card's single remove-all action
+rewrites the selected template's site energies to its valid subset in one undo entry when Core permits the
+repaired candidate (a template referenced by a build template is not repairable in 26A).
 
 The CSV is a full snapshot with two positional metadata columns and one column per used custom particle:
 

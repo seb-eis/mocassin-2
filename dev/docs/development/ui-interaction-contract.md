@@ -443,11 +443,14 @@ An editor added later must satisfy all of the following before it is done:
     sessions. The preview controls are explicit Compile/Cancel/Create-job-template buttons; job counts update
     without compiling, and a model edit clears/marks the compiled result stale while metadata/save leaves it
     intact. Deleting the open simulation releases its detail and preview.
-12. **Form document shape.** The stable-environment and site-energy surfaces are form documents: no table
-    selection, a named first field, and the same `Enter`/`Escape`/focus rules at the form level. The
-    site-energy matrix's roving active cell is one tab stop; its cell editor owns `Enter`/`Escape` inside the
-    matrix scope. The cluster detail's offset list is the same nested scope; its Add/Remove/Duplicate keys do not
-    reach the parent cluster document.
+12. **Form document shape.** The stable-environment surface remains a form document: no table selection, a named
+    first field, and the same `Enter`/`Escape`/focus rules at the form level. Site energies are hosted as a section
+    in the 26A parameterization workspace detail (no standalone site-energy document/picker); the site-energy
+    matrix's roving active cell is one tab stop and its cell editor owns `Enter`/`Escape` inside the matrix scope.
+    The cluster detail's offset list is the same nested scope; its Add/Remove/Duplicate keys do not reach the parent
+    cluster document. The workspace template detail's section selector is one tab stop with arrow/Enter navigation;
+    the rebase dialog has initial focus Cancel, Escape cancel, Enter on the focused control, and focus restoration
+    through `DialogHost`.
 
 ## 9. Verification
 

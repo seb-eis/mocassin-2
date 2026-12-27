@@ -66,9 +66,10 @@ matrix control, not a general table. No Avalonia `DataGrid`, `TreeDataGrid` Pro,
 **Site energies**
 
 - Site energies are template-owned parameterization values (ADR 0020), not model data. The matrix editor
-  operates on the selected parameterization template's `siteEnergies`; the form includes a template picker and,
-  when no template exists, a guided empty state with a minimal create-template action (the full template
-  workspace is spec-26).
+  operates on the selected parameterization template's `siteEnergies`; in spec-26 slice 26A it is hosted in the
+  **Parameterization templates** workspace template detail, which provides the template list and Add/create host.
+  The standalone site-energy form, picker, and create action are removed; a project with no template shows the
+  workspace empty state.
 - Matrix editor: rows are sites, columns are particles (only valid combinations), cells are eV. The matrix,
   CSV/TSV, and undo behavior are unchanged, but every commit updates the selected template in one undo entry;
   clearing an entry sets it to the sparse default `0 eV` (there is no "reset to model").
@@ -188,13 +189,13 @@ matrix control, not a general table. No Avalonia `DataGrid`, `TreeDataGrid` Pro,
 ## Interfaces and contracts
 
 - Each editor is a master-detail **or form** document over the spec-24A framework and the spec-23B edit
-  coordinator. List/table surfaces use master-detail; single-object editors (the stable environment and the
-  site-energy matrix) may use the form shape.
+  coordinator. List/table surfaces use master-detail; the stable environment remains a form document. In 26A the
+  site-energy matrix is hosted inside the parameterization workspace template detail rather than a standalone form.
 - Energy tables are matrices or virtualized tables; the site-energy matrix uses the shared matrix control and edits
   a selected parameterization template rather than the model.
 - Site-energy diagnostics/navigation use the template path
-  `parameterization/{templateId}/siteEnergies/{siteId}/{particleId}/energyEv`; Problems navigation targets the
-  template site-energy form, selects the site/particle, and focuses the cell. The retired model
+  `parameterization/{templateId}/siteEnergies/{siteId}/{particleId}/energyEv`; Problems navigation opens the
+  workspace template's Site energies section, selects the site/particle, and focuses the cell. The retired model
   `siteEnergySet`/`siteEnergyEntry` domains are no longer emitted.
 - Doping preview uses the same lattice preview service and supercell generator as the build; the UI never
   recomputes counts.
@@ -207,8 +208,9 @@ matrix control, not a general table. No Avalonia `DataGrid`, `TreeDataGrid` Pro,
 - A user can define the ceria stable environment, migration-edge cluster, and template site energies in the GUI.
 - Filters are editable as a table and reflected in the radial diagram.
 - Cluster geometry shows offsets and rejects rings/duplicates inline.
-- Site energies support bulk edit and CSV import/export against the selected parameterization template; a project
-  with no template shows the guided create-template empty state, and read-only/no-template editing is disabled.
+- Site energies support bulk edit and CSV import/export against the selected parameterization template in the
+  workspace; a project with no template shows the workspace empty state with Add available, and read-only/no-template
+  editing is disabled.
 - The cost preview matches the compiler counts for the ceria sample.
 - A ceria reduction doping can be defined and previewed for charge neutrality.
 - KMC/MMC simulations can be created with all settings and transitions.
@@ -224,7 +226,8 @@ the explicit remove-all repair, descriptor/navigation/Problems focus, `ModelUsag
 inspector statistics. The 25A3 acceptance is `SiteEnergyEditorAcceptanceTests` on the ceria sample. Under ADR 0020
 (slice 1) the site-energy form targets the selected parameterization template's `siteEnergies` instead of the
 model; it uses `PRM004`/`PRM014`/`PRM008` validation, drops the retired duplicate-set/void-set rows, and adds the
-minimal template picker/create host. The full parameterization workspace remains spec-26.
+minimal template picker/create host. Spec-26 slice 26A subsequently hosts the site-energy section in the
+**Parameterization templates** workspace and removes the standalone site-energy document and picker host.
 
 25B1 is implemented: the read-only **Default building block** master-detail document (derived rows, read-only
 detail, particle-set/site links, `AllLattice` root) and the editable **Occupation exchanges** master-detail
