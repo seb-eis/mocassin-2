@@ -312,7 +312,7 @@ impl<'a> ExtensionHost<'a> {
         self.view.log(self.extension, level, message);
     }
 
-    /// Returns the extension's effective config bytes.
+    /// Returns the extension's effective config bytes, borrowed for the current hook/call only.
     #[must_use]
     pub fn config(&self) -> &[u8] {
         self.config

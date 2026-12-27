@@ -50,6 +50,22 @@ fn mcs_files(shard: &Path) -> Vec<String> {
     names
 }
 
+fn state_write_events(shard: &Path) -> Vec<(String, String, bool)> {
+    job_log(shard)
+        .lines()
+        .filter_map(|line| serde_json::from_str::<Value>(line).ok())
+        .filter(|value| value["fields"]["message"] == "state written")
+        .map(|value| {
+            let fields = &value["fields"];
+            (
+                fields["phase"].as_str().expect("phase").to_owned(),
+                fields["reason"].as_str().expect("reason").to_owned(),
+                fields["is_final"].as_bool().expect("is_final"),
+            )
+        })
+        .collect()
+}
+
 #[cfg(unix)]
 fn chmod(path: &Path, mode: u32) {
     use std::os::unix::fs::PermissionsExt;
@@ -142,9 +158,45 @@ fn sample_extension_loads_logs_observes_with_name_keyed_config() {
     assert_eq!(
         mcs_files(&shard),
         mcs_files(&baseline_shard),
-        "observer extension must not add state writes"
+        "observer extension must leave the state file set unchanged"
     );
     assert_eq!(mcs_files(&shard), ["0001-run.mcs"]);
+
+    // Debug state-write records expose every write even when they overwrite the same file.
+    let debug_shard = temp.join("debug-observer");
+    let debug_output = run_with_args(
+        &package,
+        &debug_shard,
+        &[
+            "--extension",
+            &sample_text,
+            "--extension-config",
+            config,
+            "--log-format",
+            "json",
+            "--log-level",
+            "debug",
+        ],
+    );
+    assert_eq!(exit_code(&debug_output), 0, "{}", stderr(&debug_output));
+    let debug_baseline_shard = temp.join("debug-baseline");
+    let debug_baseline = run_with_args(
+        &package,
+        &debug_baseline_shard,
+        &["--log-format", "json", "--log-level", "debug"],
+    );
+    assert_eq!(exit_code(&debug_baseline), 0, "{}", stderr(&debug_baseline));
+    let observer_writes = state_write_events(&debug_shard);
+    let baseline_writes = state_write_events(&debug_baseline_shard);
+    assert_eq!(
+        observer_writes, baseline_writes,
+        "observer extension must not add or change state writes"
+    );
+    assert_eq!(
+        observer_writes,
+        vec![("main".to_owned(), "completed".to_owned(), true)],
+        "observer run should write only the final state"
+    );
     assert_eq!(fs::read(&package).expect("package"), before_package);
 }
 

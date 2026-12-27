@@ -745,7 +745,18 @@ impl StateSink for RecordingSink {
         snapshot: StateSnapshot<'_>,
     ) -> Result<(), mocassin_solver::kmc::StateSinkError> {
         let phase = snapshot.phase;
+        let abort_reason = snapshot.abort_reason;
+        let is_final = snapshot.is_final;
         self.inner.write(snapshot)?;
+        tracing::debug!(
+            phase = match phase {
+                StatePhase::Prerun => "prerun",
+                StatePhase::Main => "main",
+            },
+            reason = abort_reason,
+            is_final,
+            "state written"
+        );
         let mut state = self.state.lock().expect("state paths");
         match phase {
             StatePhase::Prerun => {

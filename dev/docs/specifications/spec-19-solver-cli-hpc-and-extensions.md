@@ -348,9 +348,11 @@ Rules:
 - `abi_version` is read first and must equal 1; any other value is exit 17 before other fields are read. A
   descriptor/hook-set change is a future major ABI; host capabilities append through the host table `size`.
 - Strings are UTF-8, NUL-terminated, and valid only for the call/hook; the host copies retained data. Config is a
-  host-owned bounded UTF-8 JSON object (2..=262,144 bytes; `{}` default) valid only during `initialize`; the
-  extension must not retain it. Effective config per name follows CLI map key > package
-  `extensions[id == name].config_json` exact bytes > `{}`; config is never persisted in `.mcs`/`solver.json`.
+  host-owned bounded UTF-8 JSON object (2..=262,144 bytes; `{}` default): the `initialize` parameter buffer is
+  valid only during `initialize`, while the host `config` callback returns the effective bytes borrowed for the
+  current hook/call only; the extension must not retain either pointer past its call. Effective config per name
+  follows CLI map key > package `extensions[id == name].config_json` exact bytes > `{}`; config is never
+  persisted in `.mcs`/`solver.json`.
 - Extensions must not unwind across the ABI. Rust extensions catch panics in every exported function; C++
   extensions catch exceptions. The host wraps every extension call and host-callback trampoline in
   `catch_unwind`; no unwind crosses the boundary. Hooks/callbacks run synchronously on the solver thread;

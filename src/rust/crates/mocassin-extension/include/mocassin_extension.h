@@ -38,6 +38,11 @@ extern "C" {
 #define MOCASSIN_CYCLE_OUTCOME_START_UNSTABLE 5u
 #define MOCASSIN_CYCLE_OUTCOME_END_UNSTABLE   6u
 
+/*
+ * Config lifetime: initialize receives config/config_len borrowed for that call only. The host config
+ * callback returns bytes borrowed for the current hook/call only. Neither pointer may be retained.
+ */
+
 typedef struct MocassinExtensionHostV1 MocassinExtensionHostV1;
 
 typedef struct MocassinSimulationStateV1 {
@@ -88,6 +93,7 @@ typedef struct MocassinExtensionV1 {
     uint32_t abi_version;
     const char* name;
     const char* version;
+    /* config/config_len are borrowed for this initialize call only */
     int32_t (*initialize)(MocassinExtensionHostV1* host, const uint8_t* config, size_t config_len);
     int32_t (*before_cycle)(MocassinExtensionHostV1* host);
     int32_t (*after_cycle)(MocassinExtensionHostV1* host, const MocassinCycleFactsV1* facts);
@@ -101,6 +107,7 @@ typedef struct MocassinExtensionHostV1 {
     uint32_t abi_version;
     void* user_data;
     void (*log)(void* user_data, int32_t level, const char* message);
+    /* returns effective config bytes borrowed for the current hook/call only */
     int32_t (*config)(void* user_data, const uint8_t** out_data, size_t* out_len);
     uint32_t (*environment_count)(void* user_data);
     uint32_t (*particle_count)(void* user_data);

@@ -23,7 +23,9 @@ must freeze the complete hook/callback set before 19D implements MMCFE.
   `particle_at`, `read_state`, `read_job`, `read_cycle_facts`, `request_state_save`, `set_acceptance_scale`,
   `owns_completion`, and `request_completion`. `read_job` supplies immutable job metadata (job id, kind, model
   signature, temperature, break tolerance, target MCSP, seed hash, shard directory, job prefix); cycle facts
-  carry outcome, evaluated delta in eV, cumulative cycles/MCS, and lattice energy.
+  carry outcome, evaluated delta in eV, cumulative cycles/MCS, and lattice energy. The `initialize` config
+  parameter is borrowed only for that call; the `config` callback returns effective config bytes borrowed for
+  the current hook/call only.
 - **Two classes of extension behavior.**
   - **Observation:** read-only snapshots, logging, and deferred state-save requests. A KMC extension is
     observation-only (the KMC host returns `UNAVAILABLE` for all three MMC controls), so an observer/state-save

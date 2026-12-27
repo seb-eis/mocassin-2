@@ -463,13 +463,39 @@ fn hook_order_counts_host_observation_and_observer_identity() {
     assert_eq!(summary.mcs, summary2.mcs);
     assert_eq!(summary.simulated_time_s, summary2.simulated_time_s);
     assert_eq!(summary.goals, summary2.goals);
-    let last = sink.writes.last().expect("final");
-    let last2 = sink2.writes.last().expect("final2");
-    assert_eq!(last.reason, last2.reason);
-    assert_eq!(last.cycles, last2.cycles);
-    assert_eq!(last.mcs, last2.mcs);
-    assert_eq!(last.time_s, last2.time_s);
-    assert_eq!(last.histogram_total, last2.histogram_total);
+    assert_eq!(
+        sink.writes.len(),
+        sink2.writes.len(),
+        "observer extension must not add or remove state writes"
+    );
+    let observer_reasons: Vec<_> = sink
+        .writes
+        .iter()
+        .map(|write| (write.phase, write.reason, write.is_final))
+        .collect();
+    let baseline_reasons: Vec<_> = sink2
+        .writes
+        .iter()
+        .map(|write| (write.phase, write.reason, write.is_final))
+        .collect();
+    assert_eq!(
+        observer_reasons, baseline_reasons,
+        "observer extension must not change the state-write sequence"
+    );
+    for (observer, baseline) in sink.writes.iter().zip(&sink2.writes) {
+        assert_eq!(observer.phase, baseline.phase);
+        assert_eq!(observer.reason, baseline.reason);
+        assert_eq!(observer.is_final, baseline.is_final);
+        assert_eq!(observer.wall_time_s, baseline.wall_time_s);
+        assert_eq!(observer.goals, baseline.goals);
+        assert_eq!(observer.mcs, baseline.mcs);
+        assert_eq!(observer.cycles, baseline.cycles);
+        assert_eq!(observer.time_s, baseline.time_s);
+        assert_eq!(observer.k_auto, baseline.k_auto);
+        assert_eq!(observer.k_norm, baseline.k_norm);
+        assert_eq!(observer.raw_max, baseline.raw_max);
+        assert_eq!(observer.histogram_total, baseline.histogram_total);
+    }
 }
 
 #[test]

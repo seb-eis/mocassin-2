@@ -105,8 +105,10 @@ MOCASSIN_EXPORT const MocassinExtensionV1* mocassin_extension_entry(void);
 majors are rejected with exit 17 before any other descriptor field is used. `name`, `version`, and `initialize`
 are required non-null; the other hooks may be null (no-op). Hooks run synchronously on the solver thread; an
 extension that spawns threads must join them before returning. All strings are UTF-8, NUL-terminated, and valid
-only for the call. The config buffer is host-owned and valid only during `initialize`. No Rust panic or C++
-exception may cross the ABI: Rust extensions catch panics inside every exported function and return non-zero;
+only for the call. The `initialize` parameter buffer (`config`, `config_len`) is host-owned and valid only for
+that call; later hooks read their rule's effective config through the host `config` callback, whose returned
+bytes are borrowed for the current hook/call only. No Rust panic or C++ exception may cross the ABI: Rust
+extensions catch panics inside every exported function and return non-zero;
 C++ extensions catch exceptions. The host also catches panics at every call boundary and callback trampoline.
 Any non-zero hook return aborts the job with exit 17.
 
@@ -142,7 +144,8 @@ size)`. Strings from `read_job` and `log` messages are borrowed for the call/hoo
 Callbacks return `0` success, `1` invalid argument, `2` unavailable. `log` accepts levels 0–4 (error, warn, info,
 debug, trace), copies at most 4096 bytes, and logs through `tracing` with `extension`, `job_id`, `kind`, and
 `model_signature` fields plus the message; additional structured fields are encoded in the message. `config`
-returns the extension's effective config bytes. `environment_count`, `particle_count`, `lattice_dimensions`
+returns the extension's effective config bytes borrowed for the current hook/call only. `environment_count`,
+`particle_count`, `lattice_dimensions`
 (`[a,b,c,positions_per_cell]`, row-major environment index), and `particle_at` read the live lattice/context.
 `read_state` returns phase, cumulative cycles/MCS, phase goal, simulated time, and lattice energy in eV.
 `read_job` returns the metadata above (the CLI requires a UTF-8 shard directory when extensions are selected).
