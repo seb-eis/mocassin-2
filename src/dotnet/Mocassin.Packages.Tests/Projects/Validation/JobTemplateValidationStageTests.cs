@@ -7,6 +7,7 @@ using Mocassin.Core.Ids;
 using Mocassin.Core.Model.Jobs;
 using Mocassin.Core.Model.Lattice;
 using Mocassin.Core.Project;
+using Mocassin.Packages.Jobs.Preview;
 using Mocassin.Packages.Projects.Validation;
 using Mocassin.Packages.Tests.Parameterization;
 
@@ -219,6 +220,32 @@ public sealed class JobTemplateValidationStageTests
         Assert.Contains(diagnostics, static diagnostic =>
             diagnostic.Code == JobDiagnosticCodes.JobLimitExceeded &&
             diagnostic.Severity == DiagnosticSeverity.Error);
+    }
+
+
+    [Fact]
+    public void StageStillEmitsFlatExistingPathsWhileWorkspaceRemapsOwnedDiagnostics()
+    {
+        var (project, model) = ParameterizationTestSupport.LoadAndCompile(ceriaSweep);
+        var template = project.JobTemplates[0];
+        var config = template.Collections!.Value[0].Configs!.Value[0];
+        var flat = RunStage(project, model);
+        Assert.Contains(flat, d =>
+            d.Code is JobDiagnosticCodes.UnrealizedDoping or JobDiagnosticCodes.FractionMismatch or JobDiagnosticCodes.NonNeutralLattice &&
+            d.Path is not null && d.Path.Domain == "project" &&
+            d.Path.Property is not null && d.Path.Property.Contains("latticePreview/", StringComparison.Ordinal));
+
+        var service = new JobTemplateWorkspaceService();
+        var compilation = service.Compile(project);
+        var preview = service.TryCreatePreview(project, compilation, template, CancellationToken.None, out var remapped);
+        Assert.NotNull(preview);
+        Assert.Contains(remapped, d =>
+            d.Code is JobDiagnosticCodes.UnrealizedDoping or JobDiagnosticCodes.FractionMismatch or JobDiagnosticCodes.NonNeutralLattice &&
+            d.Path is not null && d.Path.Domain == "jobConfig" &&
+            d.Path.ObjectId == config.Id.Value && d.Path.Property == "dopings");
+        Assert.DoesNotContain(remapped, d =>
+            d.Path is not null && d.Path.Domain == "project" &&
+            d.Path.Property is not null && d.Path.Property.Contains("latticePreview/", StringComparison.Ordinal));
     }
 
     private static ImmutableArray<Diagnostic> RunStage(Project project, CompiledModel model)

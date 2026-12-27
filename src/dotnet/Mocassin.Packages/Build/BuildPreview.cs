@@ -25,7 +25,23 @@ public sealed record BuildPreview(
     string JobTemplateName,
     int TotalJobs,
     ImmutableArray<BuildPreviewCollection> Collections,
-    TimeSpan Elapsed);
+    TimeSpan Elapsed)
+{
+    /// <summary>
+    /// Gets the smallest selected 1-based full-expansion job id, or 0 when no job is selected.
+    /// </summary>
+    public int FirstJobId { get; init; }
+
+    /// <summary>
+    /// Gets the largest selected 1-based full-expansion job id, or 0 when no job is selected.
+    /// </summary>
+    public int LastJobId { get; init; }
+
+    /// <summary>
+    /// Gets the lowercase SHA-256 seed fingerprint of the selected jobs, or an empty string when no job is selected.
+    /// </summary>
+    public string SeedFingerprint { get; init; } = string.Empty;
+}
 
 /// <summary>
 /// The preview of one selected job collection.
