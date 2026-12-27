@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.VisualTree;
+using Mocassin.App.ViewModels.Navigation;
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Documents;
 using Mocassin.App.ViewModels.Editors;
@@ -12,6 +13,7 @@ using Mocassin.App.ViewModels.Editors.Navigation;
 using Mocassin.App.ViewModels.Icons;
 using Mocassin.App.ViewModels.Editors.JobTemplates;
 using Mocassin.App.Views.Editors;
+using Mocassin.Core.Diagnostics;
 using Mocassin.App.Views.Editors.JobTemplates;
 
 namespace Mocassin.App.Tests.Editors.JobTemplates;
@@ -40,8 +42,23 @@ public sealed class JobTemplateAccessibilityTests
                     var items = tree.GetVisualDescendants().OfType<ListBoxItem>().ToArray();
                     Assert.NotEmpty(items);
                     Assert.All(items, item => Assert.False(item.IsTabStop));
+                    Assert.All(
+                        tree.GetVisualDescendants().OfType<Button>(),
+                        button =>
+                        {
+                            Assert.False(button.IsTabStop);
+                            Assert.False(button.Focusable);
+                        });
+                    var tabStops = new Control[] { tree }
+                        .Concat(tree.GetVisualDescendants().OfType<Control>())
+                        .Where(control => control.IsTabStop && control.Focusable)
+                        .ToArray();
+                    Assert.Single(tabStops);
+                    Assert.Same(tree, tabStops[0]);
                     var row = items[0];
                     var node = Assert.IsType<JobTemplateTreeNodeViewModel>(row.DataContext);
+                    Assert.Equal(node.AccessibleName, AutomationProperties.GetName(row));
+                    Assert.Equal(node.HelpText, AutomationProperties.GetHelpText(row));
                     Assert.Contains("Template", node.AccessibleName);
                     Assert.Contains("depth 0", node.AccessibleName);
                     Assert.Contains("expanded", node.AccessibleName);
@@ -202,6 +219,144 @@ public sealed class JobTemplateAccessibilityTests
         var child = Assert.Single(root.Children!);
         Assert.Equal("jobTemplates", child.IconKey);
     }
+
+
+    [Fact]
+    public Task NavigationAndTreeEnterDeliverRealFocusToMappedControls() =>
+        HeadlessSession.DispatchAsync(
+            async () =>
+            {
+                var entry = await JobTemplateTestSupport.LoadJobSampleAsync();
+                using var editor = JobTemplateTestSupport.Editor(entry);
+                var template = entry.Project.JobTemplates[0];
+                var collection = template.Collections!.Value[0];
+                var config = collection.Configs!.Value[0];
+                editor.SelectNode(JobTemplateNodeRef.Template(template.Id));
+                var document = new JobTemplateEditorDocumentViewModel(ModelEditorDomains.JobTemplatesEditor, editor);
+                var view = new JobTemplateEditorDocumentView { DataContext = document };
+                var window = new Window { Width = 1200, Height = 900, Content = view };
+                window.Show();
+                HeadlessSession.Pump(window);
+                try
+                {
+                    Assert.True(editor.TryNavigate(
+                        new ModelPath(ModelEditorDomains.JobTemplate, template.Id.Value, "name"),
+                        NavigationIntent.FocusProperty));
+                    HeadlessSession.Pump(window);
+                    var focused = TopLevel.GetTopLevel(view)?.FocusManager?.GetFocusedElement() as Control;
+                    Assert.NotNull(focused);
+                    Assert.Equal("name", focused!.Name);
+                    Assert.IsType<TextBox>(focused);
+
+                    Assert.True(editor.TryNavigate(
+                        new ModelPath(ModelEditorDomains.JobCollection, collection.Id.Value, "baseSettings.temperatureK"),
+                        NavigationIntent.FocusProperty));
+                    HeadlessSession.Pump(window);
+                    focused = TopLevel.GetTopLevel(view)?.FocusManager?.GetFocusedElement() as Control;
+                    Assert.NotNull(focused);
+                    Assert.Equal("temperatureK", focused!.Tag);
+
+                    Assert.True(editor.TryNavigate(
+                        new ModelPath(ModelEditorDomains.JobConfig, config.Id.Value, "lattice"),
+                        NavigationIntent.FocusProperty));
+                    HeadlessSession.Pump(window);
+                    focused = TopLevel.GetTopLevel(view)?.FocusManager?.GetFocusedElement() as Control;
+                    Assert.NotNull(focused);
+                    Assert.Equal("latticeA", focused!.Name);
+                    Assert.IsType<TextBox>(focused);
+
+                    Assert.True(editor.TryNavigate(
+                        new ModelPath(ModelEditorDomains.JobConfig, config.Id.Value, "dopings"),
+                        NavigationIntent.FocusProperty));
+                    HeadlessSession.Pump(window);
+                    focused = TopLevel.GetTopLevel(view)?.FocusManager?.GetFocusedElement() as Control;
+                    Assert.NotNull(focused);
+                    Assert.Equal("Configuration dopings", AutomationProperties.GetName(focused!));
+
+                    Assert.True(editor.SelectNode(JobTemplateNodeRef.Template(template.Id)));
+                    HeadlessSession.Pump(window);
+                    var tree = view.GetVisualDescendants().OfType<ListBox>()
+                        .Single(list => AutomationProperties.GetName(list) == "Job template tree");
+                    tree.Focus();
+                    HeadlessSession.Pump(window);
+                    editor.SelectedTreeRow = editor.TreeNodes.Single(node => node.Reference == JobTemplateNodeRef.Collection(collection.Id));
+                    window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+                    HeadlessSession.Pump(window);
+                    focused = TopLevel.GetTopLevel(view)?.FocusManager?.GetFocusedElement() as Control;
+                    Assert.NotNull(focused);
+                    Assert.Equal("name", focused!.Name);
+                    Assert.IsType<TextBox>(focused);
+                }
+                finally
+                {
+                    window.Close();
+                }
+            });
+
+    [Fact]
+    public Task CompactPreviewStripPendingApplyEmptyStateAndNoSelectionAreBound() =>
+        HeadlessSession.DispatchAsync(
+            async () =>
+            {
+                var entry = await JobTemplateTestSupport.LoadJobSampleAsync();
+                using var editor = JobTemplateTestSupport.Editor(entry);
+                var template = entry.Project.JobTemplates[0];
+                var document = new JobTemplateEditorDocumentViewModel(ModelEditorDomains.JobTemplatesEditor, editor);
+                var view = new JobTemplateEditorDocumentView { DataContext = document };
+                var window = new Window { Width = 1200, Height = 900, Content = view };
+                window.Show();
+                HeadlessSession.Pump(window);
+                try
+                {
+                    var noSelection = view.GetVisualDescendants().OfType<TextBlock>()
+                        .Single(block => AutomationProperties.GetName(block) == "Job template no selection summary");
+                    Assert.True(noSelection.IsEffectivelyVisible);
+                    Assert.True(editor.SelectNode(JobTemplateNodeRef.Template(template.Id)));
+                    await editor.CompileAsync();
+                    HeadlessSession.Pump(window);
+                    var total = view.GetVisualDescendants().OfType<TextBlock>()
+                        .Single(block => AutomationProperties.GetName(block) == "Toolbar total jobs");
+                    Assert.True(total.IsEffectivelyVisible);
+                    Assert.Contains("6", total.Text ?? string.Empty, StringComparison.Ordinal);
+                    var range = view.GetVisualDescendants().OfType<TextBlock>()
+                        .Single(block => AutomationProperties.GetName(block) == "Toolbar job range");
+                    Assert.Contains("1–6", range.Text ?? string.Empty, StringComparison.Ordinal);
+                    var fingerprint = view.GetVisualDescendants().OfType<TextBlock>()
+                        .Single(block => AutomationProperties.GetName(block) == "Toolbar short seed fingerprint");
+                    Assert.Equal(12, (fingerprint.Text ?? string.Empty).Replace("Seed: ", string.Empty, StringComparison.Ordinal).Length);
+                    var detail = Assert.IsType<JobTemplateTemplateDetailViewModel>(editor.Detail);
+                    detail.EditNameText = "Dirty name";
+                    HeadlessSession.Pump(window);
+                    var pending = view.GetVisualDescendants().OfType<TextBlock>()
+                        .Single(block => AutomationProperties.GetName(block) == "Toolbar pending apply indicator");
+                    Assert.True(pending.IsEffectivelyVisible);
+                }
+                finally
+                {
+                    window.Close();
+                }
+
+                var emptyProject = entry.Project with { JobTemplates = [] };
+                var emptySession = JobTemplateTestSupport.Standalone(emptyProject, entry.Path);
+                await emptySession.ValidationCoordinator.RevalidateAsync();
+                using var emptyEditor = JobTemplateTestSupport.Editor(emptySession);
+                var emptyDocument = new JobTemplateEditorDocumentViewModel(ModelEditorDomains.JobTemplatesEditor, emptyEditor);
+                var emptyView = new JobTemplateEditorDocumentView { DataContext = emptyDocument };
+                var emptyWindow = new Window { Width = 1200, Height = 900, Content = emptyView };
+                emptyWindow.Show();
+                HeadlessSession.Pump(emptyWindow);
+                try
+                {
+                    var emptyMessage = emptyView.GetVisualDescendants().OfType<TextBlock>()
+                        .Single(block => AutomationProperties.GetName(block) == "Job template empty state message");
+                    Assert.True(emptyMessage.IsEffectivelyVisible);
+                    Assert.Contains("No job templates yet", emptyMessage.Text ?? string.Empty, StringComparison.Ordinal);
+                }
+                finally
+                {
+                    emptyWindow.Close();
+                }
+            });
 
     [Fact]
     public Task TreeKeyboardExpandCollapseAndEnterFocusWork() =>

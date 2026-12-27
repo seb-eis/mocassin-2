@@ -9,21 +9,21 @@
     <StackPanel Spacing="8">
       <TextBlock Text="New job template" Classes="heading" TextWrapping="Wrap" />
       <Grid ColumnDefinitions="170,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="8">
-        <TextBlock Text="Name" VerticalAlignment="Center" />
+        <TextBlock Text="Name" VerticalAlignment="Center"  TextWrapping="Wrap" />
         <TextBox Grid.Column="1" x:Name="name" Text="{Binding EditNameText, Mode=TwoWay}"
                  automation:AutomationProperties.Name="New job template name"
                  automation:AutomationProperties.HelpText="Unique generated template name." />
-        <TextBlock Grid.Row="1" Text="Simulation" VerticalAlignment="Center" />
-        <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding SimulationOptions}" SelectedItem="{Binding SelectedSimulation, Mode=TwoWay}"
+        <TextBlock Grid.Row="1" Text="Simulation" VerticalAlignment="Center"  TextWrapping="Wrap" />
+        <ComboBox Grid.Row="1" Grid.Column="1" Tag="simulation" ItemsSource="{Binding SimulationOptions}" SelectedItem="{Binding SelectedSimulation, Mode=TwoWay}"
                   automation:AutomationProperties.Name="New job template simulation"
                   automation:AutomationProperties.HelpText="Choose an existing KMC or MMC simulation." />
-        <TextBlock Grid.Row="2" Text="Initial lattice A / B / C" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="2" Text="Initial lattice A / B / C" VerticalAlignment="Center"  TextWrapping="Wrap" />
         <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="4">
-          <TextBox Width="70" Text="{Binding LatticeA, Mode=TwoWay}" automation:AutomationProperties.Name="New template lattice A"
+          <TextBox Width="70" Tag="latticeA" Text="{Binding LatticeA, Mode=TwoWay}" automation:AutomationProperties.Name="New template lattice A"
                    automation:AutomationProperties.HelpText="Supercell count along a, 1..256." />
-          <TextBox Width="70" Text="{Binding LatticeB, Mode=TwoWay}" automation:AutomationProperties.Name="New template lattice B"
+          <TextBox Width="70" Tag="latticeB" Text="{Binding LatticeB, Mode=TwoWay}" automation:AutomationProperties.Name="New template lattice B"
                    automation:AutomationProperties.HelpText="Supercell count along b, 1..256." />
-          <TextBox Width="70" Text="{Binding LatticeC, Mode=TwoWay}" automation:AutomationProperties.Name="New template lattice C"
+          <TextBox Width="70" Tag="latticeC" Text="{Binding LatticeC, Mode=TwoWay}" automation:AutomationProperties.Name="New template lattice C"
                    automation:AutomationProperties.HelpText="Supercell count along c, 1..256." />
         </StackPanel>
         <TextBlock Grid.Row="3" Grid.Column="1" Text="Creates one Default collection and one Default configuration." Classes="caption" TextWrapping="Wrap" />

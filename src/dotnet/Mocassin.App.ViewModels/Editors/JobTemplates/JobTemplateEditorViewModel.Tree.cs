@@ -162,6 +162,7 @@ internal sealed partial class JobTemplateEditorViewModel : ModelEditorViewModel
         selectedNode = node;
         OnPropertyChanged(nameof(SelectedNode));
         OnPropertyChanged(nameof(SelectedTemplateNode));
+        OnPropertyChanged(nameof(IsCompactPreviewVisible));
         RebuildTree();
         var ok = Table.SelectObject(node.Id);
         if (ok)
@@ -181,6 +182,7 @@ internal sealed partial class JobTemplateEditorViewModel : ModelEditorViewModel
         OnPropertyChanged(nameof(SelectedNode));
         OnPropertyChanged(nameof(SelectedTemplateNode));
         OnPropertyChanged(nameof(SelectedTreeRow));
+        OnPropertyChanged(nameof(IsCompactPreviewVisible));
         Table.UpdateSelection([]);
         ShowDetail(null);
     }
@@ -292,6 +294,12 @@ internal sealed partial class JobTemplateEditorViewModel : ModelEditorViewModel
                     treeNodesByRef[configNode.Reference] = configNode;
                 }
             }
+        }
+
+        if (selectedNode is { } selectedRef && treeNodesByRef.TryGetValue(selectedRef, out var selectedRow))
+        {
+            selectedTreeRow = selectedRow;
+            OnPropertyChanged(nameof(SelectedTreeRow));
         }
     }
 

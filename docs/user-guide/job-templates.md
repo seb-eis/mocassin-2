@@ -216,14 +216,19 @@ selection optimizers, and summary. Configuration detail edits name, lattice A/B/
 requested vs applied counts, charge/neutrality), and the shared lattice/doping preview. Base settings and
 overrides are staged forms with Apply/Revert: blank means inherit and an inherited-value hint shows the effective
 source; explicit numeric `0` and an explicit `Flags.None` override are preserved. Extensions are read-only and
-preserved (with a clear-repair for `JOB018`); an empty instruction means inherit and cannot override a non-null
-inherited instruction in v1. Changing a collection simulation kind lists configurations with incompatible
+preserved verbatim (including explicit empty lists and invalid/null entries), with inline `JOB018` diagnostics and
+a staged **Clear extensions** repair that nulls that layer's extensions on Apply; invalid extension layers are
+rejected and never committed. An empty instruction means inherit and cannot override a non-null inherited
+instruction in v1. New template/collection forms discard and close on Revert; in recovery mode New template and
+Duplicate are disabled. Changing a collection simulation kind lists configurations with incompatible
 overrides; open a configuration or use the explicit staged **Clear incompatible config overrides** action so
 Apply commits the kind change and the cleared fields together. **Duplicate seed** copies the effective inherited
 seed text into the collection as an explicit seed; it never generates a random seed. Selection optimizers use a
 stable-site picker and site-filtered particle picker and show removed start options/dual-DOF from the preview; an
 MMC collection explains that MMC ignores selection optimizers, disables Add, and keeps loaded rows visible and
-removable.
+removable. The collection form lists incompatible configurations by offending field with an **Open config** link
+and an explicit **Clear incompatible config overrides** action; a configuration form with kind-mismatched loaded
+overrides blocks Apply until **Clear incompatible fields** is used.
 
 The **Job expansion preview** uses the shared Packages expansion/preview path. **Compile model** validates and
 compiles a model-only snapshot (unrelated parameterization/job/build template errors do not block this preview;
@@ -236,9 +241,20 @@ seeds), optimizer effects, requested/applied doping counts, charge/neutrality, w
 and an advisory package-size estimate of variable job/lattice data (not a build contract; measured exactly after a
 build). Structural/compiled diagnostics are displayed inline/node and in the preview; structural diagnostics also
 appear in the shared Problems channel. A model edit clears the compiled handle and marks the preview stale; saving
-does not; template edits recompute without recompiling. **Build this template** is visible but disabled with the
-spec-26C explanation; build templates, the build panel, deploy/HPC helpers, and build history are not yet
-implemented.
+does not; template edits recompute without recompiling through the ~250 ms debounced scheduler (explicit compile
+preview is immediate). **Build this template** is visible but disabled with the spec-26C explanation in 26B; when a
+26C build-template shortcut implementation is registered, the action is enabled after a successful preview and
+passes the selected template id to that shortcut, so build templates, the build panel, deploy/HPC helpers, and
+build history remain deferred to 26C.
+
+Navigation and Problems activation moves focus to the mapped template, collection, or configuration field (or the
+first actionable detail field for tree/row Enter). Plain Enter in the multiline Instruction inserts a newline and
+does not submit; Ctrl+Enter applies the active form. The template-root collection summary rows select collections,
+preview diagnostics navigate to their owning paths on activation, and the toolbar shows total jobs, job range,
+short seed fingerprint, and pending-apply state. Configuration dopings show requested/applied counts, charge
+contribution, and neutrality contribution; the configuration preview has Compile/Cancel controls and positions/
+memory from the shared statistics result. The tree is one tab stop with non-tab-stop expansion buttons and
+row-level accessible hierarchy names.
 
 ### Loaded-invalid recovery
 
@@ -248,6 +264,8 @@ commit); you can repair existing nodes, add a missing collection or configuratio
 collections/configurations, and remove invalid nodes/templates. **Apply recovery** commits every staged template
 repair and removal in one final-candidate edit through `RecoverJobTemplates`/`RemoveJobTemplates`; it succeeds only
 when no project error remains, otherwise Core diagnostics are shown by code and owning domain and nothing changes.
+Untouched null template entries are preserved by `RecoverJobTemplates`; a null-element error is reported and
+rejects the candidate rather than being silently removed.
 **Stage removal of all invalid unreferenced templates** stages batch removal of invalid templates not referenced by
 a build template (naming any excluded referenced template); delete of a build-template-referenced invalid template
 remains blocked, but it can be repaired across its nodes. Adding or duplicating a whole new template is disabled in

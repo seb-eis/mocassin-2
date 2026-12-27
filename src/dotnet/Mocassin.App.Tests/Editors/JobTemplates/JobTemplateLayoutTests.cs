@@ -43,6 +43,84 @@ public sealed class JobTemplateLayoutTests
                 }
             });
 
+
+
+    [Fact]
+    public Task TemplateCollectionRowsAndPreviewDiagnosticsAreInteractive() =>
+        HeadlessSession.DispatchAsync(
+            async () =>
+            {
+                var entry = await JobTemplateTestSupport.LoadJobSampleAsync();
+                using var editor = JobTemplateTestSupport.Editor(entry);
+                var template = entry.Project.JobTemplates[0];
+                Assert.True(editor.SelectNode(JobTemplateNodeRef.Template(template.Id)));
+                await editor.CompileAsync();
+                await editor.RefreshPreviewNowAsync();
+                var document = new JobTemplateEditorDocumentViewModel(ModelEditorDomains.JobTemplatesEditor, editor);
+                var view = new JobTemplateEditorDocumentView { DataContext = document };
+                var window = new Window { Width = 1200, Height = 900, Content = view };
+                window.Show();
+                HeadlessSession.Pump(window);
+                try
+                {
+                    var collectionButton = view.GetVisualDescendants().OfType<Button>()
+                        .Single(button => AutomationProperties.GetName(button) == "Open collection T973");
+                    collectionButton.Command!.Execute(collectionButton.CommandParameter);
+                    HeadlessSession.Pump(window);
+                    Assert.Equal(JobTemplateNodeRef.Collection(template.Collections!.Value[1].Id), editor.SelectedNode);
+
+                    Assert.True(editor.SelectNode(JobTemplateNodeRef.Template(template.Id)));
+                    HeadlessSession.Pump(window);
+                    Mocassin.Core.Diagnostics.ModelPath? navigated = null;
+                    editor.NavigationRequested += (_, path) => navigated = path;
+                    var diagnosticButton = view.GetVisualDescendants().OfType<Button>()
+                        .First(button => AutomationProperties.GetName(button) == "Navigate to preview diagnostic owner" && button.IsEnabled);
+                    diagnosticButton.Command!.Execute(diagnosticButton.CommandParameter);
+                    Assert.NotNull(navigated);
+                }
+                finally
+                {
+                    window.Close();
+                }
+            });
+    [Fact]
+    public Task ConfigAndTemplateFormsExposeBottomApplyRevertAndCompileCancelControls() =>
+        HeadlessSession.DispatchAsync(
+            async () =>
+            {
+                var entry = await JobTemplateTestSupport.LoadJobSampleAsync();
+                using var editor = JobTemplateTestSupport.Editor(entry);
+                var template = entry.Project.JobTemplates[0];
+                var config = template.Collections!.Value[0].Configs!.Value[0];
+                editor.SelectNode(JobTemplateNodeRef.Config(config.Id));
+                var document = new JobTemplateEditorDocumentViewModel(ModelEditorDomains.JobTemplatesEditor, editor);
+                var view = new JobTemplateEditorDocumentView { DataContext = document };
+                var window = new Window { Width = 1100, Height = 900, Content = view };
+                window.Show();
+                HeadlessSession.Pump(window);
+                try
+                {
+                    var names = view.GetVisualDescendants().OfType<Button>()
+                        .Select(static button => AutomationProperties.GetName(button))
+                        .ToArray();
+                    Assert.Contains("Apply job configuration changes bottom", names);
+                    Assert.Contains("Revert job configuration changes bottom", names);
+                    Assert.Contains("Compile configuration preview", names);
+                    Assert.Contains("Cancel configuration preview", names);
+
+                    Assert.True(editor.SelectNode(JobTemplateNodeRef.Template(template.Id)));
+                    HeadlessSession.Pump(window);
+                    names = view.GetVisualDescendants().OfType<Button>()
+                        .Select(static button => AutomationProperties.GetName(button))
+                        .ToArray();
+                    Assert.Contains("Apply job template name bottom", names);
+                    Assert.Contains("Revert job template name bottom", names);
+                }
+                finally
+                {
+                    window.Close();
+                }
+            });
     [Fact]
     public Task FormGridsWrapAtNarrowWidthsAndTablesKeepScrollGutters() =>
         HeadlessSession.DispatchAsync(

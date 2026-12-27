@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.Input;
 using Mocassin.App.ViewModels.Editing;
@@ -23,6 +24,13 @@ internal sealed class JobTemplateTemplateDetailViewModel : ModelDetailViewModel
     {
         this.editor = editor ?? throw new ArgumentNullException(nameof(editor));
         ApplyActionCommand = new RelayCommand(ApplyAction, () => CanApply && CanEditForm);
+        SelectCollectionCommand = new RelayCommand<JobCollectionId>(id =>
+        {
+            if (id != default)
+            {
+                editor.SelectNode(JobTemplateNodeRef.Collection(id));
+            }
+        });
         RevertActionCommand = new RelayCommand(() => { Revert(); }, () => CanRevert && CanEditForm);
         ReloadFromCurrent();
     }
@@ -93,8 +101,10 @@ internal sealed class JobTemplateTemplateDetailViewModel : ModelDetailViewModel
         }
     }
 
+    public ObservableCollection<JobTemplateCollectionSummaryRow> CollectionRows { get; } = [];
     public IRelayCommand ApplyActionCommand { get; }
     public IRelayCommand RevertActionCommand { get; }
+    public IRelayCommand<JobCollectionId> SelectCollectionCommand { get; }
 
     public override bool IsNewDetail => false;
     public override bool CanApply => base.CanApply && CanEditForm;
@@ -112,6 +122,23 @@ internal sealed class JobTemplateTemplateDetailViewModel : ModelDetailViewModel
         OnPropertyChanged(nameof(CountsText));
         OnPropertyChanged(nameof(UsageText));
         OnPropertyChanged(nameof(CollectionSummaryText));
+        CollectionRows.Clear();
+        if (template is not null)
+        {
+            foreach (var collection in JobTemplateEditBuilder.Collections(template).Where(static c => c is not null))
+            {
+                var simulation = editor.FindSimulation(collection.SimulationId);
+                var count = JobTemplateEditBuilder.Configs(collection).Length;
+                var kind = simulation?.Kind == Core.Model.Simulations.SimulationKind.Kmc
+                    ? "KMC"
+                    : simulation?.Kind == Core.Model.Simulations.SimulationKind.Mmc ? "MMC" : "unknown";
+                CollectionRows.Add(new JobTemplateCollectionSummaryRow(
+                    collection.Id,
+                    collection.Name,
+                    $"{collection.Name}: {kind} {simulation?.Name ?? "unknown"}, {count} config(s)"));
+            }
+        }
+
         OnPropertyChanged(nameof(IsRecoveryMode));
         OnPropertyChanged(nameof(CanEditForm));
     }

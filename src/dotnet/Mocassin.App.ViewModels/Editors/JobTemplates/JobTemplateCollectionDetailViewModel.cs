@@ -43,6 +43,7 @@ internal sealed class JobTemplateCollectionDetailViewModel : ModelDetailViewMode
         this.editor = editor ?? throw new ArgumentNullException(nameof(editor));
         this.collectionId = collectionId;
         Settings = new JobTemplateSettingsFormViewModel();
+        Settings.Changed += OnSettingsChanged;
         AddOptimizerCommand = new RelayCommand(
             AddOptimizer,
             () => CanEditForm && SelectedSimulation?.Kind != SimulationKind.Mmc &&
@@ -65,6 +66,8 @@ internal sealed class JobTemplateCollectionDetailViewModel : ModelDetailViewMode
     public ObservableCollection<JobTemplateSiteOption> SiteOptions { get; } = [];
     public ObservableCollection<JobTemplateParticleOption> ParticleOptions { get; } = [];
     public ObservableCollection<string> IncompatibleConfigs { get; } = [];
+    public ObservableCollection<JobTemplateIncompatibleConfigRow> IncompatibleConfigRows { get; } = [];
+    public IRelayCommand<JobConfigId> OpenConfigCommand => editor.OpenConfigFromCollectionCommand;
     public IRelayCommand AddOptimizerCommand { get; }
     public IRelayCommand RemoveOptimizerCommand { get; }
     public IRelayCommand ClearIncompatibleFieldsCommand { get; }
@@ -202,6 +205,8 @@ internal sealed class JobTemplateCollectionDetailViewModel : ModelDetailViewMode
             }
 
             selectedSimulation = SimulationOptions.FirstOrDefault(option => option.Id == collection.SimulationId);
+            Settings.CanEdit = CanEditForm;
+            Settings.ClearExtensionsCommand.NotifyCanExecuteChanged();
             SiteOptions.Clear();
             if (!editor.ProjectSnapshot.Structure.Sites.IsDefault)
             {
@@ -518,6 +523,20 @@ internal sealed class JobTemplateCollectionDetailViewModel : ModelDetailViewMode
         RngSeed = seedText ?? string.Empty;
     }
 
+    private void OnSettingsChanged(object? sender, EventArgs e)
+    {
+        if (loading)
+        {
+            return;
+        }
+
+        MarkChanged();
+        OnPropertyChanged(nameof(CanApply));
+        ApplyActionCommand.NotifyCanExecuteChanged();
+        ClearIncompatibleFieldsCommand.NotifyCanExecuteChanged();
+        Settings.ClearExtensionsCommand.NotifyCanExecuteChanged();
+    }
+
     private void RefreshForKind()
     {
         if (loading || SelectedSimulation is null)
@@ -544,6 +563,7 @@ internal sealed class JobTemplateCollectionDetailViewModel : ModelDetailViewMode
     private void RefreshIncompatibleConfigs()
     {
         IncompatibleConfigs.Clear();
+        IncompatibleConfigRows.Clear();
         if (SelectedSimulation is null)
         {
             return;
@@ -564,10 +584,11 @@ internal sealed class JobTemplateCollectionDetailViewModel : ModelDetailViewMode
                 continue;
             }
 
-            var cleared = JobTemplateSettingsFormViewModel.ClearKindIncompatible(config.Overrides, kind);
-            if (!Equals(cleared, config.Overrides))
+            var fields = JobTemplateSettingsFormViewModel.KindIncompatibleFieldNames(config.Overrides, kind);
+            if (fields.Count > 0)
             {
                 IncompatibleConfigs.Add(config.Name);
+                IncompatibleConfigRows.Add(new JobTemplateIncompatibleConfigRow(config.Id, config.Name, string.Join(", ", fields)));
             }
         }
 
@@ -641,5 +662,9 @@ internal sealed class JobTemplateCollectionDetailViewModel : ModelDetailViewMode
         OnPropertyChanged(nameof(DuplicateSeedHelp));
         OnPropertyChanged(nameof(IsMmcCollection));
         OnPropertyChanged(nameof(MmcOptimizerNote));
+        OnPropertyChanged(nameof(CanApply));
+        ApplyActionCommand.NotifyCanExecuteChanged();
+        ClearIncompatibleFieldsCommand.NotifyCanExecuteChanged();
+        Settings.ClearExtensionsCommand.NotifyCanExecuteChanged();
     }
 }

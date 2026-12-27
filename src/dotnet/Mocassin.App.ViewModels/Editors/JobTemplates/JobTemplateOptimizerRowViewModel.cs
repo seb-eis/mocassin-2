@@ -51,6 +51,16 @@ internal sealed record JobTemplateParticleOption(ParticleId Id, string Name)
     public override string ToString() => Label;
 }
 
+internal sealed record JobTemplateIncompatibleConfigRow(JobConfigId Id, string Name, string Fields)
+{
+    public string Label => $"{Name}: {Fields}";
+}
+
+internal sealed record JobTemplateCollectionSummaryRow(JobCollectionId Id, string Name, string Summary)
+{
+    public string Label => Summary;
+}
+
 internal sealed record JobTemplateDopingOption(DopingId Id, string Name)
 {
     public string Label => Name;

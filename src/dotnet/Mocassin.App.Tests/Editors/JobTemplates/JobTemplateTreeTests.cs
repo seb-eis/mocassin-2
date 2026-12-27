@@ -165,6 +165,22 @@ public sealed class JobTemplateTreeTests
         Assert.Equal("unique-config", entry.Project.JobTemplates[0].Collections!.Value[0].Configs!.Value[0].Name);
     }
 
+
+    [Fact]
+    public async Task TemplateRootCollectionSummaryRowsSelectTheirCollection()
+    {
+        var entry = await JobTemplateTestSupport.LoadJobSampleAsync();
+        using var editor = JobTemplateTestSupport.Editor(entry);
+        var template = entry.Project.JobTemplates[0];
+        Assert.True(editor.SelectNode(JobTemplateNodeRef.Template(template.Id)));
+        var detail = Assert.IsType<JobTemplateTemplateDetailViewModel>(editor.Detail);
+        Assert.Equal(2, detail.CollectionRows.Count);
+        var second = template.Collections!.Value[1];
+        detail.SelectCollectionCommand.Execute(second.Id);
+        Assert.Equal(JobTemplateNodeRef.Collection(second.Id), editor.SelectedNode);
+        Assert.Contains(editor.TreeNodes, node => node.Reference == JobTemplateNodeRef.Collection(second.Id) && node.IsExpanded);
+    }
+
     [Fact]
     public async Task DeleteLastConfigAndCollectionAreBlockedAndNameTheRule()
     {

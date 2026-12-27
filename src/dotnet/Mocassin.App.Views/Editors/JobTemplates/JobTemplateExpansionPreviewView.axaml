@@ -40,22 +40,50 @@
         </DataTemplate>
       </ListBox.ItemTemplate>
     </ListBox>
+    <TextBlock Text="Dual-DOF state" FontWeight="SemiBold" />
+    <ItemsControl ItemsSource="{Binding DualDofSummary}" automation:AutomationProperties.Name="Preview dual-DOF summary">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate>
+          <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
     <ListBox ItemsSource="{Binding OptimizerRows}" MaxHeight="140" Classes="scroll-gutter-right"
              automation:AutomationProperties.Name="Preview optimizer effects"
              automation:AutomationProperties.HelpText="Removed start options per optimizer.">
       <ListBox.ItemTemplate>
         <DataTemplate>
-          <TextBlock Text="{Binding CollectionName}" />
+          <StackPanel Spacing="1">
+            <TextBlock Text="{Binding CollectionName}" FontWeight="SemiBold" />
+            <TextBlock Text="{Binding SiteText, StringFormat='Site: {0}'}" />
+            <TextBlock Text="{Binding ParticleText, StringFormat='Particle: {0}'}" />
+            <TextBlock Text="{Binding TargetCount, StringFormat='Targets: {0}'}" />
+            <TextBlock Text="{Binding RemovedStarts, StringFormat='Removed starts: {0}'}" />
+            <TextBlock Text="{Binding DualDof}" Classes="caption" />
+          </StackPanel>
         </DataTemplate>
       </ListBox.ItemTemplate>
     </ListBox>
     <TextBlock Text="Diagnostics" FontWeight="SemiBold" />
-    <ListBox ItemsSource="{Binding DiagnosticRows}" MaxHeight="180" Classes="scroll-gutter-right"
+    <ListBox x:Name="PreviewDiagnosticsList"
+             ItemsSource="{Binding DiagnosticRows}" MaxHeight="180" Classes="scroll-gutter-right"
+             SelectionMode="Single"
+             DoubleTapped="OnDiagnosticActivated"
+             KeyDown="OnDiagnosticKeyDown"
              automation:AutomationProperties.Name="Preview diagnostics"
-             automation:AutomationProperties.HelpText="Validation, warning, and preview diagnostics with paths.">
+             automation:AutomationProperties.HelpText="Validation, warning, and preview diagnostics with paths; activate a row to navigate.">
       <ListBox.ItemTemplate>
         <DataTemplate>
-          <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+            <TextBlock Text="{Binding Text}" TextWrapping="Wrap" VerticalAlignment="Center" />
+            <Button Grid.Column="1"
+                    Content="Go"
+                    Command="{Binding DataContext.ActivateDiagnosticCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                    CommandParameter="{Binding}"
+                    IsEnabled="{Binding IsNavigable}"
+                    automation:AutomationProperties.Name="Navigate to preview diagnostic owner"
+                    automation:AutomationProperties.HelpText="Open and focus the diagnostic's owning node or field." />
+          </Grid>
         </DataTemplate>
       </ListBox.ItemTemplate>
     </ListBox>

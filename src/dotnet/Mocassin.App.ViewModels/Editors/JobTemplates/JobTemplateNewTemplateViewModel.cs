@@ -54,7 +54,7 @@ internal sealed class JobTemplateNewTemplateViewModel : ModelDetailViewModel
     public string LatticeC { get => latticeC; set { if (SetProperty(ref latticeC, value ?? string.Empty)) { HasUncommittedChanges = true; } } }
     public bool CanEditForm => editor.CanEditJobTemplates;
     public override bool IsNewDetail => true;
-    public override bool CanApply => base.CanApply && CanEditForm && SelectedSimulation is not null;
+    public override bool CanApply => base.CanApply && CanEditForm && SelectedSimulation is not null && HasUncommittedChanges;
     public IRelayCommand ApplyActionCommand { get; }
     public IRelayCommand RevertActionCommand { get; }
     public IRelayCommand? CreateCommand => ApplyActionCommand;
@@ -93,7 +93,16 @@ internal sealed class JobTemplateNewTemplateViewModel : ModelDetailViewModel
     protected override void RevertCore()
     {
         editName = JobTemplateEditBuilder.NextUniqueName(editor.ExistingTemplateNames(), "Job template");
+        selectedSimulation = SimulationOptions.FirstOrDefault();
+        latticeA = "10";
+        latticeB = "10";
+        latticeC = "10";
         OnPropertyChanged(nameof(EditNameText));
+        OnPropertyChanged(nameof(SelectedSimulation));
+        OnPropertyChanged(nameof(LatticeA));
+        OnPropertyChanged(nameof(LatticeB));
+        OnPropertyChanged(nameof(LatticeC));
+        editor.DiscardNewForm();
     }
 
     private bool TryLattice(out int a, out int b, out int c)
@@ -156,7 +165,7 @@ internal sealed class JobTemplateNewCollectionViewModel : ModelDetailViewModel
     public string LatticeC { get => latticeC; set { if (SetProperty(ref latticeC, value ?? string.Empty)) { HasUncommittedChanges = true; } } }
     public bool CanEditForm => editor.CanEditJobTemplates;
     public override bool IsNewDetail => true;
-    public override bool CanApply => base.CanApply && CanEditForm && SelectedSimulation is not null;
+    public override bool CanApply => base.CanApply && CanEditForm && SelectedSimulation is not null && HasUncommittedChanges;
     public IRelayCommand ApplyActionCommand { get; }
     public IRelayCommand RevertActionCommand { get; }
 
@@ -241,7 +250,18 @@ internal sealed class JobTemplateNewCollectionViewModel : ModelDetailViewModel
         editName = JobTemplateEditBuilder.NextUniqueName(
             JobTemplateEditBuilder.Collections(editor.FindCommittedTemplate(templateId) ?? new JobTemplate(templateId, "")).Select(c => c?.Name ?? ""),
             "Collection");
+        selectedSimulation = SimulationOptions.FirstOrDefault();
+        configName = "Default";
+        latticeA = "10";
+        latticeB = "10";
+        latticeC = "10";
         OnPropertyChanged(nameof(EditNameText));
+        OnPropertyChanged(nameof(SelectedSimulation));
+        OnPropertyChanged(nameof(ConfigName));
+        OnPropertyChanged(nameof(LatticeA));
+        OnPropertyChanged(nameof(LatticeB));
+        OnPropertyChanged(nameof(LatticeC));
+        editor.DiscardNewForm();
     }
 
     private bool TryLattice(out int a, out int b, out int c)

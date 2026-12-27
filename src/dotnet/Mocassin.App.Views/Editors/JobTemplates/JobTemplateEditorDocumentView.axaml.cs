@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: MIT
 
 using System.Globalization;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Data.Converters;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.VisualTree;
 using Mocassin.App.ViewModels.Documents;
+using Mocassin.App.ViewModels.Editors;
 using Mocassin.App.ViewModels.Editors.JobTemplates;
 
 namespace Mocassin.App.Views.Editors.JobTemplates;
@@ -23,6 +26,8 @@ internal sealed class BoolToChevronConverter : IValueConverter
 
 internal sealed partial class JobTemplateEditorDocumentView : UserControl
 {
+    private JobTemplateEditorViewModel? attachedEditor;
+
     public JobTemplateEditorDocumentView()
     {
         InitializeComponent();
@@ -32,11 +37,108 @@ internal sealed partial class JobTemplateEditorDocumentView : UserControl
     protected override void OnDataContextChanged(EventArgs e)
     {
         base.OnDataContextChanged(e);
+        AttachEditor();
         UpdateActionRow();
     }
 
     private JobTemplateEditorViewModel? Editor =>
         (DataContext as JobTemplateEditorDocumentViewModel)?.JobTemplates;
+
+    private void AttachEditor()
+    {
+        if (attachedEditor is not null)
+        {
+            attachedEditor.FocusRequested -= OnFocusRequested;
+            attachedEditor.PropertyChanged -= OnEditorPropertyChanged;
+            if (attachedEditor.Detail is not null)
+            {
+                attachedEditor.Detail.FocusRequested -= OnFocusRequested;
+            }
+        }
+
+        attachedEditor = Editor;
+        if (attachedEditor is not null)
+        {
+            attachedEditor.FocusRequested += OnFocusRequested;
+            attachedEditor.PropertyChanged += OnEditorPropertyChanged;
+            if (attachedEditor.Detail is not null)
+            {
+                attachedEditor.Detail.FocusRequested += OnFocusRequested;
+            }
+        }
+    }
+
+    private void OnEditorPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(ModelEditorViewModel.Detail) || attachedEditor is null)
+        {
+            return;
+        }
+
+        if (attachedEditor.Detail is not null)
+        {
+            attachedEditor.Detail.FocusRequested -= OnFocusRequested;
+            attachedEditor.Detail.FocusRequested += OnFocusRequested;
+        }
+
+        Avalonia.Threading.Dispatcher.UIThread.Post(() => FocusTarget(attachedEditor.FocusTarget));
+    }
+
+    private void OnFocusRequested(object? sender, string property) => FocusTarget(property);
+
+    private void FocusTarget(string property)
+    {
+        if (string.IsNullOrWhiteSpace(property))
+        {
+            return;
+        }
+
+        _ = TryFocusNow(property);
+        Avalonia.Threading.Dispatcher.UIThread.Post(() => _ = TryFocusNow(property));
+    }
+
+    private bool TryFocusNow(string property)
+    {
+        if (property is "template" or "templateList")
+        {
+            JobTemplateTree.Focus();
+            return JobTemplateTree.IsFocused;
+        }
+
+        var root = DetailCard;
+        if (string.Equals(property, "general", StringComparison.Ordinal))
+        {
+            var first = root.GetVisualDescendants().OfType<Control>()
+                .FirstOrDefault(control => control.Focusable && control.IsEffectivelyEnabled && control.IsEffectivelyVisible
+                    && control is TextBox or ComboBox or CheckBox or Button or ListBox);
+            if (first is not null)
+            {
+                first.Focus();
+                return first.IsFocused;
+            }
+        }
+
+        var automationName = property switch
+        {
+            "simulation" => new[] { "Job collection simulation", "New job collection simulation", "New job template simulation" },
+            "dopings" => new[] { "Configuration dopings" },
+            "selectionOptimizers" => new[] { "Selection optimizers" },
+            "baseSettings" or "overrides" => new[] { "Template temperature override" },
+            _ => Array.Empty<string>(),
+        };
+        var target = root.GetVisualDescendants().OfType<Control>()
+            .FirstOrDefault(control => control.Focusable
+                && (string.Equals(control.Name, property, StringComparison.Ordinal)
+                    || string.Equals(control.Tag as string, property, StringComparison.Ordinal)
+                    || automationName.Any(name => string.Equals(AutomationProperties.GetName(control), name, StringComparison.Ordinal))));
+        if (target is null)
+        {
+            return false;
+        }
+
+        target.Focus();
+        return target.IsFocused;
+    }
 
     private void UpdateActionRow()
     {
@@ -74,11 +176,21 @@ internal sealed partial class JobTemplateEditorDocumentView : UserControl
             return;
         }
 
+        var isTextBox = focused is TextBox || source is TextBox;
         switch (e.Key)
         {
-            case Key.Enter:
+            case Key.Enter when e.KeyModifiers.HasFlag(KeyModifiers.Control):
+                if (isTextBox && editor.TryApplyActiveDetail())
+                {
+                    e.Handled = true;
+                }
+
+                break;
+            case Key.Enter when !isTextBox:
                 editor.FocusSelectedDetail();
                 e.Handled = true;
+                break;
+            case Key.Enter:
                 break;
             case Key.Left when editor.SelectedTreeRow is { } left:
                 editor.CollapseNode(left.Reference);

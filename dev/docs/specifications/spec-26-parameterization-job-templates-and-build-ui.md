@@ -307,3 +307,29 @@ The 26B contract fixes these implementation details:
 - **MMC optimizers:** a collection bound to an MMC simulation shows "MMC ignores selection optimizers; loaded rows
   remain visible and removable." and disables optimizer Add; loaded rows remain removable. The editor uses
   `NestedEditorScope` around the optimizer and doping lists.
+- **Extension repair:** both collection base settings and configuration overrides show a read-only extension
+  summary (including explicit empty lists, null entries, and invalid entries) with inline `JOB018` diagnostics and
+  a staged **Clear extensions** action that nulls that layer's extensions; invalid extension layers cannot be
+  applied/committed and the repair commits with one undo when the final candidate validates.
+- **26C shortcut seam:** `JobTemplateExpansionPreviewViewModel.BuildTemplateAsync` invokes
+  `IBuildTemplateShortcut.RequestAsync(selectedTemplateId)` after a successful preview when the registered shortcut
+  is available; the 26B `UnavailableBuildTemplateShortcut` remains visible-disabled with the 26C explanation and
+  makes no mutation. A registered 26C implementation therefore receives the selected template id without editing
+  the 26B editor.
+- **Recovery null preservation:** `ProjectEditor.RecoverJobTemplates` preserves untouched null template elements
+  and other untouched entries in order; a null-element `PROJ002` error is not silently removed and still rejects
+  the recovery candidate unless an explicit supported operation addressed it.
+- **Focus, keyboard, and debounce:** job-template document/detail views subscribe to `FocusRequested` and deliver
+  focus to the mapped named/tagged control or first actionable detail field; tree/row Enter focuses the detail,
+  plain Enter in the multiline Instruction inserts a newline without submitting, and `Ctrl+Enter` applies the
+  active form. Committed-template previews are debounced through `PreviewScheduler` (~250 ms) with key/version and
+  cancellation checks; explicit compile previews remain immediate. Recovery mode blocks config preview; `SetStale`
+  clears preview values, diagnostics, and failure flags.
+- **Completed UI details:** expansion preview rows show optimizer site/particle/target/removed-start/dual-DOF state
+  and doping names/priorities, diagnostics navigate to their owning paths, template-root collection summaries select
+  collections, the toolbar shows total jobs/range/short fingerprint/pending-apply, empty/no-selection states are
+  bound, incompatible-config rows show offending fields with an Open config action, config dopings show charge/
+  neutrality contribution, config preview has Compile/Cancel, positions/memory come from the shared statistics
+  result, template/collection/config forms place Apply/Revert top and bottom, config-settings mismatch blocks Apply until explicit clear, new
+  forms close on Revert, recovery disables New template/Duplicate command states, and the tree is one tab stop with
+  non-tab-stop toggle buttons and row-level accessible names/help.

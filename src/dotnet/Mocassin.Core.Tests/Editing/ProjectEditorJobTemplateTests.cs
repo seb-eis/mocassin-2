@@ -313,18 +313,46 @@ public sealed class ProjectEditorJobTemplateTests
     public void RecoverJobTemplatesRejectsResidualUnrelatedErrorAndLeavesProjectUndoUntouched()
     {
         var editor = new ProjectEditor();
-        var project = SimulationTestModels.CreateProject(SimulationTestModels.CreateKinetic());
-        var invalid = new JobTemplate(JobTemplateId.New(), "Still invalid") { Collections = [] };
+        var baseProject = SimulationTestModels.CreateProject(SimulationTestModels.CreateKinetic());
         var valid = CreateValidTemplate("Valid", "collection");
-        var loaded = project with { JobTemplates = [invalid, valid] };
-        var updated = valid with { Name = "Changed but invalid template remains" };
+        var loaded = baseProject with
+        {
+            JobTemplates = [valid],
+            Metadata = baseProject.Metadata with { Name = string.Empty },
+        };
+        var updated = valid with { Name = "Changed" };
 
         var rejected = editor.RecoverJobTemplates(loaded, [updated], []);
+
         Assert.False(rejected.IsSuccess);
-        Assert.Contains(rejected.Diagnostics, diagnostic => diagnostic.Code == "JOB001");
+        Assert.Contains(rejected.Diagnostics, diagnostic =>
+            diagnostic.Code == "PROJ020" &&
+            diagnostic.Path is not null && diagnostic.Path.Domain == "project");
         Assert.Same(loaded, rejected.Project);
-        var remaining = loaded with { Model = loaded.Model };
-        _ = remaining;
+        Assert.Equal("Valid", Assert.Single(loaded.JobTemplates).Name);
+    }
+
+    [Fact]
+    public void RecoverJobTemplatesPreservesNullEntriesAndDoesNotBypassProjectValidation()
+    {
+        var editor = new ProjectEditor();
+        var project = SimulationTestModels.CreateProject(SimulationTestModels.CreateKinetic());
+        var valid = CreateValidTemplate("Valid", "collection");
+        var loaded = project with { JobTemplates = [valid, null!] };
+        var updated = valid with { Name = "Renamed" };
+
+        var updatedResult = editor.RecoverJobTemplates(loaded, [updated], []);
+        Assert.False(updatedResult.IsSuccess);
+        Assert.Contains(updatedResult.Diagnostics, diagnostic =>
+            diagnostic.Code == "PROJ002" &&
+            diagnostic.Path is not null && diagnostic.Path.Domain == "jobTemplate" && diagnostic.Path.ObjectId == Guid.Empty);
+        Assert.Same(loaded, updatedResult.Project);
+        Assert.Equal(2, updatedResult.Project.JobTemplates.Length);
+
+        var removeResult = editor.RecoverJobTemplates(loaded, default, [valid.Id]);
+        Assert.False(removeResult.IsSuccess);
+        Assert.Contains(removeResult.Diagnostics, static diagnostic => diagnostic.Code == "PROJ002");
+        Assert.Same(loaded, removeResult.Project);
     }
 
     [Fact]

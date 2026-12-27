@@ -3,6 +3,7 @@
 using System.Collections.Immutable;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using Mocassin.App.ViewModels.Editors.Expressions;
 using Mocassin.Core.Diagnostics;
 using Mocassin.Core.Geometry;
@@ -17,7 +18,9 @@ namespace Mocassin.App.ViewModels.Editors.JobTemplates;
 /// </summary>
 internal sealed class JobTemplateSettingsFormViewModel : ObservableObject
 {
-    private List<JobExtension>? preservedExtensions;
+    private ImmutableArray<JobExtension>? preservedExtensions;
+    private bool clearExtensionsStaged;
+    private string extensionsDiagnosticsText = string.Empty;
     private JobSettings? loadedLayer;
     private SimulationKind? kind;
     private JobSettings? inherited;
@@ -47,6 +50,13 @@ internal sealed class JobTemplateSettingsFormViewModel : ObservableObject
     private bool hasIncompatibleFields;
     private string incompatibleFieldsSummary = string.Empty;
     private string parseError = string.Empty;
+
+    public JobTemplateSettingsFormViewModel()
+    {
+        ClearExtensionsCommand = new RelayCommand(ClearExtensions, () => CanEdit && HasExtensions);
+    }
+
+    public event EventHandler? Changed;
 
     public string ModeLabel { get; set; } = "settings";
 
@@ -84,9 +94,55 @@ internal sealed class JobTemplateSettingsFormViewModel : ObservableObject
         private set => SetProperty(ref incompatibleFieldsSummary, value);
     }
 
-    public string ExtensionsSummary => preservedExtensions is null
-        ? "Inherit"
-        : preservedExtensions.Count == 0 ? "Overridden (empty)" : $"{preservedExtensions.Count} configured";
+    public bool CanEdit { get; set; } = true;
+
+    public bool HasExtensions => preservedExtensions is { Length: > 0 } && !clearExtensionsStaged;
+
+    public bool HasClearExtensionsRepair => preservedExtensions is { Length: > 0 } && !clearExtensionsStaged;
+
+    public string ExtensionsSummary
+    {
+        get
+        {
+            if (clearExtensionsStaged)
+            {
+                return "Clear extensions staged (inherit)";
+            }
+
+            if (preservedExtensions is not { } extensions)
+            {
+                return "Inherit";
+            }
+
+            if (extensions.Length == 0)
+            {
+                return "Overridden (empty)";
+            }
+
+            var nullCount = extensions.Count(static extension => extension is null);
+            return nullCount == 0
+                ? $"{extensions.Length} configured"
+                : $"{extensions.Length} configured ({nullCount} null/invalid)";
+        }
+    }
+
+    public string ExtensionsDiagnosticsText
+    {
+        get => extensionsDiagnosticsText;
+        private set
+        {
+            if (SetProperty(ref extensionsDiagnosticsText, value))
+            {
+                OnPropertyChanged(nameof(HasExtensionsDiagnostics));
+            }
+        }
+    }
+
+    public bool HasExtensionsDiagnostics => !string.IsNullOrWhiteSpace(ExtensionsDiagnosticsText);
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822:Mark members as static", Justification = "Bound view-model help property.")]
+    public string ClearExtensionsHelpText =>
+        "Stage clearing this settings layer's extensions; Apply commits the inherited (null) extension layer.";
+    public IRelayCommand ClearExtensionsCommand { get; }
 
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822:Mark members as static", Justification = "Bound view-model help property.")]
     public string InstructionHelpText =>
@@ -166,8 +222,10 @@ internal sealed class JobTemplateSettingsFormViewModel : ObservableObject
         breakSampleIntervalText = Optional(value.BreakSampleIntervalMcsp);
         resultSampleText = Optional(value.ResultSampleMcsp);
         preservedExtensions = value.Extensions is { } loadedExtensions
-            ? (loadedExtensions.IsDefault ? [] : [.. loadedExtensions.Where(static extension => extension is not null)])
+            ? (loadedExtensions.IsDefault ? ImmutableArray<JobExtension>.Empty : loadedExtensions)
             : null;
+        clearExtensionsStaged = false;
+        RefreshExtensionDiagnostics();
 
         RefreshInheritedHints();
         RefreshIncompatibleFields();
@@ -254,9 +312,9 @@ internal sealed class JobTemplateSettingsFormViewModel : ObservableObject
                 resultSample = ParseOptionalLong(ResultSampleText, "Result sample", ref hasAny);
             }
 
-            ImmutableArray<JobExtension>? extensions = preservedExtensions is null
-                ? null
-                : [.. preservedExtensions];
+            ImmutableArray<JobExtension>? extensions = preservedExtensions is { } preserved
+                ? [.. preserved]
+                : null;
 
             if (extensions is not null)
             {
@@ -330,6 +388,43 @@ internal sealed class JobTemplateSettingsFormViewModel : ObservableObject
         }
     }
 
+    public void ClearExtensions()
+    {
+        if (!CanEdit || preservedExtensions is null)
+        {
+            return;
+        }
+
+        preservedExtensions = null;
+        clearExtensionsStaged = true;
+        RefreshExtensionDiagnostics();
+        OnPropertyChanged(nameof(ExtensionsSummary));
+        OnPropertyChanged(nameof(HasExtensions));
+        OnPropertyChanged(nameof(HasClearExtensionsRepair));
+        ClearExtensionsCommand.NotifyCanExecuteChanged();
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void RefreshExtensionDiagnostics()
+    {
+        if (preservedExtensions is not { } extensions)
+        {
+            ExtensionsDiagnosticsText = string.Empty;
+            return;
+        }
+
+        var diagnostics = JobSettingsValidator.Validate(
+            new JobSettings { Extensions = extensions },
+            null,
+            new ModelPath("jobTemplate", Guid.Empty, ModeLabel),
+            validateKindApplicability: false);
+        ExtensionsDiagnosticsText = string.Join(
+            " ",
+            diagnostics
+                .Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
+                .Select(static diagnostic => $"{diagnostic.Code}: {diagnostic.Message}"));
+    }
+
     public void ClearIncompatibleFields()
     {
         if (loadedLayer is not null)
@@ -337,6 +432,33 @@ internal sealed class JobTemplateSettingsFormViewModel : ObservableObject
             loadedLayer = ClearKindIncompatible(loadedLayer, kind ?? SimulationKind.Kmc);
             Load(loadedLayer, kind, inherited, ModeLabel);
         }
+    }
+
+    public static IReadOnlyList<string> KindIncompatibleFieldNames(JobSettings? settings, SimulationKind kind)
+    {
+        if (settings is null)
+        {
+            return [];
+        }
+
+        var invalid = new List<string>();
+        if (kind == SimulationKind.Kmc)
+        {
+            if (settings.BreakTolerance is not null) { invalid.Add("breakTolerance"); }
+            if (settings.BreakSampleLengthMcsp is not null) { invalid.Add("breakSampleLengthMcsp"); }
+            if (settings.BreakSampleIntervalMcsp is not null) { invalid.Add("breakSampleIntervalMcsp"); }
+            if (settings.ResultSampleMcsp is not null) { invalid.Add("resultSampleMcsp"); }
+        }
+        else
+        {
+            if (settings.PreRunMcsp is not null) { invalid.Add("preRunMcsp"); }
+            if (settings.ElectricFieldModulusVm is not null) { invalid.Add("electricFieldModulusVm"); }
+            if (settings.ElectricFieldDirection is not null) { invalid.Add("electricFieldDirection"); }
+            if (settings.NormalizationEnergyEv is not null) { invalid.Add("normalizationEnergyEv"); }
+            if (settings.MaxAttemptFrequencyHz is not null) { invalid.Add("maxAttemptFrequencyHz"); }
+        }
+
+        return invalid;
     }
 
     public static JobSettings? ClearKindIncompatible(JobSettings? settings, SimulationKind kind)
@@ -404,25 +526,9 @@ internal sealed class JobTemplateSettingsFormViewModel : ObservableObject
 
     private void RefreshIncompatibleFields()
     {
-        var invalid = new List<string>();
-        if (loadedLayer is not null)
-        {
-            if (kind == SimulationKind.Kmc)
-            {
-                if (loadedLayer.BreakTolerance is not null) { invalid.Add("breakTolerance"); }
-                if (loadedLayer.BreakSampleLengthMcsp is not null) { invalid.Add("breakSampleLengthMcsp"); }
-                if (loadedLayer.BreakSampleIntervalMcsp is not null) { invalid.Add("breakSampleIntervalMcsp"); }
-                if (loadedLayer.ResultSampleMcsp is not null) { invalid.Add("resultSampleMcsp"); }
-            }
-            else
-            {
-                if (loadedLayer.PreRunMcsp is not null) { invalid.Add("preRunMcsp"); }
-                if (loadedLayer.ElectricFieldModulusVm is not null) { invalid.Add("electricFieldModulusVm"); }
-                if (loadedLayer.ElectricFieldDirection is not null) { invalid.Add("electricFieldDirection"); }
-                if (loadedLayer.NormalizationEnergyEv is not null) { invalid.Add("normalizationEnergyEv"); }
-                if (loadedLayer.MaxAttemptFrequencyHz is not null) { invalid.Add("maxAttemptFrequencyHz"); }
-            }
-        }
+        var invalid = kind is { } simulationKind
+            ? KindIncompatibleFieldNames(loadedLayer, simulationKind)
+            : [];
         HasIncompatibleFields = invalid.Count > 0;
         IncompatibleFieldsSummary = invalid.Count == 0
             ? string.Empty
@@ -545,6 +651,7 @@ internal sealed class JobTemplateSettingsFormViewModel : ObservableObject
         if (SetProperty(ref field, value, name))
         {
             OnPropertyChanged(nameof(SelectedDirectionPreset));
+            Changed?.Invoke(this, EventArgs.Empty);
         }
     }
 

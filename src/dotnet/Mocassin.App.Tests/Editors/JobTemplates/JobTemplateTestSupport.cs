@@ -35,7 +35,8 @@ internal static class JobTemplateTestSupport
         ProjectWorkspaceEntry entry,
         IJobTemplatePreviewSource? source = null,
         IBuildTemplateShortcut? shortcut = null,
-        Action? openProblems = null)
+        Action? openProblems = null,
+        ManualTimeProvider? clock = null)
     {
         var editor = new JobTemplateEditorViewModel(
             entry.Session,
@@ -43,7 +44,7 @@ internal static class JobTemplateTestSupport
             source ?? RealSource(),
             new ProjectModelHasher(),
             new InlineUiDispatcher(),
-            new ManualTimeProvider(new DateTimeOffset(2026, 12, 1, 10, 0, 0, TimeSpan.Zero)),
+            clock ?? new ManualTimeProvider(new DateTimeOffset(2026, 12, 1, 10, 0, 0, TimeSpan.Zero)),
             shortcut ?? new UnavailableBuildTemplateShortcut(),
             openProblems);
         return editor;
@@ -53,7 +54,8 @@ internal static class JobTemplateTestSupport
         ProjectSession session,
         IJobTemplatePreviewSource? source = null,
         IBuildTemplateShortcut? shortcut = null,
-        Action? openProblems = null)
+        Action? openProblems = null,
+        ManualTimeProvider? clock = null)
     {
         return new JobTemplateEditorViewModel(
             session,
@@ -61,7 +63,7 @@ internal static class JobTemplateTestSupport
             source ?? RealSource(),
             new ProjectModelHasher(),
             new InlineUiDispatcher(),
-            new ManualTimeProvider(new DateTimeOffset(2026, 12, 1, 10, 0, 0, TimeSpan.Zero)),
+            clock ?? new ManualTimeProvider(new DateTimeOffset(2026, 12, 1, 10, 0, 0, TimeSpan.Zero)),
             shortcut ?? new UnavailableBuildTemplateShortcut(),
             openProblems);
     }
@@ -99,6 +101,7 @@ internal sealed class ScriptedJobTemplatePreviewSource : IJobTemplatePreviewSour
         CancellationToken cancellationToken,
         out ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic> diagnostics)
     {
+        PreviewCallCount++;
         if (PreviewFactory is null)
         {
             return inner.TryCreatePreview(project, compilation, template, cancellationToken, out diagnostics);
@@ -115,11 +118,18 @@ internal sealed class ScriptedJobTemplatePreviewSource : IJobTemplatePreviewSour
         JobConfigId configId,
         LatticeRequest request,
         ImmutableArray<DopingValue> dopings,
-        out ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic> diagnostics) =>
-        inner.TryCreateConfigPreview(project, compilation, configId, request, dopings, out diagnostics);
+        out ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic> diagnostics)
+    {
+        ConfigPreviewCallCount++;
+        return inner.TryCreateConfigPreview(project, compilation, configId, request, dopings, out diagnostics);
+    }
 
     public int ResolvePositionCount(LatticePreviewCompilation compilation) =>
         inner.ResolvePositionCount(compilation);
+
+    public int PreviewCallCount { get; private set; }
+
+    public int ConfigPreviewCallCount { get; private set; }
 
     public ModelStatistics? TryCreateStatistics(
         Mocassin.Core.Project.Project project,

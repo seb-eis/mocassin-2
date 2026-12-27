@@ -201,6 +201,7 @@ public sealed partial class ProjectEditor
             {
                 if (template is null)
                 {
+                    builder.Add(template!);
                     continue;
                 }
 

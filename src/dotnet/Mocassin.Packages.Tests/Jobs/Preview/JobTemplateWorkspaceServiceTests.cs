@@ -343,7 +343,20 @@ public sealed class JobTemplateWorkspaceServiceTests
             second.Select(static d => (d.Code, d.Path, d.Message)).ToArray());
         var firstConfig = template.Collections!.Value[0].Configs!.Value[0];
         var secondConfig = template.Collections!.Value[0].Configs!.Value[1];
-        var doping = firstConfig.Dopings!.Value[0];
+        var primary = project.Find(DopingId.Create(Guid.Parse("018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d9c07")))!;
+        var uncompensated = new Mocassin.Core.Model.Lattice.Doping(
+            DopingId.New(),
+            "Uncompensated",
+            0,
+            primary.PrimaryExchangeId,
+            null,
+            ChargeCompensation: false);
+        var modified = project with
+        {
+            Model = project.Model with { Dopings = [uncompensated] },
+        };
+        var modifiedCompilation = service.Compile(modified);
+        Assert.True(modifiedCompilation.IsSuccess);
         var sameDoping = template with
         {
             Collections =
@@ -352,16 +365,26 @@ public sealed class JobTemplateWorkspaceServiceTests
                 {
                     Configs =
                     [
-                        firstConfig with { Dopings = [doping with { Fraction = 0.3 }] },
-                        secondConfig with { Dopings = [doping with { Fraction = 0.31 }] },
+                        firstConfig with { Dopings = [new DopingValue(uncompensated.Id, 0.3)] },
+                        secondConfig with { Dopings = [new DopingValue(uncompensated.Id, 0.31)] },
                     ],
                 },
             ],
         };
-        _ = service.TryCreatePreview(project, compilation, sameDoping, CancellationToken.None, out var multi);
-        var paths = multi.Where(d => d.Path is not null && d.Path.Domain == "jobConfig").Select(static d => d.Path!.ObjectId).Distinct().ToArray();
-        Assert.Contains(firstConfig.Id.Value, paths);
-        Assert.Contains(secondConfig.Id.Value, paths);
+        var multiPreview = service.TryCreatePreview(modified, modifiedCompilation, sameDoping, CancellationToken.None, out var multi);
+        Assert.NotNull(multiPreview);
+        var firstConfigDiagnostics = multi.Where(d =>
+            d.Path is not null && d.Path.Domain == "jobConfig" &&
+            d.Path.ObjectId == firstConfig.Id.Value && d.Path.Property == "dopings").ToArray();
+        var secondConfigDiagnostics = multi.Where(d =>
+            d.Path is not null && d.Path.Domain == "jobConfig" &&
+            d.Path.ObjectId == secondConfig.Id.Value && d.Path.Property == "dopings").ToArray();
+        Assert.Contains(firstConfigDiagnostics, static d => d.Code == "JOB016" && d.Severity == DiagnosticSeverity.Warning);
+        Assert.Contains(secondConfigDiagnostics, static d => d.Code == "JOB016" && d.Severity == DiagnosticSeverity.Warning);
+        Assert.Contains(firstConfigDiagnostics, d =>
+            d.Code == "JOB011" && d.Message.Contains(uncompensated.Id.Value.ToString("D"), StringComparison.Ordinal));
+        Assert.Contains(secondConfigDiagnostics, d =>
+            d.Code == "JOB011" && d.Message.Contains(uncompensated.Id.Value.ToString("D"), StringComparison.Ordinal));
     }
 
     [Fact]
@@ -419,7 +442,15 @@ public sealed class JobTemplateWorkspaceServiceTests
             config.Dopings!.Value,
             out var diagnostics);
         Assert.NotNull(preview);
-        Assert.All(diagnostics, d => Assert.Equal(config.Id.Value, d.Path?.ObjectId));
+        Assert.NotEmpty(diagnostics);
+        Assert.Contains(diagnostics, static d => d.Code == "JOB011" && d.Severity == DiagnosticSeverity.Warning);
+        Assert.All(diagnostics, d =>
+        {
+            Assert.NotNull(d.Path);
+            Assert.Equal("jobConfig", d.Path!.Domain);
+            Assert.Equal(config.Id.Value, d.Path.ObjectId);
+            Assert.Equal("dopings", d.Path.Property);
+        });
     }
 
     [Fact]

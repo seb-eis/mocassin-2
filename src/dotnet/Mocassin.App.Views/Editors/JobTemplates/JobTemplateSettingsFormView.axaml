@@ -15,35 +15,35 @@
     <Grid ColumnDefinitions="220,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="8">
       <TextBlock Text="Temperature (K)" VerticalAlignment="Center" TextWrapping="Wrap" />
       <StackPanel Grid.Column="1" Spacing="2">
-        <TextBox Text="{Binding TemperatureText, Mode=TwoWay}" automation:AutomationProperties.Name="Template temperature override"
+        <TextBox Tag="temperatureK" Text="{Binding TemperatureText, Mode=TwoWay}" automation:AutomationProperties.Name="Template temperature override"
                  automation:AutomationProperties.HelpText="Temperature in kelvin; blank inherits. Expressions are allowed." />
         <TextBlock Text="{Binding TemperatureInheritedText, StringFormat='Inherited: {0}'}" Classes="caption" TextWrapping="Wrap" />
       </StackPanel>
       <TextBlock Grid.Row="1" Text="Target MCSP" VerticalAlignment="Center" TextWrapping="Wrap" />
       <StackPanel Grid.Row="1" Grid.Column="1" Spacing="2">
-        <TextBox Text="{Binding TargetMcspText, Mode=TwoWay}" automation:AutomationProperties.Name="Template target MCSP override"
+        <TextBox Tag="targetMcsp" Text="{Binding TargetMcspText, Mode=TwoWay}" automation:AutomationProperties.Name="Template target MCSP override"
                  automation:AutomationProperties.HelpText="Successful steps per mobile particle; blank inherits." />
         <TextBlock Text="{Binding TargetMcspInheritedText, StringFormat='Inherited: {0}'}" Classes="caption" TextWrapping="Wrap" />
       </StackPanel>
       <TextBlock Grid.Row="2" Text="Write-out count" VerticalAlignment="Center" TextWrapping="Wrap" />
-      <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding WriteOutCountText, Mode=TwoWay}"
+      <TextBox Grid.Row="2" Grid.Column="1" Tag="writeOutCount" Text="{Binding WriteOutCountText, Mode=TwoWay}"
                automation:AutomationProperties.Name="Template write-out count override"
                automation:AutomationProperties.HelpText="Intermediate data-out calls; blank inherits." />
       <TextBlock Grid.Row="3" Text="Time limit (s)" VerticalAlignment="Center" TextWrapping="Wrap" />
       <StackPanel Grid.Row="3" Grid.Column="1" Spacing="2">
-        <TextBox Text="{Binding TimeLimitSecondsText, Mode=TwoWay}" automation:AutomationProperties.Name="Template time limit override"
+        <TextBox Tag="timeLimitSeconds" Text="{Binding TimeLimitSecondsText, Mode=TwoWay}" automation:AutomationProperties.Name="Template time limit override"
                  automation:AutomationProperties.HelpText="Wall-clock limit in seconds; blank inherits." />
         <TextBlock Text="{Binding TimeLimitInheritedText, StringFormat='Inherited: {0}'}" Classes="caption" TextWrapping="Wrap" />
       </StackPanel>
       <TextBlock Grid.Row="4" Text="Minimum success rate (MCS/s)" VerticalAlignment="Center" TextWrapping="Wrap" />
       <StackPanel Grid.Row="4" Grid.Column="1" Spacing="2">
-        <TextBox Text="{Binding MinSuccessRateText, Mode=TwoWay}" automation:AutomationProperties.Name="Template minimum success rate override"
+        <TextBox Tag="minSuccessRate" Text="{Binding MinSuccessRateText, Mode=TwoWay}" automation:AutomationProperties.Name="Template minimum success rate override"
                  automation:AutomationProperties.HelpText="MCS/s; blank inherits; explicit 0 overrides to disabled." />
         <TextBlock Text="{Binding MinSuccessRateInheritedText, StringFormat='Inherited: {0}'}" Classes="caption" TextWrapping="Wrap" />
       </StackPanel>
       <TextBlock Grid.Row="5" Text="Execution flags" VerticalAlignment="Center" TextWrapping="Wrap" />
       <StackPanel Grid.Row="5" Grid.Column="1" Spacing="2">
-        <CheckBox Content="Override execution flags" IsChecked="{Binding OverrideFlags, Mode=TwoWay}"
+        <CheckBox Tag="flags" Content="Override execution flags" IsChecked="{Binding OverrideFlags, Mode=TwoWay}"
                   automation:AutomationProperties.Name="Override execution flags"
                   automation:AutomationProperties.HelpText="Off inherits; on overrides even with no flags selected." />
         <WrapPanel Orientation="Horizontal" ItemSpacing="10">
@@ -60,53 +60,62 @@
       </StackPanel>
       <TextBlock Grid.Row="6" Text="Instruction" VerticalAlignment="Top" TextWrapping="Wrap" />
       <StackPanel Grid.Row="6" Grid.Column="1" Spacing="2">
-        <TextBox Text="{Binding Instruction, Mode=TwoWay}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="52"
+        <TextBox Tag="instruction" Text="{Binding Instruction, Mode=TwoWay}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="52"
                  automation:AutomationProperties.Name="Template instruction override"
                  automation:AutomationProperties.HelpText="{Binding InstructionHelpText}" />
         <TextBlock Text="{Binding InstructionInheritedText, StringFormat='Inherited: {0}'}" Classes="caption" TextWrapping="Wrap" />
       </StackPanel>
       <TextBlock Grid.Row="7" Text="Extensions (read-only)" VerticalAlignment="Center" TextWrapping="Wrap" />
-      <TextBlock Grid.Row="7" Grid.Column="1" Text="{Binding ExtensionsSummary}" VerticalAlignment="Center" TextWrapping="Wrap"
-                 automation:AutomationProperties.Name="Extensions summary" />
+      <StackPanel Grid.Row="7" Grid.Column="1" Spacing="2">
+        <TextBlock Text="{Binding ExtensionsSummary}" VerticalAlignment="Center" TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Extensions summary" />
+        <TextBlock Text="{Binding ExtensionsDiagnosticsText}" IsVisible="{Binding HasExtensionsDiagnostics}"
+                   Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Extensions diagnostics" />
+        <Button Content="Clear extensions" Command="{Binding ClearExtensionsCommand}"
+                IsVisible="{Binding HasClearExtensionsRepair}"
+                AutomationProperties.Name="Clear staged extensions repair"
+                AutomationProperties.HelpText="{Binding ClearExtensionsHelpText}" />
+      </StackPanel>
     </Grid>
     <StackPanel IsVisible="{Binding IsKmc}" Spacing="4">
       <TextBlock Text="KMC settings" FontWeight="SemiBold" />
       <Grid ColumnDefinitions="220,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="8">
-        <TextBlock Text="Pre-run MCSP" VerticalAlignment="Center" />
+        <TextBlock Text="Pre-run MCSP" VerticalAlignment="Center"  TextWrapping="Wrap" />
         <StackPanel Grid.Column="1" Spacing="2">
-          <TextBox Text="{Binding PreRunMcspText, Mode=TwoWay}" automation:AutomationProperties.Name="Template pre-run MCSP override"
+          <TextBox Tag="preRunMcsp" Text="{Binding PreRunMcspText, Mode=TwoWay}" automation:AutomationProperties.Name="Template pre-run MCSP override"
                    automation:AutomationProperties.HelpText="Relaxation pre-run MCSP; blank inherits." />
           <TextBlock Text="{Binding PreRunInheritedText, StringFormat='Inherited: {0}'}" Classes="caption" />
         </StackPanel>
-        <TextBlock Grid.Row="1" Text="Normalization" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="1" Text="Normalization" VerticalAlignment="Center"  TextWrapping="Wrap" />
         <StackPanel Grid.Row="1" Grid.Column="1" Spacing="2">
           <CheckBox Content="Fixed normalization energy (eV)" IsChecked="{Binding UseFixedNormalization, Mode=TwoWay}"
                     automation:AutomationProperties.Name="Template fixed normalization override"
                     automation:AutomationProperties.HelpText="Checked overrides with the entered energy; unchecked inherits." />
-          <TextBox Text="{Binding NormalizationEnergyText, Mode=TwoWay}" IsEnabled="{Binding UseFixedNormalization}"
+          <TextBox Tag="normalizationEnergyEv" Text="{Binding NormalizationEnergyText, Mode=TwoWay}" IsEnabled="{Binding UseFixedNormalization}"
                    automation:AutomationProperties.Name="Template normalization energy override"
                    automation:AutomationProperties.HelpText="Normalization energy in eV." />
           <TextBlock Text="{Binding NormalizationInheritedText, StringFormat='Inherited: {0}'}" Classes="caption" />
         </StackPanel>
         <TextBlock Grid.Row="2" Text="Max attempt frequency (Hz)" VerticalAlignment="Center" TextWrapping="Wrap" />
         <StackPanel Grid.Row="2" Grid.Column="1" Spacing="2">
-          <TextBox Text="{Binding MaxAttemptFrequencyText, Mode=TwoWay}" automation:AutomationProperties.Name="Template max attempt frequency override"
+          <TextBox Tag="maxAttemptFrequencyHz" Text="{Binding MaxAttemptFrequencyText, Mode=TwoWay}" automation:AutomationProperties.Name="Template max attempt frequency override"
                    automation:AutomationProperties.HelpText="Maximum attempt frequency in Hz; blank inherits." />
           <TextBlock Text="{Binding MaxAttemptInheritedText, StringFormat='Inherited: {0}'}" Classes="caption" />
         </StackPanel>
         <TextBlock Grid.Row="3" Text="Electric field modulus (V/m)" VerticalAlignment="Center" TextWrapping="Wrap" />
         <StackPanel Grid.Row="3" Grid.Column="1" Spacing="2">
-          <TextBox Text="{Binding ElectricFieldModulusText, Mode=TwoWay}" automation:AutomationProperties.Name="Template electric field modulus override"
+          <TextBox Tag="electricFieldModulusVm" Text="{Binding ElectricFieldModulusText, Mode=TwoWay}" automation:AutomationProperties.Name="Template electric field modulus override"
                    automation:AutomationProperties.HelpText="Electric-field modulus in V/m; blank inherits." />
           <TextBlock Text="{Binding FieldModulusInheritedText, StringFormat='Inherited: {0}'}" Classes="caption" />
         </StackPanel>
-        <TextBlock Grid.Row="4" Text="Field direction" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="4" Text="Field direction" VerticalAlignment="Center"  TextWrapping="Wrap" />
         <StackPanel Grid.Row="4" Grid.Column="1" Spacing="2">
           <ComboBox ItemsSource="{Binding DirectionPresets}" SelectedItem="{Binding SelectedDirectionPreset, Mode=TwoWay}"
                     automation:AutomationProperties.Name="Template electric field direction preset"
                     automation:AutomationProperties.HelpText="Choose a crystal-direction preset or Custom." />
           <StackPanel Orientation="Horizontal" Spacing="4">
-            <TextBox Width="72" Text="{Binding DirectionAText, Mode=TwoWay}" automation:AutomationProperties.Name="Template direction A"
+            <TextBox Tag="electricFieldDirection" Width="72" Text="{Binding DirectionAText, Mode=TwoWay}" automation:AutomationProperties.Name="Template direction A"
                      automation:AutomationProperties.HelpText="Fractional direction component a." />
             <TextBox Width="72" Text="{Binding DirectionBText, Mode=TwoWay}" automation:AutomationProperties.Name="Template direction B"
                      automation:AutomationProperties.HelpText="Fractional direction component b." />
@@ -120,27 +129,27 @@
     <StackPanel IsVisible="{Binding IsMmc}" Spacing="4">
       <TextBlock Text="MMC settings" FontWeight="SemiBold" />
       <Grid ColumnDefinitions="220,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="8">
-        <TextBlock Text="Break tolerance" VerticalAlignment="Center" />
+        <TextBlock Text="Break tolerance" VerticalAlignment="Center"  TextWrapping="Wrap" />
         <StackPanel Grid.Column="1" Spacing="2">
-          <TextBox Text="{Binding BreakToleranceText, Mode=TwoWay}" automation:AutomationProperties.Name="Template break tolerance override"
+          <TextBox Tag="breakTolerance" Text="{Binding BreakToleranceText, Mode=TwoWay}" automation:AutomationProperties.Name="Template break tolerance override"
                    automation:AutomationProperties.HelpText="Break tolerance in 0..1; blank inherits." />
           <TextBlock Text="{Binding BreakToleranceInheritedText, StringFormat='Inherited: {0}'}" Classes="caption" />
         </StackPanel>
         <TextBlock Grid.Row="1" Text="Break sample length (MCSP)" VerticalAlignment="Center" TextWrapping="Wrap" />
         <StackPanel Grid.Row="1" Grid.Column="1" Spacing="2">
-          <TextBox Text="{Binding BreakSampleLengthText, Mode=TwoWay}" automation:AutomationProperties.Name="Template break sample length override"
+          <TextBox Tag="breakSampleLengthMcsp" Text="{Binding BreakSampleLengthText, Mode=TwoWay}" automation:AutomationProperties.Name="Template break sample length override"
                    automation:AutomationProperties.HelpText="Break sample length in MCSP; blank inherits." />
           <TextBlock Text="{Binding BreakSampleLengthInheritedText, StringFormat='Inherited: {0}'}" Classes="caption" />
         </StackPanel>
         <TextBlock Grid.Row="2" Text="Break sample interval (MCSP)" VerticalAlignment="Center" TextWrapping="Wrap" />
         <StackPanel Grid.Row="2" Grid.Column="1" Spacing="2">
-          <TextBox Text="{Binding BreakSampleIntervalText, Mode=TwoWay}" automation:AutomationProperties.Name="Template break sample interval override"
+          <TextBox Tag="breakSampleIntervalMcsp" Text="{Binding BreakSampleIntervalText, Mode=TwoWay}" automation:AutomationProperties.Name="Template break sample interval override"
                    automation:AutomationProperties.HelpText="Break sample interval in MCSP; blank inherits." />
           <TextBlock Text="{Binding BreakSampleIntervalInheritedText, StringFormat='Inherited: {0}'}" Classes="caption" />
         </StackPanel>
         <TextBlock Grid.Row="3" Text="Result sample (MCSP)" VerticalAlignment="Center" TextWrapping="Wrap" />
         <StackPanel Grid.Row="3" Grid.Column="1" Spacing="2">
-          <TextBox Text="{Binding ResultSampleText, Mode=TwoWay}" automation:AutomationProperties.Name="Template result sample override"
+          <TextBox Tag="resultSampleMcsp" Text="{Binding ResultSampleText, Mode=TwoWay}" automation:AutomationProperties.Name="Template result sample override"
                    automation:AutomationProperties.HelpText="Result sample length in MCSP; blank inherits." />
           <TextBlock Text="{Binding ResultSampleInheritedText, StringFormat='Inherited: {0}'}" Classes="caption" />
         </StackPanel>

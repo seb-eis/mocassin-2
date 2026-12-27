@@ -10,34 +10,34 @@
     <StackPanel Spacing="8">
       <TextBlock Text="Job collection" Classes="heading" TextWrapping="Wrap" />
       <Grid ColumnDefinitions="170,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="8">
-        <TextBlock Text="Name" VerticalAlignment="Center" />
+        <TextBlock Text="Name" VerticalAlignment="Center"  TextWrapping="Wrap" />
         <TextBox Grid.Column="1" x:Name="name" Text="{Binding EditNameText, Mode=TwoWay}" IsEnabled="{Binding CanEditForm}"
                  automation:AutomationProperties.Name="Job collection name"
                  automation:AutomationProperties.HelpText="Unique collection name within the template." />
-        <TextBlock Grid.Row="1" Text="Simulation" VerticalAlignment="Center" />
-        <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding SimulationOptions}" SelectedItem="{Binding SelectedSimulation, Mode=TwoWay}"
+        <TextBlock Grid.Row="1" Text="Simulation" VerticalAlignment="Center"  TextWrapping="Wrap" />
+        <ComboBox Grid.Row="1" Grid.Column="1" Tag="simulation" ItemsSource="{Binding SimulationOptions}" SelectedItem="{Binding SelectedSimulation, Mode=TwoWay}"
                   IsEnabled="{Binding CanEditForm}"
                   automation:AutomationProperties.Name="Job collection simulation"
                   automation:AutomationProperties.HelpText="Choose an existing KMC or MMC simulation." />
-        <TextBlock Grid.Row="2" Text="Job count per config" VerticalAlignment="Center" />
-        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding JobCountText, Mode=TwoWay}" IsEnabled="{Binding CanEditForm}"
+        <TextBlock Grid.Row="2" Text="Job count per config" VerticalAlignment="Center"  TextWrapping="Wrap" />
+        <TextBox Grid.Row="2" Grid.Column="1" Tag="jobCountPerConfig" Text="{Binding JobCountText, Mode=TwoWay}" IsEnabled="{Binding CanEditForm}"
                  automation:AutomationProperties.Name="Job count per configuration"
                  automation:AutomationProperties.HelpText="Blank inherits the simulation job count; range 1..1000." />
-        <TextBlock Grid.Row="3" Text="RNG seed" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="3" Text="RNG seed" VerticalAlignment="Center"  TextWrapping="Wrap" />
         <StackPanel Grid.Row="3" Grid.Column="1" Spacing="2">
-          <TextBox Text="{Binding RngSeed, Mode=TwoWay}" IsEnabled="{Binding CanEditForm}"
+          <TextBox Tag="rngSeed" Text="{Binding RngSeed, Mode=TwoWay}" IsEnabled="{Binding CanEditForm}"
                    automation:AutomationProperties.Name="Collection RNG seed"
                    automation:AutomationProperties.HelpText="Optional seed text; blank inherits simulation/project seed." />
           <StackPanel Orientation="Horizontal" Spacing="6">
             <Button Content="Duplicate seed" Command="{Binding DuplicateSeedCommand}"
                     automation:AutomationProperties.Name="Duplicate seed for this collection"
                     automation:AutomationProperties.HelpText="{Binding DuplicateSeedHelp}" />
-            <TextBlock Text="{Binding SeedSourceText, StringFormat='Effective seed source: {0}'}" Classes="caption" VerticalAlignment="Center" />
+            <TextBlock Text="{Binding SeedSourceText, StringFormat='Effective seed source: {0}'}" Classes="caption" VerticalAlignment="Center"  TextWrapping="Wrap" />
           </StackPanel>
         </StackPanel>
-        <TextBlock Grid.Row="4" Text="Collection ID" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="4" Text="Collection ID" VerticalAlignment="Center"  TextWrapping="Wrap" />
         <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding CollectionIdText}" TextWrapping="Wrap" />
-        <TextBlock Grid.Row="5" Text="Summary" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="5" Text="Summary" VerticalAlignment="Center"  TextWrapping="Wrap" />
         <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding EffectiveSummaryText}" TextWrapping="Wrap" />
       </Grid>
       <StackPanel Orientation="Horizontal" Spacing="6">
@@ -67,6 +67,22 @@
               Padding="{DynamicResource Mocassin.RegionHeaderPadding}" IsVisible="{Binding HasIncompatibleConfigs}">
         <StackPanel Spacing="4">
           <TextBlock Text="{Binding IncompatibleConfigsText}" TextWrapping="Wrap" />
+          <ItemsControl ItemsSource="{Binding IncompatibleConfigRows}"
+                        automation:AutomationProperties.Name="Incompatible configuration list">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Grid ColumnDefinitions="*,Auto" Margin="0,1">
+                  <TextBlock Text="{Binding Label}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                  <Button Grid.Column="1"
+                          Content="Open config"
+                          Command="{Binding DataContext.OpenConfigCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                          CommandParameter="{Binding Id}"
+                          AutomationProperties.Name="{Binding Name, StringFormat='Open incompatible configuration {0}'}"
+                          AutomationProperties.HelpText="Select this configuration to repair its incompatible overrides." />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
           <Button Content="Clear incompatible config overrides" Command="{Binding ClearIncompatibleConfigOverridesCommand}"
                   automation:AutomationProperties.Name="Stage clearing incompatible configuration overrides"
                   automation:AutomationProperties.HelpText="Stage clearing only the old-kind fields in the listed configurations; Apply commits them together." />
@@ -79,7 +95,7 @@
         <TextBlock Text="{Binding MmcOptimizerNote}" IsVisible="{Binding IsMmcCollection}" Classes="caption" TextWrapping="Wrap"
                    automation:AutomationProperties.Name="MMC selection optimizer explanation" />
         <TextBlock Text="{Binding DualDofText}" Classes="caption" TextWrapping="Wrap" />
-        <ListBox ItemsSource="{Binding Optimizers}" SelectedItem="{Binding SelectedOptimizer, Mode=TwoWay}" MaxHeight="180"
+        <ListBox Focusable="True" Tag="selectionOptimizers" ItemsSource="{Binding Optimizers}" SelectedItem="{Binding SelectedOptimizer, Mode=TwoWay}" MaxHeight="180"
                  Classes="scroll-gutter-right" AutomationProperties.Name="Selection optimizers"
                  AutomationProperties.HelpText="KMC start-option removals showing removed start options.">
           <ListBox.ItemTemplate>
@@ -114,6 +130,14 @@
                       automation:AutomationProperties.HelpText="Choose a particle allowed at the selected site." />
           </StackPanel>
         </Grid>
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" Spacing="6">
+        <Button Content="Apply" Command="{Binding ApplyActionCommand}"
+                automation:AutomationProperties.Name="Apply job collection changes bottom"
+                automation:AutomationProperties.HelpText="Commit the staged collection changes as one edit or recovery stage." />
+        <Button Content="Revert" Command="{Binding RevertActionCommand}"
+                automation:AutomationProperties.Name="Revert job collection changes bottom"
+                automation:AutomationProperties.HelpText="Restore the committed collection values." />
       </StackPanel>
     </StackPanel>
   </ScrollViewer>

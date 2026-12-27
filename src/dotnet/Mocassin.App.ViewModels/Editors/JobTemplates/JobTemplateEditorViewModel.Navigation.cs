@@ -205,9 +205,7 @@ internal sealed partial class JobTemplateEditorViewModel : ModelEditorViewModel
     {
         disposed = true;
         compileCts?.Cancel();
-        previewCts?.Cancel();
         compileCts?.Dispose();
-        previewCts?.Dispose();
         ExpansionPreview.Dispose();
     }
 }

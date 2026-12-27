@@ -22,15 +22,27 @@
                   automation:AutomationProperties.Name="Revert job template name"
                   automation:AutomationProperties.HelpText="Restore the committed template name." />
         </StackPanel>
-        <TextBlock Grid.Row="2" Text="Template ID" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="2" Text="Template ID" VerticalAlignment="Center"  TextWrapping="Wrap" />
         <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding TemplateIdText}" TextWrapping="Wrap" />
-        <TextBlock Grid.Row="3" Text="Counts" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="3" Text="Counts" VerticalAlignment="Center"  TextWrapping="Wrap" />
         <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding CountsText}" TextWrapping="Wrap" />
-        <TextBlock Grid.Row="4" Text="Collections" VerticalAlignment="Top" />
-        <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding CollectionSummaryText}" TextWrapping="Wrap" />
-        <TextBlock Grid.Row="5" Text="Build-template usage" VerticalAlignment="Top" />
+        <TextBlock Grid.Row="4" Text="Collections" VerticalAlignment="Top"  TextWrapping="Wrap" />
+        <ItemsControl Grid.Row="4" Grid.Column="1" ItemsSource="{Binding CollectionRows}"
+                      automation:AutomationProperties.Name="Template collection summary">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <Button Content="{Binding Label}"
+                      Command="{Binding DataContext.SelectCollectionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                      CommandParameter="{Binding Id}"
+                      HorizontalAlignment="Stretch"
+                      AutomationProperties.Name="{Binding Name, StringFormat='Open collection {0}'}"
+                      AutomationProperties.HelpText="{Binding Summary}" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Grid.Row="5" Text="Build-template usage" VerticalAlignment="Top" TextWrapping="Wrap" />
         <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding UsageText}" TextWrapping="Wrap" />
-        <TextBlock Grid.Row="6" Text="Recovery mode" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="6" Text="Recovery mode" VerticalAlignment="Center"  TextWrapping="Wrap" />
         <TextBlock Grid.Row="6" Grid.Column="1" Text="{Binding IsRecoveryMode}" />
         <TextBlock Grid.Row="7" Grid.Column="1" Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}"
                    Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap" />
@@ -38,6 +50,14 @@
                    Foreground="{DynamicResource Mocassin.WarningForeground}" TextWrapping="Wrap" />
       </Grid>
       <ContentControl Content="{Binding Preview}" HorizontalContentAlignment="Stretch" />
+      <StackPanel Orientation="Horizontal" Spacing="6">
+        <Button Content="Apply" Command="{Binding ApplyActionCommand}"
+                automation:AutomationProperties.Name="Apply job template name bottom"
+                automation:AutomationProperties.HelpText="Apply the staged template name or recovery change." />
+        <Button Content="Revert" Command="{Binding RevertActionCommand}"
+                automation:AutomationProperties.Name="Revert job template name bottom"
+                automation:AutomationProperties.HelpText="Restore the committed template name." />
+      </StackPanel>
     </StackPanel>
   </ScrollViewer>
 </UserControl>

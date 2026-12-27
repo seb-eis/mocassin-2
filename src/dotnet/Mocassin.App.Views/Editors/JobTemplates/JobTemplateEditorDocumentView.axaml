@@ -21,7 +21,7 @@
           <WrapPanel Orientation="Horizontal" ItemSpacing="6" LineSpacing="4">
             <TextBlock Text="{Binding JobTemplates.DiagnosticSummary.SummaryText}"
                        VerticalAlignment="Center"
-                       automation:AutomationProperties.Name="Job template validation summary" />
+                       automation:AutomationProperties.Name="Job template validation summary"  TextWrapping="Wrap" />
             <Button Content="Show usages"
                     Command="{Binding JobTemplates.ShowUsagesCommand}"
                     automation:AutomationProperties.Name="Show the selected job-template object's usages"
@@ -65,6 +65,18 @@
                      Foreground="{DynamicResource Mocassin.WarningForeground}"
                      TextWrapping="Wrap"
                      automation:AutomationProperties.Name="Model changed preview banner" />
+          <StackPanel Orientation="Horizontal" Spacing="10" IsVisible="{Binding JobTemplates.IsCompactPreviewVisible}">
+            <TextBlock Text="{Binding JobTemplates.ExpansionPreview.TotalJobsText, StringFormat='Total jobs: {0}'}"
+                       automation:AutomationProperties.Name="Toolbar total jobs" />
+            <TextBlock Text="{Binding JobTemplates.ExpansionPreview.JobIdRangeText, StringFormat='Job range: {0}'}"
+                       automation:AutomationProperties.Name="Toolbar job range" />
+            <TextBlock Text="{Binding JobTemplates.ExpansionPreview.CompactSeedFingerprint, StringFormat='Seed: {0}'}"
+                       ToolTip.Tip="{Binding JobTemplates.SeedFingerprint}"
+                       automation:AutomationProperties.Name="Toolbar short seed fingerprint" />
+            <TextBlock Text="Pending apply" IsVisible="{Binding JobTemplates.Detail.HasUncommittedChanges}"
+                       Foreground="{DynamicResource Mocassin.WarningForeground}"
+                       automation:AutomationProperties.Name="Toolbar pending apply indicator" />
+          </StackPanel>
           <TextBlock Text="{Binding JobTemplates.EditorMessage}"
                      IsVisible="{Binding JobTemplates.HasEditorMessage}"
                      Foreground="{DynamicResource Mocassin.WarningForeground}"
@@ -191,6 +203,8 @@
           </StackPanel>
           <ListBox Grid.Row="1"
                    x:Name="JobTemplateTree"
+                   Focusable="True"
+                   IsTabStop="True"
                    Classes="scroll-gutter-right"
                    ItemsSource="{Binding JobTemplates.TreeNodes}"
                    SelectedItem="{Binding JobTemplates.SelectedTreeRow, Mode=TwoWay}"
@@ -203,6 +217,8 @@
               <Style Selector="ListBoxItem">
                 <Setter Property="IsTabStop" Value="False" />
                 <Setter Property="Padding" Value="{DynamicResource Mocassin.ItemPadding}" />
+                <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
+                <Setter Property="AutomationProperties.HelpText" Value="{Binding HelpText}" />
               </Style>
             </ListBox.Styles>
             <ListBox.ItemTemplate>
@@ -213,23 +229,33 @@
                           Content="{Binding IsExpanded, Converter={x:Static local:BoolToChevronConverter.Instance}}"
                           IsVisible="{Binding HasChildren}"
                           Click="OnToggleExpanded"
+                          IsTabStop="False"
+                          Focusable="False"
                           Width="20"
                           Height="20"
                           Padding="0"
                           AutomationProperties.Name="{Binding AccessibleName, StringFormat='Toggle expansion for {0}'}"
                           AutomationProperties.HelpText="Toggle this node's expanded or collapsed state." />
-                  <TextBlock Grid.Column="2" Text="{Binding KindLabel}" Classes="caption" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="2" Text="{Binding KindLabel}" Classes="caption" VerticalAlignment="Center"  TextWrapping="Wrap" />
                   <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6">
                     <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                AutomationProperties.Name="{Binding AccessibleName}"
-                               AutomationProperties.HelpText="{Binding HelpText}" />
-                    <TextBlock Text="{Binding SecondaryText}" Classes="caption" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                    <TextBlock Text="{Binding StatusText}" Classes="caption" VerticalAlignment="Center" />
+                               AutomationProperties.HelpText="{Binding HelpText}"  TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding SecondaryText}" Classes="caption" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"  TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding StatusText}" Classes="caption" VerticalAlignment="Center"  TextWrapping="Wrap" />
                   </StackPanel>
                 </Grid>
               </DataTemplate>
             </ListBox.ItemTemplate>
           </ListBox>
+          <TextBlock Grid.Row="1"
+                     Text="{Binding JobTemplates.EmptyStateMessage}"
+                     IsVisible="{Binding JobTemplates.IsEmpty}"
+                     TextWrapping="Wrap"
+                     Classes="caption"
+                     VerticalAlignment="Center"
+                     Margin="8"
+                     automation:AutomationProperties.Name="Job template empty state message" />
           <StackPanel Grid.Row="2" x:Name="TreeActionRow" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Left" />
         </Grid>
       </Border>
@@ -258,6 +284,13 @@
           <ContentControl Grid.Row="1" Content="{Binding JobTemplates.Detail}"
                           HorizontalContentAlignment="Stretch"
                           VerticalContentAlignment="Stretch" />
+          <TextBlock Grid.Row="1"
+                     Text="{Binding JobTemplates.NoSelectionText}"
+                     IsVisible="{Binding JobTemplates.IsNoSelectionVisible}"
+                     TextWrapping="Wrap"
+                     VerticalAlignment="Top"
+                     Classes="caption"
+                     automation:AutomationProperties.Name="Job template no selection summary" />
         </Grid>
       </Border>
     </Grid>

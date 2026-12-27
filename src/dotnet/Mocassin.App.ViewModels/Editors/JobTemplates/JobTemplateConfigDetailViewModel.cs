@@ -47,6 +47,7 @@ internal sealed class JobTemplateConfigDetailViewModel : ModelDetailViewModel
         this.editor = editor ?? throw new ArgumentNullException(nameof(editor));
         this.collectionId = collectionId;
         Settings = new JobTemplateSettingsFormViewModel();
+        Settings.Changed += OnSettingsChanged;
         AddDopingCommand = new RelayCommand(AddDoping, () => CanEditForm && SelectedDopingToAdd is not null);
         RemoveDopingCommand = new RelayCommand(RemoveSelectedDoping, () => CanEditForm && SelectedDoping is not null);
         ClearIncompatibleFieldsCommand = new RelayCommand(ClearIncompatibleFields, () => CanEditForm && Settings.HasIncompatibleFields);
@@ -63,12 +64,15 @@ internal sealed class JobTemplateConfigDetailViewModel : ModelDetailViewModel
     public IRelayCommand AddDopingCommand { get; }
     public IRelayCommand RemoveDopingCommand { get; }
     public IRelayCommand ClearIncompatibleFieldsCommand { get; }
+    public IAsyncRelayCommand CompileCommand => editor.CompileCommand;
+    public IRelayCommand CancelCompileCommand => editor.CancelCompileCommand;
+    public bool IsCompiling => editor.IsCompiling;
     public IRelayCommand ApplyActionCommand { get; }
     public IRelayCommand RevertActionCommand { get; }
     public bool IsRecoveryMode => editor.IsRecoveryMode;
     public bool CanEditForm => editor.CanEditJobTemplates;
     public override bool IsNewDetail => false;
-    public override bool CanApply => base.CanApply && CanEditForm;
+    public override bool CanApply => base.CanApply && CanEditForm && !Settings.HasIncompatibleFields;
     public string ConfigIdText => ObjectId.ToString("D", CultureInfo.InvariantCulture);
     public string CollectionName => editor.FindCurrentTemplateForCollection(collectionId)?.Collections?.FirstOrDefault(c => c?.Id == collectionId)?.Name ?? "—";
     public string EditNameText { get => editName; set { if (SetProperty(ref editName, value ?? string.Empty)) { MarkChanged(); } } }
@@ -135,6 +139,8 @@ internal sealed class JobTemplateConfigDetailViewModel : ModelDetailViewModel
             latticeA = config.Lattice.A.ToString(CultureInfo.InvariantCulture);
             latticeB = config.Lattice.B.ToString(CultureInfo.InvariantCulture);
             latticeC = config.Lattice.C.ToString(CultureInfo.InvariantCulture);
+            Settings.CanEdit = CanEditForm;
+            Settings.ClearExtensionsCommand.NotifyCanExecuteChanged();
             var template = editor.FindCurrentTemplateForCollection(collectionId);
             var collection = template is null ? null : JobTemplateEditBuilder.FindCollection(template, collectionId);
             var simulation = collection is null ? null : editor.FindSimulation(collection.SimulationId);
@@ -176,6 +182,15 @@ internal sealed class JobTemplateConfigDetailViewModel : ModelDetailViewModel
         }
 
         PreviewError = string.Empty;
+        if (editor.IsRecoveryMode)
+        {
+            PreviewStatus = "Recovery mode — Apply recovery to preview.";
+            TotalPositionsText = "—";
+            EstimatedEnergyTableMemoryText = "—";
+            ClearPreviewOutputs();
+            return;
+        }
+
         if (!TryBuildLattice(out var request, out var latticeError))
         {
             PreviewError = latticeError ?? string.Empty;
@@ -203,22 +218,19 @@ internal sealed class JobTemplateConfigDetailViewModel : ModelDetailViewModel
             return;
         }
 
-        var positionCount = editor.Source.ResolvePositionCount(compilation);
-        if (positionCount > 0)
-        {
-            TotalPositionsText = ((long)request.A * request.B * request.C * positionCount)
-                .ToString(CultureInfo.InvariantCulture);
-        }
-
         var statistics = editor.Source.TryCreateStatistics(
             editor.ProjectSnapshot,
             new ValidationOptions
             {
+                IncludeStatistics = true,
                 CellCountA = request.A,
                 CellCountB = request.B,
                 CellCountC = request.C,
             },
             out _);
+        TotalPositionsText = statistics is null
+            ? "—"
+            : statistics.EstimatedPositions.ToString(CultureInfo.InvariantCulture);
         EstimatedEnergyTableMemoryText = statistics is null
             ? "—"
             : $"{statistics.EstimatedMemoryBytes} bytes (advisory)";
@@ -265,6 +277,16 @@ internal sealed class JobTemplateConfigDetailViewModel : ModelDetailViewModel
                 ? "—"
                 : application.EffectiveFraction.ToString("R", CultureInfo.InvariantCulture);
             row.StatusText = application is null ? "Not applied" : "Previewed";
+            var contribution = ChargeContribution(row.DopingId, row.AppliedPrimary, row.AppliedDependent);
+            row.ChargeContributionText = contribution is { } value
+                ? $"ΔQ {value.ToString("0.####", CultureInfo.InvariantCulture)}"
+                : "—";
+            var definition = editor.FindDoping(row.DopingId);
+            row.NeutralityContributionText = application is null
+                ? "—"
+                : definition?.ChargeCompensation == true
+                    ? "Compensated pair"
+                    : contribution is > 0 or < 0 ? "Uncompensated" : "Neutral";
         }
     }
 
@@ -336,6 +358,12 @@ internal sealed class JobTemplateConfigDetailViewModel : ModelDetailViewModel
         if (!TryBuildLattice(out var lattice, out var latticeError))
         {
             error = latticeError;
+            return false;
+        }
+
+        if (Settings.HasIncompatibleFields)
+        {
+            error = "JOB015: " + Settings.IncompatibleFieldsSummary + " Clear incompatible fields before Apply.";
             return false;
         }
 
@@ -459,6 +487,68 @@ internal sealed class JobTemplateConfigDetailViewModel : ModelDetailViewModel
         ClearIncompatibleFieldsCommand.NotifyCanExecuteChanged();
         MarkChanged();
         RefreshPreview();
+        OnPropertyChanged(nameof(CanApply));
+        ApplyActionCommand.NotifyCanExecuteChanged();
+    }
+
+    private void OnSettingsChanged(object? sender, EventArgs e)
+    {
+        if (loading)
+        {
+            return;
+        }
+
+        MarkChanged();
+        RefreshPreview();
+        OnPropertyChanged(nameof(CanApply));
+        ApplyActionCommand.NotifyCanExecuteChanged();
+        ClearIncompatibleFieldsCommand.NotifyCanExecuteChanged();
+        Settings.ClearExtensionsCommand.NotifyCanExecuteChanged();
+    }
+
+    private double? ChargeContribution(DopingId dopingId, int appliedPrimary, int appliedDependent)
+    {
+        var doping = editor.FindDoping(dopingId);
+        if (doping is null)
+        {
+            return null;
+        }
+
+        var model = editor.ProjectSnapshot.Model;
+        var primary = model.OccupationExchanges.IsDefault
+            ? null
+            : model.OccupationExchanges.FirstOrDefault(exchange => exchange is not null && exchange.Id == doping.PrimaryExchangeId);
+        if (primary is null)
+        {
+            return null;
+        }
+
+        var primaryDelta = ParticleCharge(primary.TargetParticleId) - ParticleCharge(primary.SourceParticleId);
+        var dependentDelta = 0d;
+        if (appliedDependent > 0 && doping.DependentExchangeId is { } dependentId)
+        {
+            var dependent = model.OccupationExchanges.IsDefault
+                ? null
+                : model.OccupationExchanges.FirstOrDefault(exchange => exchange is not null && exchange.Id == dependentId);
+            if (dependent is not null)
+            {
+                dependentDelta = ParticleCharge(dependent.TargetParticleId) - ParticleCharge(dependent.SourceParticleId);
+            }
+        }
+
+        return (appliedPrimary * primaryDelta) + (appliedDependent * dependentDelta);
+    }
+
+    private double ParticleCharge(ParticleId id)
+    {
+        var particles = editor.ProjectSnapshot.Model.Particles;
+        if (particles.IsDefault)
+        {
+            return 0d;
+        }
+
+        var particle = particles.FirstOrDefault(candidate => candidate is not null && candidate.Id == id);
+        return particle?.Charge.Value ?? 0d;
     }
 
     private void AddDoping()
@@ -554,6 +644,8 @@ internal sealed class JobTemplateConfigDetailViewModel : ModelDetailViewModel
             row.AppliedDependent = 0;
             row.EffectiveFractionText = "—";
             row.StatusText = "—";
+            row.ChargeContributionText = "—";
+            row.NeutralityContributionText = "—";
         }
     }
 
@@ -569,5 +661,10 @@ internal sealed class JobTemplateConfigDetailViewModel : ModelDetailViewModel
         OnPropertyChanged(nameof(IsRecoveryMode));
         OnPropertyChanged(nameof(CanEditForm));
         OnPropertyChanged(nameof(PreviewPendingApplyText));
+        OnPropertyChanged(nameof(CanApply));
+        OnPropertyChanged(nameof(IsCompiling));
+        ApplyActionCommand.NotifyCanExecuteChanged();
+        ClearIncompatibleFieldsCommand.NotifyCanExecuteChanged();
+        Settings.ClearExtensionsCommand.NotifyCanExecuteChanged();
     }
 }

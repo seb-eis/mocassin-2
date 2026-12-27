@@ -486,9 +486,17 @@ and the visible-disabled **Build this template** button behind `IBuildTemplateSh
 `jobCollection`, `jobConfig`; `JobTemplateProjectRouteHandler` (composed into `ProjectNavigationTargetProvider`
 through `IProjectNavigationRouteHandler`) routes `project/{projectId}/jobTemplates` (`JOB020`) to the editor.
 `jobTemplate/Guid.Empty` activates the document with no selection; dotted `baseSettings.<field>` /
-`overrides.<field>` properties focus the field name. MMC collections show the optimizer explanation and disable
-optimizer Add; optimizer/doping lists are `NestedEditorScope` roots and the document key handler also provides
-`Home`/`End`/`Escape`.
+`overrides.<field>` properties focus the field name, and the document view subscribes to the editor/detail
+`FocusRequested` events to deliver real focus to mapped named/tagged controls or the first actionable detail field.
+MMC collections show the optimizer explanation and disable optimizer Add; optimizer/doping lists are
+`NestedEditorScope` roots. The document tunnel handler leaves plain Enter in TextBoxes to the control (so the
+multiline Instruction inserts a newline), maps tree/row Enter to detail focus, maps `Ctrl+Enter` to the active
+detail's Apply action, and provides `Home`/`End`/`Escape`. `JobTemplateExpansionPreviewViewModel` uses
+`PreviewScheduler` for ~250 ms debounced committed-template previews with key/version/cancellation safety and
+immediate explicit compile previews; `SetStale` clears diagnostics/failure flags; `RecoverJobTemplates` preserves
+untouched null entries; the available `IBuildTemplateShortcut` receives the selected template id; config preview
+is blocked in recovery mode; and settings/extensions clear repairs plus the remaining summary/toolbar/diagnostic/
+collection-row UI bindings are covered by the job-template tests and visual baselines.
 `ModelUsageIndex` makes simulation/doping/optimizer job-template usage navigable with plural
 `collections/.../configs/...` properties and adds the blocking non-navigable `BuildTemplate → JobTemplate` edge.
 The 25C create-job-template shortcut raises the shared `RequestNavigation`/`NavigationRequested` event to open

@@ -33,8 +33,6 @@ internal sealed partial class JobTemplateEditorViewModel : ModelEditorViewModel
     private LatticePreviewCompilation? compilation;
     private CancellationTokenSource? compileCts;
     private long compileVersion;
-    private CancellationTokenSource? previewCts;
-    private long previewVersion;
     private JobTemplateRecoverySession? recoverySession;
     private JobTemplateNodeRef? selectedNode;
     private JobTemplateTreeNodeViewModel? selectedTreeRow;
@@ -66,8 +64,26 @@ internal sealed partial class JobTemplateEditorViewModel : ModelEditorViewModel
             modelHasher,
             dispatcher,
             this.timeProvider,
-            buildShortcut);
-        NewTemplateCommand = new RelayCommand(OpenNewTemplateForm, () => CanEditJobTemplates);
+            buildShortcut,
+            path => RequestNavigation(path));
+        PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(Detail))
+            {
+                OnPropertyChanged(nameof(IsNoSelectionVisible));
+                OnPropertyChanged(nameof(NoSelectionText));
+            }
+        };
+        ExpansionPreview.PreviewApplied += (_, _) =>
+        {
+            ExpandPreviewEffects();
+            OnPropertyChanged(nameof(TotalJobsText));
+            OnPropertyChanged(nameof(JobIdRangeText));
+            OnPropertyChanged(nameof(SeedFingerprint));
+            OnPropertyChanged(nameof(EstimatedPackageSizeText));
+            OnPropertyChanged(nameof(EstimatedPackageBytesText));
+        };
+        NewTemplateCommand = new RelayCommand(OpenNewTemplateForm, () => CanEditJobTemplates && !IsRecoveryMode);
         MoveUpCommand = new RelayCommand(() => MoveSelected(-1), () => CanMoveSelected(-1));
         MoveDownCommand = new RelayCommand(() => MoveSelected(1), () => CanMoveSelected(1));
         CompileCommand = new AsyncRelayCommand(CompileAsync, () => !IsCompiling && !IsRecoveryMode);
@@ -148,6 +164,25 @@ internal sealed partial class JobTemplateEditorViewModel : ModelEditorViewModel
     public bool RecoverySessionHasChanges => recoverySession?.HasStagedChanges == true;
     public string EmptyStateMessage => Descriptor.EmptyMessage;
     public bool IsEmpty => JobTemplateEditBuilder.Templates(CurrentProject).Length == 0;
+    public bool IsCompactPreviewVisible => SelectedTemplateNode is not null;
+    public string NoSelectionText
+    {
+        get
+        {
+            if (IsEmpty)
+            {
+                return EmptyStateMessage;
+            }
+
+            var templates = JobTemplateEditBuilder.Templates(CurrentProject);
+            var collectionCount = templates.Sum(static template => JobTemplateEditBuilder.Collections(template).Length);
+            var configCount = templates.Sum(static template => JobTemplateEditBuilder.Collections(template)
+                .Sum(static collection => collection is null ? 0 : JobTemplateEditBuilder.Configs(collection).Length));
+            return $"No selection: {templates.Length} template(s), {collectionCount} collection(s), {configCount} configuration(s), total jobs: {TotalJobsText}. {DiagnosticSummary.SummaryText}";
+        }
+    }
+
+    public bool IsNoSelectionVisible => Detail is null;
     public string FocusTarget => focusTarget;
     public string TotalJobsText => ExpansionPreview.TotalJobsText;
     public string JobIdRangeText => ExpansionPreview.JobIdRangeText;
@@ -175,6 +210,7 @@ internal sealed partial class JobTemplateEditorViewModel : ModelEditorViewModel
             if (SetProperty(ref selectedNode, value))
             {
                 OnPropertyChanged(nameof(SelectedTemplateNode));
+                OnPropertyChanged(nameof(IsCompactPreviewVisible));
             }
         }
     }
@@ -201,6 +237,8 @@ internal sealed partial class JobTemplateEditorViewModel : ModelEditorViewModel
         [ModelEditorDomains.JobTemplate, ModelEditorDomains.JobCollection, ModelEditorDomains.JobConfig];
 
     protected override bool CanAdd => CanEditJobTemplates;
+
+    protected override bool CanDuplicateSelection => base.CanDuplicateSelection && !IsRecoveryMode;
 
     protected override ImmutableArray<ModelTableRow> BuildRows(ProjectModel project)
     {
@@ -287,7 +325,6 @@ internal sealed partial class JobTemplateEditorViewModel : ModelEditorViewModel
         {
             var hadStagedRecovery = recoverySession?.HasStagedChanges == true;
             compileCts?.Cancel();
-            previewCts?.Cancel();
             compilation = null;
             recoverySession = null;
             expandedCollections.Clear();
@@ -312,7 +349,6 @@ internal sealed partial class JobTemplateEditorViewModel : ModelEditorViewModel
             if (!string.Equals(active.ProjectModelHash, hash, StringComparison.Ordinal))
             {
                 compileCts?.Cancel();
-                previewCts?.Cancel();
                 compilation = null;
                 ExpansionPreview.SetStale("The model changed — compile to preview again.");
             }
@@ -346,7 +382,11 @@ internal sealed partial class JobTemplateEditorViewModel : ModelEditorViewModel
         OnPropertyChanged(nameof(RecoveryBannerText));
         OnPropertyChanged(nameof(IsEmpty));
         OnPropertyChanged(nameof(EmptyStateMessage));
+        OnPropertyChanged(nameof(NoSelectionText));
+        OnPropertyChanged(nameof(IsCompactPreviewVisible));
+        OnPropertyChanged(nameof(IsNoSelectionVisible));
         NewTemplateCommand.NotifyCanExecuteChanged();
+        DuplicateCommand.NotifyCanExecuteChanged();
         CompileCommand.NotifyCanExecuteChanged();
         RefreshPreviewCommand.NotifyCanExecuteChanged();
         ApplyRecoveryCommand.NotifyCanExecuteChanged();
@@ -632,6 +672,31 @@ internal sealed partial class JobTemplateEditorViewModel : ModelEditorViewModel
         {
             SelectNode(JobTemplateNodeRef.Config(configId));
         }
+    }
+
+    public void DiscardNewForm()
+    {
+        ShowDetail(null);
+    }
+
+    public bool TryApplyActiveDetail()
+    {
+        IRelayCommand? command = Detail switch
+        {
+            JobTemplateTemplateDetailViewModel detail => detail.ApplyActionCommand,
+            JobTemplateCollectionDetailViewModel detail => detail.ApplyActionCommand,
+            JobTemplateConfigDetailViewModel detail => detail.ApplyActionCommand,
+            JobTemplateNewTemplateViewModel detail => detail.ApplyActionCommand,
+            JobTemplateNewCollectionViewModel detail => detail.ApplyActionCommand,
+            _ => null,
+        };
+        if (command is null || !command.CanExecute(null))
+        {
+            return false;
+        }
+
+        command.Execute(null);
+        return true;
     }
 
     private void MoveSelected(int delta)

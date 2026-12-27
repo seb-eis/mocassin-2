@@ -452,20 +452,25 @@ An editor added later must satisfy all of the following before it is done:
     the rebase dialog has initial focus Cancel, Escape cancel, Enter on the focused control, and focus restoration
     through `DialogHost`.
 
-13. **Job-template editor (26B).** The left tree is a virtualized flat `ListBox` selection surface (one tab
-    stop, row containers not tab stops); rows expose kind, parent path, depth, and expanded/collapsed state in
-    their accessible names/help, `Left`/`Right` collapse/expand, `Up`/`Down`/`Home`/`End` move, `Enter` focuses the
+13. **Job-template editor (26B).** The left tree is a virtualized flat `ListBox` selection surface and the
+    literal single tab stop (`IsTabStop=True`); row containers, expansion toggle buttons, and row controls are not
+    tab stops/focusable. Row accessible names/help (kind, parent path, depth, expanded/collapsed state) are set on
+    the `ListBoxItem` row; `Left`/`Right` collapse/expand, `Up`/`Down`/`Home`/`End` move, `Enter` focuses the
     detail's first field, `Ctrl+N` runs the contextual Add, `Delete` requests removal, and `Ctrl+D` duplicates.
     The contextual action row order is Add/Remove/Duplicate/Move up/Move down; the tree and row buttons use the
-    same `EditableListAction` descriptors. Collection/configuration details are staged forms with Apply/Revert;
-    `Instruction` is multiline with `Ctrl+Enter` applying; `NestedEditorScope` guards the nested doping and
-    optimizer lists (`Delete`/`Ctrl+N`/`Ctrl+D`/`Escape` stay in the list, and the MMC optimizer note disables
-    Add). Recovery mode stages into an overlay and one Apply recovery commits; compile/preview are disabled in
-    recovery; duplicate IDs/null job-template entries make recovery view-only with the blocker named; a foreign
-    edit/undo/redo/`Replaced` document discards a staged overlay with a message. `Home`/`End` move tree selection,
-    and `Escape` cancels a pending removal or reverts a staged detail. Dirty open forms mark a conflict on a
-    foreign change to the open node; clean forms reload. `jobTemplate/Guid.Empty` opens the document without a
-    node selection. The **Build this template** button is visible-disabled with the 26C explanation.
+    same `EditableListAction` descriptors. Collection/configuration details are staged forms with Apply/Revert at
+    top and bottom; `Instruction` is multiline and plain Enter inserts a newline without submitting while
+    `Ctrl+Enter` applies the active form; `NestedEditorScope` guards the nested doping and optimizer lists
+    (`Delete`/`Ctrl+N`/`Ctrl+D`/`Escape` stay in the list, and the MMC optimizer note disables Add). Navigation and
+    Problems activation deliver real focus to the mapped named/tagged control or first actionable detail field.
+    Recovery mode stages into an overlay and one Apply recovery commits; compile/preview are disabled in recovery;
+    New template/Duplicate commands are disabled in recovery; duplicate IDs/null job-template entries make
+    recovery view-only with the blocker named; a foreign edit/undo/redo/`Replaced` document discards a staged
+    overlay with a message; new forms close and reset on Revert. `Home`/`End` move tree selection, and `Escape`
+    cancels a pending removal or reverts a staged detail. Dirty open forms mark a conflict on a foreign change to
+    the open node; clean forms reload. `jobTemplate/Guid.Empty` opens the document without a node selection. The
+    **Build this template** button is visible-disabled with the 26C explanation in 26B and invokes the registered
+    `IBuildTemplateShortcut.RequestAsync(selectedTemplateId)` when an available 26C shortcut is supplied.
     `project/{projectId}/jobTemplates` (`JOB020`) routes to this editor without a duplicate `project` provider.
     No generic tooltips are attached; full seed-fingerprint/path values may use the explicit value tooltip.
 

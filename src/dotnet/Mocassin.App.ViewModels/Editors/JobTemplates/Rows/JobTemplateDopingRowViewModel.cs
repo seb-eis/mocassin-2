@@ -14,6 +14,8 @@ internal sealed class JobTemplateDopingRowViewModel : ObservableObject
     private int appliedDependent;
     private string effectiveFractionText = "—";
     private string statusText = "Pending apply";
+    private string chargeContributionText = "—";
+    private string neutralityContributionText = "—";
 
     public JobTemplateDopingRowViewModel(
         DopingId dopingId,
@@ -52,6 +54,8 @@ internal sealed class JobTemplateDopingRowViewModel : ObservableObject
     public int AppliedDependent { get => appliedDependent; set => SetProperty(ref appliedDependent, value); }
     public string EffectiveFractionText { get => effectiveFractionText; set => SetProperty(ref effectiveFractionText, value); }
     public string StatusText { get => statusText; set => SetProperty(ref statusText, value); }
+    public string ChargeContributionText { get => chargeContributionText; set => SetProperty(ref chargeContributionText, value); }
+    public string NeutralityContributionText { get => neutralityContributionText; set => SetProperty(ref neutralityContributionText, value); }
     public string AppliedText => $"{AppliedPrimary}";
     public string DependentText => $"{AppliedDependent}";
 }

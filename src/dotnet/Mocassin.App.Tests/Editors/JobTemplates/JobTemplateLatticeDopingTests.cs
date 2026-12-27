@@ -53,6 +53,8 @@ public sealed class JobTemplateLatticeDopingTests
         row.FractionText = "0.05";
         detail.RefreshPreview();
         Assert.Equal("Pending apply", detail.PreviewPendingApplyText);
+        Assert.StartsWith("ΔQ", detail.Dopings[0].ChargeContributionText);
+        Assert.NotEqual("—", detail.Dopings[0].NeutralityContributionText);
         Assert.All(detail.PreviewDiagnosticRows, diagnostic =>
             Assert.Equal(config.Id.Value, diagnostic.Diagnostic.Path?.ObjectId));
         Assert.True(row.AppliedPrimary > 0);
@@ -135,6 +137,32 @@ public sealed class JobTemplateLatticeDopingTests
         Assert.Equal("—", detail.ChargeBeforeText);
         Assert.Equal("—", detail.ChargeAfterText);
         Assert.All(detail.Dopings, row => Assert.Equal(0, row.AppliedPrimary));
+    }
+
+
+    [Fact]
+    public async Task ConfigPreviewIsBlockedInRecoveryMode()
+    {
+        var entry = await JobTemplateTestSupport.LoadJobSampleAsync();
+        var template = entry.Project.JobTemplates[0];
+        var collection = template.Collections!.Value[0];
+        var config = collection.Configs!.Value[0];
+        var invalid = new JobTemplate(JobTemplateId.New(), "Invalid") { Collections = [] };
+        var source = new ScriptedJobTemplatePreviewSource(JobTemplateTestSupport.RealSource());
+        var session = JobTemplateTestSupport.Standalone(
+            entry.Project with { JobTemplates = [template, invalid] },
+            entry.Path);
+        await session.ValidationCoordinator.RevalidateAsync();
+        using var editor = JobTemplateTestSupport.Editor(session, source);
+        Assert.True(editor.IsRecoveryMode);
+        Assert.True(editor.SelectNode(JobTemplateNodeRef.Config(config.Id)));
+        var detail = Assert.IsType<JobTemplateConfigDetailViewModel>(editor.Detail);
+        detail.RefreshPreview();
+        Assert.Contains("Recovery mode", detail.PreviewStatus, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal("—", detail.TotalPositionsText);
+        Assert.Equal("—", detail.EstimatedEnergyTableMemoryText);
+        Assert.Equal("—", detail.ChargeBeforeText);
+        Assert.Equal(0, source.ConfigPreviewCallCount);
     }
 
     [Fact]

@@ -3,7 +3,6 @@
 using System.Collections.Immutable;
 using System.Collections.ObjectModel;
 using Mocassin.App.ViewModels.Editors.Usage;
-using Mocassin.Core.Diagnostics;
 using Mocassin.Core.Ids;
 using Mocassin.Core.Model.Jobs;
 using Mocassin.Core.Model.Simulations;
@@ -87,14 +86,44 @@ internal sealed partial class JobTemplateEditorViewModel : ModelEditorViewModel
         ExpansionPreview.StatusText = "Cancelled.";
     }
 
+    private static string CurrentPreviewKey(JobTemplate template, LatticePreviewCompilation active) =>
+        string.Create(
+            System.Globalization.CultureInfo.InvariantCulture,
+            $"{template.Id.Value:D}|{active.ProjectModelHash}|{template.Name}|{JobTemplateEditBuilder.Collections(template).Length}|{JobTemplateEditBuilder.Collections(template).Sum(static c => c?.Configs?.Length ?? 0)}");
+
+    private void SelectPreviewTemplate(JobTemplate? template) =>
+        ExpansionPreview.SetSelectedTemplate(template?.Id);
+
     private void SchedulePreview()
     {
-        if (compilation is not { IsSuccess: true })
+        if (IsRecoveryMode)
         {
+            ExpansionPreview.SetStale("Recovery mode — Apply recovery to preview.");
             return;
         }
 
-        _ = RefreshPreviewNowAsync();
+        if (compilation is not { IsSuccess: true } active)
+        {
+            ExpansionPreview.SetSelectedTemplate(null);
+            ExpansionPreview.ApplyPreview(null, []);
+            return;
+        }
+
+        var snapshot = CurrentProject;
+        var selected = SelectedNode is { Kind: JobTemplateNodeKind.Template } node
+            ? FindCurrentTemplate(JobTemplateId.Create(node.Id))
+            : JobTemplateEditBuilder.Templates(snapshot).FirstOrDefault();
+        if (selected is null)
+        {
+            ExpansionPreview.SetSelectedTemplate(null);
+            ExpansionPreview.ApplyPreview(null, []);
+            return;
+        }
+
+        var key = CurrentPreviewKey(selected, active);
+        ExpansionPreview.SetSelectedTemplate(selected.Id);
+        ExpansionPreview.SetContextProject(snapshot, key);
+        ExpansionPreview.SchedulePreview(snapshot, active, selected, key);
     }
 
     public async Task RefreshPreviewNowAsync()
@@ -107,55 +136,26 @@ internal sealed partial class JobTemplateEditorViewModel : ModelEditorViewModel
 
         if (compilation is not { IsSuccess: true } active)
         {
+            ExpansionPreview.SetSelectedTemplate(null);
             ExpansionPreview.ApplyPreview(null, []);
             return;
         }
 
-        previewCts?.Cancel();
-        previewCts?.Dispose();
-        previewCts = new CancellationTokenSource();
-        var token = previewCts.Token;
-        var version = Interlocked.Increment(ref previewVersion);
         var snapshot = CurrentProject;
         var selected = SelectedNode is { Kind: JobTemplateNodeKind.Template } node
             ? FindCurrentTemplate(JobTemplateId.Create(node.Id))
             : JobTemplateEditBuilder.Templates(snapshot).FirstOrDefault();
         if (selected is null)
         {
+            ExpansionPreview.SetSelectedTemplate(null);
             ExpansionPreview.ApplyPreview(null, []);
             return;
         }
 
-        ExpansionPreview.IsPreviewing = true;
-        JobTemplatePreview? preview;
-        ImmutableArray<Diagnostic> diagnostics;
-        try
-        {
-            (preview, diagnostics) = await Task.Run(
-                () =>
-                {
-                    var value = source.TryCreatePreview(snapshot, active, selected, token, out var diags);
-                    return (value, diags);
-                },
-                token);
-        }
-        catch (OperationCanceledException)
-        {
-            return;
-        }
-
-        if (disposed || version != Interlocked.Read(ref previewVersion))
-        {
-            return;
-        }
-
-        ExpansionPreview.ApplyPreview(preview, diagnostics);
-        ExpandPreviewEffects();
-        OnPropertyChanged(nameof(TotalJobsText));
-        OnPropertyChanged(nameof(JobIdRangeText));
-        OnPropertyChanged(nameof(SeedFingerprint));
-        OnPropertyChanged(nameof(EstimatedPackageSizeText));
-        OnPropertyChanged(nameof(EstimatedPackageBytesText));
+        var key = CurrentPreviewKey(selected, active);
+        ExpansionPreview.SetSelectedTemplate(selected.Id);
+        ExpansionPreview.SetContextProject(snapshot, key);
+        await ExpansionPreview.RefreshPreviewAsync(snapshot, active, selected, key);
     }
 
     private void ExpandPreviewEffects()
