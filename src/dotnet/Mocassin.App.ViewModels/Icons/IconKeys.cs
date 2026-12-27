@@ -55,6 +55,7 @@ internal static class IconKeys
     public const string BuildingBlock = "buildingBlock";
     public const string OccupationExchanges = "occupationExchanges";
     public const string Dopings = "dopings";
+    public const string Simulations = "simulations";
 
     /// <summary>
     /// The fallback marker for a key with no vendored geometry, never mapped from a kind or node.
@@ -90,6 +91,7 @@ internal static class IconKeys
             [BuildingBlock] = "Mocassin.Icon.BuildingBlock",
             [OccupationExchanges] = "Mocassin.Icon.OccupationExchanges",
             [Dopings] = "Mocassin.Icon.Dopings",
+            [Simulations] = "Mocassin.Icon.Simulations",
         }.ToFrozenDictionary(StringComparer.Ordinal);
 
     /// <summary>

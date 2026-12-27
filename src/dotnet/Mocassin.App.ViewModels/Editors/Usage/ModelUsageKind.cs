@@ -58,7 +58,12 @@ internal enum ModelUsageKind
     ParameterizationTemplate,
 
     /// <summary>
-    /// A job template that references a doping. Informational and non-navigable until spec 26.
+    /// A job template that references a doping or simulation. Informational and non-navigable until spec 26.
     /// </summary>
     JobTemplate,
+
+    /// <summary>
+    /// A simulation that references a transition.
+    /// </summary>
+    Simulation,
 }

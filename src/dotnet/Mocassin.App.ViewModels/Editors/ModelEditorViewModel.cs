@@ -449,9 +449,19 @@ internal abstract partial class ModelEditorViewModel : ObservableObject, IDispos
             Table.UpdateSelection([]);
         }
 
-        if (Detail is not null)
+        if (ReferenceEquals(deferredDetailRelease, detail))
         {
-            Detail.NavigationRequested -= OnDetailNavigationRequested;
+            deferredDetailRelease = null;
+        }
+
+        var previousDetail = Detail;
+        if (previousDetail is not null)
+        {
+            previousDetail.NavigationRequested -= OnDetailNavigationRequested;
+            if (!ReferenceEquals(previousDetail, detail))
+            {
+                ReleaseDetailOrDefer(previousDetail);
+            }
         }
 
         if (detail is not null)
@@ -579,13 +589,23 @@ internal abstract partial class ModelEditorViewModel : ObservableObject, IDispos
         if (Detail is not null)
         {
             Detail.NavigationRequested -= OnDetailNavigationRequested;
+            ReleaseDetailNow(Detail);
         }
 
+        CompleteDeferredDetailRelease();
         usageIndex = null;
         usageSnapshot = null;
         FocusRequested = null;
         NavigationRequested = null;
         OnDisposed();
+    }
+
+    /// <summary>
+    /// Called when the current detail is replaced or cleared, so a disposable detail can release resources.
+    /// </summary>
+    /// <param name="detail">The detail that is no longer active.</param>
+    protected virtual void OnDetailReleased(ModelDetailViewModel? detail)
+    {
     }
 
     /// <summary>
@@ -647,7 +667,20 @@ internal abstract partial class ModelEditorViewModel : ObservableObject, IDispos
         RefreshDiagnostics();
     }
 
-    private void OnValidationChanged(object? sender, EventArgs args) => RefreshDiagnostics();
+    private void OnValidationChanged(object? sender, EventArgs args)
+    {
+        RefreshDiagnostics();
+        OnValidationStateChanged();
+    }
+
+    /// <summary>
+    /// Called after the private diagnostics refresh when the validation coordinator reports a change.
+    /// A detail with validation-driven notes (for example the simulation transition section) overrides this
+    /// rather than re-running validation.
+    /// </summary>
+    protected virtual void OnValidationStateChanged()
+    {
+    }
 
     private void OnLayoutPropertyChanged(object? sender, PropertyChangedEventArgs args)
     {
@@ -693,6 +726,7 @@ internal abstract partial class ModelEditorViewModel : ObservableObject, IDispos
             if (Detail is not null)
             {
                 Detail.NavigationRequested -= OnDetailNavigationRequested;
+                ReleaseDetailOrDefer(Detail);
             }
 
             Detail = null;
@@ -711,6 +745,7 @@ internal abstract partial class ModelEditorViewModel : ObservableObject, IDispos
         if (Detail is not null)
         {
             Detail.NavigationRequested -= OnDetailNavigationRequested;
+            ReleaseDetailOrDefer(Detail);
         }
 
         var created = CreateDetail(session.Project, selected.ObjectId);

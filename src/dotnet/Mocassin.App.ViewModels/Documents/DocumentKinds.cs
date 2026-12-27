@@ -106,4 +106,9 @@ internal static class DocumentKinds
     /// The doping editor document.
     /// </summary>
     public const string ModelDopings = "model.dopings";
+
+    /// <summary>
+    /// The simulation editor document.
+    /// </summary>
+    public const string ModelSimulations = "model.simulations";
 }

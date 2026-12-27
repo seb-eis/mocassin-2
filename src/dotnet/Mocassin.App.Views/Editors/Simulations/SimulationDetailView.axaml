@@ -1,0 +1,681 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Mocassin.App.ViewModels.Editors.Simulations"
+             xmlns:editors="using:Mocassin.App.Views.Editors"
+             xmlns:automation="using:Avalonia.Automation"
+             x:Class="Mocassin.App.Views.Editors.Simulations.SimulationDetailView"
+             x:CompileBindings="False"
+             x:DataType="vm:SimulationDetailViewModel">
+  <ScrollViewer Classes="scroll-gutter-right" Background="Transparent">
+    <StackPanel Spacing="10">
+      <TextBlock Text="Simulation" Classes="heading" TextWrapping="Wrap" />
+
+      <Border x:Name="generalSection"
+              Tag="generalSection"
+              Focusable="True"
+              IsTabStop="False"
+              automation:AutomationProperties.Name="Simulation general section"
+              automation:AutomationProperties.HelpText="General simulation name, kind, and usage.">
+        <StackPanel Spacing="8">
+          <TextBlock Text="General" FontWeight="SemiBold" TextWrapping="Wrap" />
+          <Grid ColumnDefinitions="150,*" RowDefinitions="Auto,Auto" RowSpacing="4" ColumnSpacing="8">
+            <TextBlock Text="Name" VerticalAlignment="Center" TextWrapping="Wrap" />
+            <TextBox Grid.Column="1" x:Name="name"
+                     Text="{Binding Name, Mode=TwoWay}"
+                     IsEnabled="{Binding CanEditForm}"
+                     automation:AutomationProperties.Name="Simulation name"
+                     automation:AutomationProperties.HelpText="Unique simulation name." />
+            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding NameError}"
+                       IsVisible="{Binding HasNameError}"
+                       Foreground="{DynamicResource Mocassin.ErrorForeground}"
+                       TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Simulation name error" />
+          </Grid>
+          <Grid ColumnDefinitions="150,*" RowDefinitions="Auto,Auto" RowSpacing="4" ColumnSpacing="8">
+            <TextBlock Text="Kind" VerticalAlignment="Center" TextWrapping="Wrap" />
+            <ComboBox Grid.Column="1" x:Name="kind"
+                      ItemsSource="{Binding KindOptions}"
+                      SelectedItem="{Binding SelectedKindOption, Mode=TwoWay}"
+                      IsVisible="{Binding IsNew}"
+                      IsEnabled="{Binding CanEditForm}"
+                      automation:AutomationProperties.Name="Simulation kind"
+                      automation:AutomationProperties.HelpText="Choose KMC or MMC before creating the simulation." />
+            <TextBlock Grid.Column="1" x:Name="kindLabel"
+                       Text="{Binding KindText}"
+                       IsVisible="{Binding IsExisting}"
+                       VerticalAlignment="Center"
+                       TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Simulation kind label" />
+            <TextBlock Grid.Row="1" Grid.Column="1"
+                       Text="Kind is fixed after creation. To change it, delete this simulation and create a new one."
+                       IsVisible="{Binding IsExisting}"
+                       Classes="caption"
+                       TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Simulation kind guidance" />
+          </Grid>
+          <TextBlock Text="Changing kind clears the staged transition selection."
+                     IsVisible="{Binding IsNew}"
+                     Classes="caption"
+                     TextWrapping="Wrap"
+                     automation:AutomationProperties.Name="Simulation kind change note" />
+          <TextBlock Text="{Binding DependencyChangedMessage}"
+                     IsVisible="{Binding HasDependencyChangedMessage}"
+                     Foreground="{DynamicResource Mocassin.WarningForeground}"
+                     TextWrapping="Wrap"
+                     automation:AutomationProperties.Name="Simulation dependency changed banner" />
+        </StackPanel>
+      </Border>
+
+      <Border x:Name="commonSection"
+              Tag="commonSection"
+              Focusable="True"
+              IsTabStop="False"
+              automation:AutomationProperties.Name="Simulation common settings section"
+              automation:AutomationProperties.HelpText="Common simulation settings.">
+        <StackPanel Spacing="8">
+          <TextBlock Text="Common settings" FontWeight="SemiBold" TextWrapping="Wrap" />
+
+          <Grid ColumnDefinitions="150,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="8">
+            <TextBlock Text="Temperature" VerticalAlignment="Center" TextWrapping="Wrap" />
+            <Grid Grid.Column="1" ColumnDefinitions="*,44" ColumnSpacing="6">
+              <TextBox x:Name="temperatureK" Text="{Binding TemperatureText, Mode=TwoWay}"
+                       IsEnabled="{Binding CanEditForm}"
+                       automation:AutomationProperties.Name="Simulation temperature"
+                       automation:AutomationProperties.HelpText="Temperature in kelvin; an expression is allowed." />
+              <TextBlock Grid.Column="1" Text="K" VerticalAlignment="Center" />
+            </Grid>
+            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding TemperatureError}" IsVisible="{Binding HasTemperatureError}"
+                       Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Simulation temperature error" />
+            <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding TemperatureWarning}" IsVisible="{Binding HasTemperatureWarning}"
+                       Foreground="{DynamicResource Mocassin.WarningForeground}" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Simulation temperature warning" />
+          </Grid>
+
+          <Grid ColumnDefinitions="150,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="8">
+            <TextBlock Text="Target MCSP" VerticalAlignment="Center" TextWrapping="Wrap" />
+            <Grid Grid.Column="1" ColumnDefinitions="*,64" ColumnSpacing="6">
+              <TextBox x:Name="targetMcsp" Text="{Binding TargetMcspText, Mode=TwoWay}"
+                       IsEnabled="{Binding CanEditForm}"
+                       automation:AutomationProperties.Name="Simulation target MCSP"
+                       automation:AutomationProperties.HelpText="Successful steps per mobile particle; an expression is allowed." />
+              <TextBlock Grid.Column="1" Text="MCSP" VerticalAlignment="Center" />
+            </Grid>
+            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding TargetMcspError}" IsVisible="{Binding HasTargetMcspError}"
+                       Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Simulation target MCSP error" />
+            <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding TargetMcspWarning}" IsVisible="{Binding HasTargetMcspWarning}"
+                       Foreground="{DynamicResource Mocassin.WarningForeground}" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Simulation target MCSP warning" />
+          </Grid>
+
+          <Grid ColumnDefinitions="150,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="8">
+            <TextBlock Text="Write-out count" VerticalAlignment="Center" TextWrapping="Wrap" />
+            <TextBox Grid.Column="1" x:Name="writeOutCount" Text="{Binding WriteOutCountText, Mode=TwoWay}"
+                     IsEnabled="{Binding CanEditForm}"
+                     automation:AutomationProperties.Name="Simulation write-out count"
+                     automation:AutomationProperties.HelpText="Intermediate data-out calls; 0 writes only the final state." />
+            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding WriteOutCountError}" IsVisible="{Binding HasWriteOutCountError}"
+                       Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Simulation write-out count error" />
+            <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding WriteOutCountWarning}" IsVisible="{Binding HasWriteOutCountWarning}"
+                       Foreground="{DynamicResource Mocassin.WarningForeground}" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Simulation write-out count warning" />
+          </Grid>
+
+          <Grid ColumnDefinitions="150,*" RowDefinitions="Auto,Auto" RowSpacing="4" ColumnSpacing="8">
+            <TextBlock Text="Time limit" VerticalAlignment="Center" TextWrapping="Wrap" />
+            <Grid Grid.Column="1" ColumnDefinitions="*,28" ColumnSpacing="6">
+              <TextBox x:Name="timeLimitSeconds" Text="{Binding TimeLimitSecondsText, Mode=TwoWay}"
+                       IsEnabled="{Binding CanEditForm}"
+                       automation:AutomationProperties.Name="Simulation time limit"
+                       automation:AutomationProperties.HelpText="Leave empty for no wall-clock limit." />
+              <TextBlock Grid.Column="1" Text="s" VerticalAlignment="Center" />
+            </Grid>
+            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding TimeLimitError}" IsVisible="{Binding HasTimeLimitError}"
+                       Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Simulation time limit error" />
+          </Grid>
+
+          <Grid ColumnDefinitions="150,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="8">
+            <TextBlock Text="Min success rate" VerticalAlignment="Center" TextWrapping="Wrap" />
+            <Grid Grid.Column="1" ColumnDefinitions="*,64" ColumnSpacing="6">
+              <TextBox x:Name="minSuccessRate" Text="{Binding MinSuccessRateText, Mode=TwoWay}"
+                       IsEnabled="{Binding CanEditForm}"
+                       automation:AutomationProperties.Name="Simulation minimum success rate"
+                       automation:AutomationProperties.HelpText="MCS/s; leave empty or enter 0 to disable." />
+              <TextBlock Grid.Column="1" Text="MCS/s" VerticalAlignment="Center" TextWrapping="Wrap" />
+            </Grid>
+            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding MinSuccessRateError}" IsVisible="{Binding HasMinSuccessRateError}"
+                       Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Simulation minimum success rate error" />
+            <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding MinSuccessRateWarning}" IsVisible="{Binding HasMinSuccessRateWarning}"
+                       Foreground="{DynamicResource Mocassin.WarningForeground}" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Simulation minimum success rate warning" />
+          </Grid>
+
+          <Grid ColumnDefinitions="150,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="8">
+            <TextBlock Text="Job count" VerticalAlignment="Center" TextWrapping="Wrap" />
+            <TextBox Grid.Column="1" x:Name="jobCount" Text="{Binding JobCountText, Mode=TwoWay}"
+                     IsEnabled="{Binding CanEditForm}"
+                     automation:AutomationProperties.Name="Simulation job count"
+                     automation:AutomationProperties.HelpText="Default number of duplicate jobs per configuration." />
+            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding JobCountError}" IsVisible="{Binding HasJobCountError}"
+                       Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Simulation job count error" />
+            <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding JobCountWarning}" IsVisible="{Binding HasJobCountWarning}"
+                       Foreground="{DynamicResource Mocassin.WarningForeground}" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Simulation job count warning" />
+          </Grid>
+
+          <Grid ColumnDefinitions="150,*" RowDefinitions="Auto,Auto" RowSpacing="4" ColumnSpacing="8">
+            <TextBlock Text="RNG seed" VerticalAlignment="Center" TextWrapping="Wrap" />
+            <TextBox Grid.Column="1" x:Name="rngSeed" Text="{Binding RngSeed, Mode=TwoWay}"
+                     IsEnabled="{Binding CanEditForm}"
+                     automation:AutomationProperties.Name="Simulation RNG seed"
+                     automation:AutomationProperties.HelpText="Optional seed; leave empty to derive from the project/job seed." />
+            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding RngSeedError}" IsVisible="{Binding HasRngSeedError}"
+                       Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Simulation RNG seed error" />
+          </Grid>
+
+          <StackPanel x:Name="executionFlags" Tag="executionFlags" Focusable="True" IsTabStop="False" Spacing="2"
+                      automation:AutomationProperties.Name="Simulation execution flags">
+            <TextBlock Text="Execution flags" TextWrapping="Wrap" />
+            <WrapPanel ItemSpacing="12" LineSpacing="2">
+              <CheckBox Content="noSaving" IsChecked="{Binding FlagNoSaving, Mode=TwoWay}"
+                        IsEnabled="{Binding CanEditForm}"
+                        automation:AutomationProperties.Name="Execution flag noSaving"
+                        automation:AutomationProperties.HelpText="Skip state and checkpoint writes." />
+              <CheckBox Content="noJumpLogging" IsChecked="{Binding FlagNoJumpLogging, Mode=TwoWay}"
+                        IsEnabled="{Binding CanEditForm}"
+                        automation:AutomationProperties.Name="Execution flag noJumpLogging"
+                        automation:AutomationProperties.HelpText="Disable the KMC jump histogram." />
+              <CheckBox Content="useFastExp" IsChecked="{Binding FlagUseFastExp, Mode=TwoWay}"
+                        IsEnabled="{Binding CanEditForm}"
+                        automation:AutomationProperties.Name="Execution flag useFastExp"
+                        automation:AutomationProperties.HelpText="Use the documented fast exponential approximation." />
+              <CheckBox Content="deterministic" IsChecked="{Binding FlagDeterministic, Mode=TwoWay}"
+                        IsEnabled="{Binding CanEditForm}"
+                        automation:AutomationProperties.Name="Execution flag deterministic"
+                        automation:AutomationProperties.HelpText="Disable optional RNG shortcuts." />
+            </WrapPanel>
+            <Button Content="Clear invalid flags"
+                    Command="{Binding ClearInvalidFlagsCommand}"
+                    IsVisible="{Binding HasInvalidFlags}"
+                    HorizontalAlignment="Left"
+                    automation:AutomationProperties.Name="Clear invalid execution flags"
+                    automation:AutomationProperties.HelpText="Remove loaded derived or unknown flags." />
+            <TextBlock Text="{Binding ExecutionFlagsError}" IsVisible="{Binding HasExecutionFlagsError}"
+                       Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Simulation execution flags error" />
+          </StackPanel>
+
+          <Grid ColumnDefinitions="150,*" RowSpacing="4" ColumnSpacing="8">
+            <TextBlock Text="Instruction" VerticalAlignment="Top" TextWrapping="Wrap" />
+            <TextBox Grid.Column="1" x:Name="instruction"
+                     Text="{Binding Instruction, Mode=TwoWay}"
+                     AcceptsReturn="True"
+                     TextWrapping="Wrap"
+                     MinHeight="60"
+                     IsEnabled="{Binding CanEditForm}"
+                     automation:AutomationProperties.Name="Simulation instruction"
+                     automation:AutomationProperties.HelpText="Advanced routine or extension instruction; Ctrl+Enter applies." />
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <Border x:Name="kmcSection"
+              Tag="kmcSection"
+              Focusable="True"
+              IsTabStop="False"
+              IsVisible="{Binding IsKmc}"
+              automation:AutomationProperties.Name="Simulation KMC settings section"
+              automation:AutomationProperties.HelpText="Kinetic Monte Carlo settings.">
+        <StackPanel Spacing="8">
+          <TextBlock Text="KMC settings" FontWeight="SemiBold" TextWrapping="Wrap" />
+
+          <Grid ColumnDefinitions="150,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="8">
+            <TextBlock Text="Pre-run MCSP" VerticalAlignment="Center" TextWrapping="Wrap" />
+            <TextBox Grid.Column="1" x:Name="preRunMcsp" Text="{Binding PreRunMcspText, Mode=TwoWay}"
+                     IsEnabled="{Binding CanEditForm}"
+                     automation:AutomationProperties.Name="Simulation pre-run MCSP"
+                     automation:AutomationProperties.HelpText="Relaxation pre-run MCSP; 0 disables it." />
+            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding PreRunError}" IsVisible="{Binding HasPreRunError}"
+                       Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Simulation pre-run error" />
+            <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding PreRunWarning}" IsVisible="{Binding HasPreRunWarning}"
+                       Foreground="{DynamicResource Mocassin.WarningForeground}" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Simulation pre-run warning" />
+          </Grid>
+
+          <Grid ColumnDefinitions="150,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="8">
+            <TextBlock Text="Normalization" VerticalAlignment="Center" TextWrapping="Wrap" />
+            <CheckBox Grid.Column="1" x:Name="normalizationEnergyEv"
+                      Content="Fixed normalization energy (eV)"
+                      IsChecked="{Binding UseFixedNormalization, Mode=TwoWay}"
+                      IsEnabled="{Binding CanEditForm}"
+                      automation:AutomationProperties.Name="Simulation fixed normalization energy mode"
+                      automation:AutomationProperties.HelpText="Leave unchecked for automatic (null) normalization." />
+            <Grid Grid.Row="1" Grid.Column="1" ColumnDefinitions="*,28" ColumnSpacing="6">
+              <TextBox Text="{Binding NormalizationEnergyText, Mode=TwoWay}"
+                       IsEnabled="{Binding IsNormalizationFieldEnabled}"
+                       automation:AutomationProperties.Name="Simulation normalization energy"
+                       automation:AutomationProperties.HelpText="Fixed normalization energy in eV; enter 0 for automatic." />
+              <TextBlock Grid.Column="1" Text="eV" VerticalAlignment="Center" />
+            </Grid>
+            <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding NormalizationError}" IsVisible="{Binding HasNormalizationError}"
+                       Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Simulation normalization error" />
+            <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding NormalizationWarning}" IsVisible="{Binding HasNormalizationWarning}"
+                       Foreground="{DynamicResource Mocassin.WarningForeground}" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Simulation normalization warning" />
+          </Grid>
+
+          <Grid ColumnDefinitions="150,*" RowDefinitions="Auto,Auto" RowSpacing="4" ColumnSpacing="8">
+            <TextBlock Text="Max attempt frequency" VerticalAlignment="Center" TextWrapping="Wrap" />
+            <Grid Grid.Column="1" ColumnDefinitions="*,28" ColumnSpacing="6">
+              <TextBox x:Name="maxAttemptFrequencyHz" Text="{Binding MaxAttemptFrequencyText, Mode=TwoWay}"
+                       IsEnabled="{Binding CanEditForm}"
+                       automation:AutomationProperties.Name="Simulation maximum attempt frequency"
+                       automation:AutomationProperties.HelpText="Leave empty to use the transition rules." />
+              <TextBlock Grid.Column="1" Text="Hz" VerticalAlignment="Center" />
+            </Grid>
+            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding MaxAttemptFrequencyError}"
+                       IsVisible="{Binding HasMaxAttemptFrequencyError}"
+                       Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Simulation max attempt frequency error" />
+          </Grid>
+
+          <Grid ColumnDefinitions="150,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="8">
+            <TextBlock Text="Field modulus" VerticalAlignment="Center" TextWrapping="Wrap" />
+            <Grid Grid.Column="1" ColumnDefinitions="*,48" ColumnSpacing="6">
+              <TextBox x:Name="electricFieldModulusVm" Text="{Binding ElectricFieldModulusText, Mode=TwoWay}"
+                       IsEnabled="{Binding CanEditForm}"
+                       automation:AutomationProperties.Name="Simulation electric-field modulus"
+                       automation:AutomationProperties.HelpText="Electric-field modulus in V/m." />
+              <TextBlock Grid.Column="1" Text="V/m" VerticalAlignment="Center" />
+            </Grid>
+            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding FieldModulusError}" IsVisible="{Binding HasFieldModulusError}"
+                       Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Simulation field modulus error" />
+            <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding FieldModulusWarning}" IsVisible="{Binding HasFieldModulusWarning}"
+                       Foreground="{DynamicResource Mocassin.WarningForeground}" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Simulation field modulus warning" />
+          </Grid>
+
+          <StackPanel x:Name="electricFieldDirection" Tag="electricFieldDirection"
+                      Focusable="True" IsTabStop="False" Spacing="4"
+                      automation:AutomationProperties.Name="Simulation electric-field direction">
+            <TextBlock Text="Field direction (fractional)" TextWrapping="Wrap" />
+            <ComboBox x:Name="directionPreset"
+                      ItemsSource="{Binding DirectionPresets}"
+                      SelectedItem="{Binding SelectedDirectionPreset, Mode=TwoWay}"
+                      IsEnabled="{Binding CanEditForm}"
+                      automation:AutomationProperties.Name="Simulation crystal direction preset"
+                      automation:AutomationProperties.HelpText="Choose a crystal-direction preset or edit the fractional components." />
+            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="6">
+              <TextBox x:Name="directionA" Text="{Binding DirectionAText, Mode=TwoWay}"
+                       IsEnabled="{Binding CanEditForm}"
+                       automation:AutomationProperties.Name="Simulation field direction A"
+                       automation:AutomationProperties.HelpText="Fractional direction component a." />
+              <TextBox Grid.Column="1" x:Name="directionB" Text="{Binding DirectionBText, Mode=TwoWay}"
+                       IsEnabled="{Binding CanEditForm}"
+                       automation:AutomationProperties.Name="Simulation field direction B"
+                       automation:AutomationProperties.HelpText="Fractional direction component b." />
+              <TextBox Grid.Column="2" x:Name="directionC" Text="{Binding DirectionCText, Mode=TwoWay}"
+                       IsEnabled="{Binding CanEditForm}"
+                       automation:AutomationProperties.Name="Simulation field direction C"
+                       automation:AutomationProperties.HelpText="Fractional direction component c." />
+            </Grid>
+            <TextBlock Text="{Binding DirectionError}" IsVisible="{Binding HasDirectionError}"
+                       Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Simulation field direction error" />
+            <Border Background="{DynamicResource Mocassin.CardBackground}"
+                    BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+                    BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+                    CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+                    Padding="8">
+              <StackPanel Spacing="2">
+                <TextBlock Text="Normalized Cartesian field preview" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding FieldPreviewText}" TextWrapping="Wrap"
+                           automation:AutomationProperties.Name="Simulation field preview" />
+                <TextBlock Text="{Binding FieldDirectionText}" Classes="caption" TextWrapping="Wrap"
+                           automation:AutomationProperties.Name="Simulation normalized Cartesian direction" />
+                <TextBlock Text="{Binding FieldVectorText}" Classes="caption" TextWrapping="Wrap"
+                           automation:AutomationProperties.Name="Simulation field vector" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <Border x:Name="mmcSection"
+              Tag="mmcSection"
+              Focusable="True"
+              IsTabStop="False"
+              IsVisible="{Binding IsMmc}"
+              automation:AutomationProperties.Name="Simulation MMC settings section"
+              automation:AutomationProperties.HelpText="Metropolis Monte Carlo settings.">
+        <StackPanel Spacing="8">
+          <TextBlock Text="MMC settings" FontWeight="SemiBold" TextWrapping="Wrap" />
+          <Grid ColumnDefinitions="150,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="8">
+            <TextBlock Text="Break tolerance" VerticalAlignment="Center" TextWrapping="Wrap" />
+            <TextBox Grid.Column="1" x:Name="breakTolerance" Text="{Binding BreakToleranceText, Mode=TwoWay}"
+                     IsEnabled="{Binding CanEditForm}"
+                     automation:AutomationProperties.Name="Simulation break tolerance"
+                     automation:AutomationProperties.HelpText="Equilibrium break tolerance 0..1; 0 disables it." />
+            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding BreakToleranceError}"
+                       IsVisible="{Binding HasBreakToleranceError}"
+                       Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Simulation break tolerance error" />
+            <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding BreakToleranceWarning}"
+                       IsVisible="{Binding HasBreakToleranceWarning}"
+                       Foreground="{DynamicResource Mocassin.WarningForeground}" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Simulation break tolerance warning" />
+          </Grid>
+          <Grid ColumnDefinitions="150,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="8">
+            <TextBlock Text="Break sample length" VerticalAlignment="Center" TextWrapping="Wrap" />
+            <Grid Grid.Column="1" ColumnDefinitions="*,64" ColumnSpacing="6">
+              <TextBox x:Name="breakSampleLengthMcsp" Text="{Binding BreakSampleLengthText, Mode=TwoWay}"
+                       IsEnabled="{Binding CanEditForm}"
+                       automation:AutomationProperties.Name="Simulation break sample length"
+                       automation:AutomationProperties.HelpText="Break sample length in MCSP." />
+              <TextBlock Grid.Column="1" Text="MCSP" VerticalAlignment="Center" />
+            </Grid>
+            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding BreakSampleLengthError}"
+                       IsVisible="{Binding HasBreakSampleLengthError}"
+                       Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Simulation break sample length error" />
+            <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding BreakSampleLengthWarning}"
+                       IsVisible="{Binding HasBreakSampleLengthWarning}"
+                       Foreground="{DynamicResource Mocassin.WarningForeground}" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Simulation break sample length warning" />
+          </Grid>
+          <Grid ColumnDefinitions="150,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="8">
+            <TextBlock Text="Break sample interval" VerticalAlignment="Center" TextWrapping="Wrap" />
+            <Grid Grid.Column="1" ColumnDefinitions="*,64" ColumnSpacing="6">
+              <TextBox x:Name="breakSampleIntervalMcsp" Text="{Binding BreakSampleIntervalText, Mode=TwoWay}"
+                       IsEnabled="{Binding CanEditForm}"
+                       automation:AutomationProperties.Name="Simulation break sample interval"
+                       automation:AutomationProperties.HelpText="Break sample interval in MCSP." />
+              <TextBlock Grid.Column="1" Text="MCSP" VerticalAlignment="Center" />
+            </Grid>
+            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding BreakSampleIntervalError}"
+                       IsVisible="{Binding HasBreakSampleIntervalError}"
+                       Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Simulation break sample interval error" />
+            <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding BreakSampleIntervalWarning}"
+                       IsVisible="{Binding HasBreakSampleIntervalWarning}"
+                       Foreground="{DynamicResource Mocassin.WarningForeground}" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Simulation break sample interval warning" />
+          </Grid>
+          <Grid ColumnDefinitions="150,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="8">
+            <TextBlock Text="Result sample" VerticalAlignment="Center" TextWrapping="Wrap" />
+            <Grid Grid.Column="1" ColumnDefinitions="*,64" ColumnSpacing="6">
+              <TextBox x:Name="resultSampleMcsp" Text="{Binding ResultSampleText, Mode=TwoWay}"
+                       IsEnabled="{Binding CanEditForm}"
+                       automation:AutomationProperties.Name="Simulation result sample"
+                       automation:AutomationProperties.HelpText="Energy sample interval in MCSP." />
+              <TextBlock Grid.Column="1" Text="MCSP" VerticalAlignment="Center" />
+            </Grid>
+            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding ResultSampleError}"
+                       IsVisible="{Binding HasResultSampleError}"
+                       Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Simulation result sample error" />
+            <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding ResultSampleWarning}"
+                       IsVisible="{Binding HasResultSampleWarning}"
+                       Foreground="{DynamicResource Mocassin.WarningForeground}" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Simulation result sample warning" />
+          </Grid>
+          <TextBlock Text="{Binding MmcEquilibriumExplanation}"
+                     Classes="caption" TextWrapping="Wrap"
+                     automation:AutomationProperties.Name="Simulation MMC equilibrium explanation" />
+        </StackPanel>
+      </Border>
+
+      <Border x:Name="transitionSection"
+              Tag="transitionSection"
+              Focusable="True"
+              IsTabStop="False"
+              editors:NestedEditorScope.IsScope="True"
+              automation:AutomationProperties.Name="Simulation transition assignment section"
+              automation:AutomationProperties.HelpText="Assign matching-kind transitions to the simulation.">
+        <StackPanel Spacing="8">
+          <TextBlock Text="Transitions" FontWeight="SemiBold" TextWrapping="Wrap" />
+          <WrapPanel ItemSpacing="6" LineSpacing="4">
+            <Button Content="Select all" Command="{Binding SelectAllTransitionsCommand}"
+                    automation:AutomationProperties.Name="Select all visible transitions"
+                    automation:AutomationProperties.HelpText="Select every visible matching-kind transition." />
+            <Button Content="Select none" Command="{Binding SelectNoneTransitionsCommand}"
+                    automation:AutomationProperties.Name="Select no visible transitions"
+                    automation:AutomationProperties.HelpText="Clear every visible matching-kind transition." />
+            <Button Content="Remove duplicates" Command="{Binding RemoveDuplicatesCommand}"
+                    IsVisible="{Binding HasDuplicateReferences}"
+                    automation:AutomationProperties.Name="Remove duplicate transition references"
+                    automation:AutomationProperties.HelpText="Keep the first authored occurrence of each transition reference." />
+          </WrapPanel>
+          <TextBox x:Name="transitionSearch"
+                   Text="{Binding TransitionSearchText, Mode=TwoWay}"
+                   IsVisible="{Binding HasTransitionSearch}"
+                   automation:AutomationProperties.Name="Search transitions"
+                   automation:AutomationProperties.HelpText="Filter by transition name, chain name, or pattern." />
+          <TextBlock Text="{Binding TransitionMatchCountText}" Classes="caption" TextWrapping="Wrap"
+                     automation:AutomationProperties.Name="Transition match count" />
+          <TextBlock Text="{Binding NoTransitionsWarning}" IsVisible="{Binding HasNoTransitionsWarning}"
+                     Foreground="{DynamicResource Mocassin.WarningForeground}" TextWrapping="Wrap"
+                     automation:AutomationProperties.Name="No transitions warning" />
+          <TextBlock Text="{Binding Sim003Message}" IsVisible="{Binding HasSim003Message}"
+                     Foreground="{DynamicResource Mocassin.WarningForeground}" TextWrapping="Wrap"
+                     automation:AutomationProperties.Name="SIM003 transition note" />
+          <StackPanel Spacing="2" IsVisible="{Binding HasSim038Message}">
+            <TextBlock Text="{Binding Sim038Message}"
+                       Foreground="{DynamicResource Mocassin.WarningForeground}" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="SIM038 transition note" />
+          </StackPanel>
+          <StackPanel Spacing="2" IsVisible="{Binding HasSim039Message}">
+            <TextBlock Text="{Binding Sim039Message}"
+                       Foreground="{DynamicResource Mocassin.WarningForeground}" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="SIM039 transition note" />
+          </StackPanel>
+          <StackPanel Spacing="2" IsVisible="{Binding HasMissingMobileNote}">
+            <TextBlock Text="{Binding ProblemsNoteHelpText}" Classes="caption" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="SIM038 SIM039 Problems help" />
+            <Button Content="Open Problems"
+                    Command="{Binding OpenProblemsCommand}"
+                    HorizontalAlignment="Left"
+                    automation:AutomationProperties.Name="Open Problems for missing mobile species"
+                    automation:AutomationProperties.HelpText="Activate the Problems channel for the full diagnostic details." />
+          </StackPanel>
+          <TextBlock Text="Transition columns: Assigned, Name and mechanism, Path length, Expected rules before conservation filtering, Usage."
+                     Classes="caption"
+                     TextWrapping="Wrap"
+                     automation:AutomationProperties.Name="Transition list column meanings" />
+          <ListBox x:Name="transitionList"
+                   ItemsSource="{Binding VisibleTransitions}"
+                   MaxHeight="320"
+                   automation:AutomationProperties.Name="Transition assignment"
+                   automation:AutomationProperties.HelpText="Matching-kind transitions available for assignment.">
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" Margin="0,2">
+                  <CheckBox IsChecked="{Binding IsChecked, Mode=TwoWay}"
+                            IsEnabled="{Binding $parent[UserControl].DataContext.CanEditForm}"
+                            automation:AutomationProperties.Name="{Binding CheckBoxAccessibleName}"
+                            automation:AutomationProperties.HelpText="Assign this transition to the simulation." />
+                  <StackPanel Grid.Column="1" Spacing="1">
+                    <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding Mechanism}" Classes="caption" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding PathLengthDisplayText}" Classes="caption" TextWrapping="Wrap"
+                               automation:AutomationProperties.Name="{Binding PathLengthDisplayText}" />
+                    <TextBlock Text="{Binding ExpectedRulesDisplayText}" Classes="caption" TextWrapping="Wrap"
+                               automation:AutomationProperties.Name="{Binding ExpectedRulesDisplayText}" />
+                    <TextBlock Text="{Binding UsageDisplayText}" Classes="caption" TextWrapping="Wrap"
+                               automation:AutomationProperties.Name="{Binding UsageDisplayText}" />
+                  </StackPanel>
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <ItemsControl ItemsSource="{Binding InvalidTransitionReferences}"
+                        automation:AutomationProperties.Name="Invalid assigned transition references">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6" Margin="0,2">
+                  <StackPanel Spacing="1">
+                    <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding Message}" Classes="caption" Foreground="{DynamicResource Mocassin.ErrorForeground}"
+                               TextWrapping="Wrap" />
+                  </StackPanel>
+                  <Button Grid.Column="1" Content="Remove reference"
+                          Command="{Binding $parent[UserControl].DataContext.RemoveInvalidReferenceCommand}"
+                          CommandParameter="{Binding}"
+                          IsEnabled="{Binding $parent[UserControl].DataContext.CanEditForm}"
+                          automation:AutomationProperties.Name="Remove invalid transition reference"
+                          automation:AutomationProperties.HelpText="Remove this invalid transition reference." />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
+      <Border x:Name="previewSection"
+              Tag="previewSection"
+              Focusable="True"
+              IsTabStop="False"
+              automation:AutomationProperties.Name="Simulation preview section"
+              automation:AutomationProperties.HelpText="Compile preview, job count, runtime hint, memory estimate, and the job-template shortcut.">
+        <StackPanel Spacing="8">
+          <TextBlock Text="Preview" FontWeight="SemiBold" TextWrapping="Wrap" />
+          <Grid ColumnDefinitions="150,*" RowSpacing="4" ColumnSpacing="8">
+            <TextBlock Text="Job template" VerticalAlignment="Center" TextWrapping="Wrap" />
+            <ComboBox Grid.Column="1" x:Name="previewTemplate"
+                      ItemsSource="{Binding Preview.Templates}"
+                      SelectedItem="{Binding Preview.SelectedTemplate, Mode=TwoWay}"
+                      IsEnabled="{Binding Preview.HasBoundTemplates}"
+                      automation:AutomationProperties.Name="Simulation preview job template"
+                      automation:AutomationProperties.HelpText="Choose a job template bound to this simulation.">
+              <ComboBox.ItemTemplate>
+                <DataTemplate><TextBlock Text="{Binding Name}" /></DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+          </Grid>
+          <TextBlock Text="{Binding Preview.TemplateMessage}" IsVisible="{Binding !Preview.HasBoundTemplates}"
+                     Classes="caption" TextWrapping="Wrap"
+                     automation:AutomationProperties.Name="Simulation preview template message" />
+          <WrapPanel ItemSpacing="6" LineSpacing="4">
+            <Button Content="{Binding Preview.CompileLabel}"
+                    Command="{Binding Preview.CompileCommand}"
+                    automation:AutomationProperties.Name="Compile simulation preview"
+                    automation:AutomationProperties.HelpText="Compile the model once to preview statistics." />
+            <Button Content="Cancel"
+                    Command="{Binding Preview.CancelCommand}"
+                    automation:AutomationProperties.Name="Cancel simulation preview"
+                    automation:AutomationProperties.HelpText="Cancel the active compile preview." />
+            <Button Content="Create job template from this simulation"
+                    Command="{Binding Preview.CreateJobTemplateCommand}"
+                    automation:AutomationProperties.Name="Create job template from this simulation"
+                    automation:AutomationProperties.HelpText="Creates a job template with one collection and one 10×10×10 configuration that inherits this simulation; edit it in the job-template editor (spec 26)." />
+          </WrapPanel>
+          <TextBlock Text="{Binding Preview.StatusText}" TextWrapping="Wrap"
+                     automation:AutomationProperties.Name="Simulation preview status" />
+          <TextBlock Text="{Binding Preview.ShortcutMessage}"
+                     IsVisible="{Binding Preview.HasShortcutMessage}"
+                     Foreground="{DynamicResource Mocassin.WarningForeground}" TextWrapping="Wrap"
+                     automation:AutomationProperties.Name="Simulation shortcut message" />
+          <ItemsControl ItemsSource="{Binding Preview.Diagnostics}"
+                        automation:AutomationProperties.Name="Simulation preview diagnostics">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <TextBlock Classes="caption"
+                           Foreground="{DynamicResource Mocassin.WarningForeground}"
+                           TextWrapping="Wrap"
+                           automation:AutomationProperties.Name="Simulation preview diagnostic">
+                  <TextBlock.Text>
+                    <MultiBinding StringFormat="{}{0} [{1}] {2}">
+                      <Binding Path="Code" />
+                      <Binding Path="SeverityText" />
+                      <Binding Path="Message" />
+                    </MultiBinding>
+                  </TextBlock.Text>
+                </TextBlock>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <StackPanel Spacing="2">
+            <TextBlock Text="Estimated total jobs" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding Preview.JobCountDefaultText, StringFormat='Default: {0}'}" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Simulation default job count" />
+            <TextBlock Text="{Binding Preview.JobCountEffectiveText, StringFormat='Effective: {0}'}" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Simulation effective job count" />
+            <TextBlock Text="{Binding Preview.JobCountTotalText, StringFormat='Total: {0}'}" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Simulation total job count" />
+            <TextBlock Text="{Binding Preview.JobCountError}" IsVisible="{Binding Preview.HasJobCountError}"
+                       Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Simulation job-count error" />
+            <ItemsControl ItemsSource="{Binding Preview.JobCountDiagnostics}"
+                          automation:AutomationProperties.Name="Simulation job-count diagnostics">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <TextBlock Classes="caption" Foreground="{DynamicResource Mocassin.WarningForeground}"
+                             TextWrapping="Wrap"
+                             automation:AutomationProperties.Name="Simulation job-count diagnostic">
+                    <TextBlock.Text>
+                      <MultiBinding StringFormat="{}{0} [{1}] {2}">
+                        <Binding Path="Code" />
+                        <Binding Path="SeverityText" />
+                        <Binding Path="Message" />
+                      </MultiBinding>
+                    </TextBlock.Text>
+                  </TextBlock>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+
+          <StackPanel Spacing="2">
+            <TextBlock Text="{Binding Preview.RuntimeHintText}" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Simulation runtime hint" />
+            <TextBlock Text="{Binding Preview.RuntimeHintLabel}" Classes="caption" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Simulation runtime hint label" />
+          </StackPanel>
+
+          <StackPanel Spacing="2">
+            <TextBlock Text="{Binding Preview.MemoryEstimateText}" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Simulation memory estimate" />
+            <TextBlock Text="{Binding Preview.PositionsEstimateText}" Classes="caption" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Simulation position estimate" />
+            <TextBlock Text="{Binding Preview.CellCountsText}" Classes="caption" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Simulation memory cell counts" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <TextBlock Text="{Binding ConflictMessage}" IsVisible="{Binding HasConflict}"
+                 Foreground="{DynamicResource Mocassin.WarningForeground}" TextWrapping="Wrap" />
+      <TextBlock Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}"
+                 Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap"
+                 automation:AutomationProperties.Name="Simulation inline error" />
+      <Border Classes="banner-warning" Padding="8" IsVisible="{Binding HasWarning}">
+        <TextBlock Text="{Binding WarningMessage}" TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Simulation inline warning" />
+      </Border>
+
+      <WrapPanel ItemSpacing="8" LineSpacing="4">
+        <Button Content="Restore defaults" Command="{Binding RestoreDefaultsCommand}"
+                automation:AutomationProperties.Name="Restore simulation defaults"
+                automation:AutomationProperties.HelpText="Stage the documented defaults for common and kind settings." />
+        <Button Content="Apply" Command="{Binding ApplyCommand}"
+                automation:AutomationProperties.Name="Apply simulation changes"
+                automation:AutomationProperties.HelpText="Commit the simulation form as one edit." />
+        <Button Content="Revert" Command="{Binding RevertCommand}"
+                automation:AutomationProperties.Name="Revert simulation changes"
+                automation:AutomationProperties.HelpText="Discard uncommitted simulation changes." />
+        <TextBlock Text="No unsaved changes" IsVisible="{Binding !HasUncommittedChanges}"
+                   VerticalAlignment="Center" Classes="caption" TextWrapping="Wrap" />
+      </WrapPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

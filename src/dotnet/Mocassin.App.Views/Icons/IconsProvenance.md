@@ -51,9 +51,10 @@ resource. No build-time or run-time URL is dereferenced.
 | `buildingBlock` | `Mocassin.Icon.BuildingBlock` | `cube` | `assets/regular/cube.svg` | `7c0f13cb492d0dd212e48ab259dabec4627df32d71aa00ce31b3228c0f35112b` |
 | `occupationExchanges` | `Mocassin.Icon.OccupationExchanges` | `arrows-down-up` | `assets/regular/arrows-down-up.svg` | `64046920e174a406b080ec61e040bf73bf231be019d92ce8caec14d2035e167d` |
 | `dopings` | `Mocassin.Icon.Dopings` | `flask` | `assets/regular/flask.svg` | `6fe1929c860962cadddc917a3d119145444537ccaee6a9d618e7d856c16f8501` |
+| `simulations` | `Mocassin.Icon.Simulations` | `play-circle` | `assets/regular/play-circle.svg` | `378c08eea12bc0dc63ee7914bcfe8b9764716abb7f760fe044c90381a3e9c3c2` |
 | — | `Mocassin.Icon.Missing` | `warning-circle` | `assets/regular/warning-circle.svg` | `e48a90760a68659fd3f06dd9187e471aead4877c72e915339071b2c7f7bd714c` |
 
-The subset has 27 glyphs (22 explorer/model icon keys plus the five original keys/resources). The `Missing` resource is not an icon key: it is the fallback marker for a non-null key with no vendored
+The subset has 28 glyphs (23 explorer/model icon keys plus the five original keys/resources). The `Missing` resource is not an icon key: it is the fallback marker for a non-null key with no vendored
 geometry, and no shipped kind or node maps to it.
 
 ## Conversion note

@@ -110,3 +110,47 @@ layer owns job expansion, effective job counts, and total-job limits; the packag
 
 See the [simulation samples](https://github.com/seb-eis/mocassin-2/tree/main/samples/simulations) for a KMC
 project with a non-default 773 K configuration and an MMC project with a non-default break tolerance.
+
+## Simulation editor (GUI)
+
+Open **Model → Simulations** in the desktop application to manage the project's `model.simulations` list. The
+editor is a master-detail document: the table shows name, kind, temperature, target MCSP, transition count, job
+count, usage, and status; the detail pane edits the selected simulation or an uncommitted new-simulation form.
+
+- **Add:** choose KMC or MMC on the new form before Apply. Changing kind resets the kind-specific defaults and
+  clears the staged transition selection. Apply adds the simulation as one undo entry; Revert discards the form.
+- **Kind:** fixed after creation. To change kind, delete the simulation and create a new one; a simulation
+  referenced by a job template cannot be deleted until the job-template editor (spec 26) can edit or remove the
+  reference.
+- **Settings:** numeric fields accept the shared expression grammar (`+ - * / ^`, parentheses, unary minus,
+  `pi`/`e`, `sqrt`/`ln`/`exp`/`abs`) in the displayed unit. **Restore defaults** stages the documented common and
+  kind-specific defaults without changing the name, kind, or transitions; **Apply** commits the whole form as one
+  edit. Empty optional fields (`timeLimitSeconds`, `minSuccessRate`, `rngSeed`, `instruction`) and a zero
+  `normalizationEnergyEv` canonicalize to `null`; a fixed normalization energy of `0` is accepted and reopens in
+  Automatic mode. The execution flags expose only the authored bits; a loaded derived or unknown bit needs the
+  explicit **Clear invalid flags** repair.
+- **KMC settings:** pre-run MCSP, normalization mode, maximum attempt frequency, field modulus, fractional
+  direction with crystal-direction presets, and the normalized Cartesian field preview. A zero direction with a
+  non-zero modulus shows the `SIM007` error and disables Apply; a zero modulus produces the valid zero field.
+- **MMC settings:** break tolerance (0 disables equilibrium detection), break sample length, break sample
+  interval, and result sample MCSP, with the equilibrium-detection explanation.
+- **Transitions:** assign only matching-kind transitions in a checkbox list showing the owning chain mechanism,
+  path length, expected rule count, and simulation usage. Search appears only when more than 10 matching-kind
+  transitions exist and matches transition name, chain name, or pattern; **Select all** / **Select none** act on
+  the visible rows. Loaded mixed-kind or unknown references stay visible in the invalid sub-list with **Remove
+  reference**; loaded duplicate references need the explicit **Remove duplicates** repair. Unchecking a duplicated
+  transition removes all its occurrences. Empty assignments show the `SIM003` warning without blocking other
+  edits.
+- **Preview:** choose a job template bound to the simulation (or use the simulation default when none is bound),
+  compile explicitly for the shared compiler/statistics preview, and read the service-owned default/effective/total
+  job counts, the advisory MCSP-load runtime hint, and the shared estimated energy-table memory at the selected
+  template's first configuration cell counts. A model edit clears the compiled result and shows that the model
+  changed; saving does not. Compilation can be cancelled.
+- **Create job template from this simulation:** creates one minimal collection/configuration template inheriting
+  the simulation and selects it. **Post-save limitation:** template editing and removal arrive in spec 26, so
+  after saving and reopening the project a created template cannot yet be edited or removed, and the bound
+  simulation cannot be deleted until then. Use undo before saving or edit the project JSON as a temporary escape,
+  and create the template only when the simulation is expected to stay.
+- **Problems navigation:** double-click/Enter on a `SIM` diagnostic selects the simulation and focuses the owning
+  field or section. `SIM038` targets the simulation's transition section; the model-wide `SIM039`
+  (`model/Guid.Empty/simulations`) opens the Simulations document and focuses the project note.

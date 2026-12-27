@@ -56,6 +56,7 @@ public sealed class ToolTipContractTests
         "Editors/ModelEditorDocumentView.axaml",
         "Editors/ModelTableSurface.axaml",
         "Editors/Energy/EnergyFilterTableView.axaml",
+        "Editors/Simulations/SimulationDetailView.axaml",
     ];
 
     private static readonly HashSet<string> interactiveTags = new(StringComparer.Ordinal)

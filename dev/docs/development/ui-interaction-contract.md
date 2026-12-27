@@ -416,7 +416,8 @@ An editor added later must satisfy all of the following before it is done:
     its root with `NestedEditorScope`. The shared document view checks `args.Handled` and the event source/focus
     scope before running a document gesture, so the nested control receives the key first. Form document views
     that install no document key handler already satisfy the rule; a form that adds one must use the same guard.
-    Headless tests pin `Delete`/`Ctrl+N`/`Ctrl+D` in the 25A1 filter list and the 25A2 cluster offset list; the
+    Headless tests pin `Delete`/`Ctrl+N`/`Ctrl+D` in the 25A1 filter list, the 25A2 cluster offset list, and the 25C
+    transition checkbox list; the
     25A3 matrix cell editor's `Escape` case is owned inside the matrix scope. The read-only 24B matrix preview is a table
     automation object, not a tab stop; it exposes no selection, sorting, or editing. The KMC path list is a named
     surface with named Add/Insert/Remove/Derive/Refresh actions in one row directly under the list; each point
@@ -427,7 +428,22 @@ An editor added later must satisfy all of the following before it is done:
     with no notice, warning, or error. The summary and compiler-preview panel exposes named Run/Cancel actions, a
     progress indicator, status/stale text, and read-only collection/rule/diagnostic lists; project-wide counters
     are labelled as project-wide.
-11. **Form document shape.** The stable-environment and site-energy surfaces are form documents: no table
+11. **Simulation detail (25C).** The simulation detail is one scrollable card with focusable section targets
+    (`generalSection`, `commonSection`, `kmcSection`, `mmcSection`, `transitionSection`, `previewSection`, all
+    `IsTabStop=False`); unknown diagnostic properties map to `generalSection`, and `transitionIds` maps to
+    `transitionSection`. The instruction field is multiline: plain `Enter` inserts a newline, `Ctrl+Enter` runs
+    the form Apply command through the tunnel handler, and the shared `EditorKeyGestures.ApplyOnEnter` ignores
+    multiline text boxes. The transition checkbox list is a named list inside `NestedEditorScope`, so
+    `Delete`/`Ctrl+N`/`Ctrl+D` stay in the list rather than removing/adding simulations; Space toggles the focused
+    checkbox. Loaded duplicate references are repaired explicitly (**Remove duplicates** preserves the first
+    authored order; unchecking removes all occurrences). Search appears only above 10 matching-kind transitions.
+    The transition rows carry visible and accessible labels for path length, expected rules ("before conservation
+    filtering"), and simulation usage. The missing-mobile notes include Problems help text and an Open Problems
+    action (SIM038 and SIM039 are shown only on KMC details). Transition search remains enabled in read-only
+    sessions. The preview controls are explicit Compile/Cancel/Create-job-template buttons; job counts update
+    without compiling, and a model edit clears/marks the compiled result stale while metadata/save leaves it
+    intact. Deleting the open simulation releases its detail and preview.
+12. **Form document shape.** The stable-environment and site-energy surfaces are form documents: no table
     selection, a named first field, and the same `Enter`/`Escape`/focus rules at the form level. The
     site-energy matrix's roving active cell is one tab stop; its cell editor owns `Enter`/`Escape` inside the
     matrix scope. The cluster detail's offset list is the same nested scope; its Add/Remove/Duplicate keys do not

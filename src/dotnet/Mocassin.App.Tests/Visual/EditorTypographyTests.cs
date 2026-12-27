@@ -18,6 +18,7 @@ using Mocassin.App.Views.Editors.Lattice;
 using Mocassin.App.Views.Editors.Particles;
 using Mocassin.App.Views.Editors.Sets;
 using Mocassin.App.Views.Editors.Sites;
+using Mocassin.App.Views.Editors.Simulations;
 using Mocassin.App.Views.Editors.Structure;
 using Mocassin.App.Views.Editors.Transitions.Chains;
 using Mocassin.App.Views.Editors.Transitions.Kmc;
@@ -280,6 +281,7 @@ public sealed class EditorTypographyTests
         yield return new MetropolisTransitionDetailView();
         yield return new StateChangeGroupDetailView();
         yield return new StateChangeDetailView();
+        yield return new SimulationDetailView();
     }
 
     private static IEnumerable<UserControl> CreateLabelViews()
