@@ -1721,18 +1721,20 @@ mocassin-sim batch --db <project.msl> --jobs <selector|@file>
   derived transport/per-particle/final-line output and emits the existing `sim.*` JSON Lines under
   `--log-format json` (§5.5); `solver.json` and `.mcs` are unchanged. 19B adds `batch` and the `--json` batch
   event/summary surface (§5.5) with one child process per job, the exit precedence above, and the documented
-  second-signal/hard-crash summary exemption. 19C implements the extension ABI/loader/runner, KMC hooks, and
-  unified extension CLI: repeatable `--extension <path|builtin:name>` (argv order; malformed/unknown builtin,
-  duplicate/invalid config map keys, non-object/map shape, and >262,144-byte map exit 10 before package/shard;
-  path/load/ABI/duplicate/package-config errors exit 17 after shard/log setup with sanitized
+  second-signal/hard-crash summary exemption. The 19C contract defines the extension ABI/loader/runner, KMC
+  hooks, and unified extension CLI: repeatable `--extension <path|builtin:name>` (argv order; malformed/unknown
+  builtin, invalid/unknown config map keys/values/shape, non-object/map shape, and >262,144-byte map exit 10
+  before package/shard; duplicate JSON keys inside the map follow the JSON parser's last-value rule, not an
+  error; path/load/ABI/duplicate/package-config errors exit 17 after shard/log setup with sanitized
   `solver.json.error`), `--extension-config` as one name-keyed JSON map of objects with precedence CLI key >
   package `extensions[id == name].config_json` > `{}`, and `--no-extensions` pure-run conflicts. Extension
   selection is rejected with 10 in `--dry-run`, `--validate-only`, and `batch`; `batch` accepts/forwards
-  `--no-extensions` and never loads extensions; HPC wrappers keep their allow-list. 19D implements the
-  single-job MMC run/resume path (17C `load_mmc`, 18A prefixed MMC state sink, 18C MMC dump/events, normal-run
-  extension-completion resume allowance) and registers the built-in `mmcfe` extension (`builtin:mmcfe`) with
-  `<p>-mmcfe.db` (§5.4). MMC jobs run plain through `batch`/HPC without extension selection. `--extension`
-  execution is 19C; `--extension`/`--extension-config` were rejected with 10 in 19A/19B.
+  `--no-extensions` and never loads extensions; HPC wrappers keep their allow-list. The 19D contract defines
+  the single-job MMC run/resume path (17C `load_mmc`, 18A prefixed MMC state sink, 18C MMC dump/events,
+  normal-run extension-completion resume allowance, MMC host/hooks) and the built-in `mmcfe` extension
+  (`builtin:mmcfe`) with `<p>-mmcfe.db` (§5.4); a completed `.mcs` with active `mmcfe` (below or at/above the
+  MMC target) requires a matching completed `mmcfe.db`. MMC jobs run plain through `batch`/HPC without
+  extension selection. The 19C/19D implementation commits land the code and current-state status updates.
 - Parse errors are mapped to exit 10 (invalid arguments), not the parser library's default; help and `--version`
   exit 0. A dry-run success exits 0; a package/schema/decode error exits 11; a signature/index/model error exits
   12; an I/O error exits 16.

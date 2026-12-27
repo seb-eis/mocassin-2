@@ -49,21 +49,19 @@ mocassin-sim batch --db <project.msl> --jobs <selector|@file>
 
 - `--job` runs exactly one job and is the HPC-friendly form. A run needs exactly one of `--io` (the exact
   shard folder) or `--io-root` (the jobs root); they conflict.
-- **Implementation status — 19A/18C/19B/19C/19D.** The single-job path is implemented: the option surface,
-  sharded 1000-job job output, prefixed state sink/source, KMC engine wiring, `--no-state`, `--seed`,
-  `--validate-only`, `--dry-run`, signals, logs, `solver.json`, and exit codes 0/10/11/12/13/14/15/16/17/18.
-  Spec 18C adds the derived transport statistics and shared stats dump to this path: the per-phase ~1 %
-  progress cadence (reset at Prerun↔Main), per-particle blocks, the final summary line, error/already-completed
-  dump rules, and existing `events-v1` `sim.started`/`sim.progress`/`sim.finished` JSON Lines on stderr when
-  `--log-format json` is active. Spec 19B implements `batch`: selector grammar/normalization/preflight, one
-  `mocassin-sim --job` child process per selected job in a bounded pool, `--io-root` (default `.`) writing the
-  same 1000-job shards, `--parallel` (`1..=256`, default `min(CPU count, jobs)`), `--continue-on-error` (default)
-  and `--fail-fast`, exit 5/15/18 precedence, per-job signals, progress, and `--json` JSON Lines events plus the
-  final summary. 19C implements the v1 C ABI/header, Rust trait/host/session/runner/loader, explicit selector/
-  config/registry CLI, KMC hooks, sample cdylibs, and ADR 0021. 19D implements the single-job MMC run/resume
-  path (17C `load_mmc`, 18A prefixed MMC state writer, 18C MMC dump/events, MMC hooks) and the built-in `mmcfe`
-  extension selected only as `--extension builtin:mmcfe`, with `<p>-mmcfe.db` persistence. `--dry-run`,
-  `--validate-only`, and `batch` reject extension selection with exit 10; plain MMC jobs run through batch/HPC.
+- **Implementation status — 19A/18C/19B; 19C/19D contract.** 19A, 18C, and 19B are implemented in the
+  single-job/batch path: option surface, sharded 1000-job job output, prefixed state sink/source, KMC engine
+  wiring, derived transport statistics and shared stats dump, per-phase ~1 % progress cadence (reset at
+  Prerun↔Main), per-particle blocks, final summary line, error/already-completed dump rules, `--no-state`,
+  `--seed`, `--validate-only`, `--dry-run`, signals, logs, `solver.json`, exit codes
+  0/10/11/12/13/14/15/16/18, and `batch` selector/bounded pool/exit 5/15/18/JSON events/summary. The settled
+  19C/19D contracts are recorded in this page (§6.1 and the 19C extension contract) and data-contracts §5.2;
+  their implementation commits land the code and current-state status updates. 19C defines the v1 C ABI/
+  header, Rust trait/host/session/runner/loader, explicit selector/config/registry CLI, KMC hooks, sample
+  cdylibs, and ADR 0021. 19D defines the single-job MMC run/resume path (17C `load_mmc`, 18A prefixed MMC state
+  writer, 18C MMC dump/events, MMC hooks, entry/initialize ordering) and the built-in `mmcfe` extension
+  selected only as `--extension builtin:mmcfe`, with `<p>-mmcfe.db` persistence. `--dry-run`, `--validate-only`,
+  and `batch` reject extension selection with exit 10; plain MMC jobs run through batch/HPC.
 - **Step 16 boundary.** The KMC engine is a library in `mocassin-solver`; 19A owns the production `mocassin-sim`
   run path, the shard mapping, and the wiring of the engine's `StateSink`, `StateSource`, `ProgressSink`, `Clock`,
   and `--jump-log-max-ev`.
@@ -342,7 +340,7 @@ Rules:
 
 ### 6.1 MMCFE v1 contract and deliberate original deviations
 
-MMCFE is the built-in extension named `mmcfe`, implemented with the 19C `Extension` trait/host seam and
+MMCFE is the built-in extension named `mmcfe`, defined against the 19C `Extension` trait/host seam and
 selected only by explicit `--extension builtin:mmcfe`. Package `extensions[id == "mmcfe"]` is configuration
 only; the effective config follows 19C precedence (`--extension-config` name-keyed map entry > package exact
 `config_json` bytes > `{}`).
@@ -360,6 +358,9 @@ only; the effective config follows 19C precedence (`--extension-config` name-key
   without an RNG draw; a non-finite product is exit 13. `break_tolerance != 0` with MMCFE is exit 17.
   Completion is extension-owned via the 19C MMC `owns_completion`/`request_completion` controls; normal
   `target_mcsp`/equilibrium completion is suppressed while owned, and the final `.mcs` uses `completed`.
+  On an MMC run with an active extension session, `initialize` (and ownership re-declaration) runs before the
+  MMC entry `mcs >= target_mcs`/equilibrium terminal checks; owned completion suppresses those checks, so a
+  resumed MMCFE `Run` state with restored `mcs >= target_mcs` continues the schedule instead of returning 18.
 - **Relax mean and histogram**: the relax center is `round(exact sum/count of post-cycle lattice energies over
   all relax cycles)` (not the original `min(relaxCycles, 100000)` ring-buffer average); histogram bounds are
   `center ± histogramRange`, bins `histogramSize`, left-edge energy `E_b = min + b*step`, `E < min` underflow,
@@ -381,11 +382,11 @@ only; the effective config follows 19C precedence (`--extension-config` name-key
   exit 10; MMCFE semantic config/job-kind/break-tolerance errors and extension load/hook failures exit 17;
   DB/state path I/O/lock errors exit 16; corrupt/mismatched DB or `.mcs`/paired state/schedule/hash errors exit
   12; model/numerical/limit/cancel/complete follow the canonical table (0/12/13/14/15/18). A completed
-  `.mcs` below the MMC target is accepted as completed only on a normal run with active `mmcfe` and a matching
-  completed `mmcfe.db`; `--validate-only` cannot select extensions and uses the default rule. Authored
-  `NoSaving` suppresses `.mcs` writes only (resume reads allowed; MMCFE logs rows without new `mmcfe_resume`);
-  CLI `--no-state` starts fresh with no `.mcs`/`mmcfe_resume` read or write and rejects an existing
-  `mmcfe_runs` row for the job with exit 12.
+  `.mcs` with active `mmcfe` is accepted as completed only on a normal run with a matching completed
+  `mmcfe.db`, whether its `mcs` is below or at/above the MMC target; `--validate-only` cannot select
+  extensions and uses the default rule. Authored `NoSaving` suppresses `.mcs` writes only (resume reads
+  allowed; MMCFE logs rows without new `mmcfe_resume`); CLI `--no-state` starts fresh with no
+  `.mcs`/`mmcfe_resume` read or write and rejects an existing `mmcfe_runs` row for the job with exit 12.
 - **Measured scope boundary**: spec 28 GUI, spec 20/22 evaluation/readers, and a shipped reference MMCFE cdylib
   remain deferred.
 

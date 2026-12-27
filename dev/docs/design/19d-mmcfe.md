@@ -258,6 +258,26 @@ nonzero job `break_tolerance` during preflight/initialize with exit 17 rather th
 final dump may show `mcs / target_mcs` below 100 % with `Abort => Reason completed`; MMCFE logs carry schedule
 progress/ETA.
 
+**Resumed owned-completion entry rule.** 17C's `classify_mmc_phase`/`validate_resume` accept a `Run` resume
+state (`running`/`timeLimit`/`rateLimit`/`cancelled`/`error`) with any `mcs` relative to `target_mcs`, and an
+MMCFE schedule routinely exceeds the job's normal MMC target. Existing `MmcEngine::run` performs entry terminal
+checks (`resume_phase == Completed`/`Equilibrium`, then `mcs >= target_mcs` → `AlreadyCompleted`) before the
+block loop. For an MMC run with `extensions: Some(session)`, 19D calls `initialize` **before** the MMC entry
+target/equilibrium terminal checks (the 19C "initialize before first cycle and before engine work that can
+depend on extension controls" order; 19C KMC entry checks and the pre-engine/context `Completed` 18 shortcut are
+unchanged). Ownership is re-declared during `initialize` on every invocation/resume:
+- A plan-preflight `Completed` `.mcs` (or a direct library entry whose `resume_phase == Completed`) still exits
+  18 before engine `initialize`/`finalize`, per 19C already-completed rules (CLI preflight validated the DB).
+- With a session present, `initialize` runs before the `mcs >= target_mcs` and equilibrium entry checks. If the
+  initialized extension declared `owns_completion(true)`, those entry checks are suppressed and the run
+  proceeds into the schedule (first `before_cycle` etc.), regardless of restored `mcs >= target_mcs`; a
+  resumed MMCFE run therefore continues rather than returning 18/EquilibriumReached. If no extension owns
+  completion, the target/equilibrium entry checks apply after `initialize` (the initialized session is
+  finalized, then the terminal `AlreadyCompleted`/`EquilibriumReached` result is returned with no state write).
+  `initialize` failure is exit 17 (final error state when possible, §3.2). Acceptance scale is likewise
+  re-applied by `initialize` before any cycle/entry work. No `.mcs`/ABI change is needed; this is the 19D MMC
+  engine sequencing of the frozen 19C controls.
+
 Because an extension-owned completion may stop below `target_mcsp*mobile_count`, the solver gains an additive
 `MmcCompletionRule` on the MMC resume source/adapter (default `Normal`), enabled only on a **normal run** when
 the active `mmcfe` extension has passed DB preflight with a matching completed `mmcfe.db`. With
@@ -379,106 +399,138 @@ CREATE TABLE mmcfe_resume (
    non-UTF-8 shard with extension selection (10); resolve builtins/registry and deferred native load/ABI
    (19C §3.2). Create shard/logs/logging/`sim.started`; deferred extension path/load/ABI errors exit 17 with
    sanitized `solver.json`, full logs, no `.mcs`.
-2. **MMCFE preflight (19D CLI, post-shard, read-only/no DB writes)** — only when `mmcfe` is among selected
-   extension names; all checks happen before state load/context/engine:
+2. **19C effective-config selection and `ExtensionSession` construction (all selected extensions; before
+   state/resume/context/18)**: after the shard/log setup and any deferred 19C load error, validate/select the
+   effective config for every selected extension (`--extension-config` map key > package exact `config_json`
+   ≤256 KiB > `{}`; invalid/oversized matched package config -> exit 17 with logs/sanitized `solver.json`, no
+   `.mcs`/DB; duplicate JSON keys follow the JSON parser's last-value rule, not an error). Construct the 19C
+   `ExtensionRunner`/`ExtensionSession` with `ExtensionJobMetadata` (job id, kind, model signature, temperature,
+   break tolerance, target MCSP, seed hash, shard dir, job prefix) and entries in argv order; register `mmcfe`
+   as the built-in entry with its selected config bytes and a not-yet-started shared runtime handle. This step
+   runs **before** state/resume/context and before any exit-18 shortcut, so with a mixed
+   builtin/native selection an invalid native package config yields exit 17 even when `.mcs` would otherwise
+   return 18 or context/state would yield 12/13/16. No extension hook (`initialize`/cycle/block/finalize) runs
+   and no DB is opened in this step. 19C owns this validation/timing.
+3. **MMCFE-specific read-only preflight (only when `mmcfe` is among selected extension names; before
+   state/resume/context/18)**:
    a. If job kind is not MMC -> exit 17 (extension error; logs + sanitized `solver.json`, no DB/state).
-   b. Parse effective MMCFE config bytes from 19C config selection and validate fields/bounds/bin budget;
-      failure -> exit 17, no DB creation/modification/state. Check `break_tolerance == 0` (from job metadata or
-      job settings); nonzero -> exit 17, no DB/state.
+   b. Parse the effective MMCFE config bytes selected in step 2 and validate fields/bounds/bin budget; failure
+      -> exit 17, no DB creation/modification/state. Check `break_tolerance == 0` (job metadata/settings);
+      nonzero -> exit 17, no DB/state.
    c. **Existing DB validation**: if `<p>-mmcfe.db` exists, reject a symlink (`symlink_metadata`; exit 16);
-      open read-only (or without writes) and validate schema/schema_info/tables/columns/version, row
-      invariants, job_id/seed/config match, alpha row invariants, and resume payload format/lengths/hash. Error
-      mapping: path/permission/open/lock SQLite I/O -> exit 16; corrupt SQLite/not-a-database, schema/version/
+      open read-only (no writes) and validate schema/schema_info/tables/columns/version, row invariants,
+      job_id/seed/config match, alpha row invariants, and resume payload format/lengths/hash. Error mapping:
+      path/permission/open/lock SQLite I/O -> exit 16; corrupt SQLite/not-a-database, schema/version/
       schema_info mismatch, unknown table/column, invalid status/row, job/seed/config mismatch, bad blob
       lengths/hash -> exit 12. Record a closed classification `Absent`, `NoRun`, `Run(status,resume)`,
       `Completed`. No writes; no fresh file.
-   d. **State/resume preflight** (no writes):
-      - If `--no-state`: skip all `.mcs` reads (18A/19A semantics). Classification must be `Absent` or
-        `NoRun`; any `mmcfe_runs` row for this job -> exit 12 before modification (do not truncate/delete). Plan
-        `FreshNoState`. No resume payload is read.
-      - Otherwise call `FileStateSource::with_prefix(...).load_mmc(&job)` with `MmcCompletionRule::Normal` for
-        plain MMC and `ExtensionOwned` only for active MMCFE (§2.3) so completed-below-target can be classified
-        then checked. Load errors map I/O 16, decode/binding/phase/counter/sample/goal 12, RNG malformed 13.
-      - `Ok(phase == Completed)`:
-        * active MMCFE: require DB classification `Completed` matching job/seed/config and all `alphaCount+1`
-          alpha rows complete (cycles==logCycles, invariants) and a valid resume record; else exit 12. Plan
-          `Completed` (allowance matched). This applies whether `.mcs` `mcs` is below or at/above target.
-        * no active MMCFE: default 17C behavior (completed at/above target accepted; below target already
-          rejected by `Normal`).
-      - `Ok(phase == Run)`: active MMCFE requires DB classification `Run` with status `running`, `cancelled`,
-        or `failed`, matching job/seed/config, a `mmcfe_resume` row whose hash/format/rows/config validate, and
-        `checkpointCycles`/`checkpointMcs` equal to `.mcs` `cycle_count`/`mcs_count`; else exit 12. Plan
-        `Resume(resume_payload)`. Plain MMC ignores `mmcfe.db` (inert).
-      - `Ok(phase == Equilibrium)`: plain MMC allowed; active MMCFE has break_tolerance zero by preflight, so
-        such a state fails 17C adapter (12) and is a mismatch -> exit 12.
-      - `NoMmcStateFile` (stateful): active MMCFE requires no run row (`Absent` or `NoRun`) -> plan `Fresh`;
-        any existing `mmcfe_runs` row without `.mcs` is a missing pair -> exit 12. Plain MMC -> fresh.
-      - Any `mmcfe.db` `Completed` classification with `.mcs` not completed, or a `.mcs` with a DB `NoRun` ->
-        missing/mismatched pair -> exit 12.
-   e. Preflight has written nothing; any failure above writes logs and `solver.json` with the exit code/error
-      (no `.mcs` write, no DB change). `--validate-only` never runs this preflight because 19C rejects
-      extension selection with 10.
-3. **Context initialization**: `SimulationContext::initialize(job, ContextOptions { resume: loaded resume for
+   d. Preflight writes nothing; any failure above writes logs and `solver.json` with the exit code/error (no
+      `.mcs` write, no DB change).
+4. **State/resume preflight (every MMC run; no writes; plain-MMC branches always run, active-MMCFE checks only
+   when `mmcfe` is selected)**:
+   - If `--no-state`: skip all `.mcs` reads (18A/19A semantics). With active `mmcfe`, the step-3 DB
+     classification must be `Absent` or `NoRun`; any `mmcfe_runs` row for this job -> exit 12 before
+     modification (do not truncate/delete); plan `FreshNoState`, no resume payload read. Plain MMC plans fresh.
+   - Otherwise call `FileStateSource::with_prefix(...).load_mmc(&job)` with `MmcCompletionRule::Normal` for
+     plain MMC and `ExtensionOwned` only for active MMCFE, so a completed-below-target state can be classified
+     then checked. Load errors map I/O 16, decode/binding/phase/counter/sample/goal 12, RNG malformed 13.
+   - `Ok(phase == Completed)`:
+     * active MMCFE: require DB classification `Completed` matching job/seed/config, all `alphaCount+1` alpha
+       rows complete (cycles==logCycles, invariants), and a valid resume record; else exit 12. Plan `Completed`
+       (allowance matched). This applies whether `.mcs` `mcs` is below or at/above target.
+     * plain MMC: default 17C behavior (completed at/above target accepted; below target rejected by `Normal`).
+   - `Ok(phase == Run)`: active MMCFE requires DB classification `Run` with status `running`, `cancelled`, or
+     `failed`, matching job/seed/config, a `mmcfe_resume` row whose hash/format/rows/config validate, and
+     `checkpointCycles`/`checkpointMcs` equal to `.mcs` `cycle_count`/`mcs_count`; else exit 12. Plan
+     `Resume(resume_payload)` (restored `mcs` may be any value, including `>= target_mcs`). Plain MMC ignores
+     `mmcfe.db` (inert).
+   - `Ok(phase == Equilibrium)`: plain MMC allowed; active MMCFE has zero break tolerance by step 3b, so such a
+     state fails the 17C adapter (12) and is a mismatch -> exit 12.
+   - `NoMmcStateFile` (stateful): active MMCFE requires no run row (`Absent`/`NoRun`) -> plan `Fresh`; any
+     existing `mmcfe_runs` row without `.mcs` is a missing pair -> exit 12. Plain MMC -> fresh.
+   - A `Completed` DB classification with `.mcs` not completed, or a `.mcs` with DB `NoRun` -> missing/mismatched
+     pair -> exit 12.
+   - `--validate-only` never runs steps 2–4's extension/config/preflight because 19C rejects extension
+     selection with exit 10; it runs only the default 17C phase-0/1 resume binding.
+5. **Context initialization**: `SimulationContext::initialize(job, ContextOptions { resume: loaded resume for
    Run/Completed else None }, cancel)`. On error use existing context codes/state behavior (no DB/state write;
    no fresh DB/row created). On `InitOutcome::AlreadyCompleted` (Completed plan): write `solver.json` exit 18
    with loaded counters/zero time; return without `MmcEngine` construction, extension initialize/finalize, or
-   DB/state writes (19C already-completed rule). Pure `--no-state` `Resume` is impossible (no state read).
-4. **Engine/session construction**: build the 19C `ExtensionSession`/`ExtensionRunner` metadata (selected
-   `mmcfe` entry created from the preflight plan with a runtime handle not yet started); construct
-   `MmcEngine::new(&mut context, MmcOptions { resume, extensions: Some(&mut session), .. })`. On error, use
-   engine-construction error mapping (no DB/state write; fresh DB/row not created); `--no-state`/`NoSaving` no
-   state change. Plain MMC path uses `extensions: None`.
-5. **DB open-for-run (only after context + engine construction succeed)**: for active MMCFE and plan
+   DB/state writes. Effective config validation and session construction (step 2) already ran before this
+   18 return. Pure `--no-state` `Resume` is impossible (no state read).
+6. **Engine construction**: construct `MmcEngine::new(&mut context, MmcOptions { resume, extensions:
+   Some(&mut session), .. })` using the session already built in step 2 (nothing in the runner is initialized
+   yet). On error, use engine-construction error mapping (no DB/state write; fresh DB/row not created); no hook
+   ran; `--no-state`/`NoSaving` no state change. Plain MMC path uses `extensions: None`.
+7. **DB open-for-run (only after context + engine construction succeed)**: for active MMCFE and plan
    `Fresh`/`FreshNoState`, create `<p>-mmcfe.db` atomically (temp in shard, schema+`schema_info`, commit, fsync,
    rename, fsync dir) and insert one `mmcfe_runs` row `running` in a transaction. For `Resume`, open existing
    DB RW and in one transaction update the row to `running` (clear `completed_utc`/`error_message`); keep
-   validated resume/alpha rows. For `Completed`, step 3 already returned 18. Inject the open runtime into the
+   validated resume/alpha rows. For `Completed`, step 5 already returned 18. Inject the open runtime into the
    `mmcfe` extension's shared handle. Errors: symlink/permission/open/transaction/temp fsync -> exit 16, leave
    no temp/partial final and no changed existing row (rollback); no engine hooks have run and no `.mcs` is
-   written. If plan `NoSaving`/`FreshNoState`, no `mmcfe_resume` will be written (see §3.3).
-6. **Engine run and hooks**: `engine.run(cancel, progress, sink, clock)` invokes 19C hooks. `initialize` runs
-   before first cycle; `before_cycle`/`after_cycle` around cycles with facts; block hooks around boundary
+   written. If plan `NoSaving`/`FreshNoState`, no `mmcfe_resume` will be written (see §3.5).
+8. **Engine run, entry order, and hook/DB commits**: `engine.run(cancel, progress, sink, clock)` invokes 19C
+   hooks. **Entry order**: with a session present, `initialize` runs before the MMC entry target/equilibrium
+   terminal checks (§2.3); an owned-completion declaration suppresses those entry checks, so a resumed run with
+   restored `mcs >= target_mcs` proceeds into the schedule rather than returning 18; without ownership the
+   checks apply after `initialize` (finalize then terminal). Pre-engine/context `Completed` 18 still skips
+   initialize/finalize. `before_cycle`/`after_cycle` run around cycles with facts; block hooks bracket boundary
    actions; `finalize` reverse before terminal state write. `request_state_save` is deferred to the next block
-   boundary (`NoSaving` returns `UNAVAILABLE`). The CLI wraps `MmcFileStateSink::with_prefix`; after each
-   successful `.mcs` write (intermediate/final/error/cancelled/completed), one SQLite transaction commits
-   pending alpha upserts + `mmcfe_resume` (unless NoSaving/no-state) + run status for that write point. If the
-   DB transaction fails during a normal checkpoint, the sink returns an error -> MMC exit 16 (`.mcs` already
-   written; no partial DB transaction); next resume sees mismatch -> 12. During an extension-error termination
-   the primary exit 17 is retained even if the DB error checkpoint fails (log secondary failure).
-7. **Termination**:
-   - Normal schedule completion -> engine `Completed`/exit 0; final `.mcs` reason `completed`; final sink
-     checkpoint sets DB status `completed`, `completed_utc`, updates final alpha/resume; final dump;
-     `solver.json` exit 0.
-   - Signal cancellation -> `Cancelled`/exit 15; final `.mcs` `cancelled`; DB status `cancelled` + checkpoint
-     resume; exit 15.
-   - Time/rate limit -> `LimitAborted`/exit 14; final `.mcs` `timeLimit`/`rateLimit` (resumable); DB status
-     `failed` with `error_message` describing the limit + resume checkpoint; exit 14.
-   - Extension error (initialize/cycle/block/finalize, config semantic/break/kind, duplicate/wrong builtin
-     errors after shard, runner panic) -> exit 17; 19C writes one final `.mcs` `error` state when saving
-     possible (skipped under NoSaving/`--no-state`); sink checkpoint sets DB `failed` + sanitized
-     `ExtensionError::summary` in `error_message` and commits available pending alpha/resume; if finalize
-     failed after a normal completion/limit/cancel, the final state is `error` and exit 17 per 19C. If no `.mcs`
-     write occurs (pre-engine config/DB/state failures or NoSaving), the CLI marks a freshly created DB row
-     `failed` in a transaction when one exists; if no DB exists it is not created for a pre-engine failure.
-   - Non-extension engine/context error (12/13) or state-sink error (16) after run started: primary code
-     preserved; finalize best-effort; final `.mcs` `error` when possible; DB status `failed` with sanitized
-     message; state-sink DB failure is exit 16; no state write on pre-engine context/engine-construction
-     errors.
-   - Completed rerun exit 18: no state write, no DB write, no extension initialize/finalize.
+   boundary (`NoSaving` returns `UNAVAILABLE`).
+   - **Stateful path**: the CLI wraps `MmcFileStateSink::with_prefix`; after each successful `.mcs` write
+     (intermediate/final/error/cancelled/completed), one SQLite transaction commits pending alpha upserts +
+     `mmcfe_resume` + run status for that write point. If the DB transaction fails during a normal checkpoint,
+     the sink returns an error -> MMC exit 16 (`.mcs` already written; no partial DB transaction); next resume
+     sees mismatch -> 12. During extension-error termination the primary exit 17 is retained even if the DB
+     error checkpoint fails (log secondary failure).
+   - **No-`.mcs` commit path (`--no-state` and/or authored `NoSaving`)**: the engine never calls the state sink,
+     so no `.mcs` checkpoint hook exists. The MMCFE runtime directly commits pending `mmcfe_alpha` upserts in a
+     transaction at each alpha completion (`after_cycle`/runtime handle) and commits the terminal
+     `mmcfe_runs.status` (`completed`/`cancelled`/`failed`, `completed_utc`, `error_message`) after engine
+     termination/CLI return; it never reads or writes `mmcfe_resume`. A normal alpha/terminal commit failure is
+     exit 16 (no partial transaction); on an extension error the primary exit 17 is retained and the failure is
+     logged. This path applies to both `--no-state` and authored `NoSaving`, including resumed NoSaving runs
+     (the new alpha/status rows are written while any existing `mmcfe_resume` row is left unchanged).
+9. **Termination**:
+   - **Pre-engine failures** (steps 1–4: 19C load/ABI/path/duplicate/config-map/invalid-package-config;
+     MMCFE semantic config/kind/break; existing DB 16/12; state/resume preflight 16/12/13): return the mapping
+     exit code with logs and `solver.json`; write **no `.mcs`**, create/modify **no DB**, no fresh DB row, and
+     run no extension hooks. Existing DB bytes remain unchanged; 19C's deferred errors behave as 19C §3.2.
+   - **Normal schedule completion** -> engine `Completed`/exit 0; final `.mcs` reason `completed` (stateful
+     path) or no `.mcs` (no-state/NoSaving); stateful checkpoint sets DB `completed`/`completed_utc` and final
+     alpha/resume, no-`.mcs` path commits final alpha rows + `completed` status; final dump (when a summary
+     exists) and `solver.json` exit 0.
+   - **Signal cancellation** -> `Cancelled`/exit 15; stateful final `.mcs` `cancelled` + DB `cancelled` +
+     checkpoint resume; no-`.mcs` commits alpha/status `cancelled`; exit 15.
+   - **Time/rate limit** -> `LimitAborted`/exit 14; stateful final `.mcs` `timeLimit`/`rateLimit` + DB `failed`
+     with limit message + resume; no-`.mcs` commits alpha/status `failed`; exit 14.
+   - **Runtime extension error** (initialize/cycle/block/finalize failure or panic after step 7 created/opened
+     the row): exit 17; 19C writes one final `.mcs` `error` when saving is possible (skipped under
+     NoSaving/`--no-state`); stateful sink checkpoint sets DB `failed` + sanitized `ExtensionError::summary` in
+     `error_message` and commits available pending alpha/resume; no-`.mcs` path commits pending alpha + `failed`
+     status directly; if finalize failed after normal completion/limit/cancel, the final state is `error` and
+     exit 17 per 19C. A runtime hook error with no `.mcs` write still leaves the DB row (created in step 7)
+     marked `failed`; a pre-engine failure never creates a row.
+   - **Non-extension engine/context error (12/13) or state-sink error (16) after run started**: primary code
+     preserved; finalize best-effort; final `.mcs` `error` when possible; DB `failed` with sanitized message
+     (stateful checkpoint or no-`.mcs` direct commit); state-sink DB failure is exit 16; no state write on
+     pre-engine context/engine-construction errors.
+   - **Completed rerun exit 18**: no state write, no DB write, no extension initialize/finalize.
 
-8. **Exit precedence summary**:
-   - CLI/selector/config-map/unknown-builtin/write-free/batch rejection: 10 (before package/shard where
-     applicable).
-   - Package/shard setup: 11/12/16/10 as 19A/19C.
-   - 19C deferred native load/ABI/path/duplicate + 19D MMCFE semantic config/kind/break-tolerance: 17 after
-     shard, no `.mcs`, sanitized `solver.json.error`; no DB write unless a DB already exists? For 19C native
-     errors before MMCFE preflight, DB untouched. For MMCFE semantic config/kind/break: DB untouched.
-   - Existing DB symlink/I/O/lock/transaction: 16; existing DB corrupt/schema/version/row/config/seed/hash/hash
-     mismatch: 12; existing DB paired-state mismatch: 12; `.mcs` load decode/binding: 12 (I/O 16, RNG 13).
-   - Context/engine construction: existing 12/13/16 mappings; no fresh DB row/file.
-   - Extension load/initialize/hook/finalize/panic: 17; final error state when possible; DB failed if row
-     existed/created; primary 17 retained over secondary DB/state error logs.
-   - Normal: 0/14/15/18.
+10. **Exit precedence summary**:
+    - CLI/selector/config-map/unknown-builtin/write-free/batch rejection: 10 (before package/shard where
+      applicable).
+    - Package/shard setup: 11/12/16/10 as 19A/19C.
+    - Pre-engine extension/config errors (19C deferred load/ABI/path/duplicate; effective-config selection;
+      MMCFE semantic config/kind/break): 17 after shard with sanitized `solver.json.error`; no `.mcs` and no DB
+      creation/modification; existing DB untouched.
+    - Existing DB symlink/I/O/lock/transaction: 16; existing DB corrupt/schema/version/row/config/seed/hash
+      mismatch: 12; existing DB paired-state mismatch: 12; `.mcs` load decode/binding: 12 (I/O 16, RNG 13).
+    - Context/engine construction: existing 12/13/16 mappings; no fresh DB row/file.
+    - Runtime extension load/initialize/hook/finalize/panic: 17; final error state when possible; DB failed if
+      the row exists (created/opened in step 7); primary 17 retained over secondary DB/state error logs.
+    - Normal: 0/14/15/18.
 
 ### 3.3 `mmcfe_resume` payload and resume boundary semantics
 
@@ -506,16 +558,21 @@ checkpointMcs:    u64 (matching .mcs mcs_count)
 - **Relax-phase encoding** (when `phase == "relax"`): the histogram for the current alpha is not yet prepared.
   The payload uses the fixed placeholder `histogramMinEv = 0.0`, `histogramMaxEv = 1.0`, all
   `histogramBins == 0`, `underflow = 0`, `overflow = 0`, `logCycles = 0`, `logAccepted = 0`, plus the finite
-  relax sum/count (`relaxSampleCount <= relaxCycles`; `relaxEnergySumEv` finite, zero only when count is zero).
-  The decoder requires exactly this placeholder shape in relax and `phaseCycles <= relaxCycles`; a non-empty
-  placeholder histogram is a mismatch (exit 12). At the relax→log boundary the live schedule computes the real
-  bounds/bins.
+  relax sum/count. Every non-blocked relax cycle advances `phaseCycles` and appends exactly one energy sample,
+  so **`relaxSampleCount == phaseCycles`** (not merely `<=`), with `phaseCycles <= relaxCycles`;
+  `relaxEnergySumEv` is finite and is `0.0` iff count is 0 (`sum` finite after every addition). The decoder
+  requires exactly this placeholder shape in relax, the equality `relaxSampleCount == phaseCycles`, and
+  `phaseCycles <= relaxCycles`; a non-empty placeholder histogram or a count/playhead disagreement is a
+  mismatch (exit 12). At the relax→log boundary the live schedule computes the real bounds/bins.
 - **Log-phase encoding** (when `phase == "log"`): `histogramMinEv/maxEv` are the real finite bounds with
-  `max > min`, `histogramBins` length `histogramSize`, `logCycles`/`logAccepted` equal the partial row values,
-  `phaseCycles <= logCycles`, `underflow+overflow+Σbin == logCycles`, `logAccepted <= logCycles`; relax fields
-  remain present but are not used (require finite sum/count from the completed relax phase; `relaxSampleCount ==
-  relaxCycles`). The row for `alphaIndex` may be absent only when `logCycles == 0` and `phaseCycles == 0`;
-  otherwise a row must exist and match the payload's counts/histogram/under/overflow/bounds/bin_count. Rows for
+  `max > min`, `histogramBins` length `histogramSize`, `logCycles`/`logAccepted` equal the partial row values.
+  Every non-blocked log cycle advances `phaseCycles` and records exactly one histogram count, so
+  **`logCycles == phaseCycles`** (not merely `<=`), with `phaseCycles <= config.logCycles`; the histogram
+  invariant `underflow+overflow+Σbin == logCycles`, `logAccepted <= logCycles`, and
+  `logAccepted == accepted in phase` hold. Relax fields remain present but are not used (require finite
+  sum/count from the completed relax phase; `relaxSampleCount == relaxCycles`). The row for `alphaIndex` may be
+  absent only when `logCycles == 0` and `phaseCycles == 0`; otherwise a row must exist and match the payload's
+  `cycles == logCycles`, `accepted == logAccepted`, histogram counts/under/overflow/bounds/bin_count. Rows for
   indices `< alphaIndex` must exist complete (`cycles == config.logCycles`, invariants); rows for indices `>
   alphaIndex` (and any row at `alphaIndex` during relax) are rejected as mismatch (exit 12).
 - **Boundary representation**: `phaseCycles == phase length` is a valid checkpoint encoding meaning the phase's
@@ -602,13 +659,14 @@ at/above target returns `already-completed`).
 - **MMC dump views**: `StatisticsDump::from_mmc` keeps library compatibility; 19D adds
   `from_mmc_with_paths(summary, statistics, context, paths)` (used by the CLI) plus
   `from_mmc_progress(progress, statistics, context, paths)` for progress dumps and `from_mmc_error(error,
-  context, statistics, wall_time_s, exit_code, paths)` for post-construction errors. All render the 18C
-  `n/a` transport lines, numeric completion ETA, per-particle blocks, and `Final => Summary` with actual
-  recorded `STATE_RUN=<p>-run.mcs` or `null` (and `STATE_PRERUN=null` for MMC); `from_mmc`/17B
-  `format_statistics_dump` retain null paths. `Status => Completion` uses job `target_mcs`; an MMCFE-owned
+  context, statistics, wall_time_s, exit_code, paths)` for post-construction errors. `from_mmc_with_paths` and
+  `from_mmc_progress` render the 18C `n/a` transport lines, numeric completion ETA where known, per-particle
+  blocks, and `Final => Summary` with actual recorded `STATE_RUN=<p>-run.mcs` or `null` (and
+  `STATE_PRERUN=null` for MMC); `from_mmc_error` renders the same per-particle/`n/a` fields but rates, ETA, and
+  acceptance `n/a` with the error exit code and `ABORT_REASON=error` (matching `from_kmc_error`). `from_mmc`/
+  17B `format_statistics_dump` retain null paths. `Status => Completion` uses job `target_mcs`; an MMCFE-owned
   below-target completion reports the actual `mcs / target_mcs` with `ABORT_REASON=completed`; MMCFE schedule
-  progress/ETA is in MMCFE logs. `--no-state`/NoSaving null paths as recorded. Error dumps carry error exit
-  code and `ABORT_REASON=error`.
+  progress/ETA is in MMCFE logs. `--no-state`/NoSaving null paths as recorded.
 - Final dump emitted for Ok summaries (including engine-level `AlreadyCompleted`/`EquilibriumReached`) and
   post-construction errors; pre-engine `InitOutcome::AlreadyCompleted` shortcut emits no new dump (18C rule).
 - Logs/events/solver.json unchanged: structured stderr/log with job/model/kind/stage fields; `sim.started`;
@@ -686,6 +744,8 @@ All tests named here are scheduled for implementation; design freeze does not im
   - `mmc_hook_order_initialize_cycle_blocks_finalize_and_facts` (`#`)
   - `mmc_acceptance_scale_changes_acceptance_and_zero_scale_draws_no_rng` (`#`)
   - `mmc_owns_completion_suppresses_target_and_equilibrium_until_request` (`#`)
+  - `resumed_owned_mmc_run_with_mcs_at_or_above_target_initializes_and_continues` (`#`)
+  - `unowned_extension_session_at_or_above_target_initializes_finalizes_and_returns_already_completed` (`#`)
   - `mmc_completion_after_before_cycle_skips_cycle_and_after_cycle_includes_cycle` (`#`)
   - `mmc_extension_failure_exits_17_saves_error_state_and_finalizes_reverse` (`#`)
   - `mmc_request_state_save_coalesces_and_is_unavailable_under_no_saving` (`#`)
@@ -715,6 +775,9 @@ All tests named here are scheduled for implementation; design freeze does not im
   - `mmcfe_resume_rejects_config_and_checkpoint_mismatch` (`#`)
   - `mmcfe_resume_relax_phase_requires_documented_placeholder_histogram` (`#`)
   - `mmcfe_resume_accepts_phase_cycle_boundary_and_normalizes_pending_bookkeeping` (`#`)
+  - `mmcfe_resume_relax_sample_count_equals_phase_cycles_and_log_cycles_equals_phase_cycles` (`#`)
+  - `mmcfe_resume_rejects_phase_cycle_sample_and_row_count_disagreement` (`#`)
+  - `mmcfe_resume_log_phase_boundary_requires_complete_matching_row` (`#`)
   - `mmcfe_resume_partial_alpha_row_rules_reject_missing_extra_or_mismatched_rows` (`#`)
 - `db.rs` (temp-directory files + `rusqlite`):
   - `mmcfe_db_creation_matches_contract_schema_and_schema_info` (`#`)
@@ -754,6 +817,7 @@ All tests named here are scheduled for implementation; design freeze does not im
   - `mmcfe_unknown_builtin_and_extension_selection_in_write_free_or_batch_exit_10` (`#`)
   - `mmcfe_no_extensions_conflicts_and_runs_pure_mmc` (`#`)
   - `mmcfe_duplicate_name_or_path_and_invalid_package_config_exit_17_after_shard` (`#`)
+  - `mmcfe_mixed_builtin_native_invalid_package_config_exits_17_before_resume_and_18` (`#`)
   - `mmcfe_semantic_config_kmc_job_and_break_tolerance_exit_17_without_db_or_state` (`#`)
   - `mmcfe_db_corrupt_schema_version_rows_or_hash_exit_12_without_side_effects` (`#`)
   - `mmcfe_db_symlink_or_io_lock_failure_exits_16_without_side_effects` (`#`)
@@ -761,12 +825,16 @@ All tests named here are scheduled for implementation; design freeze does not im
   - `mmcfe_fresh_row_inserted_after_engine_construction_and_resume_reopens_it` (`#`)
   - `mmcfe_runtime_failure_exits_17_saves_error_state_marks_db_failed_and_sanitizes_error` (`#`)
   - `mmcfe_resume_continues_mid_schedule_and_mid_alpha_without_duplicate_rows` (`#`)
+  - `mmcfe_resumed_cancelled_run_with_mcs_at_or_above_target_completes_schedule_not_18` (`#`)
   - `mmcfe_completed_rerun_exits_18_and_requires_matching_completed_db_at_or_below_target` (`#`)
   - `mmcfe_missing_pair_or_schedule_mismatch_exits_12` (`#`)
   - `mmcfe_no_state_fresh_logs_without_resume_and_rejects_existing_db_run` (`#`)
+  - `mmcfe_no_state_writes_alpha_rows_and_completed_status_without_resume` (`#`)
   - `mmcfe_no_state_ignores_existing_completed_mc_and_rejects_existing_db_run` (`#`)
   - `mmcfe_authored_no_saving_skips_mcs_write_and_resume_update_while_logging` (`#`)
+  - `mmcfe_authored_no_saving_writes_alpha_rows_and_completed_status_without_resume_update` (`#`)
   - `mmcfe_authored_no_saving_existing_db_without_state_fails_12` (`#`)
+  - `mmcfe_no_state_and_no_saving_failure_marks_failed_status` (`#`)
   - `mmcfe_same_seed_produces_identical_alpha_rows_and_log_dos` (`#`)
   - `mmcfe_logs_contain_alpha_phase_progress_and_eta` (`#`)
   - `mmcfe_writes_nothing_outside_shard_no_legacy_mmcfelog_and_leftover_temp_cleanup` (`#`)
@@ -831,6 +899,8 @@ the policy gate and must pass for the new workspace dependency edges.
 | Risk | Owner | Mitigation |
 | --- | --- | --- |
 | 19C/19D interface or CLI/config drift | Lead/builder (19C+19D) | Unified frozen contract at `d056671`; 19C lands first; 19D registers `builtin:mmcfe`, consumes exact hooks/callbacks/order and name-keyed config; never edits `mocassin-extension`; tests pin both error classes and order. |
+| Resumed owned-completion hits MMC entry target check | 19D builder | With a session, MMC `initialize`/ownership declaration runs before entry target/equilibrium checks; owned run with restored `mcs >= target_mcs` continues to schedule completion; named hook + CLI guard tests. |
+| Config/session validation order diverges from 19C for mixed selections | 19D builder | Effective-config selection and `ExtensionSession` construction run before state/resume/context/18; mixed builtin/native invalid package config test asserts 17 before 18 or state errors. |
 | Stale original reference/discovery | 19D builder | Explicit-only selection; no scan/UUID/`mmcfelog.db`; tests prove package config inert and no legacy file; docs/ADR record retirement. |
 | Schema drift from data-contracts | 19D builder | Exact §5.4 DDL generation/assertions; schema_info/version/column checks; no manifest/schema edit. |
 | Cross-file `.mcs`/`mmcfe.db` crash state/resume mismatch | 19D builder | Single ordered checkpoint (`.mcs` then SQLite transaction), checkpoint counters/config/hash equality, fail-closed 12, no auto-merge/delete; explicit resume/boundary tests. |
@@ -846,34 +916,39 @@ the policy gate and must pass for the new workspace dependency edges.
 
 ### Normative/documentation updates
 
-Committed with this design freeze (review-required durable records):
+Committed with this design freeze (review-required durable contract records; they state the target contract and
+do not claim the slices are implemented until the code commits and current-state pages land):
 
-- `dev/docs/specifications/data-contracts.md` §5.2: unified extension selector/config status and exit 10/17
-  split, `--no-state` vs `NoSaving`, MMC `--validate-only` resume, 19C/19D status (no §5.4 schema change).
+- `dev/docs/specifications/data-contracts.md` §5.2: unified extension selector/config contract and exit 10/17
+  split, `--no-state` vs `NoSaving`, MMC `--validate-only` resume, 19C/19D contract scope (no §5.4 schema
+  change).
 - `dev/docs/specifications/spec-28-run-monitoring-and-mmcfe-ui.md` §5: MMCFE parameter list reconciled
   (authored config fields; alpha current display/runtime; job temperature base; shard output folder).
-- `dev/docs/specifications/spec-19-solver-cli-hpc-and-extensions.md`: §1 status/CLI MMC/extension notes; a new
-  MMCFE v1 contract subsection under §6 recording config/defaults/bounds/alpha intervals/endpoint, derived
-  guards, relax exact mean vs original ring, acceptance no-draw rule, `log_dos` left edge/`-inf`, completion
-  ownership/break rejection, DB lifecycle/error mapping, `--no-state` vs `NoSaving`, and the recorded parity
-  deviations; §7 log/summary notes; acceptance/test strategy/dependencies/risks aligned.
+- `dev/docs/specifications/spec-19-solver-cli-hpc-and-extensions.md`: §1 status/contract notes and the new
+  §6.1 MMCFE v1 contract (config/defaults/bounds/alpha intervals/endpoint, derived guards, relax exact mean vs
+  original ring, acceptance no-draw rule, `log_dos` left edge/`-inf`, completion ownership/break rejection, DB
+  lifecycle/error mapping, `--no-state` vs `NoSaving`, completed-DB match at/below target, recorded parity
+  deviations). §7 log/summary notes and acceptance/test-strategy/dependencies/risks prose remain for the
+  implementation commits.
 - `dev/docs/specifications/parity-matrix.md`: §7 `Extension ABI` and `MMCFE` rows record v1/builtin explicit
   selection, new `mmcfe.db`, and the deliberate deviations pointing to ADR 0022.
 - New `dev/docs/adr/0022-mmcfe-schedule-and-history-contract.md` and `dev/docs/adr/README.md` row: records
   relax mean vs original ring, no acceptance draw for `Δ_eff <= 0` vs original unconditional draw, alpha
   range/caps/endpoint differences, and `log_dos`/empty-bin convention; alternative considered and consequences.
-- `dev/docs/specifications/spec-17-mmc-engine.md`: clarify `NoSaving` write-only vs CLI `--no-state`, 19D CLI
-  wiring status, MMC completion/extension hooks.
+- `dev/docs/specifications/spec-17-mmc-engine.md`: clarify `NoSaving` write-only vs CLI `--no-state` and the
+  19D CLI contract scope/status. The completion-hook body edits in spec-17 remain for the implementation
+  commits.
 - `dev/docs/specifications/spec-18-tracking-statistics-and-state-writer.md`: MMC progress statistics seam
   (`MmcProgressSink::on_statistics`/`MmcStatisticsSnapshot`), final-dump actual state paths vs library null,
-  `NoSaving` write-only, 19D status.
+  `NoSaving` write-only, 19D contract scope.
 
-Implementation still updates (same change, after code): `quality-strategy.md` (tests/coverage), `dev/docs/
-specifications/README.md`, `README.md`, `AGENTS.md` current-state status, `docs/reference/cli.md` (unified
-extension options, MMC run/resume/MMCFE, no-state/NoSaving, validate-only, batch/HPC),
-`dev/docs/development/solver-architecture.md` (CLI `mmcfe` module, SQLite ownership, MMC host/extension seam,
-dependency edges), and Rust doc comments that currently say CLI MMC is 19D. No ADR/manifest/generated-contract
-changes beyond ADR 0022 and the existing `mmcfe.db` contract.
+Implementation still updates (same change, after code): `spec-19` §7/acceptance/test-strategy/dependencies/
+risks, `spec-17` completion-hook body/status as code lands, `quality-strategy.md` (tests/coverage),
+`dev/docs/specifications/README.md`, `README.md`, `AGENTS.md` current-state status,
+`docs/reference/cli.md` (unified extension options, MMC run/resume/MMCFE, no-state/NoSaving, validate-only,
+batch/HPC), `dev/docs/development/solver-architecture.md` (CLI `mmcfe` module, SQLite ownership, MMC
+host/extension seam, dependency edges), and Rust doc comments that currently say CLI MMC is 19D. No
+ADR/manifest/generated-contract changes beyond ADR 0022 and the existing `mmcfe.db` contract.
 
 ### Expected implementation paths
 

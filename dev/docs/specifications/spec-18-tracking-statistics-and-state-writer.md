@@ -25,9 +25,9 @@ depend on `mocassin-solver`; the `FileStateSink` adapter that converts the snaps
 continuation, and the strict increasing `energySamples` validation), and 18C (the solver-side derived transport
 statistics and shared KMC/MMC statistics dump) are implemented. The Step 19A single-job KMC CLI and the Step 19B
 batch supervisor consume the 18C output; spec 19B adds the additive `batch.*` events and optional `state` on
-`sim.finished` without changing the 18C dump/`solver.json`/`.mcs` schemas. 19C implements the extension ABI and
-KMC hooks; 19D implements the CLI MMC run/resume path, the MMC extension host/hooks, and the built-in `mmcfe`
-extension with `<p>-mmcfe.db`.
+`sim.finished` without changing the 18C dump/`solver.json`/`.mcs` schemas. The 19C/19D contracts cover the
+extension ABI/KMC hooks and the CLI MMC run/resume path, the MMC extension host/hooks, and the built-in `mmcfe`
+extension with `<p>-mmcfe.db`; their implementation commits land the code and status update.
 
 ### Original reference
 
