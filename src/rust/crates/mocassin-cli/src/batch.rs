@@ -337,8 +337,8 @@ fn debug_spawn_failure_job() -> Option<u32> {
     }
 }
 
+#[cfg(debug_assertions)]
 fn debug_batch_panic_after_spawn() {
-    #[cfg(debug_assertions)]
     if std::env::var_os("MOCASSIN_SIM_TEST_BATCH_PANIC").is_some() {
         if let Some(path) = std::env::var_os("MOCASSIN_SIM_TEST_PID_FILE") {
             let start = Instant::now();
@@ -372,6 +372,39 @@ fn captured_stderr_reader(mut stderr: impl Read + Send + 'static) -> JoinHandle<
     })
 }
 
+fn child_arguments(options: &BatchCli, job_id: u32, prefix: &str) -> Vec<std::ffi::OsString> {
+    let mut arguments: Vec<std::ffi::OsString> = Vec::new();
+    arguments.push("--db".into());
+    arguments.push(options.db.clone().into_os_string());
+    arguments.push("--job".into());
+    arguments.push(job_id.to_string().into());
+    arguments.push("--io-root".into());
+    arguments.push(options.io_root.clone().into_os_string());
+    arguments.push("--stdout".into());
+    arguments.push(format!("{prefix}-stdout.log").into());
+    arguments.push("--log-file".into());
+    arguments.push(format!("{prefix}-stderr.log").into());
+    if options.no_state {
+        arguments.push("--no-state".into());
+    }
+    if let Some(threads) = options.threads {
+        arguments.push("--threads".into());
+        arguments.push(threads.to_string().into());
+    }
+    if let Some(limit) = options.jump_log_max_ev {
+        arguments.push("--jump-log-max-ev".into());
+        arguments.push(format!("{limit}").into());
+    }
+    arguments.push("--log-level".into());
+    arguments.push(options.log_level.as_str().into());
+    arguments.push("--log-format".into());
+    arguments.push(options.log_format.as_str().into());
+    if options.no_extensions {
+        arguments.push("--no-extensions".into());
+    }
+    arguments
+}
+
 fn spawn_child(
     executable: &Path,
     options: &BatchCli,
@@ -382,27 +415,7 @@ fn spawn_child(
         return Err("injected spawn failure".to_owned());
     }
     let mut command = Command::new(executable);
-    command.arg("--db").arg(&options.db);
-    command.arg("--job").arg(job_id.to_string());
-    command.arg("--io-root").arg(&options.io_root);
-    command.arg("--stdout").arg(format!("{prefix}-stdout.log"));
-    command
-        .arg("--log-file")
-        .arg(format!("{prefix}-stderr.log"));
-    if options.no_state {
-        command.arg("--no-state");
-    }
-    if let Some(threads) = options.threads {
-        command.arg("--threads").arg(threads.to_string());
-    }
-    if let Some(limit) = options.jump_log_max_ev {
-        command.arg("--jump-log-max-ev").arg(format!("{limit}"));
-    }
-    command.arg("--log-level").arg(options.log_level.as_str());
-    command.arg("--log-format").arg(options.log_format.as_str());
-    if options.no_extensions {
-        command.arg("--no-extensions");
-    }
+    command.args(child_arguments(options, job_id, prefix));
     command.stdin(Stdio::null());
     command.stdout(Stdio::null());
     command.stderr(Stdio::piped());
@@ -833,11 +846,67 @@ mod tests {
 
     use mocassin_types::ExitCode;
 
+    use clap::Parser;
+
     use super::{
-        ProgressReporter, Tally, aggregate_exit_code, effective_parallel, normalize_child_code,
-        should_launch,
+        ProgressReporter, Tally, aggregate_exit_code, child_arguments, effective_parallel,
+        normalize_child_code, should_launch,
     };
+    use crate::cli::BatchCli;
     use crate::events::state_for_exit_code;
+
+    #[test]
+    fn spawn_child_arguments_forward_job_redirects_and_shared_options() {
+        let options = BatchCli::try_parse_from([
+            "batch",
+            "--db",
+            "p.db",
+            "--jobs",
+            "1",
+            "--io-root",
+            "/jobs",
+            "--no-state",
+            "--threads",
+            "2",
+            "--jump-log-max-ev",
+            "2.5",
+            "--log-level",
+            "warn",
+            "--log-format",
+            "json",
+            "--no-extensions",
+        ])
+        .expect("parse batch options");
+        let arguments: Vec<String> = child_arguments(&options, 7, "0007")
+            .iter()
+            .map(|value| value.to_string_lossy().into_owned())
+            .collect();
+        assert_eq!(
+            arguments,
+            [
+                "--db",
+                "p.db",
+                "--job",
+                "7",
+                "--io-root",
+                "/jobs",
+                "--stdout",
+                "0007-stdout.log",
+                "--log-file",
+                "0007-stderr.log",
+                "--no-state",
+                "--threads",
+                "2",
+                "--jump-log-max-ev",
+                "2.5",
+                "--log-level",
+                "warn",
+                "--log-format",
+                "json",
+                "--no-extensions",
+            ]
+        );
+    }
 
     #[test]
     fn effective_parallel_is_min_of_cpu_and_selected_jobs_and_one_at_least() {

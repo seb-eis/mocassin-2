@@ -65,7 +65,11 @@ impl SignalGuard {
     ///
     /// Returns an I/O error when a handler cannot be installed.
     pub fn install() -> io::Result<Self> {
-        Self::install_with_force(None)
+        #[cfg(debug_assertions)]
+        let ignore_graceful = std::env::var_os("MOCASSIN_SIM_TEST_IGNORE_GRACEFUL_TERM").is_some();
+        #[cfg(not(debug_assertions))]
+        let ignore_graceful = false;
+        Self::install_inner(None, ignore_graceful)
     }
 
     /// Installs the signal handlers with a callback run before the second-signal immediate exit.
@@ -74,6 +78,13 @@ impl SignalGuard {
     ///
     /// Returns an I/O error when a handler cannot be installed.
     pub fn install_with_force(force: Option<Arc<dyn Fn() + Send + Sync>>) -> io::Result<Self> {
+        Self::install_inner(force, false)
+    }
+
+    fn install_inner(
+        force: Option<Arc<dyn Fn() + Send + Sync>>,
+        ignore_graceful: bool,
+    ) -> io::Result<Self> {
         let cancel = Arc::new(AtomicBool::new(false));
         let dump = Arc::new(AtomicBool::new(false));
         let first = Arc::new(AtomicBool::new(false));
@@ -81,7 +92,19 @@ impl SignalGuard {
         let handler_cancel = Arc::clone(&cancel);
         let handler_first = Arc::clone(&first);
         ctrlc::set_handler(move || {
-            let action = apply_signal(&handler_first, &handler_cancel, force.as_deref());
+            let action = if ignore_graceful {
+                match next_action(&handler_first) {
+                    SignalAction::Graceful => SignalAction::Graceful,
+                    SignalAction::ForceExit => {
+                        if let Some(force) = force.as_deref() {
+                            force();
+                        }
+                        SignalAction::ForceExit
+                    }
+                }
+            } else {
+                apply_signal(&handler_first, &handler_cancel, force.as_deref())
+            };
             if action == SignalAction::ForceExit {
                 std::process::exit(15);
             }

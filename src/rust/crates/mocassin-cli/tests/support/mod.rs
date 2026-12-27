@@ -70,6 +70,7 @@ pub fn command() -> Command {
     command.env_remove("MOCASSIN_SIM_TEST_STDERR_BYTES");
     command.env_remove("MOCASSIN_SIM_TEST_BATCH_PANIC");
     command.env_remove("MOCASSIN_SIM_TEST_SPAWN_FAIL_JOB");
+    command.env_remove("MOCASSIN_SIM_TEST_IGNORE_GRACEFUL_TERM");
     command
 }
 

@@ -226,6 +226,50 @@ class HpcScriptTests(unittest.TestCase):
         self.assertEqual(argv[-1], str(self.package))
         self.assertTrue(argv[-2].endswith("slurm-array.sbatch"))
 
+    def test_selector_rejects_repeated_amplified_ranges_and_huge_files(self) -> None:
+        amplified = self.root / "amplified.txt"
+        amplified.write_text("1-99999\n" * 20_000, encoding="utf-8")
+        self.assertLess(amplified.stat().st_size, 1_048_576)
+        huge = self.root / "huge.txt"
+        huge.write_text("1\n" * 600_000, encoding="utf-8")
+        self.assertGreater(huge.stat().st_size, 1_048_576)
+        overlap = self.root / "overlap.txt"
+        overlap.write_text("1-60000\n1-60000\n", encoding="utf-8")
+
+        submit_cases = [
+            ["--db", str(self.package), "--jobs", "1-99999,1-99999"],
+            ["--db", str(self.package), "--jobs", f"@{amplified}"],
+            ["--db", str(self.package), "--jobs", f"@{overlap}"],
+            ["--db", str(self.package), "--jobs", f"@{huge}"],
+        ]
+        for args in submit_cases:
+            result = subprocess.run(
+                [sys.executable, str(SUBMIT), *args],
+                capture_output=True,
+                text=True,
+                cwd=str(self.root),
+                timeout=5,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 2, (args, result.stdout, result.stderr))
+
+        mpi_cases = [
+            ["--jobs", "1-99999,1-99999"],
+            ["--jobs", f"@{amplified}"],
+            ["--jobs", f"@{overlap}"],
+            ["--jobs", f"@{huge}"],
+        ]
+        for args in mpi_cases:
+            result = subprocess.run(
+                [sys.executable, str(MPI), "--db", str(self.package), *args],
+                capture_output=True,
+                text=True,
+                cwd=str(self.root),
+                timeout=5,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 2, (args, result.stdout, result.stderr))
+
     def test_slurm_submit_rejects_bad_selector_unknown_jobs_empty_file_and_bad_parallel(self) -> None:
         for args in (
             ["--jobs", "0"],
@@ -531,6 +575,38 @@ class HpcScriptTests(unittest.TestCase):
             for line in log.read_text(encoding="utf-8").splitlines()
         ]
         self.assertEqual(run_jobs, [1, 2, 3])
+
+    def test_mpi_run_worker_treats_exit_fifteen_as_failure_and_continues(self) -> None:
+        log = self.root / "solver.jsonl"
+        result = self.run_cmd(
+            [
+                sys.executable,
+                str(MPI),
+                "--worker",
+                "--db",
+                str(self.package),
+                "--jobs",
+                "1-2",
+                "--ranks",
+                "1",
+                "--solver",
+                str(self.solver),
+            ],
+            env={
+                "OMPI_COMM_WORLD_RANK": "0",
+                "FAKE_SOLVER_LOG": str(log),
+                "FAKE_EXIT_MAP": "1:15",
+            },
+        )
+        self.assertEqual(result.returncode, 15, result.stderr)
+        lines = result.stdout.strip().splitlines()
+        self.assertEqual(lines[0], "job 1 cancelled exit=15")
+        self.assertEqual(lines[1], "job 2 completed exit=0")
+        ran = [
+            int(json.loads(line)["args"][json.loads(line)["args"].index("--job") + 1])
+            for line in log.read_text(encoding="utf-8").splitlines()
+        ]
+        self.assertEqual(ran, [1, 2])
 
     def test_mpi_run_worker_exit_rules_all_zero_all_eighteen_mixed_and_empty(self) -> None:
         def run(env_extra: dict[str, str], selector: str = "1-2", ranks: str = "1", rank: str = "0"):

@@ -14,6 +14,7 @@ from pathlib import Path
 
 MAX_SELECTOR_FILE_BYTES = 1_048_576
 MAX_JOB_ID = 99_999
+MAX_EXPANDED_IDS = MAX_JOB_ID
 RANK_ENV = (
     "OMPI_COMM_WORLD_RANK",
     "PMIX_RANK",
@@ -39,7 +40,7 @@ def parse_job_id(text: str) -> int:
     return value
 
 
-def parse_expression(text: str) -> tuple[bool, list[int]]:
+def parse_expression(text: str, max_ids: int = MAX_EXPANDED_IDS) -> tuple[bool, list[int]]:
     raw = text.strip()
     if not raw:
         raise ValueError("the job selection is empty")
@@ -52,7 +53,10 @@ def parse_expression(text: str) -> tuple[bool, list[int]]:
             raise ValueError("the job selection contains an empty item")
         dash = item.find("-")
         if dash < 0:
-            ids.append(parse_job_id(item))
+            job_id = parse_job_id(item)
+            if len(ids) >= max_ids:
+                raise ValueError(f"the job selection expands to more than {MAX_EXPANDED_IDS} ids")
+            ids.append(job_id)
             continue
         if "-" in item[dash + 1 :]:
             raise ValueError(f"`{item}` is not a valid job range")
@@ -60,6 +64,9 @@ def parse_expression(text: str) -> tuple[bool, list[int]]:
         end = parse_job_id(item[dash + 1 :].strip())
         if start > end:
             raise ValueError(f"the job range `{item}` is descending")
+        length = end - start + 1
+        if len(ids) + length > max_ids:
+            raise ValueError(f"the job selection expands to more than {MAX_EXPANDED_IDS} ids")
         ids.extend(range(start, end + 1))
     return False, ids
 
@@ -92,14 +99,16 @@ def parse_selector(raw: str) -> tuple[bool, list[int]]:
             raise ValueError(f"the selector file {path} is not valid UTF-8") from error
         any_all = False
         ids: list[int] = []
+        remaining = MAX_EXPANDED_IDS
         for index, line in enumerate(text.splitlines(), start=1):
             stripped = line.strip()
             if not stripped or stripped.startswith("#"):
                 continue
             try:
-                line_all, line_ids = parse_expression(stripped)
+                line_all, line_ids = parse_expression(stripped, remaining)
             except ValueError as error:
                 raise ValueError(f"selector file {path} line {index}: {error}") from error
+            remaining -= len(line_ids)
             any_all |= line_all
             ids.extend(line_ids)
         if not any_all and not ids:

@@ -494,8 +494,8 @@ Use explicit unit types at API boundaries to prevent Å/eV/K mix-ups:
   limit, `15` cancelled, `16` I/O error, `17` extension error (spec-19), `18` already completed (spec-16 engine
   summary; spec-19 CLI). Parse errors (unknown option, bad enum value, missing value) are `10`,
   not the parser library's default; help and `--version` exit 0. Step 16 is library-only and emits only 0 and
-  12–16/18 through its summary/error contract; the production CLI activates 5/17 and the process mapping in
-  spec-19.
+  12–16/18 through its summary/error contract; the production CLI activates 5 and the process mapping in
+  spec-19, while 17 remains reserved for 19C's extension path.
 - **12 versus 14.** `14` is a **run-time** abort by a configured limit (cycle target, wall clock, minimal rate)
   raised while a run is in progress. A job whose *context* cannot be represented — a package/limit combination
   the solver cannot allocate or index exactly — is a model/data error detected before the first cycle and is

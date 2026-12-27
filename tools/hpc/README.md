@@ -13,9 +13,11 @@ scripts print commands with `shlex.join` for inspection.
 
 Every wrapper accepts the same job selector grammar as `mocassin-sim batch --jobs`: `all`, `N`, `A-B`, comma
 lists, mixed forms, whitespace around items/dashes, and `@file` (one selector per non-comment line, `#`
-comments at line starts, 1 MiB limit, no recursive `@file`). Duplicates/overlaps merge and ids are sorted.
-Selections are validated against the package's `jobs.job_id` rows read-only with SQLite. An invalid selector,
-unknown id, or unreadable package is a script usage error (exit 2).
+comments at line starts, 1 MiB limit, no recursive `@file`). Expansion is bounded while parsing: a selector
+may expand at most 99,999 ids in total before dedupe, so repeated/overlapping ranges or an amplified `@file` are
+rejected with exit 2 rather than expanded without bound. Duplicates/overlaps merge and ids are sorted. Selections
+are validated against the package's `jobs.job_id` rows read-only with SQLite. An invalid selector, unknown id, or
+unreadable package is a script usage error (exit 2).
 
 Job output uses the ADR 0019 1000-job shard layout:
 

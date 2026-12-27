@@ -523,6 +523,7 @@ fn batch_no_state_applies_to_every_job_and_ignores_completed_state() {
     }
 }
 
+#[cfg(debug_assertions)]
 #[test]
 fn batch_panic_in_one_child_is_contained_and_other_jobs_run() {
     let temp = TempDir::new("batch-child-panic");
@@ -545,6 +546,7 @@ fn batch_panic_in_one_child_is_contained_and_other_jobs_run() {
     assert!(out.contains("job 2 failed exit=13"), "{out}");
 }
 
+#[cfg(debug_assertions)]
 #[test]
 fn batch_fail_fast_stops_after_a_panicking_job_with_thirteen() {
     let temp = TempDir::new("batch-panic-fail-fast");
@@ -641,6 +643,7 @@ fn batch_large_child_stderr_is_drained_and_bounded() {
     assert_eq!(value["succeeded"], 1);
 }
 
+#[cfg(debug_assertions)]
 #[test]
 fn batch_spawn_failure_after_start_is_a_failed_job_sixteen() {
     let temp = TempDir::new("batch-spawn-fail");
@@ -664,6 +667,7 @@ fn batch_spawn_failure_after_start_is_a_failed_job_sixteen() {
     assert!(stderr(&output).contains("job 2 failed with exit code 16"));
 }
 
+#[cfg(debug_assertions)]
 #[test]
 fn batch_fail_fast_stops_on_a_spawn_failure_with_sixteen() {
     let temp = TempDir::new("batch-spawn-fail-fast");

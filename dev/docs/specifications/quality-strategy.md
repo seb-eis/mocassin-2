@@ -601,8 +601,9 @@ solver with the same binary, platform, package, and seed.
   `--continue-on-error`; 17 reserved for 19C), parse-error remap, help/version, logging formats, and the
   write-free dry-run guarantee. `--stdout` with `--dry-run` is a usage error. A doc-drift check compares the
   solver rows in `cli.md`, `solver-architecture.md`, and the solver specification with architecture §7.3.
-- **Batch and HPC:** selector grammar/normalization/preflight, one child `mocassin-sim --job` process per job
-  in a bounded pool, independent package seeds and matching single-job results, continue/fail-fast and
+- **Batch and HPC:** selector grammar/normalization/preflight including bounded expansion (at most 99,999 ids
+  before dedupe; repeated/amplified ranges rejected) and the 1 MiB `@file` cap, one child `mocassin-sim --job`
+  process per job in a bounded pool, independent package seeds and matching single-job results, continue/fail-fast and
   5/15/18 exit precedence, human per-job/periodic/final streams, `--json` JSONL events plus byte-identical
   stdout/last-stderr final summary on guaranteed paths with the documented second-signal/hard-crash exemption,
   per-child panic/spawn-failure/stderr-drain/supervisor-panic containment, and signal forwarding. The thin

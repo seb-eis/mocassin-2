@@ -8,6 +8,7 @@ use std::path::Path;
 
 const MAX_SELECTOR_FILE_BYTES: u64 = 1_048_576;
 const MAX_JOB_ID: u32 = 99_999;
+const MAX_EXPANDED_IDS: usize = MAX_JOB_ID as usize;
 
 /// A parsed selector before package membership is known.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -30,7 +31,7 @@ pub fn parse(raw: &str) -> Result<ParsedSelector, String> {
         }
         return parse_file(Path::new(path));
     }
-    parse_expression(raw)
+    parse_expression(raw, MAX_EXPANDED_IDS)
 }
 
 /// Validates the parsed selector against the package job ids and returns sorted, unique ids.
@@ -97,18 +98,20 @@ fn parse_file(path: &Path) -> Result<ParsedSelector, String> {
         all: false,
         ids: Vec::new(),
     };
+    let mut remaining = MAX_EXPANDED_IDS;
     for (index, line) in text.lines().enumerate() {
         let line = line.trim();
         if line.is_empty() || line.starts_with('#') {
             continue;
         }
-        let item = parse_expression(line).map_err(|message| {
+        let item = parse_expression(line, remaining).map_err(|message| {
             format!(
                 "selector file {} line {}: {message}",
                 path.display(),
                 index + 1
             )
         })?;
+        remaining = remaining.saturating_sub(item.ids.len());
         parsed.all |= item.all;
         parsed.ids.extend(item.ids);
     }
@@ -121,7 +124,7 @@ fn parse_file(path: &Path) -> Result<ParsedSelector, String> {
     Ok(parsed)
 }
 
-fn parse_expression(raw: &str) -> Result<ParsedSelector, String> {
+fn parse_expression(raw: &str, max_ids: usize) -> Result<ParsedSelector, String> {
     let text = raw.trim();
     if text.is_empty() {
         return Err("the job selection is empty".to_owned());
@@ -153,15 +156,20 @@ fn parse_expression(raw: &str) -> Result<ParsedSelector, String> {
             if start > end {
                 return Err(format!("the job range `{item}` is descending"));
             }
-            if end > MAX_JOB_ID {
-                return Err(format!("job id {end} is outside 1..={MAX_JOB_ID}"));
+            let length = usize::try_from(end - start + 1).unwrap_or(usize::MAX);
+            if ids.len().saturating_add(length) > max_ids {
+                return Err(format!(
+                    "the job selection expands to more than {MAX_EXPANDED_IDS} ids"
+                ));
             }
             ids.extend(start..=end);
         } else {
             let id =
                 parse_id(item).ok_or_else(|| format!("`{item}` is not a valid 1-based job id"))?;
-            if id > MAX_JOB_ID {
-                return Err(format!("job id {id} is outside 1..={MAX_JOB_ID}"));
+            if ids.len() >= max_ids {
+                return Err(format!(
+                    "the job selection expands to more than {MAX_EXPANDED_IDS} ids"
+                ));
             }
             ids.push(id);
         }
@@ -321,6 +329,20 @@ mod tests {
         let _ = fs::remove_file(nested);
 
         assert!(parse("@").is_err());
+    }
+
+    #[test]
+    fn selector_rejects_repeated_amplified_ranges_with_bounded_expansion() {
+        assert!(parse("1-99999").is_ok());
+        assert!(parse("1-99999,1-99999").is_err());
+        assert!(parse("1-60000,1-60000").is_err());
+        let amplified = temp_file("amplified", "1-99999\n".repeat(20_000).as_bytes());
+        assert!(amplified.metadata().expect("metadata").len() < 1_048_576);
+        assert!(parse(&format!("@{}", amplified.display())).is_err());
+        let _ = fs::remove_file(amplified);
+        let overlap = temp_file("overlap", b"1-60000\n1-60000\n");
+        assert!(parse(&format!("@{}", overlap.display())).is_err());
+        let _ = fs::remove_file(overlap);
     }
 
     #[test]

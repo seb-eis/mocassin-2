@@ -1683,9 +1683,10 @@ mocassin-sim batch --db <project.msl> --jobs <selector|@file>
   and exits the first failure code after waiting for running jobs). All-18 exits 18, mixed 0/18 exits 0, a
   first signal cancels running children gracefully with exit 15, and a second signal force-exits 15 without a
   final-summary guarantee. `--jobs` accepts `all`, `N`, `A-B`, comma lists, mixed forms, whitespace around
-  items/dashes, and `@file` (UTF-8, optional BOM, 1 MiB, blank/# comment lines, no recursion), normalizes
-  duplicates/overlaps/adjacent ranges to sorted unique ids, validates `1..=99999` syntax before package open,
-  and rejects unknown package ids with 10 before creating `--io-root`. Per-job options `--no-state`, `--threads`,
+  items/dashes, and `@file` (UTF-8, optional BOM, 1 MiB, blank/# comment lines, no recursion), bounds total
+  expansion to 99,999 ids (including duplicates/overlaps) while parsing so repeated ranges cannot amplify
+  memory, normalizes duplicates/overlaps/adjacent ranges to sorted unique ids, validates `1..=99999` syntax
+  before package open, and rejects unknown package ids with 10 before creating `--io-root`. Per-job options `--no-state`, `--threads`,
   `--jump-log-max-ev`, `--log-level`, `--log-format`, and `--no-extensions` are forwarded to every child;
   `--seed`, extension requests, `--io`, `--stdout`, `--log-file`, `--dry-run`, `--validate-only`, and `--version`
   are rejected/not accepted in batch (10). Batch and HPC wrappers never pass `--seed`; only a direct single-job

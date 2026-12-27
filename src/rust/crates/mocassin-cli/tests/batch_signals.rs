@@ -94,7 +94,42 @@ fn solver_summary(root: &Path, job_id: u32) -> Value {
 }
 
 fn slow_batch_package(temp: &TempDir) -> PathBuf {
-    tiny_tuned_package(temp, 50_000, 0, false)
+    tiny_tuned_package(temp, 1_000_000, 0, false)
+}
+
+#[cfg(debug_assertions)]
+fn child_pid_from_file(path: &Path) -> i32 {
+    let text = fs::read_to_string(path).expect("child PID file");
+    let pid: i32 = text.trim().parse().expect("child PID");
+    assert!(pid > 0, "invalid child PID {pid}");
+    pid
+}
+
+#[cfg(debug_assertions)]
+fn process_gone_or_zombie(pid: i32) -> bool {
+    let result = unsafe { libc::kill(pid, 0) };
+    if result == -1 && std::io::Error::last_os_error().raw_os_error() == Some(libc::ESRCH) {
+        return true;
+    }
+    #[cfg(target_os = "linux")]
+    if let Ok(stat) = fs::read_to_string(format!("/proc/{pid}/stat"))
+        && let Some((_, rest)) = stat.rsplit_once(')')
+    {
+        return rest.trim_start().starts_with('Z');
+    }
+    false
+}
+
+#[cfg(debug_assertions)]
+fn wait_for_child_gone(pid: i32, timeout: Duration) -> bool {
+    let start = Instant::now();
+    while start.elapsed() < timeout {
+        if process_gone_or_zombie(pid) {
+            return true;
+        }
+        thread::sleep(Duration::from_millis(25));
+    }
+    false
 }
 
 fn assert_graceful_batch_signal(signal: i32, label: &str) {
@@ -160,15 +195,18 @@ fn batch_sigint_does_not_double_deliver_a_second_signal_to_children() {
     );
 }
 
+#[cfg(debug_assertions)]
 #[test]
 fn batch_second_signal_exits_fifteen_immediately_without_a_summary_guarantee() {
     let temp = TempDir::new("batch-second-signal");
-    let package = slow_batch_package(&temp);
+    // Long enough that a surviving child would still be running after the poll timeout.
+    let package = tiny_tuned_package(&temp, 1_000_000, 0, false);
     let root = temp.join("jobs");
     let pid_file = temp.join("child.pid");
     let mut command = batch_command(&package, "1", &root, &["--json"]);
     let mut child = command
         .env("MOCASSIN_SIM_TEST_PID_FILE", &pid_file)
+        .env("MOCASSIN_SIM_TEST_IGNORE_GRACEFUL_TERM", "1")
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
@@ -178,7 +216,10 @@ fn batch_second_signal_exits_fifteen_immediately_without_a_summary_guarantee() {
         "<STATISTICS_DUMP>",
         Duration::from_secs(30),
     );
+    let child_pid = child_pid_from_file(&pid_file);
     kill(&child, libc::SIGINT);
+    // Let the first signal be observed before delivering the forcing second signal.
+    thread::sleep(Duration::from_millis(200));
     kill(&child, libc::SIGINT);
     let (status, stdout, stderr) = wait_for_exit(&mut child, Duration::from_secs(10));
     assert_eq!(
@@ -197,19 +238,66 @@ fn batch_second_signal_exits_fifteen_immediately_without_a_summary_guarantee() {
             assert_eq!(last, out.lines().next().expect("line"));
         }
     }
-    if let Ok(pid_text) = fs::read_to_string(&pid_file) {
-        let pid: i32 = pid_text.trim().parse().expect("pid");
-        let start = Instant::now();
-        loop {
-            let result = unsafe { libc::kill(pid, 0) };
-            let gone =
-                result == -1 && std::io::Error::last_os_error().raw_os_error() == Some(libc::ESRCH);
-            if gone || start.elapsed() > Duration::from_secs(3) {
-                break;
-            }
-            thread::sleep(Duration::from_millis(25));
-        }
-    }
+    assert!(
+        wait_for_child_gone(child_pid, Duration::from_secs(3)),
+        "the second signal did not kill running child {child_pid}"
+    );
+}
+
+#[cfg(debug_assertions)]
+#[test]
+fn batch_children_run_in_their_own_process_group_and_isolate_terminal_group_signals() {
+    use std::os::unix::process::CommandExt;
+
+    let temp = TempDir::new("batch-process-group");
+    let package = slow_batch_package(&temp);
+    let root = temp.join("jobs");
+    let pid_file = temp.join("child.pid");
+    let mut command = batch_command(&package, "1", &root, &[]);
+    command.process_group(0);
+    let mut child = command
+        .env("MOCASSIN_SIM_TEST_PID_FILE", &pid_file)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn batch");
+    wait_for(
+        &root.join("0000-0999/0001-stdout.log"),
+        "<STATISTICS_DUMP>",
+        Duration::from_secs(30),
+    );
+    let supervisor_pid = i32::try_from(child.id()).expect("supervisor pid");
+    let child_pid = child_pid_from_file(&pid_file);
+    let supervisor_pgid = unsafe { libc::getpgid(supervisor_pid) };
+    let child_pgid = unsafe { libc::getpgid(child_pid) };
+    assert_eq!(supervisor_pgid, supervisor_pid, "supervisor group setup");
+    assert_eq!(
+        child_pgid, child_pid,
+        "child must lead its own process group"
+    );
+    assert_ne!(
+        child_pgid, supervisor_pgid,
+        "child must not share supervisor group"
+    );
+
+    // Simulate a terminal Ctrl+C delivered to the supervisor's process group only.
+    let result = unsafe { libc::kill(-supervisor_pgid, libc::SIGINT) };
+    assert_eq!(result, 0, "group SIGINT failed");
+    let (status, _, stderr) = wait_for_exit(&mut child, Duration::from_secs(30));
+    assert_eq!(
+        status.code(),
+        Some(15),
+        "{}",
+        String::from_utf8_lossy(&stderr)
+    );
+    let solved = solver_summary(&root, 1);
+    assert_eq!(solved["exitCode"], 15);
+    assert_eq!(solved["abortReason"], "cancelled");
+    assert!(
+        root.join("0000-0999/0001-run.mcs").is_file(),
+        "child was double-signalled by the terminal group instead of receiving one forwarded signal"
+    );
+    assert!(wait_for_child_gone(child_pid, Duration::from_secs(5)));
 }
 
 #[test]
@@ -252,7 +340,7 @@ fn batch_sigusr1_forwards_a_dump_to_running_jobs_without_stopping() {
 
 fn fail_fast_running_package(temp: &TempDir) -> PathBuf {
     let package = tuned_all_package(temp, 1, 0);
-    retarget_job(&package, 2, 50_000, 0);
+    retarget_job(&package, 2, 5_000_000, 0);
     corrupt_job_payload(&package, 1);
     package
 }

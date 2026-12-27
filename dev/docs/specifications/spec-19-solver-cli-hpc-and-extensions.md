@@ -68,10 +68,13 @@ mocassin-sim batch --db <project.msl> --jobs <selector|@file>
   items/dashes, and `@file`. `@file` is UTF-8 (optional BOM, 1 MiB limit) with LF/CRLF; blank lines and lines
   whose first non-whitespace character is `#` are ignored; every other line uses the same selector grammar; there
   is no recursive `@file` or shell expansion. Ranges are inclusive, 1-based, within `1..=99999`, and descending,
-  zero, negative, malformed, empty, or oversized selections are exit 10. Duplicates, overlaps, and adjacent
-  ranges are normalized to sorted unique ids; scheduling order is ascending job id. `all` expands to the package's
-  job ids. Every selected id must exist in the package; unknown ids, package ids outside `1..=99999`, or a package
-  with no jobs exit 10 before any shard/root is created.
+  zero, negative, malformed, empty, or oversized selections are exit 10. Expansion is bounded while parsing:
+  the total number of expanded ids before deduplication must not exceed 99,999, so repeated/overlapping ranges
+  that would amplify past the bound are rejected with exit 10 before further allocation (the 1 MiB `@file` cap
+  also applies). Duplicates, overlaps, and adjacent ranges are normalized to sorted unique ids; scheduling order
+  is ascending job id. `all` expands to the package's job ids. Every selected id must exist in the package;
+  unknown ids, package ids outside `1..=99999`, or a package with no jobs exit 10 before any shard/root is
+  created.
 - **Batch options.** `--io-root` defaults to the current directory and is created/checked before scheduling;
   `--parallel` is `1..=256` with effective workers `min(n, selected jobs)`; `--fail-fast` and
   `--continue-on-error` conflict and default to continuing. Shared per-job options `--no-state`, `--threads`

@@ -435,9 +435,10 @@ mocassin-sim batch --db <project.msl> --jobs <selector|@file>
 in a separate `mocassin-sim --job` child process in a bounded pool.
 
 - `--jobs` accepts `all`, `N`, `A-B`, comma lists, mixed forms, whitespace around items/dashes, and `@file`
-  (UTF-8, optional BOM, 1 MiB, blank/`#`-comment lines, no recursion). Duplicates/overlaps/adjacent ranges
-  normalize to sorted unique ids. Zero, negative, descending, malformed, empty, oversized, or unknown package ids
-  exit 10 before `--io-root` or any shard is created.
+  (UTF-8, optional BOM, 1 MiB, blank/`#`-comment lines, no recursion). Total expansion is bounded to 99,999 ids
+  while parsing, so repeated/overlapping ranges that would amplify past the bound are rejected with exit 10.
+  Duplicates/overlaps/adjacent ranges normalize to sorted unique ids. Zero, negative, descending, malformed,
+  empty, oversized, amplified, or unknown package ids exit 10 before `--io-root` or any shard is created.
 - `--io-root` defaults to `.`. `--parallel` is `1..=256` (default `min(CPU count, jobs)`). `--fail-fast` waits
   for running jobs and exits the first failure code; `--continue-on-error` (default) records failures and exits
   5 if any job failed. Per-job 18 is success: all-18 exits 18, mixed 0/18 exits 0, any failure under the
@@ -574,7 +575,7 @@ this table mirrors it. It is the `mocassin-sim` process contract, not the .NET `
 | 14 | Aborted by a configured limit. |
 | 15 | Cancelled. |
 | 16 | I/O error: missing or unreadable path, shard/log/state/summary write failure. |
-| 17 | Extension error; reserved for 19C and not emitted in 19A. |
+| 17 | Extension error; reserved for 19C and not emitted in 19A/19B. |
 | 18 | Already completed (the target was already reached; no work performed). |
 
 Parse errors are remapped to 10, not the parser library's default. Help and `--version` exit 0.
