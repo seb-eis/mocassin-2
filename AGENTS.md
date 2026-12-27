@@ -38,8 +38,11 @@ or `.mcs` files.
   statistics dump), spec 19A (the single-job `mocassin-sim` KMC run path,
   1000-job sharded output, prefix-capable state adapters, signals, logs, and `solver.json`), spec 19B
   (`mocassin-sim batch` selector/bounded child-process supervisor/exit policies/signals/`--json` and the thin
-  `tools/hpc/` SLURM/PBS/MPI wrappers), GUI
-  specs 23A, 23B, 24A, and 24B slices 1–6, and spec 25 slices 25A1, 25A2, 25A3, 25B1, and 25B2 are implemented: the model,
+  `tools/hpc/` SLURM/PBS/MPI wrappers), spec 19C (the extension ABI v1/header/types, six hooks, Rust loader/host/
+  session/runner, native path policy and panic containment, KMC hook integration with exit 17/error-state saving,
+  CLI selector/config contract, and sample/reference fixtures), GUI
+  specs 23A, 23B, 24A, and 24B slices 1–6, spec 25 slices 25A1, 25A2, 25A3, 25B1, 25B2, and 25C, and spec 26
+  slice 26A are implemented: the model,
   compilation, package, and CLI; the Rust solver foundation, simulation context, energy engine, KMC run loop, and solver-side
   resume contract; the MMC cycle/selection/two-site exchange/acceptance/counter engine and the MMC run loop,
   break check, energy samples, statistics, progress, and in-memory state snapshot; the neutral `.mcs` state
@@ -62,13 +65,18 @@ or `.mcs` files.
   and canonicalization, execution flags, instruction, usage edges, blocked job-template deletion, inspector,
   read-only/undo/redo, app-local dependency hasher, additive `AddJobTemplate`, kind-filtered transition assignment
   with search/repair, the shared-service preview with job-count/runtime/memory projections and create-job-template
-  shortcut, `SIM039` navigation, and ceria acceptance. Spec 19C extensions and 19D MMCFE/CLI MMC resume are the
-  next solver implementation work. Spec 25 is complete (25A, 25B, and 25C). Spec 17C, 18B, 18C, 19A, and 19B
-  are implemented. Spec 24B slices 1–6 are complete. The 25A energy surfaces also include the filter/cluster
-  corrections: same-site filters are valid, `ENM002` is retired, duplicate/ring checks use raw geometry while
-  periodic images stay distinct, cluster offsets are direct fractional entries with inferred sites, and Add clears
-  the stale table selection. 19C extensions, 19D MMCFE/CLI MMC resume, the results API, remaining model editors
-  (spec 26), 3D viewer, and packaging are not implemented.
+  shortcut, `SIM039` navigation, and ceria acceptance; and the spec-26 slice 26A `parameterization.workspace`
+  master-detail document with explicit compile/signature status, template lifecycle and recovery, hosted
+  site-energy matrix, stable/unstable pair, group, and kinetic-rule frequency editors, completeness/quality panel,
+  rebase dialog, JSON `.mocprj` fragment exchange, document-size preflight/save cap, and additive Core
+  final-candidate batch removal. Spec 19C extensions are implemented; 19D MMCFE/CLI MMC resume is the next solver
+  implementation work. Spec 25 is complete (25A, 25B, and 25C). Spec 26 slice 26A is implemented; 26B job
+  templates and 26C build UI remain unimplemented. Spec 17C, 18B, 18C, 19A, 19B, and 19C are implemented. Spec 24B
+  slices 1–6 are complete. The 25A energy surfaces also include the filter/cluster corrections: same-site filters
+  are valid, `ENM002` is retired, duplicate/ring checks use raw geometry while periodic images stay distinct,
+  cluster offsets are direct fractional entries with inferred sites, and Add clears the stale table selection. 19D
+  MMCFE/CLI MMC resume, the results API, job templates/build UI (spec 26B/26C), 3D viewer, and packaging are not
+  implemented.
 
 **Operating model:** one to three people and one accountable human owner. The owner may also build; the reviewer
 must still be a fresh context, and a solo review records its limits. The engineering sequence and acceptance

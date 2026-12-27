@@ -70,6 +70,16 @@ internal sealed class DialogService : IDialogService
     }
 
     /// <inheritdoc />
+    public async Task<RebaseDialogResult?> ShowRebaseAsync(
+        RebaseDialogRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var dialog = new RebaseDialogViewModel(request);
+        var result = await RequiredHost.ShowAsync(dialog, cancellationToken);
+        return result.Kind == DialogResultKind.Confirmed ? dialog.SelectedResult : null;
+    }
+
+    /// <inheritdoc />
     public Task ShowErrorAsync(ErrorDialogRequest request, CancellationToken cancellationToken = default) =>
         ShowAndIgnoreAsync(new ErrorDialogViewModel(request), cancellationToken);
 

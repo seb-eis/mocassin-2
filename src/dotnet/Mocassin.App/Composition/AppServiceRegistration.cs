@@ -16,7 +16,7 @@ using Mocassin.App.ViewModels.Editors.Navigation;
 using Mocassin.App.ViewModels.Editors.Dummies;
 using Mocassin.App.ViewModels.Editors.Energy;
 using Mocassin.App.ViewModels.Editors.Energy.Clusters;
-using Mocassin.App.ViewModels.Editors.Energy.SiteEnergies;
+using Mocassin.App.ViewModels.Editors.Parameterization;
 using Mocassin.App.ViewModels.Editors.Lattice;
 using Mocassin.App.ViewModels.Editors.Lattice.Preview;
 using Mocassin.App.ViewModels.Editors.Particles;
@@ -45,6 +45,7 @@ using Mocassin.Packages.Jobs;
 using Mocassin.Packages.Jobs.Preview;
 using Mocassin.Packages.Transitions;
 using Mocassin.Packages.Projects;
+using Mocassin.Packages.Parameterization;
 using Mocassin.Packages.Projects.Validation;
 using Mocassin.App.ViewModels.Shell;
 using Mocassin.App.Views.Dialogs;
@@ -71,9 +72,10 @@ internal static class AppServiceRegistration
         services.AddSingleton<CrashHandler>();
         services.AddSingleton<ISettingsEnvironment, SettingsEnvironment>();
         services.AddSingleton<IProjectFileProbe, ProjectFileProbe>();
+        services.AddSingleton(new ProjectStoreOptions { ValidateOnLoad = false });
         services.AddSingleton(provider => new ProjectStore(
             provider.GetRequiredService<TimeProvider>(),
-            new ProjectStoreOptions { ValidateOnLoad = false }));
+            provider.GetRequiredService<ProjectStoreOptions>()));
         services.AddSingleton<ProjectValidationPipeline>();
         services.AddSingleton<IRecoveryStore, RecoveryStore>();
         services.AddSingleton<ICrashRecoveryWriter, CrashRecoveryWriter>();
@@ -135,7 +137,9 @@ internal static class AppServiceRegistration
         services.AddSingleton<IEnergyGeometryPreviewService, EnergyGeometryPreviewService>();
         services.AddSingleton<EnergyGeometryValidator>();
         services.AddSingleton<EnergyCompilePreviewService>();
-        services.AddSingleton<Mocassin.Packages.Parameterization.ParameterizationTemplateCreationService>();
+        services.AddSingleton<ParameterizationWorkspaceService>();
+        services.AddSingleton<ParameterizationTemplateExchange>();
+        services.AddSingleton<IParameterizationWorkspaceSource, ParameterizationWorkspaceSource>();
         services.AddSingleton<EnergyPreviewController>();
         services.AddSingleton<IEnergyCompilePreviewSource, EnergyCompilePreviewSource>();
         services.AddSingleton<IProjectDocumentHasher, ProjectDocumentHasher>();
@@ -163,7 +167,7 @@ internal static class AppServiceRegistration
         services.AddSingleton<IModelEditorFactory, EnergyStableEditorViewModelFactory>();
         services.AddSingleton<IModelEditorFactory, EnergyUnstableEditorViewModelFactory>();
         services.AddSingleton<IModelEditorFactory, EnergyClustersEditorViewModelFactory>();
-        services.AddSingleton<IModelEditorFactory, EnergySiteEnergiesEditorViewModelFactory>();
+        services.AddSingleton<IModelEditorFactory, ParameterizationWorkspaceEditorViewModelFactory>();
         services.AddSingleton<IModelEditorFactory, DefaultBuildingBlockEditorViewModelFactory>();
         services.AddSingleton<IModelEditorFactory, OccupationExchangeEditorViewModelFactory>();
         services.AddSingleton<IModelEditorFactory, DopingEditorViewModelFactory>();

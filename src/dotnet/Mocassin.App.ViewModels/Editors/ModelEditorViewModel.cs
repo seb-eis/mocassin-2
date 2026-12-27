@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 
 using System.Collections.Immutable;
-using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Mocassin.App.ViewModels.Editing;
@@ -66,10 +65,10 @@ internal abstract partial class ModelEditorViewModel : ObservableObject, IDispos
             () => CanMutateSelection);
         DuplicateCommand = new RelayCommand(
             () => DuplicateSelected(),
-            () => CanMutateSelection);
+            () => CanDuplicateSelection);
         ShowUsagesCommand = new RelayCommand(ShowUsages, () => Table.SelectedRow is not null);
         OpenUsageCommand = new RelayCommand<ModelUsageEntry>(
-            entry => RequestNavigation(entry!.Reference.ToPath()),
+            entry => RequestNavigation(entry!.ToPath()),
             entry => entry is { IsNavigable: true });
         pendingRemoval = new Removal.PendingRemovalViewModel(
             objectIds => RemoveManyCore(objectIds));
@@ -142,8 +141,13 @@ internal abstract partial class ModelEditorViewModel : ObservableObject, IDispos
     /// <summary>
     /// Gets a value indicating whether the selected row can be mutated.
     /// </summary>
-    public bool CanMutateSelection =>
+    public virtual bool CanMutateSelection =>
         CanEdit && Table.SelectedRow is not null && !IsSelectedObjectReadOnly;
+
+    /// <summary>
+    /// Gets a value indicating whether the selected row can be duplicated.
+    /// </summary>
+    protected virtual bool CanDuplicateSelection => CanMutateSelection;
 
     /// <summary>
     /// Gets the selection pane's share of the editor width.
@@ -206,7 +210,7 @@ internal abstract partial class ModelEditorViewModel : ObservableObject, IDispos
     /// <summary>
     /// Gets the command that adds a new object.
     /// </summary>
-    public IRelayCommand AddCommand { get; }
+    public IRelayCommand AddCommand { get; protected set; }
 
     /// <summary>
     /// Gets the command that removes the selected object after the blocked-delete check.
@@ -216,7 +220,7 @@ internal abstract partial class ModelEditorViewModel : ObservableObject, IDispos
     /// <summary>
     /// Gets the command that duplicates the selected object.
     /// </summary>
-    public IRelayCommand DuplicateCommand { get; }
+    public IRelayCommand DuplicateCommand { get; protected set; }
 
     /// <summary>
     /// Gets the command that shows the selected object's usages.
@@ -639,155 +643,11 @@ internal abstract partial class ModelEditorViewModel : ObservableObject, IDispos
 
     private void DuplicateSelected()
     {
-        if (!CanEdit || Table.SelectedRow is not { } row)
+        if (!CanEdit || !CanDuplicateSelection || Table.SelectedRow is null)
         {
             return;
         }
 
-        DuplicateCore(row.ObjectId);
-    }
-
-    private void Reload(Guid? preserveSelection)
-    {
-        var project = session.Project;
-        Table.SetRows(BuildRows(project), preserveSelection);
-        usageIndex = null;
-        usageSnapshot = null;
-        State = !CanEdit
-            ? ModelEditorState.ReadOnly
-            : Table.TotalCount == 0 ? ModelEditorState.Empty : ModelEditorState.Ready;
-        RefreshDiagnostics();
-        RefreshDetail();
-        RefreshCommands();
-    }
-
-    private void OnEditRejected(object? sender, EditRejectedEventArgs args)
-    {
-        rejectedDiagnostics = args.Diagnostics.IsDefault ? [] : args.Diagnostics;
-        RefreshDiagnostics();
-    }
-
-    private void OnValidationChanged(object? sender, EventArgs args)
-    {
-        RefreshDiagnostics();
-        OnValidationStateChanged();
-    }
-
-    /// <summary>
-    /// Called after the private diagnostics refresh when the validation coordinator reports a change.
-    /// A detail with validation-driven notes (for example the simulation transition section) overrides this
-    /// rather than re-running validation.
-    /// </summary>
-    protected virtual void OnValidationStateChanged()
-    {
-    }
-
-    private void OnLayoutPropertyChanged(object? sender, PropertyChangedEventArgs args)
-    {
-        if (args.PropertyName is nameof(IEditorPaneLayout.EditorFraction))
-        {
-            OnPropertyChanged(nameof(EditorFraction));
-        }
-    }
-
-    private void OnTablePropertyChanged(object? sender, PropertyChangedEventArgs args)
-    {
-        if (args.PropertyName is nameof(ModelTableViewModel.SelectedRow))
-        {
-            SelectedUsages = [];
-            BlockedDeleteMessage = null;
-            RefreshDetail();
-            RefreshCommands();
-        }
-    }
-
-    private void OnPendingRemovalChanged(object? sender, PropertyChangedEventArgs args)
-    {
-        switch (args.PropertyName)
-        {
-            case nameof(Removal.PendingRemovalViewModel.IsPending):
-                OnPropertyChanged(nameof(HasPendingRemove));
-                break;
-            case nameof(Removal.PendingRemovalViewModel.Text):
-                OnPropertyChanged(nameof(PendingRemoveText));
-                break;
-        }
-    }
-
-    private bool RowExists(Guid objectId) => Table.ContainsObject(objectId);
-
-    private void OnDetailNavigationRequested(object? sender, ModelPath path) => RequestNavigation(path);
-
-    private void RefreshDetail()
-    {
-        var selected = Table.SelectedRow;
-        if (selected is null)
-        {
-            if (Detail is not null)
-            {
-                Detail.NavigationRequested -= OnDetailNavigationRequested;
-                ReleaseDetailOrDefer(Detail);
-            }
-
-            Detail = null;
-            DetailMessage = null;
-            OnPropertyChanged(nameof(IsSelectedObjectReadOnly));
-            return;
-        }
-
-        if (Detail is not null && Detail.ObjectId == selected.ObjectId)
-        {
-            DetailMessage = null;
-            OnPropertyChanged(nameof(IsSelectedObjectReadOnly));
-            return;
-        }
-
-        if (Detail is not null)
-        {
-            Detail.NavigationRequested -= OnDetailNavigationRequested;
-            ReleaseDetailOrDefer(Detail);
-        }
-
-        var created = CreateDetail(session.Project, selected.ObjectId);
-        if (created is not null)
-        {
-            created.Attach(Coordinator);
-            created.NavigationRequested += OnDetailNavigationRequested;
-            if (pendingFocus is { } focus)
-            {
-                created.FocusField(focus);
-            }
-        }
-
-        Detail = created;
-        DetailMessage = created is null ? GetDetailMessage(selected.ObjectId) : null;
-        OnPropertyChanged(nameof(IsSelectedObjectReadOnly));
-    }
-
-    private void RefreshCommands()
-    {
-        AddCommand.NotifyCanExecuteChanged();
-        RemoveCommand.NotifyCanExecuteChanged();
-        DuplicateCommand.NotifyCanExecuteChanged();
-        ShowUsagesCommand.NotifyCanExecuteChanged();
-        OnPropertyChanged(nameof(CanEdit));
-        OnPropertyChanged(nameof(IsReadOnly));
-        OnPropertyChanged(nameof(CanMutateSelection));
-        OnPropertyChanged(nameof(IsSelectedObjectReadOnly));
-        OnPropertyChanged(nameof(State));
-    }
-
-    private void RefreshDiagnostics()
-    {
-        var domains = Domains;
-        var validation = session.ValidationCoordinator.Diagnostics;
-        var filtered = validation
-            .Where(diagnostic => diagnostic.Path is null
-                || domains.Contains(diagnostic.Path.Domain, StringComparer.Ordinal))
-            .Concat(rejectedDiagnostics)
-            .Distinct()
-            .OrderBy(static diagnostic => diagnostic.Path?.Domain, StringComparer.Ordinal)
-            .ThenBy(static diagnostic => diagnostic.Code, StringComparer.Ordinal);
-        DiagnosticSummary.SetDiagnostics(filtered);
+        DuplicateCore(Table.SelectedRow.ObjectId);
     }
 }

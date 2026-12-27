@@ -7,7 +7,9 @@ using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using Avalonia.Threading;
+using Mocassin.App.Views.Theming;
 using Avalonia.VisualTree;
 using Mocassin.App.ViewModels.Editors;
 using Mocassin.App.ViewModels.Editors.ModelTable;
@@ -178,8 +180,7 @@ internal sealed partial class ModelTableSurface : UserControl
             return false;
         }
 
-        target.Focus();
-        return true;
+        return target.Focus();
     }
 
     /// <summary>
@@ -327,19 +328,44 @@ internal sealed partial class ModelTableSurface : UserControl
         AddColumnDefinitions(grid, columns);
         for (var index = 0; index < columns.Count; index++)
         {
-            var text = index < row.Cells.Length ? row.Cells[index].Text : string.Empty;
-            var cell = new TextBlock
+            var modelCell = index < row.Cells.Length ? row.Cells[index] : default;
+            var text = new TextBlock
             {
-                Text = text,
-                Margin = new Thickness(6, 3),
+                Text = modelCell.Text,
                 VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
                 TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis,
             };
+            Control cell;
+            if (modelCell.Tone == ModelCellTone.None)
+            {
+                text.Margin = new Thickness(6, 3);
+                cell = text;
+            }
+            else
+            {
+                text.Margin = new Thickness(4, 1);
+                cell = new Border
+                {
+                    Margin = new Thickness(6, 3),
+                    Padding = new Thickness(4, 1),
+                    CornerRadius = new CornerRadius(3),
+                    BorderThickness = new Thickness(1),
+                    HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left,
+                    Child = text,
+                };
+                ApplyTone((Border)cell, modelCell.Tone);
+            }
+
             Grid.SetColumn(cell, index);
             grid.Children.Add(cell);
         }
 
         var announcement = string.Join(" | ", row.Cells.Select(static cell => cell.Text));
+        if (!string.IsNullOrWhiteSpace(row.SearchText))
+        {
+            announcement = $"{announcement} | {row.SearchText}";
+        }
+
         if (!string.IsNullOrWhiteSpace(row.SeverityText))
         {
             announcement = $"{announcement} — {row.SeverityText}";
@@ -348,6 +374,26 @@ internal sealed partial class ModelTableSurface : UserControl
 
         AutomationProperties.SetName(grid, announcement);
         return grid;
+    }
+
+    private static void ApplyTone(Border border, ModelCellTone tone)
+    {
+        var (background, borderBrush, foreground) = tone switch
+        {
+            ModelCellTone.Success => (
+                "Mocassin.SuccessBackground", "Mocassin.SuccessBorderBrush", "Mocassin.SuccessForeground"),
+            ModelCellTone.Warning => (
+                "Mocassin.WarningBackground", "Mocassin.WarningBorderBrush", "Mocassin.WarningForeground"),
+            ModelCellTone.Error => (
+                "Mocassin.ErrorBackground", "Mocassin.ErrorBorderBrush", "Mocassin.ErrorForeground"),
+            _ => ("Mocassin.CardBackground", "Mocassin.BorderBrush", "Mocassin.ForegroundBrush"),
+        };
+        border.Background = ThemeResource.Brush(border, background, Brushes.Transparent);
+        border.BorderBrush = ThemeResource.Brush(border, borderBrush, Brushes.Gray);
+        if (border.Child is TextBlock text)
+        {
+            text.Foreground = ThemeResource.Brush(text, foreground, Brushes.White);
+        }
     }
 
     private void ApplySelectionMode()

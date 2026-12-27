@@ -19,7 +19,7 @@ Reference material for the CLI, file formats, diagnostics, and repository toolin
   collection follows with the results layer.
 - [Diagnostics](diagnostics.md) — every stable diagnostic code with its severity, owner, and help.
 - [Troubleshooting validation errors](../troubleshooting/errors.md) — triage and common fixes.
-- **Extension ABI** — the opt-in extension boundary and versioned host table (added with the production solver CLI).
+- [Extension ABI](extension-abi.md) — the opt-in v1 extension boundary, six hooks, versioned host table, unified CLI/config contract, and trust warning.
 
 The machine-readable schema source is `contracts/manifest.json` in the repository. Generated API reference
 pages are under [API](../api/index.md).

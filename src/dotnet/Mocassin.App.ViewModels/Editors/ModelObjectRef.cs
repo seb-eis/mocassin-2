@@ -114,7 +114,15 @@ internal readonly record struct ModelObjectRef(string Domain, Guid ObjectId)
     /// <param name="id">The template id.</param>
     /// <returns>The reference.</returns>
     public static ModelObjectRef ParameterizationTemplate(ParameterizationId id) =>
-        new("parameterizationTemplate", id.Value);
+        new(ModelEditorDomains.Parameterization, id.Value);
+
+    /// <summary>
+    /// Creates a build-template reference.
+    /// </summary>
+    /// <param name="id">The build-template id.</param>
+    /// <returns>The reference.</returns>
+    public static ModelObjectRef BuildTemplate(BuildTemplateId id) =>
+        new("buildTemplate", id.Value);
 
     /// <summary>
     /// Creates an anonymous energy-reference marker. Energy objects have no stable navigation id in 24A.

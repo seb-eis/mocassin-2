@@ -6,6 +6,7 @@ mod batch;
 mod cli;
 mod dry_run;
 mod events;
+mod extensions;
 mod logging;
 mod run;
 mod selector;

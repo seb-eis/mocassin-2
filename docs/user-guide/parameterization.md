@@ -4,9 +4,9 @@ A parameterization template supplies the numerical values that a compiled model 
 energies, cluster energies, site energies, and kinetic attempt frequencies. The model defines geometry and
 semantics; the template defines the values that are applied to it.
 
-Parameterization provides the library API. The `mocassin build` command selects a template with `--parameterization`
-or through a build template and applies it after compilation. The graphical parameterization editor and bulk
-import/export belong to the build UI.
+Parameterization provides the library API and the graphical **Parameterization templates** workspace (spec 26A).
+The `mocassin build` command selects a template with `--parameterization` or through a build template and applies it
+after compilation. Job templates and the package build UI remain later spec-26 slices.
 
 ## What a template contains
 
@@ -40,9 +40,11 @@ canonical ordering, and limits.
 
 ## Creating a template
 
-Template creation is a library workflow (`ParameterizationFactory`); the full graphical template workspace
-arrives in a later release, while the site-energy form provides a minimal template picker and create action.
-The factory consumes the same project snapshot that produced the compiled model:
+Template creation is available from the library (`ParameterizationFactory`) and from **Add** in the
+**Parameterization templates** workspace. **Add** validates and compiles the model-only snapshot off the UI thread,
+creates a header-only template with a UUIDv7 identifier, the current UTC time, the compiled signature, and a unique
+generated name (`Parameters`, `Parameters 2`, …), and commits one undo entry after the document-size preflight. The
+factory consumes the same project snapshot that produced the compiled model:
 
 ```csharp
 var project = await store.LoadAsync("samples/ceria/ceria.mocprj");
@@ -93,6 +95,111 @@ apply path (`MOCASSIN_UPDATE_GOLDENS=1`). The generated P1/P4mm link-change fixt
 (`tests/contracts/project-chiral-p1.mocprj` and `project-chiral-p4mm.mocprj`) cover the changed-chiral-link
 case.
 
+## Graphical parameterization workspace (26A)
+
+Open **Parameterizations → Parameterization templates** (or the `model.open.parameterization` command). The
+master-detail document lists every template in the project with **Name**, **Signature**, **Created**,
+**Modified (session)**, **Completeness**, and **Usage** columns. Search matches the template name, signature text,
+and hidden identifier; the shared severity filter and typed sorting apply, with absent session-modified and
+completeness values sorting last. Multi-select supports duplicate, delete, and export. The template detail shows the
+overview/name form, signature status and both signatures, created/modified facts, build-template usage,
+completeness summary, and the selected section.
+
+Compilation is explicit: opening the document or selecting a template never compiles. **Compile model** validates
+and compiles a model-only snapshot (with parameterizations, job templates, and build templates withheld during the
+model-signature check), shows cancellable busy progress, and stores the opaque compiled handle, model signature, and
+model hash. A model edit invalidates that session immediately (banner: *The model changed; compile the model to
+compare templates.*); template, site-energy, metadata, view, job-template, and build-template edits and saves keep
+the session. Status precedence is **Incompatible** → **Unknown** → **Stale** → **Current**:
+
+- **Current** (green) — the template signature equals the compiled model signature; all value sections are editable.
+- **Stale** (amber) — signatures differ; the banner shows the diff counts and **Review rebase…** opens the modal
+  rebase dialog. Pair, group, and frequency edits are disabled until rebase.
+- **Unknown** (neutral) — no successful compiled session exists for the current model; compile to classify.
+  Site energies and rename remain available when the project has no structural validation errors.
+- **Incompatible** (red) — structural `PRM` errors, empty name/signature, or a malformed signature; the template is
+  read-only. Delete is the recovery action when Core validation permits it. A structurally invalid template that a
+  build template references cannot be deleted or repaired in 26A because build-template editing/unlinking is
+  deferred to 26C; the workspace names the blocking build template(s).
+
+**Lifecycle.** **Add** creates a header-only template from the compiled model (see above). **Duplicate** copies the
+full template with a new UUIDv7, creation time, same signature and values, and a unique `<name> copy` name in one
+undo entry per batch. **Rename** commits on Enter/focus loss as one undo entry; empty names are rejected (`PROJ020`)
+and duplicate names are accepted with the `PRM010` warning. **Delete** uses the Core final-candidate batch operation
+`ProjectEditor.RemoveParameterizationTemplates`: the whole final project validates once, one undo entry is recorded,
+and deleting several offending templates together recovers atomically when the remaining project is error-free. The
+build-template usage pre-check blocks the whole batch and names the dependent build template(s). **Import JSON…** and
+**Export JSON…** exchange a valid `.mocprj` project fragment containing only the selected `parameterizations`
+(same project `schemaVersion` and template shape; no separate template file or envelope). Export is allowed
+read-only, refuses incompatible/structurally invalid selection, and writes canonical indented UTF-8 without BOM.
+Import validates the whole fragment and the combined destination project, allows duplicate names only as warnings,
+rejects duplicate identifiers, and adds the templates through one all-or-nothing undo entry.
+
+**Value sections.** Selecting a template row supplies the active template to every section:
+
+- **Site energies** hosts the former spec-25 site-energy matrix inside the workspace. The template list is the only
+  template picker/create host; there is no standalone **Site energies** document. Rows are reference sites, columns
+  are used particles, cells are eV, and the site table adds an **Explicit** count beside **Non-zero**. Explicit
+  entries (including explicit `0 eV`) carry the leading `•` marker and `, template-edited` accessible suffix;
+  non-zero cells are highlighted and unstable-site barrier offsets use the amber barrier state. Editing `0` or blank
+  clears the sparse entry; row/column zero, rectangular TSV paste, and full-snapshot `siteId,siteName,<particle
+  names>` CSV remain one undo entry each. The invalid-entries card lists `PRM004`/`PRM008`/`PRM014` items, gates
+  editing/export until repaired, and offers the explicit **Remove invalid entries** repair (when the template is not
+  build-referenced). There is no model site-energy background and no reset-to-model action.
+- **Stable pair energies** and **Unstable pair energies** list compiled pair tables filtered by site, distance, unset,
+  or non-zero. The shared matrix shows required slots only; chiral mirror cells share one normalized entry and show
+  the reciprocal partner descriptor. Bulk set-all-zero writes explicit zeros, clear/row/column remove sparse entries,
+  copy/paste uses headerless TSV with atomic validation, and explicit-column CSV uses
+  `kind,energyId,centerSiteId,partnerSiteId,distanceBucketFm,isChiral,centerParticleId,partnerParticleId,energyEv`.
+- **Group energies** list compiled cluster tables filtered by centre site, unset, or non-zero. Canonical occupations
+  page 50 rows at a time with symmetry-equivalent counts; selected-row editing, bulk set-filtered-zero/paste/clear,
+  and explicit-column CSV
+  `clusterEnergyId,clusterId,centerSiteId,occupationParticleIds,energyEv` replace only the group family in one undo
+  entry each.
+- **Transition rule frequencies** group kinetic rules by transition and page 50 rows at a time with rule id, S0/S1/S2
+  paths, direction, flags, dependent count, frequency, and status. Expressions use the shared numeric grammar; values
+  must be finite, positive, and quantizable (`PRM005`). Bulk fill (`1e13 Hz`), scale by factor, clear, and copy a
+  source transition set by unique semantic key are one undo entry each. The distribution card shows kinetic
+  effective min/median/max and fixed-decade histogram buckets with accessible text alternatives.
+- **Completeness and quality** shows host-computed counts (sets/rules, required/set/unset/non-default, explicit zeros,
+  effective energy/frequency ranges, chiral linkage, signature status), **Fill unset with defaults** (one undo;
+  refuses stale/read-only/compile-needed/warning entries/limits/over-cap candidates with `PRM013`),
+  **Export report** (deterministic Markdown, allowed read-only), **Show problems**, and **Open Problems**. The
+  quality list merges structural template diagnostics (`PRM004`, `PRM005`, `PRM013`, `PRM014`, null elements),
+  project-level diagnostics under `parameterization` (`PRM010`, `PROJ020`, duplicate IDs/cap), all diagnostics
+  returned by `ParameterizationService.Validate` — template-structural `PRM004`/`PRM005`/`PRM013`/`PRM014` and
+  compiled-bound `PRM001`, `PRM002`, `PRM003`, `PRM006`, `PRM008`, `PRM011`, `PRM012`, `PRM015`, `PRM016` (it does
+  not emit `PRM007` or `PRM009`) — and the retained `PRM009` rebase diagnostic from the last rebase until the
+  template changes. Build-template reference diagnostics remain in the shared Problems channel and the
+  blocked-delete banner. `PRM007` stays retired; no new diagnostic code is added.
+
+**Rebase dialog.** Toolbar **Rebase…** and the stale banner open **Rebase parameterization template**. It shows
+unchanged, added, removed, and geometry-changed rows, strategies **Keep matching** (default), **Nearest geometry**
+(with a femtometre tolerance and per-item nearest-match checkboxes), and **Reset**, plus a migration report with
+copied/defaulted/dropped/ambiguous counts and the `PRM009` message. Nothing is written until **Apply rebase**;
+**Cancel** is the initial focus and Escape cancels. Before applying, the workspace verifies the captured project,
+compiled signature, and template snapshot are still current; a concurrent project/model change refuses to apply and
+asks the user to reopen rebase. A successful confirm updates the template signature/headers and values in one undo
+entry and retains `PRM009` in quality until the template changes.
+
+**Validation, limits, and read-only.** Every workspace mutation commits through the single edit coordinator and Core
+whole-project validation; there is no validation bypass. Structural project errors disable Add, Duplicate, Rename,
+Import, value/bulk/CSV edits, fill defaults, and rebase, while Delete remains the final-candidate recovery path.
+Read-only sessions disable edits/imports and allow **Compile model**, exports (JSON, CSV, report), viewing, filters,
+inspector, and navigation. **Compile model** also remains reachable from the empty/no-selection workspace card, so a
+project with no templates can compile (including read-only) before creating or inspecting a template. The shared
+Problems channel is wired through **Open Problems** in the detail and quality panel.
+Every growing edit preflights the exact serialized save bytes against the configured
+`ProjectStoreOptions.MaxDocumentBytes` cap. Single-cell edits and rename use a cached-bound fast path and run the
+exact fallback check before committing when the bound could cross the cap. Growth commands — Add's model-only
+compile/create, Duplicate, Import JSON, Rebase confirm, bulk/paste/CSV applies, and Fill unset defaults — run their
+work and exact preflight off the UI thread with `IsBusy` progress and a **Cancel operation** action. Fill unset
+defaults holds the same busy/cancel operation across both the default materialization (with the cancellation token
+passed into `FillUnsetDefaults`) and its exact candidate-size preflight; cancellation leaves the project and undo stack
+unchanged. Over-cap candidates are refused with `PRM013` and no undo entry.
+`ProjectStore.SaveAsync` and `WriteAutosaveAsync` enforce the same cap, and `MaxAppliedValueBytes` remains the
+separate dense apply-time limit.
+
 ## Editing values
 
 `ParameterizationTemplateEditor` provides pure template mutations. Every operation validates the stable key,
@@ -133,9 +240,9 @@ var renamed = ParameterizationTemplateEditor.Rename(template, "Ceria parameters 
 - Look up stable keys in the template or the compiled model, not in authored array positions. Unknown keys are
   reported as diagnostics rather than silently creating a new identity.
 
-The editor operations are the same ones the build UI will drive from the GUI. Bulk fill, filtering, and JSON
-exchange are editor conveniences; parameterization exposes only the pure operations and the summary/diff data they
-need.
+The editor operations are the same ones the parameterization workspace drives from the GUI. Bulk fill, filtering,
+and JSON exchange are editor conveniences; parameterization exposes only the pure operations and the
+summary/diff data they need.
 
 ## Reading the summary
 
@@ -171,7 +278,7 @@ mutates a template or project.
 
 `ParameterizationService.Apply` composes the compiled model and the applied values into a build-time
 `ParameterizedModel`. It is a library operation; the build pipeline (`mocassin build`) calls it after
-compilation, and the graphical editor arrives in a later release.
+compilation, and the graphical workspace previews the same signature, diff, validation, and apply report.
 
 ```csharp
 var service = new ParameterizationService();

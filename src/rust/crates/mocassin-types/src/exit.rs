@@ -36,7 +36,7 @@ pub enum ExitCode {
     Cancelled = 15,
     /// 16 — I/O error: missing or unreadable path.
     IoError = 16,
-    /// 17 — extension error (spec-19; reserved until the extension run path lands).
+    /// 17 — extension error (spec-19C: extension failure, panic, or non-zero hook return).
     ExtensionError = 17,
     /// 18 — the requested run was already complete and performed no work.
     AlreadyCompleted = 18,

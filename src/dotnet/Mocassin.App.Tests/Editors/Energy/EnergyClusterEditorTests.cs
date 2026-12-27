@@ -431,7 +431,8 @@ public sealed class EnergyClusterEditorTests
         var usage = Assert.Single(editor.SelectedUsages);
         Assert.Equal(Mocassin.App.ViewModels.Editors.Usage.ModelUsageKind.ParameterizationTemplate, usage.Kind);
         Assert.False(usage.IsBlocking);
-        Assert.False(usage.IsNavigable);
+        Assert.True(usage.IsNavigable);
+        Assert.Equal("groupSets", usage.Property);
 
         editor.RemoveCommand.Execute(null);
         Assert.Empty(templatedEntry.Project.Model.Clusters);

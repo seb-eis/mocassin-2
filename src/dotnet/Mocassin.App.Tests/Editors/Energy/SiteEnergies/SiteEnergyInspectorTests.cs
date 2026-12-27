@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 
 using Mocassin.App.Tests.TestSupport;
-using Mocassin.App.ViewModels.Editors.Energy.SiteEnergies;
 using Mocassin.App.ViewModels.Projects;
 using Mocassin.App.ViewModels.Shell;
 using Mocassin.Core.Ids;
@@ -79,10 +78,9 @@ public sealed class SiteEnergyInspectorTests
             detail => detail.Contains("Ceria site template", StringComparison.Ordinal));
     }
 
-    private static EnergySiteEnergiesEditorViewModel Create(ProjectWorkspaceEntry entry) =>
-        new(
+    private static SiteEnergyWorkspaceHost Create(ProjectWorkspaceEntry entry) =>
+        SiteEnergyWorkspaceHost.Create(
             entry.Session,
-            new ShellRegionsViewModel(),
             new RecordingClipboardService(),
             new FakeStorageService());
 }

@@ -10,6 +10,7 @@ using Avalonia.Input;
 using Avalonia.VisualTree;
 using Mocassin.App.Tests.Editors.Lattice;
 using Mocassin.App.Tests.Editors.Lattice.Dopings;
+using Mocassin.App.Tests.Editors.Parameterization;
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Editors.Particles;
 using Mocassin.App.ViewModels.Projects;
@@ -260,6 +261,41 @@ public sealed class ModelTableSurfaceTests
                 editor.Table.SortBy(TestParticleEditor.TestColumns[1]);
                 var charges = editor.Table.Rows.Select(row => (double)row.Cells[1].SortKey!).ToArray();
                 Assert.Equal(charges.Order(), charges);
+            });
+    }
+
+    [Fact]
+    public async Task RowAnnouncementAndSearchIncludeTheHiddenTemplateId()
+    {
+        var entry = await ParameterizationTestSupport.LoadCeriaParametersAsync();
+        using var editor = ParameterizationTestSupport.Create(entry);
+        await ParameterizationTestSupport.CompileAsync(editor);
+        var template = Assert.Single(entry.Project.Parameterizations);
+        var hiddenId = template.Id.Value.ToString("D");
+        await HeadlessSession.DispatchAsync(
+            () =>
+            {
+                var surface = new ModelTableSurface { DataContext = editor };
+                var window = new Window { Width = 900, Height = 500, Content = surface };
+                window.Show();
+                HeadlessSession.Pump(window);
+                try
+                {
+                    editor.Table.SearchText = hiddenId;
+                    HeadlessSession.Pump(window);
+                    var row = surface.Rows.GetVisualDescendants().OfType<ListBoxItem>()
+                        .Select(item => item.GetVisualDescendants().OfType<Grid>().FirstOrDefault())
+                        .FirstOrDefault(grid => grid is not null);
+                    Assert.NotNull(row);
+                    Assert.Single(surface.Rows.GetVisualDescendants().OfType<ListBoxItem>());
+                    var announcement = AutomationProperties.GetName(row!);
+                    Assert.Contains(template.Name, announcement, StringComparison.Ordinal);
+                    Assert.Contains(hiddenId, announcement, StringComparison.Ordinal);
+                }
+                finally
+                {
+                    window.Close();
+                }
             });
     }
 

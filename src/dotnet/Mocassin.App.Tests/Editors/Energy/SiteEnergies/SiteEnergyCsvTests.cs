@@ -6,7 +6,6 @@ using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Editors.Energy.SiteEnergies;
 using Mocassin.App.ViewModels.Projects;
 using Mocassin.App.ViewModels.Settings;
-using Mocassin.App.ViewModels.Shell;
 using Mocassin.App.Views.Platform;
 using Mocassin.Core.Ids;
 using Mocassin.Core.Model;
@@ -127,16 +126,12 @@ public sealed class SiteEnergyCsvTests
             OpenPath = "in.csv",
             Files = { ["in.csv"] = string.Join('\n', lines) },
         };
-        using var editor = new EnergySiteEnergiesEditorViewModel(
-            session,
-            new ShellRegionsViewModel(),
-            new RecordingClipboardService(),
-            storage);
+        using var editor = SiteEnergyWorkspaceHost.Create(session, new RecordingClipboardService(), storage);
         editor.SelectedTemplate = csvTemplate;
 
         await editor.Matrix.ImportCommand.ExecuteAsync(null);
         Assert.NotNull(editor.Matrix.PendingImport);
-        editor.Matrix.ApplyImportCommand.Execute(null);
+        await editor.Matrix.ApplyImportCommand.ExecuteAsync(null);
 
         var updatedProject = session.Project;
         var updated = Assert.Single(updatedProject.Parameterizations, item => item.Id == template.Id);
@@ -242,11 +237,7 @@ public sealed class SiteEnergyCsvTests
             SavePath = "out.csv",
             Files = { ["in.csv"] = SiteEnergyCsv.Format(entry.Project, Assert.Single(entry.Project.Parameterizations)) },
         };
-        using var editor = new EnergySiteEnergiesEditorViewModel(
-            entry.Session,
-            new ShellRegionsViewModel(),
-            new RecordingClipboardService(),
-            storage);
+        using var editor = SiteEnergyWorkspaceHost.Create(entry.Session, new RecordingClipboardService(), storage);
 
         await editor.Matrix.ImportCommand.ExecuteAsync(null);
         Assert.NotNull(editor.Matrix.PendingImport);
@@ -279,11 +270,7 @@ public sealed class SiteEnergyCsvTests
             OpenPath = "bad.csv",
             ReadException = new DecoderFallbackException("invalid bytes"),
         };
-        using var editor = new EnergySiteEnergiesEditorViewModel(
-            entry.Session,
-            new ShellRegionsViewModel(),
-            new RecordingClipboardService(),
-            storage);
+        using var editor = SiteEnergyWorkspaceHost.Create(entry.Session, new RecordingClipboardService(), storage);
 
         await editor.Matrix.ImportCommand.ExecuteAsync(null);
 

@@ -88,9 +88,9 @@ internal static class DocumentKinds
     public const string ModelEnergyClusters = "model.energyClusters";
 
     /// <summary>
-    /// The parameterization site-energy form document.
+    /// The parameterization workspace document.
     /// </summary>
-    public const string ParameterizationSiteEnergies = "parameterization.siteEnergies";
+    public const string ParameterizationWorkspace = "parameterization.workspace";
 
     /// <summary>
     /// The read-only default-building-block document.

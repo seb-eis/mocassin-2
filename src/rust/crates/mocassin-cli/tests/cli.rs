@@ -352,7 +352,7 @@ fn log_level_and_format_control_stderr() {
 }
 
 #[test]
-fn no_extensions_alone_is_a_no_op() {
+fn no_extensions_alone_is_accepted_as_a_pure_run() {
     let package = canonical_fixture();
     let output = run(&[
         "--db",

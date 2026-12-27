@@ -8,7 +8,6 @@ using Avalonia.VisualTree;
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Editors.Energy.SiteEnergies;
 using Mocassin.App.ViewModels.Editors.Matrix;
-using Mocassin.App.ViewModels.Shell;
 using Mocassin.App.Views.Editors.Matrix;
 
 namespace Mocassin.App.Tests.Editors.Energy.SiteEnergies;
@@ -26,18 +25,14 @@ public sealed class SiteEnergyAccessibilityTests
             async () =>
             {
                 var entry = await ProjectFixtures.LoadCeriaAsync();
-                using var editor = new EnergySiteEnergiesEditorViewModel(
-                    entry.Session,
-                    new ShellRegionsViewModel(),
-                    new RecordingClipboardService(),
-                    new FakeStorageService());
+                using var editor = SiteEnergyWorkspaceHost.Create(entry.Session, new RecordingClipboardService(), new FakeStorageService());
                 var oSite = entry.Project.Structure.Sites.Single(site => site.Name == "O");
                 var ceSite = entry.Project.Structure.Sites.Single(site => site.Name == "Ce");
                 var oxygen = entry.Project.Particles.Single(particle => particle.Name == "O2-").Id;
                 editor.Matrix.SelectSite(oSite.Id.Value, oxygen, focus: false);
 
                 Assert.Equal(
-                    "Site O, particle O2-, -0.5 eV, editable",
+                    "Site O, particle O2-, -0.5 eV, editable, template-edited",
                     editor.Matrix.Matrix.GetCell(editor.Matrix.Matrix.ActiveCell)!.AccessibleName);
                 var ceRow = editor.Matrix.Matrix.Rows
                     .Select((row, index) => (row, index))
@@ -73,7 +68,7 @@ public sealed class SiteEnergyAccessibilityTests
                         .ToArray();
                     Assert.Contains("Site O, stable", names);
                     Assert.Contains("Particle O2-", names);
-                    Assert.Contains("Site O, particle O2-, -0.5 eV, editable, selected", names);
+                    Assert.Contains("Site O, particle O2-, -0.5 eV, editable, selected, template-edited", names);
                     Assert.Contains(
                         names,
                         name => name?.Contains("not occupiable by this site", StringComparison.Ordinal) == true);
@@ -98,7 +93,7 @@ public sealed class SiteEnergyAccessibilityTests
                         .OfType<TextBlock>()
                         .Select(AutomationProperties.GetName)
                         .ToArray();
-                    Assert.Contains("Site O, particle O2-, 0.25 eV, editable", namesAfter);
+                    Assert.Contains("Site O, particle O2-, 0.25 eV, editable, template-edited", namesAfter);
                 }
                 finally
                 {

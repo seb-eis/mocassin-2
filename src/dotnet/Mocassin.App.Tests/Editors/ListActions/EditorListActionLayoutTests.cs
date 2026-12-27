@@ -5,6 +5,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.VisualTree;
 using Mocassin.App.Composition;
+using Mocassin.App.Tests.Editors.Parameterization;
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Editors.Energy;
 using Mocassin.App.ViewModels.Editors.Energy.Clusters;
@@ -178,6 +179,38 @@ public sealed class EditorListActionLayoutTests
                         ["Add", "Insert", "Remove", "Derive", "Refresh"],
                         buttons.Select(static button => button.Content?.ToString()));
                     AssertDirectlyUnder(list, buttons, view);
+                }
+                finally
+                {
+                    window.Close();
+                }
+            });
+
+    [Fact]
+    public Task WorkspaceTemplateActionRowSitsDirectlyUnderTheSelectionCardWithTheSharedGap() =>
+        HeadlessSession.DispatchAsync(
+            async () =>
+            {
+                var entry = await ProjectFixtures.LoadCeriaAsync();
+                using var workspace = ParameterizationTestSupport.Create(entry);
+                var document = new Mocassin.App.ViewModels.Editors.ModelEditorDocumentViewModel(
+                    Mocassin.App.ViewModels.Editors.ModelEditorDomains.ParameterizationWorkspaceEditor,
+                    workspace);
+                var view = new Mocassin.App.Views.Editors.ModelEditorDocumentView { DataContext = document };
+                var window = new Window { Width = 1100, Height = 800, Content = view };
+                window.Show();
+                HeadlessSession.Pump(window);
+                try
+                {
+                    Assert.Equal(
+                        ["Add", "Remove", "Duplicate"],
+                        view.ActionButtons.Select(static button => button.Content?.ToString()));
+                    var tableBottom = Translate(
+                        view.Table,
+                        new Point(0, view.Table.Bounds.Height),
+                        view).Y;
+                    var rowTop = Translate(view.ActionRow, new Point(0, 0), view).Y;
+                    Assert.InRange(rowTop - tableBottom, 2d, 8d);
                 }
                 finally
                 {

@@ -44,6 +44,11 @@ internal sealed record ModelTableRow(
     string SeverityText = "")
 {
     /// <summary>
+    /// Gets optional hidden search text (for example a stable object id) matched by the table search box.
+    /// </summary>
+    public string? SearchText { get; init; }
+
+    /// <summary>
     /// Gets a value indicating whether the row has an error.
     /// </summary>
     public bool HasError => Severity == ModelRowSeverity.Error;

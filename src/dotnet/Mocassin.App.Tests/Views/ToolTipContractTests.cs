@@ -56,6 +56,14 @@ public sealed class ToolTipContractTests
         "Editors/ModelEditorDocumentView.axaml",
         "Editors/ModelTableSurface.axaml",
         "Editors/Energy/EnergyFilterTableView.axaml",
+        "Editors/Energy/SiteEnergies/SiteEnergiesSectionView.axaml",
+        "Editors/Parameterization/CompletenessPanelView.axaml",
+        "Editors/Parameterization/GroupEnergyEditorView.axaml",
+        "Editors/Parameterization/PairEnergyEditorView.axaml",
+        "Editors/Parameterization/ParameterizationTemplateDetailView.axaml",
+        "Editors/Parameterization/ParameterizationWorkspaceEmptyStateView.axaml",
+        "Editors/Parameterization/TransitionFrequencyEditorView.axaml",
+        "Dialogs/RebaseDialogView.axaml",
         "Editors/Simulations/SimulationDetailView.axaml",
     ];
 

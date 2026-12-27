@@ -482,6 +482,45 @@ public sealed class ProjectStoreTests
         return root.ToJsonString();
     }
 
+    [Fact]
+    public async Task SaveRejectsDocumentOverMaxDocumentBytesWithoutWritingOrReplacingTheFile()
+    {
+        using var directory = new TempDirectory();
+        var path = directory.File("ceria.mocprj");
+        var normal = new ProjectStore(new FixedTimeProvider(now));
+        Assert.True((await normal.SaveAsync(CreateProject(), path)).IsSuccess);
+        var original = await File.ReadAllBytesAsync(path);
+        var small = new ProjectStore(
+            new FixedTimeProvider(now),
+            new ProjectStoreOptions { ValidateOnLoad = false, MaxDocumentBytes = 128 });
+
+        var result = await small.SaveAsync(CreateProject("Changed and much longer project name"), path);
+
+        Assert.False(result.IsSuccess);
+        Assert.Contains(result.Diagnostics, diagnostic =>
+            diagnostic.Code == ProjectDiagnosticCodes.InvalidDocument &&
+            diagnostic.Severity == Mocassin.Core.Diagnostics.DiagnosticSeverity.Error);
+        Assert.Equal(original, await File.ReadAllBytesAsync(path));
+    }
+
+    [Fact]
+    public async Task WriteAutosaveRejectsDocumentOverMaxDocumentBytesWithoutWritingTheSidecar()
+    {
+        using var directory = new TempDirectory();
+        var path = directory.File("ceria.mocprj");
+        var small = new ProjectStore(
+            new FixedTimeProvider(now),
+            new ProjectStoreOptions { ValidateOnLoad = false, MaxDocumentBytes = 128 });
+
+        var result = await small.WriteAutosaveAsync(CreateProject("Changed and much longer project name"), path);
+
+        Assert.False(result.IsSuccess);
+        Assert.Contains(result.Diagnostics, diagnostic =>
+            diagnostic.Code == ProjectDiagnosticCodes.InvalidDocument &&
+            diagnostic.Severity == Mocassin.Core.Diagnostics.DiagnosticSeverity.Error);
+        Assert.False(File.Exists(ProjectStore.GetAutosavePath(path)));
+    }
+
     private static ProjectModel CreateProjectWithStyleScale(double scale)
     {
         var project = CreateProject();

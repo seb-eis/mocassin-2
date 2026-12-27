@@ -80,7 +80,7 @@ internal sealed partial class CellSiteDetailViewModel : ModelDetailViewModel
         ParticleSetPicker.SelectionChanged += OnParticleSetChanged;
         StabilityChoices = [SiteStability.Stable, SiteStability.Unstable];
         OpenDependentCommand = new RelayCommand<ModelUsageEntry>(
-            entry => RequestNavigation(entry!.Reference.ToPath()),
+            entry => RequestNavigation(entry!.ToPath()),
             entry => entry is not null);
         RequestEnergyDeleteCommand = new RelayCommand(RequestEnergyDelete, () => CanDeleteEnergyOnly && CanEditForm);
         ConfirmEnergyDeleteCommand = new RelayCommand(ConfirmEnergyDelete, () => HasPendingEnergyDelete && CanEditForm);

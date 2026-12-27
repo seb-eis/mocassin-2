@@ -42,7 +42,8 @@ public sealed class SiteEnergyUsageIndexTests
         Assert.Equal("Site energy template", usage.DisplayName);
         Assert.Equal("Parameterization template (site energies)", usage.Description);
         Assert.False(usage.IsBlocking);
-        Assert.False(usage.IsNavigable);
+        Assert.True(usage.IsNavigable);
+        Assert.Equal("siteEnergies", usage.Property);
         Assert.Equal(1, ModelUsageIndex.Create(project).Count(ModelObjectRef.CellSite(oSite.Id)));
     }
 }

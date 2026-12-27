@@ -177,4 +177,137 @@ public sealed class ProjectEditorParameterizationTests
             static diagnostic => diagnostic.Code == ProjectDiagnosticCodes.UnknownReference &&
                 diagnostic.Path?.Property == "parameterizationId");
     }
+
+    [Fact]
+    public void RemoveParameterizationTemplatesBuildsFinalCandidateOnceAndValidatesOnce()
+    {
+        var editor = new ProjectEditor();
+        var first = ParameterizationTestModels.CreateEmptyTemplate(
+            ParameterizationId.Create(Guid.Parse("018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5e80")),
+            "First");
+        var second = ParameterizationTestModels.CreateEmptyTemplate(
+            ParameterizationId.Create(Guid.Parse("018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5e81")),
+            "Second");
+        var project = ParameterizationTestModels.CreateProject([first, second]);
+
+        var result = editor.RemoveParameterizationTemplates(project, [first.Id, second.Id]);
+
+        Assert.True(result.IsSuccess);
+        Assert.NotNull(result.Change);
+        Assert.Empty(result.Project.Parameterizations);
+        Assert.Same(project, result.Change.Before);
+        Assert.Same(result.Project, result.Change.After);
+        Assert.Equal("Remove parameterization templates", result.Change.Description);
+    }
+
+    [Fact]
+    public void RemoveT1AndT2InvalidTogetherSucceedsWhenFinalCandidateIsErrorFree()
+    {
+        var editor = new ProjectEditor();
+        var t1 = ParameterizationTestModels.CreateEmptyTemplate(
+            ParameterizationId.Create(Guid.Parse("018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5e80")),
+            "Invalid one") with
+        { Name = string.Empty };
+        var t2 = ParameterizationTestModels.CreateEmptyTemplate(
+            ParameterizationId.Create(Guid.Parse("018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5e81")),
+            "Invalid two") with
+        { Name = string.Empty };
+        var project = ParameterizationTestModels.CreateProject([t1, t2]);
+
+        var single = editor.RemoveParameterizationTemplate(project, t1.Id);
+        Assert.False(single.IsSuccess);
+        Assert.Same(project, single.Project);
+
+        var result = editor.RemoveParameterizationTemplates(project, [t1.Id, t2.Id]);
+
+        Assert.True(result.IsSuccess, string.Join("; ", result.Diagnostics.Select(static item => item.Message)));
+        Assert.NotNull(result.Change);
+        Assert.Empty(result.Project.Parameterizations);
+    }
+
+    [Fact]
+    public void MixedValidAndInvalidBatchDeleteIsOrderIndependentAndOneUndo()
+    {
+        var editor = new ProjectEditor();
+        var invalid = ParameterizationTestModels.CreateEmptyTemplate(
+            ParameterizationId.Create(Guid.Parse("018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5e80")),
+            "Invalid") with
+        { Name = string.Empty };
+        var valid = ParameterizationTestModels.CreateEmptyTemplate(
+            ParameterizationId.Create(Guid.Parse("018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5e81")),
+            "Valid");
+        var project = ParameterizationTestModels.CreateProject([invalid, valid]);
+
+        var forward = editor.RemoveParameterizationTemplates(project, [invalid.Id, valid.Id]);
+        var reverse = editor.RemoveParameterizationTemplates(project, [valid.Id, invalid.Id]);
+
+        Assert.True(forward.IsSuccess);
+        Assert.True(reverse.IsSuccess);
+        Assert.Empty(forward.Project.Parameterizations);
+        Assert.Empty(reverse.Project.Parameterizations);
+        Assert.Equal(
+            ProjectHasher.ComputeDocument(forward.Project),
+            ProjectHasher.ComputeDocument(reverse.Project));
+        Assert.NotNull(forward.Change);
+        Assert.NotNull(reverse.Change);
+    }
+
+    [Fact]
+    public void RemoveBatchLeavingAnotherStructuralErrorIsRejectedWithNoChange()
+    {
+        var editor = new ProjectEditor();
+        var t1 = ParameterizationTestModels.CreateEmptyTemplate(
+            ParameterizationId.Create(Guid.Parse("018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5e80")),
+            "Invalid one") with
+        { Name = string.Empty };
+        var t2 = ParameterizationTestModels.CreateEmptyTemplate(
+            ParameterizationId.Create(Guid.Parse("018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5e81")),
+            "Invalid two") with
+        { Name = string.Empty };
+        var t3 = ParameterizationTestModels.CreateEmptyTemplate(
+            ParameterizationId.Create(Guid.Parse("018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5e82")),
+            "Invalid three") with
+        { Name = string.Empty };
+        var project = ParameterizationTestModels.CreateProject([t1, t2, t3]);
+
+        var result = editor.RemoveParameterizationTemplates(project, [t1.Id, t2.Id]);
+
+        Assert.False(result.IsSuccess);
+        Assert.Same(project, result.Project);
+        Assert.Null(result.Change);
+        Assert.Contains(result.Diagnostics, static item => item.Severity == DiagnosticSeverity.Error);
+    }
+
+    [Fact]
+    public void RemoveBatchWithUnknownIdIsRejectedConsistentlyAndDoesNotMutate()
+    {
+        var editor = new ProjectEditor();
+        var template = ParameterizationTestModels.CreateEmptyTemplate();
+        var project = ParameterizationTestModels.CreateProject(template);
+        var unknown = ParameterizationId.New();
+
+        var result = editor.RemoveParameterizationTemplates(project, [template.Id, unknown]);
+
+        Assert.False(result.IsSuccess);
+        Assert.Same(project, result.Project);
+        Assert.Null(result.Change);
+        Assert.Contains(
+            result.Diagnostics,
+            diagnostic => diagnostic.Code == ProjectDiagnosticCodes.UnknownReference &&
+                diagnostic.Path?.ObjectId == unknown.Value);
+    }
+
+    [Fact]
+    public void RemoveParameterizationTemplatesRejectsEmptyAndDuplicateCallerInputs()
+    {
+        var editor = new ProjectEditor();
+        var template = ParameterizationTestModels.CreateEmptyTemplate();
+        var project = ParameterizationTestModels.CreateProject(template);
+
+        Assert.Throws<ArgumentException>(() => editor.RemoveParameterizationTemplates(project, []));
+        Assert.Throws<ArgumentException>(
+            () => editor.RemoveParameterizationTemplates(project, [template.Id, template.Id]));
+
+        Assert.Single(project.Parameterizations);
+    }
 }

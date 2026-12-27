@@ -239,7 +239,9 @@ internal sealed partial class ModelTableViewModel : ObservableObject
         if (!string.IsNullOrWhiteSpace(SearchText))
         {
             var term = SearchText.Trim();
-            query = query.Where(row => row.Cells.Any(cell => cell.Text.Contains(term, StringComparison.OrdinalIgnoreCase)));
+            query = query.Where(row =>
+                row.Cells.Any(cell => cell.Text.Contains(term, StringComparison.OrdinalIgnoreCase)) ||
+                (row.SearchText?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false));
         }
 
         query = SeverityFilter switch
@@ -252,10 +254,11 @@ internal sealed partial class ModelTableViewModel : ObservableObject
         if (sortColumnIndex >= 0 && sortColumnIndex < columns.Count)
         {
             var index = sortColumnIndex;
-            var kind = columns[index].SortKind;
-            query = SortDescending
-                ? query.OrderByDescending(row => row, Comparer<ModelTableRow>.Create((left, right) => Compare(left, right, index, kind)))
-                : query.OrderBy(row => row, Comparer<ModelTableRow>.Create((left, right) => Compare(left, right, index, kind)));
+            var column = columns[index];
+            var descending = SortDescending;
+            var comparer = Comparer<ModelTableRow>.Create(
+                (left, right) => Compare(left, right, index, column.SortKind, column.AbsentSortsLast, descending));
+            query = query.OrderBy(row => row, comparer);
         }
 
         Rows.Clear();
@@ -291,16 +294,28 @@ internal sealed partial class ModelTableViewModel : ObservableObject
         return -1;
     }
 
-    private static int Compare(ModelTableRow left, ModelTableRow right, int index, ModelSortKind kind)
+    private static int Compare(
+        ModelTableRow left,
+        ModelTableRow right,
+        int index,
+        ModelSortKind kind,
+        bool absentSortsLast,
+        bool descending)
     {
         var leftCell = index < left.Cells.Length ? left.Cells[index] : default;
         var rightCell = index < right.Cells.Length ? right.Cells[index] : default;
-        return kind switch
+        if (absentSortsLast && leftCell.IsAbsent != rightCell.IsAbsent)
+        {
+            return leftCell.IsAbsent ? 1 : -1;
+        }
+
+        var comparison = kind switch
         {
             ModelSortKind.Number => ToDouble(leftCell).CompareTo(ToDouble(rightCell)),
             ModelSortKind.Id => ToGuid(leftCell).CompareTo(ToGuid(rightCell)),
             _ => string.Compare(Text(leftCell), Text(rightCell), StringComparison.OrdinalIgnoreCase),
         };
+        return descending ? -comparison : comparison;
     }
 
     private static string Text(ModelTableCell cell) => cell.Text ?? string.Empty;

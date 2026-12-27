@@ -97,9 +97,19 @@ internal abstract partial class ModelEditorViewModel
             return false;
         }
 
-        BlockedDeleteMessage = string.Create(
-            System.Globalization.CultureInfo.InvariantCulture,
-            $"The {Descriptor.ObjectNoun} is used by {blocking.Length} object(s): {string.Join(", ", blocking.Select(static entry => entry.DisplayName))}.");
+        BlockedDeleteMessage = FormatBlockedDeleteMessage(blocking);
         return true;
     }
+
+    /// <summary>
+    /// Formats the blocked-delete explanation for the blocking dependents. A domain editor appends recovery-boundary
+    /// guidance when its deletion path cannot repair the dependent.
+    /// </summary>
+    /// <param name="blocking">The blocking dependents.</param>
+    /// <returns>The message text.</returns>
+    protected virtual string FormatBlockedDeleteMessage(IReadOnlyList<ModelUsageEntry> blocking) =>
+        string.Create(
+            System.Globalization.CultureInfo.InvariantCulture,
+            $"The {Descriptor.ObjectNoun} is used by {blocking.Count} object(s): {string.Join(", ", blocking.Select(static entry => entry.DisplayName))}.");
+
 }

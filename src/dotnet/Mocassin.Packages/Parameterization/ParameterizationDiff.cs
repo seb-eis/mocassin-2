@@ -138,10 +138,30 @@ public sealed record ParameterizationRebaseOptions
     public int NearestDistanceToleranceFm { get; init; } = 100;
 
     /// <summary>
+    /// Gets the optional per-item selection of unique nearest-descriptor matches for
+    /// <see cref="ParameterizationRebaseStrategy.NearestGeometry"/>.
+    /// </summary>
+    /// <remarks>
+    /// A <see langword="null"/> selection preserves the default "copy every unique nearest match" behavior.
+    /// A non-null set limits nearest copies to the selected removed/added key pairs; unknown keys match nothing and
+    /// an empty set copies no nearest matches. Exact stable-identity matches are unaffected.
+    /// </remarks>
+    public ImmutableHashSet<ParameterizationDescriptorMatchKey>? DescriptorMatchSelection { get; init; }
+
+    /// <summary>
     /// Gets the default rebase options.
     /// </summary>
     public static ParameterizationRebaseOptions Default { get; } = new();
 }
+
+/// <summary>
+/// Identifies one candidate nearest-geometry copy by its stale removed key and target added key.
+/// </summary>
+/// <param name="RemovedKey">The stale template key that supplied the value.</param>
+/// <param name="AddedKey">The current compiled key that would receive the value.</param>
+public sealed record ParameterizationDescriptorMatchKey(
+    ParameterizationValueKey RemovedKey,
+    ParameterizationValueKey AddedKey);
 
 /// <summary>
 /// Reports one nearest-geometry pair value that a rebase copied between different stable identities.
