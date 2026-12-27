@@ -1692,8 +1692,8 @@ mocassin-sim batch --db <project.msl> --jobs <selector|@file>
   `--log-file`, `--dry-run`, `--validate-only`, and `--version` are rejected/not accepted in batch (10). Batch
   and HPC wrappers never pass `--seed`; only a direct single-job `--seed` is the debug override.
 - **Extensions (19C).** `--extension <selector>` is repeatable in argv order; selector is a filesystem path or
-  `builtin:<name>` (1..=64 UTF-8 bytes; malformed/unknown builtin is exit 10 before shard; 19C production registry
-  is empty, 19D registers `mmcfe`). Native path-policy/load/ABI errors are exit 17 after shard/log setup with
+  `builtin:<name>` (1..=64 UTF-8 bytes; malformed/unknown builtin is exit 10 before shard; the registry contains
+  the 19D built-in `mmcfe`). Native path-policy/load/ABI errors are exit 17 after shard/log setup with
   `solver.json`/logs and no `.mcs`; duplicate canonical path/name is 17. `--extension-config <json>` is one
   name-keyed JSON object mapping selected extension names to JSON objects, 2..=262,144 bytes; malformed,
   non-object top-level/value, over-cap, or unknown key is exit 10 before shard. Per-name precedence is CLI map key
@@ -1705,16 +1705,23 @@ mocassin-sim batch --db <project.msl> --jobs <selector|@file>
   `--log-file` similarly redirects the process structured log; `<p>-stderr.log` is still written. Both name one
   bare job-prefixed file in the shard and reject reserved state/summary names, the other stream's log, and the
   same file for both options (exit 10).
-- `--no-state` disables `.mcs` reads and writes for a benchmark (fresh start plus `NoSaving`).
+- `--no-state` disables `.mcs` reads and writes for a benchmark (fresh start plus in-memory `NoSaving`). The
+  authored job flag `NoSaving` suppresses `.mcs` writes only and still allows resume reads; only `--no-state`
+  forces a fresh, no-read run. With an active `mmcfe` extension `--no-state` reads no `.mcs`/`mmcfe_resume` and
+  rejects a pre-existing `mmcfe_runs` row for the job with exit 12 before modifying the database.
 - `--validate-only` validates the package/job and the phase-0/phase-1 context input/resume binding without a full
   context and writes nothing. It does not run engine-only resume checks or later context phases, so a valid result
-  is not a full pre-flight; MMC validation is without an MMC resume state until 19D wires the 17C library resume.
+  is not a full pre-flight. Extension selection (`--extension`/`--extension-config`) is rejected with exit 10;
+  for MMC with `--io`/`--io-root` and without `--no-state` it loads `<p>-run.mcs` through the 17C
+  `FileStateSource::load_mmc` binding and uses the default completion rule (a completed state below the MMC
+  target is rejected with exit 12; extension-owned completion is accepted only on a normal run with active
+  `mmcfe`).
 - The solver never writes to the `.msl` or `.msr`; `collect` writes the `.msr`.
 - Exit codes are the canonical solver table in [`architecture.md`](architecture.md#73-error-handling-and-exit-codes):
   `0` completed, `5` batch partial success (at least one job failed under `--continue-on-error`), `10` invalid
   arguments, `11` package, `12` model/data, `13` numerical/internal invariant, `14` limit abort, `15` cancelled,
-  `16` I/O, `17` extension error (19C), `18` already completed. Parse errors are `10`; help and `--version` are
-  `0`.
+  `16` I/O, `17` extension error (19C/19D), `18` already completed. Parse errors are `10`; help and `--version`
+  are `0`.
 - **Solver-foundation, 19A, 18C, and 19B.** The foundation implements the inspection path: `--db`, `--job`,
   `--dry-run`, `--seed`, `--log-level`, `--log-format`, `--version`, and the validated-but-unused
   `--threads`/`--jump-log-max-ev`. `--dry-run` is write-free: it does not create `--io`/`--io-root`, does not
@@ -1724,9 +1731,13 @@ mocassin-sim batch --db <project.msl> --jobs <selector|@file>
   derived transport/per-particle/final-line output and emits the existing `sim.*` JSON Lines under
   `--log-format json` (§5.5); `solver.json` and `.mcs` are unchanged. 19B adds `batch` and the `--json` batch
   event/summary surface (§5.5) with one child process per job, the exit precedence above, and the documented
-  second-signal/hard-crash summary exemption. `--extension` execution is
-  19C: selectors/config follow the unified 19C/19D contract above; `--extension`/`--extension-config` are 10 in
-  dry-run, validate-only, and batch; `--no-extensions` is accepted (pure run).
+  second-signal/hard-crash summary exemption. 19C adds the extension ABI/loader/runner, KMC hooks, and unified
+  extension CLI (selectors/config contract above; `--extension`/`--extension-config` are 10 in dry-run,
+  validate-only, and batch; `--no-extensions` is accepted pure run). 19D adds the single-job MMC run/resume path
+  (17C `load_mmc`, 18A prefixed MMC state sink, 18C MMC dump/events, normal-run extension-completion resume
+  allowance, MMC host/hooks) and registers the built-in `mmcfe` extension (`builtin:mmcfe`) with `<p>-mmcfe.db`
+  (§5.4); a completed `.mcs` with active `mmcfe` (below or at/above the MMC target) requires a matching
+  completed `mmcfe.db`. MMC jobs run plain through `batch`/HPC without extension selection.
 - Parse errors are mapped to exit 10 (invalid arguments), not the parser library's default; help and `--version`
   exit 0. A dry-run success exits 0; a package/schema/decode error exits 11; a signature/index/model error exits
   12; an I/O error exits 16.

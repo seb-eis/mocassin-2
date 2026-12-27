@@ -976,3 +976,27 @@ fn extension_flags_rejected_in_write_free_modes_and_batch() {
     assert_eq!(exit_code(&output), 0, "{}", stderr(&output));
     assert!(root.join("0000-0999/0001-run.mcs").is_file());
 }
+#[test]
+fn builtin_mmcfe_is_registered_in_19d_and_reaches_mmc_job_preflight() {
+    let temp = safe_temp("builtin-mmcfe");
+    let package = tuned_package(&temp, 1, 0, 0, None);
+    let shard = temp.join("shard");
+    let output = run_with_args(
+        &package,
+        &shard,
+        &["--extension", "builtin:mmcfe", "--log-level", "info"],
+    );
+    // The registered built-in reaches extension setup/lifecycle (exit 17 for a KMC job), not unknown-builtin 10.
+    assert_eq!(exit_code(&output), 17, "{}", stderr(&output));
+    assert!(!stderr(&output).contains("unknown built-in extension"));
+    assert!(shard.join("0001-solver.json").is_file());
+    let summary = solver_json(&shard);
+    assert_eq!(summary["exitCode"], 17);
+    assert!(
+        summary["error"]
+            .as_str()
+            .is_some_and(|error| error.contains("MMCFE requires an MMC job"))
+    );
+    assert!(!shard.join("0001-run.mcs").exists());
+    assert!(!shard.join("0001-mmcfe.db").exists());
+}

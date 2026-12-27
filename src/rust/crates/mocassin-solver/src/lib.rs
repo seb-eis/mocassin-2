@@ -16,7 +16,7 @@
 //! the live snapshots to the neutral `.mcs` document in `mocassin-state`; 18B adds [`state::FileStateSource`] and
 //! [`state::ResumeAdapter`], which select and decode a state and build the spec-14/spec-16 resume values.
 //! Spec 17C adds the solver-side MMC resume payload, adapter/source path, context/engine restore, and continuation.
-//! The CLI/HPC run path remains Step 19 (including the CLI MMC run/resume wiring in 19D).
+//! The CLI/HPC run paths live in `mocassin-cli` (single-job KMC and MMC/MMCFE in 19A/19D, batch in 19B).
 
 #![forbid(unsafe_op_in_unsafe_fn)]
 

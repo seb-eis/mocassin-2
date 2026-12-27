@@ -12,7 +12,7 @@ use std::process::Output;
 use serde_json::Value;
 
 use support::{
-    TempDir, command, corrupt_job_payload, packages_dir, retarget_job, run, ten_job_tuned_package,
+    TempDir, command, corrupt_job_payload, mmc_package, retarget_job, run, ten_job_tuned_package,
     tiny_tuned_package, tuned_all_package,
 };
 
@@ -761,17 +761,68 @@ fn batch_run_does_not_modify_the_package_or_create_an_msr() {
 }
 
 #[test]
-fn batch_mmc_job_fails_ten_and_is_recorded_as_a_failed_job() {
+fn batch_runs_an_mmc_job_without_extensions_and_preserves_exit_codes() {
     let temp = TempDir::new("batch-mmc");
-    let package = packages_dir().join("step-13-populated/step-13-populated.msl");
+    let config = r#"{"alphaCount":1,"alphaMin":0.0,"alphaMax":1.0,"relaxCycles":1,"logCycles":2,"histogramSize":4,"histogramRange":10.0}"#;
+    let package = mmc_package(&temp, 1, 0, None, None, &[("mmcfe", config)]);
     let root = temp.join("jobs");
-    let output = run(&batch_args(
+    let args = batch_args(
         package.to_str().expect("utf8"),
         "2",
         root.to_str().expect("utf8"),
+    );
+    let first = run(&args);
+    assert_eq!(code(&first), 0, "{}", stderr(&first));
+    let shard = root.join("0000-0999");
+    assert!(shard.join("0002-run.mcs").is_file());
+    assert!(shard.join("0002-solver.json").is_file());
+    assert!(!shard.join("0002-mmcfe.db").exists());
+    assert_eq!(summary(&root, 2)["exitCode"], 0);
+    assert_eq!(summary(&root, 2)["abortReason"], "completed");
+
+    // Completed MMC rerun preserves exit 18 and the existing state.
+    let state = fs::read(shard.join("0002-run.mcs")).expect("state");
+    let second = run(&args);
+    assert_eq!(code(&second), 18, "{}", stderr(&second));
+    assert_eq!(summary(&root, 2)["exitCode"], 18);
+    assert_eq!(fs::read(shard.join("0002-run.mcs")).expect("state"), state);
+
+    // A failing MMC child (time limit) preserves its exit code.
+    let failing_dir = TempDir::new("batch-mmc-fail");
+    let failing_package = support::mmc_package(&failing_dir, 1_000_000, 0, Some(1), None, &[]);
+    let failing_root = failing_dir.join("jobs");
+    let failing = run(&batch_args(
+        failing_package.to_str().expect("utf8"),
+        "2",
+        failing_root.to_str().expect("utf8"),
     ));
-    assert_eq!(code(&output), 5, "{}", stderr(&output));
-    let out = stdout(&output);
-    assert!(out.contains("job 2 failed exit=10"), "{out}");
-    assert!(out.contains("failed=1"), "{out}");
+    assert_eq!(code(&failing), 5, "{}", stderr(&failing));
+    assert_eq!(summary(&failing_root, 2)["exitCode"], 14);
+    assert_eq!(summary(&failing_root, 2)["abortReason"], "timeLimit");
+}
+
+#[test]
+fn batch_still_rejects_extension_selection_before_creating_shards() {
+    let temp = TempDir::new("batch-extension");
+    let config = r#"{"alphaCount":1,"alphaMin":0.0,"alphaMax":1.0,"relaxCycles":1,"logCycles":2,"histogramSize":4,"histogramRange":10.0}"#;
+    let package = mmc_package(&temp, 1, 0, None, None, &[("mmcfe", config)]);
+    let root = temp.join("jobs");
+    for extra in [
+        vec!["--extension", "builtin:mmcfe"],
+        vec!["--extension-config", "{}"],
+    ] {
+        let mut args = vec![
+            "batch",
+            "--db",
+            package.to_str().expect("utf8"),
+            "--jobs",
+            "2",
+            "--io-root",
+            root.to_str().expect("utf8"),
+        ];
+        args.extend(extra);
+        let output = run(&args);
+        assert_eq!(code(&output), 10, "{}", stderr(&output));
+        assert!(!root.exists());
+    }
 }

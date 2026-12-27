@@ -2,7 +2,10 @@
 
 //! The MMC run-progress seam.
 
+use crate::context::SimulationContext;
+
 use super::outcome::MmcSummary;
+use super::statistics::MmcStatistics;
 
 /// One progress update emitted at a block boundary.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -31,10 +34,25 @@ pub struct MmcProgress {
     pub equilibrium_reached: bool,
 }
 
+/// A borrowed view of the MMC context and statistics at a block boundary.
+pub struct MmcStatisticsSnapshot<'a> {
+    /// The progress values for this boundary.
+    pub progress: &'a MmcProgress,
+    /// The live simulation context.
+    pub context: &'a SimulationContext,
+    /// The live MMC statistics.
+    pub statistics: &'a MmcStatistics,
+}
+
 /// Receives run progress and the final summary.
 pub trait MmcProgressSink {
     /// Receives one boundary update.
     fn on_progress(&mut self, progress: &MmcProgress);
+
+    /// Receives the live context and statistics at the same boundary as [`Self::on_progress`].
+    ///
+    /// The default is a no-op for test and compatibility sinks.
+    fn on_statistics(&mut self, _snapshot: &MmcStatisticsSnapshot<'_>) {}
 
     /// Receives the final summary exactly once for an `Ok` run.
     fn on_finish(&mut self, summary: &MmcSummary);

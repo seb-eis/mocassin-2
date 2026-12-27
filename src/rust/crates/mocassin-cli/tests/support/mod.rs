@@ -74,6 +74,14 @@ pub fn command() -> Command {
     command.env_remove("MOCASSIN_SIM_TEST_SPAWN_FAIL_JOB");
     command.env_remove("MOCASSIN_SIM_TEST_IGNORE_GRACEFUL_TERM");
     command.env_remove("MOCASSIN_SIM_TEST_OVERSIZED_EXTENSION_CONFIG_BYTES");
+    command.env_remove("MOCASSIN_SIM_TEST_MMC_FAIL_CONTEXT");
+    command.env_remove("MOCASSIN_SIM_TEST_MMC_FAIL_ENGINE");
+    command.env_remove("MOCASSIN_SIM_TEST_MMCFE_FAIL_CHECKPOINT");
+    command.env_remove("MOCASSIN_SIM_TEST_MMCFE_FAIL_TERMINAL_COMMIT");
+    command.env_remove("MOCASSIN_SIM_TEST_MMCFE_FAIL_INIT_COMMIT");
+    command.env_remove("MOCASSIN_SIM_TEST_MMCFE_FAIL_ALPHA_COMMIT");
+    command.env_remove("MOCASSIN_SIM_TEST_MMCFE_FAIL_CYCLE");
+    command.env_remove("MOCASSIN_SIM_TEST_MMCFE_FAIL_ERROR_COMMIT");
     command
 }
 
@@ -559,4 +567,258 @@ pub fn rekey_package(directory: &TempDir, job_id: u32, max_job_id: u32) -> PathB
             .expect("rekey job 2");
     }
     path
+}
+
+/// Copies the populated package and tunes job 2 (MMC) settings/extensions in a temporary copy.
+pub fn mmc_package(
+    directory: &TempDir,
+    target_mcsp: u64,
+    write_out_count: u32,
+    time_limit_s: Option<u64>,
+    break_tolerance: Option<f64>,
+    extensions: &[(&str, &str)],
+) -> PathBuf {
+    let path = copy_named_package(directory, "step-13-populated");
+    // Give the shared lattice an exchangeable O/Vc pattern (indices 1 and 2) so the MMC job can advance.
+    rewrite_lattice_pattern(&path, &[1, 2, 2]);
+    rewrite_mmc_job(
+        &path,
+        target_mcsp,
+        write_out_count,
+        time_limit_s,
+        break_tolerance,
+        extensions,
+    );
+    path
+}
+
+/// Rewrites lattice 1 with a repeated per-cell particle pattern and updates its signature.
+pub fn rewrite_lattice_pattern(path: &Path, pattern: &[u8]) {
+    let connection = rusqlite::Connection::open(path).expect("open lattice package copy");
+    let limits = mocassin_types::ReaderLimits::default();
+    let (model_id, lattice_id, model_signature): (i64, i64, String) = connection
+        .query_row(
+            "SELECT j.model_id, j.lattice_id, m.signature FROM jobs j JOIN models m ON m.model_id = j.model_id WHERE j.job_id = 2",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        )
+        .expect("job references");
+    let compressed_lattice: Vec<u8> = connection
+        .query_row(
+            "SELECT payload FROM lattices WHERE lattice_id = ?1",
+            [lattice_id],
+            |row| row.get(0),
+        )
+        .expect("lattice payload");
+    let lattice_bytes = mocassin_msl::decompress_payload(
+        "lattice",
+        &compressed_lattice,
+        limits.max_lattice_payload_bytes,
+    )
+    .expect("decompress lattice");
+    let mut lattice =
+        mocassin_msl::decode_lattice_payload(&lattice_bytes, &limits).expect("decode lattice");
+    let len = lattice.lattice.len();
+    let cell_len = pattern.len();
+    for (index, slot) in lattice.lattice.iter_mut().enumerate() {
+        *slot = pattern[index % cell_len];
+    }
+    let _ = len;
+    let mut encoded = Vec::new();
+    let mut serializer = rmp_serde::Serializer::new(&mut encoded).with_struct_map();
+    serde::Serialize::serialize(&lattice, &mut serializer).expect("encode lattice");
+    let compressed = zstd::bulk::compress(&encoded, 3).expect("compress lattice");
+    let _ = (model_id, model_signature);
+    // Recompute the lattice signature using the decoded model signature and the modified lattice.
+    let compressed_model: Vec<u8> = connection
+        .query_row(
+            "SELECT payload FROM models WHERE model_id = ?1",
+            [model_id],
+            |row| row.get(0),
+        )
+        .expect("model payload");
+    let model_bytes = mocassin_msl::decompress_payload(
+        "model",
+        &compressed_model,
+        limits.max_model_payload_bytes,
+    )
+    .expect("decompress model");
+    let model = mocassin_msl::decode_model_payload(&model_bytes, &limits).expect("decode model");
+    let initial = mocassin_types::InitialLattice {
+        signature: String::new(),
+        lattice_size: lattice.lattice_size,
+        position_count: lattice.position_count,
+        particles: lattice
+            .lattice
+            .iter()
+            .map(|particle| mocassin_types::ParticleId::new(*particle))
+            .collect(),
+    };
+    let signature = mocassin_msl::lattice_signature(&model.model_signature, &initial);
+    connection
+        .execute(
+            "UPDATE lattices SET signature = ?1, payload = ?2 WHERE lattice_id = ?3",
+            rusqlite::params![signature, compressed, lattice_id],
+        )
+        .expect("rewrite lattice");
+}
+
+/// Rewrites job 2 (MMC) settings in an existing package copy.
+pub fn rewrite_mmc_job(
+    path: &Path,
+    target_mcsp: u64,
+    write_out_count: u32,
+    time_limit_s: Option<u64>,
+    break_tolerance: Option<f64>,
+    extensions: &[(&str, &str)],
+) {
+    let connection = rusqlite::Connection::open(path).expect("open MMC package copy");
+    let compressed: Vec<u8> = connection
+        .query_row("SELECT payload FROM jobs WHERE job_id = 2", [], |row| {
+            row.get(0)
+        })
+        .expect("MMC job payload");
+    let limits = mocassin_types::ReaderLimits::default();
+    let payload_bytes =
+        mocassin_msl::decompress_payload("job", &compressed, limits.max_job_payload_bytes)
+            .expect("decompress MMC job");
+    let mut job: mocassin_types::payload::JobPayload =
+        mocassin_msl::decode_job_payload(&payload_bytes, &limits).expect("decode MMC job");
+    job.target_mcsp = target_mcsp;
+    job.write_out_count = write_out_count;
+    job.time_limit_s = time_limit_s;
+    job.min_success_rate = None;
+    job.temperature_k = 1.0e9;
+    job.break_tolerance = break_tolerance;
+    job.break_sample_length_mcsp = if break_tolerance.is_some() {
+        Some(1)
+    } else {
+        None
+    };
+    job.break_sample_interval_mcsp = if break_tolerance.is_some() {
+        Some(1)
+    } else {
+        None
+    };
+    job.result_sample_mcsp = None;
+    // MMC_SIMULATION (bit 7) + DETERMINISTIC (bit 3); no KMC-only bits.
+    job.flags = (1 << 7) | (1 << 3);
+    let mut sorted: Vec<(String, String)> = extensions
+        .iter()
+        .map(|(id, config)| ((*id).to_owned(), (*config).to_owned()))
+        .collect();
+    sorted.sort_by(|left, right| left.0.cmp(&right.0));
+    sorted.dedup_by(|left, right| left.0 == right.0);
+    job.extensions = sorted
+        .into_iter()
+        .map(|(id, config_json)| mocassin_types::payload::ExtensionPayload { id, config_json })
+        .collect();
+    let mut encoded = Vec::new();
+    let mut serializer = rmp_serde::Serializer::new(&mut encoded).with_struct_map();
+    serde::Serialize::serialize(&job, &mut serializer).expect("encode MMC job");
+    let compressed = zstd::bulk::compress(&encoded, 3).expect("compress MMC job");
+    connection
+        .execute(
+            "UPDATE jobs SET target_mcsp = ?1, write_out_count = ?2, time_limit_s = ?3,
+             min_success_rate = NULL, temperature_k = ?4, flags = ?5, payload = ?6
+             WHERE job_id = 2",
+            rusqlite::params![
+                target_mcsp as i64,
+                i64::from(write_out_count),
+                time_limit_s.map(|value| value as i64),
+                job.temperature_k,
+                i64::from(job.flags),
+                compressed
+            ],
+        )
+        .expect("rewrite MMC job settings");
+}
+
+/// Rewrites job 2's solver flag word (for authored `NoSaving` tests).
+pub fn rewrite_mmc_flags(path: &Path, flags: u32) {
+    let connection = rusqlite::Connection::open(path).expect("open MMC package for flags");
+    let compressed: Vec<u8> = connection
+        .query_row("SELECT payload FROM jobs WHERE job_id = 2", [], |row| {
+            row.get(0)
+        })
+        .expect("MMC job payload");
+    let limits = mocassin_types::ReaderLimits::default();
+    let payload_bytes =
+        mocassin_msl::decompress_payload("job", &compressed, limits.max_job_payload_bytes)
+            .expect("decompress MMC job");
+    let mut job: mocassin_types::payload::JobPayload =
+        mocassin_msl::decode_job_payload(&payload_bytes, &limits).expect("decode MMC job");
+    job.flags = flags;
+    let mut encoded = Vec::new();
+    let mut serializer = rmp_serde::Serializer::new(&mut encoded).with_struct_map();
+    serde::Serialize::serialize(&job, &mut serializer).expect("encode MMC job");
+    let compressed = zstd::bulk::compress(&encoded, 3).expect("compress MMC job");
+    connection
+        .execute(
+            "UPDATE jobs SET flags = ?1, payload = ?2 WHERE job_id = 2",
+            rusqlite::params![i64::from(flags), compressed],
+        )
+        .expect("rewrite MMC flags");
+}
+
+/// Rewrites job 2's temperature in the payload and column.
+pub fn rewrite_mmc_temperature(path: &Path, temperature_k: f64) {
+    let connection = rusqlite::Connection::open(path).expect("open MMC package for temperature");
+    let compressed: Vec<u8> = connection
+        .query_row("SELECT payload FROM jobs WHERE job_id = 2", [], |row| {
+            row.get(0)
+        })
+        .expect("MMC job payload");
+    let limits = mocassin_types::ReaderLimits::default();
+    let payload_bytes =
+        mocassin_msl::decompress_payload("job", &compressed, limits.max_job_payload_bytes)
+            .expect("decompress MMC job");
+    let mut job: mocassin_types::payload::JobPayload =
+        mocassin_msl::decode_job_payload(&payload_bytes, &limits).expect("decode MMC job");
+    job.temperature_k = temperature_k;
+    let mut encoded = Vec::new();
+    let mut serializer = rmp_serde::Serializer::new(&mut encoded).with_struct_map();
+    serde::Serialize::serialize(&job, &mut serializer).expect("encode MMC job");
+    let compressed = zstd::bulk::compress(&encoded, 3).expect("compress MMC job");
+    connection
+        .execute(
+            "UPDATE jobs SET temperature_k = ?1, payload = ?2 WHERE job_id = 2",
+            rusqlite::params![temperature_k, compressed],
+        )
+        .expect("rewrite MMC temperature");
+}
+
+/// Rewrites job 2's minimum success rate in the payload and column.
+pub fn rewrite_mmc_min_success_rate(path: &Path, min_success_rate: Option<f64>) {
+    let connection =
+        rusqlite::Connection::open(path).expect("open MMC package for min success rate");
+    let compressed: Vec<u8> = connection
+        .query_row("SELECT payload FROM jobs WHERE job_id = 2", [], |row| {
+            row.get(0)
+        })
+        .expect("MMC job payload");
+    let limits = mocassin_types::ReaderLimits::default();
+    let payload_bytes =
+        mocassin_msl::decompress_payload("job", &compressed, limits.max_job_payload_bytes)
+            .expect("decompress MMC job");
+    let mut job: mocassin_types::payload::JobPayload =
+        mocassin_msl::decode_job_payload(&payload_bytes, &limits).expect("decode MMC job");
+    job.min_success_rate = min_success_rate;
+    let mut encoded = Vec::new();
+    let mut serializer = rmp_serde::Serializer::new(&mut encoded).with_struct_map();
+    serde::Serialize::serialize(&job, &mut serializer).expect("encode MMC job");
+    let compressed = zstd::bulk::compress(&encoded, 3).expect("compress MMC job");
+    connection
+        .execute(
+            "UPDATE jobs SET min_success_rate = ?1, payload = ?2 WHERE job_id = 2",
+            rusqlite::params![min_success_rate, compressed],
+        )
+        .expect("rewrite MMC min success rate");
+}
+
+/// Reads and validates one MMC `.mcs` state file.
+pub fn read_mmc_state(path: &Path) -> mocassin_state::McsState {
+    mocassin_state::StateReader::new()
+        .read_path(path)
+        .expect("MMC state reads")
 }

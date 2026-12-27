@@ -730,6 +730,42 @@ class HpcScriptTests(unittest.TestCase):
             self.assertEqual(result.returncode, 2, (extra, result.stdout, result.stderr))
             self.assertFalse(log.exists(), extra)
 
+    def test_mpi_run_allow_list_keeps_extension_selection_rejected_and_no_extensions_allowed(self) -> None:
+        log = self.root / "solver.jsonl"
+        base = [
+            sys.executable,
+            str(MPI),
+            "--worker",
+            "--db",
+            str(self.package),
+            "--jobs",
+            "1",
+            "--ranks",
+            "1",
+            "--solver",
+            str(self.solver),
+            "--",
+        ]
+        for extra in (
+            ["--extension", "builtin:mmcfe"],
+            ["--extension=builtin:mmcfe"],
+            ["--extension-config", "{}"],
+        ):
+            result = self.run_cmd(
+                [*base, *extra],
+                env={"OMPI_COMM_WORLD_RANK": "0", "FAKE_SOLVER_LOG": str(log)},
+            )
+            self.assertEqual(result.returncode, 2, (extra, result.stdout, result.stderr))
+            self.assertFalse(log.exists(), extra)
+        result = self.run_cmd(
+            [*base, "--no-extensions"],
+            env={"OMPI_COMM_WORLD_RANK": "0", "FAKE_SOLVER_LOG": str(log)},
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(log.exists())
+        args = json.loads(log.read_text(encoding="utf-8").splitlines()[0])["args"]
+        self.assertIn("--no-extensions", args)
+
     def test_mpi_run_allows_valid_shared_options_and_forwards_them(self) -> None:
         log = self.root / "solver.jsonl"
         result = self.run_cmd(

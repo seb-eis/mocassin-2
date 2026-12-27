@@ -187,3 +187,93 @@ fn prefixed_sink_rejects_a_symlinked_state_file() {
     assert!(matches!(result, Err(KmcError::StateSink(_))));
     assert!(!outside.exists());
 }
+
+fn mmc_prefixed_job() -> JobPackage {
+    let mut job = support::mmc::three_site(false, 0.0, [1, 2, 2], 1000.0, 3);
+    std::sync::Arc::make_mut(&mut job.model).signature = "a".repeat(64);
+    job.settings.target_mcsp = 1;
+    job.settings.write_out_count = 0;
+    job
+}
+
+fn run_prefixed_mmc(
+    job: JobPackage,
+    directory: &support::state::TestDir,
+    prefix: &str,
+) -> mocassin_solver::mmc::MmcSummary {
+    let mut context = support::initialize(job);
+    let mut sink = mocassin_solver::state::MmcFileStateSink::with_prefix(directory.path(), prefix);
+    let mut engine = mocassin_solver::mmc::MmcEngine::new(
+        &mut context,
+        mocassin_solver::mmc::MmcOptions::default(),
+    )
+    .expect("engine");
+    engine
+        .run(
+            &std::sync::atomic::AtomicBool::new(false),
+            &mut support::mmc::NoopMmcProgress,
+            &mut sink,
+            &support::kmc::ManualClock::default(),
+        )
+        .expect("run")
+}
+
+#[test]
+fn prefixed_mmc_sink_writes_prefixed_run_file() {
+    let directory = support::state::TestDir::new("prefixed-mmc-sink");
+    let summary = run_prefixed_mmc(mmc_prefixed_job(), &directory, "00123");
+    assert_eq!(summary.abort, mocassin_solver::mmc::MmcAbort::Completed);
+    assert!(directory.path().join("00123-run.mcs").is_file());
+    assert!(!directory.path().join("run.mcs").exists());
+    assert!(!directory.path().join("00123-prerun.mcs").exists());
+}
+
+#[test]
+fn prefixed_mmc_source_loads_prefixed_run_without_prerun_fallback() {
+    let directory = support::state::TestDir::new("prefixed-mmc-source");
+    run_prefixed_mmc(mmc_prefixed_job(), &directory, "00123");
+    let job = mmc_prefixed_job();
+    let source = FileStateSource::with_prefix(directory.path(), "00123");
+    let loaded = source.load_mmc(&job).expect("prefixed run loads");
+    assert_eq!(loaded.path, directory.path().join("00123-run.mcs"));
+    assert_eq!(
+        loaded.mmc.phase,
+        mocassin_solver::mmc::MmcResumePhase::Completed
+    );
+
+    let bytes = fs::read(directory.path().join("00123-run.mcs")).expect("run bytes");
+    fs::write(directory.path().join("00123-prerun.mcs"), &bytes).expect("prerun copy");
+    fs::remove_file(directory.path().join("00123-run.mcs")).expect("remove run");
+    let error = source.load_mmc(&job).expect_err("no prerun fallback");
+    assert!(matches!(error, StateSourceError::NoMmcStateFile { .. }));
+}
+
+#[test]
+fn prefixed_mmc_sink_rejects_a_symlinked_state_file() {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::symlink;
+        let directory = support::state::TestDir::new("prefixed-mmc-symlink");
+        let target = directory.path().join("target");
+        fs::write(&target, b"untouched").expect("target");
+        symlink(&target, directory.path().join("00123-run.mcs")).expect("symlink");
+        let mut context = support::initialize(mmc_prefixed_job());
+        let mut sink =
+            mocassin_solver::state::MmcFileStateSink::with_prefix(directory.path(), "00123");
+        let mut engine = mocassin_solver::mmc::MmcEngine::new(
+            &mut context,
+            mocassin_solver::mmc::MmcOptions::default(),
+        )
+        .expect("engine");
+        let error = engine
+            .run(
+                &std::sync::atomic::AtomicBool::new(false),
+                &mut support::mmc::NoopMmcProgress,
+                &mut sink,
+                &support::kmc::ManualClock::default(),
+            )
+            .expect_err("symlink rejected");
+        assert_eq!(error.exit_code().code(), 16);
+        assert_eq!(fs::read(&target).expect("target bytes"), b"untouched");
+    }
+}

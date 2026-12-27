@@ -196,6 +196,7 @@ crates/mocassin-solver/
   src/mmc/statistics.rs          # MmcStatistics/MmcEnergySample; delegates the shared dump formatter
   src/mmc/progress.rs            # MmcProgress/MmcProgressSink
   src/mmc/resume.rs              # 17C MmcResumeState/MmcResumePhase and shared validation helpers
+  src/mmc/extension.rs           # 19D MMC host view over SimulationContext and initial cycle facts
   src/mmc/sink.rs                # MmcStateSnapshot/MmcStateSink/MmcStateSinkError
   src/mmc/outcome.rs             # MmcCycleOutcome/MmcOutcome/SelectedExchange and run types
   src/mmc/rules.rs               # active-MMC (collection, StateCode0) rule index
@@ -218,6 +219,8 @@ crates/mocassin-solver/
   tests/resume_continuation.rs
   tests/mmc_resume_source.rs
   tests/mmc_resume_continuation.rs
+  tests/mmc_resume_extension.rs
+  tests/mmc_extensions.rs
   benches/context.rs
 ```
 
@@ -228,7 +231,11 @@ The `mmc/` module is separate from `kmc/`: it reuses the shared context, `Energy
 `state/` for the neutral-document adapters; 18B adds `state/source.rs`/`state/resume.rs` for the file source and
 KMC resume mapping; 17C extends those modules for MMC resume; 18C adds `statistics/` for derived calculations and
 the shared dump, with the CLI `mocassin-cli/src/events.rs` event adapter and phase-keyed cadence in
-`mocassin-cli/src/statistics.rs`.
+`mocassin-cli/src/statistics.rs`. 19D adds `mmc/extension.rs` (MMC host view and
+acceptance-scale/completion controls), the extension hook order in `mmc/run.rs`, prefixed MMC sink/source and
+`MmcCompletionRule`, and the CLI `src/mmcfe/{config,schedule,resume,db,extension}.rs` modules (config/schedule,
+MessagePack resume payload, and shard-local SQLite ownership); the CLI `run.rs` branches MMC jobs and the
+statistics writer adds the MMC progress/error/final-path views.
 
 - `context/` is the concept; the submodules name the data they own, not a type kind. `energy` here is the
   *runtime tables and vectors*, not the spec-15 delta engine; spec-15 adds `energy/` as its own concept module.

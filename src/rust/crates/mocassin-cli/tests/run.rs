@@ -570,22 +570,10 @@ fn a_symlinked_state_file_is_rejected_with_a_summary() {
 }
 
 #[test]
-fn mmc_job_run_exits_10_but_dry_run_and_validate_only_are_allowed() {
+fn mmc_job_dry_run_and_validate_only_are_write_free() {
     let temp = TempDir::new("mmc");
     let package = support::packages_dir().join("step-13-centered/step-13-centered.msl");
     let shard = shard_dir(&temp);
-    let run_output = run(&[
-        "--db",
-        package.to_str().expect("utf8"),
-        "--job",
-        "1",
-        "--io",
-        shard.to_str().expect("utf8"),
-        "--log-level",
-        "error",
-    ]);
-    assert_eq!(exit_code(&run_output), 10);
-    assert!(text(&run_output, false).contains("KMC only"));
 
     let dry = run(&[
         "--db",
@@ -597,6 +585,7 @@ fn mmc_job_run_exits_10_but_dry_run_and_validate_only_are_allowed() {
         "error",
     ]);
     assert_eq!(exit_code(&dry), 0, "{}", text(&dry, false));
+    assert!(!shard.exists());
     let validate = run(&[
         "--db",
         package.to_str().expect("utf8"),
@@ -607,6 +596,7 @@ fn mmc_job_run_exits_10_but_dry_run_and_validate_only_are_allowed() {
         "error",
     ]);
     assert_eq!(exit_code(&validate), 0, "{}", text(&validate, false));
+    assert!(!shard.exists());
 }
 
 #[test]

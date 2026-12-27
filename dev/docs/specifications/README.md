@@ -62,7 +62,7 @@ criteria live in each page.
 ## Implementation boundary
 
 Implemented through spec 15, spec 16 slices 1–3, spec 17 slices 17A, 17B, and 17C, spec 18 slices 18A, 18B, and
-18C, spec 19A, 19B, and 19C, GUI
+18C, spec 19A, 19B, 19C, and 19D, GUI
 specs 23A, 23B, 24A, and 24B slices 1–6, spec 25 slices 25A1, 25A2, 25A3, 25B1, 25B2, and 25C, and spec 26
 slice 26A. Spec 16 slices 1–3
 are the KMC cycle engine, pre-run, main run loop, aborts, live statistics, and the direct solver-side KMC resume
@@ -87,7 +87,10 @@ Spec 19C is implemented: the unified v1 extension ABI/header/types and six hooks
 trait/host/session/runner, native loader/path policy/panic containment, KMC hook integration with exit 17 and
 error-state saving, CLI path/`builtin:<name>` selector and name-keyed config map with `--no-extensions` pure run,
 built-in registry seam (empty in 19C; 19D adds `mmcfe`), sample/reference cdylib fixtures, and header parity tests.
-Spec 19D MMCFE/CLI MMC resume, the spec 20/22 readers, and spec 29 fuzzing remain unimplemented. Spec 24B slices
+Spec 19D is implemented: the single-job MMC run/resume path (prefixed `load_mmc`, MMC state writer,
+`MmcCompletionRule`, MMC host/hooks, entry/initialize ordering, statistics dump/events/signals/batch/HPC
+integration) and the built-in `mmcfe` extension (`builtin:mmcfe`) with the `<p>-mmcfe.db` log database. The spec
+20/22 readers and spec 29 fuzzing remain unimplemented. Spec 24B slices
 1–6 are the state-change and state-change-group editors, the transition-chain builder with the derived automatic
 inverse and the read-only per-position matrix control, the KMC-transition editor with the ordered reference path,
 resolved stability coding, 2D projection, and synchronous path gate, the MMC-transition editor with the same-site
@@ -117,8 +120,8 @@ frequency editors, completeness/quality panel, rebase dialog with per-item neare
 fragment exchange, document-size preflight/save cap, and the additive Core final-candidate batch delete. Job
 templates and build UI (26B/26C) remain unimplemented. The 24B read-only matrix shares the
 `MatrixViewModel`/`MatrixControl` with the workspace site-energy section. Spec 18 is complete through 18C; spec 19A,
-19B, and 19C are implemented; spec 19D, the results/analysis specifications 20–22, 26B–26C, and 27–31 are
-specified but not implemented.
+19B, 19C, and 19D are implemented; the results/analysis specifications 20–22, 26B–26C, and 27–31 are specified but
+not implemented.
 
 The superseded combined steps 23 and 24 were split into the dependency-ordered A/B pairs shown above; no separate
 specification page exists for the combined step.
