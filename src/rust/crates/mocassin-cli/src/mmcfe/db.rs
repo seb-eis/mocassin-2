@@ -1823,6 +1823,11 @@ mod tests {
                 ),
                 false,
             ),
+            (
+                "wrong_nullability",
+                base.replace("completed_utc   TEXT,", "completed_utc   TEXT NOT NULL,"),
+                false,
+            ),
             ("journal_wal", base.to_owned(), true),
         ];
         for (name, ddl, wal) in variants.drain(..) {
