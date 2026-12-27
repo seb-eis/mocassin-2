@@ -176,8 +176,8 @@
       "id": "events-v1",
       "path": "tests/contracts/events-v1.jsonl",
       "kind": "events",
-      "status": "planned",
-      "step": "19"
+      "status": "current",
+      "step": "18"
     },
     {
       "id": "project-structure",

@@ -13,12 +13,14 @@ Metropolis acceptance, state application, equilibrium break detection, energy sa
 statistics layout, determinism, and the MMC-specific state shape. Out of scope: KMC normalization and time
 (spec-16), tracking histograms (spec-18), and CLI (spec-19).
 
-**Implementation status — 17A/17B/17C.** The 17A cycle and the 17B run/instrumentation slice are implemented in
+**Implementation status — 17A/17B/17C/18C.** The 17A cycle and the 17B run/instrumentation slice are implemented in
 `mocassin-solver::mmc`: `MmcEngine::new`, `run_cycle`, the engine-owned MMC selection pool, the active-MMC rule
 index, the two-site `path[1].P` path, the shared `EnergyEngine::exchange_energies` evaluation, Metropolis
 acceptance, `EnergyEngine::apply_exchange`, the per-particle/global counters, and the 17B `run` block loop,
 `MmcStatistics`, `BreakCheck`, energy samples, progress, the `MmcStateSnapshot`/`MmcStateSink` seam, and the
-statistics dump formatter. Spec 18A/18B provide the neutral MMC `.mcs` writer/reader and file sink; 17C adds the
+statistics dump formatter; since 18C that formatter delegates to `mocassin-solver::statistics` and emits all
+KMC-only derived lines as `n/a` while retaining the numeric completion ETA and final summary line. Spec 18A/18B
+provide the neutral MMC `.mcs` writer/reader and file sink; 17C adds the
 solver-side MMC resume (`MmcResumeState`/`MmcResumePhase`, `MmcOptions::resume`, `ResumeAdapter::adapt_mmc`,
 `FileStateSource::load_mmc`, context/engine restore, completed/equilibrium/continuation outcomes, and the
 deterministic-from-restored-state guarantee). The spec-19 CLI/HPC MMC run/resume path remains 19D. Sections 5–7
@@ -222,7 +224,10 @@ landed; the run/statistics behaviour is not.
   zero for MMC but keep the same layout for the result reader.
 - Lattice energy, mean energy, acceptance rate, and energy samples.
 - No conductivity, mobility, or diffusion output because there is no time or field.
-- Print the same `<STATISTICS_DUMP>` structure as KMC where fields apply, using `n/a` for KMC-only values.
+- Print the shared `<STATISTICS_DUMP>` structure as KMC where fields apply, using `n/a` for KMC-only values,
+  keeping the existing numeric completion ETA, and ending with `<END_STATISTICS_DUMP>` plus
+  `Final => Summary` (`SIMULATED_TIME_S=n/a`, null state paths). The formatter lives in
+  `mocassin-solver::statistics`; 17B `format_statistics_dump` keeps its signature as a delegate.
 
 ### 8. Determinism
 

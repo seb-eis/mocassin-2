@@ -16,18 +16,19 @@ use mocassin_solver::context::{
     ContextOptions, InitOutcome, ParticleCounters, SimulationContext, ValidationOutcome,
 };
 use mocassin_solver::kmc::{
-    KmcEngine, KmcOptions, KmcPhase, KmcProgress, KmcSummary, ProgressSink, StatePhase, StateSink,
-    StateSnapshot,
+    KmcEngine, KmcOptions, KmcPhase, KmcProgress, KmcStatisticsSnapshot, KmcSummary, ProgressSink,
+    StatePhase, StateSink, StateSnapshot,
 };
 use mocassin_solver::state::{FileStateSink, FileStateSource};
 use mocassin_types::{ExitCode, ReaderLimits, SimulationKind, SolverJobFlags};
 
-use crate::cli::Cli;
+use crate::cli::{Cli, LogFormat};
+use crate::events::EventWriter;
 use crate::logging::{self, SharedWriter};
 use crate::shard::{self, Redirect, Shard};
 use crate::signal::SignalGuard;
 use crate::solver_json::{self, CountersSummary, SolverSummary, StatePaths};
-use crate::statistics::StatisticsWriter;
+use crate::statistics::{DumpCadence, StatisticsWriter};
 
 /// Rejects the options that 19A intentionally does not execute.
 #[must_use]
@@ -192,7 +193,14 @@ pub fn execute(cli: &Cli) -> ExitCode {
     if let Some(sink) = process_stderr {
         log_sinks.push(sink);
     }
-    logging::init_with(SharedWriter::new(log_sinks), cli.log_level, cli.log_format);
+    let log_writer = SharedWriter::new(log_sinks);
+    let events = if cli.log_format == LogFormat::Json {
+        EventWriter::new(log_writer.clone(), job_id)
+    } else {
+        EventWriter::disabled(job_id)
+    };
+    logging::init_with(log_writer, cli.log_level, cli.log_format);
+    events.started();
     let mut stat_sinks: Vec<Box<dyn Write + Send>> = vec![Box::new(job_stdout_sink)];
     if let Some(sink) = process_stdout {
         stat_sinks.push(sink);
@@ -251,6 +259,7 @@ pub fn execute(cli: &Cli) -> ExitCode {
                             error.to_string(),
                             &state_snapshot(&state),
                             started,
+                            Some(&events),
                         );
                     }
                 }
@@ -267,6 +276,7 @@ pub fn execute(cli: &Cli) -> ExitCode {
                     error.to_string(),
                     &state_snapshot(&state),
                     started,
+                    Some(&events),
                 );
             }
         }
@@ -293,6 +303,7 @@ pub fn execute(cli: &Cli) -> ExitCode {
                 error.to_string(),
                 &state_snapshot(&state),
                 started,
+                Some(&events),
             );
         }
     };
@@ -320,6 +331,7 @@ pub fn execute(cli: &Cli) -> ExitCode {
                 simulated_time_s,
                 0.0,
                 &state_snapshot(&state),
+                Some(&events),
             )
         }
         InitOutcome::Ready(mut context) => {
@@ -341,6 +353,7 @@ pub fn execute(cli: &Cli) -> ExitCode {
                         error.to_string(),
                         &state_snapshot(&state),
                         started,
+                        Some(&events),
                     );
                 }
             };
@@ -353,7 +366,7 @@ pub fn execute(cli: &Cli) -> ExitCode {
             let result;
             let counters;
             {
-                let mut progress = CliProgress::new(&mut stats, dump, Arc::clone(&state));
+                let mut progress = CliProgress::new(&mut stats, dump, Arc::clone(&state), &events);
                 result = engine.run(
                     signals.cancel(),
                     &mut progress,
@@ -367,6 +380,8 @@ pub fn execute(cli: &Cli) -> ExitCode {
                 Ok(summary) => {
                     stats.write_final(
                         &summary,
+                        engine.context(),
+                        engine.statistics(),
                         &final_state,
                         i32::from(summary.exit_code().code()),
                     );
@@ -380,9 +395,17 @@ pub fn execute(cli: &Cli) -> ExitCode {
                         summary.simulated_time_s,
                         summary.wall_time_s,
                         &final_state,
+                        Some(&events),
                     )
                 }
                 Err(error) => {
+                    stats.write_final_error(
+                        &error,
+                        engine.context(),
+                        engine.statistics(),
+                        &final_state,
+                        started.elapsed().as_secs_f64(),
+                    );
                     tracing::error!(%error, "KMC run failed");
                     finish_failure(
                         &shard,
@@ -393,6 +416,7 @@ pub fn execute(cli: &Cli) -> ExitCode {
                         error.to_string(),
                         &final_state,
                         started,
+                        Some(&events),
                     )
                 }
             }
@@ -601,7 +625,8 @@ struct CliProgress<'a> {
     stats: &'a mut StatisticsWriter,
     dump: Arc<AtomicBool>,
     state: Arc<Mutex<StatePaths>>,
-    last_percent: Option<u64>,
+    cadence: DumpCadence,
+    events: &'a EventWriter,
 }
 
 impl<'a> CliProgress<'a> {
@@ -609,32 +634,20 @@ impl<'a> CliProgress<'a> {
         stats: &'a mut StatisticsWriter,
         dump: Arc<AtomicBool>,
         state: Arc<Mutex<StatePaths>>,
+        events: &'a EventWriter,
     ) -> Self {
         Self {
             stats,
             dump,
             state,
-            last_percent: None,
+            cadence: DumpCadence::default(),
+            events,
         }
     }
 }
 
 impl ProgressSink for CliProgress<'_> {
     fn on_progress(&mut self, progress: &KmcProgress) {
-        let percent = progress
-            .mcs
-            .saturating_mul(100)
-            .checked_div(progress.goal)
-            .unwrap_or(0);
-        if self.dump.swap(false, Ordering::SeqCst)
-            || self
-                .last_percent
-                .is_none_or(|last| percent >= last.saturating_add(1))
-        {
-            self.last_percent = Some(percent);
-            let state = self.state.lock().expect("state paths").clone();
-            self.stats.write_progress(progress, &state);
-        }
         tracing::debug!(
             stage = match progress.phase {
                 KmcPhase::Prerun => "prerun",
@@ -650,6 +663,27 @@ impl ProgressSink for CliProgress<'_> {
             raw_max = progress.raw_max,
             "KMC progress"
         );
+    }
+
+    fn on_statistics(&mut self, snapshot: KmcStatisticsSnapshot<'_>) {
+        let dump_requested = self.dump.swap(false, Ordering::SeqCst);
+        if !self.cadence.should_emit(
+            snapshot.progress.phase,
+            snapshot.progress.mcs,
+            snapshot.progress.goal,
+            dump_requested,
+        ) {
+            return;
+        }
+        let state = self.state.lock().expect("state paths").clone();
+        self.stats.write_progress(&snapshot, &state);
+        let rate = if snapshot.progress.mcs_rate.is_finite() {
+            snapshot.progress.mcs_rate
+        } else {
+            0.0
+        };
+        self.events
+            .progress(snapshot.progress.mcs, snapshot.progress.goal, rate);
     }
 
     fn on_finish(&mut self, summary: &KmcSummary) {
@@ -698,6 +732,7 @@ fn finish_success(
     simulated_time_s: f64,
     wall_time_s: f64,
     state: &StatePaths,
+    events: Option<&EventWriter>,
 ) -> ExitCode {
     let summary = SolverSummary::new(
         job_id,
@@ -710,6 +745,9 @@ fn finish_success(
         counters,
         None,
     );
+    if let Some(events) = events {
+        events.finished(i32::from(code.code()), reason, wall_time_s);
+    }
     write_summary(shard, &summary, code)
 }
 
@@ -723,23 +761,28 @@ fn finish_failure(
     error: String,
     state: &StatePaths,
     started: Instant,
+    events: Option<&EventWriter>,
 ) -> ExitCode {
     let reason = if code == ExitCode::Cancelled {
         "cancelled"
     } else {
         reason
     };
+    let wall_time_s = started.elapsed().as_secs_f64();
     let summary = SolverSummary::new(
         job_id,
         i32::from(code.code()),
         reason,
-        started.elapsed().as_secs_f64(),
+        wall_time_s,
         0.0,
         state.clone(),
         seed_hash,
         None,
         Some(error),
     );
+    if let Some(events) = events {
+        events.finished(i32::from(code.code()), reason, wall_time_s);
+    }
     write_summary(shard, &summary, code)
 }
 
@@ -760,6 +803,7 @@ fn finish_io_setup_failure(
         message,
         &StatePaths::default(),
         started,
+        None,
     )
 }
 
@@ -833,6 +877,7 @@ mod tests {
             "cancelled".to_owned(),
             &StatePaths::default(),
             Instant::now(),
+            None,
         );
         assert_eq!(code, ExitCode::Cancelled);
         let text = fs::read_to_string(directory.join("0001-solver.json")).expect("summary");

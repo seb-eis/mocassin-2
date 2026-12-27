@@ -61,8 +61,8 @@ criteria live in each page.
 
 ## Implementation boundary
 
-Implemented through spec 15, spec 16 slices 1–3, spec 17 slices 17A, 17B, and 17C, spec 18 slices 18A and 18B,
-spec 19A, GUI
+Implemented through spec 15, spec 16 slices 1–3, spec 17 slices 17A, 17B, and 17C, spec 18 slices 18A, 18B, and
+18C, spec 19A, GUI
 specs 23A, 23B, 24A, and 24B slices 1–6, and spec 25 slices 25A1, 25A2, 25A3, 25B1, 25B2, and 25C. Spec 16 slices 1–3
 are the KMC cycle engine, pre-run, main run loop, aborts, live statistics, and the direct solver-side KMC resume
 contract. Spec 17 slice 17A is the MMC cycle engine: selection, two-site path/rule/energy, Metropolis acceptance,
@@ -76,9 +76,10 @@ MessagePack reader/writer and validation, atomic file writer, and the solver-sid
 check, and the histogram keying/empty-statistics rules. Spec 19A is implemented: the single-job `mocassin-sim`
 KMC run path, 1000-job sharded output with job-prefixed files, prefix-capable state sink/source, `--no-state`,
 `--seed`, `--validate-only`, `--dry-run`, signals, sharded logs, atomic `solver.json`, and exit codes
-0/10/11/12/13/14/15/16/18. Spec 18C (derived transport statistics and statistics output) remains unimplemented,
-as do spec 19B batch/HPC, 19C extensions, 19D MMCFE/CLI MMC resume, the spec 20/22 readers, and
-spec 29 fuzzing. Spec 24B slices
+0/10/11/12/13/14/15/16/18. Spec 18 slice 18C adds the solver-side derived transport statistics, shared
+KMC/MMC statistics dump, per-phase ~1 % progress cadence, final summary line, and `sim.*` JSON Lines events on
+`--log-format json`. Spec 19B batch/HPC, 19C extensions, 19D MMCFE/CLI MMC resume, the spec 20/22 readers, and
+spec 29 fuzzing remain unimplemented. Spec 24B slices
 1–6 are the state-change and state-change-group editors, the transition-chain builder with the derived automatic
 inverse and the read-only per-position matrix control, the KMC-transition editor with the ordered reference path,
 resolved stability coding, 2D projection, and synchronous path gate, the MMC-transition editor with the same-site
@@ -102,7 +103,8 @@ blocked deletion, inspector, read-only/undo/redo, the app-local dependency hashe
 kind-filtered transition assignment with conditional search and loaded-invalid repair, the shared-service preview
 with job-count/runtime/memory projections and the create-job-template shortcut, `SIM039` Problems navigation, and
 ceria acceptance; spec 25 is complete. The 24B read-only matrix shares the `MatrixViewModel`/`MatrixControl` with
-the 25A3 editable mode. Spec 18 slice 18C, specs 19–22, and 26–31 are specified but not implemented.
+the 25A3 editable mode. Spec 18 is complete through 18C; spec 19B–19D, the results/analysis specifications 20–22,
+and 26–31 are specified but not implemented.
 
 The superseded combined steps 23 and 24 were split into the dependency-ordered A/B pairs shown above; no separate
 specification page exists for the combined step.

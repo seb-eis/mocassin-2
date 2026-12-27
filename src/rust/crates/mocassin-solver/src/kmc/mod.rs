@@ -32,7 +32,7 @@ pub use error::KmcError;
 pub use outcome::{
     CycleOutcome, KmcAbort, KmcGoals, KmcOutcome, KmcPhase, KmcSummary, SelectedJump,
 };
-pub use progress::{KmcProgress, ProgressSink};
+pub use progress::{KmcProgress, KmcStatisticsSnapshot, ProgressSink};
 pub use resume::{KmcResumeState, LiveTrackerValues};
 pub use sink::{StatePhase, StateSink, StateSinkError, StateSnapshot};
 pub use statistics::{JumpHistogram, JumpStatistics, StatisticsCollector};

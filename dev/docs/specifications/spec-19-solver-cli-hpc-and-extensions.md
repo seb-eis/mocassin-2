@@ -46,11 +46,14 @@ mocassin-sim batch --db <project.msl> --jobs <range|file>
 
 - `--job` runs exactly one job and is the HPC-friendly form. A run needs exactly one of `--io` (the exact
   shard folder) or `--io-root` (the jobs root); they conflict.
-- **Implementation status — 19A.** The single-job KMC run path is implemented: the option surface, sharded
+- **Implementation status — 19A/18C.** The single-job KMC run path is implemented: the option surface, sharded
   1000-job job output, prefixed state sink/source, KMC engine wiring, `--no-state`, `--seed`, `--validate-only`,
-  `--dry-run`, signals, logs, `solver.json`, and exit codes 0/10/11/12/13/14/15/16/18. The 17C MMC resume library
-  is implemented in `mocassin-solver`; the CLI MMC run/resume wiring remains 19D. Batch/HPC (19B), extension
-  execution (19C), MMCFE/MMC CLI run and resume (19D), and 18C derived statistics remain unimplemented.
+  `--dry-run`, signals, logs, `solver.json`, and exit codes 0/10/11/12/13/14/15/16/18. Spec 18C adds the derived
+  transport statistics and shared stats dump to this path: the per-phase ~1 % progress cadence (reset at
+  Prerun↔Main), per-particle blocks, the final summary line, error/already-completed dump rules, and existing
+  `events-v1` `sim.started`/`sim.progress`/`sim.finished` JSON Lines on stderr when `--log-format json` is
+  active. The 17C MMC resume library is implemented in `mocassin-solver`; the CLI MMC run/resume wiring remains
+  19D. Batch/HPC (19B), extension execution (19C), and MMCFE/MMC CLI run and resume (19D) remain unimplemented.
 - **Step 16 boundary.** The KMC engine is a library in `mocassin-solver`; 19A owns the production `mocassin-sim`
   run path, the shard mapping, and the wiring of the engine's `StateSink`, `StateSource`, `ProgressSink`, `Clock`,
   and `--jump-log-max-ev`.
@@ -260,6 +263,12 @@ Rules:
 - Fields include job id, model signature, kind, cycle, and stage.
 - Levels: `error` fatal; `warn` suspicious model/data or fallback; `info` start/finish, normalization, aborts;
   `debug` per-block counters; `trace` per-cycle trace only with an explicit flag.
+- Under `--log-format json`, the solver also emits existing `events-v1` `sim.started`, `sim.progress`, and
+  `sim.finished` objects on the structured stderr/log sinks using only the documented fields. Consumers select
+  event lines by `schemaVersion`/`event` and ignore tracing JSON lines; `--log-format human` emits no event
+  objects. `solver.json` is unchanged and `--json`/batch events remain 19B.
+- The human `<STATISTICS_DUMP>` goes to stdout/`<p>-stdout.log`, carries the 18C derived transport and
+  per-particle blocks plus the final summary line, and is separate from the structured stderr stream.
 - `solver.json` is always written on completion or failure once the shard exists, unless the shard is
   unwritable.
 - Errors carry a stable code and context (job id, section, index).

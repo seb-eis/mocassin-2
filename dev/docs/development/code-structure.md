@@ -193,7 +193,7 @@ crates/mocassin-solver/
   src/mmc/engine.rs              # MmcEngine::new/run_cycle, goals, counters, plan
   src/mmc/run.rs                 # block loop, aborts, progress, samples, writes
   src/mmc/break_check.rs         # BreakCheck/BreakStatus/BreakWarnings
-  src/mmc/statistics.rs          # MmcStatistics/MmcEnergySample/dump formatter
+  src/mmc/statistics.rs          # MmcStatistics/MmcEnergySample; delegates the shared dump formatter
   src/mmc/progress.rs            # MmcProgress/MmcProgressSink
   src/mmc/resume.rs              # 17C MmcResumeState/MmcResumePhase and shared validation helpers
   src/mmc/sink.rs                # MmcStateSnapshot/MmcStateSink/MmcStateSinkError
@@ -206,6 +206,12 @@ crates/mocassin-solver/
   src/state/file_sink.rs         # FileStateSink/MmcFileStateSink paths and error mapping
   src/state/source.rs            # FileStateSource selection/load_kmc/load_mmc, neutral decode, path/phase/error mapping
   src/state/resume.rs            # ResumeAdapter -> ResumeState/KmcResumeState/MmcResumeState, checks and mapping
+  src/statistics/mod.rs          # 18C public derived-statistics and shared dump module
+  src/statistics/derive.rs       # pure species/total transport formulas and Option/n-a guards
+  src/statistics/format.rs       # shared KMC/MMC <STATISTICS_DUMP> formatter and final line
+  tests/derived_statistics.rs
+  tests/statistics_dump.rs
+  tests/statistics_hook.rs
   tests/context_acceptance.rs
   tests/allocation.rs            # own test binary with the counting global allocator
   tests/resume_source.rs
@@ -220,7 +226,9 @@ The `mmc/` module is separate from `kmc/`: it reuses the shared context, `Energy
 `engine.rs`/`rules.rs`/`selection.rs`; 17B adds `run.rs`, `break_check.rs`, `statistics.rs`, `progress.rs`, and
 `sink.rs`; 17C adds `resume.rs` and the engine/statistics restore plus the MMC source/adapter path. 18A adds
 `state/` for the neutral-document adapters; 18B adds `state/source.rs`/`state/resume.rs` for the file source and
-KMC resume mapping; 17C extends those modules for MMC resume.
+KMC resume mapping; 17C extends those modules for MMC resume; 18C adds `statistics/` for derived calculations and
+the shared dump, with the CLI `mocassin-cli/src/events.rs` event adapter and phase-keyed cadence in
+`mocassin-cli/src/statistics.rs`.
 
 - `context/` is the concept; the submodules name the data they own, not a type kind. `energy` here is the
   *runtime tables and vectors*, not the spec-15 delta engine; spec-15 adds `energy/` as its own concept module.
