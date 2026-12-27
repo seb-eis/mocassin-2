@@ -1,0 +1,71 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:automation="using:Avalonia.Automation"
+             xmlns:vm="using:Mocassin.App.ViewModels.Editors.JobTemplates"
+             x:Class="Mocassin.App.Views.Editors.JobTemplates.JobTemplateExpansionPreviewView"
+             x:CompileBindings="False"
+             x:DataType="vm:JobTemplateExpansionPreviewViewModel">
+  <StackPanel Spacing="6">
+    <TextBlock Text="Job expansion preview" FontWeight="SemiBold" TextWrapping="Wrap" />
+    <TextBlock Text="{Binding ModelOnlySnapshotNote}" Classes="caption" TextWrapping="Wrap"
+               automation:AutomationProperties.Name="Model-only preview snapshot note" />
+    <WrapPanel Orientation="Horizontal" ItemSpacing="12" LineSpacing="2">
+      <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap" automation:AutomationProperties.Name="Job expansion preview status" />
+      <TextBlock Text="{Binding TotalJobsText, StringFormat='Total jobs: {0}'}" automation:AutomationProperties.Name="Total jobs" />
+      <TextBlock Text="{Binding JobIdRangeText, StringFormat='Job id range: {0}'}" automation:AutomationProperties.Name="Job id range" />
+      <TextBlock Text="{Binding EstimatedPackageBytesText, StringFormat='Estimated package data: {0}'}" automation:AutomationProperties.Name="Estimated package size" />
+    </WrapPanel>
+    <TextBlock Text="{Binding SeedFingerprint, StringFormat='Seed fingerprint: {0}'}" TextWrapping="Wrap"
+               ToolTip.Tip="{Binding SeedFingerprint}" automation:AutomationProperties.Name="Seed fingerprint" />
+    <TextBlock Text="{Binding EstimatedPackageSizeText}" Classes="caption" TextWrapping="Wrap"
+               automation:AutomationProperties.Name="Package size estimate advisory note" />
+    <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsCompiling}" automation:AutomationProperties.Name="Compile progress" />
+    <TextBlock Text="Collection and configuration counts" FontWeight="SemiBold" />
+    <ListBox ItemsSource="{Binding ConfigRows}" MaxHeight="220" Classes="scroll-gutter-right"
+             automation:AutomationProperties.Name="Preview configuration details"
+             automation:AutomationProperties.HelpText="Per-configuration job counts, ranges, lattice, charge, and dopings.">
+      <ListBox.ItemTemplate>
+        <DataTemplate>
+          <StackPanel Spacing="1">
+            <TextBlock Text="{Binding CollectionName}" FontWeight="SemiBold" />
+            <TextBlock Text="{Binding ConfigName}" />
+            <TextBlock Text="{Binding JobCount, StringFormat='Jobs: {0}'}" />
+            <TextBlock Text="{Binding JobIdRange, StringFormat='Job ids: {0}'}" />
+            <TextBlock Text="{Binding Lattice, StringFormat='Lattice: {0}'}" />
+            <TextBlock Text="{Binding Positions, StringFormat='Positions: {0}'}" />
+            <TextBlock Text="{Binding Charge, StringFormat='Charge: {0}'}" />
+            <TextBlock Text="{Binding Neutrality}" />
+            <TextBlock Text="{Binding Dopings}" Classes="caption" TextWrapping="Wrap" />
+          </StackPanel>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+    <ListBox ItemsSource="{Binding OptimizerRows}" MaxHeight="140" Classes="scroll-gutter-right"
+             automation:AutomationProperties.Name="Preview optimizer effects"
+             automation:AutomationProperties.HelpText="Removed start options per optimizer.">
+      <ListBox.ItemTemplate>
+        <DataTemplate>
+          <TextBlock Text="{Binding CollectionName}" />
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+    <TextBlock Text="Diagnostics" FontWeight="SemiBold" />
+    <ListBox ItemsSource="{Binding DiagnosticRows}" MaxHeight="180" Classes="scroll-gutter-right"
+             automation:AutomationProperties.Name="Preview diagnostics"
+             automation:AutomationProperties.HelpText="Validation, warning, and preview diagnostics with paths.">
+      <ListBox.ItemTemplate>
+        <DataTemplate>
+          <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+    <Button Content="Build this template"
+            Command="{Binding BuildTemplateCommand}"
+            IsEnabled="{Binding BuildThisTemplateEnabled}"
+            automation:AutomationProperties.Name="Build this template"
+            automation:AutomationProperties.HelpText="{Binding BuildThisTemplateExplanation}" />
+    <TextBlock Text="{Binding BuildThisTemplateExplanation}" Classes="caption" TextWrapping="Wrap"
+               IsVisible="{Binding BuildTemplateAvailable, Converter={x:Static BoolConverters.Not}}"
+               automation:AutomationProperties.Name="Build this template 26C explanation" />
+  </StackPanel>
+</UserControl>

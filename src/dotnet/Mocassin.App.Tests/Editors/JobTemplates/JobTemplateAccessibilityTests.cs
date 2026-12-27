@@ -1,0 +1,242 @@
+// SPDX-License-Identifier: MIT
+
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Input;
+using Avalonia.VisualTree;
+using Mocassin.App.Tests.TestSupport;
+using Mocassin.App.ViewModels.Documents;
+using Mocassin.App.ViewModels.Editors;
+using Mocassin.App.ViewModels.Editors.Navigation;
+using Mocassin.App.ViewModels.Icons;
+using Mocassin.App.ViewModels.Editors.JobTemplates;
+using Mocassin.App.Views.Editors;
+using Mocassin.App.Views.Editors.JobTemplates;
+
+namespace Mocassin.App.Tests.Editors.JobTemplates;
+
+[Trait("Tier", "PR-fast")]
+public sealed class JobTemplateAccessibilityTests
+{
+    [Fact]
+    public Task TreeIsOneTabStopWithAccessibleDepthAndExpandedStateAndNoGenericTooltips() =>
+        HeadlessSession.DispatchAsync(
+            async () =>
+            {
+                var entry = await JobTemplateTestSupport.LoadJobSampleAsync();
+                using var editor = JobTemplateTestSupport.Editor(entry);
+                editor.SelectNode(JobTemplateNodeRef.Template(entry.Project.JobTemplates[0].Id));
+                var document = new JobTemplateEditorDocumentViewModel(ModelEditorDomains.JobTemplatesEditor, editor);
+                var view = new JobTemplateEditorDocumentView { DataContext = document };
+                var window = new Window { Width = 1200, Height = 800, Content = view };
+                window.Show();
+                HeadlessSession.Pump(window);
+                try
+                {
+                    var tree = view.GetVisualDescendants().OfType<ListBox>()
+                        .Single(list => AutomationProperties.GetName(list) == "Job template tree");
+                    Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetHelpText(tree)));
+                    var items = tree.GetVisualDescendants().OfType<ListBoxItem>().ToArray();
+                    Assert.NotEmpty(items);
+                    Assert.All(items, item => Assert.False(item.IsTabStop));
+                    var row = items[0];
+                    var node = Assert.IsType<JobTemplateTreeNodeViewModel>(row.DataContext);
+                    Assert.Contains("Template", node.AccessibleName);
+                    Assert.Contains("depth 0", node.AccessibleName);
+                    Assert.Contains("expanded", node.AccessibleName);
+                    var collectionNode = editor.TreeNodes.First(candidate => candidate.KindLabel == "Collection");
+                    Assert.Contains("depth 1", collectionNode.AccessibleName);
+                    Assert.Contains("collapsed", collectionNode.AccessibleName);
+                    Assert.Null(ToolTip.GetTip(tree));
+                    var actionButtons = view.TreeActionRow.Children.OfType<Button>().ToArray();
+                    Assert.Equal(["Add", "Remove", "Duplicate", "Move up", "Move down"], actionButtons.Select(b => b.Content?.ToString()));
+                    Assert.All(actionButtons, button =>
+                    {
+                        Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetName(button)));
+                        Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetHelpText(button)));
+                        Assert.Null(ToolTip.GetTip(button));
+                    });
+                    var splitter = view.EditorSplitter;
+                    Assert.True(splitter.Focusable);
+                    Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetName(splitter)));
+                    Assert.Equal(4d, splitter.Width);
+                }
+                finally
+                {
+                    window.Close();
+                }
+            });
+
+
+    [Fact]
+    public async Task TreeAccessibleNamesCarryKindDepthParentAndExpandedState()
+    {
+        var entry = await JobTemplateTestSupport.LoadJobSampleAsync();
+        using var editor = JobTemplateTestSupport.Editor(entry);
+        var template = entry.Project.JobTemplates[0];
+        var collection = template.Collections!.Value[0];
+        var config = collection.Configs!.Value[0];
+        Assert.True(editor.SelectNode(JobTemplateNodeRef.Config(config.Id)));
+        var templateNode = editor.TreeNodes.Single(node => node.Reference == JobTemplateNodeRef.Template(template.Id));
+        var collectionNode = editor.TreeNodes.Single(node => node.Reference == JobTemplateNodeRef.Collection(collection.Id));
+        var configNode = editor.TreeNodes.Single(node => node.Reference == JobTemplateNodeRef.Config(config.Id));
+        Assert.Equal("Template", templateNode.KindLabel);
+        Assert.Contains("depth 0", templateNode.AccessibleName);
+        Assert.Contains("expanded", templateNode.AccessibleName);
+        Assert.Contains("Collection", collectionNode.AccessibleName);
+        Assert.Contains("depth 1 of", collectionNode.AccessibleName);
+        Assert.Contains(template.Name, collectionNode.AccessibleName);
+        Assert.Contains("expanded", collectionNode.AccessibleName);
+        Assert.Contains("Configuration", configNode.AccessibleName);
+        Assert.Contains("depth 2 of", configNode.AccessibleName);
+        Assert.Contains($"{template.Name} / {collection.Name}", configNode.AccessibleName);
+        Assert.Contains("Enter", configNode.HelpText, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(32d, configNode.Indent);
+    }
+
+    [Fact]
+    public Task EveryInteractiveControlHasNameHelpTextAndNoGenericTooltips() =>
+        HeadlessSession.DispatchAsync(
+            async () =>
+            {
+                var entry = await JobTemplateTestSupport.LoadJobSampleAsync();
+                using var editor = JobTemplateTestSupport.Editor(entry);
+                var template = entry.Project.JobTemplates[0];
+                var config = template.Collections!.Value[0].Configs!.Value[0];
+                editor.SelectNode(JobTemplateNodeRef.Config(config.Id));
+                var document = new JobTemplateEditorDocumentViewModel(ModelEditorDomains.JobTemplatesEditor, editor);
+                var view = new JobTemplateEditorDocumentView { DataContext = document };
+                var window = new Window { Width = 1280, Height = 900, Content = view };
+                window.Show();
+                HeadlessSession.Pump(window);
+                try
+                {
+                    var interactive = view.GetVisualDescendants()
+                        .OfType<Control>()
+                        .Where(static control => control is Button or TextBox or ComboBox or ListBox or CheckBox or GridSplitter)
+                        .Where(static control => !control.Name?.StartsWith("PART_", StringComparison.Ordinal) == true)
+                        .ToArray();
+                    Assert.NotEmpty(interactive);
+                    foreach (var control in interactive)
+                    {
+                        Assert.False(
+                            string.IsNullOrWhiteSpace(AutomationProperties.GetName(control)),
+                            $"{control.GetType().Name} '{control.Name}' (parent {control.GetVisualParent()?.GetType().Name}) is missing an accessible name.");
+                        Assert.False(
+                            string.IsNullOrWhiteSpace(AutomationProperties.GetHelpText(control)),
+                            $"{control.GetType().Name} ({AutomationProperties.GetName(control)}) is missing HelpText.");
+                        Assert.Null(ToolTip.GetTip(control));
+                    }
+                }
+                finally
+                {
+                    window.Close();
+                }
+            });
+
+    [Fact]
+    public Task NestedDopingAndOptimizerScopesKeepDocumentKeysFromLeaking() =>
+        HeadlessSession.DispatchAsync(
+            async () =>
+            {
+                var entry = await JobTemplateTestSupport.LoadJobSampleAsync();
+                using var editor = JobTemplateTestSupport.Editor(entry);
+                var template = entry.Project.JobTemplates[0];
+                var config = template.Collections!.Value[0].Configs!.Value[0];
+                editor.SelectNode(JobTemplateNodeRef.Config(config.Id));
+                var document = new JobTemplateEditorDocumentViewModel(ModelEditorDomains.JobTemplatesEditor, editor);
+                var view = new JobTemplateEditorDocumentView { DataContext = document };
+                var window = new Window { Width = 1280, Height = 900, Content = view };
+                window.Show();
+                HeadlessSession.Pump(window);
+                try
+                {
+                    var fraction = view.GetVisualDescendants().OfType<TextBox>()
+                        .Single(box => AutomationProperties.GetName(box) == "Doping fraction");
+                    Assert.True(NestedEditorScope.IsWithin(fraction));
+                    fraction.Focus();
+                    HeadlessSession.Pump(window);
+                    var nodesBefore = editor.TreeNodes.Count;
+                    var detailBefore = editor.Detail;
+                    window.KeyPress(Key.Delete, RawInputModifiers.None, PhysicalKey.Delete, null);
+                    window.KeyPress(Key.N, RawInputModifiers.Control, PhysicalKey.N, null);
+                    HeadlessSession.Pump(window);
+                    Assert.Equal(nodesBefore, editor.TreeNodes.Count);
+                    Assert.Same(detailBefore, editor.Detail);
+                    Assert.False(editor.HasPendingRemove);
+
+                    var collection = template.Collections!.Value[0];
+                    editor.SelectNode(JobTemplateNodeRef.Collection(collection.Id));
+                    HeadlessSession.Pump(window);
+                    var optimizerList = view.GetVisualDescendants().OfType<ListBox>()
+                        .Single(list => AutomationProperties.GetName(list) == "Selection optimizers");
+                    Assert.True(NestedEditorScope.IsWithin(optimizerList));
+                }
+                finally
+                {
+                    window.Close();
+                }
+            });
+
+    [Fact]
+    public async Task DocumentTabExplorerNodeAndIconMappingRealizeTheNewGlyph()
+    {
+        var entry = await JobTemplateTestSupport.LoadJobSampleAsync();
+        using var editor = JobTemplateTestSupport.Editor(entry);
+        var document = new JobTemplateEditorDocumentViewModel(ModelEditorDomains.JobTemplatesEditor, editor);
+        Assert.Equal(Mocassin.App.ViewModels.Documents.DocumentKinds.ModelJobTemplates, document.Key.Kind);
+        var icon = Assert.IsType<AppIcon>(document.Icon);
+        Assert.Equal(IconKeys.JobTemplates, icon.Key);
+        Assert.Equal("Job templates", document.Title);
+        Assert.Equal("jobTemplates", ModelEditorDomains.JobTemplatesEditor.IconKey);
+        var provider = new ModelEditorExplorerNodeProvider(
+            ModelEditorDomains.AllJobTemplates,
+            "jobTemplates",
+            "Job templates",
+            IconKeys.JobTemplates,
+            "Job templates.");
+        var root = Assert.Single(provider.CreateNodes(new Mocassin.App.ViewModels.Projects.ProjectWorkspaceEntry(entry.Project, entry.Path)));
+        Assert.Equal(IconKeys.JobTemplates, root.IconKey);
+        Assert.Equal("Job templates", root.Label);
+        var child = Assert.Single(root.Children!);
+        Assert.Equal("jobTemplates", child.IconKey);
+    }
+
+    [Fact]
+    public Task TreeKeyboardExpandCollapseAndEnterFocusWork() =>
+        HeadlessSession.DispatchAsync(
+            async () =>
+            {
+                var entry = await JobTemplateTestSupport.LoadJobSampleAsync();
+                using var editor = JobTemplateTestSupport.Editor(entry);
+                var template = entry.Project.JobTemplates[0];
+                editor.SelectNode(JobTemplateNodeRef.Template(template.Id));
+                var document = new JobTemplateEditorDocumentViewModel(ModelEditorDomains.JobTemplatesEditor, editor);
+                var view = new JobTemplateEditorDocumentView { DataContext = document };
+                var window = new Window { Width = 1200, Height = 800, Content = view };
+                window.Show();
+                HeadlessSession.Pump(window);
+                try
+                {
+                    var tree = view.GetVisualDescendants().OfType<ListBox>()
+                        .Single(list => AutomationProperties.GetName(list) == "Job template tree");
+                    tree.Focus();
+                    HeadlessSession.Pump(window);
+                    var collection = editor.TreeNodes.First(node => node.KindLabel == "Collection");
+                    editor.SelectedTreeRow = collection;
+                    window.KeyPress(Key.Right, RawInputModifiers.None, PhysicalKey.ArrowRight, null);
+                    HeadlessSession.Pump(window);
+                    Assert.Contains(editor.TreeNodes, node => node.KindLabel == "Configuration");
+                    window.KeyPress(Key.Left, RawInputModifiers.None, PhysicalKey.ArrowLeft, null);
+                    HeadlessSession.Pump(window);
+                    Assert.DoesNotContain(editor.TreeNodes, node => node.KindLabel == "Configuration");
+                    window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+                    Assert.Equal("name", editor.FocusTarget);
+                }
+                finally
+                {
+                    window.Close();
+                }
+            });
+}

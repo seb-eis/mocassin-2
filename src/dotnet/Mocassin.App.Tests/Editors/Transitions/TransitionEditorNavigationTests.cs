@@ -36,6 +36,9 @@ public sealed class TransitionEditorNavigationTests
         var simulations = ModelEditorDomains.AllSimulations
             .Select(static descriptor => descriptor.Domain)
             .ToArray();
+        var jobTemplates = ModelEditorDomains.AllJobTemplates
+            .Select(static descriptor => descriptor.Domain)
+            .ToArray();
 
         Assert.Equal(5, model.Length);
         Assert.Equal(
@@ -45,6 +48,7 @@ public sealed class TransitionEditorNavigationTests
         Assert.Equal(["buildingBlock", "occupationExchange", "doping"], lattice);
         Assert.Equal(["parameterization"], parameterizations);
         Assert.Equal(["simulation"], simulations);
+        Assert.Equal(["jobTemplate"], jobTemplates);
         Assert.Empty(model.Intersect(transitions, StringComparer.Ordinal));
         Assert.Empty(model.Intersect(energy, StringComparer.Ordinal));
         Assert.Empty(model.Intersect(lattice, StringComparer.Ordinal));
@@ -60,9 +64,15 @@ public sealed class TransitionEditorNavigationTests
         Assert.Empty(energy.Intersect(simulations, StringComparer.Ordinal));
         Assert.Empty(lattice.Intersect(simulations, StringComparer.Ordinal));
         Assert.Empty(parameterizations.Intersect(simulations, StringComparer.Ordinal));
+        Assert.Empty(jobTemplates.Intersect(model, StringComparer.Ordinal));
+        Assert.Empty(jobTemplates.Intersect(transitions, StringComparer.Ordinal));
+        Assert.Empty(jobTemplates.Intersect(energy, StringComparer.Ordinal));
+        Assert.Empty(jobTemplates.Intersect(lattice, StringComparer.Ordinal));
+        Assert.Empty(jobTemplates.Intersect(parameterizations, StringComparer.Ordinal));
+        Assert.Empty(jobTemplates.Intersect(simulations, StringComparer.Ordinal));
         Assert.Equal(
             model.Length + transitions.Length + energy.Length + lattice.Length + parameterizations.Length
-                + simulations.Length,
+                + simulations.Length + jobTemplates.Length,
             ModelEditorDomains.All.Count);
         Assert.Equal(
             ModelEditorDomains.All.Count,

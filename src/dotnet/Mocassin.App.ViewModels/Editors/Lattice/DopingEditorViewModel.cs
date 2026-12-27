@@ -240,7 +240,10 @@ internal sealed partial class DopingEditorViewModel : ModelEditorViewModel<Dopin
         var primaryDelta = DopingText.Delta(Project, doping.PrimaryExchangeId);
         var dependentDelta = DopingText.Delta(Project, doping.DependentExchangeId);
         var usage = Usages.GetDependents(ModelObjectRef.Doping(doping.Id))
-            .Count(static entry => entry.Kind == ModelUsageKind.JobTemplate);
+            .Where(static entry => entry.Kind == ModelUsageKind.JobTemplate)
+            .Select(static entry => entry.Reference.ObjectId)
+            .Distinct()
+            .Count();
         return
         [
             $"Priority: {doping.Priority}",

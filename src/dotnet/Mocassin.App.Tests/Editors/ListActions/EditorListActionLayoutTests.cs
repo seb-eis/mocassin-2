@@ -5,15 +5,20 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.VisualTree;
 using Mocassin.App.Composition;
+using Mocassin.App.Tests.Editors.JobTemplates;
 using Mocassin.App.Tests.Editors.Parameterization;
 using Mocassin.App.Tests.TestSupport;
+using Mocassin.App.ViewModels.Documents;
+using Mocassin.App.ViewModels.Editors;
 using Mocassin.App.ViewModels.Editors.Energy;
+using Mocassin.App.ViewModels.Editors.JobTemplates;
 using Mocassin.App.ViewModels.Editors.Energy.Clusters;
 using Mocassin.App.ViewModels.Editors.Transitions.Chains;
 using Mocassin.App.ViewModels.Editors.Transitions.Kmc;
 using Mocassin.App.ViewModels.Projects;
 using Mocassin.App.ViewModels.Shell;
 using Mocassin.App.Views.Editors.Energy;
+using Mocassin.App.Views.Editors.JobTemplates;
 using Mocassin.App.Views.Editors.Energy.Clusters;
 using Mocassin.App.Views.Editors.Transitions.Chains;
 using Mocassin.App.Views.Editors.Transitions.Kmc;
@@ -211,6 +216,36 @@ public sealed class EditorListActionLayoutTests
                         view).Y;
                     var rowTop = Translate(view.ActionRow, new Point(0, 0), view).Y;
                     Assert.InRange(rowTop - tableBottom, 2d, 8d);
+                }
+                finally
+                {
+                    window.Close();
+                }
+            });
+
+
+    [Fact]
+    public Task JobTemplateTreeActionRowSitsDirectlyUnderTheTreeListWithTheSharedGap() =>
+        HeadlessSession.DispatchAsync(
+            async () =>
+            {
+                var entry = await JobTemplateTestSupport.LoadJobSampleAsync();
+                using var editor = JobTemplateTestSupport.Editor(entry);
+                editor.SelectNode(JobTemplateNodeRef.Template(entry.Project.JobTemplates[0].Id));
+                var document = new JobTemplateEditorDocumentViewModel(ModelEditorDomains.JobTemplatesEditor, editor);
+                var view = new JobTemplateEditorDocumentView { DataContext = document };
+                var window = new Window { Width = 1100, Height = 800, Content = view };
+                window.Show();
+                HeadlessSession.Pump(window);
+                try
+                {
+                    var list = view.GetVisualDescendants().OfType<ListBox>()
+                        .Single(control => AutomationProperties.GetName(control) == "Job template tree");
+                    var buttons = view.TreeActionRow.Children.OfType<Button>().ToArray();
+                    Assert.Equal(
+                        ["Add", "Remove", "Duplicate", "Move up", "Move down"],
+                        buttons.Select(static button => button.Content?.ToString()));
+                    AssertDirectlyUnder(list, buttons, view);
                 }
                 finally
                 {

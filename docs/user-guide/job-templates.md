@@ -196,3 +196,80 @@ mocassin build samples/jobs/ceria-temperature-sweep.mocprj --preview --json
 
 The raw JSON shape, canonical ordering, and the extension bounds are documented in the
 [project format reference](../reference/project-format.md#job-templates).
+
+
+## Job-template editor (GUI)
+
+Open **Model → Job templates** to manage the project's `model.jobTemplates` templates. The left virtualized tree
+shows templates → collections → configurations; row accessibility names carry the kind, parent path, depth, and
+expanded/collapsed state. Collections start collapsed; **Add** creates a new template when nothing is selected, a
+collection when a template is selected, and a configuration when a collection or configuration is selected.
+**New template** always opens an uncommitted form (name, explicit KMC/MMC simulation, initial `10×10×10` lattice)
+that creates one complete valid template in one undo entry; **New collection** commits the collection and its
+initial configuration together. **Remove** blocks the last collection (`JOB001`) and last configuration
+(`JOB003`) and blocks a template referenced by a build template while naming it. **Duplicate** deep-copies with
+new identifiers and unique names; **Move up/Move down** reorder collections/configuration (templates sort by id).
+
+Collection detail edits name, simulation, job count per configuration, optional RNG seed, base settings,
+selection optimizers, and summary. Configuration detail edits name, lattice A/B/C (total positions and the shared
+**Estimated energy-table memory (advisory)** from `ModelStatistics`), overrides, dopings (priority-ordered,
+requested vs applied counts, charge/neutrality), and the shared lattice/doping preview. Base settings and
+overrides are staged forms with Apply/Revert: blank means inherit and an inherited-value hint shows the effective
+source; explicit numeric `0` and an explicit `Flags.None` override are preserved. Extensions are read-only and
+preserved (with a clear-repair for `JOB018`); an empty instruction means inherit and cannot override a non-null
+inherited instruction in v1. Changing a collection simulation kind lists configurations with incompatible
+overrides; open a configuration or use the explicit staged **Clear incompatible config overrides** action so
+Apply commits the kind change and the cleared fields together. **Duplicate seed** copies the effective inherited
+seed text into the collection as an explicit seed; it never generates a random seed. Selection optimizers use a
+stable-site picker and site-filtered particle picker and show removed start options/dual-DOF from the preview; an
+MMC collection explains that MMC ignores selection optimizers, disables Add, and keeps loaded rows visible and
+removable.
+
+The **Job expansion preview** uses the shared Packages expansion/preview path. **Compile model** validates and
+compiles a model-only snapshot (unrelated parameterization/job/build template errors do not block this preview;
+the project-wide Problems channel still shows them; the preview is disabled in recovery mode). Project-domain
+template-cap `JOB020` at `project/{id}/jobTemplates` and `jobTemplate/Guid.Empty` project-level entries stay in
+shared Problems and do not enter the selected-template preview gate; expansion diagnostics from project/simulation
+paths such as an invalid master seed or `JOB015` are retained with their original paths. The preview reports totals, per-collection/configuration
+counts, overall and per-configuration job-id ranges, the seed fingerprint (SHA-256 over the ordered derived job
+seeds), optimizer effects, requested/applied doping counts, charge/neutrality, warnings (`JOB010`–`JOB016` etc.),
+and an advisory package-size estimate of variable job/lattice data (not a build contract; measured exactly after a
+build). Structural/compiled diagnostics are displayed inline/node and in the preview; structural diagnostics also
+appear in the shared Problems channel. A model edit clears the compiled handle and marks the preview stale; saving
+does not; template edits recompute without recompiling. **Build this template** is visible but disabled with the
+spec-26C explanation; build templates, the build panel, deploy/HPC helpers, and build history are not yet
+implemented.
+
+### Loaded-invalid recovery
+
+When a loaded project has invalid job templates, the editor enters an explicit recovery mode and disables
+compile/preview with "Apply recovery to preview.". Tree and form changes stage into an overlay (no undo entry until
+commit); you can repair existing nodes, add a missing collection or configuration, duplicate or move
+collections/configurations, and remove invalid nodes/templates. **Apply recovery** commits every staged template
+repair and removal in one final-candidate edit through `RecoverJobTemplates`/`RemoveJobTemplates`; it succeeds only
+when no project error remains, otherwise Core diagnostics are shown by code and owning domain and nothing changes.
+**Stage removal of all invalid unreferenced templates** stages batch removal of invalid templates not referenced by
+a build template (naming any excluded referenced template); delete of a build-template-referenced invalid template
+remains blocked, but it can be repaired across its nodes. Adding or duplicating a whole new template is disabled in
+recovery mode.
+
+Duplicate job-template identifiers (`PROJ003`) and null job-template array entries are not job-template repair
+targets: no identifier is rewritten. Recovery mode is view-only for these project-level identity errors (staging
+and Apply recovery are disabled, with the blocker named), and they must be repaired in the project JSON.
+
+Errors outside the job-template domains (model, parameterization, build template, simulation, or project-level
+data) reject every job-template commit and are named in the recovery error by code and owning domain. Because Core
+validates the whole project, while any structural error remains no edit commits in any editor, including the
+owning editor; 26B provides no cross-domain recovery, so a combined job-template and unrelated-error state must be
+resolved in the project JSON or by waiting for a later cross-domain recovery path. The editor never bypasses
+validation. Undoing the recovery commit restores the previously loaded invalid project and re-enters recovery
+mode. A foreign project change, undo/redo, or document replacement/reload while staging discards the overlay and
+shows a message; the editor rebuilds from the new project and re-enters recovery if job-template errors remain.
+
+### Create from simulation
+
+The simulation editor's **Create job template from this simulation** creates one minimal `Default` collection and
+configuration inheriting the simulation (lattice `10×10×10`, no overrides/dopings), selects it in the simulation
+preview, and navigates to the **Job templates** editor through the shared document navigation event (no
+`INavigationService` injection into the simulation editor). The created template is editable/removable after
+reopening; the earlier post-save limitation is removed.

@@ -1,0 +1,45 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:automation="using:Avalonia.Automation"
+             xmlns:vm="using:Mocassin.App.ViewModels.Editors.JobTemplates"
+             x:Class="Mocassin.App.Views.Editors.JobTemplates.JobTemplateNewCollectionView"
+             x:CompileBindings="False"
+             x:DataType="vm:JobTemplateNewCollectionViewModel">
+  <ScrollViewer Classes="scroll-gutter-right" Background="Transparent">
+    <StackPanel Spacing="8">
+      <TextBlock Text="New job collection" Classes="heading" TextWrapping="Wrap" />
+      <Grid ColumnDefinitions="170,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="8">
+        <TextBlock Text="Name" VerticalAlignment="Center" />
+        <TextBox Grid.Column="1" x:Name="name" Text="{Binding EditNameText, Mode=TwoWay}"
+                 automation:AutomationProperties.Name="New job collection name"
+                 automation:AutomationProperties.HelpText="Unique collection name within the template." />
+        <TextBlock Grid.Row="1" Text="Simulation" VerticalAlignment="Center" />
+        <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding SimulationOptions}" SelectedItem="{Binding SelectedSimulation, Mode=TwoWay}"
+                  automation:AutomationProperties.Name="New job collection simulation"
+                  automation:AutomationProperties.HelpText="Choose an existing KMC or MMC simulation." />
+        <TextBlock Grid.Row="2" Text="Initial config name" VerticalAlignment="Center" />
+        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding ConfigName, Mode=TwoWay}"
+                 automation:AutomationProperties.Name="Initial configuration name"
+                 automation:AutomationProperties.HelpText="Name of the initial configuration." />
+        <TextBlock Grid.Row="3" Text="Initial lattice A / B / C" VerticalAlignment="Center" />
+        <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Spacing="4">
+          <TextBox Width="70" Text="{Binding LatticeA, Mode=TwoWay}" automation:AutomationProperties.Name="New collection lattice A"
+                   automation:AutomationProperties.HelpText="Supercell count along a, 1..256." />
+          <TextBox Width="70" Text="{Binding LatticeB, Mode=TwoWay}" automation:AutomationProperties.Name="New collection lattice B"
+                   automation:AutomationProperties.HelpText="Supercell count along b, 1..256." />
+          <TextBox Width="70" Text="{Binding LatticeC, Mode=TwoWay}" automation:AutomationProperties.Name="New collection lattice C"
+                   automation:AutomationProperties.HelpText="Supercell count along c, 1..256." />
+        </StackPanel>
+        <TextBlock Grid.Row="4" Grid.Column="1" Text="Creates the collection and its initial configuration together." Classes="caption" TextWrapping="Wrap" />
+      </Grid>
+      <StackPanel Orientation="Horizontal" Spacing="6">
+        <Button Content="Apply" Command="{Binding ApplyActionCommand}"
+                automation:AutomationProperties.Name="Create job collection"
+                automation:AutomationProperties.HelpText="Create the complete collection with its initial configuration." />
+        <Button Content="Revert" Command="{Binding RevertActionCommand}"
+                automation:AutomationProperties.Name="Reset new job collection form"
+                automation:AutomationProperties.HelpText="Discard the uncommitted new collection form." />
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

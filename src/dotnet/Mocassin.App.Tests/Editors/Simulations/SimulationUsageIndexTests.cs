@@ -36,12 +36,16 @@ public sealed class SimulationUsageIndexTests
         var simulation = entry.Project.Model.Simulations.Single();
         var index = ModelUsageIndex.Create(entry.Project);
 
-        var usage = Assert.Single(
-            index.GetDependents(ModelObjectRef.Simulation(simulation.Id)),
-            candidate => candidate.Kind == ModelUsageKind.JobTemplate);
-        Assert.True(usage.IsBlocking);
-        Assert.False(usage.IsNavigable);
-        Assert.Equal("Ceria temperature and doping sweep", usage.DisplayName);
+        var usages = index.GetDependents(ModelObjectRef.Simulation(simulation.Id))
+            .Where(candidate => candidate.Kind == ModelUsageKind.JobTemplate)
+            .ToArray();
+        Assert.Equal(2, usages.Length);
+        Assert.All(usages, usage =>
+        {
+            Assert.True(usage.IsBlocking);
+            Assert.True(usage.IsNavigable);
+            Assert.Equal("Ceria temperature and doping sweep", usage.DisplayName);
+        });
     }
 
     [Fact]
@@ -55,7 +59,7 @@ public sealed class SimulationUsageIndexTests
             editor.CreateInspector());
         Assert.Contains(inspector.Details, line => line.Contains("Assigned transitions: 1", StringComparison.Ordinal));
         Assert.Contains(inspector.Details, line => line.Contains("Job templates: 1", StringComparison.Ordinal));
-        Assert.Contains(inspector.Details, line => line.Contains("1 usage(s)", StringComparison.Ordinal));
+        Assert.Contains(inspector.Details, line => line.Contains("2 usage(s)", StringComparison.Ordinal));
     }
 
     private static Mocassin.Core.Ids.SimulationId SimulationIdOf(ModelUsageEntry entry) =>

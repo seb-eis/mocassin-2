@@ -18,7 +18,7 @@ statistical rather than bit-exact parity.
 > logs, and `solver.json`) and 19B (the `mocassin-sim batch` supervisor and thin `tools/hpc/` SLURM/PBS/MPI
 > wrappers), spec 19C (extension ABI v1/loader/host seam, KMC hooks, CLI selector/config contract, exit 17/
 > error-state behavior, and sample/reference fixtures), GUI specifications 23A, 23B, 24A, and 24B, spec 25 slices
-> 25A1, 25A2, 25A3, 25B1, 25B2, and 25C, and spec 26 slice 26A are implemented, including the energy filter/cluster
+> 25A1, 25A2, 25A3, 25B1, 25B2, and 25C, and spec 26 slices 26A and 26B are implemented, including the energy filter/cluster
 > corrections, the complete 25A energy editor, the default-building-block/occupation-exchange lattice editors, the
 > dopings editor with its shared-service preview, the simulation editor with transition assignment and the
 > shared-service preview, and the parameterization workspace with template lifecycle, hosted site-energy/pair/
@@ -47,7 +47,8 @@ statistical rather than bit-exact parity.
 | Lattice editors (25B1/25B2) | Implemented: default building block (read-only), occupation exchanges (raw-id pickers, charge delta, usage, `LAT001`–`LAT005`/`LAT011`, undo/redo, read-only), dopings (priority/reorder, sequence, job-template usage, blocked delete), and the doping preview (shared compiler/generator, model-hash staleness, `JobCountPreview`, ceria acceptance); 25B complete |
 | Simulation editor (25C) | Implemented: `model.simulations` master-detail, uncommitted KMC/MMC add form, immutable kind, common/KMC/MMC settings with expressions and canonicalization, execution flags, instruction, usage edges, blocked job-template deletion, transition assignment with conditional search/repair, shared-service preview with job counts/runtime/memory and create-job-template shortcut, `SIM039` navigation, undo/redo/read-only; 25C complete |
 | Parameterization workspace (26A) | Implemented: `parameterization.workspace` master-detail document, explicit compile/signature status, template lifecycle and recovery, hosted site-energy matrix, stable/unstable pair, group, and kinetic-rule frequency editors, completeness/quality panel, rebase dialog, JSON `.mocprj` fragment exchange, document-size preflight/save cap, and additive Core batch removal; 26A complete |
-| Job templates and build UI (26B/26C) | Not started |
+| Job template editor (26B) | Implemented: `model.jobTemplates` virtualized tree and detail forms, settings/inheritance/overrides, lattice/doping/optimizer/seed authoring, shared config and job-expansion previews, Problems/navigation/usage, atomic recovery and batch removal, create-from-simulation navigation, and the disabled 26C Build this template seam |
+| Build/deploy UI (26C) | Not started |
 | 3D viewer (27), run monitoring (28) | Not started |
 | Parity and performance (29), documentation (30), packaging and release (31) | Not started |
 

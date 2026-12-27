@@ -185,8 +185,9 @@ exchanges** for the editable exchange pool.
   does not. The job-count section reports the selected template/simulation's default, effective, and
   whole-template totals without generating a lattice.
 
-A doping referenced by a job template cannot be deleted from the 25B2 GUI; job-template editing arrives in a later
-slice.
+A doping referenced by a job template is still blocked from deletion in the 25B2 GUI, but the usage entry is now
+navigable: choose **Go** to open the referencing configuration in the **Job templates** editor (spec 26B) and
+remove or change the doping row there.
 
 ## Editing operations
 

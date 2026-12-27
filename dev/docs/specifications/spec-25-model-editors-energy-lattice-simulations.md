@@ -271,8 +271,9 @@ additive `ProjectEditor.AddJobTemplate` operation with the refreshed ApiCompat b
 above 10 matching transitions, explicit loaded-invalid repair and duplicate-toggle semantics, select all/none, and
 the simulation preview over the shared compile/job-count/statistics services (`ISimulationPreviewSource`,
 `LatticePreviewHost`, `ModelStatisticsService`), including staleness/cancellation, the advisory MCSP-load runtime
-hint, the shared energy-table memory estimate, and the create-job-template shortcut with the documented spec-26
-post-save limitation. The cross-editor dependency banner refreshes transition rows and marks the preview stale.
+hint, the shared energy-table memory estimate, and the create-job-template shortcut. Spec-26 slice 26B now wires
+the shortcut to request navigation to the new job-template document through the shared `RequestNavigation`/
+`NavigationRequested` shell seam and removes the earlier post-save editing/removal limitation. The cross-editor dependency banner refreshes transition rows and marks the preview stale.
 Evidence: `SimulationFormTests`, `SimulationEditorGuardTests`, `SimulationTransitionAssignmentTests`,
 `SimulationPreviewTests`, `SimulationEditorTests`, `SimulationUndoTests`, `SimulationReadOnlyTests`,
 `SimulationEditorRefreshTests`, `SimulationDependencyHasherTests`, `SimulationUsageIndexTests`,

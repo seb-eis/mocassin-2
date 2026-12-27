@@ -241,4 +241,69 @@ implemented. Add's compile/create, Duplicate, Import JSON, Rebase confirm, bulk/
 defaults run off the UI thread with busy/cancel state (Fill unset defaults covers both token-aware materialization and exact preflight); the empty/no-selection workspace exposes a reachable
 **Compile model** action, the quality panel renders code/severity/message/path, the report includes signature status,
 compiled signature, kinetic histogram, and diff summary, and the production factory wires **Open Problems** to the
-shared Problems channel. Job templates (26B), build/deploy UI (26C), and later slices remain unimplemented.
+shared Problems channel. Job templates are implemented in 26B; build/deploy UI (26C) and later slices remain unimplemented.
+
+## Implementation status (26B)
+
+26B is implemented as the `model.jobTemplates` master-detail/tree document over the existing job-template model
+and shared Packages expansion/preview services. The virtualized flat tree-list shows templates → collections →
+configurations with depth/parent/expanded accessible state, the contextual Add/Remove/Duplicate/Move up/Move down
+row plus New template, and the template/collection/configuration detail forms with staged Apply/Revert. Collection
+and configuration forms cover simulation selection (KMC/MMC), base settings and overrides with inherited hints,
+explicit-zero/`Flags.None` preservation, read-only extensions with clear repair, job count, optional seed with the
+copy/pin Duplicate seed action, selection optimizers with removed-start effects, lattice A/B/C positions and
+advisory energy-table memory, priority-ordered dopings with requested/applied/charge preview, and summary. An
+explicit compile session provides the job-expansion preview (total/per-config counts, job-id range, seed
+fingerprint, optimizer/dual-DOF effects, warnings, advisory package-size estimate) and the config lattice/doping
+preview over the shared `JobTemplateWorkspaceService`, with owner-tagged per-config diagnostic remapping,
+model-only compile snapshot isolation, debouncing/cancellation, and staleness. Loaded invalid job templates use an
+explicit atomic recovery session (staged multi-node/multi-template repairs and batch removals committed through
+`ProjectEditor.RecoverJobTemplates`/`RemoveJobTemplates` final-candidate validation); build-template-referenced
+invalid templates are repairable but delete-blocked, and unrelated structural errors remain blocked and named.
+The 25C create-job-template shortcut now navigates to the new template through the shared
+`RequestNavigation`/`NavigationRequested` seam and removes the previous post-save limitation. **Build this
+template** is visible but disabled with the 26C explanation behind `IBuildTemplateShortcut`; build-template
+editing, build panel, deploy/HPC helpers, build history, and the build-action 99,999 guard remain 26C. No project
+schema, new diagnostic code, CLI output contract, package, solver, or dependency change was introduced; the
+`BuildPreview` additive `FirstJobId`/`LastJobId`/`SeedFingerprint` properties are not emitted by the CLI report.
+
+The 26B contract fixes these implementation details:
+
+- **Preview gate and diagnostic ownership:** the isolated structural preview gate filters by `jobTemplate`/
+  `jobCollection`/`jobConfig` path domain and selected-template owner. It keeps `PROJ020` empty template name and
+  owner-owned `JOB` diagnostics but excludes project-domain template-cap `JOB020` (`project/{id}/jobTemplates`) and
+  `jobTemplate/Guid.Empty` null-element/duplicate project diagnostics; those remain in the shared Problems channel
+  and do not pass the preview gate. Expansion diagnostics without a selected-template owner (`PROJ020` invalid
+  master seed at `project/{id}/masterSeed` and any `JOB015` at `simulation/{id}/settings`) are retained with their
+  original paths rather than dropped. Compiled diagnostics stay in the editor preview/inline; structural
+  diagnostics stay in shared Problems.
+- **Recovery argument contract:** `RemoveJobTemplates` throws `ArgumentException` for a default/empty or duplicate
+  array and returns `Unknown`/`PROJ010` for any missing ID without mutation. `RecoverJobTemplates` treats
+  default/empty updates and removals as empty, requires at least one update or removal (throwing `ArgumentException`
+  when both are empty, or when updated templates contain null/duplicate IDs or removals contain duplicate IDs),
+  rejects overlapping update/removal IDs without mutation, and applies only when the final candidate has no error
+  diagnostics in one undo entry.
+- **Recovery identity blockers:** duplicate job-template identifiers (`PROJ003`) and null job-template array
+  elements are not job-template repair targets and no identifier is rewritten. The editor enters recovery mode
+  view-only for these diagnostics (staging, Add/Remove/Duplicate/Move, form Apply, and Apply recovery are disabled
+  with the blocker named), and repair happens in the project JSON.
+- **Recovery overlay vs external change:** a foreign edit, undo/redo, document replacement/reload, or validation
+  change while a recovery overlay is staged discards the overlay and shows a message; the editor rebuilds from the
+  new project and re-enters recovery if structural job-template errors remain. In recovery mode compile/preview are
+  disabled with "Apply recovery to preview."; adding a missing collection or configuration and collection/config
+  duplicate/move are supported as staged repairs. New whole-template add/duplicate remains disabled.
+- **Unrelated-error honesty:** Core validates the whole project, so while any structural error remains no edit
+  commits in any editor (job-template or owning domain). The banner names the blocker domain/code and states this
+  combined-state limitation; 26B adds no cross-domain recovery and does not imply the owning editor can commit a
+  repair while job-template errors remain.
+- **Config position/statistics seam:** `LatticePreviewCompilation.PositionCount` exposes the compiled P1 position
+  count; `IJobTemplatePreviewSource.ResolvePositionCount` and `TryCreateStatistics` (`ModelStatisticsService`) feed
+  the config form so the view model computes no energy-table memory formula. The label is **Estimated energy-table
+  memory (advisory)**.
+- **Seed fingerprint:** the fingerprint is SHA-256 over the count and the ordered derived 32-byte job seeds in
+  ascending job-id order; it changes with seed text, collection order/index, duplicate/config index sequence, and
+  count, while a configuration reorder that preserves the same derived seed sequence by job id leaves the
+  fingerprint unchanged (counts/ranges still show the reorder).
+- **MMC optimizers:** a collection bound to an MMC simulation shows "MMC ignores selection optimizers; loaded rows
+  remain visible and removable." and disables optimizer Add; loaded rows remain removable. The editor uses
+  `NestedEditorScope` around the optimizer and doping lists.

@@ -230,9 +230,9 @@ improvement or replacement; a feature marked `N` is optional or not required.
 | Energy editor | Y | |
 | Lattice/doping editor | Y | |
 | Simulation editor | Y | |
-| Parameterization editor | Y | 26A implements the template workspace, hosted energy editors, completeness/quality, rebase, and JSON fragment exchange; 26B job templates and 26C build UI remain deferred |
-| Job template editor | Y | |
-| Build/deploy UI | Y | |
+| Parameterization editor | Y | 26A implements the template workspace, hosted energy editors, completeness/quality, rebase, and JSON fragment exchange; 26C build UI remains deferred |
+| Job template editor | Y | 26B implements the `model.jobTemplates` tree/detail editor, settings inheritance/overrides, lattice/doping/optimizer/seed authoring, shared config and job-expansion previews, validation/Problems/usage/navigation, atomic recovery/batch removal, and create-from-simulation navigation; build/deploy UI remains 26C |
+| Build/deploy UI | Y | 26B exposes the visible-disabled Build this template 26C seam; build templates, build panel, deploy/HPC helpers, and build history remain deferred |
 | 3D viewer | Y | |
 | 3D picking/selection | N | Original had none |
 | 3D style persistence | Y | |

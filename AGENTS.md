@@ -69,14 +69,16 @@ or `.mcs` files.
   master-detail document with explicit compile/signature status, template lifecycle and recovery, hosted
   site-energy matrix, stable/unstable pair, group, and kinetic-rule frequency editors, completeness/quality panel,
   rebase dialog, JSON `.mocprj` fragment exchange, document-size preflight/save cap, and additive Core
-  final-candidate batch removal. Spec 19C extensions are implemented; 19D MMCFE/CLI MMC resume is the next solver
-  implementation work. Spec 25 is complete (25A, 25B, and 25C). Spec 26 slice 26A is implemented; 26B job
-  templates and 26C build UI remain unimplemented. Spec 17C, 18B, 18C, 19A, 19B, and 19C are implemented. Spec 24B
+  final-candidate batch removal. Spec 26B adds the `model.jobTemplates` tree/detail editor, settings inheritance and
+  overrides, lattice/doping/optimizer/seed authoring, shared config and job-expansion previews, atomic recovery and
+  batch removal, usage/navigation/Problems, and the 25C create-job-template navigation; the Build this template
+  action is visible-disabled pending 26C. Spec 19C extensions are implemented; 19D MMCFE/CLI MMC resume is the next
+  solver implementation work. Spec 25 is complete (25A, 25B, and 25C). Spec 26A and 26B are implemented; 26C build
+  UI remains unimplemented. Spec 17C, 18B, 18C, 19A, 19B, and 19C are implemented. Spec 24B
   slices 1–6 are complete. The 25A energy surfaces also include the filter/cluster corrections: same-site filters
   are valid, `ENM002` is retired, duplicate/ring checks use raw geometry while periodic images stay distinct,
   cluster offsets are direct fractional entries with inferred sites, and Add clears the stale table selection. 19D
-  MMCFE/CLI MMC resume, the results API, job templates/build UI (spec 26B/26C), 3D viewer, and packaging are not
-  implemented.
+  MMCFE/CLI MMC resume, the results API, build UI (spec 26C), 3D viewer, and packaging are not implemented.
 
 **Operating model:** one to three people and one accountable human owner. The owner may also build; the reviewer
 must still be a fresh context, and a solo review records its limits. The engineering sequence and acceptance
