@@ -1,0 +1,298 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Mocassin.App.ViewModels.Documents"
+             xmlns:automation="using:Avalonia.Automation"
+             xmlns:local="using:Mocassin.App.Views.Documents"
+             x:Class="Mocassin.App.Views.Documents.JobTemplateEditorDocumentView"
+             x:CompileBindings="False"
+             x:DataType="vm:JobTemplateEditorDocumentViewModel"
+             KeyDown="OnKeyDown">
+  <Grid RowDefinitions="Auto,*" RowSpacing="0"
+        Margin="{DynamicResource Mocassin.EditorVerticalInset}"
+        Background="{DynamicResource Mocassin.WorkspaceBackground}">
+    <StackPanel Spacing="{DynamicResource Mocassin.EditorCardGap}" Margin="0,0,0,4">
+      <Border x:Name="ToolbarCard"
+              Background="{DynamicResource Mocassin.CardBackground}"
+              BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+              BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+              CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+              Padding="{DynamicResource Mocassin.RegionHeaderPadding}">
+        <StackPanel Spacing="4">
+          <WrapPanel Orientation="Horizontal" ItemSpacing="6" LineSpacing="4">
+            <TextBlock Text="{Binding JobTemplates.DiagnosticSummary.SummaryText}"
+                       VerticalAlignment="Center"
+                       automation:AutomationProperties.Name="Job template validation summary"  TextWrapping="Wrap" />
+            <Button Content="Show usages"
+                    Command="{Binding JobTemplates.ShowUsagesCommand}"
+                    automation:AutomationProperties.Name="Show the selected job-template object's usages"
+                    automation:AutomationProperties.HelpText="Show dependents of the selected job-template object." />
+            <Button Content="Open Problems"
+                    Command="{Binding JobTemplates.DiagnosticSummary.OpenProblemsCommand}"
+                    IsVisible="{Binding JobTemplates.DiagnosticSummary.HasDiagnostics}"
+                    automation:AutomationProperties.Name="Open the Problems channel"
+                    automation:AutomationProperties.HelpText="Activate the Validation console tab." />
+            <Button Content="New template"
+                    Command="{Binding JobTemplates.NewTemplateCommand}"
+                    automation:AutomationProperties.Name="Create a new job template"
+                    automation:AutomationProperties.HelpText="Open an uncommitted form for a new job template." />
+            <Button Content="{Binding JobTemplates.ExpansionPreview.CompileLabel}"
+                    Command="{Binding JobTemplates.CompileCommand}"
+                    automation:AutomationProperties.Name="Compile the model to preview job expansion"
+                    automation:AutomationProperties.HelpText="Compile the model-only snapshot for previews." />
+            <Button Content="Cancel compile"
+                    Command="{Binding JobTemplates.CancelCompileCommand}"
+                    IsVisible="{Binding JobTemplates.IsCompiling}"
+                    automation:AutomationProperties.Name="Cancel the job-template model compilation"
+                    automation:AutomationProperties.HelpText="Cancel the running compilation." />
+            <Button Content="Refresh preview"
+                    Command="{Binding JobTemplates.RefreshPreviewCommand}"
+                    automation:AutomationProperties.Name="Refresh the job expansion preview"
+                    automation:AutomationProperties.HelpText="Re-run the shared job expansion preview." />
+          </WrapPanel>
+          <ProgressBar IsIndeterminate="True"
+                       IsVisible="{Binding JobTemplates.IsCompiling}"
+                       automation:AutomationProperties.Name="Job-template compile progress" />
+          <TextBlock Text="{Binding JobTemplates.CompileStatusText}"
+                     TextWrapping="Wrap"
+                     automation:AutomationProperties.Name="Job-template compile status" />
+          <TextBlock Text="{Binding JobTemplates.CompileDiagnosticsText}"
+                     IsVisible="{Binding JobTemplates.HasCompileDiagnostics}"
+                     Foreground="{DynamicResource Mocassin.ErrorForeground}"
+                     TextWrapping="Wrap"
+                     automation:AutomationProperties.Name="Job-template compile diagnostics" />
+          <TextBlock Text="{Binding JobTemplates.ModelChangedBannerText}"
+                     IsVisible="{Binding JobTemplates.ModelChangedBannerVisible}"
+                     Foreground="{DynamicResource Mocassin.WarningForeground}"
+                     TextWrapping="Wrap"
+                     automation:AutomationProperties.Name="Model changed preview banner" />
+          <StackPanel Orientation="Horizontal" Spacing="10" IsVisible="{Binding JobTemplates.IsCompactPreviewVisible}">
+            <TextBlock Text="{Binding JobTemplates.ExpansionPreview.TotalJobsText, StringFormat='Total jobs: {0}'}"
+                       automation:AutomationProperties.Name="Toolbar total jobs" />
+            <TextBlock Text="{Binding JobTemplates.ExpansionPreview.JobIdRangeText, StringFormat='Job range: {0}'}"
+                       automation:AutomationProperties.Name="Toolbar job range" />
+            <TextBlock Text="{Binding JobTemplates.ExpansionPreview.CompactSeedFingerprint, StringFormat='Seed: {0}'}"
+                       ToolTip.Tip="{Binding JobTemplates.SeedFingerprint}"
+                       automation:AutomationProperties.Name="Toolbar short seed fingerprint" />
+            <TextBlock Text="Pending apply" IsVisible="{Binding JobTemplates.Detail.HasUncommittedChanges}"
+                       Foreground="{DynamicResource Mocassin.WarningForeground}"
+                       automation:AutomationProperties.Name="Toolbar pending apply indicator" />
+          </StackPanel>
+          <TextBlock Text="{Binding JobTemplates.EditorMessage}"
+                     IsVisible="{Binding JobTemplates.HasEditorMessage}"
+                     Foreground="{DynamicResource Mocassin.WarningForeground}"
+                     TextWrapping="Wrap"
+                     automation:AutomationProperties.Name="Job-template editor message" />
+        </StackPanel>
+      </Border>
+
+      <Border Background="{DynamicResource Mocassin.WarningBackground}"
+              BorderBrush="{DynamicResource Mocassin.WarningBorderBrush}"
+              BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+              CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+              Padding="{DynamicResource Mocassin.RegionHeaderPadding}"
+              IsVisible="{Binding JobTemplates.IsReadOnly}">
+        <TextBlock Text="This project is open read-only; editor commands are disabled."
+                   TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Read-only project banner" />
+      </Border>
+
+      <Border x:Name="RecoveryBanner"
+              Background="{DynamicResource Mocassin.WarningBackground}"
+              BorderBrush="{DynamicResource Mocassin.WarningBorderBrush}"
+              BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+              CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+              Padding="{DynamicResource Mocassin.RegionHeaderPadding}"
+              IsVisible="{Binding JobTemplates.IsRecoveryMode}">
+        <StackPanel Spacing="4">
+          <TextBlock Text="{Binding JobTemplates.RecoveryBannerText}"
+                     TextWrapping="Wrap"
+                     automation:AutomationProperties.Name="Job-template recovery banner" />
+          <TextBlock Text="{Binding JobTemplates.RecoveryMessage}"
+                     IsVisible="{Binding JobTemplates.HasRecoveryMessage}"
+                     TextWrapping="Wrap"
+                     automation:AutomationProperties.Name="Job-template recovery message" />
+          <TextBlock Text="{Binding JobTemplates.RecoveryError}"
+                     IsVisible="{Binding JobTemplates.HasRecoveryError}"
+                     Foreground="{DynamicResource Mocassin.ErrorForeground}"
+                     TextWrapping="Wrap"
+                     automation:AutomationProperties.Name="Job-template recovery error" />
+          <WrapPanel Orientation="Horizontal" ItemSpacing="6" LineSpacing="4">
+            <Button Content="Apply recovery"
+                    Command="{Binding JobTemplates.ApplyRecoveryCommand}"
+                    automation:AutomationProperties.Name="Apply the staged job-template recovery"
+                    automation:AutomationProperties.HelpText="Commit all staged repairs and removals in one final-candidate edit." />
+            <Button Content="Discard recovery"
+                    Command="{Binding JobTemplates.DiscardRecoveryCommand}"
+                    automation:AutomationProperties.Name="Discard staged job-template recovery"
+                    automation:AutomationProperties.HelpText="Discard the staged recovery overlay." />
+            <Button Content="Stage removal of all invalid unreferenced templates"
+                    Command="{Binding JobTemplates.StageRemoveInvalidCommand}"
+                    automation:AutomationProperties.Name="Stage removal of all invalid unreferenced job templates"
+                    automation:AutomationProperties.HelpText="Stage removal of invalid templates not referenced by a build template." />
+          </WrapPanel>
+        </StackPanel>
+      </Border>
+
+      <Border Background="{DynamicResource Mocassin.CardBackground}"
+              BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+              BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+              CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+              Padding="{DynamicResource Mocassin.RegionHeaderPadding}"
+              IsVisible="{Binding JobTemplates.HasPendingRemove}">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <TextBlock Text="{Binding JobTemplates.PendingRemoveText}" VerticalAlignment="Center" TextWrapping="Wrap" />
+          <Button Content="Remove"
+                  Command="{Binding JobTemplates.ConfirmRemoveCommand}"
+                  automation:AutomationProperties.Name="Confirm removal"
+                  automation:AutomationProperties.HelpText="Confirm removing the selected node." />
+          <Button Content="Cancel"
+                  Command="{Binding JobTemplates.CancelRemoveCommand}"
+                  automation:AutomationProperties.Name="Cancel removal"
+                  automation:AutomationProperties.HelpText="Cancel removing the selected node." />
+        </StackPanel>
+      </Border>
+
+      <Border x:Name="UsageBannerCard"
+              IsVisible="{Binding JobTemplates.IsUsageBannerVisible}"
+              Background="{DynamicResource Mocassin.WarningBackground}"
+              BorderBrush="{DynamicResource Mocassin.WarningBorderBrush}"
+              BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+              CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+              Padding="{DynamicResource Mocassin.RegionHeaderPadding}">
+        <StackPanel Spacing="4">
+          <TextBlock Text="{Binding JobTemplates.BlockedDeleteMessage}" TextWrapping="Wrap" />
+          <ItemsControl ItemsSource="{Binding JobTemplates.SelectedUsages}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Grid ColumnDefinitions="*,Auto" Margin="0,1">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBlock Text="{Binding DisplayName}" />
+                    <TextBlock Text="{Binding Description}" Classes="caption" />
+                  </StackPanel>
+                  <Button Grid.Column="1"
+                          Content="Go"
+                          Command="{Binding DataContext.JobTemplates.OpenUsageCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                          CommandParameter="{Binding}"
+                          automation:AutomationProperties.Name="Navigate to dependent"
+                          automation:AutomationProperties.HelpText="Open the dependent object." />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+
+    <Grid Grid.Row="1" x:Name="BodyGrid">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="0.42*" MinWidth="280" />
+        <ColumnDefinition Width="4" />
+        <ColumnDefinition Width="0.58*" />
+      </Grid.ColumnDefinitions>
+      <Border Grid.Column="0"
+              x:Name="TreeCard"
+              Background="{DynamicResource Mocassin.CardBackground}"
+              BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+              BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+              CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+              Padding="{DynamicResource Mocassin.RegionPadding}">
+        <Grid RowDefinitions="Auto,*,Auto" RowSpacing="{DynamicResource Mocassin.EditorCardGap}">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <TextBlock Text="Job templates" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding JobTemplates.SelectNodeText}" Classes="caption" VerticalAlignment="Center" TextWrapping="Wrap" />
+          </StackPanel>
+          <ListBox Grid.Row="1"
+                   x:Name="JobTemplateTree"
+                   Focusable="True"
+                   IsTabStop="True"
+                   Classes="scroll-gutter-right"
+                   ItemsSource="{Binding JobTemplates.TreeNodes}"
+                   SelectedItem="{Binding JobTemplates.SelectedTreeRow, Mode=TwoWay}"
+                   SelectionMode="Single"
+                   Background="Transparent"
+                   BorderThickness="0"
+                   AutomationProperties.Name="Job template tree"
+                   AutomationProperties.HelpText="Use arrow keys to select, Left and Right to collapse or expand, and Enter to open the detail.">
+            <ListBox.Styles>
+              <Style Selector="ListBoxItem">
+                <Setter Property="IsTabStop" Value="False" />
+                <Setter Property="Padding" Value="{DynamicResource Mocassin.ItemPadding}" />
+                <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
+                <Setter Property="AutomationProperties.HelpText" Value="{Binding HelpText}" />
+              </Style>
+            </ListBox.Styles>
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <Grid ColumnDefinitions="Auto,Auto,Auto,*" ColumnSpacing="4">
+                  <Border Width="{Binding Indent}" />
+                  <Button Grid.Column="1"
+                          Content="{Binding IsExpanded, Converter={x:Static local:BoolToChevronConverter.Instance}}"
+                          IsVisible="{Binding HasChildren}"
+                          Click="OnToggleExpanded"
+                          IsTabStop="False"
+                          Focusable="False"
+                          Width="20"
+                          Height="20"
+                          Padding="0"
+                          AutomationProperties.Name="{Binding AccessibleName, StringFormat='Toggle expansion for {0}'}"
+                          AutomationProperties.HelpText="Toggle this node's expanded or collapsed state." />
+                  <TextBlock Grid.Column="2" Text="{Binding KindLabel}" Classes="caption" VerticalAlignment="Center"  TextWrapping="Wrap" />
+                  <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6">
+                    <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                               AutomationProperties.Name="{Binding AccessibleName}"
+                               AutomationProperties.HelpText="{Binding HelpText}"  TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding SecondaryText}" Classes="caption" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"  TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding StatusText}" Classes="caption" VerticalAlignment="Center"  TextWrapping="Wrap" />
+                  </StackPanel>
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <TextBlock Grid.Row="1"
+                     Text="{Binding JobTemplates.EmptyStateMessage}"
+                     IsVisible="{Binding JobTemplates.IsEmpty}"
+                     TextWrapping="Wrap"
+                     Classes="caption"
+                     VerticalAlignment="Center"
+                     Margin="8"
+                     automation:AutomationProperties.Name="Job template empty state message" />
+          <StackPanel Grid.Row="2" x:Name="TreeActionRow" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Left" />
+        </Grid>
+      </Border>
+      <GridSplitter Grid.Column="1"
+                    x:Name="EditorSplitter"
+                    Width="4"
+                    MinWidth="4"
+                    ResizeDirection="Columns"
+                    Background="Transparent"
+                    Focusable="True"
+                    AutomationProperties.Name="Resize job-template panes"
+                    AutomationProperties.HelpText="Use the arrow keys to resize the tree and detail panes." />
+      <Border Grid.Column="2"
+              x:Name="DetailCard"
+              Background="{DynamicResource Mocassin.CardBackground}"
+              BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+              BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+              CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+              Padding="{DynamicResource Mocassin.RegionPadding}">
+        <Grid RowDefinitions="Auto,*">
+          <TextBlock Text="{Binding JobTemplates.DetailMessage}"
+                     IsVisible="{Binding JobTemplates.DetailMessage, Converter={x:Static ObjectConverters.IsNotNull}}"
+                     FontSize="{DynamicResource Mocassin.SubtitleFontSize}"
+                     TextWrapping="Wrap"
+                     automation:AutomationProperties.Name="Editor selection explanation" />
+          <ContentControl Grid.Row="1" Content="{Binding JobTemplates.Detail}"
+                          HorizontalContentAlignment="Stretch"
+                          VerticalContentAlignment="Stretch" />
+          <TextBlock Grid.Row="1"
+                     Text="{Binding JobTemplates.NoSelectionText}"
+                     IsVisible="{Binding JobTemplates.IsNoSelectionVisible}"
+                     TextWrapping="Wrap"
+                     VerticalAlignment="Top"
+                     Classes="caption"
+                     automation:AutomationProperties.Name="Job template no selection summary" />
+        </Grid>
+      </Border>
+    </Grid>
+  </Grid>
+</UserControl>

@@ -36,11 +36,15 @@ public sealed class DopingUsageIndexTests
         var doping = entry.Project.Dopings.Single(candidate => candidate.PrimaryExchangeId == exchange.Id);
         var index = ModelUsageIndex.Create(entry.Project);
 
-        var usage = Assert.Single(
-            index.GetDependents(ModelObjectRef.Doping(doping.Id)),
-            candidate => candidate.Kind == ModelUsageKind.JobTemplate);
-        Assert.True(usage.IsBlocking);
-        Assert.False(usage.IsNavigable);
+        var usages = index.GetDependents(ModelObjectRef.Doping(doping.Id))
+            .Where(candidate => candidate.Kind == ModelUsageKind.JobTemplate)
+            .ToArray();
+        Assert.Equal(4, usages.Length);
+        Assert.All(usages, usage =>
+        {
+            Assert.True(usage.IsBlocking);
+            Assert.True(usage.IsNavigable);
+        });
     }
 
     [Fact]

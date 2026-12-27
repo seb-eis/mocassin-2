@@ -110,6 +110,21 @@ internal static class ModelEditorDomains
     public const string Simulation = "simulation";
 
     /// <summary>
+    /// The job-template domain. The domain string is also the diagnostic and usage domain.
+    /// </summary>
+    public const string JobTemplate = "jobTemplate";
+
+    /// <summary>
+    /// The job-collection diagnostic domain.
+    /// </summary>
+    public const string JobCollection = "jobCollection";
+
+    /// <summary>
+    /// The job-configuration diagnostic domain.
+    /// </summary>
+    public const string JobConfig = "jobConfig";
+
+    /// <summary>
     /// The project-level model diagnostic domain used by <c>SIM039</c> (<c>model/Guid.Empty/simulations</c>).
     /// It is not a descriptor domain.
     /// </summary>
@@ -432,6 +447,28 @@ internal static class ModelEditorDomains
     ];
 
     /// <summary>
+    /// Gets the job-template editor descriptor.
+    /// </summary>
+    public static ModelEditorDescriptor JobTemplatesEditor { get; } = new(
+        JobTemplate,
+        DocumentKinds.ModelJobTemplates,
+        "Job templates",
+        "No job templates yet — add a KMC or MMC job template that selects a simulation and a supercell.",
+        "job template")
+    {
+        IconKey = IconKeys.JobTemplates,
+        Description = "Define job collections, configurations, overrides, dopings, optimizers, seeds, and preview job expansion.",
+    };
+
+    /// <summary>
+    /// Gets the implemented job-template descriptors in explorer order.
+    /// </summary>
+    public static IReadOnlyList<ModelEditorDescriptor> AllJobTemplates { get; } =
+    [
+        JobTemplatesEditor,
+    ];
+
+    /// <summary>
     /// Gets every descriptor for lookups. Providers must claim <see cref="AllModel"/>,
     /// <see cref="AllTransitions"/>, <see cref="AllEnergy"/>, <see cref="AllLattice"/>,
     /// <see cref="AllParameterizations"/>, or <see cref="AllSimulations"/>, never this concatenation, so no domain
@@ -445,6 +482,7 @@ internal static class ModelEditorDomains
         .. AllLattice,
         .. AllParameterizations,
         .. AllSimulations,
+        .. AllJobTemplates,
     ];
 
     /// <summary>

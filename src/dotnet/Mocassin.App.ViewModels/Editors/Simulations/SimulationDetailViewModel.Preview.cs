@@ -59,6 +59,9 @@ internal sealed partial class SimulationDetailViewModel
             Preview.ClearShortcutMessage();
             Preview.RefreshProject(Coordinator.Document.Project);
             Preview.SelectTemplateById(template.Id);
+            RequestNavigation(new Mocassin.Core.Diagnostics.ModelPath(
+                Mocassin.App.ViewModels.Editors.ModelEditorDomains.JobTemplate,
+                template.Id.Value));
         }
         else
         {

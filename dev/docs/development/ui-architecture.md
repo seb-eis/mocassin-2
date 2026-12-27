@@ -444,12 +444,69 @@ the Simulations document, the first KMC simulation with transitions, and `transi
   advisory MCSP-load runtime hint, and the shared energy-table memory estimate. The editor keeps the open detail and
   preview by simulation id across filtered Apply/undo/redo changes and releases them when the open simulation is
   deleted or the editor closes. The create-job-template shortcut calls the additive `ProjectEditor.AddJobTemplate`
-  with a minimal single-collection/config template; the post-save spec-26 limitation is documented in the user
-  guide.
+  with a minimal single-collection/config template and requests navigation to the job-template editor through the
+  detail/document `NavigationRequested` seam; the earlier post-save limitation is removed by 26B.
 - **Usage and tests.** `ModelUsageIndex` adds transition ← simulation (blocking, navigable) and simulation ← job
   template (blocking, non-navigable). Evidence is in `Simulation*Tests`, `ProjectEditorJobTemplateTests`, and
   `AppBoundaryTests.TheViewModelSourcesDoNotHashProjects`. The `simulations` icon is a vendored Phosphor
   `play-circle` glyph. 25C is complete; spec 25 is complete.
+
+## Job-template editor (26B)
+
+26B adds the last disjoint descriptor set, `ModelEditorDomains.AllJobTemplates`, the `Job templates` explorer root,
+`model.open.jobTemplate`, and the `model.jobTemplates` document (`JobTemplateEditorDocumentViewModel` /
+`JobTemplateEditorDocumentView`). The left card is a virtualized flat tree-list (`ListBox` with indentation and
+expand/collapse) over templates → collections → configurations; rows carry kind, parent path, depth, and
+expanded/collapsed text in their accessible names, and the shared contextual action row is
+Add/Remove/Duplicate/Move up/Move down with a toolbar New template. `JobTemplateEditBuilder` builds pure
+structural candidates; `JobTemplateRecoverySession` stages atomic repairs/removals (including new collections and
+collection/config duplicate/move) when structural job-template errors exist, committing through
+`ProjectEditor.RecoverJobTemplates`/`RemoveJobTemplates`. Recovery mode disables compile/preview; a staged overlay
+is discarded with a message when a foreign edit, undo/redo, or `Replaced` document arrives. Duplicate template IDs
+or null template array entries make recovery view-only (`HasRecoveryIdentityBlocker`) with the blocker named and
+no staging/Apply, because identifiers are never rewritten. Node details
+(`JobTemplateTemplateDetailViewModel`, `JobTemplateCollectionDetailViewModel`, `JobTemplateConfigDetailViewModel`,
+`JobTemplateNewTemplateViewModel`, `JobTemplateNewCollectionViewModel`) are staged forms with Apply/Revert;
+`JobTemplateSettingsFormViewModel` handles base/override fields, inherited hints, explicit-zero/`Flags.None`
+canonicalization, read-only extensions with clear repair, and kind-mismatch repair. The helper service
+`JobTemplateWorkspaceService` compiles a model-only snapshot (templates/parameterizations/build templates
+withheld), describes counts, resolves settings hints, creates the owner-attributed expansion preview, the staged
+config preview, and the advisory `long` package-size estimate; its structural gate excludes project-domain
+template-cap `JOB020` and `jobTemplate/Guid.Empty` entries (shared Problems keep them) and retains foreign-path
+expansion diagnostics (`PROJ020` master seed, simulation `JOB015`) unchanged. `JobTemplateCompiledChecks` is the
+internal shared owner-tagged helper used by the stage (flat CLI paths) and workspace (remapped
+`jobConfig/{id}/...` paths). `LatticePreviewCompilation.PositionCount` and the source
+`ResolvePositionCount`/`TryCreateStatistics` calls feed the config form's total positions and shared
+energy-table memory estimate without UI formulas.
+`IJobTemplatePreviewSource`/`JobTemplatePreviewSource` is the app seam (including compiled position count and
+shared `ModelStatisticsService` energy-table memory). `JobTemplateExpansionPreviewViewModel` projects the shared
+`BuildPreview` (`FirstJobId`/`LastJobId`/`SeedFingerprint` init properties), diagnostics, model-only snapshot note,
+and the visible-disabled **Build this template** button behind `IBuildTemplateShortcut` (26B default
+`UnavailableBuildTemplateShortcut`; 26C replaces it). `JobTemplateNavigationTargetProvider` owns `jobTemplate`,
+`jobCollection`, `jobConfig`; `JobTemplateProjectRouteHandler` (composed into `ProjectNavigationTargetProvider`
+through `IProjectNavigationRouteHandler`) routes `project/{projectId}/jobTemplates` (`JOB020`) to the editor.
+`jobTemplate/Guid.Empty` activates the document with no selection; dotted `baseSettings.<field>` /
+`overrides.<field>` properties focus the field name, and the document view subscribes to the editor/detail
+`FocusRequested` events to deliver real focus to mapped named/tagged controls or the first actionable detail field.
+MMC collections show the optimizer explanation and disable optimizer Add; optimizer/doping lists are
+`NestedEditorScope` roots. The document tunnel handler scopes all tree key gestures (`Enter` detail
+focus, `Left`/`Right`, `Home`/`End`, `Delete`, `Ctrl+N`, and `Ctrl+D`) to the tree/row context only; focused
+TextBoxes retain native caret editing (`Left`/`Right`/`Home`/`End`/`Delete`) and multiline plain Enter inserts a
+newline, focused buttons/check boxes/combo boxes/lists/preview diagnostics retain their own activation, nested
+doping/optimizer lists are guarded by `NestedEditorScope`, and `Ctrl+Enter`/`Escape` remain the form apply/cancel
+gestures. `JobTemplateExpansionPreviewViewModel` uses
+`PreviewScheduler` for ~250 ms debounced committed-template previews with key/version/cancellation safety and
+immediate explicit compile previews; `SetStale` clears diagnostics/failure flags; `RecoverJobTemplates` preserves
+untouched null entries; the available `IBuildTemplateShortcut` receives the selected template id; config preview
+is blocked in recovery mode; and settings/extensions clear repairs plus the remaining summary/toolbar/diagnostic/
+collection-row UI bindings are covered by the job-template tests and visual baselines.
+`ModelUsageIndex` makes simulation/doping/optimizer job-template usage navigable with plural
+`collections/.../configs/...` properties and adds the blocking non-navigable `BuildTemplate → JobTemplate` edge.
+The 25C create-job-template shortcut raises the shared `RequestNavigation`/`NavigationRequested` event to open
+`jobTemplate/{templateId}`; no navigation service is injected into editor factories. Evidence lives in
+`ProjectEditorJobTemplateTests`, `JobTemplateWorkspaceServiceTests`, `JobTemplateWorkspaceAcceptanceTests`,
+`JobTemplatePreviewParityTests`, `JobTemplate*Tests`, and `SimulationCreateJobTemplateTests`; visual baselines
+cover light/dark/high-contrast/narrow. 26C build UI remains deferred.
 
 ## Navigation and commands
 

@@ -130,15 +130,15 @@ internal sealed class ModelUsageIndex
                 continue;
             }
 
-            Add(
-                ModelObjectRef.ParameterizationTemplate(template.ParameterizationId),
-                new ModelUsageEntry(
-                    ModelObjectRef.BuildTemplate(template.Id),
-                    ModelUsageKind.BuildTemplate,
-                    template.Name,
-                    "Build template",
-                    IsBlocking: true,
-                    IsNavigable: false));
+            var buildEntry = new ModelUsageEntry(
+                ModelObjectRef.BuildTemplate(template.Id),
+                ModelUsageKind.BuildTemplate,
+                template.Name,
+                "Build template",
+                IsBlocking: true,
+                IsNavigable: false);
+            Add(ModelObjectRef.ParameterizationTemplate(template.ParameterizationId), buildEntry);
+            Add(ModelObjectRef.JobTemplate(template.JobTemplateId), buildEntry);
         }
     }
 
@@ -381,7 +381,6 @@ internal sealed class ModelUsageIndex
             {
                 continue;
             }
-            var referencedDopings = new HashSet<DopingId>();
             if (template.Collections is not { IsDefaultOrEmpty: false } collections)
             {
                 continue;
@@ -389,7 +388,38 @@ internal sealed class ModelUsageIndex
 
             foreach (var collection in collections)
             {
-                if (collection?.Configs is not { IsDefaultOrEmpty: false } configs)
+                if (collection is null)
+                {
+                    continue;
+                }
+
+                var optimizerPath = $"collections/{collection.Id.Value:D}/selectionOptimizers";
+                if (collection.Optimizers is { IsDefaultOrEmpty: false } optimizers)
+                {
+                    foreach (var optimizer in optimizers)
+                    {
+                        if (optimizer is null)
+                        {
+                            continue;
+                        }
+
+                        var optimizerEntry = new ModelUsageEntry(
+                            ModelObjectRef.JobTemplate(template.Id),
+                            ModelUsageKind.JobTemplate,
+                            template.Name,
+                            "Job template (selection optimizer)",
+                            IsBlocking: true,
+                            IsNavigable: true,
+                            Property: optimizerPath);
+                        Add(ModelObjectRef.CellSite(optimizer.SiteId), optimizerEntry);
+                        if (optimizer.ParticleId != ParticleId.Void)
+                        {
+                            Add(ModelObjectRef.Particle(optimizer.ParticleId), optimizerEntry);
+                        }
+                    }
+                }
+
+                if (collection.Configs is not { IsDefaultOrEmpty: false } configs)
                 {
                     continue;
                 }
@@ -405,23 +435,19 @@ internal sealed class ModelUsageIndex
                     {
                         if (value is not null)
                         {
-                            referencedDopings.Add(value.DopingId);
+                            Add(
+                                ModelObjectRef.Doping(value.DopingId),
+                                new ModelUsageEntry(
+                                    ModelObjectRef.JobTemplate(template.Id),
+                                    ModelUsageKind.JobTemplate,
+                                    template.Name,
+                                    "Job template (via doping)",
+                                    IsBlocking: true,
+                                    IsNavigable: true,
+                                    Property: $"collections/{collection.Id.Value:D}/configs/{config.Id.Value:D}/dopings"));
                         }
                     }
                 }
-            }
-
-            foreach (var dopingId in referencedDopings)
-            {
-                Add(
-                    ModelObjectRef.Doping(dopingId),
-                    new ModelUsageEntry(
-                        ModelObjectRef.JobTemplate(template.Id),
-                        ModelUsageKind.JobTemplate,
-                        template.Name,
-                        "Job template (via doping)",
-                        IsBlocking: true,
-                        IsNavigable: false));
             }
         }
     }
@@ -475,7 +501,8 @@ internal sealed class ModelUsageIndex
                             template.Name,
                             "Job template (via collection)",
                             IsBlocking: true,
-                            IsNavigable: false));
+                            IsNavigable: true,
+                            Property: $"collections/{collection.Id.Value:D}"));
                 }
             }
         }

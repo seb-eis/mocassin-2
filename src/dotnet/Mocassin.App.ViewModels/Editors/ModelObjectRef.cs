@@ -95,7 +95,7 @@ internal readonly record struct ModelObjectRef(string Domain, Guid ObjectId)
     public static ModelObjectRef Simulation(SimulationId id) => new(ModelEditorDomains.Simulation, id.Value);
 
     /// <summary>
-    /// Creates a job-template reference. Job templates have no editor in 25B1; the reference is usage-only.
+    /// Creates a job-template reference.
     /// </summary>
     /// <param name="id">The job-template id.</param>
     /// <returns>The reference.</returns>

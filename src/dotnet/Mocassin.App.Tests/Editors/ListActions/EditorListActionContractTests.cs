@@ -2,6 +2,7 @@
 
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Mocassin.App.Tests.Editors.JobTemplates;
 using Mocassin.App.Tests.Editors.Lattice;
 using Mocassin.App.Tests.Editors.Parameterization;
 using Mocassin.App.Tests.Editors.Lattice.Dopings;
@@ -147,6 +148,11 @@ public sealed class EditorListActionContractTests
         using (var simulations = SimulationTestSupport.Editor(jobSample))
         {
             AssertActions(simulations.ListActions, mainLabels);
+        }
+
+        using (var jobTemplates = JobTemplateTestSupport.Editor(jobSample))
+        {
+            AssertActions(jobTemplates.ListActions, ["Add", "Remove", "Duplicate", "Move up", "Move down"]);
         }
 
         var parameterizationEntry = await ProjectFixtures.LoadCeriaAsync();

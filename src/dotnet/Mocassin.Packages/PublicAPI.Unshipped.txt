@@ -2159,3 +2159,139 @@ Mocassin.Packages.Parameterization.ParameterizationWorkspaceService.ValidateDocu
 Mocassin.Packages.Parameterization.ParameterizationWorkspaceService.MeasureDocumentBytes(Mocassin.Core.Project.Project! project) -> long
 Mocassin.Packages.Parameterization.ParameterizationWorkspaceService.Rebase(Mocassin.Core.Project.Project! project, Mocassin.Packages.Parameterization.ParameterizationWorkspaceCompilation! compilation, Mocassin.Core.Model.ParameterizationTemplate! template, Mocassin.Packages.Parameterization.ParameterizationRebaseOptions! rebaseOptions, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Mocassin.Packages.Parameterization.ParameterizationRebaseResult!
 Mocassin.Packages.Parameterization.ParameterizationWorkspaceService.FillUnsetDefaults(Mocassin.Core.Project.Project! project, Mocassin.Packages.Parameterization.ParameterizationWorkspaceCompilation! compilation, Mocassin.Core.Model.ParameterizationTemplate! template, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Mocassin.Core.Editing.ParameterizationTemplateEditResult!
+Mocassin.Packages.Build.BuildPreview.FirstJobId.get -> int
+Mocassin.Packages.Build.BuildPreview.FirstJobId.init -> void
+Mocassin.Packages.Build.BuildPreview.LastJobId.get -> int
+Mocassin.Packages.Build.BuildPreview.LastJobId.init -> void
+Mocassin.Packages.Build.BuildPreview.SeedFingerprint.get -> string!
+Mocassin.Packages.Build.BuildPreview.SeedFingerprint.init -> void
+Mocassin.Packages.Jobs.Preview.JobCollectionSummary
+Mocassin.Packages.Jobs.Preview.JobCollectionSummary.Configs.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Jobs.Preview.JobConfigSummary!>
+Mocassin.Packages.Jobs.Preview.JobCollectionSummary.Deconstruct(out Mocassin.Core.Ids.JobCollectionId Id, out string! Name, out Mocassin.Core.Ids.SimulationId SimulationId, out string? SimulationName, out Mocassin.Core.Model.Simulations.SimulationKind? Kind, out int? EffectiveJobCount, out System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Jobs.Preview.JobConfigSummary!> Configs) -> void
+Mocassin.Packages.Jobs.Preview.JobCollectionSummary.EffectiveJobCount.get -> int?
+Mocassin.Packages.Jobs.Preview.JobCollectionSummary.Id.get -> Mocassin.Core.Ids.JobCollectionId
+Mocassin.Packages.Jobs.Preview.JobCollectionSummary.JobCollectionSummary(Mocassin.Core.Ids.JobCollectionId Id, string! Name, Mocassin.Core.Ids.SimulationId SimulationId, string? SimulationName, Mocassin.Core.Model.Simulations.SimulationKind? Kind, int? EffectiveJobCount, System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Jobs.Preview.JobConfigSummary!> Configs) -> void
+Mocassin.Packages.Jobs.Preview.JobCollectionSummary.Kind.get -> Mocassin.Core.Model.Simulations.SimulationKind?
+Mocassin.Packages.Jobs.Preview.JobCollectionSummary.Name.get -> string!
+Mocassin.Packages.Jobs.Preview.JobCollectionSummary.SimulationId.get -> Mocassin.Core.Ids.SimulationId
+Mocassin.Packages.Jobs.Preview.JobCollectionSummary.SimulationName.get -> string?
+Mocassin.Packages.Jobs.Preview.JobConfigSummary
+Mocassin.Packages.Jobs.Preview.JobConfigSummary.Deconstruct(out Mocassin.Core.Ids.JobConfigId Id, out string! Name, out Mocassin.Core.Model.Jobs.LatticeRequest! Lattice, out int? EffectiveJobCount) -> void
+Mocassin.Packages.Jobs.Preview.JobConfigSummary.EffectiveJobCount.get -> int?
+Mocassin.Packages.Jobs.Preview.JobConfigSummary.Id.get -> Mocassin.Core.Ids.JobConfigId
+Mocassin.Packages.Jobs.Preview.JobConfigSummary.JobConfigSummary(Mocassin.Core.Ids.JobConfigId Id, string! Name, Mocassin.Core.Model.Jobs.LatticeRequest! Lattice, int? EffectiveJobCount) -> void
+Mocassin.Packages.Jobs.Preview.JobConfigSummary.Lattice.get -> Mocassin.Core.Model.Jobs.LatticeRequest!
+Mocassin.Packages.Jobs.Preview.JobConfigSummary.Name.get -> string!
+Mocassin.Packages.Jobs.Preview.JobTemplateConfigRange
+Mocassin.Packages.Jobs.Preview.JobTemplateConfigRange.CollectionId.get -> Mocassin.Core.Ids.JobCollectionId
+Mocassin.Packages.Jobs.Preview.JobTemplateConfigRange.ConfigId.get -> Mocassin.Core.Ids.JobConfigId
+Mocassin.Packages.Jobs.Preview.JobTemplateConfigRange.Deconstruct(out Mocassin.Core.Ids.JobCollectionId CollectionId, out Mocassin.Core.Ids.JobConfigId ConfigId, out int JobCount, out int FirstJobId, out int LastJobId) -> void
+Mocassin.Packages.Jobs.Preview.JobTemplateConfigRange.FirstJobId.get -> int
+Mocassin.Packages.Jobs.Preview.JobTemplateConfigRange.JobCount.get -> int
+Mocassin.Packages.Jobs.Preview.JobTemplateConfigRange.JobTemplateConfigRange(Mocassin.Core.Ids.JobCollectionId CollectionId, Mocassin.Core.Ids.JobConfigId ConfigId, int JobCount, int FirstJobId, int LastJobId) -> void
+Mocassin.Packages.Jobs.Preview.JobTemplateConfigRange.LastJobId.get -> int
+Mocassin.Packages.Jobs.Preview.JobTemplatePreview
+Mocassin.Packages.Jobs.Preview.JobTemplatePreview.Build.get -> Mocassin.Packages.Build.BuildPreview!
+Mocassin.Packages.Jobs.Preview.JobTemplatePreview.ConfigRanges.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Jobs.Preview.JobTemplateConfigRange!>
+Mocassin.Packages.Jobs.Preview.JobTemplatePreview.Deconstruct(out Mocassin.Core.Ids.JobTemplateId TemplateId, out Mocassin.Packages.Build.BuildPreview! Build, out System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Jobs.Preview.JobTemplateConfigRange!> ConfigRanges, out long EstimatedPackageBytes) -> void
+Mocassin.Packages.Jobs.Preview.JobTemplatePreview.EstimatedPackageBytes.get -> long
+Mocassin.Packages.Jobs.Preview.JobTemplatePreview.JobTemplatePreview(Mocassin.Core.Ids.JobTemplateId TemplateId, Mocassin.Packages.Build.BuildPreview! Build, System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Jobs.Preview.JobTemplateConfigRange!> ConfigRanges, long EstimatedPackageBytes) -> void
+Mocassin.Packages.Jobs.Preview.JobTemplatePreview.TemplateId.get -> Mocassin.Core.Ids.JobTemplateId
+Mocassin.Packages.Jobs.Preview.JobTemplateSettingsHints
+Mocassin.Packages.Jobs.Preview.JobTemplateSettingsHints.Deconstruct(out Mocassin.Core.Model.Simulations.SimulationKind Kind, out Mocassin.Core.Model.Jobs.JobSettings! Effective, out string! SeedSource) -> void
+Mocassin.Packages.Jobs.Preview.JobTemplateSettingsHints.Effective.get -> Mocassin.Core.Model.Jobs.JobSettings!
+Mocassin.Packages.Jobs.Preview.JobTemplateSettingsHints.JobTemplateSettingsHints(Mocassin.Core.Model.Simulations.SimulationKind Kind, Mocassin.Core.Model.Jobs.JobSettings! Effective, string! SeedSource) -> void
+Mocassin.Packages.Jobs.Preview.JobTemplateSettingsHints.Kind.get -> Mocassin.Core.Model.Simulations.SimulationKind
+Mocassin.Packages.Jobs.Preview.JobTemplateSettingsHints.SeedSource.get -> string!
+Mocassin.Packages.Jobs.Preview.JobTemplateSummary
+Mocassin.Packages.Jobs.Preview.JobTemplateSummary.CollectionCount.get -> int
+Mocassin.Packages.Jobs.Preview.JobTemplateSummary.Collections.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Jobs.Preview.JobCollectionSummary!>
+Mocassin.Packages.Jobs.Preview.JobTemplateSummary.ConfigCount.get -> int
+Mocassin.Packages.Jobs.Preview.JobTemplateSummary.Deconstruct(out Mocassin.Core.Ids.JobTemplateId TemplateId, out string! Name, out int CollectionCount, out int ConfigCount, out long TotalJobs, out System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Jobs.Preview.JobCollectionSummary!> Collections, out System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> Diagnostics) -> void
+Mocassin.Packages.Jobs.Preview.JobTemplateSummary.Diagnostics.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!>
+Mocassin.Packages.Jobs.Preview.JobTemplateSummary.JobTemplateSummary(Mocassin.Core.Ids.JobTemplateId TemplateId, string! Name, int CollectionCount, int ConfigCount, long TotalJobs, System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Jobs.Preview.JobCollectionSummary!> Collections, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> Diagnostics) -> void
+Mocassin.Packages.Jobs.Preview.JobTemplateSummary.Name.get -> string!
+Mocassin.Packages.Jobs.Preview.JobTemplateSummary.TemplateId.get -> Mocassin.Core.Ids.JobTemplateId
+Mocassin.Packages.Jobs.Preview.JobTemplateSummary.TotalJobs.get -> long
+Mocassin.Packages.Jobs.Preview.JobTemplateWorkspaceService
+Mocassin.Packages.Jobs.Preview.JobTemplateWorkspaceService.Compile(Mocassin.Core.Project.Project! project, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Mocassin.Packages.Jobs.Preview.LatticePreviewCompilation!
+Mocassin.Packages.Jobs.Preview.JobTemplateWorkspaceService.Describe(Mocassin.Core.Project.Project! project, Mocassin.Core.Model.Jobs.JobTemplate! template) -> Mocassin.Packages.Jobs.Preview.JobTemplateSummary!
+static Mocassin.Packages.Jobs.Preview.JobTemplateWorkspaceService.EstimatePackageBytes(Mocassin.Packages.Build.BuildPreview! preview) -> long
+Mocassin.Packages.Jobs.Preview.JobTemplateWorkspaceService.JobTemplateWorkspaceService(Mocassin.Packages.Jobs.ILatticePreviewService? previewService = null) -> void
+Mocassin.Packages.Jobs.Preview.JobTemplateWorkspaceService.ResolveSettingsHints(Mocassin.Core.Project.Project! project, Mocassin.Core.Model.Jobs.JobCollection! collection, Mocassin.Core.Model.Jobs.JobConfig? config = null) -> Mocassin.Packages.Jobs.Preview.JobTemplateSettingsHints!
+Mocassin.Packages.Jobs.Preview.JobTemplateWorkspaceService.TryCreateConfigPreview(Mocassin.Core.Project.Project! project, Mocassin.Packages.Jobs.Preview.LatticePreviewCompilation! compilation, Mocassin.Core.Ids.JobConfigId configId, Mocassin.Core.Model.Jobs.LatticeRequest! request, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.Jobs.DopingValue!> dopings, out System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> diagnostics) -> Mocassin.Packages.Jobs.LatticePreview?
+Mocassin.Packages.Jobs.Preview.JobTemplateWorkspaceService.TryCreatePreview(Mocassin.Core.Project.Project! project, Mocassin.Packages.Jobs.Preview.LatticePreviewCompilation! compilation, Mocassin.Core.Model.Jobs.JobTemplate! template, System.Threading.CancellationToken cancellationToken, out System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> diagnostics) -> Mocassin.Packages.Jobs.Preview.JobTemplatePreview?
+override Mocassin.Packages.Jobs.Preview.JobCollectionSummary.ToString() -> string!
+Mocassin.Packages.Jobs.Preview.JobCollectionSummary.Id.init -> void
+Mocassin.Packages.Jobs.Preview.JobCollectionSummary.Kind.init -> void
+Mocassin.Packages.Jobs.Preview.JobCollectionSummary.EffectiveJobCount.init -> void
+Mocassin.Packages.Jobs.Preview.JobCollectionSummary.SimulationName.init -> void
+override Mocassin.Packages.Jobs.Preview.JobConfigSummary.ToString() -> string!
+static Mocassin.Packages.Jobs.Preview.JobCollectionSummary.operator !=(Mocassin.Packages.Jobs.Preview.JobCollectionSummary? left, Mocassin.Packages.Jobs.Preview.JobCollectionSummary? right) -> bool
+Mocassin.Packages.Jobs.Preview.JobConfigSummary.Name.init -> void
+Mocassin.Packages.Jobs.Preview.JobConfigSummary.Id.init -> void
+Mocassin.Packages.Jobs.Preview.JobConfigSummary.Lattice.init -> void
+static Mocassin.Packages.Jobs.Preview.JobCollectionSummary.operator ==(Mocassin.Packages.Jobs.Preview.JobCollectionSummary? left, Mocassin.Packages.Jobs.Preview.JobCollectionSummary? right) -> bool
+static Mocassin.Packages.Jobs.Preview.JobConfigSummary.operator !=(Mocassin.Packages.Jobs.Preview.JobConfigSummary? left, Mocassin.Packages.Jobs.Preview.JobConfigSummary? right) -> bool
+Mocassin.Packages.Jobs.Preview.JobConfigSummary.EffectiveJobCount.init -> void
+override Mocassin.Packages.Jobs.Preview.JobCollectionSummary.GetHashCode() -> int
+static Mocassin.Packages.Jobs.Preview.JobConfigSummary.operator ==(Mocassin.Packages.Jobs.Preview.JobConfigSummary? left, Mocassin.Packages.Jobs.Preview.JobConfigSummary? right) -> bool
+override Mocassin.Packages.Jobs.Preview.JobCollectionSummary.Equals(object? obj) -> bool
+Mocassin.Packages.Jobs.Preview.JobCollectionSummary.Name.init -> void
+override Mocassin.Packages.Jobs.Preview.JobConfigSummary.GetHashCode() -> int
+Mocassin.Packages.Jobs.Preview.JobCollectionSummary.Configs.init -> void
+Mocassin.Packages.Jobs.Preview.JobCollectionSummary.Equals(Mocassin.Packages.Jobs.Preview.JobCollectionSummary? other) -> bool
+override Mocassin.Packages.Jobs.Preview.JobConfigSummary.Equals(object? obj) -> bool
+Mocassin.Packages.Jobs.Preview.JobCollectionSummary.<Clone>$() -> Mocassin.Packages.Jobs.Preview.JobCollectionSummary!
+Mocassin.Packages.Jobs.Preview.JobCollectionSummary.SimulationId.init -> void
+Mocassin.Packages.Jobs.Preview.JobConfigSummary.Equals(Mocassin.Packages.Jobs.Preview.JobConfigSummary? other) -> bool
+Mocassin.Packages.Jobs.Preview.JobConfigSummary.<Clone>$() -> Mocassin.Packages.Jobs.Preview.JobConfigSummary!
+Mocassin.Packages.Jobs.Preview.JobTemplateSummary.ConfigCount.init -> void
+override Mocassin.Packages.Jobs.Preview.JobTemplateSettingsHints.ToString() -> string!
+Mocassin.Packages.Jobs.Preview.JobTemplateSummary.Name.init -> void
+Mocassin.Packages.Jobs.Preview.JobTemplateSummary.TemplateId.init -> void
+Mocassin.Packages.Jobs.Preview.JobTemplateSummary.Collections.init -> void
+static Mocassin.Packages.Jobs.Preview.JobTemplateSettingsHints.operator !=(Mocassin.Packages.Jobs.Preview.JobTemplateSettingsHints? left, Mocassin.Packages.Jobs.Preview.JobTemplateSettingsHints? right) -> bool
+Mocassin.Packages.Jobs.Preview.JobTemplateSettingsHints.SeedSource.init -> void
+Mocassin.Packages.Jobs.Preview.JobTemplateSummary.CollectionCount.init -> void
+Mocassin.Packages.Jobs.Preview.JobTemplateSettingsHints.Kind.init -> void
+static Mocassin.Packages.Jobs.Preview.JobTemplateSettingsHints.operator ==(Mocassin.Packages.Jobs.Preview.JobTemplateSettingsHints? left, Mocassin.Packages.Jobs.Preview.JobTemplateSettingsHints? right) -> bool
+override Mocassin.Packages.Jobs.Preview.JobTemplateSettingsHints.GetHashCode() -> int
+override Mocassin.Packages.Jobs.Preview.JobTemplateConfigRange.ToString() -> string!
+Mocassin.Packages.Jobs.Preview.JobTemplateConfigRange.JobCount.init -> void
+Mocassin.Packages.Jobs.Preview.JobTemplateSummary.Diagnostics.init -> void
+override Mocassin.Packages.Jobs.Preview.JobTemplateSummary.ToString() -> string!
+override Mocassin.Packages.Jobs.Preview.JobTemplateSettingsHints.Equals(object? obj) -> bool
+Mocassin.Packages.Jobs.Preview.JobTemplateConfigRange.LastJobId.init -> void
+static Mocassin.Packages.Jobs.Preview.JobTemplateConfigRange.operator !=(Mocassin.Packages.Jobs.Preview.JobTemplateConfigRange? left, Mocassin.Packages.Jobs.Preview.JobTemplateConfigRange? right) -> bool
+Mocassin.Packages.Jobs.Preview.JobTemplateSummary.TotalJobs.init -> void
+Mocassin.Packages.Jobs.Preview.JobTemplateSettingsHints.Equals(Mocassin.Packages.Jobs.Preview.JobTemplateSettingsHints? other) -> bool
+static Mocassin.Packages.Jobs.Preview.JobTemplateSummary.operator !=(Mocassin.Packages.Jobs.Preview.JobTemplateSummary? left, Mocassin.Packages.Jobs.Preview.JobTemplateSummary? right) -> bool
+static Mocassin.Packages.Jobs.Preview.JobTemplateConfigRange.operator ==(Mocassin.Packages.Jobs.Preview.JobTemplateConfigRange? left, Mocassin.Packages.Jobs.Preview.JobTemplateConfigRange? right) -> bool
+Mocassin.Packages.Jobs.Preview.JobTemplateSettingsHints.<Clone>$() -> Mocassin.Packages.Jobs.Preview.JobTemplateSettingsHints!
+Mocassin.Packages.Jobs.Preview.JobTemplateSettingsHints.Effective.init -> void
+Mocassin.Packages.Jobs.Preview.JobTemplatePreview.Build.init -> void
+Mocassin.Packages.Jobs.Preview.JobTemplatePreview.TemplateId.init -> void
+Mocassin.Packages.Jobs.Preview.JobTemplateConfigRange.ConfigId.init -> void
+Mocassin.Packages.Jobs.Preview.JobTemplateConfigRange.FirstJobId.init -> void
+override Mocassin.Packages.Jobs.Preview.JobTemplatePreview.ToString() -> string!
+static Mocassin.Packages.Jobs.Preview.JobTemplateSummary.operator ==(Mocassin.Packages.Jobs.Preview.JobTemplateSummary? left, Mocassin.Packages.Jobs.Preview.JobTemplateSummary? right) -> bool
+override Mocassin.Packages.Jobs.Preview.JobTemplateSummary.GetHashCode() -> int
+static Mocassin.Packages.Jobs.Preview.JobTemplatePreview.operator !=(Mocassin.Packages.Jobs.Preview.JobTemplatePreview? left, Mocassin.Packages.Jobs.Preview.JobTemplatePreview? right) -> bool
+Mocassin.Packages.Jobs.Preview.JobTemplatePreview.ConfigRanges.init -> void
+static Mocassin.Packages.Jobs.Preview.JobTemplatePreview.operator ==(Mocassin.Packages.Jobs.Preview.JobTemplatePreview? left, Mocassin.Packages.Jobs.Preview.JobTemplatePreview? right) -> bool
+override Mocassin.Packages.Jobs.Preview.JobTemplateConfigRange.GetHashCode() -> int
+Mocassin.Packages.Jobs.Preview.JobTemplatePreview.EstimatedPackageBytes.init -> void
+override Mocassin.Packages.Jobs.Preview.JobTemplatePreview.GetHashCode() -> int
+Mocassin.Packages.Jobs.Preview.JobTemplateConfigRange.CollectionId.init -> void
+override Mocassin.Packages.Jobs.Preview.JobTemplateConfigRange.Equals(object? obj) -> bool
+override Mocassin.Packages.Jobs.Preview.JobTemplateSummary.Equals(object? obj) -> bool
+Mocassin.Packages.Jobs.Preview.JobTemplateConfigRange.Equals(Mocassin.Packages.Jobs.Preview.JobTemplateConfigRange? other) -> bool
+Mocassin.Packages.Jobs.Preview.JobTemplateSummary.Equals(Mocassin.Packages.Jobs.Preview.JobTemplateSummary? other) -> bool
+Mocassin.Packages.Jobs.Preview.JobTemplateConfigRange.<Clone>$() -> Mocassin.Packages.Jobs.Preview.JobTemplateConfigRange!
+Mocassin.Packages.Jobs.Preview.JobTemplateSummary.<Clone>$() -> Mocassin.Packages.Jobs.Preview.JobTemplateSummary!
+override Mocassin.Packages.Jobs.Preview.JobTemplatePreview.Equals(object? obj) -> bool
+Mocassin.Packages.Jobs.Preview.JobTemplatePreview.Equals(Mocassin.Packages.Jobs.Preview.JobTemplatePreview? other) -> bool
+Mocassin.Packages.Jobs.Preview.JobTemplatePreview.<Clone>$() -> Mocassin.Packages.Jobs.Preview.JobTemplatePreview!
+Mocassin.Packages.Jobs.Preview.LatticePreviewCompilation.PositionCount.get -> int
+Mocassin.Packages.Jobs.Preview.LatticePreviewCompilation.PositionCount.init -> void

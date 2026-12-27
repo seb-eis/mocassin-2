@@ -504,7 +504,10 @@ internal sealed class DopingDetailViewModel : ModelDetailViewModel
         var reference = ModelObjectRef.Doping(DopingId.Create(ObjectId));
         var count = ModelUsageIndex.Create(project)
             .GetDependents(reference)
-            .Count(static usage => usage.Kind == ModelUsageKind.JobTemplate);
+            .Where(static usage => usage.Kind == ModelUsageKind.JobTemplate)
+            .Select(static usage => usage.Reference.ObjectId)
+            .Distinct()
+            .Count();
         UsageText = string.Create(CultureInfo.InvariantCulture, $"{count} job template(s)");
     }
 }

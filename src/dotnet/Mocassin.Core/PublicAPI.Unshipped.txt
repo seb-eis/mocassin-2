@@ -1833,6 +1833,10 @@ virtual Mocassin.Core.Model.Simulations.Simulation.PrintMembers(System.Text.Stri
 Mocassin.Core.Editing.ProjectEditor.AddDoping(Mocassin.Core.Project.Project! project, Mocassin.Core.Model.Lattice.Doping! doping) -> Mocassin.Core.Editing.ProjectEditResult!
 Mocassin.Core.Editing.ProjectEditor.AddOccupationExchange(Mocassin.Core.Project.Project! project, Mocassin.Core.Model.Lattice.OccupationExchange! exchange) -> Mocassin.Core.Editing.ProjectEditResult!
 Mocassin.Core.Editing.ProjectEditor.AddJobTemplate(Mocassin.Core.Project.Project! project, Mocassin.Core.Model.Jobs.JobTemplate! template) -> Mocassin.Core.Editing.ProjectEditResult!
+Mocassin.Core.Editing.ProjectEditor.UpdateJobTemplate(Mocassin.Core.Project.Project! project, Mocassin.Core.Model.Jobs.JobTemplate! template) -> Mocassin.Core.Editing.ProjectEditResult!
+Mocassin.Core.Editing.ProjectEditor.RemoveJobTemplate(Mocassin.Core.Project.Project! project, Mocassin.Core.Ids.JobTemplateId id) -> Mocassin.Core.Editing.ProjectEditResult!
+Mocassin.Core.Editing.ProjectEditor.RemoveJobTemplates(Mocassin.Core.Project.Project! project, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Ids.JobTemplateId> ids) -> Mocassin.Core.Editing.ProjectEditResult!
+Mocassin.Core.Editing.ProjectEditor.RecoverJobTemplates(Mocassin.Core.Project.Project! project, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.Jobs.JobTemplate!> updatedTemplates, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Ids.JobTemplateId> removedTemplateIds) -> Mocassin.Core.Editing.ProjectEditResult!
 Mocassin.Core.Editing.ProjectEditor.AddSimulation(Mocassin.Core.Project.Project! project, Mocassin.Core.Model.Simulations.Simulation! simulation) -> Mocassin.Core.Editing.ProjectEditResult!
 Mocassin.Core.Editing.ProjectEditor.DuplicateSimulation(Mocassin.Core.Project.Project! project, Mocassin.Core.Ids.SimulationId id) -> Mocassin.Core.Editing.ProjectEditResult!
 Mocassin.Core.Editing.ProjectEditor.RemoveDoping(Mocassin.Core.Project.Project! project, Mocassin.Core.Ids.DopingId id) -> Mocassin.Core.Editing.ProjectEditResult!

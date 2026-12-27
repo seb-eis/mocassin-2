@@ -111,4 +111,9 @@ internal static class DocumentKinds
     /// The simulation editor document.
     /// </summary>
     public const string ModelSimulations = "model.simulations";
+
+    /// <summary>
+    /// The job-template editor document.
+    /// </summary>
+    public const string ModelJobTemplates = "model.jobTemplates";
 }

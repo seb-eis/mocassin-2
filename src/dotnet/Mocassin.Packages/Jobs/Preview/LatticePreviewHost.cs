@@ -37,6 +37,11 @@ public sealed record LatticePreviewCompilation(
     public bool IsSuccess => Model is not null && ModelSignature is not null;
 
     /// <summary>
+    /// Gets the compiled P1 position count on success, or 0 when unavailable.
+    /// </summary>
+    public int PositionCount { get; init; }
+
+    /// <summary>
     /// Creates a failed compilation with no model and no signature.
     /// </summary>
     /// <param name="diagnostics">The failure diagnostics.</param>
@@ -111,6 +116,7 @@ public sealed class LatticePreviewHost
             diagnostics.Sorted)
         {
             Model = result.Model,
+            PositionCount = result.Model.Structure.PositionCount,
         };
     }
 

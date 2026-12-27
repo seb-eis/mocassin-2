@@ -59,11 +59,15 @@ public sealed class LatticeUsageIndexTests
             candidate => candidate.PrimaryExchangeId == exchange.Id);
         var index = ModelUsageIndex.Create(entry.Project);
 
-        var templateUsage = Assert.Single(
-            index.GetDependents(ModelObjectRef.Doping(doping.Id)),
-            usage => usage.Kind == ModelUsageKind.JobTemplate);
-        Assert.True(templateUsage.IsBlocking);
-        Assert.False(templateUsage.IsNavigable);
+        var templateUsages = index.GetDependents(ModelObjectRef.Doping(doping.Id))
+            .Where(usage => usage.Kind == ModelUsageKind.JobTemplate)
+            .ToArray();
+        Assert.Equal(4, templateUsages.Length);
+        Assert.All(templateUsages, usage =>
+        {
+            Assert.True(usage.IsBlocking);
+            Assert.True(usage.IsNavigable);
+        });
     }
 
     [Fact]

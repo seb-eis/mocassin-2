@@ -120,8 +120,8 @@ count, usage, and status; the detail pane edits the selected simulation or an un
 - **Add:** choose KMC or MMC on the new form before Apply. Changing kind resets the kind-specific defaults and
   clears the staged transition selection. Apply adds the simulation as one undo entry; Revert discards the form.
 - **Kind:** fixed after creation. To change kind, delete the simulation and create a new one; a simulation
-  referenced by a job template cannot be deleted until the job-template editor (spec 26) can edit or remove the
-  reference.
+  referenced by a job template cannot be deleted while referenced; the usage entry opens the job-template
+  editor, where you can remove the template or change its collection simulation and then delete the simulation.
 - **Settings:** numeric fields accept the shared expression grammar (`+ - * / ^`, parentheses, unary minus,
   `pi`/`e`, `sqrt`/`ln`/`exp`/`abs`) in the displayed unit. **Restore defaults** stages the documented common and
   kind-specific defaults without changing the name, kind, or transitions; **Apply** commits the whole form as one
@@ -147,10 +147,10 @@ count, usage, and status; the detail pane edits the selected simulation or an un
   template's first configuration cell counts. A model edit clears the compiled result and shows that the model
   changed; saving does not. Compilation can be cancelled.
 - **Create job template from this simulation:** creates one minimal collection/configuration template inheriting
-  the simulation and selects it. **Post-save limitation:** template editing and removal arrive in spec 26, so
-  after saving and reopening the project a created template cannot yet be edited or removed, and the bound
-  simulation cannot be deleted until then. Use undo before saving or edit the project JSON as a temporary escape,
-  and create the template only when the simulation is expected to stay.
+  the simulation, adds it as one undo entry, and requests navigation to the **Job templates** editor with the new
+  template selected. The template is editable and removable after saving and reopening; the simulation remains
+  blocked from deletion while the template references it, and becomes deletable after the template is deleted or
+  its collection is rebound.
 - **Problems navigation:** double-click/Enter on a `SIM` diagnostic selects the simulation and focuses the owning
   field or section. `SIM038` targets the simulation's transition section; the model-wide `SIM039`
   (`model/Guid.Empty/simulations`) opens the Simulations document and focuses the project note.

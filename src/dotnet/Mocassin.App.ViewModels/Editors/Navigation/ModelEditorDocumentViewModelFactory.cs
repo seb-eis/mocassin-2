@@ -22,6 +22,11 @@ internal static class ModelEditorDocumentViewModelFactory
     {
         ArgumentNullException.ThrowIfNull(descriptor);
         ArgumentNullException.ThrowIfNull(editor);
+        if (descriptor.DocumentKind == DocumentKinds.ModelJobTemplates)
+        {
+            return new JobTemplateEditorDocumentViewModel(descriptor, editor);
+        }
+
         if (descriptor.Shape == ModelEditorDocumentShape.Form)
         {
             return descriptor.DocumentKind switch

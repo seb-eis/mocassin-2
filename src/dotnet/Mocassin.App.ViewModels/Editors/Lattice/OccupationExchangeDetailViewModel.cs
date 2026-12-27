@@ -515,7 +515,10 @@ internal sealed class OccupationExchangeDetailViewModel : ModelDetailViewModel
         var index = ModelUsageIndex.Create(project);
         var direct = index.GetDependents(reference).Count(static usage => usage.Kind == ModelUsageKind.Doping);
         var indirect = index.GetTransitiveDependents(reference)
-            .Count(static usage => usage.Kind == ModelUsageKind.JobTemplate);
+            .Where(static usage => usage.Kind == ModelUsageKind.JobTemplate)
+            .Select(static usage => usage.Reference.ObjectId)
+            .Distinct()
+            .Count();
         UsageText = string.Create(
             CultureInfo.InvariantCulture,
             $"{direct} doping(s), {indirect} job template(s)");
