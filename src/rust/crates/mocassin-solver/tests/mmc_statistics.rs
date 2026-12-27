@@ -211,6 +211,35 @@ fn mmc_statistics_dump_pins_numeric_format() {
 }
 
 #[test]
+fn mmc_statistics_dump_guards_non_finite_acceptance_and_negative_zero() {
+    let mut ctx = initialize(three_site(false, 0.0, [1, 2, 2], 1000.0, 9));
+    let engine = engine(&mut ctx);
+    for (acceptance_rate, expected) in [
+        (f64::NAN, "n/a"),
+        (f64::INFINITY, "n/a"),
+        (f64::NEG_INFINITY, "n/a"),
+        (f64::MAX, "n/a"),
+        (-0.0, "+0.000e+000%"),
+    ] {
+        let mut summary = synthetic_summary(MmcAbort::Completed, 50);
+        summary.acceptance_rate = acceptance_rate;
+        let dump = format_statistics_dump(&summary, engine.statistics(), engine.context());
+        let line = dump
+            .lines()
+            .find(|line| line.starts_with("Rate => Acceptance"))
+            .expect("acceptance line");
+        assert_eq!(
+            line,
+            format!("Rate => Acceptance                 : {expected}"),
+            "{acceptance_rate}"
+        );
+        assert!(!dump.contains("NaN"), "{dump}");
+        assert!(!dump.to_ascii_lowercase().contains("nan"), "{dump}");
+        assert!(!dump.contains("inf"), "{dump}");
+    }
+}
+
+#[test]
 fn mmc_statistics_dump_reports_equilibrium_and_completed_reasons() {
     let mut ctx = initialize(three_site(false, 0.0, [1, 2, 2], 1000.0, 7));
     let engine = engine(&mut ctx);

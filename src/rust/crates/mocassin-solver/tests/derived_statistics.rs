@@ -192,7 +192,7 @@ fn per_species_and_total_conductivity_and_haven_match_hand_calculation() {
         // ids 0,1,2,3 map to environments 0(species 2), 2(species 1), 3(species 2), 4(species 3).
         mobile: vec![
             [1.0, 0.0, 0.0],
-            [3.0, 0.0, 0.0],
+            [1.0, 0.0, 0.0],
             [2.0, 0.0, 0.0],
             [0.0, 0.0, 1.0],
         ],
@@ -229,27 +229,27 @@ fn per_species_and_total_conductivity_and_haven_match_hand_calculation() {
     approx(species_1.density_m3.unwrap(), 5e29);
     approx(
         species_1.ensemble.ensemble_displacement_m.unwrap()[0],
-        3e-10,
+        1e-10,
     );
     approx(
         species_1.ensemble.tracer_diffusion_m2_s.unwrap(),
-        9e-20 / (6.0 * 2.0),
+        1e-20 / (6.0 * 2.0),
     );
     approx(
         species_1.ensemble.field_mobility_m2_vs.unwrap(),
-        3e-10 / (1e7 * 2.0),
+        1e-10 / (1e7 * 2.0),
     );
 
     let sigma_2 = species_2.ensemble.conductivity_s_m.unwrap();
     let sigma_1 = species_1.ensemble.conductivity_s_m.unwrap();
     let expected_sigma_2 = (1.5e-10 / (1e7 * 2.0)) * 2.0 * 1e30 * ELEMENTARY_CHARGE_C;
-    let expected_sigma_1 = (3e-10 / (1e7 * 2.0)) * (-2.0) * 5e29 * ELEMENTARY_CHARGE_C;
+    let expected_sigma_1 = (1e-10 / (1e7 * 2.0)) * (-2.0) * 5e29 * ELEMENTARY_CHARGE_C;
     approx(sigma_2, expected_sigma_2);
     approx(sigma_1, expected_sigma_1);
-    approx(
-        derived.total.conductivity_s_m.unwrap(),
-        expected_sigma_2 + expected_sigma_1,
-    );
+    let sigma_total = derived.total.conductivity_s_m.unwrap();
+    approx(sigma_total, expected_sigma_2 + expected_sigma_1);
+    // 1.5e13 e + (-5e12 e) = 1e13 e S/m: the total is positive and does not cancel.
+    approx(sigma_total, 1e13 * ELEMENTARY_CHARGE_C);
     assert_eq!(derived.total.tracked_count, 3);
 
     let neutral = &derived.species[3];
@@ -265,12 +265,12 @@ fn per_species_and_total_conductivity_and_haven_match_hand_calculation() {
     assert_eq!(neutral.ensemble.haven_ratio, None);
 
     // Total diffusion uses only the two charge-carrying species and their tracked counts.
-    approx(derived.total.ensemble_displacement_m.unwrap()[0], 6e-10);
+    approx(derived.total.ensemble_displacement_m.unwrap()[0], 4e-10);
     approx(
         derived.total.ensemble_squared_displacement_m2.unwrap()[0],
-        14e-20,
+        6e-20,
     );
-    let mean_r2_total = 14e-20 / 3.0;
+    let mean_r2_total = 6e-20 / 3.0;
     approx(
         derived.total.mean_squared_displacement_m2.unwrap()[0],
         mean_r2_total,
@@ -281,9 +281,39 @@ fn per_species_and_total_conductivity_and_haven_match_hand_calculation() {
     );
     approx(
         derived.total.field_mobility_m2_vs.unwrap(),
-        6e-10 / 3.0 / (1e7 * 2.0),
+        4e-10 / 3.0 / (1e7 * 2.0),
     );
     approx(derived.total.migration_rate_hz.unwrap(), 6.0 / (2.0 * 3.0));
+
+    // The carrier-only denominator sums both charged species and excludes the neutral species 3.
+    let density_2 = species_2.density_m3.unwrap();
+    let density_1 = species_1.density_m3.unwrap();
+    let charge_2 = 2.0 * ELEMENTARY_CHARGE_C;
+    let charge_1 = -2.0 * ELEMENTARY_CHARGE_C;
+    let expected_denominator = density_2 * charge_2 * charge_2 + density_1 * charge_1 * charge_1;
+    approx(expected_denominator, 6e30 * ELEMENTARY_CHARGE_C.powi(2));
+    let expected_d_sigma_total = sigma_total * BOLTZMANN_J_PER_K * 800.0 / expected_denominator;
+    approx(
+        derived
+            .total
+            .nernst_einstein_m2_s
+            .expect("carrier-total Nernst-Einstein is defined"),
+        expected_d_sigma_total,
+    );
+    approx(
+        derived.total.nernst_einstein_m2_s.unwrap(),
+        (1e13 * ELEMENTARY_CHARGE_C * BOLTZMANN_J_PER_K * 800.0)
+            / (6e30 * ELEMENTARY_CHARGE_C * ELEMENTARY_CHARGE_C),
+    );
+    let expected_haven_total =
+        derived.total.tracer_diffusion_m2_s.unwrap() / expected_d_sigma_total;
+    approx(
+        derived
+            .total
+            .haven_ratio
+            .expect("carrier-total Haven is defined"),
+        expected_haven_total,
+    );
     assert_derived_finite(&derived);
 }
 

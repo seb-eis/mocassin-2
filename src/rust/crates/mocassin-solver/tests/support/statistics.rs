@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 use mocassin_solver::context::{
     ContextOptions, NormalizationState, ParticleCounters, ResumePhase, ResumeState,
+    SimulationContext,
 };
 use mocassin_solver::kmc::{KmcEngine, KmcOptions, KmcResumeState, LiveTrackerValues};
 use mocassin_solver::statistics::{DerivedStatistics, derive_statistics};
@@ -64,6 +65,12 @@ pub fn job(
 /// Derives statistics from a synthetic resumed KMC engine state.
 #[must_use]
 pub fn derive(fixture: StatisticsFixture) -> DerivedStatistics {
+    derive_with_context(fixture).1
+}
+
+/// Derives statistics and returns the initialized context alongside them.
+#[must_use]
+pub fn derive_with_context(fixture: StatisticsFixture) -> (SimulationContext, DerivedStatistics) {
     let StatisticsFixture {
         job,
         time_s,
@@ -131,17 +138,20 @@ pub fn derive(fixture: StatisticsFixture) -> DerivedStatistics {
         },
         jump_statistics: None,
     };
-    let engine = KmcEngine::new(
-        &mut context,
-        KmcOptions {
-            frequency_precheck: false,
-            jump_logging: false,
-            resume: Some(payload),
-            ..KmcOptions::default()
-        },
-    )
-    .expect("resumed statistics engine");
-    derive_statistics(engine.context(), engine.statistics())
+    let derived = {
+        let engine = KmcEngine::new(
+            &mut context,
+            KmcOptions {
+                frequency_precheck: false,
+                jump_logging: false,
+                resume: Some(payload),
+                ..KmcOptions::default()
+            },
+        )
+        .expect("resumed statistics engine");
+        derive_statistics(engine.context(), engine.statistics())
+    };
+    (context, derived)
 }
 
 /// Returns one counter with the supplied success count.

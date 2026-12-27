@@ -13,8 +13,8 @@ use mocassin_state::{McsState, StateReader, StateWriter};
 use serde_json::Value;
 
 use support::{
-    TempDir, populated_package, run, small_package, small_prerun_package, tuned_package,
-    tuned_package_with_rate, zero_field_package,
+    TempDir, populated_package, run, small_package, small_prerun_package, tiny_tuned_package,
+    tuned_package, tuned_package_with_rate, zero_field_package,
 };
 
 fn text(output: &Output, stream: bool) -> String {
@@ -806,6 +806,59 @@ fn zero_field_kmc_stdout_has_no_nan_or_inf_and_uses_na_for_transport() {
             .unwrap_or_else(|| panic!("missing {label}: {stdout}"));
         assert!(line.ends_with(": n/a"), "{label}: {line}");
     }
+}
+
+#[test]
+fn stdout_dump_emits_progress_and_final_blocks_for_a_longer_run() {
+    let temp = TempDir::new("longer-dump");
+    let package = tiny_tuned_package(&temp, 100, 0, false);
+    let shard = shard_dir(&temp);
+    let output = run(&[
+        "--db",
+        package.to_str().expect("utf8"),
+        "--job",
+        "1",
+        "--io",
+        shard.to_str().expect("utf8"),
+        "--log-level",
+        "error",
+    ]);
+    assert_eq!(exit_code(&output), 0, "{}", text(&output, false));
+    let stdout = text_of(&shard.join("0001-stdout.log"));
+    let blocks = dump_blocks(&stdout);
+    assert!(blocks.len() >= 2, "{stdout}");
+    let progress_blocks: Vec<&str> = blocks
+        .iter()
+        .map(String::as_str)
+        .filter(|block| !block.contains("Final => Summary"))
+        .collect();
+    assert!(!progress_blocks.is_empty(), "{stdout}");
+    assert!(
+        progress_blocks
+            .iter()
+            .any(|block| block.contains("ERR_CODE =>") && block.contains(": pending")),
+        "{stdout}"
+    );
+    let final_blocks: Vec<&str> = blocks
+        .iter()
+        .map(String::as_str)
+        .filter(|block| block.contains("Final => Summary"))
+        .collect();
+    assert_eq!(final_blocks.len(), 1, "{stdout}");
+    let final_block = final_blocks[0];
+    assert!(final_block.contains("ERR_CODE=0"), "{stdout}");
+    assert!(final_block.contains("ABORT_REASON=completed"), "{stdout}");
+    assert!(
+        blocks
+            .last()
+            .is_some_and(|block| block.contains("Final => Summary")),
+        "{stdout}"
+    );
+    assert_eq!(
+        stdout.matches("<END_STATISTICS_DUMP>").count(),
+        blocks.len(),
+        "{stdout}"
+    );
 }
 
 #[test]

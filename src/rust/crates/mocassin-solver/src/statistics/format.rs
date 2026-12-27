@@ -635,8 +635,14 @@ pub fn scientific(value: f64) -> String {
 }
 
 /// Formats a percentage with three fractional digits and a three-digit signed exponent.
+///
+/// Non-finite values render as `n/a`, and negative zero is normalized to positive zero.
 #[must_use]
 pub fn percent_scientific(percent: f64) -> String {
+    if !percent.is_finite() {
+        return "n/a".to_owned();
+    }
+    let percent = if percent == 0.0 { 0.0 } else { percent };
     format!("{}%", pad_exponent(&format!("{percent:+.3e}")))
 }
 
