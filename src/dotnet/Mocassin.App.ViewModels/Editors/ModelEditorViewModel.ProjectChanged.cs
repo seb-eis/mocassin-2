@@ -18,6 +18,13 @@ internal abstract partial class ModelEditorViewModel
     /// <returns><see langword="true"/> when the table/page should be reloaded.</returns>
     protected virtual bool ShouldReload(ProjectChangedEventArgs args) => true;
 
+    /// <summary>
+    /// Determines whether an open detail whose object disappeared from the project stays open in its removed state.
+    /// The default is true; an editor whose open detail owns disposable resources (for example a preview) overrides
+    /// this to release the detail instead of showing a removed form.
+    /// </summary>
+    protected virtual bool RetainRemovedDetail => true;
+
     private void OnProjectChanged(object? sender, ProjectChangedEventArgs args)
     {
         rejectedDiagnostics = [];
@@ -50,15 +57,16 @@ internal abstract partial class ModelEditorViewModel
             var openDetail = Detail;
             var openId = openDetail?.ObjectId;
             var changed = openId is { } id && IsValueChanged(previous, current, id);
-            // Reload may drop the selected row when a filter hides it. Keep a released detail alive until the
-            // restore branches below decide whether to re-show it; only a detail that stays replaced/cleared is
-            // disposed after the handler.
+            // A filtered table can leave SelectedRow null while an existing detail stays open. Preserve the open
+            // detail's id as the reload selection so a row that becomes visible again is reselected and a hidden row
+            // keeps its detail restored by id. Defer release until the restore branches decide whether it is kept.
+            var reloadSelection = selectedId ?? (openDetail is { IsNewDetail: false } ? openId : null);
             detailReleaseDeferralDepth++;
             try
             {
                 if (ShouldReload(args))
                 {
-                    Reload(selectedId);
+                    Reload(reloadSelection);
                 }
                 else
                 {
@@ -68,20 +76,23 @@ internal abstract partial class ModelEditorViewModel
                     RefreshCommands();
                 }
 
-                RefreshOptions(current);
                 if (openDetail is not null && openId is { } detailId)
                 {
                     if (!RowExists(detailId))
                     {
                         if (openDetail.IsNewDetail)
                         {
+                            ShowDetail(openDetail);
                             openDetail.RefreshOptions(current);
+                        }
+                        else if (RetainRemovedDetail)
+                        {
+                            openDetail.MarkRemoved();
                             ShowDetail(openDetail);
                         }
                         else
                         {
-                            openDetail.MarkRemoved();
-                            ShowDetail(openDetail);
+                            ShowDetail(null);
                         }
                     }
                     else if (ReferenceEquals(Detail, openDetail))
@@ -93,12 +104,16 @@ internal abstract partial class ModelEditorViewModel
 
                         openDetail.RefreshOptions(current);
                     }
-                    else if (selectedId == detailId)
+                    else if (selectedId is null || selectedId == detailId)
                     {
                         ShowDetail(openDetail);
                         openDetail.RefreshOptions(current);
                     }
                 }
+
+                // Refresh editor-level options, validation notes, dependency state, and preview staleness after any
+                // restored detail is attached again.
+                RefreshOptions(current);
             }
             finally
             {

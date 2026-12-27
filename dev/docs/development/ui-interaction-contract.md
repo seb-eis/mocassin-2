@@ -442,7 +442,7 @@ An editor added later must satisfy all of the following before it is done:
     action (SIM038 and SIM039 are shown only on KMC details). Transition search remains enabled in read-only
     sessions. The preview controls are explicit Compile/Cancel/Create-job-template buttons; job counts update
     without compiling, and a model edit clears/marks the compiled result stale while metadata/save leaves it
-    intact.
+    intact. Deleting the open simulation releases its detail and preview.
 12. **Form document shape.** The stable-environment and site-energy surfaces are form documents: no table
     selection, a named first field, and the same `Enter`/`Escape`/focus rules at the form level. The
     site-energy matrix's roving active cell is one tab stop; its cell editor owns `Enter`/`Escape` inside the

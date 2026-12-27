@@ -188,6 +188,8 @@ public sealed class SimulationDiagnosticEvidenceTests
         Assert.False(detail.HasSim039Message);
         Assert.Equal(string.Empty, detail.Sim039Message);
         Assert.False(detail.HasMissingMobileNote);
+        Assert.Contains(nameof(detail.Sim038Message), changedProperties);
+        Assert.Contains(nameof(detail.HasSim038Message), changedProperties);
         Assert.Contains(nameof(detail.Sim039Message), changedProperties);
         Assert.Contains(nameof(detail.HasSim039Message), changedProperties);
         Assert.Contains(nameof(detail.HasMissingMobileNote), changedProperties);
@@ -227,6 +229,7 @@ public sealed class SimulationDiagnosticEvidenceTests
 
                     Assert.True(shell.Regions.IsConsoleVisible);
                     Assert.IsType<ProblemsChannelViewModel>(shell.Console.ActiveChannel);
+                    Assert.Equal("problems", shell.Console.ActiveChannel?.Id);
                 }
                 finally
                 {

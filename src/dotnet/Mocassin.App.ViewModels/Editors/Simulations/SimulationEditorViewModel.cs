@@ -371,6 +371,9 @@ internal sealed class SimulationEditorViewModel : ModelEditorViewModel<Simulatio
     }
 
     /// <inheritdoc />
+    protected override bool RetainRemovedDetail => false;
+
+    /// <inheritdoc />
     protected override void OnDetailReleased(ModelDetailViewModel? detail)
     {
         if (detail is SimulationDetailViewModel simulation)

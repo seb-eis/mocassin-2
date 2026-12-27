@@ -370,10 +370,11 @@ public sealed class SimulationPreviewTests
     }
 
     [Fact]
-    public async Task FilterHiddenSelectedRowApplyAndUndoKeepPreviewCompilableAndDisposeOldDetail()
+    public async Task FilterHiddenRowKeepsDetailAndPreviewAcrossSecondApplyAndUndo()
     {
         var entry = await SimulationTestSupport.LoadJobSampleAsync();
         var simulation = entry.Project.Model.Simulations.Single();
+        var originalTemperature = simulation.TemperatureK;
         var fake = new FakeSimulationPreviewSource(SimulationTestSupport.RealSource());
         using var editor = SimulationTestSupport.Editor(entry, fake);
         editor.Table.SearchText = simulation.Name;
@@ -394,6 +395,62 @@ public sealed class SimulationPreviewTests
         Assert.Same(preview, detail.Preview);
         Assert.True(preview.CompileCommand.CanExecute(null));
         Assert.True(preview.IsStale);
+        Assert.Equal("Hidden rename", detail.Name);
+
+        detail.TemperatureText = "900";
+        Assert.True(detail.ApplyCommand.CanExecute(null));
+        detail.ApplyCommand.Execute(null);
+        Assert.Equal(startUndo + 2, entry.Session.Document.UndoStack.Length);
+        Assert.Equal(900d, entry.Project.Model.Simulations.Single().TemperatureK);
+        Assert.Equal(0, editor.Table.MatchCount);
+        Assert.Null(editor.Table.SelectedRow);
+        Assert.Same(detail, editor.Detail);
+        Assert.Same(preview, detail.Preview);
+        Assert.True(preview.CompileCommand.CanExecute(null));
+        Assert.True(preview.IsStale);
+        Assert.Equal("Hidden rename", detail.Name);
+
+        Assert.True(entry.Session.EditCoordinator.Undo());
+        Assert.Equal(originalTemperature, entry.Project.Model.Simulations.Single().TemperatureK);
+        Assert.Equal(0, editor.Table.MatchCount);
+        Assert.Same(detail, editor.Detail);
+        Assert.Same(preview, detail.Preview);
+
+        Assert.True(entry.Session.EditCoordinator.Undo());
+        Assert.Equal(simulation.Name, entry.Project.Model.Simulations.Single().Name);
+        Assert.Equal(1, editor.Table.MatchCount);
+        Assert.Equal(simulation.Id.Value, editor.Table.SelectedRow?.ObjectId);
+        Assert.Same(detail, editor.Detail);
+        Assert.Same(preview, detail.Preview);
+        Assert.True(preview.CompileCommand.CanExecute(null));
+        Assert.True(preview.IsStale);
+
+        fake.CompileFactory = null;
+        await preview.CompileCommand.ExecuteAsync(null);
+        Assert.True(preview.HasCompiled, preview.StatusText);
+    }
+
+    [Fact]
+    public async Task RemovingFilterHiddenSimulationDisposesOpenDetailAndPreview()
+    {
+        var entry = await SimulationTestSupport.LoadKmcAsync();
+        var simulation = SimulationTestSupport.Kinetic(entry.Project, "Delete while hidden");
+        var session = await SimulationTestSupport.RevalidatedSessionAsync(
+            SimulationTestSupport.WithSimulation(entry.Project, simulation),
+            entry.Path);
+        var fake = new FakeSimulationPreviewSource(SimulationTestSupport.RealSource());
+        using var editor = SimulationTestSupport.Editor(session, fake);
+        editor.Table.SearchText = simulation.Name;
+        var detail = SimulationTestSupport.SelectSimulation(editor, simulation.Id);
+        var preview = detail.Preview;
+
+        detail.Name = "Deleted hidden name";
+        Assert.True(detail.ApplyCommand.CanExecute(null));
+        detail.ApplyCommand.Execute(null);
+        Assert.Equal(0, editor.Table.MatchCount);
+        Assert.Null(editor.Table.SelectedRow);
+        Assert.Same(detail, editor.Detail);
+        Assert.True(preview.CompileCommand.CanExecute(null));
 
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var tokenSeen = CancellationToken.None;
@@ -401,7 +458,7 @@ public sealed class SimulationPreviewTests
         {
             tokenSeen = token;
             started.TrySetResult();
-            token.WaitHandle.WaitOne();
+            token.WaitHandle.WaitOne(TimeSpan.FromSeconds(5));
             token.ThrowIfCancellationRequested();
             return SimulationTestSupport.RealSource().Compile(project, token);
         };
@@ -409,22 +466,15 @@ public sealed class SimulationPreviewTests
         await started.Task;
         Assert.True(preview.IsCompiling);
 
-        Assert.True(entry.Session.EditCoordinator.Undo());
-        Assert.Equal(simulation.Name, entry.Project.Model.Simulations.Single().Name);
-        await compileTask;
+        var result = session.EditCoordinator.Apply(
+            "Remove hidden simulation",
+            (core, project) => core.RemoveSimulation(project, simulation.Id));
+        Assert.Equal(Mocassin.App.ViewModels.Editing.EditApplyOutcome.Applied, result.Outcome);
+        await compileTask.WaitAsync(TimeSpan.FromSeconds(10));
         Assert.True(tokenSeen.IsCancellationRequested);
         Assert.False(preview.IsCompiling);
         Assert.Null(editor.Detail);
-        Assert.Equal(1, editor.Table.MatchCount);
-        Assert.Null(editor.Table.SelectedRow);
-
-        editor.Table.ClearFilters();
-        var reopened = SimulationTestSupport.SelectSimulation(editor, simulation.Id);
-        Assert.NotSame(detail, reopened);
-        Assert.True(reopened.Preview.CompileCommand.CanExecute(null));
-        fake.CompileFactory = null;
-        await reopened.Preview.CompileCommand.ExecuteAsync(null);
-        Assert.True(reopened.Preview.HasCompiled, reopened.Preview.StatusText);
+        Assert.False(preview.CompileCommand.CanExecute(null));
     }
 
     [Fact]

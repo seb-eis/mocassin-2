@@ -429,9 +429,11 @@ the Simulations document, the first KMC simulation with transitions, and `transi
   shows the detail banner and marks the preview stale. `ISimulationPreviewSource` composes `ILatticePreviewSource`/
   `LatticePreviewHost` for compile and job counts and `ModelStatisticsService` for statistics; the preview panel
   projects service DTOs only (no UI count formula), keeps `IProjectModelHasher` staleness, cancellation, the
-  advisory MCSP-load runtime hint, and the shared energy-table memory estimate. The create-job-template shortcut
-  calls the additive `ProjectEditor.AddJobTemplate` with a minimal single-collection/config template; the
-  post-save spec-26 limitation is documented in the user guide.
+  advisory MCSP-load runtime hint, and the shared energy-table memory estimate. The editor keeps the open detail and
+  preview by simulation id across filtered Apply/undo/redo changes and releases them when the open simulation is
+  deleted or the editor closes. The create-job-template shortcut calls the additive `ProjectEditor.AddJobTemplate`
+  with a minimal single-collection/config template; the post-save spec-26 limitation is documented in the user
+  guide.
 - **Usage and tests.** `ModelUsageIndex` adds transition ← simulation (blocking, navigable) and simulation ← job
   template (blocking, non-navigable). Evidence is in `Simulation*Tests`, `ProjectEditorJobTemplateTests`, and
   `AppBoundaryTests.TheViewModelSourcesDoNotHashProjects`. The `simulations` icon is a vendored Phosphor
