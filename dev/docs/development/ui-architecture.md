@@ -197,7 +197,10 @@ projection, and its detail editors.
   editor factories, the descriptor-set navigation target providers plus the `model` `SIM039` provider, the
   explorer node providers, and the Model-menu command registrars. `AppHost` registers every
   `ModelEditorCommandRegistrar` it resolves, so the 24A, 24B, 25A, 25B, and 25C command sets do not replace each
-  other.
+  other. `SimulationEditorViewModelFactory` receives the `ProblemsChannelOpener` bridge and passes its open action
+  to the simulation editor/detail, so the simulation detail and toolbar Open Problems actions activate and reveal
+  the Problems console channel. Wiring the pre-existing optional `openProblems` callback into the other editor
+  factories remains a follow-up; it does not affect their current behaviour.
   `Mocassin.App.ViewModels` gains a direct `Mocassin.Symmetry` project reference; the editor consumes spec-02
   services and never re-derives exact symmetry or a resolved path.
 

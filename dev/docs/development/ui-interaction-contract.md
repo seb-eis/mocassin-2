@@ -439,9 +439,10 @@ An editor added later must satisfy all of the following before it is done:
     authored order; unchecking removes all occurrences). Search appears only above 10 matching-kind transitions.
     The transition rows carry visible and accessible labels for path length, expected rules ("before conservation
     filtering"), and simulation usage. The missing-mobile notes include Problems help text and an Open Problems
-    action (SIM039 is shown only on KMC details). Transition search remains enabled in read-only sessions. The
-    preview controls are explicit Compile/Cancel/Create-job-template buttons; job counts update without
-    compiling, and a model edit clears/marks the compiled result stale while metadata/save leaves it intact.
+    action (SIM038 and SIM039 are shown only on KMC details). Transition search remains enabled in read-only
+    sessions. The preview controls are explicit Compile/Cancel/Create-job-template buttons; job counts update
+    without compiling, and a model edit clears/marks the compiled result stale while metadata/save leaves it
+    intact.
 12. **Form document shape.** The stable-environment and site-energy surfaces are form documents: no table
     selection, a named first field, and the same `Enter`/`Escape`/focus rules at the form level. The
     site-energy matrix's roving active cell is one tab stop; its cell editor owns `Enter`/`Escape` inside the

@@ -449,13 +449,18 @@ internal abstract partial class ModelEditorViewModel : ObservableObject, IDispos
             Table.UpdateSelection([]);
         }
 
+        if (ReferenceEquals(deferredDetailRelease, detail))
+        {
+            deferredDetailRelease = null;
+        }
+
         var previousDetail = Detail;
         if (previousDetail is not null)
         {
             previousDetail.NavigationRequested -= OnDetailNavigationRequested;
             if (!ReferenceEquals(previousDetail, detail))
             {
-                OnDetailReleased(previousDetail);
+                ReleaseDetailOrDefer(previousDetail);
             }
         }
 
@@ -584,9 +589,10 @@ internal abstract partial class ModelEditorViewModel : ObservableObject, IDispos
         if (Detail is not null)
         {
             Detail.NavigationRequested -= OnDetailNavigationRequested;
-            OnDetailReleased(Detail);
+            ReleaseDetailNow(Detail);
         }
 
+        CompleteDeferredDetailRelease();
         usageIndex = null;
         usageSnapshot = null;
         FocusRequested = null;
@@ -720,7 +726,7 @@ internal abstract partial class ModelEditorViewModel : ObservableObject, IDispos
             if (Detail is not null)
             {
                 Detail.NavigationRequested -= OnDetailNavigationRequested;
-                OnDetailReleased(Detail);
+                ReleaseDetailOrDefer(Detail);
             }
 
             Detail = null;
@@ -739,7 +745,7 @@ internal abstract partial class ModelEditorViewModel : ObservableObject, IDispos
         if (Detail is not null)
         {
             Detail.NavigationRequested -= OnDetailNavigationRequested;
-            OnDetailReleased(Detail);
+            ReleaseDetailOrDefer(Detail);
         }
 
         var created = CreateDetail(session.Project, selected.ObjectId);

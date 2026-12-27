@@ -7,6 +7,8 @@ using Mocassin.App.Composition;
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Diagnostics;
 using Mocassin.App.ViewModels.Editors;
+using Mocassin.App.ViewModels.Editors.Navigation;
+using Mocassin.App.ViewModels.Editors.Simulations;
 using Mocassin.App.ViewModels.Projects;
 using Mocassin.App.ViewModels.Shell;
 using Mocassin.App.Views.Editors;
@@ -178,19 +180,59 @@ public sealed class SimulationDiagnosticEvidenceTests
                 }
             });
 
+        var changedProperties = new List<string?>();
+        detail.PropertyChanged += (_, args) => changedProperties.Add(args.PropertyName);
         detail.Kind = Mocassin.Core.Model.Simulations.SimulationKind.Mmc;
-        detail.RefreshValidationNotes(
-        [
-            new Diagnostic(
-                "SIM039",
-                DiagnosticSeverity.Warning,
-                "No KMC simulation has a mobile particle.",
-                new ModelPath("model", Guid.Empty, "simulations")),
-        ]);
+        Assert.False(detail.HasSim038Message);
+        Assert.Equal(string.Empty, detail.Sim038Message);
         Assert.False(detail.HasSim039Message);
         Assert.Equal(string.Empty, detail.Sim039Message);
         Assert.False(detail.HasMissingMobileNote);
+        Assert.Contains(nameof(detail.Sim039Message), changedProperties);
+        Assert.Contains(nameof(detail.HasSim039Message), changedProperties);
+        Assert.Contains(nameof(detail.HasMissingMobileNote), changedProperties);
     }
+
+    [Fact]
+    public Task ProductionSimulationFactoryWiresOpenProblemsAction() =>
+        HeadlessSession.DispatchAsync(
+            async () =>
+            {
+                using var workspace = new TempWorkspace();
+                using var host = AppHost.Build(new AppStartupOptions { DataDirectory = workspace.Path });
+                var window = host.Services.GetRequiredService<ShellWindow>();
+                window.Show();
+                HeadlessSession.Pump(window);
+                try
+                {
+                    var shell = Assert.IsType<ShellViewModel>(window.DataContext);
+                    var sample = await SimulationTestSupport.LoadKmcAsync();
+                    var simulation = SimulationTestSupport.Kinetic(sample.Project, "Factory Problems");
+                    var entry = new ProjectWorkspaceEntry(
+                        SimulationTestSupport.WithSimulation(sample.Project, simulation),
+                        sample.Path);
+                    shell.Workspace.Add(entry);
+                    HeadlessSession.Pump(window);
+                    var factory = host.Services.GetServices<IModelEditorFactory>()
+                        .Single(candidate => candidate.Descriptor.Domain == ModelEditorDomains.Simulation);
+                    Assert.IsType<SimulationEditorViewModelFactory>(factory);
+                    using var editor = Assert.IsType<SimulationEditorViewModel>(
+                        factory.Create(entry.Session, host.Services.GetRequiredService<IEditorPaneLayout>()));
+                    var detail = SimulationTestSupport.SelectSimulation(editor, simulation.Id);
+                    Assert.True(editor.DiagnosticSummary.OpenProblemsCommand.CanExecute(null));
+                    Assert.True(detail.OpenProblemsCommand.CanExecute(null));
+
+                    detail.OpenProblemsCommand.Execute(null);
+                    HeadlessSession.Pump(window);
+
+                    Assert.True(shell.Regions.IsConsoleVisible);
+                    Assert.IsType<ProblemsChannelViewModel>(shell.Console.ActiveChannel);
+                }
+                finally
+                {
+                    window.Close();
+                }
+            });
 
     [Fact]
     public async Task DiagnosticSummaryCountsSimulationDomainOnly()

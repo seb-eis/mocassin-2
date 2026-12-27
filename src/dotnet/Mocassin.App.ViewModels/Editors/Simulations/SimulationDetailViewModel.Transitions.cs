@@ -28,8 +28,8 @@ internal sealed partial class SimulationDetailViewModel
     /// <summary>Gets a value indicating whether the SIM003 note is present.</summary>
     public bool HasSim003Message => !string.IsNullOrWhiteSpace(Sim003Message);
 
-    /// <summary>Gets the validation SIM038 note.</summary>
-    public string Sim038Message => sim038Message;
+    /// <summary>Gets the validation SIM038 note (KMC details only).</summary>
+    public string Sim038Message => IsKmc ? sim038Message : string.Empty;
 
     /// <summary>Gets a value indicating whether the SIM038 note is present.</summary>
     public bool HasSim038Message => !string.IsNullOrWhiteSpace(Sim038Message);
@@ -414,13 +414,15 @@ internal sealed partial class SimulationDetailViewModel
                 && path.ObjectId == simulationId)
             .Select(diagnostic => $"{diagnostic.Code}: {diagnostic.Message}")
             .FirstOrDefault() ?? string.Empty;
-        sim038Message = diagnostics
-            .Where(diagnostic => diagnostic.Code == "SIM038"
-                && diagnostic.Path is { } path
-                && path.Domain == ModelEditorDomains.Simulation
-                && path.ObjectId == simulationId)
-            .Select(diagnostic => $"{diagnostic.Code}: {diagnostic.Message}")
-            .FirstOrDefault() ?? string.Empty;
+        sim038Message = IsKmc
+            ? diagnostics
+                .Where(diagnostic => diagnostic.Code == "SIM038"
+                    && diagnostic.Path is { } path
+                    && path.Domain == ModelEditorDomains.Simulation
+                    && path.ObjectId == simulationId)
+                .Select(diagnostic => $"{diagnostic.Code}: {diagnostic.Message}")
+                .FirstOrDefault() ?? string.Empty
+            : string.Empty;
         sim039Message = IsKmc
             ? diagnostics
                 .Where(diagnostic => diagnostic.Code == "SIM039"

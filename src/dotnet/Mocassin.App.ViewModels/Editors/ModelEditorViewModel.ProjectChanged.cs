@@ -38,10 +38,11 @@ internal abstract partial class ModelEditorViewModel
             if (Detail is not null)
             {
                 Detail.NavigationRequested -= OnDetailNavigationRequested;
-                OnDetailReleased(Detail);
+                ReleaseDetailNow(Detail);
             }
 
             Detail = null;
+            CompleteDeferredDetailRelease();
         }
 
         if (args.Kind is ProjectChangeKind.Edited or ProjectChangeKind.Undo or ProjectChangeKind.Redo)
@@ -49,47 +50,60 @@ internal abstract partial class ModelEditorViewModel
             var openDetail = Detail;
             var openId = openDetail?.ObjectId;
             var changed = openId is { } id && IsValueChanged(previous, current, id);
-            if (ShouldReload(args))
+            // Reload may drop the selected row when a filter hides it. Keep a released detail alive until the
+            // restore branches below decide whether to re-show it; only a detail that stays replaced/cleared is
+            // disposed after the handler.
+            detailReleaseDeferralDepth++;
+            try
             {
-                Reload(selectedId);
-            }
-            else
-            {
-                // A local single-cell commit updates its own cell and skips the structural row/page rebuild, but
-                // the inline Diagnostics and command enablement must still follow the project change.
-                RefreshDiagnostics();
-                RefreshCommands();
-            }
-
-            RefreshOptions(current);
-            if (openDetail is not null && openId is { } detailId)
-            {
-                if (!RowExists(detailId))
+                if (ShouldReload(args))
                 {
-                    if (openDetail.IsNewDetail)
+                    Reload(selectedId);
+                }
+                else
+                {
+                    // A local single-cell commit updates its own cell and skips the structural row/page rebuild, but
+                    // the inline Diagnostics and command enablement must still follow the project change.
+                    RefreshDiagnostics();
+                    RefreshCommands();
+                }
+
+                RefreshOptions(current);
+                if (openDetail is not null && openId is { } detailId)
+                {
+                    if (!RowExists(detailId))
                     {
+                        if (openDetail.IsNewDetail)
+                        {
+                            openDetail.RefreshOptions(current);
+                            ShowDetail(openDetail);
+                        }
+                        else
+                        {
+                            openDetail.MarkRemoved();
+                            ShowDetail(openDetail);
+                        }
+                    }
+                    else if (ReferenceEquals(Detail, openDetail))
+                    {
+                        if (changed)
+                        {
+                            openDetail.MarkConflict();
+                        }
+
                         openDetail.RefreshOptions(current);
-                        ShowDetail(openDetail);
                     }
-                    else
+                    else if (selectedId == detailId)
                     {
-                        openDetail.MarkRemoved();
                         ShowDetail(openDetail);
+                        openDetail.RefreshOptions(current);
                     }
                 }
-                else if (ReferenceEquals(Detail, openDetail))
-                {
-                    if (changed)
-                    {
-                        openDetail.MarkConflict();
-                    }
-
-                    openDetail.RefreshOptions(current);
-                }
-                else if (selectedId == detailId)
-                {
-                    ShowDetail(openDetail);
-                }
+            }
+            finally
+            {
+                detailReleaseDeferralDepth--;
+                CompleteDeferredDetailRelease();
             }
 
             return;

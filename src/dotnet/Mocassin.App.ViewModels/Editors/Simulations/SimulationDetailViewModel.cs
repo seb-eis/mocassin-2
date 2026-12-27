@@ -215,6 +215,11 @@ internal sealed partial class SimulationDetailViewModel : ModelDetailViewModel, 
             OnPropertyChanged(nameof(SelectedKindOption));
             OnPropertyChanged(nameof(IsKmc));
             OnPropertyChanged(nameof(IsMmc));
+            OnPropertyChanged(nameof(Sim038Message));
+            OnPropertyChanged(nameof(HasSim038Message));
+            OnPropertyChanged(nameof(Sim039Message));
+            OnPropertyChanged(nameof(HasSim039Message));
+            OnPropertyChanged(nameof(HasMissingMobileNote));
             RefreshTransitions();
             Recompute();
         }
@@ -520,6 +525,7 @@ internal sealed partial class SimulationDetailViewModel : ModelDetailViewModel, 
             return;
         }
 
+        var wasNew = isNew;
         project = Coordinator.Document.Project;
         var current = project.Model.Simulations.IsDefault
             ? null
@@ -531,7 +537,7 @@ internal sealed partial class SimulationDetailViewModel : ModelDetailViewModel, 
         }
 
         ClearDependencyChanged();
-        if (result.HasChange)
+        if (wasNew && result.HasChange)
         {
             onCommitted?.Invoke(SimulationId.Create(ObjectId));
         }

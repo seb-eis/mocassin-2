@@ -370,6 +370,64 @@ public sealed class SimulationPreviewTests
     }
 
     [Fact]
+    public async Task FilterHiddenSelectedRowApplyAndUndoKeepPreviewCompilableAndDisposeOldDetail()
+    {
+        var entry = await SimulationTestSupport.LoadJobSampleAsync();
+        var simulation = entry.Project.Model.Simulations.Single();
+        var fake = new FakeSimulationPreviewSource(SimulationTestSupport.RealSource());
+        using var editor = SimulationTestSupport.Editor(entry, fake);
+        editor.Table.SearchText = simulation.Name;
+        var detail = SimulationTestSupport.SelectSimulation(editor, simulation.Id);
+        var preview = detail.Preview;
+        await preview.CompileCommand.ExecuteAsync(null);
+        Assert.True(preview.HasCompiled);
+        var startUndo = entry.Session.Document.UndoStack.Length;
+
+        detail.Name = "Hidden rename";
+        Assert.True(detail.ApplyCommand.CanExecute(null));
+        detail.ApplyCommand.Execute(null);
+        Assert.Equal(startUndo + 1, entry.Session.Document.UndoStack.Length);
+        Assert.Equal(simulation.Name, editor.Table.SearchText);
+        Assert.Equal(0, editor.Table.MatchCount);
+        Assert.Null(editor.Table.SelectedRow);
+        Assert.Same(detail, editor.Detail);
+        Assert.Same(preview, detail.Preview);
+        Assert.True(preview.CompileCommand.CanExecute(null));
+        Assert.True(preview.IsStale);
+
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var tokenSeen = CancellationToken.None;
+        fake.CompileFactory = (project, token) =>
+        {
+            tokenSeen = token;
+            started.TrySetResult();
+            token.WaitHandle.WaitOne();
+            token.ThrowIfCancellationRequested();
+            return SimulationTestSupport.RealSource().Compile(project, token);
+        };
+        var compileTask = preview.CompileCommand.ExecuteAsync(null);
+        await started.Task;
+        Assert.True(preview.IsCompiling);
+
+        Assert.True(entry.Session.EditCoordinator.Undo());
+        Assert.Equal(simulation.Name, entry.Project.Model.Simulations.Single().Name);
+        await compileTask;
+        Assert.True(tokenSeen.IsCancellationRequested);
+        Assert.False(preview.IsCompiling);
+        Assert.Null(editor.Detail);
+        Assert.Equal(1, editor.Table.MatchCount);
+        Assert.Null(editor.Table.SelectedRow);
+
+        editor.Table.ClearFilters();
+        var reopened = SimulationTestSupport.SelectSimulation(editor, simulation.Id);
+        Assert.NotSame(detail, reopened);
+        Assert.True(reopened.Preview.CompileCommand.CanExecute(null));
+        fake.CompileFactory = null;
+        await reopened.Preview.CompileCommand.ExecuteAsync(null);
+        Assert.True(reopened.Preview.HasCompiled, reopened.Preview.StatusText);
+    }
+
+    [Fact]
     public async Task CreateJobTemplateShortcutCreatesOneMinimalTemplateAndSelectsIt()
     {
         var entry = await SimulationTestSupport.LoadJobSampleAsync();

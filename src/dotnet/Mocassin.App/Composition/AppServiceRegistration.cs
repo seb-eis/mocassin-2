@@ -98,6 +98,7 @@ internal static class AppServiceRegistration
         services.AddSingleton<SettingsViewModel>();
         services.AddSingleton<IConsoleChannelProvider, ApplicationConsoleChannelProvider>();
         services.AddSingleton<ProblemsChannelViewModel>();
+        services.AddSingleton<ProblemsChannelOpener>();
         services.AddSingleton<IConsoleChannelProvider, ProblemsChannelProvider>();
         services.AddSingleton<IStatusBarItemProvider, ValidationStatusItemProvider>();
         services.AddSingleton<IStatusBarItemProvider, AutosaveStatusItemProvider>();
@@ -349,6 +350,7 @@ internal static class AppServiceRegistration
             provider.GetRequiredService<IDialogService>(),
             provider.GetRequiredService<INotificationService>(),
             provider.GetRequiredService<IThemeApplier>(),
+            provider.GetRequiredService<ProblemsChannelOpener>(),
             provider.GetRequiredService<AppStartupOptions>().ProjectPath,
             provider.GetRequiredService<IProjectFileProbe>()));
         services.AddSingleton<ShellWindow>();

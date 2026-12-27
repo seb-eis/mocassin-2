@@ -6,6 +6,7 @@ using Mocassin.App.ViewModels.Commands;
 using Mocassin.App.ViewModels.Consoles;
 using Mocassin.App.ViewModels.Dialogs;
 using Mocassin.App.ViewModels.Dialogs.Requests;
+using Mocassin.App.ViewModels.Diagnostics;
 using Mocassin.App.ViewModels.Documents;
 using Mocassin.App.ViewModels.Editing;
 using Mocassin.App.ViewModels.Editors;
@@ -91,6 +92,7 @@ internal sealed partial class ShellViewModel : ObservableObject
     /// <param name="dialogs">The dialog service.</param>
     /// <param name="notifications">The transient notification service.</param>
     /// <param name="themeApplier">The theme applier used to resolve the effective light/dark variant.</param>
+    /// <param name="problemsChannelOpener">The app-local bridge that activates the Problems console channel.</param>
     /// <param name="startupProjectPath">The optional project path from the startup options.</param>
     /// <param name="probe">The project file probe used by the recent list.</param>
     public ShellViewModel(
@@ -114,6 +116,7 @@ internal sealed partial class ShellViewModel : ObservableObject
         IDialogService dialogs,
         INotificationService notifications,
         IThemeApplier themeApplier,
+        ProblemsChannelOpener problemsChannelOpener,
         string? startupProjectPath,
         IProjectFileProbe probe)
     {
@@ -139,6 +142,16 @@ internal sealed partial class ShellViewModel : ObservableObject
         Settings = settingsDialog;
         RecentProjects = new RecentProjectsViewModel(settings, probe, OpenProjectPathAsync);
         Console = new ConsoleViewModel(consoleService, consoleChannels);
+        problemsChannelOpener.Attach(
+            () =>
+            {
+                Regions.IsConsoleVisible = true;
+                var problems = Console.Channels.FirstOrDefault(channel => channel.Id == "problems");
+                if (problems is not null)
+                {
+                    Console.ActiveChannel = problems;
+                }
+            });
 
         editCommands = new ShellEditCommands(sessions);
         lifecycle = new ShellLifecycleCoordinator(sessions, settings, dialogs, failures, probe, lifetime);
