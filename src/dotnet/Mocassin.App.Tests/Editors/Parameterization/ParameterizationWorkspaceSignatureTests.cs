@@ -141,6 +141,30 @@ public sealed class ParameterizationWorkspaceSignatureTests
     }
 
     [Fact]
+    public async Task CompileExceptionUsesRegisteredDiagnosticCodeWithoutMutation()
+    {
+        var entry = await ParameterizationTestSupport.LoadCeriaParametersAsync();
+        var project = entry.Project;
+        var undo = entry.Session.Document.UndoStack.Length;
+        var source = new ParameterizationTestSupport.ConfigurableWorkspaceSource
+        {
+            CompileHandler = static (_, _) => throw new InvalidOperationException("Injected compiler exception."),
+        };
+        using var workspace = ParameterizationTestSupport.Create(entry, source);
+
+        await workspace.CompileCommand.ExecuteAsync(null);
+
+        Assert.False(workspace.IsCompiled);
+        Assert.Equal("Compile failed.", workspace.CompileStatusText);
+        var diagnostic = Assert.Single(workspace.CompileDiagnostics);
+        Assert.Equal(Mocassin.Core.Project.ProjectDiagnosticCodes.InvalidDocument, diagnostic.Code);
+        Assert.NotEqual("PRM000", diagnostic.Code);
+        Assert.Contains("Injected compiler exception", workspace.CompileDiagnosticsText, StringComparison.Ordinal);
+        Assert.Equal(undo, entry.Session.Document.UndoStack.Length);
+        Assert.Same(project, entry.Project);
+    }
+
+    [Fact]
     public async Task StaleBannerShowsDiffCountsAndOpensRebaseEntry()
     {
         var entry = await ParameterizationTestSupport.LoadCeriaParametersAsync();

@@ -61,6 +61,7 @@ public sealed class ToolTipContractTests
         "Editors/Parameterization/GroupEnergyEditorView.axaml",
         "Editors/Parameterization/PairEnergyEditorView.axaml",
         "Editors/Parameterization/ParameterizationTemplateDetailView.axaml",
+        "Editors/Parameterization/ParameterizationWorkspaceEmptyStateView.axaml",
         "Editors/Parameterization/TransitionFrequencyEditorView.axaml",
         "Dialogs/RebaseDialogView.axaml",
         "Editors/Simulations/SimulationDetailView.axaml",

@@ -101,15 +101,16 @@ internal sealed partial class SiteEnergyMatrixViewModel
         }
     }
 
-    private void ApplyImport()
+    private async Task ApplyImportAsync()
     {
         if (PendingImport is not { } pending || !CanBulkEdit)
         {
             return;
         }
 
-        ApplyTableExact(SiteEnergyTable.ReplaceAll(project, template!, pending.Cells), "Import site energies");
+        var table = SiteEnergyTable.ReplaceAll(project, template!, pending.Cells);
         PendingImport = null;
+        await ApplyTableAsync(table, "Import site energies");
     }
 
     [System.Diagnostics.CodeAnalysis.SuppressMessage(

@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: MIT
 
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.VisualTree;
 using Mocassin.App.Composition;
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Editors;
@@ -9,6 +12,7 @@ using Mocassin.App.ViewModels.Editors.Sites;
 using Mocassin.App.ViewModels.Icons;
 using Mocassin.App.ViewModels.Navigation;
 using Mocassin.App.ViewModels.Shell;
+using Mocassin.App.Views.Editors.Parameterization;
 using Mocassin.App.Views.Shell;
 using Mocassin.Core.Diagnostics;
 using Mocassin.Core.Model.Transitions;
@@ -62,6 +66,76 @@ public sealed class ParameterizationWorkspaceNavigationTests
                     var document = Assert.IsType<ModelEditorDocumentViewModel>(shell.Documents.ActiveDocument);
                     Assert.IsType<ParameterizationWorkspaceEditorViewModel>(document.Editor);
                     Assert.Equal(IconKeys.Parameterizations, document.Descriptor.IconKey);
+                }
+                finally
+                {
+                    window.Close();
+                }
+            });
+
+    [Fact]
+    public Task ProductionFactoryWiresOpenProblemsToTheSharedChannel() =>
+        HeadlessSession.DispatchAsync(
+            async () =>
+            {
+                using var temp = new TempWorkspace();
+                using var host = AppHost.Build(new AppStartupOptions { DataDirectory = temp.Path });
+                var window = host.Services.GetRequiredService<ShellWindow>();
+                window.Show();
+                HeadlessSession.Pump(window);
+                try
+                {
+                    var shell = Assert.IsType<ShellViewModel>(window.DataContext);
+                    var entry = await ParameterizationTestSupport.LoadCeriaParametersAsync();
+                    shell.Workspace.Add(entry);
+                    HeadlessSession.Pump(window);
+                    var factory = host.Services.GetServices<IModelEditorFactory>()
+                        .OfType<ParameterizationWorkspaceEditorViewModelFactory>()
+                        .Single();
+                    using var workspace = Assert.IsType<ParameterizationWorkspaceEditorViewModel>(
+                        factory.Create(entry.Session, host.Services.GetRequiredService<IEditorPaneLayout>()));
+                    Assert.True(workspace.DiagnosticSummary.OpenProblemsCommand.CanExecute(null));
+                    var template = Assert.Single(entry.Project.Parameterizations);
+                    var detail = ParameterizationTestSupport.RequireDetail(workspace, template.Id.Value);
+                    Assert.True(detail.Completeness.OpenProblemsCommand.CanExecute(null));
+                    var problems = shell.Console.Channels.Single(channel => channel.Id == "problems");
+                    Assert.NotSame(problems, shell.Console.ActiveChannel);
+
+                    detail.Completeness.OpenProblemsCommand.Execute(null);
+
+                    Assert.Same(problems, shell.Console.ActiveChannel);
+                    Assert.True(shell.Regions.IsConsoleVisible);
+                }
+                finally
+                {
+                    window.Close();
+                }
+            });
+
+    [Fact]
+    public Task NameNavigationFocusesTheRenameField() =>
+        HeadlessSession.DispatchAsync(
+            async () =>
+            {
+                var entry = await ParameterizationTestSupport.LoadCeriaParametersAsync();
+                using var workspace = ParameterizationTestSupport.Create(entry);
+                var template = Assert.Single(entry.Project.Parameterizations);
+                var detail = ParameterizationTestSupport.RequireDetail(workspace, template.Id.Value);
+                var view = new ParameterizationTemplateDetailView { DataContext = detail };
+                var window = new Window { Width = 1000, Height = 800, Content = view };
+                window.Show();
+                HeadlessSession.Pump(window);
+                try
+                {
+                    workspace.NavigateToDiagnostic(new ModelPath(
+                        ModelEditorDomains.Parameterization,
+                        template.Id.Value,
+                        "name"));
+                    HeadlessSession.Pump(window);
+                    HeadlessSession.Pump(window);
+                    var nameBox = view.GetVisualDescendants().OfType<TextBox>().Single(box =>
+                        AutomationProperties.GetName(box) == "Parameterization template name");
+                    Assert.True(nameBox.IsFocused);
                 }
                 finally
                 {
@@ -132,7 +206,7 @@ public sealed class ParameterizationWorkspaceNavigationTests
         var ruleEntry = await ParameterizationTestSupport.LoadCeriaKmcAsync();
         using var ruleWorkspace = ParameterizationTestSupport.Create(ruleEntry);
         await ParameterizationTestSupport.CompileAsync(ruleWorkspace);
-        ruleWorkspace.AddCommand.Execute(null);
+        await ParameterizationTestSupport.AddAsync(ruleWorkspace);
         var ruleTemplate = ruleWorkspace.SelectedTemplate!;
         var ruleDetail = ParameterizationTestSupport.RequireDetail(ruleWorkspace, ruleTemplate.Id.Value);
         var ruleSetEntry = ruleWorkspace.Source.DescribeRuleSets(

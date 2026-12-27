@@ -56,6 +56,10 @@ internal sealed partial class ParameterizationWorkspaceEditorViewModel :
         new(ReferenceEqualityComparer.Instance);
     private ParameterizationWorkspaceCompilation? compilation;
     private bool isCompiling;
+    private bool isOperationBusy;
+    private string operationStatusText = string.Empty;
+    private CancellationTokenSource? operationCts;
+    private long operationVersion;
     private string compileStatusText = "Not compiled.";
     private string compileDiagnosticsText = string.Empty;
     private string? workspaceMessage;
@@ -112,13 +116,17 @@ internal sealed partial class ParameterizationWorkspaceEditorViewModel :
         this.clock = clock ?? TimeProvider.System;
         Table.SetColumns(Columns);
         Table.IsMultiSelectEnabled = true;
-        CompileCommand = new AsyncRelayCommand(CompileAsync, () => !isCompiling);
+        AddCommand = new AsyncRelayCommand(AddAsync, () => CanAdd);
+        DuplicateCommand = new AsyncRelayCommand(DuplicateSelectedAsync, () => CanDuplicateSelection);
+        CompileCommand = new AsyncRelayCommand(CompileAsync, () => !isCompiling && !isOperationBusy);
         CancelCompileCommand = new RelayCommand(CancelCompile, () => isCompiling);
+        CancelOperationCommand = new RelayCommand(CancelOperation, () => isOperationBusy);
         RebaseCommand = new AsyncRelayCommand(RebaseAsync, () => CanRebaseSelected);
         ExportJsonCommand = new AsyncRelayCommand(ExportJsonAsync, () => CanExecuteExportJson);
         ImportJsonCommand = new AsyncRelayCommand(ImportJsonAsync, () => CanImportJson);
         Table.PropertyChanged += OnWorkspaceTablePropertyChanged;
         RebuildRows();
+        UpdateEmptyStatePanel();
         ScheduleSizeCache(session.Project);
     }
 
@@ -172,18 +180,19 @@ internal sealed partial class ParameterizationWorkspaceEditorViewModel :
         {
             if (SetProperty(ref isCompiling, value))
             {
-                OnPropertyChanged(nameof(IsBusy));
-                CompileCommand.NotifyCanExecuteChanged();
-                CancelCompileCommand.NotifyCanExecuteChanged();
-                AddCommand.NotifyCanExecuteChanged();
-                DuplicateCommand.NotifyCanExecuteChanged();
-                ImportJsonCommand.NotifyCanExecuteChanged();
+                NotifyBusyState();
             }
         }
     }
 
     /// <summary>Gets a value indicating whether an edit/compile operation is busy.</summary>
-    public bool IsBusy => isCompiling;
+    public bool IsBusy => isCompiling || isOperationBusy;
+
+    /// <summary>Gets a value indicating whether an asynchronous growth operation is running.</summary>
+    public bool IsOperationBusy => isOperationBusy;
+
+    /// <summary>Gets the current growth-operation status text.</summary>
+    public string OperationStatusText => operationStatusText;
 
     /// <summary>Gets the compile status text.</summary>
     public string CompileStatusText
@@ -282,6 +291,9 @@ internal sealed partial class ParameterizationWorkspaceEditorViewModel :
 
     /// <summary>Gets the cancel-compile command.</summary>
     public IRelayCommand CancelCompileCommand { get; }
+
+    /// <summary>Gets the command that cancels the active growth operation.</summary>
+    public IRelayCommand CancelOperationCommand { get; }
 
     /// <summary>Gets the rebase command.</summary>
     public IAsyncRelayCommand RebaseCommand { get; }

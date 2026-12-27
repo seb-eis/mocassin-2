@@ -3,6 +3,7 @@
 using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
 using Mocassin.Core.Diagnostics;
+using Mocassin.Core.Project;
 using Mocassin.Packages.Parameterization;
 
 namespace Mocassin.App.ViewModels.Editors.Parameterization;
@@ -107,7 +108,7 @@ internal sealed partial class ParameterizationWorkspaceEditorViewModel
                         compilation = ParameterizationWorkspaceCompilation.Failed(
                         [
                             new Diagnostic(
-                                "PRM000",
+                                ProjectDiagnosticCodes.InvalidDocument,
                                 DiagnosticSeverity.Error,
                                 exception.Message,
                                 new ModelPath(

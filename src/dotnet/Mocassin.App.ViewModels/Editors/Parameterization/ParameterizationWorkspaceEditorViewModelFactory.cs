@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 using Mocassin.App.ViewModels.Dialogs;
+using Mocassin.App.ViewModels.Diagnostics;
 using Mocassin.App.ViewModels.Editors.Lattice.Preview;
 using Mocassin.App.ViewModels.Editors.Navigation;
 using Mocassin.App.ViewModels.Projects;
@@ -19,6 +20,7 @@ internal sealed class ParameterizationWorkspaceEditorViewModelFactory : IModelEd
     private readonly IDialogService dialogs;
     private readonly IUiDispatcher dispatcher;
     private readonly IProjectModelHasher hasher;
+    private readonly ProblemsChannelOpener problemsChannelOpener;
     private readonly TimeProvider clock;
 
     /// <summary>
@@ -31,6 +33,7 @@ internal sealed class ParameterizationWorkspaceEditorViewModelFactory : IModelEd
         IDialogService dialogs,
         IUiDispatcher dispatcher,
         IProjectModelHasher hasher,
+        ProblemsChannelOpener problemsChannelOpener,
         TimeProvider? clock = null)
     {
         this.source = source ?? throw new ArgumentNullException(nameof(source));
@@ -39,6 +42,8 @@ internal sealed class ParameterizationWorkspaceEditorViewModelFactory : IModelEd
         this.dialogs = dialogs ?? throw new ArgumentNullException(nameof(dialogs));
         this.dispatcher = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
         this.hasher = hasher ?? throw new ArgumentNullException(nameof(hasher));
+        this.problemsChannelOpener = problemsChannelOpener
+            ?? throw new ArgumentNullException(nameof(problemsChannelOpener));
         this.clock = clock ?? TimeProvider.System;
     }
 
@@ -56,5 +61,6 @@ internal sealed class ParameterizationWorkspaceEditorViewModelFactory : IModelEd
             dialogs,
             dispatcher,
             hasher,
-            clock);
+            clock,
+            problemsChannelOpener.Open);
 }

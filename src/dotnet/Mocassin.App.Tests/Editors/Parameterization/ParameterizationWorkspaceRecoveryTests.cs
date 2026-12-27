@@ -33,13 +33,13 @@ public sealed class ParameterizationWorkspaceRecoveryTests
 
         Assert.True(workspace.HasStructuralProjectErrors);
         Assert.False(workspace.AddCommand.CanExecute(null));
-        workspace.AddCommand.Execute(null);
+        await ParameterizationTestSupport.AddAsync(workspace);
         Assert.Equal(2, entry.Project.Parameterizations.Length);
         Assert.Equal(undoDepth, entry.Session.Document.UndoStack.Length);
 
         var detail = ParameterizationTestSupport.RequireDetail(workspace, original.Id.Value);
         Assert.False(workspace.DuplicateCommand.CanExecute(null));
-        workspace.DuplicateCommand.Execute(null);
+        await ParameterizationTestSupport.DuplicateAsync(workspace);
         Assert.Equal(2, entry.Project.Parameterizations.Length);
 
         Assert.False(detail.CanRenameTemplate);

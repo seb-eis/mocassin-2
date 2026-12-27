@@ -126,26 +126,22 @@ internal static class ParameterizationValueCsv
             var cacheKey = (kind.Value, fields[1]);
             if (!slotCache.TryGetValue(cacheKey, out var allowed))
             {
-                var slots = source.GetPairSetSlots(project, compilation, template, kind.Value, fields[1]);
-                allowed = [];
-                foreach (var slot in slots.RequiredSlots)
-                {
-                    allowed.Add((slot.CenterParticleId.Value, slot.PartnerParticleId.Value));
-                    allowed.Add((slot.PartnerParticleId.Value, slot.CenterParticleId.Value));
-                }
-
+                allowed = source.GetPairSetSlots(project, compilation, template, kind.Value, fields[1])
+                    .RequiredSlots
+                    .Select(static slot => (slot.CenterParticleId.Value, slot.PartnerParticleId.Value))
+                    .ToHashSet();
                 slotCache[cacheKey] = allowed;
             }
 
-            if (!allowed.Contains((centerParticle, partnerParticle)))
+            var canonical = chiral && partnerParticle < centerParticle
+                ? (Center: partnerParticle, Partner: centerParticle)
+                : (Center: centerParticle, Partner: partnerParticle);
+            if (!allowed.Contains((canonical.Center, canonical.Partner)))
             {
                 return CsvImportResult.Fail($"Line {line}: particles are not a required slot of the pair set.");
             }
 
-            var canonical = chiral && partnerParticle < centerParticle
-                ? (partnerParticle, centerParticle)
-                : (centerParticle, partnerParticle);
-            if (!seen.Add((kind.Value, fields[1], canonical.Item1, canonical.Item2)))
+            if (!seen.Add((kind.Value, fields[1], canonical.Center, canonical.Partner)))
             {
                 return CsvImportResult.Fail($"Line {line}: duplicate pair value key (PRM014).");
             }
@@ -155,7 +151,7 @@ internal static class ParameterizationValueCsv
                 return CsvImportResult.Fail($"Line {line}: the template has no pair set for this identity.");
             }
 
-            rows.Add((kind.Value, fields[1], centerParticle, partnerParticle, value));
+            rows.Add((kind.Value, fields[1], canonical.Center, canonical.Partner, value));
         }
 
         return CsvImportResult.Ok(

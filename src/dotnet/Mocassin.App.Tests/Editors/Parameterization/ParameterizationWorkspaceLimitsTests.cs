@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: MIT
 
+using CommunityToolkit.Mvvm.Input;
 using Mocassin.App.Tests.TestSupport;
+using Mocassin.App.ViewModels.Dialogs.Requests;
+using Mocassin.Core.Units;
 using Mocassin.App.ViewModels.Editing;
 using Mocassin.App.ViewModels.Editors.Energy.SiteEnergies;
 using Mocassin.Core.Diagnostics;
@@ -55,7 +58,7 @@ public sealed class ParameterizationWorkspaceLimitsTests
         var detail = ParameterizationTestSupport.RequireDetail(workspace, template.Id.Value);
         var undoDepth = entry.Session.Document.UndoStack.Length;
 
-        workspace.DuplicateCommand.Execute(null);
+        await ParameterizationTestSupport.DuplicateAsync(workspace);
         Assert.Equal(undoDepth, entry.Session.Document.UndoStack.Length);
         Assert.Contains(ParameterizationDiagnosticCodes.LimitExceeded, workspace.WorkspaceMessage ?? string.Empty, StringComparison.Ordinal);
 
@@ -80,7 +83,7 @@ public sealed class ParameterizationWorkspaceLimitsTests
         storage.Files[storage.OpenPath] = SiteEnergyCsv.Format(entry.Project, template);
         await detail.SiteEnergies.ImportCommand.ExecuteAsync(null);
         Assert.NotNull(detail.SiteEnergies.PendingImport);
-        detail.SiteEnergies.ApplyImportCommand.Execute(null);
+        await detail.SiteEnergies.ApplyImportCommand.ExecuteAsync(null);
         Assert.Equal(undoDepth, entry.Session.Document.UndoStack.Length);
         Assert.Contains(ParameterizationDiagnosticCodes.LimitExceeded,
             detail.SiteEnergies.StatusMessage ?? string.Empty,
@@ -176,13 +179,10 @@ public sealed class ParameterizationWorkspaceLimitsTests
     {
         var entry = await ParameterizationTestSupport.LoadCeriaParametersAsync();
         var started = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var callerThread = Environment.CurrentManagedThreadId;
-        var workerThread = callerThread;
         var source = new ParameterizationTestSupport.ConfigurableWorkspaceSource
         {
             ValidateDocumentSizeHandler = (_, _, token) =>
             {
-                workerThread = Environment.CurrentManagedThreadId;
                 started.TrySetResult(token);
                 token.WaitHandle.WaitOne();
                 token.ThrowIfCancellationRequested();
@@ -209,7 +209,205 @@ public sealed class ParameterizationWorkspaceLimitsTests
         Assert.Equal(EditApplyOutcome.Rejected, result.Outcome);
         Assert.Contains("cancelled", result.Message ?? string.Empty, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(undo, entry.Session.Document.UndoStack.Length);
-        Assert.NotEqual(callerThread, workerThread);
+    }
+
+    [Fact]
+    public async Task AddCompileAndDuplicateRunOffThreadCancellableWithBusyState()
+    {
+        var addEntry = await ParameterizationTestSupport.LoadCeriaAsync();
+        var addStarted = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var addSource = new ParameterizationTestSupport.ConfigurableWorkspaceSource
+        {
+            CreateTemplateHandler = (_, _, token) =>
+            {
+                addStarted.TrySetResult(token);
+                token.WaitHandle.WaitOne();
+                token.ThrowIfCancellationRequested();
+                throw new InvalidOperationException("unreachable");
+            },
+        };
+        using (var workspace = ParameterizationTestSupport.Create(addEntry, addSource))
+        {
+            var undo = addEntry.Session.Document.UndoStack.Length;
+            var task = ((IAsyncRelayCommand)workspace.AddCommand).ExecuteAsync(null);
+            var token = await addStarted.Task;
+            Assert.True(workspace.IsBusy);
+            Assert.True(workspace.IsOperationBusy);
+            Assert.False(task.IsCompleted);
+            Assert.False(workspace.AddCommand.CanExecute(null));
+            Assert.True(workspace.CancelOperationCommand.CanExecute(null));
+            workspace.CancelOperationCommand.Execute(null);
+            await task;
+
+            Assert.True(token.IsCancellationRequested);
+            Assert.False(workspace.IsBusy);
+            Assert.False(workspace.IsOperationBusy);
+            Assert.Equal(undo, addEntry.Session.Document.UndoStack.Length);
+            Assert.Contains("cancelled", workspace.WorkspaceMessage ?? string.Empty, StringComparison.OrdinalIgnoreCase);
+        }
+
+        var duplicateEntry = await ParameterizationTestSupport.LoadCeriaParametersAsync();
+        var duplicateStarted = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var duplicateSource = new ParameterizationTestSupport.ConfigurableWorkspaceSource
+        {
+            ValidateDocumentSizeHandler = (_, _, token) =>
+            {
+                duplicateStarted.TrySetResult(token);
+                token.WaitHandle.WaitOne();
+                token.ThrowIfCancellationRequested();
+                return [];
+            },
+        };
+        using var duplicateWorkspace = ParameterizationTestSupport.Create(duplicateEntry, duplicateSource);
+        await ParameterizationTestSupport.CompileAsync(duplicateWorkspace);
+        var original = Assert.Single(duplicateEntry.Project.Parameterizations);
+        Assert.True(duplicateWorkspace.RequestSelection(original.Id.Value));
+        var duplicateUndo = duplicateEntry.Session.Document.UndoStack.Length;
+        var duplicateTask = ((IAsyncRelayCommand)duplicateWorkspace.DuplicateCommand).ExecuteAsync(null);
+        var duplicateToken = await duplicateStarted.Task;
+        Assert.True(duplicateWorkspace.IsBusy);
+        Assert.False(duplicateTask.IsCompleted);
+        Assert.False(duplicateWorkspace.DuplicateCommand.CanExecute(null));
+        duplicateWorkspace.CancelOperationCommand.Execute(null);
+        await duplicateTask;
+
+        Assert.True(duplicateToken.IsCancellationRequested);
+        Assert.False(duplicateWorkspace.IsBusy);
+        Assert.Equal(duplicateUndo, duplicateEntry.Session.Document.UndoStack.Length);
+        Assert.Single(duplicateEntry.Project.Parameterizations);
+        Assert.Contains("cancelled", duplicateWorkspace.WorkspaceMessage ?? string.Empty, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task ImportJsonPreflightRunsOffThreadCancellableWithBusyState()
+    {
+        var entry = await ParameterizationTestSupport.LoadCeriaParametersAsync();
+        var template = Assert.Single(entry.Project.Parameterizations);
+        var imported = template with { Id = Mocassin.Core.Ids.ParameterizationId.New(), Name = "Imported parameters" };
+        var fragment = new ParameterizationTemplateExchange().Export(
+            entry.Project with { Parameterizations = [imported] },
+            [imported.Id]);
+        Assert.True(fragment.IsSuccess);
+        var storage = new FakeStorageService
+        {
+            OpenPath = "/virtual/import.mocprj",
+            Files = { ["/virtual/import.mocprj"] = fragment.Text! },
+        };
+        var started = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var source = new ParameterizationTestSupport.ConfigurableWorkspaceSource
+        {
+            ValidateDocumentSizeHandler = (_, _, token) =>
+            {
+                started.TrySetResult(token);
+                token.WaitHandle.WaitOne();
+                token.ThrowIfCancellationRequested();
+                return [];
+            },
+        };
+        using var workspace = ParameterizationTestSupport.Create(entry, source, storage: storage);
+        await ParameterizationTestSupport.CompileAsync(workspace);
+        var undo = entry.Session.Document.UndoStack.Length;
+        var task = workspace.ImportJsonCommand.ExecuteAsync(null);
+        var token = await started.Task;
+        Assert.True(workspace.IsBusy);
+        Assert.True(workspace.IsOperationBusy);
+        Assert.False(task.IsCompleted);
+        Assert.False(workspace.ImportJsonCommand.CanExecute(null));
+        workspace.CancelOperationCommand.Execute(null);
+        await task;
+
+        Assert.True(token.IsCancellationRequested);
+        Assert.False(workspace.IsBusy);
+        Assert.Equal(undo, entry.Session.Document.UndoStack.Length);
+        Assert.Single(entry.Project.Parameterizations);
+        Assert.Contains("cancelled", workspace.WorkspaceMessage ?? string.Empty, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task RebaseConfirmAndSiteCsvApplyPreflightRunOffThreadCancellableWithBusyState()
+    {
+        var dialogs = new RecordingDialogService
+        {
+            RebaseHandler = request =>
+            {
+                var options = new ParameterizationRebaseOptions();
+                return new RebaseDialogResult(options, request.Preview(options));
+            },
+        };
+        var entry = await ParameterizationTestSupport.LoadCeriaParametersAsync();
+        var started = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var source = new ParameterizationTestSupport.ConfigurableWorkspaceSource
+        {
+            ValidateDocumentSizeHandler = (_, _, token) =>
+            {
+                started.TrySetResult(token);
+                token.WaitHandle.WaitOne();
+                token.ThrowIfCancellationRequested();
+                return [];
+            },
+        };
+        using var workspace = ParameterizationTestSupport.Create(entry, source, dialogs: dialogs);
+        await ParameterizationTestSupport.CompileAsync(workspace);
+        var cell = entry.Project.Model.Structure.Cell;
+        entry.Session.EditCoordinator.Apply(
+            "Change model",
+            (editor, project) => editor.SetCellParameters(
+                project,
+                cell with
+                {
+                    A = new LengthAngstrom(cell.A.Value + 0.05),
+                    B = new LengthAngstrom(cell.B.Value + 0.05),
+                    C = new LengthAngstrom(cell.C.Value + 0.05),
+                }));
+        await ParameterizationTestSupport.CompileAsync(workspace);
+        var template = Assert.Single(entry.Project.Parameterizations);
+        Assert.True(workspace.RequestSelection(template.Id.Value));
+        var undo = entry.Session.Document.UndoStack.Length;
+        var rebaseTask = workspace.RebaseCommand.ExecuteAsync(null);
+        var rebaseToken = await started.Task;
+        Assert.True(workspace.IsBusy);
+        Assert.True(workspace.IsOperationBusy);
+        Assert.False(rebaseTask.IsCompleted);
+        workspace.CancelOperationCommand.Execute(null);
+        await rebaseTask;
+        Assert.True(rebaseToken.IsCancellationRequested);
+        Assert.False(workspace.IsBusy);
+        Assert.Equal(undo, entry.Session.Document.UndoStack.Length);
+        Assert.Contains("cancelled", workspace.WorkspaceMessage ?? string.Empty, StringComparison.OrdinalIgnoreCase);
+
+        var storage = new FakeStorageService();
+        var csvEntry = await ParameterizationTestSupport.LoadCeriaParametersAsync();
+        var csvStarted = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var csvSource = new ParameterizationTestSupport.ConfigurableWorkspaceSource
+        {
+            ValidateDocumentSizeHandler = (_, _, token) =>
+            {
+                csvStarted.TrySetResult(token);
+                token.WaitHandle.WaitOne();
+                token.ThrowIfCancellationRequested();
+                return [];
+            },
+        };
+        using var csvWorkspace = ParameterizationTestSupport.Create(csvEntry, csvSource, storage: storage);
+        await ParameterizationTestSupport.CompileAsync(csvWorkspace);
+        var csvTemplate = Assert.Single(csvEntry.Project.Parameterizations);
+        var detail = ParameterizationTestSupport.RequireDetail(csvWorkspace, csvTemplate.Id.Value);
+        storage.OpenPath = "/virtual/site.csv";
+        storage.Files[storage.OpenPath] = SiteEnergyCsv.Format(csvEntry.Project, csvTemplate);
+        await detail.SiteEnergies.ImportCommand.ExecuteAsync(null);
+        Assert.NotNull(detail.SiteEnergies.PendingImport);
+        var csvUndo = csvEntry.Session.Document.UndoStack.Length;
+        var applyTask = detail.SiteEnergies.ApplyImportCommand.ExecuteAsync(null);
+        var csvToken = await csvStarted.Task;
+        Assert.True(csvWorkspace.IsBusy);
+        Assert.True(csvWorkspace.IsOperationBusy);
+        Assert.False(applyTask.IsCompleted);
+        csvWorkspace.CancelOperationCommand.Execute(null);
+        await applyTask;
+        Assert.True(csvToken.IsCancellationRequested);
+        Assert.False(csvWorkspace.IsBusy);
+        Assert.Equal(csvUndo, csvEntry.Session.Document.UndoStack.Length);
+        Assert.Contains("cancelled", detail.SiteEnergies.StatusMessage ?? string.Empty, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

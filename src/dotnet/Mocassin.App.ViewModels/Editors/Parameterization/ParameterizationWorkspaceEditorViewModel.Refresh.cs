@@ -137,6 +137,80 @@ internal sealed partial class ParameterizationWorkspaceEditorViewModel
         RebaseCommand.NotifyCanExecuteChanged();
     }
 
+    private void NotifyBusyState()
+    {
+        OnPropertyChanged(nameof(IsBusy));
+        OnPropertyChanged(nameof(IsOperationBusy));
+        OnPropertyChanged(nameof(OperationStatusText));
+        OnPropertyChanged(nameof(WorkspaceGateMessage));
+        OnPropertyChanged(nameof(GateMessage));
+        OnPropertyChanged(nameof(CanRebaseSelected));
+        OnPropertyChanged(nameof(CanExecuteExportJson));
+        OnPropertyChanged(nameof(CanImportJson));
+        CompileCommand.NotifyCanExecuteChanged();
+        CancelCompileCommand.NotifyCanExecuteChanged();
+        CancelOperationCommand.NotifyCanExecuteChanged();
+        AddCommand.NotifyCanExecuteChanged();
+        DuplicateCommand.NotifyCanExecuteChanged();
+        ImportJsonCommand.NotifyCanExecuteChanged();
+        RebaseCommand.NotifyCanExecuteChanged();
+        ExportJsonCommand.NotifyCanExecuteChanged();
+        RemoveCommand.NotifyCanExecuteChanged();
+    }
+
+    private (long Version, CancellationToken Token) BeginOperation(string statusText)
+    {
+        operationCts?.Cancel();
+        operationCts?.Dispose();
+        operationCts = new CancellationTokenSource();
+        var version = Interlocked.Increment(ref operationVersion);
+        isOperationBusy = true;
+        operationStatusText = statusText;
+        NotifyBusyState();
+        return (version, operationCts.Token);
+    }
+
+    private bool IsCurrentOperation(long version) =>
+        !disposed && version == Interlocked.Read(ref operationVersion);
+
+    private void CompleteOperation(long version)
+    {
+        if (version != Interlocked.Read(ref operationVersion))
+        {
+            return;
+        }
+
+        operationCts?.Dispose();
+        operationCts = null;
+        isOperationBusy = false;
+        operationStatusText = string.Empty;
+        NotifyBusyState();
+    }
+
+    private void CancelOperation()
+    {
+        if (!isOperationBusy)
+        {
+            return;
+        }
+
+        operationCts?.Cancel();
+        operationStatusText = "Cancelling…";
+        OnPropertyChanged(nameof(OperationStatusText));
+    }
+
+    private async Task SetCanceledOperationMessageAsync()
+    {
+        try
+        {
+            await dispatcher.InvokeAsync(() => SetWorkspaceMessage("The operation was cancelled."));
+        }
+        catch (OperationCanceledException)
+        {
+            SetWorkspaceMessage("The operation was cancelled.");
+        }
+    }
+
     private void ScheduleSizeCache(ProjectModel project)
     {
         if (disposed)
@@ -255,6 +329,7 @@ internal sealed partial class ParameterizationWorkspaceEditorViewModel
         OnPropertyChanged(nameof(IsCompileNeeded));
         OnPropertyChanged(nameof(CompiledModelSignature));
         OnPropertyChanged(nameof(CanRebaseSelected));
+        UpdateEmptyStatePanel();
         RebaseCommand.NotifyCanExecuteChanged();
         ExportJsonCommand.NotifyCanExecuteChanged();
     }

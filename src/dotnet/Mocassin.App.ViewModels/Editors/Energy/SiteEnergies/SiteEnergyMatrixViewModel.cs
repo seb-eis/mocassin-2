@@ -94,7 +94,7 @@ internal sealed partial class SiteEnergyMatrixViewModel : ObservableObject, IMat
         PasteCommand = new AsyncRelayCommand(() => PasteAsync(Matrix.ActiveCell), () => CanBulkEdit);
         ImportCommand = new AsyncRelayCommand(ImportAsync, () => CanBulkEdit);
         ExportCommand = new AsyncRelayCommand(ExportAsync, () => CanExport);
-        ApplyImportCommand = new RelayCommand(ApplyImport, () => CanBulkEdit && PendingImport is not null);
+        ApplyImportCommand = new AsyncRelayCommand(ApplyImportAsync, () => CanBulkEdit && PendingImport is not null);
         CancelImportCommand = new RelayCommand(() => PendingImport = null, () => PendingImport is not null);
         RemoveAllInvalidCommand = new RelayCommand(RemoveAllInvalid, () => CanRemoveAllInvalid);
         if (coordinator.CanEdit)
@@ -298,7 +298,7 @@ internal sealed partial class SiteEnergyMatrixViewModel : ObservableObject, IMat
     public IAsyncRelayCommand ExportCommand { get; }
 
     /// <summary>Gets the apply-import command.</summary>
-    public IRelayCommand ApplyImportCommand { get; }
+    public IAsyncRelayCommand ApplyImportCommand { get; }
 
     /// <summary>Gets the cancel-import command.</summary>
     public IRelayCommand CancelImportCommand { get; }

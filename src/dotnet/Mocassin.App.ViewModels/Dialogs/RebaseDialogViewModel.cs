@@ -103,6 +103,11 @@ internal sealed partial class RebaseDialogViewModel : DialogViewModel
             {
                 OnPropertyChanged(nameof(SelectedStrategyLabel));
                 OnPropertyChanged(nameof(IsNearestStrategy));
+                if (value == ParameterizationRebaseStrategy.NearestGeometry)
+                {
+                    LoadNearestCandidates();
+                }
+
                 Recompute();
                 ApplyCommand.NotifyCanExecuteChanged();
             }
@@ -128,6 +133,11 @@ internal sealed partial class RebaseDialogViewModel : DialogViewModel
         {
             if (SetProperty(ref toleranceText, value ?? string.Empty))
             {
+                if (SelectedStrategy == ParameterizationRebaseStrategy.NearestGeometry)
+                {
+                    LoadNearestCandidates();
+                }
+
                 Recompute();
                 ApplyCommand.NotifyCanExecuteChanged();
             }
@@ -185,6 +195,10 @@ internal sealed partial class RebaseDialogViewModel : DialogViewModel
 
     private void LoadNearestCandidates()
     {
+        var previousSelection = NearestMatches.ToDictionary(
+            static row => new ParameterizationDescriptorMatchKey(row.Detail.RemovedKey, row.Detail.AddedKey),
+            static row => row.IsSelected);
+        NearestMatches.Clear();
         if (!int.TryParse(ToleranceText, NumberStyles.Integer, CultureInfo.InvariantCulture, out var tolerance) ||
             tolerance < 0)
         {
@@ -201,6 +215,12 @@ internal sealed partial class RebaseDialogViewModel : DialogViewModel
             foreach (var detail in preview.Report.DescriptorMatchDetails)
             {
                 var row = new RebaseNearestMatchViewModel(detail);
+                var key = new ParameterizationDescriptorMatchKey(detail.RemovedKey, detail.AddedKey);
+                if (previousSelection.TryGetValue(key, out var wasSelected))
+                {
+                    row.IsSelected = wasSelected;
+                }
+
                 row.PropertyChanged += (_, args) =>
                 {
                     if (args.PropertyName == nameof(RebaseNearestMatchViewModel.IsSelected))
@@ -214,7 +234,7 @@ internal sealed partial class RebaseDialogViewModel : DialogViewModel
         }
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
         {
-            ErrorMessage = exception.Message;
+            _ = exception;
         }
     }
 

@@ -152,6 +152,57 @@ public sealed class ParameterizationGroupEnergyEditorTests
     }
 
     [Fact]
+    public async Task GroupBulkActionsRespectFilterAndSelectedRowScope()
+    {
+        var (entry, workspace, detail) = await CreateCompiledCeriaAsync();
+        var editor = detail.Groups;
+        var clusterEnergyId = editor.SelectedGroup!.Entry.ClusterEnergyId;
+        var row0 = editor.Rows[0];
+        var row1 = editor.Rows[1];
+
+        editor.SelectedRow = row0;
+        editor.SelectedEnergyText = "0";
+        editor.ApplySelectedEnergyCommand.Execute(null);
+        editor.SelectedRow = row1;
+        editor.SelectedEnergyText = "0.2";
+        editor.ApplySelectedEnergyCommand.Execute(null);
+        var set = workspace.FindTemplate(detail.Template!.Id)!.GroupSets
+            .Single(candidate => candidate.ClusterEnergyId == clusterEnergyId);
+        Assert.Equal(2, set.Entries.Length);
+
+        editor.ValueFilter = ParameterizationValueFilter.NonZero;
+        await editor.ClearEntriesCommand.ExecuteAsync(null);
+        set = workspace.FindTemplate(detail.Template.Id)!.GroupSets
+            .Single(candidate => candidate.ClusterEnergyId == clusterEnergyId);
+        var remaining = Assert.Single(set.Entries);
+        Assert.Equal(row0.OccupationParticleIds.ToArray(), remaining.OccupationParticleIds.ToArray());
+        Assert.Equal(0.0, remaining.Energy.Value);
+
+        editor.ValueFilter = ParameterizationValueFilter.All;
+        editor.SelectedRow = editor.Rows[0];
+        editor.BulkValueText = "0.77";
+        await editor.PasteValueCommand.ExecuteAsync(null);
+        set = workspace.FindTemplate(detail.Template.Id)!.GroupSets
+            .Single(candidate => candidate.ClusterEnergyId == clusterEnergyId);
+        var pasted = Assert.Single(set.Entries);
+        Assert.Equal(editor.Rows[0].OccupationParticleIds.ToArray(), pasted.OccupationParticleIds.ToArray());
+        Assert.Equal(0.77, pasted.Energy.Value, 10);
+
+        editor.ValueFilter = ParameterizationValueFilter.NonZero;
+        editor.SelectedRow = editor.Rows[0];
+        var selectedZero = editor.Rows[0].OccupationParticleIds;
+        var selectedZeroPartner = editor.Rows[1].OccupationParticleIds;
+        editor.SelectedRows.Add(editor.Rows[1]);
+        await editor.SetFilteredZeroCommand.ExecuteAsync(null);
+        set = workspace.FindTemplate(detail.Template.Id)!.GroupSets
+            .Single(candidate => candidate.ClusterEnergyId == clusterEnergyId);
+        Assert.Equal(2, set.Entries.Length);
+        Assert.All(set.Entries, entryValue => Assert.Equal(0.0, entryValue.Energy.Value));
+        Assert.Contains(set.Entries, entryValue => entryValue.OccupationParticleIds.SequenceEqual(selectedZero));
+        Assert.Contains(set.Entries, entryValue => entryValue.OccupationParticleIds.SequenceEqual(selectedZeroPartner));
+    }
+
+    [Fact]
     public async Task GroupCsvRoundTripsExplicitColumnsAndRejectsBadTupleOrEnergy()
     {
         var entry = await ParameterizationTestSupport.LoadCeriaParametersAsync();

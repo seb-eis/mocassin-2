@@ -26,7 +26,7 @@ public sealed class ParameterizationWorkspaceLifecycleTests
         using var workspace = ParameterizationTestSupport.Create(entry, clock: clock);
         var undoDepth = entry.Session.Document.UndoStack.Length;
 
-        workspace.AddCommand.Execute(null);
+        await ParameterizationTestSupport.AddAsync(workspace);
 
         Assert.Equal(2, entry.Project.Parameterizations.Length);
         Assert.Equal(undoDepth + 1, entry.Session.Document.UndoStack.Length);
@@ -49,7 +49,7 @@ public sealed class ParameterizationWorkspaceLifecycleTests
         await ParameterizationTestSupport.CompileAsync(workspace);
         var undoDepth = entry.Session.Document.UndoStack.Length;
 
-        workspace.AddCommand.Execute(null);
+        await ParameterizationTestSupport.AddAsync(workspace);
 
         Assert.Equal(undoDepth + 1, entry.Session.Document.UndoStack.Length);
         Assert.Equal(2, entry.Project.Parameterizations.Length);
@@ -77,7 +77,7 @@ public sealed class ParameterizationWorkspaceLifecycleTests
         {
             var undoDepth = invalid.Session.Document.UndoStack.Length;
             Assert.False(workspace.AddCommand.CanExecute(null));
-            workspace.AddCommand.Execute(null);
+            await ParameterizationTestSupport.AddAsync(workspace);
             Assert.Equal(undoDepth, invalid.Session.Document.UndoStack.Length);
             Assert.Single(invalid.Project.Parameterizations);
             Assert.True(workspace.HasStructuralProjectErrors);
@@ -106,7 +106,7 @@ public sealed class ParameterizationWorkspaceLifecycleTests
         };
         using var failing = ParameterizationTestSupport.Create(entry, source);
         var failingUndo = entry.Session.Document.UndoStack.Length;
-        failing.AddCommand.Execute(null);
+        await ParameterizationTestSupport.AddAsync(failing);
         Assert.Equal(failingUndo, entry.Session.Document.UndoStack.Length);
         Assert.Single(entry.Project.Parameterizations);
         Assert.Contains("Injected compile failure", failing.WorkspaceMessage, StringComparison.Ordinal);
@@ -123,7 +123,7 @@ public sealed class ParameterizationWorkspaceLifecycleTests
         Assert.True(workspace.RequestSelection(original.Id.Value));
         var undoDepth = entry.Session.Document.UndoStack.Length;
 
-        workspace.DuplicateCommand.Execute(null);
+        await ParameterizationTestSupport.DuplicateAsync(workspace);
 
         Assert.Equal(2, entry.Project.Parameterizations.Length);
         Assert.Equal(undoDepth + 1, entry.Session.Document.UndoStack.Length);
@@ -167,7 +167,7 @@ public sealed class ParameterizationWorkspaceLifecycleTests
         Assert.True(workspace.TryGetSessionModified(template.Id, out var modified));
         Assert.Equal(clock.GetUtcNow(), modified);
 
-        workspace.DuplicateCommand.Execute(null);
+        await ParameterizationTestSupport.DuplicateAsync(workspace);
         var copy = workspace.SelectedTemplate!;
         var originalDetail = ParameterizationTestSupport.RequireDetail(workspace, template.Id.Value);
         originalDetail.EditNameText = copy.Name;
@@ -182,8 +182,8 @@ public sealed class ParameterizationWorkspaceLifecycleTests
     {
         var entry = await ParameterizationTestSupport.LoadCeriaAsync();
         using var workspace = ParameterizationTestSupport.Create(entry);
-        workspace.AddCommand.Execute(null);
-        workspace.AddCommand.Execute(null);
+        await ParameterizationTestSupport.AddAsync(workspace);
+        await ParameterizationTestSupport.AddAsync(workspace);
         Assert.Equal(3, entry.Project.Parameterizations.Length);
         var undoDepth = entry.Session.Document.UndoStack.Length;
 

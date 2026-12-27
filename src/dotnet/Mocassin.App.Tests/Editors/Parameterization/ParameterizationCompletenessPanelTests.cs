@@ -1,9 +1,13 @@
 // SPDX-License-Identifier: MIT
 
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.VisualTree;
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Dialogs.Requests;
 using Mocassin.App.ViewModels.Editing;
 using Mocassin.App.ViewModels.Editors.Parameterization;
+using Mocassin.App.Views.Editors.Parameterization;
 using Mocassin.Core.Diagnostics;
 using Mocassin.Core.Ids;
 using Mocassin.Core.Model;
@@ -41,13 +45,10 @@ public sealed class ParameterizationCompletenessPanelTests
         Assert.Equal("Current", panel.SignatureStatusText);
         Assert.True(panel.IsCompiled);
         Assert.Equal(string.Empty, panel.CompileNeededText);
+        static string Frequency(double? value) => value is null ? "—" : $"{value.Value:G} Hz";
         Assert.Equal(
-            summary.EffectiveFrequencyMinimumHz is null
-                ? "—"
-                : $"{summary.EffectiveFrequencyMinimumHz.Value:G} Hz",
-            panel.Report.FrequencyDistribution.MinimumHz is null
-                ? "—"
-                : $"{panel.Report.FrequencyDistribution.MinimumHz.Value:G} Hz");
+            $"{Frequency(summary.EffectiveFrequencyMinimumHz)} / {Frequency(summary.EffectiveFrequencyMedianHz)} / {Frequency(summary.EffectiveFrequencyMaximumHz)}",
+            panel.FrequencyRangeText);
         Assert.True(panel.FillUnsetDefaultsCommand.CanExecute(null));
     }
 
@@ -155,7 +156,16 @@ public sealed class ParameterizationCompletenessPanelTests
         Assert.Equal(first, second);
         Assert.Contains(template.Name, first, StringComparison.Ordinal);
         Assert.Contains(template.Id.Value.ToString("D"), first, StringComparison.Ordinal);
+        Assert.Contains("Signature status: Current", first, StringComparison.Ordinal);
+        Assert.Contains(
+            $"Compiled model signature: `{workspace.CompiledModelSignature}`",
+            first,
+            StringComparison.Ordinal);
+        Assert.Contains("Diff summary:", first, StringComparison.Ordinal);
+        Assert.Contains("matched", first, StringComparison.Ordinal);
         Assert.Contains("## Completeness", first, StringComparison.Ordinal);
+        Assert.Contains("## Kinetic frequency distribution", first, StringComparison.Ordinal);
+        Assert.Contains("- Histogram ", first, StringComparison.Ordinal);
         Assert.Contains("## Diagnostics", first, StringComparison.Ordinal);
         Assert.Equal(undo, entry.Session.Document.UndoStack.Length);
 
@@ -169,6 +179,22 @@ public sealed class ParameterizationCompletenessPanelTests
         var readOnlyDetail = ParameterizationTestSupport.RequireDetail(readOnly, readOnlyTemplate.Id.Value);
         await readOnlyDetail.Completeness.ExportReportCommand.ExecuteAsync(null);
         Assert.Contains(readOnlyTemplate.Name, readOnlyStorage.Files[readOnlyStorage.SavePath], StringComparison.Ordinal);
+
+        var frequencyEntry = await ParameterizationTestSupport.LoadCeriaKmcAsync();
+        var frequencyStorage = new FakeStorageService { SavePath = "/virtual/frequency-report.md" };
+        using var frequencyWorkspace = ParameterizationTestSupport.Create(frequencyEntry, storage: frequencyStorage);
+        await ParameterizationTestSupport.CompileAsync(frequencyWorkspace);
+        await ParameterizationTestSupport.AddAsync(frequencyWorkspace);
+        var frequencyTemplate = frequencyWorkspace.SelectedTemplate!;
+        var frequencyDetail = ParameterizationTestSupport.RequireDetail(frequencyWorkspace, frequencyTemplate.Id.Value);
+        await frequencyDetail.Completeness.ExportReportCommand.ExecuteAsync(null);
+        var frequencyReport = frequencyStorage.Files[frequencyStorage.SavePath];
+        var nonEmptyBucket = frequencyDetail.Completeness.Report!.FrequencyDistribution.Histogram
+            .First(candidate => candidate.Count > 0);
+        Assert.Contains(
+            $"Histogram {nonEmptyBucket.Label}: {nonEmptyBucket.Count}",
+            frequencyReport,
+            StringComparison.Ordinal);
     }
 
     [Fact]
@@ -298,6 +324,97 @@ public sealed class ParameterizationCompletenessPanelTests
     }
 
     [Fact]
+    public Task QualityProblemsViewRendersSeverityMessageAndPath() =>
+        HeadlessSession.DispatchAsync(
+            async () =>
+            {
+                var entry = await ParameterizationTestSupport.LoadCeriaParametersAsync();
+                var template = Assert.Single(entry.Project.Parameterizations);
+                var site = entry.Project.Structure.Sites.Single(candidate => candidate.Name == "O");
+                var oxygen = entry.Project.Particles.Single(candidate => candidate.Name == "O2-").Id;
+                var invalid = template with
+                {
+                    Id = ParameterizationId.New(),
+                    SiteEnergies = [new SiteEnergyValue(site.Id, oxygen, new EnergyEv(101))],
+                };
+                using var workspace = ParameterizationTestSupport.Create(
+                    ParameterizationTestSupport.Standalone(entry.Project with { Parameterizations = [invalid] }));
+                await ParameterizationTestSupport.CompileAsync(workspace);
+                var detail = ParameterizationTestSupport.RequireDetail(workspace, invalid.Id.Value);
+                var panel = detail.Completeness;
+                panel.ShowProblemsCommand.Execute(null);
+                var view = new CompletenessPanelView { DataContext = panel };
+                var window = new Window { Width = 900, Height = 600, Content = view };
+                window.Show();
+                HeadlessSession.Pump(window);
+                try
+                {
+                    var blocks = view.GetVisualDescendants().OfType<TextBlock>().ToArray();
+                    var problem = panel.Problems.First(candidate =>
+                        candidate.Code == ParameterizationDiagnosticCodes.InvalidEnergy);
+                    Assert.Contains(blocks, block =>
+                        AutomationProperties.GetName(block) == "Quality problem code" &&
+                        block.Text == problem.Code);
+                    Assert.Contains(blocks, block =>
+                        AutomationProperties.GetName(block) == "Quality problem severity" &&
+                        block.Text == problem.SeverityText);
+                    Assert.Contains(blocks, block =>
+                        AutomationProperties.GetName(block) == "Quality problem message" &&
+                        block.Text == problem.Message);
+                    Assert.Contains(blocks, block =>
+                        AutomationProperties.GetName(block) == "Quality problem path" &&
+                        block.Text == problem.PathText);
+                    Assert.False(string.IsNullOrWhiteSpace(problem.Message));
+                    Assert.False(string.IsNullOrWhiteSpace(problem.PathText));
+                }
+                finally
+                {
+                    window.Close();
+                }
+            });
+
+    [Fact]
+    public async Task QualityPanelUsesAllCompiledRulesFrequencyRangeFromTheSummary()
+    {
+        var entry = await ParameterizationTestSupport.LoadCeriaParametersAsync();
+        var real = ParameterizationTestSupport.RealSource();
+        var source = new ParameterizationTestSupport.ConfigurableWorkspaceSource(real)
+        {
+            InspectHandler = (project, compilation, template, retained) =>
+            {
+                var report = real.Inspect(project, compilation, template, retained);
+                var summary = report.Summary! with
+                {
+                    EffectiveFrequencyMinimumHz = 10,
+                    EffectiveFrequencyMedianHz = 20,
+                    EffectiveFrequencyMaximumHz = 30,
+                };
+                return report with
+                {
+                    Summary = summary,
+                    FrequencyDistribution = report.FrequencyDistribution with
+                    {
+                        MinimumHz = 100,
+                        MedianHz = 200,
+                        MaximumHz = 300,
+                    },
+                };
+            },
+        };
+        using var workspace = ParameterizationTestSupport.Create(entry, source);
+        await ParameterizationTestSupport.CompileAsync(workspace);
+        var template = Assert.Single(entry.Project.Parameterizations);
+        var detail = ParameterizationTestSupport.RequireDetail(workspace, template.Id.Value);
+
+        Assert.Equal("10 Hz / 20 Hz / 30 Hz", detail.Completeness.FrequencyRangeText);
+        Assert.NotEqual(
+            detail.Completeness.FrequencyRangeText,
+            $"{detail.Completeness.Report!.FrequencyDistribution.MinimumHz:G} Hz / "
+            + $"{detail.Completeness.Report.FrequencyDistribution.MedianHz:G} Hz / "
+            + $"{detail.Completeness.Report.FrequencyDistribution.MaximumHz:G} Hz");
+    }
+
+    [Fact]
     public async Task CompileModelNeededStateIsVisibleWhenNoCompiledSessionExists()
     {
         var entry = await ParameterizationTestSupport.LoadCeriaParametersAsync();
@@ -325,7 +442,7 @@ public sealed class ParameterizationCompletenessPanelTests
         using (var emptyWorkspace = ParameterizationTestSupport.Create(emptyEntry))
         {
             await ParameterizationTestSupport.CompileAsync(emptyWorkspace);
-            emptyWorkspace.AddCommand.Execute(null);
+            await ParameterizationTestSupport.AddAsync(emptyWorkspace);
             var empty = emptyWorkspace.SelectedTemplate!;
             var detail = ParameterizationTestSupport.RequireDetail(emptyWorkspace, empty.Id.Value);
             Assert.Contains(detail.Completeness.Problems, problem => problem.Code == ParameterizationDiagnosticCodes.RequiredValuesUnset);
@@ -376,7 +493,7 @@ public sealed class ParameterizationCompletenessPanelTests
         using (var frequencyWorkspace = ParameterizationTestSupport.Create(frequencyEntry))
         {
             await ParameterizationTestSupport.CompileAsync(frequencyWorkspace);
-            frequencyWorkspace.AddCommand.Execute(null);
+            await ParameterizationTestSupport.AddAsync(frequencyWorkspace);
             var frequencyTemplate = frequencyWorkspace.SelectedTemplate!;
             var detail = ParameterizationTestSupport.RequireDetail(frequencyWorkspace, frequencyTemplate.Id.Value);
             var rule = detail.Frequencies.Rows[0];

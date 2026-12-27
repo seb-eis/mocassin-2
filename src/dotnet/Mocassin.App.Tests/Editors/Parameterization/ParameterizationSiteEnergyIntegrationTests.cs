@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: MIT
 
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.VisualTree;
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Documents;
 using Mocassin.App.ViewModels.Icons;
@@ -9,6 +12,7 @@ using Mocassin.App.ViewModels.Editors.Matrix;
 using Mocassin.App.ViewModels.Editors.ModelTable;
 using Mocassin.App.ViewModels.Editors.Parameterization;
 using Mocassin.App.ViewModels.Navigation;
+using Mocassin.App.Views.Editors;
 using Mocassin.Core.Diagnostics;
 using Mocassin.Core.Editing;
 using Mocassin.Core.Ids;
@@ -87,7 +91,7 @@ public sealed class ParameterizationSiteEnergyIntegrationTests
         storage.Files[storage.OpenPath] = SiteEnergyCsv.Format(entry.Project, template);
         await section.ImportCommand.ExecuteAsync(null);
         Assert.NotNull(section.PendingImport);
-        section.ApplyImportCommand.Execute(null);
+        await section.ApplyImportCommand.ExecuteAsync(null);
         Assert.Equal(undo + 6, entry.Session.Document.UndoStack.Length);
     }
 
@@ -206,7 +210,7 @@ public sealed class ParameterizationSiteEnergyIntegrationTests
         storage.Files[storage.OpenPath] = SiteEnergyCsv.Format(entry.Project, template);
         await section.ImportCommand.ExecuteAsync(null);
         Assert.NotNull(section.PendingImport);
-        section.ApplyImportCommand.Execute(null);
+        await section.ApplyImportCommand.ExecuteAsync(null);
 
         var updated = workspace.FindTemplate(first.Id)!;
         Assert.Equal(template.StablePairSets.SelectMany(static set => set.Entries).ToArray(),
@@ -236,6 +240,56 @@ public sealed class ParameterizationSiteEnergyIntegrationTests
         await readOnly.CompileCommand.ExecuteAsync(null);
         Assert.False(readOnly.AddCommand.CanExecute(null));
     }
+
+    [Fact]
+    public Task EmptyAndNoSelectionWorkspacesExposeAReachableCompileAction() =>
+        HeadlessSession.DispatchAsync(
+            async () =>
+            {
+                var entry = await ParameterizationTestSupport.LoadCeriaAsync();
+                var project = entry.Project with { Parameterizations = [] };
+                using var empty = ParameterizationTestSupport.Create(ParameterizationTestSupport.Standalone(project));
+                var document = new ModelEditorDocumentViewModel(ModelEditorDomains.ParameterizationWorkspaceEditor, empty);
+                var view = new ModelEditorDocumentView { DataContext = document };
+                var window = new Window { Width = 1100, Height = 760, Content = view };
+                window.Show();
+                HeadlessSession.Pump(window);
+                try
+                {
+                    var compile = view.GetVisualDescendants().OfType<Button>().Single(button =>
+                        AutomationProperties.GetName(button) == "Compile the model for the parameterization workspace");
+                    Assert.True(compile.IsEffectivelyVisible);
+                    Assert.Same(empty.CompileCommand, compile.Command);
+                    Assert.True(compile.Command!.CanExecute(null));
+                }
+                finally
+                {
+                    window.Close();
+                }
+
+                var selectionEntry = await ParameterizationTestSupport.LoadCeriaParametersAsync();
+                using var selection = ParameterizationTestSupport.Create(selectionEntry);
+                selection.Table.UpdateSelection([]);
+                var selectionDocument = new ModelEditorDocumentViewModel(
+                    ModelEditorDomains.ParameterizationWorkspaceEditor,
+                    selection);
+                var selectionView = new ModelEditorDocumentView { DataContext = selectionDocument };
+                var selectionWindow = new Window { Width = 1100, Height = 760, Content = selectionView };
+                selectionWindow.Show();
+                HeadlessSession.Pump(selectionWindow);
+                try
+                {
+                    Assert.Null(selection.Detail);
+                    var compile = selectionView.GetVisualDescendants().OfType<Button>().Single(button =>
+                        AutomationProperties.GetName(button) == "Compile the model for the parameterization workspace");
+                    Assert.True(compile.IsEffectivelyVisible);
+                    Assert.Same(selection.CompileCommand, compile.Command);
+                }
+                finally
+                {
+                    selectionWindow.Close();
+                }
+            });
 
     [Fact]
     public async Task SiteEnergyNavigationAndReadOnlyBehaviourMoveIntoTheWorkspace()

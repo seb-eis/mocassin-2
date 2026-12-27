@@ -6,6 +6,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Mocassin.Core.Ids;
+using Mocassin.Core.Model;
 using Mocassin.Packages.Parameterization;
 
 namespace Mocassin.App.ViewModels.Editors.Parameterization;
@@ -82,6 +83,7 @@ internal sealed partial class GroupEnergyEditorViewModel : ObservableObject
     private bool isBusy;
     private string bulkValueText = "0";
     private string selectedEnergyText = string.Empty;
+    private bool syncingSelectedRows;
 
     /// <summary>
     /// Initializes the group editor.
@@ -173,9 +175,27 @@ internal sealed partial class GroupEnergyEditorViewModel : ObservableObject
         {
             if (SetProperty(ref selectedRow, value))
             {
+                if (!syncingSelectedRows)
+                {
+                    syncingSelectedRows = true;
+                    try
+                    {
+                        SelectedRows.Clear();
+                        if (value is not null)
+                        {
+                            SelectedRows.Add(value);
+                        }
+                    }
+                    finally
+                    {
+                        syncingSelectedRows = false;
+                    }
+                }
+
                 SelectedEnergyText = value?.EnergyText ?? string.Empty;
                 ApplySelectedEnergyCommand.NotifyCanExecuteChanged();
                 ClearSelectedEnergyCommand.NotifyCanExecuteChanged();
+                NotifyCommands();
             }
         }
     }
@@ -399,13 +419,7 @@ internal sealed partial class GroupEnergyEditorViewModel : ObservableObject
         IsBusy = true;
         try
         {
-            var slots = ReadAllSlots(compilation, template, SelectedGroup.Entry.ClusterEnergyId)
-                .Where(row => ValueFilter switch
-                {
-                    ParameterizationValueFilter.Unset => !row.IsExplicit,
-                    ParameterizationValueFilter.NonZero => row.IsExplicit && row.TemplateValue != 0.0,
-                    _ => true,
-                })
+            var slots = BulkScope(compilation, template)
                 .Select(static row => (row.OccupationParticleIds, (double?)0.0))
                 .ToArray();
             var candidate = BuildCandidateWithValues(template, slots);
@@ -427,7 +441,7 @@ internal sealed partial class GroupEnergyEditorViewModel : ObservableObject
             return;
         }
 
-        var slots = ReadAllSlots(compilation, template, SelectedGroup.Entry.ClusterEnergyId)
+        var slots = BulkScope(compilation, template)
             .Where(static row => row.IsExplicit)
             .Select(static row => (row.OccupationParticleIds, (double?)null))
             .ToArray();
@@ -450,12 +464,41 @@ internal sealed partial class GroupEnergyEditorViewModel : ObservableObject
             return;
         }
 
-        var rows = SelectedRows.Count > 0 ? SelectedRows.ToArray() : Rows.ToArray();
+        var rows = SelectedRows.Count > 0
+            ? SelectedRows.ToArray()
+            : SelectedRow is { } selected ? [selected] : [];
+        if (rows.Length == 0)
+        {
+            StatusMessage = "Select one or more group rows before pasting.";
+            return;
+        }
+
         var candidate = BuildCandidateWithValues(
             template,
             rows.Select(row => (row.OccupationParticleIds, (double?)value)).ToArray());
         var result = await detail.Workspace.CommitTemplateAsync(candidate, "Fill group energies", exactPreflight: true);
         StatusMessage = result.Outcome == ViewModels.Editing.EditApplyOutcome.Applied ? null : result.Message;
+    }
+
+    private GroupSlotRowViewModel[] BulkScope(
+        ParameterizationWorkspaceCompilation compilation,
+        ParameterizationTemplate template)
+    {
+        if (SelectedRows.Count > 1)
+        {
+            return [.. SelectedRows];
+        }
+
+        return
+        [
+            .. ReadAllSlots(compilation, template, SelectedGroup!.Entry.ClusterEnergyId)
+                .Where(row => ValueFilter switch
+                {
+                    ParameterizationValueFilter.Unset => !row.IsExplicit,
+                    ParameterizationValueFilter.NonZero => row.IsExplicit && row.TemplateValue != 0.0,
+                    _ => true,
+                }),
+        ];
     }
 
     private async Task ExportCsvAsync()

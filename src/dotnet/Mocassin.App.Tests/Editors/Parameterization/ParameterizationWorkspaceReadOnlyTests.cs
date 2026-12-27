@@ -110,7 +110,7 @@ public sealed class ParameterizationWorkspaceReadOnlyTests
                 "c",
                 "—"),
             "2e13"));
-        workspace.AddCommand.Execute(null);
+        await ParameterizationTestSupport.AddAsync(workspace);
 
         Assert.Same(before, workspace.Session.Project);
         Assert.Equal(undo, workspace.Session.Document.UndoStack.Length);

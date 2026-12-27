@@ -126,7 +126,7 @@ public sealed class ParameterizationFrequencyEditorTests
             loaded.Project with { Model = loaded.Project.Model with { Simulations = simulations } });
         using var workspace = ParameterizationTestSupport.Create(entry);
         await ParameterizationTestSupport.CompileAsync(workspace);
-        workspace.AddCommand.Execute(null);
+        await ParameterizationTestSupport.AddAsync(workspace);
         var template = workspace.SelectedTemplate!;
         var detail = ParameterizationTestSupport.RequireDetail(workspace, template.Id.Value);
         var editor = detail.Frequencies;
@@ -269,7 +269,7 @@ public sealed class ParameterizationFrequencyEditorTests
         var entry = await ParameterizationTestSupport.LoadCeriaKmcAsync();
         var workspace = ParameterizationTestSupport.Create(entry);
         await ParameterizationTestSupport.CompileAsync(workspace);
-        workspace.AddCommand.Execute(null);
+        await ParameterizationTestSupport.AddAsync(workspace);
         var template = workspace.SelectedTemplate!;
         var detail = ParameterizationTestSupport.RequireDetail(workspace, template.Id.Value);
         return (entry, workspace, detail, template);

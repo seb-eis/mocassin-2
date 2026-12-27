@@ -246,6 +246,113 @@ public sealed class ParameterizationRebaseDialogTests
     }
 
     [Fact]
+    public void ToleranceChangeRefreshesNearestCandidatesAndSelection()
+    {
+        var removed1 = new ParameterizationValueKey(
+            ParameterizationValueKind.StablePair,
+            "removed-1",
+            null,
+            null,
+            "entry-1",
+            null,
+            null);
+        var added1 = new ParameterizationValueKey(
+            ParameterizationValueKind.StablePair,
+            "added-1",
+            null,
+            null,
+            "entry-1",
+            null,
+            null);
+        var removed2 = removed1 with { SetId = "removed-2" };
+        var added2 = added1 with { SetId = "added-2" };
+        var key2 = new ParameterizationDescriptorMatchKey(removed2, added2);
+        var cp = Mocassin.Core.Ids.CellSiteId.Create(Guid.Parse("018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f06"));
+        var pp = Mocassin.Core.Ids.ParticleId.Create(Guid.Parse("018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5f01"));
+        var template = new ParameterizationTemplate(
+            Mocassin.Core.Ids.ParameterizationId.New(),
+            "Tolerance template",
+            new string('a', 64),
+            DateTimeOffset.UnixEpoch,
+            siteEnergies: [new SiteEnergyValue(cp, pp, new EnergyEv(0.1))]);
+        var diff = new ParameterizationDiff(
+            template.ModelSignature,
+            new string('b', 64),
+            [new ParameterizationDiffEntry(added1, null, "added 1"), new ParameterizationDiffEntry(added2, null, "added 2")],
+            [new ParameterizationDiffEntry(removed1, 0.1, "removed 1"), new ParameterizationDiffEntry(removed2, 0.2, "removed 2")],
+            [],
+            []);
+        var matches = new[]
+        {
+            new ParameterizationDescriptorMatch(removed1, added1, 0.1, 100, 80),
+            new ParameterizationDescriptorMatch(removed2, added2, 0.2, 200, 180),
+        };
+        ParameterizationRebaseOptions? lastOptions = null;
+        ParameterizationRebaseResult Preview(ParameterizationRebaseOptions options)
+        {
+            lastOptions = options;
+            var selected = options.DescriptorMatchSelection;
+            var candidates = matches
+                .Where(match => options.Strategy == ParameterizationRebaseStrategy.NearestGeometry &&
+                    match.TargetDistanceBucketFm <= options.NearestDistanceToleranceFm)
+                .Where(match => selected is null ||
+                    selected.Contains(new ParameterizationDescriptorMatchKey(match.RemovedKey, match.AddedKey)))
+                .ToArray();
+            var report = new ParameterizationRebaseReport(
+                options.Strategy,
+                diff,
+                options.Strategy == ParameterizationRebaseStrategy.NearestGeometry ? candidates.Length : diff.Matched.Length,
+                diff.Added.Length - (options.Strategy == ParameterizationRebaseStrategy.NearestGeometry ? candidates.Length : 0),
+                diff.Removed.Length - (options.Strategy == ParameterizationRebaseStrategy.NearestGeometry ? candidates.Length : 0),
+                0,
+                candidates.Length)
+            {
+                DescriptorMatchDetails = [.. candidates],
+            };
+            return new ParameterizationRebaseResult(
+                template with { ModelSignature = new string('b', 64) },
+                report,
+                [
+                    new Diagnostic(
+                        ParameterizationDiagnosticCodes.RebaseReport,
+                        DiagnosticSeverity.Info,
+                        $"Copied {(options.Strategy == ParameterizationRebaseStrategy.NearestGeometry ? candidates.Length : diff.Matched.Length)} values.",
+                        new ModelPath("parameterization", template.Id.Value, "modelSignature")),
+                ]);
+        }
+
+        var dialog = new RebaseDialogViewModel(new RebaseDialogRequest(
+            template.Name,
+            template.ModelSignature,
+            new string('b', 64),
+            diff,
+            Preview,
+            CanConfirm: true));
+        dialog.SelectedStrategy = ParameterizationRebaseStrategy.NearestGeometry;
+        Assert.Single(dialog.NearestMatches);
+        Assert.True(dialog.NearestMatches[0].IsSelected);
+        dialog.NearestMatches[0].IsSelected = false;
+        Assert.Contains("Copied 0", dialog.ReportSummary, StringComparison.Ordinal);
+
+        dialog.ToleranceText = "200";
+        Assert.Equal(2, dialog.NearestMatches.Count);
+        Assert.False(dialog.NearestMatches[0].IsSelected);
+        Assert.True(dialog.NearestMatches[1].IsSelected);
+        Assert.Contains("Copied 1", dialog.ReportSummary, StringComparison.Ordinal);
+        Assert.NotNull(lastOptions!.DescriptorMatchSelection);
+        Assert.Equal([key2], lastOptions.DescriptorMatchSelection!.ToArray());
+
+        dialog.ToleranceText = "100";
+        var only = Assert.Single(dialog.NearestMatches);
+        Assert.False(only.IsSelected);
+        Assert.Contains("Copied 0", dialog.ReportSummary, StringComparison.Ordinal);
+
+        dialog.ToleranceText = "50";
+        Assert.Empty(dialog.NearestMatches);
+        Assert.Contains("Copied 0", dialog.ReportSummary, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task CancelEscapeAndCloseLeaveProjectAndUndoUntouched()
     {
         var stale = await CreateStaleAsync(handler: static _ => null);

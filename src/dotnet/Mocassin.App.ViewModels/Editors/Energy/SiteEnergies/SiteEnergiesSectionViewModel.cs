@@ -215,7 +215,7 @@ internal sealed class SiteEnergiesSectionViewModel : ObservableObject, IDisposab
     public IAsyncRelayCommand ExportCommand => Matrix.ExportCommand;
 
     /// <summary>Gets the apply-import command.</summary>
-    public IRelayCommand ApplyImportCommand => Matrix.ApplyImportCommand;
+    public IAsyncRelayCommand ApplyImportCommand => Matrix.ApplyImportCommand;
 
     /// <summary>Gets the cancel-import command.</summary>
     public IRelayCommand CancelImportCommand => Matrix.CancelImportCommand;

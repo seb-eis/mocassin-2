@@ -39,7 +39,7 @@
         <TextBlock Grid.Row="2" Text="Explicit zero entries" TextWrapping="Wrap" />
         <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding ExplicitZeroText}" TextWrapping="Wrap"
                    automation:AutomationProperties.Name="Explicit zero entry counts" />
-        <TextBlock Grid.Row="3" Text="Frequency min / median / max" TextWrapping="Wrap" />
+        <TextBlock Grid.Row="3" Text="All compiled rules frequency min / median / max" TextWrapping="Wrap" />
         <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding FrequencyRangeText}" TextWrapping="Wrap"
                    automation:AutomationProperties.Name="All compiled rules frequency range" />
         <TextBlock Grid.Row="4" Text="Chiral linkage" TextWrapping="Wrap" />
@@ -68,7 +68,23 @@
                       HorizontalAlignment="Stretch"
                       HorizontalContentAlignment="Left"
                       automation:AutomationProperties.Name="Navigate to quality problem" automation:AutomationProperties.HelpText="Navigate to quality problem.">
-                <TextBlock Text="{Binding Code}" FontWeight="SemiBold" />
+                <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8">
+                  <TextBlock Text="{Binding Code}"
+                             FontWeight="SemiBold"
+                             automation:AutomationProperties.Name="Quality problem code" />
+                  <TextBlock Grid.Column="1"
+                             Text="{Binding SeverityText}"
+                             automation:AutomationProperties.Name="Quality problem severity" />
+                  <StackPanel Grid.Column="2" Spacing="2">
+                    <TextBlock Text="{Binding Message}"
+                               TextWrapping="Wrap"
+                               automation:AutomationProperties.Name="Quality problem message" />
+                    <TextBlock Text="{Binding PathText}"
+                               Classes="caption"
+                               TextWrapping="Wrap"
+                               automation:AutomationProperties.Name="Quality problem path" />
+                  </StackPanel>
+                </Grid>
               </Button>
             </DataTemplate>
           </ItemsControl.ItemTemplate>

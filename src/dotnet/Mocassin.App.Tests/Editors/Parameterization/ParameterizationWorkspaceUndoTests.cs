@@ -28,12 +28,12 @@ public sealed class ParameterizationWorkspaceUndoTests
         var template = Assert.Single(entry.Project.Parameterizations);
         var detail = ParameterizationTestSupport.RequireDetail(workspace, template.Id.Value);
 
-        AssertOneUndo(entry, () => workspace.AddCommand.Execute(null));
+        await AssertOneUndoAsync(entry, () => ParameterizationTestSupport.AddAsync(workspace));
         var added = workspace.SelectedTemplate!;
         detail = ParameterizationTestSupport.RequireDetail(workspace, added.Id.Value);
         detail.EditNameText = "Renamed template";
         AssertOneUndo(entry, () => detail.Commit());
-        AssertOneUndo(entry, () => workspace.DuplicateCommand.Execute(null));
+        await AssertOneUndoAsync(entry, () => ParameterizationTestSupport.DuplicateAsync(workspace));
         AssertOneUndo(entry, () => workspace.TryRemoveSelected());
         detail = ParameterizationTestSupport.RequireDetail(workspace, template.Id.Value);
 
@@ -61,7 +61,7 @@ public sealed class ParameterizationWorkspaceUndoTests
         storage.Files[storage.OpenPath] = SiteEnergyCsv.Format(entry.Project, workspace.FindTemplate(template.Id)!);
         await detail.SiteEnergies.ImportCommand.ExecuteAsync(null);
         Assert.NotNull(detail.SiteEnergies.PendingImport);
-        AssertOneUndo(entry, () => detail.SiteEnergies.ApplyImportCommand.Execute(null));
+        await AssertOneUndoAsync(entry, () => detail.SiteEnergies.ApplyImportCommand.ExecuteAsync(null));
 
         var copy = template with { Id = ParameterizationId.New(), Name = "Imported template" };
         var fragment = new ParameterizationTemplateExchange().Export(
@@ -75,7 +75,7 @@ public sealed class ParameterizationWorkspaceUndoTests
         var frequencyEntry = await ParameterizationTestSupport.LoadCeriaKmcAsync();
         using var frequencyWorkspace = ParameterizationTestSupport.Create(frequencyEntry);
         await ParameterizationTestSupport.CompileAsync(frequencyWorkspace);
-        frequencyWorkspace.AddCommand.Execute(null);
+        await ParameterizationTestSupport.AddAsync(frequencyWorkspace);
         var frequencyTemplate = frequencyWorkspace.SelectedTemplate!;
         var frequencyDetail = ParameterizationTestSupport.RequireDetail(frequencyWorkspace, frequencyTemplate.Id.Value);
         frequencyDetail.Frequencies.SelectedTransition = frequencyDetail.Frequencies.Transitions[0];

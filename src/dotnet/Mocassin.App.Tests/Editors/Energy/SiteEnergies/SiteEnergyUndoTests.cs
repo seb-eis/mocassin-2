@@ -47,7 +47,7 @@ public sealed class SiteEnergyUndoTests
         storage.Files["in.csv"] = csv;
         await editor.Matrix.ImportCommand.ExecuteAsync(null);
         Assert.NotNull(editor.Matrix.PendingImport);
-        editor.Matrix.ApplyImportCommand.Execute(null);
+        await editor.Matrix.ApplyImportCommand.ExecuteAsync(null);
         Assert.Equal(start + 1, entry.Session.Document.UndoStack.Length);
         Assert.True(entry.Session.EditCoordinator.Undo());
         Assert.False(entry.Session.Document.IsDirty);

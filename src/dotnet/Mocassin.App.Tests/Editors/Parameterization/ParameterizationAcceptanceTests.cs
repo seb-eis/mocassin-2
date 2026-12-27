@@ -53,7 +53,7 @@ public sealed class ParameterizationAcceptanceTests
         var kmcEntry = await ParameterizationTestSupport.LoadCeriaKmcAsync();
         using var kmcWorkspace = ParameterizationTestSupport.Create(kmcEntry);
         await ParameterizationTestSupport.CompileAsync(kmcWorkspace);
-        kmcWorkspace.AddCommand.Execute(null);
+        await ParameterizationTestSupport.AddAsync(kmcWorkspace);
         var kmcTemplate = kmcWorkspace.SelectedTemplate!;
         var kmcDetail = ParameterizationTestSupport.RequireDetail(kmcWorkspace, kmcTemplate.Id.Value);
         kmcDetail.Frequencies.SelectedTransition = kmcDetail.Frequencies.Transitions[0];

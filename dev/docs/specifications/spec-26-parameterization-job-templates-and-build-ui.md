@@ -237,4 +237,8 @@ explicit-column CSV exchange, paging, and distribution/histogram. The completene
 export, fill-unset-with-defaults, merged Problems/navigation, rebase dialog with keep-matching/nearest/reset
 strategies and per-item nearest confirmation, JSON `.mocprj` fragment exchange, injected effective
 `ProjectStoreOptions.MaxDocumentBytes` preflight/cache, and `ProjectStore` save/autosave cap enforcement are
-implemented. Job templates (26B), build/deploy UI (26C), and later slices remain unimplemented.
+implemented. Add's compile/create, Duplicate, Import JSON, Rebase confirm, bulk/paste/CSV applies, and Fill unset
+defaults run off the UI thread with busy/cancel state; the empty/no-selection workspace exposes a reachable
+**Compile model** action, the quality panel renders code/severity/message/path, the report includes signature status,
+compiled signature, kinetic histogram, and diff summary, and the production factory wires **Open Problems** to the
+shared Problems channel. Job templates (26B), build/deploy UI (26C), and later slices remain unimplemented.

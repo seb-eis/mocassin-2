@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 using System.Collections.Immutable;
+using CommunityToolkit.Mvvm.ComponentModel;
 using System.Globalization;
 using Mocassin.App.ViewModels.Editing;
 using Mocassin.App.ViewModels.Editors.ModelTable;
@@ -204,6 +205,7 @@ internal sealed partial class ParameterizationWorkspaceEditorViewModel
         OnPropertyChanged(nameof(HasStructuralProjectErrors));
         OnPropertyChanged(nameof(WorkspaceGateMessage));
         OnPropertyChanged(nameof(GateMessage));
+        UpdateEmptyStatePanel();
         AddCommand.NotifyCanExecuteChanged();
         RemoveCommand.NotifyCanExecuteChanged();
         DuplicateCommand.NotifyCanExecuteChanged();
@@ -284,6 +286,9 @@ internal sealed partial class ParameterizationWorkspaceEditorViewModel
         compileCts?.Cancel();
         compileCts?.Dispose();
         compileCts = null;
+        operationCts?.Cancel();
+        operationCts?.Dispose();
+        operationCts = null;
         sizeCacheCts?.Cancel();
         sizeCacheCts?.Dispose();
         sizeCacheCts = null;
@@ -322,10 +327,33 @@ internal sealed partial class ParameterizationWorkspaceEditorViewModel
         OnPropertyChanged(nameof(SelectedTemplates));
         OnPropertyChanged(nameof(CanRebaseSelected));
         OnPropertyChanged(nameof(CanExecuteExportJson));
+        UpdateEmptyStatePanel();
         RebaseCommand.NotifyCanExecuteChanged();
         ExportJsonCommand.NotifyCanExecuteChanged();
         RemoveCommand.NotifyCanExecuteChanged();
         DuplicateCommand.NotifyCanExecuteChanged();
+    }
+
+    private void UpdateEmptyStatePanel()
+    {
+        if (Detail is null)
+        {
+            if (AuxiliaryPanel is ParameterizationWorkspaceEmptyStateViewModel state)
+            {
+                state.Refresh();
+            }
+            else
+            {
+                AuxiliaryPanel = new ParameterizationWorkspaceEmptyStateViewModel(this);
+            }
+
+            return;
+        }
+
+        if (AuxiliaryPanel is ParameterizationWorkspaceEmptyStateViewModel)
+        {
+            AuxiliaryPanel = null;
+        }
     }
 
     private bool ComputeHasStructuralProjectErrors(ProjectModel project)
@@ -363,4 +391,30 @@ internal sealed partial class ParameterizationWorkspaceEditorViewModel
         ParameterizationWorkspaceCompilation Compilation,
         ParameterizationTemplate Template,
         ParameterizationSummary Summary);
+}
+
+/// <summary>
+/// The empty/no-selection workspace card: keeps the compile action and status reachable without a selected template.
+/// </summary>
+internal sealed partial class ParameterizationWorkspaceEmptyStateViewModel : ObservableObject
+{
+    /// <summary>
+    /// Initializes the empty-state card.
+    /// </summary>
+    /// <param name="workspace">The owning workspace editor.</param>
+    public ParameterizationWorkspaceEmptyStateViewModel(ParameterizationWorkspaceEditorViewModel workspace)
+    {
+        Workspace = workspace ?? throw new ArgumentNullException(nameof(workspace));
+    }
+
+    /// <summary>Gets the owning workspace editor.</summary>
+    public ParameterizationWorkspaceEditorViewModel Workspace { get; }
+
+    /// <summary>Gets the next-action message.</summary>
+    public string Message => Workspace.Table.TotalCount == 0
+        ? "No parameterization templates yet — compile the model and create a template, or open a parameterization sample."
+        : "Select a parameterization template to inspect its values, or compile the model.";
+
+    /// <summary>Refreshes the next-action message after the table changes.</summary>
+    public void Refresh() => OnPropertyChanged(nameof(Message));
 }

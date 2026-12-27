@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 using System.Collections.Immutable;
+using CommunityToolkit.Mvvm.Input;
 using Mocassin.App.Composition;
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Dialogs;
@@ -134,10 +135,16 @@ internal static class ParameterizationTestSupport
         ParameterizationWorkspaceEditorViewModel workspace)
     {
         await CompileAsync(workspace);
-        workspace.AddCommand.Execute(null);
+        await AddAsync(workspace);
         var created = workspace.SelectedTemplate ?? throw new InvalidOperationException("Add did not select a template.");
         return created;
     }
+
+    public static Task AddAsync(ParameterizationWorkspaceEditorViewModel workspace) =>
+        ((IAsyncRelayCommand)workspace.AddCommand).ExecuteAsync(null);
+
+    public static Task DuplicateAsync(ParameterizationWorkspaceEditorViewModel workspace) =>
+        ((IAsyncRelayCommand)workspace.DuplicateCommand).ExecuteAsync(null);
 
     public static string? FindFirstError(IEnumerable<Diagnostic> diagnostics) =>
         diagnostics.FirstOrDefault(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)?.Message;

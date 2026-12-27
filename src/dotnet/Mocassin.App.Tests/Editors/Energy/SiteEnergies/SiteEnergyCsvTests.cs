@@ -131,7 +131,7 @@ public sealed class SiteEnergyCsvTests
 
         await editor.Matrix.ImportCommand.ExecuteAsync(null);
         Assert.NotNull(editor.Matrix.PendingImport);
-        editor.Matrix.ApplyImportCommand.Execute(null);
+        await editor.Matrix.ApplyImportCommand.ExecuteAsync(null);
 
         var updatedProject = session.Project;
         var updated = Assert.Single(updatedProject.Parameterizations, item => item.Id == template.Id);

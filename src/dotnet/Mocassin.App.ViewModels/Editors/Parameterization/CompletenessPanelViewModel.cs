@@ -103,11 +103,11 @@ internal sealed partial class CompletenessPanelViewModel : ObservableObject
             CultureInfo.InvariantCulture,
             $"Pair {report.ExplicitZeroPairCount}, group {report.ExplicitZeroGroupCount}, site {report.ExplicitZeroSiteCount}");
 
-    /// <summary>Gets the frequency range text.</summary>
-    public string FrequencyRangeText => report?.FrequencyDistribution is { } distribution
+    /// <summary>Gets the all-compiled-rule frequency range text from the parameterization summary.</summary>
+    public string FrequencyRangeText => report?.Summary is { } summary
         ? string.Create(
             CultureInfo.InvariantCulture,
-            $"{FormatFrequency(distribution.MinimumHz)} / {FormatFrequency(distribution.MedianHz)} / {FormatFrequency(distribution.MaximumHz)}")
+            $"{FormatFrequency(summary.EffectiveFrequencyMinimumHz)} / {FormatFrequency(summary.EffectiveFrequencyMedianHz)} / {FormatFrequency(summary.EffectiveFrequencyMaximumHz)}")
         : "—";
 
     /// <summary>Gets the chiral-linkage status text.</summary>
@@ -249,11 +249,35 @@ internal sealed partial class CompletenessPanelViewModel : ObservableObject
                 .Where(static entry => entry.Kind == Mocassin.App.ViewModels.Editors.Usage.ModelUsageKind.BuildTemplate)
                 .Select(static entry => entry.DisplayName)
                 .ToImmutableArray();
+            var diffSummary = detail.StaleDiffText;
+            if (string.IsNullOrWhiteSpace(diffSummary) &&
+                detail.Workspace.Compilation is { IsSuccess: true } active)
+            {
+                try
+                {
+                    var diff = await Task.Run(() => detail.Workspace.Source.Diff(
+                        detail.Workspace.Session.Project,
+                        active,
+                        template));
+                    diffSummary = string.Create(
+                        CultureInfo.InvariantCulture,
+                        $"{diff.Matched.Length} matched, {diff.Added.Length} added, "
+                        + $"{diff.Removed.Length} removed, {diff.GeometryChanges.Length} geometry changed.");
+                }
+                catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
+                {
+                    diffSummary = "unavailable";
+                }
+            }
+
             var text = ParameterizationReportFormatter.Format(
                 detail.Workspace.Session.Project,
                 template,
                 report,
-                usage);
+                usage,
+                detail.SignatureStatusText,
+                detail.Workspace.CompiledModelSignature ?? "not compiled",
+                diffSummary);
             var safeName = new string(template.Name.Select(character =>
                 char.IsLetterOrDigit(character) || character is '-' or '_' ? character : '-').ToArray()).Trim('-');
             if (string.IsNullOrEmpty(safeName))

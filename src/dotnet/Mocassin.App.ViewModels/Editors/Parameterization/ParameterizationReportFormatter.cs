@@ -21,17 +21,25 @@ internal static class ParameterizationReportFormatter
         ProjectModel project,
         ParameterizationTemplate template,
         ParameterizationWorkspaceReport report,
-        ImmutableArray<string> buildTemplates)
+        ImmutableArray<string> buildTemplates,
+        string signatureStatus,
+        string compiledModelSignature,
+        string diffSummary)
     {
         var builder = new StringBuilder();
         builder.AppendLine(string.Create(CultureInfo.InvariantCulture, $"# Parameterization report — {template.Name}"));
         builder.AppendLine();
         builder.AppendLine(string.Create(CultureInfo.InvariantCulture, $"- Template ID: `{template.Id.Value:D}`"));
+        builder.AppendLine(string.Create(CultureInfo.InvariantCulture, $"- Signature status: {signatureStatus}"));
         builder.AppendLine(string.Create(CultureInfo.InvariantCulture, $"- Model signature: `{template.ModelSignature}`"));
+        builder.AppendLine(string.Create(CultureInfo.InvariantCulture, $"- Compiled model signature: `{compiledModelSignature}`"));
         builder.AppendLine(string.Create(CultureInfo.InvariantCulture, $"- Created (UTC): {template.CreatedUtc:yyyy-MM-dd HH:mm:ss}"));
         builder.AppendLine(string.Create(
             CultureInfo.InvariantCulture,
             $"- Build-template usage: {(buildTemplates.IsDefaultOrEmpty ? "none" : string.Join(", ", buildTemplates))}"));
+        builder.AppendLine(string.Create(
+            CultureInfo.InvariantCulture,
+            $"- Diff summary: {(string.IsNullOrWhiteSpace(diffSummary) ? "none" : diffSummary)}"));
         builder.AppendLine();
         builder.AppendLine("## Completeness");
         builder.AppendLine();
@@ -61,6 +69,28 @@ internal static class ParameterizationReportFormatter
         builder.AppendLine(string.Create(CultureInfo.InvariantCulture, $"- Explicit zero pair entries: {report.ExplicitZeroPairCount}"));
         builder.AppendLine(string.Create(CultureInfo.InvariantCulture, $"- Explicit zero group entries: {report.ExplicitZeroGroupCount}"));
         builder.AppendLine(string.Create(CultureInfo.InvariantCulture, $"- Explicit zero site entries: {report.ExplicitZeroSiteCount}"));
+        builder.AppendLine();
+        builder.AppendLine("## Kinetic frequency distribution");
+        builder.AppendLine();
+        var distribution = report.FrequencyDistribution;
+        builder.AppendLine(string.Create(
+            CultureInfo.InvariantCulture,
+            $"- Minimum / median / maximum: {FormatFrequency(distribution.MinimumHz)} / "
+            + $"{FormatFrequency(distribution.MedianHz)} / {FormatFrequency(distribution.MaximumHz)}"));
+        if (distribution.Histogram.IsDefaultOrEmpty)
+        {
+            builder.AppendLine("- Histogram: none.");
+        }
+        else
+        {
+            foreach (var bucket in distribution.Histogram)
+            {
+                builder.AppendLine(string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"- Histogram {bucket.Label}: {bucket.Count}"));
+            }
+        }
+
         builder.AppendLine();
         builder.AppendLine("## Diagnostics");
         builder.AppendLine();

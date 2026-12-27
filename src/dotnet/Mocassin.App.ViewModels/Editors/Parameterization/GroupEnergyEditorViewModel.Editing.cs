@@ -109,9 +109,13 @@ internal sealed partial class GroupEnergyEditorViewModel
             Groups.Add(row);
         }
 
-        if (SelectedGroup is not null && !Groups.Contains(SelectedGroup))
+        if (Groups.Count > 0 && (SelectedGroup is null || !Groups.Contains(SelectedGroup)))
         {
             SelectedGroup = Groups.FirstOrDefault();
+        }
+        else if (Groups.Count == 0 && SelectedGroup is not null)
+        {
+            SelectedGroup = null;
         }
     }
 

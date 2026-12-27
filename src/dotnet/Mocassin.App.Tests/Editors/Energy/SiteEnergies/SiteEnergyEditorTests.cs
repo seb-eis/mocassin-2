@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+using Mocassin.App.Tests.Editors.Parameterization;
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Editors;
 using Mocassin.App.ViewModels.Editors.Energy.SiteEnergies;
@@ -201,7 +202,7 @@ public sealed class SiteEnergyEditorTests
             Assert.Equal(-0.5, SiteEnergyTable.Value(editor.SelectedTemplate, oSite.Id, oxygen), 10);
             var undoDepth = entry.Session.Document.UndoStack.Length;
 
-            editor.Workspace.AddCommand.Execute(null);
+            await ParameterizationTestSupport.AddAsync(editor.Workspace);
 
             Assert.Equal(undoDepth + 1, entry.Session.Document.UndoStack.Length);
             Assert.Equal(2, editor.Templates.Count);

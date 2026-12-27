@@ -186,9 +186,15 @@ entry and retains `PRM009` in quality until the template changes.
 whole-project validation; there is no validation bypass. Structural project errors disable Add, Duplicate, Rename,
 Import, value/bulk/CSV edits, fill defaults, and rebase, while Delete remains the final-candidate recovery path.
 Read-only sessions disable edits/imports and allow **Compile model**, exports (JSON, CSV, report), viewing, filters,
-inspector, and navigation. Every growing edit preflights the exact serialized save bytes against the configured
-`ProjectStoreOptions.MaxDocumentBytes` cap (with a cached-bound fast path for single-cell edits and rename, and an
-exact off-thread fallback near the cap); over-cap candidates are refused with `PRM013` and no undo entry.
+inspector, and navigation. **Compile model** also remains reachable from the empty/no-selection workspace card, so a
+project with no templates can compile (including read-only) before creating or inspecting a template. The shared
+Problems channel is wired through **Open Problems** in the detail and quality panel.
+Every growing edit preflights the exact serialized save bytes against the configured
+`ProjectStoreOptions.MaxDocumentBytes` cap. Single-cell edits and rename use a cached-bound fast path and run the
+exact fallback check before committing when the bound could cross the cap. Growth commands — Add's model-only
+compile/create, Duplicate, Import JSON, Rebase confirm, bulk/paste/CSV applies, and Fill unset defaults — run their
+compile/exact preflight off the UI thread with `IsBusy` progress and a **Cancel operation** action; cancellation
+leaves the project and undo stack unchanged. Over-cap candidates are refused with `PRM013` and no undo entry.
 `ProjectStore.SaveAsync` and `WriteAutosaveAsync` enforce the same cap, and `MaxAppliedValueBytes` remains the
 separate dense apply-time limit.
 

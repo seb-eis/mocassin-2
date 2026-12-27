@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
 
+using System.Globalization;
+
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Editors.Matrix;
 using Mocassin.App.ViewModels.Editors.Parameterization;
@@ -7,6 +9,7 @@ using Mocassin.App.ViewModels.Projects;
 using Mocassin.Core.Diagnostics;
 using Mocassin.Core.Model;
 using Mocassin.Core.Units;
+using Mocassin.Packages.Parameterization;
 
 namespace Mocassin.App.Tests.Editors.Parameterization;
 
@@ -235,7 +238,7 @@ public sealed class ParameterizationPairEnergyEditorTests
         var storage = new FakeStorageService();
         using var workspace = ParameterizationTestSupport.Create(entry, storage: storage);
         await ParameterizationTestSupport.CompileAsync(workspace);
-        workspace.AddCommand.Execute(null);
+        await ParameterizationTestSupport.AddAsync(workspace);
         var template = workspace.SelectedTemplate!;
         var detail = ParameterizationTestSupport.RequireDetail(workspace, template.Id.Value);
         var editor = detail.StablePairs;
@@ -270,6 +273,107 @@ public sealed class ParameterizationPairEnergyEditorTests
         await editor.ImportCsvCommand.ExecuteAsync(null);
         Assert.Equal(undo + 1, entry.Session.Document.UndoStack.Length);
         Assert.Equal(beforeGroups.ToArray(), workspace.FindTemplate(template.Id)!.GroupSets.SelectMany(static set => set.Entries).ToArray());
+    }
+
+    [Fact]
+    public async Task PairCsvRejectsReversedAchiralOrientationAndNormalizesChiralOrientation()
+    {
+        var ceria = await ParameterizationTestSupport.LoadCeriaParametersAsync();
+        using (var workspace = ParameterizationTestSupport.Create(ceria))
+        {
+            await ParameterizationTestSupport.CompileAsync(workspace);
+            var template = Assert.Single(ceria.Project.Parameterizations);
+            var descriptor = default(ParameterizationPairSetCatalogEntry);
+            ParameterizationPairSlot? reversedSlot = null;
+            foreach (var candidate in workspace.Source.DescribePairSets(ceria.Project, workspace.Compilation!, template)
+                         .Where(static entry => !entry.IsChiral && entry.RequiredSlotCount > 0))
+            {
+                var slots = workspace.Source.GetPairSetSlots(
+                    ceria.Project,
+                    workspace.Compilation!,
+                    template,
+                    candidate.Kind,
+                    candidate.EnergyId).RequiredSlots;
+                var required = slots.Select(slot => (slot.CenterParticleId.Value, slot.PartnerParticleId.Value)).ToHashSet();
+                var found = slots.FirstOrDefault(slot =>
+                    !required.Contains((slot.PartnerParticleId.Value, slot.CenterParticleId.Value)));
+                if (found is not null)
+                {
+                    descriptor = candidate;
+                    reversedSlot = found;
+                    break;
+                }
+            }
+
+            Assert.NotNull(reversedSlot);
+            Assert.NotNull(descriptor);
+            var header = "kind,energyId,centerSiteId,partnerSiteId,distanceBucketFm,isChiral,centerParticleId,partnerParticleId,energyEv";
+            var row = string.Join(
+                ',',
+                "stable",
+                descriptor!.EnergyId,
+                descriptor.CenterSiteId.Value.ToString("D", CultureInfo.InvariantCulture),
+                descriptor.PartnerSiteId.Value.ToString("D", CultureInfo.InvariantCulture),
+                descriptor.DistanceBucketFm.ToString(CultureInfo.InvariantCulture),
+                "false",
+                reversedSlot!.PartnerParticleId.Value.ToString("D", CultureInfo.InvariantCulture),
+                reversedSlot.CenterParticleId.Value.ToString("D", CultureInfo.InvariantCulture),
+                "0.2");
+            var parsed = ParameterizationValueCsv.ParsePairs(
+                header + "\n" + row + "\n",
+                ceria.Project,
+                workspace.Compilation!,
+                template,
+                workspace.Source);
+            Assert.False(parsed.IsSuccess);
+            Assert.Contains("not a required slot", parsed.Error ?? string.Empty, StringComparison.Ordinal);
+        }
+
+        var barium = await ProjectFixtures.LoadAsync("samples", "parameterizations", "barium-zirconate-parameters.mocprj");
+        using (var workspace = ParameterizationTestSupport.Create(barium))
+        {
+            await ParameterizationTestSupport.CompileAsync(workspace);
+            var template = Assert.Single(barium.Project.Parameterizations);
+            var descriptor = workspace.Source.DescribePairSets(barium.Project, workspace.Compilation!, template)
+                .First(static entry => entry.IsChiral && entry.RequiredSlotCount > 0);
+            var slot = workspace.Source.GetPairSetSlots(
+                    barium.Project,
+                    workspace.Compilation!,
+                    template,
+                    descriptor.Kind,
+                    descriptor.EnergyId).RequiredSlots
+                .First(static candidate => candidate.CenterParticleId != candidate.PartnerParticleId);
+            var header = "kind,energyId,centerSiteId,partnerSiteId,distanceBucketFm,isChiral,centerParticleId,partnerParticleId,energyEv";
+            var kind = descriptor.Kind == ParameterizationValueKind.StablePair ? "stable" : "unstable";
+            var row = string.Join(
+                ',',
+                kind,
+                descriptor.EnergyId,
+                descriptor.CenterSiteId.Value.ToString("D", CultureInfo.InvariantCulture),
+                descriptor.PartnerSiteId.Value.ToString("D", CultureInfo.InvariantCulture),
+                descriptor.DistanceBucketFm.ToString(CultureInfo.InvariantCulture),
+                "true",
+                slot.PartnerParticleId.Value.ToString("D", CultureInfo.InvariantCulture),
+                slot.CenterParticleId.Value.ToString("D", CultureInfo.InvariantCulture),
+                "0.27");
+            var parsed = ParameterizationValueCsv.ParsePairs(
+                header + "\n" + row + "\n",
+                barium.Project,
+                workspace.Compilation!,
+                template,
+                workspace.Source);
+            Assert.True(parsed.IsSuccess, parsed.Error);
+            var updated = parsed.Apply(template);
+            var set = updated.StablePairSets.Concat(updated.UnstablePairSets)
+                .Single(candidate => candidate.EnergyId == descriptor.EnergyId);
+            var entry = Assert.Single(set.Entries.Where(candidate =>
+                (candidate.CenterParticleId == slot.CenterParticleId && candidate.PartnerParticleId == slot.PartnerParticleId) ||
+                (candidate.CenterParticleId == slot.PartnerParticleId && candidate.PartnerParticleId == slot.CenterParticleId)));
+            Assert.Equal(slot.CenterParticleId, entry.CenterParticleId);
+            Assert.Equal(slot.PartnerParticleId, entry.PartnerParticleId);
+            Assert.True(entry.CenterParticleId.Value.CompareTo(entry.PartnerParticleId.Value) <= 0);
+            Assert.Equal(0.27, entry.Energy.Value, 10);
+        }
     }
 
     [Fact]
@@ -317,4 +421,3 @@ public sealed class ParameterizationPairEnergyEditorTests
         return (entry, workspace, detail);
     }
 }
-
