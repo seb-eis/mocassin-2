@@ -55,7 +55,7 @@ commits under one completion review:
   - the `parameterization.workspace` master-detail document over templates;
   - the consolidated template list/lifecycle (new from model, duplicate, rename, delete with build-template usage,
     compile-model action, signature status, selection/inspector/undo/read-only);
-  - the compiled-model review host and template-free model-signature compatibility model;
+  - the compiled-model review host and build-template-safe model-only signature compatibility model;
   - the move of the site-energy matrix form into the workspace as the template's Site energies section, removing the
     Track D minimal picker/create host (no model background, no reset-to-model);
   - the completeness/quality panel with counts, fill-unset-with-defaults, export report, and show problems;
@@ -101,18 +101,20 @@ masks, occupations, rule states, effective values, signatures, or migration deci
 
 ### Planned paths
 
-- Core/Compilation/model/schema/contracts: **no production changes**. No change to `ParameterizationTemplate`,
-  `ParameterizationTemplateEditor`, `ProjectEditor.Parameterization`, `ProjectEditor`, compiler, `ProjectHasher`,
-  `ParameterizationService.Apply`, `ProjectJson`, `ProjectSchema`, `ProjectValidator`, diagnostics, `contracts/**`, or
-  any `.msl`/`.mcs` format. Tests rely on the existing Core/Packages contracts.
+- Core/Compilation/model/schema/contracts: **no Core or Compilation production changes**. No change to
+  `ParameterizationTemplate`, `ParameterizationTemplateEditor`, `ProjectEditor.Parameterization`, `ProjectEditor`,
+  `ProjectValidator`, compiler, `ProjectHasher`, `ParameterizationService.Apply`, `ProjectJson`, `ProjectSchema`,
+  diagnostics, `contracts/**`, or any `.msl`/`.mcs` format. Tests rely on the existing Core contracts.
 - Packages:
   - new `src/dotnet/Mocassin.Packages/Parameterization/ParameterizationWorkspaceService.cs` and
     `ParameterizationWorkspaceModels.cs` (compiled handle, catalog/slot read models, summary/report/diff methods,
-    fill-unset-defaults, validate, create-from-model);
+    fill-unset-defaults, validate, create-from-model, candidate-document size preflight);
   - new `src/dotnet/Mocassin.Packages/Parameterization/ParameterizationTemplateExchange.cs`;
   - `ParameterizationDiff.cs` (`ParameterizationRebaseOptions.DescriptorMatchSelection` and
     `ParameterizationDescriptorMatchKey`), `ParameterizationRebaseBuilder.cs` (honor the selection and adjust report
-    counts), `PublicAPI.Unshipped.txt`.
+    counts), `PublicAPI.Unshipped.txt`;
+  - `src/dotnet/Mocassin.Packages/Projects/ProjectStore.cs` (save/autosave enforce the existing
+    `ProjectStoreOptions.MaxDocumentBytes` cap; no new public API).
 - App view models:
   - `src/dotnet/Mocassin.App.ViewModels/Editors/Parameterization/`:
     `ParameterizationWorkspaceEditorViewModel.cs` (partials for compile/session, lifecycle, navigation, refresh),
@@ -130,24 +132,36 @@ masks, occupations, rule states, effective values, signatures, or migration deci
   - `Editors/ModelEditorDomains.cs` (replace `SiteEnergiesEditor` with the workspace descriptor; keep domain
     `parameterization`), `Documents/DocumentKinds.cs` (`ParameterizationWorkspace` replacing
     `ParameterizationSiteEnergies`), `Editors/Navigation/ModelEditorDocumentViewModelFactory.cs` (remove the
-    site-energy form special case), `Editors/ModelTable/ModelTableCell.cs` (optional tone), `Editors/Usage/ModelUsageKind.cs`
-    (`BuildTemplate`), `Editors/ModelObjectRef.cs` (template domain + build-template ref), `Editors/ModelUsageIndex.cs`;
+    site-energy form special case), `Editors/ModelTable/ModelTableCell.cs` (optional tone + explicit absence flag),
+    `Editors/ModelTable/ModelTableRow.cs` and `ModelTableViewModel.cs` (sort absence-last and hidden
+    `SearchText`/template-id search), `Editors/ModelTable/ModelColumn.cs` (`AbsentSortsLast`),
+    `Editors/Usage/ModelUsageKind.cs` (`BuildTemplate`), `Editors/Usage/ModelUsageEntry.cs` (optional usage
+    property/section path), `Editors/ModelObjectRef.cs` (template domain + build-template ref),
+    `Editors/ModelUsageIndex.cs` (build-template usage, navigable template usage with section property, null guards),
+    `Editors/ModelEditorViewModel.cs` (`OpenUsageCommand` carries the usage property),
+    `Editors/Matrix/MatrixCellViewModel.cs` (`IsExplicit`);
   - `Dialogs/IDialogService.cs`, `Dialogs/Requests/RebaseDialogRequest.cs`, `Dialogs/RebaseDialogViewModel.cs`.
 - App views:
   - new `src/dotnet/Mocassin.App.Views/Editors/Parameterization/ParameterizationTemplateDetailView.axaml(.cs)` and
     any small section views; remove the standalone `EnergySiteEnergiesEditorDocumentView`;
   - new `src/dotnet/Mocassin.App.Views/Dialogs/RebaseDialogView.axaml(.cs)`;
-  - update `ModelTableSurface.axaml(.cs)` only for the additive cell-tone badge presentation.
+  - update `ModelTableSurface.axaml(.cs)` for the additive cell-tone badge presentation and row announcement carrying
+    the hidden template-id search text, and `Editors/Matrix/MatrixControl.axaml(.cs)` for the explicit-entry marker
+    and `", template-edited"` accessible name suffix.
 - App composition: `src/dotnet/Mocassin.App/Composition/AppServiceRegistration.cs` (register the workspace service,
   source, factory; dialog service gains the rebase dialog method; existing `IProjectModelHasher` reused).
 - Tests: new files under `src/dotnet/Mocassin.App.Tests/Editors/Parameterization/`,
   `src/dotnet/Mocassin.Packages.Tests/Parameterization/`, and updated shared tests listed in §8.
 - Docs updated in the implementation change: `AGENTS.md` (current state),
+  `dev/docs/specifications/README.md` (26A implementation status/boundary),
   `dev/docs/specifications/spec-26-parameterization-job-templates-and-build-ui.md` (26A status),
   `dev/docs/specifications/spec-25-model-editors-energy-lattice-simulations.md` (site-energy editor now hosted in the
   workspace), `dev/docs/specifications/parity-matrix.md` (template editing/rebase UI status), `ui-architecture.md`,
   `ui-interaction-contract.md`, `ui-visual-contract.md`, `docs/user-guide/parameterization.md`,
-  `docs/user-guide/energy.md`, `docs/user-guide/workspace.md`, and the visual baselines/screenshot test names. No change to
+  `docs/user-guide/energy.md`, `docs/user-guide/workspace.md`, `docs/reference/energy.md`,
+  `docs/tutorials/ceria-model.md`, and the visual baselines/screenshot test names. The user-guide/reference/tutorial
+  updates rewrite the stale "later release", "minimal picker/create template", and
+  `Parameterizations → Site energies` wording to the workspace flow, not only links. No change to
   `data-contracts.md`, `docs/reference/project-format.md` shapes, `docs/reference/diagnostics.md`, or any ADR; the design
   note is deleted before merge.
 
@@ -186,15 +200,22 @@ Columns, in order:
 | Name | `template.Name` | typed Text |
 | Signature | `Current` / `Stale` / `Unknown` / `Incompatible` with tone badge and text | typed Text |
 | Created | `template.CreatedUtc` formatted invariant UTC (`yyyy-MM-dd HH:mm:ss UTC`) | typed Number (ticks) |
-| Modified | session-local last accepted edit time for this template, else `—` | typed Number (ticks, `—` absent last) |
-| Completeness | `set/required (pct)` when compiled and Current; `—` otherwise | typed Number (ratio; absent last) |
+| Modified (session) | session-local last accepted edit time for this template, else `—` | typed Number (ticks; absent sorts last) |
+| Completeness | `set/required (pct)` when compiled and Current; `—` otherwise | typed Number (ratio; absent sorts last) |
 | Usage | number of `BuildTemplate` entries whose `ParameterizationId` equals the template ID (from `ModelUsageIndex`) | typed Number |
 
 - **Modified decision.** The v1 template shape has only `CreatedUtc`; there is no per-template modification timestamp and
-  26A adds no schema field. The Modified column therefore shows the injected-clock UTC timestamp of the last accepted
-  coordinator edit that changed this template **in the current session**, and `—` after a reload with an inspector note
-  that modification time is not persisted in v1. It never displays the project `modifiedUtc` as a template timestamp.
-  This keeps the column useful without inventing data or changing the schema; see §10 for the reviewer challenge.
+  26A adds no schema field. The visible column header is **`Modified (session)`** with accessible header
+  `"Modified in this session (not stored in the project)"`; the detail also labels it `"Modified (session, not
+  persisted)"`. It shows the injected-clock UTC timestamp of the last accepted coordinator edit that changed this
+  template **in the current session**, and `—` after a reload. It never displays the project `modifiedUtc` as a template
+  timestamp. This keeps the column useful without inventing data or changing the schema; see §10.
+- **Absent-last sorting and search.** The shared table comparer currently maps an absent numeric key to `0`. Additive
+  `ModelColumn.AbsentSortsLast` plus `ModelTableCell.IsAbsent` make Modified/Completeness `—` rows sort after present
+  values (in both ascending and descending order, implemented in `ModelTableViewModel`'s comparer), without changing any
+  existing column. Additive `ModelTableRow.SearchText` lets template search match the template ID as well as the
+  visible name/status cells (`ModelTableViewModel` search checks `SearchText` or any cell text); the row's accessible
+  announcement includes the template ID.
 - **Completeness column.** The denominator and numerator are the `ParameterizationSummary` counts for the current
   compiled model. While no successful compiled session exists, or the template is Stale/Incompatible, the cell is `—`
   and the row severity/status explains why; the detail banner and rebase entry give the actionable reason. A template
@@ -202,13 +223,16 @@ Columns, in order:
   computes required slots.
 - **Usage column and blockers.** `ModelUsageIndex` gains `ModelUsageKind.BuildTemplate` and
   `ModelObjectRef.BuildTemplate(id)`, and attributes each `BuildTemplate` to `ModelObjectRef.ParameterizationTemplate`
-  (`BuildTemplate` usage, blocking, non-navigable because the build-template editor is deferred to 26C). The template
-  delete pre-check blocks when any build template names the template, names the build template(s) in the blocked-delete
-  message/banner, and leaves the coordinator untouched; Core `ProjectValidator` independently rejects the dangling
-  `buildTemplate.parameterizationId` reference with the existing unknown-reference error so pre-check and Core agree.
-- Search filters by template name/id/status; the shared severity filter applies to row severity. Row severity is Error
-  when the template has a structural `PRM` error or is Incompatible; Warning when Stale, when validation has a template
-  warning, or when the name is a duplicate (`PRM010`); otherwise None. Status is always text, never colour-only.
+  (`BuildTemplate` usage, blocking, non-navigable because the build-template editor is deferred to 26C); the index
+  filters null templates/sets/entries and guards the new build-template loop so an Incompatible project with null nested
+  elements still builds the workspace rows. The template delete pre-check blocks when any build template names the
+  template, names the build template(s) in the blocked-delete message/banner, and leaves the coordinator untouched; Core
+  `ProjectValidator` independently rejects the dangling `buildTemplate.parameterizationId` reference with the existing
+  unknown-reference error so pre-check and Core agree.
+- Search filters by template name/id/status (the ID via the hidden `SearchText` path above); the shared severity filter
+  applies to row severity. Row severity is Error when the template has a structural `PRM`/`PROJ020` error or is
+  Incompatible; Warning when Stale, when validation has a template warning, or when the name is a duplicate (`PRM010`);
+  otherwise None. Status is always text, never colour-only.
 
 ### Signature status and compilation
 
@@ -221,26 +245,75 @@ The workspace owns one compiled-model session. Compilation is explicit and never
   or compiler diagnostics in the banner and keeps signatures `Unknown`; success stores the opaque compiled handle,
   `ModelSignature`, and `ProjectModelHash`, and refreshes the template list/detail. Compile is allowed in read-only
   sessions.
-- **Compile snapshot decision.** The host compiles/validates a template-free project snapshot
-  (`project with { Parameterizations = [] }`): the compiled model signature, `ProjectHasher.Compute`, and compiler
-  output are invariant to parameterization templates, so one structurally invalid template must not prevent compiling
-  the model to classify all templates or recover by deleting/replacing the bad template. Structural template checks
-  are evaluated separately per template by `ProjectValidator.ValidateTemplate`; full project structural errors still
-  appear in the shared Problems channel via the validation coordinator. Tests assert the compiled signature equals the
-  signature compiled from the project with its templates.
-- **Status classification.**
+- **Compile snapshot decision (build-template-safe).** The host compiles/validates a **model-only project snapshot**
+  `project with { Parameterizations = [], JobTemplates = [], BuildTemplates = [] }`. Clearing `BuildTemplates` is
+  required: validating a snapshot with `Parameterizations = []` but live build templates makes every
+  `BuildTemplate.ParameterizationId` dangling and `ProjectValidator.ValidateTemplates` emits `PROJ010`, failing compile
+  and creation in normal projects with build templates (including
+  `tests/contracts/project-parameterization-warning.mocprj`). Clearing `JobTemplates`/`BuildTemplates` also prevents
+  unrelated job-template or build-template diagnostics from blocking a model-signature check; their validation remains
+  in the normal project validation/Problems channel. The snapshot still validates project metadata, model structures,
+  symmetries, references, and model geometry with the existing `ProjectValidationService.Validate`; only template/job/
+  build sections are withheld. Structural template checks are evaluated separately per template, and project-level
+  template diagnostics come from normal `ProjectValidator.Validate(project)` (§5, §6).
+  - **Exact invariance claim.** `ModelCompiler` reads the model structures/simulations, not parameterizations, job
+    templates, or build templates; the compiled `CompiledModel`, `ModelSignature`/signing projection, stage products,
+    and cache keys keyed by model/structure/energy/transition/active-selection hashes are invariant between the snapshot
+    and the original project (all are derived from `project.Model` / simulation selections only). This is **not** a
+    claim about the whole `CompilationReport`: `CompilationReport.InputHashes.Simulations` is
+    `ProjectHasher.ComputeDocument(project)` and therefore differs because the snapshot's document omits the
+    parameterizations/job/build arrays; timings/cache statistics also differ. The workspace consumes only the
+    `ModelSignature`, compiler diagnostics, and opaque compiled handle from the snapshot, never `DocumentHash`/
+    `InputHashes.Simulations`.
+  - Tests compile the real `tests/contracts/project-parameterization-warning.mocprj` (which has a build template
+    referencing a parameterization) through the workspace and direct `ModelCompiler`, asserting equal compiled
+    signatures, successful creation/status classification, no `PROJ010`, and no template/job/build validation required
+    for the signature check. A second case adds a structurally invalid template and asserts compile still succeeds and
+    classifies `Incompatible`, while edit operations remain subject to Core whole-project validation (§2 recovery
+    contract).
+- **Status classification.** Apply in this precedence order: `Incompatible` → `Unknown` → `Stale`/`Current`.
+  `Incompatible` is computed from the template itself and wins even when no compiled session exists.
 
 | Status | Tone | Condition | Action |
 | --- | --- | --- | --- |
-| `Current` | green (`SuccessForeground`/`SuccessBackground` border) | compiled session success; template has no structural error diagnostics and a syntactically valid 64-lowercase-hex `modelSignature`; `template.ModelSignature == compiled.ModelSignature` | Edit all sections; fill defaults; CSV |
-| `Stale` | amber (`WarningForeground`/`WarningBackground`) | compiled session success; template structurally valid with valid signature; signatures differ | Show stale banner + added/removed/matched/geometry-changed counts; `Review rebase…`; value editors disabled for pair/group/frequency; site energies remain usable |
-| `Incompatible` | red (`ErrorForeground`/`ErrorBackground`) | template has a structural `PRM` error (e.g. `PRM004`/`PRM005`/`PRM013`/`PRM014`) or a malformed/empty signature | Show diagnostics/Problems; editing and rebase disabled; delete/import/export available |
-| `Unknown` | neutral (`ForegroundMutedBrush`/`CardBackground`) | no successful compiled session for the current model (not compiled, compile failed, or model changed) | `Compile model`; site energies and rename/import/export remain available; model-derived sections and fill/rebase disabled |
+| `Incompatible` | red (`ErrorForeground`/`ErrorBackground`) | template has a structural `PRM` error (`PRM004`/`PRM005`/`PRM013`/`PRM014`/null elements), an empty name/signature (`PROJ020`/project-level), or a malformed signature (not 64 lowercase hex) | Show diagnostics/Problems; workspace read-only for this template; editing, rebase, rename, duplicate, bulk/CSV and export JSON disabled; delete is the only recovery action when Core permits (§ recovery contract) |
+| `Unknown` | neutral (`ForegroundMutedBrush`/`CardBackground`) | template is not Incompatible and no successful compiled session exists for the current model (not compiled, compile failed, or model changed) | `Compile model`; site energies/rename/import/export available only when the project has no Core structural errors; model-derived sections and fill/rebase disabled |
+| `Stale` | amber (`WarningForeground`/`WarningBackground`) | compiled session success; template structurally and signature-valid; signatures differ | Show stale banner + added/removed/matched/geometry-changed counts; `Review rebase…`; value editors disabled for pair/group/frequency; site energies remain usable |
+| `Current` | green (`SuccessForeground`/`SuccessBackground` border) | compiled session success; template structurally and signature-valid; signatures equal | Edit all sections; fill defaults; CSV |
 
+- **Structural-error recovery contract (no Core change).** `ProjectEditor.Apply` validates the **whole candidate
+  project** with `ProjectValidator.Validate` and rejects any candidate with an error. 26A keeps that contract and adds
+  no tolerant Core validator or bypass:
+  - While the project contains **any** structural validation error (including an Incompatible template's `PRM`/`PROJ`
+    error), every workspace mutation that keeps that error in the candidate — Add, Duplicate, Rename, Import, site-energy
+    edits, bulk/CSV/fill defaults, and rebase — is rejected by Core. The workspace mirrors this: it shows the blocking
+    project diagnostics (from the validation coordinator/`ProjectValidator`) in a banner and disables those actions with
+    an explanation; tests assert the UI gates and Core rejection agree. This is stricter than checking only the
+    selected row and matches Core's actual predicate.
+  - **Delete is the only recovery action.** A structurally invalid template can be deleted when no build template
+    references it; deleting it succeeds when the candidate removes all structural errors. If other structural errors
+    remain, Core rejects the candidate with its diagnostics and nothing changes; multi-select deletion of all offending
+    templates succeeds atomically through `BulkEditComposer` only when the resulting candidate is error-free and none is
+    build-referenced.
+  - **Build-template-referenced invalid template:** delete is blocked by the build-template usage pre-check (naming the
+    build template(s)) and Core would reject the dangling `buildTemplate.parameterizationId`; 26A cannot repair,
+    replace, or unlink it, and the workspace says so explicitly with a link to the Problems diagnostics. Build-template
+    editing/removal and any template-repair workflow are deferred to 26C (or an external project-file correction); the
+    workspace never silently drops or rewrites the build template. Do not promise Add/rename/import/site-energy recovery
+    for this state.
+  - **Malformed-signature-only Incompatible template** (non-empty but not 64 lowercase hex) passes Core's current
+    `ProjectValidator` (which checks only non-whitespace). The workspace still treats it read-only (no rename/value/
+    bulk/rebase/export/duplicate) as above; Delete is allowed when unreferenced; structurally valid sibling templates can
+    be edited in that project because Core accepts the candidate, and the workspace gates by actual `ProjectEditor`
+    validation, surfacing any Core rejection rather than claiming success.
+  - **Export and Import with invalid state:** export refuses any Incompatible selected template (both structural errors
+    and malformed signatures) with its diagnostics, so exported fragments always pass the normal validator; import is
+    disabled read-only or while current project validation has structural errors (the candidate would still contain
+    them) and refuses fragments that fail normal project/fragment validation.
 - "Incompatible or newer format" is red at load/import: an unknown/newer schema is rejected by `ProjectJson`/the normal
   validator before a template can enter the workspace and is reported as a load/import error; inside a loaded project,
-  red is the structural/malformed-signature case above. `PRM010` duplicate names are warnings and do not block Create,
-  Duplicate, Rename, or Import.
+  red is the structural/malformed-signature case above. `PRM010` duplicate names are warnings (when no structural error
+  blocks Core validation) and do not block Create, Duplicate, Rename, or Import.
 - **Badge presentation.** `ModelTableCell` gains an optional additive `ModelCellTone` (`None`, `Neutral`, `Success`,
   `Warning`, `Error`) rendered by `ModelTableSurface` as a text badge using existing `Mocassin.*` roles; existing cells
   with `None` are unchanged. The detail header shows the same badge with text and the template/target signatures. No new
@@ -261,33 +334,45 @@ The workspace owns one compiled-model session. Compilation is explicit and never
 ### Lifecycle actions
 
 - **Add = New from model** (shared action row, `Ctrl+N`). Runs the workspace service's create operation: validate/compile
-  the template-free model snapshot, then `ParameterizationFactory` creates a header-only template with a new UUIDv7, UTC
+  the model-only snapshot, then `ParameterizationFactory` creates a header-only template with a new UUIDv7, UTC
   timestamp, compiled signature, and a case-insensitively unique generated name (`Parameters`, `Parameters 2`, …). On
-  success, commit `AddParameterizationTemplate` as one undo entry, select the new row, and open its detail. On validation
-  or compile failure, add nothing, change no undo state, and show the diagnostics in the detail/banner with `Open
-  Problems` available. Add is disabled while busy, when read-only, or when a compile/create is in flight. Existing invalid
-  templates do not block model validation/creation because validation uses the template-free snapshot.
+  success, preflight the candidate document size (§5/§6), commit `AddParameterizationTemplate` as one undo entry, select
+  the new row, and open its detail. The **compile/classification** of the model is independent of template structural
+  errors (snapshot validation); the **mutation** still passes Core's whole-project candidate validation: if the current
+  project has any structural validation error (including an Incompatible template), Add is disabled and re-shown as
+  blocked with the Core/validation diagnostics, and a forced Core attempt is rejected with those diagnostics and no undo
+  entry. Add is also disabled while busy, read-only, compile/create in flight, or when the model snapshot validation
+  fails. On compile/validation failure nothing is added and diagnostics are shown with `Open Problems` available.
 - **Remove = Delete** (shared action row, `Delete` with confirmation; multi-select batch all-or-nothing). Pre-check through
   `ModelUsageIndex`; if any selected template is referenced by a build template, refuse the whole batch, name the
   build template(s), and change nothing. Otherwise one `BulkEditComposer` of `RemoveParameterizationTemplate` steps / one
-  undo entry; selection moves to the next surviving template or empty state. Core `ProjectEditor` re-validates every
-  candidate; pre-check and Core agreement is tested. No cascade into build templates exists in 26A (build templates are
-  not editable yet).
+  undo entry; selection moves to the next surviving template or empty state. Delete is the recovery action for
+  Incompatible templates but still obeys Core's whole-project validation: the candidate must have no remaining
+  structural errors (delete the offending template(s), not only an unrelated valid one) and no dangling build-template
+  reference; a Core rejection is shown inline and changes nothing. A structurally invalid template referenced by a build
+  template is **not deletable or repairable in 26A**; the blocked message names the build template(s) and explains the
+  26C limitation instead of promising recovery. No cascade into build templates exists in 26A.
 - **Duplicate** (shared action row, `Ctrl+D`; single or multi-select). Copies the template value with a new UUIDv7,
   UTC `CreatedUtc`, same `ModelSignature`, same set headers/entries/site energies/rule sets, and a unique generated name
   (`<name> copy`, `<name> copy 2`, …), preserving `IsChiral`/canonical ordering. One undo entry per batch; selects the
-  first copy. Duplicate is allowed for Current/Stale/Incompatible/Unknown templates (it does not compile); value editors
-  follow the copy's status.
+  first copy. Duplicate is enabled only when the project has no structural validation errors and the selected templates
+  are not Incompatible (Current/Stale/Unknown structurally valid templates are allowed; it does not compile); value
+  editors follow the copy's status. It preflights the candidate document size before committing.
 - **Rename.** The detail's name field is a single-line input committing on `Enter`/focus loss as one undo entry through
   `ParameterizationTemplateEditor.Rename` + `UpdateParameterizationTemplate`. Empty/whitespace is rejected with `PROJ020`
-  and the inline error; a duplicate name is allowed with the `PRM010` warning shown inline. A pending/uncommitted rename
-  keeps its field; a foreign change to the same template's name shows the conflict message, Apply keeps the field value,
-  and Revert reloads the committed value. Rename is disabled read-only/removed.
+  and the inline error; a duplicate name is allowed with the `PRM010` warning shown inline when Core accepts the
+  candidate. A pending/uncommitted rename keeps its field; a foreign change to the same template's name shows the
+  conflict message, Apply keeps the field value, and Revert reloads the committed value. Rename is disabled
+  read-only/removed, for Incompatible templates, or while the project has structural validation errors; Core rejection is
+  shown inline if forced.
 - **Rebase…** (toolbar and stale banner): enabled only when a compiled session exists, the template is structurally and
-  signature-valid, and its status is Stale; opens the modal rebase dialog (§5). Read-only sessions disable the action.
+  signature-valid, the project has no structural validation errors, and its status is Stale; opens the modal rebase
+  dialog (§5). Read-only sessions disable the action.
 - **Import JSON… / Export JSON…** (toolbar; export acts on the current multi-selection, one or more selected templates):
   open/save through `IStorageService` text pickers with `.mocprj`, use the fragment exchange in §5. Export is allowed
-  read-only; Import is disabled read-only. Empty selection disables Export with an inline message.
+  read-only only for structurally/signature-valid (not Incompatible) templates and refuses Incompatible rows with their
+  diagnostics; Import is disabled read-only, while the project has structural validation errors, or while the fragment/
+  candidate is invalid. Empty selection disables Export with an inline message.
 - **Compile model / Cancel.** As above.
 - Every lifecycle action is one undo entry and one typed coordinator operation; a same-value no-op creates no undo entry
   through Core's document-hash check. The save point and dirty state remain owned by `ProjectDocument`.
@@ -347,11 +432,13 @@ surface:
   edited and are displayed as explicit entries. No code reads or writes model site energies (none exist, ADR 0020).
 - **Template-edited and non-zero badges.** A cell carries two independent derived facts: explicit (the selected
   template stores a `(siteId, particleId)` entry, including an explicit `0 eV`) and non-zero (value differs from 0).
-  `MatrixCellViewModel` gains `IsExplicit`; `MatrixControl` renders a small text/glyph marker for explicit entries and
-  includes `", template-edited"` in the accessible cell name; non-zero stays bold/highlighted and unstable-site non-zero
-  stays the amber barrier state. The site table adds an `Explicit` count column (sortable number) beside `Non-zero`;
-  the legend names all states in words (no colour-only). Inspector counts explicit, non-zero, barrier, and invalid
-  entries.
+  `MatrixCellViewModel` gains additive `IsExplicit`; `MatrixControl.axaml(.cs)` renders a small text/glyph marker for
+  explicit entries and appends `", template-edited"` to the cell's accessible name (including selected-state
+  suffixes); non-zero stays bold/highlighted and unstable-site non-zero stays the amber barrier state. The site table
+  adds an `Explicit` count column (sortable number) beside `Non-zero`; the legend names all states in words (no
+  colour-only). Inspector counts explicit, non-zero, barrier, and invalid entries. `SiteEnergyAccessibilityTests`
+  updates its exact `MatrixControl` cell accessible-name and rendered-name assertions for explicit cells (the
+  existing 25A3 behavior assertions stay; the exact names gain the new marker).
 - **Navigation.** The workspace `TryNavigate` owns the `parameterization` domain:
   - `Activate` opens/activates the workspace.
   - `SelectObject` with a template id selects that template; `Guid.Empty` activates; a stale template id returns
@@ -373,15 +460,25 @@ surface:
 - **Usage.** Existing `ModelUsageIndex` attribution is kept: template `GroupSets` contribute advisory usage to their
   `ClusterId`; template `SiteEnergies` contribute advisory usage to their `CellSiteId`; both remain non-blocking (ADR
   0020, 24A). Those `ParameterizationTemplate` usage entries become navigable to the workspace (`IsNavigable: true`,
-  `ModelObjectRef.ParameterizationTemplate` uses domain `parameterization` and object id = template id; the workspace
-  selects the template and its Site energies or Group energies section). Build-template usage remains blocking and
+  `ModelObjectRef.ParameterizationTemplate` uses domain `parameterization` and object id = template id). To select the
+  owning section, `ModelUsageEntry` gains an optional additive `string? Property`; the group-set template usage sets
+  `"groupSets"` and the site-energy template usage sets `"siteEnergies"`, and `ModelEditorViewModel.OpenUsageCommand`
+  navigates `entry.Reference.ToPath(entry.Property)` (existing entries with null property keep the old path). The
+  workspace `TryNavigate` treats a section property (`siteEnergies`/`groupSets`) as select-template + select-section
+  (and, when the diagnostic/usage path names a site or cluster, selects that row; the usage path can carry
+  `siteEnergies/{siteId}`/`groupSets/{clusterEnergyId}` if the target is known). Also harden
+  `ModelUsageIndex.AddEnergyUses` to skip null templates, null group sets, and null site-energy entries, and the new
+  build-template loop to skip null templates/entries, so an Incompatible loaded project still builds rows/usage instead
+  of throwing (`IncompatibleTemplateWithNullElementsDoesNotCrashUsageIndex`). Build-template usage remains blocking and
   non-navigable as in §2. Template deletion never cascades into model or build data.
 - **Problems.** Structural template diagnostics remain in the shared Problems channel from the existing validation
-  coordinator/project validator; `PRM` paths use the workspace navigation above. Compiled-bound template diagnostics are
-  produced only by the workspace service (§5) and shown in the template's Completeness and quality panel; 26A adds no
-  parameterization validation stage to `ProjectValidationPipeline` (spec-09 forbids recompiling there). The workspace's
-  `Open Problems` action activates the shared channel for structural/model diagnostics. This boundary is a reviewer
-  question (§10).
+  coordinator/project validator; `PRM`/`PROJ` paths use the workspace navigation above. Compiled-bound template
+  diagnostics are produced only by the workspace service (§5) and shown in the template's Completeness and quality
+  panel; 26A adds no parameterization validation stage to `ProjectValidationPipeline` (spec-09 forbids recompiling
+  there). The workspace distinguishes the quality-panel `Show problems` action (structural + project-level +
+  compiled-bound template diagnostics, with "Compile model needed for compiled-bound checks" wording when no session
+  exists) from `Open Problems` (activates the shared channel for validation/model diagnostics). This boundary follows
+  the review guidance and is stated in the UI labels.
 
 ## 4. Energy editors: 26A2, shared seams, and exact behavior
 
@@ -389,8 +486,10 @@ surface:
 are implemented in 26A2 in the same change, using the same detail/section and Packages catalog seams. Pair, group, and
 frequency editors are **disabled** (with a clear gated message naming the required action) whenever the selected
 template is not Current: Unknown requires `Compile model`; Stale requires `Review rebase…`; Incompatible requires
-diagnostic repair/delete/import. Site energies remain available for Unknown/Stale/Incompatible templates using the
-current project sites/particles, as described in §3.
+diagnostic review and is read-only (delete-only recovery where Core permits, §2). Site energies remain available for
+Unknown/Stale templates using the current project sites/particles when the project has no structural Core errors;
+Incompatible templates and any project-wide structural error leave the workspace mutation-gated/read-only as described
+in §2's recovery contract. No claim of editing/import recovery while a structural error remains.
 
 ### Shared catalog/slot read model and scale
 
@@ -542,10 +641,12 @@ The workspace service projects compiled data so the UI never touches `CompiledMo
   - `Copy transition set…` chooses a source kinetic transition and copies the source transition's **effective**
     frequencies to the target transition's rules paired by the host-computed semantic copy key (nodes, movement,
     direction movement/path, inverse flag); only pairs unique on both sides are copied as explicit target entries.
+    Because effective source frequencies are copied, an unset source rule at the compiled default materializes an
+    explicit `1e13 Hz` target entry, so target explicit/completeness counts change (stated in the action/report).
     Unmatched target rules keep their existing entries, unmatched source rules are skipped, and the result reports
     copied/unmatched counts; if there are no unique pairs the action refuses with an inline explanation and no undo
-    entry. This resolves the ambiguous spec phrase without reusing values across different rule identities; the
-    reviewer can challenge the reading (§10).
+    entry. This is the review-confirmed semantic reading; it avoids ambiguous identity reuse and is testable with real
+    compiled transitions.
 - **Distribution.** The frequency section shows a distribution card for kinetic parameterizable effective frequencies:
   min, median, max from the host (same median convention as summary), and a text-and-bar histogram. Buckets are fixed
   and host-computed: `< 1e-3`, then `[10^-3, 10^-2)` through `[10^17, 10^18)` in one-decade intervals, and `>= 1e18`
@@ -575,28 +676,36 @@ The template detail shows a **Completeness and quality** view (selector entry; o
     mirror; nonzero names `PRM014` conflicts and links to Problems);
   - signature status and both signatures; estimated applied value bytes; uniform-value share (`PRM015` threshold data).
 - **Actions:**
-  - `Fill unset with defaults`: enabled when editable, compiled session successful, and signature Current. Pre-checks
-    structural/compiled diagnostics; refuses with those diagnostics if any structural error or ignored-warning entry
-    (`PRM002`/`PRM008`/`PRM011`/`PRM012`) exists or if the resulting explicit-entry count would exceed
-    `ParameterizationLimits.TotalExplicitValueEntriesPerTemplate` (and per-set/name limits), materializing nothing on
-    refusal. Otherwise the host rebuilds the template's compiled headers (preserving id/name/created/modelSignature and
-    existing valid entries), fills every unset required pair/group slot with explicit `0 eV`, every unset kinetic rule
-    with the compiled default frequency (`1e13 Hz`), leaves site energies sparse/untouched (not required slots), and
-    returns the candidate; the workspace commits one `UpdateParameterizationTemplate` (one undo entry). It suppresses
-    `PRM003`/`PRM006` and does not trigger `PRM015` because defaults are not non-default values.
+  - `Fill unset with defaults`: enabled when editable, compiled session successful, signature Current, and the project
+    has no structural validation errors. Pre-checks structural/compiled diagnostics; refuses with those diagnostics if
+    any structural error or ignored-warning entry (`PRM002`/`PRM008`/`PRM011`/`PRM012`) exists or if the resulting
+    explicit-entry count would exceed `ParameterizationLimits.TotalExplicitValueEntriesPerTemplate` (and per-set/name
+    limits), materializing nothing on refusal. Before returning, the host computes the exact serialized candidate
+    project size (same `ProjectJson.SerializeToUtf8Bytes(candidate, indented: true)` bytes as save) and refuses with
+    `PRM013` (no undo entry) if it exceeds `ProjectStoreOptions.Default.MaxDocumentBytes` (64 MiB); it never relies on
+    the load-time cap. Otherwise the host rebuilds the template's compiled headers (preserving id/name/created/
+    modelSignature and existing valid entries), fills every unset required pair/group slot with explicit `0 eV`, every
+    unset kinetic rule with the compiled default frequency (`1e13 Hz`), leaves site energies sparse/untouched (not
+    required slots), and returns the candidate; the workspace commits one `UpdateParameterizationTemplate` (one undo
+    entry). It suppresses `PRM003`/`PRM006` and does not trigger `PRM015` because defaults are not non-default values.
   - `Export report`: formats a deterministic invariant UTF-8 Markdown report via `ParameterizationReportFormatter`
     (template name/id/created, signature status + template/compiled signatures, completeness counts, chiral-linkage
     status, frequency distribution, merged diagnostics with code/severity/message/path, build-template usage, and
     last/current diff summary if any) and saves through `IStorageService.PickSaveTextAsync("Export parameterization
     report", "<safe-template-name>-report.md", "md")`; writes only the chosen file, never mutates the project; allowed
     read-only; write errors show inline status.
-  - `Show problems`: reveals/focuses the quality Problems list containing merged diagnostics for the selected template
-    (structural from `ProjectValidator.ValidateTemplate`/current validation plus compiled-bound from host `Validate`,
-    `PRM001`–`PRM016` as applicable, never invented codes). Each row shows code, severity, message, and path; activating
-    a row navigates to the owning field/section/cell through the workspace's `TryNavigate`; no navigation for a
-    diagnostic without a resolvable path is a harmless notice. Structural diagnostics also remain in the shared
-    Problems channel (`Open Problems` activates it). When no compiled session exists the panel states that structural
-    checks are shown and `Compile model` is needed for compiled-bound checks.
+  - `Show problems`: reveals/focuses the quality Problems list containing merged diagnostics for the selected template:
+    (1) template-structural diagnostics from `ProjectValidator.ValidateTemplate(template)` (`PRM004`/`PRM005`/`PRM013`/
+    `PRM014`/null elements — it does **not** emit `PRM010`/`PROJ020`); (2) project-level template diagnostics from
+    `ProjectValidator.Validate(project)`/the session's validation coordinator filtered to `parameterization` paths
+    (`PRM010` duplicate names, `PROJ020` empty name/signature, duplicate IDs, template cap, etc.); and (3)
+    compiled-bound diagnostics from host `Validate` (`PRM001`–`PRM016` as applicable, `PRM009` rebase note), never
+    invented codes. `ParameterizationWorkspaceService.Inspect` merges all three sources (deduplicated stable order) so
+    the panel and report are complete even for project-level-only problems. Each row shows code, severity, message, and
+    path; activating a row navigates to the owning field/section/cell through the workspace's `TryNavigate`; no
+    navigation for a diagnostic without a resolvable path is a harmless notice. Structural/model diagnostics also remain
+    in the shared Problems channel (`Open Problems` activates it). When no compiled session exists the panel explicitly
+    states "Compile model needed for compiled-bound checks" while still showing structural and project-level diagnostics.
 
 ### Rebase dialog
 
@@ -649,19 +758,26 @@ The template detail shows a **Completeness and quality** view (selector entry; o
   fragment metadata with a non-empty id/master seed/name/timestamps that pass `ProjectValidator`, and
   `parameterizations` containing exactly the selected templates, canonicalized by `ProjectJson`'s normal write rules).
   Every selected template keeps its id, name, `modelSignature`, `createdUtc`, and exact values; no other project
-  templates/model content are included. Export writes UTF-8 no-BOM indented JSON via `ProjectJson.Serialize` to the
-  chosen `.mocprj` path through `IStorageService`.
-- **Import.** Reads the chosen text, parses through `ProjectJson.Deserialize` (rejects malformed JSON, wrong/newer
-  `schemaVersion`, unknown properties including old `model.siteEnergies`/`siteEnergyOverrides`), validates the fragment
-  project through the normal project validation (`ProjectValidationService.Validate`), and takes only its
-  `parameterizations` array; an empty array is refused, non-parameterization sections in a picked `.mocprj` are ignored
-  after fragment validation. Each imported template is then added through the normal `ProjectEditor` validation path by
-  composing `AddParameterizationTemplate` steps with `BulkEditComposer` (one coordinator apply, one undo entry,
-  all-or-nothing). The combined candidate's normal `ProjectValidator` rejects duplicate template IDs (including
-  collisions with the current project), structural `PRM004`/`PRM005`/`PRM013`/`PRM014` errors, and the template cap;
-  `PRM010` duplicate names are allowed with the warning shown; signatures are preserved (a template from another model
-  is imported and classified Stale/Current after compile, never silently rebased). On success, selects the first
-  imported template; on failure, nothing is added and diagnostics are shown inline; read-only import is disabled.
+  templates/model content are included. Export requires every selected template to be structurally valid and not
+  `Incompatible` (64-hex signature) and runs `ProjectValidationService.Validate(fragment)`; any error refuses export
+  with diagnostics so a structurally invalid or malformed-signature template is never written as a "valid" fragment.
+  Export writes UTF-8 no-BOM indented JSON via `ProjectJson.Serialize` to the chosen `.mocprj` path through
+  `IStorageService`.
+- **Import.** Reads the chosen text, refuses a fragment larger than `MaxDocumentBytes`, parses through
+  `ProjectJson.Deserialize` (rejects malformed JSON, wrong/newer `schemaVersion`, unknown properties including old
+  `model.siteEnergies`/`siteEnergyOverrides`), validates the fragment project through the normal project validation
+  (`ProjectValidationService.Validate`), and takes only its `parameterizations` array; an empty array is refused.
+  Non-parameterization sections in a picked `.mocprj` are ignored after fragment validation, so a picked full project
+  with an unrelated validation error in a non-parameterization section is refused as a whole (conservative) and a
+  fragment with an invalid template is refused by the same validator. Import is gated on the current project having no
+  structural validation errors; each imported template is then added through the normal `ProjectEditor` validation
+  path by composing `AddParameterizationTemplate` steps with `BulkEditComposer` (one coordinator apply, one undo entry,
+  all-or-nothing) after the candidate document-size preflight. The combined candidate's normal `ProjectValidator`
+  rejects duplicate template IDs (including collisions with the current project), structural `PRM004`/`PRM005`/
+  `PRM013`/`PRM014` errors, and the template cap; `PRM010` duplicate names are allowed with the warning shown;
+  signatures are preserved (a template from another model is imported and classified Stale/Current after compile,
+  never silently rebased). On success, selects the first imported template; on failure, nothing is added and
+  diagnostics are shown inline; read-only import is disabled.
 - **Round trip.** Export selected → import into the same/another project preserves ids, names, created times,
   signatures, headers, explicit zeros, chiral orientation/canonical order, and values; re-export produces canonical
   equal JSON for the same selection. Tests pin field order/keys, schema version, and absence of any extra template
@@ -675,7 +791,28 @@ The template detail shows a **Completeness and quality** view (selector entry; o
   sparse full snapshots of one value family (explicit entries including explicit zeros), validate every row with preview
   and line/column/`PRM` errors, and replace only that family in one undo entry. They use the shared quote/invariant
   parser; no positional column guessing; unknown/missing/duplicate columns, duplicate keys, unknown identities, bad
-  particles/slots, non-finite/out-of-range values, and non-quantizable frequencies are rejected all-or-nothing.
+  particles/slots, non-finite/out-of-range values, and non-quantizable frequencies are rejected all-or-nothing. Every
+  candidate that grows the document (including site-energy paste/CSV, bulk value edits, pair/group/frequency CSV,
+  fill-defaults, duplicate, and JSON import) passes the exact candidate-size preflight below before commit.
+
+### Candidate document-size preflight and save-side cap
+
+- **Workspace preflight.** `ParameterizationWorkspaceService.ValidateDocumentSize(Project candidate)` serializes the
+  candidate with the save formatter (`ProjectJson.SerializeToUtf8Bytes(candidate, indented: true)`), compares its
+  exact byte length against `ProjectStoreOptions.Default.MaxDocumentBytes` (64 MiB), and returns a `PRM013` error
+  diagnostic (path `parameterization/{templateId}` or `parameterization/{Guid.Empty}` for multi-template candidates)
+  when over. The workspace calls it before every template mutation that can grow the document — New from model,
+  Duplicate, Fill unset with defaults, site-energy/pair/group/frequency bulk, paste and CSV apply, JSON import, and
+  single-cell/value edits — and refuses with the inline `PRM013`/quality message and **no undo entry** when it fails.
+  Rename is bounded by the 200-character name limit but still runs the check; Delete shrinks and skips it. The check
+  uses the canonical save bytes, not an estimate and not the load-time cap; `MaxAppliedValueBytes` remains a separate
+  apply-time limit.
+- **Save and autosave enforcement (Packages fix).** `ProjectStore.SaveAsync` and `WriteAutosaveAsync` also enforce the
+  existing `ProjectStoreOptions.MaxDocumentBytes` on the bytes they are about to write: if the serialized bytes exceed
+  the cap, return a failed result with `ProjectDiagnosticCodes.InvalidDocument` ("Project document exceeds the
+  configured … byte limit and was not saved.") and leave the existing file/sidecar untouched, instead of writing an
+  unopenable file. This closes the pre-existing load-only cap gap for every save path, not just the workspace, and adds
+  no public API. Tests cover save and autosave over-cap refusal and a near-cap workspace action with no undo entry.
 
 ## 6. Model operations, undo, validation, signatures, and Packages additions
 
@@ -683,39 +820,48 @@ The template detail shows a **Completeness and quality** view (selector entry; o
 
 | Operation | Service/operation | Undo entries |
 | --- | --- | --- |
-| New from model | host validate/compile template-free + `ParameterizationFactory`; `AddParameterizationTemplate` | 1 (0 on failure/no-op) |
-| Duplicate | copy with new id/name/created; composed `AddParameterizationTemplate` steps | 1 per batch |
-| Rename | `ParameterizationTemplateEditor.Rename` → `UpdateParameterizationTemplate` | 1 per commit |
+| New from model | host validate/compile model-only snapshot + `ParameterizationFactory`; size preflight; `AddParameterizationTemplate` | 1 (0 on failure/no-op/over-cap) |
+| Duplicate | copy with new id/name/created; size preflight; composed `AddParameterizationTemplate` steps | 1 per batch |
+| Rename | `ParameterizationTemplateEditor.Rename`; size preflight; `UpdateParameterizationTemplate` | 1 per commit |
 | Delete | pre-check build usage; composed `RemoveParameterizationTemplate` steps | 1 per batch |
-| Single cell edit | `ParameterizationTemplateEditor.Set/Clear*` → `UpdateParameterizationTemplate` | 1 per committed field; same value 0 |
-| Bulk/paste/CSV/fill defaults | one validated candidate template → `UpdateParameterizationTemplate` | 1, all-or-nothing |
-| Rebase confirm | `ParameterizationRebaseResult.Template` → `UpdateParameterizationTemplate` | 1; cancel 0 |
-| Import JSON | composed `AddParameterizationTemplate` steps | 1 per fragment; failure 0 |
+| Single cell edit | `ParameterizationTemplateEditor.Set/Clear*`; size preflight; `UpdateParameterizationTemplate` | 1 per committed field; same value 0 |
+| Bulk/paste/CSV/fill defaults | one validated candidate template; size preflight; `UpdateParameterizationTemplate` | 1, all-or-nothing |
+| Rebase confirm | `ParameterizationRebaseResult.Template`; size preflight; `UpdateParameterizationTemplate` | 1; cancel 0 |
+| Import JSON | normal fragment validation; candidate size preflight; composed `AddParameterizationTemplate` steps | 1 per fragment; failure 0 |
 | Export/report/compile/filter/navigation | no project mutation | 0 |
 
 All writes go through `ProjectEditCoordinator.Apply(description, Func<ProjectEditor, Project, ProjectEditResult>)`
 (the 24A Core overload); view models never build a `ProjectChange` or mutate a `Project`/template in place. Every
-candidate is validated by `ProjectEditor`/`ProjectValidator` before acceptance; rejected or read-only edits leave
-project, undo/redo, save point, and dirty state untouched.
+candidate is validated by `ProjectEditor`/`ProjectValidator` before acceptance (whole-project validation is kept;
+there is no tolerant/partial-validation bypass), and rejected or read-only edits leave project, undo/redo, save point,
+and dirty state untouched. The §2 structural-error recovery contract governs when Core rejects a candidate because
+an unrelated/pre-existing template error remains.
 
 ### Validation and diagnostics
 
-- **Core structural** (`PRM004`, `PRM005`, `PRM010`, `PRM013`, `PRM014`; `PROJ020` empty name) runs on load/edit/save
-  and through `ProjectValidator.ValidateTemplate`, shown in the shared Problems channel, row severity, inline rename and
-  value errors, and the quality panel.
+- **Core template-structural** (`PRM004`, `PRM005`, `PRM013`, `PRM014`, null elements) runs through
+  `ProjectValidator.ValidateTemplate(template)`. It does **not** emit `PRM010` or `PROJ020`.
+- **Core project-level template diagnostics** (`PRM010` duplicate names, `PROJ020` empty name/signature, duplicate IDs
+  across domains, template cap, build-template reference errors) run through `ProjectValidator.Validate(project)` and
+  the shared validation coordinator; they remain in the shared Problems channel and are merged into `Inspect`/the
+  quality Problems list by filtering project validation diagnostics to `parameterization` paths (workspace-scoped
+  diagnostics are included too).
 - **Packages compiled-bound** (`PRM001`, `PRM002`, `PRM003`, `PRM006`, `PRM008`, `PRM009`, `PRM011`, `PRM012`, `PRM015`,
   `PRM016`) runs only through `ParameterizationService.Validate` via the workspace host and is shown in the selected
   template's quality Problems list with exact paths; the global validation pipeline gains no parameterization stage and
   never compiles there. `PRM007` remains retired; `ENM014`–`ENM016` remain retired; no new diagnostic code.
 - **Inline guards** mirror service rules for immediate feedback (finite energy −100..100, frequency finite/positive/
-  quantizable, unknown template state, stale/read-only/limit gates), but Core/Packages validation remains authoritative;
-  every local guard has a test that Core/Packages rejects the same candidate (guard-removal evidence in §8).
+  quantizable, unknown template state, stale/read-only/limit/existing-structural-error/over-cap gates), but
+  Core/Packages validation remains authoritative; every local guard has a test that Core/Packages rejects the same
+  candidate (guard-removal evidence in §8).
 
 ### Signature, canonicalization, and hashing semantics
 
 - Template edits change only the canonical document hash (`ProjectHasher.ComputeDocument`), never the model hash
   (`ProjectHasher.Compute`) or compiled model signature; the workspace's compiled session survives value/name/lifecycle
-  edits and only model-hash changes invalidate it.
+  edits and only model-hash changes invalidate it. The compiled session's `CompilationReport.InputHashes.Simulations`
+  (document hash) is snapshot-local and is not projected/used; `CompiledModel`, `ModelSignature`, stage products, and
+  model/structure/energy/transition cache keys are invariant to withheld templates/job/build sections.
 - `ParameterizationTemplateCanonicalizer` remains authoritative at write time for ordering, suffix/chiral folding, and
   signed-zero normalization; UI candidates are canonicalized by the serializer/validation and tests assert canonical
   order after edits/import/rebase. `-0.0` never appears in output.
@@ -739,12 +885,17 @@ No Core/Compilation/schema changes are needed. Additive Packages public surface,
 3. `ParameterizationRebaseOptions.DescriptorMatchSelection` and `ParameterizationDescriptorMatchKey`: additive nullable
    selection for per-item nearest confirmation demanded by spec 26, preserving default behavior when null; implemented
    in `ParameterizationRebaseBuilder` with report count tests.
-4. `ParameterizationWorkspaceService.FillUnsetDefaults`/`Inspect`: keeps required-slot enumeration, explicit-default
-   construction, limit checks, chiral conflict counts, and histogram computation in Packages instead of duplicating
-   compiled semantics in the UI.
+4. `ParameterizationWorkspaceService.FillUnsetDefaults`/`Inspect`/`ValidateDocumentSize`: keeps required-slot
+   enumeration, explicit-default construction, limit checks, chiral conflict counts, histogram computation, merged
+   project-level template diagnostics, and exact candidate document-size preflight in Packages instead of duplicating
+   compiled/validation/size semantics in the UI.
+5. `ProjectStore.SaveAsync`/`WriteAutosaveAsync` cap enforcement: uses the existing `ProjectStoreOptions.MaxDocumentBytes`
+   and `ProjectDiagnosticCodes.InvalidDocument`, adding no public API or diagnostic code; closes the load-only cap gap
+   so no save path can persist a file that `LoadAsync` refuses as `TooLarge`.
 
-`IParameterizationService`, `ParameterizationService`, `Apply`, `Diff` defaults, `ProjectValidator`, and all Core/DTO
-shapes stay source-compatible; no new external dependency is added.
+`IParameterizationService`, `ParameterizationService`, `Apply`, `Diff` defaults, `ProjectValidator`, `ProjectEditor`,
+`ProjectStoreOptions`, and all Core/DTO/compiled shapes stay source-compatible; no new external dependency is added.
+The `ProjectStore` behavior change is limited to refusing over-cap saves/autosaves with diagnostics.
 
 ## 7. UI seams, scale, cross-editor behavior, and accessibility
 
@@ -756,15 +907,18 @@ shapes stay source-compatible; no new external dependency is added.
   `ParameterizationTemplateDetailView`; the shared detail scroll uses `scroll-gutter-right`. Section views bind child
   view models; no new document tab/registry/splitter is added. Existing document tab strip overflow/reorder behavior is
   inherited unchanged.
-- **Framework:** `ModelTableViewModel`/`ModelTableSurface` for the template list and filterable set/rule lists;
-  `MatrixViewModel`/`MatrixControl` + `IMatrixEditHandler` for site and pair matrices; `MatrixClipboard` for TSV;
-  `NumericExpression` for frequency/scale/tolerance fields; `ReferencePickerViewModel` only where a searchable picker
-  is warranted (small site/distance/transition lists are direct combos/drop-downs with no search box);
-  `EditableListAction`/`ListActions` for the template Add/Remove/Duplicate row (Renames/Rebase/Compile/Import/Export are
-  toolbar/detail actions, `Show usages` remains toolbar-only); `IStorageService` for JSON/CSV/report pickers;
-  `IClipboardService` for matrix/TSV; `IUiDispatcher` and cancellation for background work; existing
-  `IProjectModelHasher` for model staleness (the view-model assembly never names `ProjectHasher`); `ModelUsageIndex` for
-  usage/blockers; `IDialogService`/`DialogHost` for the rebase dialog.
+- **Framework:** `ModelTableViewModel`/`ModelTableSurface` for the template list and filterable set/rule lists, with
+  the additive tone badge, absent-last sorting (`ModelColumn.AbsentSortsLast`/`ModelTableCell.IsAbsent`), and hidden
+  template-id search (`ModelTableRow.SearchText`); `MatrixViewModel`/`MatrixControl` + `IMatrixEditHandler` for site
+  and pair matrices, with the additive `MatrixCellViewModel.IsExplicit` marker/accessible-name suffix;
+  `MatrixClipboard` for TSV; `NumericExpression` for frequency/scale/tolerance fields; `ReferencePickerViewModel` only
+  where a searchable picker is warranted (small site/distance/transition lists are direct combos/drop-downs with no
+  search box); `EditableListAction`/`ListActions` for the template Add/Remove/Duplicate row
+  (Renames/Rebase/Compile/Import/Export are toolbar/detail actions, `Show usages` remains toolbar-only);
+  `IStorageService` for JSON/CSV/report pickers; `IClipboardService` for matrix/TSV; `IUiDispatcher` and cancellation
+  for background work; existing `IProjectModelHasher` for model staleness (the view-model assembly never names
+  `ProjectHasher`); `ModelUsageIndex` for usage/blockers with optional `ModelUsageEntry.Property` carried by
+  `OpenUsageCommand`; `IDialogService`/`DialogHost` for the rebase dialog.
 - **Composition:** `AppServiceRegistration` registers `ParameterizationWorkspaceService`,
   `ParameterizationWorkspaceSource`, `ParameterizationWorkspaceEditorViewModelFactory`, and the dialog method. No
   scanning/service locator; view models receive explicit constructor dependencies.
@@ -808,16 +962,26 @@ failure/discrimination. Test files/classes:
 
 - `src/dotnet/Mocassin.Packages.Tests/Parameterization/ParameterizationWorkspaceServiceTests.cs` —
   `ParameterizationWorkspaceServiceTests`
-  - `CompileValidatesTemplateFreeSnapshotAndMatchesTheCompiledSignature`
+  - `CompileValidatesModelOnlySnapshotAndMatchesDirectCompileWithBuildTemplate` (uses
+    `tests/contracts/project-parameterization-warning.mocprj`; asserts no `PROJ010`, equal model signature, and that
+    build-template/parameterization sections are withheld from the snapshot)
+  - `CompileStillSucceedsWithStructurallyInvalidTemplateAndClassifiesIncompatible`
+  - `CompileReportDocumentHashIsSnapshotLocalAndNotUsed` (asserts model signature equal while
+    `InputHashes.Simulations` differs from a full-project compile)
   - `CreateTemplateWritesHeadersAndSummaryMatchingTheCompiledModel`
   - `CatalogDescribesPairGroupAndRuleSetsWithCompiledMasksOccupationsAndRuleStates`
   - `PairSlotsAreOrderedForAchiralAndUnorderedForChiralTables`
   - `GroupSlotsPageCanonicalOccupationsWithEquivalentCounts`
   - `RuleSlotsPageS0S1S2DirectionFlagsDependentCountAndCopyKey`
+  - `InspectMergesProjectLevelPrm010Proj020WithStructuralAndCompiledDiagnostics`
   - `InspectCountsExplicitZerosChiralConflictsAndFrequencyHistogram`
   - `FillUnsetDefaultsFillsPairGroupAndRuleDefaultsIncludingExplicitZerosAndLimits`
+  - `ValidateDocumentSizeRejectsOverCapCandidateWithPrm013`
   - `ValidateProjectsCompiledDiagnosticsWithoutApplying`
   - `ModelSignatureIsInvariantToTemplateEdits`
+- `src/dotnet/Mocassin.Packages.Tests/ProjectStoreTests.cs` (existing class, new cases)
+  - `SaveRejectsDocumentOverMaxDocumentBytesWithoutWritingOrReplacingTheFile`
+  - `WriteAutosaveRejectsDocumentOverMaxDocumentBytesWithoutWritingTheSidecar`
 - `src/dotnet/Mocassin.Packages.Tests/Parameterization/ParameterizationRebaseSelectionTests.cs` —
   `ParameterizationRebaseSelectionTests`
   - `DefaultNullSelectionCopiesEveryUniqueNearestMatch`
@@ -828,8 +992,10 @@ failure/discrimination. Test files/classes:
 - `src/dotnet/Mocassin.Packages.Tests/Parameterization/ParameterizationTemplateExchangeTests.cs` —
   `ParameterizationTemplateExchangeTests`
   - `ExportWritesValidProjectFragmentWithOnlySelectedTemplates`
+  - `ExportRefusesIncompatibleAndStructurallyInvalidTemplates`
   - `FragmentRoundTripPreservesIdsSignaturesCreatedAndExplicitValues`
   - `ImportRejectsMalformedJsonSchemaUnknownFieldsAndOldSiteEnergyProperties`
+  - `ImportRejectsFullProjectWithUnrelatedValidationErrorAndOversizeFragment`
   - `ImportValidatesStructuralPrmErrorsAndCombinedDuplicateIds`
   - `ImportAllowsDuplicateNamesAsWarningAndRespectsTemplateCap`
   - `ExportCanonicalizesOrderChiralFoldingAndSignedZero`
@@ -839,10 +1005,14 @@ failure/discrimination. Test files/classes:
   - `EditedTemplateAppliesWithExpectedSignatureAndValues` (loads ceria-parameters/ceria-kmc; edits pair/group/site/
     kinetic rule; applies through `ParameterizationService` and asserts effective values and signature; edited
     frequency is absolute)
+  - `WorkspaceWithBuildTemplateCompilesCreatesAndPreparesAnApply` (uses the build-template fixture; verifies the
+    model-only snapshot path does not block create/status)
 - `src/dotnet/Mocassin.App.Tests/Editors/Parameterization/ParameterizationTestSupport.cs` — shared real
   `ParameterizationWorkspaceSource`/fake source, ceria/ceria-parameters/job-sample loaders, workspace editor builder.
 - `.../ParameterizationWorkspaceLifecycleTests.cs` — `ParameterizationWorkspaceLifecycleTests`
   - `AddFromModelCreatesHeaderOnlyTemplateSelectsItAndUndoes`
+  - `AddWithBuildTemplateProjectCreatesWithoutProj010` (workspace source over
+    `tests/contracts/project-parameterization-warning.mocprj`)
   - `AddRefusesInvalidModelAndCompileFailureWithoutUndoOrRejectedEdit`
   - `DuplicateCopiesValuesWithNewIdCreatedUtcAndUniqueName`
   - `RenameCommitsOneUndoRejectsEmptyAndWarnsDuplicateName`
@@ -851,18 +1021,34 @@ failure/discrimination. Test files/classes:
   - `SelectionInspectorAndUsageShowTemplateFacts`
 - `.../ParameterizationWorkspaceSignatureTests.cs` — `ParameterizationWorkspaceSignatureTests`
   - `SignatureStatusesClassifyCurrentStaleUnknownAndIncompatibleWithTones`
+  - `IncompatiblePrecedenceWinsOverUnknownBeforeCompile`
   - `CompileActionRunsOffThreadCancelsAndReportsFailuresWithoutMutation`
   - `StaleBannerShowsDiffCountsAndOpensRebaseEntry`
   - `ModelEditInvalidatesCompiledSessionWhileTemplateRenameValueEditAndSaveDoNot`
   - `IncompatibleStructuralAndMalformedSignatureTemplatesShowDiagnostics`
+- `.../ParameterizationWorkspaceRecoveryTests.cs` — `ParameterizationWorkspaceRecoveryTests`
+  - `AddDuplicateRenameImportAndSiteEnergyEditAreRejectedWhileStructuralErrorExistsAgreeingWithCore`
+  - `DeleteInvalidUnreferencedTemplateRecoversAndUndoesOneEntry`
+  - `DeleteOtherTemplateIsRejectedWhileInvalidTemplateRemains`
+  - `InvalidTemplateReferencedByBuildTemplateCannotBeDeletedOrRepairedAndIsExplained`
+  - `MalformedSignatureTemplateIsReadOnlyInWorkspaceWithoutBlockingCoreValidSiblings`
+  - `ExportRefusesIncompatibleTemplates`
+  - `IncompatibleTemplateWithNullElementsDoesNotCrashUsageIndex`
+- `.../ParameterizationWorkspaceLimitsTests.cs` — `ParameterizationWorkspaceLimitsTests`
+  - `FillDefaultsRefusesOverCapCandidateWithPrm013AndNoUndo`
+  - `DuplicateImportBulkPasteAndCsvRefuseOverCapCandidatesWithNoUndo`
+  - `SingleCellGrowthNearCapUsesExactCandidatePreflight`
+  - `AppliedValueByteLimitRemainsSeparateFromDocumentByteCap`
 - `.../ParameterizationSiteEnergyIntegrationTests.cs` — `ParameterizationSiteEnergyIntegrationTests`
   - `WorkspaceTemplateListReplacesTheMinimalSiteEnergyTemplatePickerAndCreateHost`
   - `SiteEnergyCellRowColumnPasteAndCsvEditTheSelectedTemplateAndUndoOnceEach`
   - `ClearToZeroRemovesEntriesAndNoResetToModelActionExists`
-  - `ExplicitTemplateEntriesAndNonZeroAndBarrierStatesHaveTextBadges`
+  - `ExplicitTemplateEntriesAndNonZeroAndBarrierStatesHaveTextBadges` (includes the explicit marker and accessible
+    `", template-edited"` suffix)
   - `SiteEnergyCsvLeavesOtherFamiliesAndTemplatesUntouched`
   - `NoTemplateEmptyStateDisablesEditingAndAddIsReachable`
   - `SiteEnergyNavigationAndReadOnlyBehaviourMoveIntoTheWorkspace`
+  - `StructuralErrorElsewhereBlocksSiteEnergyMutationsAgreeingWithCore`
 - `.../ParameterizationPairEnergyEditorTests.cs` — `ParameterizationPairEnergyEditorTests`
   - `PairSetsGroupByCenterPartnerDistanceAndFilterBySiteDistanceUnsetAndNonZero`
   - `ParticleMatrixShowsOnlyRequiredSlotsAndCommitsOneUndoPerCell`
@@ -888,6 +1074,8 @@ failure/discrimination. Test files/classes:
   - `FillUnsetWithDefaultsIsOneUndoAndRefusesStaleReadOnlyWarningsAndLimits`
   - `ExportReportWritesDeterministicContentAndIsAllowedReadOnly`
   - `ShowProblemsListsCompiledAndStructuralDiagnosticsAndNavigates`
+  - `ShowProblemsIncludesProjectLevelPrm010AndProj020AndDistinguishesOpenProblems`
+  - `CompileModelNeededStateIsVisibleWhenNoCompiledSessionExists`
   - `CompiledWarningsPrm003Prm006Prm015Prm016AppearInQualityProblems`
 - `.../ParameterizationRebaseDialogTests.cs` — `ParameterizationRebaseDialogTests`
   - `DialogShowsDiffCategoriesReportAndInitialCancelFocus`
@@ -900,6 +1088,7 @@ failure/discrimination. Test files/classes:
   - `DomainExplorerAndCommandOpenTheWorkspace`
   - `EverySitePairGroupAndRuleDiagnosticPathSelectsSectionAndCell`
   - `ProblemsClickNavigationAndUsageNavigationReachTheTemplate`
+  - `UsageNavigationSelectsSiteEnergiesAndGroupEnergiesSections`
   - `StaleTemplateOrRowIdReturnsFalseAndMalformedPathIsPredicted`
   - `ReadOnlyNavigationReportsUnavailableCellsWithoutFocusing`
 - `.../ParameterizationWorkspaceUndoTests.cs` — `ParameterizationWorkspaceUndoTests`
@@ -932,28 +1121,42 @@ failure/discrimination. Test files/classes:
     `SiteEnergyInspectorTests`, `SiteEnergyNavigationTests`, `SiteEnergyPerformanceTests`, `SiteEnergyReadOnlyTests`,
     `SiteEnergyRefreshTests`, `SiteEnergyTableTests`, `SiteEnergyUndoTests`, `SiteEnergyUsageIndexTests`,
     `SiteEnergyAccessibilityTests`, `SiteEnergyMatrixControlTests`) construct the workspace/section instead of the
-    removed standalone editor, expect workspace navigation/inspector/read-only, and keep the unchanged matrix/CSV/
-    table assertions. `SiteEnergyUsageIndexTests` updates the template usage `IsNavigable` expectation.
+    removed standalone editor and expect workspace navigation/inspector/read-only. Matrix/CSV/table behavior assertions
+    remain, but `SiteEnergyAccessibilityTests` **updates its exact cell accessible names and rendered names** for the
+    explicit marker and `", template-edited"` suffix (plus adds a rendered-marker/explicit-zero case); this is not an
+    "unchanged assertions" claim. `SiteEnergyUsageIndexTests` updates the template usage `IsNavigable` and property
+    expectations. `SiteEnergyMatrixControlTests`/`Visual/MatrixThemeTests` cover the explicit marker rendering.
   - `Editors/ListActions/EditorListActionContractTests.cs` / `LayoutTests` add the workspace template row and 4 px
-    bottom gap; `Views/ToolTipContractTests.cs` covers the new detail/dialog; `Visual/EditorTypographyTests.cs`,
+    bottom gap; `Editors/ModelTableViewModelTests.cs`/`ModelTableSurfaceTests.cs` cover absent-last sorting (`—` after
+    values in both directions), hidden template-id search, and unchanged existing sort/search behavior;
+    `Views/ToolTipContractTests.cs` covers the new detail/dialog/xaml files; `Visual/EditorTypographyTests.cs`,
     `EnergyEditorScreenshotTests.cs`, `ModelEditorScreenshotTests.cs`, `IconAssetTests.cs` register/refresh the
     workspace baselines and icon consumer mapping.
-  - `Editors/ModelUsageIndexTests.cs`/`LatticeUsageIndexTests.cs`/navigation tests cover `BuildTemplate` usage and
-    navigable template usage; `Boundaries`/`PublicSurfaceTests` cover the unchanged view-model hashing rule and the new
-    Packages public API baseline.
+  - `Editors/ModelUsageIndexTests.cs`/`LatticeUsageIndexTests.cs`/navigation tests cover `BuildTemplate` usage,
+    navigable template usage with `siteEnergies`/`groupSets` properties, and null template/set/entry resilience;
+    `Boundaries`/`PublicSurfaceTests` cover the unchanged view-model hashing rule and the new Packages public API
+    baseline.
   - `TransitionEditorNavigationTests.cs` continues to pin the one `parameterization` descriptor/domain.
-  - Core/Packages existing parameterization tests remain unchanged except new rebase selection tests; no Core
-    production change means no Core test rewrite.
+  - Core/Packages existing parameterization tests remain unchanged except new rebase selection tests and the
+    `ProjectStore` save/autosave cap tests; no Core production change means no Core test rewrite.
 
-**Guard-removal evidence (new tests must fail if removed):** `DeleteBlockedByBuildTemplateNamesItAndAgreesWithCore`
-fails if the usage edge/pre-check is removed; `IncompatibleStructuralAndMalformedSignatureTemplatesShowDiagnostics` and
-`PairEditorsAreGatedWhenTemplateIsNotCurrent` fail if status gating is removed; `ChiralMirrorCellsShareOneEntry...` fails
-if either orientation is stored independently; `SelectedNearestSubsetCopiesOnlyChosenMatches...` fails if per-item
+**Guard-removal evidence (new tests must fail if removed):** `CompileValidatesModelOnlySnapshotAndMatchesDirectCompileWithBuildTemplate`
+fails if the snapshot keeps build templates or uses full project validation (`PROJ010`); `AddWithBuildTemplateProjectCreatesWithoutProj010`
+fails if creation/full validation regresses; `AddDuplicateRenameImportAndSiteEnergyEditAreRejectedWhileStructuralErrorExistsAgreeingWithCore`
+and `DeleteInvalidUnreferencedTemplateRecovers...` fail if the structural recovery gates or Delete-only recovery are
+removed; `DeleteBlockedByBuildTemplateNamesItAndAgreesWithCore`/`InvalidTemplateReferencedByBuildTemplateCannotBeDeletedOrRepaired...`
+fail if the usage edge/pre-check or the blocked-repair message is removed; `IncompatiblePrecedenceWinsOverUnknownBeforeCompile`
+fails if red does not win over unknown; `SiteEnergyAccessibilityTests`/`ExplicitTemplateEntries...` fail if the
+explicit marker/accessible suffix is missing; `SiteEnergyUsageIndexTests`/`UsageNavigationSelectsSiteEnergiesAndGroupEnergiesSections`
+fail if the usage property/section path is missing; `IncompatibleTemplateWithNullElementsDoesNotCrashUsageIndex` fails
+if the null guards are removed; `ShowProblemsIncludesProjectLevelPrm010AndProj020...` fails if `Inspect` only calls
+`ValidateTemplate`; `FillDefaultsRefusesOverCapCandidateWithPrm013AndNoUndo`/`SaveRejectsDocumentOverMaxDocumentBytes...`
+fail if candidate preflight or save-side cap enforcement is removed; `ChiralMirrorCellsShareOneEntry...` fails if
+either orientation is stored independently; `SelectedNearestSubsetCopiesOnlyChosenMatches...` fails if per-item
 selection is ignored; `PairCsvRoundTrips...`/`GroupCsv...`/`FrequencyCsv...` fail if explicit columns/validation are
-bypassed; `FillUnsetWithDefaultsIsOneUndoAndRefuses...` fails if preconditions/limits are removed; `ExportWritesValid...`
-fails if other project content leaks into the fragment; `CompileAction...` fails if compile mutates or uses full
-project validation that a bad template can block; `NoGenericTooltips...` and `RebaseDialogFocus...` fail if the
-interaction/accessibility contract regresses.
+bypassed; `FillUnsetWithDefaultsIsOneUndoAndRefuses...` fails if preconditions/limits are removed;
+`ExportWritesValid...`/`ExportRefusesIncompatible...` fail if other project content leaks or invalid templates export;
+`NoGenericTooltips...` and `RebaseDialogFocus...` fail if the interaction/accessibility contract regresses.
 
 ### Focused commands
 
@@ -962,8 +1165,11 @@ dotnet test src/dotnet/Mocassin.Packages.Tests/Mocassin.Packages.Tests.csproj -c
 dotnet test src/dotnet/Mocassin.Packages.Tests/Mocassin.Packages.Tests.csproj -c Release --filter "FullyQualifiedName~ParameterizationRebaseSelectionTests|FullyQualifiedName~ParameterizationRebaseTests"
 dotnet test src/dotnet/Mocassin.Packages.Tests/Mocassin.Packages.Tests.csproj -c Release --filter "FullyQualifiedName~ParameterizationTemplateExchangeTests"
 dotnet test src/dotnet/Mocassin.Packages.Tests/Mocassin.Packages.Tests.csproj -c Release --filter "FullyQualifiedName~ParameterizationWorkspaceAcceptanceTests"
+dotnet test src/dotnet/Mocassin.Packages.Tests/Mocassin.Packages.Tests.csproj -c Release --filter "FullyQualifiedName~ProjectStoreTests"
 dotnet test src/dotnet/Mocassin.App.Tests/Mocassin.App.Tests.csproj -c Release --filter "FullyQualifiedName~ParameterizationWorkspaceLifecycleTests"
 dotnet test src/dotnet/Mocassin.App.Tests/Mocassin.App.Tests.csproj -c Release --filter "FullyQualifiedName~ParameterizationWorkspaceSignatureTests"
+dotnet test src/dotnet/Mocassin.App.Tests/Mocassin.App.Tests.csproj -c Release --filter "FullyQualifiedName~ParameterizationWorkspaceRecoveryTests"
+dotnet test src/dotnet/Mocassin.App.Tests/Mocassin.App.Tests.csproj -c Release --filter "FullyQualifiedName~ParameterizationWorkspaceLimitsTests"
 dotnet test src/dotnet/Mocassin.App.Tests/Mocassin.App.Tests.csproj -c Release --filter "FullyQualifiedName~ParameterizationSiteEnergyIntegrationTests"
 dotnet test src/dotnet/Mocassin.App.Tests/Mocassin.App.Tests.csproj -c Release --filter "FullyQualifiedName~ParameterizationPairEnergyEditorTests"
 dotnet test src/dotnet/Mocassin.App.Tests/Mocassin.App.Tests.csproj -c Release --filter "FullyQualifiedName~ParameterizationGroupEnergyEditorTests"
@@ -977,7 +1183,7 @@ dotnet test src/dotnet/Mocassin.App.Tests/Mocassin.App.Tests.csproj -c Release -
 dotnet test src/dotnet/Mocassin.App.Tests/Mocassin.App.Tests.csproj -c Release --filter "FullyQualifiedName~ParameterizationWorkspaceAccessibilityTests"
 dotnet test src/dotnet/Mocassin.App.Tests/Mocassin.App.Tests.csproj -c Release --filter "FullyQualifiedName~ParameterizationAcceptanceTests"
 dotnet test src/dotnet/Mocassin.App.Tests/Mocassin.App.Tests.csproj -c Release --filter "FullyQualifiedName~SiteEnergy"
-dotnet test src/dotnet/Mocassin.App.Tests/Mocassin.App.Tests.csproj -c Release --filter "FullyQualifiedName~EditorListActionContractTests|FullyQualifiedName~EditorListActionLayoutTests|FullyQualifiedName~ToolTipContractTests|FullyQualifiedName~EditorTypographyTests|FullyQualifiedName~IconAssetTests|FullyQualifiedName~EnergyEditorScreenshotTests"
+dotnet test src/dotnet/Mocassin.App.Tests/Mocassin.App.Tests.csproj -c Release --filter "FullyQualifiedName~EditorListActionContractTests|FullyQualifiedName~EditorListActionLayoutTests|FullyQualifiedName~ModelTableViewModelTests|FullyQualifiedName~ModelTableSurfaceTests|FullyQualifiedName~ToolTipContractTests|FullyQualifiedName~EditorTypographyTests|FullyQualifiedName~IconAssetTests|FullyQualifiedName~EnergyEditorScreenshotTests"
 ./tools/verify.sh docs --require
 ```
 
@@ -996,7 +1202,9 @@ Packages additions and the view-model source-token boundary.
   99,999-job UI guard, and GUI-vs-CLI payload-hash acceptance.
 - Spec 27 (3D), 28 (run monitoring/MMCFE), 31 (packaging/release), spec 19B/19C/19D, solver/CLI/results/analysis.
 - No job-template/build-template/parameterization schema/envelope/version change; no model/compiler change; no
-  `ProjectHasher`/signature/MessagePack/package change; no new diagnostic codes; no after-release migration.
+  `ProjectHasher`/signature/MessagePack/package format change; no new diagnostic codes; no after-release migration.
+  Packages changes stay limited to the workspace host/exchange/read models, additive rebase selection, and the
+  existing-cap `ProjectStore` save/autosave guard.
 - No remote deploy or credential handling; no new dependency, grid, chart library, icon font, or template format.
 - No site-energy model background/reset-to-model; no automatic rebase; no cascade deletion of templates from build jobs;
   no template auto-creation; no automatic template selection in a build (26C).
@@ -1009,38 +1217,57 @@ Packages additions and the view-model source-token boundary.
 | Rebase data loss or stale reuse | Builder | Explicit diff first, no automatic rebase, per-item nearest confirmation, tolerance bounds, explicit Reset warning, snapshot/model-change guard at confirm, `PRM009` report, one undo, cancel no mutation. |
 | GUI/CLI or UI/Packages drift in signatures/values | Builder | One compile/validation/parameterization path through Packages; host read models project only; no UI-side signature/effective-value/occupation calculation; acceptance applies edited templates through `ParameterizationService` and compares model signature; guard-removal tests. |
 | Chiral independent-value conflict | Builder | One `EnergyId`/set entry; Core editor normalization and canonicalizer; chiral matrix mirrors linked to one entry; no direction field; loaded conflicts reported `PRM014`; tests edit both orientations. |
-| Import permits malformed/unknown/old data | Builder | Normal `ProjectJson` schema/unknown-field rejection, normal fragment validation, normal `ProjectEditor` candidate validation, explicit headers/row validation, limits; no partial apply; tests reject old site-energy fields, wrong schema, duplicate IDs, bad rows. |
+| Import permits malformed/unknown/old data | Builder | Normal `ProjectJson` schema/unknown-field rejection, normal fragment validation (including fragment size and all sections), normal `ProjectEditor` candidate validation, explicit headers/row validation, limits, export refuses Incompatible templates; no partial apply; tests reject old site-energy fields, wrong schema, duplicate IDs, bad rows. |
 | Stale template applied or edited silently | Builder | Compiled session keyed by model hash, top-level compile action, status badges/banner, model-changed banner, model-derived editors gated unless Current, rebase explicit; build-time enforcement remains in 26C; tests pin invalidation. |
-| Conflict with existing site-energy host and tests | Builder | Consolidate Track D host into workspace; remove duplicate picker/document, keep matrix/CSV/table internals; adapt the 14 site-energy tests and visual baselines in the same change; Problems path compatibility tests; no model background. |
-| Copy-transition-set ambiguity causes wrong value reuse | Builder | Resolve to unique compiled semantic pairing ignoring transition identity, copy effective values only for unique pairs, report unmatched counts, refuse when zero pairs; reviewer challenge recorded in §10; tests pin. |
-| Compiled-bound template diagnostics not in global Problems | Builder / Reviewer | Structural diagnostics stay in Problems; compiled diagnostics live in workspace quality Problems with navigation; no validation-pipeline compile; reviewer question; can add a problem contributor later without changing services. |
-| Modified timestamp absent in v1 shape | Builder / Owner | No schema change; session-local timestamp with explicit `—` after reload and inspector note; reviewer challenge whether to accept or drop/alter later. |
-| Large report/CSV/rebase output or limits | Builder | Bounded by project 64 MiB cap and parameterization limits; pre-check explicit-entry limits before materializing; file picker/try-catch to inline status; invariant culture; tests for limit refusal and partial-write safety. |
+| Structural-error state traps the workspace | Builder | Documented recovery contract (§2): compile/classification uses the build-template-safe model-only snapshot; Core whole-project validation is not bypassed; workspace mirrors Core gates and diagnostics; Delete is the only recovery and only when it clears all structural errors and no build template references the template; build-template-referenced invalid template is explicitly reported as unrecoverable in 26A (26C/external repair), with tests proving UI/Core agreement and no false promises. |
+| Conflict with existing site-energy host and tests | Builder | Consolidate Track D host into workspace; remove duplicate picker/document, keep matrix/CSV/table internals; adapt the 14 site-energy tests (including `SiteEnergyAccessibilityTests` exact names for the explicit marker) and visual baselines in the same change; MatrixControl/ModelTable additive paths listed; Problems path compatibility tests; no model background. |
+| Copy-transition-set ambiguity causes wrong value reuse | Builder | Review-confirmed unique compiled semantic pairing ignoring transition identity; effective values copy, unset `1e13` source rules materialize explicit target entries (documented); report unmatched counts; refuse when zero pairs; tests pin. |
+| Compiled-bound template diagnostics not in global Problems | Builder / Reviewer | Structural/project-level diagnostics stay in shared Problems; compiled diagnostics live in workspace quality Problems with navigation and explicit `Show problems` vs `Open Problems` wording; no validation-pipeline compile; later contributor can bridge without service change. |
+| Modified timestamp absent in v1 shape | Builder / Owner | No schema change; column labelled `Modified (session)` with accessible non-persisted wording and detail note; `—` after reload never project `modifiedUtc`; additive absent-last sort support and tests. |
+| Large document actions produce an unopenable project | Builder | Not relying on the load cap: exact serialized-candidate `PRM013` preflight before every workspace mutation and `ProjectStore.SaveAsync`/`WriteAutosaveAsync` enforce `MaxDocumentBytes` (refuse with `InvalidDocument`, no file change); preview/CSV/import/duplicate/fill test near/over cap with no undo; parameterization explicit-entry limits and `MaxAppliedValueBytes` stay separate. |
+| Large report/CSV/rebase output or limits | Builder | Bounded by the enforced 64 MiB document cap and parameterization limits; explicit-entry limits pre-checked before materializing; file picker/try-catch to inline status; invariant culture; tests for limit refusal and partial-write safety. |
 | New Packages public surface/API baseline drift | Builder / Reviewer | Keep additions minimal (`ParameterizationWorkspaceService`/models, exchange, additive rebase option), justify in §6, update `PublicAPI.Unshipped.txt`, tests; no Core/Compilation public API change. |
 | Dialog/keyboard/accessibility regressions | Builder | Follow interaction contract: modal layer, initial focus Cancel, Escape, one default, focus restore, captions/roles, no generic tooltips, headless tests and narrow-width layout test. |
 
-## 10. Open questions for the design reviewer
+## 10. Resolved review decisions and remaining challenges
 
-These are settled decisions for challenge, not deferred scope:
+The first design review returned `changes-required` on `5f9ff89`; this revision resolves F1–F7 and incorporates the
+reviewer's answers to the seven questions:
 
-1. **Review shape:** is one `change/26a-parameterization` with ordered 26A1/26A2 commits under one completion review
-   acceptable, or should the boundary become two merges (the §1 cut)? 26A1 ends at a usable lifecycle/site-energy/rebase/
-   exchange workspace, while 26A2 adds the three value editors.
-2. **Modified column:** v1 has no template `ModifiedUtc` and 26A forbids schema changes. The design shows a session-local
-   timestamp then `—`, labelled as non-persisted. Accept that, or drop the column vs. plan a future schema change?
-3. **Copy transition set:** the spec phrase is ambiguous. The design copies source effective frequencies only for
-   uniquely paired rules by compiled semantic key (nodes/movement/direction/inverse) and reports unmatched counts. Is
-   that the intended behavior, or should the action be a clipboard copy or whole-set replacement?
-4. **Compiled diagnostics home:** compiled-bound `PRM` checks stay in the workspace quality panel, not the shared
-   Problems channel, because the shared pipeline does not compile and must not gain a parameterization validation stage.
-   Should 26A add a separate compiled-diagnostic contributor to the shared Problems channel instead?
-5. **Rebase selection API:** per-item nearest confirmation needs the additive
-   `ParameterizationRebaseOptions.DescriptorMatchSelection`/`ParameterizationDescriptorMatchKey` in Packages. Is that
-   additive public option acceptable, or should the library API remain unchanged with selection handled another way?
-6. **Site-energy host replacement:** 26A removes the standalone `parameterization.siteEnergies` document/command title,
-   moves the matrix into the workspace, and makes template usage entries navigable. Is any external expectation of the
-   old document kind/title or non-navigable usage still binding?
-7. **Fragment import scope:** export writes the blank-starter envelope plus only selected `parameterizations`; import
-   validates the picked project fragment through the normal validator and takes only its `parameterizations` (ignoring
-   other sections, rejecting empty/invalid). Is ignoring other sections acceptable, or should import reject a full
-   non-fragment `.mocprj`?
+1. **Review shape:** confirmed by review round 1 — one `change/26a-parameterization` with ordered, independently
+   buildable 26A1/26A2 commits under one completion review; no split into two merges.
+2. **Modified timestamp:** confirmed with stronger labelling — visible header `Modified (session)`, accessible header
+   `"Modified in this session (not stored in the project)"`, detail labels, `—` after reload, never projecting
+   `project.modifiedUtc`, plus additive absent-last sorting/`ModelTableCell.IsAbsent`/`ModelColumn.AbsentSortsLast`.
+3. **Copy transition set:** confirmed — source effective frequencies copy to target rules paired by the host-computed
+   semantic key ignoring transition identity, only unique pairs, unmatched counts reported, refusal when zero pairs;
+   effective copying materializes explicit `1e13 Hz` entries for unset source rules (stated in action/report).
+4. **Compiled diagnostics home:** confirmed — structural/project-level diagnostics stay in the shared Problems channel
+   (with `ProjectValidator.Validate(project)` merged into `Inspect` for `PRM010`/`PROJ020`), compiled-bound checks stay
+   in the workspace quality Problems list with exact paths, no parameterization validation stage/compile is added to
+   `ProjectValidationPipeline`; UI wording distinguishes `Show problems`, `Open Problems`, and the
+   "Compile model needed for compiled-bound checks" state. No compiled-diagnostic contributor is added in 26A.
+5. **Rebase selection API:** confirmed — additive nullable
+   `ParameterizationRebaseOptions.DescriptorMatchSelection`/`ParameterizationDescriptorMatchKey`, with subset/empty/
+   unknown/ambiguous tests and `PublicAPI.Unshipped.txt`/ApiCompat updates; no Core/Compiled type exposed.
+6. **Site-energy host replacement:** confirmed — remove the internal standalone document/title/factory, keep the
+   `siteEnergies` glyph vendored but unconsumed by a tab, move the matrix into the workspace; usage navigation carries
+   the section property (`siteEnergies`/`groupSets`) and the docs/tests listed in §1/§8 update.
+7. **Fragment import/export scope:** confirmed — export writes the blank-envelope fragment with only selected
+   `parameterizations`; export requires selected templates to be structurally valid and not Incompatible, and validates
+   the fragment through `ProjectValidationService.Validate`; import validates the whole picked project fragment and
+   takes only `parameterizations`, so a full project with an unrelated error in a non-parameterization section is refused
+   as a whole (conservative), an invalid template fragment is refused, an empty array is refused, and >64 MiB fragments
+   are refused.
+
+Remaining points for the new design review (settled decisions, not deferred scope):
+
+1. **Structural-error build-template dead end:** with no Core validation bypass, an Incompatible template referenced by
+   a build template cannot be repaired or deleted in 26A; §2 explains this and points to 26C/external repair. Confirm
+   this qualification is acceptable rather than widening 26A with a tolerant Core validation/edit-repair mechanism.
+2. **Packages store/API footprint:** confirm the two non-Core Packages additions — the additive rebase selection option
+   and the `ProjectStore` save/autosave `MaxDocumentBytes` refusal — and the workspace `ValidateDocumentSize` preflight
+   are acceptable within 26A's "no Core/Compilation changes" boundary.
+3. **Snapshot invariant wording:** confirm that claiming invariance only for compiled model/signature/stage/model-hash
+   inputs (and explicitly excluding `CompilationReport.InputHashes.Simulations`/document hash) resolves the report
+   overstatement while keeping the build-template-safe model-only snapshot.
