@@ -15,14 +15,17 @@ statistical rather than bit-exact parity.
 > neutral `.mcs` document, reader/writer, validation, atomic writer, solver file sinks, `FileStateSource`/
 > `ResumeAdapter`, KMC file resume, derived transport statistics/output, and the shared statistics dump), spec 19A
 > (the single-job `mocassin-sim` KMC run path, 1000-job sharded output, prefix-capable state adapters, signals,
-> logs, and `solver.json`), GUI specifications 23A, 23B, 24A, and 24B, and spec 25 slices 25A1, 25A2, 25A3, 25B1,
-> 25B2, and 25C are implemented, including the energy filter/cluster corrections, the complete 25A energy editor,
-> the default-building-block/occupation-exchange lattice editors, the dopings editor with its shared-service
-> preview, and the simulation editor with transition assignment and the shared-service preview. Spec 25 is
-> complete; spec 17C, 18B, 18C, and 19A are implemented (17C is library-only; CLI MMC run/resume wiring remains
-> 19D). Spec 19B batch/HPC, 19C extensions, and 19D MMCFE and CLI MMC run/resume are the next solver work; spec 26
-> (parameterization, job templates, and build UI) is the next GUI work. The results API, remaining model editors,
-> the 3D viewer, HPC tooling, and packaging are not implemented; do not assume a documented workflow is runnable
+> logs, and `solver.json`) and 19B (the `mocassin-sim batch` supervisor and thin `tools/hpc/` SLURM/PBS/MPI
+> wrappers), GUI specifications 23A, 23B, 24A, and 24B, spec 25 slices 25A1, 25A2, 25A3, 25B1, 25B2, and
+> 25C, and spec 26 slice 26A are implemented, including the energy filter/cluster corrections, the complete 25A
+> energy editor, the default-building-block/occupation-exchange lattice editors, the dopings editor with its
+> shared-service preview, the simulation editor with transition assignment and the shared-service preview, and
+> the parameterization workspace with template lifecycle, hosted site-energy/pair/group/frequency editors,
+> completeness/quality, rebase, and JSON project-fragment exchange. Spec 25 is complete; spec 26 slice 26A is
+> implemented, while 26B job templates and 26C build UI remain unimplemented. Spec 17C, 18B, 18C, 19A, and 19B
+> are implemented (17C is library-only; CLI MMC run/resume wiring remains 19D). Spec 19C extensions and 19D MMCFE
+> and CLI MMC run/resume are the next solver work; spec 26B/26C is the next GUI work. The results API, remaining
+> model editors, the 3D viewer, and packaging are not implemented; do not assume a documented workflow is runnable
 > until its step is complete.
 
 ## Current state
@@ -34,7 +37,7 @@ statistical rather than bit-exact parity.
 | Validation, diagnostics, and model statistics (07) | Implemented |
 | Compilation, parameterization, job templates and supercells, `.msl` package, and `mocassin` CLI (08–12) | Implemented |
 | Rust solver foundation and package reader (13); simulation context (14); energy engine (15) | Implemented |
-| KMC engine (16), MMC cycle/run/resume (17A/17B/17C), tracking and state writer (18), solver CLI and HPC (19) | KMC and MMC implemented; 17C library-only MMC resume and continuation implemented; 18A `.mcs` document/reader/writer/file sinks, 18B `FileStateSource`/resume adapter, and 18C derived statistics/output implemented; 19A single-job `mocassin-sim` KMC run path implemented; 19B, 19C, and 19D (including CLI MMC run/resume) next |
+| KMC engine (16), MMC cycle/run/resume (17A/17B/17C), tracking and state writer (18), solver CLI and HPC (19) | KMC and MMC implemented; 17C library-only MMC resume and continuation implemented; 18A `.mcs` document/reader/writer/file sinks, 18B `FileStateSource`/resume adapter, and 18C derived statistics/output implemented; 19A single-job `mocassin-sim` KMC run path and 19B `mocassin-sim batch` plus `tools/hpc/` wrappers implemented; 19C and 19D (including CLI MMC run/resume) next |
 | Results API (20), analysis and Python API (21–22) | Not started |
 | Avalonia shell and project lifecycle (23A); editing, diagnostics, and recovery (23B) | Implemented |
 | Model editors: framework, particles, structure, sites, and dummies (24A) | Implemented |
@@ -42,7 +45,8 @@ statistical rather than bit-exact parity.
 | Energy editors (25A1/25A2/25A3) | Implemented: environments, filters, clusters, site-energy matrix/CSV, invalid-card repair, navigation/usage/inspector; 25A complete |
 | Lattice editors (25B1/25B2) | Implemented: default building block (read-only), occupation exchanges (raw-id pickers, charge delta, usage, `LAT001`–`LAT005`/`LAT011`, undo/redo, read-only), dopings (priority/reorder, sequence, job-template usage, blocked delete), and the doping preview (shared compiler/generator, model-hash staleness, `JobCountPreview`, ceria acceptance); 25B complete |
 | Simulation editor (25C) | Implemented: `model.simulations` master-detail, uncommitted KMC/MMC add form, immutable kind, common/KMC/MMC settings with expressions and canonicalization, execution flags, instruction, usage edges, blocked job-template deletion, transition assignment with conditional search/repair, shared-service preview with job counts/runtime/memory and create-job-template shortcut, `SIM039` navigation, undo/redo/read-only; 25C complete |
-| Parameterization, job templates, and build UI (26) | Not started |
+| Parameterization workspace (26A) | Implemented: `parameterization.workspace` master-detail document, explicit compile/signature status, template lifecycle and recovery, hosted site-energy matrix, stable/unstable pair, group, and kinetic-rule frequency editors, completeness/quality panel, rebase dialog, JSON `.mocprj` fragment exchange, document-size preflight/save cap, and additive Core batch removal; 26A complete |
+| Job templates and build UI (26B/26C) | Not started |
 | 3D viewer (27), run monitoring (28) | Not started |
 | Parity and performance (29), documentation (30), packaging and release (31) | Not started |
 

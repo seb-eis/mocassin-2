@@ -597,11 +597,19 @@ solver with the same binary, platform, package, and seed.
   regression is measured only against the same-runner-class entry in
   `tests/reference/bench/baselines.json` and is a release failure.
 - **CLI:** the dry-run golden, 19A single-job KMC run, sharded job output, prefix-capable state adapters,
-  signals, `solver.json`, exit codes 0/5/10–18 with the architecture §7.3 meanings (5 reserved for the
-  production solver CLI batch; 17/18 reserved for future slices), parse-error remap, help/version, logging
-  formats, and the write-free dry-run guarantee. `--stdout` with `--dry-run` is a usage error. A doc-drift
-  check compares the solver rows in `cli.md`, `solver-architecture.md`, and the solver specification with
-  architecture §7.3.
+  signals, `solver.json`, exit codes 0/5/10–18 with the architecture §7.3 meanings (5 emitted by batch
+  `--continue-on-error`; 17 reserved for 19C), parse-error remap, help/version, logging formats, and the
+  write-free dry-run guarantee. `--stdout` with `--dry-run` is a usage error. A doc-drift check compares the
+  solver rows in `cli.md`, `solver-architecture.md`, and the solver specification with architecture §7.3.
+- **Batch and HPC:** selector grammar/normalization/preflight including bounded expansion (at most 99,999 ids
+  before dedupe; repeated/amplified ranges rejected) and the 1 MiB `@file` cap, one child `mocassin-sim --job`
+  process per job in a bounded pool, independent package seeds and matching single-job results, continue/fail-fast and
+  5/15/18 exit precedence, human per-job/periodic/final streams, `--json` JSONL events plus byte-identical
+  stdout/last-stderr final summary on guaranteed paths with the documented second-signal/hard-crash exemption,
+  per-child panic/spawn-failure/stderr-drain/supervisor-panic containment, and signal forwarding. The thin
+  `tools/hpc/` wrappers are tested with fake and real solver executables (no scheduler), strict raw array-id
+  validation before arithmetic, seed/wrapper-argument rejection, safe quoting, and fake launcher/worker
+  semantics.
 - **Fuzzing:** `payload_scan`, `payload_decode`, and `package_open` targets start from the real payload/package
   seeds; a time-boxed run is recorded. The parity specification extends fuzzing to `.mcs` and extension configs.
 - **Performance:** ceria job load `< 100 ms` (release, warm) and peak RSS `< 64 MiB` are fixture budgets, not a
@@ -730,7 +738,9 @@ solver with the same binary, platform, package, and seed.
   canonical JSON summaries; compare all three with the schema version and shared formula test vectors.
 - **Sharded job folder**: a real shard with job-prefixed `<p>-solver.json`, `<p>-run.mcs`, `<p>-prerun.mcs`,
   and logs is parsed by the collector and the GUI event reader; the optional `<p>-mmcfe.db` follows 19D.
-- **Events**: `events-v1.jsonl` is validated against the event schema; unknown events/fields are ignored.
+- **Events**: `events-v1.jsonl` (including the additive 19B batch sequence and optional `state` on
+  `sim.finished`) is validated against the event schema; unknown events/fields are ignored; batch `--json`
+  stderr is JSONL-only and the stdout summary equals the last stderr `batch.finished` line byte-for-byte.
 - **Version support**: current + previous major fixtures for `.msl`/`.msr`; current-major-only fixtures for
   `.mcs`. A future major is rejected with a clear error, and malformed/truncated input fails cleanly.
 - **Manifest drift**: `contracts/manifest.json` generates schemas, constants, and fixture descriptors; CI fails

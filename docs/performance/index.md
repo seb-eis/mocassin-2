@@ -144,5 +144,10 @@ are the plan entries and the link/cluster/pool builders; the per-array capacitie
 
 ## HPC
 
-The solver is a process-per-job design. SLURM/PBS templates and a runner are added in the production solver CLI. Job folders
-and `solver.json` are stable contracts, so external schedulers can launch `mocassin-sim` directly.
+The solver is a process-per-job design. `mocassin-sim batch` runs one child `mocassin-sim --job` process per
+selected job in a bounded pool on a workstation or small cluster. For SLURM, PBS/Torque, and MPI-style
+launches, thin stdlib-only wrappers live under [`tools/hpc/`](../../tools/hpc/README.md):
+`slurm-submit.py`, `slurm-array.sbatch`, `pbs-array.pbs`, and `mpi-run.py`. There is no MPI library inside the
+solver; `mpi-run.py` partitions independent jobs across ranks. Shard folders and `solver.json` are stable
+contracts, so external schedulers can also launch `mocassin-sim --job --io-root <dir>` directly. Collection is
+the .NET `mocassin collect` command.

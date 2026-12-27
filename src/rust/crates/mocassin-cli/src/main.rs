@@ -2,11 +2,13 @@
 
 //! `mocassin-sim` command-line entry point.
 
+mod batch;
 mod cli;
 mod dry_run;
 mod events;
 mod logging;
 mod run;
+mod selector;
 mod shard;
 mod signal;
 mod solver_json;
@@ -18,7 +20,7 @@ use clap::Parser;
 use clap::error::ErrorKind;
 use mocassin_types::ExitCode;
 
-use cli::Cli;
+use cli::{BatchCli, Cli};
 
 fn main() -> ProcessExitCode {
     match std::panic::catch_unwind(run) {
@@ -32,7 +34,28 @@ fn main() -> ProcessExitCode {
 }
 
 fn run() -> ExitCode {
-    let cli = match Cli::try_parse() {
+    let raw_args: Vec<std::ffi::OsString> = std::env::args_os().collect();
+    if raw_args.get(1).and_then(|arg| arg.to_str()) == Some("batch") {
+        let batch_args =
+            std::iter::once(raw_args[0].clone()).chain(raw_args.iter().skip(2).cloned());
+        let batch = match BatchCli::try_parse_from(batch_args) {
+            Ok(batch) => batch,
+            Err(error) => {
+                let _ = error.print();
+                return if matches!(
+                    error.kind(),
+                    ErrorKind::DisplayHelp | ErrorKind::DisplayVersion
+                ) {
+                    ExitCode::Completed
+                } else {
+                    ExitCode::InvalidArguments
+                };
+            }
+        };
+        return batch::execute(&batch);
+    }
+
+    let cli = match Cli::try_parse_from(raw_args) {
         Ok(cli) => cli,
         Err(error) => {
             let _ = error.print();

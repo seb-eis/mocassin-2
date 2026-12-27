@@ -43,7 +43,7 @@ depends on the solver.
 | `mocassin-solver` | Simulation context, energy engine, KMC, MMC, trackers, statistics, `.mcs` file-sink adapters |
 | `mocassin-state` | Neutral MessagePack `.mcs` schema, semantic validation, reader, atomic writer |
 | `mocassin-extension` | Versioned extension trait and C ABI |
-| `mocassin-cli` | `mocassin-sim` parsing, logging, dry-run inspection, exit codes |
+| `mocassin-cli` | `mocassin-sim` parsing, single-job and batch execution, logging, dry-run inspection, exit codes |
 
 Rules:
 
@@ -56,7 +56,8 @@ Rules:
   future run path and does not call the placeholder solver in spec-13. The solver core is a library and does not
   own a second reader.
 - `Package` holds a SQLite connection and is not `Sync`. Parallel jobs open separate packages in separate
-  processes; a future batch worker opens one package per worker.
+  processes; `batch` opens one package in the supervisor for job-id validation and one per child `mocassin-sim
+  --job` process for execution.
 
 The module layout is defined in [Code structure](code-structure.md) §2.2.
 
@@ -407,16 +408,18 @@ mocassin-sim --db <project.msl> --job <id> --dry-run [--io <dir>] [--seed <hex32
   error; the run-dump option is spec-19 work).
 - `--io` is accepted and never created; `--threads` and `--jump-log-max-ev` are validated but unused; an
   `--extension` request is rejected with exit 10 until the spec-19 ABI; `--no-extensions` is a no-op.
-- A non-dry-run invocation is a usage error until the production run path lands; spec-16 adds the library KMC engine
-  only, and spec-19 enables the run and completes the option surface (`batch`, `--validate-only`, `--no-state`,
-  `--log-file`, extensions).
+- Spec 19A enables the single-job KMC run and option surface (`--validate-only`, `--no-state`, `--log-file`,
+  sharded output, signals, `solver.json`), 19C enables extensions, and 19B adds `mocassin-sim batch`: selector
+  validation/normalization, one child `mocassin-sim --job` process per job in a bounded pool, continue/fail-fast
+  exit aggregation (5/15/18), signals, progress, and the `--json` event/final-summary contract. Batch adds the
+  `selector` and `batch` CLI modules; the solver engine and state crates are unchanged.
 - Logs go to stderr (`tracing`, human or JSON; `--log-level` is the only filter and `RUST_LOG` is not
   consulted). stdout is reserved for the human report. A panic in the inspection path is caught and exits 13,
   never 10.
 - Exit codes (canonical definition: internal target architecture §7.3): 0 success, 5 partial success for
-  multi-job/batch (reserved until spec-19), 10 invalid arguments, 11 package error, 12 model/data error,
+  batch (`--continue-on-error` with any failure), 10 invalid arguments, 11 package error, 12 model/data error,
   13 numerical failure or internal invariant violation (including a caught panic), 14 aborted by a configured limit, 15 cancelled,
-  16 I/O, 17 extension error (reserved until spec-19), 18 already completed (the target was already reached).
+  16 I/O, 17 extension error (reserved until 19C), 18 already completed (the target was already reached).
   Parse errors are remapped to 10; help and `--version` exit 0.
 
 The full command reference is in the [CLI reference](../../../docs/reference/cli.md).

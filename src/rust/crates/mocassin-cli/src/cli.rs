@@ -29,7 +29,8 @@ fn long_version() -> &'static str {
     name = "mocassin-sim",
     version,
     long_version = long_version(),
-    about = "MOCASSIN Monte Carlo solver"
+    about = "MOCASSIN Monte Carlo solver",
+    after_help = "Subcommands:\n  batch  Run a selected set of jobs with a bounded worker pool\n\nUse `mocassin-sim batch --help` for batch options."
 )]
 pub struct Cli {
     /// The immutable `.msl` package to inspect or run.
@@ -133,6 +134,18 @@ impl LogLevel {
             Self::Trace => tracing::Level::TRACE,
         }
     }
+
+    /// Returns the lowercase CLI spelling.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Error => "error",
+            Self::Warn => "warn",
+            Self::Info => "info",
+            Self::Debug => "debug",
+            Self::Trace => "trace",
+        }
+    }
 }
 
 /// The `--log-format` values.
@@ -142,6 +155,106 @@ pub enum LogFormat {
     Human,
     /// JSON log records.
     Json,
+}
+
+impl LogFormat {
+    /// Returns the lowercase CLI spelling.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Human => "human",
+            Self::Json => "json",
+        }
+    }
+}
+
+/// Command-line options for `mocassin-sim batch`.
+#[derive(Debug, Parser)]
+#[command(
+    name = "batch",
+    bin_name = "mocassin-sim batch",
+    about = "Run a selected set of jobs with a bounded worker pool"
+)]
+pub struct BatchCli {
+    /// The immutable `.msl` package to run.
+    #[arg(long, value_name = "path")]
+    pub db: PathBuf,
+
+    /// The job selector (`all`, `N`, `A-B`, comma lists, or `@file`).
+    #[arg(long, value_name = "selector|file")]
+    pub jobs: String,
+
+    /// The jobs root; shards are computed from job ids.
+    #[arg(long, value_name = "jobs-root", default_value = ".")]
+    pub io_root: PathBuf,
+
+    /// Worker processes in 1..=256; default is min(CPU count, selected jobs).
+    #[arg(long, value_name = "n", value_parser = parse_parallel)]
+    pub parallel: Option<u16>,
+
+    /// Stop scheduling new jobs on the first failure and return its code.
+    #[arg(long, conflicts_with = "continue_on_error")]
+    pub fail_fast: bool,
+
+    /// Record failures, continue, and exit 5 if any job failed (the default).
+    #[arg(long, conflicts_with = "fail_fast")]
+    pub continue_on_error: bool,
+
+    /// Emit JSON Lines events on stderr and one final summary object on stdout.
+    #[arg(long)]
+    pub json: bool,
+
+    /// Do not read or write `.mcs` state for any job; benchmark mode.
+    #[arg(long)]
+    pub no_state: bool,
+
+    /// Worker threads per job in 1..=256; only 1 is effective in 19A/19B.
+    #[arg(long, value_name = "n", value_parser = parse_threads)]
+    pub threads: Option<u16>,
+
+    /// Jump-log energy threshold in eV for every job.
+    #[arg(long, value_name = "ev", value_parser = parse_jump_log)]
+    pub jump_log_max_ev: Option<f64>,
+
+    /// Log level for every job's structured log.
+    #[arg(long, value_enum, default_value = "info")]
+    pub log_level: LogLevel,
+
+    /// Log format for every job's structured log.
+    #[arg(long, value_enum, default_value = "human")]
+    pub log_format: LogFormat,
+
+    /// Disable all extensions; a no-op in 19B.
+    #[arg(long)]
+    pub no_extensions: bool,
+
+    /// Request a solver extension; rejected with 10 until 19C.
+    #[arg(
+        long,
+        value_name = "path",
+        action = clap::ArgAction::Append,
+        conflicts_with = "no_extensions"
+    )]
+    pub extension: Vec<PathBuf>,
+
+    /// Bounded JSON extension configuration; requires `--extension`.
+    #[arg(long, value_name = "json", requires = "extension")]
+    pub extension_config: Option<String>,
+
+    /// Override the job seed; rejected in batch mode.
+    #[arg(long, value_name = "hex32", value_parser = parse_seed)]
+    pub seed: Option<[u8; 32]>,
+}
+
+/// Parses a batch worker count in `1..=256`.
+fn parse_parallel(value: &str) -> Result<u16, String> {
+    let parallel = value
+        .parse::<u16>()
+        .map_err(|_| format!("the parallel count \"{value}\" is not an integer"))?;
+    if !(1..=256).contains(&parallel) {
+        return Err(format!("the parallel count {parallel} is outside 1..=256"));
+    }
+    Ok(parallel)
 }
 
 /// Parses a 1-based job id.
