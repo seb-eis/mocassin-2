@@ -50,7 +50,7 @@ fn exit_00_completed_run() {
 }
 
 #[test]
-fn exit_10_bad_arguments_unknown_job_mmc_extension_and_traversal() {
+fn exit_10_bad_arguments_unknown_job_mmc_and_traversal() {
     let temp = TempDir::new("exit-10");
     let package = tuned_package(&temp, 1, 0, 0, None);
     let shard = temp.join("shard");
@@ -70,10 +70,6 @@ fn exit_10_bad_arguments_unknown_job_mmc_extension_and_traversal() {
         "error",
     ]);
     assert_eq!(exit_code(&unknown), 10);
-
-    let mut extension = base.clone();
-    extension.extend(["--extension", "x.so"]);
-    assert_eq!(exit_code(&run(&extension)), 10);
 
     let mut traversal = base;
     traversal.extend(["--stdout", "../x.log"]);
@@ -189,7 +185,7 @@ fn exit_16_missing_package_or_unusable_shard() {
 }
 
 #[test]
-fn exit_17_is_not_emitted_and_05_is_batch_partial_success() {
+fn exit_17_extension_error_and_05_is_batch_partial_success() {
     let temp = TempDir::new("exit-unused");
     let package = tuned_package(&temp, 1, 0, 0, None);
     let shard = temp.join("shard");
@@ -205,7 +201,7 @@ fn exit_17_is_not_emitted_and_05_is_batch_partial_success() {
         "--log-level",
         "error",
     ]);
-    assert_eq!(exit_code(&extension), 10);
+    assert_eq!(exit_code(&extension), 17, "{}", stderr(&extension));
 
     let bare_batch = run(&["batch"]);
     assert_eq!(exit_code(&bare_batch), 10);

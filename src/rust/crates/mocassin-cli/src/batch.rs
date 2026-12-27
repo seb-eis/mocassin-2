@@ -505,7 +505,7 @@ pub fn execute(cli: &BatchCli) -> ExitCode {
         return preflight_error(
             cli.json,
             ExitCode::InvalidArguments,
-            "unsupported: the extension ABI is implemented in 19C",
+            "unsupported: extension selection and --extension-config are not accepted in batch",
         );
     }
     if cli.seed.is_some() {

@@ -9,6 +9,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
+use mocassin_extension::{ExtensionError, ExtensionJobMetadata, ExtensionSession};
 use mocassin_msl::Package;
 use mocassin_rng::seed_hash;
 use mocassin_solver::clock::SystemClock;
@@ -16,29 +17,26 @@ use mocassin_solver::context::{
     ContextOptions, InitOutcome, ParticleCounters, SimulationContext, ValidationOutcome,
 };
 use mocassin_solver::kmc::{
-    KmcEngine, KmcOptions, KmcPhase, KmcProgress, KmcStatisticsSnapshot, KmcSummary, ProgressSink,
-    StatePhase, StateSink, StateSnapshot,
+    KmcEngine, KmcError, KmcOptions, KmcPhase, KmcProgress, KmcStatisticsSnapshot, KmcSummary,
+    ProgressSink, StatePhase, StateSink, StateSnapshot,
 };
 use mocassin_solver::state::{FileStateSink, FileStateSource};
 use mocassin_types::{ExitCode, ReaderLimits, SimulationKind, SolverJobFlags};
 
 use crate::cli::{Cli, LogFormat};
 use crate::events::EventWriter;
+use crate::extensions::{self, BuiltinProvider, NoBuiltins, PendingExtension, PreloadError};
 use crate::logging::{self, SharedWriter};
 use crate::shard::{self, Redirect, Shard};
 use crate::signal::SignalGuard;
 use crate::solver_json::{self, CountersSummary, SolverSummary, StatePaths};
 use crate::statistics::{DumpCadence, StatisticsWriter};
 
-/// Rejects the options that 19A intentionally does not execute.
+/// Rejects extension options and bad job ids in the write-free paths (`--dry-run`, `--validate-only`).
 #[must_use]
 pub fn reject_unsupported(cli: &Cli) -> Option<ExitCode> {
-    if !cli.extension.is_empty() {
-        eprintln!("error: unsupported: the extension ABI is implemented in 19C");
-        return Some(ExitCode::InvalidArguments);
-    }
-    if cli.extension_config.is_some() {
-        eprintln!("error: unsupported: the extension ABI is implemented in 19C");
+    if !cli.extension.is_empty() || cli.extension_config.is_some() {
+        eprintln!("error: extension options are not allowed with --dry-run or --validate-only");
         return Some(ExitCode::InvalidArguments);
     }
     if !shard::valid_job_id(cli.job) {
@@ -48,8 +46,21 @@ pub fn reject_unsupported(cli: &Cli) -> Option<ExitCode> {
     None
 }
 
+fn validate_job_id(cli: &Cli) -> Option<ExitCode> {
+    if !shard::valid_job_id(cli.job) {
+        eprintln!("error: the job id must be in 1..=99999");
+        return Some(ExitCode::InvalidArguments);
+    }
+    None
+}
+
 /// Runs one KMC job.
 pub fn execute(cli: &Cli) -> ExitCode {
+    execute_with_builtins(cli, &NoBuiltins)
+}
+
+/// Runs one KMC job with the supplied built-in extension registry (19D registers `mmcfe`).
+pub(crate) fn execute_with_builtins(cli: &Cli, builtins: &dyn BuiltinProvider) -> ExitCode {
     #[cfg(debug_assertions)]
     {
         if let Ok(path) = std::env::var("MOCASSIN_SIM_TEST_PID_FILE") {
@@ -72,9 +83,28 @@ pub fn execute(cli: &Cli) -> ExitCode {
         }
     }
     let started = Instant::now();
-    if let Some(code) = reject_unsupported(cli) {
+    if let Some(code) = validate_job_id(cli) {
         return code;
     }
+    let cli_config = match extensions::parse_cli_config(cli.extension_config.as_deref()) {
+        Ok(config) => config,
+        Err(error) => {
+            eprintln!("error: {error}");
+            return ExitCode::InvalidArguments;
+        }
+    };
+    let selectors = match cli
+        .extension
+        .iter()
+        .map(|path| extensions::parse_selector(path))
+        .collect::<Result<Vec<_>, _>>()
+    {
+        Ok(selectors) => selectors,
+        Err(message) => {
+            eprintln!("error: {message}");
+            return ExitCode::InvalidArguments;
+        }
+    };
     if cli.io.is_none() && cli.io_root.is_none() {
         eprintln!("error: a run needs --io <shard-dir> or --io-root <jobs-root>");
         return ExitCode::InvalidArguments;
@@ -143,6 +173,32 @@ pub fn execute(cli: &Cli) -> ExitCode {
             return ExitCode::InvalidArguments;
         }
     };
+    let extensions_requested = !selectors.is_empty();
+    let mut extension_metadata: Option<ExtensionJobMetadata> = None;
+    let mut pending_extensions: Vec<PendingExtension> = Vec::new();
+    let mut deferred_extension_error: Option<ExtensionError> = None;
+    if extensions_requested {
+        if let Err(message) = extensions::ensure_utf8_shard_dir(&shard) {
+            eprintln!("error: {message}");
+            return ExitCode::InvalidArguments;
+        }
+        if let Err(message) = extensions::validate_builtin_selectors(&selectors, builtins) {
+            eprintln!("error: {message}");
+            return ExitCode::InvalidArguments;
+        }
+        extension_metadata = Some(extensions::build_job_metadata(&job, &shard));
+        pending_extensions = extensions::pending_slots(&selectors);
+        match extensions::preload_for_config(&mut pending_extensions, cli_config.as_ref()) {
+            Ok(()) => {}
+            Err(PreloadError::InvalidArguments(message)) => {
+                eprintln!("error: {message}");
+                return ExitCode::InvalidArguments;
+            }
+            Err(PreloadError::Extension(error)) => {
+                deferred_extension_error = Some(error);
+            }
+        }
+    }
     if let Err(error) = fs::create_dir_all(&shard.directory) {
         eprintln!(
             "error: could not create the shard {}: {error}",
@@ -244,12 +300,48 @@ pub fn execute(cli: &Cli) -> ExitCode {
         );
     }
     if cli.no_extensions {
-        tracing::debug!("--no-extensions accepted as a no-op");
+        tracing::debug!("--no-extensions guarantees a pure run");
     }
     if let Some(limit) = cli.jump_log_max_ev {
         tracing::debug!(limit, "jump-log histogram upper edge");
     }
     check_free_space(&shard.directory);
+
+    let mut extension_session: Option<ExtensionSession> = None;
+    if extensions_requested {
+        if let Some(error) = deferred_extension_error.take() {
+            return finish_extension_setup_failure(
+                &shard,
+                job_id,
+                &seed_hash,
+                error,
+                started,
+                Some(&events),
+            );
+        }
+        let metadata = extension_metadata
+            .take()
+            .expect("extension metadata is built when an extension is selected");
+        match extensions::build_extension_session(
+            &mut pending_extensions,
+            cli_config.as_ref(),
+            &job,
+            metadata,
+            builtins,
+        ) {
+            Ok(session) => extension_session = Some(session),
+            Err(error) => {
+                return finish_extension_setup_failure(
+                    &shard,
+                    job_id,
+                    &seed_hash,
+                    error,
+                    started,
+                    Some(&events),
+                );
+            }
+        }
+    }
 
     let mut loaded = None;
     let state = Arc::new(Mutex::new(StatePaths::default()));
@@ -359,6 +451,7 @@ pub fn execute(cli: &Cli) -> ExitCode {
             let engine_options = KmcOptions {
                 jump_log_max_ev: cli.jump_log_max_ev.unwrap_or(5.0),
                 resume: loaded.as_ref().map(|loaded| loaded.kmc.clone()),
+                extensions: extension_session.as_mut(),
                 ..KmcOptions::default()
             };
             let mut engine = match KmcEngine::new(&mut context, engine_options) {
@@ -378,11 +471,11 @@ pub fn execute(cli: &Cli) -> ExitCode {
                     );
                 }
             };
-            let mut sink = RecordingSink::new(
+            let mut sink = builtins.wrap_state_sink(Box::new(RecordingSink::new(
                 FileStateSink::with_prefix(&shard.directory, &shard.prefix),
                 shard.prefix.clone(),
                 Arc::clone(&state),
-            );
+            )));
             let dump = signals.dump_flag();
             let result;
             let counters;
@@ -391,7 +484,7 @@ pub fn execute(cli: &Cli) -> ExitCode {
                 result = engine.run(
                     signals.cancel(),
                     &mut progress,
-                    &mut sink,
+                    sink.as_mut(),
                     &SystemClock::new(),
                 );
                 counters = counters_from_context(engine.context());
@@ -428,13 +521,19 @@ pub fn execute(cli: &Cli) -> ExitCode {
                         started.elapsed().as_secs_f64(),
                     );
                     tracing::error!(%error, "KMC run failed");
+                    let solver_error = match &error {
+                        KmcError::Extension(extension_error) => {
+                            extension_error.summary().to_owned()
+                        }
+                        _ => error.to_string(),
+                    };
                     finish_failure(
                         &shard,
                         job_id,
                         error.exit_code(),
                         "error",
                         &seed_hash,
-                        error.to_string(),
+                        solver_error,
                         &final_state,
                         started,
                         Some(&events),
@@ -598,6 +697,28 @@ fn check_free_space(path: &Path) {
     }
 }
 
+fn finish_extension_setup_failure(
+    shard: &Shard,
+    job_id: u32,
+    seed_hash: &str,
+    error: ExtensionError,
+    started: Instant,
+    events: Option<&EventWriter>,
+) -> ExitCode {
+    tracing::error!(extension_error = %error.diagnostic(), "extension error");
+    finish_failure(
+        shard,
+        job_id,
+        ExitCode::ExtensionError,
+        "error",
+        seed_hash,
+        error.summary().to_owned(),
+        &StatePaths::default(),
+        started,
+        events,
+    )
+}
+
 struct RecordingSink {
     inner: FileStateSink,
     prefix: String,
@@ -624,7 +745,18 @@ impl StateSink for RecordingSink {
         snapshot: StateSnapshot<'_>,
     ) -> Result<(), mocassin_solver::kmc::StateSinkError> {
         let phase = snapshot.phase;
+        let abort_reason = snapshot.abort_reason;
+        let is_final = snapshot.is_final;
         self.inner.write(snapshot)?;
+        tracing::debug!(
+            phase = match phase {
+                StatePhase::Prerun => "prerun",
+                StatePhase::Main => "main",
+            },
+            reason = abort_reason,
+            is_final,
+            "state written"
+        );
         let mut state = self.state.lock().expect("state paths");
         match phase {
             StatePhase::Prerun => {

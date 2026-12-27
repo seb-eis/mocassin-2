@@ -2,6 +2,7 @@
 
 //! The KMC error contract and its exit-code mapping.
 
+use mocassin_extension::ExtensionError;
 use mocassin_types::ExitCode;
 
 use crate::context::ContextError;
@@ -26,6 +27,9 @@ pub enum KmcError {
     /// The state sink failed (exit 16).
     #[error("state sink failed: {0}")]
     StateSink(#[from] StateSinkError),
+    /// An extension failed, panicked, or returned non-zero (exit 17).
+    #[error(transparent)]
+    Extension(#[from] ExtensionError),
 }
 
 impl KmcError {
@@ -36,6 +40,7 @@ impl KmcError {
             Self::Context(error) => error.exit_code(),
             Self::Invariant { .. } => ExitCode::InternalError,
             Self::StateSink(_) => ExitCode::IoError,
+            Self::Extension(_) => ExitCode::ExtensionError,
         }
     }
 }
@@ -59,6 +64,18 @@ mod tests {
         let error = KmcError::Context(ContextError::NonFiniteFactor { what: "dt" });
         assert_eq!(error.exit_code(), ExitCode::InternalError);
         assert_eq!(error.exit_code().code(), 13);
+    }
+
+    #[test]
+    fn extensions_map_to_exit_17() {
+        let error = KmcError::Extension(mocassin_extension::ExtensionError::hook(
+            "sample",
+            "initialize",
+            "failed",
+        ));
+        assert_eq!(error.exit_code(), ExitCode::ExtensionError);
+        assert_eq!(error.exit_code().code(), 17);
+        assert!(error.to_string().contains("initialize"));
     }
 
     #[test]

@@ -4,6 +4,8 @@
 
 #![allow(dead_code)]
 
+pub mod extensions;
+
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
@@ -71,6 +73,7 @@ pub fn command() -> Command {
     command.env_remove("MOCASSIN_SIM_TEST_BATCH_PANIC");
     command.env_remove("MOCASSIN_SIM_TEST_SPAWN_FAIL_JOB");
     command.env_remove("MOCASSIN_SIM_TEST_IGNORE_GRACEFUL_TERM");
+    command.env_remove("MOCASSIN_SIM_TEST_OVERSIZED_EXTENSION_CONFIG_BYTES");
     command
 }
 
