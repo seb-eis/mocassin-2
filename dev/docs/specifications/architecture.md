@@ -264,13 +264,15 @@ mocassin-cli
    ├──► mocassin-msl ──► mocassin-types
    ├──► mocassin-rng
    ├──► mocassin-types
-   └──► mocassin-solver (placeholder in the solver foundation)
-              │
-              ├──► mocassin-state
-              ├──► mocassin-rng
-              ├──► mocassin-msl
-              ├──► mocassin-types
-              └──► mocassin-extension
+   ├──► mocassin-solver
+   └──► mocassin-extension
+mocassin-solver
+   ├──► mocassin-state
+   ├──► mocassin-rng
+   ├──► mocassin-msl (dev-dependency: fixtures only)
+   ├──► mocassin-types
+   └──► mocassin-extension
+mocassin-extension (leaf: thiserror, serde_json, tracing, libc on Unix)
 ```
 
 | Crate | Responsibility |
@@ -280,7 +282,7 @@ mocassin-cli
 | `mocassin-rng` | Deterministic, platform-independent ChaCha12 streams; SHA-256 seed derivation; bounded draws; 64-byte `RngStateV1` |
 | `mocassin-solver` | Simulation context, energy engine, KMC, MMC, trackers, statistics, prefix-capable `.mcs` sink/source |
 | `mocassin-state` | MessagePack `.mcs` schema, writer, and reader |
-| `mocassin-extension` | Stable extension trait plus C ABI for optional custom routines |
+| `mocassin-extension` | Extension ABI v1 types/header, Rust trait/host/session/runner, config/path policy, native loader, sample fixture |
 | `mocassin-cli` | `mocassin-sim` argument parsing, single-job KMC run path, sharded job output, logging, signals, `solver.json`, exit codes |
 
 The solver core must be usable as a library without the CLI, so tests and future embedding (e.g. a
@@ -298,6 +300,8 @@ Rules:
   first-party format, not a third-party memory layout.
 - The CLI keeps its `mocassin-solver` dependency for the 19A run path; the dry-run inspection path calls
   `mocassin-msl`/`mocassin-rng` directly, and `--validate-only` calls the solver's phase-0/phase-1 validator.
+- The CLI and solver depend on `mocassin-extension`; 19C owns its ABI/header/runner and 19D consumes it without
+  changing ABI definitions (the CLI adds the `mmcfe` built-in registration; the solver adds MMC hooks/host view).
 - `Package` is not `Sync`; keep one package per thread/process, and a future batch worker opens its own
   package/connection.
 
@@ -364,8 +368,10 @@ Results store (.msr, SQLite) ──► .NET evaluation API ──► tables/plot
   lattice generation and simulation. The solver foundation fixes the derivation byte order, the `chacha12-v1` draw
   semantics, and the 64-byte `RngStateV1` resume blob.
 - The simulation stream is continuous across a KMC pre-run and its main run; the pre-run state carries the RNG
-  state the main run resumes. Extensions receive a domain-separated fork so optional draws cannot perturb the
-  core trajectory.
+  state the main run resumes. The v1 extension host exposes no solver RNG: KMC extensions are observation-only and
+  cannot perturb the trajectory; MMC extensions may request only the documented acceptance-scale/completion
+  controls, and acceptance uses the existing MMC draw rule. A future per-extension RNG fork requires an append-only
+  host callback/ADR and must never advance the core stream.
 - Supercell generation uses its own deterministic stream, so changing simulation settings does not change
   the generated lattice for the same job coordinates.
 - Same package + same solver version + same platform must reproduce the same state content (excluding
@@ -491,11 +497,11 @@ Use explicit unit types at API boundaries to prevent Å/eV/K mix-ups:
 - Rust solver: `0` completed, `5` partial success for multi-job/batch commands (at least one job failed
   under `--continue-on-error`), `10` invalid arguments, `11` package error, `12` model/data error,
   `13` numerical failure **or internal invariant violation** (a caught panic is reported here), `14` aborted by
-  limit, `15` cancelled, `16` I/O error, `17` extension error (spec-19), `18` already completed (spec-16 engine
+  limit, `15` cancelled, `16` I/O error, `17` extension error (spec-19C), `18` already completed (spec-16 engine
   summary; spec-19 CLI). Parse errors (unknown option, bad enum value, missing value) are `10`,
   not the parser library's default; help and `--version` exit 0. Step 16 is library-only and emits only 0 and
-  12–16/18 through its summary/error contract; the production CLI activates 5 and the process mapping in
-  spec-19, while 17 remains reserved for 19C's extension path.
+  12–16/18 through its summary/error contract; the production CLI activates 5, 17, and the process mapping in
+  spec-19.
 - **12 versus 14.** `14` is a **run-time** abort by a configured limit (cycle target, wall clock, minimal rate)
   raised while a run is in progress. A job whose *context* cannot be represented — a package/limit combination
   the solver cannot allocate or index exactly — is a model/data error detected before the first cycle and is
@@ -534,8 +540,10 @@ boundaries. There is no server component and no remote telemetry.
 - Bound counts, validate every index/length, reject NaN/Inf where invalid, cap allocations, and fuzz all
   parsers.
 - No arbitrary code execution from project/package/state files.
-- Extensions are loaded only when explicitly requested (`--extension path`), with the ADR 0014 ABI, panic
-  containment, a GUI warning, and a `--no-extensions` option.
+- Extensions are loaded only when explicitly requested (`--extension <path|builtin:name>`), with the ADR 0014/0021
+  v1 ABI, explicit path policy in `mocassin-extension`, panic containment on both sides, no auto-scan or package
+  loading, a GUI warning in spec 28, and a `--no-extensions` pure-run option. Linux/Unix path policy is tested;
+  Windows ACL/loader handling is compile-only/assumed on Linux gates unless `platform-ci` runs.
 - Reject path traversal, symlinks, and zip-slip in job-folder, import, and deploy paths before writing.
 - Bound Zstd decompression and MessagePack array/map sizes; reject decompression bombs before allocation.
   The Rust reader additionally enforces a non-allocating MessagePack element budget, nesting-depth limit, and

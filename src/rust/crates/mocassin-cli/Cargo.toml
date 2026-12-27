@@ -18,6 +18,7 @@ path = "src/main.rs"
 workspace = true
 
 [dependencies]
+mocassin-extension.workspace = true
 mocassin-solver.workspace = true
 mocassin-msl.workspace = true
 mocassin-rng.workspace = true

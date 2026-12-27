@@ -1660,7 +1660,7 @@ mocassin clean <project.msl> [--results <file.msr>] [--dir <dir>]
 mocassin-sim --db <project.msl> --job <id>
              (--io <shard-dir> | --io-root <jobs-root>)
              [--stdout <file>] [--seed <hex32>] [--threads <n>]
-             [--extension <path>] [--extension-config <json>] [--no-extensions]
+             [--extension <selector>] [--extension-config <json>] [--no-extensions]
              [--jump-log-max-ev <f64>]
              [--log-level <error|warn|info|debug|trace>]
              [--log-format human|json] [--log-file <file>]
@@ -1688,9 +1688,19 @@ mocassin-sim batch --db <project.msl> --jobs <selector|@file>
   memory, normalizes duplicates/overlaps/adjacent ranges to sorted unique ids, validates `1..=99999` syntax
   before package open, and rejects unknown package ids with 10 before creating `--io-root`. Per-job options `--no-state`, `--threads`,
   `--jump-log-max-ev`, `--log-level`, `--log-format`, and `--no-extensions` are forwarded to every child;
-  `--seed`, extension requests, `--io`, `--stdout`, `--log-file`, `--dry-run`, `--validate-only`, and `--version`
-  are rejected/not accepted in batch (10). Batch and HPC wrappers never pass `--seed`; only a direct single-job
-  `--seed` is the debug override.
+  `--seed`, extension requests (both native paths and `builtin:<name>`), `--extension-config`, `--io`, `--stdout`,
+  `--log-file`, `--dry-run`, `--validate-only`, and `--version` are rejected/not accepted in batch (10). Batch
+  and HPC wrappers never pass `--seed`; only a direct single-job `--seed` is the debug override.
+- **Extensions (19C).** `--extension <selector>` is repeatable in argv order; selector is a filesystem path or
+  `builtin:<name>` (1..=64 UTF-8 bytes; malformed/unknown builtin is exit 10 before shard; 19C production registry
+  is empty, 19D registers `mmcfe`). Native path-policy/load/ABI errors are exit 17 after shard/log setup with
+  `solver.json`/logs and no `.mcs`; duplicate canonical path/name is 17. `--extension-config <json>` is one
+  name-keyed JSON object mapping selected extension names to JSON objects, 2..=262,144 bytes; malformed,
+  non-object top-level/value, over-cap, or unknown key is exit 10 before shard. Per-name precedence is CLI map key
+  > package `extensions[id == name].config_json` (validated JSON object <=262,144 bytes) > `{}`. Package entries
+  never auto-load anything; `--no-extensions` conflicts with extension/config (10) and guarantees a pure run.
+  Extension selection/config is rejected with 10 in `--dry-run`, `--validate-only`, and `batch`; HPC wrappers
+  reject it (mpi exit 2) and accept `--no-extensions`.
 - `--stdout` redirects the process human statistics dump; the shard's `<p>-stdout.log` is still written.
   `--log-file` similarly redirects the process structured log; `<p>-stderr.log` is still written. Both name one
   bare job-prefixed file in the shard and reject reserved state/summary names, the other stream's log, and the
@@ -1714,8 +1724,9 @@ mocassin-sim batch --db <project.msl> --jobs <selector|@file>
   derived transport/per-particle/final-line output and emits the existing `sim.*` JSON Lines under
   `--log-format json` (§5.5); `solver.json` and `.mcs` are unchanged. 19B adds `batch` and the `--json` batch
   event/summary surface (§5.5) with one child process per job, the exit precedence above, and the documented
-  second-signal/hard-crash summary exemption. `--extension` execution is 19C; any `--extension`/
-  `--extension-config` request is 10 in 19A/19B, and `--no-extensions` is accepted.
+  second-signal/hard-crash summary exemption. `--extension` execution is
+  19C: selectors/config follow the unified 19C/19D contract above; `--extension`/`--extension-config` are 10 in
+  dry-run, validate-only, and batch; `--no-extensions` is accepted (pure run).
 - Parse errors are mapped to exit 10 (invalid arguments), not the parser library's default; help and `--version`
   exit 0. A dry-run success exits 0; a package/schema/decode error exits 11; a signature/index/model error exits
   12; an I/O error exits 16.
@@ -1786,7 +1797,9 @@ own selector, and duplicate prevention across separate batch/HPC invocations bel
 - On a hard crash, `solver.json` may be absent. `collect` synthesizes a failed result from the process exit
   code and the log files.
 - `state` paths are relative to the shard and must not contain `..`.
-- Unknown fields are ignored by readers; a future major version is rejected.
+- Unknown fields are ignored by readers; a future major version is rejected. `solver.json` has no extension
+  path/config fields; an extension error uses `exitCode = 17`, `abortReason = "error"`, and a path-sanitized
+  `error` summary (full paths remain in structured logs).
 
 ### 5.4 MMCFE log database (`mmcfe.db`)
 
@@ -1916,6 +1929,9 @@ suppressed. The additive `batch.*` event names are registered in the `events` ma
   `build.finished`, and `diagnostic` remain.
 - Consumers ignore unknown events and unknown fields.
 - Ordering is guaranteed within one stream; `jobId` is present for per-job events.
+- Extension logging in 19C uses `tracing` records on the structured stderr/log stream and adds no `events-v1`
+  event names or fields; `sim.finished` still carries the optional documented `state` and reports extension exit
+  17 as `failed`.
 - stdout remains reserved for the human statistics dump or a single final JSON object; in batch `--json` it is
   exactly one `batch.finished` object on every guaranteed path.
 - Event names and fields are part of the contract manifest and are covered by cross-language tests. The

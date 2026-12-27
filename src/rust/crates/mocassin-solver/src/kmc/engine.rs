@@ -6,6 +6,10 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
+use mocassin_extension::{
+    ExtensionCycleFacts, ExtensionCycleOutcome, ExtensionError, ExtensionPhase, ExtensionSession,
+    ExtensionSimulationKind,
+};
 use mocassin_rng::RngStateV1;
 use mocassin_types::{
     JumpDirection, JumpRule, ParameterizedModel, ParticleId, RuleId, SimulationKind,
@@ -18,6 +22,7 @@ use crate::context::{
 use crate::energy::{
     EnergyEngine, MAX_PATH_NODES, TransitionEnergies, acceptance_exponential, resolve_rule_path,
 };
+use crate::extension::{KmcHostState, initial_kmc_facts};
 
 use super::error::KmcError;
 use super::outcome::{
@@ -62,6 +67,8 @@ pub struct KmcOptions<'a> {
     pub trace: Option<&'a mut dyn TraceSink>,
     /// The solver-side resume payload; required for a `Resumed` context and absent for a fresh one.
     pub resume: Option<KmcResumeState>,
+    /// Optional extension session; `None` skips all extension hook work.
+    pub extensions: Option<&'a mut ExtensionSession>,
 }
 
 impl Default for KmcOptions<'_> {
@@ -73,6 +80,7 @@ impl Default for KmcOptions<'_> {
             max_statistics_bytes: 256 * 1024 * 1024,
             trace: None,
             resume: None,
+            extensions: None,
         }
     }
 }
@@ -99,6 +107,10 @@ pub struct KmcEngine<'a> {
     terminal_zero_selectable: bool,
     frequency_precheck: bool,
     use_fast_exp: bool,
+    extensions: Option<&'a mut ExtensionSession>,
+    extension_facts: ExtensionCycleFacts,
+    current_phase: KmcPhase,
+    pending_save_request: bool,
 }
 
 impl<'a> KmcEngine<'a> {
@@ -117,6 +129,7 @@ impl<'a> KmcEngine<'a> {
             max_statistics_bytes,
             trace,
             resume,
+            extensions,
         } = options;
 
         if ctx.kind != SimulationKind::Kmc {
@@ -184,6 +197,7 @@ impl<'a> KmcEngine<'a> {
             };
 
         let time_sum = ctx.time_s;
+        let extension_facts = initial_kmc_facts(ctx);
         let mut engine = Self {
             ctx,
             model,
@@ -201,6 +215,10 @@ impl<'a> KmcEngine<'a> {
             terminal_zero_selectable: false,
             frequency_precheck,
             use_fast_exp,
+            extensions,
+            extension_facts,
+            current_phase: start_phase,
+            pending_save_request: false,
         };
         engine.refresh_dt()?;
         Ok(engine)
@@ -224,14 +242,32 @@ impl<'a> KmcEngine<'a> {
         self.goals
     }
 
-    /// Runs the pre-run and main loop, writing state and progress through the supplied seams.
+    /// Runs the pre-run and main loop, writing state, progress, and extension hooks through the supplied seams.
     ///
     /// # Errors
     ///
     /// A context data/numerical error or an engine invariant stops the run with its own exit code and attempts
-    /// one final `"error"` state write. A sink failure stops the run with exit 16 and is never retried. A
-    /// completed run, a configured limit, and cancellation are normal summaries, not errors.
+    /// one final `"error"` state write. An extension error/panic/non-zero return stops with exit 17 and attempts
+    /// one final `"error"` state write when saving is possible. A sink failure stops the run with exit 16 and is
+    /// never retried. A completed run, a configured limit, and cancellation are normal summaries, not errors.
     pub fn run(
+        &mut self,
+        cancel: &AtomicBool,
+        progress: &mut dyn ProgressSink,
+        state_sink: &mut dyn StateSink,
+        clock: &dyn Clock,
+    ) -> Result<KmcSummary, KmcError> {
+        let result = self.run_inner(cancel, progress, state_sink, clock);
+        if result.is_err() {
+            let phase = self.current_phase;
+            if let Err(error) = self.finalize_extensions(phase) {
+                tracing::warn!(error = %error, "extension finalize failed on error path");
+            }
+        }
+        result
+    }
+
+    fn run_inner(
         &mut self,
         cancel: &AtomicBool,
         progress: &mut dyn ProgressSink,
@@ -245,6 +281,7 @@ impl<'a> KmcEngine<'a> {
             }
             .into());
         }
+        self.current_phase = self.start_phase;
 
         let wall_start = clock.elapsed();
         let mut block_start = wall_start;
@@ -290,6 +327,7 @@ impl<'a> KmcEngine<'a> {
             return self.entry_completed(abort, entry_boundary, state_sink, progress);
         }
 
+        let mut extensions_initialized = false;
         if self.start_phase == KmcPhase::Prerun {
             if self.ctx.counters.mcs >= self.goals.pre_run {
                 last_boundary = entry_boundary;
@@ -301,12 +339,45 @@ impl<'a> KmcEngine<'a> {
                         entry_boundary.elapsed_s,
                     );
                 }
+                self.current_phase = KmcPhase::Main;
             } else {
+                self.current_phase = KmcPhase::Prerun;
+                if let Err(error) = self.initialize_extensions(KmcPhase::Prerun) {
+                    let wall_time = self.wall_time_since(clock, wall_start);
+                    return self.extension_error(error, KmcPhase::Prerun, state_sink, wall_time);
+                }
+                extensions_initialized = true;
                 let chunk = self.goals.pre_run.saturating_div(100).max(1);
                 loop {
                     for _ in 0..chunk {
+                        if let Err(error) = self.invoke_before_cycle(KmcPhase::Prerun) {
+                            let wall_time = self.wall_time_since(clock, wall_start);
+                            return self.extension_error(
+                                error,
+                                KmcPhase::Prerun,
+                                state_sink,
+                                wall_time,
+                            );
+                        }
                         match self.run_cycle() {
-                            Ok(outcome) => self.observe_raw_max(&outcome),
+                            Ok(outcome) => {
+                                self.observe_raw_max(&outcome);
+                                if self.extensions.is_some() {
+                                    self.update_extension_facts(&outcome);
+                                    let facts = self.extension_facts;
+                                    if let Err(error) =
+                                        self.invoke_after_cycle(KmcPhase::Prerun, facts)
+                                    {
+                                        let wall_time = self.wall_time_since(clock, wall_start);
+                                        return self.extension_error(
+                                            error,
+                                            KmcPhase::Prerun,
+                                            state_sink,
+                                            wall_time,
+                                        );
+                                    }
+                                }
+                            }
                             Err(error) => {
                                 let error_boundary = Boundary::new(
                                     clock.elapsed(),
@@ -337,6 +408,14 @@ impl<'a> KmcEngine<'a> {
                     );
                     block_start = now;
                     last_boundary = boundary;
+                    if let Err(error) = self.invoke_before_block(KmcPhase::Prerun) {
+                        return self.extension_error(
+                            error,
+                            KmcPhase::Prerun,
+                            state_sink,
+                            boundary.elapsed_s,
+                        );
+                    }
                     if let Err(error) = self.recompute_normalization() {
                         return self.cycle_error(
                             error,
@@ -354,6 +433,8 @@ impl<'a> KmcEngine<'a> {
                             boundary.elapsed_s,
                         )?;
                     }
+                    // The pre-run per-chunk checkpoint satisfies any save request at this boundary.
+                    self.pending_save_request = false;
                     let progress_value =
                         self.progress(KmcPhase::Prerun, self.goals.pre_run, boundary);
                     progress.on_progress(&progress_value);
@@ -382,6 +463,15 @@ impl<'a> KmcEngine<'a> {
                                 boundary.elapsed_s,
                             );
                         }
+                        self.current_phase = KmcPhase::Main;
+                        if let Err(error) = self.invoke_after_block(KmcPhase::Main) {
+                            return self.extension_error(
+                                error,
+                                KmcPhase::Main,
+                                state_sink,
+                                boundary.elapsed_s,
+                            );
+                        }
                         break;
                     }
                     if self.time_limit_triggered(boundary) {
@@ -404,7 +494,23 @@ impl<'a> KmcEngine<'a> {
                             &mut final_written,
                         );
                     }
+                    if let Err(error) = self.invoke_after_block(KmcPhase::Prerun) {
+                        return self.extension_error(
+                            error,
+                            KmcPhase::Prerun,
+                            state_sink,
+                            boundary.elapsed_s,
+                        );
+                    }
                 }
+            }
+        }
+
+        if !extensions_initialized {
+            self.current_phase = KmcPhase::Main;
+            if let Err(error) = self.initialize_extensions(KmcPhase::Main) {
+                let wall_time = self.wall_time_since(clock, wall_start);
+                return self.extension_error(error, KmcPhase::Main, state_sink, wall_time);
             }
         }
 
@@ -428,21 +534,42 @@ impl<'a> KmcEngine<'a> {
 
         loop {
             for _ in 0..self.goals.cycles_per_block {
-                if let Err(error) = self.run_cycle() {
-                    let error_boundary = Boundary::new(
-                        clock.elapsed(),
-                        wall_start,
-                        block_start,
-                        self.ctx.counters.mcs,
-                        self.ctx.counters.cycles,
-                        self.wall_time_base_s,
-                    );
-                    return self.cycle_error(
-                        error,
-                        KmcPhase::Main,
-                        state_sink,
-                        error_boundary.elapsed_s,
-                    );
+                if let Err(error) = self.invoke_before_cycle(KmcPhase::Main) {
+                    let wall_time = self.wall_time_since(clock, wall_start);
+                    return self.extension_error(error, KmcPhase::Main, state_sink, wall_time);
+                }
+                match self.run_cycle() {
+                    Ok(outcome) => {
+                        if self.extensions.is_some() {
+                            self.update_extension_facts(&outcome);
+                            let facts = self.extension_facts;
+                            if let Err(error) = self.invoke_after_cycle(KmcPhase::Main, facts) {
+                                let wall_time = self.wall_time_since(clock, wall_start);
+                                return self.extension_error(
+                                    error,
+                                    KmcPhase::Main,
+                                    state_sink,
+                                    wall_time,
+                                );
+                            }
+                        }
+                    }
+                    Err(error) => {
+                        let error_boundary = Boundary::new(
+                            clock.elapsed(),
+                            wall_start,
+                            block_start,
+                            self.ctx.counters.mcs,
+                            self.ctx.counters.cycles,
+                            self.wall_time_base_s,
+                        );
+                        return self.cycle_error(
+                            error,
+                            KmcPhase::Main,
+                            state_sink,
+                            error_boundary.elapsed_s,
+                        );
+                    }
                 }
             }
 
@@ -456,7 +583,22 @@ impl<'a> KmcEngine<'a> {
                 self.wall_time_base_s,
             );
             block_start = now;
+            if let Err(error) = self.invoke_before_block(KmcPhase::Main) {
+                return self.extension_error(error, KmcPhase::Main, state_sink, boundary.elapsed_s);
+            }
             while targets.next(self.ctx.counters.mcs).is_some() {
+                if !self.settings.no_saving {
+                    self.write_state(
+                        state_sink,
+                        StatePhase::Main,
+                        "running",
+                        false,
+                        boundary.elapsed_s,
+                    )?;
+                }
+            }
+            if self.pending_save_request {
+                self.pending_save_request = false;
                 if !self.settings.no_saving {
                     self.write_state(
                         state_sink,
@@ -515,7 +657,244 @@ impl<'a> KmcEngine<'a> {
                     &mut final_written,
                 );
             }
+            if let Err(error) = self.invoke_after_block(KmcPhase::Main) {
+                return self.extension_error(error, KmcPhase::Main, state_sink, boundary.elapsed_s);
+            }
         }
+    }
+
+    fn extension_goal(&self, phase: KmcPhase) -> u64 {
+        match phase {
+            KmcPhase::Prerun => self.goals.pre_run,
+            KmcPhase::Main => self.goals.total,
+        }
+    }
+
+    fn wall_time_since(&self, clock: &dyn Clock, wall_start: Duration) -> f64 {
+        let now = clock.elapsed();
+        self.wall_time_base_s + now.saturating_sub(wall_start).as_secs_f64()
+    }
+
+    fn initialize_extensions(&mut self, phase: KmcPhase) -> Result<(), ExtensionError> {
+        if self.extensions.is_none() {
+            return Ok(());
+        }
+        let goal = self.extension_goal(phase);
+        let saving = !self.settings.no_saving;
+        let facts = self.extension_facts;
+        let (result, save) = {
+            let Some(session) = self.extensions.as_deref_mut() else {
+                return Ok(());
+            };
+            let (metadata, runner) = session.parts();
+            let mut host = KmcHostState::new(
+                &*self.ctx,
+                metadata,
+                extension_phase(phase),
+                goal,
+                saving,
+                facts,
+            );
+            let result = runner.initialize(&mut host);
+            (result, host.save_requested())
+        };
+        if save {
+            self.pending_save_request = true;
+        }
+        result
+    }
+
+    fn invoke_before_cycle(&mut self, phase: KmcPhase) -> Result<(), ExtensionError> {
+        if self.extensions.is_none() {
+            return Ok(());
+        }
+        let goal = self.extension_goal(phase);
+        let saving = !self.settings.no_saving;
+        let facts = self.extension_facts;
+        let (result, save) = {
+            let Some(session) = self.extensions.as_deref_mut() else {
+                return Ok(());
+            };
+            let (metadata, runner) = session.parts();
+            let mut host = KmcHostState::new(
+                &*self.ctx,
+                metadata,
+                extension_phase(phase),
+                goal,
+                saving,
+                facts,
+            );
+            let result = runner.before_cycle(&mut host);
+            (result, host.save_requested())
+        };
+        if save {
+            self.pending_save_request = true;
+        }
+        result
+    }
+
+    fn invoke_after_cycle(
+        &mut self,
+        phase: KmcPhase,
+        hook_facts: ExtensionCycleFacts,
+    ) -> Result<(), ExtensionError> {
+        if self.extensions.is_none() {
+            return Ok(());
+        }
+        let goal = self.extension_goal(phase);
+        let saving = !self.settings.no_saving;
+        let (result, save) = {
+            let Some(session) = self.extensions.as_deref_mut() else {
+                return Ok(());
+            };
+            let (metadata, runner) = session.parts();
+            let mut host = KmcHostState::new(
+                &*self.ctx,
+                metadata,
+                extension_phase(phase),
+                goal,
+                saving,
+                hook_facts,
+            );
+            let result = runner.after_cycle(&mut host, &hook_facts);
+            (result, host.save_requested())
+        };
+        if save {
+            self.pending_save_request = true;
+        }
+        result
+    }
+
+    fn invoke_before_block(&mut self, phase: KmcPhase) -> Result<(), ExtensionError> {
+        if self.extensions.is_none() {
+            return Ok(());
+        }
+        let goal = self.extension_goal(phase);
+        let saving = !self.settings.no_saving;
+        let facts = self.extension_facts;
+        let (result, save) = {
+            let Some(session) = self.extensions.as_deref_mut() else {
+                return Ok(());
+            };
+            let (metadata, runner) = session.parts();
+            let mut host = KmcHostState::new(
+                &*self.ctx,
+                metadata,
+                extension_phase(phase),
+                goal,
+                saving,
+                facts,
+            );
+            let result = runner.before_block(&mut host);
+            (result, host.save_requested())
+        };
+        if save {
+            self.pending_save_request = true;
+        }
+        result
+    }
+
+    fn invoke_after_block(&mut self, phase: KmcPhase) -> Result<(), ExtensionError> {
+        if self.extensions.is_none() {
+            return Ok(());
+        }
+        let goal = self.extension_goal(phase);
+        let saving = !self.settings.no_saving;
+        let facts = self.extension_facts;
+        let (result, save) = {
+            let Some(session) = self.extensions.as_deref_mut() else {
+                return Ok(());
+            };
+            let (metadata, runner) = session.parts();
+            let mut host = KmcHostState::new(
+                &*self.ctx,
+                metadata,
+                extension_phase(phase),
+                goal,
+                saving,
+                facts,
+            );
+            let result = runner.after_block(&mut host);
+            (result, host.save_requested())
+        };
+        if save {
+            self.pending_save_request = true;
+        }
+        result
+    }
+
+    fn finalize_extensions(&mut self, phase: KmcPhase) -> Result<(), ExtensionError> {
+        if self.extensions.is_none() {
+            return Ok(());
+        }
+        let goal = self.extension_goal(phase);
+        let saving = !self.settings.no_saving;
+        let facts = self.extension_facts;
+        {
+            let Some(session) = self.extensions.as_deref_mut() else {
+                return Ok(());
+            };
+            let (metadata, runner) = session.parts();
+            let mut host = KmcHostState::new(
+                &*self.ctx,
+                metadata,
+                extension_phase(phase),
+                goal,
+                saving,
+                facts,
+            );
+            runner.finalize(&mut host)
+        }
+    }
+
+    fn update_extension_facts(&mut self, outcome: &KmcOutcome) {
+        let mapped = match outcome.kind {
+            CycleOutcome::Accepted => ExtensionCycleOutcome::Accepted,
+            CycleOutcome::Rejected => ExtensionCycleOutcome::Rejected,
+            CycleOutcome::Skipped => ExtensionCycleOutcome::Skipped,
+            CycleOutcome::SiteBlocked => ExtensionCycleOutcome::SiteBlocked,
+            CycleOutcome::StartUnstable => ExtensionCycleOutcome::StartUnstable,
+            CycleOutcome::EndUnstable => ExtensionCycleOutcome::EndUnstable,
+        };
+        self.extension_facts = ExtensionCycleFacts {
+            kind: ExtensionSimulationKind::Kmc,
+            outcome: mapped,
+            has_delta_energy: false,
+            delta_energy_ev: 0.0,
+            cycles: self.ctx.counters.cycles,
+            mcs: self.ctx.counters.mcs,
+            lattice_energy_ev: self.ctx.lattice_energy_ev,
+        };
+    }
+
+    fn write_error_state_best_effort(
+        &self,
+        state_sink: &mut dyn StateSink,
+        phase: KmcPhase,
+        wall_time_s: f64,
+    ) {
+        if self.settings.no_saving {
+            return;
+        }
+        if let Err(error) =
+            self.write_state(state_sink, state_phase(phase), "error", true, wall_time_s)
+        {
+            tracing::warn!(error = %error, "extension error state write failed");
+        }
+    }
+
+    fn extension_error(
+        &mut self,
+        error: ExtensionError,
+        phase: KmcPhase,
+        state_sink: &mut dyn StateSink,
+        wall_time_s: f64,
+    ) -> Result<KmcSummary, KmcError> {
+        if let Err(secondary) = self.finalize_extensions(phase) {
+            tracing::warn!(error = %secondary, "extension finalize failed after extension error");
+        }
+        self.write_error_state_best_effort(state_sink, phase, wall_time_s);
+        Err(KmcError::Extension(error))
     }
 
     fn entry_completed(
@@ -542,12 +921,15 @@ impl<'a> KmcEngine<'a> {
     }
 
     fn cycle_error(
-        &self,
+        &mut self,
         error: KmcError,
         phase: KmcPhase,
         state_sink: &mut dyn StateSink,
         wall_time_s: f64,
     ) -> Result<KmcSummary, KmcError> {
+        if let Err(secondary) = self.finalize_extensions(phase) {
+            tracing::warn!(error = %secondary, "extension finalize failed after engine error");
+        }
         if !self.settings.no_saving {
             self.write_state(state_sink, state_phase(phase), "error", true, wall_time_s)?;
         }
@@ -555,7 +937,7 @@ impl<'a> KmcEngine<'a> {
     }
 
     fn finish(
-        &self,
+        &mut self,
         abort: KmcAbort,
         phase: KmcPhase,
         boundary: Boundary,
@@ -563,6 +945,10 @@ impl<'a> KmcEngine<'a> {
         progress: &mut dyn ProgressSink,
         final_written: &mut bool,
     ) -> Result<KmcSummary, KmcError> {
+        if let Err(error) = self.finalize_extensions(phase) {
+            self.write_error_state_best_effort(state_sink, phase, boundary.elapsed_s);
+            return Err(KmcError::Extension(error));
+        }
         if !self.settings.no_saving {
             self.write_state(
                 state_sink,
@@ -1079,6 +1465,13 @@ fn state_phase(phase: KmcPhase) -> StatePhase {
     match phase {
         KmcPhase::Prerun => StatePhase::Prerun,
         KmcPhase::Main => StatePhase::Main,
+    }
+}
+
+fn extension_phase(phase: KmcPhase) -> ExtensionPhase {
+    match phase {
+        KmcPhase::Prerun => ExtensionPhase::Prerun,
+        KmcPhase::Main => ExtensionPhase::Main,
     }
 }
 

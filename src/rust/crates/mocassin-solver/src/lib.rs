@@ -23,6 +23,7 @@
 pub mod clock;
 pub mod context;
 pub mod energy;
+mod extension;
 pub mod kmc;
 pub mod mmc;
 pub mod state;

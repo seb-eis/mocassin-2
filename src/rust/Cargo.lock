@@ -692,6 +692,7 @@ dependencies = [
  "ctrlc",
  "fs4",
  "libc",
+ "mocassin-extension",
  "mocassin-msl",
  "mocassin-rng",
  "mocassin-solver",
@@ -711,7 +712,10 @@ dependencies = [
 name = "mocassin-extension"
 version = "0.1.0"
 dependencies = [
+ "libc",
+ "serde_json",
  "thiserror",
+ "tracing",
 ]
 
 [[package]]
@@ -746,6 +750,7 @@ version = "0.1.0"
 dependencies = [
  "criterion",
  "insta",
+ "mocassin-extension",
  "mocassin-msl",
  "mocassin-rng",
  "mocassin-state",
