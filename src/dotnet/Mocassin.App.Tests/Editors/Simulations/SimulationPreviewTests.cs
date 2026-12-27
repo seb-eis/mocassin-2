@@ -485,6 +485,8 @@ public sealed class SimulationPreviewTests
         using var editor = SimulationTestSupport.Editor(entry);
         var detail = SimulationTestSupport.SelectSimulation(editor, simulation.Id);
         var preview = detail.Preview;
+        ModelPath? navigated = null;
+        editor.NavigationRequested += (_, path) => navigated = path;
         var startUndo = entry.Session.Document.UndoStack.Length;
         var startCount = entry.Project.JobTemplates.Length;
 
@@ -496,6 +498,9 @@ public sealed class SimulationPreviewTests
             simulation.Name + " jobs",
             StringComparison.Ordinal));
         Assert.Equal(created.Id, preview.SelectedTemplate?.Id);
+        Assert.NotNull(navigated);
+        Assert.Equal("jobTemplate", navigated!.Domain);
+        Assert.Equal(created.Id.Value, navigated.ObjectId);
         var collection = Assert.Single(created.Collections!.Value);
         Assert.Equal("Default", collection.Name);
         Assert.Equal(simulation.Id, collection.SimulationId);

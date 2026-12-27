@@ -188,7 +188,10 @@ internal sealed class OccupationExchangeEditorViewModel : ModelEditorViewModel<O
         var reference = ModelObjectRef.OccupationExchange(exchange.Id);
         var direct = Usages.GetDependents(reference).Count(static usage => usage.Kind == ModelUsageKind.Doping);
         var indirect = Usages.GetTransitiveDependents(reference)
-            .Count(static usage => usage.Kind == ModelUsageKind.JobTemplate);
+            .Where(static usage => usage.Kind == ModelUsageKind.JobTemplate)
+            .Select(static usage => usage.Reference.ObjectId)
+            .Distinct()
+            .Count();
         return
         [
             $"Site: {(site is null ? "—" : site.Name)}",

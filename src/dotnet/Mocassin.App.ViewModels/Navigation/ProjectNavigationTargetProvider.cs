@@ -3,6 +3,7 @@
 using Mocassin.App.ViewModels.Dialogs;
 using Mocassin.App.ViewModels.Documents;
 using Mocassin.App.ViewModels.Documents.Project;
+using Mocassin.App.ViewModels.Editors.Navigation;
 using Mocassin.App.ViewModels.Projects;
 using Mocassin.App.ViewModels.Shell;
 using Mocassin.Core.Diagnostics;
@@ -18,6 +19,7 @@ internal sealed class ProjectNavigationTargetProvider : INavigationTargetProvide
     private readonly DocumentCollectionViewModel documents;
     private readonly IClipboardService clipboard;
     private readonly IStorageService storage;
+    private readonly IReadOnlyList<IProjectNavigationRouteHandler> routes;
 
     /// <summary>
     /// Initializes the project target provider.
@@ -26,16 +28,19 @@ internal sealed class ProjectNavigationTargetProvider : INavigationTargetProvide
     /// <param name="documents">The open documents, used to focus an existing Overview.</param>
     /// <param name="clipboard">The clipboard boundary.</param>
     /// <param name="storage">The text-file picker/write boundary for JSON save-a-copy.</param>
+    /// <param name="routes">Optional project-property route handlers tried before the overview fallback.</param>
     public ProjectNavigationTargetProvider(
         IProjectWorkspace workspace,
         DocumentCollectionViewModel documents,
         IClipboardService clipboard,
-        IStorageService storage)
+        IStorageService storage,
+        IEnumerable<IProjectNavigationRouteHandler>? routes = null)
     {
         this.workspace = workspace;
         this.documents = documents;
         this.clipboard = clipboard;
         this.storage = storage ?? throw new ArgumentNullException(nameof(storage));
+        this.routes = routes?.ToList() ?? [];
     }
 
     /// <inheritdoc />
@@ -60,6 +65,14 @@ internal sealed class ProjectNavigationTargetProvider : INavigationTargetProvide
         if (string.Equals(path.Property, "json", StringComparison.Ordinal))
         {
             return Task.FromResult<DocumentViewModel?>(new ProjectJsonViewModel(project, clipboard, storage));
+        }
+
+        foreach (var route in routes)
+        {
+            if (route.CanHandle(path))
+            {
+                return route.CreateAsync(path, intent, cancellationToken);
+            }
         }
 
         var overview = documents.Find(new DocumentKey(DocumentKinds.ProjectOverview, project.Id))

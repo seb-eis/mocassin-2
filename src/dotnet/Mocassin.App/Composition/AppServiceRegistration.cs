@@ -17,6 +17,7 @@ using Mocassin.App.ViewModels.Editors.Dummies;
 using Mocassin.App.ViewModels.Editors.Energy;
 using Mocassin.App.ViewModels.Editors.Energy.Clusters;
 using Mocassin.App.ViewModels.Editors.Parameterization;
+using Mocassin.App.ViewModels.Editors.JobTemplates;
 using Mocassin.App.ViewModels.Editors.Lattice;
 using Mocassin.App.ViewModels.Editors.Lattice.Preview;
 using Mocassin.App.ViewModels.Editors.Particles;
@@ -117,7 +118,8 @@ internal static class AppServiceRegistration
                 provider.GetRequiredService<IProjectWorkspace>(),
                 provider.GetRequiredService<DocumentCollectionViewModel>(),
                 provider.GetRequiredService<IClipboardService>(),
-                provider.GetRequiredService<IStorageService>()));
+                provider.GetRequiredService<IStorageService>(),
+                provider.GetServices<IProjectNavigationRouteHandler>()));
         services.AddSingleton<INavigationService, NavigationService>();
         services.AddSingleton<IExplorerNodeProvider, ProjectExplorerNodeProvider>();
         services.AddSingleton<ProjectExplorerViewModel>();
@@ -172,6 +174,11 @@ internal static class AppServiceRegistration
         services.AddSingleton<IModelEditorFactory, OccupationExchangeEditorViewModelFactory>();
         services.AddSingleton<IModelEditorFactory, DopingEditorViewModelFactory>();
         services.AddSingleton<IModelEditorFactory, SimulationEditorViewModelFactory>();
+        services.AddSingleton<JobTemplateWorkspaceService>();
+        services.AddSingleton<IJobTemplatePreviewSource, JobTemplatePreviewSource>();
+        services.AddSingleton<IBuildTemplateShortcut, UnavailableBuildTemplateShortcut>();
+        services.AddSingleton<IModelEditorFactory, JobTemplateEditorViewModelFactory>();
+        services.AddSingleton<IProjectNavigationRouteHandler, JobTemplateProjectRouteHandler>();
 
         // One navigation provider, explorer root, and command registrar per descriptor set. The sets are disjoint,
         // so NavigationService's duplicate-domain check passes and 24A commands are registered by their own
@@ -223,6 +230,12 @@ internal static class AppServiceRegistration
                 provider.GetRequiredService<DocumentCollectionViewModel>(),
                 provider.GetServices<IModelEditorFactory>(),
                 provider.GetRequiredService<IEditorPaneLayout>()));
+        services.AddSingleton<INavigationTargetProvider>(
+            provider => new JobTemplateNavigationTargetProvider(
+                provider.GetRequiredService<IProjectWorkspace>(),
+                provider.GetRequiredService<DocumentCollectionViewModel>(),
+                provider.GetServices<IModelEditorFactory>(),
+                provider.GetRequiredService<IEditorPaneLayout>()));
         services.AddSingleton<IExplorerNodeProvider>(
             _ => new ModelEditorExplorerNodeProvider(
                 ModelEditorDomains.AllModel,
@@ -265,6 +278,13 @@ internal static class AppServiceRegistration
                 "Simulations",
                 "simulations",
                 "Define KMC/MMC simulations, transition assignments, and run settings."));
+        services.AddSingleton<IExplorerNodeProvider>(
+            _ => new ModelEditorExplorerNodeProvider(
+                ModelEditorDomains.AllJobTemplates,
+                "jobTemplates",
+                "Job templates",
+                "jobTemplates",
+                "Define job templates, collections, configurations, settings, dopings, optimizers, seeds, and previews."));
         services.AddSingleton(
             provider => new ModelEditorCommandRegistrar(
                 provider.GetRequiredService<ICommandCatalog>(),
@@ -301,6 +321,12 @@ internal static class AppServiceRegistration
                 provider.GetRequiredService<INavigationService>(),
                 provider.GetRequiredService<IProjectWorkspace>(),
                 ModelEditorDomains.AllSimulations));
+        services.AddSingleton(
+            provider => new ModelEditorCommandRegistrar(
+                provider.GetRequiredService<ICommandCatalog>(),
+                provider.GetRequiredService<INavigationService>(),
+                provider.GetRequiredService<IProjectWorkspace>(),
+                ModelEditorDomains.AllJobTemplates));
         return services;
     }
 

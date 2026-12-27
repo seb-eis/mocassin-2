@@ -1,0 +1,42 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:automation="using:Avalonia.Automation"
+             xmlns:vm="using:Mocassin.App.ViewModels.Editors.JobTemplates"
+             x:Class="Mocassin.App.Views.Editors.JobTemplates.JobTemplateNewTemplateView"
+             x:CompileBindings="False"
+             x:DataType="vm:JobTemplateNewTemplateViewModel">
+  <ScrollViewer Classes="scroll-gutter-right" Background="Transparent">
+    <StackPanel Spacing="8">
+      <TextBlock Text="New job template" Classes="heading" TextWrapping="Wrap" />
+      <Grid ColumnDefinitions="170,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="8">
+        <TextBlock Text="Name" VerticalAlignment="Center"  TextWrapping="Wrap" />
+        <TextBox Grid.Column="1" x:Name="name" Text="{Binding EditNameText, Mode=TwoWay}"
+                 automation:AutomationProperties.Name="New job template name"
+                 automation:AutomationProperties.HelpText="Unique generated template name." />
+        <TextBlock Grid.Row="1" Text="Simulation" VerticalAlignment="Center"  TextWrapping="Wrap" />
+        <ComboBox Grid.Row="1" Grid.Column="1" Tag="simulation" ItemsSource="{Binding SimulationOptions}" SelectedItem="{Binding SelectedSimulation, Mode=TwoWay}"
+                  automation:AutomationProperties.Name="New job template simulation"
+                  automation:AutomationProperties.HelpText="Choose an existing KMC or MMC simulation." />
+        <TextBlock Grid.Row="2" Text="Initial lattice A / B / C" VerticalAlignment="Center"  TextWrapping="Wrap" />
+        <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="4">
+          <TextBox Width="70" Tag="latticeA" Text="{Binding LatticeA, Mode=TwoWay}" automation:AutomationProperties.Name="New template lattice A"
+                   automation:AutomationProperties.HelpText="Supercell count along a, 1..256." />
+          <TextBox Width="70" Tag="latticeB" Text="{Binding LatticeB, Mode=TwoWay}" automation:AutomationProperties.Name="New template lattice B"
+                   automation:AutomationProperties.HelpText="Supercell count along b, 1..256." />
+          <TextBox Width="70" Tag="latticeC" Text="{Binding LatticeC, Mode=TwoWay}" automation:AutomationProperties.Name="New template lattice C"
+                   automation:AutomationProperties.HelpText="Supercell count along c, 1..256." />
+        </StackPanel>
+        <TextBlock Grid.Row="3" Grid.Column="1" Text="Creates one Default collection and one Default configuration." Classes="caption" TextWrapping="Wrap" />
+      </Grid>
+      <StackPanel Orientation="Horizontal" Spacing="6">
+        <Button Content="Apply" Command="{Binding ApplyActionCommand}"
+                automation:AutomationProperties.Name="Create job template"
+                automation:AutomationProperties.HelpText="Create the complete template as one undo entry." />
+        <Button Content="Revert" Command="{Binding RevertActionCommand}"
+                automation:AutomationProperties.Name="Reset new job template form"
+                automation:AutomationProperties.HelpText="Discard the uncommitted new template form." />
+      </StackPanel>
+      <TextBlock Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap" />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

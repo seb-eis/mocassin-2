@@ -486,6 +486,7 @@ same target share one glyph.
 | `occupationExchanges` | `Mocassin.Icon.OccupationExchanges` | `arrows-down-up` | Occupation exchanges node and tab |
 | `dopings` | `Mocassin.Icon.Dopings` | `flask` | Dopings node and tab |
 | `simulations` | `Mocassin.Icon.Simulations` | `play-circle` | Simulations node and tab |
+| `jobTemplates` | `Mocassin.Icon.JobTemplates` | `clipboard-text` | Job templates explorer node and tab (26B) |
 | — | `Mocassin.Icon.Missing` | `warning-circle` | the missing-asset marker; never mapped from a kind or node |
 
 A new document kind or explorer node maps through a new row in this table plus a vendored geometry. An
@@ -827,6 +828,13 @@ focusable (non-tab-stop) section target per section, inline field errors/warning
 row, a named transition checkbox list, and a preview section with Compile/Cancel/Create-job-template controls that
 wrap at narrow widths. It adds no splitter and no new table/grid control; the shared document tab strip keeps its
 hidden-scroll overflow arrows and drag ordering.
+
+The 26B job-template document uses the shared 4 px card rhythm, a 0.42/0.58 tree/detail split with the 4 px
+focusable splitter and 280 px tree minimum, a virtualized flat tree-list card with a contextual action row, and
+scrollable node-detail cards. The template-root detail hosts the read-only expansion preview; collection/config
+forms use the shared settings view with wrapping label/field grids; all tables/lists scroll with the standard
+gutter. Narrow captures keep the tree, detail, and preview controls contained; baselines are
+`job-template-editor-light/dark/highcontrast/narrow-light`.
 
 The 25B2 doping auxiliary preview is two equal responsive columns (`*,*`, 16 px spacing) with controls on the
 left and actual output on the right. Left labels sit above their fields, the supercell inputs use three star

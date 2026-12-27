@@ -61,7 +61,8 @@ these roots:
 
 **Parameterizations** contains **Parameterization templates**, the workspace for templates, signature
 compatibility, hosted site-energy/pair/group/frequency editors, completeness/quality, rebase, and JSON project-fragment
-exchange (spec 26A). Later steps add job-template, build, and results nodes through the same provider seam.
+exchange (spec 26A). **Job templates** contains the job-template editor (spec 26B). Later steps add build and
+results nodes (build UI 26C, run monitoring 28) through the same provider seam.
 
 ## Commands and palette
 

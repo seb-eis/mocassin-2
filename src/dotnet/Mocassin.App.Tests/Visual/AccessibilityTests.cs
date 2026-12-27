@@ -478,7 +478,7 @@ public sealed class AccessibilityTests
                         .OfType<TreeViewItem>()
                         .Where(node => node.GetVisualDescendants().OfType<ContentControl>().Any(control => control.Name == "NodeIconSlot" && control.IsEffectivelyVisible))
                         .ToList();
-                    Assert.Equal(26, nodes.Count);
+                    Assert.Equal(28, nodes.Count);
                     foreach (var node in nodes)
                     {
                         var slot = node.GetVisualDescendants()

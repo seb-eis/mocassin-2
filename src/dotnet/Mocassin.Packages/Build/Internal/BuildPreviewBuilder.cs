@@ -7,6 +7,7 @@ using Mocassin.Core.Diagnostics;
 using Mocassin.Core.Model.Jobs;
 using Mocassin.Core.Project;
 using Mocassin.Packages.Jobs;
+using Mocassin.Packages.Jobs.Preview;
 using Mocassin.Packages.Jobs.Optimization;
 
 namespace Mocassin.Packages.Build.Internal;
@@ -154,12 +155,21 @@ internal static class BuildPreviewBuilder
                 [.. configs]));
         }
 
+        var orderedJobs = jobs
+            .Where(static job => job is not null)
+            .OrderBy(static job => job.JobId)
+            .ToArray();
         var preview = new BuildPreview(
             template.Id.Value.ToString("D", CultureInfo.InvariantCulture),
             template.Name,
             jobs.Length,
             [.. collections],
-            options.TimeProvider.GetElapsedTime(started));
+            options.TimeProvider.GetElapsedTime(started))
+        {
+            FirstJobId = orderedJobs.Length == 0 ? 0 : orderedJobs[0].JobId,
+            LastJobId = orderedJobs.Length == 0 ? 0 : orderedJobs[^1].JobId,
+            SeedFingerprint = JobSeedFingerprint.Compute(orderedJobs),
+        };
         return new BuildPreviewResult(preview, Merge(bag));
     }
 

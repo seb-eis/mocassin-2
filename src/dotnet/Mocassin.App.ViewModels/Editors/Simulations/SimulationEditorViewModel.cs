@@ -134,7 +134,7 @@ internal sealed class SimulationEditorViewModel : ModelEditorViewModel<Simulatio
                 ? ModelRowSeverity.Warning
                 : ModelRowSeverity.None;
         var usage = Usages.GetDependents(ModelObjectRef.Simulation(model.Id))
-            .Count(static entry => entry.Kind == ModelUsageKind.JobTemplate);
+            .Where(static entry => entry.Kind == ModelUsageKind.JobTemplate).Select(static entry => entry.Reference.ObjectId).Distinct().Count();
         return new ModelTableRow(
             model.Id.Value,
             [
@@ -243,7 +243,7 @@ internal sealed class SimulationEditorViewModel : ModelEditorViewModel<Simulatio
         }
 
         var templateCount = Usages.GetDependents(ModelObjectRef.Simulation(simulation.Id))
-            .Count(static entry => entry.Kind == ModelUsageKind.JobTemplate);
+            .Where(static entry => entry.Kind == ModelUsageKind.JobTemplate).Select(static entry => entry.Reference.ObjectId).Distinct().Count();
         return
         [
             $"Kind: {(simulation.Kind == SimulationKind.Kmc ? "KMC" : "MMC")}",

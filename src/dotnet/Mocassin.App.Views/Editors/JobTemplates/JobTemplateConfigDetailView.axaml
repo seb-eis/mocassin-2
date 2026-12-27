@@ -1,0 +1,140 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:automation="using:Avalonia.Automation"
+             xmlns:vm="using:Mocassin.App.ViewModels.Editors.JobTemplates"
+             xmlns:editors="using:Mocassin.App.Views.Editors"
+             x:Class="Mocassin.App.Views.Editors.JobTemplates.JobTemplateConfigDetailView"
+             x:CompileBindings="False"
+             x:DataType="vm:JobTemplateConfigDetailViewModel">
+  <ScrollViewer Classes="scroll-gutter-right" Background="Transparent">
+    <StackPanel Spacing="8">
+      <TextBlock Text="Job configuration" Classes="heading" TextWrapping="Wrap" />
+      <Grid ColumnDefinitions="170,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="8">
+        <TextBlock Text="Name" VerticalAlignment="Center"  TextWrapping="Wrap" />
+        <TextBox Grid.Column="1" x:Name="name" Text="{Binding EditNameText, Mode=TwoWay}" IsEnabled="{Binding CanEditForm}"
+                 automation:AutomationProperties.Name="Job configuration name"
+                 automation:AutomationProperties.HelpText="Unique configuration name within the collection." />
+        <TextBlock Grid.Row="1" Text="Configuration ID" VerticalAlignment="Center"  TextWrapping="Wrap" />
+        <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding ConfigIdText}" TextWrapping="Wrap" />
+        <TextBlock Grid.Row="2" Text="Lattice A / B / C" VerticalAlignment="Center"  TextWrapping="Wrap" />
+        <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="4">
+          <TextBox Width="70" x:Name="latticeA" Text="{Binding LatticeA, Mode=TwoWay}" IsEnabled="{Binding CanEditForm}"
+                   automation:AutomationProperties.Name="Lattice A cell count" automation:AutomationProperties.HelpText="Supercell count along a, 1..256." />
+          <TextBox Width="70" Tag="latticeB" Text="{Binding LatticeB, Mode=TwoWay}" IsEnabled="{Binding CanEditForm}"
+                   automation:AutomationProperties.Name="Lattice B cell count" automation:AutomationProperties.HelpText="Supercell count along b, 1..256." />
+          <TextBox Width="70" Tag="latticeC" Text="{Binding LatticeC, Mode=TwoWay}" IsEnabled="{Binding CanEditForm}"
+                   automation:AutomationProperties.Name="Lattice C cell count" automation:AutomationProperties.HelpText="Supercell count along c, 1..256." />
+        </StackPanel>
+        <TextBlock Grid.Row="3" Text="Total positions" VerticalAlignment="Center"  TextWrapping="Wrap" />
+        <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding TotalPositionsText}" TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Total supercell positions" />
+        <TextBlock Grid.Row="4" Text="{Binding EnergyTableMemoryLabel}" VerticalAlignment="Center" TextWrapping="Wrap" />
+        <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding EstimatedEnergyTableMemoryText}" TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Estimated energy-table memory advisory" />
+        <TextBlock Grid.Row="5" Text="Preview status" VerticalAlignment="Center"  TextWrapping="Wrap" />
+        <StackPanel Grid.Row="5" Grid.Column="1" Orientation="Horizontal" Spacing="6">
+          <TextBlock Text="{Binding PreviewStatus}" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding PreviewPendingApplyText}" Classes="caption" Foreground="{DynamicResource Mocassin.WarningForeground}" />
+        </StackPanel>
+        <TextBlock Grid.Row="6" Grid.Column="1" Text="{Binding PreviewError}" IsVisible="{Binding HasPreviewError}"
+                   Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap" />
+        <TextBlock Grid.Row="7" Grid.Column="1" Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}"
+                   Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap" />
+      </Grid>
+      <StackPanel Orientation="Horizontal" Spacing="6">
+        <Button Content="Apply" Command="{Binding ApplyActionCommand}"
+                automation:AutomationProperties.Name="Apply job configuration changes"
+                automation:AutomationProperties.HelpText="Commit the staged configuration changes as one edit or recovery stage." />
+        <Button Content="Revert" Command="{Binding RevertActionCommand}"
+                automation:AutomationProperties.Name="Revert job configuration changes"
+                automation:AutomationProperties.HelpText="Restore committed configuration values." />
+      </StackPanel>
+      <TextBlock Text="Overrides (blank inherits)" FontWeight="SemiBold" />
+      <ContentControl Content="{Binding Settings}" HorizontalContentAlignment="Stretch" />
+      <Border Background="{DynamicResource Mocassin.WarningBackground}" BorderBrush="{DynamicResource Mocassin.WarningBorderBrush}"
+              BorderThickness="{DynamicResource Mocassin.BorderThickness}" CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+              Padding="{DynamicResource Mocassin.RegionHeaderPadding}" IsVisible="{Binding Settings.HasIncompatibleFields}">
+        <StackPanel Spacing="4">
+          <TextBlock Text="{Binding Settings.IncompatibleFieldsSummary}" TextWrapping="Wrap" />
+          <Button Content="Clear incompatible fields" Command="{Binding ClearIncompatibleFieldsCommand}"
+                  automation:AutomationProperties.Name="Clear incompatible configuration overrides"
+                  automation:AutomationProperties.HelpText="Clear overrides that do not apply to the owning simulation kind." />
+        </StackPanel>
+      </Border>
+      <StackPanel Spacing="8" editors:NestedEditorScope.IsScope="True">
+        <TextBlock Text="Dopings" FontWeight="SemiBold" />
+        <ListBox Focusable="True" Tag="dopings" ItemsSource="{Binding Dopings}" SelectedItem="{Binding SelectedDoping, Mode=TwoWay}" MaxHeight="220"
+                 Classes="scroll-gutter-right" AutomationProperties.Name="Configuration dopings"
+                 AutomationProperties.HelpText="Configured dopings ordered by model priority with requested and applied counts.">
+          <ListBox.ItemTemplate>
+            <DataTemplate>
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <TextBlock Text="{Binding Name}" Width="160" VerticalAlignment="Center"  TextWrapping="Wrap" />
+                <TextBlock Text="{Binding PriorityText}" Width="40" VerticalAlignment="Center"  TextWrapping="Wrap" />
+                <TextBox Text="{Binding FractionText, Mode=TwoWay}" Width="90"
+                         automation:AutomationProperties.Name="Doping fraction"
+                         automation:AutomationProperties.HelpText="Requested fraction in 0..1; expressions are allowed." />
+                <TextBlock Text="{Binding RequestedPrimary, StringFormat='req {0}'}" VerticalAlignment="Center"  TextWrapping="Wrap" />
+                <TextBlock Text="{Binding AppliedPrimary, StringFormat='applied {0}'}" VerticalAlignment="Center"  TextWrapping="Wrap" />
+                <TextBlock Text="{Binding AppliedDependent, StringFormat='dep {0}'}" VerticalAlignment="Center"  TextWrapping="Wrap" />
+                <TextBlock Text="{Binding EffectiveFractionText}" VerticalAlignment="Center"  TextWrapping="Wrap" />
+                <TextBlock Text="{Binding ChargeContributionText}" VerticalAlignment="Center"  TextWrapping="Wrap" />
+                <TextBlock Text="{Binding NeutralityContributionText}" VerticalAlignment="Center"  TextWrapping="Wrap" />
+                <TextBlock Text="{Binding StatusText}" Classes="caption" VerticalAlignment="Center"  TextWrapping="Wrap" />
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <Button Content="Add doping" Command="{Binding AddDopingCommand}"
+                  automation:AutomationProperties.Name="Add doping to configuration"
+                  automation:AutomationProperties.HelpText="Stage an unused existing project doping row." />
+          <Button Content="Remove doping" Command="{Binding RemoveDopingCommand}"
+                  automation:AutomationProperties.Name="Remove selected configuration doping"
+                  automation:AutomationProperties.HelpText="Stage removal of the selected doping row." />
+          <ComboBox ItemsSource="{Binding DopingOptions}" SelectedItem="{Binding SelectedDopingToAdd, Mode=TwoWay}"
+                    automation:AutomationProperties.Name="Doping to add"
+                    automation:AutomationProperties.HelpText="Choose an existing unused project doping." />
+        </StackPanel>
+      </StackPanel>
+      <TextBlock Text="Configuration preview" FontWeight="SemiBold" />
+      <StackPanel Orientation="Horizontal" Spacing="6">
+        <Button Content="Compile model" Command="{Binding CompileCommand}"
+                automation:AutomationProperties.Name="Compile configuration preview"
+                automation:AutomationProperties.HelpText="Compile the model-only snapshot for the configuration preview." />
+        <Button Content="Cancel" Command="{Binding CancelCompileCommand}"
+                automation:AutomationProperties.Name="Cancel configuration preview"
+                automation:AutomationProperties.HelpText="Cancel the running model compilation." />
+        <TextBlock Text="Pending apply" IsVisible="{Binding HasUncommittedChanges}" Classes="caption"
+                   Foreground="{DynamicResource Mocassin.WarningForeground}" />
+      </StackPanel>
+      <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+        <StackPanel Spacing="2">
+          <TextBlock Text="{Binding ChargeBeforeText, StringFormat='Charge before: {0}'}" />
+          <TextBlock Text="{Binding ChargeAfterText, StringFormat='Charge after: {0}'}" />
+          <TextBlock Text="{Binding NeutralityText}" />
+        </StackPanel>
+        <StackPanel Grid.Column="1" Spacing="2">
+          <TextBlock Text="{Binding RemainingPopulationsText}" TextWrapping="Wrap" />
+        </StackPanel>
+      </Grid>
+      <ListBox ItemsSource="{Binding PreviewDiagnosticRows}" MaxHeight="150" Classes="scroll-gutter-right"
+               AutomationProperties.Name="Configuration preview diagnostics"
+               AutomationProperties.HelpText="Shared preview diagnostics remapped to this configuration.">
+        <ListBox.ItemTemplate>
+          <DataTemplate>
+            <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+      <StackPanel Orientation="Horizontal" Spacing="6">
+        <Button Content="Apply" Command="{Binding ApplyActionCommand}"
+                automation:AutomationProperties.Name="Apply job configuration changes bottom"
+                automation:AutomationProperties.HelpText="Commit the staged configuration changes as one edit or recovery stage." />
+        <Button Content="Revert" Command="{Binding RevertActionCommand}"
+                automation:AutomationProperties.Name="Revert job configuration changes bottom"
+                automation:AutomationProperties.HelpText="Restore committed configuration values." />
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

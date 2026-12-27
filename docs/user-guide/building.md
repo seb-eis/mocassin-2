@@ -78,7 +78,7 @@ mocassin inspect work/ceria.msl
 mocassin verify work/ceria.msl
 ```
 
-A newly created project is a model starter with no job template; add a job template in the job editor before
+A newly created project is a model starter with no job template; add a job template in the **Job templates** editor (Model → Job templates) before
 building it. A useful ceria job sample is `samples/jobs/ceria-temperature-sweep.mocprj`; the model-only
 `samples/ceria/ceria.mocprj` has no job template and cannot expand jobs.
 

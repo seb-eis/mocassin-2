@@ -6,7 +6,7 @@ semantics; the template defines the values that are applied to it.
 
 Parameterization provides the library API and the graphical **Parameterization templates** workspace (spec 26A).
 The `mocassin build` command selects a template with `--parameterization` or through a build template and applies it
-after compilation. Job templates and the package build UI remain later spec-26 slices.
+after compilation. The job-template editor arrived in spec 26B; the package build UI remains the later spec-26 slice 26C.
 
 ## What a template contains
 
