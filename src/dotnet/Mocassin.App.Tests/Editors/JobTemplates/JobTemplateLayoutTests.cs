@@ -7,6 +7,7 @@ using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Documents;
 using Mocassin.App.ViewModels.Editors;
 using Mocassin.App.ViewModels.Editors.JobTemplates;
+using Mocassin.App.Views.Documents;
 using Mocassin.App.Views.Editors.JobTemplates;
 
 namespace Mocassin.App.Tests.Editors.JobTemplates;

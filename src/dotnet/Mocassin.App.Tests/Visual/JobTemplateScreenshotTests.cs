@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MIT
 
 using System.Runtime.InteropServices;
+using Avalonia.Controls;
 using Avalonia.Headless;
+using Avalonia.VisualTree;
 using Avalonia.Media.Imaging;
 using Microsoft.Extensions.DependencyInjection;
 using Mocassin.App.Composition;
@@ -11,6 +13,7 @@ using Mocassin.App.ViewModels.Editors.JobTemplates;
 using Mocassin.App.ViewModels.Navigation;
 using Mocassin.App.ViewModels.Settings;
 using Mocassin.App.ViewModels.Shell;
+using Mocassin.App.Views.Documents;
 using Mocassin.App.Views.Shell;
 using Mocassin.App.Views.Theming;
 using Mocassin.Core.Diagnostics;
@@ -80,6 +83,12 @@ public sealed class JobTemplateScreenshotTests
             await document.JobTemplates.CompileAsync();
             await document.JobTemplates.RefreshPreviewNowAsync();
             HeadlessSession.Pump(window);
+            Assert.Contains(
+                window.GetVisualDescendants(),
+                visual => visual is JobTemplateEditorDocumentView);
+            Assert.DoesNotContain(
+                window.GetVisualDescendants().OfType<TextBlock>(),
+                block => (block.Text ?? string.Empty).Contains("View not found", StringComparison.Ordinal));
             using var frame = window.CaptureRenderedFrame()
                 ?? throw new InvalidOperationException("The headless window did not produce a frame.");
             var path = BaselinePath(name);

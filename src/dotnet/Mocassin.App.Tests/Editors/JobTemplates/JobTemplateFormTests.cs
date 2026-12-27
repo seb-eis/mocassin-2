@@ -11,7 +11,7 @@ using Avalonia.VisualTree;
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Documents;
 using Mocassin.App.ViewModels.Editors;
-using Mocassin.App.Views.Editors.JobTemplates;
+using Mocassin.App.Views.Documents;
 using Mocassin.Core.Model.Jobs;
 using Mocassin.Core.Model.Simulations;
 using Mocassin.Core.Ids;

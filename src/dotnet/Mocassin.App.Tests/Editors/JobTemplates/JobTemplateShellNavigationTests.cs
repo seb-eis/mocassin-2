@@ -11,6 +11,7 @@ using Mocassin.App.ViewModels.Editors;
 using Mocassin.App.ViewModels.Editors.JobTemplates;
 using Mocassin.App.ViewModels.Navigation;
 using Mocassin.App.ViewModels.Shell;
+using Mocassin.App.Views.Documents;
 using Mocassin.App.Views.Shell;
 using Mocassin.Core.Diagnostics;
 
@@ -19,6 +20,42 @@ namespace Mocassin.App.Tests.Editors.JobTemplates;
 [Trait("Tier", "PR-fast")]
 public sealed class JobTemplateShellNavigationTests
 {
+
+    [Fact]
+    public Task ViewLocatorAndShellRenderResolveTheRealJobTemplateDocumentView() =>
+        HeadlessSession.DispatchAsync(
+            async () =>
+            {
+                using var workspace = new TempWorkspace();
+                using var host = AppHost.Build(new AppStartupOptions { DataDirectory = workspace.Path });
+                var window = host.Services.GetRequiredService<ShellWindow>();
+                window.Show();
+                HeadlessSession.Pump(window);
+                try
+                {
+                    var shell = Assert.IsType<ShellViewModel>(window.DataContext);
+                    var entry = await JobTemplateTestSupport.LoadJobSampleAsync();
+                    shell.Workspace.Add(entry);
+                    HeadlessSession.Pump(window);
+                    Assert.True(await shell.Navigation.NavigateToAsync(
+                        new ModelPath(ModelEditorDomains.JobTemplate, Guid.Empty, "templateList"),
+                        NavigationIntent.Activate));
+                    HeadlessSession.Pump(window);
+                    var document = Assert.IsType<JobTemplateEditorDocumentViewModel>(shell.Documents.ActiveDocument);
+                    var located = new ViewLocator().Build(document);
+                    Assert.IsType<JobTemplateEditorDocumentView>(located);
+                    Assert.Contains(
+                        window.GetVisualDescendants(),
+                        visual => visual is JobTemplateEditorDocumentView);
+                    Assert.DoesNotContain(
+                        window.GetVisualDescendants().OfType<TextBlock>(),
+                        block => (block.Text ?? string.Empty).Contains("View not found", StringComparison.Ordinal));
+                }
+                finally
+                {
+                    window.Close();
+                }
+            });
     [Fact]
     public Task ShellCommandExplorerAndProjectJobTemplatesRouteOpenTheEditor() =>
         HeadlessSession.DispatchAsync(

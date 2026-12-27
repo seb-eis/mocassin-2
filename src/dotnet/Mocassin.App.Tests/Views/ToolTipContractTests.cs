@@ -65,7 +65,7 @@ public sealed class ToolTipContractTests
         "Editors/Parameterization/TransitionFrequencyEditorView.axaml",
         "Dialogs/RebaseDialogView.axaml",
         "Editors/Simulations/SimulationDetailView.axaml",
-        "Editors/JobTemplates/JobTemplateEditorDocumentView.axaml",
+        "Documents/JobTemplateEditorDocumentView.axaml",
         "Editors/JobTemplates/JobTemplateTemplateDetailView.axaml",
         "Editors/JobTemplates/JobTemplateCollectionDetailView.axaml",
         "Editors/JobTemplates/JobTemplateConfigDetailView.axaml",

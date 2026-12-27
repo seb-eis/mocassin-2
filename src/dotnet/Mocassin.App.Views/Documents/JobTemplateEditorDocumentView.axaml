@@ -2,8 +2,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Mocassin.App.ViewModels.Documents"
              xmlns:automation="using:Avalonia.Automation"
-             xmlns:local="using:Mocassin.App.Views.Editors.JobTemplates"
-             x:Class="Mocassin.App.Views.Editors.JobTemplates.JobTemplateEditorDocumentView"
+             xmlns:local="using:Mocassin.App.Views.Documents"
+             x:Class="Mocassin.App.Views.Documents.JobTemplateEditorDocumentView"
              x:CompileBindings="False"
              x:DataType="vm:JobTemplateEditorDocumentViewModel"
              KeyDown="OnKeyDown">

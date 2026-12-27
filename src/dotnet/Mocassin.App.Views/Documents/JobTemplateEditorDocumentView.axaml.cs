@@ -10,8 +10,9 @@ using Avalonia.VisualTree;
 using Mocassin.App.ViewModels.Documents;
 using Mocassin.App.ViewModels.Editors;
 using Mocassin.App.ViewModels.Editors.JobTemplates;
+using Mocassin.App.Views.Editors;
 
-namespace Mocassin.App.Views.Editors.JobTemplates;
+namespace Mocassin.App.Views.Documents;
 
 internal sealed class BoolToChevronConverter : IValueConverter
 {
@@ -203,19 +204,19 @@ internal sealed partial class JobTemplateEditorDocumentView : UserControl
                 break;
             case Key.Enter:
                 break;
-            case Key.Left when editor.SelectedTreeRow is { } left:
+            case Key.Left when inTree && editor.SelectedTreeRow is { } left:
                 editor.CollapseNode(left.Reference);
                 e.Handled = true;
                 break;
-            case Key.Right when editor.SelectedTreeRow is { } right:
+            case Key.Right when inTree && editor.SelectedTreeRow is { } right:
                 editor.ExpandNode(right.Reference);
                 e.Handled = true;
                 break;
-            case Key.Delete:
+            case Key.Delete when inTree:
                 editor.RequestRemove();
                 e.Handled = true;
                 break;
-            case Key.N when e.KeyModifiers.HasFlag(KeyModifiers.Control):
+            case Key.N when inTree && e.KeyModifiers.HasFlag(KeyModifiers.Control):
                 if (editor.AddCommand.CanExecute(null))
                 {
                     editor.AddCommand.Execute(null);
@@ -223,7 +224,7 @@ internal sealed partial class JobTemplateEditorDocumentView : UserControl
 
                 e.Handled = true;
                 break;
-            case Key.D when e.KeyModifiers.HasFlag(KeyModifiers.Control):
+            case Key.D when inTree && e.KeyModifiers.HasFlag(KeyModifiers.Control):
                 if (editor.DuplicateCommand.CanExecute(null))
                 {
                     editor.DuplicateCommand.Execute(null);
@@ -231,11 +232,11 @@ internal sealed partial class JobTemplateEditorDocumentView : UserControl
 
                 e.Handled = true;
                 break;
-            case Key.Home when editor.TreeNodes.Count > 0:
+            case Key.Home when inTree && editor.TreeNodes.Count > 0:
                 editor.SelectedTreeRow = editor.TreeNodes[0];
                 e.Handled = true;
                 break;
-            case Key.End when editor.TreeNodes.Count > 0:
+            case Key.End when inTree && editor.TreeNodes.Count > 0:
                 editor.SelectedTreeRow = editor.TreeNodes[^1];
                 e.Handled = true;
                 break;

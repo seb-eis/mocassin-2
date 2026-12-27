@@ -12,9 +12,9 @@ using Mocassin.App.ViewModels.Editors;
 using Mocassin.App.ViewModels.Editors.Navigation;
 using Mocassin.App.ViewModels.Icons;
 using Mocassin.App.ViewModels.Editors.JobTemplates;
+using Mocassin.App.Views.Documents;
 using Mocassin.App.Views.Editors;
 using Mocassin.Core.Diagnostics;
-using Mocassin.App.Views.Editors.JobTemplates;
 
 namespace Mocassin.App.Tests.Editors.JobTemplates;
 
@@ -174,10 +174,25 @@ public sealed class JobTemplateAccessibilityTests
                     Assert.True(NestedEditorScope.IsWithin(fraction));
                     fraction.Focus();
                     HeadlessSession.Pump(window);
+                    fraction.Text = "0.125";
+                    fraction.CaretIndex = 3;
                     var nodesBefore = editor.TreeNodes.Count;
                     var detailBefore = editor.Detail;
+                    window.KeyPress(Key.Left, RawInputModifiers.None, PhysicalKey.ArrowLeft, null);
+                    HeadlessSession.Pump(window);
+                    Assert.Equal(2, fraction.CaretIndex);
+                    window.KeyPress(Key.Right, RawInputModifiers.None, PhysicalKey.ArrowRight, null);
+                    HeadlessSession.Pump(window);
+                    Assert.Equal(3, fraction.CaretIndex);
+                    window.KeyPress(Key.Home, RawInputModifiers.None, PhysicalKey.Home, null);
+                    HeadlessSession.Pump(window);
+                    Assert.Equal(0, fraction.CaretIndex);
+                    window.KeyPress(Key.End, RawInputModifiers.None, PhysicalKey.End, null);
+                    HeadlessSession.Pump(window);
+                    Assert.Equal(5, fraction.CaretIndex);
                     window.KeyPress(Key.Delete, RawInputModifiers.None, PhysicalKey.Delete, null);
                     window.KeyPress(Key.N, RawInputModifiers.Control, PhysicalKey.N, null);
+                    window.KeyPress(Key.D, RawInputModifiers.Control, PhysicalKey.D, null);
                     HeadlessSession.Pump(window);
                     Assert.Equal(nodesBefore, editor.TreeNodes.Count);
                     Assert.Same(detailBefore, editor.Detail);
@@ -360,6 +375,124 @@ public sealed class JobTemplateAccessibilityTests
                     window.Close();
                 }
             });
+
+    [Fact]
+    public Task TextBoxEditingKeysAreNotInterceptedAndTreeShortcutsRemainScoped() =>
+        HeadlessSession.DispatchAsync(
+            async () =>
+            {
+                var entry = await JobTemplateTestSupport.LoadJobSampleAsync();
+                using var editor = JobTemplateTestSupport.Editor(entry);
+                var template = entry.Project.JobTemplates[0];
+                var collection = template.Collections!.Value[0];
+                var config = collection.Configs!.Value[0];
+                Assert.True(editor.SelectNode(JobTemplateNodeRef.Template(template.Id)));
+                var document = new JobTemplateEditorDocumentViewModel(ModelEditorDomains.JobTemplatesEditor, editor);
+                var view = new JobTemplateEditorDocumentView { DataContext = document };
+                var window = new Window { Width = 1200, Height = 900, Content = view };
+                window.Show();
+                HeadlessSession.Pump(window);
+                try
+                {
+                    var nameBox = view.GetVisualDescendants().OfType<TextBox>()
+                        .Single(box => box.Name == "name");
+                    nameBox.Focus();
+                    HeadlessSession.Pump(window);
+                    nameBox.Text = "abcdef";
+                    nameBox.CaretIndex = 3;
+                    var treeNodeCount = editor.TreeNodes.Count;
+                    window.KeyPress(Key.Left, RawInputModifiers.None, PhysicalKey.ArrowLeft, null);
+                    HeadlessSession.Pump(window);
+                    Assert.Equal(2, nameBox.CaretIndex);
+                    window.KeyPress(Key.Right, RawInputModifiers.None, PhysicalKey.ArrowRight, null);
+                    HeadlessSession.Pump(window);
+                    Assert.Equal(3, nameBox.CaretIndex);
+                    window.KeyPress(Key.Home, RawInputModifiers.None, PhysicalKey.Home, null);
+                    HeadlessSession.Pump(window);
+                    Assert.Equal(0, nameBox.CaretIndex);
+                    window.KeyPress(Key.End, RawInputModifiers.None, PhysicalKey.End, null);
+                    HeadlessSession.Pump(window);
+                    Assert.Equal(6, nameBox.CaretIndex);
+                    nameBox.CaretIndex = 3;
+                    window.KeyPress(Key.Delete, RawInputModifiers.None, PhysicalKey.Delete, null);
+                    HeadlessSession.Pump(window);
+                    Assert.NotEqual("abcdef", nameBox.Text);
+                    Assert.False(editor.HasPendingRemove);
+                    Assert.Equal(JobTemplateNodeRef.Template(template.Id), editor.SelectedNode);
+                    Assert.Equal(treeNodeCount, editor.TreeNodes.Count);
+                    var undo = entry.Session.Document.UndoStack.Length;
+                    window.KeyPress(Key.N, RawInputModifiers.Control, PhysicalKey.N, null);
+                    window.KeyPress(Key.D, RawInputModifiers.Control, PhysicalKey.D, null);
+                    HeadlessSession.Pump(window);
+                    Assert.Equal(undo, entry.Session.Document.UndoStack.Length);
+                    Assert.IsType<JobTemplateTemplateDetailViewModel>(editor.Detail);
+
+                    Assert.True(editor.SelectNode(JobTemplateNodeRef.Collection(collection.Id)));
+                    HeadlessSession.Pump(window);
+                    var collectionDetail = Assert.IsType<JobTemplateCollectionDetailViewModel>(editor.Detail);
+                    var instruction = view.GetVisualDescendants().OfType<TextBox>()
+                        .Single(box => AutomationProperties.GetName(box) == "Template instruction override");
+                    collectionDetail.Settings.Instruction = "abc";
+                    instruction.Focus();
+                    HeadlessSession.Pump(window);
+                    instruction.CaretIndex = 1;
+                    var collectionNodes = editor.TreeNodes.Count;
+                    window.KeyPress(Key.Left, RawInputModifiers.None, PhysicalKey.ArrowLeft, null);
+                    HeadlessSession.Pump(window);
+                    Assert.Equal(0, instruction.CaretIndex);
+                    window.KeyPress(Key.Right, RawInputModifiers.None, PhysicalKey.ArrowRight, null);
+                    HeadlessSession.Pump(window);
+                    Assert.Equal(1, instruction.CaretIndex);
+                    window.KeyPress(Key.Home, RawInputModifiers.None, PhysicalKey.Home, null);
+                    HeadlessSession.Pump(window);
+                    Assert.Equal(0, instruction.CaretIndex);
+                    window.KeyPress(Key.End, RawInputModifiers.None, PhysicalKey.End, null);
+                    HeadlessSession.Pump(window);
+                    Assert.Equal(3, instruction.CaretIndex);
+                    window.KeyPress(Key.Delete, RawInputModifiers.None, PhysicalKey.Delete, null);
+                    HeadlessSession.Pump(window);
+                    Assert.False(editor.HasPendingRemove);
+                    Assert.Equal(JobTemplateNodeRef.Collection(collection.Id), editor.SelectedNode);
+                    Assert.Equal(collectionNodes, editor.TreeNodes.Count);
+
+                    var tree = view.GetVisualDescendants().OfType<ListBox>()
+                        .Single(list => AutomationProperties.GetName(list) == "Job template tree");
+                    tree.Focus();
+                    HeadlessSession.Pump(window);
+                    editor.SelectedTreeRow = editor.TreeNodes.First(node => node.Reference == JobTemplateNodeRef.Template(template.Id));
+                    window.KeyPress(Key.Home, RawInputModifiers.None, PhysicalKey.Home, null);
+                    HeadlessSession.Pump(window);
+                    Assert.Equal(JobTemplateNodeRef.Template(template.Id), editor.SelectedNode);
+                    window.KeyPress(Key.End, RawInputModifiers.None, PhysicalKey.End, null);
+                    HeadlessSession.Pump(window);
+                    Assert.Equal(JobTemplateNodeRef.Collection(template.Collections!.Value[1].Id), editor.SelectedNode);
+                    editor.SelectedTreeRow = editor.TreeNodes.First(node => node.Reference == JobTemplateNodeRef.Collection(collection.Id));
+                    window.KeyPress(Key.Right, RawInputModifiers.None, PhysicalKey.ArrowRight, null);
+                    HeadlessSession.Pump(window);
+                    editor.SelectedTreeRow = editor.TreeNodes.First(node => node.Reference == JobTemplateNodeRef.Config(config.Id));
+                    window.KeyPress(Key.Delete, RawInputModifiers.None, PhysicalKey.Delete, null);
+                    HeadlessSession.Pump(window);
+                    Assert.True(editor.HasPendingRemove);
+                    editor.CancelRemoveCommand.Execute(null);
+                    editor.SelectedTreeRow = editor.TreeNodes.First(node => node.Reference == JobTemplateNodeRef.Template(template.Id));
+                    window.KeyPress(Key.N, RawInputModifiers.Control, PhysicalKey.N, null);
+                    HeadlessSession.Pump(window);
+                    Assert.IsType<JobTemplateNewCollectionViewModel>(editor.Detail);
+                    editor.Detail.RevertCommand.Execute(null);
+                    editor.SelectedTreeRow = editor.TreeNodes.First(node => node.Reference == JobTemplateNodeRef.Collection(collection.Id));
+                    var beforeDuplicate = entry.Project.JobTemplates[0].Collections!.Value.Length;
+                    var duplicateUndo = entry.Session.Document.UndoStack.Length;
+                    window.KeyPress(Key.D, RawInputModifiers.Control, PhysicalKey.D, null);
+                    HeadlessSession.Pump(window);
+                    Assert.Equal(beforeDuplicate + 1, entry.Project.JobTemplates[0].Collections!.Value.Length);
+                    Assert.Equal(duplicateUndo + 1, entry.Session.Document.UndoStack.Length);
+                }
+                finally
+                {
+                    window.Close();
+                }
+            });
+
     [Fact]
     public Task CompactPreviewStripPendingApplyEmptyStateAndNoSelectionAreBound() =>
         HeadlessSession.DispatchAsync(

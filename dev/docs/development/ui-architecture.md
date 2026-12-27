@@ -489,10 +489,12 @@ through `IProjectNavigationRouteHandler`) routes `project/{projectId}/jobTemplat
 `overrides.<field>` properties focus the field name, and the document view subscribes to the editor/detail
 `FocusRequested` events to deliver real focus to mapped named/tagged controls or the first actionable detail field.
 MMC collections show the optimizer explanation and disable optimizer Add; optimizer/doping lists are
-`NestedEditorScope` roots. The document tunnel handler scopes plain Enter interception to the tree/row context
-only (focused buttons, check boxes, combo boxes, lists, and preview diagnostics retain their own Enter
-activation), leaves plain Enter in TextBoxes to the control (so the multiline Instruction inserts a newline), maps
-`Ctrl+Enter` to the active detail's Apply action, and provides `Home`/`End`/`Escape`. `JobTemplateExpansionPreviewViewModel` uses
+`NestedEditorScope` roots. The document tunnel handler scopes all tree key gestures (`Enter` detail
+focus, `Left`/`Right`, `Home`/`End`, `Delete`, `Ctrl+N`, and `Ctrl+D`) to the tree/row context only; focused
+TextBoxes retain native caret editing (`Left`/`Right`/`Home`/`End`/`Delete`) and multiline plain Enter inserts a
+newline, focused buttons/check boxes/combo boxes/lists/preview diagnostics retain their own activation, nested
+doping/optimizer lists are guarded by `NestedEditorScope`, and `Ctrl+Enter`/`Escape` remain the form apply/cancel
+gestures. `JobTemplateExpansionPreviewViewModel` uses
 `PreviewScheduler` for ~250 ms debounced committed-template previews with key/version/cancellation safety and
 immediate explicit compile previews; `SetStale` clears diagnostics/failure flags; `RecoverJobTemplates` preserves
 untouched null entries; the available `IBuildTemplateShortcut` receives the selected template id; config preview
