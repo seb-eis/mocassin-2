@@ -43,7 +43,7 @@ Normative pages read for this design: [`AGENTS.md`](../../../AGENTS.md),
 [`code-structure.md`](../development/code-structure.md), [`solver-architecture.md`](../development/solver-architecture.md),
 `docs/reference/file-layout.md`, `README.md`, and the frozen 26B design note at
 `cef5b50ae4caa02a54b069ea86d79d7b1597b22b` (`dev/docs/design/26b-job-templates.md`) plus the current 26B branch at
-`db61c2bea310038973f761f2e6ba81e08ec049a5`.
+`6ada0f2` (ending as of `db61c2bea310038973f761f2e6ba81e08ec049a5` for the seam below).
 
 ## 1. Change boundary, sequencing, and 26B/25C integration
 
@@ -55,11 +55,12 @@ Spec 26 remains three merged slices:
   site energies, pair/group/frequency editors, completeness/quality, rebase, JSON/CSV exchange. It still blocks
   deleting or repairing a build-template-referenced parameterization and names the 26C boundary.
 - **26B — job-template editor (in progress on `change/26b-job-templates`; frozen design `cef5b50`, current branch
-  `db61c2b`):** the `model.jobTemplates` document/tree/detail editor, preview, recovery, navigation, usage, and 25C
-  create-template navigation. At `db61c2b` it already wires `JobTemplateExpansionPreviewViewModel.
-  BuildTemplateAsync` to `IBuildTemplateShortcut.RequestAsync(selectedTemplateId)`, preserves untouched null
-  entries in `RecoverJobTemplates`, and exposes `JobTemplateEditorViewModel.SelectNode`/`TryNavigate` plus the
-  inherited `RequestSelection(Guid)`; its completion delta review is still in progress.
+  `6ada0f2`, seam basis `db61c2b`):** the `model.jobTemplates` document/tree/detail editor, preview, recovery,
+  navigation, usage, and 25C create-template navigation. Since `db61c2b` and still at `6ada0f2` it wires
+  `JobTemplateExpansionPreviewViewModel.BuildTemplateAsync` to
+  `IBuildTemplateShortcut.RequestAsync(selectedTemplateId)`, preserves untouched null entries in
+  `RecoverJobTemplates`, and exposes `JobTemplateEditorViewModel.SelectNode`/`TryNavigate` plus the inherited
+  `RequestSelection(Guid)`; its completion review fixes R3-1/R3-2 are in progress.
 - **26C — build template, build/deploy UI, history (this change):**
   - the Core build-template CRUD/recovery operations and output-name stem validation;
   - the `build.workspace` document: build-template master-detail, signature/reference diagnostics, default
@@ -91,7 +92,7 @@ the merged 26B contracts and does not copy or re-implement them:
   §3); `BuildPreview` including `FirstJobId`/`LastJobId`/`SeedFingerprint`; the shared
   `ILatticePreviewService`/`BuildPreviewBuilder`.
 - **`IBuildTemplateShortcut`** (`App.ViewModels`, `bool IsAvailable`, `Task<bool> RequestAsync(JobTemplateId)`)
-  and **`UnavailableBuildTemplateShortcut`**. At `db61c2b`, `JobTemplateExpansionPreviewViewModel.
+  and **`UnavailableBuildTemplateShortcut`**. At `db61c2b`/`6ada0f2`, `JobTemplateExpansionPreviewViewModel.
   BuildTemplateAsync` already invokes `buildShortcut.RequestAsync(selectedTemplateId)` when the preview is valid;
   26C therefore replaces only the DI registration with `BuildTemplateShortcut : IBuildTemplateShortcut`
   (`IsAvailable => true`), backed by the build workspace opener, and changes **no** 26B production file once the
@@ -110,7 +111,7 @@ the merged 26B contracts and does not copy or re-implement them:
 - **`JobTemplateEditorViewModel` selection/navigation** uses the real `SelectNode`/`TryNavigate` seam and the
   inherited `RequestSelection(Guid)`/`jobTemplate/{templateId}` path; 26C assumes no new node-selection method.
   The project `project/{id}/jobTemplates` route handler (`IProjectNavigationRouteHandler`) is reused unchanged.
-- **Recovery null preservation:** `db61c2b` preserves untouched null job-template entries in
+- **Recovery null preservation:** `db61c2b`/`6ada0f2` preserves untouched null job-template entries in
   `RecoverJobTemplates`; 26C mirrors that rule in `RecoverBuildTemplates` (§2/F7).
 - **Usage edges:** 26B's `ModelUsageIndex` entries for `BuildTemplate → JobTemplate` and 26A's
   `BuildTemplate → ParameterizationTemplate` become `IsNavigable = true` with `ModelObjectRef.BuildTemplate(id)`
@@ -122,7 +123,7 @@ the merged 26B contracts and does not copy or re-implement them:
   deletion block stay owned by 25C/26B. No 25C production code change is needed.
 - **Sequencing:** 26B is not on `main` at this design freeze. Implementation begins only after
   `change/26b-job-templates` is merged to `main` and synced into `change/26c-build-ui`; if the final merged 26B
-  public/app seam differs materially from `cef5b50`/`db61c2b` (for example the shortcut signature/wiring,
+  public/app seam differs materially from `cef5b50`/`db61c2b`/`6ada0f2` (for example the shortcut signature/wiring,
   navigation path, or preview DTO shapes), revise and re-freeze this design note before implementing. The
   implementation freeze merges `main` again and runs `./tools/verify.sh all --require` once. This design phase
   runs only `./tools/verify.sh docs --require`.
@@ -206,8 +207,9 @@ direct `.cs` files, so their new files go in named subfolders.
     `Editors/Build/BuildWorkspaceDocumentViewModel.cs` and its view is
     `Views/Editors/Build/BuildWorkspaceDocumentView`, so `ViewLocator` maps
     `Mocassin.App.ViewModels.Editors.Build.BuildWorkspaceDocumentViewModel` to
-    `Mocassin.App.Views.Editors.Build.BuildWorkspaceDocumentView` with no ViewLocator/DataTemplate edit. 26B's
-    mismatched job-template document is not relied on and is out of 26C scope.
+    `Mocassin.App.Views.Editors.Build.BuildWorkspaceDocumentView` with no ViewLocator/DataTemplate edit. 26B
+    moved its own job-template document view under `Views/Documents` by `6ada0f2`; 26C still implements its own
+    conforming `Editors/Build` document pair and relies on no 26B document-view detail.
   - `Editors/Navigation/ModelEditorDocumentViewModelFactory.cs` (special-case `build.workspace` to
     `BuildWorkspaceDocumentViewModel`, as 26B does for `model.jobTemplates`),
     `Editors/Navigation/BuildTemplateNavigationTargetProvider.cs`,
@@ -237,8 +239,22 @@ direct `.cs` files, so their new files go in named subfolders.
 - **App views — `Mocassin.App.Views/Editors/Build/` (6 views, namespace `Mocassin.App.Views.Editors.Build`):**
   `BuildWorkspaceDocumentView.axaml(.cs)`, `BuildTemplateDetailView.axaml(.cs)`,
   `BuildPanelView.axaml(.cs)`, `BuildDeployHistoryView.axaml(.cs)`, `BuildJobTableView.axaml(.cs)`,
-  `BuildRecoveryBannerView.axaml(.cs)`; `Icons/Icons.axaml`, `Icons/IconsProvenance.md`, `NOTICE.md` for the
-  `build` glyph (`hammer`); updated visual baselines.
+  `BuildRecoveryBannerView.axaml(.cs)`. **F18 direct-composition decision:** `BuildWorkspaceDocumentView`
+  directly composes the three section views with explicit bindings/visibility rather than resolving them through
+  `ViewLocator` or a `ContentControl` DataTemplate: `BuildTemplateDetailView` is bound to the workspace's
+  `Detail` (`BuildTemplateDetailViewModel`), `BuildPanelView` is bound to the workspace editor and its child
+  regions bind `Editor.Preflight` (`BuildPreflightViewModel`), `Editor.Run` (`BuildRunViewModel`),
+  `Editor.Result` (`BuildResultViewModel`), and `Editor.JobTable` (`BuildJobTableViewModel`), and
+  `BuildDeployHistoryView` is bound to the workspace editor and its regions bind `Editor.Deploy`
+  (`BuildDeployViewModel`) and `Editor.History` (`BuildHistoryViewModel`). No `BuildPanelViewModel` or
+  `BuildDeployHistoryViewModel` types are added (so `Editors/Build` stays 19 direct files), and
+  `BuildWorkspaceDocumentView` switches the three named section hosts by `IsVisible` bound to the selected
+  section. `BuildJobTableView` is directly composed inside `BuildPanelView` (DataContext `Editor.JobTable` /
+  `BuildJobTableViewModel`), and `BuildRecoveryBannerView` is directly composed in the document/panel (DataContext
+  bound to the workspace recovery properties); neither is ViewLocator-resolved even though `BuildJobTableViewModel`
+  lives in the `Execution` subfolder. The only ViewLocator-resolved pair remains the document
+  (`BuildWorkspaceDocumentViewModel` ↔ `BuildWorkspaceDocumentView`). `Icons/Icons.axaml`, `Icons/IconsProvenance.md`, `NOTICE.md` for the `build`
+  glyph (`hammer`); updated visual baselines.
 - **App composition / test support:**
   - `src/dotnet/Mocassin.App/Composition/AppServiceRegistration.cs` (register `IBuildWorkspaceSource`/
     `BuildWorkspaceSource`, `IBuildDiagnosticsService`/`BuildDiagnosticsService`, `BuildWorkspaceOpener`/
@@ -418,7 +434,7 @@ camera/3D view state), and the CLI selection token space is unchanged. Add one a
 | `history.jobCount` | integer ≥ 0 or null; invalid/negative falls back to null with a warning |
 | `history.sizeBytes` | integer ≥ 0 or null; invalid/negative falls back to null with a warning |
 | `history.durationMs` | integer ≥ 0 or null; invalid/negative falls back to null with a warning |
-| `history.verification` | string enum `passed`, `failed`, `skipped`, or null; unknown falls back to null with a warning |
+| `history.verification` | string enum `passed`, `failed`, `skipped`; writer always emits one of these (`skipped` when verification did not complete, including cancellation before or during verify); tolerant reader accepts null/unknown as `skipped` with a warning |
 
 - **Serialization/caps/tolerance:** source-generated `AppSettingsJsonContext` camelCase, nulls emitted
   (`DefaultIgnoreCondition.Never`), UUID lowercase hyphenated, timestamps serialized by the existing
@@ -600,7 +616,7 @@ therefore uses **deferred completion**:
 | **Parameterize** | `Parameterize` | Starts at its Started event; its Completed event records detail only; becomes Completed at `BuildStageStarted(ExpandJobs)` or `BuildFinished` success; `Parameterization` failure fails Parameterize. |
 | **Expand** | `ExpandJobs`, then post-expansion `JobSelection.Parse` (and preview evaluation for a preview run) | Starts at `BuildStageStarted(ExpandJobs)`; its Completed event does not complete the UI stage; becomes Completed at `BuildStageStarted(GenerateAndWriteJobs)` or `BuildFinished` success (preview success completes Expand at `BuildFinished`). `JobExpansion`, post-expansion `JobSelection`, and preview-evaluation failures fail Expand. |
 | **Write** | `GenerateAndWriteJobs`, then `Publish` (sub-step "Publish") | Starts at `BuildStageStarted(GenerateAndWriteJobs)`; stays Running through both Completed events; becomes Completed on `BuildFinished` success. Failure kinds raised in this run (`LatticeGeneration`, writer `Io`/`PackageWrite`, `Internal` during a write phase) fail Write with the underlying detail. |
-| **Verify** | Caller-composed `IPackageVerifier.VerifyAsync` | Not a pipeline stage; starts only after `BuildFinished` reports `Status == Succeeded` and `Package != null` (a full build). Completes/fails/cancels on the caller's verification task; `IsValid == false` fails Verify and keeps the published package. |
+| **Verify** | Caller-composed `IPackageVerifier.VerifyAsync` | Not a pipeline stage; starts only after `BuildFinished` reports `Status == Succeeded` and `Package != null` (a full build). Completes/fails on the caller's verification task; `IsValid == false` fails Verify and keeps the published package; when verification never starts it ends **Skipped**, and when cancellation interrupts a started verification it ends **Cancelled** (history verification stays `"skipped"`). |
 
 **Deferred-completion state machine (exact):**
 
@@ -615,7 +631,8 @@ therefore uses **deferred completion**:
 3. `BuildDiagnostic` events append diagnostics/log lines; `BuildProgress` updates progress/current job/ETA;
    `BuildStarted` records expanded/selected counts.
 4. `BuildFinished(result)` is the single terminal event:
-   - **Succeeded:** the currently Running UI stage (if any) becomes Completed; if no stage ran, Verify is skipped;
+   - **Succeeded:** the currently Running UI stage (if any) becomes Completed; if no stage ran, Verify remains
+     **Skipped**;
      for a full build (`Package != null`) start Verify, then mark it Completed/Failed/Cancelled from the caller's
      verification task. For a preview (`Preview != null`, used by preflight; preflight shows its own summary/progress
      card rather than the six-stage build list) the Expand stage completes at `BuildFinished`.
@@ -625,12 +642,15 @@ therefore uses **deferred completion**:
      "Pre-run". A stage never transitions Completed → Failed because completion is deferred until a next distinct
      stage start or `BuildFinished` success.
    - **Cancelled:** if `Package != null` (cancellation after publication), Write becomes Completed (published),
-     Verify becomes Skipped when verification did not start (it becomes Cancelled if cancellation hits during
-     verify), and the result shows the published package; otherwise the currently Running UI stage becomes
+     Verify becomes **Skipped** (terminal Verify-only state) when verification did not start, or **Cancelled**
+     if cancellation hits during a started verification; the result shows the published package and the history
+     `verification` field stays `"skipped"` in both cases (verification produced no passed/failed result);
+     otherwise the currently Running UI stage becomes
      **Cancelled** (Validate if no stage started), no later stage runs, and no Completed → Cancelled transition
      occurs.
-5. Stage statuses are strictly monotonic (Pending → Running → Completed/Failed/Cancelled; later stages stay
-   Pending); a stage detail and log line name the actual underlying phase (`load`, `select`, `validate`,
+5. Stage statuses are strictly monotonic (Pending → Running → Completed/Failed/Cancelled; **Skipped** is a
+   Verify-only terminal state used when verification never starts; later stages stay Pending); a stage detail and
+   log line name the actual underlying phase (`load`, `select`, `validate`,
    `compile`, `validate-build`, `parameterize`, `expand`, `write`, `publish`, `verify`), so the six-stage
    requirement does not hide the real phases. Logs record phase end without asserting success and record the final
    Completed/Failed/Cancelled outcome only on the next stage transition or `BuildFinished`. If request validation
@@ -640,14 +660,16 @@ therefore uses **deferred completion**:
 
 **Exhaustive failure mapping.** On `BuildFinished(Status == Failed)` the failure detail is chosen from
 `BuildResult.Failure` plus the last started underlying phase (the current Running UI stage's phase; `Load`/`Select`
-are Validate phases):
+are Validate phases). If **no** `BuildStageStarted` has been observed (pre-event request validation exception,
+pre-run failure), every failure kind maps to **Validate / Pre-run** regardless of kind; the phase rows below
+apply only after at least one stage has started:
 
 | `BuildFailureKind` | Condition/phase | UI stage / detail |
 | --- | --- | --- |
 | `None` | Failed with no kind (unexpected) | current Running stage (or Validate if none) / detail current phase or "Pre-run"; plain message |
 | `Io` | last phase `Load` (file entry) | Validate / Load |
 | `Io` | last phase `Select` (file path resolution) | Validate / Select |
-| `Io` | any write/publish phase (`GenerateAndWriteJobs`, `Publish`) or no later phase | Write / Write or Publish |
+| `Io` | last phase `GenerateAndWriteJobs` or `Publish` | Write / Write or Publish |
 | `Load` | file entry load failed (or `Load` phase) | Validate / Load |
 | `TemplateSelection` | selection/path selection failed in `Select` | Validate / Select |
 | `JobSelection` | post-expansion job-selection parse/range outside `StageAsync` (Expand still Running) | Expand / Job selection |
@@ -721,8 +743,11 @@ are Validate phases):
   colour-only.
 - Cancellation (`Cancel` button / `Shift+F5` / closing the Build document / reload replacement) cancels the
   coordinator token. Before publication the writer deletes the temp file and leaves any existing package intact;
-  build status is `Cancelled`, shown as cancelled (not an error), no partial package. Cancellation after publication
-  (during verify) leaves the published package, reports cancelled with verification skipped, mirroring the CLI.
+  build status is `Cancelled`, shown as cancelled (not an error), no partial package. Cancellation after
+  publication before verify leaves the published package with UI Write Completed, UI Verify **Skipped**, and
+  history `verification = "skipped"`; cancellation during a started verify leaves the package with UI Verify
+  **Cancelled** and history `verification = "skipped"` (no passed/failed verification result), mirroring the CLI's
+  skipped post-publication verification.
 - Log capture: the coordinator records timestamped `BuildLogEntry(TimestampUtc, Level, Text)` lines from an
   injected `TimeProvider`: workspace/build start (project, template/selection, output, options, captured model
   hash), each underlying stage start/end with elapsed (using the real pipeline phase label, without asserting
@@ -953,9 +978,12 @@ no-`System.IO` boundary and tests use real files. **Settled public names (F8):**
   preflight/build/deploy/default marker actions.
 - Right card is one scrollable card (`scroll-gutter-right`) with a named horizontal-wrap section selector
   (`Build sections`, one tab stop, arrow/Enter selection) for **Build template**, **Build**, **Deploy and
-  history**; section views resolve through `ViewLocator`; focusable non-tab-stop section targets support
-  navigation focus. Switching sections preserves staged form values, preflight, active build progress, result,
-  selected history row, and options. Narrow widths wrap forms/actions and keep scroll gutters and the 4 px rhythm.
+  history**; the three section views are directly composed in `BuildWorkspaceDocumentView` with explicit
+  DataContext/visibility bindings (F18 above), not looked up through `ViewLocator`/a DataTemplate, so no
+  `BuildPanelViewModel`/`BuildDeployHistoryViewModel`/section-view `View not found` lookup exists. Focusable
+  non-tab-stop section targets support navigation focus. Switching sections preserves staged form values,
+  preflight, active build progress, result, selected history row, and options; only the selected section view is
+  visible. Narrow widths wrap forms/actions and keep scroll gutters and the 4 px rhythm.
 - **Build template section:** uncommitted new form (Name prefilled unique, Job template picker with collection
   summary, Parameterization picker with empty-state link to Parameterizations, Output name prefilled unique safe
   stem; Apply one `AddBuildTemplate`/one undo; Revert/Cancel discards; Apply disabled when no job template/
@@ -1236,6 +1264,7 @@ design phase, which runs only `./tools/verify.sh docs --require`).
   - `FileLoadFailureAndFileLoadIoMapValidateWithLoadDetail` (F13)
   - `SuccessCompletesUiStageOnNextDistinctStartAndVerifyAfterBuildFinished` (F13)
   - `CancelledAfterPublishLeavesWriteCompletedVerifySkippedAndPackageKept` (F13)
+  - `CancelledDuringVerifyLeavesPackageShowsVerifyCancelledAndHistoryVerificationSkipped` (F13/F19)
   - `WritePublishAndLatticeFailuresMapToWriteStageWithDetail` (F13)
   - `VerificationFailureMapsToVerifyStageAndKeepsPublishedPackage` (F13)
   - `FullBuildResultUsesPackagePathAsResolvedOutputAndNotSelection` (F17)
@@ -1309,6 +1338,8 @@ design phase, which runs only `./tools/verify.sh docs --require`).
   - `BuildDocumentTabExplorerNodeAndIconMappingRealizeBuildGlyph`
   - `BuildWorkspaceViewModelResolvesThroughViewLocatorToBuildWorkspaceView` (F14)
   - `ShellRendersBuildWorkspaceDocumentTabThroughViewLocatorWithoutNotFoundPanel` (F14)
+  - `SwitchingBuildSectionsRendersRealPanelAndDeployContentWithNoViewNotFound` (F18)
+  - `BuildWorkspaceDocumentDirectlyComposesSectionViewsWithoutViewLocatorLookup` (F18)
   - `ReadOnlyRecoveryAndStaleBannersAnnounceTextWithoutColourOnly`
 - `BuildAcceptanceTests.cs` (`BuildAcceptanceTests`):
   - `CeriaBuildTemplateCreateCompilePreflightBuildInspectVerifyDeployAndHistoryFlow`
@@ -1367,8 +1398,9 @@ history/gate); `BuildProblems...`/`ProblemsBuildSource...`/`LaterPreflight...`/`
 aggregation/clearing); `F5...`/`ShiftF5...`/`ControlShiftB...` (gesture wiring); `BuildTemplateShortcut...`/
 `JobTemplateBuildThisTemplate...` (shortcut seam); `BuildRunsSixUiStagesMonotonically...`/`FailedStageCompletedEventFollowedByFinishedFailure...`/
 `ValidateBuildFailureSequence...`/`InternalFailure...`/`FileLoadFailure...` (event-faithful deferred completion and
-failure mapping, F13); `BuildWorkspaceViewModelResolvesThroughViewLocator...`/`ShellRendersBuildWorkspace...`
-(ViewLocator document resolution, F14); `ExplorerBuildNodeAndModelMenuCommand...`/`DirectUnknown...` (activation contract);
+failure mapping, F13); `BuildWorkspaceViewModelResolvesThroughViewLocator...`/`ShellRendersBuildWorkspace...`/
+`SwitchingBuildSectionsRendersRealPanelAndDeployContent...`/`BuildWorkspaceDocumentDirectlyComposes...`
+(ViewLocator document and direct section composition, F14/F18); `ExplorerBuildNodeAndModelMenuCommand...`/`DirectUnknown...` (activation contract);
 `PreflightEstimateUsesOwnerApprovedGuiAdvisoryOnly...` (estimate scope); `TemplateTableIsOneTabStop...`/
 `EveryInteractiveControl...`/`NoGenericTooltips`/`JobTablePager...` (accessibility/interaction/virtualization).
 
