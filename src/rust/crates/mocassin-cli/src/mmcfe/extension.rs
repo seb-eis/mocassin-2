@@ -563,8 +563,6 @@ impl Extension for MmcfeExtension {
             };
             let phase_before = schedule.phase;
             let alpha_before = schedule.alpha_index;
-            let relax_sum_before = schedule.relax_sum_ev;
-            let relax_count_before = schedule.relax_sample_count;
             let rows = schedule
                 .record_cycle(outcome, facts.lattice_energy_ev, temperature_k)
                 .map_err(|failure| failure.into_extension("after_cycle"))?;
@@ -616,11 +614,7 @@ impl Extension for MmcfeExtension {
             let elapsed = runtime
                 .started
                 .map_or(0.0, |start| start.elapsed().as_secs_f64());
-            let total = schedule.config.alpha_points()
-                * (schedule.config.relax_cycles + schedule.config.log_cycles);
-            let completed = u64::from(schedule.alpha_index)
-                * (schedule.config.relax_cycles + schedule.config.log_cycles)
-                + schedule.phase_cycles;
+            let (completed, total) = schedule.progress_counts();
             let remaining = total.saturating_sub(completed);
             let rate = if elapsed > 0.0 {
                 completed as f64 / elapsed
@@ -635,13 +629,13 @@ impl Extension for MmcfeExtension {
             let histogram_info = if phase_before == MmcfePhase::Relax
                 && schedule.phase == MmcfePhase::Log
             {
-                let mean = if relax_count_before > 0 {
-                    relax_sum_before / relax_count_before as f64
+                let mean = if schedule.relax_sample_count > 0 {
+                    schedule.relax_sum_ev / schedule.relax_sample_count as f64
                 } else {
                     0.0
                 };
                 Some(format!(
-                    "MMCFE histogram prepared alphaIndex={} alpha={} phase=log meanEv={mean:.6} centerEv={:.6} minEv={:.6} maxEv={:.6} bins={} etaS={eta:.3}",
+                    "MMCFE histogram prepared alphaIndex={} alpha={} phase=log meanEv={mean:.6} centerEv={:.6} minEv={:.6} maxEv={:.6} bins={} completed={completed} total={total} etaS={eta:.3}",
                     alpha_before,
                     schedule.config.alpha_at(u64::from(alpha_before)),
                     mean.round(),
@@ -654,7 +648,7 @@ impl Extension for MmcfeExtension {
             };
             let alpha_info = completed_row.map(|row| {
                 format!(
-                    "MMCFE alpha complete alphaIndex={} alpha={} phase={} cycles={} accepted={} bins={} underflow={} overflow={} energyEv={:.6} mcs={} etaS={eta:.3}",
+                    "MMCFE alpha complete alphaIndex={} alpha={} phase={} cycles={} accepted={} bins={} underflow={} overflow={} energyEv={:.6} mcs={} completed={completed} total={total} etaS={eta:.3}",
                     row.alpha_index,
                     row.alpha,
                     schedule.phase.as_str(),
@@ -704,11 +698,7 @@ impl Extension for MmcfeExtension {
             let elapsed = runtime
                 .started
                 .map_or(0.0, |start| start.elapsed().as_secs_f64());
-            let total = schedule.config.alpha_points()
-                * (schedule.config.relax_cycles + schedule.config.log_cycles);
-            let completed = u64::from(schedule.alpha_index)
-                * (schedule.config.relax_cycles + schedule.config.log_cycles)
-                + schedule.phase_cycles;
+            let (completed, total) = schedule.progress_counts();
             let remaining = total.saturating_sub(completed);
             let rate = if elapsed > 0.0 {
                 completed as f64 / elapsed
@@ -721,7 +711,7 @@ impl Extension for MmcfeExtension {
                 0.0
             };
             format!(
-                "MMCFE block alphaIndex={} alpha={} phase={} phaseCycles={} accepted={} bins={} etaS={eta:.3}",
+                "MMCFE block alphaIndex={} alpha={} phase={} phaseCycles={} accepted={} bins={} completed={completed} total={total} etaS={eta:.3}",
                 schedule.alpha_index,
                 schedule.current_alpha(),
                 schedule.phase.as_str(),

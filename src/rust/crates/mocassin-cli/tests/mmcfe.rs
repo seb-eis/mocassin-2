@@ -20,6 +20,7 @@ type AlphaRowTuple = (i64, i64, i64, f64, f64, i64, Vec<u8>, Vec<u8>, i64, i64);
 
 const FAST_CONFIG: &str = r#"{"alphaCount":1,"alphaMin":0.0,"alphaMax":1.0,"relaxCycles":1,"logCycles":2,"histogramSize":4,"histogramRange":10.0}"#;
 const RESUME_CONFIG: &str = r#"{"alphaCount":1,"alphaMin":0.0,"alphaMax":1.0,"relaxCycles":1,"logCycles":200,"histogramSize":4,"histogramRange":10.0}"#;
+const LOG_CONFIG: &str = r#"{"alphaCount":1,"alphaMin":0.0,"alphaMax":1.0,"relaxCycles":1,"logCycles":2,"histogramSize":4,"histogramRange":2.0}"#;
 const ABOVE_TARGET_CONFIG: &str = r#"{"alphaCount":1,"alphaMin":0.0,"alphaMax":1.0,"relaxCycles":200,"logCycles":200,"histogramSize":4,"histogramRange":10.0}"#;
 
 fn exit_code(output: &Output) -> i32 {
@@ -1369,6 +1370,18 @@ fn mmcfe_no_state_direct_alpha_and_terminal_commit_failures_exit_16() {
         assert!(!shard.join("0002-run.mcs").exists(), "{key}");
         assert_eq!(summary(&shard)["exitCode"], 16, "{key}");
         assert!(shard.join("0002-mmcfe.db").is_file(), "{key}");
+        let stdout = fs::read_to_string(shard.join("0002-stdout.log")).expect("stdout dump");
+        assert!(stdout.contains("<STATISTICS_DUMP>"), "{key}: {stdout}");
+        assert!(
+            stdout
+                .lines()
+                .any(|line| line.starts_with("Abort => Exit code") && line.ends_with(": 16")),
+            "{key}: {stdout}"
+        );
+        assert!(stdout.contains("Final => Summary"), "{key}: {stdout}");
+        assert!(stdout.contains("ERR_CODE=16"), "{key}: {stdout}");
+        assert!(stdout.contains("ABORT_REASON=error"), "{key}: {stdout}");
+        assert!(stdout.contains("STATE_RUN=null"), "{key}: {stdout}");
     }
 }
 
@@ -1438,4 +1451,103 @@ fn mmcfe_extension_error_retains_17_when_db_checkpoint_or_error_commit_fails() {
         .query_row("SELECT status FROM mmcfe_runs", [], |row| row.get(0))
         .expect("status");
     assert_eq!(status, "running");
+}
+
+#[test]
+fn mmcfe_final_boundary_resume_preflight_rejects_non_completed_state_with_12() {
+    let temp = TempDir::new("mmcfe-final-boundary");
+    let package = fast_package(&temp, 100);
+    let shard = temp.join("shard");
+    let first = run_mmcfe(&package, &shard, Some(FAST_CONFIG), &[]);
+    assert_eq!(exit_code(&first), 0, "{}", text(&first, false));
+
+    // Convert the completed pair into a non-completed Run state whose resume payload is still at the
+    // final alpha boundary.
+    let state_path = shard.join("0002-run.mcs");
+    let mut state = StateReader::new().read_path(&state_path).expect("state");
+    assert_eq!(state.metadata.abort_reason, "completed");
+    state.metadata.abort_reason = "cancelled".to_owned();
+    StateWriter::new()
+        .write_path(&state, &state_path)
+        .expect("write cancelled state");
+    open_db(&shard)
+        .execute(
+            "UPDATE mmcfe_runs SET status = 'cancelled', error_message = NULL WHERE run_id = 1",
+            [],
+        )
+        .expect("mark cancelled");
+    let state_before = fs::read(&state_path).expect("state");
+    let db_before = fs::read(shard.join("0002-mmcfe.db")).expect("db");
+
+    let rejected = run_mmcfe(&package, &shard, Some(FAST_CONFIG), &[]);
+    assert_eq!(exit_code(&rejected), 12, "{}", text(&rejected, false));
+    let summary = summary(&shard);
+    assert_eq!(summary["exitCode"], 12);
+    assert!(
+        summary["error"]
+            .as_str()
+            .is_some_and(|error| error.contains("final alpha boundary")),
+        "{summary}"
+    );
+    assert_eq!(fs::read(&state_path).expect("state"), state_before);
+    assert_eq!(
+        fs::read(shard.join("0002-mmcfe.db")).expect("db"),
+        db_before
+    );
+}
+
+#[test]
+fn mmcfe_log_mean_matches_post_cycle_center_and_progress_includes_log_relax_cycles() {
+    let temp = TempDir::new("mmcfe-log-arithmetic");
+    let package = mmc_package(&temp, 1, 0, None, None, &[("mmcfe", LOG_CONFIG)]);
+    let shard = temp.join("shard");
+    let output = run(&[
+        "--db",
+        package.to_str().expect("utf8"),
+        "--job",
+        "2",
+        "--io",
+        shard.to_str().expect("utf8"),
+        "--extension",
+        "builtin:mmcfe",
+        "--log-level",
+        "debug",
+    ]);
+    assert_eq!(exit_code(&output), 0, "{}", text(&output, false));
+    let stderr = fs::read_to_string(shard.join("0002-stderr.log")).expect("stderr");
+    let field = |line: &str, key: &str| -> f64 {
+        let prefix = format!("{key}=");
+        line.split_whitespace()
+            .find_map(|token| token.strip_prefix(&prefix))
+            .unwrap_or_else(|| panic!("missing {key} in {line}"))
+            .parse::<f64>()
+            .unwrap_or_else(|error| panic!("bad {key} in {line}: {error}"))
+    };
+    let prepared = stderr
+        .lines()
+        .find(|line| line.contains("MMCFE histogram prepared"))
+        .unwrap_or_else(|| panic!("missing histogram prepared log:\n{stderr}"));
+    let mean = field(prepared, "meanEv");
+    let center = field(prepared, "centerEv");
+    let min = field(prepared, "minEv");
+    let max = field(prepared, "maxEv");
+    assert!((mean.round() - center).abs() < 1.0e-6, "{prepared}");
+    assert!((min - (center - 2.0)).abs() < 1.0e-5, "{prepared}");
+    assert!((max - (center + 2.0)).abs() < 1.0e-5, "{prepared}");
+    assert!(prepared.contains("completed=1 total=6"), "{prepared}");
+
+    let log_block = stderr
+        .lines()
+        .find(|line| {
+            line.contains("MMCFE block")
+                && line.contains("phase=log")
+                && line.contains("phaseCycles=1")
+        })
+        .unwrap_or_else(|| panic!("missing log-phase block log:\n{stderr}"));
+    assert!(log_block.contains("completed=2 total=6"), "{log_block}");
+    let alpha_done = stderr
+        .lines()
+        .find(|line| line.contains("MMCFE alpha complete") && line.contains("alphaIndex=0"))
+        .unwrap_or_else(|| panic!("missing alpha complete log:\n{stderr}"));
+    assert!(alpha_done.contains("completed=3 total=6"), "{alpha_done}");
 }

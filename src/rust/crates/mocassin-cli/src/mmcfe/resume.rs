@@ -371,6 +371,7 @@ pub(crate) fn expected_log_dos(
 #[cfg(test)]
 mod tests {
     use super::{MmcfeConfig, MmcfeResume};
+    use crate::mmcfe::schedule::{MmcfePhase, MmcfeSchedule};
 
     fn payload(config: &MmcfeConfig) -> MmcfeResume {
         MmcfeResume {
@@ -456,6 +457,16 @@ mod tests {
         value.relax_sample_count = 1;
         value.relax_energy_sum_ev = 0.0; // non-empty zero sum is valid
         assert!(value.validate(&config).is_ok());
+        let (relaxed, pending) =
+            MmcfeSchedule::from_resume(config.clone(), &value, 300.0).expect("relax boundary");
+        assert!(pending.is_empty());
+        assert_eq!(relaxed.alpha_index, 0);
+        assert_eq!(relaxed.phase, MmcfePhase::Log);
+        assert_eq!(relaxed.phase_cycles, 0);
+        assert_eq!(relaxed.histogram_min_ev, -100.0);
+        assert_eq!(relaxed.histogram_max_ev, 100.0);
+        assert_eq!(relaxed.histogram, vec![0, 0, 0, 0]);
+
         value.phase = "log".to_owned();
         value.phase_cycles = 1;
         value.log_cycles = 1;
@@ -467,6 +478,15 @@ mod tests {
         value.underflow = 0;
         value.overflow = 0;
         assert!(value.validate(&config).is_ok());
+        let (advanced, pending) =
+            MmcfeSchedule::from_resume(config.clone(), &value, 300.0).expect("log boundary");
+        assert_eq!(pending.len(), 1);
+        assert_eq!(pending[0].alpha_index, 0);
+        assert_eq!(pending[0].cycles, 1);
+        assert_eq!(pending[0].histogram, vec![0, 1, 0, 0]);
+        assert_eq!(advanced.alpha_index, 1);
+        assert_eq!(advanced.phase, MmcfePhase::Relax);
+        assert_eq!(advanced.phase_cycles, 0);
     }
 
     #[test]
@@ -577,6 +597,14 @@ mod tests {
                 .validate_alpha_rows(&config, std::slice::from_ref(&row), 300.0)
                 .is_ok()
         );
+        let (schedule, pending) =
+            MmcfeSchedule::from_resume(config.clone(), &value, 300.0).expect("log boundary");
+        assert_eq!(pending.len(), 1);
+        assert_eq!(pending[0].alpha_index, 0);
+        assert_eq!(pending[0].cycles, 1);
+        assert_eq!(schedule.alpha_index, 1);
+        assert_eq!(schedule.phase, MmcfePhase::Relax);
+        assert_eq!(schedule.phase_cycles, 0);
         assert!(value.validate_alpha_rows(&config, &[], 300.0).is_err());
         let mut missing = row.clone();
         missing.cycles = 0;

@@ -19,38 +19,259 @@ static TEMP_SEQUENCE: AtomicU64 = AtomicU64::new(0);
 
 const FORMAT_VERSION: &str = "1";
 
-const RUN_COLUMNS: &[&str] = &[
-    "run_id",
-    "job_id",
-    "variant",
-    "alpha_count",
-    "alpha_min",
-    "alpha_max",
-    "cycles_per_alpha",
-    "relax_cycles",
-    "seed_hash",
-    "status",
-    "started_utc",
-    "completed_utc",
-    "error_message",
+#[derive(Clone, Copy)]
+struct ExpectedColumn {
+    name: &'static str,
+    column_type: &'static str,
+    not_null: bool,
+    default: Option<&'static str>,
+    pk: u32,
+}
+
+const INFO_COLUMNS: &[ExpectedColumn] = &[
+    ExpectedColumn {
+        name: "key",
+        column_type: "TEXT",
+        not_null: false,
+        default: None,
+        pk: 1,
+    },
+    ExpectedColumn {
+        name: "value",
+        column_type: "TEXT",
+        not_null: true,
+        default: None,
+        pk: 0,
+    },
 ];
-const ALPHA_COLUMNS: &[&str] = &[
-    "run_id",
-    "alpha_index",
-    "alpha",
-    "cycles",
-    "accepted",
-    "energy_min_ev",
-    "energy_max_ev",
-    "bin_count",
-    "histogram",
-    "log_dos",
-    "underflow",
-    "overflow",
-    "updated_utc",
+
+const RUN_COLUMNS: &[ExpectedColumn] = &[
+    ExpectedColumn {
+        name: "run_id",
+        column_type: "INTEGER",
+        not_null: false,
+        default: None,
+        pk: 1,
+    },
+    ExpectedColumn {
+        name: "job_id",
+        column_type: "INTEGER",
+        not_null: true,
+        default: None,
+        pk: 0,
+    },
+    ExpectedColumn {
+        name: "variant",
+        column_type: "TEXT",
+        not_null: true,
+        default: Some("'total'"),
+        pk: 0,
+    },
+    ExpectedColumn {
+        name: "alpha_count",
+        column_type: "INTEGER",
+        not_null: true,
+        default: None,
+        pk: 0,
+    },
+    ExpectedColumn {
+        name: "alpha_min",
+        column_type: "REAL",
+        not_null: true,
+        default: None,
+        pk: 0,
+    },
+    ExpectedColumn {
+        name: "alpha_max",
+        column_type: "REAL",
+        not_null: true,
+        default: None,
+        pk: 0,
+    },
+    ExpectedColumn {
+        name: "cycles_per_alpha",
+        column_type: "INTEGER",
+        not_null: true,
+        default: None,
+        pk: 0,
+    },
+    ExpectedColumn {
+        name: "relax_cycles",
+        column_type: "INTEGER",
+        not_null: true,
+        default: None,
+        pk: 0,
+    },
+    ExpectedColumn {
+        name: "seed_hash",
+        column_type: "TEXT",
+        not_null: true,
+        default: None,
+        pk: 0,
+    },
+    ExpectedColumn {
+        name: "status",
+        column_type: "TEXT",
+        not_null: true,
+        default: None,
+        pk: 0,
+    },
+    ExpectedColumn {
+        name: "started_utc",
+        column_type: "TEXT",
+        not_null: true,
+        default: None,
+        pk: 0,
+    },
+    ExpectedColumn {
+        name: "completed_utc",
+        column_type: "TEXT",
+        not_null: false,
+        default: None,
+        pk: 0,
+    },
+    ExpectedColumn {
+        name: "error_message",
+        column_type: "TEXT",
+        not_null: false,
+        default: None,
+        pk: 0,
+    },
 ];
-const RESUME_COLUMNS: &[&str] = &["run_id", "state", "state_sha256", "updated_utc"];
-const INFO_COLUMNS: &[&str] = &["key", "value"];
+
+const ALPHA_COLUMNS: &[ExpectedColumn] = &[
+    ExpectedColumn {
+        name: "run_id",
+        column_type: "INTEGER",
+        not_null: true,
+        default: None,
+        pk: 1,
+    },
+    ExpectedColumn {
+        name: "alpha_index",
+        column_type: "INTEGER",
+        not_null: true,
+        default: None,
+        pk: 2,
+    },
+    ExpectedColumn {
+        name: "alpha",
+        column_type: "REAL",
+        not_null: true,
+        default: None,
+        pk: 0,
+    },
+    ExpectedColumn {
+        name: "cycles",
+        column_type: "INTEGER",
+        not_null: true,
+        default: None,
+        pk: 0,
+    },
+    ExpectedColumn {
+        name: "accepted",
+        column_type: "INTEGER",
+        not_null: true,
+        default: None,
+        pk: 0,
+    },
+    ExpectedColumn {
+        name: "energy_min_ev",
+        column_type: "REAL",
+        not_null: true,
+        default: None,
+        pk: 0,
+    },
+    ExpectedColumn {
+        name: "energy_max_ev",
+        column_type: "REAL",
+        not_null: true,
+        default: None,
+        pk: 0,
+    },
+    ExpectedColumn {
+        name: "bin_count",
+        column_type: "INTEGER",
+        not_null: true,
+        default: None,
+        pk: 0,
+    },
+    ExpectedColumn {
+        name: "histogram",
+        column_type: "BLOB",
+        not_null: true,
+        default: None,
+        pk: 0,
+    },
+    ExpectedColumn {
+        name: "log_dos",
+        column_type: "BLOB",
+        not_null: true,
+        default: None,
+        pk: 0,
+    },
+    ExpectedColumn {
+        name: "underflow",
+        column_type: "INTEGER",
+        not_null: true,
+        default: None,
+        pk: 0,
+    },
+    ExpectedColumn {
+        name: "overflow",
+        column_type: "INTEGER",
+        not_null: true,
+        default: None,
+        pk: 0,
+    },
+    ExpectedColumn {
+        name: "updated_utc",
+        column_type: "TEXT",
+        not_null: true,
+        default: None,
+        pk: 0,
+    },
+];
+
+const RESUME_COLUMNS: &[ExpectedColumn] = &[
+    ExpectedColumn {
+        name: "run_id",
+        column_type: "INTEGER",
+        not_null: false,
+        default: None,
+        pk: 1,
+    },
+    ExpectedColumn {
+        name: "state",
+        column_type: "BLOB",
+        not_null: true,
+        default: None,
+        pk: 0,
+    },
+    ExpectedColumn {
+        name: "state_sha256",
+        column_type: "TEXT",
+        not_null: true,
+        default: None,
+        pk: 0,
+    },
+    ExpectedColumn {
+        name: "updated_utc",
+        column_type: "TEXT",
+        not_null: true,
+        default: None,
+        pk: 0,
+    },
+];
+
+const RUN_FOREIGN_KEYS: &[(&str, &str, &str)] = &[];
+const ALPHA_FOREIGN_KEYS: &[(&str, &str, &str)] = &[("mmcfe_runs", "run_id", "run_id")];
+const RESUME_FOREIGN_KEYS: &[(&str, &str, &str)] = &[("mmcfe_runs", "run_id", "run_id")];
+
+const INFO_INDEXES: &[(bool, &str, &[&str])] = &[(true, "pk", &["key"])];
+const RUN_INDEXES: &[(bool, &str, &[&str])] = &[(true, "u", &["job_id", "variant"])];
+const ALPHA_INDEXES: &[(bool, &str, &[&str])] = &[(true, "pk", &["run_id", "alpha_index"])];
+const RESUME_INDEXES: &[(bool, &str, &[&str])] = &[];
 
 const DDL: &str = r#"
 CREATE TABLE schema_info (
@@ -751,6 +972,16 @@ fn validate_schema(connection: &Connection) -> MmcfeResult<()> {
     check_columns(connection, "mmcfe_runs", RUN_COLUMNS)?;
     check_columns(connection, "mmcfe_alpha", ALPHA_COLUMNS)?;
     check_columns(connection, "mmcfe_resume", RESUME_COLUMNS)?;
+    check_foreign_keys(connection, "schema_info", &[])?;
+    check_foreign_keys(connection, "mmcfe_runs", RUN_FOREIGN_KEYS)?;
+    check_foreign_keys(connection, "mmcfe_alpha", ALPHA_FOREIGN_KEYS)?;
+    check_foreign_keys(connection, "mmcfe_resume", RESUME_FOREIGN_KEYS)?;
+    check_indexes(connection, "schema_info", INFO_INDEXES)?;
+    check_indexes(connection, "mmcfe_runs", RUN_INDEXES)?;
+    check_indexes(connection, "mmcfe_alpha", ALPHA_INDEXES)?;
+    check_indexes(connection, "mmcfe_resume", RESUME_INDEXES)?;
+    check_status_check(connection)?;
+    check_journal_mode(connection)?;
 
     let mut statement = connection
         .prepare("SELECT key, value FROM schema_info ORDER BY key")
@@ -802,18 +1033,180 @@ fn validate_schema(connection: &Connection) -> MmcfeResult<()> {
     Ok(())
 }
 
-fn check_columns(connection: &Connection, table: &str, expected: &[&str]) -> MmcfeResult<()> {
+fn check_columns(
+    connection: &Connection,
+    table: &str,
+    expected: &[ExpectedColumn],
+) -> MmcfeResult<()> {
     let mut statement = connection
         .prepare(&format!("PRAGMA table_info({table})"))
         .map_err(|error| sqlite_failure(&error, "prepare table_info"))?;
-    let columns: Vec<String> = statement
-        .query_map([], |row| row.get::<_, String>(1))
+    let columns: Vec<(String, String, bool, Option<String>, u32)> = statement
+        .query_map([], |row| {
+            Ok((
+                row.get::<_, String>(1)?,
+                row.get::<_, String>(2)?,
+                row.get::<_, i64>(3)? != 0,
+                row.get::<_, Option<String>>(4)?,
+                row.get::<_, i64>(5)? as u32,
+            ))
+        })
         .map_err(|error| sqlite_failure(&error, "query table_info"))?
         .collect::<Result<Vec<_>, _>>()
         .map_err(|error| sqlite_failure(&error, "read table columns"))?;
-    if columns.len() != expected.len() || columns.iter().zip(expected).any(|(a, b)| a != b) {
+    if columns.len() != expected.len() {
         return Err(MmcfeFailure::data(format!(
             "MMCFE table {table} columns do not match the v1 contract"
+        )));
+    }
+    for (actual, expected) in columns.iter().zip(expected) {
+        if actual.0 != expected.name
+            || !actual.1.eq_ignore_ascii_case(expected.column_type)
+            || actual.2 != expected.not_null
+            || actual.3.as_deref() != expected.default
+            || actual.4 != expected.pk
+        {
+            return Err(MmcfeFailure::data(format!(
+                "MMCFE table {table} column {} does not match the v1 contract",
+                expected.name
+            )));
+        }
+    }
+    Ok(())
+}
+
+fn check_foreign_keys(
+    connection: &Connection,
+    table: &str,
+    expected: &[(&str, &str, &str)],
+) -> MmcfeResult<()> {
+    let mut statement = connection
+        .prepare(&format!("PRAGMA foreign_key_list({table})"))
+        .map_err(|error| sqlite_failure(&error, "prepare foreign_key_list"))?;
+    let actual: Vec<(String, String, String, String, String, String)> = statement
+        .query_map([], |row| {
+            Ok((
+                row.get::<_, String>(2)?,
+                row.get::<_, String>(3)?,
+                row.get::<_, String>(4)?,
+                row.get::<_, String>(5)?,
+                row.get::<_, String>(6)?,
+                row.get::<_, String>(7)?,
+            ))
+        })
+        .map_err(|error| sqlite_failure(&error, "query foreign_key_list"))?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|error| sqlite_failure(&error, "read foreign keys"))?;
+    if actual.len() != expected.len() {
+        return Err(MmcfeFailure::data(format!(
+            "MMCFE table {table} foreign keys do not match the v1 contract"
+        )));
+    }
+    for (
+        (table_ref, from, to, on_update, on_delete, match_type),
+        (want_table, want_from, want_to),
+    ) in actual.iter().zip(expected)
+    {
+        if table_ref != want_table
+            || from != want_from
+            || to != want_to
+            || on_update != "NO ACTION"
+            || on_delete != "NO ACTION"
+            || match_type != "NONE"
+        {
+            return Err(MmcfeFailure::data(format!(
+                "MMCFE table {table} foreign keys do not match the v1 contract"
+            )));
+        }
+    }
+    Ok(())
+}
+
+fn check_indexes(
+    connection: &Connection,
+    table: &str,
+    expected: &[(bool, &str, &[&str])],
+) -> MmcfeResult<()> {
+    let mut statement = connection
+        .prepare(&format!("PRAGMA index_list({table})"))
+        .map_err(|error| sqlite_failure(&error, "prepare index_list"))?;
+    let indexes: Vec<(String, bool, String, bool)> = statement
+        .query_map([], |row| {
+            Ok((
+                row.get::<_, String>(1)?,
+                row.get::<_, i64>(2)? != 0,
+                row.get::<_, String>(3)?,
+                row.get::<_, i64>(4)? != 0,
+            ))
+        })
+        .map_err(|error| sqlite_failure(&error, "query index_list"))?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|error| sqlite_failure(&error, "read indexes"))?;
+    if indexes.len() != expected.len() {
+        return Err(MmcfeFailure::data(format!(
+            "MMCFE table {table} indexes do not match the v1 contract"
+        )));
+    }
+    for ((name, unique, origin, partial), (want_unique, want_origin, want_columns)) in
+        indexes.iter().zip(expected)
+    {
+        if unique != want_unique || origin != want_origin || *partial {
+            return Err(MmcfeFailure::data(format!(
+                "MMCFE table {table} indexes do not match the v1 contract"
+            )));
+        }
+        let escaped = name.replace('\'', "''");
+        let mut info = connection
+            .prepare(&format!("PRAGMA index_info('{escaped}')"))
+            .map_err(|error| sqlite_failure(&error, "prepare index_info"))?;
+        let columns: Vec<String> = info
+            .query_map([], |row| row.get::<_, String>(2))
+            .map_err(|error| sqlite_failure(&error, "query index_info"))?
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|error| sqlite_failure(&error, "read index columns"))?;
+        if columns.len() != want_columns.len()
+            || columns
+                .iter()
+                .zip(*want_columns)
+                .any(|(actual, expected)| actual != expected)
+        {
+            return Err(MmcfeFailure::data(format!(
+                "MMCFE table {table} indexes do not match the v1 contract"
+            )));
+        }
+    }
+    Ok(())
+}
+
+fn check_status_check(connection: &Connection) -> MmcfeResult<()> {
+    let sql: String = connection
+        .query_row(
+            "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'mmcfe_runs'",
+            [],
+            |row| row.get(0),
+        )
+        .map_err(|error| sqlite_failure(&error, "read mmcfe_runs table SQL"))?;
+    let normalized: String = sql
+        .chars()
+        .filter(|character| !character.is_whitespace())
+        .collect::<String>()
+        .to_ascii_lowercase();
+    if !normalized.contains("check(statusin('running','completed','failed','cancelled'))") {
+        return Err(MmcfeFailure::data(
+            "MMCFE table mmcfe_runs status CHECK constraint does not match the v1 contract"
+                .to_owned(),
+        ));
+    }
+    Ok(())
+}
+
+fn check_journal_mode(connection: &Connection) -> MmcfeResult<()> {
+    let journal_mode: String = connection
+        .query_row("PRAGMA journal_mode", [], |row| row.get(0))
+        .map_err(|error| sqlite_failure(&error, "read journal_mode"))?;
+    if !journal_mode.eq_ignore_ascii_case("delete") {
+        return Err(MmcfeFailure::data(format!(
+            "MMCFE database journal_mode {journal_mode:?} is not DELETE"
         )));
     }
     Ok(())
@@ -1009,6 +1402,15 @@ mod tests {
         let temp = TempDir::new("schema");
         let (path, db) = create(&temp);
         drop(db);
+        let classification =
+            inspect_existing(&path, &config(), 2, &"a".repeat(64), 300.0).expect("inspect");
+        assert!(matches!(
+            classification,
+            MmcfeDbClassification::Run {
+                run_id: 1,
+                resume: None
+            }
+        ));
         let connection = rusqlite::Connection::open(&path).expect("open");
         let tables: Vec<String> = {
             let mut statement = connection
@@ -1338,6 +1740,104 @@ mod tests {
                 .map(|entry| entry.file_name().to_string_lossy().into_owned())
                 .collect();
             assert!(entries.is_empty(), "{entries:?}");
+        }
+    }
+
+    #[test]
+    fn mmcfe_db_rejects_mismatched_schema_with_matching_column_names() {
+        fn tampered_db(temp: &TempDir, name: &str, ddl: &str, wal: bool) -> PathBuf {
+            let path = temp.join(name);
+            let connection = rusqlite::Connection::open(&path).expect("open tampered db");
+            connection
+                .execute_batch("PRAGMA journal_mode = DELETE; PRAGMA foreign_keys = ON;")
+                .expect("pragmas");
+            connection.execute_batch(ddl).expect("tampered schema");
+            connection
+                .execute(
+                    "INSERT INTO schema_info (key, value) VALUES ('format_version', '1')",
+                    [],
+                )
+                .expect("version");
+            connection
+                .execute(
+                    "INSERT INTO schema_info (key, value) VALUES ('app_version', '0.1.0')",
+                    [],
+                )
+                .expect("app");
+            connection
+                .execute(
+                    "INSERT INTO schema_info (key, value) VALUES ('generator', 'mocassin-sim 0.1.0')",
+                    [],
+                )
+                .expect("generator");
+            if wal {
+                let _: String = connection
+                    .query_row("PRAGMA journal_mode = WAL", [], |row| row.get(0))
+                    .expect("wal");
+            }
+            drop(connection);
+            path
+        }
+
+        let base = super::DDL;
+        let mut variants: Vec<(&str, String, bool)> = vec![
+            (
+                "wrong_type",
+                base.replace(
+                    "alpha_min       REAL NOT NULL,",
+                    "alpha_min       TEXT NOT NULL,",
+                ),
+                false,
+            ),
+            (
+                "wrong_default",
+                base.replace("DEFAULT 'total'", "DEFAULT 'other'"),
+                false,
+            ),
+            (
+                "missing_unique",
+                base.replace(",\n    UNIQUE (job_id, variant)", ""),
+                false,
+            ),
+            (
+                "missing_check",
+                base.replace(
+                    " CHECK (status IN ('running','completed','failed','cancelled'))",
+                    "",
+                ),
+                false,
+            ),
+            (
+                "missing_fk",
+                base.replace(
+                    "    run_id          INTEGER PRIMARY KEY REFERENCES mmcfe_runs(run_id),",
+                    "    run_id          INTEGER PRIMARY KEY,",
+                ),
+                false,
+            ),
+            (
+                "missing_pk",
+                base.replace(
+                    "    updated_utc     TEXT NOT NULL,\n    PRIMARY KEY (run_id, alpha_index)",
+                    "    updated_utc     TEXT NOT NULL",
+                ),
+                false,
+            ),
+            ("journal_wal", base.to_owned(), true),
+        ];
+        for (name, ddl, wal) in variants.drain(..) {
+            if !wal {
+                assert_ne!(ddl, base, "{name}");
+            }
+            let temp = TempDir::new(name);
+            let path = tampered_db(&temp, "0002-mmcfe.db", &ddl, wal);
+            let error =
+                inspect_existing(&path, &config(), 2, &"a".repeat(64), 300.0).expect_err(name);
+            assert_eq!(
+                error.exit,
+                mocassin_types::ExitCode::ModelError,
+                "{name}: {error:?}"
+            );
         }
     }
 }

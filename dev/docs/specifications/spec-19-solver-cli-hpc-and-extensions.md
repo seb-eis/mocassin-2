@@ -435,7 +435,9 @@ only; the effective config follows 19C precedence (`--extension-config` name-key
   and zero cycle counts and had no caps); exact `alphaMax` endpoint instead of `<= alphaMax + 1e-6`; and the
   new stored left-edge/`-inf`-empty-bin `log_dos` quantity derived from the histogram. These change the
   implementation/format history, not the Boltzmann/Valleau-Card free-energy definition.
-- **Persistence**: `<p>-mmcfe.db` uses the data-contracts §5.4 schema, exactly the current major (v1); no legacy
+- **Persistence**: `<p>-mmcfe.db` uses the data-contracts §5.4 schema, exactly the current major (v1); preflight
+  validates table/column names and types, primary/foreign/unique/check constraints, DELETE journal mode,
+  schema_info keys/version, and row/payload invariants; no legacy
   `mmcfelog.db`. `mmcfe_alpha` rows are written/updated per alpha and `mmcfe_resume.state` is a versioned
   MessagePack `mocassin.mmcfe.resume` v1 payload with `state_sha256`; `.mcs` owns lattice/RNG/counters and
   checkpoints are coupled (`.mcs` write then one SQLite transaction; mismatch fails closed with exit 12). The

@@ -607,8 +607,9 @@ solver with the same binary, platform, package, and seed.
   solver rows in `cli.md`, `solver-architecture.md`, and the solver specification with architecture §7.3.
 - **MMC and MMCFE (19D):** prefixed MMC run/resume, `--no-state` vs authored `NoSaving`, MMC dump/events/signals/
   batch, `MmcCompletionRule`, MMC hook order/scale/completion ownership/entry ordering, MMCFE config/alpha/
-  histogram/`log_dos`/resume payload/row rules, exact SQLite schema/read-only preflight/atomic creation/
-  rollback/error mapping, completed-rerun 18 matching, all exit classes, and no writes outside the shard.
+  histogram/`log_dos`/resume payload/row rules, exact SQLite schema/column types/keys/constraints/journal mode
+  validation, read-only preflight/atomic creation/rollback/error mapping, completed-rerun 18 matching, all exit
+  classes, and no writes outside the shard.
 - **Batch and HPC:** selector grammar/normalization/preflight including bounded expansion (at most 99,999 ids
   before dedupe; repeated/amplified ranges rejected) and the 1 MiB `@file` cap, one child `mocassin-sim --job`
   process per job in a bounded pool, independent package seeds and matching single-job results, continue/fail-fast and

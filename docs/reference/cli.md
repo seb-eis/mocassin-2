@@ -527,7 +527,8 @@ warning.
 - **MMCFE database.** A run writes exactly `<prefix>-mmcfe.db` in the shard using the data-contracts §5.4 v1
   schema (`schema_info`, `mmcfe_runs`, `mmcfe_alpha`, `mmcfe_resume`); it never reads or writes legacy
   `mmcfelog.db`, uses DELETE journaling with no WAL sidecars, rejects a symlinked path (16), and validates
-  schema/version/rows/config/seed/hash before opening for update (corrupt or mismatched pair exits 12). Pending
+  table/column names, column types, primary/foreign/unique/check constraints, journal mode, schema version,
+  rows, config, seed, and hash before opening for update (corrupt or mismatched pair exits 12). Pending
   alpha rows and the versioned MessagePack resume payload are committed in one transaction after each `.mcs`
   write; a transaction failure is exit 16 and a resume fails closed on mismatch. Under `--no-state` or authored
   `NoSaving` no `.mcs` checkpoint exists: alpha rows and terminal status are committed directly, `mmcfe_resume`

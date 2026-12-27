@@ -121,6 +121,23 @@ impl MmcfeSchedule {
         self.config.alpha_at(u64::from(self.alpha_index))
     }
 
+    /// Returns `(completed_cycles, total_cycles)` for schedule progress/ETA.
+    pub(crate) fn progress_counts(&self) -> (u64, u64) {
+        let per_alpha = self
+            .config
+            .relax_cycles
+            .saturating_add(self.config.log_cycles);
+        let in_alpha = match self.phase {
+            MmcfePhase::Relax => self.phase_cycles,
+            MmcfePhase::Log => self.config.relax_cycles.saturating_add(self.phase_cycles),
+        };
+        let completed = u64::from(self.alpha_index)
+            .saturating_mul(per_alpha)
+            .saturating_add(in_alpha);
+        let total = self.config.alpha_points().saturating_mul(per_alpha);
+        (completed, total)
+    }
+
     /// Applies one completed non-blocked cycle.
     pub(crate) fn record_cycle(
         &mut self,
@@ -373,7 +390,31 @@ mod tests {
     use mocassin_solver::mmc::MmcCycleOutcome;
 
     use super::{MmcfeConfig, MmcfePhase, MmcfeSchedule};
-    use crate::mmcfe::resume::expected_log_dos;
+    use crate::mmcfe::resume::{
+        MmcfeResume, RESUME_FORMAT, RESUME_FORMAT_VERSION, expected_log_dos,
+    };
+
+    fn resume_payload(config: &MmcfeConfig) -> MmcfeResume {
+        MmcfeResume {
+            format: RESUME_FORMAT.to_owned(),
+            format_version: RESUME_FORMAT_VERSION,
+            config: config.clone(),
+            alpha_index: 0,
+            phase: "relax".to_owned(),
+            phase_cycles: 0,
+            relax_energy_sum_ev: 0.0,
+            relax_sample_count: 0,
+            histogram_min_ev: 0.0,
+            histogram_max_ev: 1.0,
+            histogram_bins: vec![0; config.histogram_size as usize],
+            underflow: 0,
+            overflow: 0,
+            log_cycles: 0,
+            log_accepted: 0,
+            checkpoint_cycles: 1,
+            checkpoint_mcs: 0,
+        }
+    }
 
     fn config(log: u64, relax: u64) -> MmcfeConfig {
         MmcfeConfig::parse(
@@ -510,6 +551,163 @@ mod tests {
             .record_cycle(MmcCycleOutcome::Rejected, 0.0, 0.0)
             .expect_err("zero temperature produces non-finite log_dos");
         assert_eq!(error.exit.code(), 17);
+    }
+
+    #[test]
+    fn from_resume_normalizes_relax_phase_boundary_to_log_with_computed_bounds() {
+        let cfg = MmcfeConfig::parse(
+            br#"{"histogramSize":4,"histogramRange":2.0,"alphaCount":1,"relaxCycles":2,"logCycles":2}"#,
+        )
+        .expect("config");
+        let mut value = resume_payload(&cfg);
+        value.phase_cycles = 2;
+        value.relax_sample_count = 2;
+        value.relax_energy_sum_ev = -19.8; // mean -9.9 -> center -10, bounds [-12, -8]
+        assert!(value.validate(&cfg).is_ok());
+        let (mut schedule, pending) =
+            MmcfeSchedule::from_resume(cfg.clone(), &value, 300.0).expect("relax boundary");
+        assert!(pending.is_empty());
+        assert_eq!(schedule.alpha_index, 0);
+        assert_eq!(schedule.phase, MmcfePhase::Log);
+        assert_eq!(schedule.phase_cycles, 0);
+        assert_eq!(schedule.histogram_min_ev, -12.0);
+        assert_eq!(schedule.histogram_max_ev, -8.0);
+        assert_eq!(schedule.histogram, vec![0, 0, 0, 0]);
+        assert_eq!(schedule.relax_sample_count, 2);
+        assert_eq!(schedule.relax_sum_ev, -19.8);
+        assert_eq!(schedule.underflow, 0);
+        assert_eq!(schedule.overflow, 0);
+        assert_eq!(schedule.log_accepted, 0);
+        let rows = schedule
+            .record_cycle(MmcCycleOutcome::Rejected, -11.5, 300.0)
+            .expect("first log cycle");
+        assert!(rows.is_empty());
+        assert_eq!(schedule.histogram, vec![1, 0, 0, 0]);
+        assert_eq!(schedule.phase_cycles, 1);
+    }
+
+    #[test]
+    fn from_resume_normalizes_nonfinal_log_boundary_and_returns_pending_row() {
+        let cfg = MmcfeConfig::parse(
+            br#"{"histogramSize":4,"histogramRange":2.0,"alphaCount":2,"relaxCycles":2,"logCycles":2}"#,
+        )
+        .expect("config");
+        let mut value = resume_payload(&cfg);
+        value.phase = "log".to_owned();
+        value.phase_cycles = 2;
+        value.relax_sample_count = 2;
+        value.relax_energy_sum_ev = 0.0;
+        value.histogram_min_ev = -1.0;
+        value.histogram_max_ev = 1.0;
+        value.histogram_bins = vec![0, 2, 0, 0];
+        value.log_cycles = 2;
+        value.log_accepted = 1;
+        assert!(value.validate(&cfg).is_ok());
+        let (schedule, pending) =
+            MmcfeSchedule::from_resume(cfg.clone(), &value, 300.0).expect("log boundary");
+        assert_eq!(pending.len(), 1);
+        let row = &pending[0];
+        assert_eq!(row.alpha_index, 0);
+        assert_eq!(row.alpha, cfg.alpha_at(0));
+        assert_eq!(row.cycles, 2);
+        assert_eq!(row.accepted, 1);
+        assert_eq!(row.energy_min_ev, -1.0);
+        assert_eq!(row.energy_max_ev, 1.0);
+        assert_eq!(row.bin_count, 4);
+        assert_eq!(row.histogram, vec![0, 2, 0, 0]);
+        assert_eq!(
+            row.log_dos,
+            expected_log_dos(-1.0, 1.0, cfg.alpha_at(0), &[0, 2, 0, 0], 300.0)
+        );
+        assert_eq!(schedule.alpha_index, 1);
+        assert_eq!(schedule.phase, MmcfePhase::Relax);
+        assert_eq!(schedule.phase_cycles, 0);
+        assert_eq!(schedule.relax_sum_ev, 0.0);
+        assert_eq!(schedule.relax_sample_count, 0);
+        assert_eq!(schedule.histogram, vec![0, 0, 0, 0]);
+        assert_eq!(schedule.histogram_min_ev, 0.0);
+        assert_eq!(schedule.histogram_max_ev, 1.0);
+        assert_eq!(schedule.underflow, 0);
+        assert_eq!(schedule.overflow, 0);
+        assert_eq!(schedule.log_accepted, 0);
+        assert!(!schedule.done);
+    }
+
+    #[test]
+    fn from_resume_rejects_final_log_boundary_on_non_completed_state() {
+        let cfg = MmcfeConfig::parse(
+            br#"{"histogramSize":4,"histogramRange":2.0,"alphaCount":1,"relaxCycles":2,"logCycles":2}"#,
+        )
+        .expect("config");
+        let mut value = resume_payload(&cfg);
+        value.alpha_index = cfg.alpha_count as u32;
+        value.phase = "log".to_owned();
+        value.phase_cycles = 2;
+        value.relax_sample_count = 2;
+        value.relax_energy_sum_ev = 0.0;
+        value.histogram_min_ev = -1.0;
+        value.histogram_max_ev = 1.0;
+        value.histogram_bins = vec![2, 0, 0, 0];
+        value.log_cycles = 2;
+        assert!(value.validate(&cfg).is_ok());
+        assert!(value.is_boundary_done(&cfg));
+        let error = MmcfeSchedule::from_resume(cfg, &value, 300.0)
+            .expect_err("final boundary cannot be a non-completed schedule");
+        assert_eq!(error.exit.code(), 12);
+        assert!(error.message.contains("final alpha boundary"));
+    }
+
+    #[test]
+    fn progress_counts_include_current_alpha_relax_cycles_during_log() {
+        let cfg = MmcfeConfig::parse(
+            br#"{"histogramSize":4,"histogramRange":2.0,"alphaCount":1,"relaxCycles":3,"logCycles":4}"#,
+        )
+        .expect("config");
+        let mut schedule = MmcfeSchedule::fresh(cfg);
+        assert_eq!(schedule.progress_counts(), (0, 14));
+        for _ in 0..3 {
+            schedule
+                .record_cycle(MmcCycleOutcome::Rejected, 0.0, 300.0)
+                .expect("relax");
+        }
+        assert_eq!(schedule.phase, MmcfePhase::Log);
+        assert_eq!(schedule.progress_counts(), (3, 14));
+        schedule
+            .record_cycle(MmcCycleOutcome::Rejected, 0.0, 300.0)
+            .expect("log1");
+        assert_eq!(schedule.progress_counts(), (4, 14));
+        schedule
+            .record_cycle(MmcCycleOutcome::Rejected, 0.0, 300.0)
+            .expect("log2");
+        assert_eq!(schedule.progress_counts(), (5, 14));
+        let rows = schedule
+            .record_cycle(MmcCycleOutcome::Rejected, 0.0, 300.0)
+            .expect("log3");
+        assert!(rows.is_empty());
+        let rows = schedule
+            .record_cycle(MmcCycleOutcome::Rejected, 0.0, 300.0)
+            .expect("log4");
+        assert_eq!(rows.len(), 1);
+        assert_eq!(schedule.alpha_index, 1);
+        assert_eq!(schedule.phase, MmcfePhase::Relax);
+        assert_eq!(schedule.progress_counts(), (7, 14));
+        for _ in 0..3 {
+            schedule
+                .record_cycle(MmcCycleOutcome::Rejected, 0.0, 300.0)
+                .expect("alpha1 relax");
+        }
+        assert_eq!(schedule.phase, MmcfePhase::Log);
+        schedule
+            .record_cycle(MmcCycleOutcome::Rejected, 0.0, 300.0)
+            .expect("alpha1 log1");
+        assert_eq!(schedule.progress_counts(), (11, 14));
+        for _ in 0..3 {
+            schedule
+                .record_cycle(MmcCycleOutcome::Rejected, 0.0, 300.0)
+                .expect("alpha1 log finish");
+        }
+        assert!(schedule.done);
+        assert_eq!(schedule.progress_counts(), (14, 14));
     }
 
     #[test]

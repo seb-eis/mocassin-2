@@ -48,7 +48,34 @@ impl Default for MmcfeConfig {
 impl MmcfeConfig {
     /// Parses and validates the effective config object bytes.
     pub(crate) fn parse(bytes: &[u8]) -> MmcfeResult<Self> {
-        let raw: RawConfig = serde_json::from_slice(bytes).map_err(|error| {
+        let value: serde_json::Value = serde_json::from_slice(bytes).map_err(|error| {
+            MmcfeFailure::extension(format!("invalid MMCFE configuration: {error}"))
+        })?;
+        let object = value.as_object().ok_or_else(|| {
+            MmcfeFailure::extension("invalid MMCFE configuration: expected a JSON object")
+        })?;
+        const FIELDS: [&str; 7] = [
+            "histogramSize",
+            "histogramRange",
+            "alphaCount",
+            "alphaMin",
+            "alphaMax",
+            "relaxCycles",
+            "logCycles",
+        ];
+        for (field, value) in object {
+            if !FIELDS.contains(&field.as_str()) {
+                return Err(MmcfeFailure::extension(format!(
+                    "invalid MMCFE configuration: unknown field `{field}`"
+                )));
+            }
+            if value.is_null() {
+                return Err(MmcfeFailure::extension(format!(
+                    "invalid MMCFE configuration: field `{field}` must not be null"
+                )));
+            }
+        }
+        let raw: RawConfig = serde_json::from_value(value).map_err(|error| {
             MmcfeFailure::extension(format!("invalid MMCFE configuration: {error}"))
         })?;
         let defaults = Self::default();
@@ -168,18 +195,23 @@ mod tests {
             &br#"{"unknown":true}"#[..],
             &br#"{"histogramSize":0}"#[..],
             &br#"{"histogramSize":1.0}"#[..],
+            &br#"{"histogramSize":null}"#[..],
             &br#"{"histogramRange":0}"#[..],
+            &br#"{"histogramRange":null}"#[..],
+            &br#"{"alphaCount":null}"#[..],
             &br#"{"alphaMin":-0.1}"#[..],
+            &br#"{"alphaMin":null}"#[..],
             &br#"{"alphaMin":0.5,"alphaMax":0.5}"#[..],
             &br#"{"alphaMax":1.1}"#[..],
+            &br#"{"alphaMax":null}"#[..],
             &br#"{"relaxCycles":0}"#[..],
+            &br#"{"relaxCycles":null}"#[..],
             &br#"{"logCycles":0}"#[..],
+            &br#"{"logCycles":null}"#[..],
         ] {
-            assert!(
-                MmcfeConfig::parse(bad).is_err(),
-                "{:?}",
-                String::from_utf8_lossy(bad)
-            );
+            let error =
+                MmcfeConfig::parse(bad).expect_err(&format!("{:?}", String::from_utf8_lossy(bad)));
+            assert_eq!(error.exit.code(), 17, "{:?}", String::from_utf8_lossy(bad));
         }
     }
 

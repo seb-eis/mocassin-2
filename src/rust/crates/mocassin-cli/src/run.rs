@@ -1037,6 +1037,15 @@ fn execute_mmc(
                         && let Err(message) = builtins.finish_direct(summary.abort.reason(), None)
                     {
                         tracing::error!(error = %message, "MMCFE terminal commit failed");
+                        let dump_error =
+                            MmcError::StateSink(MmcStateSinkError::new(message.clone()));
+                        stats.write_mmc_error(
+                            &dump_error,
+                            engine.context(),
+                            engine.statistics(),
+                            &final_state,
+                            started.elapsed().as_secs_f64(),
+                        );
                         builtins.record_error(&message);
                         return finish_failure(
                             &shard,
