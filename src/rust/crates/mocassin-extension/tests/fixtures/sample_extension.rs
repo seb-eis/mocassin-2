@@ -3,10 +3,11 @@
 
 #![allow(dead_code)]
 
+use std::collections::HashMap;
 use std::ffi::{CStr, CString};
 use std::os::raw::{c_char, c_void};
 use std::panic::{AssertUnwindSafe, catch_unwind};
-use std::sync::Mutex;
+use std::sync::{Mutex, OnceLock};
 
 const ABI_VERSION: u32 = 1;
 const OK: i32 = 0;
@@ -87,6 +88,7 @@ struct ExtensionV1 {
     finalize: Option<unsafe extern "C" fn(*mut HostV1) -> i32>,
 }
 
+#[derive(Clone, Copy)]
 struct Flags {
     fail_initialize: bool,
     fail_before_cycle: bool,
@@ -125,7 +127,40 @@ impl Flags {
         }
     }
 }
-static FLAGS: Mutex<Flags> = Mutex::new(Flags::none());
+fn flags_table() -> &'static Mutex<HashMap<Vec<u8>, Flags>> {
+    static FLAGS: OnceLock<Mutex<HashMap<Vec<u8>, Flags>>> = OnceLock::new();
+    FLAGS.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+fn host_flags(host: *mut HostV1) -> Flags {
+    if host.is_null() {
+        return Flags::none();
+    }
+    let table = unsafe { &*host };
+    if table.abi_version != ABI_VERSION || (table.size as usize) < core::mem::size_of::<HostV1>() {
+        return Flags::none();
+    }
+    let Some(callback) = table.config else {
+        return Flags::none();
+    };
+    let mut pointer: *const u8 = core::ptr::null();
+    let mut len = 0usize;
+    if unsafe { callback(table.user_data, &mut pointer, &mut len) } != OK
+        || (pointer.is_null() && len > 0)
+    {
+        return Flags::none();
+    }
+    let config = if len == 0 {
+        b"{}".as_slice()
+    } else {
+        unsafe { core::slice::from_raw_parts(pointer, len) }
+    };
+    flags_table()
+        .lock()
+        .ok()
+        .and_then(|flags| flags.get(config).copied())
+        .unwrap_or_else(Flags::none)
+}
 
 fn has(config: &[u8], key: &str) -> bool {
     let needle = format!("\"{key}\"");
@@ -208,35 +243,33 @@ unsafe extern "C" fn initialize(host: *mut HostV1, config: *const u8, len: usize
             unsafe { core::slice::from_raw_parts(config, len) }
         };
         marker_write(config);
-        {
-            let mut flags = FLAGS.lock().expect("flags");
-            *flags = Flags {
-                fail_initialize: has(config, "fail_initialize"),
-                fail_before_cycle: has(config, "fail_before_cycle"),
-                fail_after_cycle: has(config, "fail_after_cycle"),
-                fail_before_block: has(config, "fail_before_block"),
-                fail_after_block: has(config, "fail_after_block"),
-                fail_finalize: has(config, "fail_finalize"),
-                panic_initialize: has(config, "panic_initialize"),
-                panic_before_cycle: has(config, "panic_before_cycle"),
-                panic_after_cycle: has(config, "panic_after_cycle"),
-                panic_before_block: has(config, "panic_before_block"),
-                panic_after_block: has(config, "panic_after_block"),
-                panic_finalize: has(config, "panic_finalize"),
-                request_save: has(config, "request_save"),
-                mmc_callbacks: has(config, "mmc_callbacks"),
-                verbose: has(config, "verbose"),
-            };
-        }
-        let flags_snapshot = {
-            let flags = FLAGS.lock().expect("flags");
-            (
-                flags.fail_initialize,
-                flags.panic_initialize,
-                flags.request_save,
-                flags.mmc_callbacks,
-            )
+        let flags = Flags {
+            fail_initialize: has(config, "fail_initialize"),
+            fail_before_cycle: has(config, "fail_before_cycle"),
+            fail_after_cycle: has(config, "fail_after_cycle"),
+            fail_before_block: has(config, "fail_before_block"),
+            fail_after_block: has(config, "fail_after_block"),
+            fail_finalize: has(config, "fail_finalize"),
+            panic_initialize: has(config, "panic_initialize"),
+            panic_before_cycle: has(config, "panic_before_cycle"),
+            panic_after_cycle: has(config, "panic_after_cycle"),
+            panic_before_block: has(config, "panic_before_block"),
+            panic_after_block: has(config, "panic_after_block"),
+            panic_finalize: has(config, "panic_finalize"),
+            request_save: has(config, "request_save"),
+            mmc_callbacks: has(config, "mmc_callbacks"),
+            verbose: has(config, "verbose"),
         };
+        flags_table()
+            .lock()
+            .expect("flags")
+            .insert(config.to_vec(), flags);
+        let flags_snapshot = (
+            flags.fail_initialize,
+            flags.panic_initialize,
+            flags.request_save,
+            flags.mmc_callbacks,
+        );
         if flags_snapshot.0 {
             log(host, 0, "sample: initialize requested failure");
             return 7;
@@ -347,10 +380,12 @@ unsafe extern "C" fn initialize(host: *mut HostV1, config: *const u8, len: usize
 
 unsafe extern "C" fn before_cycle(host: *mut HostV1) -> i32 {
     guard(host, "before_cycle", |host| {
-        let (fail, panic_now, verbose) = {
-            let flags = FLAGS.lock().expect("flags");
-            (flags.fail_before_cycle, flags.panic_before_cycle, flags.verbose)
-        };
+        let flags = host_flags(host);
+        let (fail, panic_now, verbose) = (
+            flags.fail_before_cycle,
+            flags.panic_before_cycle,
+            flags.verbose,
+        );
         if fail {
             log(host, 0, "sample: before_cycle requested failure");
             return 8;
@@ -367,10 +402,12 @@ unsafe extern "C" fn before_cycle(host: *mut HostV1) -> i32 {
 
 unsafe extern "C" fn after_cycle(host: *mut HostV1, facts: *const CycleFactsV1) -> i32 {
     guard(host, "after_cycle", |host| {
-        let (fail, panic_now, verbose) = {
-            let flags = FLAGS.lock().expect("flags");
-            (flags.fail_after_cycle, flags.panic_after_cycle, flags.verbose)
-        };
+        let flags = host_flags(host);
+        let (fail, panic_now, verbose) = (
+            flags.fail_after_cycle,
+            flags.panic_after_cycle,
+            flags.verbose,
+        );
         if fail {
             log(host, 0, "sample: after_cycle requested failure");
             return 9;
@@ -400,10 +437,12 @@ unsafe extern "C" fn after_cycle(host: *mut HostV1, facts: *const CycleFactsV1) 
 
 unsafe extern "C" fn before_block(host: *mut HostV1) -> i32 {
     guard(host, "before_block", |host| {
-        let (fail, panic_now, verbose) = {
-            let flags = FLAGS.lock().expect("flags");
-            (flags.fail_before_block, flags.panic_before_block, flags.verbose)
-        };
+        let flags = host_flags(host);
+        let (fail, panic_now, verbose) = (
+            flags.fail_before_block,
+            flags.panic_before_block,
+            flags.verbose,
+        );
         if fail {
             log(host, 0, "sample: before_block requested failure");
             return 10;
@@ -420,10 +459,12 @@ unsafe extern "C" fn before_block(host: *mut HostV1) -> i32 {
 
 unsafe extern "C" fn after_block(host: *mut HostV1) -> i32 {
     guard(host, "after_block", |host| {
-        let (fail, panic_now, verbose) = {
-            let flags = FLAGS.lock().expect("flags");
-            (flags.fail_after_block, flags.panic_after_block, flags.verbose)
-        };
+        let flags = host_flags(host);
+        let (fail, panic_now, verbose) = (
+            flags.fail_after_block,
+            flags.panic_after_block,
+            flags.verbose,
+        );
         if fail {
             log(host, 0, "sample: after_block requested failure");
             return 11;
@@ -440,10 +481,8 @@ unsafe extern "C" fn after_block(host: *mut HostV1) -> i32 {
 
 unsafe extern "C" fn finalize(host: *mut HostV1) -> i32 {
     guard(host, "finalize", |host| {
-        let (fail, panic_now) = {
-            let flags = FLAGS.lock().expect("flags");
-            (flags.fail_finalize, flags.panic_finalize)
-        };
+        let flags = host_flags(host);
+        let (fail, panic_now) = (flags.fail_finalize, flags.panic_finalize);
         log(host, 2, "sample: finalize");
         if fail {
             log(host, 0, "sample: finalize requested failure");

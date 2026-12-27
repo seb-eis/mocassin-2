@@ -13,6 +13,13 @@ impl Library {
         load_library(path).map(|handle| Self { handle })
     }
 
+    #[cfg(test)]
+    pub(crate) fn for_test() -> Self {
+        Self {
+            handle: core::ptr::null_mut(),
+        }
+    }
+
     pub(crate) fn symbol(&self, name: &core::ffi::CStr) -> Result<*mut core::ffi::c_void, String> {
         resolve_symbol(self.handle, name)
     }

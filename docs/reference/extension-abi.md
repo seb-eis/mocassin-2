@@ -92,6 +92,12 @@ typedef struct MocassinExtensionV1 {
     int32_t (*finalize)(MocassinExtensionHostV1* host);
 } MocassinExtensionV1;
 
+#if defined(_WIN32)
+#define MOCASSIN_EXPORT __declspec(dllexport)
+#else
+#define MOCASSIN_EXPORT __attribute__((visibility("default")))
+#endif
+
 MOCASSIN_EXPORT const MocassinExtensionV1* mocassin_extension_entry(void);
 ```
 
@@ -167,11 +173,12 @@ extension re-establishes them on resume.
    reverse order before the terminal state write. On an extension error, finalize active entries best-effort, then
    write one final `.mcs` with abort reason `"error"` when saving is possible (sink failure preserves exit 17).
    `finalize` failure upgrades a normal run to exit 17 with an `"error"` state. An extension failure during
-   `initialize` (including invalid config/break tolerance before any extension-owned database exists) writes the
-   starting-phase error `.mcs` with zero/restored counters when saving is possible and creates no extension-owned
-   database; a run resumed from such a pre-database error checkpoint treats the absence of the extension database
-   as a fresh/resumable start rather than a missing-pair corruption. A second signal exits 15 immediately without
-   finalize/state guarantee.
+   `initialize` (including invalid config/break tolerance) writes the starting-phase error `.mcs` with
+   zero/restored counters when saving is possible. For a future extension-owned database (19D/MMCFE), the
+   contract is that an initialize failure before that database exists creates no extension-owned database and a
+   run resumed from such a pre-database error checkpoint treats the absence of the extension database as a
+   fresh/resumable start rather than a missing-pair corruption; 19C has no extension-owned database or MMC CLI
+   resume. A second signal exits 15 immediately without finalize/state guarantee.
 
 `solver.json` keeps its schema (`exitCode = 17`, `abortReason = "error"`); its `error` field is path-redacted,
 while structured logs and stderr diagnostics include the full path. Extension logs are `tracing` records (not

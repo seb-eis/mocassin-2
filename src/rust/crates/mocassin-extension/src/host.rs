@@ -573,6 +573,19 @@ unsafe extern "C" fn callback_particle_at(
     })
 }
 
+unsafe fn write_prefix<T>(out: *mut T, value: &T, output_size: usize) {
+    debug_assert!(output_size <= core::mem::size_of::<T>());
+    // SAFETY: `output_size <= size_of::<T>()` and the caller guarantees `output_size` writable bytes
+    // start at `out`; `value` is a live local whose prefix is copied.
+    unsafe {
+        core::ptr::copy_nonoverlapping(
+            core::ptr::from_ref(value).cast::<u8>(),
+            out.cast::<u8>(),
+            output_size,
+        );
+    }
+}
+
 unsafe extern "C" fn callback_read_state(
     user_data: *mut c_void,
     out_state: *mut MocassinSimulationStateV1,
@@ -587,9 +600,9 @@ unsafe extern "C" fn callback_read_state(
             return MOCASSIN_EXTENSION_ERR_INVALID_ARGUMENT;
         }
         let state = context.view().state();
-        let output_size = input_size.min(core::mem::size_of::<MocassinSimulationStateV1>()) as u32;
+        let output_size = input_size.min(core::mem::size_of::<MocassinSimulationStateV1>());
         let value = MocassinSimulationStateV1 {
-            size: output_size,
+            size: output_size as u32,
             phase: state.phase.to_u32(),
             cycles: state.cycles,
             mcs: state.mcs,
@@ -597,9 +610,9 @@ unsafe extern "C" fn callback_read_state(
             simulated_time_s: state.simulated_time_s,
             lattice_energy_ev: state.lattice_energy_ev,
         };
-        // SAFETY: input_size is at least the v1 minimum (equal to v1 size), so the full v1 struct fits.
+        // SAFETY: the caller supplied `input_size` writable bytes and `output_size <= input_size`.
         unsafe {
-            out_state.write(value);
+            write_prefix(out_state, &value, output_size);
         }
         MOCASSIN_EXTENSION_OK
     })
@@ -622,9 +635,9 @@ unsafe extern "C" fn callback_read_job(
         let Some(strings) = metadata.ffi_strings() else {
             return MOCASSIN_EXTENSION_ERR_UNAVAILABLE;
         };
-        let output_size = input_size.min(core::mem::size_of::<MocassinJobInfoV1>()) as u32;
+        let output_size = input_size.min(core::mem::size_of::<MocassinJobInfoV1>());
         let value = MocassinJobInfoV1 {
-            size: output_size,
+            size: output_size as u32,
             kind: metadata.kind.to_u32(),
             job_id: metadata.job_id,
             reserved: 0,
@@ -636,9 +649,9 @@ unsafe extern "C" fn callback_read_job(
             shard_dir: strings.shard_dir.as_ptr(),
             job_prefix: strings.job_prefix.as_ptr(),
         };
-        // SAFETY: input_size is at least the v1 minimum (equal to v1 size).
+        // SAFETY: the caller supplied `input_size` writable bytes and `output_size <= input_size`.
         unsafe {
-            out_job.write(value);
+            write_prefix(out_job, &value, output_size);
         }
         MOCASSIN_EXTENSION_OK
     })
@@ -658,9 +671,9 @@ unsafe extern "C" fn callback_read_cycle_facts(
             return MOCASSIN_EXTENSION_ERR_INVALID_ARGUMENT;
         }
         let facts = context.view().cycle_facts();
-        let output_size = input_size.min(core::mem::size_of::<MocassinCycleFactsV1>()) as u32;
+        let output_size = input_size.min(core::mem::size_of::<MocassinCycleFactsV1>());
         let value = MocassinCycleFactsV1 {
-            size: output_size,
+            size: output_size as u32,
             kind: facts.kind.to_u32(),
             outcome: facts.outcome.to_u32(),
             has_delta_energy: u32::from(facts.has_delta_energy),
@@ -669,9 +682,9 @@ unsafe extern "C" fn callback_read_cycle_facts(
             delta_energy_ev: facts.delta_energy_ev,
             lattice_energy_ev: facts.lattice_energy_ev,
         };
-        // SAFETY: input_size is at least the v1 minimum (equal to v1 size).
+        // SAFETY: the caller supplied `input_size` writable bytes and `output_size <= input_size`.
         unsafe {
-            out_facts.write(value);
+            write_prefix(out_facts, &value, output_size);
         }
         MOCASSIN_EXTENSION_OK
     })
@@ -734,5 +747,40 @@ pub(crate) fn build_host_table(context: &mut HostCallContext<'_>) -> MocassinExt
         set_acceptance_scale: Some(callback_set_acceptance_scale),
         owns_completion: Some(callback_owns_completion),
         request_completion: Some(callback_request_completion),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::write_prefix;
+
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    struct Extended {
+        size: u32,
+        value: u32,
+        appended: u64,
+    }
+
+    #[test]
+    fn prefix_write_never_writes_past_requested_size() {
+        let value = Extended {
+            size: 16,
+            value: 7,
+            appended: 0x1122_3344_5566_7788,
+        };
+        let mut storage = [0xA5A5_A5A5_A5A5_A5A5u64; 2];
+        let output_size = 12;
+        assert!(output_size < core::mem::size_of::<Extended>());
+        // SAFETY: `storage` is aligned and large enough for the full struct, and the prefix size is
+        // smaller than the struct; the guard checks bytes past the prefix stay untouched.
+        unsafe {
+            write_prefix(storage.as_mut_ptr().cast::<Extended>(), &value, output_size);
+        }
+        let written = unsafe { core::slice::from_raw_parts(storage.as_ptr().cast::<u8>(), 16) };
+        let source =
+            unsafe { core::slice::from_raw_parts(core::ptr::from_ref(&value).cast::<u8>(), 16) };
+        assert_eq!(&written[..output_size], &source[..output_size]);
+        assert_eq!(&written[output_size..], &[0xA5; 4]);
     }
 }

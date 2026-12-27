@@ -20,15 +20,16 @@ use mocassin_solver::context::{
     ContextOptions, InitOutcome, NormalizationState, ResumePhase, ResumeState, SimulationContext,
 };
 use mocassin_solver::kmc::{
-    JumpHistogram, JumpStatistics, KmcAbort, KmcEngine, KmcError, KmcOptions, KmcResumeState,
-    LiveTrackerValues, StatePhase,
+    JumpHistogram, JumpStatistics, KmcAbort, KmcEngine, KmcError, KmcOptions, KmcProgress,
+    KmcResumeState, KmcSummary, LiveTrackerValues, ProgressSink, StatePhase, StateSink,
+    StateSinkError, StateSnapshot,
 };
 use mocassin_types::{ExitCode, JobPackage, SolverJobFlags};
 
 use support::initialize;
 use support::kmc::{
     FailOn, FailingStateSink, ManualClock, RecordingProgress, RecordingStateSink, StepClock,
-    enable_prerun, reversible_pair_job,
+    enable_prerun, force_direction, minimal_job, reversible_pair_job, set_raw_s1_kt,
 };
 
 fn metadata(job: &JobPackage) -> ExtensionJobMetadata {
@@ -54,6 +55,7 @@ struct TestExtension {
     mmc_probe: bool,
     request_save: bool,
     request_save_initialize: bool,
+    request_save_every_cycle_until: u64,
     requested_save: bool,
     cancel_after_first: Option<Arc<AtomicBool>>,
     fail_finalize: bool,
@@ -70,6 +72,7 @@ impl TestExtension {
             mmc_probe: false,
             request_save: false,
             request_save_initialize: false,
+            request_save_every_cycle_until: 0,
             requested_save: false,
             cancel_after_first: None,
             fail_finalize: false,
@@ -179,7 +182,12 @@ impl Extension for TestExtension {
             facts.delta_energy_ev,
             facts.has_delta_energy
         ));
-        if self.request_save && !self.requested_save {
+        if self.request_save_every_cycle_until > 0
+            && facts.cycles <= self.request_save_every_cycle_until
+        {
+            let result = host.request_state_save();
+            self.record(format!("save:{result:?}"));
+        } else if self.request_save && !self.requested_save {
             self.requested_save = true;
             let result = host.request_state_save();
             self.record(format!("save:{result:?}"));
@@ -246,6 +254,88 @@ impl Extension for TestExtension {
         }
         Ok(())
     }
+}
+
+struct EventSink {
+    events: Rc<RefCell<Vec<String>>>,
+}
+
+impl StateSink for EventSink {
+    fn write(&mut self, snapshot: StateSnapshot<'_>) -> Result<(), StateSinkError> {
+        self.events.borrow_mut().push(format!(
+            "sink:{:?}:{}:final={}",
+            snapshot.phase, snapshot.abort_reason, snapshot.is_final
+        ));
+        Ok(())
+    }
+}
+
+struct EventProgress {
+    events: Rc<RefCell<Vec<String>>>,
+    entries: usize,
+    cancel: Option<Arc<AtomicBool>>,
+    cancel_at: Option<usize>,
+}
+
+impl EventProgress {
+    fn new(events: &Rc<RefCell<Vec<String>>>) -> Self {
+        Self {
+            events: Rc::clone(events),
+            entries: 0,
+            cancel: None,
+            cancel_at: None,
+        }
+    }
+}
+
+impl ProgressSink for EventProgress {
+    fn on_progress(&mut self, progress: &KmcProgress) {
+        self.entries += 1;
+        self.events.borrow_mut().push(format!(
+            "progress:{:?}:{}:mcs={}",
+            progress.phase, self.entries, progress.mcs
+        ));
+        if let (Some(cancel), Some(cancel_at)) = (&self.cancel, self.cancel_at)
+            && self.entries == cancel_at
+        {
+            cancel.store(true, Ordering::SeqCst);
+        }
+    }
+
+    fn on_finish(&mut self, summary: &KmcSummary) {
+        self.events
+            .borrow_mut()
+            .push(format!("finish:{:?}", summary.abort));
+    }
+}
+
+fn assert_finalize_before_error_state(
+    events: &Rc<RefCell<Vec<String>>>,
+    name: &str,
+    error_state: &str,
+) {
+    let log = events.borrow();
+    let finalize = log
+        .iter()
+        .position(|event| event.starts_with(&format!("{name}.finalize:")))
+        .expect("finalize hook");
+    let failure = log
+        .iter()
+        .position(|event| event == &format!("{name}.fail:finalize"))
+        .expect("finalize failure");
+    let error_state_index = log
+        .iter()
+        .position(|event| event == error_state)
+        .expect("error state write");
+    assert!(
+        finalize < failure && failure < error_state_index,
+        "finalize must precede the primary error state: {log:#?}"
+    );
+    assert_eq!(
+        log.iter().filter(|event| *event == error_state).count(),
+        1,
+        "one error state write: {log:#?}"
+    );
 }
 
 fn build_session(job: &JobPackage, extensions: Vec<Box<dyn Extension>>) -> ExtensionSession {
@@ -380,6 +470,283 @@ fn hook_order_counts_host_observation_and_observer_identity() {
     assert_eq!(last.mcs, last2.mcs);
     assert_eq!(last.time_s, last2.time_s);
     assert_eq!(last.histogram_total, last2.histogram_total);
+}
+
+#[test]
+fn block_hooks_bracket_boundary_actions_without_terminal_after_block() {
+    // Normal run: pre-run checkpoints and main target writes bracket block hooks.
+    let mut job = short_job(true);
+    job.settings.write_out_count = 3;
+    let events = Rc::new(RefCell::new(Vec::new()));
+    let ext = TestExtension::new("bracket", &events);
+    let mut session = build_session(&job, vec![Box::new(ext)]);
+    let mut ctx = initialize(job);
+    let mut sink = EventSink {
+        events: Rc::clone(&events),
+    };
+    let mut progress = EventProgress::new(&events);
+    let clock = ManualClock::default();
+    let cancel = AtomicBool::new(false);
+    let summary = {
+        let mut engine = KmcEngine::new(
+            &mut ctx,
+            KmcOptions {
+                frequency_precheck: false,
+                extensions: Some(&mut session),
+                ..KmcOptions::default()
+            },
+        )
+        .expect("engine");
+        engine
+            .run(&cancel, &mut progress, &mut sink, &clock)
+            .expect("run")
+    };
+    assert_eq!(summary.abort, KmcAbort::Completed);
+    let log = events.borrow().clone();
+    let before_blocks = log
+        .iter()
+        .filter(|event| *event == "bracket.before_block")
+        .count();
+    let after_blocks = log
+        .iter()
+        .filter(|event| *event == "bracket.after_block")
+        .count();
+    let prerun_progress = log
+        .iter()
+        .filter(|event| event.starts_with("progress:Prerun:"))
+        .count();
+    let main_progress = log
+        .iter()
+        .filter(|event| event.starts_with("progress:Main:"))
+        .count();
+    assert!(prerun_progress > 0, "{log:#?}");
+    assert!(main_progress > 0, "{log:#?}");
+    assert_eq!(before_blocks, prerun_progress + main_progress, "{log:#?}");
+    assert_eq!(
+        after_blocks,
+        before_blocks - 1,
+        "only the terminal boundary omits after_block: {log:#?}"
+    );
+    let prerun_writes = log
+        .iter()
+        .filter(|event| *event == "sink:Prerun:prerun:final=false")
+        .count();
+    let target_writes = log
+        .iter()
+        .filter(|event| *event == "sink:Main:running:final=false")
+        .count();
+    let final_writes = log
+        .iter()
+        .filter(|event| *event == "sink:Main:completed:final=true")
+        .count();
+    assert_eq!(prerun_writes, prerun_progress, "{log:#?}");
+    assert_eq!(target_writes, 3, "{log:#?}");
+    assert_eq!(final_writes, 1, "{log:#?}");
+
+    let mut block = 0;
+    for (index, event) in log.iter().enumerate() {
+        if event != "bracket.before_block" {
+            continue;
+        }
+        block += 1;
+        let progress_index = (index + 1..log.len())
+            .find(|&position| log[position].starts_with("progress:"))
+            .expect("progress after before_block");
+        for between in &log[index + 1..progress_index] {
+            assert!(
+                between.starts_with("sink:"),
+                "only boundary writes may occur between before_block and progress: {between}; {log:#?}"
+            );
+        }
+        if block == before_blocks {
+            assert!(
+                !log.iter()
+                    .skip(progress_index + 1)
+                    .any(|event| event == "bracket.after_block"),
+                "terminal boundary must omit after_block: {log:#?}"
+            );
+        } else {
+            assert_eq!(
+                log[progress_index + 1],
+                "bracket.after_block",
+                "after_block follows progress for continuing boundaries: {log:#?}"
+            );
+        }
+    }
+
+    // Cancellation set from the progress callback aborts before after_block.
+    let job = short_job(false);
+    let events = Rc::new(RefCell::new(Vec::new()));
+    let ext = TestExtension::new("bracket_cancel", &events);
+    let mut session = build_session(&job, vec![Box::new(ext)]);
+    let mut ctx = initialize(job);
+    let mut sink = EventSink {
+        events: Rc::clone(&events),
+    };
+    let cancel = Arc::new(AtomicBool::new(false));
+    let mut progress = EventProgress::new(&events);
+    progress.cancel = Some(Arc::clone(&cancel));
+    progress.cancel_at = Some(1);
+    let clock = ManualClock::default();
+    let summary = {
+        let mut engine = KmcEngine::new(
+            &mut ctx,
+            KmcOptions {
+                frequency_precheck: false,
+                extensions: Some(&mut session),
+                ..KmcOptions::default()
+            },
+        )
+        .expect("engine");
+        engine
+            .run(cancel.as_ref(), &mut progress, &mut sink, &clock)
+            .expect("cancel run")
+    };
+    assert_eq!(summary.abort, KmcAbort::Cancelled);
+    let log = events.borrow().clone();
+    let before_block = log
+        .iter()
+        .position(|event| event == "bracket_cancel.before_block")
+        .expect("before_block");
+    let progress = log
+        .iter()
+        .position(|event| event.starts_with("progress:Main:"))
+        .expect("progress");
+    let final_state = log
+        .iter()
+        .position(|event| event == "sink:Main:cancelled:final=true")
+        .expect("cancelled state");
+    let finish = log
+        .iter()
+        .position(|event| event == "finish:Cancelled")
+        .expect("finish");
+    assert!(before_block < progress && progress < final_state && final_state < finish);
+    assert!(
+        !log.iter()
+            .any(|event| event == "bracket_cancel.after_block"),
+        "cancelled boundary skips after_block: {log:#?}"
+    );
+
+    // before_block failure aborts before boundary actions.
+    let job = short_job(false);
+    let events = Rc::new(RefCell::new(Vec::new()));
+    let mut ext = TestExtension::new("bracket_fail_before", &events);
+    ext.fail = Some("before_block");
+    let mut session = build_session(&job, vec![Box::new(ext)]);
+    let mut ctx = initialize(job);
+    let mut sink = EventSink {
+        events: Rc::clone(&events),
+    };
+    let mut progress = EventProgress::new(&events);
+    let clock = ManualClock::default();
+    let cancel = AtomicBool::new(false);
+    let error = {
+        let mut engine = KmcEngine::new(
+            &mut ctx,
+            KmcOptions {
+                frequency_precheck: false,
+                extensions: Some(&mut session),
+                ..KmcOptions::default()
+            },
+        )
+        .expect("engine");
+        engine
+            .run(&cancel, &mut progress, &mut sink, &clock)
+            .expect_err("before_block failure")
+    };
+    assert_eq!(error.exit_code(), ExitCode::ExtensionError);
+    let log = events.borrow().clone();
+    let before_block = log
+        .iter()
+        .position(|event| event == "bracket_fail_before.before_block")
+        .expect("before_block");
+    let failure = log
+        .iter()
+        .position(|event| event == "bracket_fail_before.fail:before_block")
+        .expect("before_block failure");
+    let finalize = log
+        .iter()
+        .position(|event| event.starts_with("bracket_fail_before.finalize:"))
+        .expect("finalize");
+    let error_state = log
+        .iter()
+        .position(|event| event == "sink:Main:error:final=true")
+        .expect("error state");
+    assert!(before_block < failure && failure < finalize && finalize < error_state);
+    assert!(
+        !log.iter().any(|event| event.starts_with("progress:")
+            || event == "sink:Prerun:prerun:final=false"
+            || event == "sink:Main:running:final=false"
+            || event == "bracket_fail_before.after_block"),
+        "before_block failure must skip boundary writes and progress: {log:#?}"
+    );
+
+    // after_block failure aborts after boundary actions.
+    let job = short_job(true);
+    let events = Rc::new(RefCell::new(Vec::new()));
+    let mut ext = TestExtension::new("bracket_fail_after", &events);
+    ext.fail = Some("after_block");
+    let mut session = build_session(&job, vec![Box::new(ext)]);
+    let mut ctx = initialize(job);
+    let mut sink = EventSink {
+        events: Rc::clone(&events),
+    };
+    let mut progress = EventProgress::new(&events);
+    let clock = ManualClock::default();
+    let cancel = AtomicBool::new(false);
+    let error = {
+        let mut engine = KmcEngine::new(
+            &mut ctx,
+            KmcOptions {
+                frequency_precheck: false,
+                extensions: Some(&mut session),
+                ..KmcOptions::default()
+            },
+        )
+        .expect("engine");
+        engine
+            .run(&cancel, &mut progress, &mut sink, &clock)
+            .expect_err("after_block failure")
+    };
+    assert_eq!(error.exit_code(), ExitCode::ExtensionError);
+    let log = events.borrow().clone();
+    let before_block = log
+        .iter()
+        .position(|event| event == "bracket_fail_after.before_block")
+        .expect("before_block");
+    let checkpoint = log
+        .iter()
+        .position(|event| event == "sink:Prerun:prerun:final=false")
+        .expect("pre-run checkpoint");
+    let progress = log
+        .iter()
+        .position(|event| event.starts_with("progress:Prerun:"))
+        .expect("progress");
+    let after_block = log
+        .iter()
+        .position(|event| event == "bracket_fail_after.after_block")
+        .expect("after_block");
+    let failure = log
+        .iter()
+        .position(|event| event == "bracket_fail_after.fail:after_block")
+        .expect("after_block failure");
+    let finalize = log
+        .iter()
+        .position(|event| event.starts_with("bracket_fail_after.finalize:"))
+        .expect("finalize");
+    let error_state = log
+        .iter()
+        .position(|event| event == "sink:Prerun:error:final=true")
+        .expect("error state");
+    assert!(
+        before_block < checkpoint
+            && checkpoint < progress
+            && progress < after_block
+            && after_block < failure
+            && failure < finalize
+            && finalize < error_state,
+        "after_block failure must follow boundary actions: {log:#?}"
+    );
 }
 
 #[test]
@@ -580,7 +947,8 @@ fn panic_in_hooks_is_contained_as_exit_17() {
 }
 
 #[test]
-fn finalize_failure_overrides_completion_to_exit_17() {
+fn finalize_failure_overrides_success_limit_and_cancel_to_exit_17() {
+    // Completion path.
     let job = short_job(false);
     let events = Rc::new(RefCell::new(Vec::new()));
     let mut ext = TestExtension::new("fin", &events);
@@ -617,6 +985,85 @@ fn finalize_failure_overrides_completion_to_exit_17() {
             .count(),
         1,
         "finalize is idempotent"
+    );
+    drop(recorded);
+
+    // Limit path.
+    let mut limit_job = short_job(false);
+    limit_job.settings.time_limit_s = Some(1);
+    let events = Rc::new(RefCell::new(Vec::new()));
+    let mut ext = TestExtension::new("limit", &events);
+    ext.fail_finalize = true;
+    let mut session = build_session(&limit_job, vec![Box::new(ext)]);
+    let mut ctx = initialize(limit_job);
+    let mut sink = RecordingStateSink::default();
+    let mut progress = RecordingProgress::new();
+    let clock = StepClock::new(Duration::from_secs(2));
+    let cancel = AtomicBool::new(false);
+    let error = {
+        let mut engine = KmcEngine::new(
+            &mut ctx,
+            KmcOptions {
+                frequency_precheck: false,
+                extensions: Some(&mut session),
+                ..KmcOptions::default()
+            },
+        )
+        .expect("engine");
+        engine
+            .run(&cancel, &mut progress, &mut sink, &clock)
+            .expect_err("limit finalize failure")
+    };
+    assert_eq!(error.exit_code(), ExitCode::ExtensionError);
+    let final_write = sink.writes.last().expect("limit error state");
+    assert_eq!(final_write.reason, "error");
+    assert!(final_write.is_final);
+    assert_eq!(
+        events
+            .borrow()
+            .iter()
+            .filter(|event| event.as_str() == "limit.fail:finalize")
+            .count(),
+        1
+    );
+
+    // Cancellation path.
+    let job = short_job(false);
+    let events = Rc::new(RefCell::new(Vec::new()));
+    let cancel = Arc::new(AtomicBool::new(false));
+    let mut ext = TestExtension::new("cancel_fin", &events);
+    ext.fail_finalize = true;
+    ext.cancel_after_first = Some(Arc::clone(&cancel));
+    let mut session = build_session(&job, vec![Box::new(ext)]);
+    let mut ctx = initialize(job);
+    let mut sink = RecordingStateSink::default();
+    let mut progress = RecordingProgress::new();
+    let clock = ManualClock::default();
+    let error = {
+        let mut engine = KmcEngine::new(
+            &mut ctx,
+            KmcOptions {
+                frequency_precheck: false,
+                extensions: Some(&mut session),
+                ..KmcOptions::default()
+            },
+        )
+        .expect("engine");
+        engine
+            .run(cancel.as_ref(), &mut progress, &mut sink, &clock)
+            .expect_err("cancel finalize failure")
+    };
+    assert_eq!(error.exit_code(), ExitCode::ExtensionError);
+    let final_write = sink.writes.last().expect("cancel error state");
+    assert_eq!(final_write.reason, "error");
+    assert!(final_write.is_final);
+    assert_eq!(
+        events
+            .borrow()
+            .iter()
+            .filter(|event| event.as_str() == "cancel_fin.fail:finalize")
+            .count(),
+        1
     );
 }
 
@@ -730,7 +1177,8 @@ fn extension_error_with_no_saving_skips_state_write_and_returns_17() {
 }
 
 #[test]
-fn state_save_request_is_deferred_to_block_boundary_and_writes_extra_state() {
+fn state_save_request_is_deferred_coalesced_and_ignored_when_no_saving() {
+    // One deferred request writes one extra "running" state at the next block boundary.
     let job = short_job(false);
     let events = Rc::new(RefCell::new(Vec::new()));
     let mut ext = TestExtension::new("save", &events);
@@ -767,6 +1215,122 @@ fn state_save_request_is_deferred_to_block_boundary_and_writes_extra_state() {
             .filter(|event| *event == "save:Ok(())")
             .count(),
         1,
+        "{recorded:?}"
+    );
+    drop(recorded);
+
+    // Two requests in one block coalesce to one extra boundary write.
+    let mut coalescing_job = short_job(false);
+    coalescing_job.settings.target_mcsp = 100;
+    let events = Rc::new(RefCell::new(Vec::new()));
+    let mut ext = TestExtension::new("coalesce", &events);
+    ext.request_save_every_cycle_until = 2;
+    let mut session = build_session(&coalescing_job, vec![Box::new(ext)]);
+    let mut ctx = initialize(coalescing_job);
+    let mut sink = RecordingStateSink::default();
+    let mut progress = RecordingProgress::new();
+    let clock = ManualClock::default();
+    let cancel = AtomicBool::new(false);
+    let summary = {
+        let mut engine = KmcEngine::new(
+            &mut ctx,
+            KmcOptions {
+                frequency_precheck: false,
+                extensions: Some(&mut session),
+                ..KmcOptions::default()
+            },
+        )
+        .expect("engine");
+        engine
+            .run(&cancel, &mut progress, &mut sink, &clock)
+            .expect("run")
+    };
+    assert_eq!(summary.abort, KmcAbort::Completed);
+    let reasons: Vec<&str> = sink.writes.iter().map(|write| write.reason).collect();
+    assert_eq!(reasons, ["running", "completed"], "{reasons:?}");
+    let recorded = events.borrow();
+    assert_eq!(
+        recorded
+            .iter()
+            .filter(|event| *event == "save:Ok(())")
+            .count(),
+        2,
+        "both requests must occur before the single boundary write: {recorded:?}"
+    );
+    drop(recorded);
+
+    // A pre-run checkpoint satisfies and clears a pending request so main emits no extra write.
+    let pre_run_job = short_job(true);
+    let events = Rc::new(RefCell::new(Vec::new()));
+    let mut ext = TestExtension::new("prerun_save", &events);
+    ext.request_save = true;
+    let mut session = build_session(&pre_run_job, vec![Box::new(ext)]);
+    let mut ctx = initialize(pre_run_job);
+    let mut sink = RecordingStateSink::default();
+    let mut progress = RecordingProgress::new();
+    let clock = ManualClock::default();
+    let cancel = AtomicBool::new(false);
+    let summary = {
+        let mut engine = KmcEngine::new(
+            &mut ctx,
+            KmcOptions {
+                frequency_precheck: false,
+                extensions: Some(&mut session),
+                ..KmcOptions::default()
+            },
+        )
+        .expect("engine");
+        engine
+            .run(&cancel, &mut progress, &mut sink, &clock)
+            .expect("run")
+    };
+    assert_eq!(summary.abort, KmcAbort::Completed);
+    let reasons: Vec<&str> = sink.writes.iter().map(|write| write.reason).collect();
+    assert!(reasons.contains(&"prerun"), "{reasons:?}");
+    assert!(!reasons.contains(&"running"), "{reasons:?}");
+    assert_eq!(reasons.last(), Some(&"completed"));
+    assert_eq!(
+        events
+            .borrow()
+            .iter()
+            .filter(|event| *event == "save:Ok(())")
+            .count(),
+        1
+    );
+
+    // Under NoSaving a deferred after_cycle request is refused and writes nothing.
+    let mut no_save_job = short_job(false);
+    no_save_job.settings.flags = no_save_job.settings.flags.union(SolverJobFlags::NO_SAVING);
+    let events = Rc::new(RefCell::new(Vec::new()));
+    let mut ext = TestExtension::new("nosave_deferred", &events);
+    ext.request_save = true;
+    let mut session = build_session(&no_save_job, vec![Box::new(ext)]);
+    let mut ctx = initialize(no_save_job);
+    let mut sink = RecordingStateSink::default();
+    let mut progress = RecordingProgress::new();
+    let clock = ManualClock::default();
+    let cancel = AtomicBool::new(false);
+    let summary = {
+        let mut engine = KmcEngine::new(
+            &mut ctx,
+            KmcOptions {
+                frequency_precheck: false,
+                extensions: Some(&mut session),
+                ..KmcOptions::default()
+            },
+        )
+        .expect("engine");
+        engine
+            .run(&cancel, &mut progress, &mut sink, &clock)
+            .expect("run")
+    };
+    assert_eq!(summary.abort, KmcAbort::Completed);
+    assert!(sink.writes.is_empty());
+    let recorded = events.borrow();
+    assert!(
+        recorded
+            .iter()
+            .any(|event| event == "save:Err(Unavailable)"),
         "{recorded:?}"
     );
 }
@@ -833,6 +1397,77 @@ fn non_extension_state_sink_error_finalizes_best_effort() {
             .iter()
             .any(|event| event.starts_with("best.finalize:"))
     );
+}
+
+#[test]
+fn non_extension_error_finalizes_best_effort_and_preserves_primary_code() {
+    // Exit 12 model/context cycle error.
+    let mut cycle_job = minimal_job(&[2, 0, 1]);
+    force_direction(&mut cycle_job, 0, 0, 2);
+    set_raw_s1_kt(&mut cycle_job, 1e-16);
+    cycle_job.settings.target_mcsp = 100;
+    let events = Rc::new(RefCell::new(Vec::new()));
+    let mut ext = TestExtension::new("primary12", &events);
+    ext.fail_finalize = true;
+    let mut session = build_session(&cycle_job, vec![Box::new(ext)]);
+    let mut ctx = initialize(cycle_job);
+    let mut sink = EventSink {
+        events: Rc::clone(&events),
+    };
+    let mut progress = EventProgress::new(&events);
+    let clock = ManualClock::default();
+    let cancel = AtomicBool::new(false);
+    let error = {
+        let mut engine = KmcEngine::new(
+            &mut ctx,
+            KmcOptions {
+                frequency_precheck: false,
+                extensions: Some(&mut session),
+                ..KmcOptions::default()
+            },
+        )
+        .expect("engine");
+        engine
+            .run(&cancel, &mut progress, &mut sink, &clock)
+            .expect_err("model/context error")
+    };
+    assert_eq!(error.exit_code().code(), 12);
+    assert_eq!(error.exit_code(), ExitCode::ModelError);
+    assert_finalize_before_error_state(&events, "primary12", "sink:Main:error:final=true");
+
+    // Exit 13 normalization/invariant error at a pre-run boundary.
+    let mut normalization_job = reversible_pair_job(1e-16);
+    enable_prerun(&mut normalization_job, 10);
+    let events = Rc::new(RefCell::new(Vec::new()));
+    let mut ext = TestExtension::new("primary13", &events);
+    ext.fail_finalize = true;
+    let mut session = build_session(&normalization_job, vec![Box::new(ext)]);
+    let mut ctx = initialize(normalization_job);
+    // Test-only corruption: the chunk-boundary recomputation fails closed after the first pre-run chunk.
+    ctx.normalization.k_fix = f64::NAN;
+    let mut sink = EventSink {
+        events: Rc::clone(&events),
+    };
+    let mut progress = EventProgress::new(&events);
+    let clock = ManualClock::default();
+    let cancel = AtomicBool::new(false);
+    let error = {
+        let mut engine = KmcEngine::new(
+            &mut ctx,
+            KmcOptions {
+                frequency_precheck: false,
+                extensions: Some(&mut session),
+                ..KmcOptions::default()
+            },
+        )
+        .expect("engine");
+        engine
+            .run(&cancel, &mut progress, &mut sink, &clock)
+            .expect_err("normalization error")
+    };
+    assert_eq!(error.exit_code().code(), 13);
+    assert_eq!(error.exit_code(), ExitCode::InternalError);
+    assert_finalize_before_error_state(&events, "primary13", "sink:Prerun:error:final=true");
 }
 
 #[test]

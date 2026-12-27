@@ -385,10 +385,11 @@ Rules:
   `Everyone`/`Builtin Users` write rights (not caller-token `AccessCheck`; compile-only/assumed on Linux gates,
   `platform-ci` optional). Canonicalize then load with `dlopen` (`RTLD_NOW | RTLD_LOCAL`) or `LoadLibraryExW`;
   unload once after finalize (`dlclose`/`FreeLibrary` warning logged via `tracing`).
-- No extension can change the package, results store, or other jobs; `solver.json.error` uses the path-free
-  summary (logs/stderr carry full paths) and schemas are unchanged. `ExtensionError` diagnostics keep paths out
-  of summaries and extensions cannot write `.msl`/`.msr`; state is written only via the host's deferred request
-  and engine error path.
+- Extensions must not write or modify the `.msl` package, `.msr` results store, other jobs, or package state;
+  the host exposes no write API for them. This is a contract obligation on full-trust in-process code, not OS
+  sandboxing (ADR 0014): state is written only via the host's deferred request and engine error path.
+  `solver.json.error` uses the path-free summary, `ExtensionError` diagnostics keep paths out of summaries,
+  logs/stderr carry full paths, and schemas are unchanged.
 - Rust `Extension` trait, built-in registry (`builtin:<name>`; 19C production registry empty, 19D registers
   `mmcfe`), name-keyed `--extension-config` map (256 KiB cap, unknown-key exit 10, per-name precedence), and the
   file/ABI policy above are the single unified 19C/19D seam; 19D consumes the crate without changing its ABI

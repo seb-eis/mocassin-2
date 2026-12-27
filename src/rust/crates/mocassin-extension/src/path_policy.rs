@@ -497,7 +497,10 @@ mod tests {
         assert!(validate_extension_path(&inside).is_err());
 
         // A safe subdirectory under a world-writable ancestor is allowed (immediate parent is checked only).
-        let safe_sub = dir.join("safe");
+        let ancestor = dir.join("world-ancestor");
+        fs::create_dir_all(&ancestor).expect("ancestor dir");
+        chmod(&ancestor, 0o777);
+        let safe_sub = ancestor.join("safe");
         fs::create_dir_all(&safe_sub).expect("safe dir");
         chmod(&safe_sub, 0o755);
         let safe_file = write_file(&safe_sub, &format!("libsafe{}", platform_suffix()), b"x");

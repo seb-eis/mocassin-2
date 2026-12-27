@@ -39,6 +39,17 @@ fn state(path: &Path) -> mocassin_state::McsState {
     StateReader::new().read_path(path).expect("state reads")
 }
 
+fn mcs_files(shard: &Path) -> Vec<String> {
+    let mut names: Vec<String> = fs::read_dir(shard)
+        .expect("read shard")
+        .filter_map(|entry| entry.ok())
+        .map(|entry| entry.file_name().to_string_lossy().into_owned())
+        .filter(|name| name.ends_with(".mcs"))
+        .collect();
+    names.sort();
+    names
+}
+
 #[cfg(unix)]
 fn chmod(path: &Path, mode: u32) {
     use std::os::unix::fs::PermissionsExt;
@@ -128,6 +139,12 @@ fn sample_extension_loads_logs_observes_with_name_keyed_config() {
         solver_json(&shard)["counters"],
         solver_json(&baseline_shard)["counters"]
     );
+    assert_eq!(
+        mcs_files(&shard),
+        mcs_files(&baseline_shard),
+        "observer extension must not add state writes"
+    );
+    assert_eq!(mcs_files(&shard), ["0001-run.mcs"]);
     assert_eq!(fs::read(&package).expect("package"), before_package);
 }
 
@@ -179,7 +196,7 @@ fn builtin_selector_syntax_and_unknown_builtin_exit_10_before_shard() {
     for selector in [
         "builtin:",
         "builtin:missing",
-        "builtin:this_name_is_too_long_for_the_extension_contract_123456",
+        "builtin:this_name_is_definitely_much_longer_than_the_sixty_four_byte_extension_contract_limit_1234567890",
     ] {
         let output = run_with_args(&package, &shard, &["--extension", selector]);
         assert_eq!(exit_code(&output), 10, "{selector}: {}", stderr(&output));
@@ -289,6 +306,46 @@ fn config_map_shape_bounds_and_unknown_keys_exit_10_before_shard() {
         "--no-extensions",
     ]);
     assert_eq!(exit_code(&conflict), 10);
+}
+
+#[test]
+fn oversized_extension_config_exits_10_before_shard() {
+    let temp = safe_temp("config-oversized");
+    let package = tuned_package(&temp, 1, 0, 0, None);
+    let sample = fixture_library(Fixture::Sample)
+        .to_string_lossy()
+        .into_owned();
+    let shard = temp.join("shard");
+    let package_text = package.to_string_lossy().into_owned();
+    let shard_text = shard.to_string_lossy().into_owned();
+    // Linux caps one argv string at 128 KiB, below the 256 KiB config cap, so the binary's
+    // debug-only test hook materializes the oversized value inside the same process path.
+    let output = command()
+        .args([
+            "--db",
+            package_text.as_str(),
+            "--job",
+            "1",
+            "--io",
+            shard_text.as_str(),
+            "--extension",
+            sample.as_str(),
+            "--extension-config",
+            "{}",
+        ])
+        .env(
+            "MOCASSIN_SIM_TEST_OVERSIZED_EXTENSION_CONFIG_BYTES",
+            "262145",
+        )
+        .output()
+        .expect("run oversized config");
+    assert_eq!(exit_code(&output), 10, "{}", stderr(&output));
+    assert!(
+        stderr(&output).contains("maximum is 262144"),
+        "{}",
+        stderr(&output)
+    );
+    assert!(!shard.exists());
 }
 
 #[test]
@@ -520,6 +577,12 @@ fn extension_path_policy_guards_exit_17() {
         );
         let log = job_log(&shard);
         assert!(log.contains("extension error"), "{label}: {log}");
+        if label == "duplicate" {
+            assert!(
+                error.contains("duplicate extension path"),
+                "duplicate canonical path must hit the path guard: {error}"
+            );
+        }
     }
 
     // A safe path succeeds.
@@ -553,6 +616,89 @@ fn extension_path_policy_guards_exit_17() {
             .expect("run non-utf8 path");
         assert_eq!(exit_code(&output), 17, "{}", stderr(&output));
     }
+}
+
+#[cfg(unix)]
+#[test]
+fn non_utf8_shard_with_extension_selection_exits_10() {
+    use std::ffi::OsString;
+    use std::os::unix::ffi::OsStringExt;
+
+    let temp = safe_temp("non-utf8-shard");
+    let package = tuned_package(&temp, 1, 0, 0, None);
+    let sample = fixture_library(Fixture::Sample);
+    let shard = temp.path().join(OsString::from_vec(b"shard-\xff".to_vec()));
+    let output = command()
+        .arg("--db")
+        .arg(&package)
+        .arg("--job")
+        .arg("1")
+        .arg("--io")
+        .arg(&shard)
+        .arg("--extension")
+        .arg(&sample)
+        .arg("--log-level")
+        .arg("error")
+        .output()
+        .expect("run non-utf8 shard");
+    assert_eq!(exit_code(&output), 10, "{}", stderr(&output));
+    assert!(stderr(&output).contains("UTF-8"), "{}", stderr(&output));
+    assert!(!shard.exists());
+}
+
+#[test]
+fn duplicate_extension_name_exits_17_after_shard() {
+    let temp = safe_temp("duplicate-name");
+    let package = tuned_package(&temp, 1, 0, 0, None);
+    let sample = fixture_library(Fixture::Sample);
+    let first = temp.path().join(format!(
+        "{}first{}",
+        std::env::consts::DLL_PREFIX,
+        std::env::consts::DLL_SUFFIX
+    ));
+    let second = temp.path().join(format!(
+        "{}second{}",
+        std::env::consts::DLL_PREFIX,
+        std::env::consts::DLL_SUFFIX
+    ));
+    fs::copy(&sample, &first).expect("copy first fixture");
+    fs::copy(&sample, &second).expect("copy second fixture");
+    #[cfg(unix)]
+    {
+        chmod(&first, 0o755);
+        chmod(&second, 0o755);
+    }
+    let first_text = first.to_string_lossy().into_owned();
+    let second_text = second.to_string_lossy().into_owned();
+    let shard = temp.join("shard");
+    let output = run_with_args(
+        &package,
+        &shard,
+        &[
+            "--extension",
+            &first_text,
+            "--extension",
+            &second_text,
+            "--log-level",
+            "info",
+        ],
+    );
+    assert_eq!(exit_code(&output), 17, "{}", stderr(&output));
+    assert!(shard.join("0001-solver.json").is_file());
+    assert!(!shard.join("0001-run.mcs").exists());
+    let summary = solver_json(&shard);
+    assert_eq!(summary["exitCode"], 17);
+    assert_eq!(summary["abortReason"], "error");
+    let error = summary["error"].as_str().expect("error");
+    assert!(error.contains("duplicate extension name"), "{error}");
+    assert!(
+        !error.contains(&temp.path().display().to_string()),
+        "solver.json leaked path: {error}"
+    );
+    let log = job_log(&shard);
+    assert!(log.contains("extension loaded"), "{log}");
+    assert!(log.contains(&first_text), "{log}");
+    assert!(log.contains(&second_text), "{log}");
 }
 
 #[test]
@@ -648,6 +794,45 @@ fn extension_error_saves_state_when_possible_and_writes_exit_17() {
     let final_state = state(&shard_finalize.join("0001-run.mcs"));
     assert_eq!(final_state.metadata.abort_reason, "error");
     assert_eq!(solver_json(&shard_finalize)["exitCode"], 17);
+
+    // Block-hook failures also write an error state and exit 17.
+    for (label, mode, hook) in [
+        ("before-block", "fail_before_block", "before_block"),
+        ("after-block", "fail_after_block", "after_block"),
+    ] {
+        let shard = temp.path().join(format!("shard-{label}"));
+        let config = format!(r#"{{"sample":{{"{mode}":true}}}}"#);
+        let output = run_with_args(
+            &package,
+            &shard,
+            &[
+                "--extension",
+                &sample,
+                "--extension-config",
+                &config,
+                "--log-format",
+                "json",
+                "--log-level",
+                "info",
+            ],
+        );
+        assert_eq!(exit_code(&output), 17, "{label}: {}", stderr(&output));
+        let run_state = shard.join("0001-run.mcs");
+        assert!(run_state.is_file(), "{label}: error state must be written");
+        let document = state(&run_state);
+        assert_eq!(document.metadata.abort_reason, "error", "{label}");
+        assert!(document.metadata.cycle_count >= 1, "{label}");
+        let summary = solver_json(&shard);
+        assert_eq!(summary["exitCode"], 17, "{label}");
+        assert_eq!(summary["abortReason"], "error", "{label}");
+        let error = summary["error"].as_str().expect("error");
+        assert!(error.contains(hook), "{label}: {error}");
+        assert!(!error.contains(&sample), "{label}: {error}");
+        let log = job_log(&shard);
+        assert!(log.contains(&sample), "{label}: {log}");
+        assert!(log.contains(hook), "{label}: {log}");
+        assert!(stdout(&output).contains("ERR_CODE=17"), "{label}");
+    }
 }
 
 #[test]

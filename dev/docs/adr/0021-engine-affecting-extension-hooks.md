@@ -34,9 +34,11 @@ must freeze the complete hook/callback set before 19D implements MMCFE.
     next hook check and finishes `Completed`). These are trusted extension requests, not host-initiated
     perturbations, and are unavailable in KMC. No extension receives solver RNG access or direct state
     mutation.
-- **The host remains the only writer** of package/state/summary files. An extension may call a finite
-  non-negative MMC scale setter and completion controls through the host view; it cannot change `.msl`/`.msr`,
-  other jobs, or arbitrary simulation fields.
+- **Host-owned writes are a contract, not a sandbox:** the host exposes no write API for package/state/summary
+  files, and extensions are full-trust in-process code that must not write `.msl`/`.msr`, other jobs, or
+  arbitrary simulation fields; state is written only through the host's deferred request and engine error path
+  (ADR 0014). An extension may call a finite non-negative MMC scale setter and completion controls through the
+  host view.
 - **Failure semantics:** any extension non-zero return, panic caught at the host boundary, or invalid host
   operation propagated as a hook failure aborts the job with exit 17 and attempts one final `"error"` state
   write when saving is possible. Extension panics never settle as exit 13.

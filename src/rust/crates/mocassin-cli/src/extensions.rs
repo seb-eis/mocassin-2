@@ -275,6 +275,16 @@ pub(crate) fn build_extension_session(
 pub(crate) fn parse_cli_config(
     input: Option<&str>,
 ) -> Result<Option<BTreeMap<String, Vec<u8>>>, ConfigError> {
+    // Debug-only hook: Linux caps one argv string at 128 KiB, below the 256 KiB CLI cap, so the
+    // process-level CLI test uses this hook to exercise the real oversize path in the binary.
+    #[cfg(debug_assertions)]
+    if input.is_some()
+        && let Ok(value) = std::env::var("MOCASSIN_SIM_TEST_OVERSIZED_EXTENSION_CONFIG_BYTES")
+        && let Ok(padding) = value.parse::<usize>()
+    {
+        let oversized = format!(r#"{{"sample":{{"pad":"{}"}}}}"#, "x".repeat(padding));
+        return Some(parse_config_map(&oversized)).transpose();
+    }
     input.map(parse_config_map).transpose()
 }
 

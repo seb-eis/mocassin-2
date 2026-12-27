@@ -266,12 +266,13 @@ mocassin-cli
    ├──► mocassin-types
    ├──► mocassin-solver
    └──► mocassin-extension
-              │
-              ├──► mocassin-state
-              ├──► mocassin-rng
-              ├──► mocassin-msl
-              ├──► mocassin-types
-              └──► mocassin-extension
+mocassin-solver
+   ├──► mocassin-state
+   ├──► mocassin-rng
+   ├──► mocassin-msl (dev-dependency: fixtures only)
+   ├──► mocassin-types
+   └──► mocassin-extension
+mocassin-extension (leaf: thiserror, serde_json, tracing, libc on Unix)
 ```
 
 | Crate | Responsibility |

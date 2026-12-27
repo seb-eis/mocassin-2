@@ -461,21 +461,17 @@ impl ExtensionRunner {
             .map_err(|error| ExtensionError::config(&name, &error.summary()))?;
         validate_config(&config)
             .map_err(|error| ExtensionError::config(&name, &error.to_string()))?;
-        if self.entries.iter().any(|entry| entry.name == name) {
-            return Err(ExtensionError::config(
-                &name,
-                "duplicate extension name in one invocation",
-            ));
-        }
         if self
             .entries
             .iter()
             .any(|entry| entry.native_path() == Some(native.path()))
         {
-            return Err(ExtensionError::abi(
-                Some(native.path()),
-                "duplicate extension path in one invocation",
-                "duplicate extension path in one invocation",
+            return Err(ExtensionError::duplicate_path(native.path()));
+        }
+        if self.entries.iter().any(|entry| entry.name == name) {
+            return Err(ExtensionError::config(
+                &name,
+                "duplicate extension name in one invocation",
             ));
         }
         self.entries.push(ExtensionEntry {
@@ -994,18 +990,65 @@ mod tests {
         panicky.finalize(&mut host).expect("finalize after panic");
     }
 
+    unsafe extern "C" fn dummy_initialize(
+        _host: *mut MocassinExtensionHostV1,
+        _config: *const u8,
+        _config_len: usize,
+    ) -> i32 {
+        crate::abi::MOCASSIN_EXTENSION_OK
+    }
+
+    fn synthetic_native(name: &str, path: &str) -> NativeExtension {
+        NativeExtension {
+            _library: crate::platform::Library::for_test(),
+            name: name.to_owned(),
+            version: "1.0".to_owned(),
+            path: PathBuf::from(path),
+            initialize: dummy_initialize,
+            before_cycle: None,
+            after_cycle: None,
+            before_block: None,
+            after_block: None,
+            finalize: None,
+        }
+    }
+
     #[test]
     fn duplicate_paths_and_names_are_rejected() {
         let calls = Rc::new(RefCell::new(Vec::new()));
-        let mut runner = ExtensionRunner::new();
-        runner
+        let mut builtins = ExtensionRunner::new();
+        builtins
             .push_builtin(recorder("a", &calls, None, None), b"{}".to_vec())
             .expect("a");
-        assert!(
-            runner
-                .push_builtin(recorder("a", &calls, None, None), b"{}".to_vec())
-                .is_err()
-        );
+        let error = builtins
+            .push_builtin(recorder("a", &calls, None, None), b"{}".to_vec())
+            .expect_err("duplicate builtin name");
+        assert!(error.summary().contains("duplicate extension name"));
+
+        let mut paths = ExtensionRunner::new();
+        paths
+            .push_native(
+                synthetic_native("first", "/safe/libsame.so"),
+                b"{}".to_vec(),
+            )
+            .expect("first native");
+        let error = paths
+            .push_native(
+                synthetic_native("second", "/safe/libsame.so"),
+                b"{}".to_vec(),
+            )
+            .expect_err("duplicate canonical path");
+        assert!(error.summary().contains("duplicate extension path"));
+        assert!(error.diagnostic().contains("/safe/libsame.so"));
+
+        let mut names = ExtensionRunner::new();
+        names
+            .push_native(synthetic_native("same", "/safe/liba.so"), b"{}".to_vec())
+            .expect("first native");
+        let error = names
+            .push_native(synthetic_native("same", "/safe/libb.so"), b"{}".to_vec())
+            .expect_err("duplicate native name");
+        assert!(error.summary().contains("duplicate extension name"));
     }
 
     struct PanicHost;
