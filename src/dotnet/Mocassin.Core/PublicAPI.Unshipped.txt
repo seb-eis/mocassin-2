@@ -1882,6 +1882,7 @@ Mocassin.Core.Editing.ParameterizationTemplateEditResult.Template.get -> Mocassi
 Mocassin.Core.Editing.ParameterizationTemplateEditor
 Mocassin.Core.Editing.ProjectEditor.AddParameterizationTemplate(Mocassin.Core.Project.Project! project, Mocassin.Core.Model.ParameterizationTemplate! template) -> Mocassin.Core.Editing.ProjectEditResult!
 Mocassin.Core.Editing.ProjectEditor.RemoveParameterizationTemplate(Mocassin.Core.Project.Project! project, Mocassin.Core.Ids.ParameterizationId id) -> Mocassin.Core.Editing.ProjectEditResult!
+Mocassin.Core.Editing.ProjectEditor.RemoveParameterizationTemplates(Mocassin.Core.Project.Project! project, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Ids.ParameterizationId> ids) -> Mocassin.Core.Editing.ProjectEditResult!
 Mocassin.Core.Editing.ProjectEditor.UpdateParameterizationTemplate(Mocassin.Core.Project.Project! project, Mocassin.Core.Model.ParameterizationTemplate! template) -> Mocassin.Core.Editing.ProjectEditResult!
 Mocassin.Core.Model.GroupEnergyEntry
 Mocassin.Core.Model.GroupEnergyEntry.<Clone>$() -> Mocassin.Core.Model.GroupEnergyEntry!

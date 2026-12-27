@@ -1,0 +1,176 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Mocassin.App.ViewModels.Editors.Energy.SiteEnergies"
+             xmlns:matrix="using:Mocassin.App.Views.Editors.Matrix"
+             xmlns:automation="using:Avalonia.Automation"
+             x:Class="Mocassin.App.Views.Editors.Energy.SiteEnergies.SiteEnergiesSectionView"
+             x:CompileBindings="False"
+             x:DataType="vm:SiteEnergiesSectionViewModel">
+  <StackPanel Spacing="6">
+    <Grid ColumnDefinitions="Auto,170,Auto,130,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="6">
+      <TextBlock Text="Search" VerticalAlignment="Center" TextWrapping="Wrap" />
+      <TextBox Grid.Column="1"
+               Text="{Binding SearchText, Mode=TwoWay}"
+               automation:AutomationProperties.Name="Site-name filter"  automation:AutomationProperties.HelpText="Site-name filter."/>
+      <TextBlock Grid.Column="2" Text="Stability" VerticalAlignment="Center" TextWrapping="Wrap" />
+      <ComboBox Grid.Column="3"
+                ItemsSource="{Binding StabilityFilters}"
+                SelectedItem="{Binding StabilityFilter, Mode=TwoWay}"
+                automation:AutomationProperties.Name="Site stability filter"  automation:AutomationProperties.HelpText="Site stability filter."/>
+      <CheckBox Grid.Column="4"
+                Content="Non-zero only"
+                IsChecked="{Binding NonZeroOnly, Mode=TwoWay}"
+                automation:AutomationProperties.Name="Show only sites with non-zero entries"  automation:AutomationProperties.HelpText="Show only sites with non-zero entries."/>
+      <Button Grid.Column="5" Content="Previous" Command="{Binding PreviousPageCommand}"
+              automation:AutomationProperties.Name="Previous site-energy page"  automation:AutomationProperties.HelpText="Previous site-energy page."/>
+      <TextBlock Grid.Column="6" Text="{Binding PageText}" VerticalAlignment="Center" />
+      <Button Grid.Column="7" Content="Next" Command="{Binding NextPageCommand}"
+              automation:AutomationProperties.Name="Next site-energy page"  automation:AutomationProperties.HelpText="Next site-energy page."/>
+      <Button Grid.Column="8" Content="Copy" Command="{Binding CopyCommand}"
+              automation:AutomationProperties.Name="Copy the selected site-energy block"  automation:AutomationProperties.HelpText="Copy the selected site-energy block."/>
+    </Grid>
+    <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,*" ColumnSpacing="6">
+      <Button Content="Row → 0" Command="{Binding ClearRowCommand}"
+              automation:AutomationProperties.Name="Set selected site rows to 0 eV"  automation:AutomationProperties.HelpText="Set selected site rows to 0 eV."/>
+      <Button Grid.Column="1" Content="Column → 0" Command="{Binding ClearColumnCommand}"
+              automation:AutomationProperties.Name="Set selected particle columns to 0 eV"  automation:AutomationProperties.HelpText="Set selected particle columns to 0 eV."/>
+      <Button Grid.Column="2" Content="Paste" Command="{Binding PasteCommand}"
+              automation:AutomationProperties.Name="Paste a site-energy block"  automation:AutomationProperties.HelpText="Paste a site-energy block."/>
+      <Button Grid.Column="3" Content="Import CSV" Command="{Binding ImportCommand}"
+              automation:AutomationProperties.Name="Import the full site-energy CSV"  automation:AutomationProperties.HelpText="Import the full site-energy CSV."/>
+      <Button Grid.Column="4" Content="Export CSV" Command="{Binding ExportCommand}"
+              automation:AutomationProperties.Name="Export the full site-energy CSV"  automation:AutomationProperties.HelpText="Export the full site-energy CSV."/>
+      <Button Grid.Column="5" Content="Remove invalid entries"
+              Command="{Binding RemoveAllInvalidCommand}"
+              IsVisible="{Binding HasInvalidEntries}"
+              automation:AutomationProperties.Name="Remove all invalid site-energy entries"  automation:AutomationProperties.HelpText="Remove all invalid site-energy entries."/>
+      <TextBlock Grid.Column="6" Text="{Binding StatusMessage}"
+                 IsVisible="{Binding HasStatus}"
+                 TextWrapping="Wrap"
+                 Foreground="{DynamicResource Mocassin.WarningForeground}" />
+      <TextBlock Grid.Column="7" Text="{Binding ImportError}"
+                 IsVisible="{Binding HasImportError}"
+                 TextWrapping="Wrap"
+                 Foreground="{DynamicResource Mocassin.ErrorForeground}" />
+    </Grid>
+
+    <StackPanel Spacing="4" IsVisible="{Binding !HasSites}">
+      <TextBlock Text="No reference sites yet — add sites before assigning site energies."
+                 TextWrapping="Wrap" />
+      <Button Content="Open Sites"
+              Command="{Binding OpenSitesCommand}"
+              HorizontalAlignment="Left"
+              automation:AutomationProperties.Name="Open the Sites document"  automation:AutomationProperties.HelpText="Open the Sites document."/>
+    </StackPanel>
+    <StackPanel Spacing="4" IsVisible="{Binding !HasTemplate}">
+      <TextBlock Text="Select a parameterization template in the template list to view its site energies."
+                 TextWrapping="Wrap" />
+    </StackPanel>
+    <StackPanel Spacing="4" IsVisible="{Binding NeedsParticleSetsHint}">
+      <TextBlock Text="No occupation sets — add or repair a particle set before assigning site energies."
+                 TextWrapping="Wrap" />
+      <Button Content="Open Particle sets"
+              Command="{Binding OpenParticleSetsCommand}"
+              HorizontalAlignment="Left"
+              automation:AutomationProperties.Name="Open the Particle sets document"  automation:AutomationProperties.HelpText="Open the Particle sets document."/>
+    </StackPanel>
+
+    <Grid ColumnDefinitions="2*,3*" ColumnSpacing="8">
+      <Border Background="{DynamicResource Mocassin.CardBackground}"
+              BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+              BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+              CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+              Padding="6">
+        <StackPanel Spacing="4">
+          <TextBlock Text="Site table" FontWeight="SemiBold" TextWrapping="Wrap" />
+          <Grid ColumnDefinitions="2*,*,*,*,*" ColumnSpacing="4">
+            <TextBlock Text="Name" TextWrapping="Wrap" FontWeight="SemiBold" />
+            <TextBlock Grid.Column="1" Text="Stability" TextWrapping="Wrap" FontWeight="SemiBold" />
+            <TextBlock Grid.Column="2" Text="Non-zero" TextWrapping="Wrap" FontWeight="SemiBold" />
+            <TextBlock Grid.Column="3" Text="Explicit" TextWrapping="Wrap" FontWeight="SemiBold" />
+            <TextBlock Grid.Column="4" Text="Status" TextWrapping="Wrap" FontWeight="SemiBold" />
+          </Grid>
+          <ListBox x:Name="siteTable"
+                   ItemsSource="{Binding Table.Rows}"
+                   SelectedItem="{Binding Table.SelectedRow, Mode=OneWay}"
+                   MaxHeight="260"
+                   automation:AutomationProperties.Name="Site table with explicit and non-zero counts" automation:AutomationProperties.HelpText="Site table with explicit and non-zero counts; use arrow keys to select.">
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <Grid ColumnDefinitions="2*,*,*,*,*" ColumnSpacing="4">
+                  <TextBlock Text="{Binding Cells[0].Text}" TextWrapping="Wrap" />
+                  <TextBlock Grid.Column="1" Text="{Binding Cells[1].Text}" TextWrapping="Wrap" />
+                  <TextBlock Grid.Column="2" Text="{Binding Cells[2].Text}" TextWrapping="Wrap" />
+                  <TextBlock Grid.Column="3" Text="{Binding Cells[3].Text}" TextWrapping="Wrap" />
+                  <TextBlock Grid.Column="4" Text="{Binding Cells[4].Text}" TextWrapping="Wrap" />
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <TextBlock Text="Explicit = template stores an entry (including explicit 0 eV); non-zero = value differs from 0 eV."
+                     Classes="caption" TextWrapping="Wrap" />
+        </StackPanel>
+      </Border>
+
+      <Border Grid.Column="1"
+              Background="{DynamicResource Mocassin.CardBackground}"
+              BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+              BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+              CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+              Padding="6">
+        <StackPanel Spacing="4">
+          <TextBlock Text="Legend: bold/highlighted = non-zero; amber = unstable-site barrier; disabled = not occupiable; leading dot = explicit template entry."
+                     Classes="caption" TextWrapping="Wrap" />
+          <matrix:MatrixControl x:Name="matrix" DataContext="{Binding Matrix.Matrix}" />
+        </StackPanel>
+      </Border>
+    </Grid>
+
+    <Border Background="{DynamicResource Mocassin.CardBackground}"
+            BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+            BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+            CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+            Padding="6"
+            IsVisible="{Binding HasInvalidEntries}">
+      <StackPanel Spacing="4">
+        <TextBlock Text="Invalid site-energy entries" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <ListBox ItemsSource="{Binding InvalidEntries}"
+                 SelectedItem="{Binding SelectedInvalidEntry, Mode=TwoWay}"
+                 MaxHeight="180"
+                 automation:AutomationProperties.Name="Invalid site-energy entries" automation:AutomationProperties.HelpText="Invalid site-energy entries; use arrow keys to select.">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:SiteEnergyInvalidEntryViewModel">
+              <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
+                <TextBlock Text="{Binding Code}" FontWeight="SemiBold" />
+                <TextBlock Grid.Column="1" Text="{Binding DisplayText}" TextWrapping="Wrap" />
+                <Button Grid.Column="2" Content="Repair"
+                        Command="{Binding OpenRepairCommand}"
+                        IsVisible="{Binding HasRepair}"
+                        automation:AutomationProperties.Name="Repair invalid site-energy entry"  automation:AutomationProperties.HelpText="Repair invalid site-energy entry."/>
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </StackPanel>
+    </Border>
+
+    <Border Background="{DynamicResource Mocassin.CardBackground}"
+            BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+            BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+            CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+            Padding="6"
+            IsVisible="{Binding HasPendingImport}">
+      <StackPanel Spacing="4">
+        <TextBlock Text="CSV import preview" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <TextBlock Text="{Binding PendingImport.Summary}" TextWrapping="Wrap" />
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <Button Content="Replace all site energies"
+                  Command="{Binding ApplyImportCommand}"
+                  automation:AutomationProperties.Name="Apply the site-energy CSV import"  automation:AutomationProperties.HelpText="Apply the site-energy CSV import."/>
+          <Button Content="Cancel" Command="{Binding CancelImportCommand}"
+                  automation:AutomationProperties.Name="Cancel the site-energy CSV import"  automation:AutomationProperties.HelpText="Cancel the site-energy CSV import."/>
+        </StackPanel>
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</UserControl>

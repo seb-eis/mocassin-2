@@ -1,0 +1,102 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Mocassin.App.ViewModels.Editors.Parameterization"
+             xmlns:matrix="using:Mocassin.App.Views.Editors.Matrix"
+             xmlns:automation="using:Avalonia.Automation"
+             x:Class="Mocassin.App.Views.Editors.Parameterization.PairEnergyEditorView"
+             x:CompileBindings="False"
+             x:DataType="vm:PairEnergyEditorViewModel">
+  <StackPanel Spacing="6">
+    <TextBlock Text="Pair-energy editing requires a compiled Current template. Compile the model or review rebase first."
+               IsVisible="{Binding !CanEditCurrent}"
+               Classes="caption"
+               TextWrapping="Wrap" />
+    <Grid ColumnDefinitions="Auto,160,Auto,160,Auto,140,*" ColumnSpacing="6">
+      <TextBlock Text="Site" VerticalAlignment="Center" TextWrapping="Wrap" />
+      <ComboBox Grid.Column="1" ItemsSource="{Binding SiteFilters}"
+                SelectedItem="{Binding SelectedSiteFilter, Mode=TwoWay}"
+                automation:AutomationProperties.Name="Pair site filter" automation:AutomationProperties.HelpText="Pair site filter.">
+        <ComboBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:SiteFilterOption">
+            <TextBlock Text="{Binding Name}" />
+          </DataTemplate>
+        </ComboBox.ItemTemplate>
+      </ComboBox>
+      <TextBlock Grid.Column="2" Text="Distance" VerticalAlignment="Center" TextWrapping="Wrap" />
+      <ComboBox Grid.Column="3" ItemsSource="{Binding DistanceFilters}"
+                SelectedItem="{Binding SelectedDistanceFilter, Mode=TwoWay}"
+                automation:AutomationProperties.Name="Pair distance filter" automation:AutomationProperties.HelpText="Pair distance filter.">
+        <ComboBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:DistanceFilterOption">
+            <TextBlock Text="{Binding Name}" />
+          </DataTemplate>
+        </ComboBox.ItemTemplate>
+      </ComboBox>
+      <TextBlock Grid.Column="4" Text="Value" VerticalAlignment="Center" TextWrapping="Wrap" />
+      <ComboBox Grid.Column="5" ItemsSource="{Binding ValueFilters}"
+                SelectedItem="{Binding ValueFilter, Mode=TwoWay}"
+                automation:AutomationProperties.Name="Pair value filter"  automation:AutomationProperties.HelpText="Pair value filter."/>
+      <TextBlock Grid.Column="6" Text="{Binding SelectedSetHeader}" VerticalAlignment="Center" TextWrapping="Wrap"
+                 automation:AutomationProperties.Name="Selected pair set header" />
+    </Grid>
+
+    <Grid ColumnDefinitions="2*,3*" ColumnSpacing="8">
+      <Border Background="{DynamicResource Mocassin.CardBackground}"
+              BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+              BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+              CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+              Padding="6">
+        <ListBox ItemsSource="{Binding Sets}"
+                 SelectedItem="{Binding SelectedSet, Mode=TwoWay}"
+                 MaxHeight="260"
+                 automation:AutomationProperties.Name="Pair sets" automation:AutomationProperties.HelpText="Pair sets; use arrow keys to select.">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:PairSetRowViewModel">
+              <Grid ColumnDefinitions="*,*,*,Auto" ColumnSpacing="4">
+                <TextBlock Text="{Binding CenterSiteName}" TextWrapping="Wrap" />
+                <TextBlock Grid.Column="1" Text="{Binding PartnerSiteName}" TextWrapping="Wrap" />
+                <TextBlock Grid.Column="2" Text="{Binding DistanceText}" TextWrapping="Wrap" />
+                <TextBlock Grid.Column="3" Text="{Binding StatusText}" TextWrapping="Wrap" />
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </Border>
+      <Border Grid.Column="1"
+              Background="{DynamicResource Mocassin.CardBackground}"
+              BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+              BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+              CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+              Padding="6">
+        <StackPanel Spacing="4">
+          <TextBlock Text="{Binding SelectedChiralPartnerText}"
+                     IsVisible="{Binding SelectedChiralPartnerText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                     Classes="caption" TextWrapping="Wrap"
+                     automation:AutomationProperties.Name="Chiral partner descriptor" />
+          <matrix:MatrixControl x:Name="matrix" DataContext="{Binding Matrix.Matrix}" />
+        </StackPanel>
+      </Border>
+    </Grid>
+
+    <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Left">
+      <Button Content="Set all to 0 eV" Command="{Binding SetAllZeroCommand}"
+              automation:AutomationProperties.Name="Set all required pair slots to explicit 0 eV"  automation:AutomationProperties.HelpText="Set all required pair slots to explicit 0 eV."/>
+      <Button Content="Clear entries" Command="{Binding ClearEntriesCommand}"
+              automation:AutomationProperties.Name="Clear all pair entries in the selected set"  automation:AutomationProperties.HelpText="Clear all pair entries in the selected set."/>
+      <Button Content="Row → 0" Command="{Binding ClearRowCommand}"
+              automation:AutomationProperties.Name="Clear the selected matrix row entries"  automation:AutomationProperties.HelpText="Clear the selected matrix row entries."/>
+      <Button Content="Column → 0" Command="{Binding ClearColumnCommand}"
+              automation:AutomationProperties.Name="Clear the selected matrix column entries"  automation:AutomationProperties.HelpText="Clear the selected matrix column entries."/>
+      <Button Content="Copy" Command="{Binding CopyCommand}"
+              automation:AutomationProperties.Name="Copy the selected pair-energy block"  automation:AutomationProperties.HelpText="Copy the selected pair-energy block."/>
+      <Button Content="Paste block" Command="{Binding PasteCommand}"
+              automation:AutomationProperties.Name="Paste a pair-energy block"  automation:AutomationProperties.HelpText="Paste a pair-energy block."/>
+      <Button Content="Import CSV" Command="{Binding ImportCsvCommand}"
+              automation:AutomationProperties.Name="Import pair energies from CSV"  automation:AutomationProperties.HelpText="Import pair energies from CSV."/>
+      <Button Content="Export CSV" Command="{Binding ExportCsvCommand}"
+              automation:AutomationProperties.Name="Export pair energies to CSV"  automation:AutomationProperties.HelpText="Export pair energies to CSV."/>
+    </StackPanel>
+    <TextBlock Text="{Binding StatusMessage}" IsVisible="{Binding HasStatus}"
+               Foreground="{DynamicResource Mocassin.WarningForeground}" TextWrapping="Wrap" />
+  </StackPanel>
+</UserControl>

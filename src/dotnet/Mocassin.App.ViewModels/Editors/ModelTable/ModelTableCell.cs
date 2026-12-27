@@ -3,6 +3,27 @@
 namespace Mocassin.App.ViewModels.Editors.ModelTable;
 
 /// <summary>
+/// The optional visual tone of a table cell badge.
+/// </summary>
+internal enum ModelCellTone
+{
+    /// <summary>No badge treatment.</summary>
+    None,
+
+    /// <summary>Neutral badge.</summary>
+    Neutral,
+
+    /// <summary>Success badge.</summary>
+    Success,
+
+    /// <summary>Warning badge.</summary>
+    Warning,
+
+    /// <summary>Error badge.</summary>
+    Error,
+}
+
+/// <summary>
 /// One formatted table cell and its typed sort key.
 /// </summary>
 /// <param name="Text">The displayed text.</param>
@@ -11,6 +32,16 @@ namespace Mocassin.App.ViewModels.Editors.ModelTable;
 /// </param>
 internal readonly record struct ModelTableCell(string Text, object? SortKey = null)
 {
+    /// <summary>
+    /// Gets a value indicating whether the cell represents an absent value that sorts last when configured.
+    /// </summary>
+    public bool IsAbsent { get; init; }
+
+    /// <summary>
+    /// Gets the optional badge tone rendered by the shared table surface.
+    /// </summary>
+    public ModelCellTone Tone { get; init; }
+
     /// <summary>
     /// Creates a text cell.
     /// </summary>

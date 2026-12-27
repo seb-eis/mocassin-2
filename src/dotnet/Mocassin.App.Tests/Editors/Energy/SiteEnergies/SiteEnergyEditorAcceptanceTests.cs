@@ -20,11 +20,7 @@ public sealed class SiteEnergyEditorAcceptanceTests
         var entry = await ProjectFixtures.LoadCeriaAsync();
         var clipboard = new RecordingClipboardService();
         var storage = new FakeStorageService();
-        using var editor = new EnergySiteEnergiesEditorViewModel(
-            entry.Session,
-            new ShellRegionsViewModel(),
-            clipboard,
-            storage);
+        using var editor = SiteEnergyWorkspaceHost.Create(entry.Session, clipboard, storage);
         var oSite = entry.Project.Structure.Sites.Single(site => site.Name == "O");
         var transition = entry.Project.Structure.Sites.Single(site => site.Name == "O transition");
         var oxygen = entry.Project.Particles.Single(particle => particle.Name == "O2-").Id;

@@ -1,0 +1,79 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Mocassin.App.ViewModels.Editors.Parameterization"
+             xmlns:automation="using:Avalonia.Automation"
+             x:Class="Mocassin.App.Views.Editors.Parameterization.CompletenessPanelView"
+             x:CompileBindings="False"
+             x:DataType="vm:CompletenessPanelViewModel">
+  <StackPanel Spacing="6">
+    <Grid ColumnDefinitions="Auto,Auto,Auto,*" ColumnSpacing="6">
+      <Button Content="Fill unset with defaults" Command="{Binding FillUnsetDefaultsCommand}"
+              automation:AutomationProperties.Name="Fill unset required values with explicit defaults"  automation:AutomationProperties.HelpText="Fill unset required values with explicit defaults."/>
+      <Button Grid.Column="1" Content="Export report" Command="{Binding ExportReportCommand}"
+              automation:AutomationProperties.Name="Export the parameterization quality report"  automation:AutomationProperties.HelpText="Export the parameterization quality report."/>
+      <Button Grid.Column="2" Content="Show problems" Command="{Binding ShowProblemsCommand}"
+              automation:AutomationProperties.Name="Show parameterization quality problems"  automation:AutomationProperties.HelpText="Show parameterization quality problems."/>
+      <Button Grid.Column="3" Content="Open Problems" Command="{Binding OpenProblemsCommand}"
+              HorizontalAlignment="Right"
+              automation:AutomationProperties.Name="Open the shared Problems channel"  automation:AutomationProperties.HelpText="Open the shared Problems channel."/>
+    </Grid>
+    <TextBlock Text="{Binding CompileNeededText}"
+               Foreground="{DynamicResource Mocassin.WarningForeground}"
+               TextWrapping="Wrap"
+               automation:AutomationProperties.Name="Compile needed notice" />
+    <TextBlock Text="{Binding StatusMessage}" IsVisible="{Binding HasStatus}"
+               Foreground="{DynamicResource Mocassin.WarningForeground}" TextWrapping="Wrap" />
+    <Border Background="{DynamicResource Mocassin.CardBackground}"
+            BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+            BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+            CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+            Padding="6">
+      <Grid ColumnDefinitions="200,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto"
+            RowSpacing="3" ColumnSpacing="8">
+        <TextBlock Text="Sets and rules" TextWrapping="Wrap" />
+        <TextBlock Grid.Column="1" Text="{Binding SetsRulesText}" TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Parameterization sets and rules counts" />
+        <TextBlock Grid.Row="1" Text="Required, set, unset, non-default" TextWrapping="Wrap" />
+        <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding UnsetText}" TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Parameterization value counts" />
+        <TextBlock Grid.Row="2" Text="Explicit zero entries" TextWrapping="Wrap" />
+        <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding ExplicitZeroText}" TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Explicit zero entry counts" />
+        <TextBlock Grid.Row="3" Text="Frequency min / median / max" TextWrapping="Wrap" />
+        <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding FrequencyRangeText}" TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="All compiled rules frequency range" />
+        <TextBlock Grid.Row="4" Text="Chiral linkage" TextWrapping="Wrap" />
+        <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding ChiralLinkageText}" TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Chiral linkage status" />
+        <TextBlock Grid.Row="5" Text="Signature status" TextWrapping="Wrap" />
+        <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding SignatureStatusText}" TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Completeness signature status" />
+      </Grid>
+    </Border>
+    <Border Background="{DynamicResource Mocassin.CardBackground}"
+            BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+            BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+            CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+            Padding="6"
+            IsVisible="{Binding ShowProblems}">
+      <StackPanel Spacing="4">
+        <TextBlock Text="Quality problems (structural, project-level, compiled-bound, retained rebase)"
+                   FontWeight="SemiBold" TextWrapping="Wrap" />
+        <ItemsControl ItemsSource="{Binding Problems}"
+                      automation:AutomationProperties.Name="Parameterization quality problems">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:ParameterizationProblemRowViewModel">
+              <Button Command="{Binding $parent[UserControl].DataContext.NavigateProblemCommand}"
+                      CommandParameter="{Binding}"
+                      HorizontalAlignment="Stretch"
+                      HorizontalContentAlignment="Left"
+                      automation:AutomationProperties.Name="Navigate to quality problem" automation:AutomationProperties.HelpText="Navigate to quality problem.">
+                <TextBlock Text="{Binding Code}" FontWeight="SemiBold" />
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</UserControl>

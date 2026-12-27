@@ -1,0 +1,192 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Mocassin.App.ViewModels.Editors.Parameterization"
+             xmlns:automation="using:Avalonia.Automation"
+             x:Class="Mocassin.App.Views.Editors.Parameterization.ParameterizationTemplateDetailView"
+             x:CompileBindings="False"
+             x:DataType="vm:ParameterizationTemplateDetailViewModel">
+  <ScrollViewer x:Name="detailScroll" Classes="scroll-gutter-right" Background="Transparent">
+    <StackPanel Spacing="8">
+      <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Left">
+        <Button Content="Compile model"
+                Command="{Binding Workspace.CompileCommand}"
+                IsVisible="{Binding Workspace.IsCompileNeeded}"
+                automation:AutomationProperties.Name="Compile the model for the parameterization workspace"  automation:AutomationProperties.HelpText="Compile the model for the parameterization workspace."/>
+        <Button Content="Cancel"
+                Command="{Binding Workspace.CancelCompileCommand}"
+                IsVisible="{Binding Workspace.IsCompiling}"
+                automation:AutomationProperties.Name="Cancel the model compilation"  automation:AutomationProperties.HelpText="Cancel the model compilation."/>
+        <Button Content="Rebase…"
+                Command="{Binding Workspace.RebaseCommand}"
+                automation:AutomationProperties.Name="Rebase the selected parameterization template"  automation:AutomationProperties.HelpText="Rebase the selected parameterization template."/>
+        <Button Content="Import JSON…"
+                Command="{Binding Workspace.ImportJsonCommand}"
+                automation:AutomationProperties.Name="Import parameterization templates from a project fragment"  automation:AutomationProperties.HelpText="Import parameterization templates from a project fragment."/>
+        <Button Content="Export JSON…"
+                Command="{Binding Workspace.ExportJsonCommand}"
+                automation:AutomationProperties.Name="Export selected parameterization templates to a project fragment"  automation:AutomationProperties.HelpText="Export selected parameterization templates to a project fragment."/>
+      </StackPanel>
+
+      <Border x:Name="modelSignature"
+              Focusable="True"
+              Background="{DynamicResource Mocassin.CardBackground}"
+              BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+              BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+              CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+              Padding="{DynamicResource Mocassin.RegionHeaderPadding}">
+        <StackPanel Spacing="3">
+          <TextBlock Text="{Binding Workspace.CompileStatusText}"
+                     FontWeight="SemiBold"
+                     TextWrapping="Wrap"
+                     automation:AutomationProperties.Name="Model compilation status" />
+          <ProgressBar IsIndeterminate="True" IsVisible="{Binding Workspace.IsCompiling}"
+                       automation:AutomationProperties.Name="Model compilation progress" />
+          <TextBlock Text="{Binding Workspace.CompileDiagnosticsText}"
+                     IsVisible="{Binding Workspace.HasCompileDiagnostics}"
+                     Foreground="{DynamicResource Mocassin.ErrorForeground}"
+                     TextWrapping="Wrap"
+                     automation:AutomationProperties.Name="Model compilation diagnostics" />
+          <TextBlock Text="{Binding Workspace.ModelChangedBannerText}"
+                     IsVisible="{Binding Workspace.ModelChangedBannerVisible}"
+                     Foreground="{DynamicResource Mocassin.WarningForeground}"
+                     TextWrapping="Wrap"
+                     automation:AutomationProperties.Name="Model changed compilation banner" />
+        </StackPanel>
+      </Border>
+
+      <Border Background="{DynamicResource Mocassin.WarningBackground}"
+              BorderBrush="{DynamicResource Mocassin.WarningBorderBrush}"
+              BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+              CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+              Padding="{DynamicResource Mocassin.RegionHeaderPadding}"
+              IsVisible="{Binding IsStale}">
+        <StackPanel Spacing="4">
+          <TextBlock Text="{Binding StaleBannerText}"
+                     TextWrapping="Wrap"
+                     automation:AutomationProperties.Name="Stale template banner" />
+          <Button Content="Review rebase…"
+                  Command="{Binding Workspace.RebaseCommand}"
+                  HorizontalAlignment="Left"
+                  automation:AutomationProperties.Name="Review rebase for the stale template"  automation:AutomationProperties.HelpText="Review rebase for the stale template."/>
+        </StackPanel>
+      </Border>
+
+      <Border Background="{DynamicResource Mocassin.ErrorBackground}"
+              BorderBrush="{DynamicResource Mocassin.ErrorBorderBrush}"
+              BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+              CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+              Padding="{DynamicResource Mocassin.RegionHeaderPadding}"
+              IsVisible="{Binding IsIncompatible}">
+        <TextBlock Text="{Binding IncompatibleBannerText}"
+                   TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Incompatible template banner" />
+      </Border>
+
+      <Border Background="{DynamicResource Mocassin.WarningBackground}"
+              BorderBrush="{DynamicResource Mocassin.WarningBorderBrush}"
+              BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+              CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+              Padding="{DynamicResource Mocassin.RegionHeaderPadding}"
+              IsVisible="{Binding Workspace.IsReadOnly}">
+        <TextBlock Text="This project is open read-only; editor commands are disabled."
+                   TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Read-only project banner" />
+      </Border>
+
+      <TextBlock Text="{Binding Workspace.WorkspaceMessage}"
+                 IsVisible="{Binding Workspace.HasWorkspaceMessage}"
+                 Foreground="{DynamicResource Mocassin.WarningForeground}"
+                 TextWrapping="Wrap"
+                 automation:AutomationProperties.Name="Parameterization workspace message" />
+
+      <Border Background="{DynamicResource Mocassin.CardBackground}"
+              BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+              BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+              CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+              Padding="{DynamicResource Mocassin.RegionPadding}">
+        <StackPanel Spacing="6">
+          <TextBlock Text="Overview" Classes="heading" TextWrapping="Wrap" />
+          <Grid ColumnDefinitions="130,280,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
+                RowSpacing="4" ColumnSpacing="8">
+            <TextBlock Text="Name" VerticalAlignment="Center" TextWrapping="Wrap" />
+            <TextBox Grid.Column="1" x:Name="nameBox"
+                     Text="{Binding EditNameText, Mode=TwoWay}"
+                     IsEnabled="{Binding CanRenameTemplate}"
+                     automation:AutomationProperties.Name="Parameterization template name"  automation:AutomationProperties.HelpText="Parameterization template name."/>
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
+              <Button Content="Apply" Command="{Binding ApplyCommand}"
+                      automation:AutomationProperties.Name="Apply the parameterization template name"  automation:AutomationProperties.HelpText="Apply the parameterization template name."/>
+              <Button Content="Revert" Command="{Binding RevertCommand}"
+                      automation:AutomationProperties.Name="Revert the parameterization template name"  automation:AutomationProperties.HelpText="Revert the parameterization template name."/>
+            </StackPanel>
+            <TextBlock Grid.Row="1" Text="Template ID" VerticalAlignment="Center" TextWrapping="Wrap" />
+            <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding TemplateIdText}"
+                       TextWrapping="Wrap" automation:AutomationProperties.Name="Parameterization template identifier" />
+            <TextBlock Grid.Row="2" Text="Signature status" VerticalAlignment="Center" TextWrapping="Wrap" />
+            <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding SignatureStatusText}"
+                       automation:AutomationProperties.Name="Parameterization template signature status" />
+            <TextBlock Grid.Row="2" Grid.Column="2" Text="{Binding Workspace.CompiledModelSignature, StringFormat='Compiled: {0}'}"
+                       TextWrapping="Wrap" />
+            <TextBlock Grid.Row="3" Text="Template signature" VerticalAlignment="Center" TextWrapping="Wrap" />
+            <TextBlock Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding TemplateSignatureText}"
+                       TextWrapping="Wrap" automation:AutomationProperties.Name="Template model signature" />
+            <TextBlock Grid.Row="4" Text="Created (UTC)" VerticalAlignment="Center" TextWrapping="Wrap" />
+            <TextBlock Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding CreatedText}" />
+            <TextBlock Grid.Row="5" Text="Modified (session, not persisted)" VerticalAlignment="Center" TextWrapping="Wrap" />
+            <TextBlock Grid.Row="5" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding ModifiedText}" />
+            <TextBlock Grid.Row="6" Text="Completeness" VerticalAlignment="Center" TextWrapping="Wrap" />
+            <TextBlock Grid.Row="6" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding CompletenessSummaryText}"
+                       TextWrapping="Wrap" />
+            <TextBlock Grid.Row="7" Text="Build-template usage" VerticalAlignment="Center" TextWrapping="Wrap" />
+            <TextBlock Grid.Row="7" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding UsageText}"
+                       TextWrapping="Wrap" />
+          </Grid>
+          <TextBlock Text="{Binding RebaseStatusText}"
+                     IsVisible="{Binding HasRebaseStatus}"
+                     Classes="caption"
+                     TextWrapping="Wrap"
+                     automation:AutomationProperties.Name="Rebase status report" />
+          <TextBlock Text="{Binding ConflictMessage}"
+                     IsVisible="{Binding HasConflict}"
+                     Foreground="{DynamicResource Mocassin.WarningForeground}"
+                     TextWrapping="Wrap" />
+          <TextBlock Text="{Binding ErrorMessage}"
+                     IsVisible="{Binding HasError}"
+                     Foreground="{DynamicResource Mocassin.ErrorForeground}"
+                     TextWrapping="Wrap" />
+          <TextBlock Text="{Binding WarningMessage}"
+                     IsVisible="{Binding HasWarning}"
+                     Foreground="{DynamicResource Mocassin.WarningForeground}"
+                     TextWrapping="Wrap" />
+        </StackPanel>
+      </Border>
+
+      <Border Background="{DynamicResource Mocassin.CardBackground}"
+              BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+              BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+              CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+              Padding="{DynamicResource Mocassin.RegionPadding}">
+        <StackPanel Spacing="6">
+          <TextBlock Text="Sections" FontWeight="SemiBold" TextWrapping="Wrap" />
+          <ListBox x:Name="sections"
+                   Focusable="True"
+                   ItemsSource="{Binding Sections}"
+                   SelectionMode="Single"
+                   automation:AutomationProperties.Name="Parameterization template sections" automation:AutomationProperties.HelpText="Parameterization template sections; use arrow keys to select.">
+            <ListBox.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel />
+              </ItemsPanelTemplate>
+            </ListBox.ItemsPanel>
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:ParameterizationSectionOption">
+                <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <ContentControl x:Name="sectionHost" Content="{Binding SelectedSection}" />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

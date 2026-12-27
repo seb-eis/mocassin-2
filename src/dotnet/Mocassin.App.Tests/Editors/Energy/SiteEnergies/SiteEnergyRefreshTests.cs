@@ -49,12 +49,11 @@ public sealed class SiteEnergyRefreshTests
     {
         var entry = await ProjectFixtures.LoadCeriaAsync();
         using var editor = Create(entry);
-        var contentEvents = 0;
-        editor.Matrix.Matrix.ContentChanged += (_, _) => contentEvents++;
+        var originalMatrix = editor.Matrix.Matrix;
 
         entry.Session.Document.MarkSaved();
         entry.Session.EditCoordinator.NotifySaved();
-        Assert.Equal(0, contentEvents);
+        Assert.Same(originalMatrix, editor.Matrix.Matrix);
 
         var template = Assert.Single(entry.Project.Parameterizations);
         var replacement = entry.Project with
@@ -63,7 +62,7 @@ public sealed class SiteEnergyRefreshTests
         };
         entry.Session.Document = new ProjectDocument(replacement);
         entry.Session.EditCoordinator.ReplaceDocument(entry.Session.Document, canEdit: true);
-        Assert.True(contentEvents > 0);
+        Assert.NotSame(originalMatrix, editor.Matrix.Matrix);
         Assert.Empty(Assert.Single(editor.Session.Project.Parameterizations).SiteEnergies);
     }
 
@@ -102,11 +101,7 @@ public sealed class SiteEnergyRefreshTests
             OpenPath = "in.csv",
             Files = { ["in.csv"] = SiteEnergyCsv.Format(entry.Project, Assert.Single(entry.Project.Parameterizations)) },
         };
-        using var editor = new EnergySiteEnergiesEditorViewModel(
-            entry.Session,
-            new ShellRegionsViewModel(),
-            new RecordingClipboardService(),
-            storage);
+        using var editor = SiteEnergyWorkspaceHost.Create(entry.Session, new RecordingClipboardService(), storage);
         await editor.Matrix.ImportCommand.ExecuteAsync(null);
         Assert.NotNull(editor.Matrix.PendingImport);
         var oSite = entry.Project.Structure.Sites.Single(site => site.Name == "O");
@@ -127,11 +122,7 @@ public sealed class SiteEnergyRefreshTests
             OpenPath = "in.csv",
             Files = { ["in.csv"] = SiteEnergyCsv.Format(entry.Project, Assert.Single(entry.Project.Parameterizations)) },
         };
-        using var editor = new EnergySiteEnergiesEditorViewModel(
-            entry.Session,
-            new ShellRegionsViewModel(),
-            new RecordingClipboardService(),
-            storage);
+        using var editor = SiteEnergyWorkspaceHost.Create(entry.Session, new RecordingClipboardService(), storage);
         await editor.Matrix.ImportCommand.ExecuteAsync(null);
         Assert.NotNull(editor.Matrix.PendingImport);
 
@@ -144,10 +135,9 @@ public sealed class SiteEnergyRefreshTests
         Assert.Null(editor.Matrix.PendingImport);
     }
 
-    private static EnergySiteEnergiesEditorViewModel Create(ProjectWorkspaceEntry entry) =>
-        new(
+    private static SiteEnergyWorkspaceHost Create(ProjectWorkspaceEntry entry) =>
+        SiteEnergyWorkspaceHost.Create(
             entry.Session,
-            new ShellRegionsViewModel(),
             new RecordingClipboardService(),
             new FakeStorageService());
 }

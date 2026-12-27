@@ -253,7 +253,7 @@ internal sealed partial class MatrixControl : UserControl
             HorizontalAlignment = HorizontalAlignment.Center,
             Foreground = FindBrush("Mocassin.ForegroundBrush", Brushes.White),
         };
-        AutomationProperties.SetName(block, cell.AccessibleName);
+        AutomationProperties.SetName(block, CellAccessibleName(cell));
         if (!string.IsNullOrWhiteSpace(cell.Tooltip))
         {
             ToolTip.SetTip(block, cell.Tooltip);
@@ -598,7 +598,7 @@ internal sealed partial class MatrixControl : UserControl
                 if (border.Child is TextBlock selectedBlock && cell is not null)
                 {
                     selectedBlock.Foreground = FindBrush("Mocassin.SelectedForeground", Brushes.White);
-                    AutomationProperties.SetName(selectedBlock, $"{cell.AccessibleName}, selected");
+                    AutomationProperties.SetName(selectedBlock, CellAccessibleName(cell, "selected"));
                 }
             }
         }
@@ -628,7 +628,20 @@ internal sealed partial class MatrixControl : UserControl
         AutomationProperties.SetName(this, viewModel.AccessibleName);
         AutomationProperties.SetHelpText(
             this,
-            cell is null ? string.Empty : $"Active cell: {cell.AccessibleName}");
+            cell is null ? string.Empty : $"Active cell: {CellAccessibleName(cell)}");
+    }
+
+    private static string CellAccessibleName(MatrixCellViewModel cell, string? suffix = null)
+    {
+        const string explicitSuffix = ", template-edited";
+        var baseName = cell.AccessibleName;
+        if (baseName.EndsWith(explicitSuffix, StringComparison.Ordinal))
+        {
+            baseName = baseName[..^explicitSuffix.Length];
+        }
+
+        var name = string.IsNullOrEmpty(suffix) ? baseName : $"{baseName}, {suffix}";
+        return cell.IsExplicit ? $"{name}{explicitSuffix}" : name;
     }
 
     private void ApplyCell(Border border, MatrixCellViewModel cell)
@@ -641,10 +654,10 @@ internal sealed partial class MatrixControl : UserControl
             return;
         }
 
-        block.Text = cell.Text;
+        block.Text = cell.IsExplicit ? $"• {cell.Text}" : cell.Text;
         block.Background = Brushes.Transparent;
         block.Foreground = FindBrush("Mocassin.ForegroundBrush", Brushes.White);
-        AutomationProperties.SetName(block, cell.AccessibleName);
+        AutomationProperties.SetName(block, CellAccessibleName(cell));
         ToolTip.SetTip(block, cell.Tooltip);
         switch (cell.State)
         {

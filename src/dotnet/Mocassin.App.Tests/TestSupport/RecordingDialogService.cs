@@ -27,6 +27,16 @@ internal sealed class RecordingDialogService : IDialogService
     public List<TextPromptRequest> PromptRequests { get; } = [];
 
     /// <summary>
+    /// Gets the recorded rebase dialog requests.
+    /// </summary>
+    public List<RebaseDialogRequest> RebaseRequests { get; } = [];
+
+    /// <summary>
+    /// Gets or sets the scripted rebase response handler.
+    /// </summary>
+    public Func<RebaseDialogRequest, RebaseDialogResult?>? RebaseHandler { get; set; }
+
+    /// <summary>
     /// Gets the recorded error requests.
     /// </summary>
     public List<ErrorDialogRequest> ErrorRequests { get; } = [];
@@ -84,6 +94,15 @@ internal sealed class RecordingDialogService : IDialogService
     {
         PromptRequests.Add(request);
         return Task.FromResult(PromptResult);
+    }
+
+    /// <inheritdoc />
+    public Task<RebaseDialogResult?> ShowRebaseAsync(
+        RebaseDialogRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        RebaseRequests.Add(request);
+        return Task.FromResult(RebaseHandler?.Invoke(request));
     }
 
     /// <inheritdoc />

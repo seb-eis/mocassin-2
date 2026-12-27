@@ -7,6 +7,7 @@ using Mocassin.App.ViewModels.Diagnostics;
 using Mocassin.App.ViewModels.Editors;
 using Mocassin.App.ViewModels.Editors.Energy.SiteEnergies;
 using Mocassin.App.ViewModels.Editors.Navigation;
+using Mocassin.App.ViewModels.Editors.Parameterization;
 using Mocassin.App.ViewModels.Navigation;
 using Mocassin.App.ViewModels.Projects;
 using Mocassin.App.ViewModels.Shell;
@@ -60,7 +61,8 @@ public sealed class SiteEnergyNavigationTests
                     Assert.True(await shell.Navigation.NavigateToAsync(
                         new ModelPath(ModelEditorDomains.Parameterization, Guid.Empty),
                         NavigationIntent.Activate));
-                    Assert.IsType<EnergySiteEnergiesEditorDocumentViewModel>(shell.Documents.ActiveDocument);
+                    var document = Assert.IsType<ModelEditorDocumentViewModel>(shell.Documents.ActiveDocument);
+                    Assert.IsType<ParameterizationWorkspaceEditorViewModel>(document.Editor);
                 }
                 finally
                 {
@@ -94,12 +96,14 @@ public sealed class SiteEnergyNavigationTests
                             template.Id.Value,
                             $"siteEnergies/{oSite.Id.Value:D}/{oxygen.Value:D}/energyEv"),
                         NavigationIntent.FocusProperty));
-                    var document = Assert.IsType<EnergySiteEnergiesEditorDocumentViewModel>(
+                    var document = Assert.IsType<ModelEditorDocumentViewModel>(
                         shell.Documents.ActiveDocument);
+                    var workspaceEditor = Assert.IsType<ParameterizationWorkspaceEditorViewModel>(document.Editor);
                     HeadlessSession.Pump(window);
+                    var detail = Assert.IsType<ParameterizationTemplateDetailViewModel>(workspaceEditor.Detail);
 
-                    Assert.Equal(oSite.Id.Value, document.SiteEnergies.Matrix.SelectedSiteId);
-                    Assert.Equal(oxygen, document.SiteEnergies.Matrix.ActiveParticleId);
+                    Assert.Equal(oSite.Id.Value, detail.SiteEnergies.Matrix.SelectedSiteId);
+                    Assert.Equal(oxygen, detail.SiteEnergies.Matrix.ActiveParticleId);
                     var matrix = window.GetVisualDescendants().OfType<MatrixControl>().Single();
                     Assert.True(matrix.IsFocused);
                 }
@@ -146,9 +150,11 @@ public sealed class SiteEnergyNavigationTests
                     await item.NavigateCommand.ExecuteAsync(null);
                     HeadlessSession.Pump(window);
 
-                    var document = Assert.IsType<EnergySiteEnergiesEditorDocumentViewModel>(shell.Documents.ActiveDocument);
-                    Assert.Equal(oSite.Id.Value, document.SiteEnergies.Matrix.SelectedSiteId);
-                    Assert.Equal(oxygen, document.SiteEnergies.Matrix.ActiveParticleId);
+                    var document = Assert.IsType<ModelEditorDocumentViewModel>(shell.Documents.ActiveDocument);
+                    var workspaceEditor = Assert.IsType<ParameterizationWorkspaceEditorViewModel>(document.Editor);
+                    var detail = Assert.IsType<ParameterizationTemplateDetailViewModel>(workspaceEditor.Detail);
+                    Assert.Equal(oSite.Id.Value, detail.SiteEnergies.Matrix.SelectedSiteId);
+                    Assert.Equal(oxygen, detail.SiteEnergies.Matrix.ActiveParticleId);
                     var matrix = window.GetVisualDescendants().OfType<MatrixControl>().Single();
                     Assert.True(matrix.IsFocused);
                 }
@@ -176,11 +182,7 @@ public sealed class SiteEnergyNavigationTests
             ],
         };
         var session = ProjectSession.CreateStandalone(invalid, entry.Path, isReadOnly: true);
-        using var editor = new EnergySiteEnergiesEditorViewModel(
-            session,
-            new ShellRegionsViewModel(),
-            new RecordingClipboardService(),
-            new FakeStorageService());
+        using var editor = SiteEnergyWorkspaceHost.Create(session, new RecordingClipboardService(), new FakeStorageService());
 
         Assert.True(editor.TryNavigate(
             new ModelPath(
@@ -202,17 +204,13 @@ public sealed class SiteEnergyNavigationTests
     public async Task StaleAndMalformedPathsReturnPredictably()
     {
         var entry = await ProjectFixtures.LoadCeriaAsync();
-        using var editor = new EnergySiteEnergiesEditorViewModel(
-            entry.Session,
-            new ShellRegionsViewModel(),
-            new RecordingClipboardService(),
-            new FakeStorageService());
+        using var editor = SiteEnergyWorkspaceHost.Create(entry.Session, new RecordingClipboardService(), new FakeStorageService());
         var oSite = entry.Project.Structure.Sites.Single(site => site.Name == "O");
         var oxygen = entry.Project.Particles.Single(particle => particle.Name == "O2-").Id;
         var template = Assert.Single(entry.Project.Parameterizations);
         var initialSite = editor.Matrix.SelectedSiteId;
 
-        Assert.True(editor.TryNavigate(
+        Assert.False(editor.TryNavigate(
             new ModelPath(ModelEditorDomains.Parameterization, Guid.NewGuid()),
             NavigationIntent.SelectObject));
         Assert.Equal(template.Id, editor.SelectedTemplate!.Id);
@@ -224,15 +222,14 @@ public sealed class SiteEnergyNavigationTests
                 "siteEnergies/not-a-guid"),
             NavigationIntent.FocusProperty));
         Assert.Equal(initialSite, editor.Matrix.SelectedSiteId);
-        Assert.True(editor.TryNavigate(
+        Assert.False(editor.TryNavigate(
             new ModelPath(
                 ModelEditorDomains.Parameterization,
                 Guid.NewGuid(),
                 $"siteEnergies/{oSite.Id.Value:D}/{oxygen.Value:D}/energyEv"),
             NavigationIntent.FocusProperty));
         Assert.Equal(template.Id, editor.SelectedTemplate!.Id);
-        Assert.Equal(oSite.Id.Value, editor.Matrix.SelectedSiteId);
-        Assert.Equal(oxygen, editor.Matrix.ActiveParticleId);
+        Assert.Equal(initialSite, editor.Matrix.SelectedSiteId);
     }
 
     [Fact]
@@ -270,11 +267,7 @@ public sealed class SiteEnergyNavigationTests
                     var projectEntry = new ProjectWorkspaceEntry(session);
                     shell.Workspace.Add(projectEntry);
                     HeadlessSession.Pump(window);
-                    using var editor = new EnergySiteEnergiesEditorViewModel(
-                        session,
-                        new ShellRegionsViewModel(),
-                        new RecordingClipboardService(),
-                        new FakeStorageService());
+                    using var editor = SiteEnergyWorkspaceHost.Create(session, new RecordingClipboardService(), new FakeStorageService());
                     editor.NavigationRequested += async (_, path) =>
                         await shell.Navigation.NavigateToAsync(path, NavigationIntent.SelectObject);
 
@@ -286,12 +279,14 @@ public sealed class SiteEnergyNavigationTests
                     forbidden.OpenRepairCommand.Execute(null);
                     HeadlessSession.Pump(window);
 
-                    var document = Assert.IsType<EnergySiteEnergiesEditorDocumentViewModel>(
+                    var document = Assert.IsType<ModelEditorDocumentViewModel>(
                         shell.Documents.ActiveDocument);
-                    Assert.Equal(template.Id, document.SiteEnergies.SelectedTemplate!.Id);
-                    Assert.Equal(oSite.Id.Value, document.SiteEnergies.Matrix.SelectedSiteId);
+                    var workspaceEditor = Assert.IsType<ParameterizationWorkspaceEditorViewModel>(document.Editor);
+                    var detail = Assert.IsType<ParameterizationTemplateDetailViewModel>(workspaceEditor.Detail);
+                    Assert.Equal(template.Id, detail.SiteEnergies.SelectedTemplate!.Id);
+                    Assert.Equal(oSite.Id.Value, detail.SiteEnergies.Matrix.SelectedSiteId);
                     Assert.Contains(
-                        document.SiteEnergies.Matrix.InvalidEntries,
+                        detail.SiteEnergies.Matrix.InvalidEntries,
                         item => item.Entry.Kind == SiteEnergyInvalidKind.Forbidden);
                 }
                 finally

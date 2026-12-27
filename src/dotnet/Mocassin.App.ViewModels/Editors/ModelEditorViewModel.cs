@@ -66,10 +66,10 @@ internal abstract partial class ModelEditorViewModel : ObservableObject, IDispos
             () => CanMutateSelection);
         DuplicateCommand = new RelayCommand(
             () => DuplicateSelected(),
-            () => CanMutateSelection);
+            () => CanDuplicateSelection);
         ShowUsagesCommand = new RelayCommand(ShowUsages, () => Table.SelectedRow is not null);
         OpenUsageCommand = new RelayCommand<ModelUsageEntry>(
-            entry => RequestNavigation(entry!.Reference.ToPath()),
+            entry => RequestNavigation(entry!.ToPath()),
             entry => entry is { IsNavigable: true });
         pendingRemoval = new Removal.PendingRemovalViewModel(
             objectIds => RemoveManyCore(objectIds));
@@ -142,8 +142,13 @@ internal abstract partial class ModelEditorViewModel : ObservableObject, IDispos
     /// <summary>
     /// Gets a value indicating whether the selected row can be mutated.
     /// </summary>
-    public bool CanMutateSelection =>
+    public virtual bool CanMutateSelection =>
         CanEdit && Table.SelectedRow is not null && !IsSelectedObjectReadOnly;
+
+    /// <summary>
+    /// Gets a value indicating whether the selected row can be duplicated.
+    /// </summary>
+    protected virtual bool CanDuplicateSelection => CanMutateSelection;
 
     /// <summary>
     /// Gets the selection pane's share of the editor width.
@@ -637,14 +642,33 @@ internal abstract partial class ModelEditorViewModel : ObservableObject, IDispos
         AddCore();
     }
 
+    /// <summary>
+    /// Duplicates several selected objects in one domain action. The default duplicates each object through
+    /// <see cref="DuplicateCore"/>; a multi-select batch editor overrides this to commit one atomic batch.
+    /// </summary>
+    /// <param name="objectIds">The selected object ids in table order.</param>
+    protected virtual void DuplicateManyCore(IReadOnlyList<Guid> objectIds)
+    {
+        foreach (var objectId in objectIds)
+        {
+            DuplicateCore(objectId);
+        }
+    }
+
     private void DuplicateSelected()
     {
-        if (!CanEdit || Table.SelectedRow is not { } row)
+        if (!CanEdit || !CanDuplicateSelection || Table.SelectedRow is null)
         {
             return;
         }
 
-        DuplicateCore(row.ObjectId);
+        var ids = Table.SelectedRows.Count > 0
+            ? Table.SelectedRows.Select(static row => row.ObjectId).ToArray()
+            : [Table.SelectedRow.ObjectId];
+        if (ids.Length > 0)
+        {
+            DuplicateManyCore(ids);
+        }
     }
 
     private void Reload(Guid? preserveSelection)

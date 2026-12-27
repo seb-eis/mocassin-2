@@ -29,9 +29,6 @@ internal static class ModelEditorDocumentViewModelFactory
             {
                 DocumentKinds.ModelStructure => new StructureEditorDocumentViewModel(descriptor, editor),
                 DocumentKinds.ModelEnergyStable => new EnergyStableEditorDocumentViewModel(descriptor, editor),
-                DocumentKinds.ParameterizationSiteEnergies => new EnergySiteEnergiesEditorDocumentViewModel(
-                    descriptor,
-                    editor),
                 _ => new ModelEditorDocumentViewModel(descriptor, editor),
             };
         }

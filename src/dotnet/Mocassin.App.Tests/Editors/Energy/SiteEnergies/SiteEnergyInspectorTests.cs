@@ -79,10 +79,9 @@ public sealed class SiteEnergyInspectorTests
             detail => detail.Contains("Ceria site template", StringComparison.Ordinal));
     }
 
-    private static EnergySiteEnergiesEditorViewModel Create(ProjectWorkspaceEntry entry) =>
-        new(
+    private static SiteEnergyWorkspaceHost Create(ProjectWorkspaceEntry entry) =>
+        SiteEnergyWorkspaceHost.Create(
             entry.Session,
-            new ShellRegionsViewModel(),
             new RecordingClipboardService(),
             new FakeStorageService());
 }

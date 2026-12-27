@@ -116,6 +116,30 @@ internal sealed class ModelUsageIndex
         AddEnergyUses();
         AddJobTemplateUses();
         AddSimulationUses();
+        AddBuildTemplateUses();
+    }
+
+    private void AddBuildTemplateUses()
+    {
+        foreach (var template in project.BuildTemplates.IsDefault
+                     ? ImmutableArray<Mocassin.Core.Model.BuildTemplate>.Empty
+                     : project.BuildTemplates)
+        {
+            if (template is null)
+            {
+                continue;
+            }
+
+            Add(
+                ModelObjectRef.ParameterizationTemplate(template.ParameterizationId),
+                new ModelUsageEntry(
+                    ModelObjectRef.BuildTemplate(template.Id),
+                    ModelUsageKind.BuildTemplate,
+                    template.Name,
+                    "Build template",
+                    IsBlocking: true,
+                    IsNavigable: false));
+        }
     }
 
     private void AddParticleSetMembers()
@@ -349,8 +373,14 @@ internal sealed class ModelUsageIndex
 
     private void AddJobTemplateUses()
     {
-        foreach (var template in project.JobTemplates)
+        foreach (var template in project.JobTemplates.IsDefault
+                     ? ImmutableArray<Mocassin.Core.Model.Jobs.JobTemplate>.Empty
+                     : project.JobTemplates)
         {
+            if (template is null)
+            {
+                continue;
+            }
             var referencedDopings = new HashSet<DopingId>();
             if (template.Collections is not { IsDefaultOrEmpty: false } collections)
             {
@@ -497,32 +527,57 @@ internal sealed class ModelUsageIndex
                 EnergyEntry(cluster.Name, "Cluster centre site"));
         }
 
-        foreach (var template in project.Parameterizations)
+        foreach (var template in project.Parameterizations.IsDefault
+                     ? ImmutableArray<Mocassin.Core.Model.ParameterizationTemplate>.Empty
+                     : project.Parameterizations)
         {
-            foreach (var group in template.GroupSets)
+            if (template is null)
             {
-                Add(
-                    ModelObjectRef.Cluster(group.ClusterId),
-                    new ModelUsageEntry(
-                        ModelObjectRef.ParameterizationTemplate(template.Id),
-                        ModelUsageKind.ParameterizationTemplate,
-                        template.Name,
-                        "Parameterization template",
-                        IsBlocking: false,
-                        IsNavigable: false));
+                continue;
             }
 
-            foreach (var siteEnergy in template.SiteEnergies)
+            if (!template.GroupSets.IsDefault)
             {
-                Add(
-                    ModelObjectRef.CellSite(siteEnergy.SiteId),
-                    new ModelUsageEntry(
-                        ModelObjectRef.ParameterizationTemplate(template.Id),
-                        ModelUsageKind.ParameterizationTemplate,
-                        template.Name,
-                        "Parameterization template (site energies)",
-                        IsBlocking: false,
-                        IsNavigable: false));
+                foreach (var group in template.GroupSets)
+                {
+                    if (group is null)
+                    {
+                        continue;
+                    }
+
+                    Add(
+                        ModelObjectRef.Cluster(group.ClusterId),
+                        new ModelUsageEntry(
+                            ModelObjectRef.ParameterizationTemplate(template.Id),
+                            ModelUsageKind.ParameterizationTemplate,
+                            template.Name,
+                            "Parameterization template",
+                            IsBlocking: false,
+                            IsNavigable: true,
+                            Property: "groupSets"));
+                }
+            }
+
+            if (!template.SiteEnergies.IsDefault)
+            {
+                foreach (var siteEnergy in template.SiteEnergies)
+                {
+                    if (siteEnergy is null)
+                    {
+                        continue;
+                    }
+
+                    Add(
+                        ModelObjectRef.CellSite(siteEnergy.SiteId),
+                        new ModelUsageEntry(
+                            ModelObjectRef.ParameterizationTemplate(template.Id),
+                            ModelUsageKind.ParameterizationTemplate,
+                            template.Name,
+                            "Parameterization template (site energies)",
+                            IsBlocking: false,
+                            IsNavigable: true,
+                            Property: "siteEnergies"));
+                }
             }
         }
     }

@@ -73,9 +73,11 @@ internal sealed partial class SiteEnergyMatrixViewModel
         EditApplyResult result;
         try
         {
-            result = coordinator.Apply(
-                "Set site energy",
-                (editor, candidate) => editor.UpdateParameterizationTemplate(candidate, replacement));
+            result = host is not null
+                ? host.CommitTemplate(replacement, "Set site energy", 4096)
+                : coordinator.Apply(
+                    "Set site energy",
+                    (editor, candidate) => editor.UpdateParameterizationTemplate(candidate, replacement));
         }
         finally
         {
@@ -189,7 +191,7 @@ internal sealed partial class SiteEnergyMatrixViewModel
             }
         }
 
-        ApplyTable(SiteEnergyTable.ApplyBlock(project, template!, values), "Paste site energies");
+        await ApplyTableAsync(SiteEnergyTable.ApplyBlock(project, template!, values), "Paste site energies");
     }
 
     /// <inheritdoc />
@@ -216,7 +218,7 @@ internal sealed partial class SiteEnergyMatrixViewModel
             }
         }
 
-        ApplyTable(SiteEnergyTable.ApplyBlock(project, template!, values), "Clear site energies");
+        ApplyTableExact(SiteEnergyTable.ApplyBlock(project, template!, values), "Clear site energies");
     }
 
 }

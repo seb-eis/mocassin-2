@@ -66,4 +66,9 @@ internal enum ModelUsageKind
     /// A simulation that references a transition.
     /// </summary>
     Simulation,
+
+    /// <summary>
+    /// A build template that references a parameterization template.
+    /// </summary>
+    BuildTemplate,
 }

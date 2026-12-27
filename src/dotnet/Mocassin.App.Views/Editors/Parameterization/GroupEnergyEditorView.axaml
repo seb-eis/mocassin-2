@@ -1,0 +1,121 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Mocassin.App.ViewModels.Editors.Parameterization"
+             xmlns:automation="using:Avalonia.Automation"
+             x:Class="Mocassin.App.Views.Editors.Parameterization.GroupEnergyEditorView"
+             x:CompileBindings="False"
+             x:DataType="vm:GroupEnergyEditorViewModel">
+  <StackPanel Spacing="6">
+    <TextBlock Text="Group-energy editing requires a compiled Current template. Compile the model or review rebase first."
+               IsVisible="{Binding !CanEditCurrent}"
+               Classes="caption" TextWrapping="Wrap" />
+    <Grid ColumnDefinitions="Auto,160,Auto,140,*" ColumnSpacing="6">
+      <TextBlock Text="Centre site" VerticalAlignment="Center" TextWrapping="Wrap" />
+      <ComboBox Grid.Column="1" ItemsSource="{Binding SiteFilters}"
+                SelectedItem="{Binding SelectedSiteFilter, Mode=TwoWay}"
+                automation:AutomationProperties.Name="Group site filter" automation:AutomationProperties.HelpText="Group site filter.">
+        <ComboBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:SiteFilterOption">
+            <TextBlock Text="{Binding Name}" />
+          </DataTemplate>
+        </ComboBox.ItemTemplate>
+      </ComboBox>
+      <TextBlock Grid.Column="2" Text="Value" VerticalAlignment="Center" TextWrapping="Wrap" />
+      <ComboBox Grid.Column="3" ItemsSource="{Binding ValueFilters}"
+                SelectedItem="{Binding ValueFilter, Mode=TwoWay}"
+                automation:AutomationProperties.Name="Group value filter"  automation:AutomationProperties.HelpText="Group value filter."/>
+      <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+        <Button Content="Previous" Command="{Binding PreviousPageCommand}"
+                automation:AutomationProperties.Name="Previous group page"  automation:AutomationProperties.HelpText="Previous group page."/>
+        <TextBlock Text="{Binding PageText}" VerticalAlignment="Center" />
+        <Button Content="Next" Command="{Binding NextPageCommand}"
+                automation:AutomationProperties.Name="Next group page"  automation:AutomationProperties.HelpText="Next group page."/>
+      </StackPanel>
+    </Grid>
+
+    <Grid ColumnDefinitions="2*,3*" ColumnSpacing="8">
+      <Border Background="{DynamicResource Mocassin.CardBackground}"
+              BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+              BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+              CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+              Padding="6">
+        <ListBox x:Name="groupList"
+                 ItemsSource="{Binding Groups}"
+                 SelectedItem="{Binding SelectedGroup, Mode=TwoWay}"
+                 MaxHeight="260"
+                 automation:AutomationProperties.Name="Group tables" automation:AutomationProperties.HelpText="Group tables; use arrow keys to select.">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:GroupSetRowViewModel">
+              <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="4">
+                <TextBlock Text="{Binding ClusterName}" TextWrapping="Wrap" />
+                <TextBlock Grid.Column="1" Text="{Binding CenterSiteName}" TextWrapping="Wrap" />
+                <TextBlock Grid.Column="2" Text="{Binding SlotText}" TextWrapping="Wrap" />
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </Border>
+      <Border Grid.Column="1"
+              Background="{DynamicResource Mocassin.CardBackground}"
+              BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+              BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+              CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+              Padding="6">
+        <StackPanel Spacing="4">
+          <Grid ColumnDefinitions="50,*,90,90,*" ColumnSpacing="4">
+            <TextBlock Text="#" FontWeight="SemiBold" />
+            <TextBlock Grid.Column="1" Text="Occupation" FontWeight="SemiBold" />
+            <TextBlock Grid.Column="2" Text="Equivalent" FontWeight="SemiBold" />
+            <TextBlock Grid.Column="3" Text="Energy (eV)" FontWeight="SemiBold" />
+            <TextBlock Grid.Column="4" Text="Status" FontWeight="SemiBold" />
+          </Grid>
+          <ListBox ItemsSource="{Binding Rows}"
+                   SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
+                   MaxHeight="240"
+                   automation:AutomationProperties.Name="Group occupation rows" automation:AutomationProperties.HelpText="Group occupation rows; use arrow keys to select.">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:GroupSlotRowViewModel">
+                <Grid ColumnDefinitions="50,*,90,90,*" ColumnSpacing="4">
+                  <TextBlock Text="{Binding Offset}" />
+                  <TextBlock Grid.Column="1" Text="{Binding OccupationText}" TextWrapping="Wrap" />
+                  <TextBlock Grid.Column="2" Text="{Binding EquivalentCount}" />
+                  <TextBlock Grid.Column="3" Text="{Binding EnergyText}" />
+                  <TextBlock Grid.Column="4" Text="{Binding StatusText}" />
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <Grid ColumnDefinitions="Auto,120,Auto,Auto,*" ColumnSpacing="6">
+            <TextBlock Text="Selected energy (eV)" VerticalAlignment="Center" TextWrapping="Wrap" />
+            <TextBox Grid.Column="1" x:Name="groupEnergy"
+                     Text="{Binding SelectedEnergyText, Mode=TwoWay}"
+                     automation:AutomationProperties.Name="Selected group occupation energy"  automation:AutomationProperties.HelpText="Selected group occupation energy."/>
+            <Button Grid.Column="2" Content="Apply" Command="{Binding ApplySelectedEnergyCommand}"
+                    automation:AutomationProperties.Name="Apply the selected group energy"  automation:AutomationProperties.HelpText="Apply the selected group energy."/>
+            <Button Grid.Column="3" Content="Clear" Command="{Binding ClearSelectedEnergyCommand}"
+                    automation:AutomationProperties.Name="Clear the selected group energy entry"  automation:AutomationProperties.HelpText="Clear the selected group energy entry."/>
+            <TextBlock Grid.Column="4" Text="Blank clears; 0 is explicit." Classes="caption" VerticalAlignment="Center" TextWrapping="Wrap" />
+          </Grid>
+        </StackPanel>
+      </Border>
+    </Grid>
+
+    <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Left">
+      <Button Content="Set filtered to 0 eV" Command="{Binding SetFilteredZeroCommand}"
+              automation:AutomationProperties.Name="Set filtered group rows to explicit 0 eV"  automation:AutomationProperties.HelpText="Set filtered group rows to explicit 0 eV."/>
+      <Button Content="Clear entries" Command="{Binding ClearEntriesCommand}"
+              automation:AutomationProperties.Name="Clear group entries"  automation:AutomationProperties.HelpText="Clear group entries."/>
+      <TextBlock Text="Value" VerticalAlignment="Center" />
+      <TextBox Width="100" Text="{Binding BulkValueText, Mode=TwoWay}"
+               automation:AutomationProperties.Name="Group bulk paste value"  automation:AutomationProperties.HelpText="Group bulk paste value."/>
+      <Button Content="Paste value" Command="{Binding PasteValueCommand}"
+              automation:AutomationProperties.Name="Paste a single group energy value to selected rows"  automation:AutomationProperties.HelpText="Paste a single group energy value to selected rows."/>
+      <Button Content="Import CSV" Command="{Binding ImportCsvCommand}"
+              automation:AutomationProperties.Name="Import group energies from CSV"  automation:AutomationProperties.HelpText="Import group energies from CSV."/>
+      <Button Content="Export CSV" Command="{Binding ExportCsvCommand}"
+              automation:AutomationProperties.Name="Export group energies to CSV"  automation:AutomationProperties.HelpText="Export group energies to CSV."/>
+    </StackPanel>
+    <TextBlock Text="{Binding StatusMessage}" IsVisible="{Binding HasStatus}"
+               Foreground="{DynamicResource Mocassin.WarningForeground}" TextWrapping="Wrap" />
+  </StackPanel>
+</UserControl>

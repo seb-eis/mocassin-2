@@ -325,19 +325,18 @@ internal static class ModelEditorDomains
     };
 
     /// <summary>
-    /// Gets the parameterization site-energy editor descriptor. It edits the selected parameterization
-    /// template's site energies (ADR 0020); the full parameterization workspace remains spec-26.
+    /// Gets the parameterization workspace descriptor: template list, lifecycle, compile/signature status,
+    /// hosted site-energy/pair/group/frequency editors, quality, rebase, and exchange.
     /// </summary>
-    public static ModelEditorDescriptor SiteEnergiesEditor { get; } = new(
+    public static ModelEditorDescriptor ParameterizationWorkspaceEditor { get; } = new(
         Parameterization,
-        DocumentKinds.ParameterizationSiteEnergies,
-        "Site energies",
-        "No parameterization template yet — create a template to define site energies.",
-        "site-energy template")
+        DocumentKinds.ParameterizationWorkspace,
+        "Parameterization templates",
+        "No parameterization templates yet — compile the model and create a template, or open a parameterization sample.",
+        "parameterization template")
     {
-        IconKey = IconKeys.SiteEnergies,
-        Description = "Edit site-energy entries for reference sites and occupation pairs.",
-        Shape = ModelEditorDocumentShape.Form,
+        IconKey = IconKeys.Parameterizations,
+        Description = "Manage parameterization templates, their values, signature compatibility, and migration.",
     };
 
     /// <summary>
@@ -355,7 +354,7 @@ internal static class ModelEditorDomains
     /// </summary>
     public static IReadOnlyList<ModelEditorDescriptor> AllParameterizations { get; } =
     [
-        SiteEnergiesEditor,
+        ParameterizationWorkspaceEditor,
     ];
 
     /// <summary>

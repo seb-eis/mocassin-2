@@ -18,11 +18,7 @@ public sealed class SiteEnergyUndoTests
         var entry = await ProjectFixtures.LoadCeriaAsync();
         var clipboard = new RecordingClipboardService { Text = "0.1\t0\n0\t0" };
         var storage = new FakeStorageService();
-        using var editor = new EnergySiteEnergiesEditorViewModel(
-            entry.Session,
-            new ShellRegionsViewModel(),
-            clipboard,
-            storage);
+        using var editor = SiteEnergyWorkspaceHost.Create(entry.Session, clipboard, storage);
         var oSite = entry.Project.Structure.Sites.Single(site => site.Name == "O");
         var oxygen = entry.Project.Particles.Single(particle => particle.Name == "O2-").Id;
         var start = entry.Session.Document.UndoStack.Length;
@@ -69,11 +65,7 @@ public sealed class SiteEnergyUndoTests
     public async Task CommittingTheSameValueIsANoOpWithNoUndoEntry()
     {
         var entry = await ProjectFixtures.LoadCeriaAsync();
-        using var editor = new EnergySiteEnergiesEditorViewModel(
-            entry.Session,
-            new ShellRegionsViewModel(),
-            new RecordingClipboardService(),
-            new FakeStorageService());
+        using var editor = SiteEnergyWorkspaceHost.Create(entry.Session, new RecordingClipboardService(), new FakeStorageService());
         var oSite = entry.Project.Structure.Sites.Single(site => site.Name == "O");
         var oxygen = entry.Project.Particles.Single(particle => particle.Name == "O2-").Id;
         editor.Matrix.SelectSite(oSite.Id.Value, oxygen, focus: false);

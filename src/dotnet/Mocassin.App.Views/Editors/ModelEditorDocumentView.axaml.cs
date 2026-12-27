@@ -7,6 +7,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Mocassin.App.ViewModels.Editors;
 
 namespace Mocassin.App.Views.Editors;
@@ -445,6 +446,12 @@ internal sealed partial class ModelEditorDocumentView : UserControl
             && TableSurface.FocusDetailField(pending))
         {
             viewModel.Editor.ConsumePendingFocus();
+            return;
+        }
+
+        var focused = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() as Control;
+        if (focused is not null && focused.GetVisualAncestors().Contains(DetailHost))
+        {
             return;
         }
 

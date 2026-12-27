@@ -28,7 +28,7 @@ internal sealed partial class SiteEnergyMatrixViewModel
             return;
         }
 
-        ApplyTable(SiteEnergyTable.ClearRows(template!, siteIds), "Clear site-energy rows");
+        ApplyTableExact(SiteEnergyTable.ClearRows(template!, siteIds), "Clear site-energy rows");
     }
 
     private void ClearColumns()
@@ -51,7 +51,7 @@ internal sealed partial class SiteEnergyMatrixViewModel
             return;
         }
 
-        ApplyTable(SiteEnergyTable.ClearColumns(template!, particles), "Clear site-energy columns");
+        ApplyTableExact(SiteEnergyTable.ClearColumns(template!, particles), "Clear site-energy columns");
     }
 
     [System.Diagnostics.CodeAnalysis.SuppressMessage(
@@ -108,7 +108,7 @@ internal sealed partial class SiteEnergyMatrixViewModel
             return;
         }
 
-        ApplyTable(SiteEnergyTable.ReplaceAll(project, template!, pending.Cells), "Import site energies");
+        ApplyTableExact(SiteEnergyTable.ReplaceAll(project, template!, pending.Cells), "Import site energies");
         PendingImport = null;
     }
 
@@ -148,15 +148,19 @@ internal sealed partial class SiteEnergyMatrixViewModel
     {
         if (!CanRemoveAllInvalid)
         {
-            StatusMessage = "There are no invalid entries to remove, or the project is read-only.";
+            StatusMessage = CanEditTemplate
+                ? "There are no invalid entries to remove."
+                : GateMessage;
             return;
         }
 
         var repaired = SiteEnergyTable.BuildRepairedEntries(project, template!);
         var updated = template! with { SiteEnergies = repaired };
-        var result = coordinator.Apply(
-            "Remove all invalid site energy entries",
-            (editor, candidate) => editor.UpdateParameterizationTemplate(candidate, updated));
+        var result = host is not null
+            ? host.CommitRepair(updated, "Remove all invalid site energy entries")
+            : coordinator.Apply(
+                "Remove all invalid site energy entries",
+                (editor, candidate) => editor.UpdateParameterizationTemplate(candidate, updated));
         StatusMessage = result.Outcome switch
         {
             EditApplyOutcome.Applied when result.HasChange => "Removed the listed invalid site-energy entries.",
@@ -165,7 +169,7 @@ internal sealed partial class SiteEnergyMatrixViewModel
         };
     }
 
-    private void ApplyTable(SiteEnergyTableResult table, string description)
+    private void ApplyTableExact(SiteEnergyTableResult table, string description)
     {
         if (!table.IsSuccess)
         {
@@ -174,9 +178,43 @@ internal sealed partial class SiteEnergyMatrixViewModel
         }
 
         var updated = template! with { SiteEnergies = table.Entries };
-        var result = coordinator.Apply(
-            description,
-            (editor, candidate) => editor.UpdateParameterizationTemplate(candidate, updated));
+        var result = host is not null
+            ? host.CommitTemplateExact(updated, description)
+            : coordinator.Apply(
+                description,
+                (editor, candidate) => editor.UpdateParameterizationTemplate(candidate, updated));
+        StatusMessage = result.Outcome switch
+        {
+            EditApplyOutcome.Applied when result.HasChange => null,
+            EditApplyOutcome.Applied => "No changes.",
+            _ => result.Message ?? "The site-energy table operation was refused.",
+        };
+    }
+
+    private async Task ApplyTableAsync(SiteEnergyTableResult table, string description)
+    {
+        if (!table.IsSuccess)
+        {
+            StatusMessage = table.Error ?? "The site-energy table operation was refused.";
+            return;
+        }
+
+        var updated = template! with { SiteEnergies = table.Entries };
+        EditApplyResult result;
+        try
+        {
+            result = host is not null
+                ? await host.CommitTemplateAsync(updated, description, exactPreflight: true)
+                : coordinator.Apply(
+                    description,
+                    (editor, candidate) => editor.UpdateParameterizationTemplate(candidate, updated));
+        }
+        catch (OperationCanceledException)
+        {
+            StatusMessage = "The operation was cancelled.";
+            return;
+        }
+
         StatusMessage = result.Outcome switch
         {
             EditApplyOutcome.Applied when result.HasChange => null,

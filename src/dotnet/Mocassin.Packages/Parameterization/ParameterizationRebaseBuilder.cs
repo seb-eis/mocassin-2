@@ -78,11 +78,20 @@ internal static class ParameterizationRebaseBuilder
                     comparison,
                     options.NearestDistanceToleranceFm,
                     cancellationToken);
-                copies.AddRange(nearest.Copies);
-                details.AddRange(nearest.Details);
-                copiedValues += nearest.Copies.Length;
-                defaultedValues -= nearest.Copies.Length;
-                droppedValues -= nearest.Copies.Length;
+                var selected = options.DescriptorMatchSelection;
+                var acceptedCopies = selected is null
+                    ? nearest.Copies
+                    : [.. nearest.Copies.Where(copy => selected.Contains(
+                        new ParameterizationDescriptorMatchKey(copy.Source.Key, copy.Target.Key)))];
+                var acceptedDetails = selected is null
+                    ? nearest.Details
+                    : [.. nearest.Details.Where(detail => selected.Contains(
+                        new ParameterizationDescriptorMatchKey(detail.RemovedKey, detail.AddedKey)))];
+                copies.AddRange(acceptedCopies);
+                details.AddRange(acceptedDetails);
+                copiedValues += acceptedCopies.Length;
+                defaultedValues -= acceptedCopies.Length;
+                droppedValues -= acceptedCopies.Length;
                 ambiguousMatches = nearest.AmbiguousMatches;
             }
         }

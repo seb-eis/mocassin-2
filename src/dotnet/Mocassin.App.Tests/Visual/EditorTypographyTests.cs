@@ -15,6 +15,7 @@ using Mocassin.App.Views.Editors.Dummies;
 using Mocassin.App.Views.Editors.Energy;
 using Mocassin.App.Views.Editors.Energy.Clusters;
 using Mocassin.App.Views.Editors.Lattice;
+using Mocassin.App.Views.Editors.Parameterization;
 using Mocassin.App.Views.Editors.Particles;
 using Mocassin.App.Views.Editors.Sets;
 using Mocassin.App.Views.Editors.Sites;
@@ -282,6 +283,7 @@ public sealed class EditorTypographyTests
         yield return new StateChangeGroupDetailView();
         yield return new StateChangeDetailView();
         yield return new SimulationDetailView();
+        yield return new ParameterizationTemplateDetailView();
     }
 
     private static IEnumerable<UserControl> CreateLabelViews()
