@@ -50,7 +50,7 @@ fn exit_00_completed_run() {
 }
 
 #[test]
-fn exit_10_bad_arguments_unknown_job_mmc_and_traversal() {
+fn exit_10_bad_arguments_unknown_job_and_traversal() {
     let temp = TempDir::new("exit-10");
     let package = tuned_package(&temp, 1, 0, 0, None);
     let shard = temp.join("shard");
@@ -74,19 +74,6 @@ fn exit_10_bad_arguments_unknown_job_mmc_and_traversal() {
     let mut traversal = base;
     traversal.extend(["--stdout", "../x.log"]);
     assert_eq!(exit_code(&run(&traversal)), 10);
-
-    let mmc = support::packages_dir().join("step-13-centered/step-13-centered.msl");
-    let output = run(&[
-        "--db",
-        mmc.to_str().expect("utf8"),
-        "--job",
-        "1",
-        "--io",
-        shard.to_str().expect("utf8"),
-        "--log-level",
-        "error",
-    ]);
-    assert_eq!(exit_code(&output), 10);
 }
 
 #[test]
@@ -294,4 +281,95 @@ fn exit_12_prefixed_corrupt_and_wrong_seed_resume() {
     let summary = summary(&shard2);
     assert_eq!(summary["exitCode"], 12);
     assert!(summary["error"].as_str().is_some());
+}
+
+#[test]
+fn exit_10_mmcfe_selector_config_and_write_free_rules() {
+    let temp = TempDir::new("exit-10-mmcfe");
+    let config =
+        r#"{"alphaCount":1,"relaxCycles":1,"logCycles":1,"histogramSize":4,"histogramRange":10.0}"#;
+    let package = support::mmc_package(&temp, 1, 0, None, None, &[("mmcfe", config)]);
+    let shard = temp.join("shard");
+    let package_text = package.to_str().expect("utf8");
+    let shard_text = shard.to_str().expect("utf8");
+    let unknown = run(&[
+        "--db",
+        package_text,
+        "--job",
+        "2",
+        "--io",
+        shard_text,
+        "--extension",
+        "builtin:missing",
+        "--log-level",
+        "error",
+    ]);
+    assert_eq!(exit_code(&unknown), 10);
+    assert!(!shard.exists());
+    let bad_config = run(&[
+        "--db",
+        package_text,
+        "--job",
+        "2",
+        "--io",
+        shard_text,
+        "--extension",
+        "builtin:mmcfe",
+        "--extension-config",
+        r#"{"mmcfe":{"alphaMin":-1}}"#,
+        "--log-level",
+        "error",
+    ]);
+    assert_eq!(exit_code(&bad_config), 17);
+    assert!(shard.join("0002-solver.json").is_file());
+    let write_free = run(&[
+        "--db",
+        package_text,
+        "--job",
+        "2",
+        "--io",
+        shard_text,
+        "--extension",
+        "builtin:mmcfe",
+        "--validate-only",
+    ]);
+    assert_eq!(exit_code(&write_free), 10);
+}
+
+#[test]
+fn exit_12_mmcfe_state_and_db_mismatch() {
+    let temp = TempDir::new("exit-12-mmcfe");
+    let config = r#"{"alphaCount":1,"alphaMin":0.0,"alphaMax":1.0,"relaxCycles":1,"logCycles":2,"histogramSize":4,"histogramRange":10.0}"#;
+    let package = support::mmc_package(&temp, 100, 0, None, None, &[("mmcfe", config)]);
+    let shard = temp.join("shard");
+    let first = run(&[
+        "--db",
+        package.to_str().expect("utf8"),
+        "--job",
+        "2",
+        "--io",
+        shard.to_str().expect("utf8"),
+        "--extension",
+        "builtin:mmcfe",
+        "--log-level",
+        "error",
+    ]);
+    assert_eq!(exit_code(&first), 0, "{}", stderr(&first));
+    let mismatch = temp.join("mismatch");
+    fs::create_dir(&mismatch).expect("mismatch");
+    fs::copy(shard.join("0002-run.mcs"), mismatch.join("0002-run.mcs")).expect("state");
+    let rejected = run(&[
+        "--db",
+        package.to_str().expect("utf8"),
+        "--job",
+        "2",
+        "--io",
+        mismatch.to_str().expect("utf8"),
+        "--extension",
+        "builtin:mmcfe",
+        "--log-level",
+        "error",
+    ]);
+    assert_eq!(exit_code(&rejected), 12, "{}", stderr(&rejected));
+    assert!(!mismatch.join("0002-mmcfe.db").exists());
 }

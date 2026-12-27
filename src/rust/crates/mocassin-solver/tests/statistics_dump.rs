@@ -531,3 +531,205 @@ fn retained_lines_keep_value_tokens_and_canonical_order() {
         .expect("energy line");
     assert!(!lattice.contains('['));
 }
+
+#[test]
+fn mmc_progress_and_error_dumps_use_na_transport_and_actual_state_paths() {
+    use mocassin_solver::mmc::{MmcEngine, MmcError, MmcOptions, MmcProgress};
+    let mut job = support::mmc::three_site(false, 0.0, [1, 2, 2], 1000.0, 3);
+    job.settings.target_mcsp = 1;
+    job.settings.write_out_count = 0;
+    let mut context = initialize(job);
+    let stats_owned = {
+        let mut engine = MmcEngine::new(&mut context, MmcOptions::default()).expect("engine");
+        engine
+            .run(
+                &std::sync::atomic::AtomicBool::new(false),
+                &mut support::mmc::NoopMmcProgress,
+                &mut support::mmc::RecordingMmcStateSink::default(),
+                &support::kmc::ManualClock::default(),
+            )
+            .expect("run");
+        engine.statistics().clone()
+    };
+    let progress = MmcProgress {
+        mcs: 50,
+        target_mcs: 100,
+        cycles: 60,
+        elapsed_s: 12.0,
+        mcs_rate: 4.0,
+        cycle_rate: 5.0,
+        eta_s: Some(12.5),
+        acceptance_rate: 0.5,
+        lattice_energy_ev: -3.0,
+        mean_lattice_energy_ev: -2.5,
+        equilibrium_reached: false,
+    };
+    let paths = OutputPaths {
+        run: Some("0001-run.mcs"),
+        prerun: None,
+    };
+    let progress_dump =
+        StatisticsDump::from_mmc_progress(&progress, &stats_owned, &context, paths).format();
+    assert_eq!(line_value(&progress_dump, "Time => Simulated"), "n/a");
+    assert!(line_value(&progress_dump, "Time => Completion ETA").starts_with("P00DT"));
+    assert_eq!(
+        line_value(&progress_dump, "Rate => Acceptance"),
+        "+5.000e+001%"
+    );
+    assert!(progress_dump.contains("Movement => Total Tracked count"));
+    assert!(progress_dump.contains("Particle => 0"));
+    assert_eq!(line_value(&progress_dump, "STATE_RUN =>"), "0001-run.mcs");
+    assert_eq!(line_value(&progress_dump, "STATE_PRERUN =>"), "null");
+    assert_eq!(line_value(&progress_dump, "ERR_CODE =>"), "pending");
+    assert!(!progress_dump.contains("Final => Summary"));
+
+    let error = MmcError::Invariant { what: "probe" };
+    let error_dump =
+        StatisticsDump::from_mmc_error(&error, &context, &stats_owned, 1.5, paths).format();
+    assert_eq!(line_value(&error_dump, "Time => Simulated"), "n/a");
+    assert_eq!(line_value(&error_dump, "Time => Completion ETA"), "n/a");
+    assert_eq!(line_value(&error_dump, "Rate => Mcs"), "n/a");
+    assert_eq!(line_value(&error_dump, "Rate => Acceptance"), "n/a");
+    assert_eq!(line_value(&error_dump, "Abort => Reason"), "error");
+    assert_eq!(line_value(&error_dump, "Abort => Exit code"), "13");
+    assert_eq!(line_value(&error_dump, "STATE_RUN =>"), "0001-run.mcs");
+    let final_line = error_dump
+        .lines()
+        .find(|line| line.starts_with("Final => Summary"))
+        .expect("final line");
+    assert!(final_line.contains("ERR_CODE=13"));
+    assert!(final_line.contains("ABORT_REASON=error"));
+    assert!(final_line.contains("STATE_RUN=0001-run.mcs"));
+}
+
+#[test]
+fn mmc_final_dump_keeps_numeric_eta_and_final_summary() {
+    use mocassin_solver::mmc::{MmcAbort, MmcEngine, MmcOptions, MmcProgress, MmcSummary};
+    let mut job = support::mmc::three_site(false, 0.0, [1, 2, 2], 1000.0, 3);
+    job.settings.target_mcsp = 1;
+    job.settings.write_out_count = 0;
+    let mut context = initialize(job);
+    let statistics = {
+        let mut engine = MmcEngine::new(&mut context, MmcOptions::default()).expect("engine");
+        engine
+            .run(
+                &std::sync::atomic::AtomicBool::new(false),
+                &mut support::mmc::NoopMmcProgress,
+                &mut support::mmc::RecordingMmcStateSink::default(),
+                &support::kmc::ManualClock::default(),
+            )
+            .expect("run");
+        engine.statistics().clone()
+    };
+    let summary = MmcSummary {
+        abort: MmcAbort::Completed,
+        cycles: 200,
+        mcs: 50,
+        target_mcs: 100,
+        wall_time_s: 12.5,
+        mcs_rate: 4.0,
+        cycle_rate: 16.0,
+        acceptance_rate: 0.25,
+        lattice_energy_ev: -3.0,
+        mean_lattice_energy_ev: -2.0,
+        energy_sample_count: 2,
+        break_warnings: 0,
+        final_state_written: true,
+    };
+    let dump = StatisticsDump::from_mmc_with_paths(
+        &summary,
+        &statistics,
+        &context,
+        OutputPaths {
+            run: Some("0001-run.mcs"),
+            prerun: None,
+        },
+    )
+    .format();
+    assert_eq!(
+        line_value(&dump, "Status => Completion"),
+        "50 / 100 (+5.000e+001%)"
+    );
+    assert_eq!(
+        line_value(&dump, "Time => Completion ETA"),
+        "P00DT00H00M12S"
+    );
+    assert_eq!(line_value(&dump, "Time => Simulated"), "n/a");
+    assert_eq!(line_value(&dump, "STATE_RUN =>"), "0001-run.mcs");
+    let final_line = dump
+        .lines()
+        .find(|line| line.starts_with("Final => Summary"))
+        .expect("final line");
+    assert!(final_line.contains("ERR_CODE=0"));
+    assert!(final_line.contains("ABORT_REASON=completed"));
+    assert!(final_line.contains("STATE_RUN=0001-run.mcs"));
+    assert!(final_line.contains("STATE_PRERUN=null"));
+    let _ = MmcProgress {
+        mcs: 0,
+        target_mcs: 0,
+        cycles: 0,
+        elapsed_s: 0.0,
+        mcs_rate: 0.0,
+        cycle_rate: 0.0,
+        eta_s: None,
+        acceptance_rate: 0.0,
+        lattice_energy_ev: 0.0,
+        mean_lattice_energy_ev: 0.0,
+        equilibrium_reached: false,
+    };
+}
+
+#[test]
+fn mmc_progress_statistics_snapshot_matches_final_counters() {
+    use mocassin_solver::mmc::{
+        MmcEngine, MmcOptions, MmcProgress, MmcProgressSink, MmcStatistics, MmcStatisticsSnapshot,
+        MmcSummary,
+    };
+    struct Capture {
+        last: Option<(MmcProgress, MmcStatistics)>,
+        finished: Option<MmcSummary>,
+        snapshots: usize,
+    }
+    impl MmcProgressSink for Capture {
+        fn on_progress(&mut self, _progress: &MmcProgress) {}
+        fn on_statistics(&mut self, snapshot: &MmcStatisticsSnapshot<'_>) {
+            self.snapshots += 1;
+            self.last = Some((*snapshot.progress, snapshot.statistics.clone()));
+        }
+        fn on_finish(&mut self, summary: &MmcSummary) {
+            self.finished = Some(*summary);
+        }
+    }
+    let mut job = support::mmc::three_site(false, 0.0, [1, 2, 2], 1000.0, 3);
+    job.settings.target_mcsp = 1;
+    job.settings.write_out_count = 0;
+    let mut context = initialize(job);
+    let mut progress = Capture {
+        last: None,
+        finished: None,
+        snapshots: 0,
+    };
+    let final_stats = {
+        let mut engine = MmcEngine::new(&mut context, MmcOptions::default()).expect("engine");
+        engine
+            .run(
+                &std::sync::atomic::AtomicBool::new(false),
+                &mut progress,
+                &mut support::mmc::RecordingMmcStateSink::default(),
+                &support::kmc::ManualClock::default(),
+            )
+            .expect("run");
+        engine.statistics().clone()
+    };
+    let summary = progress.finished.expect("finish");
+    let (last_progress, last_stats) = progress.last.expect("snapshot");
+    assert!(progress.snapshots >= 1);
+    assert_eq!(last_progress.mcs, summary.mcs);
+    assert_eq!(last_progress.cycles, summary.cycles);
+    assert_eq!(last_progress.mcs, context.counters.mcs);
+    assert_eq!(last_progress.cycles, context.counters.cycles);
+    assert_eq!(last_stats.accepted(), final_stats.accepted());
+    assert_eq!(last_stats.attempts(), final_stats.attempts());
+    assert_eq!(last_stats.rejected(), final_stats.rejected());
+    assert_eq!(last_stats.blocked(), final_stats.blocked());
+}

@@ -101,11 +101,15 @@ public sealed record RunRequest(
 **Configuration**
 
 - Select a KMC/MMC simulation and a job template/config.
-- MMCFE parameters: histogram size/range; alpha count/min/max/current; relax-phase cycles; log-phase cycles;
-  temperature base; output folder.
+- MMCFE authored config fields: `histogramSize`, `histogramRange`, `alphaCount`, `alphaMin`, `alphaMax`,
+  `relaxCycles`, `logCycles` (defaults and bounds are in spec-19 §6.1). The current alpha is live
+  display/checkpoint state, not authored configuration; the base temperature is the job's `temperature_k`;
+  the output folder is the resolved job shard directory.
 - The configuration is stored in the job template as a structured extension config, not free text, while still
-  allowing a raw instruction for advanced users.
-- Validation: cycles > 0, alpha range, histogram size, supercell size.
+  allowing a raw instruction for advanced users. MMCFE runs explicitly selected as `--extension builtin:mmcfe`
+  (package config alone does not load it).
+- Validation: cycles > 0, alpha `0 <= alphaMin < alphaMax <= 1`, positive finite histogram range, histogram size,
+  bin-budget and supercell size.
 
 **Run**
 

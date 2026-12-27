@@ -173,8 +173,8 @@ improvement or replacement; a feature marked `N` is optional or not required.
 | `.mcs` compatibility (legacy) | N | ADR 0001 |
 | PCG32 bit-exact trajectories | N | ADR 0005 |
 | Statistical parity | Y | Reference systems |
-| Extension ABI | Y | Versioned, opt-in |
-| MMCFE | Y | New format |
+| Extension ABI | Y | Versioned opt-in v1: canonical C header, six hooks, host callbacks/metadata/facts, explicit `--extension <path\|builtin:name>` selector and name-keyed `--extension-config` map, path/ABI/panic containment; KMC observe-only, MMC sanctioned acceptance-scale/completion controls (ADR 0014/0021) |
+| MMCFE | Y | Built-in `builtin:mmcfe` behind the extension seam; new `<p>-mmcfe.db` format, not legacy `mmcfelog.db`. Deliberate original deviations (ADR 0022): exact relax mean vs original 100k ring average; no acceptance RNG draw for `Δ_eff <= 0` (original drew unconditionally); `[0,1]` alpha range, positive cycles, explicit caps and exact `alphaMax` endpoint; stored left-edge `log_dos` with `-inf` empty bins |
 | HPC/SLURM/PBS | Y | |
 | MPI inside solver | N | Job-level parallelism |
 | GPU acceleration | N | Not in original |

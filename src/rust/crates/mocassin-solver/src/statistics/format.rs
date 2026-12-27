@@ -4,7 +4,7 @@
 
 use crate::context::SimulationContext;
 use crate::kmc::{KmcError, KmcPhase, KmcProgress, KmcSummary, StatisticsCollector};
-use crate::mmc::{MmcStatistics, MmcSummary};
+use crate::mmc::{MmcError, MmcProgress, MmcStatistics, MmcSummary};
 use mocassin_types::SolverJobFlags;
 
 use super::derive::{DerivedStatistics, derive_statistics};
@@ -227,12 +227,23 @@ impl<'a> StatisticsDump<'a> {
         }
     }
 
-    /// Builds an MMC final dump view (the 17B formatter seam).
+    /// Builds an MMC final dump view with the library default null state paths.
     #[must_use]
     pub fn from_mmc(
         summary: &MmcSummary,
+        statistics: &MmcStatistics,
+        context: &'a SimulationContext,
+    ) -> Self {
+        Self::from_mmc_with_paths(summary, statistics, context, OutputPaths::default())
+    }
+
+    /// Builds an MMC final dump view with recorded state paths.
+    #[must_use]
+    pub fn from_mmc_with_paths(
+        summary: &MmcSummary,
         _statistics: &MmcStatistics,
         context: &'a SimulationContext,
+        paths: OutputPaths<'a>,
     ) -> Self {
         let completion_percent = if summary.target_mcs == 0 {
             0.0
@@ -247,7 +258,6 @@ impl<'a> StatisticsDump<'a> {
         };
         let reason = summary.abort.reason();
         let exit_code = i32::from(summary.exit_code().code());
-        let paths = OutputPaths::default();
         let lines = vec![
             (
                 "Status => Completion",
@@ -284,8 +294,8 @@ impl<'a> StatisticsDump<'a> {
             ),
             ("ERR_CODE =>", exit_code.to_string()),
             ("ABORT_REASON =>", reason.to_owned()),
-            ("STATE_RUN =>", "null".to_owned()),
-            ("STATE_PRERUN =>", "null".to_owned()),
+            ("STATE_RUN =>", paths.run.unwrap_or("null").to_owned()),
+            ("STATE_PRERUN =>", paths.prerun.unwrap_or("null").to_owned()),
         ];
         Self {
             context,
@@ -296,6 +306,126 @@ impl<'a> StatisticsDump<'a> {
                 context.state_flags,
                 reason,
                 Some(summary.wall_time_s),
+                None,
+                paths,
+            )),
+        }
+    }
+
+    /// Builds an MMC progress dump view.
+    #[must_use]
+    pub fn from_mmc_progress(
+        progress: &MmcProgress,
+        _statistics: &MmcStatistics,
+        context: &'a SimulationContext,
+        paths: OutputPaths<'a>,
+    ) -> Self {
+        let completion_percent = if progress.target_mcs == 0 {
+            0.0
+        } else {
+            100.0 * progress.mcs as f64 / progress.target_mcs as f64
+        };
+        let acceptance_percent = 100.0 * progress.acceptance_rate;
+        let eta = progress.eta_s.map_or_else(|| "n/a".to_owned(), duration);
+        let reason = if progress.equilibrium_reached {
+            "equilibrium"
+        } else {
+            "running"
+        };
+        let lines = vec![
+            (
+                "Status => Completion",
+                format!(
+                    "{} / {} ({})",
+                    progress.mcs,
+                    progress.target_mcs,
+                    percent_scientific(completion_percent)
+                ),
+            ),
+            ("Status => Pre run completion", "n/a".to_owned()),
+            ("Cycles => Total", progress.cycles.to_string()),
+            ("Cycles => Success", progress.mcs.to_string()),
+            ("Time => Program running", duration(progress.elapsed_s)),
+            ("Time => Completion ETA", eta),
+            ("Time => Simulated", "n/a".to_owned()),
+            ("Time => Per cycle", "n/a".to_owned()),
+            ("Rate => Cycle", number(progress.cycle_rate)),
+            ("Rate => Mcs", number(progress.mcs_rate)),
+            ("Rate => Acceptance", percent_scientific(acceptance_percent)),
+            ("Energy => Lattice", number(progress.lattice_energy_ev)),
+            (
+                "Energy => Mean lattice",
+                number(progress.mean_lattice_energy_ev),
+            ),
+            ("Energy => Samples", "n/a".to_owned()),
+            ("Probability => Norm. Factor", "n/a".to_owned()),
+            ("Probability => Raw Max", "n/a".to_owned()),
+            ("Abort => Reason", reason.to_owned()),
+            ("Abort => Exit code", "n/a".to_owned()),
+            ("Warnings => Break guards", "n/a".to_owned()),
+            ("ERR_CODE =>", "pending".to_owned()),
+            ("ABORT_REASON =>", reason.to_owned()),
+            ("STATE_RUN =>", paths.run.unwrap_or("null").to_owned()),
+            ("STATE_PRERUN =>", paths.prerun.unwrap_or("null").to_owned()),
+        ];
+        Self {
+            context,
+            derived: None,
+            lines,
+            final_line: None,
+        }
+    }
+
+    /// Builds an MMC post-construction error dump view.
+    #[must_use]
+    pub fn from_mmc_error(
+        error: &MmcError,
+        context: &'a SimulationContext,
+        statistics: &MmcStatistics,
+        wall_time_s: f64,
+        paths: OutputPaths<'a>,
+    ) -> Self {
+        let exit_code = i32::from(error.exit_code().code());
+        let completion = "n/a".to_owned();
+        let lines = vec![
+            ("Status => Completion", completion),
+            ("Status => Pre run completion", "n/a".to_owned()),
+            ("Cycles => Total", context.counters.cycles.to_string()),
+            ("Cycles => Success", context.counters.mcs.to_string()),
+            ("Time => Program running", duration(wall_time_s)),
+            ("Time => Completion ETA", "n/a".to_owned()),
+            ("Time => Simulated", "n/a".to_owned()),
+            ("Time => Per cycle", "n/a".to_owned()),
+            ("Rate => Cycle", "n/a".to_owned()),
+            ("Rate => Mcs", "n/a".to_owned()),
+            ("Rate => Acceptance", "n/a".to_owned()),
+            ("Energy => Lattice", number(context.lattice_energy_ev)),
+            (
+                "Energy => Mean lattice",
+                statistics
+                    .mean_lattice_energy_ev()
+                    .map_or_else(|| "n/a".to_owned(), number),
+            ),
+            ("Energy => Samples", "n/a".to_owned()),
+            ("Probability => Norm. Factor", "n/a".to_owned()),
+            ("Probability => Raw Max", "n/a".to_owned()),
+            ("Abort => Reason", "error".to_owned()),
+            ("Abort => Exit code", exit_code.to_string()),
+            ("Warnings => Break guards", "n/a".to_owned()),
+            ("ERR_CODE =>", exit_code.to_string()),
+            ("ABORT_REASON =>", "error".to_owned()),
+            ("STATE_RUN =>", paths.run.unwrap_or("null").to_owned()),
+            ("STATE_PRERUN =>", paths.prerun.unwrap_or("null").to_owned()),
+        ];
+        Self {
+            context,
+            derived: None,
+            lines,
+            final_line: Some(final_line_value(
+                exit_code,
+                context.state_flags,
+                "error",
+                Some(wall_time_s),
                 None,
                 paths,
             )),

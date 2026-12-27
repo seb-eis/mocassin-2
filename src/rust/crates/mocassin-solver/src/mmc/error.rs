@@ -2,6 +2,7 @@
 
 //! The MMC error contract and its exit-code mapping.
 
+use mocassin_extension::ExtensionError;
 use mocassin_types::ExitCode;
 
 use crate::context::ContextError;
@@ -33,6 +34,9 @@ pub enum MmcError {
     /// The caller's state sink failed (exit 16).
     #[error("MMC state sink: {0}")]
     StateSink(#[from] MmcStateSinkError),
+    /// An extension failed, panicked, or returned non-zero (exit 17).
+    #[error(transparent)]
+    Extension(#[from] ExtensionError),
 }
 
 impl MmcError {
@@ -44,6 +48,7 @@ impl MmcError {
             Self::NoSelectableDirections => ExitCode::ModelError,
             Self::Invariant { .. } => ExitCode::InternalError,
             Self::StateSink(_) => ExitCode::IoError,
+            Self::Extension(_) => ExitCode::ExtensionError,
         }
     }
 }
@@ -80,5 +85,16 @@ mod tests {
         };
         assert_eq!(error.exit_code(), ExitCode::InternalError);
         assert_eq!(error.exit_code().code(), 13);
+    }
+
+    #[test]
+    fn extension_errors_map_to_exit_17() {
+        let error = MmcError::Extension(mocassin_extension::ExtensionError::hook(
+            "mmcfe",
+            "initialize",
+            "failed",
+        ));
+        assert_eq!(error.exit_code(), ExitCode::ExtensionError);
+        assert_eq!(error.exit_code().code(), 17);
     }
 }

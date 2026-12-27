@@ -14,6 +14,7 @@
 mod break_check;
 mod engine;
 mod error;
+mod extension;
 mod outcome;
 mod progress;
 mod resume;
@@ -28,8 +29,8 @@ pub use break_check::{BreakCheck, BreakStatus, BreakWarnings};
 pub use engine::{MmcEngine, MmcOptions};
 pub use error::MmcError;
 pub use outcome::{MmcAbort, MmcCycleOutcome, MmcGoals, MmcOutcome, MmcSummary, SelectedExchange};
-pub use progress::{MmcProgress, MmcProgressSink};
-pub use resume::{MmcResumePhase, MmcResumeState};
+pub use progress::{MmcProgress, MmcProgressSink, MmcStatisticsSnapshot};
+pub use resume::{MmcCompletionRule, MmcResumePhase, MmcResumeState};
 pub(crate) use resume::{
     lattice_counts_match_bytes, lattice_counts_match_particles, validate_counters, validate_samples,
 };

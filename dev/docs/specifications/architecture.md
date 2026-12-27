@@ -265,7 +265,10 @@ mocassin-cli
    ├──► mocassin-rng
    ├──► mocassin-types
    ├──► mocassin-solver
-   └──► mocassin-extension
+   ├──► mocassin-extension
+   ├──► rusqlite (workspace-pinned; <p>-mmcfe.db only)
+   ├──► rmp-serde (workspace-pinned; MMCFE row/resume blobs)
+   └──► sha2 (workspace-pinned; MMCFE state/payload hashes)
 mocassin-solver
    ├──► mocassin-state
    ├──► mocassin-rng
@@ -283,7 +286,7 @@ mocassin-extension (leaf: thiserror, serde_json, tracing, libc on Unix)
 | `mocassin-solver` | Simulation context, energy engine, KMC, MMC, trackers, statistics, prefix-capable `.mcs` sink/source |
 | `mocassin-state` | MessagePack `.mcs` schema, writer, and reader |
 | `mocassin-extension` | Extension ABI v1 types/header, Rust trait/host/session/runner, config/path policy, native loader, sample fixture |
-| `mocassin-cli` | `mocassin-sim` argument parsing, single-job KMC run path, sharded job output, logging, signals, `solver.json`, exit codes |
+| `mocassin-cli` | `mocassin-sim` argument parsing, single-job KMC and MMC run/resume paths, sharded job output, built-in `mmcfe` extension and `<p>-mmcfe.db`, logging, signals, `solver.json`, exit codes |
 
 The solver core must be usable as a library without the CLI, so tests and future embedding (e.g. a
 long-running worker) do not need to spawn processes. The CLI uses `mocassin-msl` and `mocassin-rng` directly
@@ -294,14 +297,17 @@ Rules:
 
 - `mocassin-types` has no SQLite, Zstd, tracing, CLI, or file I/O dependency; it is the shared vocabulary for
   the reader, CLI, and engine.
-- `mocassin-msl` is the only crate that opens SQLite, decodes Zstd/MessagePack, and re-encodes canonical
-  projections. It never writes a database.
+- `mocassin-msl` is the only crate that opens the `.msl` package SQLite database, decodes Zstd/MessagePack, and
+  re-encodes canonical projections; it never writes a database. The CLI's `mmcfe` module owns the job-prefixed
+  `<p>-mmcfe.db` SQLite database (data-contracts §5.4) through workspace-pinned `rusqlite`, `rmp-serde`, and
+  `sha2`; no other crate writes a database.
 - `mocassin-rng` is the only crate that names `rand_chacha` state APIs. The `RngStateV1` bytes are a
   first-party format, not a third-party memory layout.
 - The CLI keeps its `mocassin-solver` dependency for the 19A run path; the dry-run inspection path calls
   `mocassin-msl`/`mocassin-rng` directly, and `--validate-only` calls the solver's phase-0/phase-1 validator.
 - The CLI and solver depend on `mocassin-extension`; 19C owns its ABI/header/runner and 19D consumes it without
-  changing ABI definitions (the CLI adds the `mmcfe` built-in registration; the solver adds MMC hooks/host view).
+  changing ABI definitions (the CLI registers the `mmcfe` built-in and owns MMCFE persistence; the solver
+  implements the MMC host view/hooks and extension-owned completion).
 - `Package` is not `Sync`; keep one package per thread/process, and a future batch worker opens its own
   package/connection.
 
@@ -497,7 +503,7 @@ Use explicit unit types at API boundaries to prevent Å/eV/K mix-ups:
 - Rust solver: `0` completed, `5` partial success for multi-job/batch commands (at least one job failed
   under `--continue-on-error`), `10` invalid arguments, `11` package error, `12` model/data error,
   `13` numerical failure **or internal invariant violation** (a caught panic is reported here), `14` aborted by
-  limit, `15` cancelled, `16` I/O error, `17` extension error (spec-19C), `18` already completed (spec-16 engine
+  limit, `15` cancelled, `16` I/O error, `17` extension error (spec-19C/19D), `18` already completed (spec-16 engine
   summary; spec-19 CLI). Parse errors (unknown option, bad enum value, missing value) are `10`,
   not the parser library's default; help and `--version` exit 0. Step 16 is library-only and emits only 0 and
   12–16/18 through its summary/error contract; the production CLI activates 5, 17, and the process mapping in
@@ -549,7 +555,9 @@ boundaries. There is no server component and no remote telemetry.
   The Rust reader additionally enforces a non-allocating MessagePack element budget, nesting-depth limit, and
   per-field count caps before typed decoding (see the package-reader bounds in
   [Data contracts §3.4](data-contracts.md#solver-read-bounds-mocassin-msl)).
-- Open SQLite inputs read-only and validate schema/version before trusting page content.
+- Open SQLite inputs read-only and validate schema/version before trusting page content. The MMCFE database is
+  read-only in preflight, rejects symlinks, and is opened read-write only after context/engine construction and
+  schema/row validation; fresh creation uses a temp file, fsync, and atomic rename.
 - Remote-deploy credentials come from an agent/key store and are never written to a project or log.
 - Atomic file writes: write to a temporary file in the same directory, fsync, rename. `.msl` and `.msr`
   writes use a transaction and a schema/version check.

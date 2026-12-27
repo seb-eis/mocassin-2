@@ -16,10 +16,10 @@ mocassin-sim --db <package.msl> --job <id> (--io <shard-dir> | --io-root <jobs-r
 ```
 
 - `--extension` is repeatable and processed in command-line order. A selector is either a filesystem path
-  (native library) or `builtin:<name>` (a solver built-in). 19C registers no production built-ins; `mmcfe` is
-  added by the MMCFE/MMC slice. `builtin:` names are 1..=64 UTF-8 bytes; malformed or unknown built-ins are
-  exit 10 before the shard is created. Native path-policy/load/ABI failures are exit 17 after shard/log setup
-  (with `solver.json` and logs, no `.mcs`).
+  (native library) or `builtin:<name>` (a solver built-in). The production registry contains `mmcfe` (the 19D
+  built-in MMCFE extension). `builtin:` names are 1..=64 UTF-8 bytes; malformed or unknown built-ins are exit 10
+  before the shard is created. Native path-policy/load/ABI failures are exit 17 after shard/log setup (with
+  `solver.json` and logs, no `.mcs`).
 - `--no-extensions` conflicts with `--extension`/`--extension-config` (exit 10) and guarantees a pure run: no
   library or built-in is loaded, no hook runs, and package `extensions[]` entries are ignored. Package entries
   never auto-load anything.
@@ -167,6 +167,9 @@ extension re-establishes them on resume.
 
 1. Entry/already-completed checks (exit 18: no initialize/finalize/state write).
 2. `initialize` once after context/engine construction (and immediate KMC pre-run reset) before the first cycle.
+   For MMC with an active extension session, `initialize`/ownership runs before the entry target/equilibrium
+   checks; an extension that declares `owns_completion(true)` suppresses those checks and continues with the
+   schedule (including on a resumed `Run` state with `mcs >= target_mcs`).
 3. Each cycle: `before_cycle` -> cycle -> `after_cycle(host, facts)`. A `before_cycle` failure skips the cycle; an
    `after_cycle` failure keeps the committed cycle and aborts immediately.
 4. Block boundary after cycles: `before_block` before checkpoint/target writes, progress/statistics, and
@@ -177,11 +180,12 @@ extension re-establishes them on resume.
    write one final `.mcs` with abort reason `"error"` when saving is possible (sink failure preserves exit 17).
    `finalize` failure upgrades a normal run to exit 17 with an `"error"` state. An extension failure during
    `initialize` (including invalid config/break tolerance) writes the starting-phase error `.mcs` with
-   zero/restored counters when saving is possible. For a future extension-owned database (19D/MMCFE), the
-   contract is that an initialize failure before that database exists creates no extension-owned database and a
-   run resumed from such a pre-database error checkpoint treats the absence of the extension database as a
-   fresh/resumable start rather than a missing-pair corruption; 19C has no extension-owned database or MMC CLI
-   resume. A second signal exits 15 immediately without finalize/state guarantee.
+   zero/restored counters when saving is possible. The built-in `mmcfe` (19D) performs its semantic
+   config/job-kind/break-tolerance preflight before context/engine construction and before any database or state
+   write, so those failures create neither database nor `.mcs`; after context/engine construction the run
+   database is created/opened, and initialize/hook/finalize failures mark it failed and write one `"error"`
+   `.mcs` when saving is possible (or commit failed status directly for `--no-state`/`NoSaving`). A second signal
+   exits 15 immediately without finalize/state guarantee.
 
 `solver.json` keeps its schema (`exitCode = 17`, `abortReason = "error"`); its `error` field is path-redacted,
 while structured logs and stderr diagnostics include the full path. Extension logs are `tracing` records (not
@@ -195,10 +199,10 @@ Built-ins and tests implement the object-safe Rust trait (`mocassin_extension::E
 `before_block`, `after_block`, and `finalize` (default no-ops except required `initialize`). The CLI builds an
 ordered `ExtensionRunner` (built-in or native entries with validated config), wraps it with
 `ExtensionJobMetadata` in an `ExtensionSession`, and passes `Option<&mut ExtensionSession>` to the solver engine.
-A 19D built-in registry (`BuiltinProvider`, CLI-internal) has `resolve(name)`, `create(name, metadata)`, and an
-optional `wrap_state_sink(inner)` hook so it can capture and share CLI runtime state (for example the MMCFE
-checkpoint runtime) between the built-in and the state-sink wrapper; 19D registers `mmcfe` without changing the
-ABI crate. The trait/runner/host mirror the C ABI and share config, ordering,
+The CLI built-in registry (`BuiltinProvider`, CLI-internal) has `resolve(name)`, `create(name, metadata)`, and an
+optional `wrap_state_sink(inner)` hook so it can capture and share CLI runtime state between a built-in and the
+state-sink wrapper; 19D registers `mmcfe` (and its MMC checkpoint wrapper uses the shared MMCFE runtime) without
+changing the ABI crate. The trait/runner/host mirror the C ABI and share config, ordering,
 panic-contained error mapping, and lifecycle rules.
 
 ## Reference example

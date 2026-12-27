@@ -15,6 +15,7 @@ use mocassin_state::{McsPhase, StateError, StateReader};
 use mocassin_types::{ExitCode, JobPackage};
 
 use super::resume::{MmcResumePayload, ResumeAdapter, ResumePayload};
+use crate::mmc::MmcCompletionRule;
 
 /// One validated KMC resume loaded from a `.mcs` file.
 #[derive(Clone, Debug, PartialEq)]
@@ -274,6 +275,20 @@ impl FileStateSource {
     /// lattice/target/goal/phase/completion/counter/sample error (12), a malformed RNG blob (13), or a
     /// file-name/phase mismatch (12).
     pub fn load_mmc(&self, job: &JobPackage) -> Result<LoadedMmcResume, StateSourceError> {
+        self.load_mmc_with_rule(job, MmcCompletionRule::Normal)
+    }
+
+    /// Reads and adapts one MMC `run.mcs` document with an explicit completion rule.
+    ///
+    /// # Errors
+    ///
+    /// Same as [`Self::load_mmc`], with the completion rule deciding whether a completed state below the MMC
+    /// target is accepted.
+    pub fn load_mmc_with_rule(
+        &self,
+        job: &JobPackage,
+        completion_rule: MmcCompletionRule,
+    ) -> Result<LoadedMmcResume, StateSourceError> {
         let path = self.run_path();
         if !probe(&path)? {
             return Err(StateSourceError::NoMmcStateFile {
@@ -295,13 +310,12 @@ impl FileStateSource {
                 found: state.metadata.phase,
             });
         }
-        let MmcResumePayload { resume, mmc } =
-            ResumeAdapter::new(job)
-                .adapt_mmc(&state)
-                .map_err(|source| StateSourceError::Rejected {
-                    path: path.clone(),
-                    source,
-                })?;
+        let MmcResumePayload { resume, mmc } = ResumeAdapter::new(job)
+            .adapt_mmc_with_rule(&state, completion_rule)
+            .map_err(|source| StateSourceError::Rejected {
+                path: path.clone(),
+                source,
+            })?;
         Ok(LoadedMmcResume { path, resume, mmc })
     }
 }
