@@ -20,9 +20,10 @@ statistical rather than bit-exact parity.
 > 25B2, and 25C are implemented, including the energy filter/cluster corrections, the complete 25A energy editor,
 > the default-building-block/occupation-exchange lattice editors, the dopings editor with its shared-service
 > preview, and the simulation editor with transition assignment and the shared-service preview. Spec 25 is
-> complete; spec 17C, 18B, 18C, 19A, and 19B are implemented (17C is library-only; CLI MMC run/resume wiring
-> remains 19D). Spec 19C extensions and 19D MMCFE and CLI MMC run/resume are the next solver work; spec 26
-> (parameterization, job templates, and build UI) is the next GUI work. The results API, remaining model editors,
+> complete; spec 17C, 18B, 18C, 19A, 19B, and 19C are implemented (17C is library-only; CLI MMC run/resume wiring
+> remains 19D). Spec 19C adds the extension ABI v1/loader/host seam, KMC hooks, CLI selector/config contract,
+> exit 17/error-state behavior, and sample/reference fixtures. Spec 19D MMCFE and CLI MMC run/resume are the
+> next solver work; spec 26 (parameterization, job templates, and build UI) is the next GUI work. The results API, remaining model editors,
 > the 3D viewer, and packaging are not implemented; do not assume a documented workflow is runnable until its
 > step is complete.
 
@@ -35,7 +36,7 @@ statistical rather than bit-exact parity.
 | Validation, diagnostics, and model statistics (07) | Implemented |
 | Compilation, parameterization, job templates and supercells, `.msl` package, and `mocassin` CLI (08–12) | Implemented |
 | Rust solver foundation and package reader (13); simulation context (14); energy engine (15) | Implemented |
-| KMC engine (16), MMC cycle/run/resume (17A/17B/17C), tracking and state writer (18), solver CLI and HPC (19) | KMC and MMC implemented; 17C library-only MMC resume and continuation implemented; 18A `.mcs` document/reader/writer/file sinks, 18B `FileStateSource`/resume adapter, and 18C derived statistics/output implemented; 19A single-job `mocassin-sim` KMC run path and 19B `mocassin-sim batch` plus `tools/hpc/` wrappers implemented; 19C and 19D (including CLI MMC run/resume) next |
+| KMC engine (16), MMC cycle/run/resume (17A/17B/17C), tracking and state writer (18), solver CLI and HPC (19) | KMC and MMC implemented; 17C library-only MMC resume and continuation implemented; 18A `.mcs` document/reader/writer/file sinks, 18B `FileStateSource`/resume adapter, and 18C derived statistics/output implemented; 19A single-job `mocassin-sim` KMC run path and 19B `mocassin-sim batch` plus `tools/hpc/` wrappers implemented; 19C extension ABI v1/loader/KMC hooks/CLI extension flags and sample fixtures implemented; 19D (including MMCFE and CLI MMC run/resume) next |
 | Results API (20), analysis and Python API (21–22) | Not started |
 | Avalonia shell and project lifecycle (23A); editing, diagnostics, and recovery (23B) | Implemented |
 | Model editors: framework, particles, structure, sites, and dummies (24A) | Implemented |

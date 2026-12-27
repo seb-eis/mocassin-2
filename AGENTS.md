@@ -62,13 +62,14 @@ or `.mcs` files.
   and canonicalization, execution flags, instruction, usage edges, blocked job-template deletion, inspector,
   read-only/undo/redo, app-local dependency hasher, additive `AddJobTemplate`, kind-filtered transition assignment
   with search/repair, the shared-service preview with job-count/runtime/memory projections and create-job-template
-  shortcut, `SIM039` navigation, and ceria acceptance. Spec 19C extensions and 19D MMCFE/CLI MMC resume are the
-  next solver implementation work. Spec 25 is complete (25A, 25B, and 25C). Spec 17C, 18B, 18C, 19A, and 19B
-  are implemented. Spec 24B slices 1–6 are complete. The 25A energy surfaces also include the filter/cluster
+  shortcut, `SIM039` navigation, and ceria acceptance. Spec 19C implements the extension ABI v1/loader/host seam,
+  KMC hooks, CLI selector/config contract, exit 17/error-state handling, and sample/reference fixtures; 19D
+  MMCFE/CLI MMC resume is the next solver implementation work. Spec 25 is complete (25A, 25B, and 25C). Spec 17C,
+  18B, 18C, 19A, 19B, and 19C are implemented. Spec 24B slices 1–6 are complete. The 25A energy surfaces also include the filter/cluster
   corrections: same-site filters are valid, `ENM002` is retired, duplicate/ring checks use raw geometry while
   periodic images stay distinct, cluster offsets are direct fractional entries with inferred sites, and Add clears
-  the stale table selection. 19C extensions, 19D MMCFE/CLI MMC resume, the results API, remaining model editors
-  (spec 26), 3D viewer, and packaging are not implemented.
+  the stale table selection. 19D MMCFE/CLI MMC resume, the results API, remaining model editors (spec 26), 3D
+  viewer, and packaging are not implemented.
 
 **Operating model:** one to three people and one accountable human owner. The owner may also build; the reviewer
 must still be a fresh context, and a solo review records its limits. The engineering sequence and acceptance

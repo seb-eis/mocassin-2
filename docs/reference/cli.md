@@ -408,7 +408,7 @@ mocassin-sim --db <project.msl> --job <id>
              (--io <shard-dir> | --io-root <jobs-root>)
              [--stdout <file>] [--seed <hex32>] [--threads <n>]
              [--jump-log-max-ev <f64>]
-             [--extension <path>] [--extension-config <json>] [--no-extensions]
+             [--extension <selector>] [--extension-config <json>] [--no-extensions]
              [--log-level <error|warn|info|debug|trace>]
              [--log-format human|json] [--log-file <file>]
              [--dry-run | --validate-only] [--no-state]
@@ -416,9 +416,10 @@ mocassin-sim --db <project.msl> --job <id>
 ```
 
 `mocassin-sim` is a separate process that consumes only the immutable `.msl` package. It never reads project
-JSON and never writes `.msl` or `.msr`. The 19A slice implements the single-job KMC run path; 19B adds the
-`batch` subcommand and `tools/hpc/` wrappers. Extension execution (19C), MMC resume, and MMCFE (19D) arrive in
-later slices and are not claimed here.
+JSON and never writes `.msl` or `.msr`. 19A implements the single-job KMC run path; 19B adds the `batch`
+subcommand and `tools/hpc/` wrappers; 19C implements the extension ABI/loader, KMC hooks, and CLI extension
+flags documented below and in [Extension ABI](extension-abi.md). MMC resume and MMCFE (19D) arrive later and
+are not claimed here.
 
 ### Batch
 
@@ -445,9 +446,10 @@ in a separate `mocassin-sim --job` child process in a bounded pool.
   default policy exits 5, and a first signal cancels running children gracefully with exit 15 (a second signal
   force-exits 15 without a final-summary guarantee).
 - Shared per-job options `--no-state`, `--threads`, `--jump-log-max-ev`, `--log-level`, `--log-format`, and
-  `--no-extensions` are forwarded to every child. `--seed`, extension requests, `--io`, `--stdout`, `--log-file`,
-  `--dry-run`, `--validate-only`, and `--version` are rejected/not accepted in batch (10). Batch uses each
-  package job's derived seed; only a direct single-job `--seed` is the debug override.
+  `--no-extensions` are forwarded to every child. `--seed`, extension selection/config (`--extension <path>` or
+  `builtin:<name>`, `--extension-config`), `--io`, `--stdout`, `--log-file`, `--dry-run`, `--validate-only`, and
+  `--version` are rejected/not accepted in batch (10). Batch uses each package job's derived seed; only a direct
+  single-job `--seed` is the debug override.
 - Human stdout is one `job <id> <state> exit=<code> wall=<s>` line per completed job, periodic `progress
   completed=<n> total=<n> running=<n> failed=<n>` at most once per second, and a final `batch finished ...`
   line; human stderr carries supervisor errors and failure diagnostics only. Per-job logs stay in the shard.
@@ -473,9 +475,9 @@ in a separate `mocassin-sim --job` child process in a bounded pool.
 | `--seed <hex32>` | Exactly 64 hex characters; replaces the job seed for this process. Recorded in state metadata and `solver.json`. |
 | `--threads <n>` | `1..=256`; the Monte Carlo trajectory is single-threaded. 19A has no parallel initializer, so values above 1 are logged as a no-op. |
 | `--jump-log-max-ev <f64>` | Finite and `> 0`; sets the serialized jump-histogram upper edge. Default `5.0`. |
-| `--extension <path>` | Rejected with 10 until the extension ABI lands (19C). |
-| `--extension-config <json>` | Requires `--extension`; rejected with 10 in 19A. |
-| `--no-extensions` | Accepted no-op; 19A never loads an extension. |
+| `--extension <selector>` | Run only, repeatable in argv order. Selector is a filesystem path or `builtin:<name>` (1..=64 UTF-8 bytes; unknown/malformed builtin is 10 before shard). Native path/load/ABI failures are 17 after shard/log setup; duplicate path/name is 17. Rejected in dry-run/validate-only/batch (10). Conflicts with `--no-extensions`. |
+| `--extension-config <json>` | Requires `--extension`; run only. Name-keyed JSON object mapping selected extension names to JSON objects, 2..=262,144 bytes; malformed/non-object/oversize/unknown-key is 10 before shard. Per-name precedence CLI key > package `extensions[id]` > `{}`; invalid matched package config is 17 before initialize. |
+| `--no-extensions` | Conflicts with `--extension`/`--extension-config` (10); guarantees a pure run (no library/built-in load, no package config action). Accepted in run, dry-run, validate-only, and batch (forwarded). |
 | `--log-level` | `error`, `warn`, `info`, `debug`, or `trace`; default `info`. |
 | `--log-format` | `human` or `json`; default `human`. Logs go to stderr and `<p>-stderr.log`. |
 | `--log-file <file>` | Run only. Redirect the process structured log to a job-prefixed file in the shard; `<p>-stderr.log` is still written. |
@@ -483,6 +485,19 @@ in a separate `mocassin-sim --job` child process in a bounded pool.
 | `--validate-only` | Validate the package/job and the phase-0/1 context/resume binding; write nothing. Not a full pre-flight. |
 | `--no-state` | No `.mcs` read or write (fresh benchmark start plus `NoSaving`). |
 | `--help`, `--version` | Exit 0. `--version` prints semver, git SHA, package-format range, and build profile. |
+
+### Extensions
+
+`--extension <selector>` loads explicitly requested extensions in command-line order. Selectors are filesystem
+paths or `builtin:<name>` (the 19C production built-in registry is empty; 19D adds `mmcfe`). Native paths must be
+UTF-8, non-empty without `..`, regular files, not final symlinks, have the platform suffix (`.so`/`.dylib`/`.dll`),
+and be outside world-writable files/immediate directories on Unix (direct `/tmp` is rejected); Windows DACL ACEs
+are checked compile-only/assumed on Linux gates. Package `extensions[]` entries are configuration only and never
+auto-load anything. `--extension-config` is a name-keyed map with a 256 KiB cap and per-name precedence CLI key >
+package exact `config_json` > `{}`. Extension errors abort with exit 17 and attempt a final `.mcs` `"error"` state
+when saving is possible; `solver.json.error` omits paths while structured logs include them. `--no-extensions`
+guarantees a pure run. See [Extension ABI](extension-abi.md) for the v1 header, hooks, host callbacks, and trust
+warning.
 
 ### Sharded job output
 
@@ -575,7 +590,7 @@ this table mirrors it. It is the `mocassin-sim` process contract, not the .NET `
 | 14 | Aborted by a configured limit. |
 | 15 | Cancelled. |
 | 16 | I/O error: missing or unreadable path, shard/log/state/summary write failure. |
-| 17 | Extension error; reserved for 19C and not emitted in 19A/19B. |
+| 17 | Extension error (path/security/load/ABI/initialize/hook/finalize failure or panic); state saved when possible, `solver.json` path-sanitized. |
 | 18 | Already completed (the target was already reached; no work performed). |
 
 Parse errors are remapped to 10, not the parser library's default. Help and `--version` exit 0.

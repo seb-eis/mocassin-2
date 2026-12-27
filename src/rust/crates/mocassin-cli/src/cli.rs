@@ -65,20 +65,25 @@ pub struct Cli {
     #[arg(long, value_name = "ev", value_parser = parse_jump_log)]
     pub jump_log_max_ev: Option<f64>,
 
-    /// Request a solver extension; the ABI is implemented in 19C.
+    /// Explicit extension selector: a filesystem path or `builtin:<name>`; repeatable.
     #[arg(
         long,
-        value_name = "path",
+        value_name = "selector",
         action = clap::ArgAction::Append,
         conflicts_with = "no_extensions"
     )]
     pub extension: Vec<PathBuf>,
 
-    /// Bounded JSON extension configuration; requires `--extension`.
-    #[arg(long, value_name = "json", requires = "extension")]
+    /// Name-keyed JSON extension configuration map; requires `--extension`.
+    #[arg(
+        long,
+        value_name = "json",
+        requires = "extension",
+        conflicts_with = "no_extensions"
+    )]
     pub extension_config: Option<String>,
 
-    /// Disable all extensions; a no-op in 19A.
+    /// Disable all extensions and package extension configuration; guarantees a pure run.
     #[arg(long)]
     pub no_extensions: bool,
 
@@ -224,20 +229,20 @@ pub struct BatchCli {
     #[arg(long, value_enum, default_value = "human")]
     pub log_format: LogFormat,
 
-    /// Disable all extensions; a no-op in 19B.
+    /// Disable all extensions for every child; guarantees pure runs.
     #[arg(long)]
     pub no_extensions: bool,
 
-    /// Request a solver extension; rejected with 10 until 19C.
+    /// Extension selection is not accepted in batch mode (exit 10).
     #[arg(
         long,
-        value_name = "path",
+        value_name = "selector",
         action = clap::ArgAction::Append,
         conflicts_with = "no_extensions"
     )]
     pub extension: Vec<PathBuf>,
 
-    /// Bounded JSON extension configuration; requires `--extension`.
+    /// Extension config map is not accepted in batch mode (exit 10).
     #[arg(long, value_name = "json", requires = "extension")]
     pub extension_config: Option<String>,
 

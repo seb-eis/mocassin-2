@@ -16,13 +16,14 @@ mocassin-cli
    ├──► mocassin-msl ──► mocassin-types
    ├──► mocassin-rng
    ├──► mocassin-types
-   └──► mocassin-solver (existing edge; used by the future run path)
+   ├──► mocassin-solver
+   └──► mocassin-extension
 mocassin-solver (spec-14+)
    ├──► mocassin-types
    ├──► mocassin-rng
    ├──► mocassin-msl (dev-dependency: fixtures only)
    ├──► mocassin-state (18A)
-   └──► mocassin-extension (added in spec-19)
+   └──► mocassin-extension (spec-19C)
 
 mocassin-state
    ├──► mocassin-types
@@ -31,9 +32,10 @@ mocassin-state
 ```
 
 The spec-14 manifest removed the then-unused `mocassin-state`, `mocassin-extension`, and `rayon` edges (review
-F-15). Spec 18A restores `mocassin-state` for the real `.mcs` implementation; `mocassin-extension` remains a
-spec-19 edge, and `rayon` returns only for a measured parallel initialization in spec-29. The state crate never
-depends on the solver.
+F-15). Spec 18A restores `mocassin-state` for the real `.mcs` implementation; 19C implements
+`mocassin-extension` (ABI/header/trait/host/session/runner/loader) consumed by both the solver and the CLI;
+`rayon` returns only for a measured parallel initialization in spec-29. The state crate never depends on the
+solver or extension crate.
 
 | Crate | Responsibility |
 | --- | --- |
@@ -404,22 +406,22 @@ mocassin-sim --db <project.msl> --job <id> --dry-run [--io <dir>] [--seed <hex32
 
 - `--dry-run` loads, validates, and prints a stable summary (schema, model/lattice/job counts and signatures,
   settings, transition/tracker counts, RNG algorithm and seed hash). It writes nothing: it does not create the
-  I/O directory, does not write a log file, and does not accept `--stdout` (any use is an invalid-argument
-  error; the run-dump option is spec-19 work).
-- `--io` is accepted and never created; `--threads` and `--jump-log-max-ev` are validated but unused; an
-  `--extension` request is rejected with exit 10 until the spec-19 ABI; `--no-extensions` is a no-op.
-- Spec 19A enables the single-job KMC run and option surface (`--validate-only`, `--no-state`, `--log-file`,
-  sharded output, signals, `solver.json`), 19C enables extensions, and 19B adds `mocassin-sim batch`: selector
-  validation/normalization, one child `mocassin-sim --job` process per job in a bounded pool, continue/fail-fast
-  exit aggregation (5/15/18), signals, progress, and the `--json` event/final-summary contract. Batch adds the
-  `selector` and `batch` CLI modules; the solver engine and state crates are unchanged.
+  I/O directory, does not write a log file, and rejects extension options/`--stdout` as invalid arguments.
+- Spec 19A enabled the single-job KMC run and option surface (`--validate-only`, `--no-state`, `--log-file`,
+  sharded output, signals, `solver.json`); 19B added `mocassin-sim batch` (bounded per-job child pool, selector
+  validation/normalization, failure/exit aggregation, signals, progress, `--json`); 19C implements the v1
+  extension seam and CLI handling: repeatable `--extension <path|builtin:name>`, name-keyed
+  `--extension-config` (256 KiB), `--no-extensions` pure run, native path/ABI security, combination with
+  `--dry-run`/`--validate-only`/batch (10), KMC hooks, exit 17 and state saving. The CLI's built-in registry is
+  empty in 19C; 19D registers `mmcfe`. The 19C ABI crate owns the six-hook v1 descriptor and host callback table;
+  19D consumes it without changing ABI definitions.
 - Logs go to stderr (`tracing`, human or JSON; `--log-level` is the only filter and `RUST_LOG` is not
   consulted). stdout is reserved for the human report. A panic in the inspection path is caught and exits 13,
   never 10.
 - Exit codes (canonical definition: internal target architecture §7.3): 0 success, 5 partial success for
   batch (`--continue-on-error` with any failure), 10 invalid arguments, 11 package error, 12 model/data error,
   13 numerical failure or internal invariant violation (including a caught panic), 14 aborted by a configured limit, 15 cancelled,
-  16 I/O, 17 extension error (reserved until 19C), 18 already completed (the target was already reached).
+  16 I/O, 17 extension error (19C), 18 already completed (the target was already reached).
   Parse errors are remapped to 10; help and `--version` exit 0.
 
 The full command reference is in the [CLI reference](../../../docs/reference/cli.md).

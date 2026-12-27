@@ -33,7 +33,7 @@ mocassin-sim --db <project.msl> --job <id>
              (--io <shard-dir> | --io-root <jobs-root>)
              [--stdout <file>] [--seed <hex32>]
              [--threads <n>] [--jump-log-max-ev <f64>]
-             [--extension <path>] [--extension-config <json>] [--no-extensions]
+             [--extension <selector>] [--extension-config <json>] [--no-extensions]
              [--log-level <error|warn|info|debug|trace>]
              [--log-format human|json] [--log-file <file>]
              [--dry-run | --validate-only] [--no-state]
@@ -49,7 +49,7 @@ mocassin-sim batch --db <project.msl> --jobs <selector|@file>
 
 - `--job` runs exactly one job and is the HPC-friendly form. A run needs exactly one of `--io` (the exact
   shard folder) or `--io-root` (the jobs root); they conflict.
-- **Implementation status — 19A/18C/19B.** The single-job KMC run path is implemented: the option surface,
+- **Implementation status — 19A/18C/19B/19C.** The single-job KMC run path is implemented: the option surface,
   sharded 1000-job job output, prefixed state sink/source, KMC engine wiring, `--no-state`, `--seed`,
   `--validate-only`, `--dry-run`, signals, logs, `solver.json`, and exit codes 0/10/11/12/13/14/15/16/18. Spec
   18C adds the derived transport statistics and shared stats dump to this path: the per-phase ~1 % progress
@@ -59,8 +59,10 @@ mocassin-sim batch --db <project.msl> --jobs <selector|@file>
   `mocassin-sim --job` child process per selected job in a bounded pool, `--io-root` (default `.`) writing the
   same 1000-job shards, `--parallel` (`1..=256`, default `min(CPU count, jobs)`), `--continue-on-error` (default)
   and `--fail-fast`, exit 5/15/18 precedence, per-job signals, progress, and `--json` JSON Lines events plus the
-  final summary. The 17C MMC resume library is implemented in `mocassin-solver`; the CLI MMC run/resume wiring
-  remains 19D. Extension execution (19C) and MMCFE/MMC CLI run and resume (19D) remain unimplemented.
+  final summary. Spec 19C implements the extension ABI v1, native/built-in seam, path policy, KMC hook
+  integration, CLI selector/config handling, exit 17/error-state behavior, and sample/reference fixtures. The
+  17C MMC resume library is implemented in `mocassin-solver`; the CLI MMC run/resume wiring and MMCFE
+  (19D) remain unimplemented.
 - **Step 16 boundary.** The KMC engine is a library in `mocassin-solver`; 19A owns the production `mocassin-sim`
   run path, the shard mapping, and the wiring of the engine's `StateSink`, `StateSource`, `ProgressSink`, `Clock`,
   and `--jump-log-max-ev`.
@@ -102,6 +104,18 @@ mocassin-sim batch --db <project.msl> --jobs <selector|@file>
 - `--no-state` disables `.mcs` reads and writes for benchmarks: it starts fresh and forces `NoSaving`, so a
   previous completed state is not silently resumed.
 - `--version` prints semver, git SHA, supported package-format range, and build profile.
+- `--extension <selector>` is repeatable in argv order; a selector is a filesystem path or `builtin:<name>`.
+  `builtin:` names are 1..=64 UTF-8 bytes; malformed or unknown built-ins are exit 10 before the shard is created
+  (19C registers no production built-ins; 19D registers `mmcfe`). Native path-policy/load/ABI errors are exit 17
+  after shard/log setup with `solver.json`/logs and no `.mcs`. Duplicate canonical path or extension name is exit
+  17. `--extension-config <json>` is a single name-keyed JSON object mapping selected extension names to JSON
+  objects, 2..=262,144 bytes (256 KiB); malformed/non-object/oversized input, non-object values, or unknown keys
+  are exit 10 before the shard. Per-name precedence is CLI map key > package
+  `extensions[id == name].config_json` > `{}` defaults; an invalid/oversized matched package config is exit 17
+  before `initialize`. Package entries never auto-load anything. `--no-extensions` conflicts with
+  `--extension`/`--extension-config` (exit 10) and guarantees a pure run. Extension selection, `--extension-config`,
+  and extension flags are rejected with exit 10 in `--dry-run`, `--validate-only`, and `batch`; `batch` forwards
+  `--no-extensions` to children.
 
 ### 2. Sharded job folders and I/O
 
@@ -271,67 +285,115 @@ Provide thin wrappers under `tools/hpc/`:
 
 ### 6. Extension ABI
 
-Extensions are optional native libraries loaded only when explicitly requested.
+Extensions are optional native libraries or built-in extensions loaded only when explicitly requested. Package
+`extensions[]` entries are configuration only and are inert unless a matching extension is explicitly selected.
+The ABI and trust boundary are recorded in ADR 0014 and the engine-affecting v1 additions in ADR 0021. The
+canonical C header is `src/rust/crates/mocassin-extension/include/mocassin_extension.h` (mirrored by `#[repr(C)]`
+Rust types); the published reference is `docs/reference/extension-abi.md`.
 
 ```c
-// mocassin_extension.h
-#define MOCASSIN_EXTENSION_ABI_VERSION 1
+#define MOCASSIN_EXTENSION_ABI_VERSION 1u
 
 typedef struct MocassinExtensionHostV1 MocassinExtensionHostV1;
 
-typedef struct MocassinExtensionV1 {
-    uint32_t abi_version;
-    const char* name;
-    const char* version;
+typedef struct MocassinSimulationStateV1 {
+    uint32_t size, phase;           /* phase: 0 pre-run, 1 main KMC, 2 MMC */
+    uint64_t cycles, mcs, goal;
+    double simulated_time_s, lattice_energy_ev;
+} MocassinSimulationStateV1;
 
+typedef struct MocassinCycleFactsV1 {
+    uint32_t size, kind, outcome, has_delta_energy;
+    uint64_t cycles, mcs;
+    double delta_energy_ev, lattice_energy_ev;
+} MocassinCycleFactsV1;
+
+typedef struct MocassinJobInfoV1 {
+    uint32_t size, kind, job_id, reserved;
+    uint64_t target_mcsp;
+    double temperature_k, break_tolerance;
+    const char* model_signature;
+    const char* seed_hash;
+    const char* shard_dir;
+    const char* job_prefix;
+} MocassinJobInfoV1;
+
+typedef struct MocassinExtensionV1 {
+    uint32_t abi_version;           /* must be 1; first member */
+    const char* name;               /* required, UTF-8 NUL, 1..=64 bytes */
+    const char* version;            /* required, UTF-8 NUL, 1..=64 bytes */
     int32_t (*initialize)(MocassinExtensionHostV1* host, const uint8_t* config, size_t config_len);
     int32_t (*before_cycle)(MocassinExtensionHostV1* host);
-    int32_t (*after_cycle)(MocassinExtensionHostV1* host);
+    int32_t (*after_cycle)(MocassinExtensionHostV1* host, const MocassinCycleFactsV1* facts);
+    int32_t (*before_block)(MocassinExtensionHostV1* host);
+    int32_t (*after_block)(MocassinExtensionHostV1* host);
     int32_t (*finalize)(MocassinExtensionHostV1* host);
 } MocassinExtensionV1;
-
-#if defined(_WIN32)
-#define MOCASSIN_EXPORT __declspec(dllexport)
-#else
-#define MOCASSIN_EXPORT __attribute__((visibility("default")))
-#endif
 
 MOCASSIN_EXPORT const MocassinExtensionV1* mocassin_extension_entry(void);
 ```
 
-The host callback table is versioned and append-only; its first field is `size` so newer hosts can add callbacks
-without breaking older extensions:
-
-```c
-typedef struct MocassinExtensionHostV1 {
-    uint32_t size;                    // sizeof(MocassinExtensionHostV1)
-    uint32_t abi_version;
-    /* read job/model metadata, positions, energies, logging, state-save requests */
-} MocassinExtensionHostV1;
-```
+The host callback table is versioned and append-only; its first fields are `size` and `abi_version` (1), followed
+by `user_data` and callbacks `log`, `config`, `environment_count`, `particle_count`, `lattice_dimensions`,
+`particle_at`, `read_state`, `read_job`, `read_cycle_facts`, `request_state_save`, `set_acceptance_scale`,
+`owns_completion`, and `request_completion`. All fields within `size` are required non-null; future hosts append
+fields and increase `size` without changing `abi_version`, and extensions check
+`MOCASSIN_HOST_V1_HAS_FIELD(host, field)`.
 
 Rules:
 
-- C ABI, `extern "C"`, `#[repr(C)]`; the only exported symbol is `mocassin_extension_entry`.
-- Required function pointers are non-null; optional callbacks may be null.
-- Strings are UTF-8, NUL-terminated, and valid only for the call. The host copies anything it retains.
-- Extension config is bounded UTF-8 JSON. The host owns the buffer during `initialize`; the extension must not
-  retain it.
-- Extensions must not unwind across the ABI. Rust extensions catch panics; C++ extensions catch exceptions.
-- Hooks run on the solver thread. An extension that spawns threads must join them before returning.
-- The host validates `abi_version` and refuses incompatible extensions.
-- Extensions run in-process and are a trust boundary. The CLI requires `--extension`; the GUI warns. `--no-extensions`
-  guarantees a pure run.
-- An extension error aborts the job with exit 17 and a diagnostic; state is saved when possible.
-- The loader accepts regular files with the platform suffix only; no path traversal or world-writable locations.
-- A Rust `Extension` trait mirrors the ABI for built-in extensions.
-- MMCFE is a built-in extension or reference `cdylib` using the same hooks:
-  - simulated-annealing MMC with an alpha schedule;
-  - energy histogram logging;
-  - resumable `mmcfe.db` with the new schema, not legacy `mmcfelog.db`;
-  - progress and ETA lines.
-- No extension can change the package, results store, or other jobs.
-
+- C ABI, `extern "C"`, `#[repr(C)]`; the only exported symbol is `mocassin_extension_entry`. `initialize` is
+  required; the other five hooks may be null (no-op). Rust `Extension` trait mirrors the same six hooks for
+  built-ins; `ExtensionRunner`/`ExtensionSession` share loader/config/lifecycle/error behavior.
+- `abi_version` is read first and must equal 1; any other value is exit 17 before other fields are read. A
+  descriptor/hook-set change is a future major ABI; host capabilities append through the host table `size`.
+- Strings are UTF-8, NUL-terminated, and valid only for the call/hook; the host copies retained data. Config is a
+  host-owned bounded UTF-8 JSON object (2..=262,144 bytes; `{}` default) valid only during `initialize`; the
+  extension must not retain it. Effective config per name follows CLI map key > package
+  `extensions[id == name].config_json` exact bytes > `{}`; config is never persisted in `.mcs`/`solver.json`.
+- Extensions must not unwind across the ABI. Rust extensions catch panics in every exported function; C++
+  extensions catch exceptions. The host wraps every extension call and host-callback trampoline in
+  `catch_unwind`; no unwind crosses the boundary. Hooks/callbacks run synchronously on the solver thread;
+  spawned threads must be joined before returning; callbacks are non-reentrant and not callable after the hook.
+- Host callbacks are observation/state-save plus sanctioned MMC-only controls: `read_state` gives current
+  phase/goal/counters/time/energy; `read_job` gives immutable job metadata (job id, kind, model signature,
+  temperature, break tolerance, target MCSP, seed hash, UTF-8 shard directory, job prefix); `read_cycle_facts`/
+  `after_cycle` give outcome, evaluated delta in eV, cumulative cycles/MCS, and lattice energy (KMC
+  `has_delta_energy = 0`); before the first cycle outcome is `UNKNOWN` with the current counters/energy.
+  `request_state_save` sets a deferred save completed at the next block/chunk boundary (`UNAVAILABLE` under
+  `NoSaving`). `set_acceptance_scale(double)` (MMC only; finite non-negative; default 1.0) scales
+  `Δ_kt = S2 - S0` for acceptance (`Δ_eff = scale * Δ_kt`; `Δ_eff <= 0` accepts without a draw; `scale = 0`
+  accepts every non-blocked exchange with no draw; non-finite product exits 13); `owns_completion` suppresses
+  MMC target/equilibrium completion while enabled; `request_completion` requires ownership and stops after the
+  current hook group to finish `Completed`. All three return `UNAVAILABLE` in KMC, so KMC extensions are
+  observe-only and cannot perturb the trajectory. No callback exposes the solver RNG or direct state mutation.
+- Engine order: `initialize` once after context/engine construction (and immediate KMC pre-run reset) before the
+  first cycle; per cycle `before_cycle` -> cycle -> `after_cycle(host, facts)` (failure before skips the cycle;
+  failure after keeps the committed cycle and aborts); at block boundaries `before_block` before
+  checkpoint/target writes, progress/statistics, and abort/cancellation checks, and `after_block` after
+  non-terminal checks when continuing (terminal boundaries skip it); normal terminal paths finalize active
+  entries in reverse before the terminal state write.
+- Any extension failure/panic/non-zero return aborts the job with exit 17 and a diagnostic. An extension error
+  attempts one final `.mcs` write with abort reason `"error"` when saving is possible (skipped under
+  `NoSaving`/`--no-state`; sink failure on this path keeps 17 and is logged). Finalize failure upgrades a normal
+  run to exit 17 with an `"error"` state; non-extension engine/context/sink errors finalize best-effort before
+  their error state and preserve their primary code. A second signal retains the immediate exit 15 exemption.
+- Loading is explicit opt-in only: never scan package/project/cwd/directory/env; no extension path in a project,
+  `.msl`, `.mcs`, or `solver.json`. Native paths must be UTF-8, non-empty without `..`, regular files, not final
+  symlinks (Windows reparse points rejected), platform suffix (`.so`/`.dylib`/`.dll`), and not world-writable on
+  Unix (file or immediate parent mode `0o002`; direct `/tmp` rejected). On Windows the DACL ACEs are inspected for
+  `Everyone`/`Builtin Users` write rights (not caller-token `AccessCheck`; compile-only/assumed on Linux gates,
+  `platform-ci` optional). Canonicalize then load with `dlopen` (`RTLD_NOW | RTLD_LOCAL`) or `LoadLibraryExW`;
+  unload once after finalize (`dlclose`/`FreeLibrary` warning logged via `tracing`).
+- No extension can change the package, results store, or other jobs; `solver.json.error` uses the path-free
+  summary (logs/stderr carry full paths) and schemas are unchanged. `ExtensionError` diagnostics keep paths out
+  of summaries and extensions cannot write `.msl`/`.msr`; state is written only via the host's deferred request
+  and engine error path.
+- Rust `Extension` trait, built-in registry (`builtin:<name>`; 19C production registry empty, 19D registers
+  `mmcfe`), name-keyed `--extension-config` map (256 KiB cap, unknown-key exit 10, per-name precedence), and the
+  file/ABI policy above are the single unified 19C/19D seam; 19D consumes the crate without changing its ABI
+  definitions. ADR 0021 records the engine-affecting v1 controls and completion ownership. MMCFE built-in/schedule,
+  `mmcfe.db`, MMC hooks, and CLI MMC run/resume remain 19D.
 ### 7. Logging and diagnostics
 
 - `tracing` with human and JSON formats.
@@ -349,6 +411,10 @@ Rules:
   package/state schemas are unchanged. Per-job logs keep the `job_id`/`model_signature`/`kind`/stage fields.
 - The human `<STATISTICS_DUMP>` goes to stdout/`<p>-stdout.log`, carries the 18C derived transport and
   per-particle blocks plus the final summary line, and is separate from the structured stderr stream.
+- Extension log messages use the host `log` callback and become `tracing` records on the structured stderr/log
+  stream (never the human stdout dump or `events-v1` events); host records carry `extension`, `job_id`, `kind`,
+  and `model_signature` fields plus the message. `solver.json.error` is path-sanitized; logs/stderr keep the
+  full path diagnostic.
 - `solver.json` is always written on completion or failure once the shard exists, unless the shard is
   unwritable.
 - Errors carry a stable code and context (job id, section, index).
@@ -393,11 +459,15 @@ Rules:
   documented second-signal/hard-crash exemption.
 - The SLURM array script runs the ceria sample on a scheduler test harness; malformed/injection-like raw array
   task ids are rejected with exit 2 before arithmetic or line lookup in the SLURM and PBS scripts.
-- A sample extension loads, logs, and observes a position; an incompatible ABI is rejected.
+- A sample extension loads, logs, and observes a position; an incompatible ABI/missing entry/null entry is
+  rejected with exit 17 and logs/`solver.json` (sanitized error, no state); extension errors save a final
+  `"error"` state when possible; `--no-extensions` and no explicit selection run purely even when library files
+  exist; malformed/oversized/unknown-key configs and unknown built-ins exit 10 before the shard; path policy
+  rejects traversal/symlink/suffix/regular/world-writable locations.
 - MMCFE runs an annealing schedule and produces a resumable `mmcfe.db` matching the contract.
 - Logs are structured and contain job and model identifiers.
 - No job can write outside its I/O directory; path validation rejects traversal.
-- `--no-extensions` produces a pure run even when libraries exist in the extension directory.
+- `--no-extensions` or no explicit extension selection produces a pure run even when library files/package extension entries exist.
 
 ## Test strategy
 
@@ -408,7 +478,7 @@ Rules:
 | Signals | SIGINT and SIGTERM graceful stop saves prefixed state/log/summary and exits 15; second signal force-exits; SIGUSR1 dumps |
 | Batch | Parallelism, failure policy, exit codes, independent seeds, selector boundaries/normalization/preflight, human streams, JSON guarantee/events/summary, already-completed 18, per-process panic/spawn-failure/stderr-drain containment, signals |
 | HPC scripts | Generated submit commands/job lists, strict raw task-id validation, seed/forbidden-argument rejection, safe quoting, fake-launcher/worker semantics, real-binary ceria harness |
-| Extension | ABI version, config bounds, error handling, panic containment |
+| Extension | ABI/header layout, six-hook order, config map bounds/precedence, metadata/cycle facts, observer identity, error/state save, panic containment, path/CLI guards |
 | MMCFE | Schedule, histogram, resume, contract shape |
 | Security | Path traversal and world-writable extension locations rejected |
 | Reproducibility | Same seed produces identical summary |
@@ -418,11 +488,15 @@ Rules:
 
 - Depends on spec-18 for state writing and metadata, and on spec-16/17 for engine summaries.
 - Consumes the package/job and shard-folder contracts in [`data-contracts.md`](data-contracts.md).
-- Batch/HPC wrappers use the standard library only; `mocassin-cli` gains no new dependency crate, and `libc`
-  is a Unix normal dependency (already workspace-pinned) for signal forwarding to child processes.
+- Batch/HPC wrappers use the standard library only; `mocassin-cli` gains no new external dependency crate, and
+  `libc` is a Unix normal dependency (already workspace-pinned) for signal forwarding to child processes.
+- 19C adds only existing workspace edges: `mocassin-extension` uses `libc` (Unix), `serde_json`, and `tracing`;
+  `mocassin-solver` and `mocassin-cli` depend on the workspace path `mocassin-extension`. No new external crate
+  or version enters `Cargo.lock`; the dependency audit runs because manifest/lock edges change.
 - Constrains spec-20 (collection reads shard folders and job-prefixed `solver.json`), spec-28 (GUI run queue
   parses events and `solver.json`), and spec-31 (release artifacts include `mocassin-sim`).
 - Follows [`../adr/0014-extension-abi-and-trust-boundary.md`](../adr/0014-extension-abi-and-trust-boundary.md),
+  [`../adr/0021-engine-affecting-extension-hooks.md`](../adr/0021-engine-affecting-extension-hooks.md),
   [`../adr/0013-format-compatibility-and-api-versioning.md`](../adr/0013-format-compatibility-and-api-versioning.md),
   and [`../adr/0019-job-output-sharding.md`](../adr/0019-job-output-sharding.md).
 - Open question: whether remote deploy or a subprocess extension host is added after the first release; neither is
@@ -432,7 +506,7 @@ Rules:
 
 | Risk | Mitigation |
 | --- | --- |
-| Extension crash or undefined behavior | Trust-boundary warning, ABI versioning, panic/exception containment, future subprocess option |
+| Extension crash or undefined behavior | Trust-boundary warning, explicit opt-in and path policy, `--no-extensions` pure run, ABI versioning, panic/exception containment on both sides, state save on error, future subprocess option |
 | HPC script drift | Test generated scripts; keep wrappers thin |
 | Signal races | Finish block, write state, then exit; second signal force-exits |
 | Batch oversubscription | Default parallelism equals `min(CPU count, jobs)`; explicit `--parallel` capped at 256; solver trajectory single-threaded |
