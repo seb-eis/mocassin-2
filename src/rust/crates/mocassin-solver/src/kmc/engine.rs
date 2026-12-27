@@ -23,7 +23,7 @@ use super::error::KmcError;
 use super::outcome::{
     CycleOutcome, KmcAbort, KmcGoals, KmcOutcome, KmcPhase, KmcSummary, SelectedJump,
 };
-use super::progress::{KmcProgress, ProgressSink};
+use super::progress::{KmcProgress, KmcStatisticsSnapshot, ProgressSink};
 use super::resume::{self, KmcResumeState};
 use super::rules::RuleIndex;
 use super::selection::draw_selection;
@@ -354,11 +354,14 @@ impl<'a> KmcEngine<'a> {
                             boundary.elapsed_s,
                         )?;
                     }
-                    progress.on_progress(&self.progress(
-                        KmcPhase::Prerun,
-                        self.goals.pre_run,
-                        boundary,
-                    ));
+                    let progress_value =
+                        self.progress(KmcPhase::Prerun, self.goals.pre_run, boundary);
+                    progress.on_progress(&progress_value);
+                    progress.on_statistics(KmcStatisticsSnapshot {
+                        progress: &progress_value,
+                        context: &*self.ctx,
+                        statistics: &self.stats,
+                    });
 
                     if cancel.load(Ordering::Relaxed) {
                         return self.finish(
@@ -464,7 +467,13 @@ impl<'a> KmcEngine<'a> {
                     )?;
                 }
             }
-            progress.on_progress(&self.progress(KmcPhase::Main, self.goals.total, boundary));
+            let progress_value = self.progress(KmcPhase::Main, self.goals.total, boundary);
+            progress.on_progress(&progress_value);
+            progress.on_statistics(KmcStatisticsSnapshot {
+                progress: &progress_value,
+                context: &*self.ctx,
+                statistics: &self.stats,
+            });
 
             if cancel.load(Ordering::Relaxed) {
                 return self.finish(

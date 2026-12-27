@@ -12,7 +12,10 @@ use mocassin_rng::seed_hash;
 use mocassin_state::{McsState, StateReader, StateWriter};
 use serde_json::Value;
 
-use support::{TempDir, run, tuned_package, tuned_package_with_rate};
+use support::{
+    TempDir, populated_package, run, small_package, small_prerun_package, tiny_tuned_package,
+    tuned_package, tuned_package_with_rate, zero_field_package,
+};
 
 fn text(output: &Output, stream: bool) -> String {
     let bytes = if stream {
@@ -682,4 +685,424 @@ fn resumes_from_a_prefixed_prerun_state() {
     assert_eq!(second_summary["state"]["prerun"], "0001-prerun.mcs");
     assert!(!shard.join("run.mcs").exists());
     assert!(!shard.join("prerun.mcs").exists());
+}
+
+fn dump_blocks(text: &str) -> Vec<String> {
+    text.split("<STATISTICS_DUMP>")
+        .skip(1)
+        .filter_map(|chunk| chunk.split("<END_STATISTICS_DUMP>").next())
+        .map(str::to_owned)
+        .collect()
+}
+
+fn event_objects(text: &str) -> Vec<Value> {
+    text.lines()
+        .filter(|line| !line.trim().is_empty())
+        .map(|line| serde_json::from_str::<Value>(line).expect("each stderr line is JSON"))
+        .filter(|value| value.get("event").is_some())
+        .collect()
+}
+
+#[test]
+fn kmc_stdout_log_contains_derived_transport_per_particle_blocks_and_final_line() {
+    let temp = TempDir::new("derived-output");
+    let package = small_package(&temp);
+    let shard = shard_dir(&temp);
+    let output = run(&[
+        "--db",
+        package.to_str().expect("utf8"),
+        "--job",
+        "1",
+        "--io",
+        shard.to_str().expect("utf8"),
+        "--log-level",
+        "error",
+    ]);
+    assert_eq!(exit_code(&output), 0, "{}", text(&output, false));
+    let stdout = text_of(&shard.join("0001-stdout.log"));
+    assert!(stdout.contains("<STATISTICS_DUMP>"), "{stdout}");
+    assert!(stdout.contains("<END_STATISTICS_DUMP>"), "{stdout}");
+    assert!(
+        stdout.contains("Movement => Total Tracked count"),
+        "{stdout}"
+    );
+    assert!(
+        stdout.contains("Diffusion => Total D_Tracer (R^3)"),
+        "{stdout}"
+    );
+    assert!(stdout.contains("Particle => 0 "), "{stdout}");
+    assert!(stdout.contains("Particle => 2 "), "{stdout}");
+    assert!(stdout.contains("Particle => 1 "), "{stdout}");
+    let final_line = stdout
+        .lines()
+        .find(|line| line.starts_with("Final => Summary"))
+        .expect("final summary line");
+    assert!(final_line.contains("ERR_CODE=0"), "{final_line}");
+    assert!(final_line.contains("STATE_FLAGS=0"), "{final_line}");
+    assert!(
+        final_line.contains("ABORT_REASON=completed"),
+        "{final_line}"
+    );
+    assert!(final_line.contains("WALL_TIME_S="), "{final_line}");
+    assert!(final_line.contains("SIMULATED_TIME_S="), "{final_line}");
+    assert!(
+        final_line.contains("STATE_RUN=0001-run.mcs"),
+        "{final_line}"
+    );
+    assert!(final_line.contains("STATE_PRERUN=null"), "{final_line}");
+    assert!(!stdout.contains("NaN"), "{stdout}");
+    assert!(!stdout.contains("inf"), "{stdout}");
+    let summary = summary(&shard);
+    for field in [
+        "format",
+        "formatVersion",
+        "jobId",
+        "exitCode",
+        "abortReason",
+        "wallTimeS",
+        "simulatedTimeS",
+        "state",
+        "seedHash",
+        "counters",
+        "createdUtc",
+    ] {
+        assert!(
+            summary.get(field).is_some(),
+            "missing solver.json field {field}"
+        );
+    }
+    assert!(summary.get("derived").is_none());
+}
+
+#[test]
+fn zero_field_kmc_stdout_has_no_nan_or_inf_and_uses_na_for_transport() {
+    let temp = TempDir::new("zero-field-output");
+    let package = zero_field_package(&temp);
+    let shard = shard_dir(&temp);
+    let output = run(&[
+        "--db",
+        package.to_str().expect("utf8"),
+        "--job",
+        "1",
+        "--io",
+        shard.to_str().expect("utf8"),
+        "--log-level",
+        "error",
+    ]);
+    assert_eq!(exit_code(&output), 0, "{}", text(&output, false));
+    let stdout = text_of(&shard.join("0001-stdout.log"));
+    assert!(!stdout.contains("NaN"), "{stdout}");
+    assert!(!stdout.to_ascii_lowercase().contains("nan"), "{stdout}");
+    assert!(!stdout.contains("inf"), "{stdout}");
+    for label in [
+        "Mobility => Total Field direction",
+        "Conductivity => Total Field direction",
+        "Diffusion => Total D_Sigma (R^3)",
+        "Haven => Total Ratio",
+    ] {
+        let line = stdout
+            .lines()
+            .find(|line| line.starts_with(label))
+            .unwrap_or_else(|| panic!("missing {label}: {stdout}"));
+        assert!(line.ends_with(": n/a"), "{label}: {line}");
+    }
+}
+
+#[test]
+fn stdout_dump_emits_progress_and_final_blocks_for_a_longer_run() {
+    let temp = TempDir::new("longer-dump");
+    let package = tiny_tuned_package(&temp, 100, 0, false);
+    let shard = shard_dir(&temp);
+    let output = run(&[
+        "--db",
+        package.to_str().expect("utf8"),
+        "--job",
+        "1",
+        "--io",
+        shard.to_str().expect("utf8"),
+        "--log-level",
+        "error",
+    ]);
+    assert_eq!(exit_code(&output), 0, "{}", text(&output, false));
+    let stdout = text_of(&shard.join("0001-stdout.log"));
+    let blocks = dump_blocks(&stdout);
+    assert!(blocks.len() >= 2, "{stdout}");
+    let progress_blocks: Vec<&str> = blocks
+        .iter()
+        .map(String::as_str)
+        .filter(|block| !block.contains("Final => Summary"))
+        .collect();
+    assert!(!progress_blocks.is_empty(), "{stdout}");
+    assert!(
+        progress_blocks
+            .iter()
+            .any(|block| block.contains("ERR_CODE =>") && block.contains(": pending")),
+        "{stdout}"
+    );
+    let final_blocks: Vec<&str> = blocks
+        .iter()
+        .map(String::as_str)
+        .filter(|block| block.contains("Final => Summary"))
+        .collect();
+    assert_eq!(final_blocks.len(), 1, "{stdout}");
+    let final_block = final_blocks[0];
+    assert!(final_block.contains("ERR_CODE=0"), "{stdout}");
+    assert!(final_block.contains("ABORT_REASON=completed"), "{stdout}");
+    assert!(
+        blocks
+            .last()
+            .is_some_and(|block| block.contains("Final => Summary")),
+        "{stdout}"
+    );
+    assert_eq!(
+        stdout.matches("<END_STATISTICS_DUMP>").count(),
+        blocks.len(),
+        "{stdout}"
+    );
+}
+
+#[test]
+fn pre_run_and_main_phases_each_emit_progress_dumps_and_sim_progress_events() {
+    let temp = TempDir::new("phase-cadence");
+    let package = small_prerun_package(&temp);
+    let shard = shard_dir(&temp);
+    let output = run(&[
+        "--db",
+        package.to_str().expect("utf8"),
+        "--job",
+        "1",
+        "--io",
+        shard.to_str().expect("utf8"),
+        "--log-level",
+        "info",
+        "--log-format",
+        "json",
+    ]);
+    assert_eq!(exit_code(&output), 0, "{}", text(&output, false));
+    let state = state(&run_path(&shard));
+    let prerun_goal = state.metadata.prerun_goal;
+    let total_goal = state.metadata.total_goal;
+    assert!(prerun_goal > 0 && total_goal > prerun_goal);
+
+    let stdout = text_of(&shard.join("0001-stdout.log"));
+    let blocks = dump_blocks(&stdout);
+    let pending = |block: &str| {
+        block
+            .lines()
+            .any(|line| line.starts_with("ERR_CODE =>") && line.ends_with(": pending"))
+    };
+    let has_prerun_progress = blocks.iter().any(|block| {
+        pending(block)
+            && block
+                .lines()
+                .any(|line| line.starts_with("Status => Completion") && line.ends_with(": n/a"))
+            && block
+                .lines()
+                .any(|line| line.starts_with("Status => Pre run completion"))
+    });
+    let has_main_progress = blocks.iter().any(|block| {
+        pending(block)
+            && block
+                .lines()
+                .any(|line| line.starts_with("Status => Completion") && !line.ends_with(": n/a"))
+    });
+    assert!(
+        has_prerun_progress,
+        "missing pre-run progress dump: {stdout}"
+    );
+    assert!(has_main_progress, "missing main progress dump: {stdout}");
+
+    let stderr = text_of(&shard.join("0001-stderr.log"));
+    let events = event_objects(&stderr);
+    let progress: Vec<&Value> = events
+        .iter()
+        .filter(|event| event["event"] == "sim.progress")
+        .collect();
+    assert!(
+        progress
+            .iter()
+            .any(|event| event["target"].as_u64() == Some(prerun_goal)),
+        "missing pre-run sim.progress: {stderr}"
+    );
+    assert!(
+        progress
+            .iter()
+            .any(|event| event["target"].as_u64() == Some(total_goal)
+                && event["mcs"].as_u64().is_some_and(|mcs| mcs < total_goal)),
+        "missing main-phase sim.progress before final: {stderr}"
+    );
+    assert!(events.iter().any(|event| event["event"] == "sim.started"));
+    assert!(events.iter().any(|event| event["event"] == "sim.finished"));
+}
+
+#[test]
+fn structured_json_lines_events_are_written_only_to_stderr_when_log_format_json() {
+    let temp = TempDir::new("json-events");
+    let package = small_package(&temp);
+    let shard = shard_dir(&temp);
+    let output = run(&[
+        "--db",
+        package.to_str().expect("utf8"),
+        "--job",
+        "1",
+        "--io",
+        shard.to_str().expect("utf8"),
+        "--log-level",
+        "info",
+        "--log-format",
+        "json",
+    ]);
+    assert_eq!(exit_code(&output), 0, "{}", text(&output, false));
+    let stderr = text_of(&shard.join("0001-stderr.log"));
+    let events = event_objects(&stderr);
+    assert!(stderr.contains("\"message\":\"job loaded\""), "{stderr}");
+    let started = events
+        .iter()
+        .find(|event| event["event"] == "sim.started")
+        .expect("sim.started");
+    assert_eq!(started["schemaVersion"], 1);
+    assert_eq!(started["jobId"], 1);
+    let progress = events
+        .iter()
+        .find(|event| event["event"] == "sim.progress")
+        .expect("sim.progress");
+    assert_eq!(progress["schemaVersion"], 1);
+    assert_eq!(progress["jobId"], 1);
+    assert!(progress["mcs"].is_u64());
+    assert!(progress["target"].is_u64());
+    let finished = events
+        .iter()
+        .find(|event| event["event"] == "sim.finished")
+        .expect("sim.finished");
+    assert_eq!(finished["schemaVersion"], 1);
+    assert_eq!(finished["jobId"], 1);
+    assert_eq!(finished["exitCode"], 0);
+    assert_eq!(finished["abortReason"], "completed");
+    assert!(finished["wallTimeS"].is_number());
+    let stdout = text_of(&shard.join("0001-stdout.log"));
+    assert!(stdout.contains("<STATISTICS_DUMP>"));
+    assert!(!stdout.contains("\"event\":\"sim."));
+    assert!(!stdout.contains("\"job loaded\""));
+
+    let temp_human = TempDir::new("human-events");
+    let package_human = small_package(&temp_human);
+    let shard_human = shard_dir(&temp_human);
+    let human = run(&[
+        "--db",
+        package_human.to_str().expect("utf8"),
+        "--job",
+        "1",
+        "--io",
+        shard_human.to_str().expect("utf8"),
+        "--log-level",
+        "info",
+    ]);
+    assert_eq!(exit_code(&human), 0, "{}", text(&human, false));
+    let human_stderr = text_of(&shard_human.join("0001-stderr.log"));
+    assert!(!human_stderr.contains("\"event\":\"sim."), "{human_stderr}");
+}
+
+#[cfg(unix)]
+#[test]
+fn final_error_dump_reports_error_exit_and_state_flags() {
+    use std::os::unix::fs::symlink;
+    use std::process::{Command, Stdio};
+    use std::thread;
+    use std::time::{Duration, Instant};
+
+    let temp = TempDir::new("error-dump");
+    let package = populated_package(&temp, 10_000, 0, false);
+    let shard = shard_dir(&temp);
+    let mut child = Command::new(support::binary())
+        .args([
+            "--db",
+            package.to_str().expect("utf8"),
+            "--job",
+            "1",
+            "--io",
+            shard.to_str().expect("utf8"),
+            "--log-level",
+            "error",
+        ])
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .expect("spawn");
+    let stdout_path = shard.join("0001-stdout.log");
+    let start = Instant::now();
+    loop {
+        if let Ok(text) = fs::read_to_string(&stdout_path)
+            && text.contains("<STATISTICS_DUMP>")
+        {
+            break;
+        }
+        assert!(
+            start.elapsed() < Duration::from_secs(30),
+            "no progress dump"
+        );
+        thread::sleep(Duration::from_millis(20));
+    }
+    let outside = temp.join("outside.mcs");
+    symlink(&outside, run_path(&shard)).expect("symlink state");
+    unsafe {
+        libc::kill(child.id() as i32, libc::SIGINT);
+    }
+    let status = loop {
+        if let Some(status) = child.try_wait().expect("wait") {
+            break status;
+        }
+        assert!(
+            start.elapsed() < Duration::from_secs(60),
+            "child did not exit"
+        );
+        thread::sleep(Duration::from_millis(20));
+    };
+    assert_eq!(status.code(), Some(16));
+    assert!(!outside.exists());
+    let stdout = text_of(&stdout_path);
+    let final_line = stdout
+        .lines()
+        .find(|line| line.starts_with("Final => Summary"))
+        .expect("final error summary line");
+    assert!(final_line.contains("ERR_CODE=16"), "{final_line}");
+    assert!(final_line.contains("ABORT_REASON=error"), "{final_line}");
+    assert!(final_line.contains("STATE_FLAGS="), "{final_line}");
+    assert!(final_line.contains("WALL_TIME_S="), "{final_line}");
+    assert!(final_line.contains("SIMULATED_TIME_S="), "{final_line}");
+    assert!(final_line.contains("STATE_RUN=null"), "{final_line}");
+}
+
+#[test]
+fn completed_prefixed_rerun_writes_no_new_statistics_dump() {
+    let temp = TempDir::new("rerun-no-dump");
+    let package = fast_package(&temp, 0);
+    let shard = shard_dir(&temp);
+    let args = [
+        "--db",
+        package.to_str().expect("utf8"),
+        "--job",
+        "1",
+        "--io",
+        shard.to_str().expect("utf8"),
+        "--log-level",
+        "error",
+    ];
+    assert_eq!(exit_code(&run(&args)), 0);
+    let before = text_of(&shard.join("0001-stdout.log"));
+    let before_blocks = dump_blocks(&before).len();
+    let before_final = before
+        .lines()
+        .filter(|line| line.starts_with("Final => Summary"))
+        .count();
+    assert!(before_blocks > 0 && before_final > 0);
+    assert_eq!(exit_code(&run(&args)), 18);
+    let after = text_of(&shard.join("0001-stdout.log"));
+    assert_eq!(dump_blocks(&after).len(), before_blocks);
+    assert_eq!(
+        after
+            .lines()
+            .filter(|line| line.starts_with("Final => Summary"))
+            .count(),
+        before_final
+    );
 }

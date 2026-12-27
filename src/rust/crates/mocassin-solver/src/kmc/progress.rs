@@ -3,6 +3,8 @@
 //! The run-progress seam and the injected clock.
 
 use super::outcome::{KmcPhase, KmcSummary};
+use super::statistics::StatisticsCollector;
+use crate::context::SimulationContext;
 
 /// One progress update emitted at a pre-run chunk or main block boundary.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -31,10 +33,23 @@ pub struct KmcProgress {
     pub raw_max: f64,
 }
 
-/// Receives run progress and the final summary.
+/// A borrowed snapshot of the live statistics at one progress boundary.
+pub struct KmcStatisticsSnapshot<'a> {
+    /// The progress boundary value.
+    pub progress: &'a KmcProgress,
+    /// The live simulation context.
+    pub context: &'a SimulationContext,
+    /// The live tracker values and optional jump histograms.
+    pub statistics: &'a StatisticsCollector,
+}
+
+/// Receives run progress, live statistics snapshots, and the final summary.
 pub trait ProgressSink {
     /// Receives one boundary update.
     fn on_progress(&mut self, progress: &KmcProgress);
+
+    /// Receives the live context and statistics at the same boundary as [`ProgressSink::on_progress`].
+    fn on_statistics(&mut self, _snapshot: KmcStatisticsSnapshot<'_>) {}
 
     /// Receives the final summary exactly once for an `Ok` run.
     fn on_finish(&mut self, summary: &KmcSummary);

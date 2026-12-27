@@ -347,8 +347,21 @@ payload and the ascending environment set only to the context cross-check, and r
 completion/RNG state. `load_mmc`/`adapt_mmc` read `run.mcs` only (prefixed when requested) into the spec-14
 `ResumeState` (`mobile_positions = None`) and the spec-17 `MmcResumeState`, validating target/goal, phase/reason,
 counters, lattice particle counts, samples (strictly increasing `mcs`), wall time, and RNG. The neutral
-`mocassin-state` validator also requires strictly increasing consecutive `energySamples` MCS values. Spec-18C owns
-derived statistics and the statistics output; 19D owns the CLI MMC wiring.
+`mocassin-state` validator also requires strictly increasing consecutive `energySamples` MCS values.
+
+**Derived statistics and shared dump (spec 18C).** `mocassin-solver::statistics` owns the pure KMC derivation and
+the shared human dump. `statistics::derive` partitions live mobile tracker identities by compiled particle id,
+computes origin-based `R/R²/D_Tracer`, field mobility, conductivity, Nernst–Einstein, Haven, migration, and the
+carrier-only total from `SimulationContext`/`StatisticsCollector` using SI constants and guarded `Option<f64>`
+values (`None` renders `n/a`). `statistics::format` renders both KMC (`from_kmc_progress`, `from_kmc_final`,
+`from_kmc_error`) and MMC (`from_mmc`) views with retained 17B/19A lines, per-particle blocks, units on new derived
+lines, and the final summary line; 17B's `mmc::format_statistics_dump` keeps its signature as a delegate. The KMC
+engine calls the additive default-no-op `ProgressSink::on_statistics(KmcStatisticsSnapshot<'_>)` at the existing
+pre-run chunk/main block boundaries (borrowed progress/context/collector; no engine allocation or state-write
+change). The 19A CLI owns the phase-keyed ~1 % cadence (baseline reset on Prerun↔Main), SIGUSR1/final dump output,
+state-path/exit-code injection, and the existing `sim.*` JSON Lines event adapter (`events.rs`) for
+`--log-format json`. `solver.json`, `.mcs`, and `StatisticsCollector` remain unchanged; 19D owns the CLI MMC
+wiring.
 
 ## RNG
 

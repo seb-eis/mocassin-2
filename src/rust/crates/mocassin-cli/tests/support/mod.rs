@@ -166,6 +166,187 @@ pub fn tuned_package_with_rate(
     path
 }
 
+/// Copies the small populated package and rewrites job 1's run settings and optional field.
+pub fn populated_package(
+    directory: &TempDir,
+    target_mcsp: u64,
+    pre_run_mcsp: u64,
+    zero_field: bool,
+) -> PathBuf {
+    let path = copy_named_package(directory, "step-13-populated");
+    let connection = rusqlite::Connection::open(&path).expect("open the package copy");
+    let compressed: Vec<u8> = connection
+        .query_row("SELECT payload FROM jobs WHERE job_id = 1", [], |row| {
+            row.get(0)
+        })
+        .expect("job payload");
+    let limits = mocassin_types::ReaderLimits::default();
+    let payload_bytes =
+        mocassin_msl::decompress_payload("job", &compressed, limits.max_job_payload_bytes)
+            .expect("decompress job");
+    let mut job: mocassin_types::payload::JobPayload =
+        mocassin_msl::decode_job_payload(&payload_bytes, &limits).expect("decode job");
+    job.target_mcsp = target_mcsp;
+    job.pre_run_mcsp = pre_run_mcsp;
+    job.write_out_count = 0;
+    job.time_limit_s = None;
+    job.min_success_rate = None;
+    job.temperature_k = 1.0e9;
+    job.flags = (job.flags & !2) | 8;
+    if zero_field {
+        job.electric_field_vm = 0.0;
+        job.electric_field_direction = [0.0, 0.0, 0.0];
+    }
+    let mut encoded = Vec::new();
+    let mut serializer = rmp_serde::Serializer::new(&mut encoded).with_struct_map();
+    serde::Serialize::serialize(&job, &mut serializer).expect("encode job");
+    let compressed = zstd::bulk::compress(&encoded, 3).expect("compress job");
+    connection
+        .execute(
+            "UPDATE jobs SET target_mcsp = ?1, pre_run_mcsp = ?2, write_out_count = ?3,
+             time_limit_s = ?4, temperature_k = ?5, flags = ?6, electric_field_vm = ?7,
+             min_success_rate = ?8, payload = ?9 WHERE job_id = 1",
+            rusqlite::params![
+                target_mcsp as i64,
+                pre_run_mcsp as i64,
+                0_i64,
+                Option::<i64>::None,
+                job.temperature_k,
+                i64::from(job.flags),
+                job.electric_field_vm,
+                Option::<f64>::None,
+                compressed
+            ],
+        )
+        .expect("rewrite job settings");
+    path
+}
+
+/// Copies the low-barrier 19A package, rewrites job 1, and shrinks the shared lattice to one unit cell.
+pub fn tiny_tuned_package(
+    directory: &TempDir,
+    target_mcsp: u64,
+    pre_run_mcsp: u64,
+    zero_field: bool,
+) -> PathBuf {
+    let path = tuned_package(directory, target_mcsp, pre_run_mcsp, 0, None);
+    let connection = rusqlite::Connection::open(&path).expect("open tiny package copy");
+    let limits = mocassin_types::ReaderLimits::default();
+    let (model_id, lattice_id): (i64, i64) = connection
+        .query_row(
+            "SELECT model_id, lattice_id FROM jobs WHERE job_id = 1",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .expect("job references");
+    let compressed_model: Vec<u8> = connection
+        .query_row(
+            "SELECT payload FROM models WHERE model_id = ?1",
+            [model_id],
+            |row| row.get(0),
+        )
+        .expect("model payload");
+    let model_bytes = mocassin_msl::decompress_payload(
+        "model",
+        &compressed_model,
+        limits.max_model_payload_bytes,
+    )
+    .expect("decompress model");
+    let model = mocassin_msl::decode_model_payload(&model_bytes, &limits).expect("decode model");
+    let compressed_lattice: Vec<u8> = connection
+        .query_row(
+            "SELECT payload FROM lattices WHERE lattice_id = ?1",
+            [lattice_id],
+            |row| row.get(0),
+        )
+        .expect("lattice payload");
+    let lattice_bytes = mocassin_msl::decompress_payload(
+        "lattice",
+        &compressed_lattice,
+        limits.max_lattice_payload_bytes,
+    )
+    .expect("decompress lattice");
+    let mut lattice =
+        mocassin_msl::decode_lattice_payload(&lattice_bytes, &limits).expect("decode lattice");
+    let positions = lattice.position_count as usize;
+    let cell = lattice
+        .lattice
+        .chunks(positions)
+        .find(|cell| cell.contains(&2))
+        .or_else(|| lattice.lattice.chunks(positions).next())
+        .expect("non-empty lattice")
+        .to_vec();
+    lattice.lattice_size = [1, 1, 1];
+    lattice.lattice = cell;
+    let initial = mocassin_types::InitialLattice {
+        signature: String::new(),
+        lattice_size: lattice.lattice_size,
+        position_count: lattice.position_count,
+        particles: lattice
+            .lattice
+            .iter()
+            .map(|particle| mocassin_types::ParticleId::new(*particle))
+            .collect(),
+    };
+    let signature = mocassin_msl::lattice_signature(&model.model_signature, &initial);
+    let mut encoded = Vec::new();
+    let mut serializer = rmp_serde::Serializer::new(&mut encoded).with_struct_map();
+    serde::Serialize::serialize(&lattice, &mut serializer).expect("encode lattice");
+    let compressed = zstd::bulk::compress(&encoded, 3).expect("compress lattice");
+    connection
+        .execute(
+            "UPDATE lattices SET signature = ?1, payload = ?2 WHERE lattice_id = ?3",
+            rusqlite::params![signature, compressed, lattice_id],
+        )
+        .expect("rewrite lattice");
+    connection
+        .execute(
+            "UPDATE jobs SET lattice_a = 1, lattice_b = 1, lattice_c = 1 WHERE job_id = 1",
+            [],
+        )
+        .expect("rewrite job lattice columns");
+    if zero_field {
+        let compressed: Vec<u8> = connection
+            .query_row("SELECT payload FROM jobs WHERE job_id = 1", [], |row| {
+                row.get(0)
+            })
+            .expect("job payload");
+        let payload_bytes =
+            mocassin_msl::decompress_payload("job", &compressed, limits.max_job_payload_bytes)
+                .expect("decompress job");
+        let mut job: mocassin_types::payload::JobPayload =
+            mocassin_msl::decode_job_payload(&payload_bytes, &limits).expect("decode job");
+        job.electric_field_vm = 0.0;
+        job.electric_field_direction = [0.0, 0.0, 0.0];
+        let mut encoded = Vec::new();
+        let mut serializer = rmp_serde::Serializer::new(&mut encoded).with_struct_map();
+        serde::Serialize::serialize(&job, &mut serializer).expect("encode job");
+        let compressed = zstd::bulk::compress(&encoded, 3).expect("compress job");
+        connection
+            .execute(
+                "UPDATE jobs SET electric_field_vm = 0.0, payload = ?1 WHERE job_id = 1",
+                rusqlite::params![compressed],
+            )
+            .expect("rewrite zero-field job");
+    }
+    path
+}
+
+/// Copies the low-barrier 19A package with a tiny one-cell lattice and clears job 1's electric field.
+pub fn zero_field_package(directory: &TempDir) -> PathBuf {
+    tiny_tuned_package(directory, 1, 0, true)
+}
+
+/// Copies the low-barrier 19A package with a tiny one-cell lattice and a tiny pre-run/main target.
+pub fn small_prerun_package(directory: &TempDir) -> PathBuf {
+    tiny_tuned_package(directory, 1, 1, false)
+}
+
+/// Copies the low-barrier 19A package with a tiny one-cell lattice and a tiny main target.
+pub fn small_package(directory: &TempDir) -> PathBuf {
+    tiny_tuned_package(directory, 1, 0, false)
+}
+
 /// Copies the tuned package and renumbers job 1 to `job_id`; optionally renumbers job 2 to `max_job_id`.
 pub fn rekey_package(directory: &TempDir, job_id: u32, max_job_id: u32) -> PathBuf {
     let path = tuned_package(directory, 1, 0, 0, None);

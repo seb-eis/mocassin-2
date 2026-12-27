@@ -21,9 +21,11 @@ depend on `mocassin-solver`; the `FileStateSink` adapter that converts the snaps
 
 **Implementation status.** 18A (the neutral document, codec, validation, atomic writer, and file sinks), 18B
 (the solver-side `FileStateSource`/`ResumeAdapter`, `run.mcs` precedence, KMC resume continuation, and the
-`prerunGoal <= totalGoal` reader check), and spec 17C (the solver-side MMC resume payload, `load_mmc`/`adapt_mmc`,
-continuation, and the strict increasing `energySamples` validation) are implemented. 18C (derived transport
-statistics and the statistics dump) and the Step 19 CLI/HPC wiring remain unimplemented.
+`prerunGoal <= totalGoal` reader check), spec 17C (the solver-side MMC resume payload, `load_mmc`/`adapt_mmc`,
+continuation, and the strict increasing `energySamples` validation), and 18C (the solver-side derived transport
+statistics and shared KMC/MMC statistics dump) are implemented. The Step 19A single-job KMC CLI consumes the
+18C output; the remaining Step 19 slices (19B batch/HPC, 19C extensions, and 19D CLI MMC run/resume and MMCFE)
+remain unimplemented.
 
 ### Original reference
 
@@ -146,6 +148,20 @@ $$
   [`../adr/0012-transport-and-msd-definitions.md`](../adr/0012-transport-and-msd-definitions.md)).
 - Correlation/Onsager coefficients are evaluated by spec-20 from mobile trackers; the solver writes raw trackers.
 - Do not emit `inf` or `NaN` for zero field or zero time; use `Option<f64>` / `n/a`.
+- **18C implementation contract.** Species are compiled non-void particle ids `1..pc-1`, never merged. For species
+  `s`, `N_s` is the number of live mobile tracker identities whose `mobile_positions[id]` environment carries
+  particle `s` (never the total lattice particle count or void); `MCS_s` is `counters.per_particle[s].success`
+  (not the global-tracker `accepted_count`). Mobile-tracker displacements `d_i` are converted from fractional to
+  Cartesian via the row-vector cell matrix and `1e-10 m/Å`; `R_s`, `R²_s`, `<R>_s`, `<R²>_s`, `D_{x,y,z,s}` and
+  `D_tracer,s = D_total,s = (MSD_x+MSD_y+MSD_z)/(6t)` use the origin-based mobile trackers. The total block sums
+  only charge-carrying species (`!is_vacancy && finite z_s != 0`); neutral and vacancy species remain per-species
+  with movement/diffusion/migration when `t > 0` and `n/a` charge transport. `u_field`, `sigma`, `D_sigma`, and
+  `H` also require a valid positive field/time and carrier; `H` is `n/a` for a zero `D_sigma`. Constants are
+  `e = 1.602176634e-19 C`, `k_B = 1.380649e-23 J/K`, `V = |det(a,b,c)|·A·B·C·1e-30 m³`; `n_s = N_s/V`.
+  Every derived magnitude is guarded `Option<f64>` (`None`/`n/a` for zero/negative/non-finite time or field,
+  zero/absent ensemble, zero charge, vacancy, zero denominator, or invalid volume/temperature dependency);
+  `u_field` does not depend on volume or temperature, and `D_sigma` does not depend on field-time beyond its
+  conductivity input. No `NaN`, `inf`, or negative zero is emitted.
 
 ### 4. Statistics output
 
@@ -167,12 +183,36 @@ Energy => Lattice                  : +0.000000000000e+000
 Probability => Norm. Factor        : +2.888856395003e+018
 ```
 
-- Per-particle blocks include id, charge, count, cycle counters, and conductivity/mobility/diffusion/movement
-  where applicable. Keep the original labels where possible so existing analysis scripts can be adapted, but
-  document new units and attempt-histogram semantics.
-- Emit every ~1 % of MCSP and at the end.
-- Emit a final line with `ERR_CODE`, state flags, abort reason, wall time, simulated time, and output paths.
-- Machine-readable structured events go to stderr as JSON Lines when enabled; stdout remains the statistics dump.
+- The shared formatter lives in `mocassin-solver::statistics`; 17B's MMC `format_statistics_dump` delegates to
+  it. Existing 17B/19A labels and retained numeric value tokens are preserved (retained lines add no `[unit]`
+  suffix); new total/per-particle derived numeric lines append ` [unit]` after the value and use `n/a` without a
+  unit. The canonical global order places `Rate => Cycle` before `Rate => Mcs` (matching the sample and 17B;
+  the earlier 19A inversion is replaced). Scientific formatting is `+%.12e` with a three-digit exponent,
+  percentages `+%.3e%`, ISO durations, `n/a` for unknown values, and no `NaN`/`inf`/negative zero.
+- Total derived lines are `Movement => Total Tracked count`, `Movement => Total Ensemble R/R2`, `Movement =>
+  Total Mean <R>/<R2>`, `Diffusion => Total D_Tracer (x,y,z)/(R^3)`, `Mobility => Total Field direction`,
+  `Conductivity => Total Field direction`, `Diffusion => Total D_Sigma (R^3)`, `Haven => Total Ratio`, and
+  `Migration => Total Average rate`.
+- Per-particle blocks keep the 17B header `Particle => {id} {symbol} (charge {charge}) : skip ... endUnstable
+  ...` and add `Particle => {id}` detail lines for `Tracked count`, `Particle density`, movement, diffusion
+  `D_Tracer`, mobility, conductivity, `D_Sigma`, `Haven`, and `Migration`, with the same units. Void and MMC
+  values are `n/a`; neutral/vacancy species show `n/a` only for charge transport. MMC retains its numeric
+  completion ETA, has no transport values, and emits `Final => Summary` with `SIMULATED_TIME_S=n/a` and null
+  state paths.
+- Emit progress every ~1 % of each phase's MCSP span and at the end. The KMC engine exposes live context and
+  statistics through the additive default-no-op `ProgressSink::on_statistics(KmcStatisticsSnapshot<'_>)` at the
+  existing pre-run chunk and main block boundaries. The CLI tracks cadence per phase, resets its percentage
+  baseline on the Prerun↔Main transition, emits the first snapshot and every +1 % relative step (or `SIGUSR1`),
+  and writes one final dump.
+- A final dump includes one `Final => Summary : ERR_CODE=... STATE_FLAGS=... ABORT_REASON=... WALL_TIME_S=...
+  SIMULATED_TIME_S=... STATE_RUN=... STATE_PRERUN=...` line after the existing identifier lines. It is emitted
+  for `Ok` summaries (including engine-level `AlreadyCompleted`, exit 18), post-construction `engine.run` errors
+  (`from_kmc_error`, with rates/ETA/acceptance `n/a` and the error exit code), and `from_mmc`. The pre-engine
+  `InitOutcome::AlreadyCompleted` shortcut and package/context/`KmcEngine::new` failures emit no statistics dump.
+- Machine-readable structured `sim.started`, `sim.progress`, and `sim.finished` events (`events-v1` fields only)
+  go to stderr as JSON Lines when `--log-format json` is active; stdout remains the human statistics dump.
+  Consumers select event objects by `schemaVersion`/`event` and ignore other tracing JSON lines. No new event
+  name, field, or `--json` flag is added; `solver.json` and `.mcs` remain unchanged.
 
 ### 5. MessagePack state schema
 
@@ -306,6 +346,11 @@ particlePositions: [ u32 ]        // optional diagnostics
 - `JumpStatistics.accepted_count` round-trips.
 - Corrupt or truncated state files are rejected with actionable context.
 - Statistics output contains no NaN or infinity for zero-field MMC/KMC cases.
+- Derived 1D/3D random walks, Nernst–Einstein/conductivity identities, per-species and carrier-total
+  conductivity/Haven/migration hand calculations, and zero/neutral/vacancy/zero-field/zero-time/zero-carrier
+  guards pass; pre-run↔main cadence emits progress in both phases; MMC retains numeric ETA and `n/a` transport;
+  error and engine-level `AlreadyCompleted` final dumps carry the documented fields; events-v1 fixture/consumer
+  filter tests pass.
 
 ## Test strategy
 
@@ -327,7 +372,9 @@ particlePositions: [ u32 ]        // optional diagnostics
 | Corruption | Bad MessagePack, version, array length, or size cap rejected |
 | Compatibility | Unknown fields ignored; unknown format major rejected |
 | MMC state | KMC-only fields absent or empty |
-| Output | Statistics lines remain parseable |
+| Output | Statistics lines remain parseable; retained 17B/19A tokens/order, new units/per-particle blocks, final line, MMC `n/a`/numeric ETA, and pre-run+main per-phase cadence are covered |
+| Derived statistics | Analytic 1D/3D origin MSD/diffusion, conductivity/Nernst–Einstein, per-species/carrier-total hand calculations, tracked ensemble counts, and every `Option`/`n/a` guard (zero time/field/charge/volume/temperature/denominator) |
+| Events | Existing `sim.*` JSON Lines on `--log-format json` with consumer event filter; `events-v1` fixture/manifest current |
 
 ## Dependencies
 
