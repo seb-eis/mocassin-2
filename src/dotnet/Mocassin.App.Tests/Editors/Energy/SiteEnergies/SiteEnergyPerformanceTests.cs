@@ -4,7 +4,6 @@ using System.Collections.Immutable;
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Editors.Energy.SiteEnergies;
 using Mocassin.App.ViewModels.Projects;
-using Mocassin.App.ViewModels.Shell;
 using Mocassin.Core.Geometry;
 using Mocassin.Core.Ids;
 using Mocassin.Core.Model.Energy;
@@ -54,11 +53,7 @@ public sealed class SiteEnergyPerformanceTests
             Parameterizations = [template],
         };
         var session = ProjectSession.CreateStandalone(project, entry.Path);
-        using var editor = new EnergySiteEnergiesEditorViewModel(
-            session,
-            new ShellRegionsViewModel(),
-            new RecordingClipboardService(),
-            new FakeStorageService());
+        using var editor = SiteEnergyWorkspaceHost.Create(session, new RecordingClipboardService(), new FakeStorageService());
 
         Assert.Equal(1_000, editor.Table.Rows.Count);
         Assert.Equal(50, editor.Matrix.Matrix.Rows.Count);

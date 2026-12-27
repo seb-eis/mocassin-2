@@ -109,6 +109,56 @@ public sealed class ModelUsageIndexTests
         }
     }
 
+    [Fact]
+    public async Task BuildTemplateUsageBlocksTheParameterizationTemplateAndIsNotNavigable()
+    {
+        var entry = await LoadAsync("tests", "contracts", "project-parameterization-warning.mocprj");
+        var template = Assert.Single(entry.Project.Parameterizations);
+        var buildTemplate = Assert.Single(entry.Project.BuildTemplates);
+        var index = ModelUsageIndex.Create(entry.Project);
+
+        var usage = Assert.Single(
+            index.GetDependents(ModelObjectRef.ParameterizationTemplate(template.Id)),
+            candidate => candidate.Kind == ModelUsageKind.BuildTemplate);
+
+        Assert.Equal(ModelObjectRef.BuildTemplate(buildTemplate.Id), usage.Reference);
+        Assert.Equal(buildTemplate.Name, usage.DisplayName);
+        Assert.True(usage.IsBlocking);
+        Assert.False(usage.IsNavigable);
+        Assert.Equal("buildTemplate", usage.Reference.Domain);
+        Assert.Equal(buildTemplate.Id.Value, usage.Reference.ObjectId);
+    }
+
+    [Fact]
+    public async Task TemplateUsageCarriesNavigableSectionPropertiesForSitesAndGroups()
+    {
+        var entry = await LoadAsync("samples", "parameterizations", "ceria-parameters.mocprj");
+        var template = Assert.Single(entry.Project.Parameterizations);
+        var index = ModelUsageIndex.Create(entry.Project);
+
+        var siteEntry = template.SiteEnergies.First();
+        var siteUsage = Assert.Single(
+            index.GetDependents(ModelObjectRef.CellSite(siteEntry.SiteId)),
+            candidate => candidate.Kind == ModelUsageKind.ParameterizationTemplate
+                && candidate.Description.Contains("site energies", StringComparison.Ordinal));
+        Assert.False(siteUsage.IsBlocking);
+        Assert.True(siteUsage.IsNavigable);
+        Assert.Equal("siteEnergies", siteUsage.Property);
+        var sitePath = siteUsage.ToPath();
+        Assert.Equal("parameterization", sitePath.Domain);
+        Assert.Equal(template.Id.Value, sitePath.ObjectId);
+        Assert.Equal("siteEnergies", sitePath.Property);
+
+        var groupEntry = template.GroupSets.First();
+        var groupUsage = Assert.Single(
+            index.GetDependents(ModelObjectRef.Cluster(groupEntry.ClusterId)),
+            candidate => candidate.Kind == ModelUsageKind.ParameterizationTemplate
+                && candidate.Property == "groupSets");
+        Assert.False(groupUsage.IsBlocking);
+        Assert.True(groupUsage.IsNavigable);
+        Assert.Equal("groupSets", groupUsage.ToPath().Property);
+    }
+
     private static async Task<Mocassin.App.ViewModels.Projects.ProjectWorkspaceEntry> LoadAsync(
         params string[] relativePath)
     {

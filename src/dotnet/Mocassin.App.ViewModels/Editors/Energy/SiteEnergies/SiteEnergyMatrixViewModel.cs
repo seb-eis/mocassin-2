@@ -8,6 +8,7 @@ using CommunityToolkit.Mvvm.Input;
 using Mocassin.App.ViewModels.Dialogs;
 using Mocassin.App.ViewModels.Editing;
 using Mocassin.App.ViewModels.Editors.Matrix;
+using Mocassin.App.ViewModels.Editors.Parameterization;
 using Mocassin.App.ViewModels.Projects;
 using Mocassin.App.ViewModels.Shell;
 using Mocassin.Core.Diagnostics;
@@ -44,6 +45,7 @@ internal sealed partial class SiteEnergyMatrixViewModel : ObservableObject, IMat
     private readonly ProjectEditCoordinator coordinator;
     private readonly IClipboardService clipboard;
     private readonly IStorageService storage;
+    private readonly IParameterizationMutationHost? host;
     private readonly Action<Guid>? selectSite;
     private readonly Action<ModelPath>? navigate;
     private ProjectModel project;
@@ -73,11 +75,13 @@ internal sealed partial class SiteEnergyMatrixViewModel : ObservableObject, IMat
         IClipboardService clipboard,
         IStorageService storage,
         Action<Guid>? selectSite = null,
-        Action<ModelPath>? navigate = null)
+        Action<ModelPath>? navigate = null,
+        IParameterizationMutationHost? host = null)
     {
         this.session = session ?? throw new ArgumentNullException(nameof(session));
         this.clipboard = clipboard ?? throw new ArgumentNullException(nameof(clipboard));
         this.storage = storage ?? throw new ArgumentNullException(nameof(storage));
+        this.host = host;
         this.selectSite = selectSite;
         this.navigate = navigate;
         coordinator = session.EditCoordinator;
@@ -90,7 +94,7 @@ internal sealed partial class SiteEnergyMatrixViewModel : ObservableObject, IMat
         PasteCommand = new AsyncRelayCommand(() => PasteAsync(Matrix.ActiveCell), () => CanBulkEdit);
         ImportCommand = new AsyncRelayCommand(ImportAsync, () => CanBulkEdit);
         ExportCommand = new AsyncRelayCommand(ExportAsync, () => CanExport);
-        ApplyImportCommand = new RelayCommand(ApplyImport, () => CanBulkEdit && PendingImport is not null);
+        ApplyImportCommand = new AsyncRelayCommand(ApplyImportAsync, () => CanBulkEdit && PendingImport is not null);
         CancelImportCommand = new RelayCommand(() => PendingImport = null, () => PendingImport is not null);
         RemoveAllInvalidCommand = new RelayCommand(RemoveAllInvalid, () => CanRemoveAllInvalid);
         if (coordinator.CanEdit)
@@ -226,11 +230,16 @@ internal sealed partial class SiteEnergyMatrixViewModel : ObservableObject, IMat
     /// <summary>Gets a value indicating whether the session may edit.</summary>
     public bool CanEdit => coordinator.CanEdit;
 
+    /// <summary>Gets a value indicating whether the selected template may be edited in the workspace.</summary>
+    public bool CanEditTemplate => host is null
+        ? CanEdit
+        : host.CanEditTemplate(template);
+
     /// <summary>Gets a value indicating whether the invalid card is non-empty.</summary>
     public bool HasInvalidEntries => InvalidEntries.Count > 0;
 
     /// <summary>Gets a value indicating whether a normal cell/bulk edit is allowed.</summary>
-    public bool CanBulkEdit => CanEdit && template is not null && !HasInvalidEntries;
+    public bool CanBulkEdit => CanEditTemplate && template is not null && !HasInvalidEntries;
 
     /// <summary>Gets a value indicating whether the visible page has a row selection.</summary>
     public bool CanClearRows => CanBulkEdit && filteredSites.Count > 0 && Matrix.Rows.Count > 0;
@@ -239,10 +248,15 @@ internal sealed partial class SiteEnergyMatrixViewModel : ObservableObject, IMat
     public bool CanClearColumns => CanClearRows && Matrix.ColumnCount > 0;
 
     /// <summary>Gets a value indicating whether export is allowed.</summary>
-    public bool CanExport => template is not null && !HasInvalidEntries;
+    public bool CanExport => template is not null
+        && !HasInvalidEntries
+        && (host is null || host.CanExportTemplate(template));
+
+    /// <summary>Gets a value indicating whether the selected template's invalid entries may be repaired.</summary>
+    public bool CanRepairTemplate => host is null ? CanEdit : host.CanRepairTemplate(template);
 
     /// <summary>Gets a value indicating whether the remove-all repair action is allowed.</summary>
-    public bool CanRemoveAllInvalid => CanEdit && template is not null && InvalidEntries.Count > 0;
+    public bool CanRemoveAllInvalid => CanRepairTemplate && template is not null && InvalidEntries.Count > 0;
 
     /// <summary>Gets the selected parameterization template.</summary>
     public ParameterizationTemplate? Template => template;
@@ -284,7 +298,7 @@ internal sealed partial class SiteEnergyMatrixViewModel : ObservableObject, IMat
     public IAsyncRelayCommand ExportCommand { get; }
 
     /// <summary>Gets the apply-import command.</summary>
-    public IRelayCommand ApplyImportCommand { get; }
+    public IAsyncRelayCommand ApplyImportCommand { get; }
 
     /// <summary>Gets the cancel-import command.</summary>
     public IRelayCommand CancelImportCommand { get; }
@@ -318,6 +332,7 @@ internal sealed partial class SiteEnergyMatrixViewModel : ObservableObject, IMat
         ImportError = null;
         RefreshPage(resetPage: true);
         OnPropertyChanged(nameof(CanEdit));
+        OnPropertyChanged(nameof(CanEditTemplate));
         OnPropertyChanged(nameof(Template));
         OnPropertyChanged(nameof(HasTemplate));
         OnPropertyChanged(nameof(HasInvalidEntries));
@@ -641,6 +656,11 @@ internal sealed partial class SiteEnergyMatrixViewModel : ObservableObject, IMat
             }
         }
 
+        if (hasEntry)
+        {
+            name += ", template-edited";
+        }
+
         return new MatrixCellViewModel(
             valid || hasEntry ? value.ToString("G", CultureInfo.InvariantCulture) : "—",
             tooltip,
@@ -650,6 +670,7 @@ internal sealed partial class SiteEnergyMatrixViewModel : ObservableObject, IMat
             IsEditable = editable,
             IsUnstableBarrier = state == MatrixCellState.Barrier,
             ErrorCode = errorCode,
+            IsExplicit = hasEntry,
         };
     }
 
@@ -766,5 +787,7 @@ internal sealed partial class SiteEnergyMatrixViewModel : ObservableObject, IMat
         ? "This project is open read-only."
         : template is null
             ? "Create or select a parameterization template before editing site energies."
-            : "Repair invalid site-energy entries before editing.";
+            : host is not null && !host.CanEditTemplate(template)
+                ? host.WorkspaceGateMessage
+                : "Repair invalid site-energy entries before editing.";
 }

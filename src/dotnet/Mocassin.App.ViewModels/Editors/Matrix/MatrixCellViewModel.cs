@@ -42,6 +42,9 @@ internal sealed record MatrixCellViewModel(
 
     /// <summary>Gets the optional diagnostic code shown for an invalid cell.</summary>
     public string? ErrorCode { get; init; }
+
+    /// <summary>Gets a value indicating whether the cell stores an explicit template value.</summary>
+    public bool IsExplicit { get; init; }
 }
 
 /// <summary>

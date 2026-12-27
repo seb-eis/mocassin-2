@@ -25,8 +25,18 @@ internal abstract partial class ModelEditorViewModel
     /// </summary>
     protected virtual bool RetainRemovedDetail => true;
 
+    /// <summary>
+    /// Called before the shared project-change handler refreshes rows and the detail. A domain editor uses this
+    /// hook to invalidate or advance domain-owned caches and session metadata against the new project snapshot.
+    /// </summary>
+    /// <param name="args">The project-change event.</param>
+    protected virtual void BeforeProjectChanged(ProjectChangedEventArgs args)
+    {
+    }
+
     private void OnProjectChanged(object? sender, ProjectChangedEventArgs args)
     {
+        BeforeProjectChanged(args);
         rejectedDiagnostics = [];
         ClearPendingRemove();
         var previous = args.Previous;

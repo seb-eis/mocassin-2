@@ -479,8 +479,8 @@ same target share one glyph.
 | `stableEnvironment` | `Mocassin.Icon.StableEnvironment` | `shield-check` | Stable environment node and tab |
 | `unstableEnvironments` | `Mocassin.Icon.UnstableEnvironments` | `warning` | Unstable environments node and tab |
 | `clusters` | `Mocassin.Icon.Clusters` | `dots-three` | Clusters node and tab |
-| `parameterizations` | `Mocassin.Icon.Parameterizations` | `sliders-horizontal` | Parameterizations explorer root |
-| `siteEnergies` | `Mocassin.Icon.SiteEnergies` | `grid-four` | Site energies node and tab |
+| `parameterizations` | `Mocassin.Icon.Parameterizations` | `sliders-horizontal` | Parameterizations explorer root and 26A **Parameterization templates** workspace tab |
+| `siteEnergies` | `Mocassin.Icon.SiteEnergies` | `grid-four` | Vendored site-energy glyph; not used by a document tab after 26A hosts site energies in the workspace |
 | `lattice` | `Mocassin.Icon.Lattice` | `cube-focus` | Lattice explorer root |
 | `buildingBlock` | `Mocassin.Icon.BuildingBlock` | `cube` | Default building block node and tab |
 | `occupationExchanges` | `Mocassin.Icon.OccupationExchanges` | `arrows-down-up` | Occupation exchanges node and tab |

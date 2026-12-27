@@ -3,7 +3,6 @@
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Editors.Energy.SiteEnergies;
 using Mocassin.App.ViewModels.Projects;
-using Mocassin.App.ViewModels.Shell;
 using Mocassin.Core.Model;
 using Mocassin.Core.Units;
 
@@ -111,30 +110,22 @@ public sealed class SiteEnergyBulkTests
         Assert.Equal(-0.5, SiteEnergyTable.Value(editor.SelectedTemplate, oSite.Id, oxygen), 10);
     }
 
-    private static EnergySiteEnergiesEditorViewModel Create(
+    private static SiteEnergyWorkspaceHost Create(
         ProjectWorkspaceEntry entry,
         RecordingClipboardService clipboard,
         out FakeStorageService storage)
     {
         storage = new FakeStorageService();
-        return new EnergySiteEnergiesEditorViewModel(
-            entry.Session,
-            new ShellRegionsViewModel(),
-            clipboard,
-            storage);
+        return SiteEnergyWorkspaceHost.Create(entry.Session, clipboard, storage);
     }
 
-    private static EnergySiteEnergiesEditorViewModel Create(
+    private static SiteEnergyWorkspaceHost Create(
         ProjectSession session,
         ProjectWorkspaceEntry source,
         RecordingClipboardService clipboard,
         out FakeStorageService storage)
     {
         storage = new FakeStorageService();
-        return new EnergySiteEnergiesEditorViewModel(
-            session,
-            new ShellRegionsViewModel(),
-            clipboard,
-            storage);
+        return SiteEnergyWorkspaceHost.Create(session, clipboard, storage);
     }
 }

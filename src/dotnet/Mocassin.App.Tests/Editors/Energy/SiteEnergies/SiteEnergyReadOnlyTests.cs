@@ -2,9 +2,7 @@
 
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Editors;
-using Mocassin.App.ViewModels.Editors.Energy.SiteEnergies;
 using Mocassin.App.ViewModels.Projects;
-using Mocassin.App.ViewModels.Shell;
 using Mocassin.Core.Model;
 using Mocassin.Core.Units;
 
@@ -93,20 +91,18 @@ public sealed class SiteEnergyReadOnlyTests
         using var editable = Create(editableSession, entry);
 
         Assert.False(editable.HasTemplate);
-        Assert.False(editable.Matrix.HasTemplate);
-        Assert.False(editable.Matrix.CanBulkEdit);
-        Assert.False(editable.Matrix.ExportCommand.CanExecute(null));
-        Assert.True(editable.CreateTemplateCommand.CanExecute(null));
+        Assert.Null(editable.Workspace.Detail);
+        Assert.True(editable.Workspace.AddCommand.CanExecute(null));
 
         var readOnlySession = ProjectSession.CreateStandalone(project, entry.Path, isReadOnly: true);
         using var readOnly = Create(readOnlySession, entry);
         Assert.False(readOnly.HasTemplate);
-        Assert.False(readOnly.Matrix.CanBulkEdit);
-        Assert.False(readOnly.CreateTemplateCommand.CanExecute(null));
+        Assert.Null(readOnly.Workspace.Detail);
+        Assert.False(readOnly.Workspace.AddCommand.CanExecute(null));
     }
 
-    private static EnergySiteEnergiesEditorViewModel Create(
+    private static SiteEnergyWorkspaceHost Create(
         ProjectSession session,
         ProjectWorkspaceEntry source) =>
-        new(session, new ShellRegionsViewModel(), new RecordingClipboardService(), new FakeStorageService());
+        SiteEnergyWorkspaceHost.Create(session, new RecordingClipboardService(), new FakeStorageService());
 }

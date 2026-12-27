@@ -105,6 +105,58 @@ public sealed class ModelTableViewModelTests
         Assert.Equal("1 of 3 rows", table.MatchCountText);
     }
 
+
+    [Fact]
+    public void AbsentNumericCellsSortLastInBothDirections()
+    {
+        var table = new ModelTableViewModel();
+        var absentColumns = new[]
+        {
+            new ModelColumn("Name", ModelColumnWidth.Star(2d)),
+            new ModelColumn(
+                "Value",
+                ModelColumnWidth.Fixed(80d),
+                SortKind: ModelSortKind.Number,
+                AbsentSortsLast: true),
+        };
+        table.SetColumns(absentColumns);
+        table.SetRows(
+        [
+            new ModelTableRow(Id(1), [ModelTableCell.OfText("Absent one"), ModelTableCell.OfNumber(0d, "—") with { IsAbsent = true }]),
+            new ModelTableRow(Id(2), [ModelTableCell.OfText("Ten"), ModelTableCell.OfNumber(10d)]),
+            new ModelTableRow(Id(3), [ModelTableCell.OfText("Absent two"), ModelTableCell.OfNumber(0d, "—") with { IsAbsent = true }]),
+            new ModelTableRow(Id(4), [ModelTableCell.OfText("Two"), ModelTableCell.OfNumber(2d)]),
+        ]);
+
+        table.SortBy(absentColumns[1]);
+        Assert.Equal(["Two", "Ten", "Absent one", "Absent two"], table.Rows.Select(row => row.Cells[0].Text).ToArray());
+
+        table.SortBy(absentColumns[1]);
+        Assert.True(table.SortDescending);
+        Assert.Equal(["Ten", "Two", "Absent one", "Absent two"], table.Rows.Select(row => row.Cells[0].Text).ToArray());
+    }
+
+    [Fact]
+    public void HiddenSearchTextMatchesRowsWithoutChangingCellText()
+    {
+        var table = new ModelTableViewModel();
+        table.SetColumns(columns);
+        var hiddenId = "template-id-018f4c9a";
+        table.SetRows(
+        [
+            new ModelTableRow(Id(1), [ModelTableCell.OfText("Visible one"), ModelTableCell.OfNumber(1d)]) { SearchText = hiddenId },
+            Row(2, "Visible two", 2),
+        ]);
+
+        table.SearchText = "018f4c9a";
+
+        var row = Assert.Single(table.Rows);
+        Assert.Equal(Id(1), row.ObjectId);
+        Assert.Equal("Visible one", row.Cells[0].Text);
+        table.ClearFilters();
+        Assert.Equal(2, table.Rows.Count);
+    }
+
     private static Guid Id(int value) => new(value, 0, 0, new byte[8]);
 
     private static ModelTableRow Row(int id, string name, double value, ModelRowSeverity severity = ModelRowSeverity.None) =>

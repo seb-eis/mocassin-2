@@ -122,39 +122,45 @@ The cluster document also hosts the compiled-model panel. **Compile preview** ru
 real `ModelCompiler` and shows the compiled counts and actual rule count; a failed request shows diagnostics and
 no partial counts, and a stale request shows "Stale — compile again." without old counts. The advisory panel remains the per-unit-cell preview.
 
-## Authoring site energies in the GUI (25A3)
+## Authoring site energies in the workspace (26A)
 
-Open **Parameterizations → Site energies** (or the site-energy Problems entry). The form edits the site-energy
-entries of the selected parameterization template: choose a template in the picker, or use **Create template**
-to compile the model and add a factory template as one undo entry. A project with no template shows the empty
-state and cannot edit site energies until a template exists; read-only sessions can export but cannot edit,
-create a template, or remove invalid entries.
+Open **Parameterizations → Parameterization templates** and select a template, or use **Add** to create a header-only
+template from the compiled model. The template detail's **Site energies** section hosts the site-energy matrix;
+there is no standalone **Site energies** document or template picker. A project with no template shows the workspace
+empty state and cannot edit site energies until a template exists. Read-only sessions can compile and export but
+cannot edit, add, delete, or remove invalid entries.
 
+The section shows a site table with **Name**, **Stability**, **Non-zero**, and **Explicit** counts beside the matrix.
 Rows are reference sites, columns are the custom particles used by at least one site's occupation set, and values
-are electronvolt. The form pages 50 sites at a time; the site-name search, the `All`/`Stable`/`Unstable` filter,
-and the **Non-zero only** toggle narrow the page without changing the model. Navigation from Problems uses
-`parameterization/{templateId}/siteEnergies/{siteId}/{particleId}/energyEv` and selects the template, site, and
-exact particle cell.
+are electronvolt. The matrix pages 50 sites at a time; the site-name search, the `All`/`Stable`/`Unstable` filter,
+and the **Non-zero only** toggle narrow the page without changing the model. Navigation from Problems and usage
+entries uses `parameterization/{templateId}/siteEnergies/{siteId}/{particleId}/energyEv` and selects the template,
+site, and exact particle cell in the workspace.
 
-- A cell is editable only when the particle can occupy that site; other cells show an em dash with a text reason.
-- `Enter`/`F2` edits, `Enter` commits and moves down, `Escape` cancels, and arrow keys move the roving active
-  cell. `Delete` clears the selected block. `Ctrl+C`/`Ctrl+V` copy and paste a rectangular TSV block; blank or `0`
-  clears a sparse entry. A paste must fit the visible page and is all-or-nothing.
-- **Row → 0** and **Column → 0** clear the selected rows or columns. A cell, row, column, paste, or import is one
-  undo entry.
-- Bold cells are non-zero. Amber cells are non-zero site energies on unstable sites — fixed migration-barrier
-  offsets. The value is the site-energy offset, not a computed total barrier.
-- Non-zero values must be finite and within `-100..100 eV` (`PRM004`); a stored particle that cannot occupy the
-  site or an unknown site/particle is `PRM008`; a duplicate `(siteId, particleId)` key is `PRM014`.
+- A cell is editable only when the particle can occupy that site and the template is Current, Stale, or Unknown
+  while the project has no structural validation errors; incompatible templates and structural project errors are
+  read-only. Other cells show an em dash with a text reason.
+- `Enter`/`F2` edits, `Enter` commits and moves down, `Escape` cancels, and arrow keys move the roving active cell.
+  `Delete` clears the selected block. `Ctrl+C`/`Ctrl+V` copy and paste a rectangular TSV block; blank or `0` clears a
+  sparse entry. A paste must fit the visible page and is all-or-nothing.
+- **Row → 0** and **Column → 0** clear the selected rows or columns. A cell, row, column, paste, clear, or import is
+  one undo entry.
+- Leading `•` marks an explicit template entry (including an explicit `0 eV`), and the cell's accessible name ends
+  with `, template-edited`. Bold/highlighted cells are non-zero; amber cells are non-zero site energies on unstable
+  sites — fixed migration-barrier offsets, not computed total barriers. There is no model site-energy background and
+  no reset-to-model action.
+- Non-zero values must be finite and within `-100..100 eV` (`PRM004`); a stored particle that cannot occupy the site
+  or an unknown site/particle is `PRM008`; a duplicate `(siteId, particleId)` key is `PRM014`.
 - The **Invalid site-energy entries** card lists every stored item that cannot be a matrix cell: duplicate keys,
-  out-of-range values, and unknown or forbidden site/particle targets. While it is non-empty, every matrix edit
-  and Export are disabled. Use its single **Remove all invalid site-energy entries** action to rewrite the
-  selected template's site energies to the valid subset in one undo entry.
+  out-of-range values, and unknown or forbidden site/particle targets. While it is non-empty, every matrix edit and
+  Export are disabled. Use its single **Remove all invalid site-energy entries** action to rewrite the selected
+  template's site energies to the valid subset in one undo entry. A template referenced by a build template cannot
+  be repaired or deleted in 26A; the workspace names the build template(s) and explains the 26C limitation.
 - **Import CSV** reads a full snapshot: `siteId,siteName,<particle names>` with positional metadata, UTF-8,
   invariant `.` decimals, and blank/`0` for no entry. Every current site and used particle must appear exactly
   once. The preview asks before replacing the selected template's complete site-energy array; malformed input
   changes nothing, other templates and pair/group/rule values are untouched. **Export CSV** writes the same full
-  snapshot for the selected template and is disabled while the invalid card is non-empty. Import is available
-  only in a writable session; Export is available in a read-only session only while the card is empty.
-- The 24B read-only exchange matrices use the same control and remain read-only; only the site-energy matrix is
-  editable.
+  snapshot for the selected template and is disabled while the invalid card is non-empty. Import is available only
+  in a writable workspace session; Export is available in a read-only session while the card is empty.
+- The 24B read-only exchange matrices use the same control and remain read-only; only the workspace site-energy
+  matrix is editable.

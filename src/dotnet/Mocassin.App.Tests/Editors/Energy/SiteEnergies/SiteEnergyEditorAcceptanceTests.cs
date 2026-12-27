@@ -2,7 +2,6 @@
 
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Editors.Energy.SiteEnergies;
-using Mocassin.App.ViewModels.Shell;
 using Mocassin.Core.Diagnostics;
 
 namespace Mocassin.App.Tests.Editors.Energy.SiteEnergies;
@@ -20,11 +19,7 @@ public sealed class SiteEnergyEditorAcceptanceTests
         var entry = await ProjectFixtures.LoadCeriaAsync();
         var clipboard = new RecordingClipboardService();
         var storage = new FakeStorageService();
-        using var editor = new EnergySiteEnergiesEditorViewModel(
-            entry.Session,
-            new ShellRegionsViewModel(),
-            clipboard,
-            storage);
+        using var editor = SiteEnergyWorkspaceHost.Create(entry.Session, clipboard, storage);
         var oSite = entry.Project.Structure.Sites.Single(site => site.Name == "O");
         var transition = entry.Project.Structure.Sites.Single(site => site.Name == "O transition");
         var oxygen = entry.Project.Particles.Single(particle => particle.Name == "O2-").Id;
@@ -68,7 +63,7 @@ public sealed class SiteEnergyEditorAcceptanceTests
         storage.Files["in.csv"] = csv;
         await editor.Matrix.ImportCommand.ExecuteAsync(null);
         Assert.NotNull(editor.Matrix.PendingImport);
-        editor.Matrix.ApplyImportCommand.Execute(null);
+        await editor.Matrix.ApplyImportCommand.ExecuteAsync(null);
         Assert.Equal(startUndo + 4, entry.Session.Document.UndoStack.Length);
         Assert.Equal(0.3, SiteEnergyTable.Value(Assert.Single(entry.Project.Parameterizations), transition.Id, oxygen), 10);
 

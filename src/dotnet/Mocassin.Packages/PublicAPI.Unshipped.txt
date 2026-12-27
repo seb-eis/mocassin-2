@@ -1765,3 +1765,397 @@ override Mocassin.Packages.Parameterization.ParameterizationTemplateCreationResu
 override Mocassin.Packages.Parameterization.ParameterizationTemplateCreationResult.ToString() -> string!
 static Mocassin.Packages.Parameterization.ParameterizationTemplateCreationResult.operator !=(Mocassin.Packages.Parameterization.ParameterizationTemplateCreationResult? left, Mocassin.Packages.Parameterization.ParameterizationTemplateCreationResult? right) -> bool
 static Mocassin.Packages.Parameterization.ParameterizationTemplateCreationResult.operator ==(Mocassin.Packages.Parameterization.ParameterizationTemplateCreationResult? left, Mocassin.Packages.Parameterization.ParameterizationTemplateCreationResult? right) -> bool
+Mocassin.Packages.Parameterization.ParameterizationDescriptorMatchKey.RemovedKey.get -> Mocassin.Packages.Parameterization.ParameterizationValueKey!
+Mocassin.Packages.Parameterization.ParameterizationDescriptorMatchKey.AddedKey.get -> Mocassin.Packages.Parameterization.ParameterizationValueKey!
+Mocassin.Packages.Parameterization.ParameterizationDescriptorMatchKey.AddedKey.init -> void
+Mocassin.Packages.Parameterization.ParameterizationDescriptorMatchKey
+override Mocassin.Packages.Parameterization.ParameterizationDescriptorMatchKey.ToString() -> string!
+static Mocassin.Packages.Parameterization.ParameterizationDescriptorMatchKey.operator !=(Mocassin.Packages.Parameterization.ParameterizationDescriptorMatchKey? left, Mocassin.Packages.Parameterization.ParameterizationDescriptorMatchKey? right) -> bool
+static Mocassin.Packages.Parameterization.ParameterizationDescriptorMatchKey.operator ==(Mocassin.Packages.Parameterization.ParameterizationDescriptorMatchKey? left, Mocassin.Packages.Parameterization.ParameterizationDescriptorMatchKey? right) -> bool
+override Mocassin.Packages.Parameterization.ParameterizationDescriptorMatchKey.GetHashCode() -> int
+override Mocassin.Packages.Parameterization.ParameterizationDescriptorMatchKey.Equals(object? obj) -> bool
+Mocassin.Packages.Parameterization.ParameterizationDescriptorMatchKey.Equals(Mocassin.Packages.Parameterization.ParameterizationDescriptorMatchKey? other) -> bool
+Mocassin.Packages.Parameterization.ParameterizationDescriptorMatchKey.<Clone>$() -> Mocassin.Packages.Parameterization.ParameterizationDescriptorMatchKey!
+Mocassin.Packages.Parameterization.ParameterizationDescriptorMatchKey.Deconstruct(out Mocassin.Packages.Parameterization.ParameterizationValueKey! RemovedKey, out Mocassin.Packages.Parameterization.ParameterizationValueKey! AddedKey) -> void
+Mocassin.Packages.Parameterization.ParameterizationDescriptorMatchKey.RemovedKey.init -> void
+Mocassin.Packages.Parameterization.ParameterizationTemplateExchange
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceCompilation.Diagnostics.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!>
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceCompilation.ProjectModelHash.get -> string?
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceCompilation.ModelSignature.get -> string?
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceCompilation.ProjectModelHash.init -> void
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceCompilation.ModelSignature.init -> void
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceCompilation.Diagnostics.init -> void
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceCompilation
+override Mocassin.Packages.Parameterization.ParameterizationWorkspaceCompilation.ToString() -> string!
+static Mocassin.Packages.Parameterization.ParameterizationWorkspaceCompilation.operator !=(Mocassin.Packages.Parameterization.ParameterizationWorkspaceCompilation? left, Mocassin.Packages.Parameterization.ParameterizationWorkspaceCompilation? right) -> bool
+static Mocassin.Packages.Parameterization.ParameterizationWorkspaceCompilation.operator ==(Mocassin.Packages.Parameterization.ParameterizationWorkspaceCompilation? left, Mocassin.Packages.Parameterization.ParameterizationWorkspaceCompilation? right) -> bool
+override Mocassin.Packages.Parameterization.ParameterizationWorkspaceCompilation.GetHashCode() -> int
+override Mocassin.Packages.Parameterization.ParameterizationWorkspaceCompilation.Equals(object? obj) -> bool
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceCreationResult
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceCreationResult.Template.get -> Mocassin.Core.Model.ParameterizationTemplate?
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceCompilation.Equals(Mocassin.Packages.Parameterization.ParameterizationWorkspaceCompilation? other) -> bool
+override Mocassin.Packages.Parameterization.ParameterizationWorkspaceCreationResult.ToString() -> string!
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceCompilation.<Clone>$() -> Mocassin.Packages.Parameterization.ParameterizationWorkspaceCompilation!
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceCreationResult.Template.init -> void
+static Mocassin.Packages.Parameterization.ParameterizationWorkspaceCreationResult.operator !=(Mocassin.Packages.Parameterization.ParameterizationWorkspaceCreationResult? left, Mocassin.Packages.Parameterization.ParameterizationWorkspaceCreationResult? right) -> bool
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceCreationResult.Compilation.get -> Mocassin.Packages.Parameterization.ParameterizationWorkspaceCompilation!
+static Mocassin.Packages.Parameterization.ParameterizationWorkspaceCreationResult.operator ==(Mocassin.Packages.Parameterization.ParameterizationWorkspaceCreationResult? left, Mocassin.Packages.Parameterization.ParameterizationWorkspaceCreationResult? right) -> bool
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceCreationResult.Diagnostics.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!>
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceCompilation.Deconstruct(out string? ModelSignature, out string? ProjectModelHash, out System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> Diagnostics) -> void
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceCreationResult.Compilation.init -> void
+override Mocassin.Packages.Parameterization.ParameterizationWorkspaceCreationResult.GetHashCode() -> int
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceCreationResult.Diagnostics.init -> void
+override Mocassin.Packages.Parameterization.ParameterizationWorkspaceCreationResult.Equals(object? obj) -> bool
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceCreationResult.Equals(Mocassin.Packages.Parameterization.ParameterizationWorkspaceCreationResult? other) -> bool
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceCreationResult.<Clone>$() -> Mocassin.Packages.Parameterization.ParameterizationWorkspaceCreationResult!
+Mocassin.Packages.Parameterization.ParameterizationPairSetCatalogEntry.Kind.get -> Mocassin.Packages.Parameterization.ParameterizationValueKind
+Mocassin.Packages.Parameterization.ParameterizationPairSetCatalogEntry.EnergyId.get -> string!
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceCreationResult.Deconstruct(out Mocassin.Core.Model.ParameterizationTemplate? Template, out Mocassin.Packages.Parameterization.ParameterizationWorkspaceCompilation! Compilation, out System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> Diagnostics) -> void
+Mocassin.Packages.Parameterization.ParameterizationPairSetCatalogEntry.Kind.init -> void
+Mocassin.Packages.Parameterization.ParameterizationPairSetCatalogEntry.EnergyId.init -> void
+Mocassin.Packages.Parameterization.ParameterizationPairSetCatalogEntry.CenterSiteId.get -> Mocassin.Core.Ids.CellSiteId
+Mocassin.Packages.Parameterization.ParameterizationPairSetCatalogEntry.DistanceBucketFm.get -> int
+Mocassin.Packages.Parameterization.ParameterizationPairSetCatalogEntry.PartnerSiteId.get -> Mocassin.Core.Ids.CellSiteId
+Mocassin.Packages.Parameterization.ParameterizationPairSetCatalogEntry.CenterSiteId.init -> void
+Mocassin.Packages.Parameterization.ParameterizationPairSetCatalogEntry.IsChiral.get -> bool
+Mocassin.Packages.Parameterization.ParameterizationPairSetCatalogEntry.ChiralPartners.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Parameterization.ParameterizationPairChiralPartner!>
+Mocassin.Packages.Parameterization.ParameterizationPairSetCatalogEntry.DistanceBucketFm.init -> void
+Mocassin.Packages.Parameterization.ParameterizationPairSetCatalogEntry.RequiredSlotCount.get -> int
+Mocassin.Packages.Parameterization.ParameterizationPairSetCatalogEntry.ExplicitCount.get -> int
+Mocassin.Packages.Parameterization.ParameterizationPairSetCatalogEntry.PartnerSiteId.init -> void
+Mocassin.Packages.Parameterization.ParameterizationPairSetCatalogEntry.NonZeroCount.get -> int
+Mocassin.Packages.Parameterization.ParameterizationPairSetCatalogEntry.HasUnsetSlots.get -> bool
+Mocassin.Packages.Parameterization.ParameterizationPairSetCatalogEntry.IsChiral.init -> void
+Mocassin.Packages.Parameterization.ParameterizationPairSetCatalogEntry.NonZeroCount.init -> void
+Mocassin.Packages.Parameterization.ParameterizationPairSetCatalogEntry.HasUnsetSlots.init -> void
+Mocassin.Packages.Parameterization.ParameterizationPairChiralPartner.CenterSiteId.get -> Mocassin.Core.Ids.CellSiteId
+Mocassin.Packages.Parameterization.ParameterizationPairChiralPartner.PartnerSiteId.get -> Mocassin.Core.Ids.CellSiteId
+Mocassin.Packages.Parameterization.ParameterizationPairChiralPartner.DistanceBucketFm.get -> int
+Mocassin.Packages.Parameterization.ParameterizationPairChiralPartner.CenterSiteId.init -> void
+Mocassin.Packages.Parameterization.ParameterizationPairChiralPartner.DistanceBucketFm.init -> void
+Mocassin.Packages.Parameterization.ParameterizationPairChiralPartner.PartnerSiteId.init -> void
+Mocassin.Packages.Parameterization.ParameterizationPairChiralPartner
+Mocassin.Packages.Parameterization.ParameterizationPairSlot.CenterParticleId.get -> Mocassin.Core.Ids.ParticleId
+Mocassin.Packages.Parameterization.ParameterizationPairSlot.PartnerParticleId.get -> Mocassin.Core.Ids.ParticleId
+Mocassin.Packages.Parameterization.ParameterizationPairSlot.TemplateValue.get -> double?
+Mocassin.Packages.Parameterization.ParameterizationPairSlot.IsCanonical.get -> bool
+Mocassin.Packages.Parameterization.ParameterizationPairSlot.CenterParticleId.init -> void
+Mocassin.Packages.Parameterization.ParameterizationPairSlot.IsExplicit.get -> bool
+Mocassin.Packages.Parameterization.ParameterizationPairSlot.PartnerParticleId.init -> void
+override Mocassin.Packages.Parameterization.ParameterizationPairChiralPartner.ToString() -> string!
+Mocassin.Packages.Parameterization.ParameterizationPairSlot.IsCanonical.init -> void
+Mocassin.Packages.Parameterization.ParameterizationPairSlot.TemplateValue.init -> void
+Mocassin.Packages.Parameterization.ParameterizationPairSlot.IsExplicit.init -> void
+static Mocassin.Packages.Parameterization.ParameterizationPairChiralPartner.operator !=(Mocassin.Packages.Parameterization.ParameterizationPairChiralPartner? left, Mocassin.Packages.Parameterization.ParameterizationPairChiralPartner? right) -> bool
+static Mocassin.Packages.Parameterization.ParameterizationPairChiralPartner.operator ==(Mocassin.Packages.Parameterization.ParameterizationPairChiralPartner? left, Mocassin.Packages.Parameterization.ParameterizationPairChiralPartner? right) -> bool
+override Mocassin.Packages.Parameterization.ParameterizationPairChiralPartner.GetHashCode() -> int
+Mocassin.Packages.Parameterization.ParameterizationGroupSetCatalogEntry.ClusterEnergyId.get -> string!
+Mocassin.Packages.Parameterization.ParameterizationGroupSlot.OccupationParticleIds.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Ids.ParticleId>
+override Mocassin.Packages.Parameterization.ParameterizationPairChiralPartner.Equals(object? obj) -> bool
+Mocassin.Packages.Parameterization.ParameterizationGroupSetCatalogEntry.ClusterEnergyId.init -> void
+Mocassin.Packages.Parameterization.ParameterizationGroupSlot.OccupationParticleIds.init -> void
+Mocassin.Packages.Parameterization.ParameterizationPairSlot
+Mocassin.Packages.Parameterization.ParameterizationPairChiralPartner.Equals(Mocassin.Packages.Parameterization.ParameterizationPairChiralPartner? other) -> bool
+Mocassin.Packages.Parameterization.ParameterizationPairChiralPartner.<Clone>$() -> Mocassin.Packages.Parameterization.ParameterizationPairChiralPartner!
+override Mocassin.Packages.Parameterization.ParameterizationPairSlot.ToString() -> string!
+Mocassin.Packages.Parameterization.ParameterizationGroupSetCatalogEntry.ClusterId.get -> Mocassin.Core.Ids.ClusterId
+static Mocassin.Packages.Parameterization.ParameterizationPairSlot.operator !=(Mocassin.Packages.Parameterization.ParameterizationPairSlot? left, Mocassin.Packages.Parameterization.ParameterizationPairSlot? right) -> bool
+Mocassin.Packages.Parameterization.ParameterizationPairChiralPartner.Deconstruct(out Mocassin.Core.Ids.CellSiteId CenterSiteId, out Mocassin.Core.Ids.CellSiteId PartnerSiteId, out int DistanceBucketFm) -> void
+Mocassin.Packages.Parameterization.ParameterizationGroupSetCatalogEntry.ClusterId.init -> void
+static Mocassin.Packages.Parameterization.ParameterizationPairSlot.operator ==(Mocassin.Packages.Parameterization.ParameterizationPairSlot? left, Mocassin.Packages.Parameterization.ParameterizationPairSlot? right) -> bool
+Mocassin.Packages.Parameterization.ParameterizationGroupSetCatalogEntry.OccupationCount.get -> int
+override Mocassin.Packages.Parameterization.ParameterizationPairSlot.GetHashCode() -> int
+Mocassin.Packages.Parameterization.ParameterizationGroupSlot.TemplateValue.get -> double?
+Mocassin.Packages.Parameterization.ParameterizationGroupSetCatalogEntry.ExplicitCount.get -> int
+Mocassin.Packages.Parameterization.ParameterizationGroupSetCatalogEntry
+Mocassin.Packages.Parameterization.ParameterizationGroupSlot.IsExplicit.get -> bool
+Mocassin.Packages.Parameterization.ParameterizationGroupSetCatalogEntry.NonZeroCount.get -> int
+override Mocassin.Packages.Parameterization.ParameterizationPairSlot.Equals(object? obj) -> bool
+Mocassin.Packages.Parameterization.ParameterizationGroupSetCatalogEntry.OccupationCount.init -> void
+Mocassin.Packages.Parameterization.ParameterizationGroupSlot.TemplateValue.init -> void
+Mocassin.Packages.Parameterization.ParameterizationGroupSetCatalogEntry.ExplicitCount.init -> void
+Mocassin.Packages.Parameterization.ParameterizationPairSlot.Equals(Mocassin.Packages.Parameterization.ParameterizationPairSlot? other) -> bool
+Mocassin.Packages.Parameterization.ParameterizationGroupSlot.IsExplicit.init -> void
+Mocassin.Packages.Parameterization.ParameterizationGroupSetCatalogEntry.NonZeroCount.init -> void
+override Mocassin.Packages.Parameterization.ParameterizationGroupSetCatalogEntry.ToString() -> string!
+Mocassin.Packages.Parameterization.ParameterizationPairSetCatalogEntry
+Mocassin.Packages.Parameterization.ParameterizationPairSlot.<Clone>$() -> Mocassin.Packages.Parameterization.ParameterizationPairSlot!
+static Mocassin.Packages.Parameterization.ParameterizationGroupSetCatalogEntry.operator !=(Mocassin.Packages.Parameterization.ParameterizationGroupSetCatalogEntry? left, Mocassin.Packages.Parameterization.ParameterizationGroupSetCatalogEntry? right) -> bool
+Mocassin.Packages.Parameterization.ParameterizationGroupSetCatalogEntry.HasUnsetSlots.get -> bool
+override Mocassin.Packages.Parameterization.ParameterizationPairSetCatalogEntry.ToString() -> string!
+static Mocassin.Packages.Parameterization.ParameterizationGroupSetCatalogEntry.operator ==(Mocassin.Packages.Parameterization.ParameterizationGroupSetCatalogEntry? left, Mocassin.Packages.Parameterization.ParameterizationGroupSetCatalogEntry? right) -> bool
+Mocassin.Packages.Parameterization.ParameterizationGroupSetCatalogEntry.HasUnsetSlots.init -> void
+Mocassin.Packages.Parameterization.ParameterizationGroupSlot
+static Mocassin.Packages.Parameterization.ParameterizationPairSetCatalogEntry.operator !=(Mocassin.Packages.Parameterization.ParameterizationPairSetCatalogEntry? left, Mocassin.Packages.Parameterization.ParameterizationPairSetCatalogEntry? right) -> bool
+override Mocassin.Packages.Parameterization.ParameterizationGroupSetCatalogEntry.GetHashCode() -> int
+Mocassin.Packages.Parameterization.ParameterizationPairSlot.Deconstruct(out Mocassin.Core.Ids.ParticleId CenterParticleId, out Mocassin.Core.Ids.ParticleId PartnerParticleId, out bool IsCanonical, out double? TemplateValue, out bool IsExplicit) -> void
+static Mocassin.Packages.Parameterization.ParameterizationPairSetCatalogEntry.operator ==(Mocassin.Packages.Parameterization.ParameterizationPairSetCatalogEntry? left, Mocassin.Packages.Parameterization.ParameterizationPairSetCatalogEntry? right) -> bool
+override Mocassin.Packages.Parameterization.ParameterizationGroupSlot.ToString() -> string!
+override Mocassin.Packages.Parameterization.ParameterizationGroupSetCatalogEntry.Equals(object? obj) -> bool
+override Mocassin.Packages.Parameterization.ParameterizationPairSetCatalogEntry.GetHashCode() -> int
+static Mocassin.Packages.Parameterization.ParameterizationGroupSlot.operator !=(Mocassin.Packages.Parameterization.ParameterizationGroupSlot? left, Mocassin.Packages.Parameterization.ParameterizationGroupSlot? right) -> bool
+Mocassin.Packages.Parameterization.ParameterizationGroupSetCatalogEntry.Equals(Mocassin.Packages.Parameterization.ParameterizationGroupSetCatalogEntry? other) -> bool
+Mocassin.Packages.Parameterization.ParameterizationGroupSetCatalogEntry.<Clone>$() -> Mocassin.Packages.Parameterization.ParameterizationGroupSetCatalogEntry!
+override Mocassin.Packages.Parameterization.ParameterizationPairSetCatalogEntry.Equals(object? obj) -> bool
+static Mocassin.Packages.Parameterization.ParameterizationGroupSlot.operator ==(Mocassin.Packages.Parameterization.ParameterizationGroupSlot? left, Mocassin.Packages.Parameterization.ParameterizationGroupSlot? right) -> bool
+Mocassin.Packages.Parameterization.ParameterizationPairSetCatalogEntry.Equals(Mocassin.Packages.Parameterization.ParameterizationPairSetCatalogEntry? other) -> bool
+override Mocassin.Packages.Parameterization.ParameterizationGroupSlot.GetHashCode() -> int
+Mocassin.Packages.Parameterization.ParameterizationGroupSetCatalogEntry.Deconstruct(out string! ClusterEnergyId, out Mocassin.Core.Ids.ClusterId ClusterId, out Mocassin.Core.Ids.CellSiteId CenterSiteId, out int OccupationCount, out int ExplicitCount, out int NonZeroCount, out bool HasUnsetSlots) -> void
+Mocassin.Packages.Parameterization.ParameterizationPairSetCatalogEntry.<Clone>$() -> Mocassin.Packages.Parameterization.ParameterizationPairSetCatalogEntry!
+override Mocassin.Packages.Parameterization.ParameterizationGroupSlot.Equals(object? obj) -> bool
+Mocassin.Packages.Parameterization.ParameterizationGroupSlot.Equals(Mocassin.Packages.Parameterization.ParameterizationGroupSlot? other) -> bool
+Mocassin.Packages.Parameterization.ParameterizationPairSetCatalogEntry.Deconstruct(out Mocassin.Packages.Parameterization.ParameterizationValueKind Kind, out string! EnergyId, out Mocassin.Core.Ids.CellSiteId CenterSiteId, out Mocassin.Core.Ids.CellSiteId PartnerSiteId, out int DistanceBucketFm, out bool IsChiral, out System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Parameterization.ParameterizationPairChiralPartner!> ChiralPartners, out int RequiredSlotCount, out int ExplicitCount, out int NonZeroCount, out bool HasUnsetSlots) -> void
+Mocassin.Packages.Parameterization.ParameterizationGroupSetCatalogEntry.CenterSiteId.get -> Mocassin.Core.Ids.CellSiteId
+Mocassin.Packages.Parameterization.ParameterizationPairSetCatalogEntry.ChiralPartners.init -> void
+Mocassin.Packages.Parameterization.ParameterizationGroupSlot.<Clone>$() -> Mocassin.Packages.Parameterization.ParameterizationGroupSlot!
+Mocassin.Packages.Parameterization.ParameterizationGroupSetCatalogEntry.CenterSiteId.init -> void
+Mocassin.Packages.Parameterization.ParameterizationGroupSlot.Deconstruct(out System.Collections.Immutable.ImmutableArray<Mocassin.Core.Ids.ParticleId> OccupationParticleIds, out int EquivalentCount, out double? TemplateValue, out bool IsExplicit) -> void
+Mocassin.Packages.Parameterization.ParameterizationRuleNode.State0Particle.get -> Mocassin.Core.Ids.ParticleId
+Mocassin.Packages.Parameterization.ParameterizationRuleNode.State2Particle.get -> Mocassin.Core.Ids.ParticleId
+Mocassin.Packages.Parameterization.ParameterizationRuleNode.State2Particle.init -> void
+Mocassin.Packages.Parameterization.ParameterizationRuleNode.State0Particle.init -> void
+Mocassin.Packages.Parameterization.ParameterizationPairSetSlots.CenterParticles.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Ids.ParticleId>
+Mocassin.Packages.Parameterization.ParameterizationPairSetSlots.PartnerParticles.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Ids.ParticleId>
+Mocassin.Packages.Parameterization.ParameterizationPairSetSlots.RequiredSlots.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Parameterization.ParameterizationPairSlot!>
+Mocassin.Packages.Parameterization.ParameterizationPairSetSlots.CenterParticles.init -> void
+Mocassin.Packages.Parameterization.ParameterizationPairSetSlots.PartnerParticles.init -> void
+Mocassin.Packages.Parameterization.ParameterizationPairSetSlots.RequiredSlots.init -> void
+Mocassin.Packages.Parameterization.ParameterizationGroupSlotPage.Offset.get -> int
+Mocassin.Packages.Parameterization.ParameterizationGroupSlotPage.TotalCount.get -> int
+Mocassin.Packages.Parameterization.ParameterizationGroupSlotPage.Offset.init -> void
+Mocassin.Packages.Parameterization.ParameterizationGroupSlotPage.TotalCount.init -> void
+Mocassin.Packages.Parameterization.ParameterizationPairSetSlots
+override Mocassin.Packages.Parameterization.ParameterizationPairSetSlots.ToString() -> string!
+Mocassin.Packages.Parameterization.ParameterizationRuleSetCatalogEntry.TransitionKind.get -> Mocassin.Core.Model.Transitions.TransitionKind
+Mocassin.Packages.Parameterization.ParameterizationGroupSlotPage.Slots.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Parameterization.ParameterizationGroupSlot!>
+static Mocassin.Packages.Parameterization.ParameterizationPairSetSlots.operator !=(Mocassin.Packages.Parameterization.ParameterizationPairSetSlots? left, Mocassin.Packages.Parameterization.ParameterizationPairSetSlots? right) -> bool
+Mocassin.Packages.Parameterization.ParameterizationGroupSlotPage
+Mocassin.Packages.Parameterization.ParameterizationRuleSetCatalogEntry.TransitionKind.init -> void
+Mocassin.Packages.Parameterization.ParameterizationGroupSlotPage.Slots.init -> void
+static Mocassin.Packages.Parameterization.ParameterizationPairSetSlots.operator ==(Mocassin.Packages.Parameterization.ParameterizationPairSetSlots? left, Mocassin.Packages.Parameterization.ParameterizationPairSetSlots? right) -> bool
+override Mocassin.Packages.Parameterization.ParameterizationGroupSlotPage.ToString() -> string!
+override Mocassin.Packages.Parameterization.ParameterizationPairSetSlots.GetHashCode() -> int
+Mocassin.Packages.Parameterization.ParameterizationRuleSetCatalogEntry.TransitionId.get -> System.Guid
+Mocassin.Packages.Parameterization.ParameterizationRuleSetCatalogEntry.RuleCount.get -> int
+static Mocassin.Packages.Parameterization.ParameterizationGroupSlotPage.operator !=(Mocassin.Packages.Parameterization.ParameterizationGroupSlotPage? left, Mocassin.Packages.Parameterization.ParameterizationGroupSlotPage? right) -> bool
+override Mocassin.Packages.Parameterization.ParameterizationPairSetSlots.Equals(object? obj) -> bool
+Mocassin.Packages.Parameterization.ParameterizationRuleSetCatalogEntry
+Mocassin.Packages.Parameterization.ParameterizationRuleSetCatalogEntry.RuleCount.init -> void
+Mocassin.Packages.Parameterization.ParameterizationRuleSetCatalogEntry.TransitionId.init -> void
+static Mocassin.Packages.Parameterization.ParameterizationGroupSlotPage.operator ==(Mocassin.Packages.Parameterization.ParameterizationGroupSlotPage? left, Mocassin.Packages.Parameterization.ParameterizationGroupSlotPage? right) -> bool
+Mocassin.Packages.Parameterization.ParameterizationPairSetSlots.Equals(Mocassin.Packages.Parameterization.ParameterizationPairSetSlots? other) -> bool
+override Mocassin.Packages.Parameterization.ParameterizationGroupSlotPage.GetHashCode() -> int
+Mocassin.Packages.Parameterization.ParameterizationPairSetSlots.<Clone>$() -> Mocassin.Packages.Parameterization.ParameterizationPairSetSlots!
+Mocassin.Packages.Parameterization.ParameterizationRuleSetCatalogEntry.NonDefaultCount.get -> int
+Mocassin.Packages.Parameterization.ParameterizationRuleSetCatalogEntry.ExplicitCount.get -> int
+override Mocassin.Packages.Parameterization.ParameterizationRuleSetCatalogEntry.ToString() -> string!
+override Mocassin.Packages.Parameterization.ParameterizationGroupSlotPage.Equals(object? obj) -> bool
+Mocassin.Packages.Parameterization.ParameterizationPairSetSlots.Deconstruct(out System.Collections.Immutable.ImmutableArray<Mocassin.Core.Ids.ParticleId> CenterParticles, out System.Collections.Immutable.ImmutableArray<Mocassin.Core.Ids.ParticleId> PartnerParticles, out System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Parameterization.ParameterizationPairSlot!> RequiredSlots) -> void
+Mocassin.Packages.Parameterization.ParameterizationGroupSlotPage.Equals(Mocassin.Packages.Parameterization.ParameterizationGroupSlotPage? other) -> bool
+Mocassin.Packages.Parameterization.ParameterizationRuleSetCatalogEntry.NonDefaultCount.init -> void
+Mocassin.Packages.Parameterization.ParameterizationRuleSetCatalogEntry.ExplicitCount.init -> void
+static Mocassin.Packages.Parameterization.ParameterizationRuleSetCatalogEntry.operator !=(Mocassin.Packages.Parameterization.ParameterizationRuleSetCatalogEntry? left, Mocassin.Packages.Parameterization.ParameterizationRuleSetCatalogEntry? right) -> bool
+Mocassin.Packages.Parameterization.ParameterizationGroupSlotPage.<Clone>$() -> Mocassin.Packages.Parameterization.ParameterizationGroupSlotPage!
+Mocassin.Packages.Parameterization.ParameterizationGroupSlotPage.Deconstruct(out int Offset, out int TotalCount, out System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Parameterization.ParameterizationGroupSlot!> Slots) -> void
+Mocassin.Packages.Parameterization.ParameterizationRuleSetCatalogEntry.HasUnsetRules.get -> bool
+static Mocassin.Packages.Parameterization.ParameterizationRuleSetCatalogEntry.operator ==(Mocassin.Packages.Parameterization.ParameterizationRuleSetCatalogEntry? left, Mocassin.Packages.Parameterization.ParameterizationRuleSetCatalogEntry? right) -> bool
+Mocassin.Packages.Parameterization.ParameterizationRuleSetCatalogEntry.HasUnsetRules.init -> void
+Mocassin.Packages.Parameterization.ParameterizationPairSetCatalogEntry.RequiredSlotCount.init -> void
+override Mocassin.Packages.Parameterization.ParameterizationRuleSetCatalogEntry.GetHashCode() -> int
+Mocassin.Packages.Parameterization.ParameterizationPairSetCatalogEntry.ExplicitCount.init -> void
+override Mocassin.Packages.Parameterization.ParameterizationRuleSetCatalogEntry.Equals(object? obj) -> bool
+Mocassin.Packages.Parameterization.ParameterizationRuleSetCatalogEntry.Equals(Mocassin.Packages.Parameterization.ParameterizationRuleSetCatalogEntry? other) -> bool
+Mocassin.Packages.Parameterization.ParameterizationRuleNode
+override Mocassin.Packages.Parameterization.ParameterizationRuleNode.ToString() -> string!
+static Mocassin.Packages.Parameterization.ParameterizationRuleNode.operator !=(Mocassin.Packages.Parameterization.ParameterizationRuleNode? left, Mocassin.Packages.Parameterization.ParameterizationRuleNode? right) -> bool
+Mocassin.Packages.Parameterization.ParameterizationRuleSetCatalogEntry.<Clone>$() -> Mocassin.Packages.Parameterization.ParameterizationRuleSetCatalogEntry!
+static Mocassin.Packages.Parameterization.ParameterizationRuleNode.operator ==(Mocassin.Packages.Parameterization.ParameterizationRuleNode? left, Mocassin.Packages.Parameterization.ParameterizationRuleNode? right) -> bool
+Mocassin.Packages.Parameterization.ParameterizationRuleSetCatalogEntry.Deconstruct(out Mocassin.Core.Model.Transitions.TransitionKind TransitionKind, out System.Guid TransitionId, out int RuleCount, out int ExplicitCount, out int NonDefaultCount, out bool HasUnsetRules) -> void
+override Mocassin.Packages.Parameterization.ParameterizationRuleNode.GetHashCode() -> int
+override Mocassin.Packages.Parameterization.ParameterizationRuleNode.Equals(object? obj) -> bool
+Mocassin.Packages.Parameterization.ParameterizationRuleNode.Equals(Mocassin.Packages.Parameterization.ParameterizationRuleNode? other) -> bool
+Mocassin.Packages.Parameterization.ParameterizationRuleNode.<Clone>$() -> Mocassin.Packages.Parameterization.ParameterizationRuleNode!
+Mocassin.Packages.Parameterization.ParameterizationRuleNode.Deconstruct(out Mocassin.Core.Ids.ParticleId State0Particle, out Mocassin.Core.Ids.ParticleId State1Particle, out Mocassin.Core.Ids.ParticleId State2Particle) -> void
+Mocassin.Packages.Parameterization.ParameterizationRuleNode.State1Particle.get -> Mocassin.Core.Ids.ParticleId
+Mocassin.Packages.Parameterization.ParameterizationRuleNode.State1Particle.init -> void
+Mocassin.Packages.Parameterization.ParameterizationFrequencyBucket.Label.get -> string!
+Mocassin.Packages.Parameterization.ParameterizationFrequencyBucket.LowerInclusiveHz.get -> double?
+Mocassin.Packages.Parameterization.ParameterizationRuleSlot.RuleGeometryId.get -> string!
+Mocassin.Packages.Parameterization.ParameterizationFrequencyBucket.Label.init -> void
+Mocassin.Packages.Parameterization.ParameterizationRuleSlot.DirectionIndex.get -> int
+Mocassin.Packages.Parameterization.ParameterizationRuleSlot.IsInverse.get -> bool
+Mocassin.Packages.Parameterization.ParameterizationFrequencyBucket.LowerInclusiveHz.init -> void
+Mocassin.Packages.Parameterization.ParameterizationGroupSlot.EquivalentCount.get -> int
+Mocassin.Packages.Parameterization.ParameterizationFrequencyBucket.UpperExclusiveHz.get -> double?
+Mocassin.Packages.Parameterization.ParameterizationRuleSlot.Nodes.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Parameterization.ParameterizationRuleNode!>
+Mocassin.Packages.Parameterization.ParameterizationFrequencyBucket.Count.get -> int
+Mocassin.Packages.Parameterization.ParameterizationFrequencyBucket.UpperExclusiveHz.init -> void
+Mocassin.Packages.Parameterization.ParameterizationRuleSlot.Nodes.init -> void
+Mocassin.Packages.Parameterization.ParameterizationFrequencyBucket.Count.init -> void
+Mocassin.Packages.Parameterization.ParameterizationRuleSlot.DirectionIndex.init -> void
+Mocassin.Packages.Parameterization.ParameterizationRuleSlot.RuleGeometryId.init -> void
+Mocassin.Packages.Parameterization.ParameterizationRuleSlot.IsInverse.init -> void
+Mocassin.Packages.Parameterization.ParameterizationRuleSlot.EffectiveFrequencyHz.get -> double
+Mocassin.Packages.Parameterization.ParameterizationRuleSlot.CompiledFrequencyHz.get -> double
+Mocassin.Packages.Parameterization.ParameterizationRuleSlot.TemplateFrequencyHz.get -> double?
+Mocassin.Packages.Parameterization.ParameterizationGroupSlot.EquivalentCount.init -> void
+Mocassin.Packages.Parameterization.ParameterizationRuleSlot.IsExplicit.get -> bool
+Mocassin.Packages.Parameterization.ParameterizationRuleSlot.EffectiveFrequencyHz.init -> void
+Mocassin.Packages.Parameterization.ParameterizationFrequencyDistribution.MinimumHz.get -> double?
+Mocassin.Packages.Parameterization.ParameterizationRuleSlot.CompiledFrequencyHz.init -> void
+Mocassin.Packages.Parameterization.ParameterizationRuleSlot.TemplateFrequencyHz.init -> void
+Mocassin.Packages.Parameterization.ParameterizationFrequencyDistribution.MedianHz.get -> double?
+Mocassin.Packages.Parameterization.ParameterizationRuleSlot.IsExplicit.init -> void
+Mocassin.Packages.Parameterization.ParameterizationRuleSlot.DependentCount.get -> int
+Mocassin.Packages.Parameterization.ParameterizationFrequencyDistribution.MinimumHz.init -> void
+Mocassin.Packages.Parameterization.ParameterizationRuleSlot.CopyKey.get -> string!
+Mocassin.Packages.Parameterization.ParameterizationFrequencyDistribution.MaximumHz.get -> double?
+Mocassin.Packages.Parameterization.ParameterizationFrequencyDistribution.MedianHz.init -> void
+Mocassin.Packages.Parameterization.ParameterizationRuleSlot.CopyKey.init -> void
+Mocassin.Packages.Parameterization.ParameterizationRuleSlot
+Mocassin.Packages.Parameterization.ParameterizationRuleSlot.DependentCount.init -> void
+Mocassin.Packages.Parameterization.ParameterizationFrequencyDistribution.Histogram.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Parameterization.ParameterizationFrequencyBucket!>
+Mocassin.Packages.Parameterization.ParameterizationFrequencyDistribution.MaximumHz.init -> void
+override Mocassin.Packages.Parameterization.ParameterizationRuleSlot.ToString() -> string!
+Mocassin.Packages.Parameterization.ParameterizationFrequencyDistribution.Histogram.init -> void
+static Mocassin.Packages.Parameterization.ParameterizationRuleSlot.operator !=(Mocassin.Packages.Parameterization.ParameterizationRuleSlot? left, Mocassin.Packages.Parameterization.ParameterizationRuleSlot? right) -> bool
+static Mocassin.Packages.Parameterization.ParameterizationRuleSlot.operator ==(Mocassin.Packages.Parameterization.ParameterizationRuleSlot? left, Mocassin.Packages.Parameterization.ParameterizationRuleSlot? right) -> bool
+override Mocassin.Packages.Parameterization.ParameterizationRuleSlot.GetHashCode() -> int
+override Mocassin.Packages.Parameterization.ParameterizationRuleSlot.Equals(object? obj) -> bool
+Mocassin.Packages.Parameterization.ParameterizationRuleSlot.IsNonDefault.get -> bool
+Mocassin.Packages.Parameterization.ParameterizationRuleSlot.Equals(Mocassin.Packages.Parameterization.ParameterizationRuleSlot? other) -> bool
+Mocassin.Packages.Parameterization.ParameterizationRuleSlot.IsNonDefault.init -> void
+Mocassin.Packages.Parameterization.ParameterizationRuleSlot.<Clone>$() -> Mocassin.Packages.Parameterization.ParameterizationRuleSlot!
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceReport.Summary.get -> Mocassin.Packages.Parameterization.ParameterizationSummary?
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceReport.ExplicitZeroGroupCount.get -> int
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceReport.Summary.init -> void
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceReport.ExplicitZeroGroupCount.init -> void
+Mocassin.Packages.Parameterization.ParameterizationFrequencyBucket
+Mocassin.Packages.Parameterization.ParameterizationFrequencyDistribution
+override Mocassin.Packages.Parameterization.ParameterizationFrequencyBucket.ToString() -> string!
+override Mocassin.Packages.Parameterization.ParameterizationFrequencyDistribution.ToString() -> string!
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceReport
+static Mocassin.Packages.Parameterization.ParameterizationFrequencyDistribution.operator !=(Mocassin.Packages.Parameterization.ParameterizationFrequencyDistribution? left, Mocassin.Packages.Parameterization.ParameterizationFrequencyDistribution? right) -> bool
+static Mocassin.Packages.Parameterization.ParameterizationFrequencyBucket.operator !=(Mocassin.Packages.Parameterization.ParameterizationFrequencyBucket? left, Mocassin.Packages.Parameterization.ParameterizationFrequencyBucket? right) -> bool
+override Mocassin.Packages.Parameterization.ParameterizationWorkspaceReport.ToString() -> string!
+static Mocassin.Packages.Parameterization.ParameterizationFrequencyDistribution.operator ==(Mocassin.Packages.Parameterization.ParameterizationFrequencyDistribution? left, Mocassin.Packages.Parameterization.ParameterizationFrequencyDistribution? right) -> bool
+static Mocassin.Packages.Parameterization.ParameterizationFrequencyBucket.operator ==(Mocassin.Packages.Parameterization.ParameterizationFrequencyBucket? left, Mocassin.Packages.Parameterization.ParameterizationFrequencyBucket? right) -> bool
+static Mocassin.Packages.Parameterization.ParameterizationWorkspaceReport.operator !=(Mocassin.Packages.Parameterization.ParameterizationWorkspaceReport? left, Mocassin.Packages.Parameterization.ParameterizationWorkspaceReport? right) -> bool
+override Mocassin.Packages.Parameterization.ParameterizationFrequencyDistribution.GetHashCode() -> int
+static Mocassin.Packages.Parameterization.ParameterizationWorkspaceReport.operator ==(Mocassin.Packages.Parameterization.ParameterizationWorkspaceReport? left, Mocassin.Packages.Parameterization.ParameterizationWorkspaceReport? right) -> bool
+override Mocassin.Packages.Parameterization.ParameterizationFrequencyBucket.GetHashCode() -> int
+override Mocassin.Packages.Parameterization.ParameterizationWorkspaceReport.GetHashCode() -> int
+override Mocassin.Packages.Parameterization.ParameterizationFrequencyDistribution.Equals(object? obj) -> bool
+override Mocassin.Packages.Parameterization.ParameterizationFrequencyBucket.Equals(object? obj) -> bool
+override Mocassin.Packages.Parameterization.ParameterizationWorkspaceReport.Equals(object? obj) -> bool
+Mocassin.Packages.Parameterization.ParameterizationFrequencyDistribution.Equals(Mocassin.Packages.Parameterization.ParameterizationFrequencyDistribution? other) -> bool
+Mocassin.Packages.Parameterization.ParameterizationFrequencyBucket.Equals(Mocassin.Packages.Parameterization.ParameterizationFrequencyBucket? other) -> bool
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceReport.Equals(Mocassin.Packages.Parameterization.ParameterizationWorkspaceReport? other) -> bool
+Mocassin.Packages.Parameterization.ParameterizationFrequencyBucket.<Clone>$() -> Mocassin.Packages.Parameterization.ParameterizationFrequencyBucket!
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceReport.ExplicitZeroPairCount.get -> int
+Mocassin.Packages.Parameterization.ParameterizationFrequencyDistribution.<Clone>$() -> Mocassin.Packages.Parameterization.ParameterizationFrequencyDistribution!
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceReport.<Clone>$() -> Mocassin.Packages.Parameterization.ParameterizationWorkspaceReport!
+Mocassin.Packages.Parameterization.ParameterizationFrequencyBucket.Deconstruct(out string! Label, out double? LowerInclusiveHz, out double? UpperExclusiveHz, out int Count) -> void
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceReport.ExplicitZeroPairCount.init -> void
+Mocassin.Packages.Parameterization.ParameterizationFrequencyDistribution.Deconstruct(out double? MinimumHz, out double? MedianHz, out double? MaximumHz, out System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Parameterization.ParameterizationFrequencyBucket!> Histogram) -> void
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceReport.Deconstruct(out Mocassin.Packages.Parameterization.ParameterizationSummary? Summary, out System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> Diagnostics, out int ExplicitZeroPairCount, out int ExplicitZeroGroupCount, out int ExplicitZeroSiteCount, out int ChiralPairTableCount, out int ChiralLinkageConflictCount, out Mocassin.Packages.Parameterization.ParameterizationFrequencyDistribution! FrequencyDistribution) -> void
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceReport.ExplicitZeroSiteCount.get -> int
+Mocassin.Packages.Parameterization.ParameterizationRuleSlot.Deconstruct(out string! RuleGeometryId, out int DirectionIndex, out int DependentCount, out bool IsInverse, out System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Parameterization.ParameterizationRuleNode!> Nodes, out double CompiledFrequencyHz, out double EffectiveFrequencyHz, out double? TemplateFrequencyHz, out bool IsExplicit, out bool IsNonDefault, out string! CopyKey) -> void
+Mocassin.Packages.Parameterization.ParameterizationRuleSlotPage.Offset.get -> int
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceReport.ExplicitZeroSiteCount.init -> void
+Mocassin.Packages.Parameterization.ParameterizationRuleSlotPage
+Mocassin.Packages.Parameterization.ParameterizationRuleSlotPage.Offset.init -> void
+Mocassin.Packages.Parameterization.ParameterizationRuleSlotPage.TotalCount.get -> int
+override Mocassin.Packages.Parameterization.ParameterizationRuleSlotPage.ToString() -> string!
+Mocassin.Packages.Parameterization.ParameterizationRuleSlotPage.TotalCount.init -> void
+static Mocassin.Packages.Parameterization.ParameterizationRuleSlotPage.operator !=(Mocassin.Packages.Parameterization.ParameterizationRuleSlotPage? left, Mocassin.Packages.Parameterization.ParameterizationRuleSlotPage? right) -> bool
+Mocassin.Packages.Parameterization.ParameterizationRuleSlotPage.Slots.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Parameterization.ParameterizationRuleSlot!>
+static Mocassin.Packages.Parameterization.ParameterizationRuleSlotPage.operator ==(Mocassin.Packages.Parameterization.ParameterizationRuleSlotPage? left, Mocassin.Packages.Parameterization.ParameterizationRuleSlotPage? right) -> bool
+Mocassin.Packages.Parameterization.ParameterizationRuleSlotPage.Slots.init -> void
+override Mocassin.Packages.Parameterization.ParameterizationRuleSlotPage.GetHashCode() -> int
+override Mocassin.Packages.Parameterization.ParameterizationRuleSlotPage.Equals(object? obj) -> bool
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceReport.FrequencyDistribution.get -> Mocassin.Packages.Parameterization.ParameterizationFrequencyDistribution!
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceReport.ChiralLinkageConflictCount.get -> int
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceReport.Diagnostics.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!>
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceReport.FrequencyDistribution.init -> void
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceReport.ChiralPairTableCount.get -> int
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceReport.ChiralLinkageConflictCount.init -> void
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceReport.Diagnostics.init -> void
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceReport.ChiralPairTableCount.init -> void
+Mocassin.Packages.Parameterization.ParameterizationTextResult.Text.get -> string?
+Mocassin.Packages.Parameterization.ParameterizationRuleSlotPage.Equals(Mocassin.Packages.Parameterization.ParameterizationRuleSlotPage? other) -> bool
+Mocassin.Packages.Parameterization.ParameterizationTextResult.Diagnostics.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!>
+Mocassin.Packages.Parameterization.ParameterizationTextResult.Text.init -> void
+Mocassin.Packages.Parameterization.ParameterizationRuleSlotPage.<Clone>$() -> Mocassin.Packages.Parameterization.ParameterizationRuleSlotPage!
+Mocassin.Packages.Parameterization.ParameterizationTextResult.Diagnostics.init -> void
+Mocassin.Packages.Parameterization.ParameterizationRuleSlotPage.Deconstruct(out int Offset, out int TotalCount, out System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Parameterization.ParameterizationRuleSlot!> Slots) -> void
+Mocassin.Packages.Parameterization.ParameterizationFragmentImportResult.Templates.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.ParameterizationTemplate!>
+Mocassin.Packages.Parameterization.ParameterizationFragmentImportResult.Diagnostics.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!>
+Mocassin.Packages.Parameterization.ParameterizationFragmentImportResult.Templates.init -> void
+Mocassin.Packages.Parameterization.ParameterizationFragmentImportResult.Diagnostics.init -> void
+Mocassin.Packages.Parameterization.ParameterizationTextResult
+override Mocassin.Packages.Parameterization.ParameterizationTextResult.ToString() -> string!
+static Mocassin.Packages.Parameterization.ParameterizationTextResult.operator !=(Mocassin.Packages.Parameterization.ParameterizationTextResult? left, Mocassin.Packages.Parameterization.ParameterizationTextResult? right) -> bool
+static Mocassin.Packages.Parameterization.ParameterizationTextResult.operator ==(Mocassin.Packages.Parameterization.ParameterizationTextResult? left, Mocassin.Packages.Parameterization.ParameterizationTextResult? right) -> bool
+override Mocassin.Packages.Parameterization.ParameterizationTextResult.GetHashCode() -> int
+override Mocassin.Packages.Parameterization.ParameterizationTextResult.Equals(object? obj) -> bool
+Mocassin.Packages.Parameterization.ParameterizationTextResult.Equals(Mocassin.Packages.Parameterization.ParameterizationTextResult? other) -> bool
+Mocassin.Packages.Parameterization.ParameterizationTextResult.<Clone>$() -> Mocassin.Packages.Parameterization.ParameterizationTextResult!
+Mocassin.Packages.Parameterization.ParameterizationTextResult.Deconstruct(out string? Text, out System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> Diagnostics) -> void
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceService.ParameterizationWorkspaceService(Mocassin.Packages.Projects.ProjectStoreOptions? options = null) -> void
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceService.MaxDocumentBytes.get -> long
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceService
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceService.Compile(Mocassin.Core.Project.Project! project, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Mocassin.Packages.Parameterization.ParameterizationWorkspaceCompilation!
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceService.CreateTemplate(Mocassin.Core.Project.Project! project, Mocassin.Packages.Parameterization.ParameterizationTemplateOptions! templateOptions, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Mocassin.Packages.Parameterization.ParameterizationWorkspaceCreationResult!
+Mocassin.Packages.Parameterization.ParameterizationFragmentImportResult
+override Mocassin.Packages.Parameterization.ParameterizationFragmentImportResult.ToString() -> string!
+static Mocassin.Packages.Parameterization.ParameterizationFragmentImportResult.operator !=(Mocassin.Packages.Parameterization.ParameterizationFragmentImportResult? left, Mocassin.Packages.Parameterization.ParameterizationFragmentImportResult? right) -> bool
+static Mocassin.Packages.Parameterization.ParameterizationFragmentImportResult.operator ==(Mocassin.Packages.Parameterization.ParameterizationFragmentImportResult? left, Mocassin.Packages.Parameterization.ParameterizationFragmentImportResult? right) -> bool
+override Mocassin.Packages.Parameterization.ParameterizationFragmentImportResult.GetHashCode() -> int
+override Mocassin.Packages.Parameterization.ParameterizationFragmentImportResult.Equals(object? obj) -> bool
+Mocassin.Packages.Parameterization.ParameterizationFragmentImportResult.Equals(Mocassin.Packages.Parameterization.ParameterizationFragmentImportResult? other) -> bool
+Mocassin.Packages.Parameterization.ParameterizationFragmentImportResult.<Clone>$() -> Mocassin.Packages.Parameterization.ParameterizationFragmentImportResult!
+Mocassin.Packages.Parameterization.ParameterizationFragmentImportResult.Deconstruct(out System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.ParameterizationTemplate!> Templates, out System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> Diagnostics) -> void
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceService.DescribeSummary(Mocassin.Core.Project.Project! project, Mocassin.Packages.Parameterization.ParameterizationWorkspaceCompilation! compilation, Mocassin.Core.Model.ParameterizationTemplate! template, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Mocassin.Packages.Parameterization.ParameterizationSummary!
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceService.ValidateTemplate(Mocassin.Core.Project.Project! project, Mocassin.Packages.Parameterization.ParameterizationWorkspaceCompilation! compilation, Mocassin.Core.Model.ParameterizationTemplate! template, Mocassin.Packages.Parameterization.ParameterizationOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!>
+Mocassin.Packages.Parameterization.ParameterizationRebaseOptions.DescriptorMatchSelection.init -> void
+Mocassin.Packages.Parameterization.ParameterizationRebaseOptions.DescriptorMatchSelection.get -> System.Collections.Immutable.ImmutableHashSet<Mocassin.Packages.Parameterization.ParameterizationDescriptorMatchKey!>?
+Mocassin.Packages.Parameterization.ParameterizationDescriptorMatchKey.ParameterizationDescriptorMatchKey(Mocassin.Packages.Parameterization.ParameterizationValueKey! RemovedKey, Mocassin.Packages.Parameterization.ParameterizationValueKey! AddedKey) -> void
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceService.Inspect(Mocassin.Core.Project.Project! project, Mocassin.Packages.Parameterization.ParameterizationWorkspaceCompilation! compilation, Mocassin.Core.Model.ParameterizationTemplate! template, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> retainedRebaseDiagnostics = default(System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!>), System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Mocassin.Packages.Parameterization.ParameterizationWorkspaceReport!
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceService.DescribePairSets(Mocassin.Core.Project.Project! project, Mocassin.Packages.Parameterization.ParameterizationWorkspaceCompilation! compilation, Mocassin.Core.Model.ParameterizationTemplate! template) -> System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Parameterization.ParameterizationPairSetCatalogEntry!>
+Mocassin.Packages.Parameterization.ParameterizationTemplateExchange.ParameterizationTemplateExchange(Mocassin.Packages.Projects.ProjectStoreOptions? options = null) -> void
+Mocassin.Packages.Parameterization.ParameterizationTemplateExchange.MaxDocumentBytes.get -> long
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceCompilation.ParameterizationWorkspaceCompilation(string? ModelSignature, string? ProjectModelHash, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> Diagnostics) -> void
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceCreationResult.ParameterizationWorkspaceCreationResult(Mocassin.Core.Model.ParameterizationTemplate? Template, Mocassin.Packages.Parameterization.ParameterizationWorkspaceCompilation! Compilation, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> Diagnostics) -> void
+Mocassin.Packages.Parameterization.ParameterizationPairChiralPartner.ParameterizationPairChiralPartner(Mocassin.Core.Ids.CellSiteId CenterSiteId, Mocassin.Core.Ids.CellSiteId PartnerSiteId, int DistanceBucketFm) -> void
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceCompilation.IsSuccess.get -> bool
+Mocassin.Packages.Parameterization.ParameterizationPairSetCatalogEntry.ParameterizationPairSetCatalogEntry(Mocassin.Packages.Parameterization.ParameterizationValueKind Kind, string! EnergyId, Mocassin.Core.Ids.CellSiteId CenterSiteId, Mocassin.Core.Ids.CellSiteId PartnerSiteId, int DistanceBucketFm, bool IsChiral, System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Parameterization.ParameterizationPairChiralPartner!> ChiralPartners, int RequiredSlotCount, int ExplicitCount, int NonZeroCount, bool HasUnsetSlots) -> void
+Mocassin.Packages.Parameterization.ParameterizationPairSlot.ParameterizationPairSlot(Mocassin.Core.Ids.ParticleId CenterParticleId, Mocassin.Core.Ids.ParticleId PartnerParticleId, bool IsCanonical, double? TemplateValue, bool IsExplicit) -> void
+static Mocassin.Packages.Parameterization.ParameterizationWorkspaceCompilation.Failed(System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> diagnostics) -> Mocassin.Packages.Parameterization.ParameterizationWorkspaceCompilation!
+Mocassin.Packages.Parameterization.ParameterizationPairSetSlots.ParameterizationPairSetSlots(System.Collections.Immutable.ImmutableArray<Mocassin.Core.Ids.ParticleId> CenterParticles, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Ids.ParticleId> PartnerParticles, System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Parameterization.ParameterizationPairSlot!> RequiredSlots) -> void
+Mocassin.Packages.Parameterization.ParameterizationGroupSetCatalogEntry.ParameterizationGroupSetCatalogEntry(string! ClusterEnergyId, Mocassin.Core.Ids.ClusterId ClusterId, Mocassin.Core.Ids.CellSiteId CenterSiteId, int OccupationCount, int ExplicitCount, int NonZeroCount, bool HasUnsetSlots) -> void
+Mocassin.Packages.Parameterization.ParameterizationGroupSlot.ParameterizationGroupSlot(System.Collections.Immutable.ImmutableArray<Mocassin.Core.Ids.ParticleId> OccupationParticleIds, int EquivalentCount, double? TemplateValue, bool IsExplicit) -> void
+Mocassin.Packages.Parameterization.ParameterizationGroupSlotPage.ParameterizationGroupSlotPage(int Offset, int TotalCount, System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Parameterization.ParameterizationGroupSlot!> Slots) -> void
+Mocassin.Packages.Parameterization.ParameterizationRuleSlotPage.ParameterizationRuleSlotPage(int Offset, int TotalCount, System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Parameterization.ParameterizationRuleSlot!> Slots) -> void
+Mocassin.Packages.Parameterization.ParameterizationRuleNode.ParameterizationRuleNode(Mocassin.Core.Ids.ParticleId State0Particle, Mocassin.Core.Ids.ParticleId State1Particle, Mocassin.Core.Ids.ParticleId State2Particle) -> void
+Mocassin.Packages.Parameterization.ParameterizationRuleSlot.ParameterizationRuleSlot(string! RuleGeometryId, int DirectionIndex, int DependentCount, bool IsInverse, System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Parameterization.ParameterizationRuleNode!> Nodes, double CompiledFrequencyHz, double EffectiveFrequencyHz, double? TemplateFrequencyHz, bool IsExplicit, bool IsNonDefault, string! CopyKey) -> void
+Mocassin.Packages.Parameterization.ParameterizationRuleSetCatalogEntry.ParameterizationRuleSetCatalogEntry(Mocassin.Core.Model.Transitions.TransitionKind TransitionKind, System.Guid TransitionId, int RuleCount, int ExplicitCount, int NonDefaultCount, bool HasUnsetRules) -> void
+Mocassin.Packages.Parameterization.ParameterizationFrequencyBucket.ParameterizationFrequencyBucket(string! Label, double? LowerInclusiveHz, double? UpperExclusiveHz, int Count) -> void
+Mocassin.Packages.Parameterization.ParameterizationFrequencyDistribution.ParameterizationFrequencyDistribution(double? MinimumHz, double? MedianHz, double? MaximumHz, System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Parameterization.ParameterizationFrequencyBucket!> Histogram) -> void
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceReport.ParameterizationWorkspaceReport(Mocassin.Packages.Parameterization.ParameterizationSummary? Summary, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> Diagnostics, int ExplicitZeroPairCount, int ExplicitZeroGroupCount, int ExplicitZeroSiteCount, int ChiralPairTableCount, int ChiralLinkageConflictCount, Mocassin.Packages.Parameterization.ParameterizationFrequencyDistribution! FrequencyDistribution) -> void
+Mocassin.Packages.Parameterization.ParameterizationTextResult.ParameterizationTextResult(string? Text, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> Diagnostics) -> void
+Mocassin.Packages.Parameterization.ParameterizationFragmentImportResult.ParameterizationFragmentImportResult(System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.ParameterizationTemplate!> Templates, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> Diagnostics) -> void
+Mocassin.Packages.Parameterization.ParameterizationTextResult.IsSuccess.get -> bool
+Mocassin.Packages.Parameterization.ParameterizationFragmentImportResult.IsSuccess.get -> bool
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceService.DescribeGroupSets(Mocassin.Core.Project.Project! project, Mocassin.Packages.Parameterization.ParameterizationWorkspaceCompilation! compilation, Mocassin.Core.Model.ParameterizationTemplate! template) -> System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Parameterization.ParameterizationGroupSetCatalogEntry!>
+Mocassin.Packages.Parameterization.ParameterizationTemplateExchange.Export(Mocassin.Core.Project.Project! source, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Ids.ParameterizationId> selectedIds) -> Mocassin.Packages.Parameterization.ParameterizationTextResult!
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceService.DescribeRuleSets(Mocassin.Core.Project.Project! project, Mocassin.Packages.Parameterization.ParameterizationWorkspaceCompilation! compilation, Mocassin.Core.Model.ParameterizationTemplate! template) -> System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Parameterization.ParameterizationRuleSetCatalogEntry!>
+Mocassin.Packages.Parameterization.ParameterizationTemplateExchange.Import(string! text, Mocassin.Core.Project.Project! current) -> Mocassin.Packages.Parameterization.ParameterizationFragmentImportResult!
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceService.GetPairSetSlots(Mocassin.Core.Project.Project! project, Mocassin.Packages.Parameterization.ParameterizationWorkspaceCompilation! compilation, Mocassin.Core.Model.ParameterizationTemplate! template, Mocassin.Packages.Parameterization.ParameterizationValueKind kind, string! energyId) -> Mocassin.Packages.Parameterization.ParameterizationPairSetSlots!
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceService.GetGroupSetSlots(Mocassin.Core.Project.Project! project, Mocassin.Packages.Parameterization.ParameterizationWorkspaceCompilation! compilation, Mocassin.Core.Model.ParameterizationTemplate! template, string! clusterEnergyId, int offset, int count) -> Mocassin.Packages.Parameterization.ParameterizationGroupSlotPage!
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceService.GetRuleSetSlots(Mocassin.Core.Project.Project! project, Mocassin.Packages.Parameterization.ParameterizationWorkspaceCompilation! compilation, Mocassin.Core.Model.ParameterizationTemplate! template, Mocassin.Core.Model.Transitions.TransitionKind transitionKind, System.Guid transitionId, int offset, int count) -> Mocassin.Packages.Parameterization.ParameterizationRuleSlotPage!
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceService.Diff(Mocassin.Core.Project.Project! project, Mocassin.Packages.Parameterization.ParameterizationWorkspaceCompilation! compilation, Mocassin.Core.Model.ParameterizationTemplate! template, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Mocassin.Packages.Parameterization.ParameterizationDiff!
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceService.ValidateDocumentSize(Mocassin.Core.Project.Project! candidate, Mocassin.Core.Ids.ParameterizationId? templateId = null) -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!>
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceService.MeasureDocumentBytes(Mocassin.Core.Project.Project! project) -> long
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceService.Rebase(Mocassin.Core.Project.Project! project, Mocassin.Packages.Parameterization.ParameterizationWorkspaceCompilation! compilation, Mocassin.Core.Model.ParameterizationTemplate! template, Mocassin.Packages.Parameterization.ParameterizationRebaseOptions! rebaseOptions, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Mocassin.Packages.Parameterization.ParameterizationRebaseResult!
+Mocassin.Packages.Parameterization.ParameterizationWorkspaceService.FillUnsetDefaults(Mocassin.Core.Project.Project! project, Mocassin.Packages.Parameterization.ParameterizationWorkspaceCompilation! compilation, Mocassin.Core.Model.ParameterizationTemplate! template, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Mocassin.Core.Editing.ParameterizationTemplateEditResult!

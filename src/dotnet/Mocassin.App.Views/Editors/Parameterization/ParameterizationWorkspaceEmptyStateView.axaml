@@ -1,0 +1,57 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Mocassin.App.ViewModels.Editors.Parameterization"
+             xmlns:automation="using:Avalonia.Automation"
+             x:Class="Mocassin.App.Views.Editors.Parameterization.ParameterizationWorkspaceEmptyStateView"
+             x:CompileBindings="False"
+             x:DataType="vm:ParameterizationWorkspaceEmptyStateViewModel">
+  <StackPanel Spacing="6">
+    <TextBlock Text="{Binding Message}"
+               TextWrapping="Wrap"
+               automation:AutomationProperties.Name="Parameterization workspace empty state" />
+    <StackPanel Orientation="Horizontal" Spacing="6">
+      <Button Content="Compile model"
+              Command="{Binding Workspace.CompileCommand}"
+              IsVisible="{Binding Workspace.IsCompileNeeded}"
+              automation:AutomationProperties.Name="Compile the model for the parameterization workspace"
+              automation:AutomationProperties.HelpText="Compile the model for the parameterization workspace." />
+      <Button Content="Cancel"
+              Command="{Binding Workspace.CancelCompileCommand}"
+              IsVisible="{Binding Workspace.IsCompiling}"
+              automation:AutomationProperties.Name="Cancel the model compilation"
+              automation:AutomationProperties.HelpText="Cancel the model compilation." />
+      <Button Content="Cancel operation"
+              Command="{Binding Workspace.CancelOperationCommand}"
+              IsVisible="{Binding Workspace.IsOperationBusy}"
+              automation:AutomationProperties.Name="Cancel the current parameterization operation"
+              automation:AutomationProperties.HelpText="Cancel the current parameterization operation." />
+    </StackPanel>
+    <ProgressBar IsIndeterminate="True"
+                 IsVisible="{Binding Workspace.IsBusy}"
+                 automation:AutomationProperties.Name="Parameterization workspace progress" />
+    <TextBlock Text="{Binding Workspace.CompileStatusText}"
+               FontWeight="SemiBold"
+               TextWrapping="Wrap"
+               automation:AutomationProperties.Name="Model compilation status" />
+    <TextBlock Text="{Binding Workspace.OperationStatusText}"
+               IsVisible="{Binding Workspace.IsOperationBusy}"
+               Classes="caption"
+               TextWrapping="Wrap"
+               automation:AutomationProperties.Name="Current parameterization operation status" />
+    <TextBlock Text="{Binding Workspace.CompileDiagnosticsText}"
+               IsVisible="{Binding Workspace.HasCompileDiagnostics}"
+               Foreground="{DynamicResource Mocassin.ErrorForeground}"
+               TextWrapping="Wrap"
+               automation:AutomationProperties.Name="Model compilation diagnostics" />
+    <TextBlock Text="{Binding Workspace.ModelChangedBannerText}"
+               IsVisible="{Binding Workspace.ModelChangedBannerVisible}"
+               Foreground="{DynamicResource Mocassin.WarningForeground}"
+               TextWrapping="Wrap"
+               automation:AutomationProperties.Name="Model changed compilation banner" />
+    <TextBlock Text="{Binding Workspace.WorkspaceMessage}"
+               IsVisible="{Binding Workspace.HasWorkspaceMessage}"
+               Foreground="{DynamicResource Mocassin.WarningForeground}"
+               TextWrapping="Wrap"
+               automation:AutomationProperties.Name="Parameterization workspace message" />
+  </StackPanel>
+</UserControl>
