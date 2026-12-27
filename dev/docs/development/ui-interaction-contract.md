@@ -455,8 +455,11 @@ An editor added later must satisfy all of the following before it is done:
 13. **Job-template editor (26B).** The left tree is a virtualized flat `ListBox` selection surface and the
     literal single tab stop (`IsTabStop=True`); row containers, expansion toggle buttons, and row controls are not
     tab stops/focusable. Row accessible names/help (kind, parent path, depth, expanded/collapsed state) are set on
-    the `ListBoxItem` row; `Left`/`Right` collapse/expand, `Up`/`Down`/`Home`/`End` move, `Enter` focuses the
-    detail's first field, `Ctrl+N` runs the contextual Add, `Delete` requests removal, and `Ctrl+D` duplicates.
+    the `ListBoxItem` row; `Left`/`Right` collapse/expand, `Up`/`Down`/`Home`/`End` move, tree/row `Enter` focuses
+    the detail's first field, `Ctrl+N` runs the contextual Add, `Delete` requests removal, and `Ctrl+D` duplicates.
+    Plain `Enter` outside the tree is left to the focused control (buttons, check boxes, combo boxes, lists and
+    preview diagnostics receive their own activation), while multiline plain `Enter` inserts a newline and
+    `Ctrl+Enter` applies the active form.
     The contextual action row order is Add/Remove/Duplicate/Move up/Move down; the tree and row buttons use the
     same `EditableListAction` descriptors. Collection/configuration details are staged forms with Apply/Revert at
     top and bottom; `Instruction` is multiline and plain Enter inserts a newline without submitting while

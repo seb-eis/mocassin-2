@@ -326,8 +326,7 @@ The 26B contract fixes these implementation details:
   cancellation checks; explicit compile previews remain immediate. Recovery mode blocks config preview; `SetStale`
   clears preview values, diagnostics, and failure flags.
 - **Completed UI details:** expansion preview rows show optimizer site/particle/target/removed-start/dual-DOF state
-  and doping names/priorities, diagnostics navigate to their owning paths, template-root collection summaries select
-  collections, the toolbar shows total jobs/range/short fingerprint/pending-apply, empty/no-selection states are
+  and doping names/priorities, diagnostics navigate to their owning paths, template-root collection summary rows show name, simulation kind/name, config count, effective jobs, optimizer count, seed source, and status and select their collection, the toolbar shows total jobs/range/short fingerprint/pending-apply, empty/no-selection states are
   bound, incompatible-config rows show offending fields with an Open config action, config dopings show charge/
   neutrality contribution, config preview has Compile/Cancel, positions/memory come from the shared statistics
   result, template/collection/config forms place Apply/Revert top and bottom, config-settings mismatch blocks Apply until explicit clear, new

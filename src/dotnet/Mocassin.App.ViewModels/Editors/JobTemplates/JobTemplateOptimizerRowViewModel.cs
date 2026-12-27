@@ -56,9 +56,23 @@ internal sealed record JobTemplateIncompatibleConfigRow(JobConfigId Id, string N
     public string Label => $"{Name}: {Fields}";
 }
 
-internal sealed record JobTemplateCollectionSummaryRow(JobCollectionId Id, string Name, string Summary)
+internal sealed record JobTemplateCollectionSummaryRow(
+    JobCollectionId Id,
+    string Name,
+    string SimulationText,
+    int ConfigCount,
+    int EffectiveJobs,
+    int? EffectiveJobCountPerConfig,
+    int OptimizerCount,
+    string SeedSource,
+    string Status)
 {
-    public string Label => Summary;
+    public string Label =>
+        $"{Name}: {SimulationText}, {ConfigCount} config(s), {EffectiveJobs} effective job(s)"
+        + (EffectiveJobCountPerConfig is { } perConfig ? $" ({perConfig} per config)" : string.Empty)
+        + $", {OptimizerCount} optimizer(s), seed source: {SeedSource}, status: {Status}";
+
+    public string Summary => Label;
 }
 
 internal sealed record JobTemplateDopingOption(DopingId Id, string Name)

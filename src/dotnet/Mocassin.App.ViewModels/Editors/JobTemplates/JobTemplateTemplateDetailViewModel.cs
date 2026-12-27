@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.Input;
 using Mocassin.App.ViewModels.Editing;
+using Mocassin.Core.Diagnostics;
 using Mocassin.Core.Editing;
 using Mocassin.Core.Ids;
 using Mocassin.Core.Model.Jobs;
@@ -132,10 +133,40 @@ internal sealed class JobTemplateTemplateDetailViewModel : ModelDetailViewModel
                 var kind = simulation?.Kind == Core.Model.Simulations.SimulationKind.Kmc
                     ? "KMC"
                     : simulation?.Kind == Core.Model.Simulations.SimulationKind.Mmc ? "MMC" : "unknown";
+                var collectionSummary = summary?.Collections.FirstOrDefault(candidate => candidate.Id == collection.Id);
+                var perConfig = collectionSummary?.EffectiveJobCount;
+                var effectiveJobs = (perConfig ?? 0) * count;
+                var optimizerCount = collection.Optimizers is { IsDefaultOrEmpty: false } optimizers
+                    ? optimizers.Count(static optimizer => optimizer is not null)
+                    : 0;
+                var seedSource = editor.Source.ResolveSettingsHints(editor.ProjectSnapshot, collection, null).SeedSource;
+                var configIds = JobTemplateEditBuilder.Configs(collection)
+                    .Where(static config => config is not null)
+                    .Select(static config => config.Id.Value)
+                    .ToHashSet();
+                var diagnostics = (summary?.Diagnostics ?? [])
+                    .Concat(editor.ExpansionPreview.Diagnostics)
+                    .Where(diagnostic => diagnostic.Path is not null &&
+                        ((diagnostic.Path.Domain == ModelEditorDomains.JobCollection &&
+                          diagnostic.Path.ObjectId == collection.Id.Value) ||
+                         (diagnostic.Path.Domain == ModelEditorDomains.JobConfig &&
+                          configIds.Contains(diagnostic.Path.ObjectId))))
+                    .ToArray();
+                var status = diagnostics.Any(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
+                    ? "Error"
+                    : diagnostics.Any(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Warning)
+                        ? "Warning"
+                        : "OK";
                 CollectionRows.Add(new JobTemplateCollectionSummaryRow(
                     collection.Id,
                     collection.Name,
-                    $"{collection.Name}: {kind} {simulation?.Name ?? "unknown"}, {count} config(s)"));
+                    $"{kind} {simulation?.Name ?? "unknown"}",
+                    count,
+                    effectiveJobs,
+                    perConfig,
+                    optimizerCount,
+                    seedSource,
+                    status));
             }
         }
 

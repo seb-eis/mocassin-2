@@ -293,6 +293,73 @@ public sealed class JobTemplateAccessibilityTests
                 }
             });
 
+
+    [Fact]
+    public Task FocusedButtonsCheckBoxesComboBoxesAndPreviewDiagnosticsReceiveEnter() =>
+        HeadlessSession.DispatchAsync(
+            async () =>
+            {
+                var entry = await JobTemplateTestSupport.LoadJobSampleAsync();
+                using var editor = JobTemplateTestSupport.Editor(entry);
+                var template = entry.Project.JobTemplates[0];
+                var collection = template.Collections!.Value[0];
+                var document = new JobTemplateEditorDocumentViewModel(ModelEditorDomains.JobTemplatesEditor, editor);
+                var view = new JobTemplateEditorDocumentView { DataContext = document };
+                var window = new Window { Width = 1200, Height = 900, Content = view };
+                window.Show();
+                HeadlessSession.Pump(window);
+                try
+                {
+                    var newTemplate = view.GetVisualDescendants().OfType<Button>()
+                        .Single(button => AutomationProperties.GetName(button) == "Create a new job template");
+                    newTemplate.Focus();
+                    HeadlessSession.Pump(window);
+                    window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+                    HeadlessSession.Pump(window);
+                    Assert.IsType<JobTemplateNewTemplateViewModel>(editor.Detail);
+
+                    Assert.True(editor.SelectNode(JobTemplateNodeRef.Collection(collection.Id)));
+                    HeadlessSession.Pump(window);
+                    var flags = view.GetVisualDescendants().OfType<CheckBox>()
+                        .Single(box => AutomationProperties.GetName(box) == "Override execution flags");
+                    var detail = Assert.IsType<JobTemplateCollectionDetailViewModel>(editor.Detail);
+                    Assert.False(detail.Settings.OverrideFlags);
+                    flags.Focus();
+                    HeadlessSession.Pump(window);
+                    window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+                    HeadlessSession.Pump(window);
+                    Assert.True(detail.Settings.OverrideFlags);
+
+                    var simulation = view.GetVisualDescendants().OfType<ComboBox>()
+                        .Single(combo => AutomationProperties.GetName(combo) == "Job collection simulation");
+                    simulation.Focus();
+                    HeadlessSession.Pump(window);
+                    window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+                    HeadlessSession.Pump(window);
+                    Assert.True(simulation.IsDropDownOpen);
+
+                    Assert.True(editor.SelectNode(JobTemplateNodeRef.Template(template.Id)));
+                    await editor.CompileAsync();
+                    HeadlessSession.Pump(window);
+                    var diagnostics = view.GetVisualDescendants().OfType<ListBox>()
+                        .Single(list => AutomationProperties.GetName(list) == "Preview diagnostics");
+                    var row = diagnostics.Items.OfType<JobTemplateDiagnosticRow>()
+                        .First(candidate => candidate.IsNavigable);
+                    diagnostics.SelectedItem = row;
+                    diagnostics.Focus();
+                    HeadlessSession.Pump(window);
+                    Assert.True(diagnostics.IsFocused);
+                    Mocassin.Core.Diagnostics.ModelPath? navigated = null;
+                    editor.NavigationRequested += (_, path) => navigated = path;
+                    window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+                    HeadlessSession.Pump(window);
+                    Assert.Equal(row.Diagnostic.Path, navigated);
+                }
+                finally
+                {
+                    window.Close();
+                }
+            });
     [Fact]
     public Task CompactPreviewStripPendingApplyEmptyStateAndNoSelectionAreBound() =>
         HeadlessSession.DispatchAsync(

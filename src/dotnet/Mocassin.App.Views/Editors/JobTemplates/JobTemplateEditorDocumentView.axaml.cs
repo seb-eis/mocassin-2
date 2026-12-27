@@ -154,6 +154,16 @@ internal sealed partial class JobTemplateEditorDocumentView : UserControl
         }
     }
 
+    private static bool IsWithin(Control? control, Avalonia.Visual ancestor)
+    {
+        if (control is null)
+        {
+            return false;
+        }
+
+        return ReferenceEquals(control, ancestor) || control.GetVisualAncestors().Contains(ancestor);
+    }
+
     private void OnToggleExpanded(object? sender, RoutedEventArgs e)
     {
         if (sender is Button { DataContext: JobTemplateTreeNodeViewModel node } && Editor is { } editor)
@@ -177,6 +187,7 @@ internal sealed partial class JobTemplateEditorDocumentView : UserControl
         }
 
         var isTextBox = focused is TextBox || source is TextBox;
+        var inTree = IsWithin(focused, JobTemplateTree) || IsWithin(source, JobTemplateTree);
         switch (e.Key)
         {
             case Key.Enter when e.KeyModifiers.HasFlag(KeyModifiers.Control):
@@ -186,7 +197,7 @@ internal sealed partial class JobTemplateEditorDocumentView : UserControl
                 }
 
                 break;
-            case Key.Enter when !isTextBox:
+            case Key.Enter when inTree && !isTextBox:
                 editor.FocusSelectedDetail();
                 e.Handled = true;
                 break;

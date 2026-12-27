@@ -66,6 +66,8 @@
     </ListBox>
     <TextBlock Text="Diagnostics" FontWeight="SemiBold" />
     <ListBox x:Name="PreviewDiagnosticsList"
+             Focusable="True"
+             IsTabStop="True"
              ItemsSource="{Binding DiagnosticRows}" MaxHeight="180" Classes="scroll-gutter-right"
              SelectionMode="Single"
              DoubleTapped="OnDiagnosticActivated"
