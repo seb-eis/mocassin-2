@@ -416,8 +416,50 @@ mocassin-sim --db <project.msl> --job <id>
 ```
 
 `mocassin-sim` is a separate process that consumes only the immutable `.msl` package. It never reads project
-JSON and never writes `.msl` or `.msr`. The 19A slice implements the single-job KMC run path. Batch (`batch`),
-extension execution, MMC resume, and MMCFE arrive in later slices and are not claimed here.
+JSON and never writes `.msl` or `.msr`. The 19A slice implements the single-job KMC run path; 19B adds the
+`batch` subcommand and `tools/hpc/` wrappers. Extension execution (19C), MMC resume, and MMCFE (19D) arrive in
+later slices and are not claimed here.
+
+### Batch
+
+```text
+mocassin-sim batch --db <project.msl> --jobs <selector|@file>
+                   [--io-root <dir>] [--parallel <n>]
+                   [--fail-fast | --continue-on-error] [--json]
+                   [--no-state] [--threads <n>] [--jump-log-max-ev <f64>]
+                   [--log-level <error|warn|info|debug|trace>]
+                   [--log-format human|json] [--no-extensions] [--help]
+```
+
+`batch` validates the selector against the package, creates only the shards it uses, and runs each selected job
+in a separate `mocassin-sim --job` child process in a bounded pool.
+
+- `--jobs` accepts `all`, `N`, `A-B`, comma lists, mixed forms, whitespace around items/dashes, and `@file`
+  (UTF-8, optional BOM, 1 MiB, blank/`#`-comment lines, no recursion). Total expansion is bounded to 99,999 ids
+  while parsing, so repeated/overlapping ranges that would amplify past the bound are rejected with exit 10.
+  Duplicates/overlaps/adjacent ranges normalize to sorted unique ids. Zero, negative, descending, malformed,
+  empty, oversized, amplified, or unknown package ids exit 10 before `--io-root` or any shard is created.
+- `--io-root` defaults to `.`. `--parallel` is `1..=256` (default `min(CPU count, jobs)`). `--fail-fast` waits
+  for running jobs and exits the first failure code; `--continue-on-error` (default) records failures and exits
+  5 if any job failed. Per-job 18 is success: all-18 exits 18, mixed 0/18 exits 0, any failure under the
+  default policy exits 5, and a first signal cancels running children gracefully with exit 15 (a second signal
+  force-exits 15 without a final-summary guarantee).
+- Shared per-job options `--no-state`, `--threads`, `--jump-log-max-ev`, `--log-level`, `--log-format`, and
+  `--no-extensions` are forwarded to every child. `--seed`, extension requests, `--io`, `--stdout`, `--log-file`,
+  `--dry-run`, `--validate-only`, and `--version` are rejected/not accepted in batch (10). Batch uses each
+  package job's derived seed; only a direct single-job `--seed` is the debug override.
+- Human stdout is one `job <id> <state> exit=<code> wall=<s>` line per completed job, periodic `progress
+  completed=<n> total=<n> running=<n> failed=<n>` at most once per second, and a final `batch finished ...`
+  line; human stderr carries supervisor errors and failure diagnostics only. Per-job logs stay in the shard.
+- `--json` writes JSON Lines events on stderr (`batch.started`, `sim.started`/`sim.finished` with optional
+  `state`, periodic `batch.progress`, final `batch.finished`) and, on guaranteed paths (normal completion,
+  preflight failure, first-signal graceful cancellation), the same `batch.finished` object as the single JSON
+  object on stdout, byte-for-byte identical to the last stderr line. stderr is JSONL-only; the second-signal
+  force exit, external SIGKILL/abort, hard crash, and caught supervisor panic are exempt from the summary
+  guarantee.
+- `tools/hpc/` provides thin `slurm-submit.py`, `slurm-array.sbatch`, `pbs-array.pbs`, and `mpi-run.py`
+  wrappers; see [`tools/hpc/README.md`](../../tools/hpc/README.md). They never pass `--seed` and accept the same
+  selector grammar.
 
 ### Options
 
@@ -525,7 +567,7 @@ this table mirrors it. It is the `mocassin-sim` process contract, not the .NET `
 | Code | Meaning |
 | ---: | --- |
 | 0 | Completed (including a successful dry run or `--validate-only`). |
-| 5 | Partial success for multi-job/batch commands; reserved for 19B. |
+| 5 | Partial success for multi-job/batch commands (`batch --continue-on-error` with at least one failed job). |
 | 10 | Invalid arguments, unknown job, unsupported option, MMC run, or a rejected redirect. |
 | 11 | Package error: unusable SQLite, schema/version mismatch, missing element, invalid frame, decode/scan/size error. |
 | 12 | Model/data error: signature mismatch, invalid index/length/value, column/payload mismatch, resume mismatch. |
@@ -533,7 +575,7 @@ this table mirrors it. It is the `mocassin-sim` process contract, not the .NET `
 | 14 | Aborted by a configured limit. |
 | 15 | Cancelled. |
 | 16 | I/O error: missing or unreadable path, shard/log/state/summary write failure. |
-| 17 | Extension error; reserved for 19C and not emitted in 19A. |
+| 17 | Extension error; reserved for 19C and not emitted in 19A/19B. |
 | 18 | Already completed (the target was already reached; no work performed). |
 
 Parse errors are remapped to 10, not the parser library's default. Help and `--version` exit 0.

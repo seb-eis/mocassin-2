@@ -347,9 +347,10 @@ Results store (.msr, SQLite) ──► .NET evaluation API ──► tables/plot
 - The GUI and CLI run in .NET; the Python analysis API runs in its own Python process.
 - A build is in-process and parallelised across jobs (bounded by CPU count).
 - A simulation is a separate `mocassin-sim` process. This gives isolation, simple cancellation, clean
-  memory reclamation between jobs, and natural HPC scheduling.
+  memory reclamation between jobs, and natural HPC scheduling. `mocassin-sim batch` uses one child
+  `mocassin-sim --job` process per job in a bounded pool; its supervisor shares no mutable solver state.
 - The GUI may run multiple solver processes (local run queue) with a configurable concurrency.
-- The CLI may launch a range of jobs sequentially or with a worker pool.
+- The CLI may launch a range of jobs sequentially or with a worker pool (`batch --parallel`).
 - `.msl` is immutable and never written after build; solver and readers open it read-only.
 - Results are collected by reading job folders and writing to `.msr` in a transaction. One collector owns a
   results store at a time.
@@ -487,13 +488,14 @@ Use explicit unit types at API boundaries to prevent Å/eV/K mix-ups:
   0/1/2/3 subset. See `data-contracts.md` §5.7.6. The CLI parser library's own parse-error exit code (1)
   is remapped to `CLI001`/2; help and version exit 0. Response-file (`@file`) errors are usage errors
   (`CLI001`/2), not I/O errors (`CLI002`/3).
-- Rust solver: `0` completed, `5` partial success for multi-job/batch commands (at least one job failed,
-  others completed; reserved for the production CLI), `10` invalid arguments, `11` package error, `12` model/data error,
+- Rust solver: `0` completed, `5` partial success for multi-job/batch commands (at least one job failed
+  under `--continue-on-error`), `10` invalid arguments, `11` package error, `12` model/data error,
   `13` numerical failure **or internal invariant violation** (a caught panic is reported here), `14` aborted by
   limit, `15` cancelled, `16` I/O error, `17` extension error (spec-19), `18` already completed (spec-16 engine
   summary; spec-19 CLI). Parse errors (unknown option, bad enum value, missing value) are `10`,
   not the parser library's default; help and `--version` exit 0. Step 16 is library-only and emits only 0 and
-  12–16/18 through its summary/error contract; the production CLI activates 17 and the process mapping in spec-19.
+  12–16/18 through its summary/error contract; the production CLI activates 5 and the process mapping in
+  spec-19, while 17 remains reserved for 19C's extension path.
 - **12 versus 14.** `14` is a **run-time** abort by a configured limit (cycle target, wall clock, minimal rate)
   raised while a run is in progress. A job whose *context* cannot be represented — a package/limit combination
   the solver cannot allocate or index exactly — is a model/data error detected before the first cycle and is
@@ -511,6 +513,9 @@ Use explicit unit types at API boundaries to prevent Å/eV/K mix-ups:
   project id, build id, job id.
 - Rust: `tracing` with human and JSON formats; `--log-level`, `--log-file`.
 - Solver stdout is reserved for the human-readable statistics dump; structured events go to stderr/JSON.
+  Batch human stdout is the per-job completion/periodic/final summary stream; batch `--json` puts JSON Lines
+  events on stderr and one final `batch.finished` JSON object on stdout (second-signal/hard-crash paths are
+  exempt from the summary guarantee).
 - The JSONL event catalog in `data-contracts.md` §5.5 is versioned. Consumers ignore unknown events and
   fields; a future event schema major is rejected.
 - Logs are local only. Default retention is 14 days or 100 MB (whichever first); projects, packages, results,

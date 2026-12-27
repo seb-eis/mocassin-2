@@ -22,4 +22,11 @@
 {"schemaVersion":1,"event":"build.finished","exitCode":0,"wallTimeS":1.42,"published":true}
 {"schemaVersion":1,"event":"sim.started","jobId":42}
 {"schemaVersion":1,"event":"sim.progress","jobId":42,"mcs":1200000,"target":2000000,"rate":7400000.0}
-{"schemaVersion":1,"event":"sim.finished","jobId":42,"exitCode":0,"abortReason":"completed","wallTimeS":12.4}
+{"schemaVersion":1,"event":"sim.finished","jobId":42,"exitCode":0,"abortReason":"completed","wallTimeS":12.4,"state":"completed"}
+{"schemaVersion":1,"event":"batch.started","total":2,"parallel":2,"failFast":false}
+{"schemaVersion":1,"event":"sim.started","jobId":1}
+{"schemaVersion":1,"event":"sim.finished","jobId":1,"exitCode":0,"abortReason":"completed","wallTimeS":1.2,"state":"completed"}
+{"schemaVersion":1,"event":"batch.progress","completed":1,"total":2,"running":1,"failed":0,"cancelled":0,"etaS":1.2}
+{"schemaVersion":1,"event":"sim.started","jobId":2}
+{"schemaVersion":1,"event":"sim.finished","jobId":2,"exitCode":18,"abortReason":"completed","wallTimeS":0.0,"state":"alreadyCompleted"}
+{"schemaVersion":1,"event":"batch.finished","exitCode":0,"wallTimeS":2.4,"total":2,"succeeded":1,"alreadyCompleted":1,"cancelled":0,"failed":0,"skipped":0}

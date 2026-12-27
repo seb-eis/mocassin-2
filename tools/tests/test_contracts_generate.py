@@ -108,6 +108,35 @@ class PackageManifestTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             generate.validate_manifest(manifest)
 
+    def test_tools_contracts_manifest_registers_additive_batch_events_without_bumping_schema_version(
+        self,
+    ) -> None:
+        events = self.manifest["formats"]["events"]
+        self.assertEqual(1, events["schemaVersion"])
+        by_name = {entry["name"]: entry["requiredFields"] for entry in events["events"]}
+        self.assertEqual(["total"], by_name["batch.started"])
+        self.assertEqual(["completed", "total"], by_name["batch.progress"])
+        self.assertEqual(
+            [
+                "exitCode",
+                "wallTimeS",
+                "total",
+                "succeeded",
+                "alreadyCompleted",
+                "cancelled",
+                "failed",
+                "skipped",
+            ],
+            by_name["batch.finished"],
+        )
+        artifacts = generate.build_artifacts(self.manifest)
+        schema = json.loads(
+            artifacts[generate.GENERATED_DIR / "schema" / "events-v1.schema.json"]
+        )
+        enum = schema["properties"]["event"]["enum"]
+        for name in ("batch.started", "batch.progress", "batch.finished"):
+            self.assertIn(name, enum)
+
 
 if __name__ == "__main__":
     unittest.main()

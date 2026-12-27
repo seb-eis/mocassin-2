@@ -189,7 +189,7 @@ fn exit_16_missing_package_or_unusable_shard() {
 }
 
 #[test]
-fn exit_17_and_05_are_not_emitted() {
+fn exit_17_is_not_emitted_and_05_is_batch_partial_success() {
     let temp = TempDir::new("exit-unused");
     let package = tuned_package(&temp, 1, 0, 0, None);
     let shard = temp.join("shard");
@@ -207,8 +207,24 @@ fn exit_17_and_05_are_not_emitted() {
     ]);
     assert_eq!(exit_code(&extension), 10);
 
-    let batch = run(&["batch"]);
-    assert_eq!(exit_code(&batch), 10);
+    let bare_batch = run(&["batch"]);
+    assert_eq!(exit_code(&bare_batch), 10);
+
+    let batch_package = support::tuned_all_package(&temp, 1, 0);
+    support::corrupt_job_payload(&batch_package, 2);
+    let root = temp.join("batch-jobs");
+    let partial = run(&[
+        "batch",
+        "--db",
+        batch_package.to_str().expect("utf8"),
+        "--jobs",
+        "1-2",
+        "--io-root",
+        root.to_str().expect("utf8"),
+        "--log-level",
+        "error",
+    ]);
+    assert_eq!(exit_code(&partial), 5, "{}", stderr(&partial));
 }
 
 #[test]

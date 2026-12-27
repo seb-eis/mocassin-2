@@ -19,6 +19,9 @@
         "sim.started",
         "sim.progress",
         "sim.finished",
+        "batch.started",
+        "batch.progress",
+        "batch.finished",
         "collect.started",
         "collect.progress",
         "collect.finished",
@@ -60,6 +63,23 @@
       "exitCode",
       "abortReason",
       "wallTimeS"
+    ],
+    "batch.started": [
+      "total"
+    ],
+    "batch.progress": [
+      "completed",
+      "total"
+    ],
+    "batch.finished": [
+      "exitCode",
+      "wallTimeS",
+      "total",
+      "succeeded",
+      "alreadyCompleted",
+      "cancelled",
+      "failed",
+      "skipped"
     ],
     "collect.started": [
       "total"

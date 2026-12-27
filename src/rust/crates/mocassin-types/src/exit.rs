@@ -3,8 +3,8 @@
 //! The canonical `mocassin-sim` process exit codes and the error classes that map to them.
 //!
 //! The table is fixed by [`01-target-architecture.md` §7.3] and mirrored by `docs/reference/cli.md`, spec-13,
-//! and `solver-architecture.md`. It is the solver process contract, not the .NET `mocassin` table. Code 5
-//! is reserved for multi-job/batch partial success until spec-19 and is never emitted by the Step 13 inspection
+//! and `solver-architecture.md`. It is the solver process contract, not the .NET `mocassin` table. Code 5 is
+//! emitted by `mocassin-sim batch` for partial success and is never emitted by the single-job inspection/run
 //! path.
 //!
 //! [`01-target-architecture.md` §7.3]: https://github.com/seb-eis/mocassin-2/blob/main/dev/docs/specifications/architecture.md
@@ -19,7 +19,7 @@ use core::fmt;
 pub enum ExitCode {
     /// 0 — completed, including a successful dry run.
     Completed = 0,
-    /// 5 — multi-job/batch partial success (at least one job failed, others completed); reserved until spec-19.
+    /// 5 — multi-job/batch partial success (at least one job failed under the continuing policy).
     PartialSuccess = 5,
     /// 10 — invalid arguments, unknown job, unsupported option, extension requested, or a parse error.
     InvalidArguments = 10,
@@ -149,7 +149,7 @@ impl std::error::Error for UnknownExitCode {}
 pub enum ErrorClass {
     /// The operation completed successfully.
     Success,
-    /// At least one batch job failed while others completed (reserved until spec-19).
+    /// At least one batch job failed under the continuing policy.
     PartialSuccess,
     /// The command line, job selector, or requested feature is invalid or unsupported.
     InvalidArguments,
