@@ -483,6 +483,101 @@ internal sealed partial class ParameterizationWorkspaceEditorViewModel
         }
     }
 
+    /// <summary>
+    /// Materializes unset defaults and commits the candidate under one busy/cancellable operation and exact preflight.
+    /// </summary>
+    /// <param name="compilation">The successful compiled handle.</param>
+    /// <param name="template">The current template.</param>
+    /// <returns>The commit result, or a failure message when materialization/preflight did not commit.</returns>
+    internal async Task<(EditApplyResult? Applied, string? FailureMessage)> FillUnsetDefaultsAsync(
+        ParameterizationWorkspaceCompilation compilation,
+        ParameterizationTemplate template)
+    {
+        ArgumentNullException.ThrowIfNull(compilation);
+        ArgumentNullException.ThrowIfNull(template);
+        if (TryGateTemplate(template, out var gateResult))
+        {
+            return (gateResult, gateResult.Message ?? WorkspaceGateMessage);
+        }
+
+        if (!compilation.IsSuccess)
+        {
+            return (null, "The model is not compiled.");
+        }
+
+        var snapshot = Project;
+        var (version, token) = BeginOperation("Filling unset defaults…");
+        try
+        {
+            ParameterizationTemplateEditResult materialized;
+            try
+            {
+                materialized = await Task.Run(
+                    () => source.FillUnsetDefaults(snapshot, compilation, template, token),
+                    token);
+            }
+            catch (OperationCanceledException)
+            {
+                const string cancelled = "The operation was cancelled.";
+                SetWorkspaceMessage(cancelled);
+                return (null, cancelled);
+            }
+
+            if (!IsCurrentOperation(version))
+            {
+                return (null, "The operation was cancelled.");
+            }
+
+            if (!materialized.IsSuccess)
+            {
+                var message = string.Join(
+                    "; ",
+                    materialized.Diagnostics
+                        .Where(static item => item.Severity == DiagnosticSeverity.Error)
+                        .Select(static item => $"{item.Code}: {item.Message}"));
+                return (null, message);
+            }
+
+            var candidate = ReplaceTemplate(snapshot, materialized.Template);
+            ImmutableArray<Diagnostic> sizeDiagnostics;
+            try
+            {
+                sizeDiagnostics = await RunExactSizePreflightAsync(candidate, template.Id, token);
+            }
+            catch (OperationCanceledException)
+            {
+                const string cancelled = "The operation was cancelled.";
+                SetWorkspaceMessage(cancelled);
+                return (null, cancelled);
+            }
+
+            if (!IsCurrentOperation(version))
+            {
+                return (null, "The operation was cancelled.");
+            }
+
+            if (HasErrors(sizeDiagnostics, out var sizeMessage))
+            {
+                SetWorkspaceMessage(sizeMessage);
+                return (Rejected(sizeMessage, sizeDiagnostics), sizeMessage);
+            }
+
+            if (!ReferenceEquals(Project, snapshot))
+            {
+                const string changed = "The project changed while validating the edit; retry the operation.";
+                SetWorkspaceMessage(changed);
+                return (new EditApplyResult(EditApplyOutcome.Rejected, null, changed), changed);
+            }
+
+            var applied = CommitTemplateCore(materialized.Template, "Fill unset defaults");
+            return (applied, null);
+        }
+        finally
+        {
+            CompleteOperation(version);
+        }
+    }
+
     private bool TryGateTemplate(ParameterizationTemplate template, out EditApplyResult result)
     {
         if (!CanEdit)

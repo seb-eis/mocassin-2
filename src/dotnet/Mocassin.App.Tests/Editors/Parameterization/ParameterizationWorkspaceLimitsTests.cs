@@ -45,6 +45,98 @@ public sealed class ParameterizationWorkspaceLimitsTests
     }
 
     [Fact]
+    public async Task FillUnsetDefaultsMaterializationRunsUnderBusyCancelAndLeavesProjectUnchanged()
+    {
+        var entry = await ParameterizationTestSupport.LoadCeriaParametersAsync();
+        var started = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var source = new ParameterizationTestSupport.ConfigurableWorkspaceSource
+        {
+            FillUnsetDefaultsHandler = (_, _, _, token) =>
+            {
+                started.TrySetResult(token);
+                token.WaitHandle.WaitOne();
+                token.ThrowIfCancellationRequested();
+                throw new InvalidOperationException("unreachable");
+            },
+        };
+        using var workspace = ParameterizationTestSupport.Create(entry, source);
+        await ParameterizationTestSupport.CompileAsync(workspace);
+        var template = Assert.Single(entry.Project.Parameterizations);
+        var detail = ParameterizationTestSupport.RequireDetail(workspace, template.Id.Value);
+        var panel = detail.Completeness;
+        var projectBefore = entry.Project;
+        var undo = entry.Session.Document.UndoStack.Length;
+
+        var task = panel.FillUnsetDefaultsCommand.ExecuteAsync(null);
+        var token = await started.Task;
+
+        Assert.True(workspace.IsBusy);
+        Assert.True(workspace.IsOperationBusy);
+        Assert.False(task.IsCompleted);
+        Assert.False(panel.FillUnsetDefaultsCommand.CanExecute(null));
+        Assert.True(workspace.CancelOperationCommand.CanExecute(null));
+        workspace.CancelOperationCommand.Execute(null);
+        await task;
+
+        Assert.True(token.IsCancellationRequested);
+        Assert.False(workspace.IsBusy);
+        Assert.False(workspace.IsOperationBusy);
+        Assert.Same(projectBefore, entry.Project);
+        Assert.Equal(undo, entry.Session.Document.UndoStack.Length);
+        Assert.Contains(
+            "cancelled",
+            panel.StatusMessage ?? workspace.WorkspaceMessage ?? string.Empty,
+            StringComparison.OrdinalIgnoreCase);
+        Assert.True(panel.FillUnsetDefaultsCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task FillUnsetDefaultsPreflightRunsUnderBusyCancelAndLeavesProjectUnchanged()
+    {
+        var entry = await ParameterizationTestSupport.LoadCeriaParametersAsync();
+        var started = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var source = new ParameterizationTestSupport.ConfigurableWorkspaceSource
+        {
+            ValidateDocumentSizeHandler = (_, _, token) =>
+            {
+                started.TrySetResult(token);
+                token.WaitHandle.WaitOne();
+                token.ThrowIfCancellationRequested();
+                return [];
+            },
+        };
+        using var workspace = ParameterizationTestSupport.Create(entry, source);
+        await ParameterizationTestSupport.CompileAsync(workspace);
+        var template = Assert.Single(entry.Project.Parameterizations);
+        var detail = ParameterizationTestSupport.RequireDetail(workspace, template.Id.Value);
+        var panel = detail.Completeness;
+        var projectBefore = entry.Project;
+        var undo = entry.Session.Document.UndoStack.Length;
+
+        var task = panel.FillUnsetDefaultsCommand.ExecuteAsync(null);
+        var token = await started.Task;
+
+        Assert.True(workspace.IsBusy);
+        Assert.True(workspace.IsOperationBusy);
+        Assert.False(task.IsCompleted);
+        Assert.False(panel.FillUnsetDefaultsCommand.CanExecute(null));
+        Assert.True(workspace.CancelOperationCommand.CanExecute(null));
+        workspace.CancelOperationCommand.Execute(null);
+        await task;
+
+        Assert.True(token.IsCancellationRequested);
+        Assert.False(workspace.IsBusy);
+        Assert.False(workspace.IsOperationBusy);
+        Assert.Same(projectBefore, entry.Project);
+        Assert.Equal(undo, entry.Session.Document.UndoStack.Length);
+        Assert.Contains(
+            "cancelled",
+            panel.StatusMessage ?? workspace.WorkspaceMessage ?? string.Empty,
+            StringComparison.OrdinalIgnoreCase);
+        Assert.True(panel.FillUnsetDefaultsCommand.CanExecute(null));
+    }
+
+    [Fact]
     public async Task DuplicateImportBulkPasteAndCsvRefuseOverCapCandidatesWithNoUndo()
     {
         var entry = await ParameterizationTestSupport.LoadCeriaParametersAsync();

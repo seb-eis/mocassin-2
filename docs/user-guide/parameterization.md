@@ -193,8 +193,10 @@ Every growing edit preflights the exact serialized save bytes against the config
 `ProjectStoreOptions.MaxDocumentBytes` cap. Single-cell edits and rename use a cached-bound fast path and run the
 exact fallback check before committing when the bound could cross the cap. Growth commands — Add's model-only
 compile/create, Duplicate, Import JSON, Rebase confirm, bulk/paste/CSV applies, and Fill unset defaults — run their
-compile/exact preflight off the UI thread with `IsBusy` progress and a **Cancel operation** action; cancellation
-leaves the project and undo stack unchanged. Over-cap candidates are refused with `PRM013` and no undo entry.
+work and exact preflight off the UI thread with `IsBusy` progress and a **Cancel operation** action. Fill unset
+defaults holds the same busy/cancel operation across both the default materialization (with the cancellation token
+passed into `FillUnsetDefaults`) and its exact candidate-size preflight; cancellation leaves the project and undo stack
+unchanged. Over-cap candidates are refused with `PRM013` and no undo entry.
 `ProjectStore.SaveAsync` and `WriteAutosaveAsync` enforce the same cap, and `MaxAppliedValueBytes` remains the
 separate dense apply-time limit.
 

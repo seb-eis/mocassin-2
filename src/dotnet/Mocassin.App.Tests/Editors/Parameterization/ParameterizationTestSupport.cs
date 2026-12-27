@@ -180,6 +180,8 @@ internal static class ParameterizationTestSupport
 
         public Func<Project, ParameterizationWorkspaceCompilation, ParameterizationTemplate, ImmutableArray<Diagnostic>, ParameterizationWorkspaceReport>? InspectHandler { get; set; }
 
+        public Func<Project, ParameterizationWorkspaceCompilation, ParameterizationTemplate, CancellationToken, ParameterizationTemplateEditResult>? FillUnsetDefaultsHandler { get; set; }
+
         public int CompileCalls { get; private set; }
 
         public int MeasureCalls { get; private set; }
@@ -319,7 +321,9 @@ internal static class ParameterizationTestSupport
             ParameterizationWorkspaceCompilation compilation,
             ParameterizationTemplate template,
             CancellationToken cancellationToken = default) =>
-            inner.FillUnsetDefaults(project, compilation, template, cancellationToken);
+            FillUnsetDefaultsHandler is not null
+                ? FillUnsetDefaultsHandler(project, compilation, template, cancellationToken)
+                : inner.FillUnsetDefaults(project, compilation, template, cancellationToken);
 
         public ParameterizationTextResult Export(Project source, ImmutableArray<ParameterizationId> selectedIds) =>
             inner.Export(source, selectedIds);

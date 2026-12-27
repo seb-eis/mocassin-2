@@ -5,7 +5,6 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Mocassin.Core.Diagnostics;
 using Mocassin.Packages.Parameterization;
 
 namespace Mocassin.App.ViewModels.Editors.Parameterization;
@@ -217,19 +216,13 @@ internal sealed partial class CompletenessPanelViewModel : ObservableObject
             return;
         }
 
-        var result = await Task.Run(() => detail.Workspace.Source.FillUnsetDefaults(
-            detail.Workspace.Session.Project,
-            compilation,
-            template));
-        if (!result.IsSuccess)
+        var outcome = await detail.Workspace.FillUnsetDefaultsAsync(compilation, template);
+        if (outcome.Applied is not { } applied)
         {
-            StatusMessage = string.Join(
-                "; ",
-                result.Diagnostics.Where(static item => item.Severity == DiagnosticSeverity.Error).Select(static item => $"{item.Code}: {item.Message}"));
+            StatusMessage = outcome.FailureMessage ?? detail.Workspace.GateMessage;
             return;
         }
 
-        var applied = await detail.Workspace.CommitTemplateAsync(result.Template, "Fill unset defaults", exactPreflight: true);
         StatusMessage = applied.Outcome == ViewModels.Editing.EditApplyOutcome.Applied
             ? applied.HasChange ? "Filled unset required values with defaults." : "No changes."
             : applied.Message;
