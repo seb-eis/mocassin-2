@@ -2,7 +2,6 @@
 
 using Mocassin.App.ViewModels.Documents;
 using Mocassin.App.ViewModels.Editors.Energy;
-using Mocassin.App.ViewModels.Editors.Energy.SiteEnergies;
 
 namespace Mocassin.App.ViewModels.Editors.Navigation;
 
@@ -29,9 +28,6 @@ internal static class ModelEditorDocumentViewModelFactory
             {
                 DocumentKinds.ModelStructure => new StructureEditorDocumentViewModel(descriptor, editor),
                 DocumentKinds.ModelEnergyStable => new EnergyStableEditorDocumentViewModel(descriptor, editor),
-                DocumentKinds.ParameterizationSiteEnergies => new EnergySiteEnergiesEditorDocumentViewModel(
-                    descriptor,
-                    editor),
                 _ => new ModelEditorDocumentViewModel(descriptor, editor),
             };
         }

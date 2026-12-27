@@ -11,6 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Mocassin.App.Composition;
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Documents;
+using Mocassin.App.ViewModels.Editors;
 using Mocassin.App.ViewModels.Icons;
 using Mocassin.App.ViewModels.Navigation;
 using Mocassin.App.ViewModels.Projects;
@@ -134,6 +135,19 @@ public sealed class IconAssetTests
                         "Overview", IconKeys.Overview);
                     AssertGlyph(FindDocumentTab(tabs, DocumentKinds.ProjectJson), "TabIconSlot",
                         "Json", IconKeys.Json);
+
+                    Assert.True(await shell.Navigation.NavigateToAsync(
+                        new ModelPath(ModelEditorDomains.Parameterization, Guid.Empty),
+                        NavigationIntent.Activate));
+                    HeadlessSession.Pump(window);
+                    tabs = documents.GetVisualDescendants().OfType<TabItem>().ToList();
+                    AssertGlyph(
+                        FindDocumentTab(tabs, DocumentKinds.ParameterizationWorkspace),
+                        "TabIconSlot",
+                        "Parameterizations",
+                        IconKeys.Parameterizations);
+                    var workspaceIconSlot = OwnSlot(nodes[20], "NodeIconSlot");
+                    Assert.True(workspaceIconSlot.IsEffectivelyVisible);
                 }
                 finally
                 {

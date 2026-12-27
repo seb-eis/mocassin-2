@@ -158,6 +158,14 @@ public sealed class ProjectStore
             return new ProjectSaveResult(null, diagnostics.Sorted);
         }
 
+        if (bytes.Length > options.MaxDocumentBytes)
+        {
+            diagnostics.Add(Error(
+                ProjectDiagnosticCodes.InvalidDocument,
+                $"Project document '{fullPath}' exceeds the configured {options.MaxDocumentBytes} byte limit and was not saved."));
+            return new ProjectSaveResult(null, diagnostics.Sorted);
+        }
+
         try
         {
             await fileWriter.WriteAtomicallyAsync(fullPath, bytes, options.CreateBackup, cancellationToken)
@@ -207,6 +215,14 @@ public sealed class ProjectStore
             diagnostics.Add(Error(
                 ProjectDiagnosticCodes.AutosaveFailed,
                 $"Could not serialize autosave '{autosavePath}': {exception.Message}"));
+            return new ProjectSaveResult(null, diagnostics.Sorted);
+        }
+
+        if (bytes.Length > options.MaxDocumentBytes)
+        {
+            diagnostics.Add(Error(
+                ProjectDiagnosticCodes.InvalidDocument,
+                $"Autosave document '{autosavePath}' exceeds the configured {options.MaxDocumentBytes} byte limit and was not saved."));
             return new ProjectSaveResult(null, diagnostics.Sorted);
         }
 

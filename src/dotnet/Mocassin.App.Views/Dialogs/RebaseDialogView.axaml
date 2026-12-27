@@ -1,0 +1,92 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:automation="using:Avalonia.Automation"
+             xmlns:overlay="using:Mocassin.App.ViewModels.Dialogs"
+             xmlns:dialogs="using:Mocassin.App.Views.Dialogs"
+             x:Class="Mocassin.App.Views.Dialogs.RebaseDialogView"
+             x:DataType="overlay:RebaseDialogViewModel">
+  <ScrollViewer Classes="scroll-gutter-right" MaxHeight="640">
+    <StackPanel Spacing="8" Margin="8">
+      <TextBlock Text="{Binding Title}" Classes="heading" TextWrapping="Wrap" />
+      <TextBlock Text="{Binding TemplateName}" FontWeight="SemiBold" TextWrapping="Wrap" />
+      <TextBlock Text="{Binding DiffSummary}" TextWrapping="Wrap" />
+      <TextBlock Text="{Binding OriginalSignature, StringFormat='Template signature: {0}'}" TextWrapping="Wrap" />
+      <TextBlock Text="{Binding TargetSignature, StringFormat='Compiled signature: {0}'}" TextWrapping="Wrap" />
+      <Grid ColumnDefinitions="Auto,220,Auto,160" ColumnSpacing="8">
+        <TextBlock Text="Strategy" VerticalAlignment="Center" />
+        <ComboBox Grid.Column="1"
+                  ItemsSource="{Binding Strategies}"
+                  SelectedItem="{Binding SelectedStrategy, Mode=TwoWay}"
+                  automation:AutomationProperties.Name="Rebase strategy"  automation:AutomationProperties.HelpText="Rebase strategy."/>
+        <TextBlock Grid.Column="2" Text="Tolerance (fm)" VerticalAlignment="Center" />
+        <TextBox Grid.Column="3"
+                 Text="{Binding ToleranceText, Mode=TwoWay}"
+                 IsEnabled="{Binding IsNearestStrategy}"
+                 automation:AutomationProperties.Name="Nearest geometry tolerance in femtometres"  automation:AutomationProperties.HelpText="Nearest geometry tolerance in femtometres."/>
+      </Grid>
+      <TextBlock Text="{Binding ErrorMessage}"
+                 IsVisible="{Binding HasError}"
+                 Foreground="{DynamicResource Mocassin.ErrorForeground}"
+                 TextWrapping="Wrap" />
+      <TextBlock Text="{Binding ReportSummary}" FontWeight="SemiBold" TextWrapping="Wrap" />
+      <StackPanel Spacing="4">
+        <TextBlock Text="Nearest geometry matches" FontWeight="SemiBold" />
+        <ItemsControl ItemsSource="{Binding NearestMatches}"
+                      automation:AutomationProperties.Name="Nearest geometry matches">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="overlay:RebaseNearestMatchViewModel">
+              <CheckBox Content="{Binding DisplayText}"
+                        IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                        automation:AutomationProperties.HelpText="Include this nearest geometry match in the rebased template."/>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+      <StackPanel Spacing="4">
+        <TextBlock Text="Unchanged" FontWeight="SemiBold" />
+        <ItemsControl ItemsSource="{Binding UnchangedRows}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="overlay:RebaseDiffRowViewModel">
+              <TextBlock Text="{Binding DisplayText}" TextWrapping="Wrap" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Text="Added" FontWeight="SemiBold" />
+        <ItemsControl ItemsSource="{Binding AddedRows}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="overlay:RebaseDiffRowViewModel">
+              <TextBlock Text="{Binding DisplayText}" TextWrapping="Wrap" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Text="Removed" FontWeight="SemiBold" />
+        <ItemsControl ItemsSource="{Binding RemovedRows}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="overlay:RebaseDiffRowViewModel">
+              <TextBlock Text="{Binding DisplayText}" TextWrapping="Wrap" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Text="Geometry changed" FontWeight="SemiBold" />
+        <ItemsControl ItemsSource="{Binding GeometryRows}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="overlay:RebaseDiffRowViewModel">
+              <TextBlock Text="{Binding DisplayText}" TextWrapping="Wrap" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+        <Button Content="Cancel"
+                Command="{Binding CancelCommand}"
+                IsCancel="True"
+                dialogs:DialogFocus.InitialFocus="True"
+                automation:AutomationProperties.Name="Cancel rebase"  automation:AutomationProperties.HelpText="Cancel rebase."/>
+        <Button Content="Apply rebase"
+                Command="{Binding ApplyCommand}"
+                IsDefault="True"
+                automation:AutomationProperties.Name="Apply rebase"  automation:AutomationProperties.HelpText="Apply rebase."/>
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

@@ -63,7 +63,8 @@ criteria live in each page.
 
 Implemented through spec 15, spec 16 slices 1–3, spec 17 slices 17A, 17B, and 17C, spec 18 slices 18A, 18B, and
 18C, spec 19A, 19B, and 19C, GUI
-specs 23A, 23B, 24A, and 24B slices 1–6, and spec 25 slices 25A1, 25A2, 25A3, 25B1, 25B2, and 25C. Spec 16 slices 1–3
+specs 23A, 23B, 24A, and 24B slices 1–6, spec 25 slices 25A1, 25A2, 25A3, 25B1, 25B2, and 25C, and spec 26
+slice 26A. Spec 16 slices 1–3
 are the KMC cycle engine, pre-run, main run loop, aborts, live statistics, and the direct solver-side KMC resume
 contract. Spec 17 slice 17A is the MMC cycle engine: selection, two-site path/rule/energy, Metropolis acceptance,
 the shared exchange commit, and counters. Spec 17 slice 17B adds the MMC run loop, break check, energy samples,
@@ -109,9 +110,15 @@ form, immutable kind, common/KMC/MMC settings and expressions, defaults, executi
 blocked deletion, inspector, read-only/undo/redo, the app-local dependency hasher, additive `AddJobTemplate`, the
 kind-filtered transition assignment with conditional search and loaded-invalid repair, the shared-service preview
 with job-count/runtime/memory projections and the create-job-template shortcut, `SIM039` Problems navigation, and
-ceria acceptance; spec 25 is complete. The 24B read-only matrix shares the `MatrixViewModel`/`MatrixControl` with
-the 25A3 editable mode. Spec 18 is complete through 18C; spec 19A, 19B, and 19C are implemented; spec 19D, the
-results/analysis specifications 20–22, and 26–31 are specified but not implemented.
+ceria acceptance; spec 25 is complete. Spec 26 slice 26A is implemented: the `parameterization.workspace`
+master-detail document with explicit compile/signature status, template lifecycle and recovery, hosted site-energy
+matrix (removing the standalone site-energy document/picker host), stable/unstable pair, group, and kinetic-rule
+frequency editors, completeness/quality panel, rebase dialog with per-item nearest selection, JSON `.mocprj`
+fragment exchange, document-size preflight/save cap, and the additive Core final-candidate batch delete. Job
+templates and build UI (26B/26C) remain unimplemented. The 24B read-only matrix shares the
+`MatrixViewModel`/`MatrixControl` with the workspace site-energy section. Spec 18 is complete through 18C; spec 19A,
+19B, and 19C are implemented; spec 19D, the results/analysis specifications 20–22, 26B–26C, and 27–31 are
+specified but not implemented.
 
 The superseded combined steps 23 and 24 were split into the dependency-ordered A/B pairs shown above; no separate
 specification page exists for the combined step.

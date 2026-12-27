@@ -12,7 +12,6 @@ using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Editors;
 using Mocassin.App.ViewModels.Editors.Energy;
 using Mocassin.App.ViewModels.Editors.Energy.Clusters;
-using Mocassin.App.ViewModels.Editors.Energy.SiteEnergies;
 using Mocassin.App.ViewModels.Navigation;
 using Mocassin.App.ViewModels.Settings;
 using Mocassin.App.ViewModels.Shell;
@@ -91,12 +90,33 @@ public sealed class EnergyEditorScreenshotTests
                     Light(),
                     ModelEditorDomains.Cluster,
                     scrollToCompiled: true);
-                await CaptureAsync("energy-site-energies-light", Light(), ModelEditorDomains.Parameterization, configureSiteEnergies: true);
-                await CaptureAsync("energy-site-energies-dark", Dark(), ModelEditorDomains.Parameterization, configureSiteEnergies: true);
                 await CaptureAsync(
-                    "energy-site-energies-highcontrast",
+                    "parameterization-workspace-light",
+                    Light(),
+                    ModelEditorDomains.Parameterization,
+                    width: 1280,
+                    height: 900,
+                    configureSiteEnergies: true);
+                await CaptureAsync(
+                    "parameterization-workspace-dark",
+                    Dark(),
+                    ModelEditorDomains.Parameterization,
+                    width: 1280,
+                    height: 900,
+                    configureSiteEnergies: true);
+                await CaptureAsync(
+                    "parameterization-workspace-highcontrast",
                     HighContrast(),
                     ModelEditorDomains.Parameterization,
+                    width: 1280,
+                    height: 900,
+                    configureSiteEnergies: true);
+                await CaptureAsync(
+                    "parameterization-workspace-narrow-light",
+                    Light(),
+                    ModelEditorDomains.Parameterization,
+                    width: 760,
+                    height: 900,
                     configureSiteEnergies: true);
             });
 
@@ -180,11 +200,16 @@ public sealed class EnergyEditorScreenshotTests
                 Assert.True(detail.SampledImages > 0, "The unstable sampled pair count is empty.");
                 Assert.True(detail.Ring.Points.Count > 0, "The unstable radial shell is empty.");
             }
-            else if (shell.Documents.ActiveDocument is EnergySiteEnergiesEditorDocumentViewModel siteDocument)
+            else if (shell.Documents.ActiveDocument is ModelEditorDocumentViewModel siteDocument
+                && siteDocument.Editor is Mocassin.App.ViewModels.Editors.Parameterization.ParameterizationWorkspaceEditorViewModel siteWorkspace)
             {
+                var template = Assert.Single(entry.Project.Parameterizations);
+                Assert.True(siteWorkspace.RequestSelection(template.Id.Value));
+                var detail = Assert.IsType<Mocassin.App.ViewModels.Editors.Parameterization.ParameterizationTemplateDetailViewModel>(
+                    siteWorkspace.Detail);
                 var oSite = entry.Project.Structure.Sites.Single(site => site.Name == "O");
                 var oxygen = entry.Project.Particles.Single(particle => particle.Name == "O2-").Id;
-                siteDocument.SiteEnergies.Matrix.SelectSite(oSite.Id.Value, oxygen, focus: false);
+                detail.SiteEnergies.Matrix.SelectSite(oSite.Id.Value, oxygen, focus: false);
                 HeadlessSession.Pump(window);
             }
             else if (shell.Documents.ActiveDocument is ModelEditorDocumentViewModel clusterDocument

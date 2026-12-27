@@ -83,11 +83,17 @@ Apply commits one undo entry. Open **Energy → Clusters** to see the ceria `Oxy
 detail shows its two offsets, resolved distances, mini preview, and raw/unique permutation counts; edit or add a
 cluster only when its centre/offsets pass the Core and geometry gates. The cluster document also offers the
 explicit **Compile preview** panel, which validates and compiles the sample and shows the compiled counts.
-Open **Parameterizations → Site energies** and choose the ceria `Ceria parameters` template in the picker to
-inspect or author its sparse site energies in the matrix. The template has `O`/`O2-` at `-0.5 eV` and a stored
-zero `Vacancy` entry; the matrix shows the O row with `O2- = -0.5`, the O transition row, and the used-particle
-columns `Ce4+`, `O2-`, and `Vacancy`. To reauthor the array, clear the O row, set the `O`/`O2-` cell to `-0.5`,
-and use **Export CSV** / **Import CSV** for a full snapshot. Row/column zero, rectangular paste, and a CSV import
-are each one undo entry. A non-zero value on the unstable `O transition` site is shown as an unstable-site
-barrier offset; the value is the template's offset, not a computed total barrier. If the invalid card appears,
-repair it with its explicit remove-all action before editing again.
+Open **Parameterizations → Parameterization templates**. The project already has the `Ceria parameters` template;
+select its row, click **Compile model** in the detail toolbar, and open the **Site energies** section to inspect or
+author its sparse site energies in the hosted matrix. The template has `O`/`O2-` at `-0.5 eV` and a stored zero
+`Vacancy` entry; the matrix shows the O row with `O2- = -0.5`, the O transition row, and the used-particle columns
+`Ce4+`, `O2-`, and `Vacancy`. Explicit entries (including the stored zero) show a leading `•` marker and a
+`, template-edited` accessible suffix; the site table shows explicit and non-zero counts. To reauthor the array,
+clear the O row, set the `O`/`O2-` cell to `-0.5`, and use **Export CSV** / **Import CSV** for a full snapshot.
+Row/column zero, rectangular paste, clear, and a CSV import are each one undo entry. A non-zero value on the
+unstable `O transition` site is shown as an unstable-site barrier offset; the value is the template's offset, not a
+computed total barrier. There is no model site-energy background or reset-to-model action. If the invalid card
+appears, repair it with its explicit remove-all action when Core permits (a template referenced by a build template
+remains blocked and names the build template); structural project errors disable value edits while Delete is the
+recovery action. The same workspace also hosts the pair, group, transition-rule-frequency, completeness/quality,
+rebase, and JSON fragment exchange surfaces described in the parameterization user guide.

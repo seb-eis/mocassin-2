@@ -2,6 +2,7 @@
 
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Editors;
+using Mocassin.App.ViewModels.Editors.Particles;
 using Mocassin.App.ViewModels.Editing;
 using Mocassin.App.ViewModels.Projects;
 using Mocassin.App.ViewModels.Shell;
@@ -54,6 +55,22 @@ public sealed class ModelEditorFrameworkTests
         editor.RemoveCommand.Execute(null);
         Assert.Equal(originalCount + 1, session.Project.Particles.Length);
         Assert.True(session.EditCoordinator.CanUndo);
+    }
+
+    [Fact]
+    public async Task MultiSelectDuplicateStillDuplicatesOnlyTheActiveRowInSharedEditors()
+    {
+        var entry = await ProjectFixtures.LoadCeriaAsync();
+        using var editor = new ParticlesEditorViewModel(entry.Session, new ShellRegionsViewModel());
+        var originalCount = entry.Project.Particles.Length;
+        editor.Table.UpdateSelection(editor.Table.Rows
+            .Where(row => row.ObjectId != ParticleId.Void.Value)
+            .Take(2));
+        Assert.Equal(2, editor.Table.SelectedRows.Count);
+
+        editor.DuplicateCommand.Execute(null);
+
+        Assert.Equal(originalCount + 1, entry.Project.Particles.Length);
     }
 
     [Fact]

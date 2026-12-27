@@ -3,6 +3,7 @@
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Mocassin.App.Tests.Editors.Lattice;
+using Mocassin.App.Tests.Editors.Parameterization;
 using Mocassin.App.Tests.Editors.Lattice.Dopings;
 using Mocassin.App.Tests.Editors.Simulations;
 using Mocassin.App.Tests.TestSupport;
@@ -146,6 +147,12 @@ public sealed class EditorListActionContractTests
         using (var simulations = SimulationTestSupport.Editor(jobSample))
         {
             AssertActions(simulations.ListActions, mainLabels);
+        }
+
+        var parameterizationEntry = await ProjectFixtures.LoadCeriaAsync();
+        using (var workspace = ParameterizationTestSupport.Create(parameterizationEntry))
+        {
+            AssertActions(workspace.ListActions, mainLabels);
         }
 
         var filters = new EnergyFilterTableViewModel(true);

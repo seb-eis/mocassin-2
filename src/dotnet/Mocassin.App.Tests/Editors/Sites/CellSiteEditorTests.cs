@@ -490,7 +490,8 @@ public sealed class CellSiteEditorTests
         Assert.Equal(ModelUsageKind.ParameterizationTemplate, usage.Kind);
         Assert.Equal("Parameterization template (site energies)", usage.Description);
         Assert.False(usage.IsBlocking);
-        Assert.False(usage.IsNavigable);
+        Assert.True(usage.IsNavigable);
+        Assert.Equal("siteEnergies", usage.Property);
         Assert.False(detail.CanDeleteEnergyOnly);
         Assert.True(editor.TryRemoveSelected());
         Assert.False(editor.HasBlockedDelete);

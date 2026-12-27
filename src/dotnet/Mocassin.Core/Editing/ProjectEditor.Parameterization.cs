@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+using System.Collections.Immutable;
 using Mocassin.Core.Ids;
 using Mocassin.Core.Model;
 using ProjectModel = Mocassin.Core.Project.Project;
@@ -83,6 +84,56 @@ public sealed partial class ProjectEditor
             Parameterizations = RemoveWhere(
                 current.Parameterizations,
                 candidate => candidate is not null && candidate.Id == id),
+        });
+    }
+
+    /// <summary>
+    /// Removes a batch of parameterization templates in one final-candidate edit.
+    /// </summary>
+    /// <param name="project">The current project.</param>
+    /// <param name="ids">The non-empty batch of distinct template identifiers to remove.</param>
+    /// <returns>The edit result.</returns>
+    /// <exception cref="ArgumentException"><paramref name="ids"/> is empty or contains duplicates.</exception>
+    public ProjectEditResult RemoveParameterizationTemplates(
+        ProjectModel project,
+        ImmutableArray<ParameterizationId> ids)
+    {
+        ArgumentNullException.ThrowIfNull(project);
+        if (ids.IsDefaultOrEmpty)
+        {
+            throw new ArgumentException("A parameterization-template removal batch must not be empty.", nameof(ids));
+        }
+
+        var selected = new HashSet<ParameterizationId>();
+        foreach (var id in ids)
+        {
+            if (!selected.Add(id))
+            {
+                throw new ArgumentException(
+                    $"Parameterization-template removal batch contains duplicate id '{id:D}'.",
+                    nameof(ids));
+            }
+        }
+
+        foreach (var id in ids)
+        {
+            if (!Contains(
+                    project.Parameterizations,
+                    candidate => candidate is not null && candidate.Id == id))
+            {
+                return Unknown(
+                    project,
+                    "parameterization",
+                    id.Value,
+                    $"Parameterization template '{id:D}' does not exist.");
+            }
+        }
+
+        return Apply(project, "Remove parameterization templates", current => current with
+        {
+            Parameterizations = RemoveWhere(
+                current.Parameterizations,
+                candidate => candidate is not null && selected.Contains(candidate.Id)),
         });
     }
 }

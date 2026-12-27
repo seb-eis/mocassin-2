@@ -35,6 +35,16 @@ internal interface IDialogService
     public Task<string?> PromptAsync(TextPromptRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Shows the parameterization-template rebase dialog.
+    /// </summary>
+    /// <param name="request">The rebase request.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The confirmed selection, or <see langword="null"/> when cancelled.</returns>
+    public Task<RebaseDialogResult?> ShowRebaseAsync(
+        RebaseDialogRequest request,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Shows an error report.
     /// </summary>
     /// <param name="request">The error request.</param>

@@ -216,8 +216,9 @@ KMC-transition, and MMC-transition documents. The descriptor lists are disjoint:
   navigation provider/registrar.
 - `ModelEditorDomains.AllEnergy`: the 25A environment descriptors, claimed by the `Energy` explorer root and the
   energy navigation provider/registrar.
-- `ModelEditorDomains.AllParameterizations`: the slice-1 `parameterization` site-energy descriptor, claimed by the
-  `Parameterizations` explorer root and its own navigation provider/registrar.
+- `ModelEditorDomains.AllParameterizations`: the 26A `parameterization` workspace descriptor
+  (`parameterization.workspace`, **Parameterization templates**), claimed by the `Parameterizations` explorer root
+  and its own navigation provider/registrar.
 - `ModelEditorDomains.AllSimulations`: the 25C `simulation` descriptor, claimed by the `Simulations` explorer root
   and its own navigation provider/registrar. A separate `SimulationProjectNavigationTargetProvider` claims the
   project-level `model` domain only for `model/Guid.Empty/simulations` (`SIM039`).
@@ -309,30 +310,41 @@ master-detail document otherwise. The structure document and the stable-environm
   filtered status, a deterministic 2D mini preview, raw/unique permutation counts, and informational
   parameterization-template usage. The add form is uncommitted until Apply; the Core cluster rules and the
   Symmetry geometry validator gate the commit.
-- **Site energies** (`parameterization` domain, document kind `parameterization.siteEnergies`) is a form
-  document over `CellSite` that edits the selected parameterization template's `SiteEnergies`. Because the full
-  spec-26 workspace is not implemented in slice 1, the form hosts a minimal template picker over
-  `project.Parameterizations` and a **Create template** action backed by
-  `ParameterizationTemplateCreationService` that adds a factory template in one undo entry; a project with no
-  template shows the guided empty state and disables editing. The shared `MatrixViewModel`/`MatrixControl`
-  gains the optional `IMatrixEditHandler`; the 24B previews keep the read-only branch. The form pages 50 sites,
-  filters by name/stability/non-zero, uses the matrix row header as the site selection, and shows the
-  invalid-entry card. A cell commit is a local `UpdateParameterizationTemplate` operation inside a
-  `PendingLocalCellCommit`; `ModelEditorViewModel.ShouldReload` returns false for that one `Edited` event,
-  `RefreshOptions` updates the cell, and the page does not rebuild. Row/column zero, TSV paste, and CSV import
-  replace only the selected template's `SiteEnergies` in one undo entry; while the invalid card is non-empty
-  every matrix edit and export is gated and the single remove-all action rewrites the valid subset. CSV is the
-  positional `siteId,siteName,<particle names>` full snapshot; invalid entries map to `PRM004`/`PRM008`/`PRM014`
-  and retired duplicate-set/void-set rows are omitted. Navigation handles
-  `parameterization/{templateId}/siteEnergies/{siteId}/{particleId}/energyEv`; Problems uses the
-  property-aware `FocusProperty` intent, selects the template/site/particle, and focuses the matrix cell.
+- **Site energies** are hosted in the 26A **Parameterization templates** workspace detail as the
+  `SiteEnergiesSectionViewModel` over the workspace-selected template; there is no standalone
+  `parameterization.siteEnergies` document, descriptor, form wrapper, view, or factory. The former form's matrix,
+  paging, filters, invalid card, TSV/CSV exchange, and read-only behavior stay in `SiteEnergyMatrixViewModel`,
+  `SiteEnergyTable`, and `SiteEnergyCsv`; the site table adds an **Explicit** count column and the matrix cell
+  explicit marker/accessibility suffix. The workspace template list and Add action are the only template
+  picker/create host. `MatrixCellViewModel.IsExplicit` carries the explicit fact; `MatrixControl` renders the `•`
+  marker and appends `, template-edited` to the accessible name (including selected-state suffixes). A cell commit
+  calls the workspace cached-bound/exact size preflight and updates one `UpdateParameterizationTemplate`; row/column
+  zero and CSV replace only the selected template's `SiteEnergies` in one undo entry. While the invalid card is
+  non-empty every matrix edit and export is gated and the single remove-all action rewrites the valid subset when
+  Core permits (build-referenced templates are blocked with a 26C explanation). CSV is the positional
+  `siteId,siteName,<particle names>` full snapshot; invalid entries map to `PRM004`/`PRM008`/`PRM014` and retired
+  duplicate-set/void-set rows are omitted. Navigation handles
+  `parameterization/{templateId}/siteEnergies/{siteId}/{particleId}/energyEv`; Problems uses the property-aware
+  `FocusProperty` intent, selects the template/site/particle, and focuses the matrix cell in the workspace.
   Template site-energy usage is attributed to the referenced `CellSite` as advisory/non-blocking
-  `ParameterizationTemplate` usage.
+  `ParameterizationTemplate` usage with the optional `siteEnergies` section property; group usage carries
+  `groupSets`. Both usage call sites use the centralized `ModelUsageEntry.ToPath()`.
+- **Parameterization workspace (26A).** The single `parameterization` document is a master-detail workspace over
+  templates with explicit **Compile model**, signature classification, lifecycle, hosted sections, completeness/
+  quality, rebase dialog, and JSON `.mocprj` fragment exchange. The workspace service compiles a model-only snapshot,
+  projects catalog/slot read models and quality reports, and keeps the compiled handle opaque to view models. A
+  detail is `ParameterizationTemplateDetailViewModel`; section view models resolve through `ViewLocator` to
+  `ParameterizationTemplateDetailView` plus pair/group/frequency/completeness/site-energy section views. The rebase
+  dialog uses `DialogHost` focus capture/restore, initial Cancel focus, Escape cancel, and the snapshot guard before
+  one undo commit. Document-size preflight shares one configured `ProjectStoreOptions` cap with `ProjectStore` and
+  the fragment exchange; save/autosave enforce the same cap. `ModelEditorViewModel` gained additive virtualization
+  hooks (`CanDuplicateSelection`, `BeforeProjectChanged`, blocked-delete formatter hook, multi-select duplicate
+  hook) used by the workspace without a second editor framework.
 - **Form navigation.** `ModelEditorViewModel.TryNavigate` is virtual; the document delegates to it. The form
   resolves `stableEnvironment` properties, `interactionFilter` rows, and site-energy row/cell paths without a table
   row. The energy navigation provider maps `interactionFilter` to the stable or unstable document by the filter's
-  centre site and maps `cluster` to the cluster document; the parameterization provider owns the site-energy
-  form.
+  centre site and maps `cluster` to the cluster document; the parameterization provider owns the workspace
+  navigation (`parameterization/{templateId}/...` sections, pair/group/rule cells, and usage section properties).
 - **Geometry preview.** `IEnergyGeometryPreviewService`/`EnergyGeometryPreviewService` returns the unfiltered
   shell and cluster geometry from the shared `EnergyGeometryContext`, marks filter membership, and classifies
   duplicate/centre-equivalent/filtered/unresolved offsets through one shared classifier. The ring/mini-preview
@@ -343,8 +355,8 @@ master-detail document otherwise. The structure document and the stable-environm
   `CompilationReport.ModelSignature`; a validation/compiler failure returns no signature and diagnostics. The
   cluster document hosts the shared advisory/compiled panel; the 25A1 stable/unstable forms keep the advisory
   foundation.
-- **Complete.** 25A1, 25A2, and 25A3 are implemented. Parameterization-template editing, 25C, 3D, and build
-  UI remain later specifications.
+- **Complete.** 25A1, 25A2, and 25A3 are implemented. Spec-26 slice 26A now adds the parameterization workspace;
+  25C is implemented; job templates, package build UI, 3D, and later specifications remain deferred.
 
 ## Lattice editors (25B1/25B2)
 

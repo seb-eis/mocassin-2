@@ -7,8 +7,6 @@ using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using Mocassin.App.Tests.TestSupport;
-using Mocassin.App.ViewModels.Editors.Energy.SiteEnergies;
-using Mocassin.App.ViewModels.Shell;
 using Mocassin.App.ViewModels.Editors.Matrix;
 using Mocassin.App.Views.Editors.Matrix;
 
@@ -106,11 +104,7 @@ public sealed class SiteEnergyMatrixControlTests
             async () =>
             {
                 var entry = await ProjectFixtures.LoadCeriaAsync();
-                using var editor = new EnergySiteEnergiesEditorViewModel(
-                    entry.Session,
-                    new ShellRegionsViewModel(),
-                    new RecordingClipboardService(),
-                    new FakeStorageService());
+                using var editor = SiteEnergyWorkspaceHost.Create(entry.Session, new RecordingClipboardService(), new FakeStorageService());
                 var oSite = entry.Project.Structure.Sites.Single(site => site.Name == "O");
                 var oxygen = entry.Project.Particles.Single(particle => particle.Name == "O2-").Id;
                 editor.Matrix.SelectSite(oSite.Id.Value, oxygen, focus: false);
@@ -160,7 +154,7 @@ public sealed class SiteEnergyMatrixControlTests
                     var activeBorderAfter = Assert.IsType<Border>(activeBlock.Parent);
                     Assert.Same(activeBorderBefore, activeBorderAfter);
                     Assert.Equal(2, activeBorderAfter.BorderThickness.Left);
-                    Assert.Equal("0.25", activeBlock.Text);
+                    Assert.Equal("• 0.25", activeBlock.Text);
                 }
                 finally
                 {
@@ -174,11 +168,7 @@ public sealed class SiteEnergyMatrixControlTests
             async () =>
             {
                 var entry = await ProjectFixtures.LoadCeriaAsync();
-                using var editor = new EnergySiteEnergiesEditorViewModel(
-                    entry.Session,
-                    new ShellRegionsViewModel(),
-                    new RecordingClipboardService(),
-                    new FakeStorageService());
+                using var editor = SiteEnergyWorkspaceHost.Create(entry.Session, new RecordingClipboardService(), new FakeStorageService());
                 var control = new MatrixControl { DataContext = editor.Matrix.Matrix };
                 var window = new Window { Width = 700, Height = 450, Content = control };
                 window.Show();

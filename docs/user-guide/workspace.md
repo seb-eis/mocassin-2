@@ -59,7 +59,9 @@ these roots:
 - **Transitions** — state changes, state-change groups, transition chains, KMC transitions, MMC transitions, and
   the transition summary/compiler preview.
 
-Later steps add parameterization, job-template, build, and results nodes through the same provider seam.
+**Parameterizations** contains **Parameterization templates**, the workspace for templates, signature
+compatibility, hosted site-energy/pair/group/frequency editors, completeness/quality, rebase, and JSON project-fragment
+exchange (spec 26A). Later steps add job-template, build, and results nodes through the same provider seam.
 
 ## Commands and palette
 
