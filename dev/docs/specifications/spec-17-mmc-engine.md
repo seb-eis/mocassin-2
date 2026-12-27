@@ -13,7 +13,7 @@ Metropolis acceptance, state application, equilibrium break detection, energy sa
 statistics layout, determinism, and the MMC-specific state shape. Out of scope: KMC normalization and time
 (spec-16), tracking histograms (spec-18), and CLI (spec-19).
 
-**Implementation status — 17A/17B/17C/18C.** The 17A cycle and the 17B run/instrumentation slice are implemented in
+**Implementation status — 17A/17B/17C/18C/19D.** The 17A cycle and the 17B run/instrumentation slice are implemented in
 `mocassin-solver::mmc`: `MmcEngine::new`, `run_cycle`, the engine-owned MMC selection pool, the active-MMC rule
 index, the two-site `path[1].P` path, the shared `EnergyEngine::exchange_energies` evaluation, Metropolis
 acceptance, `EnergyEngine::apply_exchange`, the per-particle/global counters, and the 17B `run` block loop,
@@ -23,10 +23,13 @@ KMC-only derived lines as `n/a` while retaining the numeric completion ETA and f
 provide the neutral MMC `.mcs` writer/reader and file sink; 17C adds the
 solver-side MMC resume (`MmcResumeState`/`MmcResumePhase`, `MmcOptions::resume`, `ResumeAdapter::adapt_mmc`,
 `FileStateSource::load_mmc`, context/engine restore, completed/equilibrium/continuation outcomes, and the
-deterministic-from-restored-state guarantee). The 19D contract covers the spec-19 single-job CLI/HPC MMC
-run/resume path and the MMC extension host/hooks, including the additive extension-completion resume option used
-only on a normal run with active `mmcfe`; its implementation commits land the code and status update. Sections
-5–7 below are the implemented 17B contract; the 17A cycle is sections 1–4 and 8.
+deterministic-from-restored-state guarantee). 19D implements the spec-19 single-job CLI/HPC MMC run/resume path
+and the MMC extension host/hooks: `MmcOptions` takes an optional `ExtensionSession` and `MmcCompletionRule`,
+`MmcHostState` implements the 19C host view (`set_acceptance_scale`, `owns_completion`, `request_completion`,
+`request_state_save`, logging/metadata/state/facts), the extension-owned completion rule is applied only on a
+normal run with active `mmcfe`, `initialize`/ownership runs before the MMC entry target/equilibrium checks, and
+`MmcProgressSink::on_statistics`/`MmcStatisticsSnapshot` expose the live block statistics. Sections 5–7 below are
+the implemented 17B contract (extended by the 19D hook/order rules above); the 17A cycle is sections 1–4 and 8.
 
 ### Original reference
 
@@ -221,8 +224,9 @@ lookup.
 
 ### 7. Statistics
 
-**17B contract; implemented.** The per-particle counter layout and the `MmcGoals`/`MmcSummary` types are
-landed; the run/statistics behaviour is not.
+**17B contract; implemented.** The per-particle counter layout, `MmcGoals`/`MmcSummary`, and the run/statistics
+behaviour are implemented; 19D adds the additive block statistics snapshot and the MMCFE/extension logging and
+completion hooks.
 
 - Per-particle counters: attempts, accepted, rejected, blocked, start-unstable, end-unstable. The last two remain
   zero for MMC but keep the same layout for the result reader.
@@ -266,12 +270,20 @@ landed; the run/statistics behaviour is not.
   continuation), not uninterrupted-equivalent: selection-pool member order is history-dependent and is rebuilt in
   fresh ascending-environment order because the `.mcs` does not persist it. Break-check window/equilibrium/warning
   state restarts, aggregate counters are recomputed, and sample means have the documented bridging limitation;
-  the 19D contract covers the spec-19 CLI MMC run/resume path.
+  19D wires the spec-19 CLI MMC run/resume path and the MMC extension hooks.
 - The abort reason `EquilibriumReached` is distinct from `Completed` in the statistics dump and `solver.json`.
 - No simulated time is written and no normalization factor exists; evaluation must treat MMC transport values as
   `n/a`.
+- 19D adds (implemented) `MmcOptions::completion_rule` (`MmcCompletionRule::Normal`/`ExtensionOwned`) and
+  `MmcOptions::extensions`, `MmcEngine` hook dispatch in the 19C order (initialize before MMC entry target/
+  equilibrium checks; completion checked after each hook group; block hooks bracket boundary work; finalize
+  reverse before terminal state), `MmcHostState` with acceptance scaling (`Δ_eff = alpha·(S2−S0)`, zero scale
+  accepts without an acceptance draw, non-finite product exit 13) and completion ownership/request/save controls,
+  `MmcError::Extension` (exit 17) with one best-effort error state, `MmcFileStateSink::with_prefix`, prefixed
+  `load_mmc_with_rule`/`adapt_mmc_with_rule`, and `MmcProgressSink::on_statistics`.
 - Exit codes: 17A emits 12, 13, and 15 (context cancellation is only during initialization); 17B adds 0, 14, 16,
-  and 18. Exit 15 is not reachable from `run_cycle`/`run`; the block loop treats cancellation as a summary.
+  and 18; 19D adds 17 for extension errors/panics. Exit 15 is not reachable from `run_cycle`/`run`; the block
+  loop treats cancellation as a summary.
 
 ## Acceptance criteria
 
@@ -304,6 +316,16 @@ landed; the run/statistics behaviour is not.
 - Evidence: `tests/mmc_resume_source.rs`, `tests/mmc_resume_continuation.rs`, `tests/mmc_cycle.rs`,
   `tests/mmc_allocation.rs`, `src/mmc/resume.rs` and `statistics.rs` unit tests, and the neutral state tests.
 
+19D (implemented):
+- Prefixed MMC sink/source round-trip and symlink rejection; the normal vs extension-owned completion rule accepts
+  completed-below-target only with `ExtensionOwned`; bad binding/non-completed reasons stay rejected.
+- Hook order/facts, acceptance scale effect with no zero-scale acceptance RNG draw, owned completion suppression
+  through `request_completion`, resumed owned `Run` above target continuing, unowned session at/above target
+  initializing/finalizing and returning `AlreadyCompleted`, before-cycle/after-cycle completion boundaries,
+  exit 17 error state/finalize order, and save coalescing/`NoSaving` unavailability.
+- Evidence: `tests/mmc_extensions.rs`, `tests/mmc_resume_extension.rs`, `tests/state_prefixed_names.rs`,
+  `tests/statistics_dump.rs`, and `src/mmc/{extension,run,engine}.rs` unit tests.
+
 ## Test strategy
 
 | Test | Assertion |
@@ -320,6 +342,7 @@ landed; the run/statistics behaviour is not.
 | Break check (17B, implemented) | Stops at tolerance; zero-energy and zero-sum guards prevent immediate abort; no false positive on a flat landscape |
 | State file (18A/17C) | MMC layout and offsets; KMC fields absent; round-trip |
 | MMC resume (17C) | Source `run.mcs`-only/prefixed loading; adapter classification/mapping/binding/counter/lattice/sample validation; completed/equilibrium/aborted continuation; deterministic-from-checkpoint repeated resumes; break-check/sample restart; error-checkpoint sample boundary; allocation; error exit 12/13/16 |
+| MMC extensions and CLI path (19D) | Hook order/facts, acceptance scale/zero-draw, completion ownership/request/entry ordering, save coalescing/`NoSaving`, exit 17; prefixed MMC CLI run/resume, no-state vs NoSaving, MMC dumps/events/signals/batch, MMCFE integration |
 
 ## Dependencies
 
@@ -328,7 +351,8 @@ landed; the run/statistics behaviour is not.
 - Depends on spec-15 for the read-only two-site exchange energies and the shared state-application kernel.
 - 17A does not depend on spec-18. 17B consumes spec-18 for counters, energy samples, statistics, and the state
   snapshot; 18A/18B own the `.mcs` document/reader and file adapters; 17C consumes them for the solver-side MMC
-  resume payload and continuation. The spec-19 CLI MMC run/resume wiring is covered by the 19D contract.
+  resume payload and continuation. 19D adds the 19C extension session/host seam (`mocassin-extension`) and wires
+  the spec-19 CLI MMC run/resume path.
 - Shares the `SimulationContext` and state machinery with spec-16 but keeps a separate engine and no time/field
   concepts, no mobile tracker identity, and no persistence of break-check or pool-order history.
 - Resolved O-1: the engine samples configurations; a symmetric proposal is Boltzmann, an asymmetric proposal uses

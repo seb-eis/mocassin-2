@@ -12,6 +12,17 @@ use crate::context::ParticleCounters;
 use super::outcome::MmcGoals;
 use super::statistics::MmcEnergySample;
 
+/// The completion rule applied to a `.mcs` `completed` state relative to the MMC target.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum MmcCompletionRule {
+    /// Normal 17C rule: `completed` requires `mcs >= target_mcs`.
+    #[default]
+    Normal,
+    /// Extension-owned completion: a `completed` state below the target is accepted for a normal
+    /// run with active MMCFE and a matching completed `mmcfe.db`.
+    ExtensionOwned,
+}
+
 /// The resume phase derived from the writer's `abortReason` and the job configuration.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MmcResumePhase {

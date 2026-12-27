@@ -1692,8 +1692,8 @@ mocassin-sim batch --db <project.msl> --jobs <selector|@file>
   `--log-file`, `--dry-run`, `--validate-only`, and `--version` are rejected/not accepted in batch (10). Batch
   and HPC wrappers never pass `--seed`; only a direct single-job `--seed` is the debug override.
 - **Extensions (19C).** `--extension <selector>` is repeatable in argv order; selector is a filesystem path or
-  `builtin:<name>` (1..=64 UTF-8 bytes; malformed/unknown builtin is exit 10 before shard; 19C supplies the
-  registry without production built-ins, 19D registers `mmcfe`). Native path-policy/load/ABI errors are exit 17 after shard/log setup with
+  `builtin:<name>` (1..=64 UTF-8 bytes; malformed/unknown builtin is exit 10 before shard; the registry contains
+  the 19D built-in `mmcfe`). Native path-policy/load/ABI errors are exit 17 after shard/log setup with
   `solver.json`/logs and no `.mcs`; duplicate canonical path/name is 17. `--extension-config <json>` is one
   name-keyed JSON object mapping selected extension names to JSON objects, 2..=262,144 bytes; malformed,
   non-object top-level/value, over-cap, or unknown key is exit 10 before shard. Per-name precedence is CLI map key
@@ -1737,8 +1737,7 @@ mocassin-sim batch --db <project.msl> --jobs <selector|@file>
   (17C `load_mmc`, 18A prefixed MMC state sink, 18C MMC dump/events, normal-run extension-completion resume
   allowance, MMC host/hooks) and registers the built-in `mmcfe` extension (`builtin:mmcfe`) with `<p>-mmcfe.db`
   (§5.4); a completed `.mcs` with active `mmcfe` (below or at/above the MMC target) requires a matching
-  completed `mmcfe.db`. MMC jobs run plain through `batch`/HPC without extension selection. The 19C/19D
-  implementation commits land the code and current-state status updates.
+  completed `mmcfe.db`. MMC jobs run plain through `batch`/HPC without extension selection.
 - Parse errors are mapped to exit 10 (invalid arguments), not the parser library's default; help and `--version`
   exit 0. A dry-run success exits 0; a package/schema/decode error exits 11; a signature/index/model error exits
   12; an I/O error exits 16.

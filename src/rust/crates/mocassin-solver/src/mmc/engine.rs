@@ -5,6 +5,7 @@
 use core::mem::size_of;
 use std::sync::Arc;
 
+use mocassin_extension::{ExtensionCycleFacts, ExtensionSession};
 use mocassin_types::{ParameterizedModel, ParticleId, SimulationKind, SolverJobFlags, StateCode};
 
 use crate::context::{
@@ -15,8 +16,9 @@ use crate::energy::{EnergyEngine, acceptance_exponential};
 
 use super::break_check::{BreakCheck, BreakStatus, BreakWarnings};
 use super::error::MmcError;
+use super::extension::initial_mmc_facts;
 use super::outcome::{MmcCycleOutcome, MmcGoals, MmcOutcome};
-use super::resume::{MmcResumePhase, MmcResumeState};
+use super::resume::{MmcCompletionRule, MmcResumePhase, MmcResumeState};
 use super::rules::MmcRuleIndex;
 use super::selection;
 use super::statistics::MmcStatistics;
@@ -35,8 +37,7 @@ pub(super) struct MmcRunSettings {
 /// The caps and the zero-energy floor are consumed by 17B's break-check/sample plans; 17A validates them so a
 /// bad option is rejected at construction and the 17B plan cannot inherit an invalid value. `resume` must be
 /// present exactly when the context origin is `Resumed`.
-#[derive(Clone, Debug, PartialEq)]
-pub struct MmcOptions {
+pub struct MmcOptions<'a> {
     /// Maximum number of emitted energy samples; must be positive.
     pub max_energy_samples: u64,
     /// Maximum break-check ring length in accepted swaps; must be positive.
@@ -45,15 +46,21 @@ pub struct MmcOptions {
     pub zero_energy_floor_ev: f64,
     /// The solver-side MMC resume payload; required for a `Resumed` context and absent for a fresh one.
     pub resume: Option<MmcResumeState>,
+    /// Completion rule for a completed `.mcs` state relative to the MMC target.
+    pub completion_rule: MmcCompletionRule,
+    /// Optional extension session; `None` skips all extension hook work.
+    pub extensions: Option<&'a mut ExtensionSession>,
 }
 
-impl Default for MmcOptions {
+impl Default for MmcOptions<'_> {
     fn default() -> Self {
         Self {
             max_energy_samples: 1_000_000,
             max_break_window_mcs: 10_000_000,
             zero_energy_floor_ev: 1e-12,
             resume: None,
+            completion_rule: MmcCompletionRule::Normal,
+            extensions: None,
         }
     }
 }
@@ -63,7 +70,6 @@ impl Default for MmcOptions {
 /// The engine owns the MMC selection pool, the active-MMC rule index, the run settings, the break check, and
 /// the statistics. `run_cycle` is the deterministic cycle; `run` owns blocks, aborts, progress, samples, and
 /// state writes.
-#[derive(Debug)]
 pub struct MmcEngine<'a> {
     pub(super) ctx: &'a mut SimulationContext,
     pub(super) model: Arc<ParameterizedModel>,
@@ -80,6 +86,23 @@ pub struct MmcEngine<'a> {
     pub(super) use_fast_exp: bool,
     pub(super) wall_time_base_s: f64,
     pub(super) resume_phase: Option<MmcResumePhase>,
+    pub(super) extensions: Option<&'a mut ExtensionSession>,
+    pub(super) extension_facts: ExtensionCycleFacts,
+    pub(super) acceptance_scale: f64,
+    pub(super) owns_completion: bool,
+    pub(super) completion_requested: bool,
+    pub(super) pending_save_request: bool,
+}
+
+impl core::fmt::Debug for MmcEngine<'_> {
+    fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        formatter
+            .debug_struct("MmcEngine")
+            .field("goals", &self.goals)
+            .field("acceptance_scale", &self.acceptance_scale)
+            .field("owns_completion", &self.owns_completion)
+            .finish_non_exhaustive()
+    }
 }
 
 impl<'a> MmcEngine<'a> {
@@ -91,7 +114,7 @@ impl<'a> MmcEngine<'a> {
     /// (goals, phase, wall time, counters, samples, particle counts, capacity), an invalid option, an invalid
     /// active direction/rule, a zero mobile/target, a goal overflow, an over-cap pool plan, or a zero selectable
     /// count.
-    pub fn new(ctx: &'a mut SimulationContext, options: MmcOptions) -> Result<Self, MmcError> {
+    pub fn new(ctx: &'a mut SimulationContext, options: MmcOptions<'a>) -> Result<Self, MmcError> {
         if ctx.kind != SimulationKind::Mmc {
             return Err(ContextError::InvalidInput {
                 what: "MMC engine",
@@ -107,6 +130,7 @@ impl<'a> MmcEngine<'a> {
             .into());
         }
         validate_options(&options)?;
+        let completion_rule = options.completion_rule;
         if resumed
             && !super::lattice_counts_match_particles(
                 ctx.lattice.particles(),
@@ -124,7 +148,7 @@ impl<'a> MmcEngine<'a> {
         let goals = MmcGoals::for_mmc(ctx.job.settings.target_mcsp, mobile_count)?;
         let break_check = build_break_check(ctx, mobile_count, &options)?;
         if let Some(resume) = &options.resume {
-            validate_resume(ctx, goals, resume, break_check.is_some())?;
+            validate_resume(ctx, goals, resume, break_check.is_some(), completion_rule)?;
         }
         let settings = MmcRunSettings {
             no_saving: ctx.job.settings.flags.contains(SolverJobFlags::NO_SAVING),
@@ -191,6 +215,7 @@ impl<'a> MmcEngine<'a> {
             .as_ref()
             .map_or(0.0, |resume| resume.wall_time_s);
         let terminal_equilibrium = matches!(resume_phase, Some(MmcResumePhase::Equilibrium));
+        let extension_facts = initial_mmc_facts(ctx);
 
         Ok(Self {
             ctx,
@@ -208,6 +233,12 @@ impl<'a> MmcEngine<'a> {
             use_fast_exp,
             wall_time_base_s,
             resume_phase,
+            extensions: options.extensions,
+            extension_facts,
+            acceptance_scale: 1.0,
+            owns_completion: false,
+            completion_requested: false,
+            pending_save_request: false,
         })
     }
 
@@ -334,10 +365,17 @@ impl<'a> MmcEngine<'a> {
             });
         }
 
-        let accepted = if delta_kt <= 0.0 {
+        let scaled = delta_kt * self.acceptance_scale;
+        if !scaled.is_finite() {
+            return Err(ContextError::NonFiniteFactor {
+                what: "MMC acceptance scale",
+            }
+            .into());
+        }
+        let accepted = if scaled <= 0.0 {
             true
         } else {
-            let probability = acceptance_exponential(delta_kt, self.use_fast_exp);
+            let probability = acceptance_exponential(scaled, self.use_fast_exp);
             probability >= self.ctx.rng.next_f64()
         };
 
@@ -470,6 +508,7 @@ fn validate_resume(
     goals: MmcGoals,
     resume: &MmcResumeState,
     break_check_enabled: bool,
+    completion_rule: MmcCompletionRule,
 ) -> Result<(), ContextError> {
     let mismatch = |what: &'static str| ContextError::ResumeMismatch { what };
     if resume.goals != goals {
@@ -477,7 +516,7 @@ fn validate_resume(
     }
     match resume.phase {
         MmcResumePhase::Completed => {
-            if ctx.counters.mcs < goals.target_mcs {
+            if ctx.counters.mcs < goals.target_mcs && completion_rule == MmcCompletionRule::Normal {
                 return Err(mismatch("phase"));
             }
         }

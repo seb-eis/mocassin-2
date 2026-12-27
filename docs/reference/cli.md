@@ -418,8 +418,8 @@ mocassin-sim --db <project.msl> --job <id>
 `mocassin-sim` is a separate process that consumes only the immutable `.msl` package. It never reads project
 JSON and never writes `.msl` or `.msr`. 19A implements the single-job KMC run path; 19B adds the `batch`
 subcommand and `tools/hpc/` wrappers; 19C implements the extension ABI/loader, KMC hooks, and CLI extension
-flags documented below and in [Extension ABI](extension-abi.md). MMC resume and MMCFE (19D) arrive later and
-are not claimed here.
+flags documented below and in [Extension ABI](extension-abi.md); 19D implements the single-job MMC run/resume
+path, the MMC extension hooks, and the built-in `mmcfe` extension with the prefixed `<p>-mmcfe.db` database.
 
 ### Batch
 
@@ -483,13 +483,14 @@ in a separate `mocassin-sim --job` child process in a bounded pool.
 | `--log-file <file>` | Run only. Redirect the process structured log to a job-prefixed file in the shard; `<p>-stderr.log` is still written. |
 | `--dry-run` | Load, validate, and print the summary; write nothing; exit 0. |
 | `--validate-only` | Validate the package/job and the phase-0/1 context/resume binding; write nothing. Not a full pre-flight. |
-| `--no-state` | No `.mcs` read or write (fresh benchmark start plus `NoSaving`). |
+| `--no-state` | No `.mcs` read or write (fresh benchmark start plus `NoSaving`); with active `mmcfe`, rejects an existing `mmcfe_runs` row for the job with exit 12 before modifying the database. |
 | `--help`, `--version` | Exit 0. `--version` prints semver, git SHA, package-format range, and build profile. |
 
 ### Extensions
 
 `--extension <selector>` loads explicitly requested extensions in command-line order. Selectors are filesystem
-paths or `builtin:<name>` (the 19C production built-in registry is empty; 19D adds `mmcfe`). Native paths must be
+paths or `builtin:<name>` (the production built-in registry contains `mmcfe`, selected as
+`--extension builtin:mmcfe`). Native paths must be
 UTF-8, non-empty without `..`, regular files, not final symlinks, have the platform suffix (`.so`/`.dylib`/`.dll`),
 and be outside world-writable files/immediate directories on Unix (direct `/tmp` is rejected); Windows DACL ACEs
 are checked compile-only/assumed on Linux gates. Package `extensions[]` entries are configuration only and never
@@ -498,6 +499,45 @@ package exact `config_json` > `{}`. Extension errors abort with exit 17 and atte
 when saving is possible; `solver.json.error` omits paths while structured logs include them. `--no-extensions`
 guarantees a pure run. See [Extension ABI](extension-abi.md) for the v1 header, hooks, host callbacks, and trust
 warning.
+
+### MMC and MMCFE
+
+- **MMC run/resume.** MMC jobs run through the same single-job path with the prefixed
+  `<p>-run.mcs` state (no pre-run file, no simulated time, no KMC tracker/histogram fields). `--no-state` skips
+  state reads/writes and starts fresh; the authored job flag `NoSaving` suppresses `.mcs` writes only and still
+  allows resume reads. The MMC `.mcs` is read through the 17C source/adapter with strict binding/phase/counter/
+  sample validation; a corrupt run never falls back to a pre-run file. Completed MMC states exit 18; an
+  equilibrium-terminal state exits 0 with reason `equilibrium`; `cancelled`/`timeLimit`/`rateLimit`/`error`
+  states continue with cumulative counters, wall time, and energy samples. The human dump uses the 18C MMC
+  `n/a` transport/simulated-time fields with the numeric completion ETA and recorded state paths; the final
+  summary uses the job `target_mcs` even when an extension-owned completion stops below it.
+- **Built-in MMCFE.** `builtin:mmcfe` is a simulated-annealing MMC extension selected only by explicit
+  `--extension builtin:mmcfe`; package `extensions[id == "mmcfe"]` entries are configuration only. Its effective
+  config follows the unified precedence above and accepts only `histogramSize` (default 10000, `1..=100000`),
+  `histogramRange` eV (100.0, finite `> 0`), `alphaCount` (50, `1..=1000`), `alphaMin` (0.0) and `alphaMax`
+  (1.0) with `0 <= alphaMin < alphaMax <= 1`, `relaxCycles` (20000000, `1..=i64::MAX`), and `logCycles`
+  (100000000, `1..=i64::MAX`), plus the `(alphaCount + 1) * histogramSize <= 10_000_000` bin budget. Unknown
+  fields, wrong types, non-finite values, or out-of-range values exit 17. The job's resolved `temperature_k` is
+  the base temperature, the shard directory is the output folder, and a non-zero MMC `break_tolerance` exits 17.
+  The extension owns completion and applies `alpha` as the MMC acceptance scale while suppressing normal MMC
+  target/equilibrium entry checks; the schedule logs alpha/phase/cycle/ETA progress, and its final `.mcs` reason
+  is `completed`. See [spec-19](../../dev/docs/specifications/spec-19-solver-cli-hpc-and-extensions.md#61-mmcfe-v1-contract-and-deliberate-original-deviations)
+  and [ADR 0022](../../dev/docs/adr/0022-mmcfe-schedule-and-history-contract.md) for the recorded parity
+  deviations.
+- **MMCFE database.** A run writes exactly `<prefix>-mmcfe.db` in the shard using the data-contracts §5.4 v1
+  schema (`schema_info`, `mmcfe_runs`, `mmcfe_alpha`, `mmcfe_resume`); it never reads or writes legacy
+  `mmcfelog.db`, uses DELETE journaling with no WAL sidecars, rejects a symlinked path (16), and validates
+  schema/version/rows/config/seed/hash before opening for update (corrupt or mismatched pair exits 12). Pending
+  alpha rows and the versioned MessagePack resume payload are committed in one transaction after each `.mcs`
+  write; a transaction failure is exit 16 and a resume fails closed on mismatch. Under `--no-state` or authored
+  `NoSaving` no `.mcs` checkpoint exists: alpha rows and terminal status are committed directly, `mmcfe_resume`
+  is never read/written by `--no-state` and is left unchanged by a resumed authored `NoSaving` run. A completed
+  `.mcs` with active `mmcfe` requires a matching completed database (at or below the MMC target) and returns 18
+  without running extension hooks; `--validate-only` cannot select extensions and uses the default completion
+  rule.
+- **Batch/HPC interaction.** `batch` and `tools/hpc/` wrappers run plain MMC jobs through each child's MMC
+  path; extension selection/config is rejected (`batch` exit 10, `mpi-run.py` exit 2) and `--no-extensions` is
+  accepted/forwarded. MMCFE runs are direct `mocassin-sim --job ... --extension builtin:mmcfe` invocations.
 
 ### Sharded job output
 
@@ -514,7 +554,8 @@ prefix     = <j zero-padded to width>
 
 `--io` names the shard directly. `--io-root` computes `<jobs-root>/<shard_name>/`. A shard contains
 `<prefix>-run.mcs`, `<prefix>-prerun.mcs`, `<prefix>-stdout.log`, `<prefix>-stderr.log`, `<prefix>-solver.json`,
-and the optional `<prefix>-mmcfe.db` (19D). `<prefix>-run.mcs` is preferred over `<prefix>-prerun.mcs` on resume;
+and the optional `<prefix>-mmcfe.db` written only by the built-in `mmcfe` extension. `<prefix>-run.mcs` is
+preferred over `<prefix>-prerun.mcs` on KMC resume; MMC reads only `<prefix>-run.mcs`.
 a corrupt run state never falls back. The `.mcs` writer's `.bak` sidecars are writer-managed.
 
 `--stdout`/`--log-file` are one bare job-prefixed file name in the shard. Absolute paths, parent components,
@@ -546,22 +587,27 @@ resolved job settings and composed flags. A dry run creates no directory, log, s
 
 ### Run and validate
 
-A run requires exactly one of `--io`/`--io-root` and a KMC job. It writes the shard files, emits the human
-statistics dump at ~1 % of each phase's MCSP target and at the end, and writes `<prefix>-solver.json` atomically
-on completion or failure. The dump includes the per-species/total derived transport values (tracked ensemble
-count, origin-based displacement/diffusion, field mobility, conductivity, Nernst–Einstein, Haven, migration, with
-`n/a` for undefined/zero-field/neutral/vacancy cases), per-particle blocks, and a `Final => Summary` line with
-`ERR_CODE`, state flags, abort reason, wall/simulated time, and state paths; units appear on the new derived
-lines and retained 17B/19A numeric lines keep their exact tokens. `--no-state` starts fresh and suppresses every
-`.mcs` read/write. An already-complete `<prefix>-run.mcs` returns 18 without rewriting state or appending a new
-statistics dump. `SIGINT`/`SIGTERM` finish the current block, write a resumable state unless `--no-state`, flush
-logs, write `solver.json` with exit 15, return 15, and append the cancelled final dump; a second signal exits 15
+A run requires exactly one of `--io`/`--io-root` and a KMC or MMC job. It writes the shard files, emits the
+human statistics dump at ~1 % of each phase's MCSP target and at the end, and writes `<prefix>-solver.json`
+atomically on completion or failure. The KMC dump includes the per-species/total derived transport values
+(tracked ensemble count, origin-based displacement/diffusion, field mobility, conductivity, Nernst–Einstein,
+Haven, migration, with `n/a` for undefined/zero-field/neutral/vacancy cases), per-particle blocks, and a
+`Final => Summary` line with `ERR_CODE`, state flags, abort reason, wall/simulated time, and state paths; units
+appear on the new derived lines and retained 17B/19A numeric lines keep their exact tokens. The MMC dump keeps
+the numeric completion ETA and recorded state paths while rendering transport, trackers, and simulated time as
+`n/a` and omitting KMC-only state fields. `--no-state` starts fresh and suppresses every `.mcs` read/write. An
+already-complete `<prefix>-run.mcs` returns 18 without rewriting state or appending a new statistics dump.
+`SIGINT`/`SIGTERM` finish the current block, write a resumable state unless `--no-state`/`NoSaving`, flush logs,
+write `solver.json` with exit 15, return 15, and append the cancelled final dump; a second signal exits 15
 immediately. Unix `SIGUSR1` requests a statistics dump. Windows Ctrl+C is equivalent.
 
 `--validate-only` performs the phase-0 memory plan and phase-1 package/job/resume binding only. It does not run
 engine-only resume checks or later context phases, so `validation: ok` is not a guarantee that a run initializes.
-An MMC job validates without an MMC resume state; the CLI MMC run/resume wiring is 19D (the solver library
-resume is implemented).
+Extension selection is rejected with exit 10, so no `mmcfe` config or database is checked. For MMC with an I/O
+location and without `--no-state` it loads `<prefix>-run.mcs` with the default completion rule: a completed state
+at/above the target reports `already-completed`, a completed state below the target is rejected with exit 12, and
+an extension-owned completion allowance is used only on a normal run with active `mmcfe`. Without an I/O location
+it validates fresh input.
 
 ### Logging and streams
 

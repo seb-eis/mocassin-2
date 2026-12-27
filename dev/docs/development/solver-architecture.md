@@ -17,7 +17,10 @@ mocassin-cli
    ├──► mocassin-rng
    ├──► mocassin-types
    ├──► mocassin-solver
-   └──► mocassin-extension
+   ├──► mocassin-extension
+   ├──► rusqlite (workspace-pinned; <p>-mmcfe.db only)
+   ├──► rmp-serde (workspace-pinned; MMCFE blobs)
+   └──► sha2 (workspace-pinned; MMCFE hashes)
 mocassin-solver (spec-14+)
    ├──► mocassin-types
    ├──► mocassin-rng
@@ -45,18 +48,18 @@ solver or extension crate.
 | `mocassin-solver` | Simulation context, energy engine, KMC, MMC, trackers, statistics, `.mcs` file-sink adapters |
 | `mocassin-state` | Neutral MessagePack `.mcs` schema, semantic validation, reader, atomic writer |
 | `mocassin-extension` | Versioned extension trait and C ABI |
-| `mocassin-cli` | `mocassin-sim` parsing, single-job and batch execution, logging, dry-run inspection, exit codes |
+| `mocassin-cli` | `mocassin-sim` parsing, single-job KMC/MMC and batch execution, built-in `mmcfe` and `<p>-mmcfe.db`, logging, dry-run inspection, exit codes |
 
 Rules:
 
 - `mocassin-types` has no SQLite, Zstd, tracing, or CLI dependency.
-- `mocassin-msl` is the only crate that opens SQLite, decodes package payloads, and re-encodes canonical
-  projections. It never writes a database.
+- `mocassin-msl` is the only crate that opens the `.msl` package database, decodes package payloads, and
+  re-encodes canonical projections; it never writes a database. The CLI `mmcfe` module owns the shard-local
+  `<p>-mmcfe.db` SQLite database with workspace-pinned `rusqlite`, `rmp-serde`, and `sha2` (19D).
 - `mocassin-rng` is the only crate that names `rand_chacha` state APIs. The `RngStateV1` bytes are a
   first-party contract.
-- The CLI uses the reader and RNG directly for inspection; it keeps its existing `mocassin-solver` edge for the
-  future run path and does not call the placeholder solver in spec-13. The solver core is a library and does not
-  own a second reader.
+- The CLI uses the reader and RNG directly for inspection and its `mocassin-solver` edge for the single-job
+  KMC/MMC run paths; the solver core is a library and does not own a second reader.
 - `Package` holds a SQLite connection and is not `Sync`. Parallel jobs open separate packages in separate
   processes; `batch` opens one package in the supervisor for job-id validation and one per child `mocassin-sim
   --job` process for execution.
@@ -316,7 +319,7 @@ member) is void has no canonical occupation row: the link/code is absent and the
 cluster). The energy engine must not call `cluster_lookup` for a void-member tuple; it uses the zero row. The
 amendment-2 `code_expansions` fail-closed behavior is unchanged for non-canonical non-void tuples.
 
-**MMC engine (spec 17, 17A/17B/17C).** `mocassin-solver::mmc` implements the 17A cycle, the 17B
+**MMC engine (spec 17, 17A/17B/17C/19D).** `mocassin-solver::mmc` implements the 17A cycle, the 17B
 run/instrumentation, and the 17C resume. `MmcEngine::new` builds an engine-owned `SelectionPools`
 (`apply_optimizers = false`, planned against `max_pool_bytes`), an active-MMC `(collection, StateCode0)` rule
 index, `MmcGoals`, the preallocated/replanned `MmcStatistics`, and the optional (fresh empty) `BreakCheck`;
@@ -332,6 +335,8 @@ are separate because MMC has no time, field, normalization, trackers, or histogr
 validation, cumulative wall time, restored samples/schedule, completed/equilibrium terminal entries, and the
 deterministic-from-restored-state guarantee (pool member order is rebuilt ascending, not persisted). Spec 18A
 writes the neutral MMC document; `FileStateSource::load_mmc`/`ResumeAdapter::adapt_mmc` provide the read half.
+19D adds prefix constructors and `MmcCompletionRule` (`Normal`/`ExtensionOwned`) on the MMC source/adapter/engine;
+the CLI uses it only on a normal run with active `mmcfe` and a matching completed database.
 
 **State document (spec 18A/18B).** `mocassin-state` owns `McsState`, the camelCase map-form MessagePack schema,
 `rmp-serde` reader/writer, semantic validation, `McsBinding`, and the atomic writer (`StateWriter`: target-dir
@@ -363,8 +368,9 @@ engine calls the additive default-no-op `ProgressSink::on_statistics(KmcStatisti
 pre-run chunk/main block boundaries (borrowed progress/context/collector; no engine allocation or state-write
 change). The 19A CLI owns the phase-keyed ~1 % cadence (baseline reset on Prerun↔Main), SIGUSR1/final dump output,
 state-path/exit-code injection, and the existing `sim.*` JSON Lines event adapter (`events.rs`) for
-`--log-format json`. `solver.json`, `.mcs`, and `StatisticsCollector` remain unchanged; 19D owns the CLI MMC
-wiring.
+`--log-format json`. `solver.json`, `.mcs`, and `StatisticsCollector` remain unchanged; 19D adds the analogous
+`MmcProgressSink::on_statistics` seam, `from_mmc_with_paths`/`from_mmc_progress`/`from_mmc_error` views, and the
+CLI MMC run/resume wiring.
 
 ## RNG
 
@@ -413,8 +419,13 @@ mocassin-sim --db <project.msl> --job <id> --dry-run [--io <dir>] [--seed <hex32
   extension seam and CLI handling: repeatable `--extension <path|builtin:name>`, name-keyed
   `--extension-config` (256 KiB), `--no-extensions` pure run, native path/ABI security, combination with
   `--dry-run`/`--validate-only`/batch (10), KMC hooks, exit 17 and state saving. The CLI's built-in registry is
-  empty in 19C; 19D registers `mmcfe`. The 19C ABI crate owns the six-hook v1 descriptor and host callback table;
-  19D consumes it without changing ABI definitions.
+  introduced empty in 19C; 19D registers `mmcfe`. The 19C ABI crate owns the six-hook v1 descriptor and host
+  callback table; 19D consumes it without changing ABI definitions. The solver-side `mmc/extension.rs` host view
+  and `mmc/run.rs` hook order implement MMC controls; `mocassin-cli/src/mmcfe/{config,schedule,resume,db,
+  extension}.rs` own the built-in config/schedule, MessagePack resume payload, and SQLite lifecycle. `mmcfe.db`
+  is validated read-only before context/state work, created atomically after context/engine construction, and
+  checkpointed after each `.mcs` write (or committed directly for no-`.mcs` runs), with no schema change to `.mcs`
+  or `solver.json`.
 - Logs go to stderr (`tracing`, human or JSON; `--log-level` is the only filter and `RUST_LOG` is not
   consulted). stdout is reserved for the human report. A panic in the inspection path is caught and exits 13,
   never 10.

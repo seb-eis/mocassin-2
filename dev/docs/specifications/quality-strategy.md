@@ -598,13 +598,17 @@ solver with the same binary, platform, package, and seed.
   `tests/reference/bench/baselines.json` and is a release failure.
 - **CLI:** the dry-run golden, 19A single-job KMC run, sharded job output, prefix-capable state adapters,
   signals, `solver.json`, exit codes 0/5/10–18 with the architecture §7.3 meanings (5 emitted by batch
-  `--continue-on-error`; 17 emitted by extension errors in 19C), parse-error remap, help/version, logging
+  `--continue-on-error`; 17 emitted by extension errors in 19C/19D), parse-error remap, help/version, logging
   formats, and the write-free dry-run guarantee. Extension tests cover the v1 ABI/header parity (always-on header
   parser plus optional compiler probe), six-hook order/count, config map bounds/per-name precedence, metadata and
   cycle facts, observer identity/no-allocation, panic/non-zero containment with exit 17 and error state,
   path-policy and CLI guards, and `--no-extensions` pure runs; HPC allow-list tests pin extension rejection and
   `--no-extensions` acceptance. `--stdout` with `--dry-run` is a usage error. A doc-drift check compares the
   solver rows in `cli.md`, `solver-architecture.md`, and the solver specification with architecture §7.3.
+- **MMC and MMCFE (19D):** prefixed MMC run/resume, `--no-state` vs authored `NoSaving`, MMC dump/events/signals/
+  batch, `MmcCompletionRule`, MMC hook order/scale/completion ownership/entry ordering, MMCFE config/alpha/
+  histogram/`log_dos`/resume payload/row rules, exact SQLite schema/read-only preflight/atomic creation/
+  rollback/error mapping, completed-rerun 18 matching, all exit classes, and no writes outside the shard.
 - **Batch and HPC:** selector grammar/normalization/preflight including bounded expansion (at most 99,999 ids
   before dedupe; repeated/amplified ranges rejected) and the 1 MiB `@file` cap, one child `mocassin-sim --job`
   process per job in a bounded pool, independent package seeds and matching single-job results, continue/fail-fast and
@@ -741,8 +745,9 @@ solver with the same binary, platform, package, and seed.
 - **State file**: Rust writes a MessagePack `.mcs` for a synthetic small run; .NET and Python read it and emit
   canonical JSON summaries; compare all three with the schema version and shared formula test vectors.
 - **Sharded job folder**: a real shard with job-prefixed `<p>-solver.json`, `<p>-run.mcs`, `<p>-prerun.mcs`,
-  and logs is parsed by the collector and the GUI event reader; the optional `<p>-mmcfe.db` (19D) is written
-  only as `<p>-mmcfe.db`, validated against the §5.4 schema, and never written as legacy `mmcfelog.db`.
+  and logs is parsed by the collector and the GUI event reader; the optional `<p>-mmcfe.db` written by the
+  19D built-in `mmcfe` is present only as `<p>-mmcfe.db`, validated against the §5.4 schema, and never written as
+  legacy `mmcfelog.db`.
 - **Events**: `events-v1.jsonl` (including the additive 19B batch sequence and optional `state` on
   `sim.finished`) is validated against the event schema; unknown events/fields are ignored; batch `--json`
   stderr is JSONL-only and the stdout summary equals the last stderr `batch.finished` line byte-for-byte.

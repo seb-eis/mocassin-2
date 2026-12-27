@@ -27,8 +27,8 @@ pub(crate) enum ExtensionSelector {
 
 /// CLI-side built-in extension registry seam.
 ///
-/// 19C registers no production built-ins; 19D implements this trait with its `mmcfe` runtime and shared
-/// checkpoint handle. `create` may capture the shared runtime in the provider implementation.
+/// The 19D production implementation (`MmcfeBuiltins`) registers `mmcfe` with its shared checkpoint runtime;
+/// `create` may capture the shared runtime in the provider implementation.
 pub(crate) trait BuiltinProvider {
     /// Returns whether `name` is registered.
     fn resolve(&self, name: &str) -> bool;
@@ -46,8 +46,10 @@ pub(crate) trait BuiltinProvider {
 }
 
 /// The empty 19C built-in registry.
+#[cfg(test)]
 pub(crate) struct NoBuiltins;
 
+#[cfg(test)]
 impl BuiltinProvider for NoBuiltins {
     fn resolve(&self, _name: &str) -> bool {
         false

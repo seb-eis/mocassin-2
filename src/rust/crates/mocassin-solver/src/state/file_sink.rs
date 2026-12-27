@@ -104,24 +104,50 @@ impl StateSink for FileStateSink {
     }
 }
 
-/// Writes MMC snapshots to `run.mcs` in one directory.
+/// Writes MMC snapshots to `run.mcs` (or `<prefix>-run.mcs`) in one directory.
 pub struct MmcFileStateSink {
     directory: PathBuf,
+    run_name: String,
     writer: StateWriter,
 }
 
 impl MmcFileStateSink {
-    /// Creates a sink using the default writer policy.
+    /// Creates a sink using the default writer policy and `run.mcs`.
     #[must_use]
     pub fn new(directory: impl Into<PathBuf>) -> Self {
         Self::with_writer(directory, StateWriter::new())
     }
 
-    /// Creates a sink with an explicit writer policy.
+    /// Creates a sink with an explicit writer policy and `run.mcs`.
     #[must_use]
     pub fn with_writer(directory: impl Into<PathBuf>, writer: StateWriter) -> Self {
+        Self::with_names(directory, "run.mcs", writer)
+    }
+
+    /// Creates a sink using the default writer policy and `<prefix>-run.mcs`.
+    #[must_use]
+    pub fn with_prefix(directory: impl Into<PathBuf>, prefix: &str) -> Self {
+        Self::with_prefix_and_writer(directory, prefix, StateWriter::new())
+    }
+
+    /// Creates a sink with an explicit writer policy and `<prefix>-run.mcs`.
+    #[must_use]
+    pub fn with_prefix_and_writer(
+        directory: impl Into<PathBuf>,
+        prefix: &str,
+        writer: StateWriter,
+    ) -> Self {
+        Self::with_names(directory, format!("{prefix}-run.mcs"), writer)
+    }
+
+    fn with_names(
+        directory: impl Into<PathBuf>,
+        run_name: impl Into<String>,
+        writer: StateWriter,
+    ) -> Self {
         Self {
             directory: directory.into(),
+            run_name: run_name.into(),
             writer,
         }
     }
@@ -129,7 +155,7 @@ impl MmcFileStateSink {
     /// Returns the main-run state path.
     #[must_use]
     pub fn run_path(&self) -> PathBuf {
-        self.directory.join("run.mcs")
+        self.directory.join(&self.run_name)
     }
 
     /// Returns the directory this sink writes into.

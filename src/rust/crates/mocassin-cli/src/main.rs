@@ -8,6 +8,7 @@ mod dry_run;
 mod events;
 mod extensions;
 mod logging;
+mod mmcfe;
 mod run;
 mod selector;
 mod shard;

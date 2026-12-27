@@ -49,15 +49,15 @@ mocassin-sim batch --db <project.msl> --jobs <selector|@file>
 
 - `--job` runs exactly one job and is the HPC-friendly form. A run needs exactly one of `--io` (the exact
   shard folder) or `--io-root` (the jobs root); they conflict.
-- **Implementation status — 19A/18C/19B/19C; 19D contract.** 19A, 18C, 19B, and 19C are implemented: the
+- **Implementation status — 19A/18C/19B/19C/19D.** 19A, 18C, 19B, 19C, and 19D are implemented: the
   single-job KMC option surface, sharded 1000-job job output, prefixed state sink/source, KMC engine wiring,
   `--no-state`, `--seed`, `--validate-only`, `--dry-run`, signals, logs, `solver.json`, exit codes
-  0/10/11/12/13/14/15/16/18, the 18C derived transport statistics and shared stats dump, `batch` and its
-  JSON/event/signal behavior, and the 19C extension ABI v1/native-builtin seam/path policy/KMC hooks/CLI
-  selector-config/exit 17/sample fixtures. The 19D contract in §6.1 and data-contracts §5.2 covers the
-  single-job MMC run/resume path (17C `load_mmc`, 18A prefixed MMC state writer, 18C MMC dump/events, MMC hooks,
-  entry/initialize ordering) and the built-in `mmcfe` extension selected only as `--extension builtin:mmcfe`
-  with `<p>-mmcfe.db`; its implementation commits land the code and current-state status updates.
+  0/10/11/12/13/14/15/16/17/18, the 18C derived transport statistics and shared stats dump, `batch` and its
+  JSON/event/signal behavior, the 19C extension ABI v1/native-builtin seam/path policy/KMC hooks/CLI
+  selector-config/exit 17/sample fixtures, and the 19D single-job MMC run/resume path (17C `load_mmc`, 18A
+  prefixed MMC state writer, 18C MMC dump/events, MMC host/hooks, `MmcCompletionRule`, entry/initialize
+  ordering) with the built-in `mmcfe` extension selected only as `--extension builtin:mmcfe` and its
+  `<p>-mmcfe.db` database defined in §6.1 and data-contracts §5.2/§5.4.
 - **Step 16 boundary.** The KMC engine is a library in `mocassin-solver`; 19A owns the production `mocassin-sim`
   run path, the shard mapping, and the wiring of the engine's `StateSink`, `StateSource`, `ProgressSink`, `Clock`,
   and `--jump-log-max-ev`.
@@ -105,7 +105,7 @@ mocassin-sim batch --db <project.msl> --jobs <selector|@file>
 - `--version` prints semver, git SHA, supported package-format range, and build profile.
 - `--extension <selector>` is repeatable in argv order; a selector is a filesystem path or `builtin:<name>`.
   `builtin:` names are 1..=64 UTF-8 bytes; malformed or unknown built-ins are exit 10 before the shard is created
-  (19C registers no production built-ins; 19D registers `mmcfe`). Native path-policy/load/ABI errors are exit 17
+  (the production registry contains `mmcfe`, added by 19D). Native path-policy/load/ABI errors are exit 17
   after shard/log setup with `solver.json`/logs and no `.mcs`. Duplicate canonical path or extension name is exit
   17. `--extension-config <json>` is a single name-keyed JSON object mapping selected extension names to JSON
   objects, 2..=262,144 bytes (256 KiB); malformed/non-object/oversized input, non-object values, or unknown keys
@@ -156,7 +156,7 @@ job_prefix = format!("{job_id:0width$}")
 ├── <p>-stdout.log         # human-readable statistics dump; append-only
 ├── <p>-stderr.log         # structured logs and errors; append-only
 ├── <p>-solver.json        # machine-readable summary; required once the shard exists
-└── <p>-mmcfe.db           # optional MMCFE log database (19D)
+└── <p>-mmcfe.db           # optional MMCFE log database (built-in mmcfe)
 ```
 
 - The `.mcs` writer's previous-target `.bak` sidecars (`<p>-run.mcs.bak`, `<p>-prerun.mcs.bak`) are
@@ -391,11 +391,13 @@ Rules:
   sandboxing (ADR 0014): state is written only via the host's deferred request and engine error path.
   `solver.json.error` uses the path-free summary, `ExtensionError` diagnostics keep paths out of summaries,
   logs/stderr carry full paths, and schemas are unchanged.
-- Rust `Extension` trait, built-in registry (`builtin:<name>`; 19C production registry empty, 19D registers
+- Rust `Extension` trait, built-in registry (`builtin:<name>`; 19C introduced the registry seam, 19D registers
   `mmcfe`), name-keyed `--extension-config` map (256 KiB cap, unknown-key exit 10, per-name precedence), and the
   file/ABI policy above are the single unified 19C/19D seam; 19D consumes the crate without changing its ABI
-  definitions. ADR 0021 records the engine-affecting v1 controls and completion ownership. MMCFE built-in/schedule,
-  `mmcfe.db`, MMC hooks, and CLI MMC run/resume are defined by the 19D contract in §6.1.
+  definitions. ADR 0021 records the engine-affecting v1 controls and completion ownership; ADR 0022 records the
+  MMCFE schedule/history deviations. MMCFE built-in/schedule, `mmcfe.db`, MMC hooks, and CLI MMC run/resume are
+  defined in §6.1 and implemented in `mocassin-solver/src/mmc/{extension,run,engine,resume}.rs`,
+  `mocassin-cli/src/mmcfe/`, `mocassin-cli/src/run.rs`, and `mocassin-cli/src/statistics.rs`.
 
 ### 6.1 MMCFE v1 contract and deliberate original deviations
 
@@ -447,7 +449,7 @@ only; the effective config follows 19C precedence (`--extension-config` name-key
   allowed; MMCFE logs rows without new `mmcfe_resume`); CLI `--no-state` starts fresh with no
   `.mcs`/`mmcfe_resume` read or write and rejects an existing `mmcfe_runs` row for the job with exit 12.
 - **Measured scope boundary**: spec 28 GUI, spec 20/22 evaluation/readers, and a shipped reference MMCFE cdylib
-  remain deferred.
+  remain deferred. 19D ships the built-in only; 19C's sample cdylibs exercise the native ABI.
 
 ### 7. Logging and diagnostics
 
@@ -469,7 +471,10 @@ only; the effective config follows 19C precedence (`--extension-config` name-key
 - Extension log messages use the host `log` callback and become `tracing` records on the structured stderr/log
   stream (never the human stdout dump or `events-v1` events); host records carry `extension`, `job_id`, `kind`,
   and `model_signature` fields plus the message. `solver.json.error` is path-sanitized; logs/stderr keep the
-  full path diagnostic.
+  full path diagnostic. The built-in MMCFE logs `info` at initialization/resume, alpha-phase transition and
+  schedule completion (alpha index/alpha/phase/cycles/accepted/bin count/mean energy/ETA where available) and at
+  finalize, `debug` at block checkpoints, and errors on extension failures; there is no per-cycle tracing in the
+  hot path.
 - `solver.json` is always written on completion or failure once the shard exists, unless the shard is
   unwritable.
 - Errors carry a stable code and context (job id, section, index).
@@ -519,7 +524,13 @@ only; the effective config follows 19C precedence (`--extension-config` name-key
   `"error"` state when possible; `--no-extensions` and no explicit selection run purely even when library files
   exist; malformed/oversized/unknown-key configs and unknown built-ins exit 10 before the shard; path policy
   rejects traversal/symlink/suffix/regular/world-writable locations.
-- MMCFE runs an annealing schedule and produces a resumable `mmcfe.db` matching the contract.
+- MMC jobs run and resume through the prefixed `<p>-run.mcs` path with zero simulated time, no pre-run, no KMC
+  fields, numeric ETA/`n/a` transport dumps, signals, and the documented exit codes; `--no-state` and authored
+  `NoSaving` keep their distinct read/write/database semantics.
+- MMCFE runs an annealing schedule, enforces config/kind/break preflight, logs alpha/phase/ETA progress, and
+  produces a resumable `<p>-mmcfe.db` matching the contract: atomic fresh creation, strict read-only preflight,
+  transactional `.mcs`-coupled checkpoints, direct no-`.mcs` commits, completed-rerun 18 requiring a matching
+  completed DB, explicit config precedence, and no legacy `mmcfelog.db` or writes outside the shard.
 - Logs are structured and contain job and model identifiers.
 - No job can write outside its I/O directory; path validation rejects traversal.
 - `--no-extensions` or no explicit extension selection produces a pure run even when library files/package extension entries exist.
@@ -534,7 +545,7 @@ only; the effective config follows 19C precedence (`--extension-config` name-key
 | Batch | Parallelism, failure policy, exit codes, independent seeds, selector boundaries/normalization/preflight, human streams, JSON guarantee/events/summary, already-completed 18, per-process panic/spawn-failure/stderr-drain containment, signals |
 | HPC scripts | Generated submit commands/job lists, strict raw task-id validation, seed/forbidden-argument rejection, safe quoting, fake-launcher/worker semantics, real-binary ceria harness |
 | Extension | ABI/header layout, six-hook order, config map bounds/precedence, metadata/cycle facts, observer identity, error/state save, panic containment, path/CLI guards |
-| MMCFE | Schedule, histogram, resume, contract shape |
+| MMCFE | Schedule/histogram/`log_dos` guards, config precedence/bounds, resume payload/boundary/row rules, DB schema/lifecycle/rollback/corruption/symlink, MMC hooks/scale/completion/ownership, CLI lifecycle/no-state/NoSaving/signals/batch/HPC |
 | Security | Path traversal and world-writable extension locations rejected |
 | Reproducibility | Same seed produces identical summary |
 | Exit codes | Each documented code is reachable by a fixture |
@@ -548,10 +559,15 @@ only; the effective config follows 19C precedence (`--extension-config` name-key
 - 19C adds only existing workspace edges: `mocassin-extension` uses `libc` (Unix), `serde_json`, and `tracing`;
   `mocassin-solver` and `mocassin-cli` depend on the workspace path `mocassin-extension`. No new external crate
   or version enters `Cargo.lock`; the dependency audit runs because manifest/lock edges change.
+- 19D moves existing workspace-pinned `rusqlite` (bundled) and `rmp-serde` edges from dev-dependencies to normal
+  `mocassin-cli` dependencies and adds the existing `sha2` workspace pin as a normal dependency for MMCFE state
+  and payload hashing; no new external crate or version enters `Cargo.lock`. The dependency audit runs at the
+  final freeze.
 - Constrains spec-20 (collection reads shard folders and job-prefixed `solver.json`), spec-28 (GUI run queue
   parses events and `solver.json`), and spec-31 (release artifacts include `mocassin-sim`).
 - Follows [`../adr/0014-extension-abi-and-trust-boundary.md`](../adr/0014-extension-abi-and-trust-boundary.md),
   [`../adr/0021-engine-affecting-extension-hooks.md`](../adr/0021-engine-affecting-extension-hooks.md),
+  [`../adr/0022-mmcfe-schedule-and-history-contract.md`](../adr/0022-mmcfe-schedule-and-history-contract.md),
   [`../adr/0013-format-compatibility-and-api-versioning.md`](../adr/0013-format-compatibility-and-api-versioning.md),
   and [`../adr/0019-job-output-sharding.md`](../adr/0019-job-output-sharding.md).
 - Open question: whether remote deploy or a subprocess extension host is added after the first release; neither is
@@ -569,4 +585,9 @@ only; the effective config follows 19C precedence (`--extension-config` name-key
 | Second-signal force exit or hard crash loses final summary | Documented exemption from the `--json` final-summary guarantee; per-job `solver.json`/logs authoritative; first-signal cancellation still writes the summary |
 | Shell/Python injection in HPC wrappers | Argv + `shell=False`; `shlex.join`; quoted Bash expansions; raw array-id validation before arithmetic; `mpi-run.py` allow-list rejects `--seed`/wrapper-owned args |
 | Silent failures | `solver.json`, stable exit codes, summary logs |
-| MMCFE format divergence | One `mmcfe.db` contract shared with evaluation and tests |
+| MMCFE format divergence | One `mmcfe.db` contract shared with evaluation and tests; ADR 0022 records the deviations |
+| Resumed owned-completion hits MMC entry target check | Engine `initialize`/ownership runs before MMC entry target/equilibrium checks; resumed MMCFE `Run` above target continues, pinned by hook and CLI tests |
+| `--no-state` vs authored `NoSaving` conflation | Separate read/write/database contracts in spec-17/19 and CLI reference, with dedicated CLI tests |
+| `.mcs`/`mmcfe.db` crash-state mismatch | `.mcs` first then one SQLite transaction; checkpoint counters/config/hash equality fails closed with 12; no auto-merge/delete |
+| Derived histogram/log-DOS overflow | Finite checks on relax sum/center/bounds/width/step and occupied-bin `log_dos`; exit 17 with no non-finite row |
+| MMCFE dependency policy drift | Existing workspace-pinned `rusqlite`/`rmp-serde`/`sha2` normal edges only; `cargo deny` at final freeze |

@@ -16,8 +16,8 @@ use mocassin_types::{JobPackage, ParticleId, SimulationKind, SolverJobFlags};
 use crate::context::{Goals, NormalizationState, ParticleCounters, ResumePhase, ResumeState};
 use crate::kmc::{JumpHistogram, JumpStatistics, KmcResumeState, LiveTrackerValues};
 use crate::mmc::{
-    MmcEnergySample, MmcGoals, MmcResumePhase, MmcResumeState, lattice_counts_match_bytes,
-    validate_counters,
+    MmcCompletionRule, MmcEnergySample, MmcGoals, MmcResumePhase, MmcResumeState,
+    lattice_counts_match_bytes, validate_counters,
 };
 
 /// The two resume values built from one KMC `.mcs` document.
@@ -226,6 +226,20 @@ impl<'a> ResumeAdapter<'a> {
     /// Returns a [`StateError`] for a schema, binding, MMC-only, lattice particle-count, target/goal, phase/
     /// reason, completion, counter, wall-time, sample, or RNG failure.
     pub fn adapt_mmc(&self, state: &McsState) -> Result<MmcResumePayload, StateError> {
+        self.adapt_mmc_with_rule(state, MmcCompletionRule::Normal)
+    }
+
+    /// Builds the spec-14 and spec-17 resume values with an explicit completion rule.
+    ///
+    /// # Errors
+    ///
+    /// Same as [`Self::adapt_mmc`], plus the selected completion rule decides whether a completed state below
+    /// `target_mcs` is accepted.
+    pub fn adapt_mmc_with_rule(
+        &self,
+        state: &McsState,
+        completion_rule: MmcCompletionRule,
+    ) -> Result<MmcResumePayload, StateError> {
         let seed_hash = mocassin_rng::seed_hash(&self.job.seed);
         let binding = McsBinding {
             model_signature: &self.job.model.signature,
@@ -272,7 +286,7 @@ impl<'a> ResumeAdapter<'a> {
         let mobile_count = mobile_count(state.lattice.as_ref())?;
         let goals = MmcGoals::for_mmc(state.metadata.target_mcsp, u64::from(mobile_count))
             .map_err(|error| metadata_error("goal", error.to_string()))?;
-        let mmc_phase = classify_mmc_phase(&state.metadata, self.job, goals)?;
+        let mmc_phase = classify_mmc_phase(&state.metadata, self.job, goals, completion_rule)?;
         let phase = match mmc_phase {
             MmcResumePhase::Completed => ResumePhase::Completed,
             MmcResumePhase::Run | MmcResumePhase::Equilibrium => ResumePhase::Run,
@@ -370,11 +384,14 @@ fn classify_mmc_phase(
     metadata: &McsMetadata,
     job: &JobPackage,
     goals: MmcGoals,
+    completion_rule: MmcCompletionRule,
 ) -> Result<MmcResumePhase, StateError> {
     match metadata.abort_reason.as_str() {
         "running" | "timeLimit" | "rateLimit" | "cancelled" | "error" => Ok(MmcResumePhase::Run),
         "completed" => {
-            if metadata.mcs_count < goals.target_mcs {
+            if metadata.mcs_count < goals.target_mcs
+                && completion_rule != MmcCompletionRule::ExtensionOwned
+            {
                 return Err(metadata_error(
                     "mcsCount",
                     format!(

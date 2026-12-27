@@ -8,6 +8,7 @@ use mocassin_solver::context::SimulationContext;
 use mocassin_solver::kmc::{
     KmcError, KmcPhase, KmcStatisticsSnapshot, KmcSummary, StatisticsCollector,
 };
+use mocassin_solver::mmc::{MmcError, MmcStatistics, MmcStatisticsSnapshot, MmcSummary};
 use mocassin_solver::statistics::{OutputPaths, StatisticsDump, derive_statistics};
 
 use crate::logging::SharedWriter;
@@ -117,6 +118,50 @@ impl StatisticsWriter {
         wall_time_s: f64,
     ) {
         let dump = StatisticsDump::from_kmc_error(
+            error,
+            context,
+            statistics,
+            wall_time_s,
+            output_paths(state),
+        );
+        self.write_text(&dump.format());
+    }
+
+    /// Writes one MMC progress dump.
+    pub fn write_mmc_progress(&mut self, snapshot: &MmcStatisticsSnapshot<'_>, state: &StatePaths) {
+        let dump = StatisticsDump::from_mmc_progress(
+            snapshot.progress,
+            snapshot.statistics,
+            snapshot.context,
+            output_paths(state),
+        );
+        self.write_text(&dump.format());
+    }
+
+    /// Writes the final MMC dump with recorded state paths.
+    pub fn write_mmc_final(
+        &mut self,
+        summary: &MmcSummary,
+        context: &SimulationContext,
+        statistics: &MmcStatistics,
+        state: &StatePaths,
+        _exit_code: i32,
+    ) {
+        let dump =
+            StatisticsDump::from_mmc_with_paths(summary, statistics, context, output_paths(state));
+        self.write_text(&dump.format());
+    }
+
+    /// Writes a post-construction MMC error dump.
+    pub fn write_mmc_error(
+        &mut self,
+        error: &MmcError,
+        context: &SimulationContext,
+        statistics: &MmcStatistics,
+        state: &StatePaths,
+        wall_time_s: f64,
+    ) {
+        let dump = StatisticsDump::from_mmc_error(
             error,
             context,
             statistics,

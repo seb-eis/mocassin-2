@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 
-//! The single-job KMC run and validate-only paths.
+//! The single-job KMC/MMC run and validate-only paths.
 
+use std::collections::BTreeMap;
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
@@ -9,7 +10,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
-use mocassin_extension::{ExtensionError, ExtensionJobMetadata, ExtensionSession};
+use mocassin_extension::{
+    ExtensionError, ExtensionJobMetadata, ExtensionSession, select_effective_config,
+};
 use mocassin_msl::Package;
 use mocassin_rng::seed_hash;
 use mocassin_solver::clock::SystemClock;
@@ -20,13 +23,24 @@ use mocassin_solver::kmc::{
     KmcEngine, KmcError, KmcOptions, KmcPhase, KmcProgress, KmcStatisticsSnapshot, KmcSummary,
     ProgressSink, StatePhase, StateSink, StateSnapshot,
 };
-use mocassin_solver::state::{FileStateSink, FileStateSource};
-use mocassin_types::{ExitCode, ReaderLimits, SimulationKind, SolverJobFlags};
+use mocassin_solver::mmc::{
+    MmcCompletionRule, MmcEngine, MmcError, MmcOptions, MmcProgress, MmcProgressSink,
+    MmcResumePhase, MmcStateSink, MmcStateSinkError, MmcStateSnapshot, MmcStatisticsSnapshot,
+    MmcSummary,
+};
+use mocassin_solver::state::{
+    FileStateSink, FileStateSource, LoadedMmcResume, MmcFileStateSink, StateSourceError,
+};
+use mocassin_types::{ExitCode, JobPackage, ReaderLimits, SimulationKind, SolverJobFlags};
 
 use crate::cli::{Cli, LogFormat};
 use crate::events::EventWriter;
-use crate::extensions::{self, BuiltinProvider, NoBuiltins, PendingExtension, PreloadError};
+use crate::extensions::{self, BuiltinProvider, ExtensionSelector, PendingExtension, PreloadError};
 use crate::logging::{self, SharedWriter};
+use crate::mmcfe::{
+    MmcfeBuiltins, MmcfeConfig, MmcfeDbClassification, MmcfeDbPlan, MmcfeFailure, MmcfePreflight,
+    inspect_existing,
+};
 use crate::shard::{self, Redirect, Shard};
 use crate::signal::SignalGuard;
 use crate::solver_json::{self, CountersSummary, SolverSummary, StatePaths};
@@ -54,13 +68,14 @@ fn validate_job_id(cli: &Cli) -> Option<ExitCode> {
     None
 }
 
-/// Runs one KMC job.
+/// Runs one single job (KMC or MMC) with the 19D built-in registry.
 pub fn execute(cli: &Cli) -> ExitCode {
-    execute_with_builtins(cli, &NoBuiltins)
+    let builtins = MmcfeBuiltins::new();
+    execute_with_builtins(cli, &builtins)
 }
 
-/// Runs one KMC job with the supplied built-in extension registry (19D registers `mmcfe`).
-pub(crate) fn execute_with_builtins(cli: &Cli, builtins: &dyn BuiltinProvider) -> ExitCode {
+/// Runs one single job with the supplied built-in extension registry.
+pub(crate) fn execute_with_builtins(cli: &Cli, builtins: &MmcfeBuiltins) -> ExitCode {
     #[cfg(debug_assertions)]
     {
         if let Ok(path) = std::env::var("MOCASSIN_SIM_TEST_PID_FILE") {
@@ -147,13 +162,6 @@ pub(crate) fn execute_with_builtins(cli: &Cli, builtins: &dyn BuiltinProvider) -
         eprintln!("cancelled before the run");
         return ExitCode::Cancelled;
     }
-    if job.kind == SimulationKind::Mmc {
-        eprintln!(
-            "error: unsupported: the 19A run path implements KMC only; the MMC run path and CLI MMC resume are 19D"
-        );
-        return ExitCode::InvalidArguments;
-    }
-
     let shard = match shard::resolve(
         cli.io.as_deref(),
         cli.io_root.as_deref(),
@@ -286,7 +294,7 @@ pub(crate) fn execute_with_builtins(cli: &Cli, builtins: &dyn BuiltinProvider) -
 
     tracing::info!(
         job_id,
-        kind = "kmc",
+        kind = job.kind.as_str(),
         model_signature = %job.model.signature,
         seed_hash = %seed_hash,
         shard = %shard.directory.display(),
@@ -341,6 +349,37 @@ pub(crate) fn execute_with_builtins(cli: &Cli, builtins: &dyn BuiltinProvider) -
                 );
             }
         }
+    }
+
+    let mmcfe_selected = selectors
+        .iter()
+        .any(|selector| matches!(selector, ExtensionSelector::Builtin(name) if name == "mmcfe"));
+    if job.kind != SimulationKind::Mmc && mmcfe_selected {
+        return finish_mmc_preflight_failure(
+            &shard,
+            job_id,
+            &seed_hash,
+            MmcfeFailure::extension("MMCFE requires an MMC job".to_owned()),
+            &StatePaths::default(),
+            started,
+            Some(&events),
+        );
+    }
+    if job.kind == SimulationKind::Mmc {
+        return execute_mmc(
+            cli,
+            job,
+            shard,
+            &seed_hash,
+            started,
+            &events,
+            &mut stats,
+            signals,
+            extension_session,
+            builtins,
+            mmcfe_selected,
+            cli_config.as_ref(),
+        );
     }
 
     let mut loaded = None;
@@ -544,6 +583,667 @@ pub(crate) fn execute_with_builtins(cli: &Cli, builtins: &dyn BuiltinProvider) -
     }
 }
 
+#[allow(clippy::too_many_arguments)]
+fn execute_mmc(
+    cli: &Cli,
+    mut job: JobPackage,
+    shard: Shard,
+    seed_hash: &str,
+    started: Instant,
+    events: &EventWriter,
+    stats: &mut StatisticsWriter,
+    signals: SignalGuard,
+    mut extension_session: Option<ExtensionSession>,
+    builtins: &MmcfeBuiltins,
+    mmcfe_selected: bool,
+    cli_config: Option<&BTreeMap<String, Vec<u8>>>,
+) -> ExitCode {
+    let state = Arc::new(Mutex::new(StatePaths::default()));
+    let job_id = job.job_id;
+
+    // Step 2 effective config is selected by 19C; MMCFE preflight validates the selected bytes read-only.
+    let mut mmcfe_config: Option<MmcfeConfig> = None;
+    let mut db_classification: Option<MmcfeDbClassification> = None;
+    if mmcfe_selected {
+        let package_entries: Vec<(String, String)> = job
+            .extensions
+            .iter()
+            .map(|entry| (entry.id.clone(), entry.config_json.clone()))
+            .collect();
+        let selected = match select_effective_config(cli_config, &package_entries, "mmcfe") {
+            Ok(selected) => selected,
+            Err(error) => {
+                return finish_mmc_preflight_failure(
+                    &shard,
+                    job_id,
+                    seed_hash,
+                    MmcfeFailure::extension(format!(
+                        "invalid configuration for extension \"mmcfe\": {error}"
+                    )),
+                    &state_snapshot(&state),
+                    started,
+                    Some(events),
+                );
+            }
+        };
+        let config = match MmcfeConfig::parse(selected.bytes.as_ref()) {
+            Ok(config) => config,
+            Err(failure) => {
+                return finish_mmc_preflight_failure(
+                    &shard,
+                    job_id,
+                    seed_hash,
+                    failure,
+                    &state_snapshot(&state),
+                    started,
+                    Some(events),
+                );
+            }
+        };
+        if job.settings.break_tolerance.unwrap_or(0.0) != 0.0 {
+            return finish_mmc_preflight_failure(
+                &shard,
+                job_id,
+                seed_hash,
+                MmcfeFailure::extension(
+                    "MMCFE cannot run with a non-zero MMC break tolerance".to_owned(),
+                ),
+                &state_snapshot(&state),
+                started,
+                Some(events),
+            );
+        }
+        let db_path = shard.directory.join(format!("{}-mmcfe.db", shard.prefix));
+        match inspect_existing(
+            &db_path,
+            &config,
+            job_id,
+            seed_hash,
+            job.settings.temperature_k,
+        ) {
+            Ok(classification) => db_classification = Some(classification),
+            Err(failure) => {
+                return finish_mmc_preflight_failure(
+                    &shard,
+                    job_id,
+                    seed_hash,
+                    failure,
+                    &state_snapshot(&state),
+                    started,
+                    Some(events),
+                );
+            }
+        }
+        mmcfe_config = Some(config);
+    }
+
+    if cli.no_state {
+        job.settings.flags = job.settings.flags.union(SolverJobFlags::NO_SAVING);
+    }
+    let direct_commit = job.settings.flags.contains(SolverJobFlags::NO_SAVING);
+    let mut loaded_mmc: Option<LoadedMmcResume> = None;
+    let mut mmcfe_plan: Option<(MmcfeDbPlan, Option<crate::mmcfe::MmcfeResume>)> = None;
+
+    if cli.no_state {
+        if mmcfe_selected {
+            match db_classification.as_ref() {
+                Some(MmcfeDbClassification::Absent) => {
+                    mmcfe_plan = Some((MmcfeDbPlan::CreateFresh, None));
+                }
+                Some(MmcfeDbClassification::NoRun) => {
+                    mmcfe_plan = Some((MmcfeDbPlan::InsertIntoNoRun, None));
+                }
+                _ => {
+                    return finish_mmc_preflight_failure(
+                        &shard,
+                        job_id,
+                        seed_hash,
+                        MmcfeFailure::data(
+                            "--no-state cannot start MMCFE with an existing mmcfe_runs row"
+                                .to_owned(),
+                        ),
+                        &state_snapshot(&state),
+                        started,
+                        Some(events),
+                    );
+                }
+            }
+        }
+    } else {
+        let source = FileStateSource::with_prefix(&shard.directory, &shard.prefix);
+        let rule = if mmcfe_selected {
+            MmcCompletionRule::ExtensionOwned
+        } else {
+            MmcCompletionRule::Normal
+        };
+        match source.load_mmc_with_rule(&job, rule) {
+            Ok(loaded) => {
+                {
+                    let mut current = state.lock().expect("state paths");
+                    current.run = Some(format!("{}-run.mcs", shard.prefix));
+                }
+                loaded_mmc = Some(loaded);
+            }
+            Err(StateSourceError::NoMmcStateFile { .. }) => {
+                tracing::debug!("no MMC resume state; starting fresh");
+            }
+            Err(error) => {
+                return finish_failure(
+                    &shard,
+                    job_id,
+                    error.exit_code(),
+                    "error",
+                    seed_hash,
+                    error.to_string(),
+                    &state_snapshot(&state),
+                    started,
+                    Some(events),
+                );
+            }
+        }
+        if mmcfe_selected {
+            let classification = db_classification
+                .clone()
+                .unwrap_or(MmcfeDbClassification::Absent);
+            match loaded_mmc.as_ref().map(|loaded| loaded.mmc.phase) {
+                Some(MmcResumePhase::Completed) => {
+                    if !matches!(classification, MmcfeDbClassification::Completed) {
+                        return finish_mmc_preflight_failure(
+                            &shard,
+                            job_id,
+                            seed_hash,
+                            MmcfeFailure::data(
+                                "completed MMC state requires a matching completed mmcfe.db"
+                                    .to_owned(),
+                            ),
+                            &state_snapshot(&state),
+                            started,
+                            Some(events),
+                        );
+                    }
+                    // Completed exits 18 after context initialization; no DB open or hook runs.
+                    mmcfe_plan = None;
+                }
+                Some(MmcResumePhase::Run) => match classification {
+                    MmcfeDbClassification::Run {
+                        run_id,
+                        resume: Some(resume),
+                    } => {
+                        let loaded_resume =
+                            &loaded_mmc.as_ref().expect("loaded resume exists").resume;
+                        if resume.checkpoint_cycles != loaded_resume.cycles
+                            || resume.checkpoint_mcs != loaded_resume.mcs
+                        {
+                            return finish_mmc_preflight_failure(
+                                &shard,
+                                job_id,
+                                seed_hash,
+                                MmcfeFailure::data(
+                                    "MMCFE resume checkpoint counters do not match the MMC state"
+                                        .to_owned(),
+                                ),
+                                &state_snapshot(&state),
+                                started,
+                                Some(events),
+                            );
+                        }
+                        if let Some(config) = mmcfe_config.as_ref()
+                            && resume.is_boundary_done(config)
+                        {
+                            return finish_mmc_preflight_failure(
+                                    &shard,
+                                    job_id,
+                                    seed_hash,
+                                    MmcfeFailure::data(
+                                        "MMCFE resume payload is at the final alpha boundary but the run is not completed"
+                                            .to_owned(),
+                                    ),
+                                    &state_snapshot(&state),
+                                    started,
+                                    Some(events),
+                                );
+                        }
+                        mmcfe_plan = Some((MmcfeDbPlan::Resume { run_id }, Some(*resume)));
+                    }
+                    MmcfeDbClassification::Run { resume: None, .. } => {
+                        return finish_mmc_preflight_failure(
+                            &shard,
+                            job_id,
+                            seed_hash,
+                            MmcfeFailure::data(
+                                "MMC resume state has no MMCFE resume payload".to_owned(),
+                            ),
+                            &state_snapshot(&state),
+                            started,
+                            Some(events),
+                        );
+                    }
+                    _ => {
+                        return finish_mmc_preflight_failure(
+                            &shard,
+                            job_id,
+                            seed_hash,
+                            MmcfeFailure::data(
+                                "MMC resume state requires a matching mmcfe.db run".to_owned(),
+                            ),
+                            &state_snapshot(&state),
+                            started,
+                            Some(events),
+                        );
+                    }
+                },
+                Some(MmcResumePhase::Equilibrium) => {
+                    return finish_mmc_preflight_failure(
+                        &shard,
+                        job_id,
+                        seed_hash,
+                        MmcfeFailure::data(
+                            "equilibrium MMC resume state cannot continue an active MMCFE run"
+                                .to_owned(),
+                        ),
+                        &state_snapshot(&state),
+                        started,
+                        Some(events),
+                    );
+                }
+                None => match classification {
+                    MmcfeDbClassification::Absent => {
+                        mmcfe_plan = Some((MmcfeDbPlan::CreateFresh, None));
+                    }
+                    MmcfeDbClassification::NoRun => {
+                        mmcfe_plan = Some((MmcfeDbPlan::InsertIntoNoRun, None));
+                    }
+                    _ => {
+                        return finish_mmc_preflight_failure(
+                            &shard,
+                            job_id,
+                            seed_hash,
+                            MmcfeFailure::data(
+                                "mmcfe.db has a run row but no MMC .mcs state file".to_owned(),
+                            ),
+                            &state_snapshot(&state),
+                            started,
+                            Some(events),
+                        );
+                    }
+                },
+            }
+        }
+    }
+
+    if mmcfe_selected
+        && let (Some(config), Some((plan, resume))) = (mmcfe_config.clone(), mmcfe_plan.clone())
+    {
+        builtins.configure_mmcfe(MmcfePreflight {
+            config,
+            plan,
+            resume,
+            direct_commit,
+            temperature_k: job.settings.temperature_k,
+            shard_dir: shard.directory.clone(),
+            prefix: shard.prefix.clone(),
+            job_id,
+            seed_hash: seed_hash.to_owned(),
+        });
+    }
+
+    #[cfg(debug_assertions)]
+    if std::env::var_os("MOCASSIN_SIM_TEST_MMC_FAIL_CONTEXT").is_some() {
+        return finish_failure(
+            &shard,
+            job_id,
+            ExitCode::InternalError,
+            "error",
+            seed_hash,
+            "injected context initialization failure".to_owned(),
+            &state_snapshot(&state),
+            started,
+            Some(events),
+        );
+    }
+    let resume = loaded_mmc.as_ref().map(|loaded| loaded.resume.clone());
+    let outcome = match SimulationContext::initialize(
+        job,
+        &ContextOptions {
+            resume,
+            ..ContextOptions::default()
+        },
+        Some(signals.cancel()),
+    ) {
+        Ok(outcome) => outcome,
+        Err(error) => {
+            tracing::error!(%error, "MMC context initialization failed");
+            return finish_failure(
+                &shard,
+                job_id,
+                error.exit_code(),
+                "error",
+                seed_hash,
+                error.to_string(),
+                &state_snapshot(&state),
+                started,
+                Some(events),
+            );
+        }
+    };
+
+    match outcome {
+        InitOutcome::AlreadyCompleted { .. } => {
+            let counters = loaded_mmc.as_ref().map(|loaded| {
+                counters_from_slice(
+                    &loaded.resume.counters,
+                    loaded.resume.cycles,
+                    loaded.resume.mcs,
+                )
+            });
+            tracing::info!("MMC run is already complete");
+            finish_success(
+                &shard,
+                job_id,
+                ExitCode::AlreadyCompleted,
+                "completed",
+                seed_hash,
+                counters,
+                0.0,
+                0.0,
+                &state_snapshot(&state),
+                Some(events),
+            )
+        }
+        InitOutcome::Ready(mut context) => {
+            let completion_rule = if mmcfe_selected {
+                MmcCompletionRule::ExtensionOwned
+            } else {
+                MmcCompletionRule::Normal
+            };
+            let options = MmcOptions {
+                resume: loaded_mmc.as_ref().map(|loaded| loaded.mmc.clone()),
+                completion_rule,
+                extensions: extension_session.as_mut(),
+                ..MmcOptions::default()
+            };
+            let mut engine = match MmcEngine::new(&mut context, options) {
+                Ok(engine) => engine,
+                Err(error) => {
+                    tracing::error!(%error, "MMC engine construction failed");
+                    return finish_failure(
+                        &shard,
+                        job_id,
+                        error.exit_code(),
+                        "error",
+                        seed_hash,
+                        error.to_string(),
+                        &state_snapshot(&state),
+                        started,
+                        Some(events),
+                    );
+                }
+            };
+            #[cfg(debug_assertions)]
+            if std::env::var_os("MOCASSIN_SIM_TEST_MMC_FAIL_ENGINE").is_some() {
+                return finish_failure(
+                    &shard,
+                    job_id,
+                    ExitCode::InternalError,
+                    "error",
+                    seed_hash,
+                    "injected engine construction failure".to_owned(),
+                    &state_snapshot(&state),
+                    started,
+                    Some(events),
+                );
+            }
+            if mmcfe_selected
+                && !matches!(
+                    loaded_mmc.as_ref().map(|loaded| loaded.mmc.phase),
+                    Some(MmcResumePhase::Completed)
+                )
+                && let Err(failure) = builtins.open_mmcfe_db()
+            {
+                return finish_mmc_preflight_failure(
+                    &shard,
+                    job_id,
+                    seed_hash,
+                    failure,
+                    &state_snapshot(&state),
+                    started,
+                    Some(events),
+                );
+            }
+            let mut sink = RecordingMmcSink {
+                inner: MmcFileStateSink::with_prefix(&shard.directory, &shard.prefix),
+                prefix: shard.prefix.clone(),
+                state: Arc::clone(&state),
+                builtins: builtins.clone(),
+            };
+            let dump = signals.dump_flag();
+            let result;
+            let counters;
+            {
+                let mut progress = CliMmcProgress::new(stats, dump, Arc::clone(&state), events);
+                result = engine.run(
+                    signals.cancel(),
+                    &mut progress,
+                    &mut sink,
+                    &SystemClock::new(),
+                );
+                counters = counters_from_context(engine.context());
+            }
+            let final_state = state_snapshot(&state);
+            match result {
+                Ok(summary) => {
+                    if mmcfe_selected
+                        && direct_commit
+                        && let Err(message) = builtins.finish_direct(summary.abort.reason(), None)
+                    {
+                        tracing::error!(error = %message, "MMCFE terminal commit failed");
+                        builtins.record_error(&message);
+                        return finish_failure(
+                            &shard,
+                            job_id,
+                            ExitCode::IoError,
+                            "error",
+                            seed_hash,
+                            message,
+                            &final_state,
+                            started,
+                            Some(events),
+                        );
+                    }
+                    stats.write_mmc_final(
+                        &summary,
+                        engine.context(),
+                        engine.statistics(),
+                        &final_state,
+                        i32::from(summary.exit_code().code()),
+                    );
+                    finish_success(
+                        &shard,
+                        job_id,
+                        summary.exit_code(),
+                        summary.abort.reason(),
+                        seed_hash,
+                        Some(counters),
+                        0.0,
+                        summary.wall_time_s,
+                        &final_state,
+                        Some(events),
+                    )
+                }
+                Err(error) => {
+                    let deferred = if mmcfe_selected {
+                        builtins.take_deferred_exit()
+                    } else {
+                        None
+                    };
+                    let (code, message, reported) = match (&error, deferred) {
+                        (MmcError::Extension(extension), Some((code, message))) => {
+                            tracing::error!(extension_error = %extension.diagnostic(), "MMC extension error");
+                            (
+                                code,
+                                message,
+                                Some(MmcError::StateSink(MmcStateSinkError::new(
+                                    extension.summary().to_owned(),
+                                ))),
+                            )
+                        }
+                        (MmcError::Extension(extension), None) => {
+                            tracing::error!(extension_error = %extension.diagnostic(), "MMC extension error");
+                            (error.exit_code(), extension.summary().to_owned(), None)
+                        }
+                        (_, _) => {
+                            tracing::error!(%error, "MMC run failed");
+                            (error.exit_code(), error.to_string(), None)
+                        }
+                    };
+                    if mmcfe_selected {
+                        builtins.record_error(&message);
+                    }
+                    let reported_error = reported.as_ref().unwrap_or(&error);
+                    stats.write_mmc_error(
+                        reported_error,
+                        engine.context(),
+                        engine.statistics(),
+                        &final_state,
+                        started.elapsed().as_secs_f64(),
+                    );
+                    finish_failure(
+                        &shard,
+                        job_id,
+                        code,
+                        "error",
+                        seed_hash,
+                        message,
+                        &final_state,
+                        started,
+                        Some(events),
+                    )
+                }
+            }
+        }
+    }
+}
+
+fn finish_mmc_preflight_failure(
+    shard: &Shard,
+    job_id: u32,
+    seed_hash: &str,
+    failure: MmcfeFailure,
+    state: &StatePaths,
+    started: Instant,
+    events: Option<&EventWriter>,
+) -> ExitCode {
+    tracing::error!(error = %failure.message, "MMCFE preflight failed");
+    finish_failure(
+        shard,
+        job_id,
+        failure.exit,
+        "error",
+        seed_hash,
+        failure.message,
+        state,
+        started,
+        events,
+    )
+}
+
+struct RecordingMmcSink {
+    inner: MmcFileStateSink,
+    prefix: String,
+    state: Arc<Mutex<StatePaths>>,
+    builtins: MmcfeBuiltins,
+}
+
+impl MmcStateSink for RecordingMmcSink {
+    fn write(&mut self, snapshot: MmcStateSnapshot<'_>) -> Result<(), MmcStateSinkError> {
+        let reason = snapshot.abort_reason;
+        let cycles = snapshot.context.counters.cycles;
+        let mcs = snapshot.context.counters.mcs;
+        self.inner.write(snapshot)?;
+        {
+            let mut state = self.state.lock().expect("state paths");
+            if state.run.is_none() {
+                state.run = Some(format!("{}-run.mcs", self.prefix));
+            }
+        }
+        self.builtins
+            .checkpoint_after_state_write(reason, cycles, mcs)
+            .map_err(MmcStateSinkError::new)
+    }
+}
+
+struct CliMmcProgress<'a> {
+    stats: &'a mut StatisticsWriter,
+    dump: Arc<AtomicBool>,
+    state: Arc<Mutex<StatePaths>>,
+    cadence: DumpCadence,
+    events: &'a EventWriter,
+}
+
+impl<'a> CliMmcProgress<'a> {
+    fn new(
+        stats: &'a mut StatisticsWriter,
+        dump: Arc<AtomicBool>,
+        state: Arc<Mutex<StatePaths>>,
+        events: &'a EventWriter,
+    ) -> Self {
+        Self {
+            stats,
+            dump,
+            state,
+            cadence: DumpCadence::default(),
+            events,
+        }
+    }
+}
+
+impl MmcProgressSink for CliMmcProgress<'_> {
+    fn on_progress(&mut self, progress: &MmcProgress) {
+        tracing::debug!(
+            mcs = progress.mcs,
+            target = progress.target_mcs,
+            cycles = progress.cycles,
+            elapsed_s = progress.elapsed_s,
+            mcs_rate = progress.mcs_rate,
+            acceptance = progress.acceptance_rate,
+            lattice_energy_ev = progress.lattice_energy_ev,
+            "MMC progress"
+        );
+    }
+
+    fn on_statistics(&mut self, snapshot: &MmcStatisticsSnapshot<'_>) {
+        let dump_requested = self.dump.swap(false, Ordering::SeqCst);
+        if !self.cadence.should_emit(
+            KmcPhase::Main,
+            snapshot.progress.mcs,
+            snapshot.progress.target_mcs,
+            dump_requested,
+        ) {
+            return;
+        }
+        let state = self.state.lock().expect("state paths").clone();
+        self.stats.write_mmc_progress(snapshot, &state);
+        let rate = if snapshot.progress.mcs_rate.is_finite() {
+            snapshot.progress.mcs_rate
+        } else {
+            0.0
+        };
+        self.events
+            .progress(snapshot.progress.mcs, snapshot.progress.target_mcs, rate);
+    }
+
+    fn on_finish(&mut self, summary: &MmcSummary) {
+        tracing::info!(
+            stage = "summary",
+            abort = summary.abort.reason(),
+            cycles = summary.cycles,
+            mcs = summary.mcs,
+            wall_time_s = summary.wall_time_s,
+            "MMC finished"
+        );
+    }
+}
+
 /// Runs the phase-0/1 validation only.
 pub fn validate_only(cli: &Cli) -> ExitCode {
     if let Some(code) = reject_unsupported(cli) {
@@ -584,10 +1284,7 @@ pub fn validate_only(cli: &Cli) -> ExitCode {
     }
 
     let mut resume = None;
-    if !cli.no_state
-        && job.kind == SimulationKind::Kmc
-        && (cli.io.is_some() || cli.io_root.is_some())
-    {
+    if !cli.no_state && (cli.io.is_some() || cli.io_root.is_some()) {
         let shard = match shard::resolve(
             cli.io.as_deref(),
             cli.io_root.as_deref(),
@@ -601,19 +1298,29 @@ pub fn validate_only(cli: &Cli) -> ExitCode {
             }
         };
         let source = FileStateSource::with_prefix(&shard.directory, &shard.prefix);
-        match source.select() {
-            Ok(Some(_)) => match source.load_kmc(&job) {
-                Ok(loaded) => resume = Some(loaded.resume),
+        match job.kind {
+            SimulationKind::Kmc => match source.select() {
+                Ok(Some(_)) => match source.load_kmc(&job) {
+                    Ok(loaded) => resume = Some(loaded.resume),
+                    Err(error) => {
+                        eprintln!("error: {error}");
+                        return error.exit_code();
+                    }
+                },
+                Ok(None) => {}
                 Err(error) => {
                     eprintln!("error: {error}");
                     return error.exit_code();
                 }
             },
-            Ok(None) => {}
-            Err(error) => {
-                eprintln!("error: {error}");
-                return error.exit_code();
-            }
+            SimulationKind::Mmc => match source.load_mmc(&job) {
+                Ok(loaded) => resume = Some(loaded.resume),
+                Err(StateSourceError::NoMmcStateFile { .. }) => {}
+                Err(error) => {
+                    eprintln!("error: {error}");
+                    return error.exit_code();
+                }
+            },
         }
     }
 
