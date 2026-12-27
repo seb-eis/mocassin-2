@@ -23,8 +23,10 @@ KMC-only derived lines as `n/a` while retaining the numeric completion ETA and f
 provide the neutral MMC `.mcs` writer/reader and file sink; 17C adds the
 solver-side MMC resume (`MmcResumeState`/`MmcResumePhase`, `MmcOptions::resume`, `ResumeAdapter::adapt_mmc`,
 `FileStateSource::load_mmc`, context/engine restore, completed/equilibrium/continuation outcomes, and the
-deterministic-from-restored-state guarantee). The spec-19 CLI/HPC MMC run/resume path remains 19D. Sections 5–7
-below are the implemented 17B contract; the 17A cycle is sections 1–4 and 8.
+deterministic-from-restored-state guarantee). 19D wires the spec-19 single-job CLI/HPC MMC run/resume path and
+the MMC extension host/hooks, including the additive extension-completion resume option used only on a normal
+run with active `mmcfe`. Sections 5–7 below are the implemented 17B contract; the 17A cycle is sections 1–4
+and 8.
 
 ### Original reference
 
@@ -205,6 +207,8 @@ lookup.
 - Goal: `target_mcsp * mobile_count` accepted swaps, rounded up to a multiple of 100.
 - `cycles_per_block = max(1, total_goal / 100)`.
 - Each block runs cycles, saves state unless `NoSaving`, prints statistics, checks aborts, and reports progress.
+  `NoSaving` suppresses writes only; it does not disable reading/resuming an existing `<p>-run.mcs` (only the
+  CLI `--no-state` starts fresh with no reads).
 - Aborts:
   - MCSP target → completed;
   - time limit → timeout;
@@ -261,8 +265,8 @@ landed; the run/statistics behaviour is not.
 - MMC resume is deterministic **from the restored state** (same checkpoint/job/seed/options/clock gives identical
   continuation), not uninterrupted-equivalent: selection-pool member order is history-dependent and is rebuilt in
   fresh ascending-environment order because the `.mcs` does not persist it. Break-check window/equilibrium/warning
-  state restarts, aggregate counters are recomputed, and sample means have the documented bridging limitation; the
-  spec-19 CLI stays KMC-only until 19D.
+  state restarts, aggregate counters are recomputed, and sample means have the documented bridging limitation;
+  19D implements the spec-19 CLI MMC run/resume path.
 - The abort reason `EquilibriumReached` is distinct from `Completed` in the statistics dump and `solver.json`.
 - No simulated time is written and no normalization factor exists; evaluation must treat MMC transport values as
   `n/a`.
@@ -324,7 +328,7 @@ landed; the run/statistics behaviour is not.
 - Depends on spec-15 for the read-only two-site exchange energies and the shared state-application kernel.
 - 17A does not depend on spec-18. 17B consumes spec-18 for counters, energy samples, statistics, and the state
   snapshot; 18A/18B own the `.mcs` document/reader and file adapters; 17C consumes them for the solver-side MMC
-  resume payload and continuation. The spec-19 CLI MMC run/resume wiring remains 19D.
+  resume payload and continuation. The spec-19 CLI MMC run/resume wiring is implemented by 19D.
 - Shares the `SimulationContext` and state machinery with spec-16 but keeps a separate engine and no time/field
   concepts, no mobile tracker identity, and no persistence of break-check or pool-order history.
 - Resolved O-1: the engine samples configurations; a symmetric proposal is Boltzmann, an asymmetric proposal uses

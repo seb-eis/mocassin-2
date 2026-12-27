@@ -33,7 +33,7 @@ mocassin-sim --db <project.msl> --job <id>
              (--io <shard-dir> | --io-root <jobs-root>)
              [--stdout <file>] [--seed <hex32>]
              [--threads <n>] [--jump-log-max-ev <f64>]
-             [--extension <path>] [--extension-config <json>] [--no-extensions]
+             [--extension <path|builtin:name>]... [--extension-config <json>] [--no-extensions]
              [--log-level <error|warn|info|debug|trace>]
              [--log-format human|json] [--log-file <file>]
              [--dry-run | --validate-only] [--no-state]
@@ -49,18 +49,21 @@ mocassin-sim batch --db <project.msl> --jobs <selector|@file>
 
 - `--job` runs exactly one job and is the HPC-friendly form. A run needs exactly one of `--io` (the exact
   shard folder) or `--io-root` (the jobs root); they conflict.
-- **Implementation status — 19A/18C/19B.** The single-job KMC run path is implemented: the option surface,
+- **Implementation status — 19A/18C/19B/19C/19D.** The single-job path is implemented: the option surface,
   sharded 1000-job job output, prefixed state sink/source, KMC engine wiring, `--no-state`, `--seed`,
-  `--validate-only`, `--dry-run`, signals, logs, `solver.json`, and exit codes 0/10/11/12/13/14/15/16/18. Spec
-  18C adds the derived transport statistics and shared stats dump to this path: the per-phase ~1 % progress
-  cadence (reset at Prerun↔Main), per-particle blocks, the final summary line, error/already-completed dump
-  rules, and existing `events-v1` `sim.started`/`sim.progress`/`sim.finished` JSON Lines on stderr when
+  `--validate-only`, `--dry-run`, signals, logs, `solver.json`, and exit codes 0/10/11/12/13/14/15/16/17/18.
+  Spec 18C adds the derived transport statistics and shared stats dump to this path: the per-phase ~1 %
+  progress cadence (reset at Prerun↔Main), per-particle blocks, the final summary line, error/already-completed
+  dump rules, and existing `events-v1` `sim.started`/`sim.progress`/`sim.finished` JSON Lines on stderr when
   `--log-format json` is active. Spec 19B implements `batch`: selector grammar/normalization/preflight, one
   `mocassin-sim --job` child process per selected job in a bounded pool, `--io-root` (default `.`) writing the
   same 1000-job shards, `--parallel` (`1..=256`, default `min(CPU count, jobs)`), `--continue-on-error` (default)
   and `--fail-fast`, exit 5/15/18 precedence, per-job signals, progress, and `--json` JSON Lines events plus the
-  final summary. The 17C MMC resume library is implemented in `mocassin-solver`; the CLI MMC run/resume wiring
-  remains 19D. Extension execution (19C) and MMCFE/MMC CLI run and resume (19D) remain unimplemented.
+  final summary. 19C implements the v1 C ABI/header, Rust trait/host/session/runner/loader, explicit selector/
+  config/registry CLI, KMC hooks, sample cdylibs, and ADR 0021. 19D implements the single-job MMC run/resume
+  path (17C `load_mmc`, 18A prefixed MMC state writer, 18C MMC dump/events, MMC hooks) and the built-in `mmcfe`
+  extension selected only as `--extension builtin:mmcfe`, with `<p>-mmcfe.db` persistence. `--dry-run`,
+  `--validate-only`, and `batch` reject extension selection with exit 10; plain MMC jobs run through batch/HPC.
 - **Step 16 boundary.** The KMC engine is a library in `mocassin-solver`; 19A owns the production `mocassin-sim`
   run path, the shard mapping, and the wiring of the engine's `StateSink`, `StateSource`, `ProgressSink`, `Clock`,
   and `--jump-log-max-ev`.
@@ -97,10 +100,14 @@ mocassin-sim batch --db <project.msl> --jobs <selector|@file>
 - `--dry-run` loads and validates the package/job, prints the frozen summary, writes nothing, and exits.
 - `--validate-only` validates the package/job and the phase-0/phase-1 context input/resume binding without
   initializing a full context or writing anything. It does not run engine-only resume checks or later context
-  phases; a valid result is not a full pre-flight. MMC validation is without an MMC resume state until 19D wires
-  the 17C library resume.
+  phases; a valid result is not a full pre-flight. Extension selection is rejected with exit 10, so no
+  extension config or `mmcfe.db` is checked. For MMC with an I/O location and without `--no-state`, it loads
+  `<p>-run.mcs` through the 17C library resume with the default completion rule (a completed state below the
+  MMC target is rejected with exit 12; extension-owned completion is accepted only on a normal run with active
+  `mmcfe`).
 - `--no-state` disables `.mcs` reads and writes for benchmarks: it starts fresh and forces `NoSaving`, so a
-  previous completed state is not silently resumed.
+  previous completed state is not silently resumed. The authored job flag `NoSaving` suppresses `.mcs` writes
+  only and still allows resume reads; only `--no-state` forces a fresh no-read run.
 - `--version` prints semver, git SHA, supported package-format range, and build profile.
 
 ### 2. Sharded job folders and I/O
@@ -330,7 +337,57 @@ Rules:
   - energy histogram logging;
   - resumable `mmcfe.db` with the new schema, not legacy `mmcfelog.db`;
   - progress and ETA lines.
-- No extension can change the package, results store, or other jobs.
+- No extension can change the package, results store, or other jobs; the only sanctioned trajectory controls
+  are the 19C MMC acceptance scale and completion-ownership callbacks (ADR 0021).
+
+### 6.1 MMCFE v1 contract and deliberate original deviations
+
+MMCFE is the built-in extension named `mmcfe`, implemented with the 19C `Extension` trait/host seam and
+selected only by explicit `--extension builtin:mmcfe`. Package `extensions[id == "mmcfe"]` is configuration
+only; the effective config follows 19C precedence (`--extension-config` name-keyed map entry > package exact
+`config_json` bytes > `{}`).
+
+- **Authored config fields/defaults/bounds** (strict object; unknown fields/wrong types/non-finite values
+  rejected with exit 17): `histogramSize = 10000` (`1..=100000`), `histogramRange = 100.0` eV (`finite > 0`),
+  `alphaCount = 50` (`1..=1000`), `alphaMin = 0.0`, `alphaMax = 1.0` (`0 <= min < max <= 1`),
+  `relaxCycles = 20000000` (`1..=i64::MAX`), `logCycles = 100000000` (`1..=i64::MAX`), and
+  `(alphaCount + 1) * histogramSize <= 10_000_000`. `alphaCurrent` is runtime/checkpoint state, not authored
+  config; the base temperature is the job `temperature_k`; the output folder is the shard directory.
+- **Schedule**: `alphaCount` intervals with `alphaCount + 1` points
+  `alpha_i = alphaMin + i*(alphaMax-alphaMin)/alphaCount` (`i = alphaCount` exact `alphaMax`). For each alpha,
+  `relaxCycles` non-blocked cycles then `logCycles` non-blocked cycles; `SiteBlocked` cycles are ignored for
+  phase counts/histogram. Acceptance uses `Δ_eff = alpha_i * (S2 - S0)` (in `kT_job`); `Δ_eff <= 0` accepts
+  without an RNG draw; a non-finite product is exit 13. `break_tolerance != 0` with MMCFE is exit 17.
+  Completion is extension-owned via the 19C MMC `owns_completion`/`request_completion` controls; normal
+  `target_mcsp`/equilibrium completion is suppressed while owned, and the final `.mcs` uses `completed`.
+- **Relax mean and histogram**: the relax center is `round(exact sum/count of post-cycle lattice energies over
+  all relax cycles)` (not the original `min(relaxCycles, 100000)` ring-buffer average); histogram bounds are
+  `center ± histogramRange`, bins `histogramSize`, left-edge energy `E_b = min + b*step`, `E < min` underflow,
+  `b >= bin_count` overflow. All additions and derived `center`/`min`/`max`/`width`/`step` must be finite with
+  `width > 0` and `step > 0` (else exit 17). `log_dos[b] = ln(histogram[b]) + alpha_i*E_b/(k_B*T_job)` for
+  occupied bins and `-inf` for empty bins; occupied-bin values must be finite (else exit 17). The raw
+  histogram is authoritative.
+- **Recorded deviations from the archived original** (ADR 0022): exact relax mean instead of the 100k ring
+  average; no acceptance RNG draw when `Δ_eff <= 0` (original drew unconditionally per evaluated cycle);
+  `[0,1]` alpha range, positive cycle counts, and explicit safety caps (original accepted negative `alphaMin`
+  and zero cycle counts and had no caps); exact `alphaMax` endpoint instead of `<= alphaMax + 1e-6`; and the
+  new stored left-edge/`-inf`-empty-bin `log_dos` quantity derived from the histogram. These change the
+  implementation/format history, not the Boltzmann/Valleau-Card free-energy definition.
+- **Persistence**: `<p>-mmcfe.db` uses the data-contracts §5.4 schema, exactly the current major (v1); no legacy
+  `mmcfelog.db`. `mmcfe_alpha` rows are written/updated per alpha and `mmcfe_resume.state` is a versioned
+  MessagePack `mocassin.mmcfe.resume` v1 payload with `state_sha256`; `.mcs` owns lattice/RNG/counters and
+  checkpoints are coupled (`.mcs` write then one SQLite transaction; mismatch fails closed with exit 12). The
+  lifecycle/error mapping is: extension selector/config-map/unknown-key/unknown-builtin/write-free/batch errors
+  exit 10; MMCFE semantic config/job-kind/break-tolerance errors and extension load/hook failures exit 17;
+  DB/state path I/O/lock errors exit 16; corrupt/mismatched DB or `.mcs`/paired state/schedule/hash errors exit
+  12; model/numerical/limit/cancel/complete follow the canonical table (0/12/13/14/15/18). A completed
+  `.mcs` below the MMC target is accepted as completed only on a normal run with active `mmcfe` and a matching
+  completed `mmcfe.db`; `--validate-only` cannot select extensions and uses the default rule. Authored
+  `NoSaving` suppresses `.mcs` writes only (resume reads allowed; MMCFE logs rows without new `mmcfe_resume`);
+  CLI `--no-state` starts fresh with no `.mcs`/`mmcfe_resume` read or write and rejects an existing
+  `mmcfe_runs` row for the job with exit 12.
+- **Measured scope boundary**: spec 28 GUI, spec 20/22 evaluation/readers, and a shipped reference MMCFE cdylib
+  remain deferred.
 
 ### 7. Logging and diagnostics
 

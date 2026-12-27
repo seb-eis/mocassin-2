@@ -26,6 +26,7 @@ consequences, and the alternatives considered.
 | [0018](0018-rawmax-backjump-and-mcs-rate.md) | Preserve the KMC `RawMax` back-jump rule and abort on MCS/s |
 | [0019](0019-job-output-sharding.md) | 1000-job-id shards and job-prefixed output files |
 | [0020](0020-site-energies-are-parameterization-values.md) | Site energies are parameterization values owned by templates |
+| [0022](0022-mmcfe-schedule-and-history-contract.md) | MMCFE schedule, acceptance, and history contract |
 
 ## Writing a record
 

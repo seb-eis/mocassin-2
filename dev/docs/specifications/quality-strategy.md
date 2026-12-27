@@ -737,7 +737,8 @@ solver with the same binary, platform, package, and seed.
 - **State file**: Rust writes a MessagePack `.mcs` for a synthetic small run; .NET and Python read it and emit
   canonical JSON summaries; compare all three with the schema version and shared formula test vectors.
 - **Sharded job folder**: a real shard with job-prefixed `<p>-solver.json`, `<p>-run.mcs`, `<p>-prerun.mcs`,
-  and logs is parsed by the collector and the GUI event reader; the optional `<p>-mmcfe.db` follows 19D.
+  and logs is parsed by the collector and the GUI event reader; the optional `<p>-mmcfe.db` (19D) is written
+  only as `<p>-mmcfe.db`, validated against the §5.4 schema, and never written as legacy `mmcfelog.db`.
 - **Events**: `events-v1.jsonl` (including the additive 19B batch sequence and optional `state` on
   `sim.finished`) is validated against the event schema; unknown events/fields are ignored; batch `--json`
   stderr is JSONL-only and the stdout summary equals the last stderr `batch.finished` line byte-for-byte.

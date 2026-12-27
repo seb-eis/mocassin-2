@@ -25,8 +25,9 @@ depend on `mocassin-solver`; the `FileStateSink` adapter that converts the snaps
 continuation, and the strict increasing `energySamples` validation), and 18C (the solver-side derived transport
 statistics and shared KMC/MMC statistics dump) are implemented. The Step 19A single-job KMC CLI and the Step 19B
 batch supervisor consume the 18C output; spec 19B adds the additive `batch.*` events and optional `state` on
-`sim.finished` without changing the 18C dump/`solver.json`/`.mcs` schemas. The remaining Step 19 slices (19C
-extensions and 19D CLI MMC run/resume and MMCFE) remain unimplemented.
+`sim.finished` without changing the 18C dump/`solver.json`/`.mcs` schemas. 19C implements the extension ABI and
+KMC hooks; 19D implements the CLI MMC run/resume path, the MMC extension host/hooks, and the built-in `mmcfe`
+extension with `<p>-mmcfe.db`.
 
 ### Original reference
 
@@ -198,17 +199,22 @@ Probability => Norm. Factor        : +2.888856395003e+018
   ...` and add `Particle => {id}` detail lines for `Tracked count`, `Particle density`, movement, diffusion
   `D_Tracer`, mobility, conductivity, `D_Sigma`, `Haven`, and `Migration`, with the same units. Void and MMC
   values are `n/a`; neutral/vacancy species show `n/a` only for charge transport. MMC retains its numeric
-  completion ETA, has no transport values, and emits `Final => Summary` with `SIMULATED_TIME_S=n/a` and null
-  state paths.
+  completion ETA, has no transport values, and emits `Final => Summary` with `SIMULATED_TIME_S=n/a`; the CLI
+  formatter (`from_mmc_with_paths`) reports the recorded `STATE_RUN=<p>-run.mcs` (or `null` under
+  `NoSaving`/`--no-state`) and `STATE_PRERUN=null`. The library `from_mmc`/17B delegate keeps null paths for
+  compatibility.
 - Emit progress every ~1 % of each phase's MCSP span and at the end. The KMC engine exposes live context and
   statistics through the additive default-no-op `ProgressSink::on_statistics(KmcStatisticsSnapshot<'_>)` at the
-  existing pre-run chunk and main block boundaries. The CLI tracks cadence per phase, resets its percentage
-  baseline on the Prerun↔Main transition, emits the first snapshot and every +1 % relative step (or `SIGUSR1`),
-  and writes one final dump.
+  existing pre-run chunk and main block boundaries. The MMC engine exposes the analogous additive default-no-op
+  `MmcProgressSink::on_statistics(MmcStatisticsSnapshot<'_>)` (progress + borrowed context/statistics) at block
+  boundaries; the CLI tracks cadence (single MMC phase), emits the first snapshot and every +1 % relative step
+  (or `SIGUSR1`), and writes one final dump. MMC `Final => Summary` uses the job `target_mcs` even when an
+  extension-owned completion stops below it; MMCFE schedule progress/ETA is in MMCFE structured logs.
 - A final dump includes one `Final => Summary : ERR_CODE=... STATE_FLAGS=... ABORT_REASON=... WALL_TIME_S=...
   SIMULATED_TIME_S=... STATE_RUN=... STATE_PRERUN=...` line after the existing identifier lines. It is emitted
   for `Ok` summaries (including engine-level `AlreadyCompleted`, exit 18), post-construction `engine.run` errors
-  (`from_kmc_error`, with rates/ETA/acceptance `n/a` and the error exit code), and `from_mmc`. The pre-engine
+  (`from_kmc_error`/`from_mmc_error`, with rates/ETA/acceptance `n/a` and the error exit code), `from_mmc`/
+  `from_mmc_with_paths`, and MMC progress via `from_mmc_progress`. The pre-engine
   `InitOutcome::AlreadyCompleted` shortcut and package/context/`KmcEngine::new` failures emit no statistics dump.
 - Machine-readable structured `sim.started`, `sim.progress`, and `sim.finished` events (`events-v1` fields only)
   go to stderr as JSON Lines when `--log-format json` is active; stdout remains the human statistics dump.
@@ -270,7 +276,8 @@ particlePositions: [ u32 ]        // optional diagnostics
 2. Serialize directly to a temp file in the target directory.
 3. Flush and fsync, verify the size cap, then atomically rename to `run.mcs` or `prerun.mcs`.
 4. Keep the previous file as `.bak` if configured; never leave a partial `.mcs`.
-5. `NoSaving` skips the write but still prints statistics; the engine does not call the sink in that mode.
+5. `NoSaving` skips the write but still prints statistics; the engine does not call the sink in that mode. It
+   does not disable resume reads; only the CLI `--no-state` forces a fresh no-read run.
 6. The collector computes SHA-256 and stores it in `results.run_state_sha256` in `.msr`; the state itself has no
    checksum.
 
