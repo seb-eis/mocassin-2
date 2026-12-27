@@ -22,7 +22,7 @@ Versioned cross-language fixtures for the formats defined in
   `.mcs` bytes are an observation (`createdUtc` changes) and the summaries are deterministic;
 - `packages/19a-cli/` — the low-barrier 19A CLI run fixture package written by the .NET writer from
   `19a-cli-source.mocprj`, with its checksum and provenance; process tests copy it and tune job settings in place;
-- `events-*.jsonl` — machine-readable event streams;
+- `events-*.jsonl` — machine-readable event streams (including the additive 19B batch sequence and optional `state` on `sim.finished`);
 - `signature-vectors.json` — canonical projection bytes and SHA-256 digests;
 - `api-baseline/net11.0/` — checked-in assemblies for the `ApiCompat` gate.
 - `packages/msl-v1/` — the checked-in `.msl` v1 fixture written by the amended .NET 11 writer, its

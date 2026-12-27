@@ -39,33 +39,58 @@ mocassin-sim --db <project.msl> --job <id>
              [--dry-run | --validate-only] [--no-state]
              [--version]
 
-mocassin-sim batch --db <project.msl> --jobs <range|file>
-                   [--io-root <dir>] [--parallel <n>] [--fail-fast]
-                   [--continue-on-error] [--json]
+mocassin-sim batch --db <project.msl> --jobs <selector|@file>
+                   [--io-root <dir>] [--parallel <n>]
+                   [--fail-fast | --continue-on-error] [--json]
+                   [--no-state] [--threads <n>] [--jump-log-max-ev <f64>]
+                   [--log-level <level>] [--log-format <human|json>]
+                   [--no-extensions] [--help]
 ```
 
 - `--job` runs exactly one job and is the HPC-friendly form. A run needs exactly one of `--io` (the exact
   shard folder) or `--io-root` (the jobs root); they conflict.
-- **Implementation status — 19A/18C.** The single-job KMC run path is implemented: the option surface, sharded
-  1000-job job output, prefixed state sink/source, KMC engine wiring, `--no-state`, `--seed`, `--validate-only`,
-  `--dry-run`, signals, logs, `solver.json`, and exit codes 0/10/11/12/13/14/15/16/18. Spec 18C adds the derived
-  transport statistics and shared stats dump to this path: the per-phase ~1 % progress cadence (reset at
-  Prerun↔Main), per-particle blocks, the final summary line, error/already-completed dump rules, and existing
-  `events-v1` `sim.started`/`sim.progress`/`sim.finished` JSON Lines on stderr when `--log-format json` is
-  active. The 17C MMC resume library is implemented in `mocassin-solver`; the CLI MMC run/resume wiring remains
-  19D. Batch/HPC (19B), extension execution (19C), and MMCFE/MMC CLI run and resume (19D) remain unimplemented.
+- **Implementation status — 19A/18C/19B.** The single-job KMC run path is implemented: the option surface,
+  sharded 1000-job job output, prefixed state sink/source, KMC engine wiring, `--no-state`, `--seed`,
+  `--validate-only`, `--dry-run`, signals, logs, `solver.json`, and exit codes 0/10/11/12/13/14/15/16/18. Spec
+  18C adds the derived transport statistics and shared stats dump to this path: the per-phase ~1 % progress
+  cadence (reset at Prerun↔Main), per-particle blocks, the final summary line, error/already-completed dump
+  rules, and existing `events-v1` `sim.started`/`sim.progress`/`sim.finished` JSON Lines on stderr when
+  `--log-format json` is active. Spec 19B implements `batch`: selector grammar/normalization/preflight, one
+  `mocassin-sim --job` child process per selected job in a bounded pool, `--io-root` (default `.`) writing the
+  same 1000-job shards, `--parallel` (`1..=256`, default `min(CPU count, jobs)`), `--continue-on-error` (default)
+  and `--fail-fast`, exit 5/15/18 precedence, per-job signals, progress, and `--json` JSON Lines events plus the
+  final summary. The 17C MMC resume library is implemented in `mocassin-solver`; the CLI MMC run/resume wiring
+  remains 19D. Extension execution (19C) and MMCFE/MMC CLI run and resume (19D) remain unimplemented.
 - **Step 16 boundary.** The KMC engine is a library in `mocassin-solver`; 19A owns the production `mocassin-sim`
   run path, the shard mapping, and the wiring of the engine's `StateSink`, `StateSource`, `ProgressSink`, `Clock`,
   and `--jump-log-max-ev`.
-- `--jobs` accepts `1-100`, `1,3,5`, `1-10,15,20-30`, or `@jobs.txt`.
-- `batch` is a solver-only workstation convenience. It runs jobs in worker threads or processes, each with its
-  own context and job-prefixed files in a shared 1000-job shard. Default `parallel = min(CPU count, jobs)`. The
-  .NET `mocassin simulate` command is the higher-level orchestrator that adds package, status, and UI
+- **Batch selector.** `--jobs` accepts `all`, `N`, `A-B`, comma-separated lists, mixed forms, whitespace around
+  items/dashes, and `@file`. `@file` is UTF-8 (optional BOM, 1 MiB limit) with LF/CRLF; blank lines and lines
+  whose first non-whitespace character is `#` are ignored; every other line uses the same selector grammar; there
+  is no recursive `@file` or shell expansion. Ranges are inclusive, 1-based, within `1..=99999`, and descending,
+  zero, negative, malformed, empty, or oversized selections are exit 10. Duplicates, overlaps, and adjacent
+  ranges are normalized to sorted unique ids; scheduling order is ascending job id. `all` expands to the package's
+  job ids. Every selected id must exist in the package; unknown ids, package ids outside `1..=99999`, or a package
+  with no jobs exit 10 before any shard/root is created.
+- **Batch options.** `--io-root` defaults to the current directory and is created/checked before scheduling;
+  `--parallel` is `1..=256` with effective workers `min(n, selected jobs)`; `--fail-fast` and
+  `--continue-on-error` conflict and default to continuing. Shared per-job options `--no-state`, `--threads`
+  (`1..=256`), `--jump-log-max-ev` (finite `>0`), `--log-level`, `--log-format`, and `--no-extensions` are
+  forwarded to every child; `--log-level`/`--log-format` affect the job structured logs while `--json` governs
+  the batch streams. `--seed`, `--extension`, `--extension-config` (batch wrapper), `--io`, `--stdout`,
+  `--log-file`, `--dry-run`, `--validate-only`, and `--version` are rejected/not accepted in batch (exit 10 by
+  parser or preflight) before any shard is created.
+- `batch` is a solver-only workstation convenience. It runs each selected job in a separate `mocassin-sim --job`
+  child process with its own `SimulationContext`, RNG, statistics, state sink, logs, and `solver.json`, in a
+  bounded pool; the supervisor has no shared mutable solver state and a per-job panic/crash is contained to that
+  process. The .NET `mocassin simulate` command is the higher-level orchestrator that adds package, status, and UI
   integration.
 - `--threads` controls initialization/analysis parallelism inside one job. The Monte Carlo trajectory is
-  single-threaded and deterministic. In 19A there is no parallel initializer, so `1..=256` is validated but only
+  single-threaded and deterministic. There is no parallel initializer yet, so `1..=256` is validated but only
   `1` is effective; a value above 1 is logged as a no-op rather than rejected.
-- `--seed` overrides the package seed for debugging and is recorded in state metadata, `solver.json`, and logs.
+- `--seed` overrides the package seed for debugging one single job and is recorded in state metadata,
+  `solver.json`, and logs. It is rejected with exit 10 in `batch`; batch and all HPC wrappers use each package
+  job's own derived seed and never pass `--seed`.
 - `--dry-run` loads and validates the package/job, prints the frozen summary, writes nothing, and exits.
 - `--validate-only` validates the package/job and the phase-0/phase-1 context input/resume binding without
   initializing a full context or writing anything. It does not run engine-only resume checks or later context
@@ -120,8 +145,9 @@ job_prefix = format!("{job_id:0width$}")
 
 - The `.mcs` writer's previous-target `.bak` sidecars (`<p>-run.mcs.bak`, `<p>-prerun.mcs.bak`) are
   writer-managed per spec 18 §6; they are never resume candidates.
-- Two processes must not run the same job id in the same shard. 19A writes no lock file; batch/HPC scheduling
-  owns duplicate prevention. Atomic writes prevent a partial `.mcs`, but the last writer wins.
+- Two processes must not run the same job id in the same shard. 19A writes no lock file; batch deduplicates its
+  own selector and schedules each selected id once, while duplicate prevention across separate batch/HPC
+  invocations belongs to the user/scheduler. Atomic writes prevent a partial `.mcs`, but the last writer wins.
 - Writes are atomic (temp plus rename) and never leave a partially written `.mcs` or `solver.json`. Logs are
   append streams, are flushed, and are never truncated or removed by the solver.
 - On resume, `<p>-run.mcs` is preferred over `<p>-prerun.mcs` in the same shard. A corrupt or mismatched
@@ -146,7 +172,7 @@ job_prefix = format!("{job_id:0width$}")
 | Exit | Meaning |
 | ---: | --- |
 | 0 | Completed |
-| 5 | Partial success (batch: at least one job failed, others completed) |
+| 5 | Partial success (batch: at least one job failed under `--continue-on-error`) |
 | 10 | Invalid arguments |
 | 11 | Package/schema error |
 | 12 | Model/data inconsistency |
@@ -161,20 +187,46 @@ job_prefix = format!("{job_id:0width$}")
   success, 17 for extension errors, and 18 for already completed. Code 13 is not redefined as "numerical only".
 - `SIGINT`/`SIGTERM` request a graceful stop: finish the current cycle/block, write state unless `NoSaving`,
   flush logs, and exit 15. A second signal exits immediately with 15.
+- **Batch exit precedence.** Batch first validates options/selector/package/io-root (preflight codes 10, 11/16,
+  and 16 for an unusable/uncreatable root or missing executable). Per-job child codes are normalized: 0 and 18
+  are success, 15 is cancelled, 10–14/16/17 are failures, and exit 5, other non-canonical codes, or signal death
+  become 13. A first cancellation signal observed by the supervisor exits 15 (overriding earlier failures and
+  all-18). Otherwise `--fail-fast` with any failure exits with the first observed failure code after waiting for
+  already-running jobs; `--continue-on-error` with any failure exits 5; no failure with every job at 18 exits
+  18; no failure with at least one 0 (or mixed 0/18) exits 0. Per-job 18 never triggers fail-fast and never
+  makes a mixed batch exit 5.
+- **Batch signals.** A first `SIGINT`/`SIGTERM`/`SIGHUP` stops scheduling and sends one `SIGTERM` to every
+  running child (including under `--fail-fast`); each child performs its 19A graceful stop and writes state/
+  `solver.json` with exit 15; unlaunched jobs are skipped and the supervisor exits 15. A second signal kills
+  running children and exits 15 immediately without guaranteeing a final summary. Unix `SIGUSR1` is forwarded to
+  every running child without stopping.
 - `SIGUSR1` (Unix) dumps current statistics without stopping.
-- On Windows, Ctrl+C is handled equivalently.
+- On Windows, Ctrl+C is handled equivalently; batch child console/process-group behavior is compile-only/assumed
+  (not exercised by Linux gates without `platform-ci`).
 
 ### 4. Batch execution
 
-- `batch` expands the selector, creates only the shards it uses (1000-job buckets, §2), and runs jobs with a
-  bounded worker pool.
-- Each worker owns its `SimulationContext` and RNG; no shared mutable state. Workers write job-prefixed files
-  into their computed shard, never a per-job directory.
-- Progress is one line per completed job plus periodic aggregate progress.
+- `batch` expands and validates the selector against the package, creates only the shards it uses (1000-job
+  buckets, §2), and runs each job as a separate `mocassin-sim --job` child process with a bounded pool of
+  `min(--parallel, jobs)` (default `min(CPU count, jobs)`, `1..=256`).
+- Each child owns its `SimulationContext`, RNG, statistics, state sink, logs, and `solver.json`; the supervisor
+  shares no mutable solver state and the child is isolated from other jobs' panics/crashes. Children write
+  job-prefixed files into their computed shard, never a per-job directory. `--io-root` defaults to `.`.
+- Progress in human mode is one line per completed job plus a periodic aggregate line at most once per second
+  and a final `batch finished ...` line. Human stdout carries only those lines; human stderr carries supervisor
+  errors and a failure diagnostic per failed job (no child tracing copy). Per-job logs stay in the shard.
 - Failure policy:
-  - default `--continue-on-error`: record failures, continue, exit 5 if any failed;
-  - `--fail-fast`: stop scheduling new jobs, wait for running ones, exit with the first failure code.
-- `--json` emits JSON Lines events and a final summary.
+  - default `--continue-on-error`: record failures, continue, exit 5 if any job failed (including all-failed);
+  - `--fail-fast`: stop scheduling new jobs on the first job failure, wait for already-running jobs without
+    cancelling them, exit with the first observed failure code. A first cancellation signal still sends
+    `SIGTERM` to those running jobs and exits 15 (§3).
+- `--json` emits JSON Lines events on stderr (`batch.started`, per-job `sim.started`/`sim.finished` with optional
+  `state`, periodic `batch.progress`, and final `batch.finished`) and, on every guaranteed path (normal
+  completion, preflight failure, first-signal graceful cancellation), the same `batch.finished` object as the
+  single JSON object on stdout, byte-for-byte identical to the last stderr line. The second-signal force exit,
+  external SIGKILL/abort, hard crash, and caught supervisor panic are explicitly exempt from the final-summary
+  guarantee. Clap parse errors emit no JSON. `--json` stderr is JSONL-only; child process output is suppressed.
+  The additive `batch.*` events are registered in the `events` manifest at `schemaVersion = 1`.
 - Batch is for workstations and small clusters; HPC schedulers should use one process per job for isolation.
 
 ### 5. HPC integration
@@ -182,13 +234,33 @@ job_prefix = format!("{job_id:0width$}")
 Provide thin wrappers under `tools/hpc/`:
 
 - `slurm-array.sbatch` maps `SLURM_ARRAY_TASK_ID` or a job list to `mocassin-sim --job`, sets `--io-root` from
-  `SLURM_SUBMIT_DIR`, and documents module loading.
-- `slurm-submit.py` generates an array job or job list for non-contiguous IDs; supports `--jobs 1-1000`,
-  `--parallel`, `--account`, `--partition`, `--time`, and `--mem`; prints the `sbatch` command and optionally
-  submits.
-- `pbs-array.pbs` covers PBS/Torque.
-- `mpi-run.py` optionally runs one job per MPI rank via `mpiexec`/`srun`, contiguous or round-robin. There is no
-  MPI inside the solver.
+  `SLURM_SUBMIT_DIR`, and documents module loading (`module load` is site-specific; `MOCASSIN_SIM` overrides the
+  executable). Direct mode uses a 1-based contiguous array with the task id as job id; list mode uses a 0-based
+  array indexing one job id per line. The raw `SLURM_ARRAY_TASK_ID` is validated against
+  `^(0|[1-9][0-9]{0,4})$` before any arithmetic or `sed` lookup; malformed, signed, leading-zero,
+  expression/injection-like, or out-of-range values exit 2 before invoking the solver. The selected line/id is
+  validated again; the solver exit code (including 18) is preserved.
+- `slurm-submit.py` prints a shell-quoted `sbatch` command and optionally submits via argv (`--submit`). It
+  accepts `--db`, `--jobs` (same selector grammar including `all` and `@file`), `--parallel` (the SLURM array
+  concurrency throttle `%n`, `1..=256`, not a solver pool option), `--job-list`, `--account`, `--partition`,
+  `--time`, and `--mem`. Contiguous selections use `--array=first-last`; non-contiguous selections write sorted
+  unique ids (one per line) to `--job-list` (default `<package-stem>.jobs.txt` in cwd) and use
+  `--array=0-(N-1)`. No `--seed` option is offered.
+- `pbs-array.pbs` covers PBS/Torque with `MOCASSIN_DB` required, optional `MOCASSIN_JOB_LIST`,
+  `MOCASSIN_IO_ROOT` (default `PBS_O_WORKDIR`/`PWD`), and `MOCASSIN_SIM`; the raw array id comes from
+  `PBS_ARRAY_INDEX` or `PBS_ARRAYID` (conflicting values exit 2) with the same pre-arithmetic validation and
+  0-based list/1-based direct mapping.
+- `mpi-run.py` prints or runs (`--run`) one job per MPI rank via `mpiexec`/`srun`, contiguous or round-robin.
+  Each rank continues through all assigned jobs sequentially and returns the first failure code (18 only when
+  every assigned job was 18 and non-empty, else 0 when all are 0/18 or the assignment is empty); `--run` returns
+  the launcher's own code. `--` pass-through is an allow-list (`--no-state`, `--no-extensions`, `--threads`,
+  `--jump-log-max-ev`, `--log-level`, `--log-format`) and rejects `--seed`/`--seed=...`, wrapper-owned options
+  (`--db`, `--job`, `--io`, `--io-root`, `--stdout`, `--log-file` in both forms), `--dry-run`, `--validate-only`,
+  `--extension`, `--extension-config`, `--help`, `--version`, unknown options, and positionals with exit 2. It
+  passes shard-prefixed redirect names computed from the ADR 0019 width. There is no MPI inside the solver.
+- All scripts are executable, carry SPDX headers, use Python stdlib only for the Python wrappers, quote values
+  safely (argv + `shell=False`; `shlex.join` for printed commands), and never invoke `eval` or `module`. No HPC
+  wrapper accepts or forwards `--seed`.
 - Collection is provided by the .NET CLI, not a Python script, so it is validated and transactional.
 - Job output follows the 1000-job shard contract in §2: `--io-root` names the jobs root and every job is written
   as `<p>-<file>` in its numeric bucket. There is no per-job `Job%05d` folder; no legacy file is read or written.
@@ -264,9 +336,14 @@ Rules:
 - Levels: `error` fatal; `warn` suspicious model/data or fallback; `info` start/finish, normalization, aborts;
   `debug` per-block counters; `trace` per-cycle trace only with an explicit flag.
 - Under `--log-format json`, the solver also emits existing `events-v1` `sim.started`, `sim.progress`, and
-  `sim.finished` objects on the structured stderr/log sinks using only the documented fields. Consumers select
-  event lines by `schemaVersion`/`event` and ignore tracing JSON lines; `--log-format human` emits no event
-  objects. `solver.json` is unchanged and `--json`/batch events remain 19B.
+  `sim.finished` objects on the structured stderr/log sinks using only the documented fields; `sim.finished`
+  carries the optional documented `state` field. Consumers select event lines by `schemaVersion`/`event` and
+  ignore tracing JSON lines; `--log-format human` emits no event objects. `solver.json` is unchanged.
+- Batch `--json` uses the same `events-v1` shape on stderr with additive `batch.started`, `batch.progress`, and
+  `batch.finished` events, per-job `sim.started`/`sim.finished`, and the final `batch.finished` summary object
+  on stdout on every guaranteed path (normal completion, preflight failure, first-signal graceful cancellation);
+  the second-signal force exit and hard-crash/panic paths have no final-summary guarantee. `solver.json` and the
+  package/state schemas are unchanged. Per-job logs keep the `job_id`/`model_signature`/`kind`/stage fields.
 - The human `<STATISTICS_DUMP>` goes to stdout/`<p>-stdout.log`, carries the 18C derived transport and
   per-particle blocks plus the final summary line, and is separate from the structured stderr stream.
 - `solver.json` is always written on completion or failure once the shard exists, unless the shard is
@@ -278,7 +355,9 @@ Rules:
 - `--seed` and package seeds are recorded in `solver.json` and `.mcs` metadata.
 - `--no-state` plus a fixed cycle count is benchmark mode.
 - A feature-gated `--profile` emits stage timings (load, init, run, save) without changing results.
-- HPC scripts pass `--seed` only for debugging; production runs use derived seeds.
+- Batch and HPC wrappers never pass `--seed`: batch rejects it with exit 10 and each job uses its own
+  package-derived seed; `mpi-run.py` rejects it in `--` pass-through. The only debug seed override is a direct
+  single-job `mocassin-sim --job <id> --seed <hex32>` invocation.
 
 ## Interfaces and contracts
 
@@ -300,8 +379,17 @@ Rules:
 - The 999/1000/1001 boundary and a sparse job 1500 map to the documented shard names and job-prefixed files.
 - A completed job exits 18 on rerun, not silent success.
 - `SIGINT` during a run writes a resumable state and exits 15.
-- `batch --jobs 1-10 --parallel 4` runs all jobs with independent seeds and the documented failure policy.
-- The SLURM array script runs the ceria sample on a scheduler test harness.
+- `batch --jobs 1-10 --parallel 4` runs all jobs with independent package seeds and the documented failure
+  policy (the checked-in ceria fixture has six jobs, so the acceptance uses a tuned ten-job ceria copy).
+- Batch selectors (`all`, ranges/lists, whitespace, `@file`, duplicates/overlaps/adjacent merging) validate
+  syntax before package open and unknown ids before creating the jobs root; `--continue-on-error` exits 5 on
+  any failure, `--fail-fast` exits the first failure after waiting for running jobs, all-18 exits 18, mixed 0/18
+  exits 0, and a first signal cancels running jobs gracefully with exit 15.
+- Batch human streams are one completion line per job plus periodic aggregate and final summary; `--json` emits
+  JSONL events on stderr and one byte-identical `batch.finished` object on stdout on guaranteed paths, with the
+  documented second-signal/hard-crash exemption.
+- The SLURM array script runs the ceria sample on a scheduler test harness; malformed/injection-like raw array
+  task ids are rejected with exit 2 before arithmetic or line lookup in the SLURM and PBS scripts.
 - A sample extension loads, logs, and observes a position; an incompatible ABI is rejected.
 - MMCFE runs an annealing schedule and produces a resumable `mmcfe.db` matching the contract.
 - Logs are structured and contain job and model identifiers.
@@ -315,8 +403,8 @@ Rules:
 | CLI | Arguments, defaults, version, help, and invalid input |
 | Sharded job folder | 999/1000/1001 bucket names, width widening, sparse ids, job-prefixed file names, atomic writes, resume, no writes outside the shard |
 | Signals | SIGINT and SIGTERM graceful stop saves prefixed state/log/summary and exits 15; second signal force-exits; SIGUSR1 dumps |
-| Batch | Parallelism, failure policy, exit codes, independent seeds |
-| HPC scripts | Generated submit commands and job lists are valid |
+| Batch | Parallelism, failure policy, exit codes, independent seeds, selector boundaries/normalization/preflight, human streams, JSON guarantee/events/summary, already-completed 18, per-process panic/spawn-failure/stderr-drain containment, signals |
+| HPC scripts | Generated submit commands/job lists, strict raw task-id validation, seed/forbidden-argument rejection, safe quoting, fake-launcher/worker semantics, real-binary ceria harness |
 | Extension | ABI version, config bounds, error handling, panic containment |
 | MMCFE | Schedule, histogram, resume, contract shape |
 | Security | Path traversal and world-writable extension locations rejected |
@@ -327,6 +415,8 @@ Rules:
 
 - Depends on spec-18 for state writing and metadata, and on spec-16/17 for engine summaries.
 - Consumes the package/job and shard-folder contracts in [`data-contracts.md`](data-contracts.md).
+- Batch/HPC wrappers use the standard library only; `mocassin-cli` gains no new dependency crate, and `libc`
+  is a Unix normal dependency (already workspace-pinned) for signal forwarding to child processes.
 - Constrains spec-20 (collection reads shard folders and job-prefixed `solver.json`), spec-28 (GUI run queue
   parses events and `solver.json`), and spec-31 (release artifacts include `mocassin-sim`).
 - Follows [`../adr/0014-extension-abi-and-trust-boundary.md`](../adr/0014-extension-abi-and-trust-boundary.md),
@@ -342,6 +432,9 @@ Rules:
 | Extension crash or undefined behavior | Trust-boundary warning, ABI versioning, panic/exception containment, future subprocess option |
 | HPC script drift | Test generated scripts; keep wrappers thin |
 | Signal races | Finish block, write state, then exit; second signal force-exits |
-| Batch oversubscription | Default parallelism equals CPU count; explicit `--parallel` |
+| Batch oversubscription | Default parallelism equals `min(CPU count, jobs)`; explicit `--parallel` capped at 256; solver trajectory single-threaded |
+| Batch child/supervisor panic, spawn failure, stderr pipe | Child process isolation; supervisor drop guard synchronously kills/reaps on unwind; bounded stderr reader (64 KiB prefix) drains to EOF; spawn failure maps to failed 16 under the active policy |
+| Second-signal force exit or hard crash loses final summary | Documented exemption from the `--json` final-summary guarantee; per-job `solver.json`/logs authoritative; first-signal cancellation still writes the summary |
+| Shell/Python injection in HPC wrappers | Argv + `shell=False`; `shlex.join`; quoted Bash expansions; raw array-id validation before arithmetic; `mpi-run.py` allow-list rejects `--seed`/wrapper-owned args |
 | Silent failures | `solver.json`, stable exit codes, summary logs |
 | MMCFE format divergence | One `mmcfe.db` contract shared with evaluation and tests |

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-//! Graceful cancellation and the Unix `SIGUSR1` statistics flag.
+//! Graceful cancellation, the batch force callback, and the Unix `SIGUSR1` statistics flag.
 
 use std::io;
 use std::sync::Arc;
@@ -30,6 +30,26 @@ pub fn next_action(first: &AtomicBool) -> SignalAction {
     }
 }
 
+/// Applies one signal action: sets cancellation once, or runs the force callback on every later signal.
+pub fn apply_signal(
+    first: &AtomicBool,
+    cancel: &AtomicBool,
+    force: Option<&(dyn Fn() + Send + Sync)>,
+) -> SignalAction {
+    match next_action(first) {
+        SignalAction::Graceful => {
+            cancel.store(true, Ordering::SeqCst);
+            SignalAction::Graceful
+        }
+        SignalAction::ForceExit => {
+            if let Some(force) = force {
+                force();
+            }
+            SignalAction::ForceExit
+        }
+    }
+}
+
 /// Installed signal handlers.
 pub struct SignalGuard {
     cancel: Arc<AtomicBool>,
@@ -45,15 +65,26 @@ impl SignalGuard {
     ///
     /// Returns an I/O error when a handler cannot be installed.
     pub fn install() -> io::Result<Self> {
+        Self::install_with_force(None)
+    }
+
+    /// Installs the signal handlers with a callback run before the second-signal immediate exit.
+    ///
+    /// # Errors
+    ///
+    /// Returns an I/O error when a handler cannot be installed.
+    pub fn install_with_force(force: Option<Arc<dyn Fn() + Send + Sync>>) -> io::Result<Self> {
         let cancel = Arc::new(AtomicBool::new(false));
         let dump = Arc::new(AtomicBool::new(false));
         let first = Arc::new(AtomicBool::new(false));
 
         let handler_cancel = Arc::clone(&cancel);
         let handler_first = Arc::clone(&first);
-        ctrlc::set_handler(move || match next_action(&handler_first) {
-            SignalAction::Graceful => handler_cancel.store(true, Ordering::SeqCst),
-            SignalAction::ForceExit => std::process::exit(15),
+        ctrlc::set_handler(move || {
+            let action = apply_signal(&handler_first, &handler_cancel, force.as_deref());
+            if action == SignalAction::ForceExit {
+                std::process::exit(15);
+            }
         })
         .map_err(io::Error::other)?;
 
@@ -89,9 +120,10 @@ impl SignalGuard {
 
 #[cfg(test)]
 mod tests {
-    use std::sync::atomic::AtomicBool;
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
-    use super::{SignalAction, next_action};
+    use super::{SignalAction, apply_signal, next_action};
 
     #[test]
     fn first_signal_sets_cancel_and_second_requests_immediate_exit() {
@@ -102,9 +134,36 @@ mod tests {
     }
 
     #[test]
+    fn batch_first_signal_sets_cancel_and_second_calls_force_then_exits() {
+        let first = AtomicBool::new(false);
+        let cancel = AtomicBool::new(false);
+        let calls = Arc::new(AtomicUsize::new(0));
+        let calls_clone = Arc::clone(&calls);
+        let force = move || {
+            calls_clone.fetch_add(1, Ordering::SeqCst);
+        };
+        assert_eq!(
+            apply_signal(&first, &cancel, Some(&force)),
+            SignalAction::Graceful
+        );
+        assert!(cancel.load(Ordering::SeqCst));
+        assert_eq!(calls.load(Ordering::SeqCst), 0);
+        assert_eq!(
+            apply_signal(&first, &cancel, Some(&force)),
+            SignalAction::ForceExit
+        );
+        assert_eq!(calls.load(Ordering::SeqCst), 1);
+        assert_eq!(
+            apply_signal(&first, &cancel, Some(&force)),
+            SignalAction::ForceExit
+        );
+        assert_eq!(calls.load(Ordering::SeqCst), 2);
+    }
+
+    #[test]
     fn sigusr1_flag_is_consumed_once() {
         let dump = AtomicBool::new(true);
-        assert!(dump.swap(false, std::sync::atomic::Ordering::SeqCst));
-        assert!(!dump.swap(false, std::sync::atomic::Ordering::SeqCst));
+        assert!(dump.swap(false, Ordering::SeqCst));
+        assert!(!dump.swap(false, Ordering::SeqCst));
     }
 }

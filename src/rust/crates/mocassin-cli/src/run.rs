@@ -50,6 +50,27 @@ pub fn reject_unsupported(cli: &Cli) -> Option<ExitCode> {
 
 /// Runs one KMC job.
 pub fn execute(cli: &Cli) -> ExitCode {
+    #[cfg(debug_assertions)]
+    {
+        if let Ok(path) = std::env::var("MOCASSIN_SIM_TEST_PID_FILE") {
+            let _ = fs::write(path, std::process::id().to_string());
+        }
+        if let Ok(count) = std::env::var("MOCASSIN_SIM_TEST_STDERR_BYTES")
+            && let Ok(count) = count.parse::<usize>()
+        {
+            let payload = vec![b'x'; count];
+            let mut stderr = io::stderr();
+            let _ = stderr.write_all(&payload);
+            let _ = stderr.flush();
+        }
+        if std::env::var("MOCASSIN_SIM_TEST_PANIC_JOB")
+            .ok()
+            .and_then(|value| value.parse::<u32>().ok())
+            == Some(cli.job)
+        {
+            panic!("MOCASSIN_SIM_TEST_PANIC_JOB");
+        }
+    }
     let started = Instant::now();
     if let Some(code) = reject_unsupported(cli) {
         return code;

@@ -23,9 +23,10 @@ depend on `mocassin-solver`; the `FileStateSink` adapter that converts the snaps
 (the solver-side `FileStateSource`/`ResumeAdapter`, `run.mcs` precedence, KMC resume continuation, and the
 `prerunGoal <= totalGoal` reader check), spec 17C (the solver-side MMC resume payload, `load_mmc`/`adapt_mmc`,
 continuation, and the strict increasing `energySamples` validation), and 18C (the solver-side derived transport
-statistics and shared KMC/MMC statistics dump) are implemented. The Step 19A single-job KMC CLI consumes the
-18C output; the remaining Step 19 slices (19B batch/HPC, 19C extensions, and 19D CLI MMC run/resume and MMCFE)
-remain unimplemented.
+statistics and shared KMC/MMC statistics dump) are implemented. The Step 19A single-job KMC CLI and the Step 19B
+batch supervisor consume the 18C output; spec 19B adds the additive `batch.*` events and optional `state` on
+`sim.finished` without changing the 18C dump/`solver.json`/`.mcs` schemas. The remaining Step 19 slices (19C
+extensions and 19D CLI MMC run/resume and MMCFE) remain unimplemented.
 
 ### Original reference
 
@@ -211,8 +212,10 @@ Probability => Norm. Factor        : +2.888856395003e+018
   `InitOutcome::AlreadyCompleted` shortcut and package/context/`KmcEngine::new` failures emit no statistics dump.
 - Machine-readable structured `sim.started`, `sim.progress`, and `sim.finished` events (`events-v1` fields only)
   go to stderr as JSON Lines when `--log-format json` is active; stdout remains the human statistics dump.
-  Consumers select event objects by `schemaVersion`/`event` and ignore other tracing JSON lines. No new event
-  name, field, or `--json` flag is added; `solver.json` and `.mcs` remain unchanged.
+  Consumers select event objects by `schemaVersion`/`event` and ignore other tracing JSON lines. 18C adds no new
+  event name, field, or `--json` flag; `solver.json` and `.mcs` remain unchanged. Step 19B later adds the
+  additive `batch.*` events and the optional documented `state` field on `sim.finished` in the same
+  `events-v1` schemaVersion 1.
 
 ### 5. MessagePack state schema
 

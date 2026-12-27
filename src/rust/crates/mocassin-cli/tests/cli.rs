@@ -482,6 +482,180 @@ fn threads_above_one_is_accepted_and_logged_as_single_threaded() {
 }
 
 #[test]
+fn batch_help_exits_zero_and_root_help_lists_batch() {
+    let batch = run(&["batch", "--help"]);
+    assert_eq!(exit_code(&batch), 0);
+    assert!(
+        stdout(&batch).contains("Usage: mocassin-sim batch"),
+        "{}",
+        stdout(&batch)
+    );
+
+    let root = run(&["--help"]);
+    assert_eq!(exit_code(&root), 0);
+    assert!(stdout(&root).contains("batch"), "{}", stdout(&root));
+}
+
+#[test]
+fn batch_requires_db_and_jobs_and_rejects_bad_parallel_and_selector() {
+    let missing = run(&["batch"]);
+    assert_eq!(exit_code(&missing), 10);
+    assert!(stderr(&missing).contains("--db"));
+
+    let no_jobs = run(&["batch", "--db", "x.msl"]);
+    assert_eq!(exit_code(&no_jobs), 10);
+    assert!(stderr(&no_jobs).contains("--jobs"));
+
+    for value in ["0", "257", "-1", "abc"] {
+        let output = run(&["batch", "--db", "x.msl", "--jobs", "1", "--parallel", value]);
+        assert_eq!(exit_code(&output), 10, "{value}: {}", stderr(&output));
+    }
+
+    let bad_selector = run(&["batch", "--db", "x.msl", "--jobs", "0"]);
+    assert_eq!(exit_code(&bad_selector), 10);
+    assert!(stderr(&bad_selector).contains("1-based"));
+}
+
+#[test]
+fn batch_fail_fast_and_continue_on_error_conflict() {
+    let output = run(&[
+        "batch",
+        "--db",
+        "x.msl",
+        "--jobs",
+        "1",
+        "--fail-fast",
+        "--continue-on-error",
+    ]);
+    assert_eq!(exit_code(&output), 10);
+    assert!(stderr(&output).contains("cannot be used with"));
+}
+
+#[test]
+fn batch_rejects_seed_extension_extension_config_io_stdout_log_file_dry_run_and_validate_only_with_ten()
+ {
+    let temp = TempDir::new("batch-rejects");
+    let package = support::tuned_all_package(&temp, 1, 0);
+    let package_text = package.to_str().expect("utf8").to_owned();
+    let root = temp.join("jobs");
+    let root_text = root.to_str().expect("utf8").to_owned();
+    let base = [
+        "batch",
+        "--db",
+        &package_text,
+        "--jobs",
+        "1",
+        "--io-root",
+        &root_text,
+    ];
+    let seed = "00".repeat(32);
+
+    let mut arguments = base.to_vec();
+    arguments.extend(["--seed", &seed]);
+    assert_eq!(exit_code(&run(&arguments)), 10);
+
+    let mut arguments = base.to_vec();
+    arguments.extend(["--extension", "x.so"]);
+    assert_eq!(exit_code(&run(&arguments)), 10);
+
+    let mut arguments = base.to_vec();
+    arguments.extend(["--extension", "x.so", "--extension-config", "{}"]);
+    assert_eq!(exit_code(&run(&arguments)), 10);
+
+    let mut arguments = base.to_vec();
+    arguments.extend(["--extension-config", "{}"]);
+    assert_eq!(exit_code(&run(&arguments)), 10);
+
+    for option in [
+        vec!["--io", "x"],
+        vec!["--stdout", "0001-stdout.log"],
+        vec!["--log-file", "0001-stderr.log"],
+        vec!["--dry-run"],
+        vec!["--validate-only"],
+        vec!["--version"],
+    ] {
+        let mut arguments = base.to_vec();
+        arguments.extend(option);
+        let output = run(&arguments);
+        assert_eq!(exit_code(&output), 10, "{arguments:?}: {}", stderr(&output));
+    }
+    assert!(!root.exists(), "no jobs root may be created");
+}
+
+#[test]
+fn batch_rejects_malformed_selector_file_and_unknown_jobs_before_creating_io_root() {
+    let temp = TempDir::new("batch-selector-errors");
+    let package = support::tuned_all_package(&temp, 1, 0);
+    let package_text = package.to_str().expect("utf8").to_owned();
+    let root = temp.join("jobs");
+    let root_text = root.to_str().expect("utf8").to_owned();
+    let base = ["batch", "--db", &package_text, "--io-root", &root_text];
+
+    for selector in ["99", "1,,2", "3-1", "@"] {
+        let mut arguments = base.to_vec();
+        arguments.extend(["--jobs", selector]);
+        let output = run(&arguments);
+        assert_eq!(exit_code(&output), 10, "{selector}: {}", stderr(&output));
+    }
+
+    let malformed = temp.join("jobs.txt");
+    fs::write(&malformed, "# only a comment\n").expect("selector file");
+    let malformed_text = malformed.to_str().expect("utf8").to_owned();
+    let at_file = format!("@{malformed_text}");
+    let mut arguments = base.to_vec();
+    arguments.extend(["--jobs", at_file.as_str()]);
+    assert_eq!(exit_code(&run(&arguments)), 10);
+
+    assert!(
+        !root.exists(),
+        "selector failure must not create the jobs root"
+    );
+}
+
+#[test]
+fn batch_supports_selector_lists_ranges_whitespace_and_at_file() {
+    let temp = TempDir::new("batch-selectors");
+    let package = support::tuned_all_package(&temp, 1, 0);
+    let package_text = package.to_str().expect("utf8").to_owned();
+
+    let root_a = temp.join("jobs-a");
+    let output = run(&[
+        "batch",
+        "--db",
+        &package_text,
+        "--jobs",
+        " 1 , 3 ",
+        "--io-root",
+        root_a.to_str().expect("utf8"),
+        "--log-level",
+        "error",
+    ]);
+    assert_eq!(exit_code(&output), 0, "{}", stderr(&output));
+    assert!(root_a.join("0000-0999/0001-solver.json").is_file());
+    assert!(!root_a.join("0000-0999/0002-solver.json").exists());
+    assert!(root_a.join("0000-0999/0003-solver.json").is_file());
+
+    let list = temp.join("jobs.txt");
+    fs::write(&list, "# header\n\n1 - 2\n").expect("selector file");
+    let root_b = temp.join("jobs-b");
+    let output = run(&[
+        "batch",
+        "--db",
+        &package_text,
+        "--jobs",
+        &format!("@{}", list.display()),
+        "--io-root",
+        root_b.to_str().expect("utf8"),
+        "--log-level",
+        "error",
+    ]);
+    assert_eq!(exit_code(&output), 0, "{}", stderr(&output));
+    assert!(root_b.join("0000-0999/0001-solver.json").is_file());
+    assert!(root_b.join("0000-0999/0002-solver.json").is_file());
+    assert!(!root_b.join("0000-0999/0003-solver.json").exists());
+}
+
+#[test]
 fn same_stream_redirect_names_deduplicate_and_do_not_truncate() {
     let temp = TempDir::new("same-stream");
     let package = support::tuned_package(&temp, 1, 0, 0, None);

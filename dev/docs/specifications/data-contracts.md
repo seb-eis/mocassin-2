@@ -1665,11 +1665,31 @@ mocassin-sim --db <project.msl> --job <id>
              [--log-level <error|warn|info|debug|trace>]
              [--log-format human|json] [--log-file <file>]
              [--dry-run | --validate-only] [--no-state] [--version]
+
+mocassin-sim batch --db <project.msl> --jobs <selector|@file>
+                   [--io-root <dir>] [--parallel <n>]
+                   [--fail-fast | --continue-on-error] [--json]
+                   [--no-state] [--threads <n>] [--jump-log-max-ev <f64>]
+                   [--log-level <error|warn|info|debug|trace>]
+                   [--log-format human|json] [--no-extensions] [--help]
 ```
 
 - For a run, exactly one of `--io` (the exact shard folder) and `--io-root` (the jobs root) is required and
   created if missing; they conflict. A dry run and `--validate-only` need neither and create neither. Output is
   sharded by 1000-job bucket; see §5.3. There is no per-job directory.
+- `batch` requires `--db` and `--jobs`, defaults `--io-root` to `.`, runs each selected job in a separate
+  `mocassin-sim --job` child process with a pool of `min(--parallel, jobs)` (default `min(CPU count, jobs)`,
+  `1..=256`), and defaults to `--continue-on-error` (exit 5 if any job failed; `--fail-fast` stops scheduling
+  and exits the first failure code after waiting for running jobs). All-18 exits 18, mixed 0/18 exits 0, a
+  first signal cancels running children gracefully with exit 15, and a second signal force-exits 15 without a
+  final-summary guarantee. `--jobs` accepts `all`, `N`, `A-B`, comma lists, mixed forms, whitespace around
+  items/dashes, and `@file` (UTF-8, optional BOM, 1 MiB, blank/# comment lines, no recursion), normalizes
+  duplicates/overlaps/adjacent ranges to sorted unique ids, validates `1..=99999` syntax before package open,
+  and rejects unknown package ids with 10 before creating `--io-root`. Per-job options `--no-state`, `--threads`,
+  `--jump-log-max-ev`, `--log-level`, `--log-format`, and `--no-extensions` are forwarded to every child;
+  `--seed`, extension requests, `--io`, `--stdout`, `--log-file`, `--dry-run`, `--validate-only`, and `--version`
+  are rejected/not accepted in batch (10). Batch and HPC wrappers never pass `--seed`; only a direct single-job
+  `--seed` is the debug override.
 - `--stdout` redirects the process human statistics dump; the shard's `<p>-stdout.log` is still written.
   `--log-file` similarly redirects the process structured log; `<p>-stderr.log` is still written. Both name one
   bare job-prefixed file in the shard and reject reserved state/summary names, the other stream's log, and the
@@ -1680,19 +1700,21 @@ mocassin-sim --db <project.msl> --job <id>
   is not a full pre-flight; MMC validation is without an MMC resume state until 19D wires the 17C library resume.
 - The solver never writes to the `.msl` or `.msr`; `collect` writes the `.msr`.
 - Exit codes are the canonical solver table in [`architecture.md`](architecture.md#73-error-handling-and-exit-codes):
-  `0` completed, `5` batch partial success (reserved for 19B), `10` invalid arguments, `11` package,
-  `12` model/data, `13` numerical/internal invariant, `14` limit abort, `15` cancelled, `16` I/O, `17` extension
-  error (19C), `18` already completed. Parse errors are `10`; help and `--version` are `0`.
-- **Solver-foundation, 19A, and 18C.** The foundation implements the inspection path: `--db`, `--job`, `--dry-run`,
-  `--seed`, `--log-level`, `--log-format`, `--version`, and the validated-but-unused
+  `0` completed, `5` batch partial success (at least one job failed under `--continue-on-error`), `10` invalid
+  arguments, `11` package, `12` model/data, `13` numerical/internal invariant, `14` limit abort, `15` cancelled,
+  `16` I/O, `17` extension error (19C), `18` already completed. Parse errors are `10`; help and `--version` are
+  `0`.
+- **Solver-foundation, 19A, 18C, and 19B.** The foundation implements the inspection path: `--db`, `--job`,
+  `--dry-run`, `--seed`, `--log-level`, `--log-format`, `--version`, and the validated-but-unused
   `--threads`/`--jump-log-max-ev`. `--dry-run` is write-free: it does not create `--io`/`--io-root`, does not
   write a log file or `solver.json`, and rejects `--stdout`, `--log-file`, `--no-state`, and `--validate-only` as
   usage errors. 19A implements `--io`/`--io-root`, `--stdout`, `--log-file`, `--validate-only`, `--no-state`,
   `--extension-config`, sharded job output, and the single-job KMC run. 18C extends that run's human dump with
   derived transport/per-particle/final-line output and emits the existing `sim.*` JSON Lines under
-  `--log-format json` (§5.5); `solver.json` and `.mcs` are unchanged. `--extension` execution is 19C; any
-  `--extension`/`--extension-config` request is 10 in 19A, and `--no-extensions` is accepted. There is no `--json`
-  or `batch` in 19A; those are 19B.
+  `--log-format json` (§5.5); `solver.json` and `.mcs` are unchanged. 19B adds `batch` and the `--json` batch
+  event/summary surface (§5.5) with one child process per job, the exit precedence above, and the documented
+  second-signal/hard-crash summary exemption. `--extension` execution is 19C; any `--extension`/
+  `--extension-config` request is 10 in 19A/19B, and `--no-extensions` is accepted.
 - Parse errors are mapped to exit 10 (invalid arguments), not the parser library's default; help and `--version`
   exit 0. A dry-run success exits 0; a package/schema/decode error exits 11; a signature/index/model error exits
   12; an I/O error exits 16.
@@ -1739,8 +1761,8 @@ job_prefix = format!("{job_id:0width$}")
 
 The shard and file scheme is a clean-break contract; no legacy `Job%05d` folder or legacy file is read or
 written. The `.mcs` writer's previous-target `.bak` sidecars are writer-managed and are never resume candidates.
-Two processes must not run the same job id in the same shard; 19A writes no lock file, and batch/HPC scheduling
-owns duplicate prevention.
+Two processes must not run the same job id in the same shard; 19A writes no lock file, batch deduplicates its
+own selector, and duplicate prevention across separate batch/HPC invocations belongs to the user/scheduler.
 
 `solver.json` is a JSON object with `format = "mocassin.solver"` and `formatVersion = 1`:
 
@@ -1833,10 +1855,19 @@ CREATE TABLE mmcfe_resume (
 
 Both CLIs support JSON Lines progress events on stderr when `--json`/`--log-format json` is active. Since 18C,
 `mocassin-sim --log-format json` emits `sim.started`, `sim.progress`, and `sim.finished` using only the
-documented fields; `solver.json` and the event schema are unchanged. The structured stderr/log stream also
-contains tracing JSON records, so events-v1 consumers **select lines carrying `schemaVersion` and `event`** and
-ignore the other JSON lines. `--log-format human` emits no event objects; the batch `--json` surface remains
-19B. Every event is one JSON object on one line with `schemaVersion = 1` and a stable `event` name:
+documented fields; `sim.finished` carries the optional documented `state` field. `solver.json` and the event
+schema version are unchanged. The structured stderr/log stream also contains tracing JSON records, so events-v1
+consumers **select lines carrying `schemaVersion` and `event`** and ignore the other JSON lines. `--log-format
+human` emits no event objects. Since 19B, `mocassin-sim batch --json` emits `batch.started`, per-job
+`sim.started`/`sim.finished`, periodic `batch.progress`, and final `batch.finished` as JSON Lines on stderr
+(JSONL-only, child output suppressed) and, on every guaranteed path (normal completion, preflight failure,
+first-signal graceful cancellation), writes the same `batch.finished` object as the single JSON object on
+stdout, byte-for-byte identical to the last stderr line. The second-signal force exit, external SIGKILL/abort,
+hard crash, and caught supervisor panic are explicitly exempt from the final-summary guarantee; clap parse
+errors emit no JSON. `batch.progress` is throttled to at most once per second; `--json` human progress is
+suppressed. The additive `batch.*` event names are registered in the `events` manifest at `schemaVersion = 1`
+(no new schema version). Every event is one JSON object on one line with `schemaVersion = 1` and a stable
+`event` name:
 
 ```json
 {"schemaVersion":1,"event":"build.started","total":6}
@@ -1844,7 +1875,10 @@ ignore the other JSON lines. `--log-format human` emits no event objects; the ba
 {"schemaVersion":1,"event":"build.progress","stage":"generate","completed":120,"total":1000,"current":"T773/x001/2","etaS":41.2}
 {"schemaVersion":1,"event":"build.finished","exitCode":0,"wallTimeS":12.4,"published":true}
 {"schemaVersion":1,"event":"sim.progress","jobId":42,"mcs":1200000,"target":2000000,"rate":7.4e6}
-{"schemaVersion":1,"event":"sim.finished","jobId":42,"exitCode":0,"abortReason":"completed","wallTimeS":12.4}
+{"schemaVersion":1,"event":"sim.finished","jobId":42,"exitCode":0,"abortReason":"completed","wallTimeS":12.4,"state":"completed"}
+{"schemaVersion":1,"event":"batch.started","total":2,"parallel":2,"failFast":false}
+{"schemaVersion":1,"event":"batch.progress","completed":1,"total":2,"running":1,"failed":0,"cancelled":0,"etaS":1.2}
+{"schemaVersion":1,"event":"batch.finished","exitCode":0,"wallTimeS":2.4,"total":2,"succeeded":1,"alreadyCompleted":1,"cancelled":0,"failed":0,"skipped":0}
 ```
 
 | Event | Required fields | Meaning |
@@ -1855,7 +1889,10 @@ ignore the other JSON lines. `--log-format human` emits no event objects; the ba
 | `build.finished` | `exitCode`, `wallTimeS` | Build ended; `published` is optional; emitted once for every recognised run |
 | `sim.started` | `jobId` | Solver job began |
 | `sim.progress` | `jobId`, `mcs`, `target` | Solver progress; `rate` optional |
-| `sim.finished` | `jobId`, `exitCode`, `abortReason`, `wallTimeS` | Solver job ended |
+| `sim.finished` | `jobId`, `exitCode`, `abortReason`, `wallTimeS` | Solver job ended; optional `state` (`completed`, `alreadyCompleted`, `cancelled`, `failed`) |
+| `batch.started` | `total` | Batch preflight finished; optional `parallel`, `failFast` |
+| `batch.progress` | `completed`, `total` | Batch aggregate progress; optional `running`, `failed`, `cancelled`, `etaS` |
+| `batch.finished` | `exitCode`, `wallTimeS`, `total`, `succeeded`, `alreadyCompleted`, `cancelled`, `failed`, `skipped` | Batch final summary/event; optional `error` for preflight/supervisor failure; last stderr event and stdout object on guaranteed paths |
 | `collect.started` | `total` | Collection began |
 | `collect.progress` | `completed`, `total`, `jobId` | Collection progress |
 | `collect.finished` | `collected`, `skipped`, `failed` | Collection ended |
@@ -1878,11 +1915,13 @@ ignore the other JSON lines. `--log-format human` emits no event objects; the ba
   `build.finished`, and `diagnostic` remain.
 - Consumers ignore unknown events and unknown fields.
 - Ordering is guaranteed within one stream; `jobId` is present for per-job events.
-- stdout remains reserved for the human statistics dump or a single final JSON object.
+- stdout remains reserved for the human statistics dump or a single final JSON object; in batch `--json` it is
+  exactly one `batch.finished` object on every guaranteed path.
 - Event names and fields are part of the contract manifest and are covered by cross-language tests. The
-  `tests/contracts/events-v1.jsonl` fixture includes the build sequence and a real `sim.started`/`sim.progress`/
-  `sim.finished` sequence and is registered as `current` in the manifest fixture list (step 18); no event field
-  or schema shape changes.
+  `tests/contracts/events-v1.jsonl` fixture includes the build sequence, a real `sim.started`/`sim.progress`/
+  `sim.finished` sequence, and the additive 19B batch sequence, and is registered as `current` in the manifest
+  fixture list (step 18); the batch event names extend the existing `events-v1` schemaVersion 1 enum and required
+  fields without a new schema version.
 
 
 ### 5.6 Validation report (`validation-v1`)

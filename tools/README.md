@@ -70,7 +70,11 @@ suite, so two agents cannot run them at once. The default lock path is `${TMPDIR
 `check_doc_math.py` and every path under `tools/contracts/`, `tools/symmetry/`,
 `tools/docfx/`, `tools/docs/`, `tools/hpc/`, `tools/reference/`, plus the API
 baseline and structure-policy files, are project-specific and are not part of
-the workflow tooling.
+the workflow tooling. `tools/hpc/` holds the thin SLURM/PBS/MPI wrappers over
+`mocassin-sim`; see [`hpc/README.md`](hpc/README.md). Their tests are
+`tools/tests/test_hpc_scripts.py` (fake executables) and
+`src/rust/crates/mocassin-cli/tests/hpc_scripts.rs` (real-binary harness), run by
+the normal tool and Rust test discovery.
 
 ## Dependency policy
 
