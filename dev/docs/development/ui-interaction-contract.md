@@ -467,7 +467,8 @@ An editor added later must satisfy all of the following before it is done:
     same `EditableListAction` descriptors. Collection/configuration details are staged forms with Apply/Revert at
     top and bottom; `Instruction` is multiline and plain Enter inserts a newline without submitting while
     `Ctrl+Enter` applies the active form; `NestedEditorScope` guards the nested doping and optimizer lists
-    (`Delete`/`Ctrl+N`/`Ctrl+D`/`Escape` stay in the list, and the MMC optimizer note disables Add). Navigation and
+    (`Delete`/`Ctrl+N`/`Ctrl+D`/`Ctrl+Enter`/`Escape` stay in the nested scope and do not reach the document
+    handler, and the MMC optimizer note disables Add). Navigation and
     Problems activation deliver real focus to the mapped named/tagged control or first actionable detail field.
     Recovery mode stages into an overlay and one Apply recovery commits; compile/preview are disabled in recovery;
     New template/Duplicate commands are disabled in recovery; duplicate IDs/null job-template entries make

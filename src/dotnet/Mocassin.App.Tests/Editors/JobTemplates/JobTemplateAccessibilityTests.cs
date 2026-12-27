@@ -178,6 +178,8 @@ public sealed class JobTemplateAccessibilityTests
                     fraction.CaretIndex = 3;
                     var nodesBefore = editor.TreeNodes.Count;
                     var detailBefore = editor.Detail;
+                    var configDetail = Assert.IsType<JobTemplateConfigDetailViewModel>(detailBefore);
+                    var undoBefore = entry.Session.Document.UndoStack.Length;
                     window.KeyPress(Key.Left, RawInputModifiers.None, PhysicalKey.ArrowLeft, null);
                     HeadlessSession.Pump(window);
                     Assert.Equal(2, fraction.CaretIndex);
@@ -197,13 +199,43 @@ public sealed class JobTemplateAccessibilityTests
                     Assert.Equal(nodesBefore, editor.TreeNodes.Count);
                     Assert.Same(detailBefore, editor.Detail);
                     Assert.False(editor.HasPendingRemove);
+                    Assert.Equal("0.125", fraction.Text);
+                    Assert.True(configDetail.HasUncommittedChanges);
+
+                    window.KeyPress(Key.Enter, RawInputModifiers.Control, PhysicalKey.Enter, null);
+                    HeadlessSession.Pump(window);
+                    Assert.Equal(undoBefore, entry.Session.Document.UndoStack.Length);
+                    Assert.Equal(0.01, entry.Project.JobTemplates[0].Collections!.Value[0].Configs!.Value[0].Dopings!.Value[0].Fraction);
+                    Assert.Same(configDetail, editor.Detail);
+                    Assert.True(configDetail.HasUncommittedChanges);
+                    Assert.Equal("0.125", fraction.Text);
+
+                    window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+                    HeadlessSession.Pump(window);
+                    Assert.Same(configDetail, editor.Detail);
+                    Assert.True(configDetail.HasUncommittedChanges);
+                    Assert.Equal("0.125", fraction.Text);
+                    Assert.Equal(undoBefore, entry.Session.Document.UndoStack.Length);
 
                     var collection = template.Collections!.Value[0];
                     editor.SelectNode(JobTemplateNodeRef.Collection(collection.Id));
                     HeadlessSession.Pump(window);
+                    var collectionDetail = Assert.IsType<JobTemplateCollectionDetailViewModel>(editor.Detail);
+                    collectionDetail.RngSeed = "staged-seed";
                     var optimizerList = view.GetVisualDescendants().OfType<ListBox>()
                         .Single(list => AutomationProperties.GetName(list) == "Selection optimizers");
                     Assert.True(NestedEditorScope.IsWithin(optimizerList));
+                    optimizerList.Focus();
+                    HeadlessSession.Pump(window);
+                    Assert.True(optimizerList.IsFocused);
+                    window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+                    window.KeyPress(Key.N, RawInputModifiers.Control, PhysicalKey.N, null);
+                    window.KeyPress(Key.D, RawInputModifiers.Control, PhysicalKey.D, null);
+                    HeadlessSession.Pump(window);
+                    Assert.Same(collectionDetail, editor.Detail);
+                    Assert.True(collectionDetail.HasUncommittedChanges);
+                    Assert.Equal("staged-seed", collectionDetail.RngSeed);
+                    Assert.False(editor.HasPendingRemove);
                 }
                 finally
                 {
