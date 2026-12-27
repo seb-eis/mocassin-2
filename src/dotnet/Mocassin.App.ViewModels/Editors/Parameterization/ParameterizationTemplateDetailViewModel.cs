@@ -2,7 +2,6 @@
 
 using System.Collections.Immutable;
 using System.Globalization;
-using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Mocassin.App.ViewModels.Editing;
 using Mocassin.App.ViewModels.Editors.Energy.SiteEnergies;
@@ -259,7 +258,7 @@ internal sealed partial class ParameterizationTemplateDetailViewModel : ModelDet
             return diagnostics.IsDefaultOrEmpty
                 ? string.Empty
                 : string.Join(
-                    Environment.NewLine,
+                    "\n",
                     diagnostics.Select(static diagnostic => $"{diagnostic.Code}: {diagnostic.Message}"));
         }
     }

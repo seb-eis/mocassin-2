@@ -1,12 +1,8 @@
 // SPDX-License-Identifier: MIT
 
-using System.Globalization;
-using Mocassin.App.ViewModels.Editors.Energy.SiteEnergies;
-using Mocassin.App.ViewModels.Editors.Parameterization;
 using Mocassin.App.ViewModels.Navigation;
 using Mocassin.Core.Diagnostics;
 using Mocassin.Core.Ids;
-using Mocassin.Core.Model.Transitions;
 using Mocassin.Packages.Parameterization;
 
 namespace Mocassin.App.ViewModels.Editors.Parameterization;

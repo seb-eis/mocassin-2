@@ -206,10 +206,12 @@ public sealed class ProjectEditorParameterizationTests
         var editor = new ProjectEditor();
         var t1 = ParameterizationTestModels.CreateEmptyTemplate(
             ParameterizationId.Create(Guid.Parse("018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5e80")),
-            "Invalid one") with { Name = string.Empty };
+            "Invalid one") with
+        { Name = string.Empty };
         var t2 = ParameterizationTestModels.CreateEmptyTemplate(
             ParameterizationId.Create(Guid.Parse("018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5e81")),
-            "Invalid two") with { Name = string.Empty };
+            "Invalid two") with
+        { Name = string.Empty };
         var project = ParameterizationTestModels.CreateProject([t1, t2]);
 
         var single = editor.RemoveParameterizationTemplate(project, t1.Id);
@@ -229,7 +231,8 @@ public sealed class ProjectEditorParameterizationTests
         var editor = new ProjectEditor();
         var invalid = ParameterizationTestModels.CreateEmptyTemplate(
             ParameterizationId.Create(Guid.Parse("018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5e80")),
-            "Invalid") with { Name = string.Empty };
+            "Invalid") with
+        { Name = string.Empty };
         var valid = ParameterizationTestModels.CreateEmptyTemplate(
             ParameterizationId.Create(Guid.Parse("018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5e81")),
             "Valid");
@@ -255,13 +258,16 @@ public sealed class ProjectEditorParameterizationTests
         var editor = new ProjectEditor();
         var t1 = ParameterizationTestModels.CreateEmptyTemplate(
             ParameterizationId.Create(Guid.Parse("018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5e80")),
-            "Invalid one") with { Name = string.Empty };
+            "Invalid one") with
+        { Name = string.Empty };
         var t2 = ParameterizationTestModels.CreateEmptyTemplate(
             ParameterizationId.Create(Guid.Parse("018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5e81")),
-            "Invalid two") with { Name = string.Empty };
+            "Invalid two") with
+        { Name = string.Empty };
         var t3 = ParameterizationTestModels.CreateEmptyTemplate(
             ParameterizationId.Create(Guid.Parse("018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5e82")),
-            "Invalid three") with { Name = string.Empty };
+            "Invalid three") with
+        { Name = string.Empty };
         var project = ParameterizationTestModels.CreateProject([t1, t2, t3]);
 
         var result = editor.RemoveParameterizationTemplates(project, [t1.Id, t2.Id]);

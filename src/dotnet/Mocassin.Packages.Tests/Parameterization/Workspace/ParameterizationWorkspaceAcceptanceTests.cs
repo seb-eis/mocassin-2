@@ -1,16 +1,13 @@
 // SPDX-License-Identifier: MIT
 
-using System.Collections.Immutable;
-using Mocassin.Core.Diagnostics;
 using Mocassin.Core.Editing;
 using Mocassin.Core.Ids;
-using Mocassin.Core.Model;
 using Mocassin.Core.Model.Transitions;
 using Mocassin.Core.Project;
 using Mocassin.Core.Units;
 using Mocassin.Packages.Parameterization;
 
-namespace Mocassin.Packages.Tests.Parameterization;
+namespace Mocassin.Packages.Tests.Parameterization.Workspace;
 
 /// <summary>
 /// Acceptance coverage for the workspace service over real sample projects and the real compiler/parameterization

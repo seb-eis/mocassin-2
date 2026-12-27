@@ -3,7 +3,6 @@
 using System.Collections.Immutable;
 using System.Globalization;
 using System.Text;
-using Mocassin.Core.Diagnostics;
 using Mocassin.Core.Model;
 using Mocassin.Packages.Parameterization;
 using ProjectModel = Mocassin.Core.Project.Project;

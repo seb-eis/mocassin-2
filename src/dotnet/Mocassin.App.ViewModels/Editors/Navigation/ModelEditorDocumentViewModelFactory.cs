@@ -2,7 +2,6 @@
 
 using Mocassin.App.ViewModels.Documents;
 using Mocassin.App.ViewModels.Editors.Energy;
-using Mocassin.App.ViewModels.Editors.Energy.SiteEnergies;
 
 namespace Mocassin.App.ViewModels.Editors.Navigation;
 

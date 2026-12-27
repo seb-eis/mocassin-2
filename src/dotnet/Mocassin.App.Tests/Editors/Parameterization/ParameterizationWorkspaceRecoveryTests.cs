@@ -6,14 +6,10 @@ using Mocassin.App.ViewModels.Editing;
 using Mocassin.App.ViewModels.Editors;
 using Mocassin.App.ViewModels.Editors.Parameterization;
 using Mocassin.App.ViewModels.Projects;
-using Mocassin.Core.Diagnostics;
 using Mocassin.Core.Editing;
 using Mocassin.Core.Ids;
 using Mocassin.Core.Model;
-using Mocassin.Core.Model.Energy;
-using Mocassin.Core.Project;
 using Mocassin.Core.Units;
-using Mocassin.Packages.Projects;
 using ProjectModel = Mocassin.Core.Project.Project;
 
 namespace Mocassin.App.Tests.Editors.Parameterization;

@@ -2,6 +2,10 @@
 
 using Mocassin.Core.Model;
 using Mocassin.Core.Units;
+using System.Collections.Immutable;
+using Mocassin.Compilation.Compiler;
+using Mocassin.Contracts.Parameterization;
+using Mocassin.Core.Diagnostics;
 
 namespace Mocassin.Packages.Parameterization;
 
@@ -70,4 +74,57 @@ public sealed record ParameterizationQualityOptions
     /// Gets the default quality options.
     /// </summary>
     public static ParameterizationQualityOptions Default { get; } = new();
+}
+
+/// <summary>
+/// The build-time composition of a compiled model, its dense applied values, and its parameterization signature.
+/// </summary>
+/// <param name="CompiledModel">The Step 08 compiled geometry and rules.</param>
+/// <param name="Values">The dense, quantized applied values.</param>
+/// <param name="Signature">The Step 09 parameterization signature.</param>
+/// <remarks>
+/// This record is consumed by Step 10 and mapped to the <c>.msl</c> payload by Step 11. It is not the persisted
+/// package DTO. <see cref="Mocassin.Compilation.Compiler.CompiledModel"/> remains the only compiled
+/// geometry/rules/encoding truth; the values are meaningless outside that model.
+/// </remarks>
+public sealed record ParameterizedModel(
+    CompiledModel CompiledModel,
+    ParameterizationValues Values,
+    string Signature)
+{
+    /// <summary>
+    /// Gets the Step 08 compiled-model signature the parameterization targets.
+    /// </summary>
+    public string ModelSignature => CompiledModel.ModelSignature;
+}
+
+/// <summary>
+/// The outcome of applying a parameterization template to a compiled model.
+/// </summary>
+/// <param name="Model">
+/// The parameterized model, or <see langword="null"/> when the apply failed. A signature mismatch and every
+/// error condition produce <see langword="null"/>; warnings still produce a model.
+/// </param>
+/// <param name="Diagnostics">The apply diagnostics in stable severity-first order.</param>
+/// <param name="Summary">The completeness and effective-value summary for the supplied template and model.</param>
+/// <param name="Diff">
+/// The comparison against the current compiled model when a model-signature mismatch produced <c>PRM001</c>;
+/// otherwise <see langword="null"/>.
+/// </param>
+/// <remarks>
+/// Warnings do not fail an apply. Errors do, and the result carries no partially applied dense tables. The
+/// summary is always present so a caller can report what would have been applied.
+/// </remarks>
+public sealed record ParameterizationResult(
+    ParameterizedModel? Model,
+    ImmutableArray<Diagnostic> Diagnostics,
+    ParameterizationSummary Summary,
+    ParameterizationDiff? Diff)
+{
+    /// <summary>
+    /// Gets a value indicating whether the apply produced a model and no error diagnostics.
+    /// </summary>
+    public bool IsSuccess =>
+        Model is not null &&
+        !Diagnostics.Any(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
 }

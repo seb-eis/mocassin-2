@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: MIT
 
-using System.Collections.Immutable;
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Documents;
-using Mocassin.App.ViewModels.Editing;
 using Mocassin.App.ViewModels.Icons;
 using Mocassin.App.ViewModels.Editors;
 using Mocassin.App.ViewModels.Editors.Energy.SiteEnergies;
@@ -11,14 +9,12 @@ using Mocassin.App.ViewModels.Editors.Matrix;
 using Mocassin.App.ViewModels.Editors.ModelTable;
 using Mocassin.App.ViewModels.Editors.Parameterization;
 using Mocassin.App.ViewModels.Navigation;
-using Mocassin.App.ViewModels.Shell;
 using Mocassin.Core.Diagnostics;
 using Mocassin.Core.Editing;
 using Mocassin.Core.Ids;
 using Mocassin.Core.Model;
 using Mocassin.Core.Model.Structure;
 using Mocassin.Core.Units;
-using Mocassin.Packages.Parameterization;
 
 namespace Mocassin.App.Tests.Editors.Parameterization;
 

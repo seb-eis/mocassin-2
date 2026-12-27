@@ -3,7 +3,6 @@
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Editors.Energy.SiteEnergies;
 using Mocassin.App.ViewModels.Projects;
-using Mocassin.App.ViewModels.Shell;
 using Mocassin.Core.Model;
 using Mocassin.Core.Units;
 

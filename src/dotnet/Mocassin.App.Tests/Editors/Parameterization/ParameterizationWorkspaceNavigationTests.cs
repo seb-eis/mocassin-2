@@ -1,29 +1,20 @@
 // SPDX-License-Identifier: MIT
 
-using Avalonia.VisualTree;
 using Mocassin.App.Composition;
 using Mocassin.App.Tests.TestSupport;
-using Mocassin.App.ViewModels.Documents;
 using Mocassin.App.ViewModels.Editors;
 using Mocassin.App.ViewModels.Editors.Navigation;
 using Mocassin.App.ViewModels.Editors.Parameterization;
 using Mocassin.App.ViewModels.Editors.Sites;
-using Mocassin.App.ViewModels.Editors.Structure;
 using Mocassin.App.ViewModels.Icons;
 using Mocassin.App.ViewModels.Navigation;
-using Mocassin.App.ViewModels.Projects;
 using Mocassin.App.ViewModels.Shell;
 using Mocassin.App.Views.Shell;
 using Mocassin.Core.Diagnostics;
-using Mocassin.Core.Editing;
-using Mocassin.Core.Ids;
-using Mocassin.Core.Model;
 using Mocassin.Core.Model.Transitions;
-using Mocassin.Core.Units;
 using Mocassin.Packages.Parameterization;
 using Mocassin.Symmetry.Structure;
 using Microsoft.Extensions.DependencyInjection;
-using ProjectModel = Mocassin.Core.Project.Project;
 
 namespace Mocassin.App.Tests.Editors.Parameterization;
 

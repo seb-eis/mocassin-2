@@ -3,7 +3,6 @@
 using System.Collections.Immutable;
 using Mocassin.Compilation.Compiler;
 using Mocassin.Core.Diagnostics;
-using Mocassin.Core.Editing;
 using Mocassin.Core.Ids;
 using Mocassin.Core.Model;
 using Mocassin.Core.Model.Transitions;
@@ -12,7 +11,7 @@ using Mocassin.Core.Units;
 using Mocassin.Packages.Parameterization;
 using Mocassin.Packages.Projects;
 
-namespace Mocassin.Packages.Tests.Parameterization;
+namespace Mocassin.Packages.Tests.Parameterization.Workspace;
 
 /// <summary>
 /// Pins the workspace service: model-only compile, catalog/slot read models, quality report, fill defaults,

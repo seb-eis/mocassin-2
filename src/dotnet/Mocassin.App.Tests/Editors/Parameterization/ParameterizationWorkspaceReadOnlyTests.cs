@@ -5,9 +5,6 @@ using Mocassin.App.ViewModels.Editing;
 using Mocassin.App.ViewModels.Editors;
 using Mocassin.App.ViewModels.Editors.Parameterization;
 using Mocassin.Core.Diagnostics;
-using Mocassin.Core.Editing;
-using Mocassin.Core.Model;
-using Mocassin.Core.Units;
 using Mocassin.Packages.Parameterization;
 
 namespace Mocassin.App.Tests.Editors.Parameterization;

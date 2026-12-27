@@ -1,18 +1,12 @@
 // SPDX-License-Identifier: MIT
 
-using System.Collections.Immutable;
 using Mocassin.App.Tests.TestSupport;
-using Mocassin.App.ViewModels.Editing;
 using Mocassin.App.ViewModels.Editors.Matrix;
 using Mocassin.App.ViewModels.Editors.Parameterization;
 using Mocassin.App.ViewModels.Projects;
 using Mocassin.Core.Diagnostics;
-using Mocassin.Core.Editing;
-using Mocassin.Core.Ids;
 using Mocassin.Core.Model;
-using Mocassin.Core.Model.Energy;
 using Mocassin.Core.Units;
-using Mocassin.Packages.Parameterization;
 
 namespace Mocassin.App.Tests.Editors.Parameterization;
 

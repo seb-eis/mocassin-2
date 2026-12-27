@@ -12,7 +12,6 @@ using Mocassin.App.Tests.Editors.Lattice;
 using Mocassin.App.Tests.Editors.Lattice.Dopings;
 using Mocassin.App.Tests.Editors.Parameterization;
 using Mocassin.App.Tests.TestSupport;
-using Mocassin.App.ViewModels.Editors.ModelTable;
 using Mocassin.App.ViewModels.Editors.Particles;
 using Mocassin.App.ViewModels.Projects;
 using Mocassin.App.ViewModels.Shell;

@@ -2,15 +2,8 @@
 
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Dialogs.Requests;
-using Mocassin.App.ViewModels.Editing;
 using Mocassin.App.ViewModels.Editors.Energy.SiteEnergies;
-using Mocassin.App.ViewModels.Editors.Parameterization;
-using Mocassin.App.ViewModels.Projects;
 using Mocassin.Core.Diagnostics;
-using Mocassin.Core.Editing;
-using Mocassin.Core.Ids;
-using Mocassin.Core.Model;
-using Mocassin.Core.Model.Transitions;
 using Mocassin.Core.Units;
 using Mocassin.Packages.Parameterization;
 

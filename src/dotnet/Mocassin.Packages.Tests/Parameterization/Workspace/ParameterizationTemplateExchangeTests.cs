@@ -11,7 +11,7 @@ using Mocassin.Core.Units;
 using Mocassin.Packages.Parameterization;
 using Mocassin.Packages.Projects;
 
-namespace Mocassin.Packages.Tests.Parameterization;
+namespace Mocassin.Packages.Tests.Parameterization.Workspace;
 
 /// <summary>
 /// Pins the JSON <c>.mocprj</c> fragment exchange: valid fragment envelope, selected templates only, validation,

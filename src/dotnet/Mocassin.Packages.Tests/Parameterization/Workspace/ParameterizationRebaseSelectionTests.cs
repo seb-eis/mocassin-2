@@ -5,7 +5,7 @@ using Mocassin.Compilation.Compiler;
 using Mocassin.Core.Model;
 using Mocassin.Packages.Parameterization;
 
-namespace Mocassin.Packages.Tests.Parameterization;
+namespace Mocassin.Packages.Tests.Parameterization.Workspace;
 
 /// <summary>
 /// Pins the additive per-item nearest-geometry selection on the rebase options and builder.

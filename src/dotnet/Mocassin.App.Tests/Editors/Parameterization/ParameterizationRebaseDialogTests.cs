@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-using System.Collections.Immutable;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -10,18 +9,14 @@ using Mocassin.App.Composition;
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Dialogs;
 using Mocassin.App.ViewModels.Dialogs.Requests;
-using Mocassin.App.ViewModels.Editing;
 using Mocassin.App.ViewModels.Editors.Parameterization;
 using Mocassin.App.ViewModels.Projects;
-using Mocassin.App.ViewModels.Shell;
-using Mocassin.App.Views.Dialogs;
 using Mocassin.App.Views.Shell;
 using Mocassin.Core.Diagnostics;
 using Mocassin.Core.Model;
 using Mocassin.Core.Units;
 using Mocassin.Packages.Parameterization;
 using Microsoft.Extensions.DependencyInjection;
-using ProjectModel = Mocassin.Core.Project.Project;
 
 namespace Mocassin.App.Tests.Editors.Parameterization;
 

@@ -7,8 +7,6 @@ using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using Mocassin.App.Tests.TestSupport;
-using Mocassin.App.ViewModels.Editors.Energy.SiteEnergies;
-using Mocassin.App.ViewModels.Shell;
 using Mocassin.App.ViewModels.Editors.Matrix;
 using Mocassin.App.Views.Editors.Matrix;
 

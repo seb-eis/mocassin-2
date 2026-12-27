@@ -2,7 +2,6 @@
 
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Editors.Energy.SiteEnergies;
-using Mocassin.App.ViewModels.Shell;
 
 namespace Mocassin.App.Tests.Editors.Energy.SiteEnergies;
 

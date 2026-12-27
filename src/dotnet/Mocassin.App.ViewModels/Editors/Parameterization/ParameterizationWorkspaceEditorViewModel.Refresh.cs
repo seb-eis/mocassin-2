@@ -5,8 +5,6 @@ using Mocassin.App.ViewModels.Editing;
 using Mocassin.Core.Diagnostics;
 using Mocassin.Core.Ids;
 using Mocassin.Core.Model;
-using Mocassin.Core.Project;
-using Mocassin.Packages.Parameterization;
 using ProjectModel = Mocassin.Core.Project.Project;
 
 namespace Mocassin.App.ViewModels.Editors.Parameterization;

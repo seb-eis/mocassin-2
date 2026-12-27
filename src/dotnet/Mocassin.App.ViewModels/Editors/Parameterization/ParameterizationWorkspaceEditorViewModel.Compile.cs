@@ -2,10 +2,8 @@
 
 using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
-using System.Globalization;
 using Mocassin.Core.Diagnostics;
 using Mocassin.Packages.Parameterization;
-using ProjectModel = Mocassin.Core.Project.Project;
 
 namespace Mocassin.App.ViewModels.Editors.Parameterization;
 

@@ -3,7 +3,6 @@
 using System.Collections.Immutable;
 using System.Globalization;
 using System.Text;
-using Mocassin.Core.Diagnostics;
 using Mocassin.Core.Ids;
 using Mocassin.Core.Model;
 using Mocassin.Core.Model.Energy;
@@ -19,7 +18,7 @@ namespace Mocassin.App.ViewModels.Editors.Parameterization;
 /// </summary>
 internal static class ParameterizationValueCsv
 {
-    private const int PageSize = 500;
+    private const int pageSize = 500;
 
     /// <summary>Formats pair entries (both kinds) as an explicit-column CSV.</summary>
     public static string FormatPairs(
@@ -490,7 +489,7 @@ internal static class ParameterizationValueCsv
         var offset = 0;
         while (true)
         {
-            var page = source.GetGroupSetSlots(project, compilation, template, clusterEnergyId, offset, PageSize);
+            var page = source.GetGroupSetSlots(project, compilation, template, clusterEnergyId, offset, pageSize);
             if (page.Slots.IsDefaultOrEmpty)
             {
                 yield break;
@@ -526,7 +525,7 @@ internal static class ParameterizationValueCsv
                 TransitionKind.Kinetic,
                 transitionId,
                 offset,
-                PageSize);
+                pageSize);
             if (page.Slots.IsDefaultOrEmpty)
             {
                 yield break;
