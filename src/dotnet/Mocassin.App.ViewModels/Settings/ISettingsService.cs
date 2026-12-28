@@ -18,7 +18,7 @@ internal interface ISettingsService
     public AppSettingsLoadResult LoadResult { get; }
 
     /// <summary>
-    /// Occurs after a successful settings update.
+    /// Occurs after a successful settings update, on the UI thread when the service is hosted with a dispatcher.
     /// </summary>
     public event EventHandler<AppSettings>? Changed;
 

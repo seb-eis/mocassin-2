@@ -215,6 +215,9 @@ major is not loaded and not overwritten (defaults, banner, save-as-new). Unknown
 rewrite; older documents migrate by pure functions. Writes serialize through `AppSettingsJsonContext` to UTF-8
 without BOM (2-space indent, `\n`), write a sibling temp file, flush to disk, then replace. `MaxSettingsBytes` is
 4 MiB and `recentFiles` is capped at 10; a failed/oversized write leaves the previous file intact.
+`ISettingsService.Changed` is raised on the UI thread through `IUiDispatcher` after `Current` is updated and before
+the save result returns and the shared write gate is released; the fatal-load path follows the same rule. Background
+callers await the dispatch without blocking the UI thread.
 
 Theme selection (`system`/`light`/`dark`) maps to the Avalonia theme variant; accent overrides Fluent accent
 resources; density (`comfortable`/`compact`) swaps a dictionary; font scale 0.85–1.5 scales text; reduce motion

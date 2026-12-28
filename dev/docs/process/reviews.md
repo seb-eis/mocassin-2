@@ -9,23 +9,32 @@ extra, not a default gate, and it too is working-only.
 - **Required.** Every non-docs-only change gets one fresh completion review before owner approval. A docs-only
   change gets no review.
 - **Scope.** The review covers the frozen commit and its diff from the merge base, the tests and documentation that
-  diff changes, and the rules those changes state. Every other path is out of scope; a pre-existing defect is
-  reported only when the change depends on it or makes it worse, and then in one line.
+  diff changes, the rules those changes state, and whether the diff matches its declared boundary (single change or
+  shard). For a completion review it also checks substantive code documentation and XML comments (no placeholder
+  summaries and no new analyzer suppressions added to silence documentation warnings), and enforced formatting and
+  structure-policy sanity. Every other path is out of scope; a pre-existing defect is reported only when the change
+  depends on it or makes it worse, and then in one line.
 - **Brief.** The lead gives the reviewer the frozen commit, the diff from the merge base, the changed paths and the
-  normative pages the diff changes, the tests the diff adds or changes, the builder's evidence, the proposed
-  `Extras`, and the design note and verdict when `design-review` applies. The brief also gives three to five neutral
-  risk questions the review should answer, and the prior working document and the delta for a later round. It never
-  names a desired verdict.
+  normative pages the diff changes, the tests the diff adds or changes, the builder's evidence, the declared
+  boundary (a single change with no shard plan, or a shard), the proposed `Extras`, and the design note and verdict
+  when `design-review` applies. The brief asks the reviewer to check the documentation and XML-comment, formatting,
+  structure-policy, and boundary scope above. The brief also gives three to five neutral risk questions the review
+  should answer, and the prior working document and the delta for a later round. It never names a desired verdict.
 - **Depth.** A gate, checker, hook, permission rule set, or security control gets a deep review: adversarial cases,
   a patched copy to prove a new test fails without its guard, and at most one live probe where static evidence cannot
   settle a permission question. A prose or instruction change to a role-binding file is a standard review; only a
   change to its permission rules is deep. Ordinary code, tests, and process pages get a standard review: the diff,
   the changed tests, the changed statements, and one gate run. A Minor or Note is evidenced from the code and the
   rule; it does not justify a scratch reproduction, a clone, or a mutation run.
-- **Working document.** The reviewer writes `.tmp/reviews/<slug>.md`. `.tmp/` is ignored by git, so the working
-  document is uncommitted and the repository stays clean.
-- **No committed record.** The reviewer, builder, and lead never copy the working document into the tree. No
-  `dev/docs/reviews/` path is added or edited, and no placeholder is created; the one-time deletion of
+- **Post-merge audit.** When [`workflow.md`](workflow.md) §3 requires an audit, the lead schedules a fresh reviewer
+  context to review the merged diff and its specification in shards. It treats `main` as read-only, writes only
+  `.tmp/audits/<slug>.md`, creates no committed record, and fixes nothing; it never merges, tags, pushes, or deletes
+  a branch. The owner and lead triage the findings, which are fixed in normal sharded branches with completion
+  reviews. It is not a completion review and adds no gate or job.
+- **Working document.** The reviewer writes `.tmp/reviews/<slug>.md` (or `.tmp/audits/<slug>.md` for a post-merge
+  audit). `.tmp/` is ignored by git, so the working document is uncommitted and the repository stays clean.
+- **No committed record.** The reviewer, builder, and lead never copy a review or audit working document into the
+  tree. No `dev/docs/reviews/` path is added or edited, and no placeholder is created; the one-time deletion of
   `dev/docs/reviews/16-kmc-engine.md` in the change that adds ADR 0017 is the only review-path change. The
   `persisted-review` and `second-reviewer` extras are retired.
 - **Portability.** The working document survives a context reset on the same machine. It is not portable to a fresh
@@ -44,6 +53,10 @@ extra, not a default gate, and it too is working-only.
 - **Severity.** A Blocker is a correctness, safety, contract, acceptance, or missing-gate failure; a Major is a
   material quality, evidence, documentation, or maintainability failure; a Minor is a small defect; a Note is an
   observation.
+- **Quality.** Placeholder code documentation, a new analyzer suppression masking documentation warnings, a
+  violation of an enforced formatting or structure policy (including a gate failure), a completion diff outside its
+  declared boundary, and an over-broad scope or missing required shard plan in a design review are Majors. A
+  cosmetic formatting nit is a Minor.
 - **Blocking.** Blocker and Major block. Minor and Note do not buy another review round.
 - **Stop rule.** A round ends when no Blocker or Major remains. Finish the findings already open, but do not open a
   new line of investigation for a Note, and prefer one demonstrated finding over three speculative ones.
@@ -78,7 +91,8 @@ history, and the review stays in `.tmp/reviews/<slug>.md`.
 
 - **Note.** `design-review` writes `dev/docs/design/<slug>.md` and freezes it before any implementation commit.
 - **Review.** A fresh reviewer checks that contracts are resolved, acceptance is testable with named evidence,
-  non-goals and irreversible decisions are explicit, scope fits one change, and risks have owners.
+  non-goals and irreversible decisions are explicit, scope fits one change or carries the shard plan required by
+  [`workflow.md`](workflow.md) §3, and risks have owners.
 - **Fix.** A Blocker or Major is fixed at a new frozen design commit and a fresh review.
 - **Delete.** The builder deletes the design note before the merge. The merged tree has no `dev/docs/design/` file.
 - **Working-only.** The design review stays in `.tmp/reviews/<slug>.md`. The frozen design commit survives only in

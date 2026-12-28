@@ -30,7 +30,8 @@ internal sealed class ShellTestHost : IDisposable
         var load = initialSettings is null
             ? AppSettingsLoadResult.Missing()
             : new AppSettingsLoadResult(initialSettings, [], IsFatal: false, LoadedFromFile: true, FatalMessage: null);
-        Settings = new SettingsService(SettingsStore, load);
+        var dispatcher = new InlineUiDispatcher();
+        Settings = new SettingsService(SettingsStore, load, uiDispatcher: dispatcher);
         Dialogs = new RecordingDialogService();
         var options = new AppStartupOptions
         {
@@ -51,7 +52,7 @@ internal sealed class ShellTestHost : IDisposable
         services.AddMocassinViewModels();
         services.AddMocassinModelEditors();
         services.AddMocassinViews();
-        services.AddSingleton<IUiDispatcher>(new InlineUiDispatcher());
+        services.AddSingleton<IUiDispatcher>(dispatcher);
         services.AddSingleton<IDialogService>(Dialogs);
         services.AddSingleton<IClipboardService>(new RecordingClipboardService());
         if (storage is not null)

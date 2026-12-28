@@ -705,7 +705,9 @@ recovery files.
 Settings are read before logging is configured so the persisted log level selects the minimum level, with
 `--log-level` as a run override. The settings file is application-local and not part of
 `contracts/manifest.json`. Theme, density, font-scale, contrast, and motion are applied through
-`IThemeApplier` when settings load or change.
+`IThemeApplier` when settings load or change. `SettingsService` receives the shared `IUiDispatcher` and raises
+`Changed` on the UI thread after updating `Current`, before returning the save result and releasing the write gate;
+background callers, including the fatal-load path, await that dispatch without blocking the UI thread.
 
 The additive `autosave`, `session`, and `build` blocks stay in the same v1 document with no schema bump.
 `autosave` controls the periodic sidecar; `session` records open projects, the active project, `cleanExit`, and the
