@@ -15,7 +15,6 @@ using Mocassin.App.ViewModels.Notifications;
 using Mocassin.App.ViewModels.Projects;
 using Mocassin.App.ViewModels.Shell;
 using Mocassin.Core.Diagnostics;
-using Mocassin.Core.Editing;
 using Mocassin.Core.Model;
 using Mocassin.Core.Project;
 using ProjectModel = Mocassin.Core.Project.Project;
@@ -123,6 +122,7 @@ internal sealed partial class BuildWorkspaceEditorViewModel : ModelEditorViewMod
 
         Table.SetColumns(Columns);
         NewTemplateCommand = new RelayCommand(() => OpenNewTemplateForm(null, null), () => CanAdd);
+        RemoveCommand = new RelayCommand(RequestRemove, () => CanMutateSelection);
         RefreshPreflightCommand = Preflight.RefreshCommand;
         CancelPreflightCommand = Preflight.CancelCommand;
         BuildCommand = new AsyncRelayCommand(BuildAsync, () => CanStartBuild);

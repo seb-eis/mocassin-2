@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: MIT
 
-using Avalonia.Controls;
 using Microsoft.Extensions.DependencyInjection;
 using Mocassin.App.Composition;
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Commands;
+using Mocassin.App.ViewModels.Diagnostics;
+using Mocassin.App.ViewModels.Dialogs;
 using Mocassin.App.ViewModels.Documents;
 using Mocassin.App.ViewModels.Editors;
 using Mocassin.App.ViewModels.Editors.Build;
@@ -14,7 +15,7 @@ using Mocassin.App.ViewModels.Projects;
 using Mocassin.App.ViewModels.Shell;
 using Mocassin.App.Views.Shell;
 using Mocassin.Core.Diagnostics;
-using Mocassin.Packages.Projects;
+using Mocassin.Core.Project;
 
 namespace Mocassin.App.Tests.Editors.Build;
 
@@ -226,4 +227,238 @@ public sealed class BuildProblemsNotificationShortcutTests
         Assert.Equal("JOB001", Assert.Single(diagnostics.GetDiagnostics(second)).Code);
         await Task.CompletedTask;
     }
+
+    [Fact]
+    public async Task BuildCompletionShowsPassiveNotificationWithProjectAndPackageName()
+    {
+        using var success = await BuildTestSupport.CreateAsync("samples/jobs/ceria-temperature-sweep.mocprj");
+        success.Editor.OutputPath = success.Temp.Combine("created.msl");
+        await success.Editor.BuildAsync();
+        var notification = Assert.Single(success.Notifications.Notifications);
+        Assert.Equal(Mocassin.App.ViewModels.Notifications.NotificationSeverity.Information, notification.Severity);
+        Assert.Contains(success.Editor.Session.Name, notification.Message, StringComparison.Ordinal);
+        Assert.Contains("created.msl", notification.Message, StringComparison.Ordinal);
+
+        using var failed = await BuildTestSupport.CreateAsync("samples/jobs/ceria-temperature-sweep.mocprj");
+        failed.Editor.OutputPath = failed.Temp.Combine("failed.msl");
+        failed.Editor.JobRange = "99";
+        await failed.Editor.BuildAsync();
+        var failedNotification = Assert.Single(failed.Notifications.Notifications);
+        Assert.Equal(Mocassin.App.ViewModels.Notifications.NotificationSeverity.Error, failedNotification.Severity);
+        Assert.Contains(failed.Editor.Session.Name, failedNotification.Message, StringComparison.Ordinal);
+        Assert.Contains("failed.msl", failedNotification.Message, StringComparison.Ordinal);
+
+        using var cancelled = await BuildTestSupport.CreateAsync("samples/jobs/ceria-temperature-sweep.mocprj");
+        var blocking = new BlockingBuildSource(cancelled.Source);
+        using var wrapped = BuildTestSupport.CreateHarness(cancelled, blocking);
+        wrapped.Editor.OutputPath = cancelled.Temp.Combine("cancelled.msl");
+        var task = wrapped.Editor.BuildAsync();
+        await blocking.Started.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        wrapped.Editor.CancelBuild();
+        blocking.Release.SetResult();
+        await task.WaitAsync(TimeSpan.FromSeconds(10));
+        var cancelledNotification = Assert.Single(cancelled.Notifications.Notifications);
+        Assert.Equal(Mocassin.App.ViewModels.Notifications.NotificationSeverity.Warning, cancelledNotification.Severity);
+        Assert.Contains("cancelled.msl", cancelledNotification.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ClosingBuildWorkspaceClearsOnlyItsProjectBuildDiagnostics()
+    {
+        using var harness = await BuildTestSupport.CreateAsync("samples/jobs/ceria-temperature-sweep.mocprj");
+        harness.Editor.OutputPath = harness.Temp.Combine("out.msl");
+        await harness.Editor.BuildAsync();
+        var otherProject = Guid.NewGuid();
+        harness.Diagnostics.SetDiagnostics(otherProject, [new Diagnostic("JOB001", DiagnosticSeverity.Error, "other")]);
+        Assert.NotEmpty(harness.Diagnostics.GetDiagnostics(harness.Editor.Session.Id));
+        harness.Editor.Dispose();
+        Assert.Empty(harness.Diagnostics.GetDiagnostics(harness.Editor.Session.Id));
+        Assert.Equal("JOB001", Assert.Single(harness.Diagnostics.GetDiagnostics(otherProject)).Code);
+    }
+
+    [Fact]
+    public void ProblemsBuildSourceFiltersAndNavigates()
+    {
+        var session = ProjectSession.CreateStandalone(
+            ProjectJson.Deserialize(File.ReadAllBytes(RepositoryPaths.Combine("tests", "contracts", "project-parameterization-warning.mocprj"))),
+            "/tmp/project.mocprj");
+        var template = session.Project.BuildTemplates[0];
+        var diagnostics = new BuildDiagnosticsService();
+        var path = new ModelPath(ModelEditorDomains.BuildTemplate, template.Id.Value, "name");
+        diagnostics.SetDiagnostics(
+            session.Id,
+            [
+                new Diagnostic("PROJ010", DiagnosticSeverity.Error, "missing reference", path),
+                new Diagnostic("PROJ020", DiagnosticSeverity.Warning, "empty name"),
+            ]);
+        var workspace = new WorkspaceViewModel();
+        workspace.Add(new ProjectWorkspaceEntry(session));
+        var navigation = new RecordingBuildNavigationService();
+        var channel = new ProblemsChannelViewModel(workspace, navigation, new RecordingShellLauncher(), diagnostics);
+        Assert.Contains("build", channel.SourceOptions);
+        channel.SourceFilter = "build";
+        Assert.Equal(2, channel.Items.Count);
+        Assert.All(channel.Items, static item =>
+        {
+            Assert.Equal("Build", item.SourceText);
+            Assert.Equal("build", item.Source);
+        });
+
+        channel.CodeFilter = "PROJ010";
+        var item = Assert.Single(channel.Items);
+        Assert.Equal("PROJ010", item.Code);
+        Assert.False(item.Severity == DiagnosticSeverity.Warning);
+        channel.CodeFilter = string.Empty;
+        channel.TextFilter = "missing";
+        item = Assert.Single(channel.Items);
+        Assert.True(item.CanNavigate);
+        Assert.True(item.NavigateCommand.CanExecute(null));
+        item.NavigateCommand.Execute(null);
+        Assert.Equal(path, navigation.LastPath);
+        Assert.Equal(NavigationIntent.FocusProperty, navigation.LastIntent);
+
+        channel.TextFilter = string.Empty;
+        channel.SourceFilter = "validation";
+        Assert.Empty(channel.Items);
+        channel.SourceFilter = "All";
+        channel.TextFilter = string.Empty;
+        channel.SeverityOption = channel.SeverityOptions.Single(option => option.Severity == DiagnosticSeverity.Error);
+        Assert.Single(channel.Items);
+        Assert.Equal("PROJ010", channel.Items[0].Code);
+    }
+
+    [Fact]
+    public async Task ShiftF5CancelsActiveBuildAndIsNoOpOtherwise()
+    {
+        using var harness = await BuildTestSupport.CreateAsync("samples/jobs/ceria-temperature-sweep.mocprj");
+        var blocking = new BlockingBuildSource(harness.Source);
+        using var wrapped = BuildTestSupport.CreateHarness(harness, blocking);
+        var editor = wrapped.Editor;
+        editor.OutputPath = harness.Temp.Combine("cancel.msl");
+        var workspace = new WorkspaceViewModel();
+        workspace.Add(new ProjectWorkspaceEntry(editor.Session));
+        var documents = new DocumentCollectionViewModel();
+        var document = new BuildWorkspaceDocumentViewModel(ModelEditorDomains.BuildWorkspaceEditor, editor);
+        documents.OpenOrActivate(document);
+        var catalog = new CommandCatalog(new GestureFormatter(GesturePlatform.Linux));
+        var opener = new ReturningBuildWorkspaceOpener(editor);
+        var registrar = new Mocassin.App.ViewModels.Editors.Navigation.BuildCommandRegistrar(
+            catalog,
+            workspace,
+            opener,
+            harness.Dialogs,
+            documents);
+        registrar.Register();
+        var run = catalog.Find("build.run")!;
+        var cancel = catalog.Find("build.cancel")!;
+        Assert.False(cancel.CanExecute);
+
+        var runTask = ((CommunityToolkit.Mvvm.Input.IAsyncRelayCommand)run.Command).ExecuteAsync(null);
+        await blocking.Started.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.True(editor.IsBuilding);
+        Assert.False(run.CanExecute);
+        Assert.True(cancel.CanExecute);
+        cancel.Command.Execute(null);
+        blocking.Release.SetResult();
+        await runTask.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.Equal("Cancelled", editor.Result.OutcomeText);
+        Assert.False(cancel.CanExecute);
+        cancel.Command.Execute(null);
+        Assert.Equal("Shift+F5", cancel.GestureText);
+    }
+
+    [Fact]
+    public async Task ControlShiftBPickerListsTemplatesOrDefaultsAndSelectsChoice()
+    {
+        using var host = new ShellTestHost(registerModelEditorCommands: true);
+        using var temp = new TempWorkspace();
+        var path = temp.Combine("project.mocprj");
+        File.Copy(RepositoryPaths.Combine("tests", "contracts", "project-parameterization-warning.mocprj"), path);
+        await host.Shell.OpenProjectPathAsync(path);
+        var entry = host.Workspace.ActiveProject!;
+        var template = entry.Project.BuildTemplates[0];
+        host.Dialogs.ChoiceHandler = request =>
+        {
+            var choice = request.Choices.Single(candidate => candidate.Id == template.Id.Value.ToString("D"));
+            return new DialogResult(DialogResultKind.ChoiceSelected, ChoiceId: choice.Id);
+        };
+        var pick = host.Shell.Commands.Find("build.pickTemplate")!;
+        await ((CommunityToolkit.Mvvm.Input.IAsyncRelayCommand)pick.Command).ExecuteAsync(null);
+
+        var request = Assert.Single(host.Dialogs.ChoiceRequests);
+        Assert.Equal("Pick Build Template", request.Title);
+        Assert.Contains(request.Choices, choice => choice.Id == template.Id.Value.ToString("D"));
+        Assert.Contains(request.Choices, choice => choice.Id == "project-defaults");
+        Assert.Contains(template.Name, request.Choices.Single(choice => choice.Id == template.Id.Value.ToString("D")).Label, StringComparison.Ordinal);
+        var document = Assert.IsType<BuildWorkspaceDocumentViewModel>(
+            host.Get<DocumentCollectionViewModel>().ActiveDocument);
+        Assert.Equal(template.Id.Value, document.Build.SelectedTemplateId);
+        Assert.Equal(BuildWorkspaceSection.Build, document.Build.SelectedSection);
+        Assert.Equal("Ctrl+Shift+B", pick.GestureText);
+    }
+
+    [Fact]
+    public async Task ControlShiftBPickerWithNoTemplatesOpensWorkspaceListWithAddFocus()
+    {
+        using var host = new ShellTestHost(registerModelEditorCommands: true);
+        using var temp = new TempWorkspace();
+        var path = temp.Combine("project.mocprj");
+        File.Copy(RepositoryPaths.Combine("samples", "jobs", "ceria-temperature-sweep.mocprj"), path);
+        await host.Shell.OpenProjectPathAsync(path);
+        Assert.Empty(host.Workspace.ActiveProject!.Project.BuildTemplates);
+        var pick = host.Shell.Commands.Find("build.pickTemplate")!;
+        await ((CommunityToolkit.Mvvm.Input.IAsyncRelayCommand)pick.Command).ExecuteAsync(null);
+        Assert.Empty(host.Dialogs.ChoiceRequests);
+        var document = Assert.IsType<BuildWorkspaceDocumentViewModel>(
+            host.Get<DocumentCollectionViewModel>().ActiveDocument);
+        Assert.Equal(BuildWorkspaceSection.BuildTemplate, document.Build.SelectedSection);
+        Assert.Null(document.Build.SelectedTemplateId);
+        Assert.Equal("add", document.Build.PendingFocus);
+        Assert.Contains("No build templates yet", document.Build.EditorMessage, StringComparison.Ordinal);
+    }
+}
+
+internal sealed class ReturningBuildWorkspaceOpener : Mocassin.App.ViewModels.Editors.Build.IBuildWorkspaceOpener
+{
+    private readonly Mocassin.App.ViewModels.Editors.Build.BuildWorkspaceEditorViewModel editor;
+
+    public ReturningBuildWorkspaceOpener(Mocassin.App.ViewModels.Editors.Build.BuildWorkspaceEditorViewModel editor) => this.editor = editor;
+
+    public List<Mocassin.App.ViewModels.Editors.Build.BuildWorkspaceOpenRequest> Requests { get; } = [];
+
+    public Task<Mocassin.App.ViewModels.Editors.Build.BuildWorkspaceEditorViewModel?> OpenAsync(
+        Mocassin.App.ViewModels.Editors.Build.BuildWorkspaceOpenRequest? request = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (request is not null)
+        {
+            Requests.Add(request);
+        }
+
+        return Task.FromResult<Mocassin.App.ViewModels.Editors.Build.BuildWorkspaceEditorViewModel?>(editor);
+    }
+}
+
+internal sealed class RecordingBuildNavigationService : INavigationService
+{
+    public bool CanGoBack => false;
+    public bool CanGoForward => false;
+    public ModelPath? LastPath { get; private set; }
+    public NavigationIntent LastIntent { get; private set; }
+    public event EventHandler? HistoryChanged
+    {
+        add { }
+        remove { }
+    }
+
+    public Task OpenDocumentAsync(DocumentViewModel document, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task<bool> ActivateAsync(DocumentKey key, CancellationToken cancellationToken = default) => Task.FromResult(false);
+    public Task<bool> NavigateToAsync(ModelPath path, NavigationIntent intent, CancellationToken cancellationToken = default)
+    {
+        LastPath = path;
+        LastIntent = intent;
+        return Task.FromResult(true);
+    }
+    public Task GoBackAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task GoForwardAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
 }

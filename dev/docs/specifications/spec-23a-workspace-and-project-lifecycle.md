@@ -229,15 +229,14 @@ Close. Clearing logs/cache deletes only non-active `logs/`/`cache/` files and re
 
 #### 6.1 `mocassin.settings` v1 (normative)
 
-Application-local, single-consumer, not in the contract manifest. Spec-23B adds `autosave`/`session` additively with
-no schema bump.
+Application-local, single-consumer, not in the contract manifest. Spec-23B adds `autosave`/`session` and Spec-26C
+adds the `build` block additively with no schema bump.
 
 ```json
 {
   "format": "mocassin.settings",
   "schemaVersion": 1,
   "theme": "system",
-  "accent": null,
   "density": "comfortable",
   "fontScale": 1.0,
   "highContrast": false,
@@ -245,11 +244,53 @@ no schema bump.
   "culture": "en",
   "logging": { "level": "information" },
   "ui": { "confirmOnExternalChange": true, "showWelcomeOnStart": true },
-  "paths": { "lastOpenDirectory": null, "lastSaveDirectory": null, "lastFolderDirectory": null },
+  "paths": {
+    "lastOpenDirectory": null,
+    "lastSaveDirectory": null,
+    "lastFolderDirectory": null
+  },
   "recentFiles": [],
-  "layout": { "leftWidth": 260, "rightWidth": 320, "consoleHeight": 180,
-              "leftVisible": true, "rightVisible": true, "consoleVisible": true,
-              "activeConsoleChannel": "application" }
+  "layout": {
+    "leftFraction": 0.20,
+    "rightFraction": 0.22,
+    "consoleFraction": 0.32,
+    "editorFraction": 0.42,
+    "leftVisible": true,
+    "rightVisible": true,
+    "consoleVisible": true,
+    "activeConsoleChannel": "application",
+    "defaultsRevision": 1
+  },
+  "autosave": { "enabled": true, "intervalMinutes": 5 },
+  "session": {
+    "openProjects": [],
+    "activeProject": null,
+    "cleanExit": true,
+    "savedUtc": null
+  },
+  "build": {
+    "projects": [
+      {
+        "projectId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5e6f",
+        "projectPath": "C:\\work\\ceria.mocprj",
+        "lastUsedUtc": "2026-12-27T12:00:00.0000000Z",
+        "defaultBuildTemplateId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d6b01",
+        "history": [
+          {
+            "completedUtc": "2026-12-27T12:00:00.0000000Z",
+            "outcome": "succeeded",
+            "packagePath": "C:\\work\\ceria.msl",
+            "buildTemplateId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d6b01",
+            "buildTemplateName": "KMC build",
+            "jobCount": 6,
+            "sizeBytes": 12345,
+            "durationMs": 842,
+            "verification": "passed"
+          }
+        ]
+      }
+    ]
+  }
 }
 ```
 
@@ -258,7 +299,6 @@ no schema bump.
 | `format` | string | required | Must equal `"mocassin.settings"`; otherwise invalid, not loaded or overwritten |
 | `schemaVersion` | integer | 1 | Higher major rejected without overwrite; lower migrated |
 | `theme`/`density` | enum | `system`/`comfortable` | `system`/`light`/`dark`; `comfortable`/`compact` |
-| `accent` | string/null | null | Fixed palette key; null is Fluent default |
 | `fontScale` | number | 1.0 | 0.85–1.5; outside falls back with warning |
 | `highContrast`, `reduceMotion` | boolean | false | App-owned contrast dictionary; disable non-essential motion |
 | `culture` | string | `en` | BCP-47 number/date formatting; UI text stays invariant English |
@@ -266,10 +306,36 @@ no schema bump.
 | `ui.confirmOnExternalChange`, `ui.showWelcomeOnStart` | boolean | true | Prompt before external reload; open welcome on fresh start |
 | `paths.lastOpenDirectory`, `lastSaveDirectory`, `lastFolderDirectory` | string/null | null | Last accepted picker directories |
 | `recentFiles` | array | [] | At most 10 `{path, lastOpenedUtc}`, de-duplicated, newest first |
-| `layout.leftWidth`, `rightWidth`, `consoleHeight` | integer px | 260/320/180 | Clamp 160–600/160–800/80–600; invalid falls back |
-| `layout.*Visible`, `activeConsoleChannel` | boolean/string | true/`application` | Panel visibility; unknown channel falls back to first (23B may persist `problems`) |
+| `layout.leftFraction`/`rightFraction`/`consoleFraction`/`editorFraction` | number | 0.20/0.22/0.32/0.42 | Side panels 0.08–0.45, console 0.08–0.60, editor 0.25–0.70; invalid falls back with warning |
+| `layout.*Visible`, `layout.activeConsoleChannel` | boolean/string | true/`application` | Visibility; `application` or `problems`, unknown falls back to first |
+| `layout.defaultsRevision` | integer | 1 | One-time never-dragged fraction migration; custom fractions are preserved |
+| `autosave.enabled`/`autosave.intervalMinutes` | boolean/integer | true/5 | Interval 1–60; out of range falls back to 5 with warning |
+| `session.openProjects`/`activeProject`/`cleanExit`/`savedUtc` | array/string/boolean/string-or-null | []/null/true/null | Open paths capped at 20 and de-duplicated; active is one of those; clean-exit marker and UTC write time |
+| `build` | object | `{ "projects": [] }` | Additive app-local build preferences and history; absent/empty loads empty and is written on the next settings write; no schema bump |
+| `build.projects` | array | [] | Maximum 50 entries; canonical write order ascending lowercase `projectId`; when capped, entries with the smallest `lastUsedUtc` are pruned and a warning is recorded |
+| `build.projects[].projectId` | UUID | required | Non-empty; duplicate project entries: later entry is dropped with a warning |
+| `build.projects[].projectPath` | string/null | null | Last known display path, not identity; empty normalizes to null with a warning |
+| `build.projects[].lastUsedUtc` | UTC timestamp | required/fallback | `UtcDateTimeOffsetJsonConverter` format `yyyy-MM-dd'T'HH:mm:ss.fffffff'Z'`; missing/invalid falls back to newest history `completedUtc` or `DateTimeOffset.MinValue` with a warning |
+| `build.projects[].defaultBuildTemplateId` | UUID string/null | null | App-local default marker; invalid Guid falls back to null with a warning; a marker whose template no longer exists is cleared/ignored |
+| `build.projects[].history` | array | [] | Maximum 20 entries per project, canonical newest-first by `completedUtc` descending (stable tie by prior order); oldest pruned with a warning |
+| `build.projects[].history[].completedUtc` | UTC timestamp | required | Same `UtcDateTimeOffsetJsonConverter` format; missing/invalid drops the entry with a warning |
+| `build.projects[].history[].outcome` | enum | required | `succeeded`/`failed`/`cancelled`/`verificationFailed`; unknown drops the entry with a warning |
+| `build.projects[].history[].packagePath` | string/null | null | Published path, resolved target path when known, or null; empty normalizes to null with a warning |
+| `build.projects[].history[].buildTemplateId` | UUID string/null | null | Identity snapshot; invalid falls back to null with a warning |
+| `build.projects[].history[].buildTemplateName` | string/null | null | Display snapshot retained after rename/deletion |
+| `build.projects[].history[].jobCount`, `sizeBytes`, `durationMs` | integer/null | null | Non-negative; invalid/negative falls back to null with a warning |
+| `build.projects[].history[].verification` | enum | `skipped` | `passed`/`failed`/`skipped`; writer always emits one of these; null/unknown is read as `skipped` with a warning (including cancellation before/during verification) |
 
-There are no other keys or nesting levels in v1.
+There are no other keys or nesting levels in v1. `AppSettingsJsonReader` reads the document tolerantly: a missing
+block/key takes its documented default; a wrong type, unknown enum, duplicate entry, or out-of-range value falls
+back/drops the affected field or entry and records a warning; wrong `format` or a future major is rejected without
+overwriting. Unknown keys are ignored and dropped on the next write. UUIDs are lowercase hyphenated; timestamps
+normalize offset inputs to UTC and serialize as `yyyy-MM-dd'T'HH:mm:ss.fffffff'Z'`. The existing atomic settings
+write, 4 MiB cap, and failure behavior apply. `ISettingsService.MutateAsync` shares one write gate with
+`UpdateAsync`/`AddRecentFileAsync` so build/default/history updates and settings-dialog saves cannot lose each
+other's blocks. Build history is keyed by project identity and is not portable across machines or clones; a save
+failure is a non-fatal inline/log warning. The `build` block is an additive application-local preference/history
+block under ADR 0003's settings rule, not a project schema or contract-manifest change.
 
 ### 7. Dialogs, pickers, consoles, notifications, and logging
 

@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: MIT
 
-using System.Collections.Immutable;
 using Mocassin.Core.Project;
 using Mocassin.Packages.Build;
-using Mocassin.Packages.Projects;
 using Mocassin.Packages.SimulationPackage;
 
 namespace Mocassin.Packages.Tests.Build;

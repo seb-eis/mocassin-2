@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: MIT
 
 using System.Security.Cryptography;
-using System.Text;
 using Microsoft.Data.Sqlite;
 using Mocassin.Core.Project;
 using Mocassin.Packages.Build;
-using Mocassin.Packages.Projects;
 using Mocassin.Results.Packages;
 using Mocassin.Results.Tests.Packages.TestSupport;
 

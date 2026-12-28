@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 using Mocassin.App.ViewModels.Editors.Build;
-using Mocassin.App.ViewModels.Editing;
+using Mocassin.Core.Editing;
 
 namespace Mocassin.App.Tests.Editors.Build;
 
@@ -89,8 +89,11 @@ public sealed class BuildTemplateEditorTests
         copyDetail.OutputName = "renamed-copy";
         Assert.True(copyDetail.CanApply);
 
-        // Remove the duplicate and select something valid/no selection.
+        // Remove uses the shared pending-removal card and commits one undo on confirmation.
         editor.RemoveCommand.Execute(null);
+        Assert.True(editor.HasPendingRemove);
+        Assert.Equal(2, editor.Session.Project.BuildTemplates.Length);
+        editor.ConfirmRemoveCommand.Execute(null);
         Assert.Single(editor.Session.Project.BuildTemplates);
         Assert.Equal(undo + 3, editor.Session.Document.UndoStack.Length);
         Assert.Equal(original.Id.Value, editor.DefaultBuildTemplateId);
@@ -98,6 +101,8 @@ public sealed class BuildTemplateEditorTests
         // Deleting the default clears the app-local preference and undo does not restore it.
         editor.RequestSelection(original.Id.Value);
         editor.RemoveCommand.Execute(null);
+        Assert.True(editor.HasPendingRemove);
+        editor.ConfirmRemoveCommand.Execute(null);
         Assert.Empty(editor.Session.Project.BuildTemplates);
         Assert.Null(editor.DefaultBuildTemplateId);
         Assert.Null(harness.SettingsStore.Saved!.Build.Projects.SingleOrDefault()?.DefaultBuildTemplateId);
@@ -283,7 +288,8 @@ public sealed class BuildTemplateEditorTests
             {
                 var invalidJob = new Mocassin.Core.Model.Jobs.JobTemplate(
                     Mocassin.Core.Ids.JobTemplateId.New(),
-                    "Broken job") { Collections = [] };
+                    "Broken job")
+                { Collections = [] };
                 return project with
                 {
                     JobTemplates = [.. project.JobTemplates, invalidJob],
@@ -310,6 +316,201 @@ public sealed class BuildTemplateEditorTests
         Assert.True(editor.HasRecoveryError);
         Assert.Contains("JOB", editor.RecoveryError, StringComparison.Ordinal);
         Assert.Equal(undo, editor.Session.Document.UndoStack.Length);
+    }
+
+    [Fact]
+    public async Task AddRequiresJobTemplateAndParameterizationAndDisablesApplyWithExplanations()
+    {
+        using var noParameterization = await BuildTestSupport.CreateAsync("samples/jobs/ceria-temperature-sweep.mocprj");
+        var emptyEditor = noParameterization.Editor;
+        emptyEditor.NewTemplateCommand.Execute(null);
+        var emptyForm = Assert.IsType<BuildTemplateDetailViewModel>(emptyEditor.Detail);
+        Assert.True(emptyForm.HasNoParameterizations);
+        Assert.Contains("No parameterization templates", emptyForm.ParameterizationEmptyNote, StringComparison.Ordinal);
+        Assert.False(emptyForm.CanApply);
+        Assert.False(emptyForm.ApplyActionCommand.CanExecute(null));
+        Assert.True(emptyForm.HasParameterizationError);
+        Assert.Contains("PROJ010", emptyForm.ParameterizationErrorText, StringComparison.Ordinal);
+
+        using var ambiguous = await BuildTestSupport.CreateAsync(
+            "tests/contracts/project-parameterization-warning.mocprj",
+            project =>
+            {
+                var first = project.Parameterizations[0];
+                return project with
+                {
+                    Parameterizations = [first, first with { Id = Mocassin.Core.Ids.ParameterizationId.New(), Name = "Second" }],
+                };
+            });
+        var editor = ambiguous.Editor;
+        editor.NewTemplateCommand.Execute(null);
+        var form = Assert.IsType<BuildTemplateDetailViewModel>(editor.Detail);
+        Assert.Null(form.SelectedParameterizationId);
+        Assert.False(form.CanApply);
+        form.SelectedParameterizationOption = form.ParameterizationOptions.First();
+        Assert.True(form.CanApply, form.ParameterizationErrorText);
+    }
+
+    [Fact]
+    public async Task ListColumnsAddDefaultMarkerAndSelectionSurviveUndoRedoAndRefresh()
+    {
+        using var harness = await BuildTestSupport.CreateAsync("tests/contracts/project-parameterization-warning.mocprj");
+        var editor = harness.Editor;
+        var template = editor.Session.Project.BuildTemplates[0];
+        Assert.Equal(
+            ["Name", "Default", "Job template", "Parameterization", "Output name", "Signature", "Status"],
+            BuildWorkspaceEditorViewModel.Columns.Select(static column => column.Header).ToArray());
+        Assert.True(editor.RequestSelection(template.Id.Value));
+        var detail = Assert.IsType<BuildTemplateDetailViewModel>(editor.Detail);
+        Assert.Equal(template.Name, detail.EditNameText);
+        Assert.Equal("unset", detail.EditOutputNameText);
+        Assert.False(detail.IsDefaultTemplate);
+        var undo = editor.Session.Document.UndoStack.Length;
+        var dirty = editor.Session.IsDirty;
+        detail.SetAsDefaultCommand.Execute(null);
+        Assert.True(detail.IsDefaultTemplate);
+        Assert.Equal(undo, editor.Session.Document.UndoStack.Length);
+        Assert.Equal(dirty, editor.Session.IsDirty);
+        Assert.Equal(template.Id.Value, harness.SettingsStore.Saved!.Build.Projects.Single().DefaultBuildTemplateId);
+
+        detail.EditNameText = "List flow rename";
+        detail.ApplyActionCommand.Execute(null);
+        Assert.Equal(undo + 1, editor.Session.Document.UndoStack.Length);
+        Assert.True(editor.Session.EditCoordinator.Undo());
+        Assert.Equal(undo, editor.Session.Document.UndoStack.Length);
+        Assert.Equal(template.Id.Value, editor.SelectedTemplateId);
+        Assert.Equal(template.Name, Assert.IsType<BuildTemplateDetailViewModel>(editor.Detail).EditNameText);
+        Assert.True(editor.Session.EditCoordinator.Redo());
+        Assert.Equal("List flow rename", Assert.IsType<BuildTemplateDetailViewModel>(editor.Detail).EditNameText);
+        Assert.Equal(template.Id.Value, editor.SelectedTemplateId);
+    }
+
+    [Fact]
+    public async Task ForeignEditReloadsUnmodifiedFormConflictsDirtyFormAndRemovedTemplateReleasesDetail()
+    {
+        using var harness = await BuildTestSupport.CreateAsync("tests/contracts/project-parameterization-warning.mocprj");
+        var editor = harness.Editor;
+        var template = editor.Session.Project.BuildTemplates[0];
+        Assert.True(editor.RequestSelection(template.Id.Value));
+        var detail = Assert.IsType<BuildTemplateDetailViewModel>(editor.Detail);
+        editor.Coordinator.Apply(
+            "Foreign rename",
+            (core, project) => core.UpdateBuildTemplate(project, template with { Name = "Foreign name" }));
+        Assert.False(detail.HasConflict);
+        Assert.Equal("Foreign name", detail.EditNameText);
+
+        detail.EditNameText = "Local staged name";
+        editor.Coordinator.Apply(
+            "Second foreign rename",
+            (core, project) => core.UpdateBuildTemplate(project, template with { Name = "Second foreign name" }));
+        Assert.True(detail.HasConflict);
+        Assert.Equal("Local staged name", detail.EditNameText);
+        detail.RevertActionCommand.Execute(null);
+        Assert.False(detail.HasConflict);
+        Assert.Equal("Second foreign name", detail.EditNameText);
+
+        editor.Coordinator.Apply(
+            "Foreign remove",
+            (core, project) => core.RemoveBuildTemplate(project, template.Id));
+        Assert.True(editor.IsEmpty);
+        Assert.Null(editor.Detail);
+        Assert.True(editor.IsNoSelectionVisible);
+        Assert.True(editor.IsEmpty);
+    }
+
+    [Fact]
+    public async Task ReplacedProjectRebuildsListPreservingValidSelectionOnlyAndClearsStaleState()
+    {
+        using var harness = await BuildTestSupport.CreateAsync("tests/contracts/project-parameterization-warning.mocprj");
+        var editor = harness.Editor;
+        var template = editor.Session.Project.BuildTemplates[0];
+        Assert.True(editor.RequestSelection(template.Id.Value));
+        await editor.CompileCommand.ExecuteAsync(null);
+        await BuildTestSupport.RefreshPreflightAsync(harness);
+        Assert.True(editor.IsCompiled);
+        Assert.NotNull(editor.Preflight.Result);
+
+        var sameId = editor.Session.Project with
+        {
+            BuildTemplates = [template with { Name = "Replaced template" }],
+        };
+        var document = new ProjectDocument(sameId);
+        editor.Session.Document = document;
+        editor.Session.EditCoordinator.ReplaceDocument(document, canEdit: true);
+        Assert.False(editor.IsCompiled);
+        Assert.Null(editor.Preflight.Result);
+        Assert.Equal(template.Id.Value, editor.SelectedTemplateId);
+        Assert.Equal("Replaced template", Assert.IsType<BuildTemplateDetailViewModel>(editor.Detail).EditNameText);
+
+        var different = editor.Session.Project with
+        {
+            BuildTemplates = [template with { Id = Mocassin.Core.Ids.BuildTemplateId.New(), Name = "Different id" }],
+        };
+        var differentDocument = new ProjectDocument(different);
+        editor.Session.Document = differentDocument;
+        editor.Session.EditCoordinator.ReplaceDocument(differentDocument, canEdit: true);
+        Assert.Single(editor.Session.Project.BuildTemplates);
+        Assert.Equal("Different id", Assert.Single(editor.Session.Project.BuildTemplates).Name);
+    }
+
+    [Fact]
+    public async Task RecoveryModeDisablesAddDuplicateDuplicateAndDiscardsOverlayOnForeignEdit()
+    {
+        using var harness = await BuildTestSupport.CreateAsync(
+            "tests/contracts/project-parameterization-warning.mocprj",
+            project => project with
+            {
+                BuildTemplates = [project.BuildTemplates[0] with { Name = " " }],
+            });
+        var editor = harness.Editor;
+        var invalid = editor.Session.Project.BuildTemplates[0];
+        Assert.True(editor.IsRecoveryMode);
+        Assert.False(editor.NewTemplateCommand.CanExecute(null));
+        Assert.False(editor.AddCommand.CanExecute(null));
+        Assert.False(editor.DuplicateCommand.CanExecute(null));
+        Assert.True(editor.RequestSelection(invalid.Id.Value));
+        var detail = Assert.IsType<BuildTemplateDetailViewModel>(editor.Detail);
+        detail.EditNameText = "Repaired name";
+        detail.ApplyActionCommand.Execute(null);
+        Assert.True(editor.RecoverySessionHasChanges);
+
+        var replacement = editor.Session.Project with
+        {
+            BuildTemplates = [invalid with { Name = " " }],
+        };
+        var replacementDocument = new ProjectDocument(replacement);
+        editor.Session.Document = replacementDocument;
+        editor.Session.EditCoordinator.ReplaceDocument(replacementDocument, canEdit: true);
+        Assert.False(editor.RecoverySessionHasChanges);
+        Assert.True(editor.IsRecoveryMode);
+        Assert.True(editor.RecoveryBannerVisible);
+        Assert.Equal(" ", editor.Session.Project.BuildTemplates[0].Name);
+    }
+
+    [Fact]
+    public async Task RecoveryUndoRestoresLoadedInvalidStateAndReentersRecovery()
+    {
+        using var harness = await BuildTestSupport.CreateAsync(
+            "tests/contracts/project-parameterization-warning.mocprj",
+            project => project with
+            {
+                BuildTemplates = [project.BuildTemplates[0] with { Name = " ", OutputName = "../bad" }],
+            });
+        var editor = harness.Editor;
+        Assert.True(editor.IsRecoveryMode);
+        Assert.False(editor.NewTemplateCommand.CanExecute(null));
+        editor.StageRemoveInvalidCommand.Execute(null);
+        await editor.ApplyRecoveryCommand.ExecuteAsync(null);
+        Assert.False(editor.IsRecoveryMode);
+        Assert.Empty(editor.Session.Project.BuildTemplates);
+        Assert.Single(editor.Session.Document.UndoStack);
+
+        Assert.True(editor.Session.EditCoordinator.Undo());
+        Assert.True(editor.IsRecoveryMode);
+        Assert.True(editor.RecoveryBannerVisible);
+        Assert.Single(editor.Session.Project.BuildTemplates);
+        Assert.Equal(" ", editor.Session.Project.BuildTemplates[0].Name);
+        Assert.False(editor.NewTemplateCommand.CanExecute(null));
     }
 }
 

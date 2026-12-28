@@ -321,7 +321,8 @@ master-detail document otherwise. The structure document and the stable-environm
   calls the workspace cached-bound/exact size preflight and updates one `UpdateParameterizationTemplate`; row/column
   zero and CSV replace only the selected template's `SiteEnergies` in one undo entry. While the invalid card is
   non-empty every matrix edit and export is gated and the single remove-all action rewrites the valid subset when
-  Core permits (build-referenced templates are blocked with a 26C explanation). CSV is the positional
+  Core permits (build-referenced templates are blocked and name their build templates, which can be edited or
+  unlinked in the 26C Build workspace). CSV is the positional
   `siteId,siteName,<particle names>` full snapshot; invalid entries map to `PRM004`/`PRM008`/`PRM014` and retired
   duplicate-set/void-set rows are omitted. Navigation handles
   `parameterization/{templateId}/siteEnergies/{siteId}/{particleId}/energyEv`; Problems uses the property-aware
@@ -356,7 +357,8 @@ master-detail document otherwise. The structure document and the stable-environm
   cluster document hosts the shared advisory/compiled panel; the 25A1 stable/unstable forms keep the advisory
   foundation.
 - **Complete.** 25A1, 25A2, and 25A3 are implemented. Spec-26 slice 26A now adds the parameterization workspace;
-  25C is implemented; job templates, package build UI, 3D, and later specifications remain deferred.
+  25C is implemented. 26B adds job templates and 26C adds the Build workspace; 3D and later specifications remain
+  deferred.
 
 ## Lattice editors (25B1/25B2)
 
@@ -481,8 +483,8 @@ energy-table memory estimate without UI formulas.
 `IJobTemplatePreviewSource`/`JobTemplatePreviewSource` is the app seam (including compiled position count and
 shared `ModelStatisticsService` energy-table memory). `JobTemplateExpansionPreviewViewModel` projects the shared
 `BuildPreview` (`FirstJobId`/`LastJobId`/`SeedFingerprint` init properties), diagnostics, model-only snapshot note,
-and the visible-disabled **Build this template** button behind `IBuildTemplateShortcut` (26B default
-`UnavailableBuildTemplateShortcut`; 26C replaces it). `JobTemplateNavigationTargetProvider` owns `jobTemplate`,
+and the **Build this template** button behind `IBuildTemplateShortcut` (26B shipped the visible-disabled default;
+26C registers the real `BuildTemplateShortcut`). `JobTemplateNavigationTargetProvider` owns `jobTemplate`,
 `jobCollection`, `jobConfig`; `JobTemplateProjectRouteHandler` (composed into `ProjectNavigationTargetProvider`
 through `IProjectNavigationRouteHandler`) routes `project/{projectId}/jobTemplates` (`JOB020`) to the editor.
 `jobTemplate/Guid.Empty` activates the document with no selection; dotted `baseSettings.<field>` /
@@ -506,7 +508,57 @@ The 25C create-job-template shortcut raises the shared `RequestNavigation`/`Navi
 `jobTemplate/{templateId}`; no navigation service is injected into editor factories. Evidence lives in
 `ProjectEditorJobTemplateTests`, `JobTemplateWorkspaceServiceTests`, `JobTemplateWorkspaceAcceptanceTests`,
 `JobTemplatePreviewParityTests`, `JobTemplate*Tests`, and `SimulationCreateJobTemplateTests`; visual baselines
-cover light/dark/high-contrast/narrow. 26C build UI remains deferred.
+cover light/dark/high-contrast/narrow.
+
+## Build workspace (26C)
+
+26C adds the last disjoint descriptor set, `ModelEditorDomains.AllBuildTemplates`, the `Build` explorer root/child,
+`model.open.buildTemplate`, and one project-scoped `build.workspace` document
+(`BuildWorkspaceDocumentViewModel` / `BuildWorkspaceDocumentView`). The document view directly composes
+`BuildTemplateDetailView`, `BuildPanelView`, `BuildDeployHistoryView`, `BuildJobTableView`, and
+`BuildRecoveryBannerView` with explicit workspace-relative DataContext bindings; only the document pair is resolved
+by `ViewLocator`. The left card is a virtualized model table with Name, Default, Job template, Parameterization,
+Output name, Signature, and Status columns and the shared Add/Remove/Duplicate action row (Remove uses the pending-
+removal card). The right card is one scrollable card with a named wrap `ListBox` section selector
+(`Build sections`: Build template, Build, Deploy and history) supporting arrow/Home/End/Enter selection and focus.
+The Build-template section is a staged form with reference pickers, raw missing references and inline
+`PROJ010`/`PROJ011`/`PROJ020` diagnostics, resolved output path, Default status/Set as default, and signature card
+with Compile model/Cancel; recovery mode stages edits/removals in `BuildRecoverySession` through
+`RecoverBuildTemplates` final-candidate validation (identity blockers view-only; Add/Duplicate disabled).
+
+The Build section hosts `BuildPreflightViewModel`, build options, `BuildRunViewModel`, `BuildLogEntryViewModel`
+rows, `BuildResultViewModel`, and `BuildJobTableViewModel`. The preflight uses the shared preview pipeline and 26B
+`JobTemplateWorkspaceService.EstimatePackageBytes` with the exact advisory label; debounce/cancel/version guard
+and stale-on-edit are owned by the preflight card. The build coordinator owns one active in-memory run per
+document, consumes the ordered `BuildEvent` stream, maps it to the monotonic six-stage deferred-completion display,
+composes post-publication verification, captures the project snapshot and model hash, and handles cancel,
+bounded 5,000-entry timestamped logs, and completion notifications. Verify stays Pending on failed/pre-publication-
+cancelled builds, Skipped after publication when verification never starts, and Cancelled only when a started
+verification is interrupted; history verification stays `skipped`. Result actions (Open folder, Inspect, Verify,
+Copy summary, Export log) and the read-only paged job table (200-row pages via `IMslPackageJobReader`) run
+off-thread and cancellable; the table never materializes all jobs and points results to `.msr`.
+
+The Deploy/history section hosts `BuildDeployViewModel` and `BuildHistoryViewModel` over
+`Mocassin.Packages.Build.Deploy` (`PackageDeploymentService`, `HpcScriptGenerator`, request/result records).
+Local deploy enforces bare destination file names, containment, source collision, symlink/reparse rejection,
+staged copy with SHA-256/size verification, atomic rename, and overwrite over package plus helpers; optional
+SLURM/PBS scripts and sorted job lists quote shell literals and connect `jobs/` to `--io-root` when prepared.
+ADR 0019 applies: no per-job folders or shard copying; remote SSH/SFTP deploy remains deferred. History is the
+app-local `mocassin.settings` `build` block (`BuildSettingsService` over `ISettingsService.MutateAsync`); default
+marker/history changes never edit the project or enter undo, and history is project-keyed, newest-first, capped at
+20 per project, non-portable, and honest about missing package paths. `DocumentKinds.BuildWorkspace` joins the
+descriptor set; `BuildTemplateShortcut` replaces the 26B disabled default, and
+`BuildCommandRegistrar` registers `build.run`/`F5`, `build.cancel`/`Shift+F5`, and `build.pickTemplate`/
+`Ctrl+Shift+B` while `project.reload` moves to `Ctrl+R`. Problems adds the `build` source backed by
+`BuildDiagnosticsService` (one latest set per project, later preflight/build replaces it, project switch changes
+display only, closing/replacing clears only that project). Build-template usage from job templates and
+parameterization templates is navigable and still blocking; owning editors point to the Build workspace for
+unlinking. `ModelEditorDocumentViewModel` model-path navigation follows the activation contract: project-id and
+`Guid.Empty` activation opens/selects appropriately, unknown template IDs return false for select/focus, and
+`buildTemplate/{id}/name|jobTemplateId|parameterizationId|outputName|build|preflight|outputPath|tasks|deploy|history`
+focuses the mapped field/section. Evidence lives in `Build*Tests` (template, preflight, run, parity, history,
+deploy, problems/notification/shortcut, accessibility/layout, acceptance, screenshot) and the Core/Packages/Results/
+CLI build tests; visual baselines cover workspace light/dark/high-contrast/narrow, result/job table, and recovery.
 
 ## Navigation and commands
 
@@ -647,10 +699,12 @@ Settings are read before logging is configured so the persisted log level select
 `contracts/manifest.json`. Theme, density, font-scale, contrast, and motion are applied through
 `IThemeApplier` when settings load or change.
 
-The additive `autosave` and `session` blocks stay in the same v1 document with no schema bump. `autosave`
-controls the periodic sidecar; `session` records open projects, the active project, `cleanExit`, and the write
-time. Older 23A documents load with defaults. The blocks are not in the contract manifest and have no
-cross-language fixtures.
+The additive `autosave`, `session`, and `build` blocks stay in the same v1 document with no schema bump.
+`autosave` controls the periodic sidecar; `session` records open projects, the active project, `cleanExit`, and the
+write time; `build` stores per-project default build template and bounded history. Older 23A documents load with
+defaults. All field-level writers use the shared `SettingsService.MutateAsync` write gate. The blocks are not in
+the contract manifest and have no cross-language fixtures; the exact `build` schema/rules are in `spec-23a` §6.1
+and `docs/reference/file-layout.md`.
 
 ## Testing
 

@@ -147,6 +147,7 @@ internal sealed class ProjectBuildCoordinator : IDisposable
         }, CancellationToken.None).ConfigureAwait(false);
 
         BuildResult? result = null;
+        var finishedObserved = false;
         try
         {
             await foreach (var buildEvent in source.BuildAsync(project, request, token).ConfigureAwait(false))
@@ -155,6 +156,7 @@ internal sealed class ProjectBuildCoordinator : IDisposable
                 if (buildEvent is BuildFinished finished)
                 {
                     result = finished.Result;
+                    finishedObserved = true;
                 }
             }
         }
@@ -176,6 +178,14 @@ internal sealed class ProjectBuildCoordinator : IDisposable
                 () => Run.AddLog(clock.GetUtcNow(), "error", "The build event stream ended without a terminal result."),
                 CancellationToken.None).ConfigureAwait(false);
             result = Synthetic(BuildStatus.Failed, BuildFailureKind.Internal, project);
+        }
+
+        if (!finishedObserved)
+        {
+            var missingTerminalResult = result;
+            await DispatchAsync(
+                () => Run.ApplyBuildFinished(missingTerminalResult),
+                CancellationToken.None).ConfigureAwait(false);
         }
 
         var outcome = BuildCoordinatorOutcome.Failed;

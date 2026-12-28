@@ -113,8 +113,8 @@ internal sealed partial class BuildWorkspaceEditorViewModel
         }
         catch (Exception exception) when (exception is InvalidOperationException or ArgumentException)
         {
-            result = LatticePreviewCompilation.Failed(
-                [new Diagnostic("CMP000", DiagnosticSeverity.Error, exception.Message)]);
+            result = LatticePreviewCompilation.Failed([]);
+            _ = exception;
         }
 
         if (disposed || version != Interlocked.Read(ref compileVersion))

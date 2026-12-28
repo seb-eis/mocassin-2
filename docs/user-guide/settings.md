@@ -61,6 +61,55 @@ application is running and true by a clean window close; a stale false produces 
 startup. `savedUtc` records the write time. These fields are application-local, are not in
 `contracts/manifest.json`, and have no cross-language fixtures.
 
+## Build preferences and history block
+
+The settings document also gains an additive `build` top-level object, with **no schema bump**:
+
+```json
+{
+  "build": {
+    "projects": [
+      {
+        "projectId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5e6f",
+        "projectPath": "C:\\work\\ceria.mocprj",
+        "lastUsedUtc": "2026-12-27T12:00:00.0000000Z",
+        "defaultBuildTemplateId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d6b01",
+        "history": [
+          {
+            "completedUtc": "2026-12-27T12:00:00.0000000Z",
+            "outcome": "succeeded",
+            "packagePath": "C:\\work\\ceria.msl",
+            "buildTemplateId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d6b01",
+            "buildTemplateName": "KMC build",
+            "jobCount": 6,
+            "sizeBytes": 12345,
+            "durationMs": 842,
+            "verification": "passed"
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+- `projects` holds at most 50 entries in canonical ascending `projectId` order; when capped, entries with the
+  oldest `lastUsedUtc` are pruned. `history` holds at most 20 entries per project, newest first by `completedUtc`.
+- `defaultBuildTemplateId` is the app-local **Set as default** marker for the project. It is not a project edit,
+  undo entry, or dirty-state change; deleting the referenced build template clears it, and undo does not restore
+  it. The CLI does not read this marker; its `--template`/auto-selection rules are unchanged.
+- Every terminal build attempt appends one history entry with the exact outcome (`succeeded`, `failed`,
+  `cancelled`, or `verificationFailed`), package or target path when known, build-template ID/name snapshot, job
+  count, package size, duration, and verification (`passed`, `failed`, or `skipped`; cancellation before or during
+  verification stores `skipped`). Preflight, inspect, and verify do not append history.
+- History and the default marker are keyed by project identity and are **not portable across machines or clones**.
+  A missing package path is shown as **Missing package** with package actions disabled; **Clear history** removes
+  only the current project's entries after confirmation. A settings write failure is reported as a non-fatal inline
+  and log warning and never changes the build outcome.
+- Timestamps use the canonical UTC format `yyyy-MM-dd'T'HH:mm:ss.fffffff'Z'`; the reader normalizes offset inputs to
+  UTC. Duplicate/invalid entries are dropped or cleared with warnings per the field table in
+  [Repository and file layout](../reference/file-layout.md#mocassinsettings-v1).
+
 ## Read and write policy
 
 - Unknown properties are ignored and dropped on the next write.

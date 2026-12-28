@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -12,7 +11,7 @@ namespace Mocassin.Packages.Build.Deploy;
 /// </summary>
 public sealed class PackageDeploymentService
 {
-    private static readonly UTF8Encoding Utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
+    private static readonly UTF8Encoding utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
 
     /// <summary>
     /// Validates a local deploy request.
@@ -597,7 +596,7 @@ public sealed class PackageDeploymentService
         var tempPath = Path.Combine(directory, $".{Guid.NewGuid():N}.mocassin-staging");
         try
         {
-            var bytes = Utf8NoBom.GetBytes(content);
+            var bytes = utf8NoBom.GetBytes(content);
             await using (var stream = new FileStream(
                              tempPath,
                              FileMode.CreateNew,

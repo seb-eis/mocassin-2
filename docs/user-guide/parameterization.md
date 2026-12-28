@@ -6,7 +6,8 @@ semantics; the template defines the values that are applied to it.
 
 Parameterization provides the library API and the graphical **Parameterization templates** workspace (spec 26A).
 The `mocassin build` command selects a template with `--parameterization` or through a build template and applies it
-after compilation. The job-template editor arrived in spec 26B; the package build UI remains the later spec-26 slice 26C.
+after compilation. The job-template editor arrived in spec 26B and the Build workspace with build recipes, package
+build, deploy, and history arrived in spec 26C; a build template can be edited or unlinked in the Build workspace.
 
 ## What a template contains
 
@@ -119,8 +120,8 @@ the session. Status precedence is **Incompatible** → **Unknown** → **Stale**
   Site energies and rename remain available when the project has no structural validation errors.
 - **Incompatible** (red) — structural `PRM` errors, empty name/signature, or a malformed signature; the template is
   read-only. Delete is the recovery action when Core validation permits it. A structurally invalid template that a
-  build template references cannot be deleted or repaired in 26A because build-template editing/unlinking is
-  deferred to 26C; the workspace names the blocking build template(s).
+  build template references cannot be deleted or repaired in 26A/26C while referenced; the workspace names the
+  blocking build template(s), which can be edited or unlinked in the **Build** workspace first.
 
 **Lifecycle.** **Add** creates a header-only template from the compiled model (see above). **Duplicate** copies the
 full template with a new UUIDv7, creation time, same signature and values, and a unique `<name> copy` name in one
@@ -128,7 +129,8 @@ undo entry per batch. **Rename** commits on Enter/focus loss as one undo entry; 
 and duplicate names are accepted with the `PRM010` warning. **Delete** uses the Core final-candidate batch operation
 `ProjectEditor.RemoveParameterizationTemplates`: the whole final project validates once, one undo entry is recorded,
 and deleting several offending templates together recovers atomically when the remaining project is error-free. The
-build-template usage pre-check blocks the whole batch and names the dependent build template(s). **Import JSON…** and
+build-template usage pre-check blocks the whole batch and names the dependent build template(s) that must be edited
+or unlinked in the Build workspace first. **Import JSON…** and
 **Export JSON…** exchange a valid `.mocprj` project fragment containing only the selected `parameterizations`
 (same project `schemaVersion` and template shape; no separate template file or envelope). Export is allowed
 read-only, refuses incompatible/structurally invalid selection, and writes canonical indented UTF-8 without BOM.

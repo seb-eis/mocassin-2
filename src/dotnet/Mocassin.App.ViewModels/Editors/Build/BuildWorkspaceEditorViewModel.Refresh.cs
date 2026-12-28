@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 
 using Mocassin.App.ViewModels.Editing;
-using Mocassin.Core.Project;
 using ProjectModel = Mocassin.Core.Project.Project;
 
 namespace Mocassin.App.ViewModels.Editors.Build;

@@ -8,7 +8,6 @@ using Mocassin.App.ViewModels.Editors.Parameterization.Signatures;
 using Mocassin.Core.Diagnostics;
 using Mocassin.Core.Ids;
 using Mocassin.Core.Model;
-using Mocassin.Core.Project;
 using ProjectModel = Mocassin.Core.Project.Project;
 
 namespace Mocassin.App.ViewModels.Editors.Build;
@@ -320,6 +319,7 @@ internal sealed partial class BuildWorkspaceEditorViewModel
         OnPropertyChanged(nameof(NoSelectionText));
         OnPropertyChanged(nameof(IsNoSelectionVisible));
         OnPropertyChanged(nameof(IsNewTemplateForm));
+        RefreshRowsPreserving(Table.SelectedRow?.ObjectId);
         BuildDetail?.RefreshFromWorkspace();
         NewTemplateCommand.NotifyCanExecuteChanged();
     }

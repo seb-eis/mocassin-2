@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: MIT
 
-using System.Collections.Immutable;
 using Mocassin.Core.Editing;
 using Mocassin.Core.Ids;
 using Mocassin.Core.Model;
 using Mocassin.Core.Model.Jobs;
-using Mocassin.Core.Project;
 using Mocassin.Core.Tests.TestSupport;
 using ProjectModel = Mocassin.Core.Project.Project;
 

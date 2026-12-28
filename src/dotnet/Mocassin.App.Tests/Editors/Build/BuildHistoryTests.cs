@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 
-using System.Collections.Immutable;
 using System.Text.Json;
+using Mocassin.App.Composition;
+using Mocassin.App.Settings;
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Settings;
 using Mocassin.App.ViewModels.Settings.Build;
@@ -240,6 +241,197 @@ public sealed class BuildHistoryTests
         Assert.Equal(1.25, store.Saved!.FontScale);
         Assert.Equal(templateId, store.Saved.Build.Projects.Single().DefaultBuildTemplateId);
     }
+
+    [Fact]
+    public async Task HistoryRecordsSuccessFailureCancellationAndVerificationFailureWithExactFields()
+    {
+        using var success = await BuildTestSupport.CreateAsync("samples/jobs/ceria-temperature-sweep.mocprj");
+        success.Editor.OutputPath = success.Temp.Combine("success.msl");
+        await success.Editor.BuildAsync();
+        var entry = Assert.Single(success.Editor.History.Entries).Entry;
+        Assert.Equal(BuildHistoryOutcome.Succeeded, entry.Outcome);
+        Assert.Equal(BuildHistoryVerification.Passed, entry.Verification);
+        Assert.Equal(success.Temp.Combine("success.msl"), entry.PackagePath);
+        Assert.Equal(success.Editor.Result.BuildResult!.Package!.JobCount, entry.JobCount);
+        Assert.Equal(success.Editor.Result.BuildResult.Package.SizeBytes, entry.SizeBytes);
+        Assert.NotNull(entry.DurationMs);
+        Assert.Null(entry.BuildTemplateId);
+        Assert.Null(entry.BuildTemplateName);
+
+        using var failed = await BuildTestSupport.CreateAsync("samples/jobs/ceria-temperature-sweep.mocprj");
+        failed.Editor.OutputPath = failed.Temp.Combine("failed.msl");
+        failed.Editor.JobRange = "99";
+        await failed.Editor.BuildAsync();
+        var failedEntry = Assert.Single(failed.Editor.History.Entries).Entry;
+        Assert.Equal(BuildHistoryOutcome.Failed, failedEntry.Outcome);
+        Assert.Equal(BuildHistoryVerification.Skipped, failedEntry.Verification);
+        Assert.Equal(failed.Temp.Combine("failed.msl"), failedEntry.PackagePath);
+        Assert.Null(failedEntry.BuildTemplateId);
+        Assert.Null(failedEntry.BuildTemplateName);
+
+        using var cancelled = await BuildTestSupport.CreateAsync("samples/jobs/ceria-temperature-sweep.mocprj");
+        var blocking = new BlockingBuildSource(cancelled.Source);
+        using var cancelHarness = BuildTestSupport.CreateHarness(cancelled, blocking);
+        cancelHarness.Editor.OutputPath = cancelled.Temp.Combine("cancel.msl");
+        var task = cancelHarness.Editor.BuildAsync();
+        await blocking.Started.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        cancelHarness.Editor.CancelBuild();
+        blocking.Release.SetResult();
+        await task.WaitAsync(TimeSpan.FromSeconds(10));
+        var cancelledEntry = Assert.Single(cancelHarness.Editor.History.Entries).Entry;
+        Assert.Equal(BuildHistoryOutcome.Cancelled, cancelledEntry.Outcome);
+        Assert.Equal(BuildHistoryVerification.Skipped, cancelledEntry.Verification);
+        Assert.Equal(cancelled.Temp.Combine("cancel.msl"), cancelledEntry.PackagePath);
+
+        using var failedVerification = await BuildTestSupport.CreateAsync("samples/jobs/ceria-temperature-sweep.mocprj");
+        var verificationSource = new FailedVerificationSource(failedVerification.Source);
+        using var verificationHarness = BuildTestSupport.CreateHarness(failedVerification, verificationSource);
+        verificationHarness.Editor.OutputPath = failedVerification.Temp.Combine("verify.msl");
+        await verificationHarness.Editor.BuildAsync();
+        Assert.Equal("Verification failed", verificationHarness.Editor.Result.OutcomeText);
+        Assert.True(File.Exists(verificationHarness.Editor.Result.PackagePath));
+        var verificationEntry = Assert.Single(verificationHarness.Editor.History.Entries).Entry;
+        Assert.Equal(BuildHistoryOutcome.VerificationFailed, verificationEntry.Outcome);
+        Assert.Equal(BuildHistoryVerification.Failed, verificationEntry.Verification);
+        Assert.Equal(failedVerification.Temp.Combine("verify.msl"), verificationEntry.PackagePath);
+    }
+
+    [Fact]
+    public async Task HistoryIsNewestFirstCappedAtTwentyAndPrunesOldestWithCanonicalProjectOrder()
+    {
+        var store = new InMemorySettingsStore();
+        var settings = new SettingsService(store, AppSettingsLoadResult.Missing());
+        var build = new BuildSettingsService(settings);
+        var projectA = Guid.Parse("018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5e6f");
+        var projectB = Guid.Parse("018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5e70");
+        var start = new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero);
+        for (var index = 0; index < SettingsDefaults.MaxBuildHistoryEntries + 5; index++)
+        {
+            await build.AppendHistoryAsync(
+                projectA,
+                "/tmp/a.mocprj",
+                new BuildHistoryEntry
+                {
+                    CompletedUtc = start.AddMinutes(index),
+                    Outcome = BuildHistoryOutcome.Succeeded,
+                    Verification = BuildHistoryVerification.Passed,
+                    JobCount = index,
+                },
+                start.AddMinutes(index));
+        }
+
+        await build.UpdateDefaultAsync(projectB, "/tmp/b.mocprj", Guid.NewGuid(), start.AddHours(-1));
+        var history = settings.Current.Build.Projects.Single(project => project.ProjectId == projectA).History;
+        Assert.Equal(SettingsDefaults.MaxBuildHistoryEntries, history.Length);
+        Assert.Equal(SettingsDefaults.MaxBuildHistoryEntries + 4, history[0].JobCount);
+        Assert.Equal(5, history[^1].JobCount);
+        Assert.True(history.Zip(history.Skip(1), static (newer, older) => newer.CompletedUtc > older.CompletedUtc).All(static value => value));
+        Assert.Equal([projectA, projectB], settings.Current.Build.Projects.Select(static project => project.ProjectId).ToArray());
+    }
+
+    [Fact]
+    public async Task HistoryPersistsAndReloadsThroughRealAppSettingsStoreAcrossHostRestart()
+    {
+        using var workspace = new TempWorkspace();
+        var paths = new AppPaths(workspace.Combine("appdata"));
+        paths.EnsureDirectories();
+        var store = new AppSettingsStore(paths);
+        var settings = new SettingsService(store, store.Load());
+        var build = new BuildSettingsService(settings);
+        var projectId = Guid.NewGuid();
+        var completed = new DateTimeOffset(2026, 12, 27, 12, 34, 56, TimeSpan.Zero);
+        var entry = new BuildHistoryEntry
+        {
+            CompletedUtc = completed,
+            Outcome = BuildHistoryOutcome.Succeeded,
+            PackagePath = "/tmp/out.msl",
+            BuildTemplateId = Guid.NewGuid(),
+            BuildTemplateName = "Persisted build",
+            JobCount = 6,
+            SizeBytes = 12345,
+            DurationMs = 842,
+            Verification = BuildHistoryVerification.Passed,
+        };
+        var append = await build.AppendHistoryAsync(projectId, "/tmp/project.mocprj", entry, completed);
+        Assert.True(append.IsSuccess);
+
+        var reloadedStore = new AppSettingsStore(paths);
+        var load = reloadedStore.Load();
+        Assert.False(load.IsFatal);
+        var reloadedSettings = new SettingsService(reloadedStore, load);
+        var reloadedBuild = new BuildSettingsService(reloadedSettings);
+        var project = reloadedBuild.GetProject(projectId);
+        Assert.Equal("/tmp/project.mocprj", project.ProjectPath);
+        Assert.Equal(completed, project.LastUsedUtc);
+        var reloaded = Assert.Single(project.History);
+        Assert.Equal(entry.PackagePath, reloaded.PackagePath);
+        Assert.Equal(entry.BuildTemplateId, reloaded.BuildTemplateId);
+        Assert.Equal(entry.BuildTemplateName, reloaded.BuildTemplateName);
+        Assert.Equal(entry.JobCount, reloaded.JobCount);
+        Assert.Equal(entry.SizeBytes, reloaded.SizeBytes);
+        Assert.Equal(entry.DurationMs, reloaded.DurationMs);
+        Assert.Equal(entry.Outcome, reloaded.Outcome);
+        Assert.Equal(entry.Verification, reloaded.Verification);
+    }
+
+    [Fact]
+    public async Task ClearHistoryRemovesOnlyCurrentProjectEntriesAfterConfirmation()
+    {
+        using var harness = await BuildTestSupport.CreateAsync("samples/jobs/ceria-temperature-sweep.mocprj");
+        var editor = harness.Editor;
+        editor.OutputPath = harness.Temp.Combine("out.msl");
+        await editor.BuildAsync();
+        var otherProject = Guid.NewGuid();
+        var otherEntry = new BuildHistoryEntry
+        {
+            CompletedUtc = DateTimeOffset.UnixEpoch,
+            Outcome = BuildHistoryOutcome.Failed,
+            Verification = BuildHistoryVerification.Skipped,
+        };
+        await new BuildSettingsService(harness.SettingsService).AppendHistoryAsync(
+            otherProject,
+            "/tmp/other.mocprj",
+            otherEntry,
+            DateTimeOffset.UnixEpoch);
+        editor.History.LoadForProject(editor.Session.Id, editor.Session.Path);
+        Assert.Single(editor.History.Entries);
+        var hash = ProjectHasher.ComputeDocument(editor.Session.Project);
+
+        harness.Dialogs.ConfirmResult = false;
+        await editor.History.ClearHistoryCommand.ExecuteAsync(null);
+        Assert.Single(harness.Dialogs.ConfirmRequests);
+        Assert.Contains("this project", harness.Dialogs.ConfirmRequests[0].Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Single(editor.History.Entries);
+
+        harness.Dialogs.ConfirmResult = true;
+        await editor.History.ClearHistoryCommand.ExecuteAsync(null);
+        Assert.Equal(2, harness.Dialogs.ConfirmRequests.Count);
+        Assert.Empty(editor.History.Entries);
+        Assert.Empty(new BuildSettingsService(harness.SettingsService).GetProject(editor.Session.Id).History);
+        Assert.Single(new BuildSettingsService(harness.SettingsService).GetProject(otherProject).History);
+        Assert.Equal(hash, ProjectHasher.ComputeDocument(editor.Session.Project));
+    }
+
+    [Fact]
+    public async Task HistorySaveFailureDoesNotChangeBuildOutcomeAndReportsWarning()
+    {
+        using var harness = await BuildTestSupport.CreateAsync("samples/jobs/ceria-temperature-sweep.mocprj");
+        var editor = harness.Editor;
+        editor.OutputPath = harness.Temp.Combine("out.msl");
+        harness.SettingsStore.FailSave = true;
+
+        await editor.BuildAsync();
+
+        Assert.Equal("Succeeded", editor.Result.OutcomeText);
+        Assert.NotNull(editor.Result.BuildResult);
+        Assert.NotNull(editor.Result.Verification);
+        Assert.True(File.Exists(harness.Temp.Combine("out.msl")));
+        Assert.Single(harness.Notifications.Notifications);
+        Assert.Equal("Information", harness.Notifications.Notifications[0].Severity.ToString());
+        Assert.True(editor.History.HasMessage);
+        Assert.Contains("could not be saved", editor.History.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Empty(editor.History.Entries);
+    }
 }
 
 internal sealed class BlockingSettingsStore : IAppSettingsStore
@@ -272,4 +464,31 @@ internal sealed class BlockingSettingsStore : IAppSettingsStore
         Saved = settings;
         return AppSettingsSaveResult.Success;
     }
+}
+
+
+internal sealed class FailedVerificationSource : Mocassin.App.ViewModels.Editors.Build.IBuildWorkspaceSource
+{
+    private readonly Mocassin.App.ViewModels.Editors.Build.IBuildWorkspaceSource inner;
+
+    public FailedVerificationSource(Mocassin.App.ViewModels.Editors.Build.IBuildWorkspaceSource inner) => this.inner = inner;
+
+    public IAsyncEnumerable<Mocassin.Packages.Build.BuildEvent> BuildAsync(Mocassin.Core.Project.Project project, Mocassin.Packages.Build.BuildRequest request, CancellationToken cancellationToken = default) => inner.BuildAsync(project, request, cancellationToken);
+    public Mocassin.Packages.Jobs.Preview.LatticePreviewCompilation CompileModel(Mocassin.Core.Project.Project project, CancellationToken cancellationToken = default) => inner.CompileModel(project, cancellationToken);
+    public long EstimatePackageBytes(Mocassin.Packages.Build.BuildPreview preview) => inner.EstimatePackageBytes(preview);
+    public Mocassin.Packages.Build.BuildTargetCheckResult CheckTarget(Mocassin.Core.Project.Project project, Mocassin.Packages.Build.BuildRequest request, Mocassin.Core.Model.BuildTemplate? template, bool overwrite) => inner.CheckTarget(project, request, template, overwrite);
+    public Task<Mocassin.Results.Packages.PackageInspection> InspectAsync(string path, CancellationToken cancellationToken = default) => inner.InspectAsync(path, cancellationToken);
+    public async Task<Mocassin.Results.Packages.PackageVerificationReport> VerifyAsync(string path, CancellationToken cancellationToken = default)
+    {
+        var inspection = await inner.InspectAsync(path, cancellationToken);
+        return new Mocassin.Results.Packages.PackageVerificationReport(
+            false,
+            [new Mocassin.Results.Packages.PackageVerificationCheck("PKG001", false, "simulated failure")],
+            [new Mocassin.Core.Diagnostics.Diagnostic("PKG001", Mocassin.Core.Diagnostics.DiagnosticSeverity.Error, "simulated failure")],
+            inspection);
+    }
+    public Task<Mocassin.Results.Packages.PackageJobPage> ReadJobsAsync(string path, int offset, int count, CancellationToken cancellationToken = default) => inner.ReadJobsAsync(path, offset, count, cancellationToken);
+    public Mocassin.Packages.Build.Deploy.PackageDeployValidationResult ValidateDeploy(Mocassin.Packages.Build.Deploy.PackageDeployRequest request) => inner.ValidateDeploy(request);
+    public Task<Mocassin.Packages.Build.Deploy.PackageDeployResult> DeployAsync(Mocassin.Packages.Build.Deploy.PackageDeployRequest request, CancellationToken cancellationToken = default) => inner.DeployAsync(request, cancellationToken);
+    public Task<Mocassin.Packages.Build.Deploy.HpcScriptResult> WriteHpcScriptsAsync(Mocassin.Packages.Build.Deploy.HpcScriptRequest request, CancellationToken cancellationToken = default) => inner.WriteHpcScriptsAsync(request, cancellationToken);
 }

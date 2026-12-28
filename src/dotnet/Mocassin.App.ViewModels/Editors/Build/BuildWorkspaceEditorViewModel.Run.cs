@@ -1,14 +1,10 @@
 // SPDX-License-Identifier: MIT
 
-using System.Collections.Immutable;
-using System.Globalization;
 using Mocassin.App.ViewModels.Editors.Build.Deploy;
 using Mocassin.App.ViewModels.Editors.Build.Execution;
 using Mocassin.App.ViewModels.Notifications;
 using Mocassin.App.ViewModels.Settings.Build;
-using Mocassin.Core.Model;
 using Mocassin.Packages.Build;
-using ProjectModel = Mocassin.Core.Project.Project;
 
 namespace Mocassin.App.ViewModels.Editors.Build;
 

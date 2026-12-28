@@ -460,9 +460,13 @@ internal sealed class BuildDeployViewModel : ObservableObject, IDisposable
 
         DeployError = string.Empty;
         DeployMessage = string.Empty;
+        actionCts?.Cancel();
+        actionCts?.Dispose();
+        actionCts = new CancellationTokenSource();
+        var token = actionCts.Token;
+        IsDeploying = true;
         try
         {
-            var ids = await ResolveJobIdsAsync(CancellationToken.None).ConfigureAwait(true);
             if (Overwrite)
             {
                 var withoutOverwrite = source.ValidateDeploy(new PackageDeployRequest(
@@ -473,7 +477,7 @@ internal sealed class BuildDeployViewModel : ObservableObject, IDisposable
                     WriteSlurmScript,
                     WritePbsScript,
                     PrepareJobsDirectory,
-                    ids));
+                    await ResolveJobIdsAsync(token).ConfigureAwait(true)));
                 if (!withoutOverwrite.IsValid)
                 {
                     var confirmed = await dialogs.ConfirmAsync(new ConfirmDialogRequest(
@@ -490,6 +494,7 @@ internal sealed class BuildDeployViewModel : ObservableObject, IDisposable
                 }
             }
 
+            var ids = await ResolveJobIdsAsync(token).ConfigureAwait(true);
             var request = new PackageDeployRequest(
                 sourcePackagePath!,
                 DestinationDirectory,
@@ -506,41 +511,29 @@ internal sealed class BuildDeployViewModel : ObservableObject, IDisposable
                 return;
             }
 
-            actionCts?.Cancel();
-            actionCts?.Dispose();
-            actionCts = new CancellationTokenSource();
-            var token = actionCts.Token;
-            IsDeploying = true;
-            try
+            var result = await Task.Run(() => source.DeployAsync(request, token), token).ConfigureAwait(true);
+            if (token.IsCancellationRequested)
             {
-                var result = await Task.Run(() => source.DeployAsync(request, token), token).ConfigureAwait(true);
-                if (token.IsCancellationRequested)
-                {
-                    return;
-                }
+                return;
+            }
 
-                DeployResult = result;
-                DeployMessage = $"Deployed {result.PackagePath}.";
-            }
-            catch (OperationCanceledException)
-            {
-                DeployMessage = "Deploy cancelled.";
-            }
-            catch (Exception exception) when (exception is IOException
-                                                  or UnauthorizedAccessException
-                                                  or InvalidOperationException
-                                                  or ArgumentException)
-            {
-                DeployError = exception.Message;
-            }
-            finally
-            {
-                IsDeploying = false;
-            }
+            DeployResult = result;
+            DeployMessage = $"Deployed {result.PackagePath}.";
         }
         catch (OperationCanceledException)
         {
             DeployMessage = "Deploy cancelled.";
+        }
+        catch (Exception exception) when (exception is IOException
+                                              or UnauthorizedAccessException
+                                              or InvalidOperationException
+                                              or ArgumentException)
+        {
+            DeployError = exception.Message;
+        }
+        finally
+        {
+            IsDeploying = false;
         }
     }
 
@@ -553,6 +546,11 @@ internal sealed class BuildDeployViewModel : ObservableObject, IDisposable
 
         HelperError = string.Empty;
         HelperMessage = string.Empty;
+        actionCts?.Cancel();
+        actionCts?.Dispose();
+        actionCts = new CancellationTokenSource();
+        var token = actionCts.Token;
+        IsGeneratingHelper = true;
         try
         {
             if (OverwriteHelperFiles)
@@ -570,48 +568,36 @@ internal sealed class BuildDeployViewModel : ObservableObject, IDisposable
                 }
             }
 
-            var ids = await ResolveJobIdsAsync(CancellationToken.None).ConfigureAwait(true);
+            var ids = await ResolveJobIdsAsync(token).ConfigureAwait(true);
             var request = new HpcScriptRequest(
                 sourcePackagePath!,
                 ids,
                 HelperKind,
                 OverwriteHelperFiles);
-            actionCts?.Cancel();
-            actionCts?.Dispose();
-            actionCts = new CancellationTokenSource();
-            var token = actionCts.Token;
-            IsGeneratingHelper = true;
-            try
+            var result = await Task.Run(() => source.WriteHpcScriptsAsync(request, token), token)
+                .ConfigureAwait(true);
+            if (token.IsCancellationRequested)
             {
-                var result = await Task.Run(() => source.WriteHpcScriptsAsync(request, token), token)
-                    .ConfigureAwait(true);
-                if (token.IsCancellationRequested)
-                {
-                    return;
-                }
+                return;
+            }
 
-                HelperResult = result;
-                HelperMessage = $"Generated {result.ScriptPath} and {result.JobListPath}.";
-            }
-            catch (OperationCanceledException)
-            {
-                HelperMessage = "Helper generation cancelled.";
-            }
-            catch (Exception exception) when (exception is IOException
-                                                  or UnauthorizedAccessException
-                                                  or InvalidOperationException
-                                                  or ArgumentException)
-            {
-                HelperError = exception.Message;
-            }
-            finally
-            {
-                IsGeneratingHelper = false;
-            }
+            HelperResult = result;
+            HelperMessage = $"Generated {result.ScriptPath} and {result.JobListPath}.";
         }
         catch (OperationCanceledException)
         {
             HelperMessage = "Helper generation cancelled.";
+        }
+        catch (Exception exception) when (exception is IOException
+                                              or UnauthorizedAccessException
+                                              or InvalidOperationException
+                                              or ArgumentException)
+        {
+            HelperError = exception.Message;
+        }
+        finally
+        {
+            IsGeneratingHelper = false;
         }
     }
 

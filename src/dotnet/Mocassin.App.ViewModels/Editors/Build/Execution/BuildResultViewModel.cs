@@ -355,6 +355,7 @@ internal sealed class BuildResultViewModel : ObservableObject, IDisposable
         ActionError = null;
         ActionMessage = null;
         Verification = coordinator.Verification;
+        Inspection = coordinator.Verification?.Inspection;
         BuildResult = result;
         OutcomeText = coordinator.Outcome switch
         {

@@ -118,10 +118,10 @@ master-detail document with explicit compile/signature status, template lifecycl
 matrix (removing the standalone site-energy document/picker host), stable/unstable pair, group, and kinetic-rule
 frequency editors, completeness/quality panel, rebase dialog with per-item nearest selection, JSON `.mocprj`
 fragment exchange, document-size preflight/save cap, and the additive Core final-candidate batch delete. Job
-templates and build UI (26B/26C) remain unimplemented. The 24B read-only matrix shares the
+templates and build UI are implemented in 26B and 26C. The 24B read-only matrix shares the
 `MatrixViewModel`/`MatrixControl` with the workspace site-energy section. Spec 18 is complete through 18C; spec 19A,
-19B, 19C, and 19D are implemented; the results/analysis specifications 20–22, 26B–26C, and 27–31 are specified but
-not implemented.
+19B, 19C, and 19D are implemented; the results/analysis specifications 20–22 and 27–31 are specified but not
+implemented (remote deploy remains deferred).
 
 The superseded combined steps 23 and 24 were split into the dependency-ordered A/B pairs shown above; no separate
 specification page exists for the combined step.

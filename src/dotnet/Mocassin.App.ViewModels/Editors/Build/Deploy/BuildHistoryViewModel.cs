@@ -7,7 +7,6 @@ using CommunityToolkit.Mvvm.Input;
 using Mocassin.App.ViewModels.Dialogs;
 using Mocassin.App.ViewModels.Dialogs.Requests;
 using Mocassin.App.ViewModels.Projects;
-using Mocassin.App.ViewModels.Settings;
 using Mocassin.App.ViewModels.Settings.Build;
 
 namespace Mocassin.App.ViewModels.Editors.Build.Deploy;

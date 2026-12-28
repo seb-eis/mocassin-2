@@ -22,7 +22,8 @@ internal sealed class ShellTestHost : IDisposable
     public ShellTestHost(
         AppSettings? initialSettings = null,
         string? startupProjectPath = null,
-        IStorageService? storage = null)
+        IStorageService? storage = null,
+        bool registerModelEditorCommands = false)
     {
         Time = new ManualTimeProvider();
         SettingsStore = new InMemorySettingsStore();
@@ -48,6 +49,7 @@ internal sealed class ShellTestHost : IDisposable
         services.AddSingleton<ISettingsService>(Settings);
         services.AddMocassinApp();
         services.AddMocassinViewModels();
+        services.AddMocassinModelEditors();
         services.AddMocassinViews();
         services.AddSingleton<IUiDispatcher>(new InlineUiDispatcher());
         services.AddSingleton<IDialogService>(Dialogs);
@@ -59,6 +61,16 @@ internal sealed class ShellTestHost : IDisposable
 
         services.AddMocassinShell();
         provider = services.BuildServiceProvider();
+        if (registerModelEditorCommands)
+        {
+            foreach (var registrar in provider.GetServices<Mocassin.App.ViewModels.Editors.Navigation.ModelEditorCommandRegistrar>())
+            {
+                registrar.Register();
+            }
+
+            provider.GetRequiredService<Mocassin.App.ViewModels.Editors.Navigation.BuildCommandRegistrar>().Register();
+        }
+
         Shell = provider.GetRequiredService<ShellViewModel>();
     }
 

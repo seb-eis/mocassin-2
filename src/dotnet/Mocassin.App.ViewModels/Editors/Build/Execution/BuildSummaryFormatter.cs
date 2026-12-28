@@ -3,7 +3,6 @@
 using System.Collections.Immutable;
 using System.Globalization;
 using Mocassin.Packages.Build;
-using Mocassin.Packages.SimulationPackage;
 using Mocassin.Results.Packages;
 
 namespace Mocassin.App.ViewModels.Editors.Build.Execution;

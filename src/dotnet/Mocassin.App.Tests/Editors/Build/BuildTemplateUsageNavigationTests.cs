@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-using Avalonia.Controls;
 using Microsoft.Extensions.DependencyInjection;
 using Mocassin.App.Composition;
 using Mocassin.App.Tests.TestSupport;
@@ -11,7 +10,6 @@ using Mocassin.App.ViewModels.Editors.Navigation;
 using Mocassin.App.ViewModels.Editors.Usage;
 using Mocassin.App.ViewModels.Icons;
 using Mocassin.App.ViewModels.Navigation;
-using Mocassin.App.ViewModels.Projects;
 using Mocassin.App.ViewModels.Shell;
 using Mocassin.App.Views.Shell;
 using Mocassin.Core.Diagnostics;

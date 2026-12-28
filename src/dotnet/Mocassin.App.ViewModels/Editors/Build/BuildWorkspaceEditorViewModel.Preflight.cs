@@ -5,7 +5,6 @@ using Mocassin.App.ViewModels.Editors.Build.Preflight;
 using Mocassin.App.ViewModels.Editors.Expressions;
 using Mocassin.Core.Model;
 using Mocassin.Packages.Build;
-using Mocassin.Packages.Build.Deploy;
 using ProjectModel = Mocassin.Core.Project.Project;
 
 namespace Mocassin.App.ViewModels.Editors.Build;

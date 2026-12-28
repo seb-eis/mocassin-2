@@ -9,7 +9,6 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Mocassin.App.ViewModels.Editors;
 using Mocassin.App.ViewModels.Editors.Build;
-using Mocassin.App.Views.Editors;
 
 namespace Mocassin.App.Views.Editors.Build;
 
@@ -194,6 +193,23 @@ internal sealed partial class BuildWorkspaceDocumentView : UserControl
                 target.Focus();
                 args.Handled = true;
             }
+
+            return;
+        }
+
+        var current = SectionSelector.SelectedIndex;
+        var next = args.Key switch
+        {
+            Key.Left or Key.Up => Math.Max(0, current - 1),
+            Key.Right or Key.Down => Math.Min(SectionSelector.ItemCount - 1, current + 1),
+            Key.Home => 0,
+            Key.End => SectionSelector.ItemCount - 1,
+            _ => -1,
+        };
+        if (next >= 0 && next != current)
+        {
+            SectionSelector.SelectedIndex = next;
+            args.Handled = true;
         }
     }
 

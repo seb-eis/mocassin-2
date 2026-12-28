@@ -2,11 +2,11 @@
 
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.LogicalTree;
 using Avalonia.VisualTree;
 using Microsoft.Extensions.DependencyInjection;
 using Mocassin.App.Composition;
 using Mocassin.App.Tests.TestSupport;
-using Mocassin.App.ViewModels.Documents;
 using Mocassin.App.ViewModels.Editors;
 using Mocassin.App.ViewModels.Editors.Build;
 using Mocassin.App.ViewModels.Navigation;
@@ -98,9 +98,41 @@ public sealed class BuildLayoutTests
                     Assert.Contains(
                         view.DeployHistorySectionView.GetVisualDescendants().OfType<Button>(),
                         button => AutomationProperties.GetName(button) == "Deploy package locally");
+                    Assert.Contains(
+                        view.DeployHistorySectionView.GetVisualDescendants().OfType<Button>(),
+                        button => AutomationProperties.GetName(button) == "Generate the HPC helper next to the package");
                     Assert.DoesNotContain(
                         window.GetVisualDescendants().OfType<TextBlock>(),
                         block => (block.Text ?? string.Empty).Contains("View not found", StringComparison.Ordinal));
+                }
+                finally
+                {
+                    window.Close();
+                }
+            });
+
+    [Fact]
+    public Task BuildWorkspaceDocumentDirectlyComposesSectionViewsWithoutViewLocatorLookup() =>
+        HeadlessSession.DispatchAsync(
+            async () =>
+            {
+                using var harness = await BuildTestSupport.CreateAsync("tests/contracts/project-parameterization-warning.mocprj");
+                var editor = harness.Editor;
+                Assert.True(editor.RequestSelection(editor.Session.Project.BuildTemplates[0].Id.Value));
+                var detail = Assert.IsType<BuildTemplateDetailViewModel>(editor.Detail);
+                var document = new BuildWorkspaceDocumentViewModel(ModelEditorDomains.BuildWorkspaceEditor, editor);
+                var view = new BuildWorkspaceDocumentView { DataContext = document };
+                var window = new Window { Width = 1280, Height = 900, Content = view };
+                window.Show();
+                HeadlessSession.Pump(window);
+                try
+                {
+                    Assert.Same(detail, view.TemplateSectionView.DataContext);
+                    Assert.Same(editor, view.BuildSectionView.DataContext);
+                    Assert.Same(editor, view.DeployHistorySectionView.DataContext);
+                    Assert.Same(editor, view.RecoveryBannerView.DataContext);
+                    var jobTable = Assert.Single(view.BuildSectionView.GetLogicalDescendants().OfType<BuildJobTableView>());
+                    Assert.Same(editor.JobTable, jobTable.DataContext);
                 }
                 finally
                 {

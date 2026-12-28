@@ -487,6 +487,7 @@ same target share one glyph.
 | `dopings` | `Mocassin.Icon.Dopings` | `flask` | Dopings node and tab |
 | `simulations` | `Mocassin.Icon.Simulations` | `play-circle` | Simulations node and tab |
 | `jobTemplates` | `Mocassin.Icon.JobTemplates` | `clipboard-text` | Job templates explorer node and tab (26B) |
+| `build` | `Mocassin.Icon.Build` | `hammer` | Build explorer root/child and Build workspace tab (26C) |
 | — | `Mocassin.Icon.Missing` | `warning-circle` | the missing-asset marker; never mapped from a kind or node |
 
 A new document kind or explorer node maps through a new row in this table plus a vendored geometry. An
@@ -836,6 +837,15 @@ forms use the shared settings view with wrapping label/field grids; all tables/l
 gutter. Narrow captures keep the tree, detail, and preview controls contained; baselines are
 `job-template-editor-light/dark/highcontrast/narrow-light`.
 
+The 26C Build workspace uses the same 4 px card rhythm and 0.42/0.58 list/detail split with the 4 px focusable
+splitter and 280 px list minimum. The toolbar/list/detail cards use `CardBackground`/`BorderBrush`/`RadiusCard`;
+the right-hand detail column keeps the section selector above its scrollable card. The right detail is one
+vertical scroll card (`scroll-gutter-right`) with a wrapping section selector and stacked cards; table, log,
+and job-table lists use the standard gutter, and actions/forms wrap at narrow widths. Status is conveyed with
+text and glyphs (Signature/Status/default/recovery banners never colour-only). Baselines are
+`build-workspace-light`, `build-workspace-dark`, `build-workspace-highcontrast`,
+`build-workspace-narrow-light`, `build-result-jobtable-light`, and `build-recovery-light`.
+
 The 25B2 doping auxiliary preview is two equal responsive columns (`*,*`, 16 px spacing) with controls on the
 left and actual output on the right. Left labels sit above their fields, the supercell inputs use three star
 columns, fraction and template fields span the column, and action/status controls wrap; the applications table
@@ -1018,7 +1028,8 @@ against `#000000` (about 15:1). They are tested separately.
 - No Visual Studio Code asset, icon, font, trademark, screenshot, theme file, or stylesheet content is copied
   into the repository. The implementation uses Avalonia Fluent 12.1.6 control templates and the token values
   above.
-- The one third-party asset family is the vendored Phosphor Icons subset of §5.2 (27 glyphs): MIT-licensed geometry
+- The one third-party asset family is the vendored Phosphor Icons subset of §5.2 (29 mapped glyphs plus the
+missing marker, 30 geometry resources): MIT-licensed geometry
   committed under `src/dotnet/Mocassin.App.Views/Icons/` with the pinned upstream release and commit, per-icon
   SHA-256 checksums, the upstream licence copy, and a `NOTICE.md` entry — the same provenance boundary as the
   spglib catalog. No icon font, icon package, or third-party theme is introduced, and nothing is downloaded at
@@ -1058,5 +1069,5 @@ requirement; the record supplies the implementation and evidence plan. At minimu
 | Structure summary facts nested card chrome; void `DetailMessage` top placement/subtitle type; site P1 projection point positions, plane/site refresh, orbit emphasis, and help text | PR-fast headless |
 | 1.5× font scale with compact density: no clipping on primary surfaces; the tab header grows above `TabHeight` | PR-fast headless |
 | Document tab strip overflow: single horizontal row, hidden scroll viewer with extent beyond viewport, hidden arrow pair without overflow, arrow enable/disable and clamped click-scroll to both ends, selected/new-tab visibility, and close/middle-click/context/drag reordering with offset and outside-visible-strip rejection | PR-fast headless |
-| Screenshot baselines for light, dark, high contrast, console tabs, settings, palette, cheat sheet, and the dark tab-hover state; the icon-pass regeneration adds the icon surfaces and open-project captures per §5.2 | PR-medium |
+| Screenshot baselines for light, dark, high contrast, console tabs, settings, palette, cheat sheet, and the dark tab-hover state; the icon-pass regeneration adds the icon surfaces and open-project captures per §5.2; the 26C Build baselines add workspace light/dark/high-contrast/narrow, result/job table, and recovery | PR-medium |
 | Screen-reader pass, 125 %/150 % display scaling, Windows/macOS keyboard pass | Manual; recorded as platform evidence |

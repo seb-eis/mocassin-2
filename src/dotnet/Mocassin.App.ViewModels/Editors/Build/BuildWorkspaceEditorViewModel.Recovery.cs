@@ -3,7 +3,6 @@
 using System.Globalization;
 using Mocassin.App.ViewModels.Editing;
 using Mocassin.Core.Diagnostics;
-using Mocassin.Core.Ids;
 using Mocassin.Core.Model;
 using Mocassin.Core.Project;
 using ProjectModel = Mocassin.Core.Project.Project;

@@ -21,12 +21,12 @@ internal sealed class BuildRunViewModel : ObservableObject
     /// <summary>The maximum retained log entries.</summary>
     public const int MaxLogEntries = 5000;
 
-    private const int ValidateIndex = 0;
-    private const int CompileIndex = 1;
-    private const int ParameterizeIndex = 2;
-    private const int ExpandIndex = 3;
-    private const int WriteIndex = 4;
-    private const int VerifyIndex = 5;
+    private const int validateIndex = 0;
+    private const int compileIndex = 1;
+    private const int parameterizeIndex = 2;
+    private const int expandIndex = 3;
+    private const int writeIndex = 4;
+    private const int verifyIndex = 5;
 
     private readonly BuildEtaEstimator eta = new();
     private readonly BuildStageViewModel[] stages =
@@ -370,12 +370,12 @@ internal sealed class BuildRunViewModel : ObservableObject
                     : "Succeeded.";
                 break;
             case BuildStatus.Cancelled when result.Package is not null:
-                if (stages[WriteIndex].Status == BuildStageStatus.Running
-                    || stages[WriteIndex].Status == BuildStageStatus.Pending)
+                if (stages[writeIndex].Status == BuildStageStatus.Running
+                    || stages[writeIndex].Status == BuildStageStatus.Pending)
                 {
-                    stages[WriteIndex].UpdateDetail("Publish");
-                    stages[WriteIndex].Start("Publish");
-                    stages[WriteIndex].Complete();
+                    stages[writeIndex].UpdateDetail("Publish");
+                    stages[writeIndex].Start("Publish");
+                    stages[writeIndex].Complete();
                 }
 
                 currentStageIndex = -1;
@@ -388,8 +388,8 @@ internal sealed class BuildRunViewModel : ObservableObject
                 }
                 else
                 {
-                    stages[ValidateIndex].Cancel("Pre-run");
-                    currentStageIndex = ValidateIndex;
+                    stages[validateIndex].Cancel("Pre-run");
+                    currentStageIndex = validateIndex;
                 }
 
                 StatusText = "Cancelled.";
@@ -405,9 +405,9 @@ internal sealed class BuildRunViewModel : ObservableObject
     {
         if (!anyStageStarted)
         {
-            stages[ValidateIndex].Start("Pre-run");
-            stages[ValidateIndex].Fail("Pre-run");
-            currentStageIndex = ValidateIndex;
+            stages[validateIndex].Start("Pre-run");
+            stages[validateIndex].Fail("Pre-run");
+            currentStageIndex = validateIndex;
             return;
         }
 
@@ -431,8 +431,8 @@ internal sealed class BuildRunViewModel : ObservableObject
             }
             else
             {
-                stages[ValidateIndex].Fail(detail);
-                index = ValidateIndex;
+                stages[validateIndex].Fail(detail);
+                index = validateIndex;
             }
         }
 
@@ -451,50 +451,50 @@ internal sealed class BuildRunViewModel : ObservableObject
             case BuildFailureKind.Io:
                 return phase switch
                 {
-                    BuildStage.Load => (ValidateIndex, "Load"),
-                    BuildStage.Select => (ValidateIndex, "Select"),
-                    BuildStage.GenerateAndWriteJobs => (WriteIndex, "Write"),
-                    BuildStage.Publish => (WriteIndex, "Publish"),
+                    BuildStage.Load => (validateIndex, "Load"),
+                    BuildStage.Select => (validateIndex, "Select"),
+                    BuildStage.GenerateAndWriteJobs => (writeIndex, "Write"),
+                    BuildStage.Publish => (writeIndex, "Publish"),
                     _ => runningIndex >= 0
                         ? (runningIndex, string.IsNullOrWhiteSpace(runningDetail) ? phaseDetail ?? "Write" : runningDetail)
-                        : (ValidateIndex, "Pre-run"),
+                        : (validateIndex, "Pre-run"),
                 };
             case BuildFailureKind.Load:
-                return (ValidateIndex, "Load");
+                return (validateIndex, "Load");
             case BuildFailureKind.TemplateSelection:
-                return (ValidateIndex, "Select");
+                return (validateIndex, "Select");
             case BuildFailureKind.JobSelection:
-                return (ExpandIndex, "Job selection");
+                return (expandIndex, "Job selection");
             case BuildFailureKind.Compilation:
-                return (CompileIndex, "Compile");
+                return (compileIndex, "Compile");
             case BuildFailureKind.Validation:
                 return phase == BuildStage.ValidateBuild
-                    ? (CompileIndex, "Validate build")
-                    : (ValidateIndex, "Validate");
+                    ? (compileIndex, "Validate build")
+                    : (validateIndex, "Validate");
             case BuildFailureKind.Parameterization:
-                return (ParameterizeIndex, "Parameterize");
+                return (parameterizeIndex, "Parameterize");
             case BuildFailureKind.JobExpansion:
-                return (ExpandIndex, "Expand");
+                return (expandIndex, "Expand");
             case BuildFailureKind.Preview:
-                return (ExpandIndex, "Preview");
+                return (expandIndex, "Preview");
             case BuildFailureKind.LatticeGeneration:
-                return (WriteIndex, "Write");
+                return (writeIndex, "Write");
             case BuildFailureKind.PackageWrite:
                 return phase == BuildStage.Publish
-                    ? (WriteIndex, "Publish")
-                    : (WriteIndex, "Write");
+                    ? (writeIndex, "Publish")
+                    : (writeIndex, "Write");
             default:
                 return runningIndex >= 0
                     ? (runningIndex, string.IsNullOrWhiteSpace(runningDetail) ? phaseDetail ?? "Internal" : runningDetail)
-                    : (ValidateIndex, "Pre-run");
+                    : (validateIndex, "Pre-run");
         }
     }
 
     internal void BeginVerification()
     {
         verificationStarted = true;
-        stages[VerifyIndex].Start("Verify");
-        currentStageIndex = VerifyIndex;
+        stages[verifyIndex].Start("Verify");
+        currentStageIndex = verifyIndex;
         StatusText = "Verifying.";
     }
 
@@ -502,12 +502,12 @@ internal sealed class BuildRunViewModel : ObservableObject
     {
         if (isValid)
         {
-            stages[VerifyIndex].Complete();
+            stages[verifyIndex].Complete();
             StatusText = "Succeeded.";
         }
         else
         {
-            stages[VerifyIndex].Fail("Verify");
+            stages[verifyIndex].Fail("Verify");
             StatusText = "Verification failed.";
         }
 
@@ -516,20 +516,20 @@ internal sealed class BuildRunViewModel : ObservableObject
 
     internal void FailVerification()
     {
-        stages[VerifyIndex].Fail("Verify");
+        stages[verifyIndex].Fail("Verify");
         currentStageIndex = -1;
     }
 
     internal void CancelVerification()
     {
-        if (stages[VerifyIndex].Status == BuildStageStatus.Running)
+        if (stages[verifyIndex].Status == BuildStageStatus.Running)
         {
-            stages[VerifyIndex].Cancel("Verify");
+            stages[verifyIndex].Cancel("Verify");
         }
         else
         {
-            stages[VerifyIndex].Start("Verify");
-            stages[VerifyIndex].Cancel("Verify");
+            stages[verifyIndex].Start("Verify");
+            stages[verifyIndex].Cancel("Verify");
         }
 
         currentStageIndex = -1;
@@ -537,22 +537,22 @@ internal sealed class BuildRunViewModel : ObservableObject
 
     internal void SkipVerification()
     {
-        stages[VerifyIndex].Skip();
-        stages[VerifyIndex].UpdateDetail("Verify");
+        stages[verifyIndex].Skip();
+        stages[verifyIndex].UpdateDetail("Verify");
         currentStageIndex = -1;
     }
 
     internal static (int Index, string Detail, string LogLabel) MapPhase(BuildStage phase) => phase switch
     {
-        BuildStage.Load => (ValidateIndex, "Load", "load"),
-        BuildStage.Select => (ValidateIndex, "Select", "select"),
-        BuildStage.Validate => (ValidateIndex, "Validate", "validate"),
-        BuildStage.Compile => (CompileIndex, "Compile", "compile"),
-        BuildStage.ValidateBuild => (CompileIndex, "Validate build", "validate-build"),
-        BuildStage.Parameterize => (ParameterizeIndex, "Parameterize", "parameterize"),
-        BuildStage.ExpandJobs => (ExpandIndex, "Expand", "expand"),
-        BuildStage.GenerateAndWriteJobs => (WriteIndex, "Write", "write"),
-        BuildStage.Publish => (WriteIndex, "Publish", "publish"),
-        _ => (ValidateIndex, phase.ToString(), phase.ToString().ToLowerInvariant()),
+        BuildStage.Load => (validateIndex, "Load", "load"),
+        BuildStage.Select => (validateIndex, "Select", "select"),
+        BuildStage.Validate => (validateIndex, "Validate", "validate"),
+        BuildStage.Compile => (compileIndex, "Compile", "compile"),
+        BuildStage.ValidateBuild => (compileIndex, "Validate build", "validate-build"),
+        BuildStage.Parameterize => (parameterizeIndex, "Parameterize", "parameterize"),
+        BuildStage.ExpandJobs => (expandIndex, "Expand", "expand"),
+        BuildStage.GenerateAndWriteJobs => (writeIndex, "Write", "write"),
+        BuildStage.Publish => (writeIndex, "Publish", "publish"),
+        _ => (validateIndex, phase.ToString(), phase.ToString().ToLowerInvariant()),
     };
 }

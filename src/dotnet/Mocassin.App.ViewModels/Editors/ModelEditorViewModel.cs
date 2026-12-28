@@ -215,7 +215,7 @@ internal abstract partial class ModelEditorViewModel : ObservableObject, IDispos
     /// <summary>
     /// Gets the command that removes the selected object after the blocked-delete check.
     /// </summary>
-    public IRelayCommand RemoveCommand { get; }
+    public IRelayCommand RemoveCommand { get; protected set; }
 
     /// <summary>
     /// Gets the command that duplicates the selected object.

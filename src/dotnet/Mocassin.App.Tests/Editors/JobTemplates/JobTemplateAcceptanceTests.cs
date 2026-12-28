@@ -197,14 +197,14 @@ public sealed class JobTemplateAcceptanceTests
             diagnostic => diagnostic.Code == "JOB001");
     }
 
-internal sealed class RecordingBuildTemplateShortcut : IBuildTemplateShortcut
-{
-    public bool IsAvailable => true;
-    public JobTemplateId? LastRequested { get; private set; }
-    public Task<bool> RequestAsync(JobTemplateId templateId)
+    internal sealed class RecordingBuildTemplateShortcut : IBuildTemplateShortcut
     {
-        LastRequested = templateId;
-        return Task.FromResult(true);
+        public bool IsAvailable => true;
+        public JobTemplateId? LastRequested { get; private set; }
+        public Task<bool> RequestAsync(JobTemplateId templateId)
+        {
+            LastRequested = templateId;
+            return Task.FromResult(true);
+        }
     }
-}
 }

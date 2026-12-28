@@ -7,8 +7,8 @@ namespace Mocassin.App.ViewModels.Editors.Build.Execution;
 /// </summary>
 internal sealed class BuildEtaEstimator
 {
-    private const int MaximumSamples = 64;
-    private const int MinimumSamples = 8;
+    private const int maximumSamples = 64;
+    private const int minimumSamples = 8;
     private readonly List<Sample> samples = [];
     private double? lastEstimate;
 
@@ -38,12 +38,12 @@ internal sealed class BuildEtaEstimator
         }
 
         samples.Add(new Sample(elapsed, completed));
-        if (samples.Count > MaximumSamples)
+        if (samples.Count > maximumSamples)
         {
             samples.RemoveAt(0);
         }
 
-        if (samples.Count < MinimumSamples)
+        if (samples.Count < minimumSamples)
         {
             return null;
         }

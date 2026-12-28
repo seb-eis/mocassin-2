@@ -4,10 +4,7 @@ using Mocassin.App.Composition;
 using Mocassin.App.Files;
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Diagnostics;
-using Mocassin.App.ViewModels.Dialogs;
-using Mocassin.App.ViewModels.Editors;
 using Mocassin.App.ViewModels.Editors.Build;
-using Mocassin.App.ViewModels.Editors.Lattice.Preview;
 using Mocassin.App.ViewModels.Notifications;
 using Mocassin.App.ViewModels.Projects;
 using Mocassin.App.ViewModels.Settings;
@@ -16,7 +13,6 @@ using Mocassin.App.ViewModels.Shell;
 using Mocassin.Core.Project;
 using Mocassin.Packages.Build.Deploy;
 using Mocassin.Packages.Jobs.Preview;
-using Mocassin.Packages.Projects;
 using Mocassin.Results.Packages;
 using ProjectModel = Mocassin.Core.Project.Project;
 
