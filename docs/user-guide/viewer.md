@@ -16,17 +16,35 @@ Sites, KMC transition, cluster, stable/unstable energy, and Doping editor previe
 
 | Platform | Normal mode | Fallback / notes |
 | --- | --- | --- |
-| Windows / Linux | Native Vulkan (`Silk.NET.Vulkan` offscreen targets, per-instance draw buffers and shaders) | If Vulkan is unavailable or fails, the viewer switches to **2D projection (software fallback)** and shows a diagnostic banner with **Open diagnostics**. A single Vulkan context-loss recreation is attempted per window session before fallback. |
+| Windows / Linux | Native Vulkan (`Silk.NET.Vulkan` offscreen targets, per-instance draw buffers and shaders) | If Vulkan is unavailable or fails, the viewer switches to **2D projection (software fallback)** and shows a diagnostic banner with **Open diagnostics**. A single Vulkan context-loss recreation is attempted per window session before fallback. **Open diagnostics** is also available in the viewer settings panel in every renderer mode. |
 | macOS | **2D projection (software renderer)** | Shown as a normal mode with explanatory help text, not an error; a native Metal renderer is deferred |
 | Headless / tests | Deterministic software 2D projection | Used for deterministic camera, picking, export, and embedded-preview tests |
 
 Both renderers use the same scene, camera, CPU ray picking, geometry transforms, lighting/material inputs,
 accessibility summaries, and export path. Vulkan uses real per-instance vertex buffers and instanced draws with a
-cached static mesh library; the software renderer projects transformed meshes and primitives on the CPU. MSAA,
+cached static mesh library, merges adjacent compatible batches (for example the 12 cell-frame edges become one
+instanced draw), reads back through a persistent host-cached staging mapping, and copies each frame directly into
+the `WriteableBitmap`. The software renderer projects transformed meshes and primitives on the CPU. MSAA,
 FXAA, and SSAO are **not implemented**; their settings-file flags are parsed for compatibility but are ignored and
 the backends report those capabilities as unsupported. Hardware performance (for example 10⁵-atom FPS or 4K
 readback timing) is not claimed from CI and is validated separately with a recorded platform run; see the
 developer platform checklist.
+
+### Render statistics and diagnostics
+
+- **Settings → Viewer → Show render statistics** adds the draw/instance/cull/upload counts, the rendered pixel
+  size, the total frame time, and the backend phase breakdown (`scene`, `record`, `wait`, `readback`) to the viewer
+  footer. The phase breakdown separates scene-cache preparation, command recording, GPU submit/fence wait, and
+  staging readback/BGRA conversion/image materialization so a fixed per-frame cost can be distinguished from a
+  pixel-size-dependent readback cost.
+- **Open diagnostics** (viewer settings panel, and the fallback banner) writes a structured `Renderer report:` to
+  the Application console with the active renderer mode/status/reason, selected adapter name, vendor, driver
+  version, device type, device id, maximum texture size, rendered viewport, statistics, and phase timings. This
+  confirms whether a hardware Vulkan adapter (for example an integrated or discrete GPU) or a CPU/software adapter
+  such as llvmpipe was selected.
+- During camera drags, wheel zoom, and animations, the host paces live rendering to one in-flight frame: rapid
+  camera changes coalesce in the session and the newest camera is submitted as soon as the current frame completes,
+  so completed frames are presented continuously instead of being superseded by every input event.
 
 ## Camera and interaction
 
