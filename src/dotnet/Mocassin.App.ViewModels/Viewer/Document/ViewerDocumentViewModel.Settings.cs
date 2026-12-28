@@ -8,6 +8,9 @@ using Mocassin.Core.Model;
 
 namespace Mocassin.App.ViewModels.Viewer.Document;
 
+/// <summary>
+/// Per-object style editing and validation for the project-scoped viewer document.
+/// </summary>
 internal sealed partial class ViewerDocumentViewModel
 {
     private string selectedStyleColor = string.Empty;

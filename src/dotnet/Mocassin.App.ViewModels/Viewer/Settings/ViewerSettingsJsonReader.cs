@@ -12,6 +12,9 @@ internal static class ViewerSettingsJsonReader
     /// <summary>
     /// Reads the optional viewer block from the settings root.
     /// </summary>
+    /// <param name="root">The root JSON object of the app-local settings document.</param>
+    /// <param name="warnings">The warning list receiving one entry per rejected field.</param>
+    /// <returns>The parsed viewer settings, falling back per field to documented defaults.</returns>
     public static ViewerSettings Read(JsonElement root, List<string> warnings)
     {
         if (!root.TryGetProperty("viewer", out var element))

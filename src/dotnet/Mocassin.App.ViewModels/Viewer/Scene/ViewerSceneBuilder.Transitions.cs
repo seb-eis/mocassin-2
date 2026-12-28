@@ -12,6 +12,9 @@ using ProjectModel = Mocassin.Core.Project.Project;
 
 namespace Mocassin.App.ViewModels.Viewer.Scene;
 
+/// <summary>
+/// Transition-path expansion, periodic placement, and arrow/cylinder construction for <see cref="ViewerSceneBuilder"/>.
+/// </summary>
 internal partial class ViewerSceneBuilder
 {
     private int AddTransitions(

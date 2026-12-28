@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-#pragma warning disable CS1591
-
 using System.Globalization;
 using Silk.NET.Vulkan;
 
@@ -10,6 +8,15 @@ namespace Mocassin.Rendering.Backend.Vulkan;
 /// <summary>
 /// Shared physical-device scoring and required-feature checks used by both the probe and the device pool.
 /// </summary>
+/// <param name="Device">The selected Vulkan physical device.</param>
+/// <param name="Properties">The selected device properties.</param>
+/// <param name="GraphicsQueueFamily">The queue family index used for graphics and transfer commands.</param>
+/// <param name="ColorFormat">The supported offscreen color attachment format.</param>
+/// <param name="DepthFormat">The supported offscreen depth attachment format.</param>
+/// <param name="DeviceName">The UTF-8 device name reported by the driver.</param>
+/// <param name="Vendor">The hexadecimal vendor identifier.</param>
+/// <param name="DriverVersion">The formatted driver version.</param>
+/// <param name="Score">The preference score used to choose among eligible devices.</param>
 internal sealed record VulkanDeviceSelection(
     PhysicalDevice Device,
     PhysicalDeviceProperties Properties,
@@ -21,8 +28,21 @@ internal sealed record VulkanDeviceSelection(
     string DriverVersion,
     int Score)
 {
+    /// <summary>
+    /// Gets the minimum required Vulkan API version, 1.1.
+    /// </summary>
     public const uint RequiredApiVersion = (1u << 22) | (1u << 12);
 
+    /// <summary>
+    /// Selects the highest-scored physical device that satisfies the API version, graphics queue, attachment
+    /// format, and memory-type requirements.
+    /// </summary>
+    /// <param name="vk">The Vulkan API instance.</param>
+    /// <param name="devices">The enumerated physical devices.</param>
+    /// <param name="selection">The selected device binding on success; otherwise <see langword="null"/>.</param>
+    /// <param name="reasonCode">The stable availability or failure reason code.</param>
+    /// <param name="detail">The human-readable availability or failure explanation.</param>
+    /// <returns><see langword="true"/> when a usable device was selected.</returns>
     public static unsafe bool TrySelect(
         Vk vk,
         IReadOnlyList<PhysicalDevice> devices,
@@ -116,6 +136,11 @@ internal sealed record VulkanDeviceSelection(
         return false;
     }
 
+    /// <summary>
+    /// Computes the preference score from the physical-device type, preferring discrete GPUs.
+    /// </summary>
+    /// <param name="properties">The device properties.</param>
+    /// <returns>The device-type score.</returns>
     public static int ComputeScore(PhysicalDeviceProperties properties) =>
         properties.DeviceType switch
         {
@@ -126,6 +151,12 @@ internal sealed record VulkanDeviceSelection(
             _ => 0,
         };
 
+    /// <summary>
+    /// Finds the first queue family that supports graphics commands and has at least one queue.
+    /// </summary>
+    /// <param name="vk">The Vulkan API instance.</param>
+    /// <param name="device">The physical device.</param>
+    /// <returns>The queue family index, or <see cref="uint.MaxValue"/> when none exists.</returns>
     public static unsafe uint FindGraphicsQueue(Vk vk, PhysicalDevice device)
     {
         uint count = 0;
@@ -152,6 +183,13 @@ internal sealed record VulkanDeviceSelection(
         return uint.MaxValue;
     }
 
+    /// <summary>
+    /// Selects a supported offscreen color attachment format with attachment and transfer-source features.
+    /// </summary>
+    /// <param name="vk">The Vulkan API instance.</param>
+    /// <param name="device">The physical device.</param>
+    /// <param name="format">The selected format, or <see cref="Format.Undefined"/> on failure.</param>
+    /// <returns><see langword="true"/> when a suitable format was found.</returns>
     public static unsafe bool TrySelectColorFormat(Vk vk, PhysicalDevice device, out Format format)
     {
         foreach (var candidate in new[] { Format.B8G8R8A8Unorm, Format.R8G8B8A8Unorm })
@@ -170,6 +208,13 @@ internal sealed record VulkanDeviceSelection(
         return false;
     }
 
+    /// <summary>
+    /// Selects a supported depth attachment format.
+    /// </summary>
+    /// <param name="vk">The Vulkan API instance.</param>
+    /// <param name="device">The physical device.</param>
+    /// <param name="format">The selected format, or <see cref="Format.Undefined"/> on failure.</param>
+    /// <returns><see langword="true"/> when a suitable depth format was found.</returns>
     public static unsafe bool TrySelectDepthFormat(Vk vk, PhysicalDevice device, out Format format)
     {
         foreach (var candidate in new[] { Format.D32Sfloat, Format.D24UnormS8Uint })
@@ -187,6 +232,12 @@ internal sealed record VulkanDeviceSelection(
         return false;
     }
 
+    /// <summary>
+    /// Tests whether the device exposes both device-local memory and host-visible coherent memory types.
+    /// </summary>
+    /// <param name="vk">The Vulkan API instance.</param>
+    /// <param name="device">The physical device.</param>
+    /// <returns><see langword="true"/> when the required memory types are available.</returns>
     public static unsafe bool HasRequiredMemoryTypes(Vk vk, PhysicalDevice device)
     {
         var properties = default(PhysicalDeviceMemoryProperties);
@@ -205,6 +256,11 @@ internal sealed record VulkanDeviceSelection(
         return hasDeviceLocal && hasHostVisibleCoherent;
     }
 
+    /// <summary>
+    /// Reads the null-terminated device name from device properties as UTF-8.
+    /// </summary>
+    /// <param name="properties">The device properties.</param>
+    /// <returns>The device name.</returns>
     public static unsafe string ReadDeviceName(PhysicalDeviceProperties properties)
     {
         var bytes = new ReadOnlySpan<byte>(properties.DeviceName, 256);
@@ -217,6 +273,11 @@ internal sealed record VulkanDeviceSelection(
         return System.Text.Encoding.UTF8.GetString(bytes[..length]);
     }
 
+    /// <summary>
+    /// Formats a packed Vulkan version integer as major.minor.patch.
+    /// </summary>
+    /// <param name="version">The packed version value.</param>
+    /// <returns>The invariant formatted version string.</returns>
     public static string FormatVersion(uint version) =>
         string.Create(
             CultureInfo.InvariantCulture,

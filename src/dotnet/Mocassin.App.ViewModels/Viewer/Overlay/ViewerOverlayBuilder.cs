@@ -28,6 +28,19 @@ internal static class ViewerOverlayBuilder
     /// <summary>
     /// Builds a deterministic overlay model for a scene, camera, viewport, and selection.
     /// </summary>
+    /// <param name="scene">The render scene, or null to return the empty overlay.</param>
+    /// <param name="camera">The active camera, or null to return the empty overlay.</param>
+    /// <param name="viewportWidth">The viewport width in pixels; must be positive.</param>
+    /// <param name="viewportHeight">The viewport height in pixels; must be positive.</param>
+    /// <param name="selection">The current selection and hover state, if any.</param>
+    /// <param name="presentation">Optional presentation flags that may enable labels or indices.</param>
+    /// <param name="energy">Optional energy snapshot contributing legend rows.</param>
+    /// <param name="rendererMode">Optional renderer mode label for the legend.</param>
+    /// <param name="result">Optional scene result contributing warnings and occupancy legend rows.</param>
+    /// <returns>
+    /// The overlay primitives in viewport pixel coordinates, including labels, guides, selection markers,
+    /// render-box edges, and legend rows. Live-only hover text is included when a hovered tag has detail.
+    /// </returns>
     public static ViewerOverlayModel Build(
         RenderScene? scene,
         Camera? camera,

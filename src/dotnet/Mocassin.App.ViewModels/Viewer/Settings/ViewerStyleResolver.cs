@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 
-using Mocassin.Core.Model;
 using Mocassin.App.ViewModels.Viewer.Scene;
+using Mocassin.Core.Model;
 using Mocassin.Rendering.Scenes;
 using ProjectModel = Mocassin.Core.Project.Project;
 
@@ -16,6 +16,9 @@ internal static class ViewerStyleResolver
     /// <summary>
     /// Resolves effective per-object style overrides from project view settings.
     /// </summary>
+    /// <param name="project">The immutable project snapshot supplying authored object styles.</param>
+    /// <param name="presentation">Reserved presentation context for style resolution.</param>
+    /// <returns>Object-id keyed render overrides with no category entries.</returns>
     public static ViewerStyleOverrides FromProject(
         ProjectModel project,
         ViewerScenePresentation? presentation = null)
@@ -35,6 +38,11 @@ internal static class ViewerStyleResolver
     /// <summary>
     /// Converts one persisted object style to a render override.
     /// </summary>
+    /// <param name="style">The authored project object style.</param>
+    /// <returns>
+    /// A render override with clamped roughness/opacity/scale values; material presets fill roughness or metallic
+    /// values when explicit fields are absent.
+    /// </returns>
     public static ViewerObjectStyle Convert(ObjectStyle style)
     {
         ArgumentNullException.ThrowIfNull(style);
@@ -60,6 +68,9 @@ internal static class ViewerStyleResolver
     /// <summary>
     /// Maps a named background key to a renderer color. Null means the theme default.
     /// </summary>
+    /// <param name="key">The background key or hex color: theme, dark, light, transparent, or #RRGGBB/#RRGGBBAA.</param>
+    /// <param name="highContrast">Whether an unparsable key resolves to opaque black instead of the theme default.</param>
+    /// <returns>The resolved color, or <see langword="null"/> for the theme default.</returns>
     public static RenderColor? ResolveBackground(string? key, bool highContrast = false)
     {
         if (string.IsNullOrWhiteSpace(key) || string.Equals(key, "theme", StringComparison.OrdinalIgnoreCase))
@@ -79,6 +90,8 @@ internal static class ViewerStyleResolver
     /// <summary>
     /// Parses a hex color key.
     /// </summary>
+    /// <param name="color">An optional #RRGGBB or #RRGGBBAA color key.</param>
+    /// <returns>The parsed color, or <see langword="null"/> when the input is blank or malformed.</returns>
     public static RenderColor? ParseColor(string? color)
     {
         if (string.IsNullOrWhiteSpace(color))

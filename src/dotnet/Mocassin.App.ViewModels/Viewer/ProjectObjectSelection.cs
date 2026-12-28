@@ -7,6 +7,10 @@ namespace Mocassin.App.ViewModels.Viewer;
 /// <summary>
 /// Shared project-object selection bus used by viewers, editors, the tree, and the inspector.
 /// </summary>
+/// <remarks>
+/// Used for the full viewer's host-level synchronization only; embedded previews keep their selection local.
+/// Publishes equality-suppressed changes and may be invoked from the UI thread.
+/// </remarks>
 internal interface IProjectObjectSelection
 {
     /// <summary>
@@ -26,7 +30,7 @@ internal interface IProjectObjectSelection
 }
 
 /// <summary>
-/// Default project-object selection bus.
+/// Default equality-suppressed project-object selection bus.
 /// </summary>
 internal sealed class ProjectObjectSelection : IProjectObjectSelection
 {

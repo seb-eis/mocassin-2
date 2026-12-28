@@ -1,11 +1,17 @@
 // SPDX-License-Identifier: MIT
 
-#pragma warning disable CS1591 // Public rendering contracts are documented in the design and XML summaries.
 namespace Mocassin.Rendering.Scenes;
-/// <summary>ViewerStyleOverrides.</summary>
+
+/// <summary>
+/// Style overrides keyed by node category and stable object identifier.
+/// </summary>
+/// <param name="ByCategory">Overrides applied to nodes whose category matches.</param>
+/// <param name="ByObjectId">Overrides applied to nodes whose tag object identifier matches; these take precedence over category overrides.</param>
 public sealed record ViewerStyleOverrides(IReadOnlyDictionary<string, ViewerObjectStyle> ByCategory,
     IReadOnlyDictionary<Guid, ViewerObjectStyle> ByObjectId)
 {
-    /// <summary>Empty.</summary>
+    /// <summary>
+    /// Gets an override set that changes nothing.
+    /// </summary>
     public static ViewerStyleOverrides Empty { get; } = new(new Dictionary<string, ViewerObjectStyle>(), new Dictionary<Guid, ViewerObjectStyle>());
 }

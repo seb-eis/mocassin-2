@@ -2,15 +2,19 @@
 
 using System.Collections.Concurrent;
 using Mocassin.App.ViewModels.Settings;
-using Mocassin.App.ViewModels.Viewer.Settings;
-
 using Mocassin.App.ViewModels.Viewer.Scene.Cache;
+using Mocassin.App.ViewModels.Viewer.Settings;
 
 namespace Mocassin.App.ViewModels.Viewer.Scene;
 
 /// <summary>
 /// Shared immutable scene cache and cancellation-aware scene build coordinator.
 /// </summary>
+/// <remarks>
+/// Requests are normalized (embedded previews adopt the app-local embedded quality setting), keyed by
+/// deterministic content hashes, deduplicated while in flight, and retained in a bounded 64-entry cache. The
+/// service is safe for concurrent lookups; embedded-quality changes are raised when the app-local setting changes.
+/// </remarks>
 internal sealed class ViewerSceneService
 {
     private const int maximumCachedScenes = 64;
@@ -77,6 +81,9 @@ internal sealed class ViewerSceneService
     /// <summary>
     /// Builds or reuses the immutable scene synchronously.
     /// </summary>
+    /// <param name="request">The scene source, presentation, and selection request.</param>
+    /// <param name="cancellationToken">The cancellation token for the initial check and build.</param>
+    /// <returns>The cached or newly built immutable scene result.</returns>
     public ViewerSceneResult GetScene(ViewerSceneRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -99,6 +106,9 @@ internal sealed class ViewerSceneService
     /// <summary>
     /// Builds or reuses the immutable scene for a request.
     /// </summary>
+    /// <param name="request">The scene source, presentation, and selection request.</param>
+    /// <param name="cancellationToken">The cancellation token for the waiter and the shared build.</param>
+    /// <returns>The cached or newly built immutable scene result.</returns>
     public async Task<ViewerSceneResult> GetSceneAsync(
         ViewerSceneRequest request,
         CancellationToken cancellationToken = default)
@@ -142,6 +152,8 @@ internal sealed class ViewerSceneService
     /// <summary>
     /// Computes the deterministic content cache key for a request.
     /// </summary>
+    /// <param name="request">The scene request to hash.</param>
+    /// <returns>The stable cache key string.</returns>
     public static string Key(ViewerSceneRequest request) => ViewerSceneCacheKey.Compute(request);
 
     private void OnSettingsChanged(object? sender, AppSettings settings)

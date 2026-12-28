@@ -1,9 +1,18 @@
 // SPDX-License-Identifier: MIT
 
-#pragma warning disable CS1591 // Public rendering contracts are documented in the design and XML summaries.
 #pragma warning disable CA1031 // Backend initialization/recovery failures are converted into a neutral lease result.
+
 namespace Mocassin.Rendering.Backend.Sessions;
 
+/// <summary>
+/// Per-window session that shares disposable device state across leases, enforces the four-lease and 800 MB
+/// budgets, and performs one shared device-pool recovery attempt after context loss.
+/// </summary>
+/// <remarks>
+/// All lease, budget, and shared-state mutations are serialized by an internal lock. A backend context loss
+/// disposes shared states and asks every lease to recreate its device resources once; a second loss or a failed
+/// recreation marks the backend unrecoverable so the host switches to software fallback.
+/// </remarks>
 internal sealed class RenderWindowSession : IRenderWindowSession
 {
     private const long maxPoolBytes = 800L * 1024 * 1024;
@@ -14,17 +23,23 @@ internal sealed class RenderWindowSession : IRenderWindowSession
     private int disposed;
     private int recoveryAttempted;
 
-    /// <summary>RenderWindowSession.</summary>
+    /// <summary>
+    /// Initializes a render-window session from its descriptor.
+    /// </summary>
+    /// <param name="descriptor">The window identifier and platform for the session.</param>
     public RenderWindowSession(RenderWindowDescriptor descriptor)
-    { WindowId = descriptor.WindowId; Platform = descriptor.Platform; }
+    {
+        WindowId = descriptor.WindowId;
+        Platform = descriptor.Platform;
+    }
 
-    /// <summary>WindowId.</summary>
+    /// <inheritdoc />
     public RenderWindowId WindowId { get; }
 
-    /// <summary>Platform.</summary>
+    /// <inheritdoc />
     public RenderSurfacePlatform Platform { get; }
 
-    /// <summary>ActiveLeaseCount.</summary>
+    /// <inheritdoc />
     public int ActiveLeaseCount
     {
         get
@@ -36,7 +51,7 @@ internal sealed class RenderWindowSession : IRenderWindowSession
         }
     }
 
-    /// <summary>EstimatedGpuBytes.</summary>
+    /// <inheritdoc />
     public long EstimatedGpuBytes
     {
         get
@@ -48,10 +63,10 @@ internal sealed class RenderWindowSession : IRenderWindowSession
         }
     }
 
-    /// <summary>StatusChanged.</summary>
+    /// <inheritdoc />
     public event EventHandler<RenderBackendStatusChangedEventArgs>? StatusChanged;
 
-    /// <summary>AcquireLease.</summary>
+    /// <inheritdoc />
     public RenderLeaseResult AcquireLease(IRenderBackendFactory factory, RenderSurface surface, int budgetBytes)
     {
         ArgumentNullException.ThrowIfNull(factory);
@@ -111,15 +126,30 @@ internal sealed class RenderWindowSession : IRenderWindowSession
         {
             if (backend is not null)
             {
-                try { backend.StatusChanged -= OnBackendStatus; backend.ContextLost -= OnBackendContextLost; backend.Dispose(); }
-                catch { /* Dispose is best effort after a failed initialization. */ }
+                try
+                {
+                    backend.StatusChanged -= OnBackendStatus;
+                    backend.ContextLost -= OnBackendContextLost;
+                    backend.Dispose();
+                }
+                catch
+                {
+                    // Dispose is best effort after a failed initialization.
+                }
             }
+
             StatusChanged?.Invoke(this, new RenderBackendStatusChangedEventArgs(RenderBackendStatus.Failed, "BackendCreateFailed", exception.Message, true));
             return new RenderLeaseResult(false, null, "BackendCreateFailed", exception.Message);
         }
     }
 
-    /// <summary>GetOrCreateStateT.</summary>
+    /// <summary>
+    /// Gets or creates disposable state shared by every lease in this window session.
+    /// </summary>
+    /// <typeparam name="T">The disposable state type.</typeparam>
+    /// <param name="key">The stable state key within the session.</param>
+    /// <param name="factory">The factory invoked when no compatible state is stored under the key.</param>
+    /// <returns>The shared state instance, owned by the session until the last lease is released or the session is disposed.</returns>
     public T GetOrCreateState<T>(string key, Func<T> factory) where T : class, IDisposable
     {
         lock (sync)
@@ -135,6 +165,10 @@ internal sealed class RenderWindowSession : IRenderWindowSession
         }
     }
 
+    /// <summary>
+    /// Removes one disposed lease from the session and disposes shared state when the last lease is released.
+    /// </summary>
+    /// <param name="lease">The lease being released.</param>
     internal void Release(RenderBackendLease lease)
     {
         bool disposeStates;
@@ -156,7 +190,9 @@ internal sealed class RenderWindowSession : IRenderWindowSession
         }
     }
 
-    /// <summary>Dispose.</summary>
+    /// <summary>
+    /// Disposes all active leases and shared state. Repeated calls are no-ops.
+    /// </summary>
     public void Dispose()
     {
         if (Interlocked.Exchange(ref disposed, 1) != 0)

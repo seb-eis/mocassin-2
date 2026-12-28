@@ -12,11 +12,19 @@ namespace Mocassin.App.Views.Viewer;
 /// <summary>
 /// Draws the shared overlay model live and into exported frames.
 /// </summary>
+/// <remarks>
+/// Live drawing uses Avalonia primitives in viewport pixel coordinates; exported composition rasterizes the same
+/// model into premultiplied BGRA pixels so live and exported overlays remain deterministic and consistent.
+/// </remarks>
 internal static class ViewerOverlayRenderer
 {
     /// <summary>
     /// Draws an overlay model over the live viewport.
     /// </summary>
+    /// <param name="context">The Avalonia drawing context.</param>
+    /// <param name="model">The overlay model, or null for no drawing.</param>
+    /// <param name="viewport">The target live viewport size in device-independent pixels.</param>
+    /// <param name="fallbackBrush">The fallback brush reserved for empty or unstyled overlays.</param>
     public static void Draw(DrawingContext context, ViewerOverlayModel? model, Size viewport, IBrush fallbackBrush)
     {
         if (model is null || model.ViewportWidth <= 0 || model.ViewportHeight <= 0)
@@ -111,6 +119,9 @@ internal static class ViewerOverlayRenderer
     /// <summary>
     /// Composes the overlay model over a base frame for deterministic PNG export.
     /// </summary>
+    /// <param name="baseFrame">The validated base render frame.</param>
+    /// <param name="model">The overlay model to rasterize, or null to return an unchanged copy.</param>
+    /// <returns>The composed premultiplied BGRA frame image.</returns>
     public static RenderFrameImage Compose(RenderFrameImage baseFrame, ViewerOverlayModel? model)
     {
         ArgumentNullException.ThrowIfNull(baseFrame);

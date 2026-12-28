@@ -18,6 +18,12 @@ namespace Mocassin.App.Views.Viewer;
 /// <summary>
 /// Avalonia frame surface that presents backend-neutral render frames and the shared overlay layer.
 /// </summary>
+/// <remarks>
+/// One render host owns the backend lease and writeable bitmap for its visual-tree lifetime. It acquires a lease
+/// when visible and sized, releases it when hidden or detached, submits latest scene/camera updates, ignores stale
+/// presentation sequences, and falls back to software once on device loss. All members must run on the Avalonia
+/// UI thread except backend frame callbacks, which are marshalled before presentation.
+/// </remarks>
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable", Justification = "The visual tree owns the control lifetime; leases and bitmaps are released on detach.")]
 internal sealed class AvaloniaRenderHost : Control, IDisposable
 {
@@ -57,6 +63,7 @@ internal sealed class AvaloniaRenderHost : Control, IDisposable
     /// <summary>
     /// Refreshes lease state after an owning control visibility change.
     /// </summary>
+    /// <param name="visible">Whether the owning viewer control is effectively visible.</param>
     internal void RefreshVisibility(bool visible)
     {
         if (!visible)
@@ -72,6 +79,7 @@ internal sealed class AvaloniaRenderHost : Control, IDisposable
     /// <summary>
     /// Presents one immutable frame. Callers must marshal to the UI thread.
     /// </summary>
+    /// <param name="image">The validated premultiplied BGRA frame to copy into the writeable bitmap.</param>
     internal void PresentFrame(RenderFrameImage image)
     {
         ArgumentNullException.ThrowIfNull(image);
@@ -299,6 +307,7 @@ internal sealed class AvaloniaRenderHost : Control, IDisposable
     /// <summary>
     /// Applies one completed live-frame event, ignoring stale presentation sequences.
     /// </summary>
+    /// <param name="args">The frame completion payload from the active render session.</param>
     internal void ApplyCompletedFrame(RenderFrameCompletedEventArgs args)
     {
         if (args.Status != RenderFrameStatus.Presented || args.Image is null || args.Sequence < latestPresentedSequence)

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+using System.Collections.Immutable;
 using System.Globalization;
 using System.Numerics;
 using Mocassin.Core.Diagnostics;
@@ -8,13 +9,15 @@ using Mocassin.Core.Ids;
 using Mocassin.Packages.Visualization;
 using Mocassin.Rendering.Scenes;
 using Mocassin.Symmetry.Energy;
-using Mocassin.Symmetry.Reduction;
-using System.Collections.Immutable;
 using Mocassin.Symmetry.Geometry;
+using Mocassin.Symmetry.Reduction;
 using ProjectModel = Mocassin.Core.Project.Project;
 
 namespace Mocassin.App.ViewModels.Viewer.Scene;
 
+/// <summary>
+/// Transition, pair, cluster, and radial-shell effect construction for <see cref="ViewerSceneBuilder"/>.
+/// </summary>
 internal partial class ViewerSceneBuilder
 {
     private int AddSourceEffects(
@@ -390,6 +393,13 @@ internal partial class ViewerSceneBuilder
         }
     }
 
+    /// <summary>
+    /// Resolves the applied energy value in eV for one cluster under the current occupancy lattice and energy snapshot.
+    /// </summary>
+    /// <param name="cluster">The compiled cluster table and occupation tuples.</param>
+    /// <param name="lattice">The occupancy lattice, or null when unavailable.</param>
+    /// <param name="energy">The applied energy snapshot, or null when the overlay is unavailable.</param>
+    /// <returns>The matched cluster energy in eV, or zero when the table, occupancy, or matching tuple is unavailable.</returns>
     internal static double ClusterEnergyValue(
         ViewerClusterSnapshot cluster,
         ViewerLatticeSnapshot? lattice,

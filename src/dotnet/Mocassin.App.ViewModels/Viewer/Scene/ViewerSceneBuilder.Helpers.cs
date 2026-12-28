@@ -9,6 +9,9 @@ using Mocassin.Symmetry.Geometry;
 
 namespace Mocassin.App.ViewModels.Viewer.Scene;
 
+/// <summary>
+/// Shared palette, color parsing, transform, geometry, and placement helpers for <see cref="ViewerSceneBuilder"/>.
+/// </summary>
 internal partial class ViewerSceneBuilder
 {
     private static readonly RenderColor[] palette =

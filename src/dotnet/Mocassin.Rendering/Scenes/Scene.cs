@@ -1,27 +1,60 @@
 // SPDX-License-Identifier: MIT
 
-#pragma warning disable CS1591 // Public rendering contracts are documented in the design and XML summaries.
 using System.Collections.Immutable;
 using System.Numerics;
+
 namespace Mocassin.Rendering.Scenes;
-/// <summary>Scene.</summary>
+
+/// <summary>
+/// Complete immutable render description consumed by the software and Vulkan backends, the picker, and export.
+/// </summary>
 public sealed class Scene
 {
-    /// <summary>Nodes.</summary>
+    /// <summary>
+    /// Gets the scene nodes, including cells, atoms, bonds, arrows, polygons, and labels.
+    /// </summary>
     public required ImmutableArray<SceneNode> Nodes { get; init; }
-    /// <summary>Box.</summary>
+
+    /// <summary>
+    /// Gets the fractional render clipping box and its cell basis.
+    /// </summary>
     public required RenderBox Box { get; init; }
-    /// <summary>Lighting.</summary>
+
+    /// <summary>
+    /// Gets the lighting configuration for lit materials.
+    /// </summary>
     public required Lighting Lighting { get; init; }
-    /// <summary>Guides.</summary>
+
+    /// <summary>
+    /// Gets the overlay guide flags rendered from the camera and viewport.
+    /// </summary>
     public SceneGuides Guides { get; init; } = SceneGuides.None;
-    /// <summary>Labels.</summary>
+
+    /// <summary>
+    /// Gets the labels anchored to scene transforms.
+    /// </summary>
     public ImmutableArray<SceneLabel> Labels { get; init; } = [];
-    /// <summary>VisibleCategories.</summary>
+
+    /// <summary>
+    /// Gets the visible category names in deterministic display order.
+    /// </summary>
     public ImmutableArray<string> VisibleCategories { get; init; } = [];
-    /// <summary>EstimatedGpuBytes.</summary>
+
+    /// <summary>
+    /// Gets the deterministic estimate of GPU bytes needed by the scene.
+    /// </summary>
     public long EstimatedGpuBytes { get; init; }
-    /// <summary>WithStyleOverrides.</summary>
+
+    /// <summary>
+    /// Returns a new scene with per-object and per-category style overrides applied to matching nodes.
+    /// </summary>
+    /// <param name="styles">The style overrides to apply.</param>
+    /// <returns>
+    /// A new scene where object-id overrides take precedence over category overrides, material fields and
+    /// visibility are replaced only when the override provides a value, instance colors/scales are adjusted, and
+    /// non-instanced node scales are applied around the local mesh bounds center.
+    /// </returns>
+    /// <exception cref="ArgumentNullException"><paramref name="styles"/> is <see langword="null"/>.</exception>
     public Scene WithStyleOverrides(ViewerStyleOverrides styles)
     {
         ArgumentNullException.ThrowIfNull(styles);
@@ -37,6 +70,7 @@ public sealed class Scene
             EstimatedGpuBytes = EstimatedGpuBytes
         };
     }
+
     private static SceneNode Apply(SceneNode node, ViewerStyleOverrides styles)
     {
         ViewerObjectStyle? style = null;
