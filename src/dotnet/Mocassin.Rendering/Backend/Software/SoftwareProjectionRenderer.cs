@@ -117,7 +117,11 @@ internal sealed class SoftwareProjectionRenderer
             renderer.stride,
             RenderPixelFormat.Bgra8888Premultiplied,
             [.. renderer.pixels]);
-        var statistics = new RenderStatistics(nodes, instances, culled, uploaded, elapsed);
+        var statistics = new RenderStatistics(nodes, instances, culled, uploaded, elapsed)
+        {
+            FrameWidth = width,
+            FrameHeight = height,
+        };
         return new SoftwareRenderOutput(image, statistics);
     }
 

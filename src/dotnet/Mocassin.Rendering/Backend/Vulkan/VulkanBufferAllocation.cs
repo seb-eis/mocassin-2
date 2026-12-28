@@ -11,12 +11,14 @@ namespace Mocassin.Rendering.Backend.Vulkan;
 /// </summary>
 /// <remarks>
 /// Creation allocates and binds memory immediately and disposes the buffer and memory on any failure. Writes and
-/// reads map, copy, and unmap the whole allocation synchronously. Callers must run GPU operations on the owning
-/// pool's render thread and coordinate host access with that thread. Disposal is idempotent.
+/// reads copy directly through a persistent host mapping that is unmapped on disposal. Callers must run GPU
+/// operations on the owning pool's render thread and coordinate host access with that thread. Disposal is
+/// idempotent.
 /// </remarks>
 internal sealed unsafe class VulkanBufferAllocation : IDisposable
 {
     private readonly VulkanDevicePool pool;
+    private void* mappedPointer;
     private bool disposed;
 
     /// <summary>
@@ -112,24 +114,8 @@ internal sealed unsafe class VulkanBufferAllocation : IDisposable
     public void Write(ReadOnlySpan<byte> data, ulong offset = 0)
     {
         ArgumentOutOfRangeException.ThrowIfGreaterThan(offset + (ulong)data.Length, Size);
-        var vk = pool.Vk;
-        var device = pool.Device;
-        void* pointer;
-        var result = vk.MapMemory(device, Memory, 0, Size, 0, &pointer);
-        if (result != Result.Success)
-        {
-            throw new InvalidOperationException($"Vulkan buffer map failed: {result}.");
-        }
-
-        try
-        {
-            var destination = (byte*)pointer + offset;
-            data.CopyTo(new Span<byte>(destination, data.Length));
-        }
-        finally
-        {
-            vk.UnmapMemory(device, Memory);
-        }
+        var destination = EnsureMapped();
+        data.CopyTo(new Span<byte>((byte*)destination + offset, data.Length));
     }
 
     /// <summary>
@@ -153,24 +139,8 @@ internal sealed unsafe class VulkanBufferAllocation : IDisposable
     public void Read(Span<byte> destination, ulong offset = 0)
     {
         ArgumentOutOfRangeException.ThrowIfGreaterThan(offset + (ulong)destination.Length, Size);
-        var vk = pool.Vk;
-        var device = pool.Device;
-        void* pointer;
-        var result = vk.MapMemory(device, Memory, 0, Size, 0, &pointer);
-        if (result != Result.Success)
-        {
-            throw new InvalidOperationException($"Vulkan buffer map failed: {result}.");
-        }
-
-        try
-        {
-            var source = new ReadOnlySpan<byte>((byte*)pointer + offset, destination.Length);
-            source.CopyTo(destination);
-        }
-        finally
-        {
-            vk.UnmapMemory(device, Memory);
-        }
+        var source = (byte*)EnsureMapped() + offset;
+        new ReadOnlySpan<byte>(source, destination.Length).CopyTo(destination);
     }
 
     /// <summary>
@@ -186,6 +156,12 @@ internal sealed unsafe class VulkanBufferAllocation : IDisposable
         disposed = true;
         var vk = pool.Vk;
         var device = pool.Device;
+        if (mappedPointer != null)
+        {
+            vk.UnmapMemory(device, Memory);
+            mappedPointer = null;
+        }
+
         if (Buffer.Handle != 0)
         {
             vk.DestroyBuffer(device, Buffer, null);
@@ -195,5 +171,25 @@ internal sealed unsafe class VulkanBufferAllocation : IDisposable
         {
             vk.FreeMemory(device, Memory, null);
         }
+    }
+
+    private void* EnsureMapped()
+    {
+        if (mappedPointer != null)
+        {
+            return mappedPointer;
+        }
+
+        var vk = pool.Vk;
+        var device = pool.Device;
+        void* pointer;
+        var result = vk.MapMemory(device, Memory, 0, Size, 0, &pointer);
+        if (result != Result.Success)
+        {
+            throw new InvalidOperationException($"Vulkan buffer map failed: {result}.");
+        }
+
+        mappedPointer = pointer;
+        return pointer;
     }
 }
