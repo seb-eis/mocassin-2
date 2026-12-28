@@ -1,0 +1,295 @@
+// SPDX-License-Identifier: MIT
+
+using Mocassin.Results.Evaluation;
+using Mocassin.Results.Packages;
+using Mocassin.Results.Tests.Evaluation.TestSupport;
+using Mocassin.Results.Tests.Packages.TestSupport;
+
+namespace Mocassin.Results.Tests.Evaluation;
+
+/// <summary>
+/// Verifies mobility, conductivity, Nernst-Einstein, Haven, sigma_norm, and migration formulas.
+/// </summary>
+[Trait("Tier", "PR-fast")]
+public sealed class TransportTests
+{
+    private const double E = 1.602176634e-19;
+    private const double Kb = 1.380649e-23;
+
+    [Fact]
+    public async Task SingleCarrierMatchesHandCalculatedTransportValues()
+    {
+        using var temp = new TemporaryDirectory();
+        const double time = 2.0;
+        const double field = 1000.0;
+        const double temperature = 1000.0;
+        await using var sample = await EvaluationSample.CreateAsync(
+            temp.Path,
+            (doc, model, info) =>
+            {
+                var carrier = Carrier(model, static charge => charge != 0);
+                EvaluationStateBuilder.SetSingleParticle(doc, model, info, carrier, new Vector3D(0.5, 0, 0), 10);
+            },
+            temperatureK: temperature,
+            electricFieldVm: field,
+            simulatedTimeS: time);
+        var particleIndex = Carrier(sample.Model, static charge => charge != 0);
+        var charge = sample.Model.ParticleCharges[particleIndex];
+        var volume = sample.Context.Geometry.SupercellVolumeM3!.Value;
+        var d = EvaluationStateBuilder.ToCartesian(sample.Model, new Vector3D(0.5, 0, 0)) * 1e-10;
+        var density = 1.0 / volume;
+        var mobility = d.X / (field * time);
+        var conductivity = mobility * charge * density * E;
+        var dSigma = conductivity * Kb * temperature / (density * Math.Pow(charge * E, 2));
+        var dTracer = (d.X * d.X + d.Y * d.Y + d.Z * d.Z) / (6 * time);
+        var sigmaNorm = mobility * density * E;
+
+        var result = Assert.Single(await new MobilityEvaluation(sample.Package, JobQuery.All).RunAsync());
+        var species = result.Species.Single(entry => entry.ParticleIndex == particleIndex);
+        Assert.Equal(1, species.N_s);
+        AssertApproximately(density, species.DensityM3);
+        AssertApproximately(mobility, species.MobilityM2PerVs);
+        AssertApproximately(conductivity, species.ConductivitySPerM);
+        AssertApproximately(dSigma, species.DSigmaM2PerS);
+        AssertApproximately(dTracer / dSigma, species.HavenRatio);
+        AssertApproximately(sigmaNorm, species.SigmaNormSPerM);
+        AssertApproximately(10.0 / (time * 1.0), species.MigrationRateHz);
+        Assert.Equal(conductivity, density * Math.Pow(charge * E, 2) * species.DSigmaM2PerS!.Value / (Kb * temperature), 15);
+        Assert.Equal(charge, species.Charge);
+        Assert.Equal(sample.Model.ParticleSymbols[particleIndex], species.Symbol);
+
+        AssertTotal(result.Total, 1, density, mobility, conductivity, dSigma, dTracer, sigmaNorm, 10.0 / time);
+    }
+
+    [Fact]
+    public async Task MixedSignTotalSumsSignedContributionsAndUsesCarrierOnlyDensity()
+    {
+        using var temp = new TemporaryDirectory();
+        var positive = -1;
+        var negative = -1;
+        await using var sample = await EvaluationSample.CreateAsync(
+            temp.Path,
+            (doc, model, info) =>
+            {
+                positive = model.ParticleCharges
+                    .Select((charge, index) => (charge, index))
+                    .First(item => item.index > 0 && item.charge > 0 && !model.ParticleVacancyFlags[item.index])
+                    .index;
+                negative = model.ParticleCharges
+                    .Select((charge, index) => (charge, index))
+                    .First(item => item.index > 0 && item.charge < 0 && !model.ParticleVacancyFlags[item.index])
+                    .index;
+                if (positive == negative)
+                {
+                    return;
+                }
+
+                EvaluationStateBuilder.SetParticles(
+                    doc,
+                    model,
+                    info,
+                    [
+                        (positive, new Vector3D(0.4, 0, 0), 4),
+                        (negative, new Vector3D(-0.2, 0, 0), 6),
+                    ]);
+            },
+            temperatureK: 1000.0,
+            electricFieldVm: 1000.0,
+            simulatedTimeS: 2.0);
+        if (positive < 0 || negative < 0)
+        {
+            return;
+        }
+
+        var volume = sample.Context.Geometry.SupercellVolumeM3!.Value;
+        var dPos = EvaluationStateBuilder.ToCartesian(sample.Model, new Vector3D(0.4, 0, 0)) * 1e-10;
+        var dNeg = EvaluationStateBuilder.ToCartesian(sample.Model, new Vector3D(-0.2, 0, 0)) * 1e-10;
+        var result = Assert.Single(await new MobilityEvaluation(sample.Package, JobQuery.All).RunAsync());
+        var pos = result.Species.Single(entry => entry.ParticleIndex == positive);
+        var neg = result.Species.Single(entry => entry.ParticleIndex == negative);
+        Assert.True(pos.SigmaNormSPerM > 0);
+        Assert.True(neg.SigmaNormSPerM < 0);
+        var expectedSigma = pos.ConductivitySPerM!.Value + neg.ConductivitySPerM!.Value;
+        var expectedNorm = pos.SigmaNormSPerM!.Value + neg.SigmaNormSPerM!.Value;
+        AssertApproximately(expectedSigma, result.Total.ConductivitySPerM);
+        AssertApproximately(expectedNorm, result.Total.SigmaNormSPerM);
+        Assert.Equal(2, result.Total.N_s);
+        AssertApproximately(2.0 / volume, result.Total.DensityM3);
+        var mean = new Vector3D((dPos.X + dNeg.X) / 2, 0, 0);
+        AssertApproximately(mean.X / (1000.0 * 2.0), result.Total.MobilityM2PerVs);
+        AssertApproximately((4.0 + 6.0) / (2.0 * 2.0), result.Total.MigrationRateHz);
+    }
+
+    [Fact]
+    public void SignedNormalizedConductivityMatchesOriginalParityForUnitAndMultipleCharges()
+    {
+        const double mobility = 2.0e-9;
+        const double density = 3.0e25;
+        var sigmaPos = MobilityEvaluation.Conductivity(mobility, 1, density)!.Value;
+        var sigmaNeg1 = MobilityEvaluation.Conductivity(mobility, -1, density)!.Value;
+        var sigmaNeg2 = MobilityEvaluation.Conductivity(mobility, -2, density)!.Value;
+        var sigmaNorm = MobilityEvaluation.NormalizedConductivity(mobility, density)!.Value;
+        AssertApproximately(mobility * density * E, sigmaNorm);
+        AssertApproximately(sigmaPos, sigmaNorm);
+        AssertApproximately(-sigmaNorm, sigmaNeg1);
+        AssertApproximately(-2.0 * sigmaNorm, sigmaNeg2);
+        AssertApproximately(sigmaNeg2 / -2.0, MobilityEvaluation.NormalizedConductivity(mobility, density)!.Value);
+        Assert.True(sigmaNorm > 0);
+        Assert.True(MobilityEvaluation.NormalizedConductivity(-mobility, density) < 0);
+        Assert.Null(MobilityEvaluation.NormalizedConductivity(0, 0));
+        Assert.Null(MobilityEvaluation.Conductivity(null, 1, density));
+        Assert.Null(MobilityEvaluation.Conductivity(mobility, 0, density));
+        Assert.Null(MobilityEvaluation.Conductivity(mobility, 1, 0));
+    }
+
+    [Fact]
+    public async Task ZeroFieldZeroTimeAndVacanciesGuardTransportWithoutNaNs()
+    {
+        using var temp = new TemporaryDirectory();
+        await using var sample = await EvaluationSample.CreateAsync(
+            temp.Path,
+            (doc, model, info) =>
+            {
+                var carrier = Carrier(model, static charge => charge != 0);
+                EvaluationStateBuilder.SetSingleParticle(doc, model, info, carrier, new Vector3D(0.5, 0, 0), 4);
+            },
+            electricFieldVm: 0.0,
+            simulatedTimeS: 2.0);
+        var result = Assert.Single(await new MobilityEvaluation(sample.Package, JobQuery.All).RunAsync());
+        var species = result.Species[0];
+        Assert.Null(species.MobilityM2PerVs);
+        Assert.Null(species.ConductivitySPerM);
+        Assert.Null(species.DSigmaM2PerS);
+        Assert.Null(species.HavenRatio);
+        Assert.Null(species.SigmaNormSPerM);
+        AssertApproximately(4.0 / 2.0, species.MigrationRateHz);
+        Assert.Null(result.Total.ConductivitySPerM);
+        Assert.Null(result.Total.DSigmaM2PerS);
+        Assert.Null(result.Total.SigmaNormSPerM);
+
+        using var zeroTemp = new TemporaryDirectory();
+        await using var zeroTime = await EvaluationSample.CreateAsync(
+            zeroTemp.Path,
+            (doc, model, info) =>
+            {
+                var carrier = Carrier(model, static charge => charge != 0);
+                EvaluationStateBuilder.SetSingleParticle(doc, model, info, carrier, new Vector3D(0.5, 0, 0), 4);
+            },
+            electricFieldVm: 1000.0,
+            simulatedTimeS: 0.0);
+        var zero = Assert.Single(await new MobilityEvaluation(zeroTime.Package, JobQuery.All).RunAsync());
+        Assert.All(zero.Species, static entry =>
+        {
+            Assert.Null(entry.MobilityM2PerVs);
+            Assert.Null(entry.ConductivitySPerM);
+            Assert.Null(entry.DSigmaM2PerS);
+            Assert.Null(entry.HavenRatio);
+            Assert.Null(entry.SigmaNormSPerM);
+            Assert.Null(entry.MigrationRateHz);
+        });
+        Assert.Null(zero.Total.MobilityM2PerVs);
+        Assert.Null(zero.Total.MigrationRateHz);
+
+        using var vacancyTemp = new TemporaryDirectory();
+        await using var vacancySample = await EvaluationSample.CreateAsync(
+            vacancyTemp.Path,
+            (doc, model, info) =>
+            {
+                var vacancies = Enumerable.Range(1, model.ParticleCount - 1)
+                    .Where(index => model.ParticleVacancyFlags[index])
+                    .ToArray();
+                if (vacancies.Length == 0)
+                {
+                    return;
+                }
+
+                EvaluationStateBuilder.SetSingleParticle(doc, model, info, vacancies[0], new Vector3D(0.3, 0, 0), 7);
+            },
+            electricFieldVm: 1000.0,
+            simulatedTimeS: 2.0);
+        var vacancies = Enumerable.Range(1, vacancySample.Model.ParticleCount - 1)
+            .Where(index => vacancySample.Model.ParticleVacancyFlags[index])
+            .ToArray();
+        if (vacancies.Length > 0)
+        {
+            var excluded = Assert.Single(await new MobilityEvaluation(vacancySample.Package, JobQuery.All).RunAsync());
+            Assert.DoesNotContain(excluded.Species, entry => entry.ParticleIndex == vacancies[0]);
+            var included = Assert.Single(await new MobilityEvaluation(vacancySample.Package, JobQuery.All, new EvaluationOptions
+            {
+                SkipVacancies = false,
+            }).RunAsync());
+            var entry = included.Species.Single(item => item.ParticleIndex == vacancies[0]);
+            Assert.True(entry.IsVacancy);
+            Assert.Null(entry.MobilityM2PerVs);
+            Assert.Null(entry.ConductivitySPerM);
+            Assert.Null(entry.DSigmaM2PerS);
+            Assert.Null(entry.SigmaNormSPerM);
+            Assert.Equal(1, entry.N_s);
+            Assert.Equal(0, included.Total.N_s);
+        }
+    }
+
+    [Fact]
+    public async Task CancellingEnsembleIsRetainedWithZeroMean()
+    {
+        using var temp = new TemporaryDirectory();
+        await using var sample = await EvaluationSample.CreateAsync(
+            temp.Path,
+            (doc, model, info) =>
+            {
+                var carrier = Carrier(model, static charge => charge != 0);
+                EvaluationStateBuilder.SetParticles(
+                    doc,
+                    model,
+                    info,
+                    [
+                        (carrier, new Vector3D(0.2, 0, 0), 1),
+                        (carrier, new Vector3D(-0.2, 0, 0), 2),
+                    ]);
+            },
+            electricFieldVm: 1000.0,
+            simulatedTimeS: 2.0);
+        var result = Assert.Single(await new MobilityEvaluation(sample.Package, JobQuery.All).RunAsync());
+        var species = Assert.Single(result.Species);
+        Assert.Equal(2, species.N_s);
+        Assert.Equal(0, species.MobilityM2PerVs!.Value, 15);
+        Assert.Equal(0, species.ConductivitySPerM!.Value, 15);
+        Assert.Equal(0, species.SigmaNormSPerM!.Value, 15);
+    }
+
+    private static int Carrier(Mocassin.Results.Context.ParameterizedModel model, Func<double, bool> predicate) =>
+        Enumerable.Range(1, model.ParticleCount - 1)
+            .First(index => !model.ParticleVacancyFlags[index] && predicate(model.ParticleCharges[index]));
+
+    private static void AssertTotal(
+        MobilityEntry total,
+        long n,
+        double density,
+        double mobility,
+        double conductivity,
+        double dSigma,
+        double dTracer,
+        double sigmaNorm,
+        double migration)
+    {
+        Assert.Equal(n, total.N_s);
+        AssertApproximately(density, total.DensityM3);
+        AssertApproximately(mobility, total.MobilityM2PerVs);
+        AssertApproximately(conductivity, total.ConductivitySPerM);
+        AssertApproximately(dSigma, total.DSigmaM2PerS);
+        AssertApproximately(dTracer / dSigma, total.HavenRatio);
+        AssertApproximately(sigmaNorm, total.SigmaNormSPerM);
+        AssertApproximately(migration, total.MigrationRateHz);
+    }
+
+    private static void AssertApproximately(double? expected, double? actual)
+    {
+        Assert.NotNull(expected);
+        Assert.NotNull(actual);
+        Assert.True(double.IsFinite(actual!.Value), $"Expected finite {expected}, got {actual}");
+        var tolerance = 1e-9 * (1.0 + Math.Abs(expected!.Value));
+        Assert.True(
+            Math.Abs(expected.Value - actual.Value) <= tolerance,
+            $"Expected {expected.Value:R}, got {actual.Value:R}");
+    }
+}
