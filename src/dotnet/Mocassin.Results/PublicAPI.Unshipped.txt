@@ -198,3 +198,47 @@ override Mocassin.Results.Packages.PackageJobPage.GetHashCode() -> int
 override Mocassin.Results.Packages.PackageJobPage.ToString() -> string!
 static Mocassin.Results.Packages.PackageJobPage.operator ==(Mocassin.Results.Packages.PackageJobPage? left, Mocassin.Results.Packages.PackageJobPage? right) -> bool
 static Mocassin.Results.Packages.PackageJobPage.operator !=(Mocassin.Results.Packages.PackageJobPage? left, Mocassin.Results.Packages.PackageJobPage? right) -> bool
+Mocassin.Results.Diagnostics.ResultsException
+Mocassin.Results.Diagnostics.ResultsException.Code.get -> string!
+Mocassin.Results.Diagnostics.ResultsException.JobId.get -> int?
+Mocassin.Results.Diagnostics.ResultsException.Path.get -> string?
+Mocassin.Results.Diagnostics.ResultsException.ResultsException(string! code, string! message, int? jobId = null, string? path = null, System.Exception? innerException = null) -> void
+Mocassin.Results.State.McsErrorKind
+Mocassin.Results.State.McsErrorKind.Decode = 3 -> Mocassin.Results.State.McsErrorKind
+Mocassin.Results.State.McsErrorKind.Format = 1 -> Mocassin.Results.State.McsErrorKind
+Mocassin.Results.State.McsErrorKind.Io = 0 -> Mocassin.Results.State.McsErrorKind
+Mocassin.Results.State.McsErrorKind.SizeCap = 4 -> Mocassin.Results.State.McsErrorKind
+Mocassin.Results.State.McsErrorKind.Validation = 5 -> Mocassin.Results.State.McsErrorKind
+Mocassin.Results.State.McsErrorKind.Version = 2 -> Mocassin.Results.State.McsErrorKind
+Mocassin.Results.State.McsReader
+Mocassin.Results.State.McsReader.Counters.get -> System.Collections.Generic.IReadOnlyList<Mocassin.Contracts.State.McsCycleCounter!>!
+Mocassin.Results.State.McsReader.Dispose() -> void
+Mocassin.Results.State.McsReader.EnergySamples.get -> System.Collections.Generic.IReadOnlyList<Mocassin.Contracts.State.McsEnergySample!>!
+Mocassin.Results.State.McsReader.GlobalTrackers.get -> System.Collections.Generic.IReadOnlyList<Mocassin.Contracts.State.McsVector3!>!
+Mocassin.Results.State.McsReader.JumpStatistics.get -> System.Collections.Generic.IReadOnlyList<Mocassin.Contracts.State.McsJumpStatistics!>!
+Mocassin.Results.State.McsReader.Lattice.get -> System.ReadOnlyMemory<byte>
+Mocassin.Results.State.McsReader.Metadata.get -> Mocassin.Contracts.State.McsMetadata!
+Mocassin.Results.State.McsReader.MobileMapping.get -> System.Collections.Generic.IReadOnlyList<uint>!
+Mocassin.Results.State.McsReader.MobileTrackers.get -> System.Collections.Generic.IReadOnlyList<Mocassin.Contracts.State.McsVector3!>!
+Mocassin.Results.State.McsReader.State.get -> Mocassin.Contracts.State.McsDocument!
+Mocassin.Results.State.McsReader.StaticTrackers.get -> System.Collections.Generic.IReadOnlyList<Mocassin.Contracts.State.McsVector3!>!
+Mocassin.Results.State.McsReaderException
+Mocassin.Results.State.McsReaderException.Kind.get -> Mocassin.Results.State.McsErrorKind
+Mocassin.Results.State.McsReaderException.McsReaderException(Mocassin.Results.State.McsErrorKind kind, string! code, string! message, string? path = null, System.Exception? innerException = null) -> void
+Mocassin.Results.State.McsReaderOptions
+Mocassin.Results.State.McsReaderOptions.<Clone>$() -> Mocassin.Results.State.McsReaderOptions!
+Mocassin.Results.State.McsReaderOptions.Equals(Mocassin.Results.State.McsReaderOptions? other) -> bool
+Mocassin.Results.State.McsReaderOptions.MaxDepth.get -> int
+Mocassin.Results.State.McsReaderOptions.MaxDepth.init -> void
+Mocassin.Results.State.McsReaderOptions.MaxEncodedBytes.get -> long
+Mocassin.Results.State.McsReaderOptions.MaxEncodedBytes.init -> void
+Mocassin.Results.State.McsReaderOptions.MaxSingleArrayBytes.get -> int
+Mocassin.Results.State.McsReaderOptions.MaxSingleArrayBytes.init -> void
+Mocassin.Results.State.McsReaderOptions.McsReaderOptions() -> void
+override Mocassin.Results.State.McsReaderOptions.Equals(object? obj) -> bool
+override Mocassin.Results.State.McsReaderOptions.GetHashCode() -> int
+override Mocassin.Results.State.McsReaderOptions.ToString() -> string!
+static Mocassin.Results.State.McsReader.FromBytes(System.ReadOnlyMemory<byte> bytes, Mocassin.Results.State.McsReaderOptions? options = null) -> Mocassin.Results.State.McsReader!
+static Mocassin.Results.State.McsReader.Open(string! path, Mocassin.Results.State.McsReaderOptions? options = null) -> Mocassin.Results.State.McsReader!
+static Mocassin.Results.State.McsReaderOptions.operator !=(Mocassin.Results.State.McsReaderOptions? left, Mocassin.Results.State.McsReaderOptions? right) -> bool
+static Mocassin.Results.State.McsReaderOptions.operator ==(Mocassin.Results.State.McsReaderOptions? left, Mocassin.Results.State.McsReaderOptions? right) -> bool
