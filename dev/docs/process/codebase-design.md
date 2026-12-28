@@ -52,6 +52,10 @@ Before freezing a design or a structural refactor, answer:
 
 For a smaller change, use the first four questions only.
 
+When a design spans multiple independently testable layers, draw the shard boundaries at seams first: each shard
+should leave a usable interface on `main` for the next one. The required triggers and process are in
+[`workflow.md`](workflow.md) §3.
+
 ## 4. Interface alternatives
 
 When the interface shape matters, sketch **two or three radically different interfaces** before choosing:

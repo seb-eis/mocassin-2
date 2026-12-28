@@ -18,9 +18,12 @@ for the verdict.
 Your job:
 
 - for a design review, check that contracts are resolved, acceptance is testable with named evidence, non-goals and
-  irreversible decisions are explicit, scope fits one change, and risks have owners; review the Spec axis;
-- for a completion review, review the frozen commit, the diff from the merge base, tests, documentation, and the
-  design note when `design-review` applies; label every finding `Spec` or `Standards`;
+  irreversible decisions are explicit, scope fits one change or carries the required shard plan, and risks have
+  owners; review the Spec axis;
+- for a completion review, review the frozen commit, the diff from the merge base, tests, documentation (substantive
+  XML comments, no placeholders or new documentation-warning suppressions), formatting and structure-policy sanity,
+  the declared shard boundary, and the design note when `design-review` applies; label every finding `Spec` or
+  `Standards`;
 - write evidence, findings, and the verdict into the working document at `.tmp/reviews/<slug>.md`; no committed
   review record is created, ever;
 - never rewrite an earlier working document; a later round is a new review by a fresh context.

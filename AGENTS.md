@@ -110,8 +110,8 @@ always-code.
 Before changing anything, read these in order:
 
 1. [`dev/docs/process/README.md`](dev/docs/process/README.md) — roles, write scopes, and the index.
-2. [`dev/docs/process/workflow.md`](dev/docs/process/workflow.md) — branches, the merge grammar, the docs-only
-   path, the non-docs-only order, tags, and history.
+2. [`dev/docs/process/workflow.md`](dev/docs/process/workflow.md) — branches, sharding for large changes, the
+   merge grammar, the docs-only path, the non-docs-only order, tags, and history.
 3. The matching task discipline in §2.1.
 4. [`dev/docs/process/security.md`](dev/docs/process/security.md) — secrets, prompt injection, shell, and worktrees.
 5. The specification for the area in [`dev/docs/specifications/`](dev/docs/specifications/README.md), and the ADRs
@@ -156,7 +156,7 @@ This file points to the rules; it does not restate them.
 
 | Topic | Page |
 | --- | --- |
-| Branches, the merge grammar, docs-only, the non-docs-only order, tags, history and rollback, and stop-and-ask | [`dev/docs/process/workflow.md`](dev/docs/process/workflow.md) |
+| Branches, sharding, the merge grammar, docs-only, the non-docs-only order, tags, history and rollback, and stop-and-ask | [`dev/docs/process/workflow.md`](dev/docs/process/workflow.md) |
 | The working review, verdicts, and extras | [`dev/docs/process/reviews.md`](dev/docs/process/reviews.md) |
 | Local gates, CI, hooks, and the checker boundary | [`dev/docs/process/gates.md`](dev/docs/process/gates.md) |
 | Secrets, prompt injection, the shell boundary, worktrees, and high-risk approval | [`dev/docs/process/security.md`](dev/docs/process/security.md) |

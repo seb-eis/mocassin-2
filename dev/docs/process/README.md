@@ -57,7 +57,7 @@ Read these six in order before changing anything:
 | Page | Rules |
 | --- | --- |
 | [`README.md`](README.md) | Roles, write scopes, and this index |
-| [`workflow.md`](workflow.md) | Branches, the merge grammar, docs-only, the non-docs-only order, tags, and history |
+| [`workflow.md`](workflow.md) | Branches, sharding, the merge grammar, docs-only, the non-docs-only order, tags, and history |
 | [`reviews.md`](reviews.md) | The working review, verdicts, and extras |
 | [`gates.md`](gates.md) | Local gates, CI, hooks, and the checker boundary |
 | [`security.md`](security.md) | Secrets, injection, the shell boundary, and worktrees |

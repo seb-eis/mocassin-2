@@ -38,6 +38,8 @@ Your job:
   design, TDD, bug diagnosis, prototypes, research, or review;
 - spawn the `builder` for design and implementation, and the `review` agent for a frozen completion review, one
   fresh context per assignment, with the matching specification from `dev/docs/specifications/`;
+- state each shard's boundary in the builder brief and ask for the context-compaction signal in
+  `dev/docs/process/workflow.md` §3;
 - relay questions, evidence, and owner decisions between the roles;
 - keep the branch, frozen commit, and next action coherent.
 
