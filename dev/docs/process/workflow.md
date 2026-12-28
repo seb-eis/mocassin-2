@@ -12,6 +12,7 @@ non-docs-only order, tags, and rollback. The merge commit is the durable artifac
 | Implement | Builder | Code, tests, documentation, local gates |
 | Freeze | Builder | Merges current `main`, runs the full gate, freezes the commit |
 | Working review | Reviewer | A fresh context reviews the frozen commit and writes `.tmp/reviews/<slug>.md` |
+| Post-merge audit | Lead, reviewer | Lead schedules a fresh reviewer when §3 triggers; reviewer writes `.tmp/audits/<slug>.md` |
 | Approve and merge | Owner, lead | Owner approves; lead checks the message, merges, waits for CI, deletes the branch |
 
 ## 2. Branches
@@ -44,26 +45,28 @@ main
 - **Plan contents.** The shard plan orders the shards, names each shard's scope and independently testable
   outcome, and records the durable contract the next shard depends on. When `design-review` applies it is stated
   in `dev/docs/design/<slug>.md`; otherwise the lead's brief carries it. It is working context, not a new record.
-- **Fresh context per shard.** Each shard is its own `change/<slug>` change from current `main`: a fresh builder
-  context, its own frozen completion commit, completion review, owner approval, merge, `main` CI, and branch
-  cleanup. A dependent shard starts by syncing current `main`. `design-review` remains per shard and only when the
-  owner requests it; a later shard never relies on a deleted design note from an earlier branch. The specification,
-  an ADR, or the committed interface on `main` carries the contract the next shard needs.
+- **Fresh context per shard.** Each shard is its own `change/<slug>` change from current `main` with a fresh builder
+  context, its own freeze, completion review when non-docs-only, owner approval, merge, `main` CI where required,
+  and branch cleanup; a docs-only shard follows the docs-only path in §5 instead. A dependent shard starts by
+  syncing current `main`. `design-review` remains per shard and only when the owner requests it; a later shard never
+  relies on a deleted design note from an earlier branch. The specification, an ADR, or the committed interface on
+  `main` carries the contract the next shard needs.
 - **Re-shard on scope change.** If a design revision changes the architecture, backend, or dependency scope
-  substantially, or adds a major layer, the lead and designer re-evaluate and re-shard before implementation
+  substantially, or adds a major layer, the lead and builder re-evaluate and re-shard before implementation
   proceeds.
 - **Context and compaction signal.** A builder tells the lead before continuing when its context is compacting or
   has compacted, when it has run long, or when the task is larger than its assigned shard. The lead pauses and
   splits the remaining work into a new branch and fresh builder context instead of letting quality degrade. A lead
-  brief states the shard boundary and asks for that signal.
+  brief states the shard boundary, or declares a single change with no shard plan, and asks for that signal.
 - **Post-merge quality audit.** When a change exceeded the shard or size guidance, or its builder reported context
-  compaction, schedule a fresh-context, independent post-merge audit of the merged diff and its specification. The
-  audit is read-only against `main` and scoped in shards so it does not hit the same context limit. It writes
-  working-only findings to `.tmp/audits/<slug>.md`, never a committed review record, and checks acceptance and
-  contracts, correctness and edge cases, test substance (no vacuous or skipped tests), code, XML-doc, formatting,
-  and structure quality, compatibility and fixtures, and documentation truthfulness and scope, with severity and
-  evidence. The owner and lead triage the findings; fixes use normal sharded branches with completion reviews. An
-  audit adds no gate or job and never rewrites history.
+  compaction, the lead schedules a post-merge audit of the merged diff and its specification by a fresh reviewer
+  context. The audit treats `main` as read-only and is scoped in shards so it does not hit the same context limit.
+  The reviewer fixes nothing, never merges, tags, pushes, or deletes a branch, and writes only working-only findings
+  to `.tmp/audits/<slug>.md`, never a committed record; it checks acceptance and contracts, correctness and edge
+  cases, test substance (no vacuous or skipped tests), code, XML-doc, formatting, and structure quality,
+  compatibility and fixtures, and documentation truthfulness and scope, with severity and evidence. The owner and
+  lead triage the findings; fixes use normal sharded branches with completion reviews. An audit adds no gate or job
+  and never rewrites history.
 
 ## 4. The merge grammar
 

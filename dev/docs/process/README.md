@@ -10,8 +10,8 @@ Read these six in order before changing anything:
 
 1. [`AGENTS.md`](../../../AGENTS.md) — the entry pointer and short project brief.
 2. This page — roles, write scopes, and the index.
-3. [`workflow.md`](workflow.md) — branches, the merge grammar, the docs-only path, the non-docs-only order, and
-   history.
+3. [`workflow.md`](workflow.md) — branches, sharding, the merge grammar, the docs-only path, the non-docs-only
+   order, and history.
 4. The matching craft page below.
 5. The specification under [`dev/docs/specifications/`](../specifications/README.md) for the area being changed.
 6. [`security.md`](security.md) — secrets, prompt injection, the shell boundary, and worktrees.
@@ -21,32 +21,34 @@ Read these six in order before changing anything:
 | Role | Owns | Must not |
 | --- | --- | --- |
 | **Human owner** | Approval of a merge, a release tag, or a history rewrite | — |
-| **Lead** | Change coordination; routing to a builder or reviewer; docs-only edits; executing an approved merge | Design, implementation, review, approval, altering reviewer text, or an unapproved merge |
+| **Lead** | Change coordination; routing to a builder or reviewer; scheduling post-merge audits; docs-only edits; executing an approved merge | Design, implementation, review, approval, altering reviewer text, or an unapproved merge |
 | **Builder** | Design and implementation, the design note when `design-review` applies | Review its own work, merge, tag, or push `main` |
-| **Reviewer** | The working review document | Fix a finding, edit another file, merge, tag, push `main`, or delete a branch |
+| **Reviewer** | The working review document and scheduled post-merge audit findings | Fix a finding, edit another file, merge, tag, push `main`, or delete a branch |
 
 - **Owner approval.** The human owner is the only role that approves a merge, a release tag, or a history rewrite.
 - **Copilot.** The copilot is the default primary binding and the user's direct agent door. It follows this process
   and `AGENTS.md` by default, and may bypass it only with explicit owner approval; it states the bypass and the
   reason, proceeds, and records a merged bypass in the merge commit body. It is not a fourth gate role; the lead
   coordinates a gated change.
-- **Lead coordination.** The lead coordinates a gated change and routes each request to a builder or a reviewer; the
-  user may also talk to the copilot directly.
+- **Lead coordination.** The lead coordinates a gated change and routes each request to a builder or a reviewer;
+  the lead schedules a post-merge audit when [`workflow.md`](workflow.md) §3 requires one; the user may also talk to
+  the copilot directly.
 - **Lead docs edits.** The lead may edit non-always-code documentation other than a reviewer's text, including
   links and typos, and must run `./tools/verify.sh docs --require` and `./tools/verify.sh policy --require` before
-  committing such an edit. The lead never creates or edits a committed review record.
+  committing such an edit. The lead never creates or edits a committed review or audit record.
 - **Lead prohibitions.** The lead must not edit code, tests, configuration, `tools/checks/`, checker scripts,
   contracts, always-code documentation (`AGENTS.md`, `GLOSSARY.md`, `SECURITY.md`, `dev/docs/learnings.md`,
   `dev/docs/process/**`, `dev/docs/specifications/**`, `dev/docs/adr/**`, `.opencode/**`), a design note, or a
   reviewer's text. An always-code edit belongs to the builder and gets the normal completion review.
 - **Lead execution.** The lead executes a merge or push to `main` only after the owner's explicit approval.
 - **Builder scope.** The builder owns design and implementation, writes `dev/docs/design/<slug>.md` only for
-  `design-review`, and never merges, tags, or pushes `main`. The builder never creates a committed review record.
+  `design-review`, and never merges, tags, or pushes `main`. The builder never creates a committed review or audit
+  record.
 - **Reviewer independence.** The reviewer is a fresh context with no shared conversation with the builder or the
-  lead, writes the working document at `.tmp/reviews/<slug>.md`, and never fixes a finding, merges, tags, pushes
-  `main`, or deletes a branch.
-- **Reviewer contamination.** A reviewer who edits anything outside the review document becomes a builder and cannot
-  review that change again.
+  lead, writes only the working document at `.tmp/reviews/<slug>.md` or a scheduled post-merge audit at
+  `.tmp/audits/<slug>.md`, and never fixes a finding, merges, tags, pushes `main`, or deletes a branch.
+- **Reviewer contamination.** A reviewer who edits anything outside the review or audit working document becomes a
+  builder and cannot review that change again.
 - **Model configuration.** Model choice is binding configuration, not a gate, and a role may run on any model the
   owner configures.
 - **One rule home.** The six pages are normative; the ADR is a decision record that summarizes them. `AGENTS.md`
@@ -58,7 +60,7 @@ Read these six in order before changing anything:
 | --- | --- |
 | [`README.md`](README.md) | Roles, write scopes, and this index |
 | [`workflow.md`](workflow.md) | Branches, sharding, the merge grammar, docs-only, the non-docs-only order, tags, and history |
-| [`reviews.md`](reviews.md) | The working review, verdicts, and extras |
+| [`reviews.md`](reviews.md) | The working review, post-merge audit, verdicts, and extras |
 | [`gates.md`](gates.md) | Local gates, CI, hooks, and the checker boundary |
 | [`security.md`](security.md) | Secrets, injection, the shell boundary, and worktrees |
 | [`records.md`](records.md) | What replaces planning, and retention |

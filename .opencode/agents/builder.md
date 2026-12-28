@@ -27,7 +27,7 @@ Your job:
   current `main` into the change branch, run `./tools/verify.sh all --require` exactly once at the final freeze,
   freeze the completion commit, and report the changed paths, the normative pages the change updates, the tests the
   change adds or changes (including any that fail without a new guard), and the gate result;
-- request one fresh completion review; the reviewer writes `.tmp/reviews/<slug>.md`, and no committed review
+- request one fresh completion review; the reviewer writes `.tmp/reviews/<slug>.md`, and no committed review or audit
   record is created.
 
 A docs-only change has no design note or tag; the lead handles it. Never merge, tag, or push

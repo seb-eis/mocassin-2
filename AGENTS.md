@@ -139,9 +139,9 @@ Read the matching discipline before starting the task.
 
 | Role | Owns | Must not |
 | --- | --- | --- |
-| **Lead** | Change coordination; routing; docs-only edits; executing an approved merge | Design, implementation, review, approval, altering reviewer text, or an unapproved merge |
+| **Lead** | Change coordination; routing; scheduling post-merge audits; docs-only edits; executing an approved merge | Design, implementation, review, approval, altering reviewer text, or an unapproved merge |
 | **Builder** | Design and implementation and the design note | Review its own work, merge, tag, or push `main` |
-| **Reviewer** | The working review document | Fix a finding, edit another file, merge, tag, push `main`, or delete a branch |
+| **Reviewer** | The working review document and scheduled post-merge audit findings | Fix a finding, edit another file, merge, tag, push `main`, or delete a branch |
 | **Human owner** | Approval of a merge, a release tag, or a history rewrite | — |
 
 The lead coordinates a gated change and spawns each role agent; the user may also talk to the copilot directly.
@@ -157,7 +157,7 @@ This file points to the rules; it does not restate them.
 | Topic | Page |
 | --- | --- |
 | Branches, sharding, the merge grammar, docs-only, the non-docs-only order, tags, history and rollback, and stop-and-ask | [`dev/docs/process/workflow.md`](dev/docs/process/workflow.md) |
-| The working review, verdicts, and extras | [`dev/docs/process/reviews.md`](dev/docs/process/reviews.md) |
+| The working review, post-merge audit, verdicts, and extras | [`dev/docs/process/reviews.md`](dev/docs/process/reviews.md) |
 | Local gates, CI, hooks, and the checker boundary | [`dev/docs/process/gates.md`](dev/docs/process/gates.md) |
 | Secrets, prompt injection, the shell boundary, worktrees, and high-risk approval | [`dev/docs/process/security.md`](dev/docs/process/security.md) |
 | What replaces planning, retention, and the no-pre-seed rule | [`dev/docs/process/records.md`](dev/docs/process/records.md) |
