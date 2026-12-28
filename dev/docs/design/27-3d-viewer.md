@@ -5,14 +5,15 @@
 - **Specification:** [spec 27](../specifications/spec-27-3d-viewer-and-visualization.md)
 - **Extras:** `design-review` (owner's standing choice)
 - **Status:** frozen design for review; no implementation yet. This note is working-only and is deleted before the merge.
+  The owner's decisions on the design questions are recorded in §1.4 and §9.3.
 
 This design resolves the spec-27 contract, layering, scene content, camera/picking, styles/settings, performance,
 export, UI integration, tests, and deferred scope. It also incorporates the owner requirement that the viewer be a
 reusable, independently stateful component that can be embedded at multiple places in the UI, replacing the
 existing editor 2D geometric previews. Where the specification and current APIs disagree, the resolution is stated
-in §3.11 and the affected normative pages listed in §8.4.
+in §3.6 and the affected normative pages listed in §8.4.
 
-## 1. Change boundary, ordered commits, and prototype gate
+## 1. Change boundary, ordered commits, and measurement/prototype strategy
 
 ### 1.1 Scope
 
@@ -55,8 +56,9 @@ In scope for this change:
   `SupercellGenerator` path). Result-lattice loading is the explicit hand-off boundary to spec 20/28.
 - GPU/id-color picking pass, box-select, trackball/walk modes; CPU ray picking and Ctrl multi-select are required,
   id pass is deferred until picking measurements justify it.
-- A Metal/Veldrid backend is not added unless the prototype gate's macOS result requires it and the owner
-  approves the dependency/ADR (see §1.4 and §9).
+- A Metal/Veldrid backend is not pre-approved or added now. If later macOS hardware evidence fails or remains
+  unverifiable, the builder stops and returns to the owner, who decides whether to approve a Metal/Veldrid
+  dependency/ADR or accept a recorded limitation (see §1.4 and §9.3).
 - Adding 3D previews to job-template expansion or simulation detail/config cards; those previews remain
   table/text-only in this change. The selected job lattice is viewable in the full viewer occupancy selector and
   in the Doping preview. Re-evaluate after embedded previews ship.
@@ -66,9 +68,11 @@ In scope for this change:
 The branch keeps the design note as the first commit, then implements in vertically testable commits:
 
 1. **Design freeze** — `dev/docs/design/27-3d-viewer.md` only (this commit).
-2. **Prototype gate evidence** — throwaway prototype under `.tmp/prototypes/viewer-spike/` or a parked throwaway
-   branch, not committed to `main`; evidence and the gate decision are recorded in ADR 0023 and the eventual merge
-   message. No GPU backend implementation lands before the gate decision is accepted (see §1.4).
+2. **Measurement harness/runbook and Linux/headless deterministic evidence** — keep the throwaway prototype/
+   measurement harness under `.tmp/prototypes/viewer-spike/` or a parked throwaway branch with its one-command
+   runbook, and record deterministic Linux/headless software evidence and proxy/benchmark results in ADR 0023/
+   merge evidence. This is a measurement deliverable, not a blocking gate: GPU host/viewer and preview-replacement
+   commits proceed under deterministic headless/software tests and benchmarks (see §1.4).
 3. **Core view settings and edit semantics** — additive `ObjectStyle` optional `opacity`/`roughness`, converter/
    manifest/schema/docs/fixtures, `ProjectEditor` view-settings operations, non-undo
    `ProjectDocument.ApplyViewSettings`/coordinator path, preservation across model undo/redo, and `PROJ021`
@@ -84,60 +88,66 @@ The branch keeps the design note as the first commit, then implements in vertica
    inspector seams, and unit/headless VM tests.
 7. **Views host and full viewer** — `AvaloniaRenderHost`, OpenGL surface with Silk.NET adapter, software fallback
    surface, input controller, overlays/legend/fallback banner/diagnostics report, `ViewerControl` and
-   `ViewerDocumentView`, export commands, accessibility; headless software baselines.
+   `ViewerDocumentView`, export commands, accessibility; headless software baselines. Not gated on manual
+   Windows/macOS hardware evidence.
 8. **Embedded preview replacement** — reuse `ViewerControl`/`ViewerInstanceViewModel` in Sites, KMC transition,
    cluster, stable/unstable energy, and Doping preview; delete the four old 2D controls and update their tests,
-   baselines, and editor specs; add multi-instance lifetime/independence/isolation/performance tests.
-9. **Documentation and final sync** — update the normative pages, published docs, ADR 0023/0006 metadata,
-   platform evidence record; merge current `main`, run `./tools/verify.sh all --require` once, freeze.
+   baselines, and editor specs; add multi-instance lifetime/independence/isolation/performance tests. Not gated on
+   manual Windows/macOS hardware evidence.
+9. **Documentation and final sync** — update the normative pages, published docs, ADR 0023/0006 metadata, deferred
+   hardware-validation record; merge current `main`, run `./tools/verify.sh all --require` once, freeze.
 
-### 1.4 Prototype gate and platform strategy (resolves spec §9 / ADR 0006)
+### 1.4 Prototype/measurement strategy and platform validation (owner decision on spec §9 / ADR 0006)
 
-The spec's "two-week prototype" is a throwaway answer to one question: can Avalonia + Silk.NET OpenGL meet the
-required interaction, rendering, and multi-instance budgets on Windows, Linux, and macOS, or is the fallback
-needed? It is not production code and is not merged.
+**Owner decision (recorded).** Linux/headless deterministic evidence is sufficient for now. The GPU host/viewer
+and preview-replacement commits are **not blocked** on Windows/macOS real-hardware prototype evidence. Implement
+the full viewer and preview replacements under deterministic headless/software tests and benchmarks. Record
+Windows/macOS/hardware performance validation (30 FPS, < 50 ms picking, < 500 MB GPU, real GPU/context/resize/DPI
+behavior, and multi-instance GPU behavior) as **deferred/unverified for release/prototype**; no docs or tests may
+claim verified hardware FPS or platform behavior on CI. Keep the measurement harness/runbook and the shared
+software 2D fallback. `platform-ci` remains headless-only and is not a hardware validation substitute.
 
-**Deliverable and pass criteria.** A prototype harness exposes one command and writes an evidence JSON plus PNGs:
+**Measurement harness/runbook (non-blocking deliverable).** A throwaway harness under
+`.tmp/prototypes/viewer-spike/` (or a parked throwaway branch, not merged) exposes one command and writes an
+evidence JSON plus PNGs for later hardware runs. It is retained as the runbook for the deferred validation and is
+not a gate on implementation commits. The runbook defines what a later hardware run must record:
 
-- **OS/driver matrix:** Windows 10/11, Ubuntu Linux (X11; Wayland if the desktop setup is available), and macOS
-  (Apple Silicon preferred; Intel if available). Each run records OS/build, CPU, GPU/adapter/renderer string,
-  driver/OpenGL version, Avalonia/Silk versions, and pass/fail. The Ubuntu/headless CI environment is **not** a
-  valid GPU performance run; it may run Mesa llvmpipe only as a plumbing/lifecycle smoke (context creation,
-  resize, FBO readback) with no FPS claim.
+- **OS/driver matrix:** Windows 10/11, Ubuntu Linux (X11; Wayland if available), and macOS (Apple Silicon
+  preferred; Intel if available). Record OS/build, CPU, GPU/adapter/renderer string, driver/OpenGL version,
+  Avalonia/Silk versions, and pass/fail. Ubuntu/headless CI runs deterministic CPU/software tests only; a Mesa
+  llvmpipe smoke, when available, validates plumbing/lifecycle (context creation, resize, FBO readback) with no
+  FPS claim.
 - **Single full viewer:** 10⁵ instanced spheres at 1280 × 800, 120 measured frames after warm-up; average FPS and
-  p95 frame time; target ≥ 30 FPS on the reference integrated GPU; adaptive quality degradation must keep the UI
+  p95 frame time; target ≥ 30 FPS on the reference integrated GPU; adaptive quality degradation keeps the UI
   responsive when the target is missed.
-- **Picking:** CPU ray pick against the 10⁵-node scene; p95 < 50 ms (target measured over repeated picks).
+- **Picking:** CPU ray pick against the 10⁵-node scene; p95 < 50 ms over repeated picks.
 - **Export/resize/DPI:** FBO screenshot readback at viewport and 4K, opaque and transparent; PNG write; resize and
   DPI changes at 100 %, 150 %, 200 % without stale projection or clipped input; context hide/show and disposal.
 - **Multiple embedded instances:** one full viewer plus two embedded preview hosts (300 × 300, ≤ 2,000 atoms each)
   visible simultaneously at ≥ 30 FPS full-viewer target; a synthetic 4-embedded-host window (300 × 300 each)
   recording context creation/disposal, frame times, and memory; repeated hide/show and 20 open/close cycles with
-  no unbounded GPU object/context growth; total preview GPU memory within the preview budget (§6.4); context
-  loss/fallback transition. This directly exercises independent state and per-instance lifetimes, not just one
-  viewer.
-- **Decision:** prototype evidence is recorded in ADR 0023 and the merge message/evidence record. If OpenGL meets
-  the criteria on all three OSes, proceed with the OpenGL backend as designed. If macOS fails or cannot be
-  verified on real hardware, stop GPU implementation for macOS and request the owner decision: either approve a
-  Metal/Veldrid backend behind the unchanged `IRenderBackend` scene contract (new dependency review and ADR
-  required) or ship macOS with the shared 2D projection fallback only, recorded as an explicit accepted
-  limitation. No macOS GPU support is claimed without hardware evidence. Windows/Linux failure follows the same
-  decision rule.
+  no unbounded GPU object/context growth; total preview GPU memory within the preview budget (§6.1); context
+  loss/fallback transition.
+- **Deferred validation record:** hardware results are later recorded as platform evidence (OS, GPU, driver,
+  measurements, PNG SHA-256) in the platform checklist/ADR 0023 and merge/evidence notes. Until such a run is
+  recorded, those hardware results stay explicitly unverified; CI passes only prove deterministic software/
+  headless behavior and proxy budgets.
 
-**What may proceed before/with the prototype.** After design review, the pure non-GPU slices (commits 3–6:
-view-settings contract, `Mocassin.Rendering` scene/camera/picking/software backend, Packages snapshot, scene
-builders and viewer view-model) may proceed in parallel because they are independent of the GPU context result
-and are exercised headlessly. Commits 7–8 (OpenGL host/backend, full GPU viewer, embedded replacement) wait for
-gate acceptance; if the gate changes the backend, only the backend adapter changes, not the scene/camera/picking/
-UI layers.
+**macOS decision rule (not pre-approved).** If a later prototype/macOS hardware run fails or remains unverifiable,
+the builder stops and returns to the owner with the evidence. The owner then decides whether to approve a
+Metal/Veldrid backend behind the unchanged `IRenderBackend` scene contract (new dependency review and ADR) or
+accept a recorded limitation. Metal/Veldrid and fallback-only macOS are **not** pre-approved; no macOS GPU support
+is claimed without evidence. The same stop-and-ask rule applies to a Windows/Linux hardware failure.
 
-**Platform evidence vs `platform-ci`.** The existing `platform-ci` manual dispatch runs the headless Windows/macOS
-test suites; it cannot create an interactive GPU context or measure hardware FPS. `platform-ci` may be declared in
-the merge `Extras` only if the owner wants the headless Windows/macOS test suites run on the branch; it is not a
-substitute for the real-hardware prototype evidence. The prototype evidence is a manual release/platform record
-(OS, GPU, driver, measurements, PNG SHA-256), following the platform checklist's "platform run is evidence only
-when recorded" rule. Whether both Intel and Apple Silicon macOS must be covered, and which reference GPU counts
-for the 30 FPS target, are open questions for the owner (§9).
+**Implementation progression.** After design review, all slices (commits 3–9, including the OpenGL host/backend,
+full viewer, and embedded preview replacement) proceed under deterministic headless/software tests and
+benchmarks; no manual hardware gate is required now. The scene/camera/picking/UI layers remain independent of the
+backend adapter so a later macOS decision changes only the adapter if needed.
+
+**`platform-ci`.** The existing `platform-ci` manual dispatch runs the headless Windows/macOS test suites; it
+cannot create an interactive GPU context or measure hardware FPS. It remains headless-only, is not required by
+this design, and may be declared only if the owner separately requests that headless platform suite; it is never
+a substitute for hardware validation.
 
 ## 2. Renderer contract and layering
 
@@ -349,8 +359,8 @@ using BCL `ZLibStream` and a minimal PNG chunk/CRC writer (no `System.Drawing`/S
   previews), with the least-recently-active hidden/background host suspended to software 2D or released first.
   Each embedded host has a 48 MB GPU budget and the full viewer has the 500 MB budget (§6.4); exceeding a budget
   degrades LOD/quality then falls back. Hidden tabs/details release GPU resources immediately; their CPU state
-  survives only while the view model lives. This is validated by the prototype multi-instance scenario and by
-  headless host-lifetime tests.
+  survives only while the view model lives. This is validated now by headless host-lifetime/multi-instance tests;
+  hardware multi-instance context/memory measurements are part of the deferred measurement runbook (§1.4).
 
 ## 3. Scene content and symmetry/parameterization integration
 
@@ -541,7 +551,7 @@ per-instance mutable state; every viewer instance owns its own scene reference/s
   "Interactions", and "Publication" are deterministic combinations of category visibility, label/overlay, lighting,
   and quality settings; applying a preset is reversible and recorded in view settings/current renderer options.
   The full viewer exposes style/settings editing; embedded previews only read effective project/app settings and
-  never edit them.
+  never edit them. The owner accepted the view-settings write semantics described in this section.
 - Controls: full-viewer guide overlays use all four scene categories; embedded previews default to Structure-like
   visibility plus their own focal content, quality `low`, no chrome, reduced label density, and no persisted camera.
   Both modes share fallback, keyboard, accessible names/help, and textual summaries.
@@ -581,8 +591,9 @@ per-instance mutable state; every viewer instance owns its own scene reference/s
 - **Embedded multi-instance budgets/lifecycle (additional to single-scene budgets):** each preview instance uses
   `Mode=EmbeddedPreview`, quality `low`, preview scene cap (e.g. ≤ 10k atoms shown with decimation/warning beyond
   the cap), 48 MB GPU budget and a small static mesh library; per-window scheduler caps visible GPU preview hosts
-  and suspends hidden/background ones; full viewer remains ≤ 500 MB. The prototype gate measures multiple
-  instances, hide/show, disposal, and total memory (§1.4).
+  and suspends hidden/background ones; full viewer remains ≤ 500 MB. Deterministic byte-budget/LOD tests validate
+  these budgets now; hardware multi-instance hide/show/disposal/memory measurements are deferred to the
+  measurement runbook (§1.4) and are not claimed verified on CI.
 
 ### 6.2 Export
 
@@ -597,8 +608,8 @@ per-instance mutable state; every viewer instance owns its own scene reference/s
   fallback reason. Export through text storage; no trajectory/video commands exist.
 - Benchmark/proxy evidence: `Mocassin.Benchmarks/Viewer/ViewerSceneBenchmarks.cs` measures scene build/pick/update
   on CPU off-GPU; PR-fast tests use deterministic proxies (instance counts/draw-call bounds/cache hits/bounds
-  checks/byte estimates) rather than wall-clock asserted durations. The prototype gate supplies real GPU FPS and
-  multi-instance measurements.
+  checks/byte estimates) rather than wall-clock asserted durations. Real GPU FPS and multi-instance measurements
+  are supplied only by a later hardware run per the deferred measurement runbook (§1.4), not by CI.
 
 ## 7. UI integration and 2D preview replacement
 
@@ -628,9 +639,13 @@ per-instance mutable state; every viewer instance owns its own scene reference/s
   disable style/camera persistence edits while allowing local camera/view use. Spec-28 future selection links can
   publish the same `IProjectObjectSelection`/viewer selection seam.
 
-### 7.2 Replacing the current 2D previews (owner requirement)
+### 7.2 Replacing the current 2D previews (owner requirement, confirmed)
 
-The design inspects all current local geometric previews and replaces them explicitly:
+The design inspects all current local geometric previews and replaces them explicitly. The owner confirmed the
+scope below: delete all four old 2D controls outright, replace them with embedded reusable viewer instances, add
+the Doping preview embed, defer job-template/simulation geometric previews, let embedded clicks sync local rows
+only while full-viewer clicks navigate to the editor, and keep numeric/tabular/help-text equivalents authoritative
+with the software 2D fallback.
 
 | Current surface | Current control/view | Replacement | Inputs / selection / read-only behavior |
 | --- | --- | --- | --- |
@@ -712,8 +727,8 @@ New test project `Mocassin.Rendering.Tests` (xunit 2, xunit runner, test SDK; no
   and no old control type; supplied inputs/selection/row sync/hover/read-only; renderer-unavailable fallback keeps
   numeric/tabular/help text; old controls and `ProjectionPoints` pixel tests removed).
 - `ViewerScreenshotTests` (headless software baselines for full viewer light/dark/high-contrast/narrow and embedded
-  previews; regenerate affected editor baselines; prototype/hardware GPU PNGs recorded as platform evidence, not
-  Windows/macOS pixel-gated).
+  previews; regenerate affected editor baselines; hardware GPU PNGs are deferred platform evidence, not checked-in
+  CI baselines and not claimed verified on CI).
 - Guard-removal evidence: each new guard test is paired with a planted failure where practical: unavailable
   backend must select fallback (fails if selector ignores status); unknown style key must survive (fails if
   converter drops additional properties); undo must preserve view settings (fails if undo restores old
@@ -736,8 +751,9 @@ dotnet test src/dotnet/Mocassin.App.Tests/Mocassin.App.Tests.csproj -c Release -
 ```
 
 `./tools/verify.sh all --require` runs once only at the final freeze after merging current `main`, not during
-design or red/green iteration. Platform/hardware prototype evidence is recorded separately; `platform-ci` is not
-declared by default and is an owner choice (§1.4/§9).
+design or red/green iteration. Linux/headless deterministic software evidence and proxy benchmarks run in the
+normal suites; Windows/macOS/hardware performance and real GPU/context validation are deferred/unverified per the
+measurement runbook (§1.4). `platform-ci` remains headless-only and is not declared by default.
 
 ### 8.2 API baselines and dependency evidence
 
@@ -751,20 +767,24 @@ The only package manifest change is adding the already pinned `Silk.NET.OpenGL` 
 `Mocassin.Rendering` (MIT; no version bump/new package); the dependency audit runs at the final gate. No
 Veldrid/Metal/System.Drawing/SkiaSharp production package is added.
 
-### 8.3 Prototype evidence
+### 8.3 Measurement harness/runbook and deferred hardware validation
 
-The prototype gate's `evidence.json` and PNGs include OS/GPU/driver, single full-viewer FPS/p95, multi-instance
-FPS/context/memory/hide-show/dispose cycle results, pick p95, 4K/transparent PNG readback, resize/DPI snapshots,
-and context-loss/fallback transitions. They are attached/recorded with the change evidence and summarized in
-ADR 0023/merge body; they are not a substituted claim when a platform was not run.
+The retained measurement harness/runbook (§1.4) defines `evidence.json` and PNG fields for a later hardware run:
+OS/GPU/driver, single full-viewer FPS/p95, multi-instance FPS/context/memory/hide-show/dispose cycle results, pick
+p95, 4K/transparent PNG readback, resize/DPI snapshots, and context-loss/fallback transitions. Now the change
+records deterministic Linux/headless software evidence and proxy benchmarks plus the runbook; Windows/macOS and
+real GPU/context/performance validation are recorded as **deferred/unverified** until such a hardware run exists.
+No change doc or test may claim verified hardware FPS or platform behavior from CI; a future hardware run is
+recorded as platform evidence when it happens.
 
 ### 8.4 Normative and published documentation updates
 
 Always-code/normative pages updated during implementation (with the code/tests in the same commits):
 
-- `dev/docs/specifications/spec-27-3d-viewer-and-visualization.md`: resolve prototype/platform evidence policy,
-  reusable/multi-instance embedding, preview replacement, explicit deferred result-lattice/3D-effect scope,
-  and acceptance/test evidence.
+- `dev/docs/specifications/spec-27-3d-viewer-and-visualization.md`: resolve the prototype/measurement policy
+  (Linux/headless deterministic evidence now; Windows/macOS/hardware validation deferred/unverified; macOS
+  stop-and-ask; `platform-ci` headless-only), reusable/multi-instance embedding, preview replacement, explicit
+  deferred result-lattice/3D-effect scope, and acceptance/test evidence.
 - `dev/docs/specifications/data-contracts.md`: `viewSettings` style `opacity`/`roughness` optional fields, background
   forms/render-box fractional semantics, camera placeholder auto-frame note; no schemaVersion bump.
 - `dev/docs/specifications/spec-23a-workspace-and-project-lifecycle.md`: `mocassin.settings` additive `viewer`
@@ -774,18 +794,19 @@ Always-code/normative pages updated during implementation (with the code/tests i
 - `dev/docs/specifications/architecture.md`, `dev/docs/specifications/quality-strategy.md`,
   `dev/docs/specifications/parity-matrix.md`, `dev/docs/specifications/open-decisions.md`,
   `dev/docs/development/{ui-architecture,ui-interaction-contract,ui-visual-contract,platform-checklist,design-decisions,code-structure}.md`
-  as applicable (layering, viewer document/embedding/layout/accessibility, prototype/platform checklist, view
-  settings, viewer tests).
+  as applicable (layering, viewer document/embedding/layout/accessibility, deferred measurement/platform
+  checklist, view settings, viewer tests).
 - `dev/docs/adr/0023-viewer-embedding-and-render-backend.md` (new) records reusable embedded viewer, multi-instance
-  context/budget policy, software 2D fallback, pinned dependency, prototype result, and macOS/Metal decision;
-  ADR 0006 metadata/decision updated only through supersession/status fields per record rules.
+  context/budget policy, software 2D fallback, pinned dependency, the owner's non-blocking measurement decision,
+  deferred hardware validation record, and the macOS stop-and-ask rule; ADR 0006 metadata/decision updated only
+  through supersession/status fields per record rules.
 - Published docs: new `docs/user-guide/viewer.md` and links from `docs/user-guide/index.md`; updates to
   `docs/user-guide/settings.md`, `structure.md`, `energy.md`, `lattice.md`, `transition-kmc.md`,
   `docs/reference/project-format.md`, `docs/reference/file-layout.md`, `docs/getting-started/installation.md`,
   and `docs/troubleshooting/errors.md` if fallback diagnostics/help text are documented. Docs links are checked by
   `./tools/verify.sh docs --require`.
 
-## 9. Non-goals, risks, decisions, and open questions
+## 9. Non-goals, risks, decisions, and resolved questions (no open questions)
 
 ### 9.1 Key decisions
 
@@ -795,47 +816,57 @@ Always-code/normative pages updated during implementation (with the code/tests i
    project-scoped document (`model.viewer`), embedded previews are direct controls in existing editor detail
    cards/panels; no process-global viewer singleton.
 3. Replacing all four current 2D controls outright, adding a Doping preview embed, and deferring job-template/
-   simulation 3D previews; shared software 2D backend, not old controls, is the fallback.
+   simulation 3D previews; shared software 2D backend, not old controls, is the fallback. The owner confirmed this
+   scope.
 4. Scene builders are pure, off-thread, deterministic, and use Symmetry previews plus an additive Packages
    read-only snapshot; result-lattice loading is the explicit spec-20/28 boundary.
-5. Prototype gate evidence is required on real hardware for all three OSes before GPU slices land; Ubuntu CI
-   uses CPU/headless proxy tests; macOS failure triggers an explicit owner Metal/fallback decision; `platform-ci`
-   is headless-only and not a GPU substitute.
-6. View settings persist camera/styles in project `viewSettings` through a dedicated non-undo coordinator path that
-   preserves view state across model undo/redo, marks dirty, never changes the model hash, and is disabled
-   read-only. App-local global viewer preferences live in `mocassin.settings`'s additive `viewer` block.
-7. No new external package version; only the already pinned `Silk.NET.OpenGL` reference; PNG encoding uses BCL.
+5. **Owner decision:** Linux/headless deterministic evidence is sufficient now; GPU host/viewer and
+   preview-replacement commits are not blocked on Windows/macOS real-hardware evidence. Implement under
+   deterministic headless/software tests and benchmarks; record Windows/macOS/hardware performance validation
+   (30 FPS, < 50 ms, < 500 MB, real GPU/context behavior, multi-instance hardware) as deferred/unverified; retain
+   the measurement runbook and software fallback; `platform-ci` remains headless-only. If later macOS evidence
+   fails or remains unverifiable, stop and return to the owner; Metal/Veldrid and fallback-only macOS are not
+   pre-approved.
+6. View settings persist camera/styles in project `viewSettings` through a dedicated non-undo coordinator path
+   that preserves view state across model undo/redo, marks dirty, never changes the model hash, and is disabled
+   read-only. App-local global viewer preferences live in `mocassin.settings`'s additive `viewer` block. The owner
+   accepted these semantics.
+7. The owner approved proceeding with the additive already-pinned `Silk.NET.OpenGL` reference in
+   `Mocassin.Rendering`, the public `ViewerModelService` surface, and the additive `EnergyNeighbourPoint`
+   properties, subject to design review; no new external package version; PNG encoding uses BCL.
 
 ### 9.2 Risks and owners
 
 | Risk | Owner | Mitigation |
 | --- | --- | --- |
-| Renderer/platform integration or GL context instability | Builder / owner (prototype) | Spike gate, isolated `IRenderBackend`, one retry then software fallback, lifecycle tests |
-| macOS OpenGL deprecation / unverified hardware | Owner / builder | Prototype hardware evidence; explicit Metal/Veldrid or 2D-fallback owner decision; no unverified claims |
-| CI has no GPU; performance claims untested | Builder / reviewer | Deterministic proxy tests + benchmarks; prototype hardware evidence recorded; no wall-clock PR-fast assertions |
-| Multiple embedded contexts/memory pressure | Builder | Per-instance backend/budget, per-window scheduler cap, lazy context/release, shared immutable CPU cache, multi-instance prototype/tests |
+| Renderer/platform integration or GL context instability | Builder / owner | Measurement harness/runbook, isolated `IRenderBackend`, one retry then software fallback, lifecycle tests; hardware behavior deferred/unverified |
+| macOS OpenGL deprecation / unverified hardware | Owner / builder | Deferred hardware evidence; stop-and-ask owner decision on failure/unverifiability (no pre-approved Metal/fallback-only macOS); no unverified claims |
+| CI has no GPU; performance claims untested | Builder / reviewer | Deterministic proxy tests + benchmarks and Linux/headless evidence now; hardware validation deferred/unverified, never claimed verified on CI |
+| Multiple embedded contexts/memory pressure | Builder | Per-instance backend/budget, per-window scheduler cap, lazy context/release, shared immutable CPU cache, headless multi-instance tests; hardware measurements deferred |
 | Shortcut/focus conflicts with shell/editors | Builder | Document-scoped plain-key handling, shell gestures preserved, headless focus/key tests; interaction contract updated |
-| Picking/performance on 10⁵ nodes | Builder | Instanced batches, BVH pick index, LOD/culling/cache, proxy tests, prototype p95 measurement |
+| Picking/performance on 10⁵ nodes | Builder | Instanced batches, BVH pick index, LOD/culling/cache, proxy tests; hardware p95 measurement deferred |
 | View-settings schema/undo/read-only regressions | Builder | Additive optional fields + manifest/schema/docs; unknown-key tests; undo-preservation/read-only/coordinator tests |
 | Accessibility regressions from replacing non-focusable previews | Builder | One focus stop per preview with names/help/text summaries; numeric tables retained; high-contrast/no-color-only/theme tests |
-| Visual baseline churn | Builder | Regenerate affected baselines with software backend; review each; platform GPU PNGs as evidence only |
-| Scope creep into more embedded surfaces | Lead / owner | Explicit replacement list in §7.2; defer job-template/simulation 3D previews |
+| Visual baseline churn | Builder | Regenerate affected baselines with software backend; review each; hardware GPU PNGs are deferred evidence only |
+| Scope creep into more embedded surfaces | Lead / owner | Explicit owner-confirmed replacement list in §7.2; defer job-template/simulation 3D previews |
 
-### 9.3 Open questions for the design reviewer/owner
+### 9.3 Open questions (none; owner decisions recorded)
 
-1. **Prototype hardware and reference GPU.** Which physical Windows/macOS (and Linux) machines and reference
-   integrated GPU/OS versions are the acceptance evidence? Is a single Apple Silicon macOS run sufficient, or
-   must Intel macOS also be covered? Does the owner accept manual hardware evidence for the GPU gate (with
-   `platform-ci` only if desired for the headless Windows/macOS suites)?
-2. **macOS fallback decision if OpenGL fails or cannot be verified.** Choose between approving a Metal/Veldrid
-   backend (new dependency/ADR) or shipping macOS with the 2D projection fallback only and accepting the macOS GPU
-   limitation. The design default is to stop and request this decision; it does not silently claim macOS support.
-3. **View-settings write semantics.** Confirm the resolved contract that camera/style persistence is the sole
-   project write from the viewer, non-undo, dirtying, preserving view settings across model undo/redo, and
-   disabled in read-only sessions (session-local camera remains usable).
-4. **Preview replacement scope.** Confirm deleting the four old 2D controls outright, adding the Doping preview
-   embed, and deferring job-template/simulation 3D previews; confirm embedded preview clicks select local rows
-   only while only the full viewer navigates to editors.
-5. **Dependency/API sign-off.** Confirm the additive `Silk.NET.OpenGL` reference in `Mocassin.Rendering` (already
-   pinned), the `ViewerModelService` public Packages surface, and `EnergyNeighbourPoint` additive properties are
-   accepted before implementation.
+All design questions raised for this change are resolved by the owner's decisions recorded in §1.4, §7.2, §8.3,
+and §9.1:
+
+1. **Prototype/platform gate:** Linux/headless deterministic evidence is sufficient for now; do not block GPU
+   host/viewer or preview-replacement commits on Windows/macOS hardware. Record Windows/macOS/hardware performance
+   validation (30 FPS, < 50 ms, < 500 MB, real GPU/context behavior) as deferred/unverified; keep the measurement
+   harness/runbook and 2D/software fallback; `platform-ci` remains headless-only; no docs/tests claim verified
+   hardware performance on CI.
+2. **macOS fallback:** decide only if later macOS evidence fails or remains unverifiable — stop and return to the
+   owner; Metal/Veldrid and fallback-only macOS are not pre-approved.
+3. **Preview replacement scope:** confirmed — delete all four old 2D controls outright, replace with embedded
+   reusable viewer instances, add the Doping preview embed, defer job-template/simulation geometric previews,
+   embedded clicks sync local rows only while full-viewer clicks navigate to the editor, and keep numeric/tabular/
+   help-text authoritative with software 2D fallback.
+4. **Dependency/API sign-off:** approved to proceed, subject to design review, with the additive already-pinned
+   `Silk.NET.OpenGL` reference, public `ViewerModelService`, and additive `EnergyNeighbourPoint` properties.
+5. **View-settings write semantics:** confirmed and owner-accepted — sole viewer project write, non-undo, marks
+   dirty, preserved across model undo/redo, session-local in read-only sessions.
