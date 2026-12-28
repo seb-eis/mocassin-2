@@ -125,6 +125,11 @@ internal sealed class AvaloniaRenderSession : IViewerRenderSession
     public Task<RenderFrameImage> CaptureAsync(RenderCaptureRequest request, CancellationToken cancellationToken = default)
     {
         ObjectDisposedException.ThrowIf(IsDisposed(), this);
+        if (paceInFlight)
+        {
+            SubmitLatestForCapture();
+        }
+
         return backend.CaptureAsync(request, cancellationToken);
     }
 
@@ -259,6 +264,56 @@ internal sealed class AvaloniaRenderSession : IViewerRenderSession
         }
 
         return accepted;
+    }
+
+    private void SubmitLatestForCapture()
+    {
+        RenderScene? scene;
+        Camera? camera;
+        RenderColor? background;
+        long version;
+        lock (sync)
+        {
+            if (disposed || backend.Status is not RenderBackendStatus.Ready || submitting)
+            {
+                return;
+            }
+
+            scene = latestScene;
+            camera = latestCamera;
+            background = latestBackground;
+            version = latestVersion;
+            if (scene is null || camera is null ||
+                (version == submittedVersion && !submitPending))
+            {
+                return;
+            }
+
+            submitting = true;
+        }
+
+        RenderFrameSubmission? submission = null;
+        try
+        {
+            submission = backend.SubmitFrame(
+                scene,
+                camera,
+                new RenderFrameOptions(IsInteractive: false, ClearBackground: true, Background: background, MsaaSampleCount: 1));
+        }
+        finally
+        {
+            lock (sync)
+            {
+                submitting = false;
+                if (!disposed && submission is { Disposition: RenderFrameDisposition.Accepted })
+                {
+                    submittedVersion = version;
+                    submittedSequence = submission.Sequence;
+                    submitPending = false;
+                    awaitingCompletion = lastCompletedSequence < submission.Sequence;
+                }
+            }
+        }
     }
 
     private bool IsDisposed()

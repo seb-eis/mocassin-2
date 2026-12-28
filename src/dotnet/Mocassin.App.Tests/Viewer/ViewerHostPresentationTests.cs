@@ -345,6 +345,42 @@ public sealed class ViewerHostPresentationTests
             });
 
     [Fact]
+    public Task PacedCapturePublishesLatestCoalescedCameraBeforeReadingBack() =>
+        HeadlessSession.DispatchAsync(
+            () =>
+            {
+                var surface = new RenderSurface(64, 48, 1, RenderSurfacePlatform.Headless, true);
+                var backend = new ManualCompletionBackend(surface);
+                var lease = new FakeLease(backend);
+                var selection = new RenderBackendSelection(
+                    new Software2DRenderBackendFactory(),
+                    "software2d",
+                    RenderBackendKind.Software2D,
+                    "Test",
+                    "Test",
+                    "Test",
+                    false,
+                    true);
+                using var session = new AvaloniaRenderSession(new AcquiredRenderLease(lease, selection), paceInFlight: true);
+                var scene = EmptyScene();
+                var firstCamera = new Camera(
+                    new System.Numerics.Vector3(1, 2, 3),
+                    System.Numerics.Vector3.Zero,
+                    System.Numerics.Vector3.UnitY,
+                    ProjectionMode.Perspective);
+                var latestCamera = firstCamera with { Position = new System.Numerics.Vector3(9, 2, 3) };
+                session.Submit(scene, firstCamera);
+                session.Submit(scene, latestCamera);
+                Assert.Single(backend.SubmittedCameras);
+
+                var capture = session.CaptureAsync(new RenderCaptureRequest(32, 32, false, null));
+                Assert.Equal(2, backend.SubmittedCameras.Count);
+                Assert.Equal(latestCamera, backend.SubmittedCameras[^1]);
+                Assert.Equal(latestCamera, backend.CapturedCamera);
+                Assert.True(capture.IsCompleted);
+            });
+
+    [Fact]
     public Task PacedSessionDisposalCancelsPendingAndIgnoresLateCompletions() =>
         HeadlessSession.DispatchAsync(
             () =>
@@ -594,6 +630,7 @@ public sealed class ViewerHostPresentationTests
     {
         private long sequence;
         public List<Camera> SubmittedCameras { get; } = [];
+        public Camera? CapturedCamera { get; private set; }
         public RenderBackendCapabilities Capabilities { get; } = new("Test", "Test GPU", "0x1002", "1.0", 4096, 100000, true, true)
         {
             DeviceType = "IntegratedGpu",
@@ -611,8 +648,11 @@ public sealed class ViewerHostPresentationTests
             SubmittedCameras.Add(camera);
             return new RenderFrameSubmission(++sequence, RenderFrameDisposition.Accepted);
         }
-        public Task<RenderFrameImage> CaptureAsync(RenderCaptureRequest request, CancellationToken cancellationToken = default) =>
-            Task.FromException<RenderFrameImage>(new NotSupportedException());
+        public Task<RenderFrameImage> CaptureAsync(RenderCaptureRequest request, CancellationToken cancellationToken = default)
+        {
+            CapturedCamera = SubmittedCameras.LastOrDefault();
+            return Task.FromResult(Frame(request.PixelWidth, request.PixelHeight, 30));
+        }
         public void Dispose() { }
         public void RaiseCompleted(long sequence, RenderFrameStatus status, RenderFrameImage? image) =>
             FrameCompleted?.Invoke(this, new RenderFrameCompletedEventArgs(sequence, surface, status, image));
