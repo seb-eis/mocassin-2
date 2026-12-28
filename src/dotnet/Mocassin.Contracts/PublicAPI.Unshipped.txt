@@ -581,6 +581,8 @@ const Mocassin.Contracts.ContractVersions.DoctorReportVersion = 1 -> int
 const Mocassin.Contracts.ContractVersions.InspectReportVersion = 1 -> int
 const Mocassin.Contracts.ContractVersions.NewProjectReportVersion = 1 -> int
 const Mocassin.Contracts.ContractVersions.VerifyReportVersion = 1 -> int
+Mocassin.Contracts.Packages.PositionPayload.Fractional.get -> System.Collections.Immutable.ImmutableArray<double>?
+Mocassin.Contracts.Packages.PositionPayload.Fractional.init -> void
 Mocassin.Contracts.Results.ResultsDiagnosticCodes
 Mocassin.Contracts.Results.ResultsDiagnosticDescriptors
 Mocassin.Contracts.State.McsCycleCounter
