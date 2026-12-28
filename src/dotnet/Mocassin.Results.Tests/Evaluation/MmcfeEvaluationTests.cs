@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-using System.Collections.Immutable;
 using Mocassin.Results.Evaluation;
 using Mocassin.Results.Packages;
 using Mocassin.Results.Tests.Evaluation.TestSupport;
@@ -14,7 +13,7 @@ namespace Mocassin.Results.Tests.Evaluation;
 [Trait("Tier", "PR-fast")]
 public sealed class MmcfeEvaluationTests
 {
-    private const double KbEv = 8.617333262e-5;
+    private const double kbEv = 8.617333262e-5;
 
     [Fact]
     public async Task TwoStateAnalyticFreeEnergyUsesPerCellNormalizationAndOverrideTemperature()
@@ -22,7 +21,7 @@ public sealed class MmcfeEvaluationTests
         using var temp = new TemporaryDirectory();
         await using var sample = await EvaluationSample.CreateAsync(temp.Path, state: false);
         var jobTemperature = sample.Info.TemperatureK;
-        var alphaMax = 2.0 * Math.Log(2.0) * KbEv * jobTemperature;
+        var alphaMax = 2.0 * Math.Log(2.0) * kbEv * jobTemperature;
         var rows = BuildThreeAlphaRows(jobTemperature, alphaMax);
         var dbPath = MmcfeDbFixture.DatabasePath(
             sample.Package.JobsRoot,
@@ -46,11 +45,11 @@ public sealed class MmcfeEvaluationTests
         Assert.Equal(cells, variant.UnitCellCount);
         Assert.Equal(3, variant.AlphaSamples);
         var ln2 = Math.Log(2.0);
-        var term1 = -ln2 - 1.0 / (KbEv * evaluationTemperature);
+        var term1 = -ln2 - 1.0 / (kbEv * evaluationTemperature);
         var partition = 1.0 + Math.Exp(term1);
-        var expectedF = -KbEv * evaluationTemperature * Math.Log(partition) / cells;
+        var expectedF = -kbEv * evaluationTemperature * Math.Log(partition) / cells;
         var expectedU = (Math.Exp(term1) / partition) / cells;
-        var expectedS = ((Math.Exp(term1) / partition) - (-KbEv * evaluationTemperature * Math.Log(partition))) /
+        var expectedS = ((Math.Exp(term1) / partition) - (-kbEv * evaluationTemperature * Math.Log(partition))) /
                         evaluationTemperature / cells;
         Assert.Equal(expectedF, variant.FreeEnergyEvPerCell!.Value, 12);
         Assert.Equal(expectedU, variant.MeanEnergyEvPerCell!.Value, 12);
@@ -71,7 +70,7 @@ public sealed class MmcfeEvaluationTests
         using var temp = new TemporaryDirectory();
         await using var sample = await EvaluationSample.CreateAsync(temp.Path, state: false);
         var jobTemperature = sample.Info.TemperatureK;
-        var alphaMax = 2.0 * Math.Log(2.0) * KbEv * jobTemperature;
+        var alphaMax = 2.0 * Math.Log(2.0) * kbEv * jobTemperature;
         var rows = BuildThreeAlphaRows(jobTemperature, alphaMax);
         var dbPath = MmcfeDbFixture.DatabasePath(
             sample.Package.JobsRoot,
@@ -95,7 +94,7 @@ public sealed class MmcfeEvaluationTests
         using var temp = new TemporaryDirectory();
         await using var sample = await EvaluationSample.CreateAsync(temp.Path, state: false);
         var jobTemperature = sample.Info.TemperatureK;
-        var alphaMax = 2.0 * Math.Log(2.0) * KbEv * jobTemperature;
+        var alphaMax = 2.0 * Math.Log(2.0) * kbEv * jobTemperature;
         var rows = BuildThreeAlphaRows(jobTemperature, alphaMax);
         var dbPath = MmcfeDbFixture.DatabasePath(
             sample.Package.JobsRoot,
@@ -172,7 +171,7 @@ public sealed class MmcfeEvaluationTests
             sample.Info.JobId,
             sample.Package.Package.MaxJobId);
         var jobTemperature = sample.Info.TemperatureK;
-        var alphaMax = 2.0 * Math.Log(2.0) * KbEv * jobTemperature;
+        var alphaMax = 2.0 * Math.Log(2.0) * kbEv * jobTemperature;
         await MmcfeDbFixture.WriteAsync(
             dbPath,
             sample.Info.JobId,
@@ -188,7 +187,7 @@ public sealed class MmcfeEvaluationTests
     private static List<MmcfeAlphaRow> BuildThreeAlphaRows(double jobTemperature, double alphaMax)
     {
         var rows = new List<MmcfeAlphaRow>();
-        var kt = KbEv * jobTemperature;
+        var kt = kbEv * jobTemperature;
         for (var index = 0; index <= 2; index++)
         {
             var alpha = index == 2 ? alphaMax : alphaMax * index / 2.0;

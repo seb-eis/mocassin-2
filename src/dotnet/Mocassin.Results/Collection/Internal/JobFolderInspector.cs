@@ -4,7 +4,6 @@ using System.Security.Cryptography;
 using System.Text;
 using Mocassin.Contracts.Results;
 using Mocassin.Contracts.Solver;
-using Mocassin.Results.Diagnostics;
 using Mocassin.Results.State;
 using Mocassin.Results.Store;
 

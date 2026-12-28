@@ -15,7 +15,7 @@ internal static partial class SolverSummaryReader
     public const string Format = "mocassin.solver";
     public const int SupportedMajor = 1;
 
-    private static readonly string[] AbortReasons =
+    private static readonly string[] abortReasons =
     [
         "running", "prerun", "completed", "equilibrium", "timeLimit", "rateLimit", "cancelled", "error",
     ];
@@ -38,7 +38,7 @@ internal static partial class SolverSummaryReader
             if (!TryGetInt(root, "jobId", out var summaryJob) || summaryJob != jobId ||
                 !TryGetInt(root, "exitCode", out var exitCode) ||
                 !TryGetString(root, "abortReason", out var abortReason) ||
-                !AbortReasons.Contains(abortReason, StringComparer.Ordinal) ||
+                !abortReasons.Contains(abortReason, StringComparer.Ordinal) ||
                 !TryGetDouble(root, "wallTimeS", out var wallTime) || wallTime < 0 || !double.IsFinite(wallTime) ||
                 !TryGetDouble(root, "simulatedTimeS", out var simulatedTime) || simulatedTime < 0 || !double.IsFinite(simulatedTime) ||
                 !TryGetString(root, "seedHash", out var seedHash) || !IsLowerHex64(seedHash) ||

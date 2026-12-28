@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-using System.Collections.Immutable;
 using Mocassin.Results.Context;
 using Mocassin.Results.Evaluation;
 using Mocassin.Results.Packages;

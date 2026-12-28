@@ -5,7 +5,6 @@ using System.Security.Cryptography;
 using Microsoft.Data.Sqlite;
 using Mocassin.Contracts.State;
 using Mocassin.Results.Packages;
-using Mocassin.Results.State;
 using Mocassin.Results.Store;
 using Mocassin.Results.Store.Internal;
 using MessagePack;
@@ -14,7 +13,7 @@ namespace Mocassin.Results.Tests.Packages.TestSupport;
 
 internal static class ResultsTestSupport
 {
-    private static readonly MessagePackSerializerOptions Options =
+    private static readonly MessagePackSerializerOptions options =
         MessagePackSerializerOptions.Standard.WithSecurity(MessagePackSecurity.UntrustedData);
 
     public static async Task CreateStoreAsync(
@@ -181,7 +180,7 @@ internal static class ResultsTestSupport
     }
 
     public static byte[] SerializeDocument(McsDocument document) =>
-        MessagePackSerializer.Serialize(document, Options);
+        MessagePackSerializer.Serialize(document, options);
 
     public static byte[] MakeRngState()
     {

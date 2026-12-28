@@ -109,67 +109,67 @@ internal sealed class WhereExpression
         switch (field)
         {
             case "kind":
-            {
-                if (op is not ("=" or "!="))
                 {
-                    return Fail($"Operator '{op}' is not valid for field 'kind'.", out error);
-                }
+                    if (op is not ("=" or "!="))
+                    {
+                        return Fail($"Operator '{op}' is not valid for field 'kind'.", out error);
+                    }
 
-                if (value.Kind == TokenKind.Operator || value.Text is not ("kmc" or "mmc"))
-                {
-                    return Fail($"Invalid kind value '{value.Text}'.", out error);
-                }
+                    if (value.Kind == TokenKind.Operator || value.Text is not ("kmc" or "mmc"))
+                    {
+                        return Fail($"Invalid kind value '{value.Text}'.", out error);
+                    }
 
-                clause = new Clause(field, op, value.Text, null);
-                return true;
-            }
+                    clause = new Clause(field, op, value.Text, null);
+                    return true;
+                }
 
             case "status":
-            {
-                if (op is not ("=" or "!="))
                 {
-                    return Fail($"Operator '{op}' is not valid for field 'status'.", out error);
-                }
+                    if (op is not ("=" or "!="))
+                    {
+                        return Fail($"Operator '{op}' is not valid for field 'status'.", out error);
+                    }
 
-                if (!ResultStatusValues.TryParse(value.Text, out _))
-                {
-                    return Fail($"Invalid status value '{value.Text}'.", out error);
-                }
+                    if (!ResultStatusValues.TryParse(value.Text, out _))
+                    {
+                        return Fail($"Invalid status value '{value.Text}'.", out error);
+                    }
 
-                clause = new Clause(field, op, value.Text, null);
-                return true;
-            }
+                    clause = new Clause(field, op, value.Text, null);
+                    return true;
+                }
 
             case "collection":
             case "config":
-            {
-                if (op is not ("=" or "!="))
                 {
-                    return Fail($"Operator '{op}' is not valid for field '{field}'.", out error);
-                }
+                    if (op is not ("=" or "!="))
+                    {
+                        return Fail($"Operator '{op}' is not valid for field '{field}'.", out error);
+                    }
 
-                clause = new Clause(field, op, value.Text, null);
-                return true;
-            }
+                    clause = new Clause(field, op, value.Text, null);
+                    return true;
+                }
 
             case "temperature":
             case "field":
-            {
-                if (value.Kind != TokenKind.Word ||
-                    !double.TryParse(value.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var number) ||
-                    !double.IsFinite(number))
                 {
-                    return Fail($"Field '{field}' requires a finite numeric value.", out error);
-                }
+                    if (value.Kind != TokenKind.Word ||
+                        !double.TryParse(value.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var number) ||
+                        !double.IsFinite(number))
+                    {
+                        return Fail($"Field '{field}' requires a finite numeric value.", out error);
+                    }
 
-                if (op is not ("=" or "!=" or "<" or "<=" or ">" or ">="))
-                {
-                    return Fail($"Operator '{op}' is not valid for field '{field}'.", out error);
-                }
+                    if (op is not ("=" or "!=" or "<" or "<=" or ">" or ">="))
+                    {
+                        return Fail($"Operator '{op}' is not valid for field '{field}'.", out error);
+                    }
 
-                clause = new Clause(field, op, null, number);
-                return true;
-            }
+                    clause = new Clause(field, op, null, number);
+                    return true;
+                }
 
             default:
                 return Fail($"Unknown --where field '{field}'.", out error);
@@ -308,16 +308,16 @@ internal sealed class WhereExpression
             switch (Field)
             {
                 case "kind":
-                {
-                    var actual = job.Kind == SimulationKind.Mmc ? "mmc" : "kmc";
-                    return Operator == "=" ? actual == Text : actual != Text;
-                }
+                    {
+                        var actual = job.Kind == SimulationKind.Mmc ? "mmc" : "kmc";
+                        return Operator == "=" ? actual == Text : actual != Text;
+                    }
 
                 case "status":
-                {
-                    var actual = job.Result is { } result ? ResultStatusValues.ToWire(result.Status) : null;
-                    return Operator == "=" ? actual == Text : actual != Text;
-                }
+                    {
+                        var actual = job.Result is { } result ? ResultStatusValues.ToWire(result.Status) : null;
+                        return Operator == "=" ? actual == Text : actual != Text;
+                    }
 
                 case "collection":
                     return Operator == "=" ? job.CollectionName == Text : job.CollectionName != Text;

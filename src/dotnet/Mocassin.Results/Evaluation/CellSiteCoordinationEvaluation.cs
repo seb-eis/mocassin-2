@@ -107,73 +107,83 @@ internal static class CoordinationEngine
         }
 
         for (var cellA = 0; cellA < a; cellA++)
-        for (var cellB = 0; cellB < b; cellB++)
-        for (var cellC = 0; cellC < c; cellC++)
-        for (var position = 0; position < geometry.PositionCount; position++)
         {
-            var linear = geometry.LinearIndex(cellA, cellB, cellC, position);
-            var centerParticle = lattice[linear];
-            if (centerParticle == 0 || centerParticle >= particleCount)
+            for (var cellB = 0; cellB < b; cellB++)
             {
-                continue;
-            }
-
-            if (options.SkipVacancies && model.ParticleVacancyFlags[centerParticle])
-            {
-                continue;
-            }
-
-            var key = mode == CoordinationAggregation.CellSite
-                ? new CenterKey(model.Positions[position].SiteIndex, null, null, null, null, centerParticle)
-                : new CenterKey(null, cellA, cellB, cellC, position, centerParticle);
-            if (!groups.TryGetValue(key, out var accumulator))
-            {
-                accumulator = new CenterAccumulator(1, centerParticle, model.ParticleSymbols[centerParticle]);
-                groups[key] = accumulator;
-            }
-            else
-            {
-                // A cell-site group accumulates multiple centers; local keys are unique.
-                var next = new CenterAccumulator(accumulator.NumberOfCenters + 1, centerParticle, accumulator.Symbol);
-                next.Neighbors.AddRange(accumulator.Neighbors);
-                accumulator = next;
-                groups[key] = accumulator;
-            }
-
-            var centerFraction = positions[position];
-            for (var targetPosition = 0; targetPosition < geometry.PositionCount; targetPosition++)
-            {
-                var targetFraction = positions[targetPosition];
-                for (var offsetA = -bounds[0]; offsetA <= bounds[0]; offsetA++)
-                for (var offsetB = -bounds[1]; offsetB <= bounds[1]; offsetB++)
-                for (var offsetC = -bounds[2]; offsetC <= bounds[2]; offsetC++)
+                for (var cellC = 0; cellC < c; cellC++)
                 {
-                    var delta = new Fractional3(
-                        targetFraction.A + offsetA - centerFraction.A,
-                        targetFraction.B + offsetB - centerFraction.B,
-                        targetFraction.C + offsetC - centerFraction.C);
-                    var distance = geometry.ToCartesianAngstrom(delta).Magnitude;
-                    if (!double.IsFinite(distance) || distance <= 0 || distance > radius)
+                    for (var position = 0; position < geometry.PositionCount; position++)
                     {
-                        continue;
-                    }
+                        var linear = geometry.LinearIndex(cellA, cellB, cellC, position);
+                        var centerParticle = lattice[linear];
+                        if (centerParticle == 0 || centerParticle >= particleCount)
+                        {
+                            continue;
+                        }
 
-                    var targetCellA = Mod(cellA + offsetA, a);
-                    var targetCellB = Mod(cellB + offsetB, b);
-                    var targetCellC = Mod(cellC + offsetC, c);
-                    var targetLinear = geometry.LinearIndex(targetCellA, targetCellB, targetCellC, targetPosition);
-                    var targetParticle = lattice[targetLinear];
-                    if (targetParticle == 0 || targetParticle >= particleCount)
-                    {
-                        continue;
-                    }
+                        if (options.SkipVacancies && model.ParticleVacancyFlags[centerParticle])
+                        {
+                            continue;
+                        }
 
-                    if (options.SkipVacancies && model.ParticleVacancyFlags[targetParticle])
-                    {
-                        continue;
-                    }
+                        var key = mode == CoordinationAggregation.CellSite
+                            ? new CenterKey(model.Positions[position].SiteIndex, null, null, null, null, centerParticle)
+                            : new CenterKey(null, cellA, cellB, cellC, position, centerParticle);
+                        if (!groups.TryGetValue(key, out var accumulator))
+                        {
+                            accumulator = new CenterAccumulator(1, centerParticle, model.ParticleSymbols[centerParticle]);
+                            groups[key] = accumulator;
+                        }
+                        else
+                        {
+                            // A cell-site group accumulates multiple centers; local keys are unique.
+                            var next = new CenterAccumulator(accumulator.NumberOfCenters + 1, centerParticle, accumulator.Symbol);
+                            next.Neighbors.AddRange(accumulator.Neighbors);
+                            accumulator = next;
+                            groups[key] = accumulator;
+                        }
 
-                    accumulator.Neighbors.Add(new Neighbor(distance, targetParticle));
+                        var centerFraction = positions[position];
+                        for (var targetPosition = 0; targetPosition < geometry.PositionCount; targetPosition++)
+                        {
+                            var targetFraction = positions[targetPosition];
+                            for (var offsetA = -bounds[0]; offsetA <= bounds[0]; offsetA++)
+                            {
+                                for (var offsetB = -bounds[1]; offsetB <= bounds[1]; offsetB++)
+                                {
+                                    for (var offsetC = -bounds[2]; offsetC <= bounds[2]; offsetC++)
+                                    {
+                                        var delta = new Fractional3(
+                                            targetFraction.A + offsetA - centerFraction.A,
+                                            targetFraction.B + offsetB - centerFraction.B,
+                                            targetFraction.C + offsetC - centerFraction.C);
+                                        var distance = geometry.ToCartesianAngstrom(delta).Magnitude;
+                                        if (!double.IsFinite(distance) || distance <= 0 || distance > radius)
+                                        {
+                                            continue;
+                                        }
+
+                                        var targetCellA = Mod(cellA + offsetA, a);
+                                        var targetCellB = Mod(cellB + offsetB, b);
+                                        var targetCellC = Mod(cellC + offsetC, c);
+                                        var targetLinear = geometry.LinearIndex(targetCellA, targetCellB, targetCellC, targetPosition);
+                                        var targetParticle = lattice[targetLinear];
+                                        if (targetParticle == 0 || targetParticle >= particleCount)
+                                        {
+                                            continue;
+                                        }
+
+                                        if (options.SkipVacancies && model.ParticleVacancyFlags[targetParticle])
+                                        {
+                                            continue;
+                                        }
+
+                                        accumulator.Neighbors.Add(new Neighbor(distance, targetParticle));
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }

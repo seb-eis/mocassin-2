@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-using System.Buffers;
 using System.Text;
 using System.Text.Json;
 using MessagePack;
@@ -15,7 +14,7 @@ namespace Mocassin.Results.Tests.State;
 [Trait("Tier", "PR-fast")]
 public sealed class McsReaderTests
 {
-    private static readonly MessagePackSerializerOptions Options =
+    private static readonly MessagePackSerializerOptions options =
         MessagePackSerializerOptions.Standard.WithSecurity(MessagePackSecurity.UntrustedData);
 
     [Theory]
@@ -31,7 +30,7 @@ public sealed class McsReaderTests
     [Fact]
     public void VectorWireFormIsAThreeElementArray()
     {
-        var bytes = MessagePackSerializer.Serialize(new McsVector3(1.0, -2.5, 3.25), Options);
+        var bytes = MessagePackSerializer.Serialize(new McsVector3(1.0, -2.5, 3.25), options);
         var reader = new MessagePackReader(bytes);
         Assert.Equal(3, reader.ReadArrayHeader());
         Assert.Equal(1.0, reader.ReadDouble());
@@ -39,7 +38,7 @@ public sealed class McsReaderTests
         Assert.Equal(3.25, reader.ReadDouble());
         Assert.Equal(bytes.Length, reader.Consumed);
 
-        var roundTrip = MessagePackSerializer.Deserialize<McsVector3>(bytes, Options);
+        var roundTrip = MessagePackSerializer.Deserialize<McsVector3>(bytes, options);
         Assert.Equal(new McsVector3(1.0, -2.5, 3.25), roundTrip);
     }
 
@@ -47,9 +46,9 @@ public sealed class McsReaderTests
     public void RoundTripsFixtureDocument()
     {
         var bytes = File.ReadAllBytes(RepositoryPaths.Combine("tests", "contracts", "state-v1.mcs"));
-        var document = MessagePackSerializer.Deserialize<McsDocument>(bytes, Options);
+        var document = MessagePackSerializer.Deserialize<McsDocument>(bytes, options);
         Assert.NotNull(document);
-        var encoded = MessagePackSerializer.Serialize(document, Options);
+        var encoded = MessagePackSerializer.Serialize(document, options);
         using var reader = McsReader.FromBytes(encoded);
         Assert.Equal("mocassin.mcs", reader.State.Format);
         Assert.Equal(1u, reader.State.FormatVersion);
@@ -154,7 +153,7 @@ public sealed class McsReaderTests
         {
             var doc = DecodeFixture();
             mutate(doc);
-            var bytes = MessagePackSerializer.Serialize(doc, Options);
+            var bytes = MessagePackSerializer.Serialize(doc, options);
             var exception = Assert.Throws<McsReaderException>(() => McsReader.FromBytes(bytes));
             Assert.Equal(McsErrorKind.Validation, exception.Kind);
             Assert.Equal("RES002", exception.Code);
@@ -181,7 +180,7 @@ public sealed class McsReaderTests
             var doc = DecodeMmcFixture();
             mutate(doc);
             var exception = Assert.Throws<McsReaderException>(() =>
-                McsReader.FromBytes(MessagePackSerializer.Serialize(doc, Options)));
+                McsReader.FromBytes(MessagePackSerializer.Serialize(doc, options)));
             Assert.Equal(McsErrorKind.Validation, exception.Kind);
             Assert.Equal("RES002", exception.Code);
         }
@@ -395,13 +394,13 @@ public sealed class McsReaderTests
     private static McsDocument DecodeFixture() =>
         MessagePackSerializer.Deserialize<McsDocument>(
             File.ReadAllBytes(RepositoryPaths.Combine("tests", "contracts", "state-v1.mcs")),
-            Options)!;
+            options)!;
 
     private static McsDocument DecodeMmcFixture()
     {
         var document = MessagePackSerializer.Deserialize<McsDocument>(
             File.ReadAllBytes(RepositoryPaths.Combine("tests", "contracts", "state-v1-mmc.mcs")),
-            Options)!;
+            options)!;
         document.GlobalTrackers = null;
         document.MobileTrackers = null;
         document.StaticTrackers = null;
@@ -411,7 +410,7 @@ public sealed class McsReaderTests
     }
 
     private static byte[] MinimalValidDocumentBytes() =>
-        MessagePackSerializer.Serialize(DecodeMmcFixture(), Options);
+        MessagePackSerializer.Serialize(DecodeMmcFixture(), options);
 
     private static bool Throws(Action<byte[]> action, byte[] bytes, McsErrorKind expectedKind)
     {
@@ -424,7 +423,7 @@ public sealed class McsReaderTests
     private static void AssertValidationFailure(McsDocument document, McsErrorKind kind, string code)
     {
         var exception = Assert.Throws<McsReaderException>(() =>
-            McsReader.FromBytes(MessagePackSerializer.Serialize(document, Options)));
+            McsReader.FromBytes(MessagePackSerializer.Serialize(document, options)));
         Assert.Equal(kind, exception.Kind);
         Assert.Equal(code, exception.Code);
     }

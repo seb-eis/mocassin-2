@@ -13,8 +13,8 @@ namespace Mocassin.Results.Tests.Evaluation;
 [Trait("Tier", "PR-fast")]
 public sealed class TransportTests
 {
-    private const double E = 1.602176634e-19;
-    private const double Kb = 1.380649e-23;
+    private const double elementaryCharge = 1.602176634e-19;
+    private const double kb = 1.380649e-23;
 
     [Fact]
     public async Task SingleCarrierMatchesHandCalculatedTransportValues()
@@ -39,10 +39,10 @@ public sealed class TransportTests
         var d = EvaluationStateBuilder.ToCartesian(sample.Model, new Vector3D(0.5, 0, 0)) * 1e-10;
         var density = 1.0 / volume;
         var mobility = d.X / (field * time);
-        var conductivity = mobility * charge * density * E;
-        var dSigma = conductivity * Kb * temperature / (density * Math.Pow(charge * E, 2));
+        var conductivity = mobility * charge * density * elementaryCharge;
+        var dSigma = conductivity * kb * temperature / (density * Math.Pow(charge * elementaryCharge, 2));
         var dTracer = (d.X * d.X + d.Y * d.Y + d.Z * d.Z) / (6 * time);
-        var sigmaNorm = mobility * density * E;
+        var sigmaNorm = mobility * density * elementaryCharge;
 
         var result = Assert.Single(await new MobilityEvaluation(sample.Package, JobQuery.All).RunAsync());
         var species = result.Species.Single(entry => entry.ParticleIndex == particleIndex);
@@ -54,7 +54,7 @@ public sealed class TransportTests
         AssertApproximately(dTracer / dSigma, species.HavenRatio);
         AssertApproximately(sigmaNorm, species.SigmaNormSPerM);
         AssertApproximately(10.0 / (time * 1.0), species.MigrationRateHz);
-        Assert.Equal(conductivity, density * Math.Pow(charge * E, 2) * species.DSigmaM2PerS!.Value / (Kb * temperature), 15);
+        Assert.Equal(conductivity, density * Math.Pow(charge * elementaryCharge, 2) * species.DSigmaM2PerS!.Value / (kb * temperature), 15);
         Assert.Equal(charge, species.Charge);
         Assert.Equal(sample.Model.ParticleSymbols[particleIndex], species.Symbol);
 
@@ -129,7 +129,7 @@ public sealed class TransportTests
         var sigmaNeg1 = MobilityEvaluation.Conductivity(mobility, -1, density)!.Value;
         var sigmaNeg2 = MobilityEvaluation.Conductivity(mobility, -2, density)!.Value;
         var sigmaNorm = MobilityEvaluation.NormalizedConductivity(mobility, density)!.Value;
-        AssertApproximately(mobility * density * E, sigmaNorm);
+        AssertApproximately(mobility * density * elementaryCharge, sigmaNorm);
         AssertApproximately(sigmaPos, sigmaNorm);
         AssertApproximately(-sigmaNorm, sigmaNeg1);
         AssertApproximately(-2.0 * sigmaNorm, sigmaNeg2);

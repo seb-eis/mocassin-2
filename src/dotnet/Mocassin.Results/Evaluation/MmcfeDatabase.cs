@@ -1,14 +1,7 @@
 // SPDX-License-Identifier: MIT
 
-using System.Globalization;
 using Microsoft.Data.Sqlite;
 using MessagePack;
-using Mocassin.Contracts.Results;
-using Mocassin.Results.Collection;
-using Mocassin.Results.Context;
-using Mocassin.Results.Diagnostics;
-using Mocassin.Results.Packages;
-using Mocassin.Results.Store;
 
 namespace Mocassin.Results.Evaluation;
 
@@ -27,13 +20,13 @@ internal sealed record MmcfeRun(string Variant, MmcfeRow[] Rows);
 
 internal static class MmcfeDatabase
 {
-    private static readonly string[] RequiredRunColumns =
+    private static readonly string[] requiredRunColumns =
     [
         "run_id", "job_id", "variant", "alpha_count", "alpha_min", "alpha_max", "cycles_per_alpha",
         "relax_cycles", "seed_hash", "status",
     ];
 
-    private static readonly string[] RequiredAlphaColumns =
+    private static readonly string[] requiredAlphaColumns =
     [
         "run_id", "alpha_index", "alpha", "cycles", "accepted", "energy_min_ev", "energy_max_ev",
         "bin_count", "histogram", "log_dos", "underflow", "overflow",
@@ -184,8 +177,8 @@ internal static class MmcfeDatabase
             return false;
         }
 
-        if (!CheckColumns(connection, "mmcfe_runs", RequiredRunColumns) ||
-            !CheckColumns(connection, "mmcfe_alpha", RequiredAlphaColumns) ||
+        if (!CheckColumns(connection, "mmcfe_runs", requiredRunColumns) ||
+            !CheckColumns(connection, "mmcfe_alpha", requiredAlphaColumns) ||
             !CheckColumns(connection, "mmcfe_resume", ["run_id", "state", "state_sha256", "updated_utc"]) ||
             !CheckColumns(connection, "schema_info", ["key", "value"]))
         {

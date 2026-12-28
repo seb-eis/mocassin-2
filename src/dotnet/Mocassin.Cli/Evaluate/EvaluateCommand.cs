@@ -4,14 +4,11 @@ using System.Collections.Immutable;
 using System.Globalization;
 using Mocassin.Cli.CommandLine;
 using Mocassin.Cli.CommandLine.Reports;
-using Mocassin.Cli.Diagnostics;
 using Mocassin.Contracts;
-using Mocassin.Core.Diagnostics;
 using Mocassin.Packages.Build;
 using Mocassin.Results.Diagnostics;
 using Mocassin.Results.Evaluation;
 using Mocassin.Results.Packages;
-using Mocassin.Results.Store;
 
 namespace Mocassin.Cli.Evaluate;
 

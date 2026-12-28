@@ -14,7 +14,7 @@ namespace Mocassin.Results.Tests.Evaluation;
 [Trait("Tier", "PR-fast")]
 public sealed class JumpStatisticsTests
 {
-    private const double KbEv = 8.617333262e-5;
+    private const double kbEv = 8.617333262e-5;
 
     [Fact]
     public async Task HistogramEntriesAttemptsAndEstimatedJumpsAreExact()
@@ -191,5 +191,5 @@ public sealed class JumpStatisticsTests
     }
 
     private static double Weight(double energyEv, double normalization, double temperature) =>
-        Math.Min(1.0, normalization * Math.Exp(-energyEv / (KbEv * temperature)));
+        Math.Min(1.0, normalization * Math.Exp(-energyEv / (kbEv * temperature)));
 }

@@ -14,21 +14,21 @@ namespace Mocassin.Results.Packages.Internal;
 /// </summary>
 internal static class PackageSchemaReader
 {
-    private static readonly string[] RequiredTables = ["jobs", "lattices", "models", "schema_info"];
-    private static readonly string[] RequiredIndices = ["ix_jobs_collection", "ix_jobs_temperature"];
-    private static readonly string[] SchemaInfoKeys =
+    private static readonly string[] requiredTables = ["jobs", "lattices", "models", "schema_info"];
+    private static readonly string[] requiredIndices = ["ix_jobs_collection", "ix_jobs_temperature"];
+    private static readonly string[] schemaInfoKeys =
     [
         "format_version", "app_version", "created_utc", "project_id", "generator", "job_selection",
         "symmetry_contract_version", "space_group_data_version", "space_group_data_sha256",
     ];
 
-    private static readonly string[] NonEmptySchemaInfoKeys =
+    private static readonly string[] nonEmptySchemaInfoKeys =
     [
         "app_version", "generator", "job_selection", "symmetry_contract_version",
         "space_group_data_version", "space_group_data_sha256",
     ];
 
-    private static readonly string[] JobColumns =
+    private static readonly string[] jobColumns =
     [
         "job_id", "model_id", "lattice_id", "kind", "collection_name", "config_name",
         "collection_index", "config_index", "job_index", "temperature_k", "electric_field_vm",
@@ -90,7 +90,7 @@ internal static class PackageSchemaReader
             connection,
             "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name;",
             cancellationToken).ConfigureAwait(false);
-        var missingTables = RequiredTables.Where(table => !tables.Contains(table, StringComparer.Ordinal)).ToArray();
+        var missingTables = requiredTables.Where(table => !tables.Contains(table, StringComparer.Ordinal)).ToArray();
         if (missingTables.Length > 0)
         {
             throw new ResultsException(
@@ -103,7 +103,7 @@ internal static class PackageSchemaReader
             connection,
             "SELECT name FROM sqlite_master WHERE type = 'index' AND name NOT LIKE 'sqlite_autoindex%' ORDER BY name;",
             cancellationToken).ConfigureAwait(false);
-        var missingIndices = RequiredIndices.Where(index => !indices.Contains(index, StringComparer.Ordinal)).ToArray();
+        var missingIndices = requiredIndices.Where(index => !indices.Contains(index, StringComparer.Ordinal)).ToArray();
         if (missingIndices.Length > 0)
         {
             throw new ResultsException(
@@ -116,7 +116,7 @@ internal static class PackageSchemaReader
         await CheckColumnsAsync(connection, "schema_info", ["key", "value"], missingColumns, cancellationToken).ConfigureAwait(false);
         await CheckColumnsAsync(connection, "models", ["model_id", "signature", "format_version", "payload"], missingColumns, cancellationToken).ConfigureAwait(false);
         await CheckColumnsAsync(connection, "lattices", ["lattice_id", "signature", "format_version", "payload"], missingColumns, cancellationToken).ConfigureAwait(false);
-        await CheckColumnsAsync(connection, "jobs", JobColumns, missingColumns, cancellationToken).ConfigureAwait(false);
+        await CheckColumnsAsync(connection, "jobs", jobColumns, missingColumns, cancellationToken).ConfigureAwait(false);
         if (missingColumns.Count > 0)
         {
             throw new ResultsException(
@@ -142,7 +142,7 @@ internal static class PackageSchemaReader
             }
         }
 
-        var missing = SchemaInfoKeys.Where(key => !values.ContainsKey(key)).ToArray();
+        var missing = schemaInfoKeys.Where(key => !values.ContainsKey(key)).ToArray();
         if (missing.Length > 0)
         {
             throw new ResultsException(
@@ -180,7 +180,7 @@ internal static class PackageSchemaReader
                 path: path);
         }
 
-        if (NonEmptySchemaInfoKeys.Any(key => string.IsNullOrWhiteSpace(values[key])))
+        if (nonEmptySchemaInfoKeys.Any(key => string.IsNullOrWhiteSpace(values[key])))
         {
             throw new ResultsException(
                 PackageDiagnosticCodes.MissingSchemaElement,

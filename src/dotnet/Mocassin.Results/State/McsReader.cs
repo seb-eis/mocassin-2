@@ -15,10 +15,10 @@ namespace Mocassin.Results.State;
 /// </summary>
 public sealed partial class McsReader : IDisposable
 {
-    private static readonly MessagePackSerializerOptions SerializerOptions =
+    private static readonly MessagePackSerializerOptions serializerOptions =
         MessagePackSerializerOptions.Standard.WithSecurity(MessagePackSecurity.UntrustedData);
 
-    private static readonly string[] AbortReasons =
+    private static readonly string[] abortReasons =
     [
         "running", "prerun", "completed", "equilibrium", "timeLimit", "rateLimit", "cancelled", "error",
     ];
@@ -112,7 +112,7 @@ public sealed partial class McsReader : IDisposable
         McsDocument document;
         try
         {
-            document = MessagePackSerializer.Deserialize<McsDocument>(bytes, SerializerOptions)
+            document = MessagePackSerializer.Deserialize<McsDocument>(bytes, serializerOptions)
                 ?? throw new McsReaderException(
                     McsErrorKind.Decode,
                     ResultsDiagnosticCodes.StateDecode,
@@ -309,7 +309,7 @@ public sealed partial class McsReader : IDisposable
             "metadata.units must be energy=eV, time=s, length=angstrom, tracker=fractional.");
         Require(metadata.RngAlgorithm == "chacha12-v1", "metadata.rngAlgorithm must be chacha12-v1.");
         ValidateRngState(metadata.RngState);
-        Require(metadata.AbortReason is not null && AbortReasons.Contains(metadata.AbortReason, StringComparer.Ordinal),
+        Require(metadata.AbortReason is not null && abortReasons.Contains(metadata.AbortReason, StringComparer.Ordinal),
             $"metadata.abortReason '{metadata.AbortReason}' is not a v1 reason.");
         if (metadata.Runner is { } runner)
         {

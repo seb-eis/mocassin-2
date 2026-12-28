@@ -9,7 +9,7 @@ namespace Mocassin.Cli.Evaluate;
 /// <summary>Writes JSON and sparse wide CSV evaluation output.</summary>
 internal static class EvaluationOutputWriter
 {
-    private static readonly JsonSerializerOptions CompactOptions = new()
+    private static readonly JsonSerializerOptions compactOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         WriteIndented = false,
@@ -29,8 +29,8 @@ internal static class EvaluationOutputWriter
         writer.Write("# format=mocassin.evaluation.csv\n");
         writer.Write("# formatVersion=1\n");
         writer.Write("# query=" + report.Query + "\n");
-        writer.Write("# parameters=" + JsonSerializer.Serialize(report.Parameters, CompactOptions) + "\n");
-        writer.Write("# units=" + JsonSerializer.Serialize(report.Units, CompactOptions) + "\n");
+        writer.Write("# parameters=" + JsonSerializer.Serialize(report.Parameters, compactOptions) + "\n");
+        writer.Write("# units=" + JsonSerializer.Serialize(report.Units, compactOptions) + "\n");
         writer.Write(string.Join(",", EvaluationRowSchema.CsvColumns) + "\n");
         foreach (var row in report.Rows)
         {

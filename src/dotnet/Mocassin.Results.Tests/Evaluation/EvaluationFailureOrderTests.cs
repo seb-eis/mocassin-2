@@ -3,7 +3,6 @@
 using Mocassin.Results.Diagnostics;
 using Mocassin.Results.Evaluation;
 using Mocassin.Results.Packages;
-using Mocassin.Results.Tests.Evaluation.TestSupport;
 using Mocassin.Results.Tests.Packages.TestSupport;
 
 namespace Mocassin.Results.Tests.Evaluation;

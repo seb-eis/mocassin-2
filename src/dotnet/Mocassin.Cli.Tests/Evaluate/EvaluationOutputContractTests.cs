@@ -10,7 +10,7 @@ namespace Mocassin.Cli.Tests.Evaluate;
 [Trait("Tier", "PR-fast")]
 public sealed class EvaluationOutputContractTests
 {
-    private static readonly string[] JsonColumns =
+    private static readonly string[] jsonColumns =
     [
         "jobId", "collection", "config", "particle", "direction", "value", "unit", "kind",
         "temperatureK", "electricFieldVm", "status", "ensemble", "particleSymbol", "charge",
@@ -19,7 +19,7 @@ public sealed class EvaluationOutputContractTests
         "energyEvPerCell", "shell", "distanceAngstrom", "variant", "quantity",
     ];
 
-    private static readonly string[] CsvColumns =
+    private static readonly string[] csvColumns =
     [
         "job", "collection", "config", "particle", "direction", "value", "unit", "kind",
         "temperature_k", "electric_field_vm", "status", "ensemble", "particle_symbol", "charge",
@@ -58,7 +58,7 @@ public sealed class EvaluationOutputContractTests
             var root = jsonDocument.RootElement;
             Assert.Equal("evaluation", root.GetProperty("kind").GetString());
             Assert.Equal(query, root.GetProperty("query").GetString());
-            Assert.Equal(JsonColumns, root.GetProperty("columns").EnumerateArray().Select(static item => item.GetString()));
+            Assert.Equal(jsonColumns, root.GetProperty("columns").EnumerateArray().Select(static item => item.GetString()));
             var parameters = root.GetProperty("parameters");
             Assert.Equal(
                 [
@@ -79,7 +79,7 @@ public sealed class EvaluationOutputContractTests
             Assert.True(rows.GetArrayLength() > 0, $"{query} produced no rows.");
             foreach (var row in rows.EnumerateArray())
             {
-                foreach (var column in JsonColumns)
+                foreach (var column in jsonColumns)
                 {
                     Assert.True(row.TryGetProperty(column, out _), $"{query} row missing column {column}");
                 }
@@ -129,7 +129,7 @@ public sealed class EvaluationOutputContractTests
             csvParameters.RootElement.EnumerateObject().Count());
         Assert.True(JsonElement.DeepEquals(root.GetProperty("units"), csvUnits.RootElement));
         var header = ParseCsvLine(lines[5]);
-        Assert.Equal(CsvColumns, header);
+        Assert.Equal(csvColumns, header);
         var csvRows = lines[6..]
             .Where(static line => line.Length > 0)
             .Select(ParseCsvLine)
@@ -143,7 +143,7 @@ public sealed class EvaluationOutputContractTests
             Assert.Equal(header.Length, csvRow.Length);
             for (var column = 0; column < header.Length; column++)
             {
-                var jsonColumn = JsonColumns[column];
+                var jsonColumn = jsonColumns[column];
                 var jsonValue = jsonRow.GetProperty(jsonColumn);
                 var cell = csvRow[column];
                 if (jsonValue.ValueKind == JsonValueKind.Null)

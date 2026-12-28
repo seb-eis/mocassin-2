@@ -13,7 +13,7 @@ namespace Mocassin.Results.Tests.Evaluation;
 [Trait("Tier", "PR-fast")]
 public sealed class CorrelationOnsagerTests
 {
-    private const double Kb = 1.380649e-23;
+    private const double kb = 1.380649e-23;
 
     [Fact]
     public async Task CorrelationAndOnsagerMatchOrderedPairAnalyticValues()
@@ -76,7 +76,7 @@ public sealed class CorrelationOnsagerTests
 
         var onsager = Assert.Single(await new OnsagerEvaluation(sample.Package, JobQuery.All).RunAsync());
         var volume = sample.Context.Geometry.SupercellVolumeM3!.Value;
-        var denominator = 6.0 * time * volume * Kb * temperature;
+        var denominator = 6.0 * time * volume * kb * temperature;
         Assert.Equal(2, onsager.L.Length);
         Assert.Equal(Vector3D.Dot(sumP, sumP) / denominator, onsager.L[ip][ip]!.Value, 15);
         Assert.Equal(selfQ / denominator, onsager.L[iq][iq]!.Value, 15);

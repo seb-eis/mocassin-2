@@ -13,7 +13,7 @@ namespace Mocassin.Results.Tests.Evaluation;
 [Trait("Tier", "PR-fast")]
 public sealed class NoStateMmcfeEvaluationTests
 {
-    private const double KbEv = 8.617333262e-5;
+    private const double kbEv = 8.617333262e-5;
 
     [Fact]
     public async Task StateLessJobSupportsLatticeMetaAndMmcfeAndFailsStateRequiredQueriesWithRes010()
@@ -22,7 +22,7 @@ public sealed class NoStateMmcfeEvaluationTests
         await using var sample = await EvaluationSample.CreateAsync(temp.Path, state: false);
         Assert.Null(sample.Context.PrimaryState);
         var jobTemperature = sample.Info.TemperatureK;
-        var alphaMax = 2.0 * Math.Log(2.0) * KbEv * jobTemperature;
+        var alphaMax = 2.0 * Math.Log(2.0) * kbEv * jobTemperature;
         var rows = BuildRows(jobTemperature, alphaMax);
         var dbPath = MmcfeDbFixture.DatabasePath(
             sample.Package.JobsRoot,
@@ -120,7 +120,7 @@ public sealed class NoStateMmcfeEvaluationTests
     private static List<MmcfeAlphaRow> BuildRows(double jobTemperature, double alphaMax)
     {
         var rows = new List<MmcfeAlphaRow>();
-        var kt = KbEv * jobTemperature;
+        var kt = kbEv * jobTemperature;
         for (var index = 0; index <= 2; index++)
         {
             var alpha = index == 2 ? alphaMax : alphaMax * index / 2.0;

@@ -10,19 +10,19 @@ namespace Mocassin.Results.Store.Internal;
 /// </summary>
 internal interface IResultsFileSystem
 {
-    bool FileExists(string path);
+    public bool FileExists(string path);
 
-    void EnsureDirectory(string directory);
+    public void EnsureDirectory(string directory);
 
-    void WriteAllBytes(string path, byte[] bytes);
+    public void WriteAllBytes(string path, byte[] bytes);
 
-    void Delete(string path);
+    public void Delete(string path);
 
-    void Move(string source, string destination, bool overwrite);
+    public void Move(string source, string destination, bool overwrite);
 
-    void FlushFile(string path);
+    public void FlushFile(string path);
 
-    void FlushDirectory(string directory);
+    public void FlushDirectory(string directory);
 }
 
 /// <summary>

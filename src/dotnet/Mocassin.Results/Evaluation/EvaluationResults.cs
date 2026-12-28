@@ -2,7 +2,6 @@
 
 using System.Collections.Immutable;
 using Mocassin.Core.Model.Simulations;
-using Mocassin.Results.Store;
 
 namespace Mocassin.Results.Evaluation;
 

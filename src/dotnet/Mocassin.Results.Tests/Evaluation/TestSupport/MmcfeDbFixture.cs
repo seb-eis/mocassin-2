@@ -1,19 +1,13 @@
 // SPDX-License-Identifier: MIT
 
-using System.Globalization;
 using MessagePack;
 using Microsoft.Data.Sqlite;
-using Mocassin.Contracts.State;
-using Mocassin.Results.Context;
-using Mocassin.Results.Packages;
-using Mocassin.Results.Store;
-using Mocassin.Results.Tests.Packages.TestSupport;
 
 namespace Mocassin.Results.Tests.Evaluation.TestSupport;
 
 internal sealed class MmcfeDbFixture
 {
-    private const string Ddl = """
+    private const string ddl = """
         CREATE TABLE schema_info (key TEXT PRIMARY KEY, value TEXT NOT NULL);
         CREATE TABLE mmcfe_runs (
             run_id INTEGER PRIMARY KEY,
@@ -97,7 +91,7 @@ internal sealed class MmcfeDbFixture
         await connection.OpenAsync();
         await using (var create = connection.CreateCommand())
         {
-            create.CommandText = Ddl;
+            create.CommandText = ddl;
             await create.ExecuteNonQueryAsync();
         }
 

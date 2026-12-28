@@ -11,7 +11,7 @@ namespace Mocassin.Results.Tests.Evaluation;
 [Trait("Tier", "PR-fast")]
 public sealed class FormulaVectorTests
 {
-    private static readonly Dictionary<string, string> Units = new(StringComparer.Ordinal)
+    private static readonly Dictionary<string, string> unitByQuantity = new(StringComparer.Ordinal)
     {
         ["conductivity_s_per_m"] = "S/m",
         ["d_sigma_m2_per_s"] = "m²/s",
@@ -41,7 +41,7 @@ public sealed class FormulaVectorTests
                 units.EnumerateObject().Select(static property => property.Name).Order(StringComparer.Ordinal));
             foreach (var property in units.EnumerateObject())
             {
-                Assert.Equal(Units[property.Name], property.Value.GetString());
+                Assert.Equal(unitByQuantity[property.Name], property.Value.GetString());
             }
         }
     }
@@ -62,80 +62,80 @@ public sealed class FormulaVectorTests
             switch (formula)
             {
                 case "mobility_transport":
-                {
-                    var mobility = input.GetProperty("mobility_m2_per_vs").GetDouble();
-                    var charge = input.GetProperty("charge_e").GetDouble();
-                    var density = input.GetProperty("density_m3").GetDouble();
-                    var temperature = input.GetProperty("temperature_k").GetDouble();
-                    var dTracer = input.GetProperty("d_tracer_m2_per_s").GetDouble();
-                    var conductivity = MobilityEvaluation.Conductivity(mobility, charge, density);
-                    var dSigma = MobilityEvaluation.NernstEinstein(conductivity, charge, density, temperature);
-                    var sigmaNorm = MobilityEvaluation.NormalizedConductivity(mobility, density);
-                    AssertNumber(expected, "conductivity_s_per_m", conductivity, relative, absolute);
-                    AssertNumber(expected, "d_sigma_m2_per_s", dSigma, relative, absolute);
-                    AssertNumber(expected, "sigma_norm_s_per_m", sigmaNorm, relative, absolute);
-                    AssertNumber(expected, "haven_ratio", MobilityEvaluation.Haven(dTracer, dSigma), relative, absolute);
-                    break;
-                }
-
-                case "mobility_transport_total":
-                {
-                    var conductivity = 0.0;
-                    var sigmaNorm = 0.0;
-                    foreach (var species in input.GetProperty("species").EnumerateArray())
                     {
-                        var mobility = species.GetProperty("mobility_m2_per_vs").GetDouble();
-                        var charge = species.GetProperty("charge_e").GetDouble();
-                        var density = species.GetProperty("density_m3").GetDouble();
-                        conductivity += MobilityEvaluation.Conductivity(mobility, charge, density)!.Value;
-                        sigmaNorm += MobilityEvaluation.NormalizedConductivity(mobility, density)!.Value;
+                        var mobility = input.GetProperty("mobility_m2_per_vs").GetDouble();
+                        var charge = input.GetProperty("charge_e").GetDouble();
+                        var density = input.GetProperty("density_m3").GetDouble();
+                        var temperature = input.GetProperty("temperature_k").GetDouble();
+                        var dTracer = input.GetProperty("d_tracer_m2_per_s").GetDouble();
+                        var conductivity = MobilityEvaluation.Conductivity(mobility, charge, density);
+                        var dSigma = MobilityEvaluation.NernstEinstein(conductivity, charge, density, temperature);
+                        var sigmaNorm = MobilityEvaluation.NormalizedConductivity(mobility, density);
+                        AssertNumber(expected, "conductivity_s_per_m", conductivity, relative, absolute);
+                        AssertNumber(expected, "d_sigma_m2_per_s", dSigma, relative, absolute);
+                        AssertNumber(expected, "sigma_norm_s_per_m", sigmaNorm, relative, absolute);
+                        AssertNumber(expected, "haven_ratio", MobilityEvaluation.Haven(dTracer, dSigma), relative, absolute);
+                        break;
                     }
 
-                    AssertNumber(expected, "conductivity_s_per_m", conductivity, relative, absolute);
-                    AssertNumber(expected, "sigma_norm_s_per_m", sigmaNorm, relative, absolute);
-                    break;
-                }
+                case "mobility_transport_total":
+                    {
+                        var conductivity = 0.0;
+                        var sigmaNorm = 0.0;
+                        foreach (var species in input.GetProperty("species").EnumerateArray())
+                        {
+                            var mobility = species.GetProperty("mobility_m2_per_vs").GetDouble();
+                            var charge = species.GetProperty("charge_e").GetDouble();
+                            var density = species.GetProperty("density_m3").GetDouble();
+                            conductivity += MobilityEvaluation.Conductivity(mobility, charge, density)!.Value;
+                            sigmaNorm += MobilityEvaluation.NormalizedConductivity(mobility, density)!.Value;
+                        }
+
+                        AssertNumber(expected, "conductivity_s_per_m", conductivity, relative, absolute);
+                        AssertNumber(expected, "sigma_norm_s_per_m", sigmaNorm, relative, absolute);
+                        break;
+                    }
 
                 case "mobility_from_mean":
-                {
-                    var mean = ReadVector(input.GetProperty("mean_displacement_m"));
-                    var direction = ReadVector(input.GetProperty("field_direction"));
-                    var field = input.GetProperty("field_v_per_m").GetDouble();
-                    var time = input.GetProperty("time_s").GetDouble();
-                    var particleCount = input.GetProperty("count").GetInt32();
-                    AssertNumber(
-                        expected,
-                        "mobility_m2_per_vs",
-                        EvaluationPhysics.MobilityFromMean(mean, direction, field, time, particleCount),
-                        relative,
-                        absolute);
-                    break;
-                }
+                    {
+                        var mean = ReadVector(input.GetProperty("mean_displacement_m"));
+                        var direction = ReadVector(input.GetProperty("field_direction"));
+                        var field = input.GetProperty("field_v_per_m").GetDouble();
+                        var time = input.GetProperty("time_s").GetDouble();
+                        var particleCount = input.GetProperty("count").GetInt32();
+                        AssertNumber(
+                            expected,
+                            "mobility_m2_per_vs",
+                            EvaluationPhysics.MobilityFromMean(mean, direction, field, time, particleCount),
+                            relative,
+                            absolute);
+                        break;
+                    }
 
                 case "guards":
-                {
-                    var mobility = input.GetProperty("mobility_m2_per_vs").GetDouble();
-                    var charge = input.GetProperty("charge_e").GetDouble();
-                    var density = input.GetProperty("density_m3").GetDouble();
-                    var temperature = input.GetProperty("temperature_k").GetDouble();
-                    var field = input.GetProperty("field_v_per_m").GetDouble();
-                    var time = input.GetProperty("time_s").GetDouble();
-                    AssertNumber(expected, "conductivity_s_per_m", MobilityEvaluation.Conductivity(mobility, charge, density), relative, absolute);
-                    AssertNumber(
-                        expected,
-                        "d_sigma_m2_per_s",
-                        MobilityEvaluation.NernstEinstein(null, charge, density, temperature),
-                        relative,
-                        absolute);
-                    AssertNumber(expected, "sigma_norm_s_per_m", MobilityEvaluation.NormalizedConductivity(mobility, density), relative, absolute);
-                    AssertNumber(
-                        expected,
-                        "mobility_m2_per_vs",
-                        EvaluationPhysics.MobilityFromMean(new Vector3D(1, 0, 0), new Vector3D(1, 0, 0), field, time, 1),
-                        relative,
-                        absolute);
-                    break;
-                }
+                    {
+                        var mobility = input.GetProperty("mobility_m2_per_vs").GetDouble();
+                        var charge = input.GetProperty("charge_e").GetDouble();
+                        var density = input.GetProperty("density_m3").GetDouble();
+                        var temperature = input.GetProperty("temperature_k").GetDouble();
+                        var field = input.GetProperty("field_v_per_m").GetDouble();
+                        var time = input.GetProperty("time_s").GetDouble();
+                        AssertNumber(expected, "conductivity_s_per_m", MobilityEvaluation.Conductivity(mobility, charge, density), relative, absolute);
+                        AssertNumber(
+                            expected,
+                            "d_sigma_m2_per_s",
+                            MobilityEvaluation.NernstEinstein(null, charge, density, temperature),
+                            relative,
+                            absolute);
+                        AssertNumber(expected, "sigma_norm_s_per_m", MobilityEvaluation.NormalizedConductivity(mobility, density), relative, absolute);
+                        AssertNumber(
+                            expected,
+                            "mobility_m2_per_vs",
+                            EvaluationPhysics.MobilityFromMean(new Vector3D(1, 0, 0), new Vector3D(1, 0, 0), field, time, 1),
+                            relative,
+                            absolute);
+                        break;
+                    }
 
                 default:
                     Assert.Fail($"Unknown formula vector formula '{formula}'.");

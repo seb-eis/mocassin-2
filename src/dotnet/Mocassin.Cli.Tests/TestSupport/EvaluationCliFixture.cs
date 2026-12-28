@@ -18,7 +18,7 @@ namespace Mocassin.Cli.Tests.TestSupport;
 internal static class EvaluationCliFixture
 {
     public const string FixturePackage = "tests/contracts/packages/msl-v1/ceria-temperature-sweep.msl";
-    private static readonly MessagePackSerializerOptions Options =
+    private static readonly MessagePackSerializerOptions options =
         MessagePackSerializerOptions.Standard.WithSecurity(MessagePackSecurity.UntrustedData);
 
     public static string FixturePath => RepositoryPaths.Combine(FixturePackage);
@@ -220,7 +220,7 @@ internal static class EvaluationCliFixture
         return document;
     }
 
-    public static byte[] Serialize(McsDocument document) => MessagePackSerializer.Serialize(document, Options);
+    public static byte[] Serialize(McsDocument document) => MessagePackSerializer.Serialize(document, options);
 
     public static async Task CreateStateStoreAsync(string packagePath, string resultsPath, int jobId) =>
         await CreateMultiStateStoreAsync(packagePath, resultsPath, [jobId]);

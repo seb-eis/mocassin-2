@@ -97,23 +97,23 @@ internal static class McsMessagePackScan
                 return;
 
             case 0xC7:
-            {
-                var length = ReadByte(data, ref position);
-                SkipExt(data, ref position, length, maxSingleArrayBytes);
-                return;
-            }
+                {
+                    var length = ReadByte(data, ref position);
+                    SkipExt(data, ref position, length, maxSingleArrayBytes);
+                    return;
+                }
             case 0xC8:
-            {
-                var length = ReadU16(data, ref position);
-                SkipExt(data, ref position, length, maxSingleArrayBytes);
-                return;
-            }
+                {
+                    var length = ReadU16(data, ref position);
+                    SkipExt(data, ref position, length, maxSingleArrayBytes);
+                    return;
+                }
             case 0xC9:
-            {
-                var length = ReadU32AsLong(data, ref position);
-                SkipExt(data, ref position, length, maxSingleArrayBytes);
-                return;
-            }
+                {
+                    var length = ReadU32AsLong(data, ref position);
+                    SkipExt(data, ref position, length, maxSingleArrayBytes);
+                    return;
+                }
 
             case 0xCA:
                 SkipBytes(data, ref position, 4, int.MaxValue, "float32");
