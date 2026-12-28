@@ -5,6 +5,7 @@ using System.Collections.Immutable;
 using Mocassin.Compilation.Diagnostics;
 using Mocassin.Contracts.Cli;
 using Mocassin.Contracts.Packages;
+using Mocassin.Contracts.Results;
 using Mocassin.Core.Diagnostics;
 using Mocassin.Packages.Projects.Validation.Diagnostics;
 using Mocassin.Symmetry.Diagnostics;
@@ -57,6 +58,7 @@ public sealed class DiagnosticCatalog
             .Concat(SymmetryDiagnosticCatalog.Descriptors)
             .Concat(CompilationDiagnosticCatalog.Descriptors)
             .Concat(PackageDiagnosticDescriptors.All)
+            .Concat(ResultsDiagnosticDescriptors.All)
             .Concat(Step07Descriptors.All)
             .Concat(CliDiagnosticDescriptors.All));
 

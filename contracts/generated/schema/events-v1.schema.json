@@ -92,7 +92,9 @@
     "collect.finished": [
       "collected",
       "skipped",
-      "failed"
+      "failed",
+      "missing",
+      "invalid"
     ],
     "diagnostic": [
       "code",

@@ -40,7 +40,7 @@ The user guide covers the complete workflow, from project creation to analysis.
 - Project lifecycle and model editors
 - Validation and diagnostics
 - Building and running simulations
-- Results, plots, and reports
+- [Results, collection, and evaluation](results.md)
 - 3D visualization and MMCFE
 
 See the [tutorials](../tutorials/index.md) for executable workflows and the [reference](../reference/index.md)

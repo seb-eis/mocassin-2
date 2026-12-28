@@ -107,6 +107,18 @@ has no diagnostic code. No GUI-specific codes are added.
 | [`PKG008`](#pkg008) | error | Simulation package | The package is not immutable | Publish results to a separate .msr store and republish the package without a results table or WAL sidecar. |
 | [`PKG009`](#pkg009) | warning | Simulation package | The package exceeds the advisory size limit | Reduce duplicate jobs or supercell sizes, or rebuild with --compact compression. |
 | [`PKG010`](#pkg010) | error | Simulation package | A package payload value is out of bounds | Rebuild the package; table lengths, indices, tracker order, and mappings must match the declared dimensions. |
+| [`RES001`](#res001) | error | Step 20 — state reader | The state document is not a valid supported .mcs file | Use a state written by a compatible mocassin-sim release and verify the file is complete. |
+| [`RES002`](#res002) | error | Step 20 — state reader | The state document is semantically invalid | Re-run the job; the state metadata, lattice, trackers, histograms, or RNG state are inconsistent. |
+| [`RES003`](#res003) | error | Step 20 — state reader | The state does not belong to the selected job/model/lattice | Collect the state against the matching immutable package and do not mix states across packages. |
+| [`RES004`](#res004) | error | Step 20 — state reader | The state bytes do not match the recorded SHA-256 | Re-collect the job; the state file or stored blob is corrupt or changed. |
+| [`RES005`](#res005) | error | Step 20 — results store | The results store is missing required schema or is unsupported | Remove a corrupt store or rebuild it with a compatible mocassin release. |
+| [`RES006`](#res006) | error | Step 20 — results store | The results store belongs to a different package | Select the .msr collected for this exact .msl bytes, or collect a new store. |
+| [`RES007`](#res007) | error | Step 20 — collection | Another collector holds the results lock | Wait for the other collector to finish and retry. |
+| [`RES008`](#res008) | error | Step 20 — collection | The job folder or solver summary is invalid | Inspect solver.json and the shard files; use the ADR 0019 sharded output layout. |
+| [`RES009`](#res009) | error | Step 20 — results store | The external state reference is invalid | Keep external state files inside the .msr directory and preserve their exact bytes. |
+| [`RES010`](#res010) | error | Step 20 — evaluation | The selected job has no usable result or state | Collect the job result first and use a query compatible with the available state. |
+| [`RES011`](#res011) | error | Step 20 — evaluation | The evaluation result exceeds the configured entry limit | Narrow the job/coordination selection or raise the library option deliberately. |
+| [`RES012`](#res012) | error | Step 20 — evaluation | The MMCFE database is missing, invalid, incomplete, or cannot be normalized | Run the built-in mmcfe extension to completion and verify the shard database. |
 | [`PRM001`](#prm001) | error | Parameterization | A template model signature does not match the compiled model | Rebase or recreate the template against the current compiled model. |
 | [`PRM002`](#prm002) | warning | Parameterization | A template entry references an unknown key or disagrees with the current model | Remove the stale entry or rebase the template against the current model. |
 | [`PRM003`](#prm003) | warning | Parameterization | Required pair, group, or kinetic-rule values are unset and defaults are applied | Set the missing values explicitly, or review the applied defaults before building. |
@@ -1045,3 +1057,53 @@ has no diagnostic code. No GUI-specific codes are added.
 ### TRN028
 
 **A resolved kinetic path stability sequence does not match the built-in pattern sequence.** Review the referenced model object, correct the reported condition, and revalidate.
+
+## Results and evaluation diagnostics (`RES`)
+
+### RES001
+
+**The state document is not a valid supported .mcs file.** Use a state written by a compatible mocassin-sim release and verify the file is complete.
+
+### RES002
+
+**The state document is semantically invalid.** Re-run the job; the state metadata, lattice, trackers, histograms, or RNG state are inconsistent.
+
+### RES003
+
+**The state does not belong to the selected job/model/lattice.** Collect the state against the matching immutable package and do not mix states across packages.
+
+### RES004
+
+**The state bytes do not match the recorded SHA-256.** Re-collect the job; the state file or stored blob is corrupt or changed.
+
+### RES005
+
+**The results store is missing required schema or is unsupported.** Remove a corrupt store or rebuild it with a compatible mocassin release.
+
+### RES006
+
+**The results store belongs to a different package.** Select the .msr collected for this exact .msl bytes, or collect a new store.
+
+### RES007
+
+**Another collector holds the results lock.** Wait for the other collector to finish and retry.
+
+### RES008
+
+**The job folder or solver summary is invalid.** Inspect solver.json and the shard files; use the ADR 0019 sharded output layout.
+
+### RES009
+
+**The external state reference is invalid.** Keep external state files inside the .msr directory and preserve their exact bytes.
+
+### RES010
+
+**The selected job has no usable result or state.** Collect the job result first and use a query compatible with the available state.
+
+### RES011
+
+**The evaluation result exceeds the configured entry limit.** Narrow the job/coordination selection or raise the library option deliberately.
+
+### RES012
+
+**The MMCFE database is missing, invalid, incomplete, or cannot be normalized.** Run the built-in mmcfe extension to completion and verify the shard database.

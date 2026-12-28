@@ -1,0 +1,520 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mocassin.dev/schemas/evaluation-v1.json",
+  "title": "Evaluation report",
+  "description": "MOCASSIN contract manifest v1; generated from contracts/manifest.json.",
+  "type": "object",
+  "additionalProperties": true,
+  "properties": {
+    "schemaVersion": {
+      "type": "integer"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "evaluation"
+      ]
+    },
+    "ok": {
+      "type": "boolean"
+    },
+    "exitCode": {
+      "type": "integer"
+    },
+    "summary": {
+      "type": "object",
+      "properties": {
+        "errors": {
+          "type": "integer"
+        },
+        "warnings": {
+          "type": "integer"
+        },
+        "infos": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "errors",
+        "warnings",
+        "infos"
+      ],
+      "additionalProperties": false
+    },
+    "diagnostics": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "error",
+              "warning",
+              "info"
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "path": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "domain": {
+                "type": "string"
+              },
+              "objectId": {
+                "type": "string"
+              },
+              "property": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "domain",
+              "objectId"
+            ],
+            "additionalProperties": false
+          },
+          "hint": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "related": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "domain": {
+                  "type": "string"
+                },
+                "objectId": {
+                  "type": "string"
+                },
+                "property": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "domain",
+                "objectId"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "code",
+          "severity",
+          "message"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "query": {
+      "type": "string",
+      "enum": [
+        "particle-count",
+        "lattice-meta",
+        "ensemble-meta",
+        "displacement",
+        "msd",
+        "diffusion",
+        "mobility",
+        "transition-mobility",
+        "correlation",
+        "onsager",
+        "static-tracking",
+        "jump-statistics",
+        "coordination",
+        "mmcfe"
+      ]
+    },
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "packagePath": {
+          "type": "string"
+        },
+        "resultsPath": {
+          "type": "string"
+        },
+        "dir": {
+          "type": "string"
+        },
+        "query": {
+          "type": "string",
+          "enum": [
+            "particle-count",
+            "lattice-meta",
+            "ensemble-meta",
+            "displacement",
+            "msd",
+            "diffusion",
+            "mobility",
+            "transition-mobility",
+            "correlation",
+            "onsager",
+            "static-tracking",
+            "jump-statistics",
+            "coordination",
+            "mmcfe"
+          ]
+        },
+        "where": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "jobs": {
+          "type": "string"
+        },
+        "jobIds": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "parallel": {
+          "type": "integer"
+        },
+        "skipVacancies": {
+          "type": "boolean"
+        },
+        "yieldImmobile": {
+          "type": "boolean"
+        },
+        "coordinationMode": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "maxDistanceAngstrom": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "temperatureK": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "csv",
+            "json"
+          ]
+        },
+        "outputPath": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "packagePath",
+        "resultsPath",
+        "dir",
+        "query",
+        "where",
+        "jobs",
+        "jobIds",
+        "parallel",
+        "skipVacancies",
+        "yieldImmobile",
+        "coordinationMode",
+        "maxDistanceAngstrom",
+        "temperatureK",
+        "format",
+        "outputPath"
+      ],
+      "additionalProperties": false
+    },
+    "units": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "columns": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "collection": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "config": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "particle": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "direction": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "value": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "unit": {
+            "type": "string"
+          },
+          "kind": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "temperatureK": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "electricFieldVm": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ensemble": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "particleSymbol": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "charge": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "vacancy": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "tracker": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "transition": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "site": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "position": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "cellA": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "cellB": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "cellC": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "targetParticle": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "targetSymbol": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pairI": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "pairJ": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "histogram": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "bin": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "energyEv": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "energyEvPerCell": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "shell": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "distanceAngstrom": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "variant": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "quantity": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "jobId",
+          "collection",
+          "config",
+          "particle",
+          "direction",
+          "value",
+          "unit",
+          "kind",
+          "temperatureK",
+          "electricFieldVm",
+          "status",
+          "ensemble",
+          "particleSymbol",
+          "charge",
+          "vacancy",
+          "tracker",
+          "transition",
+          "site",
+          "position",
+          "cellA",
+          "cellB",
+          "cellC",
+          "targetParticle",
+          "targetSymbol",
+          "pairI",
+          "pairJ",
+          "histogram",
+          "bin",
+          "energyEv",
+          "energyEvPerCell",
+          "shell",
+          "distanceAngstrom",
+          "variant",
+          "quantity"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "kind",
+    "ok",
+    "exitCode",
+    "summary",
+    "diagnostics",
+    "query",
+    "parameters",
+    "units",
+    "columns",
+    "rows"
+  ]
+}

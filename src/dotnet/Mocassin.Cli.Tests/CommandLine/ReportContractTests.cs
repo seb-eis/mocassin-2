@@ -17,7 +17,7 @@ public sealed class ReportContractTests
         using var manifest = JsonDocument.Parse(
             File.ReadAllText(RepositoryPaths.Combine("contracts", "manifest.json")));
         var reports = manifest.RootElement.GetProperty("reports").EnumerateObject().ToArray();
-        Assert.Equal(8, reports.Length);
+        Assert.Equal(10, reports.Length);
         foreach (var report in reports)
         {
             var version = report.Value.GetProperty("schemaVersion").GetInt32();

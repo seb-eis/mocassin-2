@@ -45,6 +45,8 @@ VALID_FIELD_TYPES = {
 REPORT_CONSTANTS = {
     "build": "BuildReportVersion",
     "clean": "CleanReportVersion",
+    "collect": "CollectReportVersion",
+    "evaluation": "EvaluationReportVersion",
     "compile": "CompileReportVersion",
     "doctor": "DoctorReportVersion",
     "inspect": "InspectReportVersion",

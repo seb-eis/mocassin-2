@@ -151,5 +151,60 @@ internal static class CliBinding
             parseResult.GetValue(graph.CleanJson));
     }
 
+    /// <summary>Binds the <c>collect</c> command.</summary>
+    public static CollectCommandRequest BindCollect(ParseResult parseResult, CliCommandGraph graph)
+    {
+        ArgumentNullException.ThrowIfNull(parseResult);
+        ArgumentNullException.ThrowIfNull(graph);
+        return new CollectCommandRequest(
+            parseResult.GetRequiredValue(graph.CollectPackage),
+            parseResult.GetValue(graph.CollectDirectory),
+            parseResult.GetValue(graph.CollectResults),
+            parseResult.GetValue(graph.CollectJobs),
+            parseResult.GetValue(graph.CollectForce),
+            parseResult.GetValue(graph.CollectDryRun),
+            parseResult.GetValue(graph.CollectExternalStates),
+            parseResult.GetValue(graph.CollectJson));
+    }
+
+    /// <summary>Binds the <c>evaluate</c> command.</summary>
+    public static EvaluateCommandRequest BindEvaluate(ParseResult parseResult, CliCommandGraph graph)
+    {
+        ArgumentNullException.ThrowIfNull(parseResult);
+        ArgumentNullException.ThrowIfNull(graph);
+        var parallel = parseResult.GetValue(graph.EvaluateParallel);
+        return new EvaluateCommandRequest(
+            parseResult.GetRequiredValue(graph.EvaluatePackage),
+            parseResult.GetValue(graph.EvaluateResults),
+            parseResult.GetValue(graph.EvaluateDirectory),
+            parseResult.GetValue(graph.EvaluateQuery) ?? string.Empty,
+            parseResult.GetValue(graph.EvaluateWhere),
+            parseResult.GetValue(graph.EvaluateOutput),
+            parseResult.GetValue(graph.EvaluateFormat) ?? "csv",
+            parseResult.GetValue(graph.EvaluateJobs),
+            parallel == 0 ? null : parallel,
+            parseResult.GetValue(graph.EvaluateIncludeVacancies),
+            parseResult.GetValue(graph.EvaluateYieldImmobile),
+            parseResult.GetValue(graph.EvaluateCoordinationMode),
+            OptionalNumber(parseResult.GetValue(graph.EvaluateMaxDistance)),
+            OptionalNumber(parseResult.GetValue(graph.EvaluateTemperature)));
+    }
+
+    private static double? OptionalNumber(string? raw)
+    {
+        if (raw is null)
+        {
+            return null;
+        }
+
+        return double.TryParse(
+            raw,
+            System.Globalization.NumberStyles.Float,
+            System.Globalization.CultureInfo.InvariantCulture,
+            out var value)
+            ? value
+            : double.NaN;
+    }
+
     private static Guid? OptionalId(Guid value) => value == Guid.Empty ? null : value;
 }

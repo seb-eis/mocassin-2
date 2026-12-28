@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 using System.Text.Json;
+using Microsoft.Data.Sqlite;
 using Mocassin.Cli.Tests.CommandLine;
 using Mocassin.Cli.Tests.TestSupport;
 using Mocassin.Results.Packages;
@@ -50,6 +51,60 @@ public sealed class InspectCommandTests
         Assert.Contains("Job selection: all", stdout, StringComparison.Ordinal);
         Assert.Contains("Models: 1", stdout, StringComparison.Ordinal);
         Assert.Contains("Result: ok (exit 0)", stdout, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("TRUNCATE")]
+    [InlineData("PERSIST")]
+    public async Task NonDeleteJournalPackageIsCli009AndVerifyPkg008WithoutMutation(string mode)
+    {
+        using var directory = new TempDirectory();
+        var package = await PackageTestSupport.CreateAsync(directory.Path);
+        await using (var connection = new SqliteConnection($"Data Source={package};Pooling=False"))
+        {
+            await connection.OpenAsync();
+            await using (var pragma = connection.CreateCommand())
+            {
+                pragma.CommandText = $"PRAGMA journal_mode = {mode};";
+                _ = await pragma.ExecuteScalarAsync();
+            }
+
+            await using (var write = connection.CreateCommand())
+            {
+                write.CommandText = "CREATE TABLE _journal_probe (x TEXT); DROP TABLE _journal_probe;";
+                await write.ExecuteNonQueryAsync();
+            }
+        }
+
+        var journalPath = package + "-journal";
+        Assert.True(File.Exists(journalPath));
+        var bytesBefore = await File.ReadAllBytesAsync(package);
+        var journalBefore = await File.ReadAllBytesAsync(journalPath);
+        var entriesBefore = Directory.EnumerateFileSystemEntries(directory.Path).Order(StringComparer.Ordinal).ToArray();
+
+        var (inspectExit, inspectStdout, _) = await CliTestRunner.RunAsync("inspect", package, "--json");
+        Assert.Equal(1, inspectExit);
+        using (var document = JsonDocument.Parse(inspectStdout))
+        {
+            Assert.Contains(
+                document.RootElement.GetProperty("diagnostics").EnumerateArray(),
+                static diagnostic => diagnostic.GetProperty("code").GetString() == "CLI009");
+        }
+
+        var (verifyExit, verifyStdout, _) = await CliTestRunner.RunAsync("verify", package, "--json");
+        Assert.Equal(1, verifyExit);
+        using (var document = JsonDocument.Parse(verifyStdout))
+        {
+            Assert.Contains(
+                document.RootElement.GetProperty("diagnostics").EnumerateArray(),
+                static diagnostic => diagnostic.GetProperty("code").GetString() == "PKG008");
+        }
+
+        Assert.Equal(bytesBefore, await File.ReadAllBytesAsync(package));
+        Assert.Equal(journalBefore, await File.ReadAllBytesAsync(journalPath));
+        Assert.Equal(
+            entriesBefore,
+            Directory.EnumerateFileSystemEntries(directory.Path).Order(StringComparer.Ordinal).ToArray());
     }
 
     [Fact]

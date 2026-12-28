@@ -29,8 +29,8 @@ statistical rather than bit-exact parity.
 > helpers, build history, Problems build diagnostics, and F5/Shift+F5/Ctrl+Shift+B commands. Spec 25 is complete;
 > spec 26 slices 26A, 26B, and 26C are implemented. Spec 17C, 18B, 18C, 19A, 19B, 19C, and 19D are implemented
 > (17C is library-only; 19D wires the CLI MMC run/resume path and the built-in MMCFE extension). Remote SSH/SFTP
-> deploy, run monitoring (spec 28), and packaging/release (spec 31) are not
-> implemented; do not assume a documented workflow is runnable until its step is complete.
+> deploy, the Python API/analysis (specs 21–22), run monitoring (spec 28), and packaging/release (spec 31) are
+> not implemented; do not assume a documented workflow is runnable until its step is complete.
 
 ## Current state
 
@@ -42,7 +42,8 @@ statistical rather than bit-exact parity.
 | Compilation, parameterization, job templates and supercells, `.msl` package, and `mocassin` CLI (08–12) | Implemented |
 | Rust solver foundation and package reader (13); simulation context (14); energy engine (15) | Implemented |
 | KMC engine (16), MMC cycle/run/resume (17A/17B/17C), tracking and state writer (18), solver CLI and HPC (19) | KMC and MMC implemented; 17C MMC resume and continuation implemented; 18A `.mcs` document/reader/writer/file sinks, 18B `FileStateSource`/resume adapter, and 18C derived statistics/output implemented; 19A single-job `mocassin-sim` KMC run path and 19B `mocassin-sim batch` plus `tools/hpc/` wrappers implemented; 19C extension ABI v1/loader/KMC hooks/CLI extension flags and sample fixtures implemented; 19D CLI MMC run/resume, MMC host/hooks, built-in `mmcfe`, and `<p>-mmcfe.db` implemented |
-| Results API (20), analysis and Python API (21–22) | Not started |
+| Results API (20) | Implemented: safe `.mcs` reader, `.msr` collection/binding, `ResultPackage`/`JobContext`, all 14 evaluation queries, MMCFE/coordination, `collect`/`evaluate` CLI with `collect-v1`/`evaluation-v1`, additive `.msl` `fractional`, and `package-v1` real-writer/real-solver fixtures |
+| Analysis and Python API (21–22) | Not started |
 | Avalonia shell and project lifecycle (23A); editing, diagnostics, and recovery (23B) | Implemented |
 | Model editors: framework, particles, structure, sites, and dummies (24A) | Implemented |
 | Transition editors (24B) | Implemented: state changes, groups, chain builder, KMC/MMC editors, summary and real-compiler preview |

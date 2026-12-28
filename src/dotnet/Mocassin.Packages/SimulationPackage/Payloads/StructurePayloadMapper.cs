@@ -65,8 +65,15 @@ internal static class StructurePayloadMapper
             (uint)model.Transitions.GlobalTrackers.Length);
     }
 
-    private static PositionPayload MapPosition(CompiledPosition position, int particleCount) =>
-        new(
+    private static PositionPayload MapPosition(CompiledPosition position, int particleCount)
+    {
+        var fractional = position.Fractional;
+        if (!fractional.IsFinite)
+        {
+            throw new InvalidOperationException("Compiled positions must have finite fractional coordinates.");
+        }
+
+        return new PositionPayload(
             ImmutableArray.Create(
                 position.Encoding.A,
                 position.Encoding.B,
@@ -74,7 +81,11 @@ internal static class StructurePayloadMapper
                 position.Encoding.P),
             (uint)position.SiteIndex,
             position.Stability == SiteStability.Stable,
-            MapParticleIds(SetParticles(position.AllowedParticleMask), particleCount, "position particle"));
+            MapParticleIds(SetParticles(position.AllowedParticleMask), particleCount, "position particle"))
+        {
+            Fractional = ImmutableArray.Create(fractional.A, fractional.B, fractional.C),
+        };
+    }
 
     private static ImmutableArray<PairLinkPayload> MapPairs(
         ImmutableArray<CompiledPairLink> links,

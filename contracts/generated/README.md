@@ -11,8 +11,10 @@ Do not edit these files by hand. Run the generator instead.
 | `fixtures/descriptors.json` | Generated contract artifact |
 | `schema/build-v1.schema.json` | Generated contract artifact |
 | `schema/clean-v1.schema.json` | Generated contract artifact |
+| `schema/collect-v1.schema.json` | Generated contract artifact |
 | `schema/compile-v1.schema.json` | Generated contract artifact |
 | `schema/doctor-v1.schema.json` | Generated contract artifact |
+| `schema/evaluation-v1.schema.json` | Generated contract artifact |
 | `schema/events-v1.schema.json` | Generated contract artifact |
 | `schema/inspect-v1.schema.json` | Generated contract artifact |
 | `schema/jobFolder-v1.schema.json` | Generated contract artifact |

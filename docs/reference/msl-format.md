@@ -15,7 +15,7 @@ and the generated schemas under `contracts/generated/schema/`; this page explain
 | SQLite `user_version` | `1` |
 | `schema_info.format_version` | `1` |
 | Page size | 8192 bytes |
-| Published journal mode | `DELETE` (no `-wal`/`-shm` files) |
+| Published journal mode | `DELETE` (no `-wal`/`-shm`/`-journal` files; readers reject a WAL header before opening) |
 | Results table | None; a package with a `results` table fails verification (`PKG008`) |
 
 `schema_info` carries `format_version`, `app_version`, `created_utc`, `project_id`, `generator`, `job_selection`,
@@ -121,6 +121,11 @@ supercell sizes and `P` the canonical position count per unit cell. Particle ind
 indices, not IDs.
 
 ## Payload contents
+
+The compiled structure positions carry an additive optional `fractional: [fa, fb, fc]` member under ADR 0013:
+the current writer emits finite three-value arrays for every P1 position, it does not change payload/package
+version, tables, or signatures, and old readers ignore it. Pre-change packages without it remain readable;
+coordination evaluation fails closed with `RES012` until the package is rebuilt.
 
 The full field list is in `contracts/generated/schema/package-payloads-v1.schema.json`; the groups are:
 

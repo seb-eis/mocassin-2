@@ -1,0 +1,147 @@
+{
+  "format": "mocassin.formula-vectors",
+  "formatVersion": 1,
+  "notes": "Shared cross-language formula vectors consumed by the .NET Results evaluation tests and the Python analysis package (spec 22). Units are declared per expected key in the case units object; null means the documented guard returns n/a. Compare numeric values with abs(a-b) <= absolute + relative*max(abs(a),abs(b)).",
+  "tolerance": {
+    "relative": 1e-12,
+    "absolute": 1e-15
+  },
+  "cases": [
+    {
+      "name": "mobility_single_negative_charge_z1",
+      "formula": "mobility_transport",
+      "input": {
+        "mobility_m2_per_vs": -2e-9,
+        "charge_e": -1.0,
+        "density_m3": 3e25,
+        "temperature_k": 1000.0,
+        "d_tracer_m2_per_s": 1e-10
+      },
+      "expected": {
+        "conductivity_s_per_m": 0.009613059804,
+        "d_sigma_m2_per_s": 1.7234666524290361e-10,
+        "sigma_norm_s_per_m": -0.009613059804,
+        "haven_ratio": 0.5802259060775039
+      },
+      "units": {
+        "conductivity_s_per_m": "S/m",
+        "d_sigma_m2_per_s": "m²/s",
+        "sigma_norm_s_per_m": "S/m",
+        "haven_ratio": "1"
+      }
+    },
+    {
+      "name": "mobility_single_negative_charge_z2",
+      "formula": "mobility_transport",
+      "input": {
+        "mobility_m2_per_vs": -2e-9,
+        "charge_e": -2.0,
+        "density_m3": 3e25,
+        "temperature_k": 1000.0,
+        "d_tracer_m2_per_s": 2e-10
+      },
+      "expected": {
+        "conductivity_s_per_m": 0.019226119608,
+        "d_sigma_m2_per_s": 8.617333262145181e-11,
+        "sigma_norm_s_per_m": -0.009613059804,
+        "haven_ratio": 2.3209036243100156
+      },
+      "units": {
+        "conductivity_s_per_m": "S/m",
+        "d_sigma_m2_per_s": "m²/s",
+        "sigma_norm_s_per_m": "S/m",
+        "haven_ratio": "1"
+      }
+    },
+    {
+      "name": "mobility_single_positive_charge_z1",
+      "formula": "mobility_transport",
+      "input": {
+        "mobility_m2_per_vs": 2e-9,
+        "charge_e": 1.0,
+        "density_m3": 3e25,
+        "temperature_k": 1000.0,
+        "d_tracer_m2_per_s": 1e-10
+      },
+      "expected": {
+        "conductivity_s_per_m": 0.009613059804,
+        "d_sigma_m2_per_s": 1.7234666524290361e-10,
+        "sigma_norm_s_per_m": 0.009613059804,
+        "haven_ratio": 0.5802259060775039
+      },
+      "units": {
+        "conductivity_s_per_m": "S/m",
+        "d_sigma_m2_per_s": "m²/s",
+        "sigma_norm_s_per_m": "S/m",
+        "haven_ratio": "1"
+      }
+    },
+    {
+      "name": "mixed_sign_total_signed_sigma_norm",
+      "formula": "mobility_transport_total",
+      "input": {
+        "species": [
+          {
+            "mobility_m2_per_vs": 3e-9,
+            "charge_e": 1.0,
+            "density_m3": 1e25
+          },
+          {
+            "mobility_m2_per_vs": -2e-9,
+            "charge_e": -2.0,
+            "density_m3": 2e25
+          }
+        ]
+      },
+      "expected": {
+        "conductivity_s_per_m": 0.017623942974000002,
+        "sigma_norm_s_per_m": -0.0016021766340000004
+      },
+      "units": {
+        "conductivity_s_per_m": "S/m",
+        "sigma_norm_s_per_m": "S/m"
+      }
+    },
+    {
+      "name": "mobility_from_mean_field_projection",
+      "formula": "mobility_from_mean",
+      "input": {
+        "mean_displacement_m": [1e-9, 2e-9, 0.0],
+        "field_direction": [1.0, 0.0, 0.0],
+        "field_v_per_m": 1000.0,
+        "time_s": 2.0,
+        "count": 1
+      },
+      "expected": {
+        "mobility_m2_per_vs": 5e-13
+      },
+      "units": {
+        "mobility_m2_per_vs": "m²/(V·s)"
+      }
+    },
+    {
+      "name": "guards_zero_field_time_and_density",
+      "formula": "guards",
+      "input": {
+        "mobility_m2_per_vs": 2e-9,
+        "charge_e": 1.0,
+        "density_m3": 0.0,
+        "temperature_k": 0.0,
+        "field_v_per_m": 0.0,
+        "time_s": 0.0
+      },
+      "expected": {
+        "conductivity_s_per_m": null,
+        "d_sigma_m2_per_s": null,
+        "sigma_norm_s_per_m": null,
+        "mobility_m2_per_vs": null
+      },
+      "units": {
+        "conductivity_s_per_m": "S/m",
+        "d_sigma_m2_per_s": "m²/s",
+        "sigma_norm_s_per_m": "S/m",
+        "mobility_m2_per_vs": "m²/(V·s)"
+      }
+    }
+  ]
+}

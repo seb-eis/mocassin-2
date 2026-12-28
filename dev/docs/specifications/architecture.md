@@ -146,8 +146,12 @@ Rules:
   never sees a template or an energy/frequency value. `.msl` structural reading and verification live in
   `Results`, so one reader serves the build CLI, evaluation, and external tools. `Packages` does not reference
   `Results`; post-build verification is composed by the caller.
-- `Results` depends on `Core` + `Contracts` (not `Packages`) and owns `.msl`/`.msr`/`.mcs` reading, structural
-  package inspection/verification, collection, and evaluation.
+- `Results` depends on `Core` + `Contracts` (not `Packages`/`Compilation`/`Symmetry`) and owns `.msl`/`.msr`/
+  `.mcs` reading, structural package inspection/verification, result collection, and evaluation. Its namespaces
+  are `State` (`.mcs` reader), `Store` (`.msr` schema/binding/lock), `Packages` (lightweight header + lazy
+  package/results join), `Context` (validated model/geometry/job views), `Collection` (sharded ADR 0019 collector),
+  and `Evaluation` (pure per-job evaluation classes, formulas, coordination, MMCFE). `Models` are read-only
+  evaluation views over decoded package DTOs; `ResultPackage` caches decoded models by parameterized signature.
 - The compiled-model payload carries the per-cluster occupation **expansion map** produced by the
   symmetry/compilation reduction: every raw slot-tuple code resolves to its canonical occupation index and applied energy. The
   solver performs a sorted-array lookup and never re-runs symmetry; `ClusterReduction` remains the only place
