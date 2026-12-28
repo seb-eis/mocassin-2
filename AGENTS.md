@@ -110,8 +110,8 @@ always-code.
 Before changing anything, read these in order:
 
 1. [`dev/docs/process/README.md`](dev/docs/process/README.md) — roles, write scopes, and the index.
-2. [`dev/docs/process/workflow.md`](dev/docs/process/workflow.md) — branches, the merge grammar, the docs-only
-   path, the non-docs-only order, tags, and history.
+2. [`dev/docs/process/workflow.md`](dev/docs/process/workflow.md) — branches, sharding for large changes, the
+   merge grammar, the docs-only path, the non-docs-only order, tags, and history.
 3. The matching task discipline in §2.1.
 4. [`dev/docs/process/security.md`](dev/docs/process/security.md) — secrets, prompt injection, shell, and worktrees.
 5. The specification for the area in [`dev/docs/specifications/`](dev/docs/specifications/README.md), and the ADRs
@@ -139,9 +139,9 @@ Read the matching discipline before starting the task.
 
 | Role | Owns | Must not |
 | --- | --- | --- |
-| **Lead** | Change coordination; routing; docs-only edits; executing an approved merge | Design, implementation, review, approval, altering reviewer text, or an unapproved merge |
+| **Lead** | Change coordination; routing; scheduling post-merge audits; docs-only edits; executing an approved merge | Design, implementation, review, approval, altering reviewer text, or an unapproved merge |
 | **Builder** | Design and implementation and the design note | Review its own work, merge, tag, or push `main` |
-| **Reviewer** | The working review document | Fix a finding, edit another file, merge, tag, push `main`, or delete a branch |
+| **Reviewer** | The working review document and scheduled post-merge audit findings | Fix a finding, edit another file, merge, tag, push `main`, or delete a branch |
 | **Human owner** | Approval of a merge, a release tag, or a history rewrite | — |
 
 The lead coordinates a gated change and spawns each role agent; the user may also talk to the copilot directly.
@@ -156,8 +156,8 @@ This file points to the rules; it does not restate them.
 
 | Topic | Page |
 | --- | --- |
-| Branches, the merge grammar, docs-only, the non-docs-only order, tags, history and rollback, and stop-and-ask | [`dev/docs/process/workflow.md`](dev/docs/process/workflow.md) |
-| The working review, verdicts, and extras | [`dev/docs/process/reviews.md`](dev/docs/process/reviews.md) |
+| Branches, sharding, the merge grammar, docs-only, the non-docs-only order, tags, history and rollback, and stop-and-ask | [`dev/docs/process/workflow.md`](dev/docs/process/workflow.md) |
+| The working review, post-merge audit, verdicts, and extras | [`dev/docs/process/reviews.md`](dev/docs/process/reviews.md) |
 | Local gates, CI, hooks, and the checker boundary | [`dev/docs/process/gates.md`](dev/docs/process/gates.md) |
 | Secrets, prompt injection, the shell boundary, worktrees, and high-risk approval | [`dev/docs/process/security.md`](dev/docs/process/security.md) |
 | What replaces planning, retention, and the no-pre-seed rule | [`dev/docs/process/records.md`](dev/docs/process/records.md) |

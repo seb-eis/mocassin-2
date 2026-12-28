@@ -1,7 +1,7 @@
 # Workflow
 
-This page is the operating manual: branches, the merge grammar, the docs-only path, the non-docs-only order, tags,
-and rollback. The merge commit is the durable artifact of a change.
+This page is the operating manual: branches, sharding for large changes, the merge grammar, the docs-only path, the
+non-docs-only order, tags, and rollback. The merge commit is the durable artifact of a change.
 
 ## 1. Roles in practice
 
@@ -13,6 +13,7 @@ and rollback. The merge commit is the durable artifact of a change.
 | Freeze | Builder | Merges current `main`, runs the full gate, freezes the commit |
 | Working review | Reviewer | A fresh context reviews the frozen commit and writes `.tmp/reviews/<slug>.md` |
 | Approve and merge | Owner, lead | Owner approves; lead checks the message, merges, waits for CI, deletes the branch |
+| Post-merge audit | Lead, reviewer | Lead schedules a fresh reviewer when §3 triggers; reviewer writes `.tmp/audits/<slug>.md` |
 
 ## 2. Branches
 
@@ -32,7 +33,42 @@ main
 - **Sync.** If `main` moves, merge it into the change branch, re-run the gates, re-freeze, and review again; never
   resolve a conflict at merge time.
 
-## 3. The merge grammar
+## 3. Shards for large changes
+
+- **Shard plan.** A design that crosses multiple independently testable layers or slices must be split into
+  separately merged shards before implementation. Typical triggers are changes that span a schema or Core
+  contract, a library, backend, or renderer, UI or editor integration, bulk replacement of existing screens or
+  baselines, or CLI, fixtures, docs, and CI; or an expected diff of roughly more than 100 changed files or 8,000
+  added non-generated lines. The thresholds are guidance, not a rigid gate: work that cannot fit one fresh
+  builder context is sharded even if smaller. Ordered commits inside one branch are not sharding when the work
+  exceeds a fresh builder context.
+- **Plan contents.** The shard plan orders the shards, names each shard's scope and independently testable
+  outcome, and records the durable contract the next shard depends on. When `design-review` applies it is stated
+  in `dev/docs/design/<slug>.md`; otherwise the lead's brief carries it. It is working context, not a new record.
+- **Fresh context per shard.** Each shard is its own `change/<slug>` change from current `main` with a fresh builder
+  context, its own freeze, completion review when non-docs-only, owner approval, merge, `main` CI where required,
+  and branch cleanup; a docs-only shard follows the docs-only path in §5 instead. A dependent shard starts by
+  syncing current `main`. `design-review` remains per shard and only when the owner requests it; a later shard never
+  relies on a deleted design note from an earlier branch. The specification, an ADR, or the committed interface on
+  `main` carries the contract the next shard needs.
+- **Re-shard on scope change.** If a design revision changes the architecture, backend, or dependency scope
+  substantially, or adds a major layer, the lead and builder re-evaluate and re-shard before implementation
+  proceeds.
+- **Context and compaction signal.** A builder tells the lead before continuing when its context is compacting or
+  has compacted, when it has run long, or when the task is larger than its assigned shard. The lead pauses and
+  splits the remaining work into a new branch and fresh builder context instead of letting quality degrade. A lead
+  brief states the shard boundary, or declares a single change with no shard plan, and asks for that signal.
+- **Post-merge quality audit.** When a change exceeded the shard or size guidance, or its builder reported context
+  compaction, the lead schedules a post-merge audit of the merged diff and its specification by a fresh reviewer
+  context. The audit treats `main` as read-only and is scoped in shards so it does not hit the same context limit.
+  The reviewer fixes nothing, never merges, tags, pushes, or deletes a branch, and writes only working-only findings
+  to `.tmp/audits/<slug>.md`, never a committed record; it checks acceptance and contracts, correctness and edge
+  cases, test substance (no vacuous or skipped tests), code, XML-doc, formatting, and structure quality,
+  compatibility and fixtures, and documentation truthfulness and scope, with severity and evidence. The owner and
+  lead triage the findings; fixes use normal sharded branches with completion reviews. An audit adds no gate or job
+  and never rewrites history.
+
+## 4. The merge grammar
 
 Every first-parent merge, docs-only or not, has this shape:
 
@@ -66,7 +102,7 @@ Extras: none | <extra>(, <extra>)*
 - **Trailer block.** The five lines are last, one line each, in the order above. `Reviewed` is omitted for a
   docs-only merge. No line follows `Extras`.
 
-## 4. Docs-only changes
+## 5. Docs-only changes
 
 - **Definition.** Every changed path ends in `.md`, no path is always-code (including every
   `dev/docs/specifications/**` path), no `dev/docs/reviews/`, `dev/docs/design/`, or `dev/docs/changes/` path changes, and no
@@ -81,7 +117,7 @@ Extras: none | <extra>(, <extra>)*
 - **Examples.** A new ordinary page or a typo in `README.md` is docs-only. A change to `AGENTS.md`, a deleted
   research note, or any `dev/docs/reviews/` path change is not.
 
-## 5. Non-docs-only order
+## 6. Non-docs-only order
 
 1. The builder implements tests and documentation. Only when the owner requests `design-review`, the builder writes
    `dev/docs/design/<slug>.md` and freezes it before implementation.
@@ -96,7 +132,7 @@ Extras: none | <extra>(, <extra>)*
    second parent, pushes `main`, and waits for the `main` CI run.
 8. The lead deletes the change branch. No tag is created.
 
-## 6. Branch readiness and merge
+## 7. Branch readiness and merge
 
 ```sh
 git switch main && git pull --ff-only
@@ -119,7 +155,7 @@ git branch -d change/<slug>
 The range check in CI is the after-the-fact backstop: `python3 tools/check_record_history.py --range
 <before>..<after>` walks `main`'s first-parent line and requires every commit to be a merge or a strict revert.
 
-## 7. Tags
+## 8. Tags
 
 - **No per-change tag.** A change is identified by its merge commit, not a tag.
 - **Release tag.** A release is tagged with an annotated `v<major>.<minor>.<patch>` tag on a green post-rewrite
@@ -127,7 +163,7 @@ The range check in CI is the after-the-fact backstop: `python3 tools/check_recor
 - **Immutability.** A published tag is never moved or reused. The one history rewrite in ADR 0016 is the only
   exception for tags that point at rewritten commits.
 
-## 8. History and rollback
+## 9. History and rollback
 
 - **History.** Published history is never rewritten or force-pushed, except the one owner-approved rewrite recorded
   in ADR 0016. No later rewrite is permitted.
