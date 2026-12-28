@@ -231,8 +231,8 @@ internal sealed class RealStoreHarness : IDisposable
             }
 
             var load = store.Load();
-            var settingsService = new SettingsService(store, load);
             var dispatcher = new AvaloniaUiDispatcher();
+            var settingsService = new SettingsService(store, load, uiDispatcher: dispatcher);
             var editor = new BuildWorkspaceEditorViewModel(
                 session,
                 new ShellRegionsViewModel(),

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
 
+using Mocassin.App.ViewModels.Shell;
+
 namespace Mocassin.App.ViewModels.Settings;
 
 /// <summary>
@@ -10,6 +12,7 @@ internal sealed class SettingsService : ISettingsService
 {
     private readonly IAppSettingsStore store;
     private readonly bool ignoreCasePaths;
+    private readonly IUiDispatcher? uiDispatcher;
     private readonly SemaphoreSlim writeGate = new(1, 1);
 
     /// <summary>
@@ -18,13 +21,16 @@ internal sealed class SettingsService : ISettingsService
     /// <param name="store">The settings store.</param>
     /// <param name="loadResult">The startup load result.</param>
     /// <param name="ignoreCasePaths">Whether recents are de-duplicated case-insensitively.</param>
+    /// <param name="uiDispatcher">The UI dispatcher that receives change notifications, when hosted by a UI.</param>
     public SettingsService(
         IAppSettingsStore store,
         AppSettingsLoadResult loadResult,
-        bool ignoreCasePaths = false)
+        bool ignoreCasePaths = false,
+        IUiDispatcher? uiDispatcher = null)
     {
         this.store = store;
         this.ignoreCasePaths = ignoreCasePaths;
+        this.uiDispatcher = uiDispatcher;
         LoadResult = loadResult;
         Current = SettingsMigration.Migrate(loadResult.Settings);
     }
@@ -105,8 +111,7 @@ internal sealed class SettingsService : ISettingsService
             ignoreCasePaths);
         if (LoadResult.IsFatal)
         {
-            Current = normalized;
-            Changed?.Invoke(this, Current);
+            await PublishAsync(normalized).ConfigureAwait(false);
             return new AppSettingsSaveResult(
                 false,
                 "The existing settings file was rejected on load and is preserved; changes were not written.");
@@ -118,8 +123,19 @@ internal sealed class SettingsService : ISettingsService
             return saved;
         }
 
-        Current = normalized;
-        Changed?.Invoke(this, Current);
+        await PublishAsync(normalized).ConfigureAwait(false);
         return saved;
+    }
+
+    private async Task PublishAsync(AppSettings updated)
+    {
+        Current = updated;
+        if (uiDispatcher is null || uiDispatcher.IsOnUiThread)
+        {
+            Changed?.Invoke(this, updated);
+            return;
+        }
+
+        await uiDispatcher.InvokeAsync(() => Changed?.Invoke(this, updated)).ConfigureAwait(false);
     }
 }
