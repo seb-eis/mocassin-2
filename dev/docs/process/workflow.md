@@ -56,6 +56,14 @@ main
   has compacted, when it has run long, or when the task is larger than its assigned shard. The lead pauses and
   splits the remaining work into a new branch and fresh builder context instead of letting quality degrade. A lead
   brief states the shard boundary and asks for that signal.
+- **Post-merge quality audit.** When a change exceeded the shard or size guidance, or its builder reported context
+  compaction, schedule a fresh-context, independent post-merge audit of the merged diff and its specification. The
+  audit is read-only against `main` and scoped in shards so it does not hit the same context limit. It writes
+  working-only findings to `.tmp/audits/<slug>.md`, never a committed review record, and checks acceptance and
+  contracts, correctness and edge cases, test substance (no vacuous or skipped tests), code, XML-doc, formatting,
+  and structure quality, compatibility and fixtures, and documentation truthfulness and scope, with severity and
+  evidence. The owner and lead triage the findings; fixes use normal sharded branches with completion reviews. An
+  audit adds no gate or job and never rewrites history.
 
 ## 4. The merge grammar
 

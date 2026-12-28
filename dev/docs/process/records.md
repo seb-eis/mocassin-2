@@ -6,6 +6,7 @@ extra asks for it. Status is derived from git, not a header or a dashboard.
 | Path | Holds | Created | Retained |
 | --- | --- | --- | --- |
 | `.tmp/reviews/<slug>.md` | The working completion review | By the reviewer, every non-docs-only change | No; ignored and uncommitted |
+| `.tmp/audits/<slug>.md` | Working post-merge audit findings | By an independent auditor when [`workflow.md`](workflow.md) §3 requires one | No; ignored and uncommitted |
 | `dev/docs/design/<slug>.md` | A design note | Only when the merge declares `design-review` | No; deleted before merge |
 | `dev/docs/adr/NNNN-<slug>.md` | A hard-to-reverse decision | When the decision is made | Yes |
 | `dev/docs/research/<slug>.md` | A cited note from primary sources | Only when an external fact blocks a decision | Yes |
@@ -21,6 +22,8 @@ extra asks for it. Status is derived from git, not a header or a dashboard.
   no placeholder is created. The `persisted-review` and `second-reviewer` extras are retired.
 - **Working review.** The working document is not history. It may be lost on a fresh clone; the merge commit and the
   `Reviewed` pin are the durable record of the change.
+- **Working audit.** A post-merge audit's findings stay at `.tmp/audits/<slug>.md`; they are uncommitted, local, and
+  not a record. The merge commit and any fixing change are the durable artifacts.
 - **Design note.** A design note is a working design artifact, not a record. It is deleted before merge; the merge
   commit and branch history preserve its frozen commit.
 - **Retain.** ADRs, research notes, `GLOSSARY.md`, and `dev/docs/learnings.md` are retained. The docs-only classifier
