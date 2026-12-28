@@ -3,9 +3,11 @@
 using System.CommandLine;
 using Mocassin.Cli.Build;
 using Mocassin.Cli.Clean;
+using Mocassin.Cli.Collect;
 using Mocassin.Cli.Compile;
 using Mocassin.Cli.Diagnostics;
 using Mocassin.Cli.Doctor;
+using Mocassin.Cli.Evaluate;
 using Mocassin.Cli.Inspect;
 using Mocassin.Cli.NewProject;
 using Mocassin.Cli.Verify;
@@ -33,6 +35,8 @@ internal sealed class CliApplication
     private readonly VerifyCommand verifyCommand;
     private readonly DoctorCommand doctorCommand;
     private readonly CleanCommand cleanCommand;
+    private readonly CollectCommand collectCommand;
+    private readonly EvaluateCommand evaluateCommand;
 
     /// <summary>
     /// Initializes the application with the complete command graph.
@@ -64,7 +68,9 @@ internal sealed class CliApplication
         InspectCommand? inspectCommand = null,
         VerifyCommand? verifyCommand = null,
         DoctorCommand? doctorCommand = null,
-        CleanCommand? cleanCommand = null)
+        CleanCommand? cleanCommand = null,
+        CollectCommand? collectCommand = null,
+        EvaluateCommand? evaluateCommand = null)
     {
         ArgumentNullException.ThrowIfNull(graph);
         ArgumentNullException.ThrowIfNull(buildCommand);
@@ -76,6 +82,8 @@ internal sealed class CliApplication
         this.verifyCommand = verifyCommand ?? new VerifyCommand();
         this.doctorCommand = doctorCommand ?? new DoctorCommand();
         this.cleanCommand = cleanCommand ?? new CleanCommand();
+        this.collectCommand = collectCommand ?? new CollectCommand();
+        this.evaluateCommand = evaluateCommand ?? new EvaluateCommand();
     }
 
     /// <summary>
@@ -229,6 +237,24 @@ internal sealed class CliApplication
                 cancellationToken);
         }
 
+        if (ReferenceEquals(command, graph.CollectCommand))
+        {
+            return collectCommand.RunAsync(
+                CliBinding.BindCollect(parseResult, graph),
+                stdout,
+                stderr,
+                cancellationToken);
+        }
+
+        if (ReferenceEquals(command, graph.EvaluateCommand))
+        {
+            return evaluateCommand.RunAsync(
+                CliBinding.BindEvaluate(parseResult, graph),
+                stdout,
+                stderr,
+                cancellationToken);
+        }
+
         var owner = command.Name switch
         {
             CliCommandNames.Simulate => "Step 19/27",
@@ -297,6 +323,12 @@ internal sealed class CliApplication
             if (ReferenceEquals(command, graph.CleanCommand))
             {
                 CleanReportWriter.WriteJson(stdout, CleanReportWriter.UsageError(diagnostics));
+                return CliExitCode.Usage;
+            }
+
+            if (ReferenceEquals(command, graph.CollectCommand))
+            {
+                CollectReportWriter.WriteJson(stdout, CollectReportWriter.UsageError(diagnostics));
                 return CliExitCode.Usage;
             }
         }
@@ -370,6 +402,12 @@ internal sealed class CliApplication
             if (string.Equals(command, CliCommandNames.Clean, StringComparison.Ordinal))
             {
                 CleanReportWriter.WriteJson(stdout, CleanReportWriter.UsageError(diagnostics));
+                return CliExitCode.Usage;
+            }
+
+            if (string.Equals(command, CliCommandNames.Collect, StringComparison.Ordinal))
+            {
+                CollectReportWriter.WriteJson(stdout, CollectReportWriter.UsageError(diagnostics));
                 return CliExitCode.Usage;
             }
         }

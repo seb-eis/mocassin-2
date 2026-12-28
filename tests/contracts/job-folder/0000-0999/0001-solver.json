@@ -1,0 +1,22 @@
+{
+  "format": "mocassin.solver",
+  "formatVersion": 1,
+  "jobId": 1,
+  "exitCode": 0,
+  "abortReason": "completed",
+  "wallTimeS": 0.517196257,
+  "simulatedTimeS": 1.4817305555555555e-9,
+  "state": {
+    "run": "0001-run.mcs",
+    "prerun": null
+  },
+  "seedHash": "7a92d9422dd2e67335cfca29239ec8c4d6a42a8a7f2f0ceb1068a33295a9687c",
+  "counters": {
+    "cycles": 3200538,
+    "mcs": 3300,
+    "success": 3300,
+    "rejected": 11636,
+    "blocked": 3185602
+  },
+  "createdUtc": "2026-12-28T16:27:34Z"
+}

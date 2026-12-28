@@ -9,13 +9,14 @@ using Mocassin.Packages.SimulationPackage.Payloads;
 namespace Mocassin.Packages.Tests.SimulationPackage;
 
 /// <summary>
-/// Verifies the in-box Zstandard encoder against the pre-amendment golden frames and the decode bounds.
+/// Verifies the in-box Zstandard encoder against the checked-in golden frames and the decode bounds.
 /// </summary>
 /// <remarks>
 /// The goldens in <c>tests/contracts/packages/amend-1/</c> were captured with the former third-party codec from
-/// the real payload bytes. Byte equality is an observation, not a format contract: a later runtime patch may
-/// change the bytes and re-baseline the goldens with a recorded note, but the level → quality mapping must not
-/// change (amendment 1 §9.4).
+/// the real payload bytes; the <c>sample-model-1</c> payload and its frames were recaptured for the additive
+/// optional <c>structure.positions[].fractional</c> member. Byte equality is an observation, not a format
+/// contract: a later runtime patch may change the bytes and re-baseline the goldens with a recorded note, but the
+/// level → quality mapping must not change (amendment 1 §9.4).
 /// </remarks>
 [Trait("Tier", "PR-fast")]
 public sealed class CodecGoldenTests
@@ -61,8 +62,8 @@ public sealed class CodecGoldenTests
         var level3 = Encode(raw, "model", 3);
         var level9 = Encode(raw, "model", 9);
 
-        Assert.Equal(1415, level3.Length);
-        Assert.Equal(1387, level9.Length);
+        Assert.Equal(1432, level3.Length);
+        Assert.Equal(1410, level9.Length);
         Assert.NotEqual(level3, level9);
     }
 

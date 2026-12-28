@@ -29,6 +29,7 @@ mocassin/
 | `tests/contracts/packages/msl-v1/` | The amended `.NET 11` writer (feature-7 regeneration command) | Yes; `.msl` + `package-summary-v1` + extracted payloads |
 | `tests/contracts/packages/amend-1-net10/` | Captured with the pre-switch `net10.0` writer | Yes; compatibility fixture, never regenerated |
 | `tests/contracts/packages/amend-1/` | Captured with the pre-switch `ZstdSharp` codec | Yes; raw payloads and golden frames, bytes may be re-captured with a note |
+| `tests/contracts/package-v1.msl`, `package-v1.msr`, `job-folder/`, `evaluation/formula-vectors-v1.json` | Real writer/solver/collector and formula vectors | Yes; provenance in `tests/contracts/package-v1/README.md` and `evaluation/README.md` |
 | `tests/contracts/**/*.mcs`, `*.msl`, `*.msr`, `*.log`, `Job*/` | Real writers | Yes; explicit `.gitignore` exceptions |
 
 `contracts/generated/schema/` holds one schema per format or report. `package-v1.schema.json` is the SQLite row

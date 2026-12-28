@@ -86,6 +86,33 @@ public sealed class PackageInspectionTests
         Assert.Equal(1, inspection.JobCount);
     }
 
+    [Theory]
+    [InlineData("TRUNCATE")]
+    [InlineData("PERSIST")]
+    public async Task InspectorRejectsNonDeleteJournalModesWithoutMutation(string mode)
+    {
+        using var temp = new TemporaryDirectory();
+        var built = await PackageTestSupport.BuildAsync(temp.Path, jobCount: 1);
+        await ResultsTestSupport.PutNonDeleteJournalModeAsync(built.Path, mode);
+        var journalPath = built.Path + "-journal";
+        Assert.True(File.Exists(journalPath));
+        var bytesBefore = await File.ReadAllBytesAsync(built.Path);
+        var journalBefore = await File.ReadAllBytesAsync(journalPath);
+        var entriesBefore = Directory.EnumerateFileSystemEntries(temp.Path).Order(StringComparer.Ordinal).ToArray();
+        var inspector = new MslPackageInspector();
+
+        var inspect = await Assert.ThrowsAsync<InvalidDataException>(() => inspector.InspectAsync(built.Path));
+        Assert.Contains("PKG008", inspect.Message, StringComparison.Ordinal);
+        var summary = await Assert.ThrowsAsync<InvalidDataException>(() =>
+            inspector.BuildCanonicalSummaryAsync(built.Path));
+        Assert.Contains("PKG008", summary.Message, StringComparison.Ordinal);
+        Assert.Equal(bytesBefore, await File.ReadAllBytesAsync(built.Path));
+        Assert.Equal(journalBefore, await File.ReadAllBytesAsync(journalPath));
+        Assert.Equal(
+            entriesBefore,
+            Directory.EnumerateFileSystemEntries(temp.Path).Order(StringComparer.Ordinal).ToArray());
+    }
+
     [Fact]
     public async Task UnreadablePackageThrowsInvalidData()
     {

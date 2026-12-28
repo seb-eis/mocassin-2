@@ -581,3 +581,216 @@ const Mocassin.Contracts.ContractVersions.DoctorReportVersion = 1 -> int
 const Mocassin.Contracts.ContractVersions.InspectReportVersion = 1 -> int
 const Mocassin.Contracts.ContractVersions.NewProjectReportVersion = 1 -> int
 const Mocassin.Contracts.ContractVersions.VerifyReportVersion = 1 -> int
+Mocassin.Contracts.Packages.PositionPayload.Fractional.get -> System.Collections.Immutable.ImmutableArray<double>?
+Mocassin.Contracts.Packages.PositionPayload.Fractional.init -> void
+Mocassin.Contracts.Results.ResultsDiagnosticCodes
+Mocassin.Contracts.Results.ResultsDiagnosticDescriptors
+Mocassin.Contracts.State.McsCycleCounter
+Mocassin.Contracts.State.McsCycleCounter.Blocked.get -> ulong
+Mocassin.Contracts.State.McsCycleCounter.Blocked.set -> void
+Mocassin.Contracts.State.McsCycleCounter.EndUnstable.get -> ulong
+Mocassin.Contracts.State.McsCycleCounter.EndUnstable.set -> void
+Mocassin.Contracts.State.McsCycleCounter.McsCycleCounter() -> void
+Mocassin.Contracts.State.McsCycleCounter.ParticleIndex.get -> uint
+Mocassin.Contracts.State.McsCycleCounter.ParticleIndex.set -> void
+Mocassin.Contracts.State.McsCycleCounter.Rejected.get -> ulong
+Mocassin.Contracts.State.McsCycleCounter.Rejected.set -> void
+Mocassin.Contracts.State.McsCycleCounter.Skip.get -> ulong
+Mocassin.Contracts.State.McsCycleCounter.Skip.set -> void
+Mocassin.Contracts.State.McsCycleCounter.StartUnstable.get -> ulong
+Mocassin.Contracts.State.McsCycleCounter.StartUnstable.set -> void
+Mocassin.Contracts.State.McsCycleCounter.Success.get -> ulong
+Mocassin.Contracts.State.McsCycleCounter.Success.set -> void
+Mocassin.Contracts.State.McsDocument
+Mocassin.Contracts.State.McsDocument.Counters.get -> System.Collections.Generic.List<Mocassin.Contracts.State.McsCycleCounter!>!
+Mocassin.Contracts.State.McsDocument.Counters.set -> void
+Mocassin.Contracts.State.McsDocument.EnergySamples.get -> System.Collections.Generic.List<Mocassin.Contracts.State.McsEnergySample!>?
+Mocassin.Contracts.State.McsDocument.EnergySamples.set -> void
+Mocassin.Contracts.State.McsDocument.Format.get -> string!
+Mocassin.Contracts.State.McsDocument.Format.set -> void
+Mocassin.Contracts.State.McsDocument.FormatVersion.get -> uint
+Mocassin.Contracts.State.McsDocument.FormatVersion.set -> void
+Mocassin.Contracts.State.McsDocument.GlobalTrackers.get -> System.Collections.Generic.List<Mocassin.Contracts.State.McsVector3!>?
+Mocassin.Contracts.State.McsDocument.GlobalTrackers.set -> void
+Mocassin.Contracts.State.McsDocument.JumpStatistics.get -> System.Collections.Generic.List<Mocassin.Contracts.State.McsJumpStatistics!>?
+Mocassin.Contracts.State.McsDocument.JumpStatistics.set -> void
+Mocassin.Contracts.State.McsDocument.Lattice.get -> byte[]!
+Mocassin.Contracts.State.McsDocument.Lattice.set -> void
+Mocassin.Contracts.State.McsDocument.McsDocument() -> void
+Mocassin.Contracts.State.McsDocument.Metadata.get -> Mocassin.Contracts.State.McsMetadata!
+Mocassin.Contracts.State.McsDocument.Metadata.set -> void
+Mocassin.Contracts.State.McsDocument.MobileMapping.get -> System.Collections.Generic.List<uint>?
+Mocassin.Contracts.State.McsDocument.MobileMapping.set -> void
+Mocassin.Contracts.State.McsDocument.MobileTrackers.get -> System.Collections.Generic.List<Mocassin.Contracts.State.McsVector3!>?
+Mocassin.Contracts.State.McsDocument.MobileTrackers.set -> void
+Mocassin.Contracts.State.McsDocument.ParticlePositions.get -> System.Collections.Generic.List<uint>?
+Mocassin.Contracts.State.McsDocument.ParticlePositions.set -> void
+Mocassin.Contracts.State.McsDocument.StaticTrackers.get -> System.Collections.Generic.List<Mocassin.Contracts.State.McsVector3!>?
+Mocassin.Contracts.State.McsDocument.StaticTrackers.set -> void
+Mocassin.Contracts.State.McsEnergySample
+Mocassin.Contracts.State.McsEnergySample.AcceptedDeltaEv.get -> double
+Mocassin.Contracts.State.McsEnergySample.AcceptedDeltaEv.set -> void
+Mocassin.Contracts.State.McsEnergySample.LatticeEnergyEv.get -> double
+Mocassin.Contracts.State.McsEnergySample.LatticeEnergyEv.set -> void
+Mocassin.Contracts.State.McsEnergySample.Mcs.get -> ulong
+Mocassin.Contracts.State.McsEnergySample.Mcs.set -> void
+Mocassin.Contracts.State.McsEnergySample.McsEnergySample() -> void
+Mocassin.Contracts.State.McsHistogram
+Mocassin.Contracts.State.McsHistogram.Bins.get -> ulong[]!
+Mocassin.Contracts.State.McsHistogram.Bins.set -> void
+Mocassin.Contracts.State.McsHistogram.MaxEv.get -> double
+Mocassin.Contracts.State.McsHistogram.MaxEv.set -> void
+Mocassin.Contracts.State.McsHistogram.McsHistogram() -> void
+Mocassin.Contracts.State.McsHistogram.MinEv.get -> double
+Mocassin.Contracts.State.McsHistogram.MinEv.set -> void
+Mocassin.Contracts.State.McsHistogram.Overflow.get -> ulong
+Mocassin.Contracts.State.McsHistogram.Overflow.set -> void
+Mocassin.Contracts.State.McsHistogram.Underflow.get -> ulong
+Mocassin.Contracts.State.McsHistogram.Underflow.set -> void
+Mocassin.Contracts.State.McsJumpStatistics
+Mocassin.Contracts.State.McsJumpStatistics.AcceptedCount.get -> ulong
+Mocassin.Contracts.State.McsJumpStatistics.AcceptedCount.set -> void
+Mocassin.Contracts.State.McsJumpStatistics.Edge.get -> Mocassin.Contracts.State.McsHistogram!
+Mocassin.Contracts.State.McsJumpStatistics.Edge.set -> void
+Mocassin.Contracts.State.McsJumpStatistics.GlobalTrackerIndex.get -> uint
+Mocassin.Contracts.State.McsJumpStatistics.GlobalTrackerIndex.set -> void
+Mocassin.Contracts.State.McsJumpStatistics.McsJumpStatistics() -> void
+Mocassin.Contracts.State.McsJumpStatistics.NegativeConfiguration.get -> Mocassin.Contracts.State.McsHistogram!
+Mocassin.Contracts.State.McsJumpStatistics.NegativeConfiguration.set -> void
+Mocassin.Contracts.State.McsJumpStatistics.ParticleIndex.get -> uint
+Mocassin.Contracts.State.McsJumpStatistics.ParticleIndex.set -> void
+Mocassin.Contracts.State.McsJumpStatistics.PositiveConfiguration.get -> Mocassin.Contracts.State.McsHistogram!
+Mocassin.Contracts.State.McsJumpStatistics.PositiveConfiguration.set -> void
+Mocassin.Contracts.State.McsJumpStatistics.Total.get -> Mocassin.Contracts.State.McsHistogram!
+Mocassin.Contracts.State.McsJumpStatistics.Total.set -> void
+Mocassin.Contracts.State.McsJumpStatistics.TransitionIndex.get -> uint
+Mocassin.Contracts.State.McsJumpStatistics.TransitionIndex.set -> void
+Mocassin.Contracts.State.McsMetadata
+Mocassin.Contracts.State.McsMetadata.AbortReason.get -> string!
+Mocassin.Contracts.State.McsMetadata.AbortReason.set -> void
+Mocassin.Contracts.State.McsMetadata.CellVectorsAngstrom.get -> double[]![]!
+Mocassin.Contracts.State.McsMetadata.CellVectorsAngstrom.set -> void
+Mocassin.Contracts.State.McsMetadata.CreatedUtc.get -> string!
+Mocassin.Contracts.State.McsMetadata.CreatedUtc.set -> void
+Mocassin.Contracts.State.McsMetadata.CycleCount.get -> ulong
+Mocassin.Contracts.State.McsMetadata.CycleCount.set -> void
+Mocassin.Contracts.State.McsMetadata.ElectricFieldDirection.get -> double[]!
+Mocassin.Contracts.State.McsMetadata.ElectricFieldDirection.set -> void
+Mocassin.Contracts.State.McsMetadata.ElectricFieldVm.get -> double
+Mocassin.Contracts.State.McsMetadata.ElectricFieldVm.set -> void
+Mocassin.Contracts.State.McsMetadata.FixedNormalizationFactor.get -> double
+Mocassin.Contracts.State.McsMetadata.FixedNormalizationFactor.set -> void
+Mocassin.Contracts.State.McsMetadata.Flags.get -> ulong
+Mocassin.Contracts.State.McsMetadata.Flags.set -> void
+Mocassin.Contracts.State.McsMetadata.JobId.get -> uint
+Mocassin.Contracts.State.McsMetadata.JobId.set -> void
+Mocassin.Contracts.State.McsMetadata.Kind.get -> string!
+Mocassin.Contracts.State.McsMetadata.Kind.set -> void
+Mocassin.Contracts.State.McsMetadata.LatticeEnergyEv.get -> double
+Mocassin.Contracts.State.McsMetadata.LatticeEnergyEv.set -> void
+Mocassin.Contracts.State.McsMetadata.LatticeSize.get -> uint[]!
+Mocassin.Contracts.State.McsMetadata.LatticeSize.set -> void
+Mocassin.Contracts.State.McsMetadata.McsCount.get -> ulong
+Mocassin.Contracts.State.McsMetadata.McsCount.set -> void
+Mocassin.Contracts.State.McsMetadata.McsMetadata() -> void
+Mocassin.Contracts.State.McsMetadata.ModelSignature.get -> string!
+Mocassin.Contracts.State.McsMetadata.ModelSignature.set -> void
+Mocassin.Contracts.State.McsMetadata.NormalizationFactor.get -> double
+Mocassin.Contracts.State.McsMetadata.NormalizationFactor.set -> void
+Mocassin.Contracts.State.McsMetadata.ParticleCharges.get -> double[]!
+Mocassin.Contracts.State.McsMetadata.ParticleCharges.set -> void
+Mocassin.Contracts.State.McsMetadata.ParticleCount.get -> uint
+Mocassin.Contracts.State.McsMetadata.ParticleCount.set -> void
+Mocassin.Contracts.State.McsMetadata.ParticleSymbols.get -> string![]!
+Mocassin.Contracts.State.McsMetadata.ParticleSymbols.set -> void
+Mocassin.Contracts.State.McsMetadata.ParticleVacancyFlags.get -> bool[]!
+Mocassin.Contracts.State.McsMetadata.ParticleVacancyFlags.set -> void
+Mocassin.Contracts.State.McsMetadata.Phase.get -> string!
+Mocassin.Contracts.State.McsMetadata.Phase.set -> void
+Mocassin.Contracts.State.McsMetadata.PositionCount.get -> uint
+Mocassin.Contracts.State.McsMetadata.PositionCount.set -> void
+Mocassin.Contracts.State.McsMetadata.PrerunGoal.get -> ulong
+Mocassin.Contracts.State.McsMetadata.PrerunGoal.set -> void
+Mocassin.Contracts.State.McsMetadata.RawMaxJumpProbability.get -> double
+Mocassin.Contracts.State.McsMetadata.RawMaxJumpProbability.set -> void
+Mocassin.Contracts.State.McsMetadata.RngAlgorithm.get -> string!
+Mocassin.Contracts.State.McsMetadata.RngAlgorithm.set -> void
+Mocassin.Contracts.State.McsMetadata.RngState.get -> byte[]!
+Mocassin.Contracts.State.McsMetadata.RngState.set -> void
+Mocassin.Contracts.State.McsMetadata.Runner.get -> Mocassin.Contracts.State.McsRunner?
+Mocassin.Contracts.State.McsMetadata.Runner.set -> void
+Mocassin.Contracts.State.McsMetadata.SeedHash.get -> string!
+Mocassin.Contracts.State.McsMetadata.SeedHash.set -> void
+Mocassin.Contracts.State.McsMetadata.SimulatedTimeS.get -> double
+Mocassin.Contracts.State.McsMetadata.SimulatedTimeS.set -> void
+Mocassin.Contracts.State.McsMetadata.SolverVersion.get -> string!
+Mocassin.Contracts.State.McsMetadata.SolverVersion.set -> void
+Mocassin.Contracts.State.McsMetadata.TargetMcsp.get -> ulong
+Mocassin.Contracts.State.McsMetadata.TargetMcsp.set -> void
+Mocassin.Contracts.State.McsMetadata.TemperatureK.get -> double
+Mocassin.Contracts.State.McsMetadata.TemperatureK.set -> void
+Mocassin.Contracts.State.McsMetadata.TotalGoal.get -> ulong
+Mocassin.Contracts.State.McsMetadata.TotalGoal.set -> void
+Mocassin.Contracts.State.McsMetadata.TrackerCounts.get -> Mocassin.Contracts.State.McsTrackerCounts!
+Mocassin.Contracts.State.McsMetadata.TrackerCounts.set -> void
+Mocassin.Contracts.State.McsMetadata.Units.get -> Mocassin.Contracts.State.McsUnits!
+Mocassin.Contracts.State.McsMetadata.Units.set -> void
+Mocassin.Contracts.State.McsMetadata.WallTimeS.get -> double?
+Mocassin.Contracts.State.McsMetadata.WallTimeS.set -> void
+Mocassin.Contracts.State.McsRunner
+Mocassin.Contracts.State.McsRunner.Arch.get -> string!
+Mocassin.Contracts.State.McsRunner.Arch.set -> void
+Mocassin.Contracts.State.McsRunner.McsRunner() -> void
+Mocassin.Contracts.State.McsRunner.Os.get -> string!
+Mocassin.Contracts.State.McsRunner.Os.set -> void
+Mocassin.Contracts.State.McsRunner.RustVersion.get -> string!
+Mocassin.Contracts.State.McsRunner.RustVersion.set -> void
+Mocassin.Contracts.State.McsTrackerCounts
+Mocassin.Contracts.State.McsTrackerCounts.Global.get -> uint
+Mocassin.Contracts.State.McsTrackerCounts.Global.set -> void
+Mocassin.Contracts.State.McsTrackerCounts.McsTrackerCounts() -> void
+Mocassin.Contracts.State.McsTrackerCounts.Mobile.get -> uint
+Mocassin.Contracts.State.McsTrackerCounts.Mobile.set -> void
+Mocassin.Contracts.State.McsTrackerCounts.Static.get -> uint
+Mocassin.Contracts.State.McsTrackerCounts.Static.set -> void
+Mocassin.Contracts.State.McsUnits
+Mocassin.Contracts.State.McsUnits.Energy.get -> string!
+Mocassin.Contracts.State.McsUnits.Energy.set -> void
+Mocassin.Contracts.State.McsUnits.Length.get -> string!
+Mocassin.Contracts.State.McsUnits.Length.set -> void
+Mocassin.Contracts.State.McsUnits.McsUnits() -> void
+Mocassin.Contracts.State.McsUnits.Time.get -> string!
+Mocassin.Contracts.State.McsUnits.Time.set -> void
+Mocassin.Contracts.State.McsUnits.Tracker.get -> string!
+Mocassin.Contracts.State.McsUnits.Tracker.set -> void
+Mocassin.Contracts.State.McsVector3
+Mocassin.Contracts.State.McsVector3.<Clone>$() -> Mocassin.Contracts.State.McsVector3!
+Mocassin.Contracts.State.McsVector3.Deconstruct(out double X, out double Y, out double Z) -> void
+Mocassin.Contracts.State.McsVector3.Equals(Mocassin.Contracts.State.McsVector3? other) -> bool
+Mocassin.Contracts.State.McsVector3.McsVector3(double X, double Y, double Z) -> void
+Mocassin.Contracts.State.McsVector3.X.get -> double
+Mocassin.Contracts.State.McsVector3.X.init -> void
+Mocassin.Contracts.State.McsVector3.Y.get -> double
+Mocassin.Contracts.State.McsVector3.Y.init -> void
+Mocassin.Contracts.State.McsVector3.Z.get -> double
+Mocassin.Contracts.State.McsVector3.Z.init -> void
+const Mocassin.Contracts.Results.ResultsDiagnosticCodes.BindingMismatch = "RES003" -> string!
+const Mocassin.Contracts.Results.ResultsDiagnosticCodes.EvaluationLimit = "RES011" -> string!
+const Mocassin.Contracts.Results.ResultsDiagnosticCodes.ExternalState = "RES009" -> string!
+const Mocassin.Contracts.Results.ResultsDiagnosticCodes.JobFolder = "RES008" -> string!
+const Mocassin.Contracts.Results.ResultsDiagnosticCodes.MissingResult = "RES010" -> string!
+const Mocassin.Contracts.Results.ResultsDiagnosticCodes.MmcfeData = "RES012" -> string!
+const Mocassin.Contracts.Results.ResultsDiagnosticCodes.ResultsLock = "RES007" -> string!
+const Mocassin.Contracts.Results.ResultsDiagnosticCodes.ResultsPackageBinding = "RES006" -> string!
+const Mocassin.Contracts.Results.ResultsDiagnosticCodes.ResultsStoreSchema = "RES005" -> string!
+const Mocassin.Contracts.Results.ResultsDiagnosticCodes.StateDecode = "RES001" -> string!
+const Mocassin.Contracts.Results.ResultsDiagnosticCodes.StateHash = "RES004" -> string!
+const Mocassin.Contracts.Results.ResultsDiagnosticCodes.StateValidation = "RES002" -> string!
+override Mocassin.Contracts.State.McsVector3.Equals(object? obj) -> bool
+override Mocassin.Contracts.State.McsVector3.GetHashCode() -> int
+override Mocassin.Contracts.State.McsVector3.ToString() -> string!
+static Mocassin.Contracts.Results.ResultsDiagnosticDescriptors.All.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.DiagnosticDescriptor!>
+static Mocassin.Contracts.State.McsVector3.operator !=(Mocassin.Contracts.State.McsVector3? left, Mocassin.Contracts.State.McsVector3? right) -> bool
+static Mocassin.Contracts.State.McsVector3.operator ==(Mocassin.Contracts.State.McsVector3? left, Mocassin.Contracts.State.McsVector3? right) -> bool
+const Mocassin.Contracts.ContractVersions.CollectReportVersion = 1 -> int
+const Mocassin.Contracts.ContractVersions.EvaluationReportVersion = 1 -> int

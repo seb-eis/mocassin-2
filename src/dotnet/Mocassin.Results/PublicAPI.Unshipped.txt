@@ -198,3 +198,1357 @@ override Mocassin.Results.Packages.PackageJobPage.GetHashCode() -> int
 override Mocassin.Results.Packages.PackageJobPage.ToString() -> string!
 static Mocassin.Results.Packages.PackageJobPage.operator ==(Mocassin.Results.Packages.PackageJobPage? left, Mocassin.Results.Packages.PackageJobPage? right) -> bool
 static Mocassin.Results.Packages.PackageJobPage.operator !=(Mocassin.Results.Packages.PackageJobPage? left, Mocassin.Results.Packages.PackageJobPage? right) -> bool
+Mocassin.Results.Diagnostics.ResultsException
+Mocassin.Results.Diagnostics.ResultsException.Code.get -> string!
+Mocassin.Results.Diagnostics.ResultsException.JobId.get -> int?
+Mocassin.Results.Diagnostics.ResultsException.Path.get -> string?
+Mocassin.Results.Diagnostics.ResultsException.ResultsException(string! code, string! message, int? jobId = null, string? path = null, System.Exception? innerException = null) -> void
+Mocassin.Results.State.McsErrorKind
+Mocassin.Results.State.McsErrorKind.Decode = 3 -> Mocassin.Results.State.McsErrorKind
+Mocassin.Results.State.McsErrorKind.Format = 1 -> Mocassin.Results.State.McsErrorKind
+Mocassin.Results.State.McsErrorKind.Io = 0 -> Mocassin.Results.State.McsErrorKind
+Mocassin.Results.State.McsErrorKind.SizeCap = 4 -> Mocassin.Results.State.McsErrorKind
+Mocassin.Results.State.McsErrorKind.Validation = 5 -> Mocassin.Results.State.McsErrorKind
+Mocassin.Results.State.McsErrorKind.Version = 2 -> Mocassin.Results.State.McsErrorKind
+Mocassin.Results.State.McsReader
+Mocassin.Results.State.McsReader.Counters.get -> System.Collections.Generic.IReadOnlyList<Mocassin.Contracts.State.McsCycleCounter!>!
+Mocassin.Results.State.McsReader.Dispose() -> void
+Mocassin.Results.State.McsReader.EnergySamples.get -> System.Collections.Generic.IReadOnlyList<Mocassin.Contracts.State.McsEnergySample!>!
+Mocassin.Results.State.McsReader.GlobalTrackers.get -> System.Collections.Generic.IReadOnlyList<Mocassin.Contracts.State.McsVector3!>!
+Mocassin.Results.State.McsReader.JumpStatistics.get -> System.Collections.Generic.IReadOnlyList<Mocassin.Contracts.State.McsJumpStatistics!>!
+Mocassin.Results.State.McsReader.Lattice.get -> System.ReadOnlyMemory<byte>
+Mocassin.Results.State.McsReader.Metadata.get -> Mocassin.Contracts.State.McsMetadata!
+Mocassin.Results.State.McsReader.MobileMapping.get -> System.Collections.Generic.IReadOnlyList<uint>!
+Mocassin.Results.State.McsReader.MobileTrackers.get -> System.Collections.Generic.IReadOnlyList<Mocassin.Contracts.State.McsVector3!>!
+Mocassin.Results.State.McsReader.State.get -> Mocassin.Contracts.State.McsDocument!
+Mocassin.Results.State.McsReader.StaticTrackers.get -> System.Collections.Generic.IReadOnlyList<Mocassin.Contracts.State.McsVector3!>!
+Mocassin.Results.State.McsReaderException
+Mocassin.Results.State.McsReaderException.Kind.get -> Mocassin.Results.State.McsErrorKind
+Mocassin.Results.State.McsReaderException.McsReaderException(Mocassin.Results.State.McsErrorKind kind, string! code, string! message, string? path = null, System.Exception? innerException = null) -> void
+Mocassin.Results.State.McsReaderOptions
+Mocassin.Results.State.McsReaderOptions.<Clone>$() -> Mocassin.Results.State.McsReaderOptions!
+Mocassin.Results.State.McsReaderOptions.Equals(Mocassin.Results.State.McsReaderOptions? other) -> bool
+Mocassin.Results.State.McsReaderOptions.MaxDepth.get -> int
+Mocassin.Results.State.McsReaderOptions.MaxDepth.init -> void
+Mocassin.Results.State.McsReaderOptions.MaxEncodedBytes.get -> long
+Mocassin.Results.State.McsReaderOptions.MaxEncodedBytes.init -> void
+Mocassin.Results.State.McsReaderOptions.MaxSingleArrayBytes.get -> int
+Mocassin.Results.State.McsReaderOptions.MaxSingleArrayBytes.init -> void
+Mocassin.Results.State.McsReaderOptions.McsReaderOptions() -> void
+override Mocassin.Results.State.McsReaderOptions.Equals(object? obj) -> bool
+override Mocassin.Results.State.McsReaderOptions.GetHashCode() -> int
+override Mocassin.Results.State.McsReaderOptions.ToString() -> string!
+static Mocassin.Results.State.McsReader.FromBytes(System.ReadOnlyMemory<byte> bytes, Mocassin.Results.State.McsReaderOptions? options = null) -> Mocassin.Results.State.McsReader!
+static Mocassin.Results.State.McsReader.Open(string! path, Mocassin.Results.State.McsReaderOptions? options = null) -> Mocassin.Results.State.McsReader!
+static Mocassin.Results.State.McsReaderOptions.operator !=(Mocassin.Results.State.McsReaderOptions? left, Mocassin.Results.State.McsReaderOptions? right) -> bool
+static Mocassin.Results.State.McsReaderOptions.operator ==(Mocassin.Results.State.McsReaderOptions? left, Mocassin.Results.State.McsReaderOptions? right) -> bool
+Mocassin.Results.Context.JobContext
+Mocassin.Results.Context.JobContext.Dispose() -> void
+Mocassin.Results.Context.JobContext.DisposeAsync() -> System.Threading.Tasks.ValueTask
+Mocassin.Results.Context.JobContext.Geometry.get -> Mocassin.Results.Context.LatticeGeometry!
+Mocassin.Results.Context.JobContext.Info.get -> Mocassin.Results.Packages.JobInfo!
+Mocassin.Results.Context.JobContext.Model.get -> Mocassin.Results.Context.ParameterizedModel!
+Mocassin.Results.Context.JobContext.PreRunState.get -> Mocassin.Results.State.McsReader?
+Mocassin.Results.Context.JobContext.PrimaryState.get -> Mocassin.Results.State.McsReader?
+Mocassin.Results.Context.JobContext.Simulation.get -> Mocassin.Results.Context.SimulationModel!
+Mocassin.Results.Context.LatticeGeometry
+Mocassin.Results.Context.LatticeGeometry.CellVectorsAngstrom.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.Vector3D>
+Mocassin.Results.Context.LatticeGeometry.DecomposeLinearIndex(int index) -> (int CellA, int CellB, int CellC, int Position)
+Mocassin.Results.Context.LatticeGeometry.HasFractionalPositions.get -> bool
+Mocassin.Results.Context.LatticeGeometry.LatticeSize.get -> System.Collections.Immutable.ImmutableArray<int>
+Mocassin.Results.Context.LatticeGeometry.LinearIndex(int cellA, int cellB, int cellC, int position) -> int
+Mocassin.Results.Context.LatticeGeometry.PositionCount.get -> int
+Mocassin.Results.Context.LatticeGeometry.PositionFractional(int position) -> Mocassin.Core.Geometry.Fractional3
+Mocassin.Results.Context.LatticeGeometry.SupercellVolumeM3.get -> double?
+Mocassin.Results.Context.LatticeGeometry.ToCartesianAngstrom(Mocassin.Core.Geometry.Fractional3 fractional) -> Mocassin.Results.Evaluation.Vector3D
+Mocassin.Results.Context.LatticeGeometry.ToCartesianMeters(Mocassin.Core.Geometry.Fractional3 fractional) -> Mocassin.Results.Evaluation.Vector3D
+Mocassin.Results.Context.LatticeGeometry.UnitCellVolumeAngstrom3.get -> double?
+Mocassin.Results.Context.LatticeGeometry.UnitCellVolumeM3.get -> double?
+Mocassin.Results.Context.ModelEnvironment
+Mocassin.Results.Context.ModelEnvironment.Clusters.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Contracts.Packages.ClusterLinkPayload!>
+Mocassin.Results.Context.ModelEnvironment.Pairs.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Contracts.Packages.PairLinkPayload!>
+Mocassin.Results.Context.ModelEnvironment.SelectionParticleMask.get -> ulong
+Mocassin.Results.Context.ModelEnvironment.UpdateParticleIds.get -> System.Collections.Immutable.ImmutableArray<byte>
+Mocassin.Results.Context.ModelPosition
+Mocassin.Results.Context.ModelPosition.<Clone>$() -> Mocassin.Results.Context.ModelPosition!
+Mocassin.Results.Context.ModelPosition.Deconstruct(out System.Collections.Immutable.ImmutableArray<int> Vector4, out int SiteIndex, out bool Stable, out System.Collections.Immutable.ImmutableArray<byte> ParticleIds, out Mocassin.Results.Evaluation.Vector3D? Fractional) -> void
+Mocassin.Results.Context.ModelPosition.Equals(Mocassin.Results.Context.ModelPosition? other) -> bool
+Mocassin.Results.Context.ModelPosition.Fractional.get -> Mocassin.Results.Evaluation.Vector3D?
+Mocassin.Results.Context.ModelPosition.Fractional.init -> void
+Mocassin.Results.Context.ModelPosition.ModelPosition(System.Collections.Immutable.ImmutableArray<int> Vector4, int SiteIndex, bool Stable, System.Collections.Immutable.ImmutableArray<byte> ParticleIds, Mocassin.Results.Evaluation.Vector3D? Fractional) -> void
+Mocassin.Results.Context.ModelPosition.ParticleIds.get -> System.Collections.Immutable.ImmutableArray<byte>
+Mocassin.Results.Context.ModelPosition.ParticleIds.init -> void
+Mocassin.Results.Context.ModelPosition.SiteIndex.get -> int
+Mocassin.Results.Context.ModelPosition.SiteIndex.init -> void
+Mocassin.Results.Context.ModelPosition.Stable.get -> bool
+Mocassin.Results.Context.ModelPosition.Stable.init -> void
+Mocassin.Results.Context.ModelPosition.Vector4.get -> System.Collections.Immutable.ImmutableArray<int>
+Mocassin.Results.Context.ModelPosition.Vector4.init -> void
+Mocassin.Results.Context.ParameterizedModel
+Mocassin.Results.Context.ParameterizedModel.CellVectorsAngstrom.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.Vector3D>
+Mocassin.Results.Context.ParameterizedModel.Environments.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Results.Context.ModelEnvironment!>
+Mocassin.Results.Context.ParameterizedModel.HasFractionalPositions.get -> bool
+Mocassin.Results.Context.ParameterizedModel.ModelSignature.get -> string!
+Mocassin.Results.Context.ParameterizedModel.ParticleCharges.get -> System.Collections.Immutable.ImmutableArray<double>
+Mocassin.Results.Context.ParameterizedModel.ParticleCount.get -> int
+Mocassin.Results.Context.ParameterizedModel.ParticleSymbols.get -> System.Collections.Immutable.ImmutableArray<string!>
+Mocassin.Results.Context.ParameterizedModel.ParticleVacancyFlags.get -> System.Collections.Immutable.ImmutableArray<bool>
+Mocassin.Results.Context.ParameterizedModel.PositionCount.get -> int
+Mocassin.Results.Context.ParameterizedModel.Positions.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Results.Context.ModelPosition!>
+Mocassin.Results.Context.ParameterizedModel.Signature.get -> string!
+Mocassin.Results.Context.ParameterizedModel.Simulations.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Results.Context.SimulationModel!>
+Mocassin.Results.Context.ParameterizedModel.SiteCount.get -> int
+Mocassin.Results.Context.ParameterizedModel.Transitions.get -> Mocassin.Contracts.Packages.TransitionPayload!
+Mocassin.Results.Context.SimulationModel
+Mocassin.Results.Context.SimulationModel.DefaultSettings.get -> Mocassin.Contracts.Packages.SimulationSettingsPayload!
+Mocassin.Results.Context.SimulationModel.GlobalTrackerIndices.get -> System.Collections.Immutable.ImmutableArray<uint>
+Mocassin.Results.Context.SimulationModel.Id.get -> string!
+Mocassin.Results.Context.SimulationModel.JobSettings.get -> Mocassin.Contracts.Packages.JobPayload?
+Mocassin.Results.Context.SimulationModel.JumpCollectionIds.get -> System.Collections.Immutable.ImmutableArray<uint>
+Mocassin.Results.Context.SimulationModel.Kind.get -> Mocassin.Core.Model.Simulations.SimulationKind
+Mocassin.Results.Context.SimulationModel.SimulationIndex.get -> int
+Mocassin.Results.Context.SimulationModel.StaticTrackerIndices.get -> System.Collections.Immutable.ImmutableArray<uint>
+Mocassin.Results.Context.SimulationModel.TrackerModels.get -> Mocassin.Contracts.Packages.TrackerModelPayload!
+Mocassin.Results.Evaluation.Vector3D
+Mocassin.Results.Evaluation.Vector3D.Deconstruct(out double X, out double Y, out double Z) -> void
+Mocassin.Results.Evaluation.Vector3D.Equals(Mocassin.Results.Evaluation.Vector3D other) -> bool
+Mocassin.Results.Evaluation.Vector3D.IsFinite.get -> bool
+Mocassin.Results.Evaluation.Vector3D.Magnitude.get -> double
+Mocassin.Results.Evaluation.Vector3D.Normalized() -> Mocassin.Results.Evaluation.Vector3D
+Mocassin.Results.Evaluation.Vector3D.Vector3D() -> void
+Mocassin.Results.Evaluation.Vector3D.Vector3D(double X, double Y, double Z) -> void
+Mocassin.Results.Evaluation.Vector3D.X.get -> double
+Mocassin.Results.Evaluation.Vector3D.X.init -> void
+Mocassin.Results.Evaluation.Vector3D.Y.get -> double
+Mocassin.Results.Evaluation.Vector3D.Y.init -> void
+Mocassin.Results.Evaluation.Vector3D.Z.get -> double
+Mocassin.Results.Evaluation.Vector3D.Z.init -> void
+Mocassin.Results.Packages.JobInfo
+Mocassin.Results.Packages.JobInfo.<Clone>$() -> Mocassin.Results.Packages.JobInfo!
+Mocassin.Results.Packages.JobInfo.CollectionIndex.get -> int
+Mocassin.Results.Packages.JobInfo.CollectionIndex.init -> void
+Mocassin.Results.Packages.JobInfo.CollectionName.get -> string!
+Mocassin.Results.Packages.JobInfo.CollectionName.init -> void
+Mocassin.Results.Packages.JobInfo.ConfigIndex.get -> int
+Mocassin.Results.Packages.JobInfo.ConfigIndex.init -> void
+Mocassin.Results.Packages.JobInfo.ConfigName.get -> string!
+Mocassin.Results.Packages.JobInfo.ConfigName.init -> void
+Mocassin.Results.Packages.JobInfo.Deconstruct(out int JobId, out Mocassin.Core.Model.Simulations.SimulationKind Kind, out string! CollectionName, out string! ConfigName, out int CollectionIndex, out int ConfigIndex, out int JobIndex, out double TemperatureK, out double ElectricFieldVm, out ulong TargetMcsp, out int WriteOutCount, out ulong PreRunMcsp, out ulong? TimeLimitS, out double? MinSuccessRate, out int LatticeA, out int LatticeB, out int LatticeC, out string! DopingInfo, out uint Flags, out string! ModelSignature, out string! LatticeSignature, out Mocassin.Results.Packages.JobResultInfo? Result) -> void
+Mocassin.Results.Packages.JobInfo.DopingInfo.get -> string!
+Mocassin.Results.Packages.JobInfo.DopingInfo.init -> void
+Mocassin.Results.Packages.JobInfo.ElectricFieldVm.get -> double
+Mocassin.Results.Packages.JobInfo.ElectricFieldVm.init -> void
+Mocassin.Results.Packages.JobInfo.Equals(Mocassin.Results.Packages.JobInfo? other) -> bool
+Mocassin.Results.Packages.JobInfo.Flags.get -> uint
+Mocassin.Results.Packages.JobInfo.Flags.init -> void
+Mocassin.Results.Packages.JobInfo.JobId.get -> int
+Mocassin.Results.Packages.JobInfo.JobId.init -> void
+Mocassin.Results.Packages.JobInfo.JobIndex.get -> int
+Mocassin.Results.Packages.JobInfo.JobIndex.init -> void
+Mocassin.Results.Packages.JobInfo.JobInfo(int JobId, Mocassin.Core.Model.Simulations.SimulationKind Kind, string! CollectionName, string! ConfigName, int CollectionIndex, int ConfigIndex, int JobIndex, double TemperatureK, double ElectricFieldVm, ulong TargetMcsp, int WriteOutCount, ulong PreRunMcsp, ulong? TimeLimitS, double? MinSuccessRate, int LatticeA, int LatticeB, int LatticeC, string! DopingInfo, uint Flags, string! ModelSignature, string! LatticeSignature, Mocassin.Results.Packages.JobResultInfo? Result) -> void
+Mocassin.Results.Packages.JobInfo.Kind.get -> Mocassin.Core.Model.Simulations.SimulationKind
+Mocassin.Results.Packages.JobInfo.Kind.init -> void
+Mocassin.Results.Packages.JobInfo.LatticeA.get -> int
+Mocassin.Results.Packages.JobInfo.LatticeA.init -> void
+Mocassin.Results.Packages.JobInfo.LatticeB.get -> int
+Mocassin.Results.Packages.JobInfo.LatticeB.init -> void
+Mocassin.Results.Packages.JobInfo.LatticeC.get -> int
+Mocassin.Results.Packages.JobInfo.LatticeC.init -> void
+Mocassin.Results.Packages.JobInfo.LatticeSignature.get -> string!
+Mocassin.Results.Packages.JobInfo.LatticeSignature.init -> void
+Mocassin.Results.Packages.JobInfo.MinSuccessRate.get -> double?
+Mocassin.Results.Packages.JobInfo.MinSuccessRate.init -> void
+Mocassin.Results.Packages.JobInfo.ModelSignature.get -> string!
+Mocassin.Results.Packages.JobInfo.ModelSignature.init -> void
+Mocassin.Results.Packages.JobInfo.PreRunMcsp.get -> ulong
+Mocassin.Results.Packages.JobInfo.PreRunMcsp.init -> void
+Mocassin.Results.Packages.JobInfo.Result.get -> Mocassin.Results.Packages.JobResultInfo?
+Mocassin.Results.Packages.JobInfo.Result.init -> void
+Mocassin.Results.Packages.JobInfo.TargetMcsp.get -> ulong
+Mocassin.Results.Packages.JobInfo.TargetMcsp.init -> void
+Mocassin.Results.Packages.JobInfo.TemperatureK.get -> double
+Mocassin.Results.Packages.JobInfo.TemperatureK.init -> void
+Mocassin.Results.Packages.JobInfo.TimeLimitS.get -> ulong?
+Mocassin.Results.Packages.JobInfo.TimeLimitS.init -> void
+Mocassin.Results.Packages.JobInfo.WriteOutCount.get -> int
+Mocassin.Results.Packages.JobInfo.WriteOutCount.init -> void
+Mocassin.Results.Packages.JobQuery
+Mocassin.Results.Packages.JobQuery.<Clone>$() -> Mocassin.Results.Packages.JobQuery!
+Mocassin.Results.Packages.JobQuery.CollectionName.get -> string?
+Mocassin.Results.Packages.JobQuery.CollectionName.init -> void
+Mocassin.Results.Packages.JobQuery.ConfigName.get -> string?
+Mocassin.Results.Packages.JobQuery.ConfigName.init -> void
+Mocassin.Results.Packages.JobQuery.Equals(Mocassin.Results.Packages.JobQuery? other) -> bool
+Mocassin.Results.Packages.JobQuery.JobIds.get -> System.Collections.Generic.IReadOnlyList<int>?
+Mocassin.Results.Packages.JobQuery.JobIds.init -> void
+Mocassin.Results.Packages.JobQuery.JobQuery() -> void
+Mocassin.Results.Packages.JobQuery.Kind.get -> Mocassin.Core.Model.Simulations.SimulationKind?
+Mocassin.Results.Packages.JobQuery.Kind.init -> void
+Mocassin.Results.Packages.JobQuery.MaxElectricFieldVm.get -> double?
+Mocassin.Results.Packages.JobQuery.MaxElectricFieldVm.init -> void
+Mocassin.Results.Packages.JobQuery.MaxTargetMcsp.get -> ulong?
+Mocassin.Results.Packages.JobQuery.MaxTargetMcsp.init -> void
+Mocassin.Results.Packages.JobQuery.MaxTemperatureK.get -> double?
+Mocassin.Results.Packages.JobQuery.MaxTemperatureK.init -> void
+Mocassin.Results.Packages.JobQuery.MinElectricFieldVm.get -> double?
+Mocassin.Results.Packages.JobQuery.MinElectricFieldVm.init -> void
+Mocassin.Results.Packages.JobQuery.MinTargetMcsp.get -> ulong?
+Mocassin.Results.Packages.JobQuery.MinTargetMcsp.init -> void
+Mocassin.Results.Packages.JobQuery.MinTemperatureK.get -> double?
+Mocassin.Results.Packages.JobQuery.MinTemperatureK.init -> void
+Mocassin.Results.Packages.JobQuery.Status.get -> Mocassin.Results.Store.ResultStatus?
+Mocassin.Results.Packages.JobQuery.Status.init -> void
+Mocassin.Results.Packages.JobResultInfo
+Mocassin.Results.Packages.JobResultInfo.<Clone>$() -> Mocassin.Results.Packages.JobResultInfo!
+Mocassin.Results.Packages.JobResultInfo.CompletedUtc.get -> System.DateTimeOffset?
+Mocassin.Results.Packages.JobResultInfo.CompletedUtc.init -> void
+Mocassin.Results.Packages.JobResultInfo.Deconstruct(out Mocassin.Results.Store.ResultStatus Status, out int? ExitCode, out System.DateTimeOffset? StartedUtc, out System.DateTimeOffset? CompletedUtc, out double? WallTimeS, out string? ErrorMessage, out string! RunStateStorage, out string? RunStatePath, out string? RunStateSha256, out long? RunStateLength, out string! PreRunStateStorage, out string? PreRunStatePath, out string? PreRunStateSha256, out long? PreRunStateLength, out System.DateTimeOffset UpdatedUtc) -> void
+Mocassin.Results.Packages.JobResultInfo.Equals(Mocassin.Results.Packages.JobResultInfo? other) -> bool
+Mocassin.Results.Packages.JobResultInfo.ErrorMessage.get -> string?
+Mocassin.Results.Packages.JobResultInfo.ErrorMessage.init -> void
+Mocassin.Results.Packages.JobResultInfo.ExitCode.get -> int?
+Mocassin.Results.Packages.JobResultInfo.ExitCode.init -> void
+Mocassin.Results.Packages.JobResultInfo.JobResultInfo(Mocassin.Results.Store.ResultStatus Status, int? ExitCode, System.DateTimeOffset? StartedUtc, System.DateTimeOffset? CompletedUtc, double? WallTimeS, string? ErrorMessage, string! RunStateStorage, string? RunStatePath, string? RunStateSha256, long? RunStateLength, string! PreRunStateStorage, string? PreRunStatePath, string? PreRunStateSha256, long? PreRunStateLength, System.DateTimeOffset UpdatedUtc) -> void
+Mocassin.Results.Packages.JobResultInfo.PreRunStateLength.get -> long?
+Mocassin.Results.Packages.JobResultInfo.PreRunStateLength.init -> void
+Mocassin.Results.Packages.JobResultInfo.PreRunStatePath.get -> string?
+Mocassin.Results.Packages.JobResultInfo.PreRunStatePath.init -> void
+Mocassin.Results.Packages.JobResultInfo.PreRunStateSha256.get -> string?
+Mocassin.Results.Packages.JobResultInfo.PreRunStateSha256.init -> void
+Mocassin.Results.Packages.JobResultInfo.PreRunStateStorage.get -> string!
+Mocassin.Results.Packages.JobResultInfo.PreRunStateStorage.init -> void
+Mocassin.Results.Packages.JobResultInfo.RunStateLength.get -> long?
+Mocassin.Results.Packages.JobResultInfo.RunStateLength.init -> void
+Mocassin.Results.Packages.JobResultInfo.RunStatePath.get -> string?
+Mocassin.Results.Packages.JobResultInfo.RunStatePath.init -> void
+Mocassin.Results.Packages.JobResultInfo.RunStateSha256.get -> string?
+Mocassin.Results.Packages.JobResultInfo.RunStateSha256.init -> void
+Mocassin.Results.Packages.JobResultInfo.RunStateStorage.get -> string!
+Mocassin.Results.Packages.JobResultInfo.RunStateStorage.init -> void
+Mocassin.Results.Packages.JobResultInfo.StartedUtc.get -> System.DateTimeOffset?
+Mocassin.Results.Packages.JobResultInfo.StartedUtc.init -> void
+Mocassin.Results.Packages.JobResultInfo.Status.get -> Mocassin.Results.Store.ResultStatus
+Mocassin.Results.Packages.JobResultInfo.Status.init -> void
+Mocassin.Results.Packages.JobResultInfo.UpdatedUtc.get -> System.DateTimeOffset
+Mocassin.Results.Packages.JobResultInfo.UpdatedUtc.init -> void
+Mocassin.Results.Packages.JobResultInfo.WallTimeS.get -> double?
+Mocassin.Results.Packages.JobResultInfo.WallTimeS.init -> void
+Mocassin.Results.Packages.PackageInfo
+Mocassin.Results.Packages.PackageInfo.<Clone>$() -> Mocassin.Results.Packages.PackageInfo!
+Mocassin.Results.Packages.PackageInfo.AppVersion.get -> string!
+Mocassin.Results.Packages.PackageInfo.AppVersion.init -> void
+Mocassin.Results.Packages.PackageInfo.CreatedUtc.get -> System.DateTimeOffset
+Mocassin.Results.Packages.PackageInfo.CreatedUtc.init -> void
+Mocassin.Results.Packages.PackageInfo.Deconstruct(out string! Path, out string! Sha256, out int FormatVersion, out string! AppVersion, out System.DateTimeOffset CreatedUtc, out System.Guid ProjectId, out string! Generator, out string! JobSelection, out string! SymmetryContractVersion, out string! SpaceGroupDataVersion, out string! SpaceGroupDataSha256, out int ModelCount, out int LatticeCount, out int JobCount, out int MaxJobId) -> void
+Mocassin.Results.Packages.PackageInfo.Equals(Mocassin.Results.Packages.PackageInfo? other) -> bool
+Mocassin.Results.Packages.PackageInfo.FormatVersion.get -> int
+Mocassin.Results.Packages.PackageInfo.FormatVersion.init -> void
+Mocassin.Results.Packages.PackageInfo.Generator.get -> string!
+Mocassin.Results.Packages.PackageInfo.Generator.init -> void
+Mocassin.Results.Packages.PackageInfo.JobCount.get -> int
+Mocassin.Results.Packages.PackageInfo.JobCount.init -> void
+Mocassin.Results.Packages.PackageInfo.JobSelection.get -> string!
+Mocassin.Results.Packages.PackageInfo.JobSelection.init -> void
+Mocassin.Results.Packages.PackageInfo.LatticeCount.get -> int
+Mocassin.Results.Packages.PackageInfo.LatticeCount.init -> void
+Mocassin.Results.Packages.PackageInfo.MaxJobId.get -> int
+Mocassin.Results.Packages.PackageInfo.MaxJobId.init -> void
+Mocassin.Results.Packages.PackageInfo.ModelCount.get -> int
+Mocassin.Results.Packages.PackageInfo.ModelCount.init -> void
+Mocassin.Results.Packages.PackageInfo.PackageInfo(string! Path, string! Sha256, int FormatVersion, string! AppVersion, System.DateTimeOffset CreatedUtc, System.Guid ProjectId, string! Generator, string! JobSelection, string! SymmetryContractVersion, string! SpaceGroupDataVersion, string! SpaceGroupDataSha256, int ModelCount, int LatticeCount, int JobCount, int MaxJobId) -> void
+Mocassin.Results.Packages.PackageInfo.Path.get -> string!
+Mocassin.Results.Packages.PackageInfo.Path.init -> void
+Mocassin.Results.Packages.PackageInfo.ProjectId.get -> System.Guid
+Mocassin.Results.Packages.PackageInfo.ProjectId.init -> void
+Mocassin.Results.Packages.PackageInfo.Sha256.get -> string!
+Mocassin.Results.Packages.PackageInfo.Sha256.init -> void
+Mocassin.Results.Packages.PackageInfo.SpaceGroupDataSha256.get -> string!
+Mocassin.Results.Packages.PackageInfo.SpaceGroupDataSha256.init -> void
+Mocassin.Results.Packages.PackageInfo.SpaceGroupDataVersion.get -> string!
+Mocassin.Results.Packages.PackageInfo.SpaceGroupDataVersion.init -> void
+Mocassin.Results.Packages.PackageInfo.SymmetryContractVersion.get -> string!
+Mocassin.Results.Packages.PackageInfo.SymmetryContractVersion.init -> void
+Mocassin.Results.Packages.ResultPackage
+Mocassin.Results.Packages.ResultPackage.DisposeAsync() -> System.Threading.Tasks.ValueTask
+Mocassin.Results.Packages.ResultPackage.JobsRoot.get -> string!
+Mocassin.Results.Packages.ResultPackage.LoadJobAsync(int jobId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Mocassin.Results.Context.JobContext!>!
+Mocassin.Results.Packages.ResultPackage.LoadModelAsync(string! signature, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Mocassin.Results.Context.ParameterizedModel!>!
+Mocassin.Results.Packages.ResultPackage.Package.get -> Mocassin.Results.Packages.PackageInfo!
+Mocassin.Results.Packages.ResultPackage.PackagePath.get -> string!
+Mocassin.Results.Packages.ResultPackage.QueryJobsAsync(Mocassin.Results.Packages.JobQuery! query, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<Mocassin.Results.Packages.JobInfo!>!
+Mocassin.Results.Packages.ResultPackage.Results.get -> Mocassin.Results.Store.ResultsInfo!
+Mocassin.Results.Packages.ResultPackage.ResultsPath.get -> string!
+Mocassin.Results.Packages.ResultPackageOptions
+Mocassin.Results.Packages.ResultPackageOptions.<Clone>$() -> Mocassin.Results.Packages.ResultPackageOptions!
+Mocassin.Results.Packages.ResultPackageOptions.Equals(Mocassin.Results.Packages.ResultPackageOptions? other) -> bool
+Mocassin.Results.Packages.ResultPackageOptions.JobsRoot.get -> string?
+Mocassin.Results.Packages.ResultPackageOptions.JobsRoot.init -> void
+Mocassin.Results.Packages.ResultPackageOptions.PackagePath.get -> string?
+Mocassin.Results.Packages.ResultPackageOptions.PackagePath.init -> void
+Mocassin.Results.Packages.ResultPackageOptions.ResultPackageOptions() -> void
+Mocassin.Results.Packages.ResultPackageOptions.ResultsPath.get -> string?
+Mocassin.Results.Packages.ResultPackageOptions.ResultsPath.init -> void
+Mocassin.Results.Packages.ResultPackageOptions.StateReaderOptions.get -> Mocassin.Results.State.McsReaderOptions!
+Mocassin.Results.Packages.ResultPackageOptions.StateReaderOptions.init -> void
+Mocassin.Results.Store.ResultStatus
+Mocassin.Results.Store.ResultStatus.Aborted = 5 -> Mocassin.Results.Store.ResultStatus
+Mocassin.Results.Store.ResultStatus.Cancelled = 4 -> Mocassin.Results.Store.ResultStatus
+Mocassin.Results.Store.ResultStatus.Completed = 2 -> Mocassin.Results.Store.ResultStatus
+Mocassin.Results.Store.ResultStatus.Failed = 3 -> Mocassin.Results.Store.ResultStatus
+Mocassin.Results.Store.ResultStatus.Pending = 0 -> Mocassin.Results.Store.ResultStatus
+Mocassin.Results.Store.ResultStatus.Running = 1 -> Mocassin.Results.Store.ResultStatus
+Mocassin.Results.Store.ResultStatusValues
+Mocassin.Results.Store.ResultsInfo
+Mocassin.Results.Store.ResultsInfo.<Clone>$() -> Mocassin.Results.Store.ResultsInfo!
+Mocassin.Results.Store.ResultsInfo.AppVersion.get -> string!
+Mocassin.Results.Store.ResultsInfo.AppVersion.init -> void
+Mocassin.Results.Store.ResultsInfo.CreatedUtc.get -> System.DateTimeOffset
+Mocassin.Results.Store.ResultsInfo.CreatedUtc.init -> void
+Mocassin.Results.Store.ResultsInfo.Deconstruct(out string! Path, out int FormatVersion, out string! AppVersion, out System.DateTimeOffset CreatedUtc, out System.DateTimeOffset? LastCollectedUtc, out string! Generator, out string! PackageSignature, out int PackageFormatVersion, out int ResultCount) -> void
+Mocassin.Results.Store.ResultsInfo.Equals(Mocassin.Results.Store.ResultsInfo? other) -> bool
+Mocassin.Results.Store.ResultsInfo.FormatVersion.get -> int
+Mocassin.Results.Store.ResultsInfo.FormatVersion.init -> void
+Mocassin.Results.Store.ResultsInfo.Generator.get -> string!
+Mocassin.Results.Store.ResultsInfo.Generator.init -> void
+Mocassin.Results.Store.ResultsInfo.LastCollectedUtc.get -> System.DateTimeOffset?
+Mocassin.Results.Store.ResultsInfo.LastCollectedUtc.init -> void
+Mocassin.Results.Store.ResultsInfo.PackageFormatVersion.get -> int
+Mocassin.Results.Store.ResultsInfo.PackageFormatVersion.init -> void
+Mocassin.Results.Store.ResultsInfo.PackageSignature.get -> string!
+Mocassin.Results.Store.ResultsInfo.PackageSignature.init -> void
+Mocassin.Results.Store.ResultsInfo.Path.get -> string!
+Mocassin.Results.Store.ResultsInfo.Path.init -> void
+Mocassin.Results.Store.ResultsInfo.ResultCount.get -> int
+Mocassin.Results.Store.ResultsInfo.ResultCount.init -> void
+Mocassin.Results.Store.ResultsInfo.ResultsInfo(string! Path, int FormatVersion, string! AppVersion, System.DateTimeOffset CreatedUtc, System.DateTimeOffset? LastCollectedUtc, string! Generator, string! PackageSignature, int PackageFormatVersion, int ResultCount) -> void
+override Mocassin.Results.Context.ModelPosition.Equals(object? obj) -> bool
+override Mocassin.Results.Context.ModelPosition.GetHashCode() -> int
+override Mocassin.Results.Context.ModelPosition.ToString() -> string!
+override Mocassin.Results.Evaluation.Vector3D.GetHashCode() -> int
+override Mocassin.Results.Packages.JobInfo.Equals(object? obj) -> bool
+override Mocassin.Results.Packages.JobInfo.GetHashCode() -> int
+override Mocassin.Results.Packages.JobInfo.ToString() -> string!
+override Mocassin.Results.Packages.JobQuery.Equals(object? obj) -> bool
+override Mocassin.Results.Packages.JobQuery.GetHashCode() -> int
+override Mocassin.Results.Packages.JobQuery.ToString() -> string!
+override Mocassin.Results.Packages.JobResultInfo.Equals(object? obj) -> bool
+override Mocassin.Results.Packages.JobResultInfo.GetHashCode() -> int
+override Mocassin.Results.Packages.JobResultInfo.ToString() -> string!
+override Mocassin.Results.Packages.PackageInfo.Equals(object? obj) -> bool
+override Mocassin.Results.Packages.PackageInfo.GetHashCode() -> int
+override Mocassin.Results.Packages.PackageInfo.ToString() -> string!
+override Mocassin.Results.Packages.ResultPackageOptions.Equals(object? obj) -> bool
+override Mocassin.Results.Packages.ResultPackageOptions.GetHashCode() -> int
+override Mocassin.Results.Packages.ResultPackageOptions.ToString() -> string!
+override Mocassin.Results.Store.ResultsInfo.Equals(object? obj) -> bool
+override Mocassin.Results.Store.ResultsInfo.GetHashCode() -> int
+override Mocassin.Results.Store.ResultsInfo.ToString() -> string!
+static Mocassin.Results.Context.ModelPosition.operator !=(Mocassin.Results.Context.ModelPosition? left, Mocassin.Results.Context.ModelPosition? right) -> bool
+static Mocassin.Results.Context.ModelPosition.operator ==(Mocassin.Results.Context.ModelPosition? left, Mocassin.Results.Context.ModelPosition? right) -> bool
+static Mocassin.Results.Evaluation.Vector3D.Dot(Mocassin.Results.Evaluation.Vector3D left, Mocassin.Results.Evaluation.Vector3D right) -> double
+static Mocassin.Results.Evaluation.Vector3D.operator !=(Mocassin.Results.Evaluation.Vector3D left, Mocassin.Results.Evaluation.Vector3D right) -> bool
+static Mocassin.Results.Evaluation.Vector3D.operator *(Mocassin.Results.Evaluation.Vector3D value, double factor) -> Mocassin.Results.Evaluation.Vector3D
+static Mocassin.Results.Evaluation.Vector3D.operator +(Mocassin.Results.Evaluation.Vector3D left, Mocassin.Results.Evaluation.Vector3D right) -> Mocassin.Results.Evaluation.Vector3D
+static Mocassin.Results.Evaluation.Vector3D.operator -(Mocassin.Results.Evaluation.Vector3D left, Mocassin.Results.Evaluation.Vector3D right) -> Mocassin.Results.Evaluation.Vector3D
+static Mocassin.Results.Evaluation.Vector3D.operator ==(Mocassin.Results.Evaluation.Vector3D left, Mocassin.Results.Evaluation.Vector3D right) -> bool
+static Mocassin.Results.Packages.JobInfo.operator !=(Mocassin.Results.Packages.JobInfo? left, Mocassin.Results.Packages.JobInfo? right) -> bool
+static Mocassin.Results.Packages.JobInfo.operator ==(Mocassin.Results.Packages.JobInfo? left, Mocassin.Results.Packages.JobInfo? right) -> bool
+static Mocassin.Results.Packages.JobQuery.All.get -> Mocassin.Results.Packages.JobQuery!
+static Mocassin.Results.Packages.JobQuery.operator !=(Mocassin.Results.Packages.JobQuery? left, Mocassin.Results.Packages.JobQuery? right) -> bool
+static Mocassin.Results.Packages.JobQuery.operator ==(Mocassin.Results.Packages.JobQuery? left, Mocassin.Results.Packages.JobQuery? right) -> bool
+static Mocassin.Results.Packages.JobResultInfo.operator !=(Mocassin.Results.Packages.JobResultInfo? left, Mocassin.Results.Packages.JobResultInfo? right) -> bool
+static Mocassin.Results.Packages.JobResultInfo.operator ==(Mocassin.Results.Packages.JobResultInfo? left, Mocassin.Results.Packages.JobResultInfo? right) -> bool
+static Mocassin.Results.Packages.PackageInfo.operator !=(Mocassin.Results.Packages.PackageInfo? left, Mocassin.Results.Packages.PackageInfo? right) -> bool
+static Mocassin.Results.Packages.PackageInfo.operator ==(Mocassin.Results.Packages.PackageInfo? left, Mocassin.Results.Packages.PackageInfo? right) -> bool
+static Mocassin.Results.Packages.ResultPackage.OpenAsync(string! packagePath, string? resultsPath = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Mocassin.Results.Packages.ResultPackage!>!
+static Mocassin.Results.Packages.ResultPackageOptions.operator !=(Mocassin.Results.Packages.ResultPackageOptions? left, Mocassin.Results.Packages.ResultPackageOptions? right) -> bool
+static Mocassin.Results.Packages.ResultPackageOptions.operator ==(Mocassin.Results.Packages.ResultPackageOptions? left, Mocassin.Results.Packages.ResultPackageOptions? right) -> bool
+static Mocassin.Results.Store.ResultStatusValues.Parse(string! value) -> Mocassin.Results.Store.ResultStatus
+static Mocassin.Results.Store.ResultStatusValues.ToWire(Mocassin.Results.Store.ResultStatus status) -> string!
+static Mocassin.Results.Store.ResultStatusValues.TryParse(string? value, out Mocassin.Results.Store.ResultStatus status) -> bool
+static Mocassin.Results.Store.ResultsInfo.operator !=(Mocassin.Results.Store.ResultsInfo? left, Mocassin.Results.Store.ResultsInfo? right) -> bool
+static Mocassin.Results.Store.ResultsInfo.operator ==(Mocassin.Results.Store.ResultsInfo? left, Mocassin.Results.Store.ResultsInfo? right) -> bool
+~override Mocassin.Results.Evaluation.Vector3D.Equals(object obj) -> bool
+~override Mocassin.Results.Evaluation.Vector3D.ToString() -> string
+static Mocassin.Results.Packages.ResultPackage.OpenAsync(Mocassin.Results.Packages.ResultPackageOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Mocassin.Results.Packages.ResultPackage!>!
+Mocassin.Results.Collection.CollectJobOutcome
+Mocassin.Results.Collection.CollectJobOutcome.<Clone>$() -> Mocassin.Results.Collection.CollectJobOutcome!
+Mocassin.Results.Collection.CollectJobOutcome.CollectJobOutcome(int JobId, Mocassin.Results.Collection.CollectOutcome Outcome, Mocassin.Results.Store.ResultStatus? Status, string? Message) -> void
+Mocassin.Results.Collection.CollectJobOutcome.Deconstruct(out int JobId, out Mocassin.Results.Collection.CollectOutcome Outcome, out Mocassin.Results.Store.ResultStatus? Status, out string? Message) -> void
+Mocassin.Results.Collection.CollectJobOutcome.Equals(Mocassin.Results.Collection.CollectJobOutcome? other) -> bool
+Mocassin.Results.Collection.CollectJobOutcome.JobId.get -> int
+Mocassin.Results.Collection.CollectJobOutcome.JobId.init -> void
+Mocassin.Results.Collection.CollectJobOutcome.Message.get -> string?
+Mocassin.Results.Collection.CollectJobOutcome.Message.init -> void
+Mocassin.Results.Collection.CollectJobOutcome.Outcome.get -> Mocassin.Results.Collection.CollectOutcome
+Mocassin.Results.Collection.CollectJobOutcome.Outcome.init -> void
+Mocassin.Results.Collection.CollectJobOutcome.OutcomeName.get -> string!
+Mocassin.Results.Collection.CollectJobOutcome.Status.get -> Mocassin.Results.Store.ResultStatus?
+Mocassin.Results.Collection.CollectJobOutcome.Status.init -> void
+Mocassin.Results.Collection.CollectOptions
+Mocassin.Results.Collection.CollectOptions.<Clone>$() -> Mocassin.Results.Collection.CollectOptions!
+Mocassin.Results.Collection.CollectOptions.CollectOptions() -> void
+Mocassin.Results.Collection.CollectOptions.Equals(Mocassin.Results.Collection.CollectOptions? other) -> bool
+Mocassin.Results.Collection.CollectOptions.MaxEmbeddedStateBytes.get -> long
+Mocassin.Results.Collection.CollectOptions.MaxEmbeddedStateBytes.init -> void
+Mocassin.Results.Collection.CollectOptions.MaxErrorTailBytes.get -> long
+Mocassin.Results.Collection.CollectOptions.MaxErrorTailBytes.init -> void
+Mocassin.Results.Collection.CollectOptions.MaxLogBytes.get -> long
+Mocassin.Results.Collection.CollectOptions.MaxLogBytes.init -> void
+Mocassin.Results.Collection.CollectOptions.StateReaderOptions.get -> Mocassin.Results.State.McsReaderOptions!
+Mocassin.Results.Collection.CollectOptions.StateReaderOptions.init -> void
+Mocassin.Results.Collection.CollectOutcome
+Mocassin.Results.Collection.CollectOutcome.Collected = 0 -> Mocassin.Results.Collection.CollectOutcome
+Mocassin.Results.Collection.CollectOutcome.Failed = 1 -> Mocassin.Results.Collection.CollectOutcome
+Mocassin.Results.Collection.CollectOutcome.Invalid = 4 -> Mocassin.Results.Collection.CollectOutcome
+Mocassin.Results.Collection.CollectOutcome.Missing = 3 -> Mocassin.Results.Collection.CollectOutcome
+Mocassin.Results.Collection.CollectOutcome.Skipped = 2 -> Mocassin.Results.Collection.CollectOutcome
+Mocassin.Results.Collection.CollectRequest
+Mocassin.Results.Collection.CollectRequest.<Clone>$() -> Mocassin.Results.Collection.CollectRequest!
+Mocassin.Results.Collection.CollectRequest.CollectRequest() -> void
+Mocassin.Results.Collection.CollectRequest.Directory.get -> string?
+Mocassin.Results.Collection.CollectRequest.Directory.init -> void
+Mocassin.Results.Collection.CollectRequest.DryRun.get -> bool
+Mocassin.Results.Collection.CollectRequest.DryRun.init -> void
+Mocassin.Results.Collection.CollectRequest.Equals(Mocassin.Results.Collection.CollectRequest? other) -> bool
+Mocassin.Results.Collection.CollectRequest.ExternalStates.get -> bool
+Mocassin.Results.Collection.CollectRequest.ExternalStates.init -> void
+Mocassin.Results.Collection.CollectRequest.Force.get -> bool
+Mocassin.Results.Collection.CollectRequest.Force.init -> void
+Mocassin.Results.Collection.CollectRequest.JobIds.get -> System.Collections.Generic.IReadOnlyList<int>?
+Mocassin.Results.Collection.CollectRequest.JobIds.init -> void
+Mocassin.Results.Collection.CollectRequest.Options.get -> Mocassin.Results.Collection.CollectOptions!
+Mocassin.Results.Collection.CollectRequest.Options.init -> void
+Mocassin.Results.Collection.CollectRequest.PackagePath.get -> string!
+Mocassin.Results.Collection.CollectRequest.PackagePath.init -> void
+Mocassin.Results.Collection.CollectRequest.ResultsPath.get -> string?
+Mocassin.Results.Collection.CollectRequest.ResultsPath.init -> void
+Mocassin.Results.Collection.CollectSummary
+Mocassin.Results.Collection.CollectSummary.<Clone>$() -> Mocassin.Results.Collection.CollectSummary!
+Mocassin.Results.Collection.CollectSummary.CollectSummary(string! PackagePath, string! PackageSignature, int PackageFormatVersion, string! ResultsPath, string! Directory, bool DryRun, bool ExternalStates, string! JobSelection, System.Collections.Immutable.ImmutableArray<Mocassin.Results.Collection.CollectJobOutcome!> Jobs, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> Diagnostics) -> void
+Mocassin.Results.Collection.CollectSummary.Collected.get -> int
+Mocassin.Results.Collection.CollectSummary.Deconstruct(out string! PackagePath, out string! PackageSignature, out int PackageFormatVersion, out string! ResultsPath, out string! Directory, out bool DryRun, out bool ExternalStates, out string! JobSelection, out System.Collections.Immutable.ImmutableArray<Mocassin.Results.Collection.CollectJobOutcome!> Jobs, out System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> Diagnostics) -> void
+Mocassin.Results.Collection.CollectSummary.Diagnostics.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!>
+Mocassin.Results.Collection.CollectSummary.Diagnostics.init -> void
+Mocassin.Results.Collection.CollectSummary.Directory.get -> string!
+Mocassin.Results.Collection.CollectSummary.Directory.init -> void
+Mocassin.Results.Collection.CollectSummary.DryRun.get -> bool
+Mocassin.Results.Collection.CollectSummary.DryRun.init -> void
+Mocassin.Results.Collection.CollectSummary.Equals(Mocassin.Results.Collection.CollectSummary? other) -> bool
+Mocassin.Results.Collection.CollectSummary.ExitCode.get -> int
+Mocassin.Results.Collection.CollectSummary.ExternalStates.get -> bool
+Mocassin.Results.Collection.CollectSummary.ExternalStates.init -> void
+Mocassin.Results.Collection.CollectSummary.Failed.get -> int
+Mocassin.Results.Collection.CollectSummary.Invalid.get -> int
+Mocassin.Results.Collection.CollectSummary.JobSelection.get -> string!
+Mocassin.Results.Collection.CollectSummary.JobSelection.init -> void
+Mocassin.Results.Collection.CollectSummary.Jobs.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Results.Collection.CollectJobOutcome!>
+Mocassin.Results.Collection.CollectSummary.Jobs.init -> void
+Mocassin.Results.Collection.CollectSummary.Missing.get -> int
+Mocassin.Results.Collection.CollectSummary.PackageFormatVersion.get -> int
+Mocassin.Results.Collection.CollectSummary.PackageFormatVersion.init -> void
+Mocassin.Results.Collection.CollectSummary.PackagePath.get -> string!
+Mocassin.Results.Collection.CollectSummary.PackagePath.init -> void
+Mocassin.Results.Collection.CollectSummary.PackageSignature.get -> string!
+Mocassin.Results.Collection.CollectSummary.PackageSignature.init -> void
+Mocassin.Results.Collection.CollectSummary.ResultsPath.get -> string!
+Mocassin.Results.Collection.CollectSummary.ResultsPath.init -> void
+Mocassin.Results.Collection.CollectSummary.Skipped.get -> int
+Mocassin.Results.Collection.ResultCollector
+Mocassin.Results.Collection.ResultCollector.CollectAsync(Mocassin.Results.Collection.CollectRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Mocassin.Results.Collection.CollectSummary!>!
+Mocassin.Results.Collection.ResultCollector.ResultCollector() -> void
+override Mocassin.Results.Collection.CollectJobOutcome.Equals(object? obj) -> bool
+override Mocassin.Results.Collection.CollectJobOutcome.GetHashCode() -> int
+override Mocassin.Results.Collection.CollectJobOutcome.ToString() -> string!
+override Mocassin.Results.Collection.CollectOptions.Equals(object? obj) -> bool
+override Mocassin.Results.Collection.CollectOptions.GetHashCode() -> int
+override Mocassin.Results.Collection.CollectOptions.ToString() -> string!
+override Mocassin.Results.Collection.CollectRequest.Equals(object? obj) -> bool
+override Mocassin.Results.Collection.CollectRequest.GetHashCode() -> int
+override Mocassin.Results.Collection.CollectRequest.ToString() -> string!
+override Mocassin.Results.Collection.CollectSummary.Equals(object? obj) -> bool
+override Mocassin.Results.Collection.CollectSummary.GetHashCode() -> int
+override Mocassin.Results.Collection.CollectSummary.ToString() -> string!
+static Mocassin.Results.Collection.CollectJobOutcome.operator !=(Mocassin.Results.Collection.CollectJobOutcome? left, Mocassin.Results.Collection.CollectJobOutcome? right) -> bool
+static Mocassin.Results.Collection.CollectJobOutcome.operator ==(Mocassin.Results.Collection.CollectJobOutcome? left, Mocassin.Results.Collection.CollectJobOutcome? right) -> bool
+static Mocassin.Results.Collection.CollectOptions.operator !=(Mocassin.Results.Collection.CollectOptions? left, Mocassin.Results.Collection.CollectOptions? right) -> bool
+static Mocassin.Results.Collection.CollectOptions.operator ==(Mocassin.Results.Collection.CollectOptions? left, Mocassin.Results.Collection.CollectOptions? right) -> bool
+static Mocassin.Results.Collection.CollectRequest.operator !=(Mocassin.Results.Collection.CollectRequest? left, Mocassin.Results.Collection.CollectRequest? right) -> bool
+static Mocassin.Results.Collection.CollectRequest.operator ==(Mocassin.Results.Collection.CollectRequest? left, Mocassin.Results.Collection.CollectRequest? right) -> bool
+static Mocassin.Results.Collection.CollectSummary.operator !=(Mocassin.Results.Collection.CollectSummary? left, Mocassin.Results.Collection.CollectSummary? right) -> bool
+static Mocassin.Results.Collection.CollectSummary.operator ==(Mocassin.Results.Collection.CollectSummary? left, Mocassin.Results.Collection.CollectSummary? right) -> bool
+Mocassin.Results.Evaluation.CellSiteCoordinationEvaluation
+Mocassin.Results.Evaluation.CellSiteCoordinationEvaluation.CellSiteCoordinationEvaluation(Mocassin.Results.Packages.ResultPackage! package, Mocassin.Results.Packages.JobQuery! query, Mocassin.Results.Evaluation.EvaluationOptions? options = null) -> void
+Mocassin.Results.Evaluation.CoordinationAggregation
+Mocassin.Results.Evaluation.CoordinationAggregation.CellSite = 0 -> Mocassin.Results.Evaluation.CoordinationAggregation
+Mocassin.Results.Evaluation.CoordinationAggregation.Local = 1 -> Mocassin.Results.Evaluation.CoordinationAggregation
+Mocassin.Results.Evaluation.CoordinationEntry
+Mocassin.Results.Evaluation.CoordinationEntry.<Clone>$() -> Mocassin.Results.Evaluation.CoordinationEntry!
+Mocassin.Results.Evaluation.CoordinationEntry.CellA.get -> int?
+Mocassin.Results.Evaluation.CoordinationEntry.CellA.init -> void
+Mocassin.Results.Evaluation.CoordinationEntry.CellB.get -> int?
+Mocassin.Results.Evaluation.CoordinationEntry.CellB.init -> void
+Mocassin.Results.Evaluation.CoordinationEntry.CellC.get -> int?
+Mocassin.Results.Evaluation.CoordinationEntry.CellC.init -> void
+Mocassin.Results.Evaluation.CoordinationEntry.CenterParticleIndex.get -> int
+Mocassin.Results.Evaluation.CoordinationEntry.CenterParticleIndex.init -> void
+Mocassin.Results.Evaluation.CoordinationEntry.CoordinationEntry(int? SiteIndex, int? CellA, int? CellB, int? CellC, int? Position, int CenterParticleIndex, string! Symbol, long NumberOfCenters, double CoordinationNumber, System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.CoordinationShell!> Shells, System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.CoordinationSpeciesCount!> SpeciesCounts) -> void
+Mocassin.Results.Evaluation.CoordinationEntry.CoordinationNumber.get -> double
+Mocassin.Results.Evaluation.CoordinationEntry.CoordinationNumber.init -> void
+Mocassin.Results.Evaluation.CoordinationEntry.Deconstruct(out int? SiteIndex, out int? CellA, out int? CellB, out int? CellC, out int? Position, out int CenterParticleIndex, out string! Symbol, out long NumberOfCenters, out double CoordinationNumber, out System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.CoordinationShell!> Shells, out System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.CoordinationSpeciesCount!> SpeciesCounts) -> void
+Mocassin.Results.Evaluation.CoordinationEntry.Equals(Mocassin.Results.Evaluation.CoordinationEntry? other) -> bool
+Mocassin.Results.Evaluation.CoordinationEntry.NumberOfCenters.get -> long
+Mocassin.Results.Evaluation.CoordinationEntry.NumberOfCenters.init -> void
+Mocassin.Results.Evaluation.CoordinationEntry.Position.get -> int?
+Mocassin.Results.Evaluation.CoordinationEntry.Position.init -> void
+Mocassin.Results.Evaluation.CoordinationEntry.Shells.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.CoordinationShell!>
+Mocassin.Results.Evaluation.CoordinationEntry.Shells.init -> void
+Mocassin.Results.Evaluation.CoordinationEntry.SiteIndex.get -> int?
+Mocassin.Results.Evaluation.CoordinationEntry.SiteIndex.init -> void
+Mocassin.Results.Evaluation.CoordinationEntry.SpeciesCounts.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.CoordinationSpeciesCount!>
+Mocassin.Results.Evaluation.CoordinationEntry.SpeciesCounts.init -> void
+Mocassin.Results.Evaluation.CoordinationEntry.Symbol.get -> string!
+Mocassin.Results.Evaluation.CoordinationEntry.Symbol.init -> void
+Mocassin.Results.Evaluation.CoordinationOptions
+Mocassin.Results.Evaluation.CoordinationOptions.<Clone>$() -> Mocassin.Results.Evaluation.CoordinationOptions!
+Mocassin.Results.Evaluation.CoordinationOptions.CoordinationOptions() -> void
+Mocassin.Results.Evaluation.CoordinationOptions.DistanceToleranceAngstrom.get -> double
+Mocassin.Results.Evaluation.CoordinationOptions.DistanceToleranceAngstrom.init -> void
+Mocassin.Results.Evaluation.CoordinationOptions.Equals(Mocassin.Results.Evaluation.CoordinationOptions? other) -> bool
+Mocassin.Results.Evaluation.CoordinationOptions.MaxDistanceAngstrom.get -> double
+Mocassin.Results.Evaluation.CoordinationOptions.MaxDistanceAngstrom.init -> void
+Mocassin.Results.Evaluation.CoordinationOptions.Mode.get -> Mocassin.Results.Evaluation.CoordinationAggregation
+Mocassin.Results.Evaluation.CoordinationOptions.Mode.init -> void
+Mocassin.Results.Evaluation.CoordinationResult
+Mocassin.Results.Evaluation.CoordinationResult.<Clone>$() -> Mocassin.Results.Evaluation.CoordinationResult!
+Mocassin.Results.Evaluation.CoordinationResult.Centers.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.CoordinationEntry!>
+Mocassin.Results.Evaluation.CoordinationResult.Centers.init -> void
+Mocassin.Results.Evaluation.CoordinationResult.CoordinationResult(int JobId, System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.CoordinationEntry!> Centers) -> void
+Mocassin.Results.Evaluation.CoordinationResult.Deconstruct(out int JobId, out System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.CoordinationEntry!> Centers) -> void
+Mocassin.Results.Evaluation.CoordinationResult.Equals(Mocassin.Results.Evaluation.CoordinationResult? other) -> bool
+Mocassin.Results.Evaluation.CoordinationResult.JobId.get -> int
+Mocassin.Results.Evaluation.CoordinationResult.JobId.init -> void
+Mocassin.Results.Evaluation.CoordinationShell
+Mocassin.Results.Evaluation.CoordinationShell.<Clone>$() -> Mocassin.Results.Evaluation.CoordinationShell!
+Mocassin.Results.Evaluation.CoordinationShell.CoordinationShell(int ShellIndex, double DistanceAngstrom, double CountPerCenter, System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.CoordinationSpeciesCount!> SpeciesCounts) -> void
+Mocassin.Results.Evaluation.CoordinationShell.CountPerCenter.get -> double
+Mocassin.Results.Evaluation.CoordinationShell.CountPerCenter.init -> void
+Mocassin.Results.Evaluation.CoordinationShell.Deconstruct(out int ShellIndex, out double DistanceAngstrom, out double CountPerCenter, out System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.CoordinationSpeciesCount!> SpeciesCounts) -> void
+Mocassin.Results.Evaluation.CoordinationShell.DistanceAngstrom.get -> double
+Mocassin.Results.Evaluation.CoordinationShell.DistanceAngstrom.init -> void
+Mocassin.Results.Evaluation.CoordinationShell.Equals(Mocassin.Results.Evaluation.CoordinationShell? other) -> bool
+Mocassin.Results.Evaluation.CoordinationShell.ShellIndex.get -> int
+Mocassin.Results.Evaluation.CoordinationShell.ShellIndex.init -> void
+Mocassin.Results.Evaluation.CoordinationShell.SpeciesCounts.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.CoordinationSpeciesCount!>
+Mocassin.Results.Evaluation.CoordinationShell.SpeciesCounts.init -> void
+Mocassin.Results.Evaluation.CoordinationSpeciesCount
+Mocassin.Results.Evaluation.CoordinationSpeciesCount.<Clone>$() -> Mocassin.Results.Evaluation.CoordinationSpeciesCount!
+Mocassin.Results.Evaluation.CoordinationSpeciesCount.CoordinationSpeciesCount(int ParticleIndex, string! Symbol, double Count) -> void
+Mocassin.Results.Evaluation.CoordinationSpeciesCount.Count.get -> double
+Mocassin.Results.Evaluation.CoordinationSpeciesCount.Count.init -> void
+Mocassin.Results.Evaluation.CoordinationSpeciesCount.Deconstruct(out int ParticleIndex, out string! Symbol, out double Count) -> void
+Mocassin.Results.Evaluation.CoordinationSpeciesCount.Equals(Mocassin.Results.Evaluation.CoordinationSpeciesCount? other) -> bool
+Mocassin.Results.Evaluation.CoordinationSpeciesCount.ParticleIndex.get -> int
+Mocassin.Results.Evaluation.CoordinationSpeciesCount.ParticleIndex.init -> void
+Mocassin.Results.Evaluation.CoordinationSpeciesCount.Symbol.get -> string!
+Mocassin.Results.Evaluation.CoordinationSpeciesCount.Symbol.init -> void
+Mocassin.Results.Evaluation.CorrelationEnsemble
+Mocassin.Results.Evaluation.CorrelationEnsemble.<Clone>$() -> Mocassin.Results.Evaluation.CorrelationEnsemble!
+Mocassin.Results.Evaluation.CorrelationEnsemble.Charge.get -> double
+Mocassin.Results.Evaluation.CorrelationEnsemble.Charge.init -> void
+Mocassin.Results.Evaluation.CorrelationEnsemble.CorrelationEnsemble(int ParticleIndex, string! Symbol, double Charge, bool IsVacancy, long TrackedCount) -> void
+Mocassin.Results.Evaluation.CorrelationEnsemble.Deconstruct(out int ParticleIndex, out string! Symbol, out double Charge, out bool IsVacancy, out long TrackedCount) -> void
+Mocassin.Results.Evaluation.CorrelationEnsemble.Equals(Mocassin.Results.Evaluation.CorrelationEnsemble? other) -> bool
+Mocassin.Results.Evaluation.CorrelationEnsemble.IsVacancy.get -> bool
+Mocassin.Results.Evaluation.CorrelationEnsemble.IsVacancy.init -> void
+Mocassin.Results.Evaluation.CorrelationEnsemble.ParticleIndex.get -> int
+Mocassin.Results.Evaluation.CorrelationEnsemble.ParticleIndex.init -> void
+Mocassin.Results.Evaluation.CorrelationEnsemble.Symbol.get -> string!
+Mocassin.Results.Evaluation.CorrelationEnsemble.Symbol.init -> void
+Mocassin.Results.Evaluation.CorrelationEnsemble.TrackedCount.get -> long
+Mocassin.Results.Evaluation.CorrelationEnsemble.TrackedCount.init -> void
+Mocassin.Results.Evaluation.CorrelationEvaluation
+Mocassin.Results.Evaluation.CorrelationEvaluation.CorrelationEvaluation(Mocassin.Results.Packages.ResultPackage! package, Mocassin.Results.Packages.JobQuery! query, Mocassin.Results.Evaluation.EvaluationOptions? options = null) -> void
+Mocassin.Results.Evaluation.CorrelationResult
+Mocassin.Results.Evaluation.CorrelationResult.<Clone>$() -> Mocassin.Results.Evaluation.CorrelationResult!
+Mocassin.Results.Evaluation.CorrelationResult.CorrelationResult(int JobId, System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.CorrelationEnsemble!> Ensembles, System.Collections.Immutable.ImmutableArray<double?> SelfSquaredSumsM2, System.Collections.Immutable.ImmutableArray<double?> SelfMeansM2, System.Collections.Immutable.ImmutableArray<System.Collections.Immutable.ImmutableArray<double?>> PairSumsM2, System.Collections.Immutable.ImmutableArray<System.Collections.Immutable.ImmutableArray<double?>> PairMeansM2) -> void
+Mocassin.Results.Evaluation.CorrelationResult.Deconstruct(out int JobId, out System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.CorrelationEnsemble!> Ensembles, out System.Collections.Immutable.ImmutableArray<double?> SelfSquaredSumsM2, out System.Collections.Immutable.ImmutableArray<double?> SelfMeansM2, out System.Collections.Immutable.ImmutableArray<System.Collections.Immutable.ImmutableArray<double?>> PairSumsM2, out System.Collections.Immutable.ImmutableArray<System.Collections.Immutable.ImmutableArray<double?>> PairMeansM2) -> void
+Mocassin.Results.Evaluation.CorrelationResult.Ensembles.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.CorrelationEnsemble!>
+Mocassin.Results.Evaluation.CorrelationResult.Ensembles.init -> void
+Mocassin.Results.Evaluation.CorrelationResult.Equals(Mocassin.Results.Evaluation.CorrelationResult? other) -> bool
+Mocassin.Results.Evaluation.CorrelationResult.JobId.get -> int
+Mocassin.Results.Evaluation.CorrelationResult.JobId.init -> void
+Mocassin.Results.Evaluation.CorrelationResult.PairMeansM2.get -> System.Collections.Immutable.ImmutableArray<System.Collections.Immutable.ImmutableArray<double?>>
+Mocassin.Results.Evaluation.CorrelationResult.PairMeansM2.init -> void
+Mocassin.Results.Evaluation.CorrelationResult.PairSumsM2.get -> System.Collections.Immutable.ImmutableArray<System.Collections.Immutable.ImmutableArray<double?>>
+Mocassin.Results.Evaluation.CorrelationResult.PairSumsM2.init -> void
+Mocassin.Results.Evaluation.CorrelationResult.SelfMeansM2.get -> System.Collections.Immutable.ImmutableArray<double?>
+Mocassin.Results.Evaluation.CorrelationResult.SelfMeansM2.init -> void
+Mocassin.Results.Evaluation.CorrelationResult.SelfSquaredSumsM2.get -> System.Collections.Immutable.ImmutableArray<double?>
+Mocassin.Results.Evaluation.CorrelationResult.SelfSquaredSumsM2.init -> void
+Mocassin.Results.Evaluation.DiffusionEntry
+Mocassin.Results.Evaluation.DiffusionEntry.<Clone>$() -> Mocassin.Results.Evaluation.DiffusionEntry!
+Mocassin.Results.Evaluation.DiffusionEntry.Charge.get -> double?
+Mocassin.Results.Evaluation.DiffusionEntry.Charge.init -> void
+Mocassin.Results.Evaluation.DiffusionEntry.DTracer.get -> double?
+Mocassin.Results.Evaluation.DiffusionEntry.DTracer.init -> void
+Mocassin.Results.Evaluation.DiffusionEntry.Deconstruct(out string! Ensemble, out int? ParticleIndex, out string? Symbol, out double? Charge, out bool? IsVacancy, out long N_s, out double? MsdX, out double? MsdY, out double? MsdZ, out double? MsdTotal, out double? Dx, out double? Dy, out double? Dz, out double? DTracer) -> void
+Mocassin.Results.Evaluation.DiffusionEntry.DiffusionEntry(string! Ensemble, int? ParticleIndex, string? Symbol, double? Charge, bool? IsVacancy, long N_s, double? MsdX, double? MsdY, double? MsdZ, double? MsdTotal, double? Dx, double? Dy, double? Dz, double? DTracer) -> void
+Mocassin.Results.Evaluation.DiffusionEntry.Dx.get -> double?
+Mocassin.Results.Evaluation.DiffusionEntry.Dx.init -> void
+Mocassin.Results.Evaluation.DiffusionEntry.Dy.get -> double?
+Mocassin.Results.Evaluation.DiffusionEntry.Dy.init -> void
+Mocassin.Results.Evaluation.DiffusionEntry.Dz.get -> double?
+Mocassin.Results.Evaluation.DiffusionEntry.Dz.init -> void
+Mocassin.Results.Evaluation.DiffusionEntry.Ensemble.get -> string!
+Mocassin.Results.Evaluation.DiffusionEntry.Ensemble.init -> void
+Mocassin.Results.Evaluation.DiffusionEntry.Equals(Mocassin.Results.Evaluation.DiffusionEntry? other) -> bool
+Mocassin.Results.Evaluation.DiffusionEntry.IsVacancy.get -> bool?
+Mocassin.Results.Evaluation.DiffusionEntry.IsVacancy.init -> void
+Mocassin.Results.Evaluation.DiffusionEntry.MsdTotal.get -> double?
+Mocassin.Results.Evaluation.DiffusionEntry.MsdTotal.init -> void
+Mocassin.Results.Evaluation.DiffusionEntry.MsdX.get -> double?
+Mocassin.Results.Evaluation.DiffusionEntry.MsdX.init -> void
+Mocassin.Results.Evaluation.DiffusionEntry.MsdY.get -> double?
+Mocassin.Results.Evaluation.DiffusionEntry.MsdY.init -> void
+Mocassin.Results.Evaluation.DiffusionEntry.MsdZ.get -> double?
+Mocassin.Results.Evaluation.DiffusionEntry.MsdZ.init -> void
+Mocassin.Results.Evaluation.DiffusionEntry.N_s.get -> long
+Mocassin.Results.Evaluation.DiffusionEntry.N_s.init -> void
+Mocassin.Results.Evaluation.DiffusionEntry.ParticleIndex.get -> int?
+Mocassin.Results.Evaluation.DiffusionEntry.ParticleIndex.init -> void
+Mocassin.Results.Evaluation.DiffusionEntry.Symbol.get -> string?
+Mocassin.Results.Evaluation.DiffusionEntry.Symbol.init -> void
+Mocassin.Results.Evaluation.DiffusionEvaluation
+Mocassin.Results.Evaluation.DiffusionEvaluation.DiffusionEvaluation(Mocassin.Results.Packages.ResultPackage! package, Mocassin.Results.Packages.JobQuery! query, Mocassin.Results.Evaluation.EvaluationOptions? options = null) -> void
+Mocassin.Results.Evaluation.DiffusionResult
+Mocassin.Results.Evaluation.DiffusionResult.<Clone>$() -> Mocassin.Results.Evaluation.DiffusionResult!
+Mocassin.Results.Evaluation.DiffusionResult.Deconstruct(out int JobId, out System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.DiffusionEntry!> Species, out Mocassin.Results.Evaluation.DiffusionEntry! Total) -> void
+Mocassin.Results.Evaluation.DiffusionResult.DiffusionResult(int JobId, System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.DiffusionEntry!> Species, Mocassin.Results.Evaluation.DiffusionEntry! Total) -> void
+Mocassin.Results.Evaluation.DiffusionResult.Equals(Mocassin.Results.Evaluation.DiffusionResult? other) -> bool
+Mocassin.Results.Evaluation.DiffusionResult.JobId.get -> int
+Mocassin.Results.Evaluation.DiffusionResult.JobId.init -> void
+Mocassin.Results.Evaluation.DiffusionResult.Species.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.DiffusionEntry!>
+Mocassin.Results.Evaluation.DiffusionResult.Species.init -> void
+Mocassin.Results.Evaluation.DiffusionResult.Total.get -> Mocassin.Results.Evaluation.DiffusionEntry!
+Mocassin.Results.Evaluation.DiffusionResult.Total.init -> void
+Mocassin.Results.Evaluation.DisplacementEvaluation
+Mocassin.Results.Evaluation.DisplacementEvaluation.DisplacementEvaluation(Mocassin.Results.Packages.ResultPackage! package, Mocassin.Results.Packages.JobQuery! query, Mocassin.Results.Evaluation.EvaluationOptions? options = null) -> void
+Mocassin.Results.Evaluation.DisplacementResult
+Mocassin.Results.Evaluation.DisplacementResult.<Clone>$() -> Mocassin.Results.Evaluation.DisplacementResult!
+Mocassin.Results.Evaluation.DisplacementResult.Deconstruct(out int JobId, out System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.EnsembleDisplacementEntry!> Species, out Mocassin.Results.Evaluation.EnsembleDisplacementEntry! Total) -> void
+Mocassin.Results.Evaluation.DisplacementResult.DisplacementResult(int JobId, System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.EnsembleDisplacementEntry!> Species, Mocassin.Results.Evaluation.EnsembleDisplacementEntry! Total) -> void
+Mocassin.Results.Evaluation.DisplacementResult.Equals(Mocassin.Results.Evaluation.DisplacementResult? other) -> bool
+Mocassin.Results.Evaluation.DisplacementResult.JobId.get -> int
+Mocassin.Results.Evaluation.DisplacementResult.JobId.init -> void
+Mocassin.Results.Evaluation.DisplacementResult.Species.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.EnsembleDisplacementEntry!>
+Mocassin.Results.Evaluation.DisplacementResult.Species.init -> void
+Mocassin.Results.Evaluation.DisplacementResult.Total.get -> Mocassin.Results.Evaluation.EnsembleDisplacementEntry!
+Mocassin.Results.Evaluation.DisplacementResult.Total.init -> void
+Mocassin.Results.Evaluation.EnsembleDisplacementEntry
+Mocassin.Results.Evaluation.EnsembleDisplacementEntry.<Clone>$() -> Mocassin.Results.Evaluation.EnsembleDisplacementEntry!
+Mocassin.Results.Evaluation.EnsembleDisplacementEntry.Charge.get -> double?
+Mocassin.Results.Evaluation.EnsembleDisplacementEntry.Charge.init -> void
+Mocassin.Results.Evaluation.EnsembleDisplacementEntry.Deconstruct(out string! Ensemble, out int? ParticleIndex, out string? Symbol, out double? Charge, out bool? IsVacancy, out long N_s, out Mocassin.Results.Evaluation.Vector3D? SumM, out double? RadialSumM, out Mocassin.Results.Evaluation.Vector3D? MeanM, out double? MeanRadialM) -> void
+Mocassin.Results.Evaluation.EnsembleDisplacementEntry.Ensemble.get -> string!
+Mocassin.Results.Evaluation.EnsembleDisplacementEntry.Ensemble.init -> void
+Mocassin.Results.Evaluation.EnsembleDisplacementEntry.EnsembleDisplacementEntry(string! Ensemble, int? ParticleIndex, string? Symbol, double? Charge, bool? IsVacancy, long N_s, Mocassin.Results.Evaluation.Vector3D? SumM, double? RadialSumM, Mocassin.Results.Evaluation.Vector3D? MeanM, double? MeanRadialM) -> void
+Mocassin.Results.Evaluation.EnsembleDisplacementEntry.Equals(Mocassin.Results.Evaluation.EnsembleDisplacementEntry? other) -> bool
+Mocassin.Results.Evaluation.EnsembleDisplacementEntry.IsVacancy.get -> bool?
+Mocassin.Results.Evaluation.EnsembleDisplacementEntry.IsVacancy.init -> void
+Mocassin.Results.Evaluation.EnsembleDisplacementEntry.MeanM.get -> Mocassin.Results.Evaluation.Vector3D?
+Mocassin.Results.Evaluation.EnsembleDisplacementEntry.MeanM.init -> void
+Mocassin.Results.Evaluation.EnsembleDisplacementEntry.MeanRadialM.get -> double?
+Mocassin.Results.Evaluation.EnsembleDisplacementEntry.MeanRadialM.init -> void
+Mocassin.Results.Evaluation.EnsembleDisplacementEntry.N_s.get -> long
+Mocassin.Results.Evaluation.EnsembleDisplacementEntry.N_s.init -> void
+Mocassin.Results.Evaluation.EnsembleDisplacementEntry.ParticleIndex.get -> int?
+Mocassin.Results.Evaluation.EnsembleDisplacementEntry.ParticleIndex.init -> void
+Mocassin.Results.Evaluation.EnsembleDisplacementEntry.RadialSumM.get -> double?
+Mocassin.Results.Evaluation.EnsembleDisplacementEntry.RadialSumM.init -> void
+Mocassin.Results.Evaluation.EnsembleDisplacementEntry.SumM.get -> Mocassin.Results.Evaluation.Vector3D?
+Mocassin.Results.Evaluation.EnsembleDisplacementEntry.SumM.init -> void
+Mocassin.Results.Evaluation.EnsembleDisplacementEntry.Symbol.get -> string?
+Mocassin.Results.Evaluation.EnsembleDisplacementEntry.Symbol.init -> void
+Mocassin.Results.Evaluation.EnsembleMetaEntry
+Mocassin.Results.Evaluation.EnsembleMetaEntry.<Clone>$() -> Mocassin.Results.Evaluation.EnsembleMetaEntry!
+Mocassin.Results.Evaluation.EnsembleMetaEntry.Charge.get -> double
+Mocassin.Results.Evaluation.EnsembleMetaEntry.Charge.init -> void
+Mocassin.Results.Evaluation.EnsembleMetaEntry.Deconstruct(out int ParticleIndex, out string! Symbol, out double Charge, out bool IsVacancy, out long LatticeCount, out double? LatticeDensityM3, out long TrackedCount, out double? TrackedDensityM3) -> void
+Mocassin.Results.Evaluation.EnsembleMetaEntry.EnsembleMetaEntry(int ParticleIndex, string! Symbol, double Charge, bool IsVacancy, long LatticeCount, double? LatticeDensityM3, long TrackedCount, double? TrackedDensityM3) -> void
+Mocassin.Results.Evaluation.EnsembleMetaEntry.Equals(Mocassin.Results.Evaluation.EnsembleMetaEntry? other) -> bool
+Mocassin.Results.Evaluation.EnsembleMetaEntry.IsVacancy.get -> bool
+Mocassin.Results.Evaluation.EnsembleMetaEntry.IsVacancy.init -> void
+Mocassin.Results.Evaluation.EnsembleMetaEntry.LatticeCount.get -> long
+Mocassin.Results.Evaluation.EnsembleMetaEntry.LatticeCount.init -> void
+Mocassin.Results.Evaluation.EnsembleMetaEntry.LatticeDensityM3.get -> double?
+Mocassin.Results.Evaluation.EnsembleMetaEntry.LatticeDensityM3.init -> void
+Mocassin.Results.Evaluation.EnsembleMetaEntry.ParticleIndex.get -> int
+Mocassin.Results.Evaluation.EnsembleMetaEntry.ParticleIndex.init -> void
+Mocassin.Results.Evaluation.EnsembleMetaEntry.Symbol.get -> string!
+Mocassin.Results.Evaluation.EnsembleMetaEntry.Symbol.init -> void
+Mocassin.Results.Evaluation.EnsembleMetaEntry.TrackedCount.get -> long
+Mocassin.Results.Evaluation.EnsembleMetaEntry.TrackedCount.init -> void
+Mocassin.Results.Evaluation.EnsembleMetaEntry.TrackedDensityM3.get -> double?
+Mocassin.Results.Evaluation.EnsembleMetaEntry.TrackedDensityM3.init -> void
+Mocassin.Results.Evaluation.EnsembleMetaEvaluation
+Mocassin.Results.Evaluation.EnsembleMetaEvaluation.EnsembleMetaEvaluation(Mocassin.Results.Packages.ResultPackage! package, Mocassin.Results.Packages.JobQuery! query, Mocassin.Results.Evaluation.EvaluationOptions? options = null) -> void
+Mocassin.Results.Evaluation.EnsembleMetaResult
+Mocassin.Results.Evaluation.EnsembleMetaResult.<Clone>$() -> Mocassin.Results.Evaluation.EnsembleMetaResult!
+Mocassin.Results.Evaluation.EnsembleMetaResult.Deconstruct(out int JobId, out double? VolumeM3, out long TotalParticles, out System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.EnsembleMetaEntry!> Species) -> void
+Mocassin.Results.Evaluation.EnsembleMetaResult.EnsembleMetaResult(int JobId, double? VolumeM3, long TotalParticles, System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.EnsembleMetaEntry!> Species) -> void
+Mocassin.Results.Evaluation.EnsembleMetaResult.Equals(Mocassin.Results.Evaluation.EnsembleMetaResult? other) -> bool
+Mocassin.Results.Evaluation.EnsembleMetaResult.JobId.get -> int
+Mocassin.Results.Evaluation.EnsembleMetaResult.JobId.init -> void
+Mocassin.Results.Evaluation.EnsembleMetaResult.Species.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.EnsembleMetaEntry!>
+Mocassin.Results.Evaluation.EnsembleMetaResult.Species.init -> void
+Mocassin.Results.Evaluation.EnsembleMetaResult.TotalParticles.get -> long
+Mocassin.Results.Evaluation.EnsembleMetaResult.TotalParticles.init -> void
+Mocassin.Results.Evaluation.EnsembleMetaResult.VolumeM3.get -> double?
+Mocassin.Results.Evaluation.EnsembleMetaResult.VolumeM3.init -> void
+Mocassin.Results.Evaluation.EvaluationFailure
+Mocassin.Results.Evaluation.EvaluationFailure.<Clone>$() -> Mocassin.Results.Evaluation.EvaluationFailure!
+Mocassin.Results.Evaluation.EvaluationFailure.Deconstruct(out int JobId, out Mocassin.Results.Diagnostics.ResultsException! Error) -> void
+Mocassin.Results.Evaluation.EvaluationFailure.Equals(Mocassin.Results.Evaluation.EvaluationFailure? other) -> bool
+Mocassin.Results.Evaluation.EvaluationFailure.Error.get -> Mocassin.Results.Diagnostics.ResultsException!
+Mocassin.Results.Evaluation.EvaluationFailure.Error.init -> void
+Mocassin.Results.Evaluation.EvaluationFailure.EvaluationFailure(int JobId, Mocassin.Results.Diagnostics.ResultsException! Error) -> void
+Mocassin.Results.Evaluation.EvaluationFailure.JobId.get -> int
+Mocassin.Results.Evaluation.EvaluationFailure.JobId.init -> void
+Mocassin.Results.Evaluation.EvaluationItem<TResult>
+Mocassin.Results.Evaluation.EvaluationItem<TResult>.Deconstruct(out int JobId, out TResult? Result, out Mocassin.Results.Evaluation.EvaluationFailure? Failure) -> void
+Mocassin.Results.Evaluation.EvaluationItem<TResult>.EvaluationItem(int JobId, TResult? Result, Mocassin.Results.Evaluation.EvaluationFailure? Failure) -> void
+Mocassin.Results.Evaluation.EvaluationItem<TResult>.Failure.get -> Mocassin.Results.Evaluation.EvaluationFailure?
+Mocassin.Results.Evaluation.EvaluationItem<TResult>.Failure.init -> void
+Mocassin.Results.Evaluation.EvaluationItem<TResult>.IsSuccess.get -> bool
+Mocassin.Results.Evaluation.EvaluationItem<TResult>.JobId.get -> int
+Mocassin.Results.Evaluation.EvaluationItem<TResult>.JobId.init -> void
+Mocassin.Results.Evaluation.EvaluationItem<TResult>.Result.get -> TResult?
+Mocassin.Results.Evaluation.EvaluationItem<TResult>.Result.init -> void
+Mocassin.Results.Evaluation.EvaluationOptions
+Mocassin.Results.Evaluation.EvaluationOptions.<Clone>$() -> Mocassin.Results.Evaluation.EvaluationOptions!
+Mocassin.Results.Evaluation.EvaluationOptions.Coordination.get -> Mocassin.Results.Evaluation.CoordinationOptions!
+Mocassin.Results.Evaluation.EvaluationOptions.Coordination.init -> void
+Mocassin.Results.Evaluation.EvaluationOptions.Equals(Mocassin.Results.Evaluation.EvaluationOptions? other) -> bool
+Mocassin.Results.Evaluation.EvaluationOptions.EvaluationOptions() -> void
+Mocassin.Results.Evaluation.EvaluationOptions.MaxDegreeOfParallelism.get -> int
+Mocassin.Results.Evaluation.EvaluationOptions.MaxDegreeOfParallelism.init -> void
+Mocassin.Results.Evaluation.EvaluationOptions.MaxEntriesPerJob.get -> long
+Mocassin.Results.Evaluation.EvaluationOptions.MaxEntriesPerJob.init -> void
+Mocassin.Results.Evaluation.EvaluationOptions.Mmcfe.get -> Mocassin.Results.Evaluation.MmcfeOptions!
+Mocassin.Results.Evaluation.EvaluationOptions.Mmcfe.init -> void
+Mocassin.Results.Evaluation.EvaluationOptions.SkipVacancies.get -> bool
+Mocassin.Results.Evaluation.EvaluationOptions.SkipVacancies.init -> void
+Mocassin.Results.Evaluation.EvaluationOptions.StateReaderOptions.get -> Mocassin.Results.State.McsReaderOptions!
+Mocassin.Results.Evaluation.EvaluationOptions.StateReaderOptions.init -> void
+Mocassin.Results.Evaluation.EvaluationOptions.YieldImmobile.get -> bool
+Mocassin.Results.Evaluation.EvaluationOptions.YieldImmobile.init -> void
+Mocassin.Results.Evaluation.EvaluationRun<TResult>
+Mocassin.Results.Evaluation.EvaluationRun<TResult>.Deconstruct(out int SelectedCount, out System.Collections.Immutable.ImmutableArray<TResult!> Results, out System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.EvaluationFailure!> Failures) -> void
+Mocassin.Results.Evaluation.EvaluationRun<TResult>.EvaluationRun(int SelectedCount, System.Collections.Immutable.ImmutableArray<TResult!> Results, System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.EvaluationFailure!> Failures) -> void
+Mocassin.Results.Evaluation.EvaluationRun<TResult>.Failures.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.EvaluationFailure!>
+Mocassin.Results.Evaluation.EvaluationRun<TResult>.Failures.init -> void
+Mocassin.Results.Evaluation.EvaluationRun<TResult>.Results.get -> System.Collections.Immutable.ImmutableArray<TResult!>
+Mocassin.Results.Evaluation.EvaluationRun<TResult>.Results.init -> void
+Mocassin.Results.Evaluation.EvaluationRun<TResult>.SelectedCount.get -> int
+Mocassin.Results.Evaluation.EvaluationRun<TResult>.SelectedCount.init -> void
+Mocassin.Results.Evaluation.HistogramEntry
+Mocassin.Results.Evaluation.HistogramEntry.<Clone>$() -> Mocassin.Results.Evaluation.HistogramEntry!
+Mocassin.Results.Evaluation.HistogramEntry.Count.get -> ulong
+Mocassin.Results.Evaluation.HistogramEntry.Count.init -> void
+Mocassin.Results.Evaluation.HistogramEntry.Deconstruct(out double EnergyEv, out ulong Count) -> void
+Mocassin.Results.Evaluation.HistogramEntry.EnergyEv.get -> double
+Mocassin.Results.Evaluation.HistogramEntry.EnergyEv.init -> void
+Mocassin.Results.Evaluation.HistogramEntry.Equals(Mocassin.Results.Evaluation.HistogramEntry? other) -> bool
+Mocassin.Results.Evaluation.HistogramEntry.HistogramEntry(double EnergyEv, ulong Count) -> void
+Mocassin.Results.Evaluation.JobEvaluation<TResult>
+Mocassin.Results.Evaluation.JobEvaluation<TResult>.EvaluateJobsAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<Mocassin.Results.Evaluation.EvaluationItem<TResult!>!>!
+Mocassin.Results.Evaluation.JobEvaluation<TResult>.Failures.get -> System.Collections.Generic.IReadOnlyList<Mocassin.Results.Evaluation.EvaluationFailure!>!
+Mocassin.Results.Evaluation.JobEvaluation<TResult>.JobEvaluation(Mocassin.Results.Packages.ResultPackage! package, Mocassin.Results.Packages.JobQuery! query, Mocassin.Results.Evaluation.EvaluationOptions? options = null) -> void
+Mocassin.Results.Evaluation.JobEvaluation<TResult>.Options.get -> Mocassin.Results.Evaluation.EvaluationOptions!
+Mocassin.Results.Evaluation.JobEvaluation<TResult>.Package.get -> Mocassin.Results.Packages.ResultPackage!
+Mocassin.Results.Evaluation.JobEvaluation<TResult>.Query.get -> Mocassin.Results.Packages.JobQuery!
+Mocassin.Results.Evaluation.JobEvaluation<TResult>.Result.get -> System.Collections.Generic.IReadOnlyList<TResult!>!
+Mocassin.Results.Evaluation.JobEvaluation<TResult>.RunAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<TResult!>!>!
+Mocassin.Results.Evaluation.JobEvaluation<TResult>.RunWithOutcomesAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Mocassin.Results.Evaluation.EvaluationRun<TResult!>!>!
+Mocassin.Results.Evaluation.JumpBarrierHistogram
+Mocassin.Results.Evaluation.JumpBarrierHistogram.BinWidthEv.get -> double
+Mocassin.Results.Evaluation.JumpBarrierHistogram.Bins.get -> System.Collections.Immutable.ImmutableArray<ulong>
+Mocassin.Results.Evaluation.JumpBarrierHistogram.GetEntries() -> System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.HistogramEntry!>
+Mocassin.Results.Evaluation.JumpBarrierHistogram.MaxEv.get -> double
+Mocassin.Results.Evaluation.JumpBarrierHistogram.MinEv.get -> double
+Mocassin.Results.Evaluation.JumpBarrierHistogram.Overflow.get -> ulong
+Mocassin.Results.Evaluation.JumpBarrierHistogram.Underflow.get -> ulong
+Mocassin.Results.Evaluation.JumpStatisticsEvaluation
+Mocassin.Results.Evaluation.JumpStatisticsEvaluation.JumpStatisticsEvaluation(Mocassin.Results.Packages.ResultPackage! package, Mocassin.Results.Packages.JobQuery! query, Mocassin.Results.Evaluation.EvaluationOptions? options = null) -> void
+Mocassin.Results.Evaluation.JumpStatisticsResult
+Mocassin.Results.Evaluation.JumpStatisticsResult.<Clone>$() -> Mocassin.Results.Evaluation.JumpStatisticsResult!
+Mocassin.Results.Evaluation.JumpStatisticsResult.Deconstruct(out int JobId, out System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.JumpTrackerStatistics!> Trackers) -> void
+Mocassin.Results.Evaluation.JumpStatisticsResult.Equals(Mocassin.Results.Evaluation.JumpStatisticsResult? other) -> bool
+Mocassin.Results.Evaluation.JumpStatisticsResult.JobId.get -> int
+Mocassin.Results.Evaluation.JumpStatisticsResult.JobId.init -> void
+Mocassin.Results.Evaluation.JumpStatisticsResult.JumpStatisticsResult(int JobId, System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.JumpTrackerStatistics!> Trackers) -> void
+Mocassin.Results.Evaluation.JumpStatisticsResult.Trackers.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.JumpTrackerStatistics!>
+Mocassin.Results.Evaluation.JumpStatisticsResult.Trackers.init -> void
+Mocassin.Results.Evaluation.JumpTrackerStatistics
+Mocassin.Results.Evaluation.JumpTrackerStatistics.<Clone>$() -> Mocassin.Results.Evaluation.JumpTrackerStatistics!
+Mocassin.Results.Evaluation.JumpTrackerStatistics.AcceptedCount.get -> ulong
+Mocassin.Results.Evaluation.JumpTrackerStatistics.AcceptedCount.init -> void
+Mocassin.Results.Evaluation.JumpTrackerStatistics.AttemptCount.get -> ulong
+Mocassin.Results.Evaluation.JumpTrackerStatistics.AttemptCount.init -> void
+Mocassin.Results.Evaluation.JumpTrackerStatistics.Deconstruct(out int GlobalTrackerIndex, out int ParticleIndex, out int TransitionIndex, out ulong AcceptedCount, out ulong AttemptCount, out double? EstimatedJumpCount, out double? MigrationRateAcceptedHz, out double? MigrationRateEstimatedHz, out Mocassin.Results.Evaluation.JumpBarrierHistogram! Edge, out Mocassin.Results.Evaluation.JumpBarrierHistogram! PositiveConfiguration, out Mocassin.Results.Evaluation.JumpBarrierHistogram! NegativeConfiguration, out Mocassin.Results.Evaluation.JumpBarrierHistogram! TotalBarrier) -> void
+Mocassin.Results.Evaluation.JumpTrackerStatistics.Edge.get -> Mocassin.Results.Evaluation.JumpBarrierHistogram!
+Mocassin.Results.Evaluation.JumpTrackerStatistics.Edge.init -> void
+Mocassin.Results.Evaluation.JumpTrackerStatistics.Equals(Mocassin.Results.Evaluation.JumpTrackerStatistics? other) -> bool
+Mocassin.Results.Evaluation.JumpTrackerStatistics.EstimatedJumpCount.get -> double?
+Mocassin.Results.Evaluation.JumpTrackerStatistics.EstimatedJumpCount.init -> void
+Mocassin.Results.Evaluation.JumpTrackerStatistics.GetEdgeEntries() -> System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.HistogramEntry!>
+Mocassin.Results.Evaluation.JumpTrackerStatistics.GetNegativeConfigurationEntries() -> System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.HistogramEntry!>
+Mocassin.Results.Evaluation.JumpTrackerStatistics.GetPositiveConfigurationEntries() -> System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.HistogramEntry!>
+Mocassin.Results.Evaluation.JumpTrackerStatistics.GetTotalBarrierEntries() -> System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.HistogramEntry!>
+Mocassin.Results.Evaluation.JumpTrackerStatistics.GlobalTrackerIndex.get -> int
+Mocassin.Results.Evaluation.JumpTrackerStatistics.GlobalTrackerIndex.init -> void
+Mocassin.Results.Evaluation.JumpTrackerStatistics.JumpTrackerStatistics(int GlobalTrackerIndex, int ParticleIndex, int TransitionIndex, ulong AcceptedCount, ulong AttemptCount, double? EstimatedJumpCount, double? MigrationRateAcceptedHz, double? MigrationRateEstimatedHz, Mocassin.Results.Evaluation.JumpBarrierHistogram! Edge, Mocassin.Results.Evaluation.JumpBarrierHistogram! PositiveConfiguration, Mocassin.Results.Evaluation.JumpBarrierHistogram! NegativeConfiguration, Mocassin.Results.Evaluation.JumpBarrierHistogram! TotalBarrier) -> void
+Mocassin.Results.Evaluation.JumpTrackerStatistics.MigrationRateAcceptedHz.get -> double?
+Mocassin.Results.Evaluation.JumpTrackerStatistics.MigrationRateAcceptedHz.init -> void
+Mocassin.Results.Evaluation.JumpTrackerStatistics.MigrationRateEstimatedHz.get -> double?
+Mocassin.Results.Evaluation.JumpTrackerStatistics.MigrationRateEstimatedHz.init -> void
+Mocassin.Results.Evaluation.JumpTrackerStatistics.NegativeConfiguration.get -> Mocassin.Results.Evaluation.JumpBarrierHistogram!
+Mocassin.Results.Evaluation.JumpTrackerStatistics.NegativeConfiguration.init -> void
+Mocassin.Results.Evaluation.JumpTrackerStatistics.ParticleIndex.get -> int
+Mocassin.Results.Evaluation.JumpTrackerStatistics.ParticleIndex.init -> void
+Mocassin.Results.Evaluation.JumpTrackerStatistics.PositiveConfiguration.get -> Mocassin.Results.Evaluation.JumpBarrierHistogram!
+Mocassin.Results.Evaluation.JumpTrackerStatistics.PositiveConfiguration.init -> void
+Mocassin.Results.Evaluation.JumpTrackerStatistics.TotalBarrier.get -> Mocassin.Results.Evaluation.JumpBarrierHistogram!
+Mocassin.Results.Evaluation.JumpTrackerStatistics.TotalBarrier.init -> void
+Mocassin.Results.Evaluation.JumpTrackerStatistics.TransitionIndex.get -> int
+Mocassin.Results.Evaluation.JumpTrackerStatistics.TransitionIndex.init -> void
+Mocassin.Results.Evaluation.LatticeMetaEvaluation
+Mocassin.Results.Evaluation.LatticeMetaEvaluation.LatticeMetaEvaluation(Mocassin.Results.Packages.ResultPackage! package, Mocassin.Results.Packages.JobQuery! query, Mocassin.Results.Evaluation.EvaluationOptions? options = null) -> void
+Mocassin.Results.Evaluation.LatticeMetaResult
+Mocassin.Results.Evaluation.LatticeMetaResult.<Clone>$() -> Mocassin.Results.Evaluation.LatticeMetaResult!
+Mocassin.Results.Evaluation.LatticeMetaResult.A.get -> int
+Mocassin.Results.Evaluation.LatticeMetaResult.A.init -> void
+Mocassin.Results.Evaluation.LatticeMetaResult.B.get -> int
+Mocassin.Results.Evaluation.LatticeMetaResult.B.init -> void
+Mocassin.Results.Evaluation.LatticeMetaResult.C.get -> int
+Mocassin.Results.Evaluation.LatticeMetaResult.C.init -> void
+Mocassin.Results.Evaluation.LatticeMetaResult.Deconstruct(out int JobId, out int A, out int B, out int C, out int P, out int UnitCellCount, out double? UnitCellVolumeM3, out double? SupercellVolumeM3, out double? UnitCellVolumeAngstrom3, out double TemperatureK, out double ElectricFieldVm, out Mocassin.Results.Evaluation.Vector3D ElectricFieldDirection, out double? SimulatedTimeS, out Mocassin.Core.Model.Simulations.SimulationKind Kind) -> void
+Mocassin.Results.Evaluation.LatticeMetaResult.ElectricFieldDirection.get -> Mocassin.Results.Evaluation.Vector3D
+Mocassin.Results.Evaluation.LatticeMetaResult.ElectricFieldDirection.init -> void
+Mocassin.Results.Evaluation.LatticeMetaResult.ElectricFieldVm.get -> double
+Mocassin.Results.Evaluation.LatticeMetaResult.ElectricFieldVm.init -> void
+Mocassin.Results.Evaluation.LatticeMetaResult.Equals(Mocassin.Results.Evaluation.LatticeMetaResult? other) -> bool
+Mocassin.Results.Evaluation.LatticeMetaResult.JobId.get -> int
+Mocassin.Results.Evaluation.LatticeMetaResult.JobId.init -> void
+Mocassin.Results.Evaluation.LatticeMetaResult.Kind.get -> Mocassin.Core.Model.Simulations.SimulationKind
+Mocassin.Results.Evaluation.LatticeMetaResult.Kind.init -> void
+Mocassin.Results.Evaluation.LatticeMetaResult.LatticeMetaResult(int JobId, int A, int B, int C, int P, int UnitCellCount, double? UnitCellVolumeM3, double? SupercellVolumeM3, double? UnitCellVolumeAngstrom3, double TemperatureK, double ElectricFieldVm, Mocassin.Results.Evaluation.Vector3D ElectricFieldDirection, double? SimulatedTimeS, Mocassin.Core.Model.Simulations.SimulationKind Kind) -> void
+Mocassin.Results.Evaluation.LatticeMetaResult.P.get -> int
+Mocassin.Results.Evaluation.LatticeMetaResult.P.init -> void
+Mocassin.Results.Evaluation.LatticeMetaResult.SimulatedTimeS.get -> double?
+Mocassin.Results.Evaluation.LatticeMetaResult.SimulatedTimeS.init -> void
+Mocassin.Results.Evaluation.LatticeMetaResult.SupercellVolumeM3.get -> double?
+Mocassin.Results.Evaluation.LatticeMetaResult.SupercellVolumeM3.init -> void
+Mocassin.Results.Evaluation.LatticeMetaResult.TemperatureK.get -> double
+Mocassin.Results.Evaluation.LatticeMetaResult.TemperatureK.init -> void
+Mocassin.Results.Evaluation.LatticeMetaResult.UnitCellCount.get -> int
+Mocassin.Results.Evaluation.LatticeMetaResult.UnitCellCount.init -> void
+Mocassin.Results.Evaluation.LatticeMetaResult.UnitCellVolumeAngstrom3.get -> double?
+Mocassin.Results.Evaluation.LatticeMetaResult.UnitCellVolumeAngstrom3.init -> void
+Mocassin.Results.Evaluation.LatticeMetaResult.UnitCellVolumeM3.get -> double?
+Mocassin.Results.Evaluation.LatticeMetaResult.UnitCellVolumeM3.init -> void
+Mocassin.Results.Evaluation.LocalSiteCoordinationEvaluation
+Mocassin.Results.Evaluation.LocalSiteCoordinationEvaluation.LocalSiteCoordinationEvaluation(Mocassin.Results.Packages.ResultPackage! package, Mocassin.Results.Packages.JobQuery! query, Mocassin.Results.Evaluation.EvaluationOptions? options = null) -> void
+Mocassin.Results.Evaluation.MmcfeEnergyPoint
+Mocassin.Results.Evaluation.MmcfeEnergyPoint.<Clone>$() -> Mocassin.Results.Evaluation.MmcfeEnergyPoint!
+Mocassin.Results.Evaluation.MmcfeEnergyPoint.Deconstruct(out double EnergyEvPerCell, out double LogDensityOfStatesPerCell) -> void
+Mocassin.Results.Evaluation.MmcfeEnergyPoint.EnergyEvPerCell.get -> double
+Mocassin.Results.Evaluation.MmcfeEnergyPoint.EnergyEvPerCell.init -> void
+Mocassin.Results.Evaluation.MmcfeEnergyPoint.Equals(Mocassin.Results.Evaluation.MmcfeEnergyPoint? other) -> bool
+Mocassin.Results.Evaluation.MmcfeEnergyPoint.LogDensityOfStatesPerCell.get -> double
+Mocassin.Results.Evaluation.MmcfeEnergyPoint.LogDensityOfStatesPerCell.init -> void
+Mocassin.Results.Evaluation.MmcfeEnergyPoint.MmcfeEnergyPoint(double EnergyEvPerCell, double LogDensityOfStatesPerCell) -> void
+Mocassin.Results.Evaluation.MmcfeEvaluation
+Mocassin.Results.Evaluation.MmcfeEvaluation.MmcfeEvaluation(Mocassin.Results.Packages.ResultPackage! package, Mocassin.Results.Packages.JobQuery! query, Mocassin.Results.Evaluation.EvaluationOptions? options = null) -> void
+Mocassin.Results.Evaluation.MmcfeOptions
+Mocassin.Results.Evaluation.MmcfeOptions.<Clone>$() -> Mocassin.Results.Evaluation.MmcfeOptions!
+Mocassin.Results.Evaluation.MmcfeOptions.Equals(Mocassin.Results.Evaluation.MmcfeOptions? other) -> bool
+Mocassin.Results.Evaluation.MmcfeOptions.MmcfeOptions() -> void
+Mocassin.Results.Evaluation.MmcfeOptions.TemperatureK.get -> double?
+Mocassin.Results.Evaluation.MmcfeOptions.TemperatureK.init -> void
+Mocassin.Results.Evaluation.MmcfeResult
+Mocassin.Results.Evaluation.MmcfeResult.<Clone>$() -> Mocassin.Results.Evaluation.MmcfeResult!
+Mocassin.Results.Evaluation.MmcfeResult.Deconstruct(out int JobId, out System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.MmcfeVariantResult!> Variants) -> void
+Mocassin.Results.Evaluation.MmcfeResult.Equals(Mocassin.Results.Evaluation.MmcfeResult? other) -> bool
+Mocassin.Results.Evaluation.MmcfeResult.JobId.get -> int
+Mocassin.Results.Evaluation.MmcfeResult.JobId.init -> void
+Mocassin.Results.Evaluation.MmcfeResult.MmcfeResult(int JobId, System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.MmcfeVariantResult!> Variants) -> void
+Mocassin.Results.Evaluation.MmcfeResult.Variants.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.MmcfeVariantResult!>
+Mocassin.Results.Evaluation.MmcfeResult.Variants.init -> void
+Mocassin.Results.Evaluation.MmcfeSampleSummary
+Mocassin.Results.Evaluation.MmcfeSampleSummary.<Clone>$() -> Mocassin.Results.Evaluation.MmcfeSampleSummary!
+Mocassin.Results.Evaluation.MmcfeSampleSummary.Deconstruct(out string! ModelSignature, out string! Variant, out double TemperatureK, out int UnitCellCount, out int SampleCount, out int FreeEnergySampleCount, out int MeanEnergySampleCount, out int EntropySampleCount, out double? MeanFreeEnergyEvPerCell, out double? SemFreeEnergyEvPerCell, out double? MeanEnergyEvPerCell, out double? SemMeanEnergyEvPerCell, out double? MeanEntropyEvPerKPerCell, out double? SemEntropyEvPerKPerCell) -> void
+Mocassin.Results.Evaluation.MmcfeSampleSummary.EntropySampleCount.get -> int
+Mocassin.Results.Evaluation.MmcfeSampleSummary.EntropySampleCount.init -> void
+Mocassin.Results.Evaluation.MmcfeSampleSummary.Equals(Mocassin.Results.Evaluation.MmcfeSampleSummary? other) -> bool
+Mocassin.Results.Evaluation.MmcfeSampleSummary.FreeEnergySampleCount.get -> int
+Mocassin.Results.Evaluation.MmcfeSampleSummary.FreeEnergySampleCount.init -> void
+Mocassin.Results.Evaluation.MmcfeSampleSummary.MeanEnergyEvPerCell.get -> double?
+Mocassin.Results.Evaluation.MmcfeSampleSummary.MeanEnergyEvPerCell.init -> void
+Mocassin.Results.Evaluation.MmcfeSampleSummary.MeanEnergySampleCount.get -> int
+Mocassin.Results.Evaluation.MmcfeSampleSummary.MeanEnergySampleCount.init -> void
+Mocassin.Results.Evaluation.MmcfeSampleSummary.MeanEntropyEvPerKPerCell.get -> double?
+Mocassin.Results.Evaluation.MmcfeSampleSummary.MeanEntropyEvPerKPerCell.init -> void
+Mocassin.Results.Evaluation.MmcfeSampleSummary.MeanFreeEnergyEvPerCell.get -> double?
+Mocassin.Results.Evaluation.MmcfeSampleSummary.MeanFreeEnergyEvPerCell.init -> void
+Mocassin.Results.Evaluation.MmcfeSampleSummary.MmcfeSampleSummary(string! ModelSignature, string! Variant, double TemperatureK, int UnitCellCount, int SampleCount, int FreeEnergySampleCount, int MeanEnergySampleCount, int EntropySampleCount, double? MeanFreeEnergyEvPerCell, double? SemFreeEnergyEvPerCell, double? MeanEnergyEvPerCell, double? SemMeanEnergyEvPerCell, double? MeanEntropyEvPerKPerCell, double? SemEntropyEvPerKPerCell) -> void
+Mocassin.Results.Evaluation.MmcfeSampleSummary.ModelSignature.get -> string!
+Mocassin.Results.Evaluation.MmcfeSampleSummary.ModelSignature.init -> void
+Mocassin.Results.Evaluation.MmcfeSampleSummary.SampleCount.get -> int
+Mocassin.Results.Evaluation.MmcfeSampleSummary.SampleCount.init -> void
+Mocassin.Results.Evaluation.MmcfeSampleSummary.SemEntropyEvPerKPerCell.get -> double?
+Mocassin.Results.Evaluation.MmcfeSampleSummary.SemEntropyEvPerKPerCell.init -> void
+Mocassin.Results.Evaluation.MmcfeSampleSummary.SemFreeEnergyEvPerCell.get -> double?
+Mocassin.Results.Evaluation.MmcfeSampleSummary.SemFreeEnergyEvPerCell.init -> void
+Mocassin.Results.Evaluation.MmcfeSampleSummary.SemMeanEnergyEvPerCell.get -> double?
+Mocassin.Results.Evaluation.MmcfeSampleSummary.SemMeanEnergyEvPerCell.init -> void
+Mocassin.Results.Evaluation.MmcfeSampleSummary.TemperatureK.get -> double
+Mocassin.Results.Evaluation.MmcfeSampleSummary.TemperatureK.init -> void
+Mocassin.Results.Evaluation.MmcfeSampleSummary.UnitCellCount.get -> int
+Mocassin.Results.Evaluation.MmcfeSampleSummary.UnitCellCount.init -> void
+Mocassin.Results.Evaluation.MmcfeSampleSummary.Variant.get -> string!
+Mocassin.Results.Evaluation.MmcfeSampleSummary.Variant.init -> void
+Mocassin.Results.Evaluation.MmcfeVariantResult
+Mocassin.Results.Evaluation.MmcfeVariantResult.<Clone>$() -> Mocassin.Results.Evaluation.MmcfeVariantResult!
+Mocassin.Results.Evaluation.MmcfeVariantResult.AlphaSamples.get -> int
+Mocassin.Results.Evaluation.MmcfeVariantResult.AlphaSamples.init -> void
+Mocassin.Results.Evaluation.MmcfeVariantResult.Deconstruct(out string! ModelSignature, out string! Variant, out double TemperatureK, out int UnitCellCount, out int AlphaSamples, out double? FreeEnergyEvPerCell, out double? MeanEnergyEvPerCell, out double? EntropyEvPerKPerCell, out System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.MmcfeEnergyPoint!> EnergyCurve) -> void
+Mocassin.Results.Evaluation.MmcfeVariantResult.EnergyCurve.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.MmcfeEnergyPoint!>
+Mocassin.Results.Evaluation.MmcfeVariantResult.EnergyCurve.init -> void
+Mocassin.Results.Evaluation.MmcfeVariantResult.EntropyEvPerKPerCell.get -> double?
+Mocassin.Results.Evaluation.MmcfeVariantResult.EntropyEvPerKPerCell.init -> void
+Mocassin.Results.Evaluation.MmcfeVariantResult.Equals(Mocassin.Results.Evaluation.MmcfeVariantResult? other) -> bool
+Mocassin.Results.Evaluation.MmcfeVariantResult.FreeEnergyEvPerCell.get -> double?
+Mocassin.Results.Evaluation.MmcfeVariantResult.FreeEnergyEvPerCell.init -> void
+Mocassin.Results.Evaluation.MmcfeVariantResult.MeanEnergyEvPerCell.get -> double?
+Mocassin.Results.Evaluation.MmcfeVariantResult.MeanEnergyEvPerCell.init -> void
+Mocassin.Results.Evaluation.MmcfeVariantResult.MmcfeVariantResult(string! ModelSignature, string! Variant, double TemperatureK, int UnitCellCount, int AlphaSamples, double? FreeEnergyEvPerCell, double? MeanEnergyEvPerCell, double? EntropyEvPerKPerCell, System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.MmcfeEnergyPoint!> EnergyCurve) -> void
+Mocassin.Results.Evaluation.MmcfeVariantResult.ModelSignature.get -> string!
+Mocassin.Results.Evaluation.MmcfeVariantResult.ModelSignature.init -> void
+Mocassin.Results.Evaluation.MmcfeVariantResult.TemperatureK.get -> double
+Mocassin.Results.Evaluation.MmcfeVariantResult.TemperatureK.init -> void
+Mocassin.Results.Evaluation.MmcfeVariantResult.UnitCellCount.get -> int
+Mocassin.Results.Evaluation.MmcfeVariantResult.UnitCellCount.init -> void
+Mocassin.Results.Evaluation.MmcfeVariantResult.Variant.get -> string!
+Mocassin.Results.Evaluation.MmcfeVariantResult.Variant.init -> void
+Mocassin.Results.Evaluation.MobilityEntry
+Mocassin.Results.Evaluation.MobilityEntry.<Clone>$() -> Mocassin.Results.Evaluation.MobilityEntry!
+Mocassin.Results.Evaluation.MobilityEntry.Charge.get -> double?
+Mocassin.Results.Evaluation.MobilityEntry.Charge.init -> void
+Mocassin.Results.Evaluation.MobilityEntry.ConductivitySPerM.get -> double?
+Mocassin.Results.Evaluation.MobilityEntry.ConductivitySPerM.init -> void
+Mocassin.Results.Evaluation.MobilityEntry.DSigmaM2PerS.get -> double?
+Mocassin.Results.Evaluation.MobilityEntry.DSigmaM2PerS.init -> void
+Mocassin.Results.Evaluation.MobilityEntry.Deconstruct(out string! Ensemble, out int? ParticleIndex, out string? Symbol, out double? Charge, out bool? IsVacancy, out long N_s, out double? DensityM3, out double? MobilityM2PerVs, out double? ConductivitySPerM, out double? DSigmaM2PerS, out double? HavenRatio, out double? SigmaNormSPerM, out double? MigrationRateHz) -> void
+Mocassin.Results.Evaluation.MobilityEntry.DensityM3.get -> double?
+Mocassin.Results.Evaluation.MobilityEntry.DensityM3.init -> void
+Mocassin.Results.Evaluation.MobilityEntry.Ensemble.get -> string!
+Mocassin.Results.Evaluation.MobilityEntry.Ensemble.init -> void
+Mocassin.Results.Evaluation.MobilityEntry.Equals(Mocassin.Results.Evaluation.MobilityEntry? other) -> bool
+Mocassin.Results.Evaluation.MobilityEntry.HavenRatio.get -> double?
+Mocassin.Results.Evaluation.MobilityEntry.HavenRatio.init -> void
+Mocassin.Results.Evaluation.MobilityEntry.IsVacancy.get -> bool?
+Mocassin.Results.Evaluation.MobilityEntry.IsVacancy.init -> void
+Mocassin.Results.Evaluation.MobilityEntry.MigrationRateHz.get -> double?
+Mocassin.Results.Evaluation.MobilityEntry.MigrationRateHz.init -> void
+Mocassin.Results.Evaluation.MobilityEntry.MobilityEntry(string! Ensemble, int? ParticleIndex, string? Symbol, double? Charge, bool? IsVacancy, long N_s, double? DensityM3, double? MobilityM2PerVs, double? ConductivitySPerM, double? DSigmaM2PerS, double? HavenRatio, double? SigmaNormSPerM, double? MigrationRateHz) -> void
+Mocassin.Results.Evaluation.MobilityEntry.MobilityM2PerVs.get -> double?
+Mocassin.Results.Evaluation.MobilityEntry.MobilityM2PerVs.init -> void
+Mocassin.Results.Evaluation.MobilityEntry.N_s.get -> long
+Mocassin.Results.Evaluation.MobilityEntry.N_s.init -> void
+Mocassin.Results.Evaluation.MobilityEntry.ParticleIndex.get -> int?
+Mocassin.Results.Evaluation.MobilityEntry.ParticleIndex.init -> void
+Mocassin.Results.Evaluation.MobilityEntry.SigmaNormSPerM.get -> double?
+Mocassin.Results.Evaluation.MobilityEntry.SigmaNormSPerM.init -> void
+Mocassin.Results.Evaluation.MobilityEntry.Symbol.get -> string?
+Mocassin.Results.Evaluation.MobilityEntry.Symbol.init -> void
+Mocassin.Results.Evaluation.MobilityEvaluation
+Mocassin.Results.Evaluation.MobilityEvaluation.MobilityEvaluation(Mocassin.Results.Packages.ResultPackage! package, Mocassin.Results.Packages.JobQuery! query, Mocassin.Results.Evaluation.EvaluationOptions? options = null) -> void
+Mocassin.Results.Evaluation.MobilityResult
+Mocassin.Results.Evaluation.MobilityResult.<Clone>$() -> Mocassin.Results.Evaluation.MobilityResult!
+Mocassin.Results.Evaluation.MobilityResult.Deconstruct(out int JobId, out System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.MobilityEntry!> Species, out Mocassin.Results.Evaluation.MobilityEntry! Total) -> void
+Mocassin.Results.Evaluation.MobilityResult.Equals(Mocassin.Results.Evaluation.MobilityResult? other) -> bool
+Mocassin.Results.Evaluation.MobilityResult.JobId.get -> int
+Mocassin.Results.Evaluation.MobilityResult.JobId.init -> void
+Mocassin.Results.Evaluation.MobilityResult.MobilityResult(int JobId, System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.MobilityEntry!> Species, Mocassin.Results.Evaluation.MobilityEntry! Total) -> void
+Mocassin.Results.Evaluation.MobilityResult.Species.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.MobilityEntry!>
+Mocassin.Results.Evaluation.MobilityResult.Species.init -> void
+Mocassin.Results.Evaluation.MobilityResult.Total.get -> Mocassin.Results.Evaluation.MobilityEntry!
+Mocassin.Results.Evaluation.MobilityResult.Total.init -> void
+Mocassin.Results.Evaluation.OnsagerEvaluation
+Mocassin.Results.Evaluation.OnsagerEvaluation.OnsagerEvaluation(Mocassin.Results.Packages.ResultPackage! package, Mocassin.Results.Packages.JobQuery! query, Mocassin.Results.Evaluation.EvaluationOptions? options = null) -> void
+Mocassin.Results.Evaluation.OnsagerResult
+Mocassin.Results.Evaluation.OnsagerResult.<Clone>$() -> Mocassin.Results.Evaluation.OnsagerResult!
+Mocassin.Results.Evaluation.OnsagerResult.Deconstruct(out int JobId, out System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.CorrelationEnsemble!> Ensembles, out System.Collections.Immutable.ImmutableArray<System.Collections.Immutable.ImmutableArray<double?>> L) -> void
+Mocassin.Results.Evaluation.OnsagerResult.Ensembles.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.CorrelationEnsemble!>
+Mocassin.Results.Evaluation.OnsagerResult.Ensembles.init -> void
+Mocassin.Results.Evaluation.OnsagerResult.Equals(Mocassin.Results.Evaluation.OnsagerResult? other) -> bool
+Mocassin.Results.Evaluation.OnsagerResult.JobId.get -> int
+Mocassin.Results.Evaluation.OnsagerResult.JobId.init -> void
+Mocassin.Results.Evaluation.OnsagerResult.L.get -> System.Collections.Immutable.ImmutableArray<System.Collections.Immutable.ImmutableArray<double?>>
+Mocassin.Results.Evaluation.OnsagerResult.L.init -> void
+Mocassin.Results.Evaluation.OnsagerResult.OnsagerResult(int JobId, System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.CorrelationEnsemble!> Ensembles, System.Collections.Immutable.ImmutableArray<System.Collections.Immutable.ImmutableArray<double?>> L) -> void
+Mocassin.Results.Evaluation.ParticleCountEntry
+Mocassin.Results.Evaluation.ParticleCountEntry.<Clone>$() -> Mocassin.Results.Evaluation.ParticleCountEntry!
+Mocassin.Results.Evaluation.ParticleCountEntry.Charge.get -> double
+Mocassin.Results.Evaluation.ParticleCountEntry.Charge.init -> void
+Mocassin.Results.Evaluation.ParticleCountEntry.Count.get -> long
+Mocassin.Results.Evaluation.ParticleCountEntry.Count.init -> void
+Mocassin.Results.Evaluation.ParticleCountEntry.Deconstruct(out int ParticleIndex, out string! Symbol, out double Charge, out bool IsVacancy, out long Count) -> void
+Mocassin.Results.Evaluation.ParticleCountEntry.Equals(Mocassin.Results.Evaluation.ParticleCountEntry? other) -> bool
+Mocassin.Results.Evaluation.ParticleCountEntry.IsVacancy.get -> bool
+Mocassin.Results.Evaluation.ParticleCountEntry.IsVacancy.init -> void
+Mocassin.Results.Evaluation.ParticleCountEntry.ParticleCountEntry(int ParticleIndex, string! Symbol, double Charge, bool IsVacancy, long Count) -> void
+Mocassin.Results.Evaluation.ParticleCountEntry.ParticleIndex.get -> int
+Mocassin.Results.Evaluation.ParticleCountEntry.ParticleIndex.init -> void
+Mocassin.Results.Evaluation.ParticleCountEntry.Symbol.get -> string!
+Mocassin.Results.Evaluation.ParticleCountEntry.Symbol.init -> void
+Mocassin.Results.Evaluation.ParticleCountEvaluation
+Mocassin.Results.Evaluation.ParticleCountEvaluation.ParticleCountEvaluation(Mocassin.Results.Packages.ResultPackage! package, Mocassin.Results.Packages.JobQuery! query, Mocassin.Results.Evaluation.EvaluationOptions? options = null) -> void
+Mocassin.Results.Evaluation.ParticleCountResult
+Mocassin.Results.Evaluation.ParticleCountResult.<Clone>$() -> Mocassin.Results.Evaluation.ParticleCountResult!
+Mocassin.Results.Evaluation.ParticleCountResult.Deconstruct(out int JobId, out System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.ParticleCountEntry!> Particles, out long Total) -> void
+Mocassin.Results.Evaluation.ParticleCountResult.Equals(Mocassin.Results.Evaluation.ParticleCountResult? other) -> bool
+Mocassin.Results.Evaluation.ParticleCountResult.JobId.get -> int
+Mocassin.Results.Evaluation.ParticleCountResult.JobId.init -> void
+Mocassin.Results.Evaluation.ParticleCountResult.ParticleCountResult(int JobId, System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.ParticleCountEntry!> Particles, long Total) -> void
+Mocassin.Results.Evaluation.ParticleCountResult.Particles.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.ParticleCountEntry!>
+Mocassin.Results.Evaluation.ParticleCountResult.Particles.init -> void
+Mocassin.Results.Evaluation.ParticleCountResult.Total.get -> long
+Mocassin.Results.Evaluation.ParticleCountResult.Total.init -> void
+Mocassin.Results.Evaluation.SquaredDisplacementEntry
+Mocassin.Results.Evaluation.SquaredDisplacementEntry.<Clone>$() -> Mocassin.Results.Evaluation.SquaredDisplacementEntry!
+Mocassin.Results.Evaluation.SquaredDisplacementEntry.Charge.get -> double?
+Mocassin.Results.Evaluation.SquaredDisplacementEntry.Charge.init -> void
+Mocassin.Results.Evaluation.SquaredDisplacementEntry.Deconstruct(out string! Ensemble, out int? ParticleIndex, out string? Symbol, out double? Charge, out bool? IsVacancy, out long N_s, out Mocassin.Results.Evaluation.Vector3D? SquaredSumM2, out double? RadialSquaredSumM2, out Mocassin.Results.Evaluation.Vector3D? MeanSquaredM2, out double? MeanRadialSquaredM2) -> void
+Mocassin.Results.Evaluation.SquaredDisplacementEntry.Ensemble.get -> string!
+Mocassin.Results.Evaluation.SquaredDisplacementEntry.Ensemble.init -> void
+Mocassin.Results.Evaluation.SquaredDisplacementEntry.Equals(Mocassin.Results.Evaluation.SquaredDisplacementEntry? other) -> bool
+Mocassin.Results.Evaluation.SquaredDisplacementEntry.IsVacancy.get -> bool?
+Mocassin.Results.Evaluation.SquaredDisplacementEntry.IsVacancy.init -> void
+Mocassin.Results.Evaluation.SquaredDisplacementEntry.MeanRadialSquaredM2.get -> double?
+Mocassin.Results.Evaluation.SquaredDisplacementEntry.MeanRadialSquaredM2.init -> void
+Mocassin.Results.Evaluation.SquaredDisplacementEntry.MeanSquaredM2.get -> Mocassin.Results.Evaluation.Vector3D?
+Mocassin.Results.Evaluation.SquaredDisplacementEntry.MeanSquaredM2.init -> void
+Mocassin.Results.Evaluation.SquaredDisplacementEntry.N_s.get -> long
+Mocassin.Results.Evaluation.SquaredDisplacementEntry.N_s.init -> void
+Mocassin.Results.Evaluation.SquaredDisplacementEntry.ParticleIndex.get -> int?
+Mocassin.Results.Evaluation.SquaredDisplacementEntry.ParticleIndex.init -> void
+Mocassin.Results.Evaluation.SquaredDisplacementEntry.RadialSquaredSumM2.get -> double?
+Mocassin.Results.Evaluation.SquaredDisplacementEntry.RadialSquaredSumM2.init -> void
+Mocassin.Results.Evaluation.SquaredDisplacementEntry.SquaredDisplacementEntry(string! Ensemble, int? ParticleIndex, string? Symbol, double? Charge, bool? IsVacancy, long N_s, Mocassin.Results.Evaluation.Vector3D? SquaredSumM2, double? RadialSquaredSumM2, Mocassin.Results.Evaluation.Vector3D? MeanSquaredM2, double? MeanRadialSquaredM2) -> void
+Mocassin.Results.Evaluation.SquaredDisplacementEntry.SquaredSumM2.get -> Mocassin.Results.Evaluation.Vector3D?
+Mocassin.Results.Evaluation.SquaredDisplacementEntry.SquaredSumM2.init -> void
+Mocassin.Results.Evaluation.SquaredDisplacementEntry.Symbol.get -> string?
+Mocassin.Results.Evaluation.SquaredDisplacementEntry.Symbol.init -> void
+Mocassin.Results.Evaluation.SquaredDisplacementEvaluation
+Mocassin.Results.Evaluation.SquaredDisplacementEvaluation.SquaredDisplacementEvaluation(Mocassin.Results.Packages.ResultPackage! package, Mocassin.Results.Packages.JobQuery! query, Mocassin.Results.Evaluation.EvaluationOptions? options = null) -> void
+Mocassin.Results.Evaluation.SquaredDisplacementResult
+Mocassin.Results.Evaluation.SquaredDisplacementResult.<Clone>$() -> Mocassin.Results.Evaluation.SquaredDisplacementResult!
+Mocassin.Results.Evaluation.SquaredDisplacementResult.Deconstruct(out int JobId, out System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.SquaredDisplacementEntry!> Species, out Mocassin.Results.Evaluation.SquaredDisplacementEntry! Total) -> void
+Mocassin.Results.Evaluation.SquaredDisplacementResult.Equals(Mocassin.Results.Evaluation.SquaredDisplacementResult? other) -> bool
+Mocassin.Results.Evaluation.SquaredDisplacementResult.JobId.get -> int
+Mocassin.Results.Evaluation.SquaredDisplacementResult.JobId.init -> void
+Mocassin.Results.Evaluation.SquaredDisplacementResult.Species.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.SquaredDisplacementEntry!>
+Mocassin.Results.Evaluation.SquaredDisplacementResult.Species.init -> void
+Mocassin.Results.Evaluation.SquaredDisplacementResult.SquaredDisplacementResult(int JobId, System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.SquaredDisplacementEntry!> Species, Mocassin.Results.Evaluation.SquaredDisplacementEntry! Total) -> void
+Mocassin.Results.Evaluation.SquaredDisplacementResult.Total.get -> Mocassin.Results.Evaluation.SquaredDisplacementEntry!
+Mocassin.Results.Evaluation.SquaredDisplacementResult.Total.init -> void
+Mocassin.Results.Evaluation.StaticTrackerEntry
+Mocassin.Results.Evaluation.StaticTrackerEntry.<Clone>$() -> Mocassin.Results.Evaluation.StaticTrackerEntry!
+Mocassin.Results.Evaluation.StaticTrackerEntry.CellA.get -> int
+Mocassin.Results.Evaluation.StaticTrackerEntry.CellA.init -> void
+Mocassin.Results.Evaluation.StaticTrackerEntry.CellB.get -> int
+Mocassin.Results.Evaluation.StaticTrackerEntry.CellB.init -> void
+Mocassin.Results.Evaluation.StaticTrackerEntry.CellC.get -> int
+Mocassin.Results.Evaluation.StaticTrackerEntry.CellC.init -> void
+Mocassin.Results.Evaluation.StaticTrackerEntry.Charge.get -> double
+Mocassin.Results.Evaluation.StaticTrackerEntry.Charge.init -> void
+Mocassin.Results.Evaluation.StaticTrackerEntry.Deconstruct(out int TrackerIndex, out int CellA, out int CellB, out int CellC, out int Position, out int ParticleIndex, out string! Symbol, out double Charge, out bool IsVacancy, out Mocassin.Results.Evaluation.Vector3D FractionalDisplacement, out Mocassin.Results.Evaluation.Vector3D? VelocityMps, out double? SpeedMps) -> void
+Mocassin.Results.Evaluation.StaticTrackerEntry.Equals(Mocassin.Results.Evaluation.StaticTrackerEntry? other) -> bool
+Mocassin.Results.Evaluation.StaticTrackerEntry.FractionalDisplacement.get -> Mocassin.Results.Evaluation.Vector3D
+Mocassin.Results.Evaluation.StaticTrackerEntry.FractionalDisplacement.init -> void
+Mocassin.Results.Evaluation.StaticTrackerEntry.IsVacancy.get -> bool
+Mocassin.Results.Evaluation.StaticTrackerEntry.IsVacancy.init -> void
+Mocassin.Results.Evaluation.StaticTrackerEntry.ParticleIndex.get -> int
+Mocassin.Results.Evaluation.StaticTrackerEntry.ParticleIndex.init -> void
+Mocassin.Results.Evaluation.StaticTrackerEntry.Position.get -> int
+Mocassin.Results.Evaluation.StaticTrackerEntry.Position.init -> void
+Mocassin.Results.Evaluation.StaticTrackerEntry.SpeedMps.get -> double?
+Mocassin.Results.Evaluation.StaticTrackerEntry.SpeedMps.init -> void
+Mocassin.Results.Evaluation.StaticTrackerEntry.StaticTrackerEntry(int TrackerIndex, int CellA, int CellB, int CellC, int Position, int ParticleIndex, string! Symbol, double Charge, bool IsVacancy, Mocassin.Results.Evaluation.Vector3D FractionalDisplacement, Mocassin.Results.Evaluation.Vector3D? VelocityMps, double? SpeedMps) -> void
+Mocassin.Results.Evaluation.StaticTrackerEntry.Symbol.get -> string!
+Mocassin.Results.Evaluation.StaticTrackerEntry.Symbol.init -> void
+Mocassin.Results.Evaluation.StaticTrackerEntry.TrackerIndex.get -> int
+Mocassin.Results.Evaluation.StaticTrackerEntry.TrackerIndex.init -> void
+Mocassin.Results.Evaluation.StaticTrackerEntry.VelocityMps.get -> Mocassin.Results.Evaluation.Vector3D?
+Mocassin.Results.Evaluation.StaticTrackerEntry.VelocityMps.init -> void
+Mocassin.Results.Evaluation.StaticTrackingEvaluation
+Mocassin.Results.Evaluation.StaticTrackingEvaluation.StaticTrackingEvaluation(Mocassin.Results.Packages.ResultPackage! package, Mocassin.Results.Packages.JobQuery! query, Mocassin.Results.Evaluation.EvaluationOptions? options = null) -> void
+Mocassin.Results.Evaluation.StaticTrackingResult
+Mocassin.Results.Evaluation.StaticTrackingResult.<Clone>$() -> Mocassin.Results.Evaluation.StaticTrackingResult!
+Mocassin.Results.Evaluation.StaticTrackingResult.Deconstruct(out int JobId, out System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.StaticTrackerEntry!> Entries) -> void
+Mocassin.Results.Evaluation.StaticTrackingResult.Entries.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.StaticTrackerEntry!>
+Mocassin.Results.Evaluation.StaticTrackingResult.Entries.init -> void
+Mocassin.Results.Evaluation.StaticTrackingResult.Equals(Mocassin.Results.Evaluation.StaticTrackingResult? other) -> bool
+Mocassin.Results.Evaluation.StaticTrackingResult.JobId.get -> int
+Mocassin.Results.Evaluation.StaticTrackingResult.JobId.init -> void
+Mocassin.Results.Evaluation.StaticTrackingResult.StaticTrackingResult(int JobId, System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.StaticTrackerEntry!> Entries) -> void
+Mocassin.Results.Evaluation.TransitionMobilityEntry
+Mocassin.Results.Evaluation.TransitionMobilityEntry.<Clone>$() -> Mocassin.Results.Evaluation.TransitionMobilityEntry!
+Mocassin.Results.Evaluation.TransitionMobilityEntry.Charge.get -> double
+Mocassin.Results.Evaluation.TransitionMobilityEntry.Charge.init -> void
+Mocassin.Results.Evaluation.TransitionMobilityEntry.ConductivityContributionSPerM.get -> double?
+Mocassin.Results.Evaluation.TransitionMobilityEntry.ConductivityContributionSPerM.init -> void
+Mocassin.Results.Evaluation.TransitionMobilityEntry.Deconstruct(out int GlobalTrackerIndex, out int TransitionIndex, out int ParticleIndex, out string! Symbol, out double Charge, out bool IsVacancy, out long N_s, out Mocassin.Results.Evaluation.Vector3D? DisplacementM, out double? RadialDisplacementM, out Mocassin.Results.Evaluation.Vector3D? MeanDisplacementM, out double? MobilityM2PerVs, out double? ConductivityContributionSPerM) -> void
+Mocassin.Results.Evaluation.TransitionMobilityEntry.DisplacementM.get -> Mocassin.Results.Evaluation.Vector3D?
+Mocassin.Results.Evaluation.TransitionMobilityEntry.DisplacementM.init -> void
+Mocassin.Results.Evaluation.TransitionMobilityEntry.Equals(Mocassin.Results.Evaluation.TransitionMobilityEntry? other) -> bool
+Mocassin.Results.Evaluation.TransitionMobilityEntry.GlobalTrackerIndex.get -> int
+Mocassin.Results.Evaluation.TransitionMobilityEntry.GlobalTrackerIndex.init -> void
+Mocassin.Results.Evaluation.TransitionMobilityEntry.IsVacancy.get -> bool
+Mocassin.Results.Evaluation.TransitionMobilityEntry.IsVacancy.init -> void
+Mocassin.Results.Evaluation.TransitionMobilityEntry.MeanDisplacementM.get -> Mocassin.Results.Evaluation.Vector3D?
+Mocassin.Results.Evaluation.TransitionMobilityEntry.MeanDisplacementM.init -> void
+Mocassin.Results.Evaluation.TransitionMobilityEntry.MobilityM2PerVs.get -> double?
+Mocassin.Results.Evaluation.TransitionMobilityEntry.MobilityM2PerVs.init -> void
+Mocassin.Results.Evaluation.TransitionMobilityEntry.N_s.get -> long
+Mocassin.Results.Evaluation.TransitionMobilityEntry.N_s.init -> void
+Mocassin.Results.Evaluation.TransitionMobilityEntry.ParticleIndex.get -> int
+Mocassin.Results.Evaluation.TransitionMobilityEntry.ParticleIndex.init -> void
+Mocassin.Results.Evaluation.TransitionMobilityEntry.RadialDisplacementM.get -> double?
+Mocassin.Results.Evaluation.TransitionMobilityEntry.RadialDisplacementM.init -> void
+Mocassin.Results.Evaluation.TransitionMobilityEntry.Symbol.get -> string!
+Mocassin.Results.Evaluation.TransitionMobilityEntry.Symbol.init -> void
+Mocassin.Results.Evaluation.TransitionMobilityEntry.TransitionIndex.get -> int
+Mocassin.Results.Evaluation.TransitionMobilityEntry.TransitionIndex.init -> void
+Mocassin.Results.Evaluation.TransitionMobilityEntry.TransitionMobilityEntry(int GlobalTrackerIndex, int TransitionIndex, int ParticleIndex, string! Symbol, double Charge, bool IsVacancy, long N_s, Mocassin.Results.Evaluation.Vector3D? DisplacementM, double? RadialDisplacementM, Mocassin.Results.Evaluation.Vector3D? MeanDisplacementM, double? MobilityM2PerVs, double? ConductivityContributionSPerM) -> void
+Mocassin.Results.Evaluation.TransitionMobilityEvaluation
+Mocassin.Results.Evaluation.TransitionMobilityEvaluation.TransitionMobilityEvaluation(Mocassin.Results.Packages.ResultPackage! package, Mocassin.Results.Packages.JobQuery! query, Mocassin.Results.Evaluation.EvaluationOptions? options = null) -> void
+Mocassin.Results.Evaluation.TransitionMobilityResult
+Mocassin.Results.Evaluation.TransitionMobilityResult.<Clone>$() -> Mocassin.Results.Evaluation.TransitionMobilityResult!
+Mocassin.Results.Evaluation.TransitionMobilityResult.Deconstruct(out int JobId, out System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.TransitionMobilityEntry!> Trackers) -> void
+Mocassin.Results.Evaluation.TransitionMobilityResult.Equals(Mocassin.Results.Evaluation.TransitionMobilityResult? other) -> bool
+Mocassin.Results.Evaluation.TransitionMobilityResult.JobId.get -> int
+Mocassin.Results.Evaluation.TransitionMobilityResult.JobId.init -> void
+Mocassin.Results.Evaluation.TransitionMobilityResult.Trackers.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.TransitionMobilityEntry!>
+Mocassin.Results.Evaluation.TransitionMobilityResult.Trackers.init -> void
+Mocassin.Results.Evaluation.TransitionMobilityResult.TransitionMobilityResult(int JobId, System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.TransitionMobilityEntry!> Trackers) -> void
+abstract Mocassin.Results.Evaluation.JobEvaluation<TResult>.Evaluate(Mocassin.Results.Context.JobContext! job) -> TResult!
+override Mocassin.Results.Evaluation.CoordinationEntry.Equals(object? obj) -> bool
+override Mocassin.Results.Evaluation.CoordinationEntry.GetHashCode() -> int
+override Mocassin.Results.Evaluation.CoordinationEntry.ToString() -> string!
+override Mocassin.Results.Evaluation.CoordinationOptions.Equals(object? obj) -> bool
+override Mocassin.Results.Evaluation.CoordinationOptions.GetHashCode() -> int
+override Mocassin.Results.Evaluation.CoordinationOptions.ToString() -> string!
+override Mocassin.Results.Evaluation.CoordinationResult.Equals(object? obj) -> bool
+override Mocassin.Results.Evaluation.CoordinationResult.GetHashCode() -> int
+override Mocassin.Results.Evaluation.CoordinationResult.ToString() -> string!
+override Mocassin.Results.Evaluation.CoordinationShell.Equals(object? obj) -> bool
+override Mocassin.Results.Evaluation.CoordinationShell.GetHashCode() -> int
+override Mocassin.Results.Evaluation.CoordinationShell.ToString() -> string!
+override Mocassin.Results.Evaluation.CoordinationSpeciesCount.Equals(object? obj) -> bool
+override Mocassin.Results.Evaluation.CoordinationSpeciesCount.GetHashCode() -> int
+override Mocassin.Results.Evaluation.CoordinationSpeciesCount.ToString() -> string!
+override Mocassin.Results.Evaluation.CorrelationEnsemble.Equals(object? obj) -> bool
+override Mocassin.Results.Evaluation.CorrelationEnsemble.GetHashCode() -> int
+override Mocassin.Results.Evaluation.CorrelationEnsemble.ToString() -> string!
+override Mocassin.Results.Evaluation.CorrelationResult.Equals(object? obj) -> bool
+override Mocassin.Results.Evaluation.CorrelationResult.GetHashCode() -> int
+override Mocassin.Results.Evaluation.CorrelationResult.ToString() -> string!
+override Mocassin.Results.Evaluation.DiffusionEntry.Equals(object? obj) -> bool
+override Mocassin.Results.Evaluation.DiffusionEntry.GetHashCode() -> int
+override Mocassin.Results.Evaluation.DiffusionEntry.ToString() -> string!
+override Mocassin.Results.Evaluation.DiffusionResult.Equals(object? obj) -> bool
+override Mocassin.Results.Evaluation.DiffusionResult.GetHashCode() -> int
+override Mocassin.Results.Evaluation.DiffusionResult.ToString() -> string!
+override Mocassin.Results.Evaluation.DisplacementResult.Equals(object? obj) -> bool
+override Mocassin.Results.Evaluation.DisplacementResult.GetHashCode() -> int
+override Mocassin.Results.Evaluation.DisplacementResult.ToString() -> string!
+override Mocassin.Results.Evaluation.EnsembleDisplacementEntry.Equals(object? obj) -> bool
+override Mocassin.Results.Evaluation.EnsembleDisplacementEntry.GetHashCode() -> int
+override Mocassin.Results.Evaluation.EnsembleDisplacementEntry.ToString() -> string!
+override Mocassin.Results.Evaluation.EnsembleMetaEntry.Equals(object? obj) -> bool
+override Mocassin.Results.Evaluation.EnsembleMetaEntry.GetHashCode() -> int
+override Mocassin.Results.Evaluation.EnsembleMetaEntry.ToString() -> string!
+override Mocassin.Results.Evaluation.EnsembleMetaResult.Equals(object? obj) -> bool
+override Mocassin.Results.Evaluation.EnsembleMetaResult.GetHashCode() -> int
+override Mocassin.Results.Evaluation.EnsembleMetaResult.ToString() -> string!
+override Mocassin.Results.Evaluation.EvaluationFailure.Equals(object? obj) -> bool
+override Mocassin.Results.Evaluation.EvaluationFailure.GetHashCode() -> int
+override Mocassin.Results.Evaluation.EvaluationFailure.ToString() -> string!
+override Mocassin.Results.Evaluation.EvaluationItem<TResult>.Equals(object? obj) -> bool
+override Mocassin.Results.Evaluation.EvaluationItem<TResult>.GetHashCode() -> int
+override Mocassin.Results.Evaluation.EvaluationItem<TResult>.ToString() -> string!
+override Mocassin.Results.Evaluation.EvaluationOptions.Equals(object? obj) -> bool
+override Mocassin.Results.Evaluation.EvaluationOptions.GetHashCode() -> int
+override Mocassin.Results.Evaluation.EvaluationOptions.ToString() -> string!
+override Mocassin.Results.Evaluation.EvaluationRun<TResult>.Equals(object? obj) -> bool
+override Mocassin.Results.Evaluation.EvaluationRun<TResult>.GetHashCode() -> int
+override Mocassin.Results.Evaluation.EvaluationRun<TResult>.ToString() -> string!
+override Mocassin.Results.Evaluation.HistogramEntry.Equals(object? obj) -> bool
+override Mocassin.Results.Evaluation.HistogramEntry.GetHashCode() -> int
+override Mocassin.Results.Evaluation.HistogramEntry.ToString() -> string!
+override Mocassin.Results.Evaluation.JumpStatisticsResult.Equals(object? obj) -> bool
+override Mocassin.Results.Evaluation.JumpStatisticsResult.GetHashCode() -> int
+override Mocassin.Results.Evaluation.JumpStatisticsResult.ToString() -> string!
+override Mocassin.Results.Evaluation.JumpTrackerStatistics.Equals(object? obj) -> bool
+override Mocassin.Results.Evaluation.JumpTrackerStatistics.GetHashCode() -> int
+override Mocassin.Results.Evaluation.JumpTrackerStatistics.ToString() -> string!
+override Mocassin.Results.Evaluation.LatticeMetaResult.Equals(object? obj) -> bool
+override Mocassin.Results.Evaluation.LatticeMetaResult.GetHashCode() -> int
+override Mocassin.Results.Evaluation.LatticeMetaResult.ToString() -> string!
+override Mocassin.Results.Evaluation.MmcfeEnergyPoint.Equals(object? obj) -> bool
+override Mocassin.Results.Evaluation.MmcfeEnergyPoint.GetHashCode() -> int
+override Mocassin.Results.Evaluation.MmcfeEnergyPoint.ToString() -> string!
+override Mocassin.Results.Evaluation.MmcfeOptions.Equals(object? obj) -> bool
+override Mocassin.Results.Evaluation.MmcfeOptions.GetHashCode() -> int
+override Mocassin.Results.Evaluation.MmcfeOptions.ToString() -> string!
+override Mocassin.Results.Evaluation.MmcfeResult.Equals(object? obj) -> bool
+override Mocassin.Results.Evaluation.MmcfeResult.GetHashCode() -> int
+override Mocassin.Results.Evaluation.MmcfeResult.ToString() -> string!
+override Mocassin.Results.Evaluation.MmcfeSampleSummary.Equals(object? obj) -> bool
+override Mocassin.Results.Evaluation.MmcfeSampleSummary.GetHashCode() -> int
+override Mocassin.Results.Evaluation.MmcfeSampleSummary.ToString() -> string!
+override Mocassin.Results.Evaluation.MmcfeVariantResult.Equals(object? obj) -> bool
+override Mocassin.Results.Evaluation.MmcfeVariantResult.GetHashCode() -> int
+override Mocassin.Results.Evaluation.MmcfeVariantResult.ToString() -> string!
+override Mocassin.Results.Evaluation.MobilityEntry.Equals(object? obj) -> bool
+override Mocassin.Results.Evaluation.MobilityEntry.GetHashCode() -> int
+override Mocassin.Results.Evaluation.MobilityEntry.ToString() -> string!
+override Mocassin.Results.Evaluation.MobilityResult.Equals(object? obj) -> bool
+override Mocassin.Results.Evaluation.MobilityResult.GetHashCode() -> int
+override Mocassin.Results.Evaluation.MobilityResult.ToString() -> string!
+override Mocassin.Results.Evaluation.OnsagerResult.Equals(object? obj) -> bool
+override Mocassin.Results.Evaluation.OnsagerResult.GetHashCode() -> int
+override Mocassin.Results.Evaluation.OnsagerResult.ToString() -> string!
+override Mocassin.Results.Evaluation.ParticleCountEntry.Equals(object? obj) -> bool
+override Mocassin.Results.Evaluation.ParticleCountEntry.GetHashCode() -> int
+override Mocassin.Results.Evaluation.ParticleCountEntry.ToString() -> string!
+override Mocassin.Results.Evaluation.ParticleCountResult.Equals(object? obj) -> bool
+override Mocassin.Results.Evaluation.ParticleCountResult.GetHashCode() -> int
+override Mocassin.Results.Evaluation.ParticleCountResult.ToString() -> string!
+override Mocassin.Results.Evaluation.SquaredDisplacementEntry.Equals(object? obj) -> bool
+override Mocassin.Results.Evaluation.SquaredDisplacementEntry.GetHashCode() -> int
+override Mocassin.Results.Evaluation.SquaredDisplacementEntry.ToString() -> string!
+override Mocassin.Results.Evaluation.SquaredDisplacementResult.Equals(object? obj) -> bool
+override Mocassin.Results.Evaluation.SquaredDisplacementResult.GetHashCode() -> int
+override Mocassin.Results.Evaluation.SquaredDisplacementResult.ToString() -> string!
+override Mocassin.Results.Evaluation.StaticTrackerEntry.Equals(object? obj) -> bool
+override Mocassin.Results.Evaluation.StaticTrackerEntry.GetHashCode() -> int
+override Mocassin.Results.Evaluation.StaticTrackerEntry.ToString() -> string!
+override Mocassin.Results.Evaluation.StaticTrackingResult.Equals(object? obj) -> bool
+override Mocassin.Results.Evaluation.StaticTrackingResult.GetHashCode() -> int
+override Mocassin.Results.Evaluation.StaticTrackingResult.ToString() -> string!
+override Mocassin.Results.Evaluation.TransitionMobilityEntry.Equals(object? obj) -> bool
+override Mocassin.Results.Evaluation.TransitionMobilityEntry.GetHashCode() -> int
+override Mocassin.Results.Evaluation.TransitionMobilityEntry.ToString() -> string!
+override Mocassin.Results.Evaluation.TransitionMobilityResult.Equals(object? obj) -> bool
+override Mocassin.Results.Evaluation.TransitionMobilityResult.GetHashCode() -> int
+override Mocassin.Results.Evaluation.TransitionMobilityResult.ToString() -> string!
+static Mocassin.Results.Evaluation.CoordinationEntry.operator !=(Mocassin.Results.Evaluation.CoordinationEntry? left, Mocassin.Results.Evaluation.CoordinationEntry? right) -> bool
+static Mocassin.Results.Evaluation.CoordinationEntry.operator ==(Mocassin.Results.Evaluation.CoordinationEntry? left, Mocassin.Results.Evaluation.CoordinationEntry? right) -> bool
+static Mocassin.Results.Evaluation.CoordinationOptions.operator !=(Mocassin.Results.Evaluation.CoordinationOptions? left, Mocassin.Results.Evaluation.CoordinationOptions? right) -> bool
+static Mocassin.Results.Evaluation.CoordinationOptions.operator ==(Mocassin.Results.Evaluation.CoordinationOptions? left, Mocassin.Results.Evaluation.CoordinationOptions? right) -> bool
+static Mocassin.Results.Evaluation.CoordinationResult.operator !=(Mocassin.Results.Evaluation.CoordinationResult? left, Mocassin.Results.Evaluation.CoordinationResult? right) -> bool
+static Mocassin.Results.Evaluation.CoordinationResult.operator ==(Mocassin.Results.Evaluation.CoordinationResult? left, Mocassin.Results.Evaluation.CoordinationResult? right) -> bool
+static Mocassin.Results.Evaluation.CoordinationShell.operator !=(Mocassin.Results.Evaluation.CoordinationShell? left, Mocassin.Results.Evaluation.CoordinationShell? right) -> bool
+static Mocassin.Results.Evaluation.CoordinationShell.operator ==(Mocassin.Results.Evaluation.CoordinationShell? left, Mocassin.Results.Evaluation.CoordinationShell? right) -> bool
+static Mocassin.Results.Evaluation.CoordinationSpeciesCount.operator !=(Mocassin.Results.Evaluation.CoordinationSpeciesCount? left, Mocassin.Results.Evaluation.CoordinationSpeciesCount? right) -> bool
+static Mocassin.Results.Evaluation.CoordinationSpeciesCount.operator ==(Mocassin.Results.Evaluation.CoordinationSpeciesCount? left, Mocassin.Results.Evaluation.CoordinationSpeciesCount? right) -> bool
+static Mocassin.Results.Evaluation.CorrelationEnsemble.operator !=(Mocassin.Results.Evaluation.CorrelationEnsemble? left, Mocassin.Results.Evaluation.CorrelationEnsemble? right) -> bool
+static Mocassin.Results.Evaluation.CorrelationEnsemble.operator ==(Mocassin.Results.Evaluation.CorrelationEnsemble? left, Mocassin.Results.Evaluation.CorrelationEnsemble? right) -> bool
+static Mocassin.Results.Evaluation.CorrelationResult.operator !=(Mocassin.Results.Evaluation.CorrelationResult? left, Mocassin.Results.Evaluation.CorrelationResult? right) -> bool
+static Mocassin.Results.Evaluation.CorrelationResult.operator ==(Mocassin.Results.Evaluation.CorrelationResult? left, Mocassin.Results.Evaluation.CorrelationResult? right) -> bool
+static Mocassin.Results.Evaluation.DiffusionEntry.operator !=(Mocassin.Results.Evaluation.DiffusionEntry? left, Mocassin.Results.Evaluation.DiffusionEntry? right) -> bool
+static Mocassin.Results.Evaluation.DiffusionEntry.operator ==(Mocassin.Results.Evaluation.DiffusionEntry? left, Mocassin.Results.Evaluation.DiffusionEntry? right) -> bool
+static Mocassin.Results.Evaluation.DiffusionResult.operator !=(Mocassin.Results.Evaluation.DiffusionResult? left, Mocassin.Results.Evaluation.DiffusionResult? right) -> bool
+static Mocassin.Results.Evaluation.DiffusionResult.operator ==(Mocassin.Results.Evaluation.DiffusionResult? left, Mocassin.Results.Evaluation.DiffusionResult? right) -> bool
+static Mocassin.Results.Evaluation.DisplacementResult.operator !=(Mocassin.Results.Evaluation.DisplacementResult? left, Mocassin.Results.Evaluation.DisplacementResult? right) -> bool
+static Mocassin.Results.Evaluation.DisplacementResult.operator ==(Mocassin.Results.Evaluation.DisplacementResult? left, Mocassin.Results.Evaluation.DisplacementResult? right) -> bool
+static Mocassin.Results.Evaluation.EnsembleDisplacementEntry.operator !=(Mocassin.Results.Evaluation.EnsembleDisplacementEntry? left, Mocassin.Results.Evaluation.EnsembleDisplacementEntry? right) -> bool
+static Mocassin.Results.Evaluation.EnsembleDisplacementEntry.operator ==(Mocassin.Results.Evaluation.EnsembleDisplacementEntry? left, Mocassin.Results.Evaluation.EnsembleDisplacementEntry? right) -> bool
+static Mocassin.Results.Evaluation.EnsembleMetaEntry.operator !=(Mocassin.Results.Evaluation.EnsembleMetaEntry? left, Mocassin.Results.Evaluation.EnsembleMetaEntry? right) -> bool
+static Mocassin.Results.Evaluation.EnsembleMetaEntry.operator ==(Mocassin.Results.Evaluation.EnsembleMetaEntry? left, Mocassin.Results.Evaluation.EnsembleMetaEntry? right) -> bool
+static Mocassin.Results.Evaluation.EnsembleMetaResult.operator !=(Mocassin.Results.Evaluation.EnsembleMetaResult? left, Mocassin.Results.Evaluation.EnsembleMetaResult? right) -> bool
+static Mocassin.Results.Evaluation.EnsembleMetaResult.operator ==(Mocassin.Results.Evaluation.EnsembleMetaResult? left, Mocassin.Results.Evaluation.EnsembleMetaResult? right) -> bool
+static Mocassin.Results.Evaluation.EvaluationFailure.operator !=(Mocassin.Results.Evaluation.EvaluationFailure? left, Mocassin.Results.Evaluation.EvaluationFailure? right) -> bool
+static Mocassin.Results.Evaluation.EvaluationFailure.operator ==(Mocassin.Results.Evaluation.EvaluationFailure? left, Mocassin.Results.Evaluation.EvaluationFailure? right) -> bool
+static Mocassin.Results.Evaluation.EvaluationOptions.operator !=(Mocassin.Results.Evaluation.EvaluationOptions? left, Mocassin.Results.Evaluation.EvaluationOptions? right) -> bool
+static Mocassin.Results.Evaluation.EvaluationOptions.operator ==(Mocassin.Results.Evaluation.EvaluationOptions? left, Mocassin.Results.Evaluation.EvaluationOptions? right) -> bool
+static Mocassin.Results.Evaluation.HistogramEntry.operator !=(Mocassin.Results.Evaluation.HistogramEntry? left, Mocassin.Results.Evaluation.HistogramEntry? right) -> bool
+static Mocassin.Results.Evaluation.HistogramEntry.operator ==(Mocassin.Results.Evaluation.HistogramEntry? left, Mocassin.Results.Evaluation.HistogramEntry? right) -> bool
+static Mocassin.Results.Evaluation.JumpStatisticsResult.operator !=(Mocassin.Results.Evaluation.JumpStatisticsResult? left, Mocassin.Results.Evaluation.JumpStatisticsResult? right) -> bool
+static Mocassin.Results.Evaluation.JumpStatisticsResult.operator ==(Mocassin.Results.Evaluation.JumpStatisticsResult? left, Mocassin.Results.Evaluation.JumpStatisticsResult? right) -> bool
+static Mocassin.Results.Evaluation.JumpTrackerStatistics.operator !=(Mocassin.Results.Evaluation.JumpTrackerStatistics? left, Mocassin.Results.Evaluation.JumpTrackerStatistics? right) -> bool
+static Mocassin.Results.Evaluation.JumpTrackerStatistics.operator ==(Mocassin.Results.Evaluation.JumpTrackerStatistics? left, Mocassin.Results.Evaluation.JumpTrackerStatistics? right) -> bool
+static Mocassin.Results.Evaluation.LatticeMetaResult.operator !=(Mocassin.Results.Evaluation.LatticeMetaResult? left, Mocassin.Results.Evaluation.LatticeMetaResult? right) -> bool
+static Mocassin.Results.Evaluation.LatticeMetaResult.operator ==(Mocassin.Results.Evaluation.LatticeMetaResult? left, Mocassin.Results.Evaluation.LatticeMetaResult? right) -> bool
+static Mocassin.Results.Evaluation.MmcfeEnergyPoint.operator !=(Mocassin.Results.Evaluation.MmcfeEnergyPoint? left, Mocassin.Results.Evaluation.MmcfeEnergyPoint? right) -> bool
+static Mocassin.Results.Evaluation.MmcfeEnergyPoint.operator ==(Mocassin.Results.Evaluation.MmcfeEnergyPoint? left, Mocassin.Results.Evaluation.MmcfeEnergyPoint? right) -> bool
+static Mocassin.Results.Evaluation.MmcfeEvaluation.SummarizeSamples(System.Collections.Generic.IEnumerable<Mocassin.Results.Evaluation.MmcfeVariantResult!>! results) -> System.Collections.Immutable.ImmutableArray<Mocassin.Results.Evaluation.MmcfeSampleSummary!>
+static Mocassin.Results.Evaluation.MmcfeOptions.operator !=(Mocassin.Results.Evaluation.MmcfeOptions? left, Mocassin.Results.Evaluation.MmcfeOptions? right) -> bool
+static Mocassin.Results.Evaluation.MmcfeOptions.operator ==(Mocassin.Results.Evaluation.MmcfeOptions? left, Mocassin.Results.Evaluation.MmcfeOptions? right) -> bool
+static Mocassin.Results.Evaluation.MmcfeResult.operator !=(Mocassin.Results.Evaluation.MmcfeResult? left, Mocassin.Results.Evaluation.MmcfeResult? right) -> bool
+static Mocassin.Results.Evaluation.MmcfeResult.operator ==(Mocassin.Results.Evaluation.MmcfeResult? left, Mocassin.Results.Evaluation.MmcfeResult? right) -> bool
+static Mocassin.Results.Evaluation.MmcfeSampleSummary.operator !=(Mocassin.Results.Evaluation.MmcfeSampleSummary? left, Mocassin.Results.Evaluation.MmcfeSampleSummary? right) -> bool
+static Mocassin.Results.Evaluation.MmcfeSampleSummary.operator ==(Mocassin.Results.Evaluation.MmcfeSampleSummary? left, Mocassin.Results.Evaluation.MmcfeSampleSummary? right) -> bool
+static Mocassin.Results.Evaluation.MmcfeVariantResult.operator !=(Mocassin.Results.Evaluation.MmcfeVariantResult? left, Mocassin.Results.Evaluation.MmcfeVariantResult? right) -> bool
+static Mocassin.Results.Evaluation.MmcfeVariantResult.operator ==(Mocassin.Results.Evaluation.MmcfeVariantResult? left, Mocassin.Results.Evaluation.MmcfeVariantResult? right) -> bool
+static Mocassin.Results.Evaluation.MobilityEntry.operator !=(Mocassin.Results.Evaluation.MobilityEntry? left, Mocassin.Results.Evaluation.MobilityEntry? right) -> bool
+static Mocassin.Results.Evaluation.MobilityEntry.operator ==(Mocassin.Results.Evaluation.MobilityEntry? left, Mocassin.Results.Evaluation.MobilityEntry? right) -> bool
+static Mocassin.Results.Evaluation.MobilityResult.operator !=(Mocassin.Results.Evaluation.MobilityResult? left, Mocassin.Results.Evaluation.MobilityResult? right) -> bool
+static Mocassin.Results.Evaluation.MobilityResult.operator ==(Mocassin.Results.Evaluation.MobilityResult? left, Mocassin.Results.Evaluation.MobilityResult? right) -> bool
+static Mocassin.Results.Evaluation.OnsagerResult.operator !=(Mocassin.Results.Evaluation.OnsagerResult? left, Mocassin.Results.Evaluation.OnsagerResult? right) -> bool
+static Mocassin.Results.Evaluation.OnsagerResult.operator ==(Mocassin.Results.Evaluation.OnsagerResult? left, Mocassin.Results.Evaluation.OnsagerResult? right) -> bool
+static Mocassin.Results.Evaluation.ParticleCountEntry.operator !=(Mocassin.Results.Evaluation.ParticleCountEntry? left, Mocassin.Results.Evaluation.ParticleCountEntry? right) -> bool
+static Mocassin.Results.Evaluation.ParticleCountEntry.operator ==(Mocassin.Results.Evaluation.ParticleCountEntry? left, Mocassin.Results.Evaluation.ParticleCountEntry? right) -> bool
+static Mocassin.Results.Evaluation.ParticleCountResult.operator !=(Mocassin.Results.Evaluation.ParticleCountResult? left, Mocassin.Results.Evaluation.ParticleCountResult? right) -> bool
+static Mocassin.Results.Evaluation.ParticleCountResult.operator ==(Mocassin.Results.Evaluation.ParticleCountResult? left, Mocassin.Results.Evaluation.ParticleCountResult? right) -> bool
+static Mocassin.Results.Evaluation.SquaredDisplacementEntry.operator !=(Mocassin.Results.Evaluation.SquaredDisplacementEntry? left, Mocassin.Results.Evaluation.SquaredDisplacementEntry? right) -> bool
+static Mocassin.Results.Evaluation.SquaredDisplacementEntry.operator ==(Mocassin.Results.Evaluation.SquaredDisplacementEntry? left, Mocassin.Results.Evaluation.SquaredDisplacementEntry? right) -> bool
+static Mocassin.Results.Evaluation.SquaredDisplacementResult.operator !=(Mocassin.Results.Evaluation.SquaredDisplacementResult? left, Mocassin.Results.Evaluation.SquaredDisplacementResult? right) -> bool
+static Mocassin.Results.Evaluation.SquaredDisplacementResult.operator ==(Mocassin.Results.Evaluation.SquaredDisplacementResult? left, Mocassin.Results.Evaluation.SquaredDisplacementResult? right) -> bool
+static Mocassin.Results.Evaluation.StaticTrackerEntry.operator !=(Mocassin.Results.Evaluation.StaticTrackerEntry? left, Mocassin.Results.Evaluation.StaticTrackerEntry? right) -> bool
+static Mocassin.Results.Evaluation.StaticTrackerEntry.operator ==(Mocassin.Results.Evaluation.StaticTrackerEntry? left, Mocassin.Results.Evaluation.StaticTrackerEntry? right) -> bool
+static Mocassin.Results.Evaluation.StaticTrackingResult.operator !=(Mocassin.Results.Evaluation.StaticTrackingResult? left, Mocassin.Results.Evaluation.StaticTrackingResult? right) -> bool
+static Mocassin.Results.Evaluation.StaticTrackingResult.operator ==(Mocassin.Results.Evaluation.StaticTrackingResult? left, Mocassin.Results.Evaluation.StaticTrackingResult? right) -> bool
+static Mocassin.Results.Evaluation.TransitionMobilityEntry.operator !=(Mocassin.Results.Evaluation.TransitionMobilityEntry? left, Mocassin.Results.Evaluation.TransitionMobilityEntry? right) -> bool
+static Mocassin.Results.Evaluation.TransitionMobilityEntry.operator ==(Mocassin.Results.Evaluation.TransitionMobilityEntry? left, Mocassin.Results.Evaluation.TransitionMobilityEntry? right) -> bool
+static Mocassin.Results.Evaluation.TransitionMobilityResult.operator !=(Mocassin.Results.Evaluation.TransitionMobilityResult? left, Mocassin.Results.Evaluation.TransitionMobilityResult? right) -> bool
+static Mocassin.Results.Evaluation.TransitionMobilityResult.operator ==(Mocassin.Results.Evaluation.TransitionMobilityResult? left, Mocassin.Results.Evaluation.TransitionMobilityResult? right) -> bool
+virtual Mocassin.Results.Evaluation.JobEvaluation<TResult>.Prepare() -> void
+~Mocassin.Results.Evaluation.EvaluationItem<TResult>.<Clone>$() -> Mocassin.Results.Evaluation.EvaluationItem<TResult>!
+~Mocassin.Results.Evaluation.EvaluationItem<TResult>.Equals(Mocassin.Results.Evaluation.EvaluationItem<TResult>? other) -> bool
+~Mocassin.Results.Evaluation.EvaluationRun<TResult>.<Clone>$() -> Mocassin.Results.Evaluation.EvaluationRun<TResult>!
+~Mocassin.Results.Evaluation.EvaluationRun<TResult>.Equals(Mocassin.Results.Evaluation.EvaluationRun<TResult>? other) -> bool
+~static Mocassin.Results.Evaluation.EvaluationItem<TResult>.operator !=(Mocassin.Results.Evaluation.EvaluationItem<TResult>? left, Mocassin.Results.Evaluation.EvaluationItem<TResult>? right) -> bool
+~static Mocassin.Results.Evaluation.EvaluationItem<TResult>.operator ==(Mocassin.Results.Evaluation.EvaluationItem<TResult>? left, Mocassin.Results.Evaluation.EvaluationItem<TResult>? right) -> bool
+~static Mocassin.Results.Evaluation.EvaluationRun<TResult>.operator !=(Mocassin.Results.Evaluation.EvaluationRun<TResult>? left, Mocassin.Results.Evaluation.EvaluationRun<TResult>? right) -> bool
+~static Mocassin.Results.Evaluation.EvaluationRun<TResult>.operator ==(Mocassin.Results.Evaluation.EvaluationRun<TResult>? left, Mocassin.Results.Evaluation.EvaluationRun<TResult>? right) -> bool
+Mocassin.Results.Evaluation.JumpBarrierHistogram.<Clone>$() -> Mocassin.Results.Evaluation.JumpBarrierHistogram!
+Mocassin.Results.Evaluation.JumpBarrierHistogram.BinWidthEv.init -> void
+Mocassin.Results.Evaluation.JumpBarrierHistogram.Bins.init -> void
+Mocassin.Results.Evaluation.JumpBarrierHistogram.Deconstruct(out double MinEv, out double MaxEv, out double BinWidthEv, out System.Collections.Immutable.ImmutableArray<ulong> Bins, out ulong Underflow, out ulong Overflow) -> void
+Mocassin.Results.Evaluation.JumpBarrierHistogram.Equals(Mocassin.Results.Evaluation.JumpBarrierHistogram? other) -> bool
+Mocassin.Results.Evaluation.JumpBarrierHistogram.JumpBarrierHistogram(double MinEv, double MaxEv, double BinWidthEv, System.Collections.Immutable.ImmutableArray<ulong> Bins, ulong Underflow, ulong Overflow) -> void
+Mocassin.Results.Evaluation.JumpBarrierHistogram.MaxEv.init -> void
+Mocassin.Results.Evaluation.JumpBarrierHistogram.MinEv.init -> void
+Mocassin.Results.Evaluation.JumpBarrierHistogram.Overflow.init -> void
+Mocassin.Results.Evaluation.JumpBarrierHistogram.Underflow.init -> void
+override Mocassin.Results.Evaluation.JumpBarrierHistogram.Equals(object? obj) -> bool
+override Mocassin.Results.Evaluation.JumpBarrierHistogram.GetHashCode() -> int
+override Mocassin.Results.Evaluation.JumpBarrierHistogram.ToString() -> string!
+static Mocassin.Results.Evaluation.JumpBarrierHistogram.operator !=(Mocassin.Results.Evaluation.JumpBarrierHistogram? left, Mocassin.Results.Evaluation.JumpBarrierHistogram? right) -> bool
+static Mocassin.Results.Evaluation.JumpBarrierHistogram.operator ==(Mocassin.Results.Evaluation.JumpBarrierHistogram? left, Mocassin.Results.Evaluation.JumpBarrierHistogram? right) -> bool

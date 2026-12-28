@@ -126,8 +126,17 @@ Rules:
   time, or $z=0$; vacancies and neutral particles are excluded from charge transport.
 - Particle counts include void (index 0); helpers that need charge carriers filter void and vacancies.
 - Jump histograms return bin edges/centres and counts; underflow and overflow are separately exposed.
+- Normalized conductivity uses the original-parity signed substitution `σ_norm,s = σ_s/z_s`: negative carriers
+  (`z=-1`, `z=-2`) yield negative `σ_norm,s`, mixed-sign totals are signed sums that can cancel, and no
+  scientific correction is made. `σ_total` is all-or-nothing over tracked charge carriers (null if any tracked
+  carrier `σ_s` is null).
 - No hidden unit conversions: outputs are SI except energies in eV and lattice coordinates in Å, matching the data
   contract.
+- Shared cross-language formula vectors live in `tests/contracts/evaluation/formula-vectors-v1.json` (format
+  `mocassin.formula-vectors`, formatVersion 1; schema documented in
+  `tests/contracts/evaluation/README.md`). Spec 22 consumes the same file unchanged; each case has `name`,
+  `formula`, `input`, `expected`, `units`, and the document has `tolerance {relative, absolute}` with comparison
+  `abs(actual-expected) <= absolute + relative*max(abs(actual),abs(expected))`.
 
 ### 4. Multi-file helpers
 
@@ -158,6 +167,7 @@ runs.to_records()  # list[dict] for pandas/CSV
 - pytest is the test framework.
 - Fixtures:
   - Rust-generated `.mcs` files for KMC and MMC, small and medium lattices;
+  - the shared `tests/contracts/evaluation/formula-vectors-v1.json` vectors unchanged;
   - a malformed/truncated file;
   - a future `formatVersion` fixture;
   - a multi-file set with different temperatures and fields.
@@ -227,7 +237,10 @@ runs.to_records()  # list[dict] for pandas/CSV
 
 ## Dependencies
 
-- Depends on spec-18 for the `.mcs` schema and spec-20 for the `.msr` schema and evaluation formulas.
+- Depends on spec-18 for the `.mcs` schema and spec-20 for the `.msr` schema, evaluation formulas, and shared
+  formula-vector manifest/fixture (`formula-vectors-v1.json`).
+- Does not consume the CLI `evaluation-v1` row schema; spec 22 uses the shared formula vectors and reader
+  contracts instead.
 - Consumes generated constants from `contracts/manifest.json`; the manifest remains the single contract source.
 - Feeds spec-30 (API documentation) and spec-31 (release artifacts).
 - Open question: the PyPI distribution name is confirmed at release; if unavailable, the wheel is attached to the

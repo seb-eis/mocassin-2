@@ -4,6 +4,7 @@ using System.Reflection;
 using Mocassin.Compilation.Diagnostics;
 using Mocassin.Contracts.Cli;
 using Mocassin.Contracts.Packages;
+using Mocassin.Contracts.Results;
 using Mocassin.Core.Diagnostics;
 using Mocassin.Packages.Projects.Validation;
 using Mocassin.Symmetry.Diagnostics;
@@ -20,6 +21,7 @@ public sealed class DiagnosticCatalogTests
             .Concat(SymmetryDiagnosticCatalog.Descriptors)
             .Concat(CompilationDiagnosticCatalog.Descriptors)
             .Concat(PackageDiagnosticDescriptors.All)
+            .Concat(ResultsDiagnosticDescriptors.All)
             .Concat(CliDiagnosticDescriptors.All)
             .Select(static descriptor => descriptor.Code)
             .Concat(Step07Codes())

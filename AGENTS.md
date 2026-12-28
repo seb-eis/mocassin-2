@@ -80,11 +80,15 @@ or `.mcs` files.
   F5/Shift+F5/Ctrl+Shift+B commands with reload on Ctrl+R, the real Build this template shortcut, and the build
   glyph. Spec 25 is complete (25A, 25B, and 25C). Spec 26A, 26B, and 26C are implemented. Spec 17C, 18B, 18C,
   19A, 19B, 19C, and 19D are implemented.
-  Spec 24B slices 1–6 are complete. The 25A energy surfaces also include the filter/cluster corrections: same-site
+  Spec 24B slices 1–6 are complete. The spec-20 results API and `collect`/`evaluate` CLI are implemented (see
+  `dev/docs/specifications/spec-20-state-reader-and-evaluation-api.md`). The 25A energy surfaces also include the filter/cluster corrections: same-site
   filters are valid, `ENM002` is retired, duplicate/ring checks use raw geometry while periodic images stay
   distinct, cluster offsets are direct fractional entries with inferred sites, and Add clears the stale table
-  selection. The results API, remote deploy, 3D viewer (spec 27), run monitoring (spec 28), and packaging/release
-  (spec 31) are not implemented.
+  selection. Spec 20 is implemented: the safe `.mcs` reader, `ResultPackage`/`JobContext` and `.msr` collection/
+  binding, all 14 evaluation queries including MMCFE/coordination, `collect`/`evaluate` CLI with
+  `collect-v1`/`evaluation-v1`, the additive optional `.msl` `fractional` member, and the real-writer/
+  real-solver `package-v1` fixtures. Analysis and the Python API (specs 21–22), remote deploy, 3D viewer
+  (spec 27), run monitoring (spec 28), and packaging/release (spec 31) are not implemented.
 
 **Operating model:** one to three people and one accountable human owner. The owner may also build; the reviewer
 must still be a fresh context, and a solo review records its limits. The engineering sequence and acceptance

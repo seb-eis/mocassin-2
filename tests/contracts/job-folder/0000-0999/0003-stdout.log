@@ -1,0 +1,108 @@
+<STATISTICS_DUMP>
+Status => Completion               : 0 / 6500 (+0.000e+000%)
+Status => Pre run completion       : n/a
+Cycles => Total                    : 6
+Cycles => Success                  : 0
+Time => Program running            : P00DT00H00M00S
+Time => Completion ETA             : n/a
+Time => Simulated                  : n/a
+Time => Per cycle                  : n/a
+Rate => Cycle                      : +1.646632636259e+004
+Rate => Mcs                        : +0.000000000000e+000
+Rate => Acceptance                 : +0.000e+000%
+Energy => Lattice                  : +0.000000000000e+000
+Energy => Mean lattice             : +0.000000000000e+000
+Energy => Samples                  : 1
+Probability => Norm. Factor        : n/a
+Probability => Raw Max             : n/a
+Abort => Reason                    : completed
+Abort => Exit code                 : 0
+Warnings => Break guards           : 0
+ERR_CODE =>                        : 0
+ABORT_REASON =>                    : completed
+STATE_RUN =>                       : null
+STATE_PRERUN =>                    : null
+Movement => Total Tracked count    : n/a
+Movement => Total Ensemble R       : n/a
+Movement => Total Ensemble R2      : n/a
+Movement => Total Mean <R>         : n/a
+Movement => Total Mean <R2>        : n/a
+Diffusion => Total D_Tracer (x,y,z): n/a
+Diffusion => Total D_Tracer (R^3)  : n/a
+Mobility => Total Field direction  : n/a
+Conductivity => Total Field direction: n/a
+Diffusion => Total D_Sigma (R^3)   : n/a
+Haven => Total Ratio               : n/a
+Migration => Total Average rate    : n/a
+Particle => 0 ∅ (charge 0) : skip 0 success 0 rejected 0 blocked 0 startUnstable 0 endUnstable 0
+Particle => 0 Tracked count        : n/a
+Particle => 0 Particle density     : n/a
+Particle => 0 Movement => Ensemble R: n/a
+Particle => 0 Movement => Ensemble R2: n/a
+Particle => 0 Movement => Mean <R> : n/a
+Particle => 0 Movement => Mean <R2>: n/a
+Particle => 0 Diffusion => D_Tracer (x,y,z): n/a
+Particle => 0 Diffusion => D_Tracer (R^3): n/a
+Particle => 0 Mobility => Field direction: n/a
+Particle => 0 Conductivity => Field direction: n/a
+Particle => 0 Diffusion => D_Sigma (R^3): n/a
+Particle => 0 Haven => Ratio       : n/a
+Particle => 0 Migration => Average rate: n/a
+Particle => 1 O (charge -2) : skip 0 success 0 rejected 6 blocked 0 startUnstable 0 endUnstable 0
+Particle => 1 Tracked count        : n/a
+Particle => 1 Particle density     : n/a
+Particle => 1 Movement => Ensemble R: n/a
+Particle => 1 Movement => Ensemble R2: n/a
+Particle => 1 Movement => Mean <R> : n/a
+Particle => 1 Movement => Mean <R2>: n/a
+Particle => 1 Diffusion => D_Tracer (x,y,z): n/a
+Particle => 1 Diffusion => D_Tracer (R^3): n/a
+Particle => 1 Mobility => Field direction: n/a
+Particle => 1 Conductivity => Field direction: n/a
+Particle => 1 Diffusion => D_Sigma (R^3): n/a
+Particle => 1 Haven => Ratio       : n/a
+Particle => 1 Migration => Average rate: n/a
+Particle => 2 Vc (charge 0) : skip 0 success 0 rejected 0 blocked 0 startUnstable 0 endUnstable 0
+Particle => 2 Tracked count        : n/a
+Particle => 2 Particle density     : n/a
+Particle => 2 Movement => Ensemble R: n/a
+Particle => 2 Movement => Ensemble R2: n/a
+Particle => 2 Movement => Mean <R> : n/a
+Particle => 2 Movement => Mean <R2>: n/a
+Particle => 2 Diffusion => D_Tracer (x,y,z): n/a
+Particle => 2 Diffusion => D_Tracer (R^3): n/a
+Particle => 2 Mobility => Field direction: n/a
+Particle => 2 Conductivity => Field direction: n/a
+Particle => 2 Diffusion => D_Sigma (R^3): n/a
+Particle => 2 Haven => Ratio       : n/a
+Particle => 2 Migration => Average rate: n/a
+Particle => 3 Ce (charge 4) : skip 0 success 0 rejected 0 blocked 0 startUnstable 0 endUnstable 0
+Particle => 3 Tracked count        : n/a
+Particle => 3 Particle density     : n/a
+Particle => 3 Movement => Ensemble R: n/a
+Particle => 3 Movement => Ensemble R2: n/a
+Particle => 3 Movement => Mean <R> : n/a
+Particle => 3 Movement => Mean <R2>: n/a
+Particle => 3 Diffusion => D_Tracer (x,y,z): n/a
+Particle => 3 Diffusion => D_Tracer (R^3): n/a
+Particle => 3 Mobility => Field direction: n/a
+Particle => 3 Conductivity => Field direction: n/a
+Particle => 3 Diffusion => D_Sigma (R^3): n/a
+Particle => 3 Haven => Ratio       : n/a
+Particle => 3 Migration => Average rate: n/a
+Particle => 4 Ce (charge 3) : skip 0 success 0 rejected 0 blocked 0 startUnstable 0 endUnstable 0
+Particle => 4 Tracked count        : n/a
+Particle => 4 Particle density     : n/a
+Particle => 4 Movement => Ensemble R: n/a
+Particle => 4 Movement => Ensemble R2: n/a
+Particle => 4 Movement => Mean <R> : n/a
+Particle => 4 Movement => Mean <R2>: n/a
+Particle => 4 Diffusion => D_Tracer (x,y,z): n/a
+Particle => 4 Diffusion => D_Tracer (R^3): n/a
+Particle => 4 Mobility => Field direction: n/a
+Particle => 4 Conductivity => Field direction: n/a
+Particle => 4 Diffusion => D_Sigma (R^3): n/a
+Particle => 4 Haven => Ratio       : n/a
+Particle => 4 Migration => Average rate: n/a
+Final => Summary                   : ERR_CODE=0 STATE_FLAGS=0 ABORT_REASON=completed WALL_TIME_S=+3.643800000000e-004 SIMULATED_TIME_S=n/a STATE_RUN=null STATE_PRERUN=null
+<END_STATISTICS_DUMP>

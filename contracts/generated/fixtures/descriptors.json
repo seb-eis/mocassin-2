@@ -148,29 +148,33 @@
       "id": "package-v1",
       "path": "tests/contracts/package-v1.msl",
       "kind": "package",
-      "status": "planned",
-      "step": "11"
+      "status": "current",
+      "step": "11",
+      "notes": "Step 20 real-writer/real-solver current fixture."
     },
     {
       "id": "state-v1",
       "path": "tests/contracts/state-v1.mcs",
       "kind": "state",
-      "status": "planned",
-      "step": "18"
+      "status": "current",
+      "step": "18",
+      "notes": "Synthetic .mcs reader-summary fixture (not paired with a package); reader tests only."
     },
     {
       "id": "results-v1",
       "path": "tests/contracts/package-v1.msr",
       "kind": "results",
-      "status": "planned",
-      "step": "20"
+      "status": "current",
+      "step": "20",
+      "notes": "Step 20 real-writer/real-solver current fixture."
     },
     {
       "id": "job-folder",
       "path": "tests/contracts/job-folder",
       "kind": "job-folder",
-      "status": "planned",
-      "step": "18"
+      "status": "current",
+      "step": "18",
+      "notes": "Step 20 real-writer/real-solver current fixture."
     },
     {
       "id": "events-v1",
@@ -339,6 +343,14 @@
       "kind": "project",
       "status": "current",
       "step": "10"
+    },
+    {
+      "id": "formula-vectors-v1",
+      "path": "tests/contracts/evaluation/formula-vectors-v1.json",
+      "format": "mocassin.formula-vectors",
+      "formatVersion": 1,
+      "status": "current",
+      "notes": "Step 20 shared formula/unit vectors consumed unchanged by spec 22."
     }
   ]
 }

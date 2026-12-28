@@ -82,6 +82,8 @@ Mocassin.Cli/
   Verify/
   Doctor/                 # checks split into Doctor/Checks/ when needed
   Clean/
+  Collect/                # collect command, collect-v1 report, JSON-Lines events
+  Evaluate/               # evaluate command, where expression, row mapper, CSV/JSON output
 ```
 
 - Folders are PascalCase command/domain concepts. `Commands/`, `Handlers/`, and `Output/` are not allowed;
@@ -102,7 +104,19 @@ Mocassin.Cli/
   `Assets/blank.mocprj`/`Assets/ceria.mocprj` resources. The `.mocprj` assets are not counted as `.cs` files;
   the public factory and template records are XML-documented and listed in `PublicAPI.Unshipped.txt`.
 
-### 2.2 Rust workspace layout (spec-13)
+### 2.2 `Mocassin.Results` layout (spec-20)
+
+`Mocassin.Results` owns `State/` (`.mcs` reader and options), `Store/` (`.msr` schema, binding, store access,
+file-system seam), `Packages/` (lightweight header/schema readers and `ResultPackage`/query/join), `Context/`
+(validated `ParameterizedModel`, `SimulationModel`, `LatticeGeometry`, `JobContext`), `Collection/` (ADR 0019
+shard layout, `solver.json`, collector, writer, lock, external states), `Evaluation/` (base pipeline, all 14
+evaluation classes/results, formulas, coordination, MMCFE), and `Diagnostics/` (`ResultsException`). It references
+only `Core` + `Contracts`; `Internal/` subfolders hold implementation seams (`PackageHeaderReader`,
+`ResultsStoreAccess`, `ResultsFileSystem`, `PackageSnapshotReader`, `SolverSummaryReader`). Public contracts and
+evaluation helpers are documented in `PublicAPI.Unshipped.txt`; `tests/contracts/api-baseline/` is refreshed with
+`tools/update-api-baseline.sh`.
+
+### 2.3 Rust workspace layout (spec-13)
 
 The Rust workspace is rooted at `src/rust/Cargo.toml`; crates live under `crates/`. The same lobby rule applies:
 
@@ -250,7 +264,7 @@ statistics writer adds the MMC progress/error/final-path views.
   unchanged.
 - Public items carry doc comments; every new file starts with `SPDX-License-Identifier: MIT`.
 
-### 2.3 `Mocassin.App*` layout
+### 2.4 `Mocassin.App*` layout
 
 The Avalonia track is split so that view models stay UI-framework-free and the composition root stays the only
 place that resolves DI. The workspace layer creates the host, workspace, settings, and lifecycle folders; the

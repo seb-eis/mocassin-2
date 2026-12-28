@@ -55,7 +55,15 @@ public sealed record PositionPayload(
     [property: Key("vector4")] ImmutableArray<int> Vector4,
     [property: Key("site_index")] uint SiteIndex,
     [property: Key("stable")] bool Stable,
-    [property: Key("particle_ids")] ImmutableArray<byte> ParticleIds);
+    [property: Key("particle_ids")] ImmutableArray<byte> ParticleIds)
+{
+    /// <summary>
+    /// The canonical P1 fractional coordinates <c>[fa, fb, fc]</c>; optional in v1 for compatibility with
+    /// packages written before the additive member existed.
+    /// </summary>
+    [Key("fractional")]
+    public ImmutableArray<double>? Fractional { get; init; }
+}
 
 /// <summary>
 /// The interaction environment of one compiled environment index.
