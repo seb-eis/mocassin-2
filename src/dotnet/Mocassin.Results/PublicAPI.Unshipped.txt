@@ -149,3 +149,52 @@ Mocassin.Results.Packages.MslPackageInspector.MslPackageInspector() -> void
 Mocassin.Results.Packages.PackageVerifier.VerifyAsync(string! path, Mocassin.Results.Packages.PackageVerificationOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Mocassin.Results.Packages.PackageVerificationReport!>!
 Mocassin.Results.Packages.MslPackageInspector.InspectAsync(string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Mocassin.Results.Packages.PackageInspection!>!
 Mocassin.Results.Packages.MslPackageInspector.BuildCanonicalSummaryAsync(string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Text.Json.JsonDocument!>!
+Mocassin.Results.Packages.IMslPackageJobReader
+Mocassin.Results.Packages.IMslPackageJobReader.ReadJobsAsync(string! path, int offset, int count, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Mocassin.Results.Packages.PackageJobPage!>!
+Mocassin.Results.Packages.MslPackageJobReader
+Mocassin.Results.Packages.MslPackageJobReader.MslPackageJobReader() -> void
+Mocassin.Results.Packages.MslPackageJobReader.ReadJobsAsync(string! path, int offset, int count, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Mocassin.Results.Packages.PackageJobPage!>!
+Mocassin.Results.Packages.PackageJobInfo
+Mocassin.Results.Packages.PackageJobInfo.PackageJobInfo(int JobId, string! Kind, string! CollectionName, string! ConfigName, double TemperatureK, int LatticeA, int LatticeB, int LatticeC, string! DopingInfo) -> void
+Mocassin.Results.Packages.PackageJobInfo.JobId.get -> int
+Mocassin.Results.Packages.PackageJobInfo.JobId.init -> void
+Mocassin.Results.Packages.PackageJobInfo.Kind.get -> string!
+Mocassin.Results.Packages.PackageJobInfo.Kind.init -> void
+Mocassin.Results.Packages.PackageJobInfo.CollectionName.get -> string!
+Mocassin.Results.Packages.PackageJobInfo.CollectionName.init -> void
+Mocassin.Results.Packages.PackageJobInfo.ConfigName.get -> string!
+Mocassin.Results.Packages.PackageJobInfo.ConfigName.init -> void
+Mocassin.Results.Packages.PackageJobInfo.TemperatureK.get -> double
+Mocassin.Results.Packages.PackageJobInfo.TemperatureK.init -> void
+Mocassin.Results.Packages.PackageJobInfo.LatticeA.get -> int
+Mocassin.Results.Packages.PackageJobInfo.LatticeA.init -> void
+Mocassin.Results.Packages.PackageJobInfo.LatticeB.get -> int
+Mocassin.Results.Packages.PackageJobInfo.LatticeB.init -> void
+Mocassin.Results.Packages.PackageJobInfo.LatticeC.get -> int
+Mocassin.Results.Packages.PackageJobInfo.LatticeC.init -> void
+Mocassin.Results.Packages.PackageJobInfo.DopingInfo.get -> string!
+Mocassin.Results.Packages.PackageJobInfo.DopingInfo.init -> void
+Mocassin.Results.Packages.PackageJobInfo.Deconstruct(out int JobId, out string! Kind, out string! CollectionName, out string! ConfigName, out double TemperatureK, out int LatticeA, out int LatticeB, out int LatticeC, out string! DopingInfo) -> void
+Mocassin.Results.Packages.PackageJobInfo.<Clone>$() -> Mocassin.Results.Packages.PackageJobInfo!
+override Mocassin.Results.Packages.PackageJobInfo.Equals(object? obj) -> bool
+Mocassin.Results.Packages.PackageJobInfo.Equals(Mocassin.Results.Packages.PackageJobInfo? other) -> bool
+override Mocassin.Results.Packages.PackageJobInfo.GetHashCode() -> int
+override Mocassin.Results.Packages.PackageJobInfo.ToString() -> string!
+static Mocassin.Results.Packages.PackageJobInfo.operator ==(Mocassin.Results.Packages.PackageJobInfo? left, Mocassin.Results.Packages.PackageJobInfo? right) -> bool
+static Mocassin.Results.Packages.PackageJobInfo.operator !=(Mocassin.Results.Packages.PackageJobInfo? left, Mocassin.Results.Packages.PackageJobInfo? right) -> bool
+Mocassin.Results.Packages.PackageJobPage
+Mocassin.Results.Packages.PackageJobPage.PackageJobPage(int Offset, int TotalCount, System.Collections.Immutable.ImmutableArray<Mocassin.Results.Packages.PackageJobInfo!> Jobs) -> void
+Mocassin.Results.Packages.PackageJobPage.Offset.get -> int
+Mocassin.Results.Packages.PackageJobPage.Offset.init -> void
+Mocassin.Results.Packages.PackageJobPage.TotalCount.get -> int
+Mocassin.Results.Packages.PackageJobPage.TotalCount.init -> void
+Mocassin.Results.Packages.PackageJobPage.Jobs.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Results.Packages.PackageJobInfo!>
+Mocassin.Results.Packages.PackageJobPage.Jobs.init -> void
+Mocassin.Results.Packages.PackageJobPage.Deconstruct(out int Offset, out int TotalCount, out System.Collections.Immutable.ImmutableArray<Mocassin.Results.Packages.PackageJobInfo!> Jobs) -> void
+Mocassin.Results.Packages.PackageJobPage.<Clone>$() -> Mocassin.Results.Packages.PackageJobPage!
+override Mocassin.Results.Packages.PackageJobPage.Equals(object? obj) -> bool
+Mocassin.Results.Packages.PackageJobPage.Equals(Mocassin.Results.Packages.PackageJobPage? other) -> bool
+override Mocassin.Results.Packages.PackageJobPage.GetHashCode() -> int
+override Mocassin.Results.Packages.PackageJobPage.ToString() -> string!
+static Mocassin.Results.Packages.PackageJobPage.operator ==(Mocassin.Results.Packages.PackageJobPage? left, Mocassin.Results.Packages.PackageJobPage? right) -> bool
+static Mocassin.Results.Packages.PackageJobPage.operator !=(Mocassin.Results.Packages.PackageJobPage? left, Mocassin.Results.Packages.PackageJobPage? right) -> bool

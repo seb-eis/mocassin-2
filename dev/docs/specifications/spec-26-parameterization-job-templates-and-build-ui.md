@@ -228,7 +228,8 @@ form, explicit **Compile model**/Cancel with a model-only snapshot (parameteriza
 templates withheld), signature classification `Incompatible` → `Unknown` → `Stale`/`Current`, model-change
 invalidation, stale diff banner, and lifecycle Add from model, Duplicate, Rename, and final-candidate batch Delete
 through `ProjectEditor.RemoveParameterizationTemplates`. Structural project validation gates mutations while Delete
-remains the recovery path; build-template-referenced templates name the blocker and explain the 26C boundary.
+remains the recovery path; build-template-referenced templates name the blocker and point to editing or unlinking
+the build template in the 26C Build workspace.
 
 The workspace hosts the site-energy section (replacing the standalone `parameterization.siteEnergies` document,
 descriptor, factory, picker, and create-template host), stable/unstable pair editors, group-energy editor, and
@@ -241,7 +242,8 @@ implemented. Add's compile/create, Duplicate, Import JSON, Rebase confirm, bulk/
 defaults run off the UI thread with busy/cancel state (Fill unset defaults covers both token-aware materialization and exact preflight); the empty/no-selection workspace exposes a reachable
 **Compile model** action, the quality panel renders code/severity/message/path, the report includes signature status,
 compiled signature, kinetic histogram, and diff summary, and the production factory wires **Open Problems** to the
-shared Problems channel. Job templates are implemented in 26B; build/deploy UI (26C) and later slices remain unimplemented.
+shared Problems channel. Job templates and the build/deploy UI are implemented in 26B/26C; later slices remain
+unimplemented.
 
 ## Implementation status (26B)
 
@@ -261,11 +263,11 @@ explicit atomic recovery session (staged multi-node/multi-template repairs and b
 `ProjectEditor.RecoverJobTemplates`/`RemoveJobTemplates` final-candidate validation); build-template-referenced
 invalid templates are repairable but delete-blocked, and unrelated structural errors remain blocked and named.
 The 25C create-job-template shortcut now navigates to the new template through the shared
-`RequestNavigation`/`NavigationRequested` seam and removes the previous post-save limitation. **Build this
-template** is visible but disabled with the 26C explanation behind `IBuildTemplateShortcut`; build-template
-editing, build panel, deploy/HPC helpers, build history, and the build-action 99,999 guard remain 26C. No project
-schema, new diagnostic code, CLI output contract, package, solver, or dependency change was introduced; the
-`BuildPreview` additive `FirstJobId`/`LastJobId`/`SeedFingerprint` properties are not emitted by the CLI report.
+`RequestNavigation`/`NavigationRequested` seam and removes the previous post-save limitation. 26B supplied the
+visible-disabled **Build this template** seam behind `IBuildTemplateShortcut`; 26C registers the real shortcut so
+the action is enabled after a successful preview and opens the Build workspace. No project schema, new diagnostic
+code, CLI output contract, package, solver, or dependency change was introduced; the `BuildPreview` additive
+`FirstJobId`/`LastJobId`/`SeedFingerprint` properties are not emitted by the CLI report.
 
 The 26B contract fixes these implementation details:
 
@@ -332,3 +334,78 @@ The 26B contract fixes these implementation details:
   result, template/collection/config forms place Apply/Revert top and bottom, config-settings mismatch blocks Apply until explicit clear, new
   forms close on Revert, recovery disables New template/Duplicate command states, and the tree is one tab stop with
   non-tab-stop toggle buttons and row-level accessible names/help.
+
+
+## Implementation status (26C)
+
+26C is implemented as the `build.workspace` master-detail document over the existing build-template record and
+shared Steps 10–12 pipeline, compiler, parameterization, expansion, writer, inspector, verifier, and preview
+services. The left table lists **Name**, **Default**, **Job template**, **Parameterization**, **Output name**,
+**Signature**, and **Status** with Add/Remove/Duplicate (Remove uses the shared pending-removal card); the right
+card has **Build template**, **Build**, and **Deploy and history** sections. Section views are directly composed
+with explicit workspace-relative DataContext bindings, so only the document pair is resolved by `ViewLocator`.
+Build-template Add/Duplicate/Update/Remove and final-candidate recovery use additive Core
+`ProjectEditor.AddBuildTemplate`/`UpdateBuildTemplate`/`RemoveBuildTemplate`/`RemoveBuildTemplates`/
+`RecoverBuildTemplates`, with existing `PROJ020`/`PROJ010`/`PROJ011`/`PROJ003`/`PROJ002` diagnostics, one undo per
+commit, null-element preservation, whole-template Add/Duplicate disabled in recovery, and identity blockers
+view-only. Output-name stems match `BuildPathResolver`; missing references link to the owning editors. **Compile
+model**/`Cancel` runs the model-only 26B compile; the Signature column/card classifies Current/Stale/Incompatible/
+Unknown and invalidates on model change; saves keep it.
+
+The owner-approved GUI-only advisory package-size estimate uses 26B's `JobTemplateWorkspaceService.
+EstimatePackageBytes(BuildPreview)` in the preflight card with the exact 26B label; it is a `long`, uncompressed
+upper bound, not persisted, hashed, reported, or part of the CLI `build-v1` or `data-contracts.md`. Preflight uses
+the shared preview pipeline (`TargetPath = null`, `Preview = true`), displays the resolver-computed effective target
+path, and offers auto-refresh/debounce, explicit Refresh, cancellation/version guards, stale-on-edit, and saved-keeps-
+current. Build options are output path + Browse, overwrite, compact Zstd, job range, and parallelism (1..256); the
+shared `BuildTargetValidator` applies the CLI's four target rules and a named CLI/GUI parity test covers drift.
+
+The Build panel runs the additive in-memory `IBuildPipeline.BuildProjectAsync`/`BuildProjectToCompletionAsync`
+entry against the current project snapshot (no file load, save, undo/dirty change), maps events monotonically to the
+six UI stages Validate/Compile/Parameterize/Expand/Write/Verify with deferred completion, and composes
+post-publication verification as Verify. Verify remains Pending for failed/pre-publication-cancelled runs, Skipped
+after publication when verification never starts, and Cancelled only when a started verification is interrupted;
+history verification stays `skipped`. Progress/current job/display-only ETA, a bounded 5,000-entry timestamped log
+with UTF-8 export, cancellation before/after publication, and the exhaustive failure map are implemented. The result
+card shows package path/size/job counts/duration/selection/verification/checks/diagnostics, with Open folder,
+Inspect, Verify, Copy summary, and Export log; the summary matches `mocassin inspect`. The paged job table reads via
+the additive Results `IMslPackageJobReader`/`MslPackageJobReader` (200-row pages, ordered by job ID, partial gaps
+kept, read-only) and states that collected results live in `.msr`, not the package. No per-job rows are created for
+preflight; `JOB019` remains enforced by validation/build.
+
+Additive Packages APIs: `IBuildPipeline` in-memory methods; `BuildTargetValidator`/`BuildTargetCheckResult`; and
+`Mocassin.Packages.Build.Deploy` with `PackageDeploymentService`, request/result/validation records,
+`HpcScriptGenerator`, `HpcScriptRequest`/`HpcScriptResult`/`HpcScriptKind`. Local deploy copies the package with
+staged copy, source hash/size verification, atomic rename, overwrite applying to package and helpers, bare
+file-name/containment/symlink rejection, canonical source/destination collision checks (including symlinked
+directory aliases), and source preservation; it writes no per-job folders/shard copies per ADR 0019. Optional SLURM/PBS scripts and the sibling `<stem>.jobs.txt` are shell-safe single-quoted scripts with raw
+array/id validation, no `module`/`eval`/`--seed`, solver exit-code preservation, and `jobs/` connected to
+`--io-root` when created (scheduler defaults otherwise). Remote SSH/SFTP deploy and remote submission remain
+deferred; `tools/hpc` is unchanged.
+
+The additive app-local `mocassin.settings` `build` block stores up to 50 project entries (canonical ascending
+`projectId`, oldest `lastUsedUtc` pruned) with at most 20 newest-first history entries per project, exact
+`yyyy-MM-dd'T'HH:mm:ss.fffffff'Z'` timestamps, `succeeded`/`failed`/`cancelled`/`verificationFailed` outcomes, and
+`passed`/`failed`/`skipped` verification. `ISettingsService.MutateAsync` shares one write gate with the other
+writers; `BuildSettingsService`/the history view model use it. Default-marker persistence is asynchronous through
+an ordered background chain and never blocks the UI thread; errors are marshalled back to the UI dispatcher. The
+default marker is set explicitly or when the first template is created, cleared/ignored when the template
+disappears, and never restored by undo. History is keyed by project identity, not portable across machines/clones,
+shows missing packages honestly, and a settings write failure is non-fatal; closing or replacing the workspace
+while cancelling still records the cancelled terminal entry. The additive stable-settings rules are normative in `spec-23a` §6.1 and
+`docs/reference/file-layout.md`.
+
+Problems adds the `build` source with one latest diagnostic set per project (later preflight/build replaces that
+project's set, switching projects changes display only, closing/replacing the workspace clears only that project);
+`BuildDiagnosticsService` implements it. Diagnostics navigate through `buildTemplate` to the Build workspace and
+existing providers for job-template/parameterization/model routes. Completion uses the existing passive
+notification service naming project and package. Commands and gestures are `build.run`/`F5`, `build.cancel`/
+`Shift+F5`, `build.pickTemplate`/`Ctrl+Shift+B`, and `project.reload` moved to `Ctrl+R`; the real
+`BuildTemplateShortcut` selects a default/first canonical matching template or opens the prefilled new-template
+form without mutation. Build-template usage edges from JobTemplate and ParameterizationTemplate are navigable and
+still blocking; owning editors explain that unlinking/editing happens in the Build workspace. The **Build**
+explorer root/child, `model.open.buildTemplate`, and the `build`/hammer glyph with provenance and existing icon
+checks are implemented; Params/Problems/Status etc follow the shared card/list/table language, keyboard and
+accessibility rules, narrow wrapping, and scroll gutters. Documentation, API baselines, tests, and visual baselines
+are updated in the same change; no project/package/state/contracts schema, CLI contract, solver, compiler production
+change, diagnostic code, dependency, or ADR was added. The design note was deleted before the merge.

@@ -257,9 +257,9 @@ public sealed class ParameterizationWorkspaceRecoveryTests
         Assert.False(workspace.TryRemoveSelected());
         Assert.True(workspace.HasBlockedDelete);
         Assert.Contains("Unset warning", workspace.BlockedDeleteMessage, StringComparison.Ordinal);
-        Assert.Contains("26C", workspace.BlockedDeleteMessage, StringComparison.Ordinal);
+        Assert.Contains("Build workspace", workspace.BlockedDeleteMessage, StringComparison.Ordinal);
         Assert.Contains("Unset warning", detail.IncompatibleBannerText, StringComparison.Ordinal);
-        Assert.Contains("26C", detail.IncompatibleBannerText, StringComparison.Ordinal);
+        Assert.Contains("Build workspace", detail.IncompatibleBannerText, StringComparison.Ordinal);
         Assert.False(workspace.CanRepairTemplate(invalid));
         Assert.True(detail.SiteEnergies.Matrix.HasInvalidEntries);
         Assert.False(detail.SiteEnergies.Matrix.RemoveAllInvalidCommand.CanExecute(null));

@@ -279,7 +279,7 @@ internal sealed class JobTemplateExpansionPreviewViewModel : ObservableObject, I
     public bool BuildTemplateAvailable => buildShortcut.IsAvailable;
     public bool BuildThisTemplateEnabled => CanBuildTemplate;
     public string BuildThisTemplateExplanation => buildShortcut.IsAvailable
-        ? "Package building is provided by the registered build-template shortcut (spec 26C)."
+        ? "Opens the Build workspace for this job template."
         : "Package building arrives with build templates and the build panel in spec 26C.";
     public IAsyncRelayCommand BuildTemplateCommand { get; }
     public IRelayCommand<JobTemplateDiagnosticRow> ActivateDiagnosticCommand { get; }

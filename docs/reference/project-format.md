@@ -511,6 +511,23 @@ The model adds particles, structure, transitions, energy, lattice, and simulatio
 job-template records extend the template records. Any semantic change to a released schema requires a migration and a
 format decision.
 
+### Build templates
+
+`buildTemplates` remains an array of records with exactly `id`, `name`, `jobTemplateId`, `parameterizationId`, and
+`outputName`; the shape, project `schemaVersion`, and manifest are unchanged. Records are written in ascending
+`id` order. Names and output names are labels, not references: duplicate names/output names are accepted, and
+templates are selected by `id`. The build-template editor generates case-insensitively unique names and safe output
+stems for Add/Duplicate.
+
+Validation uses existing codes only: empty/whitespace name or output name, or an output-name stem containing `/`,
+`\`, or `..` is `PROJ020` at `buildTemplate/{id}/name` or `buildTemplate/{id}/outputName`; missing/unknown
+`jobTemplateId` or `parameterizationId` is `PROJ010` at the field path; an ID naming another domain is `PROJ011`;
+duplicate template IDs are `PROJ003`; a null array element is `PROJ002`. The output-name stem matches
+`BuildPathResolver`: `.msl` is optional on input, spaces are allowed, and separators/parent traversal are rejected.
+The GUI build-template recovery uses the Core final-candidate `AddBuildTemplate`/`UpdateBuildTemplate`/
+`RemoveBuildTemplate`/`RemoveBuildTemplates`/`RecoverBuildTemplates` operations (one undo entry, normal validation,
+no schema extension); untouched null entries are preserved and remain `PROJ002`.
+
 ### Parameterization template values
 
 The template keeps the identity fields (`id`, `name`, `modelSignature`, `createdUtc`) and adds five optional

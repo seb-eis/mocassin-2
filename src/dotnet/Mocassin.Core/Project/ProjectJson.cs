@@ -329,6 +329,7 @@ public sealed class ProjectJsonConverter : JsonConverter<Project>
             .Select(item => JobTemplateCanonicalizer.Normalize(value, item))
             .ToImmutableArray();
         var buildTemplates = value.BuildTemplates
+            .Where(static item => item is not null)
             .OrderBy(static item => item.Id.Value)
             .ToImmutableArray();
         var objectStyles = value.ViewSettings.ObjectStyles

@@ -21,6 +21,12 @@ internal sealed class AvaloniaStorageService : IStorageService
         MimeTypes = ["application/json"],
     };
 
+    private static readonly FilePickerFileType packageFileType = new("MOCASSIN package")
+    {
+        Patterns = ["*.msl"],
+        MimeTypes = ["application/vnd.sqlite3", "application/octet-stream"],
+    };
+
     private readonly ISettingsService settings;
 
     /// <summary>
@@ -83,6 +89,38 @@ internal sealed class AvaloniaStorageService : IStorageService
                 SuggestedFileName = suggestedName,
                 DefaultExtension = "mocprj",
                 FileTypeChoices = [projectFileType],
+                SuggestedStartLocation = await GetStartFolderAsync(
+                    settings.Current.Paths.LastSaveDirectory,
+                    cancellationToken),
+            });
+
+        cancellationToken.ThrowIfCancellationRequested();
+        var path = file?.TryGetLocalPath();
+        if (path is not null)
+        {
+            await UpdateLastDirectoryAsync(path, PathKind.Save);
+        }
+
+        return path;
+    }
+
+    /// <inheritdoc />
+    public async Task<string?> PickSavePackageAsync(
+        string suggestedName,
+        CancellationToken cancellationToken = default)
+    {
+        if (StorageProvider is null)
+        {
+            return null;
+        }
+
+        var file = await StorageProvider.SaveFilePickerAsync(
+            new FilePickerSaveOptions
+            {
+                Title = "Save MOCASSIN package",
+                SuggestedFileName = suggestedName,
+                DefaultExtension = "msl",
+                FileTypeChoices = [packageFileType],
                 SuggestedStartLocation = await GetStartFolderAsync(
                     settings.Current.Paths.LastSaveDirectory,
                     cancellationToken),
@@ -233,14 +271,17 @@ internal sealed class AvaloniaStorageService : IStorageService
             return;
         }
 
-        var paths = settings.Current.Paths;
-        var updated = kind switch
+        await settings.MutateAsync(current =>
         {
-            PathKind.Open => paths with { LastOpenDirectory = directory },
-            PathKind.Save => paths with { LastSaveDirectory = directory },
-            _ => paths with { LastFolderDirectory = directory },
-        };
-        await settings.UpdateAsync(settings.Current with { Paths = updated });
+            var paths = current.Paths;
+            var updated = kind switch
+            {
+                PathKind.Open => paths with { LastOpenDirectory = directory },
+                PathKind.Save => paths with { LastSaveDirectory = directory },
+                _ => paths with { LastFolderDirectory = directory },
+            };
+            return current with { Paths = updated };
+        });
     }
 
     private enum PathKind

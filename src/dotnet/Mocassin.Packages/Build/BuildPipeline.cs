@@ -25,7 +25,7 @@ namespace Mocassin.Packages.Build;
 /// <see cref="ValidationOptions.RunBuildStage"/> is never a silent no-op and the preview and the build-stage
 /// validation share the same generator. The library never chooses an exit code or prints to the console.
 /// </remarks>
-public sealed class BuildPipeline : IBuildPipeline
+public sealed partial class BuildPipeline : IBuildPipeline
 {
     private readonly ILatticePreviewService previewService;
     private readonly IModelCompiler compiler;
@@ -77,15 +77,34 @@ public sealed class BuildPipeline : IBuildPipeline
     }
 
     /// <inheritdoc />
-    public async IAsyncEnumerable<BuildEvent> BuildAsync(
+    public IAsyncEnumerable<BuildEvent> BuildAsync(
         BuildRequest request,
-        [EnumeratorCancellation] CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
-        var (reader, producer, producerTask) = Start(request, cancellationToken);
+        return BuildCoreAsync(request, project: null, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public IAsyncEnumerable<BuildEvent> BuildProjectAsync(
+        Project project,
+        BuildRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(project);
+        ArgumentNullException.ThrowIfNull(request);
+        return BuildCoreAsync(request, project, cancellationToken);
+    }
+
+    private async IAsyncEnumerable<BuildEvent> BuildCoreAsync(
+        BuildRequest request,
+        Project? project,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        var (reader, producer, producerTask) = Start(request, project, cancellationToken);
         try
         {
-            // The producer converts cancellation into a BuildFinished(BuiltStatus.Cancelled) result; the
+            // The producer converts cancellation into a BuildFinished(Cancelled) result; the
             // consumer must still receive it. Disposing the iterator early cancels the producer in the finally.
             await foreach (var buildEvent in reader.ReadAllAsync(CancellationToken.None).ConfigureAwait(false))
             {
@@ -111,12 +130,31 @@ public sealed class BuildPipeline : IBuildPipeline
     }
 
     /// <inheritdoc />
-    public async Task<BuildResult> BuildToCompletionAsync(
+    public Task<BuildResult> BuildToCompletionAsync(
         BuildRequest request,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
-        var (reader, producer, producerTask) = Start(request, cancellationToken);
+        return BuildCompletionCoreAsync(request, project: null, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task<BuildResult> BuildProjectToCompletionAsync(
+        Project project,
+        BuildRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(project);
+        ArgumentNullException.ThrowIfNull(request);
+        return BuildCompletionCoreAsync(request, project, cancellationToken);
+    }
+
+    private async Task<BuildResult> BuildCompletionCoreAsync(
+        BuildRequest request,
+        Project? project,
+        CancellationToken cancellationToken)
+    {
+        var (reader, producer, producerTask) = Start(request, project, cancellationToken);
         BuildResult? result = null;
         try
         {
@@ -151,6 +189,7 @@ public sealed class BuildPipeline : IBuildPipeline
 
     private (ChannelReader<BuildEvent> Reader, CancellationTokenSource Producer, Task ProducerTask) Start(
         BuildRequest request,
+        Project? project,
         CancellationToken cancellationToken)
     {
         ValidateRequest(request);
@@ -163,20 +202,21 @@ public sealed class BuildPipeline : IBuildPipeline
             });
         var producer = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var producerTask = Task.Run(
-            () => ProduceAsync(request, channel.Writer, producer.Token),
+            () => ProduceAsync(request, project, channel.Writer, producer.Token),
             CancellationToken.None);
         return (channel.Reader, producer, producerTask);
     }
 
     private async Task ProduceAsync(
         BuildRequest request,
+        Project? project,
         ChannelWriter<BuildEvent> writer,
         CancellationToken cancellationToken)
     {
         BuildResult result;
         try
         {
-            result = await ExecuteAsync(request, writer, cancellationToken).ConfigureAwait(false);
+            result = await ExecuteAsync(request, project, writer, cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
@@ -205,13 +245,14 @@ public sealed class BuildPipeline : IBuildPipeline
 
     private async Task<BuildResult> ExecuteAsync(
         BuildRequest request,
+        Project? project,
         ChannelWriter<BuildEvent> writer,
         CancellationToken cancellationToken)
     {
         var run = new BuildRun(request);
         try
         {
-            return await ExecuteStagesAsync(run, writer, cancellationToken).ConfigureAwait(false);
+            return await ExecuteStagesAsync(run, project, writer, cancellationToken).ConfigureAwait(false);
         }
         catch (BuildFailureException failure)
         {
@@ -232,29 +273,42 @@ public sealed class BuildPipeline : IBuildPipeline
 
     private async Task<BuildResult> ExecuteStagesAsync(
         BuildRun run,
+        Project? projectOverride,
         ChannelWriter<BuildEvent> writer,
         CancellationToken cancellationToken)
     {
         var request = run.Request;
-
-        var load = await StageAsync(
-                run,
-                writer,
-                BuildStage.Load,
-                () => new ProjectStore(options: new ProjectStoreOptions { ValidateOnLoad = false })
-                    .LoadAsync(request.ProjectPath, cancellationToken),
-                cancellationToken)
-            .ConfigureAwait(false);
-        await EmitDiagnosticsAsync(run, load.Diagnostics, writer, cancellationToken).ConfigureAwait(false);
-        if (load.Project is null)
+        Project project;
+        ImmutableArray<Diagnostic> loadDiagnostics;
+        if (projectOverride is null)
         {
-            throw new BuildFailureException(ClassifyLoadFailure(load.FailureKind), []);
-        }
+            var load = await StageAsync(
+                    run,
+                    writer,
+                    BuildStage.Load,
+                    () => new ProjectStore(options: new ProjectStoreOptions { ValidateOnLoad = false })
+                        .LoadAsync(request.ProjectPath, cancellationToken),
+                    cancellationToken)
+                .ConfigureAwait(false);
+            await EmitDiagnosticsAsync(run, load.Diagnostics, writer, cancellationToken).ConfigureAwait(false);
+            if (load.Project is null)
+            {
+                throw new BuildFailureException(ClassifyLoadFailure(load.FailureKind), []);
+            }
 
-        var project = load.Project;
-        run.Load = load;
-        run.Project = project;
-        run.Identity = run.Identity with { ProjectId = project.Metadata.ProjectId };
+            project = load.Project;
+            loadDiagnostics = load.Diagnostics;
+            run.Load = load;
+            run.Project = project;
+            run.Identity = run.Identity with { ProjectId = project.Metadata.ProjectId };
+        }
+        else
+        {
+            project = projectOverride;
+            loadDiagnostics = ImmutableArray<Diagnostic>.Empty;
+            run.Project = project;
+            run.Identity = run.Identity with { ProjectId = project.Metadata.ProjectId };
+        }
 
         var selection = await StageAsync(
                 run,
@@ -294,7 +348,7 @@ public sealed class BuildPipeline : IBuildPipeline
                 BuildStage.Validate,
                 () => Task.FromResult(validationPipeline.Validate(
                     project,
-                    loadDiagnostics: load.Diagnostics,
+                    loadDiagnostics: loadDiagnostics,
                     options: new ValidationOptions
                     {
                         RunBuildStage = false,
@@ -342,7 +396,7 @@ public sealed class BuildPipeline : IBuildPipeline
                 BuildStage.ValidateBuild,
                 () => Task.FromResult(validationPipeline.Validate(
                     project,
-                    loadDiagnostics: load.Diagnostics,
+                    loadDiagnostics: loadDiagnostics,
                     options: new ValidationOptions
                     {
                         RunBuildStage = true,
@@ -678,83 +732,5 @@ public sealed class BuildPipeline : IBuildPipeline
         public BuildFailureKind Kind { get; }
 
         public ImmutableArray<Diagnostic> Diagnostics { get; }
-    }
-
-    private sealed class BuildRun
-    {
-        private readonly HashSet<(string Code, ModelPath? Path, string Message)> seen = [];
-
-        public BuildRun(BuildRequest request)
-        {
-            Request = request;
-            Clock = request.Options.TimeProvider;
-            Started = Clock.GetTimestamp();
-            CreatedUtc = request.CreatedUtc ?? Clock.GetUtcNow();
-        }
-
-        public BuildRequest Request { get; }
-
-        public TimeProvider Clock { get; }
-
-        public long Started { get; }
-
-        public DateTimeOffset CreatedUtc { get; }
-
-        public BuildIdentity Identity { get; set; } = BuildIdentity.Empty;
-
-        public ProjectLoadResult? Load { get; set; }
-
-        public Project? Project { get; set; }
-
-        public CompiledModel? Model { get; set; }
-
-        public ParameterizedModel? Parameterized { get; set; }
-
-        public string? TargetPath { get; set; }
-
-        public BuildSelection? Selection { get; set; }
-
-        public JobSelectionResult? JobSelection { get; set; }
-
-        public BuildPreview? Preview { get; set; }
-
-        public PackageWriteResult? Package { get; set; }
-
-        public List<Diagnostic> Diagnostics { get; } = [];
-
-        public List<BuildStageTiming> Timings { get; } = [];
-
-        public ImmutableArray<Diagnostic> AddDiagnostics(IEnumerable<Diagnostic>? diagnostics)
-        {
-            if (diagnostics is null)
-            {
-                return [];
-            }
-
-            var added = ImmutableArray.CreateBuilder<Diagnostic>();
-            foreach (var diagnostic in diagnostics)
-            {
-                if (seen.Add((diagnostic.Code, diagnostic.Path, diagnostic.Message)))
-                {
-                    Diagnostics.Add(diagnostic);
-                    added.Add(diagnostic);
-                }
-            }
-
-            return added.ToImmutable();
-        }
-
-        public BuildResult Build(BuildStatus status, BuildFailureKind failure) =>
-            new(
-                status,
-                failure,
-                Identity,
-                BuildDiagnosticMerger.Merge(Diagnostics),
-                Selection,
-                JobSelection,
-                Preview,
-                Package,
-                [.. Timings],
-                Clock.GetElapsedTime(Started));
     }
 }

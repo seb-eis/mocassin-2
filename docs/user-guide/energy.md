@@ -155,7 +155,8 @@ site, and exact particle cell in the workspace.
   out-of-range values, and unknown or forbidden site/particle targets. While it is non-empty, every matrix edit and
   Export are disabled. Use its single **Remove all invalid site-energy entries** action to rewrite the selected
   template's site energies to the valid subset in one undo entry. A template referenced by a build template cannot
-  be repaired or deleted in 26A; the workspace names the build template(s) and explains the 26C limitation.
+  be repaired or deleted while referenced; the workspace names the build template(s), which can be edited or
+  unlinked in the **Build** workspace first.
 - **Import CSV** reads a full snapshot: `siteId,siteName,<particle names>` with positional metadata, UTF-8,
   invariant `.` decimals, and blank/`0` for no entry. Every current site and used particle must appear exactly
   once. The preview asks before replacing the selected template's complete site-energy array; malformed input

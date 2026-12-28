@@ -41,7 +41,7 @@ highlighting, search, copy, and save-a-copy, and refreshes after content changes
 - **File → Save Project** (`Ctrl+S`) writes through the atomic store without changing the active document or
   focus; saving clears the dirty marker from every open project tab.
 - **File → Save Project As…** (`Ctrl+Shift+S`) writes to a new path and migrates the project lock.
-- **File → Reload Project** (`F5`) re-reads the file.
+- **File → Reload Project** (`Ctrl+R`) re-reads the file.
 - **File → Close Project** releases the lock and closes the project's documents.
 
 Dirty projects show `*` in the title/tab/project switcher and “Unsaved changes” in the status bar. Closing a

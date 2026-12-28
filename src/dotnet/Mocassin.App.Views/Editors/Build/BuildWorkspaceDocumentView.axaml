@@ -1,0 +1,178 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Mocassin.App.ViewModels.Editors.Build"
+             xmlns:editors="using:Mocassin.App.Views.Editors"
+             xmlns:build="using:Mocassin.App.Views.Editors.Build"
+             xmlns:automation="using:Avalonia.Automation"
+             x:Class="Mocassin.App.Views.Editors.Build.BuildWorkspaceDocumentView"
+             x:CompileBindings="False"
+             x:DataType="vm:BuildWorkspaceDocumentViewModel">
+  <Grid x:Name="BuildEditorRoot"
+        RowDefinitions="Auto,*"
+        RowSpacing="0"
+        Margin="{DynamicResource Mocassin.EditorVerticalInset}"
+        Background="{DynamicResource Mocassin.WorkspaceBackground}">
+    <StackPanel x:Name="TopCardStack" Spacing="{DynamicResource Mocassin.EditorCardGap}" Margin="0,0,0,4">
+      <Border x:Name="BuildToolbarCard"
+              Background="{DynamicResource Mocassin.CardBackground}"
+              BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+              BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+              CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+              Padding="{DynamicResource Mocassin.RegionHeaderPadding}">
+        <StackPanel Spacing="4">
+          <WrapPanel Orientation="Horizontal" ItemSpacing="6" LineSpacing="4">
+            <TextBlock Text="{Binding Editor.DiagnosticSummary.SummaryText}" VerticalAlignment="Center" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Build template validation summary" />
+            <Button Content="Open Problems" Command="{Binding Editor.DiagnosticSummary.OpenProblemsCommand}"
+                    IsVisible="{Binding Editor.DiagnosticSummary.HasDiagnostics}"
+                    automation:AutomationProperties.Name="Open the Problems channel"
+                    automation:AutomationProperties.HelpText="Activate the Validation console tab." />
+            <Button Content="New template" Command="{Binding Editor.NewTemplateCommand}"
+                    automation:AutomationProperties.Name="Create a new build template"
+                    automation:AutomationProperties.HelpText="Open an uncommitted form for a new build template." />
+            <Button Content="Compile model" Command="{Binding Editor.CompileCommand}"
+                    automation:AutomationProperties.Name="Compile the model to check signatures"
+                    automation:AutomationProperties.HelpText="Compile the model-only snapshot to compare parameterization signatures." />
+            <Button Content="Cancel compile" Command="{Binding Editor.CancelCompileCommand}"
+                    IsVisible="{Binding Editor.IsCompiling}"
+                    automation:AutomationProperties.Name="Cancel the model compilation"
+                    automation:AutomationProperties.HelpText="Cancel the running model-only compilation." />
+            <TextBlock Text="{Binding Editor.CompileStatusText}" VerticalAlignment="Center" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Build workspace compile status" />
+          </WrapPanel>
+          <ProgressBar IsIndeterminate="True" IsVisible="{Binding Editor.IsCompiling}"
+                       automation:AutomationProperties.Name="Build workspace compile progress" />
+          <TextBlock Text="{Binding Editor.CompileDiagnosticsText}" IsVisible="{Binding Editor.HasCompileDiagnostics}"
+                     Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap"
+                     automation:AutomationProperties.Name="Build workspace compile diagnostics" />
+          <TextBlock Text="{Binding Editor.ModelChangedBannerText}" IsVisible="{Binding Editor.ModelChangedBannerVisible}"
+                     Foreground="{DynamicResource Mocassin.WarningForeground}" TextWrapping="Wrap"
+                     automation:AutomationProperties.Name="Build workspace model changed banner" />
+          <TextBlock Text="{Binding Editor.EditorMessage}" IsVisible="{Binding Editor.HasEditorMessage}"
+                     Foreground="{DynamicResource Mocassin.WarningForeground}" TextWrapping="Wrap"
+                     automation:AutomationProperties.Name="Build workspace editor message" />
+        </StackPanel>
+      </Border>
+
+      <Border Background="{DynamicResource Mocassin.WarningBackground}"
+              BorderBrush="{DynamicResource Mocassin.WarningBorderBrush}"
+              BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+              CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+              Padding="{DynamicResource Mocassin.RegionHeaderPadding}"
+              IsVisible="{Binding Editor.IsReadOnly}">
+        <TextBlock Text="This project is open read-only; template edits are disabled, while compile, preflight, build, deploy, and the default marker remain available."
+                   TextWrapping="Wrap" automation:AutomationProperties.Name="Read-only project banner" />
+      </Border>
+
+      <Border Background="{DynamicResource Mocassin.CardBackground}"
+              BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+              BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+              CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+              Padding="{DynamicResource Mocassin.RegionHeaderPadding}"
+              IsVisible="{Binding Editor.HasPendingRemove}">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <TextBlock Text="{Binding Editor.PendingRemoveText}" VerticalAlignment="Center" TextWrapping="Wrap" />
+          <Button Content="Remove" Command="{Binding Editor.ConfirmRemoveCommand}"
+                  automation:AutomationProperties.Name="Confirm build template removal"
+                  automation:AutomationProperties.HelpText="Confirm removing the selected build template in one undo entry." />
+          <Button Content="Cancel" Command="{Binding Editor.CancelRemoveCommand}"
+                  automation:AutomationProperties.Name="Cancel build template removal"
+                  automation:AutomationProperties.HelpText="Cancel removing the selected build template." />
+        </StackPanel>
+      </Border>
+
+      <build:BuildRecoveryBannerView x:Name="RecoveryBanner" DataContext="{Binding Editor}" />
+    </StackPanel>
+
+    <Grid Grid.Row="1" x:Name="BodyGrid">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="0.42*" MinWidth="280" />
+        <ColumnDefinition Width="4" />
+        <ColumnDefinition Width="0.58*" />
+      </Grid.ColumnDefinitions>
+      <Border Grid.Column="0"
+              x:Name="ListCard"
+              Background="{DynamicResource Mocassin.CardBackground}"
+              BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+              BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+              CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+              Padding="{DynamicResource Mocassin.RegionPadding}">
+        <Grid RowDefinitions="Auto,Auto,*" RowSpacing="{DynamicResource Mocassin.EditorCardGap}">
+          <TextBlock Text="Build templates" FontWeight="SemiBold" TextWrapping="Wrap" />
+          <editors:ModelTableSurface Grid.Row="1" x:Name="BuildTableSurface" DataContext="{Binding Editor}" />
+          <StackPanel Grid.Row="2" x:Name="BuildActionRow" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Left" />
+        </Grid>
+      </Border>
+
+      <GridSplitter Grid.Column="1"
+                    x:Name="BuildSplitter"
+                    Width="4"
+                    MinWidth="4"
+                    ResizeDirection="Columns"
+                    Background="Transparent"
+                    Focusable="True"
+                    automation:AutomationProperties.Name="Resize build template panes"
+                    automation:AutomationProperties.HelpText="Use the arrow keys to resize the build-template list and detail panes.">
+        <GridSplitter.FocusAdorner>
+          <Template>
+            <Border BorderBrush="{DynamicResource Mocassin.FocusBrush}"
+                    BorderThickness="{DynamicResource Mocassin.FocusThickness}"
+                    CornerRadius="1"
+                    Focusable="False"
+                    IsTabStop="False" />
+          </Template>
+        </GridSplitter.FocusAdorner>
+      </GridSplitter>
+
+      <Border Grid.Column="2"
+              x:Name="DetailCard"
+              Background="{DynamicResource Mocassin.CardBackground}"
+              BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+              BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+              CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+              Padding="{DynamicResource Mocassin.RegionPadding}">
+        <Grid RowDefinitions="Auto,*" RowSpacing="4">
+          <ListBox x:Name="SectionSelector"
+                   SelectionMode="Single"
+                   Focusable="True"
+                   IsTabStop="True"
+                   Background="Transparent"
+                   BorderThickness="0"
+                   automation:AutomationProperties.Name="Build sections"
+                   automation:AutomationProperties.HelpText="Use the arrow keys to select a build section and Enter to focus its content.">
+            <ListBox.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel />
+              </ItemsPanelTemplate>
+            </ListBox.ItemsPanel>
+            <ListBox.Items>
+              <ListBoxItem Content="Build template" automation:AutomationProperties.Name="Build template section" />
+              <ListBoxItem Content="Build" automation:AutomationProperties.Name="Build section" />
+              <ListBoxItem Content="Deploy and history" automation:AutomationProperties.Name="Deploy and history section" />
+            </ListBox.Items>
+          </ListBox>
+          <ScrollViewer Grid.Row="1" x:Name="SectionScroll" Classes="scroll-gutter-right" Background="Transparent">
+            <StackPanel Spacing="4">
+              <Border x:Name="TemplateSectionHost" IsVisible="{Binding Editor.IsBuildTemplateSection}">
+                <StackPanel Spacing="4">
+                  <TextBlock Text="{Binding Editor.NoSelectionText}" IsVisible="{Binding Editor.IsNoSelectionVisible}"
+                             Classes="caption" TextWrapping="Wrap"
+                             automation:AutomationProperties.Name="Build template no selection summary" />
+                  <Border IsVisible="{Binding Editor.BuildDetail, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <build:BuildTemplateDetailView x:Name="TemplateSection" DataContext="{Binding Editor.BuildDetail}" />
+                  </Border>
+                </StackPanel>
+              </Border>
+              <Border x:Name="BuildSectionHost" IsVisible="{Binding Editor.IsBuildSection}">
+                <build:BuildPanelView x:Name="BuildSection" DataContext="{Binding Editor}" />
+              </Border>
+              <Border x:Name="DeployHistorySectionHost" IsVisible="{Binding Editor.IsDeployAndHistorySection}">
+                <build:BuildDeployHistoryView x:Name="DeployHistorySection" DataContext="{Binding Editor}" />
+              </Border>
+            </StackPanel>
+          </ScrollViewer>
+        </Grid>
+      </Border>
+    </Grid>
+  </Grid>
+</UserControl>

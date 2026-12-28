@@ -2295,3 +2295,149 @@ Mocassin.Packages.Jobs.Preview.JobTemplatePreview.Equals(Mocassin.Packages.Jobs.
 Mocassin.Packages.Jobs.Preview.JobTemplatePreview.<Clone>$() -> Mocassin.Packages.Jobs.Preview.JobTemplatePreview!
 Mocassin.Packages.Jobs.Preview.LatticePreviewCompilation.PositionCount.get -> int
 Mocassin.Packages.Jobs.Preview.LatticePreviewCompilation.PositionCount.init -> void
+Mocassin.Packages.Build.IBuildPipeline.BuildProjectAsync(Mocassin.Core.Project.Project! project, Mocassin.Packages.Build.BuildRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<Mocassin.Packages.Build.BuildEvent!>!
+Mocassin.Packages.Build.IBuildPipeline.BuildProjectToCompletionAsync(Mocassin.Core.Project.Project! project, Mocassin.Packages.Build.BuildRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Mocassin.Packages.Build.BuildResult!>!
+Mocassin.Packages.Build.BuildPipeline.BuildProjectAsync(Mocassin.Core.Project.Project! project, Mocassin.Packages.Build.BuildRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<Mocassin.Packages.Build.BuildEvent!>!
+Mocassin.Packages.Build.BuildPipeline.BuildProjectToCompletionAsync(Mocassin.Core.Project.Project! project, Mocassin.Packages.Build.BuildRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Mocassin.Packages.Build.BuildResult!>!
+Mocassin.Packages.Build.BuildTargetOutcome
+Mocassin.Packages.Build.BuildTargetOutcome.Ready = 0 -> Mocassin.Packages.Build.BuildTargetOutcome
+Mocassin.Packages.Build.BuildTargetOutcome.InvalidPath = 1 -> Mocassin.Packages.Build.BuildTargetOutcome
+Mocassin.Packages.Build.BuildTargetOutcome.MissingParentDirectory = 2 -> Mocassin.Packages.Build.BuildTargetOutcome
+Mocassin.Packages.Build.BuildTargetOutcome.DirectoryTarget = 3 -> Mocassin.Packages.Build.BuildTargetOutcome
+Mocassin.Packages.Build.BuildTargetOutcome.Exists = 4 -> Mocassin.Packages.Build.BuildTargetOutcome
+Mocassin.Packages.Build.BuildTargetCheckResult
+Mocassin.Packages.Build.BuildTargetCheckResult.Path.get -> string?
+Mocassin.Packages.Build.BuildTargetCheckResult.Outcome.get -> Mocassin.Packages.Build.BuildTargetOutcome
+Mocassin.Packages.Build.BuildTargetCheckResult.Message.get -> string?
+Mocassin.Packages.Build.BuildTargetCheckResult.IsReady.get -> bool
+Mocassin.Packages.Build.BuildTargetCheckResult.BuildTargetCheckResult(string? Path, Mocassin.Packages.Build.BuildTargetOutcome Outcome, string? Message) -> void
+Mocassin.Packages.Build.BuildTargetValidator
+Mocassin.Packages.Build.BuildTargetCheckResult.Path.init -> void
+Mocassin.Packages.Build.BuildTargetCheckResult.Outcome.init -> void
+Mocassin.Packages.Build.BuildTargetCheckResult.Message.init -> void
+Mocassin.Packages.Build.BuildTargetCheckResult.Deconstruct(out string? Path, out Mocassin.Packages.Build.BuildTargetOutcome Outcome, out string? Message) -> void
+Mocassin.Packages.Build.BuildTargetCheckResult.<Clone>$() -> Mocassin.Packages.Build.BuildTargetCheckResult!
+override Mocassin.Packages.Build.BuildTargetCheckResult.Equals(object? obj) -> bool
+Mocassin.Packages.Build.BuildTargetCheckResult.Equals(Mocassin.Packages.Build.BuildTargetCheckResult? other) -> bool
+override Mocassin.Packages.Build.BuildTargetCheckResult.GetHashCode() -> int
+override Mocassin.Packages.Build.BuildTargetCheckResult.ToString() -> string!
+static Mocassin.Packages.Build.BuildTargetCheckResult.operator ==(Mocassin.Packages.Build.BuildTargetCheckResult? left, Mocassin.Packages.Build.BuildTargetCheckResult? right) -> bool
+static Mocassin.Packages.Build.BuildTargetCheckResult.operator !=(Mocassin.Packages.Build.BuildTargetCheckResult? left, Mocassin.Packages.Build.BuildTargetCheckResult? right) -> bool
+static Mocassin.Packages.Build.BuildTargetValidator.Inspect(string! projectPath, string? targetPath, Mocassin.Core.Model.BuildTemplate? buildTemplate, bool overwrite) -> Mocassin.Packages.Build.BuildTargetCheckResult!
+Mocassin.Packages.Build.Deploy.HpcScriptKind.Slurm = 0 -> Mocassin.Packages.Build.Deploy.HpcScriptKind
+Mocassin.Packages.Build.Deploy.HpcScriptKind
+Mocassin.Packages.Build.Deploy.HpcScriptKind.Pbs = 1 -> Mocassin.Packages.Build.Deploy.HpcScriptKind
+Mocassin.Packages.Build.Deploy.HpcScriptGenerator
+Mocassin.Packages.Build.Deploy.HpcScriptResult.JobsDirectory.get -> string?
+Mocassin.Packages.Build.Deploy.HpcScriptResult.ScriptPath.get -> string!
+Mocassin.Packages.Build.Deploy.HpcScriptResult.JobListPath.get -> string!
+Mocassin.Packages.Build.Deploy.HpcScriptResult
+Mocassin.Packages.Build.Deploy.HpcScriptRequest.PackagePath.get -> string!
+Mocassin.Packages.Build.Deploy.HpcScriptRequest
+override Mocassin.Packages.Build.Deploy.HpcScriptResult.ToString() -> string!
+Mocassin.Packages.Build.Deploy.HpcScriptResult.JobsDirectory.init -> void
+Mocassin.Packages.Build.Deploy.HpcScriptResult.ScriptPath.init -> void
+Mocassin.Packages.Build.Deploy.HpcScriptRequest.PackagePath.init -> void
+override Mocassin.Packages.Build.Deploy.HpcScriptRequest.ToString() -> string!
+static Mocassin.Packages.Build.Deploy.HpcScriptResult.operator !=(Mocassin.Packages.Build.Deploy.HpcScriptResult? left, Mocassin.Packages.Build.Deploy.HpcScriptResult? right) -> bool
+Mocassin.Packages.Build.Deploy.HpcScriptRequest.Kind.get -> Mocassin.Packages.Build.Deploy.HpcScriptKind
+Mocassin.Packages.Build.Deploy.HpcScriptRequest.Overwrite.get -> bool
+Mocassin.Packages.Build.Deploy.HpcScriptRequest.JobIds.get -> System.Collections.Immutable.ImmutableArray<int>
+static Mocassin.Packages.Build.Deploy.HpcScriptRequest.operator !=(Mocassin.Packages.Build.Deploy.HpcScriptRequest? left, Mocassin.Packages.Build.Deploy.HpcScriptRequest? right) -> bool
+Mocassin.Packages.Build.Deploy.HpcScriptRequest.OutputDirectory.get -> string?
+static Mocassin.Packages.Build.Deploy.HpcScriptResult.operator ==(Mocassin.Packages.Build.Deploy.HpcScriptResult? left, Mocassin.Packages.Build.Deploy.HpcScriptResult? right) -> bool
+Mocassin.Packages.Build.Deploy.HpcScriptRequest.JobsDirectoryName.get -> string?
+Mocassin.Packages.Build.Deploy.HpcScriptRequest.Overwrite.init -> void
+Mocassin.Packages.Build.Deploy.HpcScriptRequest.JobIds.init -> void
+Mocassin.Packages.Build.Deploy.HpcScriptResult.JobListPath.init -> void
+Mocassin.Packages.Build.Deploy.HpcScriptRequest.JobsDirectoryName.init -> void
+static Mocassin.Packages.Build.Deploy.HpcScriptRequest.operator ==(Mocassin.Packages.Build.Deploy.HpcScriptRequest? left, Mocassin.Packages.Build.Deploy.HpcScriptRequest? right) -> bool
+override Mocassin.Packages.Build.Deploy.HpcScriptResult.GetHashCode() -> int
+override Mocassin.Packages.Build.Deploy.HpcScriptResult.Equals(object? obj) -> bool
+override Mocassin.Packages.Build.Deploy.HpcScriptRequest.GetHashCode() -> int
+override Mocassin.Packages.Build.Deploy.HpcScriptRequest.Equals(object? obj) -> bool
+Mocassin.Packages.Build.Deploy.HpcScriptResult.Equals(Mocassin.Packages.Build.Deploy.HpcScriptResult? other) -> bool
+Mocassin.Packages.Build.Deploy.HpcScriptRequest.Equals(Mocassin.Packages.Build.Deploy.HpcScriptRequest? other) -> bool
+Mocassin.Packages.Build.Deploy.HpcScriptResult.<Clone>$() -> Mocassin.Packages.Build.Deploy.HpcScriptResult!
+Mocassin.Packages.Build.Deploy.HpcScriptRequest.<Clone>$() -> Mocassin.Packages.Build.Deploy.HpcScriptRequest!
+Mocassin.Packages.Build.Deploy.HpcScriptResult.Deconstruct(out string! ScriptPath, out string! JobListPath, out string? JobsDirectory) -> void
+Mocassin.Packages.Build.Deploy.HpcScriptRequest.Deconstruct(out string! PackagePath, out System.Collections.Immutable.ImmutableArray<int> JobIds, out Mocassin.Packages.Build.Deploy.HpcScriptKind Kind, out bool Overwrite, out string? OutputDirectory, out string? JobsDirectoryName) -> void
+Mocassin.Packages.Build.Deploy.PackageDeployRequest.SourcePackagePath.get -> string!
+Mocassin.Packages.Build.Deploy.PackageDeployRequest
+Mocassin.Packages.Build.Deploy.PackageDeployRequest.DestinationDirectory.get -> string!
+Mocassin.Packages.Build.Deploy.PackageDeployRequest.Overwrite.get -> bool
+Mocassin.Packages.Build.Deploy.PackageDeployRequest.FileName.get -> string?
+Mocassin.Packages.Build.Deploy.PackageDeployRequest.SourcePackagePath.init -> void
+Mocassin.Packages.Build.Deploy.PackageDeployRequest.WritePbsScript.get -> bool
+Mocassin.Packages.Build.Deploy.PackageDeployRequest.WriteSlurmScript.get -> bool
+override Mocassin.Packages.Build.Deploy.PackageDeployRequest.ToString() -> string!
+Mocassin.Packages.Build.Deploy.PackageDeployRequest.DestinationDirectory.init -> void
+Mocassin.Packages.Build.Deploy.HpcScriptRequest.OutputDirectory.init -> void
+Mocassin.Packages.Build.Deploy.PackageDeployRequest.Overwrite.init -> void
+Mocassin.Packages.Build.Deploy.PackageDeployRequest.PrepareJobsDirectory.get -> bool
+Mocassin.Packages.Build.Deploy.PackageDeployRequest.WritePbsScript.init -> void
+Mocassin.Packages.Build.Deploy.PackageDeployRequest.FileName.init -> void
+static Mocassin.Packages.Build.Deploy.PackageDeployRequest.operator !=(Mocassin.Packages.Build.Deploy.PackageDeployRequest? left, Mocassin.Packages.Build.Deploy.PackageDeployRequest? right) -> bool
+Mocassin.Packages.Build.Deploy.PackageDeployRequest.JobIds.get -> System.Collections.Immutable.ImmutableArray<int>
+Mocassin.Packages.Build.Deploy.PackageDeployRequest.WriteSlurmScript.init -> void
+Mocassin.Packages.Build.Deploy.PackageDeployRequest.PrepareJobsDirectory.init -> void
+Mocassin.Packages.Build.Deploy.PackageDeployRequest.JobIds.init -> void
+Mocassin.Packages.Build.Deploy.PackageDeploymentService
+Mocassin.Packages.Build.Deploy.PackageDeployResult.SizeBytes.get -> long
+Mocassin.Packages.Build.Deploy.PackageDeployResult.SlurmScriptPath.get -> string?
+Mocassin.Packages.Build.Deploy.PackageDeployResult
+Mocassin.Packages.Build.Deploy.PackageDeployResult.Sha256.get -> string!
+Mocassin.Packages.Build.Deploy.PackageDeployResult.PbsScriptPath.get -> string?
+Mocassin.Packages.Build.Deploy.PackageDeployResult.SizeBytes.init -> void
+Mocassin.Packages.Build.Deploy.PackageDeployResult.JobListPath.get -> string?
+Mocassin.Packages.Build.Deploy.PackageDeployResult.SlurmScriptPath.init -> void
+Mocassin.Packages.Build.Deploy.PackageDeployResult.JobsDirectory.get -> string?
+Mocassin.Packages.Build.Deploy.PackageDeploymentService.PackageDeploymentService() -> void
+override Mocassin.Packages.Build.Deploy.PackageDeployResult.ToString() -> string!
+Mocassin.Packages.Build.Deploy.PackageDeployResult.JobListPath.init -> void
+Mocassin.Packages.Build.Deploy.PackageDeployResult.Sha256.init -> void
+Mocassin.Packages.Build.Deploy.PackageDeployResult.PackagePath.get -> string!
+static Mocassin.Packages.Build.Deploy.PackageDeployResult.operator !=(Mocassin.Packages.Build.Deploy.PackageDeployResult? left, Mocassin.Packages.Build.Deploy.PackageDeployResult? right) -> bool
+Mocassin.Packages.Build.Deploy.PackageDeployResult.PbsScriptPath.init -> void
+static Mocassin.Packages.Build.Deploy.PackageDeployResult.operator ==(Mocassin.Packages.Build.Deploy.PackageDeployResult? left, Mocassin.Packages.Build.Deploy.PackageDeployResult? right) -> bool
+override Mocassin.Packages.Build.Deploy.PackageDeployResult.GetHashCode() -> int
+Mocassin.Packages.Build.Deploy.PackageDeployValidationResult.IsValid.get -> bool
+Mocassin.Packages.Build.Deploy.HpcScriptRequest.Kind.init -> void
+Mocassin.Packages.Build.Deploy.PackageDeployValidationResult.PackagePath.get -> string?
+Mocassin.Packages.Build.Deploy.PackageDeployValidationResult.IsValid.init -> void
+static Mocassin.Packages.Build.Deploy.PackageDeployRequest.operator ==(Mocassin.Packages.Build.Deploy.PackageDeployRequest? left, Mocassin.Packages.Build.Deploy.PackageDeployRequest? right) -> bool
+Mocassin.Packages.Build.Deploy.PackageDeployResult.JobsDirectory.init -> void
+Mocassin.Packages.Build.Deploy.PackageDeployResult.PackagePath.init -> void
+override Mocassin.Packages.Build.Deploy.PackageDeployResult.Equals(object? obj) -> bool
+Mocassin.Packages.Build.Deploy.PackageDeployValidationResult.Message.get -> string?
+Mocassin.Packages.Build.Deploy.PackageDeployResult.Equals(Mocassin.Packages.Build.Deploy.PackageDeployResult? other) -> bool
+Mocassin.Packages.Build.Deploy.PackageDeployValidationResult
+Mocassin.Packages.Build.Deploy.PackageDeployResult.<Clone>$() -> Mocassin.Packages.Build.Deploy.PackageDeployResult!
+Mocassin.Packages.Build.Deploy.PackageDeployValidationResult.Message.init -> void
+Mocassin.Packages.Build.Deploy.PackageDeployValidationResult.PackagePath.init -> void
+override Mocassin.Packages.Build.Deploy.PackageDeployValidationResult.ToString() -> string!
+Mocassin.Packages.Build.Deploy.PackageDeployResult.Deconstruct(out string! PackagePath, out string! Sha256, out long SizeBytes, out string? SlurmScriptPath, out string? PbsScriptPath, out string? JobListPath, out string? JobsDirectory) -> void
+static Mocassin.Packages.Build.Deploy.PackageDeployValidationResult.operator !=(Mocassin.Packages.Build.Deploy.PackageDeployValidationResult? left, Mocassin.Packages.Build.Deploy.PackageDeployValidationResult? right) -> bool
+override Mocassin.Packages.Build.Deploy.PackageDeployRequest.GetHashCode() -> int
+override Mocassin.Packages.Build.Deploy.PackageDeployRequest.Equals(object? obj) -> bool
+static Mocassin.Packages.Build.Deploy.PackageDeployValidationResult.operator ==(Mocassin.Packages.Build.Deploy.PackageDeployValidationResult? left, Mocassin.Packages.Build.Deploy.PackageDeployValidationResult? right) -> bool
+Mocassin.Packages.Build.Deploy.PackageDeployRequest.Equals(Mocassin.Packages.Build.Deploy.PackageDeployRequest? other) -> bool
+override Mocassin.Packages.Build.Deploy.PackageDeployValidationResult.GetHashCode() -> int
+override Mocassin.Packages.Build.Deploy.PackageDeployValidationResult.Equals(object? obj) -> bool
+Mocassin.Packages.Build.Deploy.PackageDeployRequest.<Clone>$() -> Mocassin.Packages.Build.Deploy.PackageDeployRequest!
+Mocassin.Packages.Build.Deploy.PackageDeployValidationResult.Equals(Mocassin.Packages.Build.Deploy.PackageDeployValidationResult? other) -> bool
+Mocassin.Packages.Build.Deploy.PackageDeployRequest.Deconstruct(out string! SourcePackagePath, out string! DestinationDirectory, out string? FileName, out bool Overwrite, out bool WriteSlurmScript, out bool WritePbsScript, out bool PrepareJobsDirectory, out System.Collections.Immutable.ImmutableArray<int> JobIds) -> void
+Mocassin.Packages.Build.Deploy.PackageDeployValidationResult.<Clone>$() -> Mocassin.Packages.Build.Deploy.PackageDeployValidationResult!
+Mocassin.Packages.Build.Deploy.PackageDeployValidationResult.Deconstruct(out bool IsValid, out string? Message, out string? PackagePath) -> void
+Mocassin.Packages.Build.Deploy.PackageDeployValidationResult.PackageDeployValidationResult(bool IsValid, string? Message, string? PackagePath) -> void
+Mocassin.Packages.Build.Deploy.PackageDeployResult.PackageDeployResult(string! PackagePath, string! Sha256, long SizeBytes, string? SlurmScriptPath, string? PbsScriptPath, string? JobListPath, string? JobsDirectory) -> void
+Mocassin.Packages.Build.Deploy.PackageDeployRequest.PackageDeployRequest(string! SourcePackagePath, string! DestinationDirectory, string? FileName, bool Overwrite, bool WriteSlurmScript, bool WritePbsScript, bool PrepareJobsDirectory, System.Collections.Immutable.ImmutableArray<int> JobIds) -> void
+Mocassin.Packages.Build.Deploy.HpcScriptRequest.HpcScriptRequest(string! PackagePath, System.Collections.Immutable.ImmutableArray<int> JobIds, Mocassin.Packages.Build.Deploy.HpcScriptKind Kind, bool Overwrite, string? OutputDirectory = null, string? JobsDirectoryName = null) -> void
+static Mocassin.Packages.Build.Deploy.HpcScriptGenerator.GenerateScript(Mocassin.Packages.Build.Deploy.HpcScriptKind kind, string! packageFileName, string! jobListFileName, string? jobsDirectoryName = null) -> string!
+Mocassin.Packages.Build.Deploy.HpcScriptResult.HpcScriptResult(string! ScriptPath, string! JobListPath, string? JobsDirectory) -> void
+static Mocassin.Packages.Build.Deploy.HpcScriptGenerator.GenerateJobList(System.Collections.Generic.IEnumerable<int>! jobIds) -> string!
+static Mocassin.Packages.Build.Deploy.HpcScriptGenerator.RequireBareName(string! value, string! parameterName) -> string!
+static Mocassin.Packages.Build.Deploy.HpcScriptGenerator.Quote(string! value) -> string!
+static Mocassin.Packages.Build.Deploy.PackageDeploymentService.ValidateRequest(Mocassin.Packages.Build.Deploy.PackageDeployRequest! request) -> Mocassin.Packages.Build.Deploy.PackageDeployValidationResult!
+Mocassin.Packages.Build.Deploy.PackageDeploymentService.DeployAsync(Mocassin.Packages.Build.Deploy.PackageDeployRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Mocassin.Packages.Build.Deploy.PackageDeployResult!>!
+Mocassin.Packages.Build.Deploy.PackageDeploymentService.WriteHpcScriptsAsync(Mocassin.Packages.Build.Deploy.HpcScriptRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Mocassin.Packages.Build.Deploy.HpcScriptResult!>!

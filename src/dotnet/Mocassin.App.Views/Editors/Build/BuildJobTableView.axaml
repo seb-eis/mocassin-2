@@ -1,0 +1,59 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Mocassin.App.ViewModels.Editors.Build.Execution"
+             xmlns:automation="using:Avalonia.Automation"
+             x:Class="Mocassin.App.Views.Editors.Build.BuildJobTableView"
+             x:CompileBindings="False"
+             x:DataType="vm:BuildJobTableViewModel">
+  <StackPanel Spacing="4">
+    <TextBlock Text="Jobs" Classes="heading" TextWrapping="Wrap" />
+    <WrapPanel Orientation="Horizontal" ItemSpacing="6" LineSpacing="4">
+      <Button Content="Previous" Command="{Binding PreviousCommand}"
+              automation:AutomationProperties.Name="Previous job page"
+              automation:AutomationProperties.HelpText="Load the previous page of up to 200 job rows." />
+      <Button Content="Next" Command="{Binding NextCommand}"
+              automation:AutomationProperties.Name="Next job page"
+              automation:AutomationProperties.HelpText="Load the next page of up to 200 job rows." />
+      <TextBlock Text="{Binding PageText}" VerticalAlignment="Center" TextWrapping="Wrap"
+                 automation:AutomationProperties.LiveSetting="Polite"
+                 automation:AutomationProperties.Name="Job table page and total" />
+      <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsLoading}" Width="120"
+                   automation:AutomationProperties.Name="Job table loading progress" />
+    </WrapPanel>
+    <TextBlock Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}"
+               Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap"
+               automation:AutomationProperties.Name="Job table error" />
+    <ListBox x:Name="JobList" ItemsSource="{Binding Rows}"
+             IsVisible="{Binding HasRows}"
+             Classes="scroll-gutter-right"
+             MaxHeight="260"
+             Background="Transparent"
+             BorderThickness="0"
+             automation:AutomationProperties.Name="Package jobs"
+             automation:AutomationProperties.HelpText="Read-only rows loaded from the package in ascending job id order; use the pager buttons for more rows.">
+      <ListBox.Styles>
+        <Style Selector="ListBoxItem">
+          <Setter Property="IsTabStop" Value="False" />
+          <Setter Property="Padding" Value="{DynamicResource Mocassin.ItemPadding}" />
+        </Style>
+      </ListBox.Styles>
+      <ListBox.ItemTemplate>
+        <DataTemplate>
+          <Grid ColumnDefinitions="58,1.2*,1.1*,44,82,74,*" ColumnSpacing="6">
+            <TextBlock Text="{Binding JobIdText}" TextWrapping="Wrap" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1" Text="{Binding CollectionName}" TextWrapping="Wrap" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="2" Text="{Binding ConfigName}" TextWrapping="Wrap" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="3" Text="{Binding Kind}" TextWrapping="Wrap" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="4" Text="{Binding TemperatureText}" TextWrapping="Wrap" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="5" Text="{Binding LatticeText}" TextWrapping="Wrap" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="6" Text="{Binding DopingText}" TextWrapping="Wrap" VerticalAlignment="Center"
+                       ToolTip.Tip="{Binding DopingTooltip}" />
+          </Grid>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+    <TextBlock Text="{Binding EmptyText}" IsVisible="{Binding IsEmpty}"
+               Classes="caption" TextWrapping="Wrap"
+               automation:AutomationProperties.Name="Job table empty state" />
+  </StackPanel>
+</UserControl>

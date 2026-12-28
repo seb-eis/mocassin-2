@@ -3,12 +3,14 @@
 namespace Mocassin.App.ViewModels.Settings;
 
 /// <summary>
-/// Applies and persists settings changes.
+/// Applies and persists settings changes through one shared write gate.
 /// </summary>
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable", Justification = "Process-lifetime singleton gate.")]
 internal sealed class SettingsService : ISettingsService
 {
     private readonly IAppSettingsStore store;
     private readonly bool ignoreCasePaths;
+    private readonly SemaphoreSlim writeGate = new(1, 1);
 
     /// <summary>
     /// Initializes a settings service from a startup load result.
@@ -41,8 +43,65 @@ internal sealed class SettingsService : ISettingsService
         AppSettings settings,
         CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(settings);
+        await writeGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            return await ApplyAsync(settings, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            writeGate.Release();
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<AppSettingsSaveResult> MutateAsync(
+        Func<AppSettings, AppSettings> mutate,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(mutate);
+        await writeGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var candidate = mutate(Current) ?? Current;
+            return await ApplyAsync(candidate, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            writeGate.Release();
+        }
+    }
+
+    /// <inheritdoc />
+    public Task<AppSettingsSaveResult> AddRecentFileAsync(
+        string path,
+        DateTimeOffset openedUtc,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        var pathComparison = ignoreCasePaths ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        return MutateAsync(
+            current =>
+            {
+                var files = current.RecentFiles
+                    .Where(file => !string.Equals(file.Path, path, pathComparison))
+                    .ToList();
+                files.Insert(0, new RecentFile(path, openedUtc.ToUniversalTime()));
+                return current with
+                {
+                    RecentFiles = [.. files.Take(SettingsDefaults.MaxRecentFiles)],
+                };
+            },
+            cancellationToken);
+    }
+
+    private async Task<AppSettingsSaveResult> ApplyAsync(
+        AppSettings candidate,
+        CancellationToken cancellationToken)
+    {
         var (normalized, _) = AppSettingsValidator.Normalize(
-            SettingsMigration.Migrate(settings),
+            SettingsMigration.Migrate(candidate),
             ignoreCasePaths);
         if (LoadResult.IsFatal)
         {
@@ -53,7 +112,7 @@ internal sealed class SettingsService : ISettingsService
                 "The existing settings file was rejected on load and is preserved; changes were not written.");
         }
 
-        var saved = await store.SaveAsync(normalized, cancellationToken);
+        var saved = await store.SaveAsync(normalized, cancellationToken).ConfigureAwait(false);
         if (!saved.IsSuccess)
         {
             return saved;
@@ -62,24 +121,5 @@ internal sealed class SettingsService : ISettingsService
         Current = normalized;
         Changed?.Invoke(this, Current);
         return saved;
-    }
-
-    /// <inheritdoc />
-    public async Task<AppSettingsSaveResult> AddRecentFileAsync(
-        string path,
-        DateTimeOffset openedUtc,
-        CancellationToken cancellationToken = default)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        var pathComparison = ignoreCasePaths ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
-        var files = Current.RecentFiles
-            .Where(file => !string.Equals(file.Path, path, pathComparison))
-            .ToList();
-        files.Insert(0, new RecentFile(path, openedUtc.ToUniversalTime()));
-        var updated = Current with
-        {
-            RecentFiles = [.. files.Take(SettingsDefaults.MaxRecentFiles)],
-        };
-        return await UpdateAsync(updated, cancellationToken);
     }
 }

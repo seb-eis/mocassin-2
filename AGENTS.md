@@ -43,7 +43,7 @@ or `.mcs` files.
   CLI selector/config contract, and sample/reference fixtures), spec 19D (the single-job MMC run/resume path,
   the MMC extension host/hooks, the built-in `mmcfe` extension, and the prefixed `<p>-mmcfe.db` log database), GUI
   specs 23A, 23B, 24A, and 24B slices 1–6, spec 25 slices 25A1, 25A2, 25A3, 25B1, 25B2, and 25C, and spec 26
-  slices 26A and 26B are implemented: the model,
+  slices 26A, 26B, and 26C are implemented: the model,
   compilation, package, and CLI; the Rust solver foundation, simulation context, energy engine, KMC run loop, and solver-side
   resume contract; the MMC cycle/selection/two-site exchange/acceptance/counter engine and the MMC run loop,
   break check, energy samples, statistics, progress, and in-memory state snapshot; the neutral `.mcs` state
@@ -73,13 +73,18 @@ or `.mcs` files.
   final-candidate batch removal. Spec 19C extensions and spec 19D MMCFE/CLI MMC run/resume are implemented. Spec 26B
   adds the `model.jobTemplates` tree/detail editor, settings inheritance and overrides,
   lattice/doping/optimizer/seed authoring, shared config and job-expansion previews, atomic recovery and
-  batch removal, usage/navigation/Problems, and the 25C create-job-template navigation; the Build this template
-  action is visible-disabled pending 26C. Spec 25 is complete (25A, 25B, and 25C). Spec 26A and 26B are
-  implemented; 26C build UI remains unimplemented. Spec 17C, 18B, 18C, 19A, 19B, 19C, and 19D are implemented.
+  batch removal, usage/navigation/Problems, and the 25C create-job-template navigation. Spec 26C adds the
+  `build.workspace` build-template/workspace UI, shared preflight and in-memory build execution, six-stage
+  progress/log/result/job table, the additive Results package job reader, local deploy and shell-safe SLURM/PBS
+  helpers, the app-local settings build/history block, Problems build source, completion notifications,
+  F5/Shift+F5/Ctrl+Shift+B commands with reload on Ctrl+R, the real Build this template shortcut, and the build
+  glyph. Spec 25 is complete (25A, 25B, and 25C). Spec 26A, 26B, and 26C are implemented. Spec 17C, 18B, 18C,
+  19A, 19B, 19C, and 19D are implemented.
   Spec 24B slices 1–6 are complete. The 25A energy surfaces also include the filter/cluster corrections: same-site
   filters are valid, `ENM002` is retired, duplicate/ring checks use raw geometry while periodic images stay
   distinct, cluster offsets are direct fractional entries with inferred sites, and Add clears the stale table
-  selection. The results API, build UI (spec 26C), 3D viewer, and packaging are not implemented.
+  selection. The results API, remote deploy, 3D viewer (spec 27), run monitoring (spec 28), and packaging/release
+  (spec 31) are not implemented.
 
 **Operating model:** one to three people and one accountable human owner. The owner may also build; the reviewer
 must still be a fresh context, and a solo review records its limits. The engineering sequence and acceptance

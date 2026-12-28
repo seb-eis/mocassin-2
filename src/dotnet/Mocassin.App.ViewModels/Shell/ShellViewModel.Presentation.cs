@@ -138,7 +138,7 @@ internal sealed partial class ShellViewModel
         suppressSettingsApply = true;
         try
         {
-            result = await settings.UpdateAsync(settings.Current with { Layout = layout });
+            result = await settings.MutateAsync(current => current with { Layout = layout });
         }
         finally
         {
@@ -160,10 +160,10 @@ internal sealed partial class ShellViewModel
     [RelayCommand]
     private async Task ToggleThemeAsync()
     {
-        var current = settings.Current.Theme;
-        var effective = themeApplier.ResolveEffectiveTheme(current);
-        var next = ThemeToggle.NextTheme(current, effective);
-        var result = await settings.UpdateAsync(settings.Current with { Theme = next });
+        var currentTheme = settings.Current.Theme;
+        var effective = themeApplier.ResolveEffectiveTheme(currentTheme);
+        var next = ThemeToggle.NextTheme(currentTheme, effective);
+        var result = await settings.MutateAsync(current => current with { Theme = next });
         if (!result.IsSuccess)
         {
             consoleService.Write(
@@ -179,8 +179,8 @@ internal sealed partial class ShellViewModel
     [RelayCommand]
     private async Task ToggleHighContrastAsync()
     {
-        var result = await settings.UpdateAsync(
-            settings.Current with { HighContrast = !settings.Current.HighContrast });
+        var result = await settings.MutateAsync(
+            current => current with { HighContrast = !current.HighContrast });
         if (!result.IsSuccess)
         {
             consoleService.Write(
@@ -279,7 +279,7 @@ internal sealed partial class ShellViewModel
             "Reload Project",
             "Project",
             MenuKind.File,
-            new KeyGestureDescriptor("F5"),
+            new KeyGestureDescriptor("R", GestureModifier.Primary),
             reloadProjectCommand,
             "Reload: Project",
             "Reload the active project from disk.");

@@ -1,0 +1,314 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Mocassin.App.ViewModels.Editors.Build"
+             xmlns:build="using:Mocassin.App.Views.Editors.Build"
+             xmlns:automation="using:Avalonia.Automation"
+             x:Class="Mocassin.App.Views.Editors.Build.BuildPanelView"
+             x:CompileBindings="False"
+             x:DataType="vm:BuildWorkspaceEditorViewModel">
+  <StackPanel Spacing="8">
+    <Border x:Name="PreflightCard" Tag="preflight" Focusable="True"
+            Background="{DynamicResource Mocassin.CardBackground}"
+            BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+            BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+            CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+            Padding="{DynamicResource Mocassin.RegionPadding}"
+            automation:AutomationProperties.Name="Preflight card"
+            automation:AutomationProperties.HelpText="Shared build preview with selection, counts, estimate, and diagnostics.">
+      <StackPanel Spacing="4">
+        <TextBlock Text="Selection and preflight" Classes="heading" TextWrapping="Wrap" />
+        <WrapPanel Orientation="Horizontal" ItemSpacing="6" LineSpacing="4">
+          <Button Content="Refresh preflight" Command="{Binding Editor.RefreshPreflightCommand}"
+                  automation:AutomationProperties.Name="Refresh the build preflight"
+                  automation:AutomationProperties.HelpText="Run the shared preview pipeline for the current project snapshot and selection." />
+          <Button Content="Cancel preflight" Command="{Binding Editor.CancelPreflightCommand}"
+                  IsVisible="{Binding Editor.Preflight.IsRunning}"
+                  automation:AutomationProperties.Name="Cancel the build preflight"
+                  automation:AutomationProperties.HelpText="Cancel the running preflight and discard any late result." />
+          <Button Content="Open Problems" Command="{Binding Editor.DiagnosticSummary.OpenProblemsCommand}"
+                  automation:AutomationProperties.Name="Open the Problems channel"
+                  automation:AutomationProperties.HelpText="Activate the Validation console tab." />
+        </WrapPanel>
+        <ProgressBar IsIndeterminate="True" IsVisible="{Binding Editor.Preflight.IsRunning}"
+                     automation:AutomationProperties.Name="Preflight progress" />
+        <TextBlock Text="{Binding Editor.Preflight.StatusText}" TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Preflight status" />
+        <TextBlock Text="{Binding Editor.Preflight.Message}" IsVisible="{Binding Editor.Preflight.HasMessage}"
+                   Foreground="{DynamicResource Mocassin.WarningForeground}" TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Preflight message" />
+        <TextBlock Text="{Binding Editor.Preflight.ModelSignatureText, StringFormat='Model signature: {0}'}" TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Preflight model signature" />
+        <TextBlock Text="{Binding Editor.Preflight.SelectionSummary, StringFormat='Selection: {0}'}" TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Preflight selection summary" />
+        <TextBlock Text="{Binding Editor.Preflight.JobCountsText, StringFormat='Job counts: {0}'}" TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Preflight job counts" />
+        <TextBlock Text="{Binding Editor.Preflight.JobSelectionText, StringFormat='Job range: {0}'}" TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Preflight job range" />
+        <TextBlock Text="{Binding Editor.Preflight.TargetMessage}" TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Preflight target for build" />
+        <TextBlock Text="{Binding Editor.Preflight.TargetErrorText}" IsVisible="{Binding Editor.Preflight.HasTargetError}"
+                   Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Preflight target error" />
+        <TextBlock Text="{Binding Editor.Preflight.EstimateText}" TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Preflight advisory package estimate" />
+        <TextBlock Text="{Binding Editor.Preflight.EstimateLabel}" TextWrapping="Wrap" Classes="caption"
+                   automation:AutomationProperties.Name="Preflight advisory estimate label" />
+        <ItemsControl ItemsSource="{Binding Editor.Preflight.CollectionSummaries}"
+                      IsVisible="{Binding Editor.Preflight.HasCollectionSummaries}"
+                      automation:AutomationProperties.Name="Preflight collection summaries">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <ItemsControl ItemsSource="{Binding Editor.Preflight.DiagnosticRows}"
+                      IsVisible="{Binding Editor.Preflight.HasDiagnostics}"
+                      automation:AutomationProperties.Name="Preflight diagnostics">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+                <Button Grid.Column="1" Content="Go" Command="{Binding DataContext.Editor.Preflight.ActivateDiagnosticCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                        CommandParameter="{Binding}"
+                        automation:AutomationProperties.Name="Navigate to preflight diagnostic target"
+                        automation:AutomationProperties.HelpText="Open the editor and field named by this preflight diagnostic." />
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </Border>
+
+    <Border Tag="build" Focusable="True"
+            Background="{DynamicResource Mocassin.CardBackground}"
+            BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+            BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+            CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+            Padding="{DynamicResource Mocassin.RegionPadding}"
+            automation:AutomationProperties.Name="Build options card"
+            automation:AutomationProperties.HelpText="Build options and target for the effective build recipe.">
+      <StackPanel Spacing="6">
+        <TextBlock Text="Build options" Classes="heading" TextWrapping="Wrap" />
+        <Grid ColumnDefinitions="170,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="8">
+          <TextBlock Text="Output path" VerticalAlignment="Center" TextWrapping="Wrap" />
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+            <TextBox x:Name="outputPathBox" Tag="outputPath" Text="{Binding Editor.OutputPath, Mode=TwoWay}"
+                     MinWidth="260"
+                     automation:AutomationProperties.Name="Build output path"
+                     automation:AutomationProperties.HelpText="Explicit .msl output path; blank uses the effective template or project default." />
+            <Button Content="Browse…" Command="{Binding Editor.BrowseOutputPathCommand}"
+                    automation:AutomationProperties.Name="Browse for the build output path"
+                    automation:AutomationProperties.HelpText="Choose a target .msl package file." />
+          </StackPanel>
+          <TextBlock Grid.Row="1" Text="Options" VerticalAlignment="Center" TextWrapping="Wrap" />
+          <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="12">
+            <CheckBox Content="Overwrite existing package" IsChecked="{Binding Editor.Overwrite, Mode=TwoWay}"
+                      automation:AutomationProperties.Name="Overwrite the existing package"
+                      automation:AutomationProperties.HelpText="Replace an existing package atomically; same as CLI --force." />
+            <CheckBox Content="Compact Zstd" IsChecked="{Binding Editor.Compact, Mode=TwoWay}"
+                      automation:AutomationProperties.Name="Compact package with Zstd"
+                      automation:AutomationProperties.HelpText="Use Zstd quality 9 and vacuum; same as CLI --compact." />
+          </StackPanel>
+          <TextBlock Grid.Row="2" Text="Partial job range" VerticalAlignment="Center" TextWrapping="Wrap" />
+          <StackPanel Grid.Row="2" Grid.Column="1" Spacing="2">
+            <TextBox x:Name="jobRangeBox" Tag="jobRange" Text="{Binding Editor.JobRange, Mode=TwoWay}"
+                     automation:AutomationProperties.Name="Build job range"
+                     automation:AutomationProperties.HelpText="all or comma-separated 1-based job ids/ranges, for example 1-100,250." />
+            <TextBlock Text="{Binding Editor.JobRangeError}" IsVisible="{Binding Editor.HasJobRangeError}"
+                       Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Build job range error" />
+            <TextBlock Text="Grammar: all, or comma-separated N and A-B items with 1-based ids; overlapping ranges merge and duplicates are removed."
+                       Classes="caption" TextWrapping="Wrap" />
+          </StackPanel>
+          <TextBlock Grid.Row="3" Text="Parallelism" VerticalAlignment="Center" TextWrapping="Wrap" />
+          <StackPanel Grid.Row="3" Grid.Column="1" Spacing="2">
+            <TextBox x:Name="parallelismBox" Tag="parallelism" Text="{Binding Editor.ParallelismText, Mode=TwoWay}"
+                     automation:AutomationProperties.Name="Build parallelism"
+                     automation:AutomationProperties.HelpText="Integer expression from 1 to 256 for compile and lattice-generation concurrency." />
+            <TextBlock Text="{Binding Editor.ParallelismError}" IsVisible="{Binding Editor.HasParallelismError}"
+                       Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Build parallelism error" />
+            <TextBlock Text="1–256; output order and hashes stay identical for every value." Classes="caption" TextWrapping="Wrap" />
+          </StackPanel>
+          <TextBlock Grid.Row="4" Text="Target for build" VerticalAlignment="Top" TextWrapping="Wrap" />
+          <StackPanel Grid.Row="4" Grid.Column="1" Spacing="2">
+            <TextBlock Text="{Binding Editor.EffectiveTargetPathText}" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Build effective target path" />
+            <TextBlock Text="{Binding Editor.EffectiveTargetErrorText}" IsVisible="{Binding Editor.HasTargetError}"
+                       Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Build target error" />
+          </StackPanel>
+          <TextBlock Grid.Row="5" Text="" />
+        </Grid>
+        <WrapPanel Orientation="Horizontal" ItemSpacing="6" LineSpacing="4">
+          <Button Content="Build" Command="{Binding Editor.BuildCommand}"
+                  automation:AutomationProperties.Name="Build package"
+                  automation:AutomationProperties.HelpText="Build the effective build recipe into an immutable .msl package." />
+          <Button Content="Cancel build" Command="{Binding Editor.CancelBuildCommand}"
+                  IsVisible="{Binding Editor.IsBuilding}"
+                  automation:AutomationProperties.Name="Cancel build"
+                  automation:AutomationProperties.HelpText="Cancel the running build; pre-publication cancellation deletes the temp package and leaves any existing package intact." />
+          <TextBlock Text="{Binding Editor.BuildStatusText}" VerticalAlignment="Center" TextWrapping="Wrap"
+                     automation:AutomationProperties.Name="Build status" />
+        </WrapPanel>
+        <TextBlock Text="{Binding Editor.EditorMessage}" IsVisible="{Binding Editor.HasEditorMessage}"
+                   Foreground="{DynamicResource Mocassin.WarningForeground}" TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Build panel message" />
+      </StackPanel>
+    </Border>
+
+    <Border x:Name="StagesCard" Tag="tasks" Focusable="True"
+            Background="{DynamicResource Mocassin.CardBackground}"
+            BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+            BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+            CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+            Padding="{DynamicResource Mocassin.RegionPadding}"
+            automation:AutomationProperties.Name="Build stages and progress"
+            automation:AutomationProperties.HelpText="Six ordered build stages with text status, progress, current job, and display-only ETA.">
+      <StackPanel Spacing="4">
+        <TextBlock Text="Build stages" Classes="heading" TextWrapping="Wrap" />
+        <ItemsControl ItemsSource="{Binding Editor.Run.Stages}"
+                      automation:AutomationProperties.Name="Build stage list">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <Grid ColumnDefinitions="110,110,*,100" ColumnSpacing="6" Margin="0,1">
+                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <TextBlock Grid.Column="1" Text="{Binding StatusText}" TextWrapping="Wrap" />
+                <TextBlock Grid.Column="2" Text="{Binding Detail}" TextWrapping="Wrap" />
+                <TextBlock Grid.Column="3" Text="{Binding ElapsedText}" TextWrapping="Wrap" />
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <ProgressBar Minimum="0" Maximum="1" Value="{Binding Editor.Run.ProgressFraction}"
+                     automation:AutomationProperties.Name="Build progress" />
+        <TextBlock Text="{Binding Editor.Run.ProgressText, StringFormat='Progress: {0}'}" TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Build progress text" />
+        <TextBlock Text="{Binding Editor.Run.CurrentJob, StringFormat='Current job: {0}'}" TextWrapping="Wrap" />
+        <TextBlock Text="{Binding Editor.Run.EtaText}" TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Build display ETA" />
+        <TextBlock Text="{Binding Editor.ModelChangedDuringBuildText}" IsVisible="{Binding Editor.ModelChangedDuringBuildVisible}"
+                   Foreground="{DynamicResource Mocassin.WarningForeground}" TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Model changed during build warning" />
+      </StackPanel>
+    </Border>
+
+    <Border Background="{DynamicResource Mocassin.CardBackground}"
+            BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+            BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+            CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+            Padding="{DynamicResource Mocassin.RegionPadding}">
+      <StackPanel Spacing="4">
+        <TextBlock Text="Build log" Classes="heading" TextWrapping="Wrap" />
+        <Button Content="Export log…" Command="{Binding Editor.ExportLogCommand}" HorizontalAlignment="Left"
+                automation:AutomationProperties.Name="Export the build log"
+                automation:AutomationProperties.HelpText="Write the retained build log to a UTF-8 text file." />
+        <TextBlock Text="The log is bounded to the latest 5,000 entries; older entries are trimmed."
+                   IsVisible="{Binding Editor.Run.LogTrimmed}" Classes="caption" TextWrapping="Wrap" />
+        <ListBox x:Name="LogList" ItemsSource="{Binding Editor.Run.LogEntries}"
+                 Classes="scroll-gutter-right"
+                 MaxHeight="220"
+                 Background="Transparent"
+                 BorderThickness="0"
+                 automation:AutomationProperties.Name="Build log entries"
+                 automation:AutomationProperties.HelpText="Read-only timestamped build log entries.">
+          <ListBox.Styles>
+            <Style Selector="ListBoxItem">
+              <Setter Property="IsTabStop" Value="False" />
+              <Setter Property="Padding" Value="{DynamicResource Mocassin.ItemPadding}" />
+            </Style>
+          </ListBox.Styles>
+          <ListBox.ItemTemplate>
+            <DataTemplate>
+              <TextBlock Text="{Binding DisplayText}" TextWrapping="Wrap" />
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </StackPanel>
+    </Border>
+
+    <Border Background="{DynamicResource Mocassin.CardBackground}"
+            BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+            BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+            CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+            Padding="{DynamicResource Mocassin.RegionPadding}"
+            IsVisible="{Binding Editor.Result.HasResult}">
+      <StackPanel Spacing="4">
+        <TextBlock Text="Build result" Classes="heading" TextWrapping="Wrap" />
+        <TextBlock Text="{Binding Editor.Result.StatusText}" FontWeight="SemiBold" TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Build result outcome" />
+        <TextBlock Text="{Binding Editor.Result.PackagePathText, StringFormat='Package: {0}'}" TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Build result package path" />
+        <TextBlock Text="{Binding Editor.Result.SizeText, StringFormat='Size: {0}'}" TextWrapping="Wrap" />
+        <TextBlock Text="{Binding Editor.Result.JobCountText, StringFormat='Jobs: {0}'}" TextWrapping="Wrap" />
+        <TextBlock Text="{Binding Editor.Result.DurationText, StringFormat='Duration: {0}'}" TextWrapping="Wrap" />
+        <TextBlock Text="{Binding Editor.Result.SelectionSummary, StringFormat='Selection: {0}'}" TextWrapping="Wrap" />
+        <TextBlock Text="{Binding Editor.Result.PackageSummary}" TextWrapping="Wrap" />
+        <TextBlock Text="{Binding Editor.Result.VerificationSummary, StringFormat='Verification: {0}'}" TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Build verification summary" />
+        <TextBlock Text="{Binding Editor.Result.ResultsLiveInMsrNote}" Classes="caption" TextWrapping="Wrap" />
+        <WrapPanel Orientation="Horizontal" ItemSpacing="6" LineSpacing="4">
+          <Button Content="Open folder" Command="{Binding Editor.Result.OpenFolderCommand}"
+                  automation:AutomationProperties.Name="Open the package folder"
+                  automation:AutomationProperties.HelpText="Open the folder containing the package." />
+          <Button Content="Inspect" Command="{Binding Editor.Result.InspectCommand}"
+                  automation:AutomationProperties.Name="Inspect the package"
+                  automation:AutomationProperties.HelpText="Read the package read-only with the shared inspector." />
+          <Button Content="Verify" Command="{Binding Editor.Result.VerifyCommand}"
+                  automation:AutomationProperties.Name="Verify the package"
+                  automation:AutomationProperties.HelpText="Run the ordered package verification checks read-only." />
+          <Button Content="Copy summary" Command="{Binding Editor.Result.CopySummaryCommand}"
+                  automation:AutomationProperties.Name="Copy the build summary"
+                  automation:AutomationProperties.HelpText="Copy a text summary matching the package inspection into the clipboard." />
+          <Button Content="Cancel action" Command="{Binding Editor.Result.CancelActionCommand}"
+                  IsVisible="{Binding Editor.Result.IsBusy}"
+                  automation:AutomationProperties.Name="Cancel the running inspect or verify action"
+                  automation:AutomationProperties.HelpText="Cancel the running read-only inspect or verify action." />
+        </WrapPanel>
+        <ProgressBar IsIndeterminate="True" IsVisible="{Binding Editor.Result.IsBusy}"
+                     automation:AutomationProperties.Name="Inspect or verify progress" />
+        <TextBlock Text="{Binding Editor.Result.VerificationError}" IsVisible="{Binding Editor.Result.HasVerificationError}"
+                   Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Build verification error" />
+        <TextBlock Text="{Binding Editor.Result.InspectError}" IsVisible="{Binding Editor.Result.HasInspectError}"
+                   Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Package inspect error" />
+        <TextBlock Text="{Binding Editor.Result.ActionError}" IsVisible="{Binding Editor.Result.HasActionError}"
+                   Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Build result action error" />
+        <TextBlock Text="{Binding Editor.Result.ActionMessage}" IsVisible="{Binding Editor.Result.HasActionMessage}"
+                   TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Build result action message" />
+        <ItemsControl ItemsSource="{Binding Editor.Result.Checks}" IsVisible="{Binding Editor.Result.HasChecks}"
+                      automation:AutomationProperties.Name="Verification checks">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <Grid ColumnDefinitions="90,80,*" ColumnSpacing="6">
+                <TextBlock Text="{Binding Code}" TextWrapping="Wrap" />
+                <TextBlock Grid.Column="1" Text="{Binding StatusText}" TextWrapping="Wrap" />
+                <TextBlock Grid.Column="2" Text="{Binding Message}" TextWrapping="Wrap" />
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <ItemsControl ItemsSource="{Binding Editor.Result.DiagnosticRows}" IsVisible="{Binding Editor.Result.HasDiagnostics}"
+                      automation:AutomationProperties.Name="Build result diagnostics">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+                <Button Grid.Column="1" Content="Go"
+                        Command="{Binding DataContext.Editor.Result.ActivateDiagnosticCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                        CommandParameter="{Binding}"
+                        automation:AutomationProperties.Name="Navigate to build diagnostic target"
+                        automation:AutomationProperties.HelpText="Open the owning editor and field for this diagnostic." />
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <build:BuildJobTableView DataContext="{Binding Editor.JobTable}" />
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</UserControl>

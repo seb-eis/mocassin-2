@@ -73,6 +73,12 @@ public sealed class ToolTipContractTests
         "Editors/JobTemplates/JobTemplateNewCollectionView.axaml",
         "Editors/JobTemplates/JobTemplateExpansionPreviewView.axaml",
         "Editors/JobTemplates/JobTemplateSettingsFormView.axaml",
+        "Editors/Build/BuildWorkspaceDocumentView.axaml",
+        "Editors/Build/BuildTemplateDetailView.axaml",
+        "Editors/Build/BuildPanelView.axaml",
+        "Editors/Build/BuildDeployHistoryView.axaml",
+        "Editors/Build/BuildJobTableView.axaml",
+        "Editors/Build/BuildRecoveryBannerView.axaml",
     ];
 
     private static readonly HashSet<string> interactiveTags = new(StringComparer.Ordinal)

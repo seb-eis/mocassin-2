@@ -34,8 +34,8 @@ Collection names must be unique within a template and configuration names unique
 (`JOB007`). A template without collections is `JOB001`; a collection without configurations is `JOB003`; a
 collection that references an unknown simulation is `JOB002`.
 
-Templates are project data, not compiled data. The GUI editor for them belongs to the build UI; the JSON shape and
-the build path are available now.
+Templates are project data, not compiled data. The GUI editor is the **Job templates** workspace for authoring
+and the **Build** workspace for linking a job template with a parameterization into build recipes.
 
 ## Settings inheritance
 
@@ -242,10 +242,13 @@ and an advisory package-size estimate of variable job/lattice data (not a build 
 build). Structural/compiled diagnostics are displayed inline/node and in the preview; structural diagnostics also
 appear in the shared Problems channel. A model edit clears the compiled handle and marks the preview stale; saving
 does not; template edits recompute without recompiling through the ~250 ms debounced scheduler (explicit compile
-preview is immediate). **Build this template** is visible but disabled with the spec-26C explanation in 26B; when a
-26C build-template shortcut implementation is registered, the action is enabled after a successful preview and
-passes the selected template id to that shortcut, so build templates, the build panel, deploy/HPC helpers, and
-build history remain deferred to 26C.
+preview is immediate). **Build this template** is enabled after a successful preview and passes the selected job
+template id to the real 26C shortcut: if existing build templates reference that job template, the Build workspace
+opens on the Build section with the default matching template (or the first matching template in ascending ID
+order) selected; otherwise it opens the uncommitted new-build-template form prefilled with that job template and the
+sole parameterization when exactly one exists. Nothing is mutated until the form is applied. See
+[Building a simulation package](building.md#desktop-build-deploy-and-history) for build templates, preflight,
+build/result, deploy/HPC helpers, and history.
 
 Navigation and Problems activation moves focus to the mapped template, collection, or configuration field (or the
 first actionable detail field for tree/row Enter). Plain Enter in the multiline Instruction inserts a newline and
@@ -268,8 +271,8 @@ Untouched null template entries are preserved by `RecoverJobTemplates`; a null-e
 rejects the candidate rather than being silently removed.
 **Stage removal of all invalid unreferenced templates** stages batch removal of invalid templates not referenced by
 a build template (naming any excluded referenced template); delete of a build-template-referenced invalid template
-remains blocked, but it can be repaired across its nodes. Adding or duplicating a whole new template is disabled in
-recovery mode.
+remains blocked until its build-template usage is unlinked or edited in the Build workspace, while it can be
+repaired across its nodes. Adding or duplicating a whole new template is disabled in recovery mode.
 
 Duplicate job-template identifiers (`PROJ003`) and null job-template array entries are not job-template repair
 targets: no identifier is rewritten. Recovery mode is view-only for these project-level identity errors (staging

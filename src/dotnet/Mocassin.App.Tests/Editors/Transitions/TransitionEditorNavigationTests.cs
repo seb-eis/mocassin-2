@@ -39,6 +39,9 @@ public sealed class TransitionEditorNavigationTests
         var jobTemplates = ModelEditorDomains.AllJobTemplates
             .Select(static descriptor => descriptor.Domain)
             .ToArray();
+        var buildTemplates = ModelEditorDomains.AllBuildTemplates
+            .Select(static descriptor => descriptor.Domain)
+            .ToArray();
 
         Assert.Equal(5, model.Length);
         Assert.Equal(
@@ -49,6 +52,7 @@ public sealed class TransitionEditorNavigationTests
         Assert.Equal(["parameterization"], parameterizations);
         Assert.Equal(["simulation"], simulations);
         Assert.Equal(["jobTemplate"], jobTemplates);
+        Assert.Equal(["buildTemplate"], buildTemplates);
         Assert.Empty(model.Intersect(transitions, StringComparer.Ordinal));
         Assert.Empty(model.Intersect(energy, StringComparer.Ordinal));
         Assert.Empty(model.Intersect(lattice, StringComparer.Ordinal));
@@ -70,9 +74,16 @@ public sealed class TransitionEditorNavigationTests
         Assert.Empty(jobTemplates.Intersect(lattice, StringComparer.Ordinal));
         Assert.Empty(jobTemplates.Intersect(parameterizations, StringComparer.Ordinal));
         Assert.Empty(jobTemplates.Intersect(simulations, StringComparer.Ordinal));
+        Assert.Empty(buildTemplates.Intersect(model, StringComparer.Ordinal));
+        Assert.Empty(buildTemplates.Intersect(transitions, StringComparer.Ordinal));
+        Assert.Empty(buildTemplates.Intersect(energy, StringComparer.Ordinal));
+        Assert.Empty(buildTemplates.Intersect(lattice, StringComparer.Ordinal));
+        Assert.Empty(buildTemplates.Intersect(parameterizations, StringComparer.Ordinal));
+        Assert.Empty(buildTemplates.Intersect(simulations, StringComparer.Ordinal));
+        Assert.Empty(buildTemplates.Intersect(jobTemplates, StringComparer.Ordinal));
         Assert.Equal(
             model.Length + transitions.Length + energy.Length + lattice.Length + parameterizations.Length
-                + simulations.Length + jobTemplates.Length,
+                + simulations.Length + jobTemplates.Length + buildTemplates.Length,
             ModelEditorDomains.All.Count);
         Assert.Equal(
             ModelEditorDomains.All.Count,

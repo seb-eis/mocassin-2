@@ -156,4 +156,14 @@ internal static class SettingsDefaults
     /// The maximum number of remembered open-project paths.
     /// </summary>
     public const int MaxOpenProjects = 20;
+
+    /// <summary>
+    /// The maximum number of per-project entries in the additive build block.
+    /// </summary>
+    public const int MaxBuildProjects = 50;
+
+    /// <summary>
+    /// The maximum number of history entries stored per project.
+    /// </summary>
+    public const int MaxBuildHistoryEntries = 20;
 }

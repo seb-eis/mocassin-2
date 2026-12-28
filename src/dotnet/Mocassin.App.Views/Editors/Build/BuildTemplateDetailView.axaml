@@ -1,0 +1,184 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Mocassin.App.ViewModels.Editors.Build"
+             xmlns:automation="using:Avalonia.Automation"
+             x:Class="Mocassin.App.Views.Editors.Build.BuildTemplateDetailView"
+             x:CompileBindings="False"
+             x:DataType="vm:BuildTemplateDetailViewModel">
+  <StackPanel Spacing="8">
+    <Border Background="{DynamicResource Mocassin.WarningBackground}"
+            BorderBrush="{DynamicResource Mocassin.WarningBorderBrush}"
+            BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+            CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+            Padding="{DynamicResource Mocassin.RegionHeaderPadding}"
+            IsVisible="{Binding IsRecoveryMode}">
+      <TextBlock Text="Recovery mode — Apply stages this existing template into the recovery overlay; use Apply recovery to commit all staged repairs in one undo entry."
+                 TextWrapping="Wrap"
+                 automation:AutomationProperties.Name="Build template recovery mode note" />
+    </Border>
+
+    <Border Background="{DynamicResource Mocassin.WarningBackground}"
+            BorderBrush="{DynamicResource Mocassin.WarningBorderBrush}"
+            BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+            CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+            Padding="{DynamicResource Mocassin.RegionHeaderPadding}"
+            IsVisible="{Binding IsReadOnly}">
+      <TextBlock Text="This project is open read-only; template edits are disabled, while compile, preflight, build, deploy, and the default marker remain available."
+                 TextWrapping="Wrap"
+                 automation:AutomationProperties.Name="Read-only build template banner" />
+    </Border>
+
+    <Border Background="{DynamicResource Mocassin.CardBackground}"
+            BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+            BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+            CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+            Padding="{DynamicResource Mocassin.RegionPadding}">
+      <StackPanel Spacing="6">
+        <TextBlock Text="Build template" Classes="heading" TextWrapping="Wrap" />
+        <Grid ColumnDefinitions="170,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="8">
+          <TextBlock Text="Name" VerticalAlignment="Center" TextWrapping="Wrap" />
+          <TextBox Grid.Column="1" x:Name="nameField" Tag="name" Text="{Binding EditNameText, Mode=TwoWay}"
+                   IsEnabled="{Binding CanEditForm}"
+                   automation:AutomationProperties.Name="Build template name"
+                   automation:AutomationProperties.HelpText="Build template name; empty names are rejected with PROJ020." />
+          <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="6">
+            <Button Content="Apply" Command="{Binding ApplyActionCommand}"
+                    automation:AutomationProperties.Name="Apply build template changes"
+                    automation:AutomationProperties.HelpText="Commit all staged build-template fields in one undo entry." />
+            <Button Content="Revert" Command="{Binding RevertActionCommand}"
+                    automation:AutomationProperties.Name="Revert build template changes"
+                    automation:AutomationProperties.HelpText="Discard staged build-template changes." />
+          </StackPanel>
+          <TextBlock Grid.Row="2" Text="Template ID" VerticalAlignment="Center" TextWrapping="Wrap" />
+          <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding TemplateIdText}" TextWrapping="Wrap"
+                     automation:AutomationProperties.Name="Build template identifier" />
+          <TextBlock Grid.Row="3" Text="Job template" VerticalAlignment="Center" TextWrapping="Wrap" />
+          <StackPanel Grid.Row="3" Grid.Column="1" Spacing="3">
+            <ComboBox x:Name="jobTemplatePicker" Tag="jobTemplateId"
+                      ItemsSource="{Binding JobTemplateOptions}"
+                      SelectedItem="{Binding SelectedJobTemplateOption, Mode=TwoWay}"
+                      IsEnabled="{Binding CanEditForm}"
+                      HorizontalAlignment="Stretch"
+                      automation:AutomationProperties.Name="Build template job template"
+                      automation:AutomationProperties.HelpText="Select the job template this build recipe references.">
+              <ComboBox.ItemTemplate>
+                <DataTemplate>
+                  <TextBlock Text="{Binding DisplayText}" TextWrapping="Wrap" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+            <TextBlock Text="{Binding JobTemplateCollectionSummary}" Classes="caption" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding JobTemplateMissingText}" IsVisible="{Binding HasJobTemplateError}"
+                       Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Missing job template identifier" />
+            <TextBlock Text="{Binding JobTemplateErrorText}" IsVisible="{Binding HasJobTemplateError}"
+                       Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Build template job template error" />
+            <Button Content="Open Job templates" Command="{Binding OpenJobTemplatesCommand}" HorizontalAlignment="Left"
+                    automation:AutomationProperties.Name="Open the Job templates editor"
+                    automation:AutomationProperties.HelpText="Open the Job templates workspace to inspect referenced templates." />
+          </StackPanel>
+          <TextBlock Grid.Row="4" Text="Parameterization" VerticalAlignment="Center" TextWrapping="Wrap" />
+          <StackPanel Grid.Row="4" Grid.Column="1" Spacing="3">
+            <ComboBox x:Name="parameterizationPicker" Tag="parameterizationId"
+                      ItemsSource="{Binding ParameterizationOptions}"
+                      SelectedItem="{Binding SelectedParameterizationOption, Mode=TwoWay}"
+                      IsEnabled="{Binding CanEditForm}"
+                      HorizontalAlignment="Stretch"
+                      automation:AutomationProperties.Name="Build template parameterization"
+                      automation:AutomationProperties.HelpText="Select the parameterization template this build recipe references.">
+              <ComboBox.ItemTemplate>
+                <DataTemplate>
+                  <TextBlock Text="{Binding DisplayText}" TextWrapping="Wrap" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+            <TextBlock Text="{Binding ParameterizationEmptyNote}" IsVisible="{Binding HasNoParameterizations}"
+                       Classes="caption" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding ParameterizationMissingText}" IsVisible="{Binding HasParameterizationError}"
+                       Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Missing parameterization identifier" />
+            <TextBlock Text="{Binding ParameterizationErrorText}" IsVisible="{Binding HasParameterizationError}"
+                       Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Build template parameterization error" />
+            <Button Content="Open Parameterizations" Command="{Binding OpenParameterizationsCommand}" HorizontalAlignment="Left"
+                    automation:AutomationProperties.Name="Open the Parameterizations workspace"
+                    automation:AutomationProperties.HelpText="Open the Parameterizations workspace to create or inspect templates." />
+          </StackPanel>
+          <TextBlock Grid.Row="5" Text="Output name" VerticalAlignment="Center" TextWrapping="Wrap" />
+          <StackPanel Grid.Row="5" Grid.Column="1" Spacing="3">
+            <TextBox x:Name="outputNameField" Tag="outputName" Text="{Binding EditOutputNameText, Mode=TwoWay}"
+                     IsEnabled="{Binding CanEditForm}"
+                     automation:AutomationProperties.Name="Build template output name"
+                     automation:AutomationProperties.HelpText="File-name stem for the package output; path separators and parent traversal are rejected." />
+            <TextBlock Text="{Binding OutputNameError}" IsVisible="{Binding HasOutputNameError}"
+                       Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Build template output name error" />
+            <TextBlock Text="{Binding ResolvedOutputPathText, StringFormat='Resolved default target: {0}'}"
+                       Classes="caption" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Build template resolved default target" />
+            <TextBlock Text="{Binding DuplicateOutputNote}" IsVisible="{Binding HasDuplicateOutputNote}"
+                       Foreground="{DynamicResource Mocassin.WarningForeground}" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Build template duplicate output note" />
+          </StackPanel>
+          <TextBlock Grid.Row="6" Text="Usage" VerticalAlignment="Top" TextWrapping="Wrap" />
+          <TextBlock Grid.Row="6" Grid.Column="1" Text="{Binding UsageText}" TextWrapping="Wrap" />
+          <TextBlock Grid.Row="7" Grid.Column="1" Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}"
+                     Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap" />
+          <TextBlock Grid.Row="8" Grid.Column="1" Text="{Binding ConflictMessage}" IsVisible="{Binding HasConflict}"
+                     Foreground="{DynamicResource Mocassin.WarningForeground}" TextWrapping="Wrap" />
+        </Grid>
+        <TextBlock Text="{Binding WarningMessage}" IsVisible="{Binding HasWarning}"
+                   Foreground="{DynamicResource Mocassin.WarningForeground}" TextWrapping="Wrap" />
+      </StackPanel>
+    </Border>
+
+    <Border Background="{DynamicResource Mocassin.CardBackground}"
+            BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+            BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+            CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+            Padding="{DynamicResource Mocassin.RegionPadding}">
+      <StackPanel Spacing="4">
+        <TextBlock Text="Default build template" Classes="heading" TextWrapping="Wrap" />
+        <TextBlock Text="{Binding DefaultStatusText}" TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Build template default status" />
+        <Button Content="Set as default" Command="{Binding SetAsDefaultCommand}" HorizontalAlignment="Left"
+                automation:AutomationProperties.Name="Set this build template as default"
+                automation:AutomationProperties.HelpText="Mark this build template as the app-local default for this project." />
+      </StackPanel>
+    </Border>
+
+    <Border Background="{DynamicResource Mocassin.CardBackground}"
+            BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+            BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+            CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+            Padding="{DynamicResource Mocassin.RegionPadding}">
+      <StackPanel Spacing="4">
+        <TextBlock Text="Signature" Classes="heading" TextWrapping="Wrap" />
+        <TextBlock Text="{Binding SignatureStatusText, StringFormat='Signature status: {0}'}" TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Build template signature status" />
+        <TextBlock Text="{Binding StoredSignatureText, StringFormat='Stored parameterization signature: {0}'}" TextWrapping="Wrap" />
+        <TextBlock Text="{Binding CompiledSignatureText, StringFormat='Compiled model signature: {0}'}" TextWrapping="Wrap" />
+        <TextBlock Text="{Binding SignatureExplanation}" TextWrapping="Wrap" />
+        <TextBlock Text="{Binding ModelChangedBannerText}" IsVisible="{Binding ModelChangedBannerVisible}"
+                   Foreground="{DynamicResource Mocassin.WarningForeground}" TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Build workspace model changed banner" />
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <Button Content="Compile model" Command="{Binding CompileCommand}"
+                  automation:AutomationProperties.Name="Compile the model to check signatures"
+                  automation:AutomationProperties.HelpText="Compile the model-only snapshot to compare parameterization signatures." />
+          <Button Content="Cancel" Command="{Binding CancelCompileCommand}" IsVisible="{Binding IsCompiling}"
+                  automation:AutomationProperties.Name="Cancel the model compilation"
+                  automation:AutomationProperties.HelpText="Cancel the running model compilation." />
+        </StackPanel>
+        <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsCompiling}"
+                     automation:AutomationProperties.Name="Model compilation progress" />
+        <TextBlock Text="{Binding CompileStatusText}" TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Build workspace compile status" />
+        <TextBlock Text="{Binding CompileDiagnosticsText}" IsVisible="{Binding HasCompileDiagnostics}"
+                   Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap"
+                   automation:AutomationProperties.Name="Build workspace compile diagnostics" />
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</UserControl>

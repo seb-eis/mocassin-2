@@ -91,7 +91,7 @@ a real desktop:
 3. Open the Particles editor; confirm the toolbar Add and `Ctrl+N` both add a particle, and that `Ctrl+Shift+N`
    still opens New Project.
 4. Create a ceria project; switch projects and confirm the last document is restored.
-5. `Ctrl+S`, `Ctrl+Shift+S`, `F5`, and Close; confirm the lock and last-saved values.
+5. `Ctrl+S`, `Ctrl+Shift+S`, `Ctrl+R`, and Close; confirm the lock and last-saved values.
 6. Open a second instance of the same project; confirm the read-only banner and disabled Save.
 7. Change the file externally; confirm Save refuses and Reload recovers.
 8. Open Settings; change theme, density, font scale, high contrast, and reduce motion; confirm the
@@ -99,7 +99,10 @@ a real desktop:
 9. Confirm a rejected future-major settings file is preserved and reported in the settings banner.
 10. Use the command palette (`Ctrl+Shift+P`) and shortcut sheet (`F1`); reach every primary action by keyboard.
 11. Open a recent project; confirm missing entries are disabled and removable.
-12. Trigger a controlled test exception in a debug build; confirm the crash dialog, log entry, and exit code.
+12. Open **Build** on a sample project: create a build template, **Compile model**, preflight, build with `F5`,
+    cancel a running build with `Shift+F5`, pick a template with `Ctrl+Shift+B`, deploy locally with helper
+    scripts, and confirm build history/default marker survive restart without changing the project file.
+13. Trigger a controlled test exception in a debug build; confirm the crash dialog, log entry, and exit code.
 
 ## Recording
 

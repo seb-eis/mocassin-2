@@ -57,7 +57,12 @@ internal sealed class DiagnosticItemViewModel
     /// <summary>
     /// Gets the display source.
     /// </summary>
-    public string SourceText => string.Equals(Source, "edit", StringComparison.Ordinal) ? "Edit" : "Validation";
+    public string SourceText => Source switch
+    {
+        "edit" => "Edit",
+        "build" => "Build",
+        _ => "Validation",
+    };
 
     /// <summary>
     /// Gets the severity.

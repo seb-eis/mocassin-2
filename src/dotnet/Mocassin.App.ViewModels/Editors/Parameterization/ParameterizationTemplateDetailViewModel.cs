@@ -299,7 +299,7 @@ internal sealed partial class ParameterizationTemplateDetailViewModel : ModelDet
                 return baseline;
             }
 
-            return $"{baseline} It is referenced by build template(s) {string.Join(", ", workspace.BuildTemplateNamesFor(template.Id))}; build-template editing and unlinking are deferred to 26C, so this template cannot be repaired or deleted in this workspace.";
+            return $"{baseline} It is referenced by build template(s) {string.Join(", ", workspace.BuildTemplateNamesFor(template.Id))}; edit or unlink the build template in the Build workspace before repairing or deleting this template.";
         }
     }
 

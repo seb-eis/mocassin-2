@@ -97,6 +97,7 @@ there is no schema bump.
     "leftFraction": 0.2,
     "rightFraction": 0.22,
     "consoleFraction": 0.32,
+    "editorFraction": 0.42,
     "leftVisible": true,
     "rightVisible": true,
     "consoleVisible": true,
@@ -109,6 +110,29 @@ there is no schema bump.
     "activeProject": null,
     "cleanExit": true,
     "savedUtc": null
+  },
+  "build": {
+    "projects": [
+      {
+        "projectId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5e6f",
+        "projectPath": "C:\\work\\ceria.mocprj",
+        "lastUsedUtc": "2026-12-27T12:00:00.0000000Z",
+        "defaultBuildTemplateId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d6b01",
+        "history": [
+          {
+            "completedUtc": "2026-12-27T12:00:00.0000000Z",
+            "outcome": "succeeded",
+            "packagePath": "C:\\work\\ceria.msl",
+            "buildTemplateId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d6b01",
+            "buildTemplateName": "KMC build",
+            "jobCount": 6,
+            "sizeBytes": 12345,
+            "durationMs": 842,
+            "verification": "passed"
+          }
+        ]
+      }
+    ]
   }
 }
 ```
@@ -130,7 +154,7 @@ there is no schema bump.
 | `paths.lastSaveDirectory` | string or null | `null` | Last accepted save-picker directory |
 | `paths.lastFolderDirectory` | string or null | `null` | Last accepted folder-picker directory |
 | `recentFiles` | array | `[]` | At most 10 `{ "path", "lastOpenedUtc" }` entries, de-duplicated by path |
-| `layout.leftFraction` / `rightFraction` / `consoleFraction` | number | `0.20` / `0.22` / `0.32` | Side panels 0.08–0.45 and console 0.08–0.60; missing, non-finite, or out-of-range values fall back to the default. A pre-fix document with `leftWidth`/`rightWidth`/`consoleHeight` is migrated once with the 1200 × 800 reference; the writer emits only fractions |
+| `layout.leftFraction` / `rightFraction` / `consoleFraction` / `editorFraction` | number | `0.20` / `0.22` / `0.32` / `0.42` | Side panels 0.08–0.45, console 0.08–0.60, editor 0.25–0.70; missing, non-finite, or out-of-range values fall back to the default. A pre-fix document with `leftWidth`/`rightWidth`/`consoleHeight` is migrated once with the 1200 × 800 reference; the writer emits only fractions |
 | `layout.defaultsRevision` | integer | `1` | Additive application-local marker. An absent value is read as `0`; when the revision is below `1` and all three post-read fractions still equal the old `260/1200`, `320/1200`, and `180/800` defaults within `1e-6`, they are replaced with `0.20`, `0.22`, and `0.32`. A custom fraction is preserved. A non-integer, negative, or otherwise invalid value records a warning and is read as `0`. The writer always emits the current revision `1`. This is not a schema bump and is not in `contracts/manifest.json`. |
 | `layout.leftVisible` / `rightVisible` / `consoleVisible` | boolean | `true` | Panel visibility |
 | `layout.activeConsoleChannel` | string | `"application"` | Tab id: `application` is **Console** and `problems` is **Validation**; an unknown id falls back to the first tab. Switching tabs schedules the normal debounced layout persist. |
@@ -140,13 +164,29 @@ there is no schema bump.
 | `session.activeProject` | string or null | `null` | Must be one of `openProjects` after normalization |
 | `session.cleanExit` | boolean | `true` | False while running; true after a clean window close |
 | `session.savedUtc` | string or null | `null` | ISO-8601 UTC time the block was written |
+| `build` | object | `{ "projects": [] }` | Additive app-local build block; absent/empty loads empty and is always written on the next settings write; no schema bump |
+| `build.projects` | array | `[]` | At most 50 entries, canonical ascending lowercase `projectId`; older entries by smallest `lastUsedUtc` are pruned with a warning; duplicate project entries drop the later entry |
+| `build.projects[].projectId` | UUID | required | Non-empty; identity key |
+| `build.projects[].projectPath` | string or null | `null` | Last known display path only, not identity; empty normalizes to null |
+| `build.projects[].lastUsedUtc` | timestamp | fallback | Canonical UTC `yyyy-MM-dd'T'HH:mm:ss.fffffff'Z'`; invalid falls back to the newest history time or minimum with a warning |
+| `build.projects[].defaultBuildTemplateId` | UUID or null | `null` | App-local default marker; invalid Guid falls back to null with a warning; ignored/cleared when the template no longer exists |
+| `build.projects[].history` | array | `[]` | At most 20 entries per project, newest first by `completedUtc`; oldest pruned |
+| `build.projects[].history[].completedUtc` | timestamp | required | Same exact UTC format; missing/invalid drops the entry |
+| `build.projects[].history[].outcome` | enum | required | `succeeded`, `failed`, `cancelled`, `verificationFailed`; unknown drops the entry |
+| `build.projects[].history[].packagePath` | string or null | `null` | Published path or known target path; empty normalizes to null |
+| `build.projects[].history[].buildTemplateId` / `buildTemplateName` | UUID/string or null | `null` | Display/identity snapshot at build time; invalid ID is cleared |
+| `build.projects[].history[].jobCount` / `sizeBytes` / `durationMs` | integer or null | `null` | Non-negative; invalid/negative clears the value with a warning |
+| `build.projects[].history[].verification` | enum | `skipped` | `passed`, `failed`, `skipped`; writer always emits one of these; null/unknown reads as `skipped` with a warning (cancellation before or during verification stores `skipped`) |
 
 A wrong type, unknown enum, or out-of-range value falls back to that field's default and records a warning. A
 malformed or unreadable document loads all defaults, reports a banner/console warning, and is not overwritten.
 Migrations are pure functions keyed by `schemaVersion`; version 1 is the first version, so its migration is the
-identity. The added `autosave`, `session`, and `layout.defaultsRevision` fields are additive: no schema bump, and a
-document without them loads with the defaults above. They remain application-local and are not contract-manifest
-or cross-language fixtures.
+identity. The added `autosave`, `session`, `layout.defaultsRevision`, `layout.editorFraction`, and `build` fields
+are additive: no schema bump, and a document without them loads with the defaults above. They remain
+application-local and are not contract-manifest or cross-language fixtures. Build history and the default marker
+are keyed by project identity and are not portable across machines or clones; when a recorded package path is
+missing, the history row shows that state and disables actions that need the file. A settings write failure during
+a build is a non-fatal warning and never changes the build result.
 
 The layout migration order is fixed: the legacy pixel conversion runs first, then the defaults-revision upgrade.
 The upgrade never overrides a custom fraction; **View → Reset Layout** is the explicit way for a user to return
@@ -154,9 +194,12 @@ to the new defaults. A reset writes the current revision and the default fractio
 and persists through the same debounced layout path; it does not change the theme, density, recent files, or
 active console tab.
 
-Writes are serialized through the source-generated `AppSettingsJsonContext` to UTF-8 without a BOM, written to a
-sibling temporary file, flushed with `Flush(flushToDisk: true)`, and atomically replaced. The document is capped
-at 4 MiB; a failed or oversized write leaves the previous file intact.
+Writes are serialized through the source-generated `AppSettingsJsonContext` to UTF-8 without a BOM (with nulls
+emitted), written to a sibling temporary file, flushed with `Flush(flushToDisk: true)`, and atomically replaced.
+The document is capped at 4 MiB; a failed or oversized write leaves the previous file intact. All field-level
+updates (default marker, build history, layout/theme, recent files, session paths) go through the shared
+`ISettingsService.MutateAsync` write gate so a build completion and a settings-dialog save cannot overwrite each
+other's blocks.
 
 ## Simulation packages
 

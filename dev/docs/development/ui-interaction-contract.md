@@ -476,10 +476,32 @@ An editor added later must satisfy all of the following before it is done:
     overlay with a message; new forms close and reset on Revert. `Home`/`End` move tree selection, and `Escape`
     cancels a pending removal or reverts a staged detail. Dirty open forms mark a conflict on a foreign change to
     the open node; clean forms reload. `jobTemplate/Guid.Empty` opens the document without a node selection. The
-    **Build this template** button is visible-disabled with the 26C explanation in 26B and invokes the registered
-    `IBuildTemplateShortcut.RequestAsync(selectedTemplateId)` when an available 26C shortcut is supplied.
+    **Build this template** button invokes the registered `IBuildTemplateShortcut.RequestAsync(selectedTemplateId)`
+    (26C `BuildTemplateShortcut`); it is enabled after a successful preview and opens the Build workspace. The
+    real shortcut selects a referencing default/first canonical template or opens the prefilled new-template form
+    without mutation.
     `project/{projectId}/jobTemplates` (`JOB020`) routes to this editor without a duplicate `project` provider.
     No generic tooltips are attached; full seed-fingerprint/path values may use the explicit value tooltip.
+
+14. **Build workspace (26C).** The build-template table is one tab stop (`Package jobs` is also one tab stop for
+    keyboard scrolling), with row containers non-tab-stops, row Enter focusing the first visible template field,
+    and `Ctrl+N`/`Ctrl+D`/`Delete` scoped to the table; Remove opens the shared pending-removal card and `Escape`
+    cancels it. The section selector `Build sections` is one tab stop; `Left`/`Up`, `Right`/`Down`, `Home`/`End`
+    change the selected section, `Enter` focuses the first actionable control in the visible section, and the
+    three section hosts switch by `IsVisible`. The toolbar New template/Compile model, form Apply/Revert and
+    recovery Apply/Discard/Remove actions use their accessible names and HelpText; every visible control in all
+    three sections has a non-blank accessible name and help text, with no generic tooltip (only explicit
+    full-value tooltips on long job cells/paths). `Ctrl+Enter` applies a focused detail form and `Escape` reverts a
+    clean staged form or cancels pending removal. Build/preflight progress, stage status/detail/elapsed, log rows
+    (read-only, bounded, one tab stop), result outcome/verification, and the job-table pager (Previous/Next named
+    and enabled only within page bounds) are text-bearing, not colour-only. Deploy overwrite and clear-history use
+    the shared confirmation dialog with initial focus Cancel and Escape cancel; deploy/helper outputs and the
+    target/package source are announced with text. Navigation delivers focus to the mapped fields/sections;
+    `buildTemplate/Guid.Empty` opens the document without a selection and focuses the list/status. Narrow widths
+    wrap the form/action rows and preserve the 4 px card/splitter rhythm and scroll gutters. Read-only, recovery,
+    model-changed, and model-changed-during-build banners announce text. The six screenshot baselines are
+    `build-workspace-light/dark/highcontrast/narrow-light`, `build-result-jobtable-light`, and
+    `build-recovery-light`.
 
 ## 9. Verification
 

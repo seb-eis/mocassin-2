@@ -14,6 +14,7 @@ using Mocassin.App.ViewModels.Editors.Lattice;
 using Mocassin.App.Views.Editors.Dummies;
 using Mocassin.App.Views.Editors.Energy;
 using Mocassin.App.Views.Editors.JobTemplates;
+using Mocassin.App.Views.Editors.Build;
 using Mocassin.App.Views.Editors.Energy.Clusters;
 using Mocassin.App.Views.Editors.Lattice;
 using Mocassin.App.Views.Editors.Parameterization;
@@ -290,6 +291,10 @@ public sealed class EditorTypographyTests
         yield return new JobTemplateConfigDetailView();
         yield return new JobTemplateNewTemplateView();
         yield return new JobTemplateNewCollectionView();
+        yield return new BuildTemplateDetailView();
+        yield return new BuildPanelView();
+        yield return new BuildDeployHistoryView();
+        yield return new BuildJobTableView();
     }
 
     private static IEnumerable<UserControl> CreateLabelViews()

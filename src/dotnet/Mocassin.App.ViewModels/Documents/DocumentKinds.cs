@@ -116,4 +116,9 @@ internal static class DocumentKinds
     /// The job-template editor document.
     /// </summary>
     public const string ModelJobTemplates = "model.jobTemplates";
+
+    /// <summary>
+    /// The build-template, build, deploy, and history workspace document.
+    /// </summary>
+    public const string BuildWorkspace = "build.workspace";
 }

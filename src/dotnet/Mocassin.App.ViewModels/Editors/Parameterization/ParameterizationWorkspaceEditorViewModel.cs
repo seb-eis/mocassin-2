@@ -6,6 +6,7 @@ using Mocassin.App.ViewModels.Dialogs;
 using Mocassin.App.ViewModels.Editing;
 using Mocassin.App.ViewModels.Editors.Lattice.Preview;
 using Mocassin.App.ViewModels.Editors.ModelTable;
+using Mocassin.App.ViewModels.Editors.Parameterization.Signatures;
 using Mocassin.App.ViewModels.Projects;
 using Mocassin.App.ViewModels.Shell;
 using Mocassin.Core.Diagnostics;
@@ -424,23 +425,8 @@ internal sealed partial class ParameterizationWorkspaceEditorViewModel :
     /// <summary>Gets the signature status of one template.</summary>
     /// <param name="template">The template.</param>
     /// <returns>The status.</returns>
-    public ParameterizationSignatureStatus GetSignatureStatus(ParameterizationTemplate template)
-    {
-        ArgumentNullException.ThrowIfNull(template);
-        if (IsIncompatible(template))
-        {
-            return ParameterizationSignatureStatus.Incompatible;
-        }
-
-        if (!IsCompiled)
-        {
-            return ParameterizationSignatureStatus.Unknown;
-        }
-
-        return string.Equals(template.ModelSignature, CompiledModelSignature, StringComparison.Ordinal)
-            ? ParameterizationSignatureStatus.Current
-            : ParameterizationSignatureStatus.Stale;
-    }
+    public ParameterizationSignatureStatus GetSignatureStatus(ParameterizationTemplate template) =>
+        ParameterizationSignatureStatusClassifier.Classify(template, IsCompiled, CompiledModelSignature);
 
     /// <summary>Gets the status tone for a signature status.</summary>
     /// <param name="status">The signature status.</param>
@@ -468,30 +454,7 @@ internal sealed partial class ParameterizationWorkspaceEditorViewModel :
     public bool IsIncompatible(ParameterizationTemplate template)
     {
         ArgumentNullException.ThrowIfNull(template);
-        if (GetStructuralDiagnostics(template).Any(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error))
-        {
-            return true;
-        }
-
-        if (string.IsNullOrWhiteSpace(template.Name) || string.IsNullOrWhiteSpace(template.ModelSignature))
-        {
-            return true;
-        }
-
-        if (template.ModelSignature.Length != 64)
-        {
-            return true;
-        }
-
-        foreach (var character in template.ModelSignature)
-        {
-            if (character is not (>= '0' and <= '9' or >= 'a' and <= 'f'))
-            {
-                return true;
-            }
-        }
-
-        return false;
+        return ParameterizationSignatureStatusClassifier.IsIncompatible(template);
     }
 
     /// <inheritdoc />

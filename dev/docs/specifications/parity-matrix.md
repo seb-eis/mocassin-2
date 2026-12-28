@@ -137,17 +137,17 @@ improvement or replacement; a feature marked `N` is optional or not required.
 | Job duplicates/multiplier | Y | `jobCountPerConfig`/simulation default, 1-based IDs, per-duplicate seeds |
 | Selection optimizers | Y | P1 image expansion, dual-DOF rule, and `JOB009` reference check; `.msl` encoding; supercell pool removal in the simulation context (`SelectionPools`/`set_selectable`); editor UI in the build UI. |
 | Lattice size + doping values | Y | Deterministic supercell, dopings, truncation, compensation, and preview; editor UI in the build UI. |
-| Build template selection | Y | `--template` selects a build template; `--job-template` and `--parameterization` override it; ambiguity lists IDs and names; the implicit parameterization default is applied when none exists; selection UI in the build UI |
-| Build preview (no package write) | Y | Shared `ILatticePreviewService` and `BuildPreviewBuilder`; the CLI projects `BuildResult.Preview` into `build-v1` preview mode, never opens or writes `.msl`, and rejects `-o`/`--force`/`--compact` |
-| Create/overwrite package | Y | Immutable `.msl` v1 writer, verifier, fixtures, and atomic publication; full `build`, `--force`, partial jobs with stable full-expansion IDs, and post-publication verification; build UI in the build UI specification. |
+| Build template selection | Y | `--template` selects a build template; `--job-template` and `--parameterization` override it; ambiguity lists IDs and names; the implicit parameterization default is applied when none exists; 26C adds the Build workspace selector/default marker (app-local, does not change CLI auto-selection) and `Ctrl+Shift+B` picker |
+| Build preview (no package write) | Y | Shared `ILatticePreviewService` and `BuildPreviewBuilder`; the CLI projects `BuildResult.Preview` into `build-v1` preview mode, never opens or writes `.msl`, and rejects `-o`/`--force`/`--compact`; 26C preflight renders the same preview and the owner-approved advisory estimate |
+| Create/overwrite package | Y | Immutable `.msl` v1 writer, verifier, fixtures, and atomic publication; full `build`, `--force`, partial jobs with stable full-expansion IDs, and post-publication verification; 26C Build workspace executes the same in-memory pipeline |
 | Append to existing package | N | Not required; rebuild is safer |
 | 99,999-job cap | Y | Hard cap `JOB019`; warning `JOB013` above 10k |
-| Build progress/cancel/log | Y | Typed stage/progress event stream, throttled JSON-Lines events, Ctrl+C/SIGTERM cancellation with temp cleanup and package preservation; build UI in the build UI specification. |
+| Build progress/cancel/log | Y | Typed stage/progress event stream, throttled JSON-Lines events, Ctrl+C/SIGTERM cancellation with temp cleanup and package preservation; 26C adds the six-stage Build panel, display ETA, bounded log/export, and post-publication verification composition |
 | Package inspection/verification | Y | Read-only inspector/verifier, `PKG` diagnostics, `package-summary-v1`, and fixtures; CLI `inspect`/`verify` with `inspect-v1`/`verify-v1`, tolerant inspection, and exit/`CLI009` mapping. |
 | CLI `doctor` | N | Seven ordered checks (runtime, SQLite, write permission, disk, symmetry catalog, project templates, optional solver), `doctor-v1`, warning/failure semantics, and a healthy CI run; the original had no environment diagnosis |
 | Clean job folders (dry run) | Y | `clean --dry-run` lists legacy `Job%05d` folders with age filtering and sizes, reports `clean-v1`, and never deletes; a no-dry-run request is refused with `CLI008`; shard-aware listing and `.msr` cleanup remain follow-ups. |
 | `.msl` v1 format and fixtures | Y | Schema, content-addressed payloads, canonical summary, verification, checked-in `msl-v1` fixture, and the pre-switch compatibility fixture. The Rust reader consumes the fixture. |
-| Build history | N | |
+| Build history | N | Optional app-local `mocassin.settings` `build` block (26C); capped at 20 per project, not portable across machines/clones, never part of project/package/CLI contracts |
 
 ## 7. Solver
 
@@ -230,9 +230,9 @@ improvement or replacement; a feature marked `N` is optional or not required.
 | Energy editor | Y | |
 | Lattice/doping editor | Y | |
 | Simulation editor | Y | |
-| Parameterization editor | Y | 26A implements the template workspace, hosted energy editors, completeness/quality, rebase, and JSON fragment exchange; 26C build UI remains deferred |
-| Job template editor | Y | 26B implements the `model.jobTemplates` tree/detail editor, settings inheritance/overrides, lattice/doping/optimizer/seed authoring, shared config and job-expansion previews, validation/Problems/usage/navigation, atomic recovery/batch removal, and create-from-simulation navigation; build/deploy UI remains 26C |
-| Build/deploy UI | Y | 26B exposes the visible-disabled Build this template 26C seam; build templates, build panel, deploy/HPC helpers, and build history remain deferred |
+| Parameterization editor | Y | 26A implements the template workspace, hosted energy editors, completeness/quality, rebase, and JSON fragment exchange; 26C makes build-template usage navigable and unlinking/editing available in the Build workspace while referenced-template deletion stays blocked |
+| Job template editor | Y | 26B implements the `model.jobTemplates` tree/detail editor, settings inheritance/overrides, lattice/doping/optimizer/seed authoring, shared config and job-expansion previews, validation/Problems/usage/navigation, atomic recovery/batch removal, and create-from-simulation navigation; 26C enables the real Build this template shortcut |
+| Build/deploy UI | Y | 26C implements the `build.workspace` document (build-template master-detail, shared preflight/options/six-stage build/result/job table/log, local deploy/HPC helpers, app-local history), Problems build source, F5/Shift+F5/Ctrl+Shift+B commands, and the `build` glyph; no remote deploy |
 | 3D viewer | Y | |
 | 3D picking/selection | N | Original had none |
 | 3D style persistence | Y | |
@@ -241,7 +241,7 @@ improvement or replacement; a feature marked `N` is optional or not required.
 | Analysis dashboard/charts | N | |
 | MMCFE UI | Y | |
 | Lattice recycle tool | Y | |
-| Remote deploy | N | Local + HPC scripts first |
+| Remote deploy | N | Local deploy and generated SLURM/PBS helpers are implemented (26C); remote SSH/SFTP upload/submit remains deferred |
 | Accessibility/high contrast | N | Automation-name sweep, automation-role and deterministic Tab-order tests, light/dark/high-contrast baselines, and an automated Xvfb real-window capture; manual screen-reader checks remain release evidence |
 | Numeric expression input | Y | Shared nested-only expression grammar for fractional and cell fields; trigonometric functions are not in v1 |
 | Localization | N | Invariant first; resources ready |

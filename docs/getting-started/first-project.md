@@ -66,7 +66,10 @@ Common gestures:
 | Settings | `Primary+,` |
 | Close document | `Primary+W` |
 | Back/forward navigation | `Alt+Left` / `Alt+Right` |
-| Reload project | `F5` |
+| Build package | `F5` |
+| Cancel build | `Shift+F5` |
+| Pick build template | `Ctrl+Shift+B` |
+| Reload project | `Ctrl+R` |
 
 ## Next steps
 
