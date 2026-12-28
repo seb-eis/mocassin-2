@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging;
 using Mocassin.App.Settings;
 using Mocassin.App.ViewModels.Consoles;
 using Mocassin.App.ViewModels.Settings;
+using Mocassin.App.ViewModels.Shell;
 
 namespace Mocassin.App.Composition;
 
@@ -63,7 +64,8 @@ internal sealed class AppHost : IDisposable
             provider => new SettingsService(
                 settingsStore,
                 settingsLoad,
-                OperatingSystem.IsWindows() || OperatingSystem.IsMacOS()));
+                OperatingSystem.IsWindows() || OperatingSystem.IsMacOS(),
+                provider.GetRequiredService<IUiDispatcher>()));
         builder.Services.AddMocassinApp();
         builder.Services.AddMocassinViewModels();
         builder.Services.AddMocassinModelEditors();
