@@ -70,7 +70,7 @@ mocassin/
 │   │   ├── Mocassin.App/            # Avalonia application shell
 │   │   ├── Mocassin.App.ViewModels/
 │   │   ├── Mocassin.App.Views/
-│   │   ├── Mocassin.Rendering/      # 3D abstraction + Avalonia host
+│   │   ├── Mocassin.Rendering/      # model-free 3D abstraction, software/Vulkan backends + Avalonia host in Views
 │   │   └── Mocassin.*.Tests/        # unit/integration/property/golden tests
 │   ├── python/
 │   │   ├── pyproject.toml           # `mocassin-analysis` package
@@ -125,7 +125,7 @@ Mocassin.Packages  Mocassin.Results
 Mocassin.App ──► Mocassin.App.Views ──► Mocassin.App.ViewModels
      │                                      │
      │                                      └──► Contracts/Packages/Results
-     └──► Mocassin.Rendering
+     └──► Mocassin.Rendering (Avalonia-free scene/camera/picking/backends; host in App.Views)
 ```
 
 Rules:
@@ -176,7 +176,7 @@ Rules:
 | `Mocassin.Results` | `.msl` structural reading/inspection/verification, `.msr`/`.mcs` parsing, result collection, evaluation queries, derived quantities, exporters | Simulation execution, package building/writing |
 | `Mocassin.Cli` | Command parsing, build/preview/compile/inspect/verify/doctor/clean sequencing, mapping the library’s `BuildResult.Preview`, process launch, progress/logging, JSON reports, exit-code policy | Scientific algorithms, package encoding/decoding, verification logic, a second preview implementation |
 | `Mocassin.App*` | Presentation, commands, navigation, dialogs | Scientific algorithms |
-| `Mocassin.Rendering` | GPU abstraction, scene graph, picking, camera, overlays | Model validation |
+| `Mocassin.Rendering` | Model-free scene graph, math/camera, CPU picking, software 2D projection, native Vulkan backend (Windows/Linux), PNG/summary export, backend-neutral session/frame contracts; references only BCL + Silk.NET.Vulkan (MIT) | Model validation, project JSON, Avalonia/UI types, OpenGL/Metal packages |
 
 ### 3.2 UI composition and state ownership
 
@@ -191,7 +191,7 @@ through registration seams without changing the shell.
 Mocassin.App  ──►  Mocassin.App.Views  ──►  Mocassin.App.ViewModels  ──►  Packages / Results / Contracts / Core / Symmetry
       │                                                                  (public library APIs only)
       ├──► Avalonia, Microsoft.Extensions.*, Serilog
-      └──► Mocassin.Rendering (unused until the 3D viewer)
+      └──► Mocassin.Rendering (Avalonia-free scene/camera/picking/backends; host in App.Views)
 ```
 
 | Project | Owns | Must not own |
@@ -428,7 +428,7 @@ The detailed file-sharing rules are in ADR 0011.
 | Python API docs | mkdocstrings | Native Zensical integration, docstrings/type hints, no separate site |
 | Python tests | pytest | Standard scientific Python test framework |
 | Docs validation | Zensical `--strict`, DocFX, rustdoc, mkdocstrings | Broken links and missing API docs/docstrings block CI |
-| 3D | Silk.NET + Avalonia native host (spike), abstraction layer | Cross-platform GPU, control over instancing/picking; fallback to OpenGL control |
+| 3D | `Mocassin.Rendering` scene/camera/picking + native Vulkan (Windows/Linux, Silk.NET.Vulkan 2.23.0) + software 2D projection fallback; Avalonia `WriteableBitmap` host; Metal deferred | Offscreen targets avoid swapchain/window-surface complexity and work headlessly; macOS uses normal software mode until Metal is separately approved |
 | Testing (.NET) | xUnit + FluentAssertions + FsCheck | Standard, property-based geometry tests |
 | Testing (Rust) | built-in + `proptest` + `criterion` + `insta` | Unit, property, benchmarks, snapshots |
 | CI | GitHub Actions matrix | Windows/Linux/macOS, .NET 11, stable Rust |
@@ -593,7 +593,8 @@ field, a changed field meaning, or a new signature input is a major change with 
 | [0003](../adr/0003-avalonia-mvvm-stack.md) | Avalonia + CommunityToolkit.Mvvm + MS.Extensions |
 | [0004](../adr/0004-package-and-state-encoding.md) | MessagePack/Zstd package, MessagePack state |
 | [0005](../adr/0005-statistical-parity-and-rng.md) | Statistical parity and deterministic RNG policy |
-| [0006](../adr/0006-3d-rendering.md) | 3D renderer abstraction and backend choice |
+| [0006](../adr/0006-3d-rendering.md) | 3D renderer abstraction and backend choice (superseded by 0023) |
+| [0023](../adr/0023-viewer-embedding-and-render-backend.md) | Reusable embedded viewer, Vulkan Windows/Linux + software 2D fallback, deferred Metal/hardware validation |
 | [0007](../adr/0007-mit-license.md) | MIT license for the reimplementation; original GPL attribution |
 | [0008](../adr/0008-standalone-documentation-toolchain.md) | Zensical narrative docs; DocFX/rustdoc/Python APIs under one site |
 | [0009](../adr/0009-contract-manifest-and-contracts-library.md) | Shared contract manifest and `Mocassin.Contracts` |

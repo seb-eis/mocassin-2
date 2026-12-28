@@ -29,7 +29,7 @@ statistical rather than bit-exact parity.
 > helpers, build history, Problems build diagnostics, and F5/Shift+F5/Ctrl+Shift+B commands. Spec 25 is complete;
 > spec 26 slices 26A, 26B, and 26C are implemented. Spec 17C, 18B, 18C, 19A, 19B, 19C, and 19D are implemented
 > (17C is library-only; 19D wires the CLI MMC run/resume path and the built-in MMCFE extension). Remote SSH/SFTP
-> deploy, the results API, the 3D viewer (spec 27), run monitoring (spec 28), and packaging/release (spec 31) are not
+> deploy, run monitoring (spec 28), and packaging/release (spec 31) are not
 > implemented; do not assume a documented workflow is runnable until its step is complete.
 
 ## Current state
@@ -52,7 +52,8 @@ statistical rather than bit-exact parity.
 | Parameterization workspace (26A) | Implemented: `parameterization.workspace` master-detail document, explicit compile/signature status, template lifecycle and recovery, hosted site-energy matrix, stable/unstable pair, group, and kinetic-rule frequency editors, completeness/quality panel, rebase dialog, JSON `.mocprj` fragment exchange, document-size preflight/save cap, and additive Core batch removal; 26A complete |
 | Job template editor (26B) | Implemented: `model.jobTemplates` virtualized tree and detail forms, settings/inheritance/overrides, lattice/doping/optimizer/seed authoring, shared config and job-expansion previews, Problems/navigation/usage, atomic recovery and batch removal, create-from-simulation navigation, and the enabled Build this template shortcut |
 | Build/deploy UI (26C) | Implemented: `build.workspace` build-template master-detail, shared preflight and in-memory build execution, six-stage progress/log/result/job table, local deploy with shell-safe SLURM/PBS helpers and jobs root, app-local build history, Problems build source, notifications, F5/Shift+F5/Ctrl+Shift+B commands with reload on Ctrl+R; remote deploy deferred |
-| 3D viewer (27), run monitoring (28) | Not started |
+| 3D viewer (27) | Implemented: reusable full `model.viewer` document + embedded previews in Sites/KMC/cluster/stable-unstable/Doping; cell/atoms/transitions/pairs/clusters/energy overlays, camera/picking/selection sync, styles/settings, PNG and JSON export, accessibility, CPU software 2D fallback; native Vulkan backend for Windows/Linux (`Silk.NET.Vulkan` offscreen) and deferred/unverified hardware validation; macOS normal software mode and deferred Metal; result-lattice loading/3D editing deferred |
+| Run monitoring (28) | Not started |
 | Parity and performance (29), documentation (30), packaging and release (31) | Not started |
 
 The engineering sequence, design, and acceptance criteria are in

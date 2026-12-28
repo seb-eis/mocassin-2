@@ -3,6 +3,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Mocassin.App.ViewModels.Editing;
+using Mocassin.Core.Diagnostics;
 using Mocassin.Core.Editing;
 using ProjectModel = Mocassin.Core.Project.Project;
 
@@ -35,6 +36,33 @@ internal abstract partial class ModelDetailViewModel : ObservableValidator
         ObjectId = objectId;
         ApplyCommand = new RelayCommand(Apply, () => CanApply);
         RevertCommand = new RelayCommand(Revert, () => CanRevert);
+        OpenIn3DViewerCommand = new RelayCommand(OpenIn3DViewer, () => CreateViewerNavigationPath() is not null);
+    }
+
+    /// <summary>
+    /// Gets the command that opens the full viewer with this detail object selected.
+    /// </summary>
+    public IRelayCommand OpenIn3DViewerCommand { get; }
+
+    /// <summary>
+    /// Gets the model-path domain used when opening this detail in the full viewer.
+    /// </summary>
+    protected virtual string? ViewerDomain => null;
+
+    /// <summary>
+    /// Creates the Show-in-3D path for this detail. Candidate-only objects return null.
+    /// </summary>
+    protected virtual ModelPath? CreateViewerNavigationPath() =>
+        ObjectId == Guid.Empty || string.IsNullOrWhiteSpace(ViewerDomain)
+            ? null
+            : new ModelPath("viewer", ObjectId, ViewerDomain);
+
+    private void OpenIn3DViewer()
+    {
+        if (CreateViewerNavigationPath() is { } path)
+        {
+            RequestNavigation(path);
+        }
     }
 
     /// <summary>

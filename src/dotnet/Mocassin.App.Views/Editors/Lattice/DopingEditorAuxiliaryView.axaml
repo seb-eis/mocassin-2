@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Mocassin.App.ViewModels.Editors.Lattice"
              xmlns:automation="using:Avalonia.Automation"
+             xmlns:viewer="using:Mocassin.App.Views.Viewer"
              x:Class="Mocassin.App.Views.Editors.Lattice.DopingEditorAuxiliaryView"
              x:CompileBindings="False"
              x:DataType="vm:DopingEditorAuxiliaryViewModel">
@@ -130,6 +131,22 @@
                   Spacing="10"
                   MinWidth="0"
                   automation:AutomationProperties.Name="Doping preview results column">
+        <Border Background="{DynamicResource Mocassin.CardBackground}"
+                BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+                BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+                CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+                Padding="6"
+                IsVisible="{Binding Preview.HasPreview}">
+          <StackPanel Spacing="4">
+            <viewer:ViewerControl DataContext="{Binding EmbeddedViewer}"
+                                  Height="200"
+                                  automation:AutomationProperties.Name="Lattice preview" />
+            <Button Command="{Binding OpenIn3DViewerCommand}"
+                    automation:AutomationProperties.Name="Open doping preview in 3D viewer" >
+            <TextBlock Text="Open in 3D viewer" TextWrapping="Wrap" />
+          </Button>
+          </StackPanel>
+        </Border>
         <StackPanel Spacing="4">
           <TextBlock Text="Doping sequence" Classes="heading" TextWrapping="Wrap" />
           <ItemsControl ItemsSource="{Binding Sequence.Rows}"

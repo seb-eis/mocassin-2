@@ -6,6 +6,9 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.Input;
 using Mocassin.App.ViewModels.Editors.ReferencePicker;
 using Mocassin.App.ViewModels.Editors.Transitions.Preview;
+using Mocassin.App.ViewModels.Viewer;
+using Mocassin.App.ViewModels.Viewer.Scene;
+using Mocassin.Rendering.Scenes;
 using Mocassin.Core.Diagnostics;
 using Mocassin.Core.Editing;
 using Mocassin.Core.Ids;
@@ -23,6 +26,9 @@ namespace Mocassin.App.ViewModels.Editors.Transitions.Kmc;
 /// </summary>
 internal sealed partial class KineticTransitionDetailViewModel : ModelDetailViewModel, IDisposable
 {
+    /// <inheritdoc />
+    protected override string? ViewerDomain => ModelEditorDomains.KineticTransition;
+
     private ProjectModel project;
     private readonly ITransitionPreviewService previewService;
     private readonly TransitionPathValidator pathValidator;
@@ -40,7 +46,6 @@ internal sealed partial class KineticTransitionDetailViewModel : ModelDetailView
     private bool hasPathError;
     private bool hasIncompleteForm;
     private KineticPathPointViewModel? selectedPoint;
-    private string selectedPlane = "a–b";
     private ImmutableArray<ResolvedPathPosition> resolvedPositions = [];
     private int expandedPathCount;
     private int expectedRuleCount;
@@ -56,19 +61,24 @@ internal sealed partial class KineticTransitionDetailViewModel : ModelDetailView
     /// <param name="pathValidator">The symmetry path validator.</param>
     /// <param name="previewScheduler">The optional debounced preview scheduler.</param>
     /// <param name="compileController">The optional per-document compiler-preview controller.</param>
+    /// <param name="viewerSceneService">The optional shared viewer scene service.</param>
     public KineticTransitionDetailViewModel(
         KineticTransition transition,
         ProjectModel project,
         ITransitionPreviewService previewService,
         TransitionPathValidator pathValidator,
         PreviewScheduler? previewScheduler = null,
-        TransitionCompilePreviewController? compileController = null)
+        TransitionCompilePreviewController? compileController = null,
+        ViewerSceneService? viewerSceneService = null)
         : base(transition.Id.Value)
     {
         this.project = project ?? throw new ArgumentNullException(nameof(project));
         this.previewService = previewService ?? throw new ArgumentNullException(nameof(previewService));
         this.pathValidator = pathValidator ?? throw new ArgumentNullException(nameof(pathValidator));
         this.previewScheduler = previewScheduler;
+        EmbeddedViewer = new ViewerInstanceViewModel(
+            viewerSceneService ?? new ViewerSceneService());
+        EmbeddedViewer.ConfigureSelection(new ViewerSelectionAdapter(OnPreviewTagSelected));
         Summary = new TransitionSummaryViewModel();
         CompilePreview = compileController is null
             ? null
@@ -130,32 +140,29 @@ internal sealed partial class KineticTransitionDetailViewModel : ModelDetailView
                     point.IsSelected = ReferenceEquals(point, value);
                 }
 
+                var index = value?.Index ?? -1;
+                if (index >= 0 && index < Points.Count)
+                {
+                    EmbeddedViewer.SetSelectedTag(new SceneTag(
+                        "kineticTransition",
+                        ObjectId,
+                        $"path:0",
+                        $"segment:{index}"));
+                }
+
                 OnCanApplyChanged();
             }
         }
     }
 
-    /// <summary>Gets the plane choices.</summary>
-    public IReadOnlyList<string> PlaneChoices { get; } = ["a–b", "a–c", "b–c"];
+    /// <summary>Gets the reusable embedded preview instance.</summary>
+    public ViewerInstanceViewModel EmbeddedViewer { get; }
 
-    /// <summary>Gets or sets the selected projection plane.</summary>
-    public string SelectedPlane
-    {
-        get => selectedPlane;
-        set
-        {
-            if (SetProperty(ref selectedPlane, value ?? "a–b"))
-            {
-                RebuildProjection();
-            }
-        }
-    }
+    /// <summary>Gets a value indicating whether the embedded preview has a scene.</summary>
+    public bool HasProjection => EmbeddedViewer.HasScene;
 
-    /// <summary>Gets the projected points.</summary>
-    public ObservableCollection<KineticPathProjectionPointViewModel> ProjectionPoints { get; } = [];
-
-    /// <summary>Gets a value indicating whether the 2D preview has points.</summary>
-    public bool HasProjection => ProjectionPoints.Count > 0;
+    /// <summary>Gets the accessible preview summary.</summary>
+    public string PreviewSummaryText => EmbeddedViewer.SummaryText;
 
     /// <summary>Gets the current chain, or null.</summary>
     public TransitionChain? CurrentChain =>
@@ -428,7 +435,11 @@ internal sealed partial class KineticTransitionDetailViewModel : ModelDetailView
     }
 
     /// <inheritdoc />
-    public void Dispose() => CompilePreview?.Dispose();
+    public void Dispose()
+    {
+        CompilePreview?.Dispose();
+        EmbeddedViewer.Dispose();
+    }
 
     private void UpdateCompilePreview() =>
         CompilePreview?.Update(project, TransitionRef.From(KineticTransitionId.Create(ObjectId)));

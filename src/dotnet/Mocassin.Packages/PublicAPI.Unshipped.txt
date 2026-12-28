@@ -2441,3 +2441,351 @@ static Mocassin.Packages.Build.Deploy.HpcScriptGenerator.Quote(string! value) ->
 static Mocassin.Packages.Build.Deploy.PackageDeploymentService.ValidateRequest(Mocassin.Packages.Build.Deploy.PackageDeployRequest! request) -> Mocassin.Packages.Build.Deploy.PackageDeployValidationResult!
 Mocassin.Packages.Build.Deploy.PackageDeploymentService.DeployAsync(Mocassin.Packages.Build.Deploy.PackageDeployRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Mocassin.Packages.Build.Deploy.PackageDeployResult!>!
 Mocassin.Packages.Build.Deploy.PackageDeploymentService.WriteHpcScriptsAsync(Mocassin.Packages.Build.Deploy.HpcScriptRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Mocassin.Packages.Build.Deploy.HpcScriptResult!>!
+Mocassin.Packages.Visualization.ViewerClusterEnergyTable
+Mocassin.Packages.Visualization.ViewerClusterEnergyTable.<Clone>$() -> Mocassin.Packages.Visualization.ViewerClusterEnergyTable!
+Mocassin.Packages.Visualization.ViewerClusterEnergyTable.ClusterEnergyId.get -> string!
+Mocassin.Packages.Visualization.ViewerClusterEnergyTable.ClusterEnergyId.init -> void
+Mocassin.Packages.Visualization.ViewerClusterEnergyTable.ClusterId.get -> Mocassin.Core.Ids.ClusterId
+Mocassin.Packages.Visualization.ViewerClusterEnergyTable.ClusterId.init -> void
+Mocassin.Packages.Visualization.ViewerClusterEnergyTable.Deconstruct(out int Index, out string! ClusterEnergyId, out Mocassin.Core.Ids.ClusterId ClusterId, out System.Collections.Immutable.ImmutableArray<double> Values) -> void
+Mocassin.Packages.Visualization.ViewerClusterEnergyTable.Equals(Mocassin.Packages.Visualization.ViewerClusterEnergyTable? other) -> bool
+Mocassin.Packages.Visualization.ViewerClusterEnergyTable.Index.get -> int
+Mocassin.Packages.Visualization.ViewerClusterEnergyTable.Index.init -> void
+Mocassin.Packages.Visualization.ViewerClusterEnergyTable.Values.get -> System.Collections.Immutable.ImmutableArray<double>
+Mocassin.Packages.Visualization.ViewerClusterEnergyTable.Values.init -> void
+Mocassin.Packages.Visualization.ViewerClusterEnergyTable.ViewerClusterEnergyTable(int Index, string! ClusterEnergyId, Mocassin.Core.Ids.ClusterId ClusterId, System.Collections.Immutable.ImmutableArray<double> Values) -> void
+Mocassin.Packages.Visualization.ViewerClusterSnapshot
+Mocassin.Packages.Visualization.ViewerClusterSnapshot.<Clone>$() -> Mocassin.Packages.Visualization.ViewerClusterSnapshot!
+Mocassin.Packages.Visualization.ViewerClusterSnapshot.CenterP.get -> int
+Mocassin.Packages.Visualization.ViewerClusterSnapshot.CenterP.init -> void
+Mocassin.Packages.Visualization.ViewerClusterSnapshot.CenterSiteIndex.get -> int
+Mocassin.Packages.Visualization.ViewerClusterSnapshot.CenterSiteIndex.init -> void
+Mocassin.Packages.Visualization.ViewerClusterSnapshot.ClusterEnergyId.get -> string!
+Mocassin.Packages.Visualization.ViewerClusterSnapshot.ClusterEnergyId.init -> void
+Mocassin.Packages.Visualization.ViewerClusterSnapshot.ClusterId.get -> Mocassin.Core.Ids.ClusterId
+Mocassin.Packages.Visualization.ViewerClusterSnapshot.ClusterId.init -> void
+Mocassin.Packages.Visualization.ViewerClusterSnapshot.Deconstruct(out int Index, out string! ClusterEnergyId, out Mocassin.Core.Ids.ClusterId ClusterId, out int CenterSiteIndex, out int CenterP, out System.Collections.Immutable.ImmutableArray<int> SitePIndices, out System.Collections.Immutable.ImmutableArray<Mocassin.Core.Geometry.Vector4I> GeometryEncodings) -> void
+Mocassin.Packages.Visualization.ViewerClusterSnapshot.Equals(Mocassin.Packages.Visualization.ViewerClusterSnapshot? other) -> bool
+Mocassin.Packages.Visualization.ViewerClusterSnapshot.GeometryEncodings.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Geometry.Vector4I>
+Mocassin.Packages.Visualization.ViewerClusterSnapshot.GeometryEncodings.init -> void
+Mocassin.Packages.Visualization.ViewerClusterSnapshot.Index.get -> int
+Mocassin.Packages.Visualization.ViewerClusterSnapshot.Index.init -> void
+Mocassin.Packages.Visualization.ViewerClusterSnapshot.SitePIndices.get -> System.Collections.Immutable.ImmutableArray<int>
+Mocassin.Packages.Visualization.ViewerClusterSnapshot.SitePIndices.init -> void
+Mocassin.Packages.Visualization.ViewerClusterSnapshot.ViewerClusterSnapshot(int Index, string! ClusterEnergyId, Mocassin.Core.Ids.ClusterId ClusterId, int CenterSiteIndex, int CenterP, System.Collections.Immutable.ImmutableArray<int> SitePIndices, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Geometry.Vector4I> GeometryEncodings) -> void
+Mocassin.Packages.Visualization.ViewerEnergySnapshot
+Mocassin.Packages.Visualization.ViewerEnergySnapshot.<Clone>$() -> Mocassin.Packages.Visualization.ViewerEnergySnapshot!
+Mocassin.Packages.Visualization.ViewerEnergySnapshot.ClusterTables.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Visualization.ViewerClusterEnergyTable!>
+Mocassin.Packages.Visualization.ViewerEnergySnapshot.ClusterTables.init -> void
+Mocassin.Packages.Visualization.ViewerEnergySnapshot.Deconstruct(out System.Guid? TemplateId, out string? TemplateName, out string? TemplateSignature, out string! ParameterizationSignature, out System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Visualization.ViewerPairEnergyTable!> PairTables, out System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Visualization.ViewerClusterEnergyTable!> ClusterTables, out System.Collections.Immutable.ImmutableArray<double> SiteEnergies, out System.Collections.Immutable.ImmutableArray<double> RuleFrequencies, out double MinimumEnergyEv, out double MaximumEnergyEv) -> void
+Mocassin.Packages.Visualization.ViewerEnergySnapshot.Equals(Mocassin.Packages.Visualization.ViewerEnergySnapshot? other) -> bool
+Mocassin.Packages.Visualization.ViewerEnergySnapshot.MaximumEnergyEv.get -> double
+Mocassin.Packages.Visualization.ViewerEnergySnapshot.MaximumEnergyEv.init -> void
+Mocassin.Packages.Visualization.ViewerEnergySnapshot.MinimumEnergyEv.get -> double
+Mocassin.Packages.Visualization.ViewerEnergySnapshot.MinimumEnergyEv.init -> void
+Mocassin.Packages.Visualization.ViewerEnergySnapshot.PairTables.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Visualization.ViewerPairEnergyTable!>
+Mocassin.Packages.Visualization.ViewerEnergySnapshot.PairTables.init -> void
+Mocassin.Packages.Visualization.ViewerEnergySnapshot.ParameterizationSignature.get -> string!
+Mocassin.Packages.Visualization.ViewerEnergySnapshot.ParameterizationSignature.init -> void
+Mocassin.Packages.Visualization.ViewerEnergySnapshot.RuleFrequencies.get -> System.Collections.Immutable.ImmutableArray<double>
+Mocassin.Packages.Visualization.ViewerEnergySnapshot.RuleFrequencies.init -> void
+Mocassin.Packages.Visualization.ViewerEnergySnapshot.SiteEnergies.get -> System.Collections.Immutable.ImmutableArray<double>
+Mocassin.Packages.Visualization.ViewerEnergySnapshot.SiteEnergies.init -> void
+Mocassin.Packages.Visualization.ViewerEnergySnapshot.TemplateId.get -> System.Guid?
+Mocassin.Packages.Visualization.ViewerEnergySnapshot.TemplateId.init -> void
+Mocassin.Packages.Visualization.ViewerEnergySnapshot.TemplateName.get -> string?
+Mocassin.Packages.Visualization.ViewerEnergySnapshot.TemplateName.init -> void
+Mocassin.Packages.Visualization.ViewerEnergySnapshot.TemplateSignature.get -> string?
+Mocassin.Packages.Visualization.ViewerEnergySnapshot.TemplateSignature.init -> void
+Mocassin.Packages.Visualization.ViewerEnergySnapshot.ViewerEnergySnapshot(System.Guid? TemplateId, string? TemplateName, string? TemplateSignature, string! ParameterizationSignature, System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Visualization.ViewerPairEnergyTable!> PairTables, System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Visualization.ViewerClusterEnergyTable!> ClusterTables, System.Collections.Immutable.ImmutableArray<double> SiteEnergies, System.Collections.Immutable.ImmutableArray<double> RuleFrequencies, double MinimumEnergyEv, double MaximumEnergyEv) -> void
+Mocassin.Packages.Visualization.ViewerLatticeSnapshot
+Mocassin.Packages.Visualization.ViewerLatticeSnapshot.<Clone>$() -> Mocassin.Packages.Visualization.ViewerLatticeSnapshot!
+Mocassin.Packages.Visualization.ViewerLatticeSnapshot.Deconstruct(out Mocassin.Packages.Visualization.ViewerOccupancyKind Kind, out int SizeA, out int SizeB, out int SizeC, out int PositionCount, out System.Collections.Immutable.ImmutableArray<byte> Particles, out string? SourceIdentity) -> void
+Mocassin.Packages.Visualization.ViewerLatticeSnapshot.Equals(Mocassin.Packages.Visualization.ViewerLatticeSnapshot? other) -> bool
+Mocassin.Packages.Visualization.ViewerLatticeSnapshot.Kind.get -> Mocassin.Packages.Visualization.ViewerOccupancyKind
+Mocassin.Packages.Visualization.ViewerLatticeSnapshot.Kind.init -> void
+Mocassin.Packages.Visualization.ViewerLatticeSnapshot.Particles.get -> System.Collections.Immutable.ImmutableArray<byte>
+Mocassin.Packages.Visualization.ViewerLatticeSnapshot.Particles.init -> void
+Mocassin.Packages.Visualization.ViewerLatticeSnapshot.PositionCount.get -> int
+Mocassin.Packages.Visualization.ViewerLatticeSnapshot.PositionCount.init -> void
+Mocassin.Packages.Visualization.ViewerLatticeSnapshot.SizeA.get -> int
+Mocassin.Packages.Visualization.ViewerLatticeSnapshot.SizeA.init -> void
+Mocassin.Packages.Visualization.ViewerLatticeSnapshot.SizeB.get -> int
+Mocassin.Packages.Visualization.ViewerLatticeSnapshot.SizeB.init -> void
+Mocassin.Packages.Visualization.ViewerLatticeSnapshot.SizeC.get -> int
+Mocassin.Packages.Visualization.ViewerLatticeSnapshot.SizeC.init -> void
+Mocassin.Packages.Visualization.ViewerLatticeSnapshot.SourceIdentity.get -> string?
+Mocassin.Packages.Visualization.ViewerLatticeSnapshot.SourceIdentity.init -> void
+Mocassin.Packages.Visualization.ViewerLatticeSnapshot.ViewerLatticeSnapshot(Mocassin.Packages.Visualization.ViewerOccupancyKind Kind, int SizeA, int SizeB, int SizeC, int PositionCount, System.Collections.Immutable.ImmutableArray<byte> Particles, string? SourceIdentity = null) -> void
+Mocassin.Packages.Visualization.ViewerModelRequest
+Mocassin.Packages.Visualization.ViewerModelRequest.<Clone>$() -> Mocassin.Packages.Visualization.ViewerModelRequest!
+Mocassin.Packages.Visualization.ViewerModelRequest.Deconstruct(out Mocassin.Core.Project.Project! Project, out System.Guid? ParameterizationTemplateId, out Mocassin.Packages.Visualization.ViewerOccupancyRequest! Occupancy) -> void
+Mocassin.Packages.Visualization.ViewerModelRequest.Equals(Mocassin.Packages.Visualization.ViewerModelRequest? other) -> bool
+Mocassin.Packages.Visualization.ViewerModelRequest.Occupancy.get -> Mocassin.Packages.Visualization.ViewerOccupancyRequest!
+Mocassin.Packages.Visualization.ViewerModelRequest.Occupancy.init -> void
+Mocassin.Packages.Visualization.ViewerModelRequest.ParameterizationTemplateId.get -> System.Guid?
+Mocassin.Packages.Visualization.ViewerModelRequest.ParameterizationTemplateId.init -> void
+Mocassin.Packages.Visualization.ViewerModelRequest.Project.get -> Mocassin.Core.Project.Project!
+Mocassin.Packages.Visualization.ViewerModelRequest.Project.init -> void
+Mocassin.Packages.Visualization.ViewerModelRequest.ViewerModelRequest(Mocassin.Core.Project.Project! Project, System.Guid? ParameterizationTemplateId, Mocassin.Packages.Visualization.ViewerOccupancyRequest! Occupancy) -> void
+Mocassin.Packages.Visualization.ViewerModelResult
+Mocassin.Packages.Visualization.ViewerModelResult.<Clone>$() -> Mocassin.Packages.Visualization.ViewerModelResult!
+Mocassin.Packages.Visualization.ViewerModelResult.Deconstruct(out Mocassin.Packages.Visualization.ViewerModelSnapshot? Snapshot, out Mocassin.Packages.Visualization.ViewerEnergySnapshot? Energy, out Mocassin.Packages.Visualization.ViewerLatticeSnapshot? Lattice, out System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> Diagnostics, out System.Collections.Immutable.ImmutableArray<string!> Warnings, out bool IsModelCompiled, out bool IsEnergyOverlayAvailable, out bool UsesDefaultOccupancy) -> void
+Mocassin.Packages.Visualization.ViewerModelResult.Diagnostics.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!>
+Mocassin.Packages.Visualization.ViewerModelResult.Diagnostics.init -> void
+Mocassin.Packages.Visualization.ViewerModelResult.Energy.get -> Mocassin.Packages.Visualization.ViewerEnergySnapshot?
+Mocassin.Packages.Visualization.ViewerModelResult.Energy.init -> void
+Mocassin.Packages.Visualization.ViewerModelResult.Equals(Mocassin.Packages.Visualization.ViewerModelResult? other) -> bool
+Mocassin.Packages.Visualization.ViewerModelResult.IsEnergyOverlayAvailable.get -> bool
+Mocassin.Packages.Visualization.ViewerModelResult.IsEnergyOverlayAvailable.init -> void
+Mocassin.Packages.Visualization.ViewerModelResult.IsModelCompiled.get -> bool
+Mocassin.Packages.Visualization.ViewerModelResult.IsModelCompiled.init -> void
+Mocassin.Packages.Visualization.ViewerModelResult.Lattice.get -> Mocassin.Packages.Visualization.ViewerLatticeSnapshot?
+Mocassin.Packages.Visualization.ViewerModelResult.Lattice.init -> void
+Mocassin.Packages.Visualization.ViewerModelResult.Snapshot.get -> Mocassin.Packages.Visualization.ViewerModelSnapshot?
+Mocassin.Packages.Visualization.ViewerModelResult.Snapshot.init -> void
+Mocassin.Packages.Visualization.ViewerModelResult.UsesDefaultOccupancy.get -> bool
+Mocassin.Packages.Visualization.ViewerModelResult.UsesDefaultOccupancy.init -> void
+Mocassin.Packages.Visualization.ViewerModelResult.ViewerModelResult(Mocassin.Packages.Visualization.ViewerModelSnapshot? Snapshot, Mocassin.Packages.Visualization.ViewerEnergySnapshot? Energy, Mocassin.Packages.Visualization.ViewerLatticeSnapshot? Lattice, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> Diagnostics, System.Collections.Immutable.ImmutableArray<string!> Warnings, bool IsModelCompiled, bool IsEnergyOverlayAvailable, bool UsesDefaultOccupancy) -> void
+Mocassin.Packages.Visualization.ViewerModelResult.Warnings.get -> System.Collections.Immutable.ImmutableArray<string!>
+Mocassin.Packages.Visualization.ViewerModelResult.Warnings.init -> void
+Mocassin.Packages.Visualization.ViewerModelService
+Mocassin.Packages.Visualization.ViewerModelService.Create(Mocassin.Packages.Visualization.ViewerModelRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Mocassin.Packages.Visualization.ViewerModelResult!
+Mocassin.Packages.Visualization.ViewerModelService.ViewerModelService() -> void
+Mocassin.Packages.Visualization.ViewerModelSnapshot
+Mocassin.Packages.Visualization.ViewerModelSnapshot.<Clone>$() -> Mocassin.Packages.Visualization.ViewerModelSnapshot!
+Mocassin.Packages.Visualization.ViewerModelSnapshot.CellVectors.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Geometry.Cartesian3>
+Mocassin.Packages.Visualization.ViewerModelSnapshot.CellVectors.init -> void
+Mocassin.Packages.Visualization.ViewerModelSnapshot.CellVolumeAngstrom3.get -> double
+Mocassin.Packages.Visualization.ViewerModelSnapshot.CellVolumeAngstrom3.init -> void
+Mocassin.Packages.Visualization.ViewerModelSnapshot.Clusters.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Visualization.ViewerClusterSnapshot!>
+Mocassin.Packages.Visualization.ViewerModelSnapshot.Clusters.init -> void
+Mocassin.Packages.Visualization.ViewerModelSnapshot.Deconstruct(out System.Guid ProjectId, out string! ModelHash, out string! ModelSignature, out System.Collections.Immutable.ImmutableArray<Mocassin.Core.Geometry.Cartesian3> CellVectors, out double CellVolumeAngstrom3, out System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Visualization.ViewerParticleSnapshot!> Particles, out System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Visualization.ViewerSiteSnapshot!> Sites, out System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Visualization.ViewerPositionSnapshot!> Positions, out System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Visualization.ViewerPairGeometrySnapshot!> PairGeometries, out System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Visualization.ViewerClusterSnapshot!> Clusters) -> void
+Mocassin.Packages.Visualization.ViewerModelSnapshot.Equals(Mocassin.Packages.Visualization.ViewerModelSnapshot? other) -> bool
+Mocassin.Packages.Visualization.ViewerModelSnapshot.ModelHash.get -> string!
+Mocassin.Packages.Visualization.ViewerModelSnapshot.ModelHash.init -> void
+Mocassin.Packages.Visualization.ViewerModelSnapshot.ModelSignature.get -> string!
+Mocassin.Packages.Visualization.ViewerModelSnapshot.ModelSignature.init -> void
+Mocassin.Packages.Visualization.ViewerModelSnapshot.PairGeometries.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Visualization.ViewerPairGeometrySnapshot!>
+Mocassin.Packages.Visualization.ViewerModelSnapshot.PairGeometries.init -> void
+Mocassin.Packages.Visualization.ViewerModelSnapshot.Particles.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Visualization.ViewerParticleSnapshot!>
+Mocassin.Packages.Visualization.ViewerModelSnapshot.Particles.init -> void
+Mocassin.Packages.Visualization.ViewerModelSnapshot.Positions.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Visualization.ViewerPositionSnapshot!>
+Mocassin.Packages.Visualization.ViewerModelSnapshot.Positions.init -> void
+Mocassin.Packages.Visualization.ViewerModelSnapshot.ProjectId.get -> System.Guid
+Mocassin.Packages.Visualization.ViewerModelSnapshot.ProjectId.init -> void
+Mocassin.Packages.Visualization.ViewerModelSnapshot.Sites.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Visualization.ViewerSiteSnapshot!>
+Mocassin.Packages.Visualization.ViewerModelSnapshot.Sites.init -> void
+Mocassin.Packages.Visualization.ViewerModelSnapshot.ViewerModelSnapshot(System.Guid ProjectId, string! ModelHash, string! ModelSignature, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Geometry.Cartesian3> CellVectors, double CellVolumeAngstrom3, System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Visualization.ViewerParticleSnapshot!> Particles, System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Visualization.ViewerSiteSnapshot!> Sites, System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Visualization.ViewerPositionSnapshot!> Positions, System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Visualization.ViewerPairGeometrySnapshot!> PairGeometries, System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Visualization.ViewerClusterSnapshot!> Clusters) -> void
+Mocassin.Packages.Visualization.ViewerOccupancyKind
+Mocassin.Packages.Visualization.ViewerOccupancyKind.Default = 0 -> Mocassin.Packages.Visualization.ViewerOccupancyKind
+Mocassin.Packages.Visualization.ViewerOccupancyKind.JobLattice = 1 -> Mocassin.Packages.Visualization.ViewerOccupancyKind
+Mocassin.Packages.Visualization.ViewerOccupancyKind.PreviewLattice = 2 -> Mocassin.Packages.Visualization.ViewerOccupancyKind
+Mocassin.Packages.Visualization.ViewerOccupancyRequest
+Mocassin.Packages.Visualization.ViewerOccupancyRequest.Default
+Mocassin.Packages.Visualization.ViewerOccupancyRequest.Default.Default() -> void
+Mocassin.Packages.Visualization.ViewerOccupancyRequest.Default.Equals(Mocassin.Packages.Visualization.ViewerOccupancyRequest.Default? other) -> bool
+Mocassin.Packages.Visualization.ViewerOccupancyRequest.JobLattice
+Mocassin.Packages.Visualization.ViewerOccupancyRequest.JobLattice.CollectionIndex.get -> int
+Mocassin.Packages.Visualization.ViewerOccupancyRequest.JobLattice.CollectionIndex.init -> void
+Mocassin.Packages.Visualization.ViewerOccupancyRequest.JobLattice.ConfigIndex.get -> int
+Mocassin.Packages.Visualization.ViewerOccupancyRequest.JobLattice.ConfigIndex.init -> void
+Mocassin.Packages.Visualization.ViewerOccupancyRequest.JobLattice.Deconstruct(out Mocassin.Core.Ids.JobTemplateId JobTemplateId, out int CollectionIndex, out int ConfigIndex, out int JobIndex) -> void
+Mocassin.Packages.Visualization.ViewerOccupancyRequest.JobLattice.Equals(Mocassin.Packages.Visualization.ViewerOccupancyRequest.JobLattice? other) -> bool
+Mocassin.Packages.Visualization.ViewerOccupancyRequest.JobLattice.JobIndex.get -> int
+Mocassin.Packages.Visualization.ViewerOccupancyRequest.JobLattice.JobIndex.init -> void
+Mocassin.Packages.Visualization.ViewerOccupancyRequest.JobLattice.JobLattice(Mocassin.Core.Ids.JobTemplateId JobTemplateId, int CollectionIndex, int ConfigIndex, int JobIndex) -> void
+Mocassin.Packages.Visualization.ViewerOccupancyRequest.JobLattice.JobTemplateId.get -> Mocassin.Core.Ids.JobTemplateId
+Mocassin.Packages.Visualization.ViewerOccupancyRequest.JobLattice.JobTemplateId.init -> void
+Mocassin.Packages.Visualization.ViewerOccupancyRequest.PreviewLattice
+Mocassin.Packages.Visualization.ViewerOccupancyRequest.PreviewLattice.Deconstruct(out Mocassin.Core.Model.Jobs.LatticeRequest! Request, out System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.Jobs.DopingValue!> Dopings) -> void
+Mocassin.Packages.Visualization.ViewerOccupancyRequest.PreviewLattice.Dopings.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.Jobs.DopingValue!>
+Mocassin.Packages.Visualization.ViewerOccupancyRequest.PreviewLattice.Dopings.init -> void
+Mocassin.Packages.Visualization.ViewerOccupancyRequest.PreviewLattice.Equals(Mocassin.Packages.Visualization.ViewerOccupancyRequest.PreviewLattice? other) -> bool
+Mocassin.Packages.Visualization.ViewerOccupancyRequest.PreviewLattice.PreviewLattice(Mocassin.Core.Model.Jobs.LatticeRequest! Request, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.Jobs.DopingValue!> Dopings) -> void
+Mocassin.Packages.Visualization.ViewerOccupancyRequest.PreviewLattice.Request.get -> Mocassin.Core.Model.Jobs.LatticeRequest!
+Mocassin.Packages.Visualization.ViewerOccupancyRequest.PreviewLattice.Request.init -> void
+Mocassin.Packages.Visualization.ViewerOccupancyRequest.ViewerOccupancyRequest() -> void
+Mocassin.Packages.Visualization.ViewerOccupancyRequest.ViewerOccupancyRequest(Mocassin.Packages.Visualization.ViewerOccupancyRequest! original) -> void
+Mocassin.Packages.Visualization.ViewerPairEnergyTable
+Mocassin.Packages.Visualization.ViewerPairEnergyTable.<Clone>$() -> Mocassin.Packages.Visualization.ViewerPairEnergyTable!
+Mocassin.Packages.Visualization.ViewerPairEnergyTable.Deconstruct(out int Index, out string! EnergyId, out int ParticleCount, out System.Collections.Immutable.ImmutableArray<double> Values) -> void
+Mocassin.Packages.Visualization.ViewerPairEnergyTable.EnergyId.get -> string!
+Mocassin.Packages.Visualization.ViewerPairEnergyTable.EnergyId.init -> void
+Mocassin.Packages.Visualization.ViewerPairEnergyTable.Equals(Mocassin.Packages.Visualization.ViewerPairEnergyTable? other) -> bool
+Mocassin.Packages.Visualization.ViewerPairEnergyTable.Index.get -> int
+Mocassin.Packages.Visualization.ViewerPairEnergyTable.Index.init -> void
+Mocassin.Packages.Visualization.ViewerPairEnergyTable.ParticleCount.get -> int
+Mocassin.Packages.Visualization.ViewerPairEnergyTable.ParticleCount.init -> void
+Mocassin.Packages.Visualization.ViewerPairEnergyTable.Values.get -> System.Collections.Immutable.ImmutableArray<double>
+Mocassin.Packages.Visualization.ViewerPairEnergyTable.Values.init -> void
+Mocassin.Packages.Visualization.ViewerPairEnergyTable.ViewerPairEnergyTable(int Index, string! EnergyId, int ParticleCount, System.Collections.Immutable.ImmutableArray<double> Values) -> void
+Mocassin.Packages.Visualization.ViewerPairGeometrySnapshot
+Mocassin.Packages.Visualization.ViewerPairGeometrySnapshot.<Clone>$() -> Mocassin.Packages.Visualization.ViewerPairGeometrySnapshot!
+Mocassin.Packages.Visualization.ViewerPairGeometrySnapshot.CenterP.get -> int
+Mocassin.Packages.Visualization.ViewerPairGeometrySnapshot.CenterP.init -> void
+Mocassin.Packages.Visualization.ViewerPairGeometrySnapshot.CenterSiteId.get -> Mocassin.Core.Ids.CellSiteId
+Mocassin.Packages.Visualization.ViewerPairGeometrySnapshot.CenterSiteId.init -> void
+Mocassin.Packages.Visualization.ViewerPairGeometrySnapshot.ChiralPartnerGeometryId.get -> string?
+Mocassin.Packages.Visualization.ViewerPairGeometrySnapshot.ChiralPartnerGeometryId.init -> void
+Mocassin.Packages.Visualization.ViewerPairGeometrySnapshot.Deconstruct(out string! GeometryId, out string! EnergyId, out int PairTableIndex, out Mocassin.Core.Ids.CellSiteId CenterSiteId, out int CenterP, out Mocassin.Core.Ids.CellSiteId PartnerSiteId, out int PartnerP, out Mocassin.Core.Geometry.Vector4I Offset, out double DistanceAngstrom, out bool IsChiral, out string? ChiralPartnerGeometryId) -> void
+Mocassin.Packages.Visualization.ViewerPairGeometrySnapshot.DistanceAngstrom.get -> double
+Mocassin.Packages.Visualization.ViewerPairGeometrySnapshot.DistanceAngstrom.init -> void
+Mocassin.Packages.Visualization.ViewerPairGeometrySnapshot.EnergyId.get -> string!
+Mocassin.Packages.Visualization.ViewerPairGeometrySnapshot.EnergyId.init -> void
+Mocassin.Packages.Visualization.ViewerPairGeometrySnapshot.Equals(Mocassin.Packages.Visualization.ViewerPairGeometrySnapshot? other) -> bool
+Mocassin.Packages.Visualization.ViewerPairGeometrySnapshot.GeometryId.get -> string!
+Mocassin.Packages.Visualization.ViewerPairGeometrySnapshot.GeometryId.init -> void
+Mocassin.Packages.Visualization.ViewerPairGeometrySnapshot.IsChiral.get -> bool
+Mocassin.Packages.Visualization.ViewerPairGeometrySnapshot.IsChiral.init -> void
+Mocassin.Packages.Visualization.ViewerPairGeometrySnapshot.Offset.get -> Mocassin.Core.Geometry.Vector4I
+Mocassin.Packages.Visualization.ViewerPairGeometrySnapshot.Offset.init -> void
+Mocassin.Packages.Visualization.ViewerPairGeometrySnapshot.PairTableIndex.get -> int
+Mocassin.Packages.Visualization.ViewerPairGeometrySnapshot.PairTableIndex.init -> void
+Mocassin.Packages.Visualization.ViewerPairGeometrySnapshot.PartnerP.get -> int
+Mocassin.Packages.Visualization.ViewerPairGeometrySnapshot.PartnerP.init -> void
+Mocassin.Packages.Visualization.ViewerPairGeometrySnapshot.PartnerSiteId.get -> Mocassin.Core.Ids.CellSiteId
+Mocassin.Packages.Visualization.ViewerPairGeometrySnapshot.PartnerSiteId.init -> void
+Mocassin.Packages.Visualization.ViewerPairGeometrySnapshot.ViewerPairGeometrySnapshot(string! GeometryId, string! EnergyId, int PairTableIndex, Mocassin.Core.Ids.CellSiteId CenterSiteId, int CenterP, Mocassin.Core.Ids.CellSiteId PartnerSiteId, int PartnerP, Mocassin.Core.Geometry.Vector4I Offset, double DistanceAngstrom, bool IsChiral, string? ChiralPartnerGeometryId) -> void
+Mocassin.Packages.Visualization.ViewerParticleSnapshot
+Mocassin.Packages.Visualization.ViewerParticleSnapshot.<Clone>$() -> Mocassin.Packages.Visualization.ViewerParticleSnapshot!
+Mocassin.Packages.Visualization.ViewerParticleSnapshot.ChargeElementary.get -> double
+Mocassin.Packages.Visualization.ViewerParticleSnapshot.ChargeElementary.init -> void
+Mocassin.Packages.Visualization.ViewerParticleSnapshot.Deconstruct(out int Index, out Mocassin.Core.Ids.ParticleId Id, out string! Name, out string! Symbol, out double ChargeElementary) -> void
+Mocassin.Packages.Visualization.ViewerParticleSnapshot.Equals(Mocassin.Packages.Visualization.ViewerParticleSnapshot? other) -> bool
+Mocassin.Packages.Visualization.ViewerParticleSnapshot.Id.get -> Mocassin.Core.Ids.ParticleId
+Mocassin.Packages.Visualization.ViewerParticleSnapshot.Id.init -> void
+Mocassin.Packages.Visualization.ViewerParticleSnapshot.Index.get -> int
+Mocassin.Packages.Visualization.ViewerParticleSnapshot.Index.init -> void
+Mocassin.Packages.Visualization.ViewerParticleSnapshot.Name.get -> string!
+Mocassin.Packages.Visualization.ViewerParticleSnapshot.Name.init -> void
+Mocassin.Packages.Visualization.ViewerParticleSnapshot.Symbol.get -> string!
+Mocassin.Packages.Visualization.ViewerParticleSnapshot.Symbol.init -> void
+Mocassin.Packages.Visualization.ViewerParticleSnapshot.ViewerParticleSnapshot(int Index, Mocassin.Core.Ids.ParticleId Id, string! Name, string! Symbol, double ChargeElementary) -> void
+Mocassin.Packages.Visualization.ViewerPositionSnapshot
+Mocassin.Packages.Visualization.ViewerPositionSnapshot.<Clone>$() -> Mocassin.Packages.Visualization.ViewerPositionSnapshot!
+Mocassin.Packages.Visualization.ViewerPositionSnapshot.Cartesian.get -> Mocassin.Core.Geometry.Cartesian3
+Mocassin.Packages.Visualization.ViewerPositionSnapshot.Cartesian.init -> void
+Mocassin.Packages.Visualization.ViewerPositionSnapshot.Deconstruct(out int P, out Mocassin.Core.Geometry.Fractional3 Fractional, out Mocassin.Core.Geometry.Cartesian3 Cartesian, out int SiteIndex, out Mocassin.Core.Ids.CellSiteId SiteId, out Mocassin.Core.Model.Structure.SiteStability Stability) -> void
+Mocassin.Packages.Visualization.ViewerPositionSnapshot.Equals(Mocassin.Packages.Visualization.ViewerPositionSnapshot? other) -> bool
+Mocassin.Packages.Visualization.ViewerPositionSnapshot.Fractional.get -> Mocassin.Core.Geometry.Fractional3
+Mocassin.Packages.Visualization.ViewerPositionSnapshot.Fractional.init -> void
+Mocassin.Packages.Visualization.ViewerPositionSnapshot.P.get -> int
+Mocassin.Packages.Visualization.ViewerPositionSnapshot.P.init -> void
+Mocassin.Packages.Visualization.ViewerPositionSnapshot.SiteId.get -> Mocassin.Core.Ids.CellSiteId
+Mocassin.Packages.Visualization.ViewerPositionSnapshot.SiteId.init -> void
+Mocassin.Packages.Visualization.ViewerPositionSnapshot.SiteIndex.get -> int
+Mocassin.Packages.Visualization.ViewerPositionSnapshot.SiteIndex.init -> void
+Mocassin.Packages.Visualization.ViewerPositionSnapshot.Stability.get -> Mocassin.Core.Model.Structure.SiteStability
+Mocassin.Packages.Visualization.ViewerPositionSnapshot.Stability.init -> void
+Mocassin.Packages.Visualization.ViewerPositionSnapshot.ViewerPositionSnapshot(int P, Mocassin.Core.Geometry.Fractional3 Fractional, Mocassin.Core.Geometry.Cartesian3 Cartesian, int SiteIndex, Mocassin.Core.Ids.CellSiteId SiteId, Mocassin.Core.Model.Structure.SiteStability Stability) -> void
+Mocassin.Packages.Visualization.ViewerSiteSnapshot
+Mocassin.Packages.Visualization.ViewerSiteSnapshot.<Clone>$() -> Mocassin.Packages.Visualization.ViewerSiteSnapshot!
+Mocassin.Packages.Visualization.ViewerSiteSnapshot.Deconstruct(out int Index, out Mocassin.Core.Ids.CellSiteId Id, out string! Name, out Mocassin.Core.Geometry.Fractional3 Fractional, out Mocassin.Core.Model.Structure.SiteStability Stability, out Mocassin.Core.Ids.ParticleSetId ParticleSetId, out System.Collections.Immutable.ImmutableArray<int> PositionIndices) -> void
+Mocassin.Packages.Visualization.ViewerSiteSnapshot.Equals(Mocassin.Packages.Visualization.ViewerSiteSnapshot? other) -> bool
+Mocassin.Packages.Visualization.ViewerSiteSnapshot.Fractional.get -> Mocassin.Core.Geometry.Fractional3
+Mocassin.Packages.Visualization.ViewerSiteSnapshot.Fractional.init -> void
+Mocassin.Packages.Visualization.ViewerSiteSnapshot.Id.get -> Mocassin.Core.Ids.CellSiteId
+Mocassin.Packages.Visualization.ViewerSiteSnapshot.Id.init -> void
+Mocassin.Packages.Visualization.ViewerSiteSnapshot.Index.get -> int
+Mocassin.Packages.Visualization.ViewerSiteSnapshot.Index.init -> void
+Mocassin.Packages.Visualization.ViewerSiteSnapshot.Name.get -> string!
+Mocassin.Packages.Visualization.ViewerSiteSnapshot.Name.init -> void
+Mocassin.Packages.Visualization.ViewerSiteSnapshot.ParticleSetId.get -> Mocassin.Core.Ids.ParticleSetId
+Mocassin.Packages.Visualization.ViewerSiteSnapshot.ParticleSetId.init -> void
+Mocassin.Packages.Visualization.ViewerSiteSnapshot.PositionIndices.get -> System.Collections.Immutable.ImmutableArray<int>
+Mocassin.Packages.Visualization.ViewerSiteSnapshot.PositionIndices.init -> void
+Mocassin.Packages.Visualization.ViewerSiteSnapshot.Stability.get -> Mocassin.Core.Model.Structure.SiteStability
+Mocassin.Packages.Visualization.ViewerSiteSnapshot.Stability.init -> void
+Mocassin.Packages.Visualization.ViewerSiteSnapshot.ViewerSiteSnapshot(int Index, Mocassin.Core.Ids.CellSiteId Id, string! Name, Mocassin.Core.Geometry.Fractional3 Fractional, Mocassin.Core.Model.Structure.SiteStability Stability, Mocassin.Core.Ids.ParticleSetId ParticleSetId, System.Collections.Immutable.ImmutableArray<int> PositionIndices) -> void
+abstract Mocassin.Packages.Visualization.ViewerOccupancyRequest.<Clone>$() -> Mocassin.Packages.Visualization.ViewerOccupancyRequest!
+override Mocassin.Packages.Visualization.ViewerClusterEnergyTable.Equals(object? obj) -> bool
+override Mocassin.Packages.Visualization.ViewerClusterEnergyTable.GetHashCode() -> int
+override Mocassin.Packages.Visualization.ViewerClusterEnergyTable.ToString() -> string!
+override Mocassin.Packages.Visualization.ViewerClusterSnapshot.Equals(object? obj) -> bool
+override Mocassin.Packages.Visualization.ViewerClusterSnapshot.GetHashCode() -> int
+override Mocassin.Packages.Visualization.ViewerClusterSnapshot.ToString() -> string!
+override Mocassin.Packages.Visualization.ViewerEnergySnapshot.Equals(object? obj) -> bool
+override Mocassin.Packages.Visualization.ViewerEnergySnapshot.GetHashCode() -> int
+override Mocassin.Packages.Visualization.ViewerEnergySnapshot.ToString() -> string!
+override Mocassin.Packages.Visualization.ViewerLatticeSnapshot.Equals(object? obj) -> bool
+override Mocassin.Packages.Visualization.ViewerLatticeSnapshot.GetHashCode() -> int
+override Mocassin.Packages.Visualization.ViewerLatticeSnapshot.ToString() -> string!
+override Mocassin.Packages.Visualization.ViewerModelRequest.Equals(object? obj) -> bool
+override Mocassin.Packages.Visualization.ViewerModelRequest.GetHashCode() -> int
+override Mocassin.Packages.Visualization.ViewerModelRequest.ToString() -> string!
+override Mocassin.Packages.Visualization.ViewerModelResult.Equals(object? obj) -> bool
+override Mocassin.Packages.Visualization.ViewerModelResult.GetHashCode() -> int
+override Mocassin.Packages.Visualization.ViewerModelResult.ToString() -> string!
+override Mocassin.Packages.Visualization.ViewerModelSnapshot.Equals(object? obj) -> bool
+override Mocassin.Packages.Visualization.ViewerModelSnapshot.GetHashCode() -> int
+override Mocassin.Packages.Visualization.ViewerModelSnapshot.ToString() -> string!
+override Mocassin.Packages.Visualization.ViewerOccupancyRequest.Default.<Clone>$() -> Mocassin.Packages.Visualization.ViewerOccupancyRequest.Default!
+override Mocassin.Packages.Visualization.ViewerOccupancyRequest.Default.Equals(object? obj) -> bool
+override Mocassin.Packages.Visualization.ViewerOccupancyRequest.Default.GetHashCode() -> int
+override Mocassin.Packages.Visualization.ViewerOccupancyRequest.Default.ToString() -> string!
+override Mocassin.Packages.Visualization.ViewerOccupancyRequest.Equals(object? obj) -> bool
+override Mocassin.Packages.Visualization.ViewerOccupancyRequest.GetHashCode() -> int
+override Mocassin.Packages.Visualization.ViewerOccupancyRequest.JobLattice.<Clone>$() -> Mocassin.Packages.Visualization.ViewerOccupancyRequest.JobLattice!
+override Mocassin.Packages.Visualization.ViewerOccupancyRequest.JobLattice.Equals(object? obj) -> bool
+override Mocassin.Packages.Visualization.ViewerOccupancyRequest.JobLattice.GetHashCode() -> int
+override Mocassin.Packages.Visualization.ViewerOccupancyRequest.JobLattice.ToString() -> string!
+override Mocassin.Packages.Visualization.ViewerOccupancyRequest.PreviewLattice.<Clone>$() -> Mocassin.Packages.Visualization.ViewerOccupancyRequest.PreviewLattice!
+override Mocassin.Packages.Visualization.ViewerOccupancyRequest.PreviewLattice.Equals(object? obj) -> bool
+override Mocassin.Packages.Visualization.ViewerOccupancyRequest.PreviewLattice.GetHashCode() -> int
+override Mocassin.Packages.Visualization.ViewerOccupancyRequest.PreviewLattice.ToString() -> string!
+override Mocassin.Packages.Visualization.ViewerOccupancyRequest.ToString() -> string!
+override Mocassin.Packages.Visualization.ViewerPairEnergyTable.Equals(object? obj) -> bool
+override Mocassin.Packages.Visualization.ViewerPairEnergyTable.GetHashCode() -> int
+override Mocassin.Packages.Visualization.ViewerPairEnergyTable.ToString() -> string!
+override Mocassin.Packages.Visualization.ViewerPairGeometrySnapshot.Equals(object? obj) -> bool
+override Mocassin.Packages.Visualization.ViewerPairGeometrySnapshot.GetHashCode() -> int
+override Mocassin.Packages.Visualization.ViewerPairGeometrySnapshot.ToString() -> string!
+override Mocassin.Packages.Visualization.ViewerParticleSnapshot.Equals(object? obj) -> bool
+override Mocassin.Packages.Visualization.ViewerParticleSnapshot.GetHashCode() -> int
+override Mocassin.Packages.Visualization.ViewerParticleSnapshot.ToString() -> string!
+override Mocassin.Packages.Visualization.ViewerPositionSnapshot.Equals(object? obj) -> bool
+override Mocassin.Packages.Visualization.ViewerPositionSnapshot.GetHashCode() -> int
+override Mocassin.Packages.Visualization.ViewerPositionSnapshot.ToString() -> string!
+override Mocassin.Packages.Visualization.ViewerSiteSnapshot.Equals(object? obj) -> bool
+override Mocassin.Packages.Visualization.ViewerSiteSnapshot.GetHashCode() -> int
+override Mocassin.Packages.Visualization.ViewerSiteSnapshot.ToString() -> string!
+override sealed Mocassin.Packages.Visualization.ViewerOccupancyRequest.Default.Equals(Mocassin.Packages.Visualization.ViewerOccupancyRequest? other) -> bool
+override sealed Mocassin.Packages.Visualization.ViewerOccupancyRequest.JobLattice.Equals(Mocassin.Packages.Visualization.ViewerOccupancyRequest? other) -> bool
+override sealed Mocassin.Packages.Visualization.ViewerOccupancyRequest.PreviewLattice.Equals(Mocassin.Packages.Visualization.ViewerOccupancyRequest? other) -> bool
+static Mocassin.Packages.Visualization.ViewerClusterEnergyTable.operator !=(Mocassin.Packages.Visualization.ViewerClusterEnergyTable? left, Mocassin.Packages.Visualization.ViewerClusterEnergyTable? right) -> bool
+static Mocassin.Packages.Visualization.ViewerClusterEnergyTable.operator ==(Mocassin.Packages.Visualization.ViewerClusterEnergyTable? left, Mocassin.Packages.Visualization.ViewerClusterEnergyTable? right) -> bool
+static Mocassin.Packages.Visualization.ViewerClusterSnapshot.operator !=(Mocassin.Packages.Visualization.ViewerClusterSnapshot? left, Mocassin.Packages.Visualization.ViewerClusterSnapshot? right) -> bool
+static Mocassin.Packages.Visualization.ViewerClusterSnapshot.operator ==(Mocassin.Packages.Visualization.ViewerClusterSnapshot? left, Mocassin.Packages.Visualization.ViewerClusterSnapshot? right) -> bool
+static Mocassin.Packages.Visualization.ViewerEnergySnapshot.operator !=(Mocassin.Packages.Visualization.ViewerEnergySnapshot? left, Mocassin.Packages.Visualization.ViewerEnergySnapshot? right) -> bool
+static Mocassin.Packages.Visualization.ViewerEnergySnapshot.operator ==(Mocassin.Packages.Visualization.ViewerEnergySnapshot? left, Mocassin.Packages.Visualization.ViewerEnergySnapshot? right) -> bool
+static Mocassin.Packages.Visualization.ViewerLatticeSnapshot.operator !=(Mocassin.Packages.Visualization.ViewerLatticeSnapshot? left, Mocassin.Packages.Visualization.ViewerLatticeSnapshot? right) -> bool
+static Mocassin.Packages.Visualization.ViewerLatticeSnapshot.operator ==(Mocassin.Packages.Visualization.ViewerLatticeSnapshot? left, Mocassin.Packages.Visualization.ViewerLatticeSnapshot? right) -> bool
+static Mocassin.Packages.Visualization.ViewerModelRequest.Default(Mocassin.Core.Project.Project! project, System.Guid? parameterizationTemplateId = null) -> Mocassin.Packages.Visualization.ViewerModelRequest!
+static Mocassin.Packages.Visualization.ViewerModelRequest.operator !=(Mocassin.Packages.Visualization.ViewerModelRequest? left, Mocassin.Packages.Visualization.ViewerModelRequest? right) -> bool
+static Mocassin.Packages.Visualization.ViewerModelRequest.operator ==(Mocassin.Packages.Visualization.ViewerModelRequest? left, Mocassin.Packages.Visualization.ViewerModelRequest? right) -> bool
+static Mocassin.Packages.Visualization.ViewerModelResult.operator !=(Mocassin.Packages.Visualization.ViewerModelResult? left, Mocassin.Packages.Visualization.ViewerModelResult? right) -> bool
+static Mocassin.Packages.Visualization.ViewerModelResult.operator ==(Mocassin.Packages.Visualization.ViewerModelResult? left, Mocassin.Packages.Visualization.ViewerModelResult? right) -> bool
+static Mocassin.Packages.Visualization.ViewerModelSnapshot.operator !=(Mocassin.Packages.Visualization.ViewerModelSnapshot? left, Mocassin.Packages.Visualization.ViewerModelSnapshot? right) -> bool
+static Mocassin.Packages.Visualization.ViewerModelSnapshot.operator ==(Mocassin.Packages.Visualization.ViewerModelSnapshot? left, Mocassin.Packages.Visualization.ViewerModelSnapshot? right) -> bool
+static Mocassin.Packages.Visualization.ViewerOccupancyRequest.Default.operator !=(Mocassin.Packages.Visualization.ViewerOccupancyRequest.Default? left, Mocassin.Packages.Visualization.ViewerOccupancyRequest.Default? right) -> bool
+static Mocassin.Packages.Visualization.ViewerOccupancyRequest.Default.operator ==(Mocassin.Packages.Visualization.ViewerOccupancyRequest.Default? left, Mocassin.Packages.Visualization.ViewerOccupancyRequest.Default? right) -> bool
+static Mocassin.Packages.Visualization.ViewerOccupancyRequest.JobLattice.operator !=(Mocassin.Packages.Visualization.ViewerOccupancyRequest.JobLattice? left, Mocassin.Packages.Visualization.ViewerOccupancyRequest.JobLattice? right) -> bool
+static Mocassin.Packages.Visualization.ViewerOccupancyRequest.JobLattice.operator ==(Mocassin.Packages.Visualization.ViewerOccupancyRequest.JobLattice? left, Mocassin.Packages.Visualization.ViewerOccupancyRequest.JobLattice? right) -> bool
+static Mocassin.Packages.Visualization.ViewerOccupancyRequest.PreviewLattice.operator !=(Mocassin.Packages.Visualization.ViewerOccupancyRequest.PreviewLattice? left, Mocassin.Packages.Visualization.ViewerOccupancyRequest.PreviewLattice? right) -> bool
+static Mocassin.Packages.Visualization.ViewerOccupancyRequest.PreviewLattice.operator ==(Mocassin.Packages.Visualization.ViewerOccupancyRequest.PreviewLattice? left, Mocassin.Packages.Visualization.ViewerOccupancyRequest.PreviewLattice? right) -> bool
+static Mocassin.Packages.Visualization.ViewerOccupancyRequest.operator !=(Mocassin.Packages.Visualization.ViewerOccupancyRequest? left, Mocassin.Packages.Visualization.ViewerOccupancyRequest? right) -> bool
+static Mocassin.Packages.Visualization.ViewerOccupancyRequest.operator ==(Mocassin.Packages.Visualization.ViewerOccupancyRequest? left, Mocassin.Packages.Visualization.ViewerOccupancyRequest? right) -> bool
+static Mocassin.Packages.Visualization.ViewerPairEnergyTable.operator !=(Mocassin.Packages.Visualization.ViewerPairEnergyTable? left, Mocassin.Packages.Visualization.ViewerPairEnergyTable? right) -> bool
+static Mocassin.Packages.Visualization.ViewerPairEnergyTable.operator ==(Mocassin.Packages.Visualization.ViewerPairEnergyTable? left, Mocassin.Packages.Visualization.ViewerPairEnergyTable? right) -> bool
+static Mocassin.Packages.Visualization.ViewerPairGeometrySnapshot.operator !=(Mocassin.Packages.Visualization.ViewerPairGeometrySnapshot? left, Mocassin.Packages.Visualization.ViewerPairGeometrySnapshot? right) -> bool
+static Mocassin.Packages.Visualization.ViewerPairGeometrySnapshot.operator ==(Mocassin.Packages.Visualization.ViewerPairGeometrySnapshot? left, Mocassin.Packages.Visualization.ViewerPairGeometrySnapshot? right) -> bool
+static Mocassin.Packages.Visualization.ViewerParticleSnapshot.operator !=(Mocassin.Packages.Visualization.ViewerParticleSnapshot? left, Mocassin.Packages.Visualization.ViewerParticleSnapshot? right) -> bool
+static Mocassin.Packages.Visualization.ViewerParticleSnapshot.operator ==(Mocassin.Packages.Visualization.ViewerParticleSnapshot? left, Mocassin.Packages.Visualization.ViewerParticleSnapshot? right) -> bool
+static Mocassin.Packages.Visualization.ViewerPositionSnapshot.operator !=(Mocassin.Packages.Visualization.ViewerPositionSnapshot? left, Mocassin.Packages.Visualization.ViewerPositionSnapshot? right) -> bool
+static Mocassin.Packages.Visualization.ViewerPositionSnapshot.operator ==(Mocassin.Packages.Visualization.ViewerPositionSnapshot? left, Mocassin.Packages.Visualization.ViewerPositionSnapshot? right) -> bool
+static Mocassin.Packages.Visualization.ViewerSiteSnapshot.operator !=(Mocassin.Packages.Visualization.ViewerSiteSnapshot? left, Mocassin.Packages.Visualization.ViewerSiteSnapshot? right) -> bool
+static Mocassin.Packages.Visualization.ViewerSiteSnapshot.operator ==(Mocassin.Packages.Visualization.ViewerSiteSnapshot? left, Mocassin.Packages.Visualization.ViewerSiteSnapshot? right) -> bool
+virtual Mocassin.Packages.Visualization.ViewerOccupancyRequest.EqualityContract.get -> System.Type!
+virtual Mocassin.Packages.Visualization.ViewerOccupancyRequest.Equals(Mocassin.Packages.Visualization.ViewerOccupancyRequest? other) -> bool
+virtual Mocassin.Packages.Visualization.ViewerOccupancyRequest.PrintMembers(System.Text.StringBuilder! builder) -> bool

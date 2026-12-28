@@ -56,7 +56,8 @@ resource. No build-time or run-time URL is dereferenced.
 | `build` | `Mocassin.Icon.Build` | `hammer` | `assets/regular/hammer.svg` | `286bddc0b30f4b0b0864cf8ca871b07a9c0a16d1df1f743b2cbabb15b6d9140d` |
 | — | `Mocassin.Icon.Missing` | `warning-circle` | `assets/regular/warning-circle.svg` | `e48a90760a68659fd3f06dd9187e471aead4877c72e915339071b2c7f7bd714c` |
 
-The subset has 30 resource geometries: 29 mapped icon keys plus the `Missing` marker. The `Missing` resource is not
+The subset has 30 resource geometries: 29 mapped icon keys plus the `Missing` marker; the spec-27 `viewer` key
+reuses the existing `Mocassin.Icon.Lattice` geometry for the full-viewer node and embedded viewer surfaces. The `Missing` resource is not
 an icon key: it is the fallback marker for a non-null key with no vendored geometry, and no shipped kind or node maps
 to it.
 

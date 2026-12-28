@@ -147,11 +147,13 @@ projection, and its detail editors.
   accessible name. Header text ellipsises in a star column while the sort indicator stays in an always-visible
   Auto column. Sorting is typed (`ModelSortKind.Text`/`Number`/`Id`) over `ModelTableCell.SortKey`, never over
   formatted text. Search and the severity filter run app-side over the projection and announce the match count.
-- **Site P1 preview.** `CellSiteProjectionControl` in `Editors/Sites` renders the deterministic
-  `SiteProjection` points on a `Canvas`, marks the selected site's orbit with larger accent points (with an
-  out-of-range guard for a new site whose candidate preview is unavailable), and updates its plane/point help
-  text. `CellSiteDetailViewModel` derives `IsSelectedOrbit` and `ProjectionHelpText`; the orbit and
-  whole-structure lists remain the text equivalent.
+- **Site P1 preview.** `CellSiteDetailViewModel` exposes a reusable `ViewerInstanceViewModel` and the view hosts
+  `ViewerControl` in compact mode. The embedded scene is built from candidate `StructureSceneSource`
+  (candidate project/structure/preview, candidate site descriptors, selected candidate site, highlighted orbit
+  positions) and supports 3D/plane orientation presets. `StructureSceneSite` metadata drives styling/tags/hover
+  without re-reading committed indices; embedded clicks select local candidate rows only. The old
+  `CellSiteProjectionControl`, `SiteProjection`, and `SiteProjectionPointViewModel` are deleted; orbit and
+  whole-structure rows remain the authoritative text equivalent.
 - **List action row and list height.** The selection card renders one horizontal **Add / Remove / Duplicate** row
   directly under the virtualized row list from the ordered `ListActions` (Dopings append **Move up** / **Move
   down**; the Default building block renders the three shared buttons disabled; filters put the row above their
@@ -251,18 +253,20 @@ KMC-transition, and MMC-transition documents. The descriptor lists are disjoint:
   `Table` automation role through a custom peer and is not a focus stop. The 25A3 site-energy editor installs an
   `IMatrixEditHandler`; its editable branch adds the roving active cell, one tab stop, the single cell editor,
   keyboard/clipboard, and accessible cell names. The preview branch adds no selection, sorting, or editing.
-  `MatrixControl` and the other code-behind controls (`EnergyRingDiagramControl`, `ClusterMiniPreviewControl`,
-  `KineticPathProjectionControl`, `CellSiteProjectionControl`) resolve palette roles through `ThemeResource` with
-  the control's `ActualThemeVariant` and refresh on both `ActualThemeVariantChanged` and `ResourcesChanged`, so
-  light/dark and live high-contrast merged-dictionary switches update realized brushes and border thicknesses.
+  `MatrixControl` and the remaining code-behind controls resolve palette roles through `ThemeResource` with the
+  control's `ActualThemeVariant` and refresh on both `ActualThemeVariantChanged` and `ResourcesChanged`.
+  Viewer controls present backend-neutral frames through `AvaloniaRenderHost` and draw the shared overlay model;
+  they resolve their status/fallback colors through the same theme roles.
 - **KMC transitions.** The table shows name, chain, path length, advisory expanded count, stability summary,
   and reverse-link count. The detail restricts the chain to kinetic-compatible patterns (a direct drop-down with
   no search box), offers an optional same-kind reverse link (`TRN018`/`TRN027`), and edits the ordered reference
   path: each point row is `index | 4* expression fields | * stability/site info` so the three expression fields
   take ~80 % of the row body and the stability glyph/word and resolved site sit directly to their right on the
   same row. The action row (**Add, Insert, Remove, Derive, Refresh**) sits directly under the path list; there
-  is no Use-site, auto-fill, or source-site list. The 2D projection uses the shared `SiteProjection` helper and
-  carries the same text alternative. Expanded count and expected rules come from `ITransitionPreviewService` at
+  is no Use-site, auto-fill, or source-site list. The path preview uses an embedded `ViewerControl` fed by
+  `TransitionSceneSource` with the editor's already-computed preview and local row selection sync; 3D orientation
+  presets replace the old 2D projection and the path rows/summary remain the text alternative. Expanded count and
+  expected rules come from `ITransitionPreviewService` at
   `(1,1,1)`; resolved positions come from `TransitionPathResolver`/the shared preview, never a re-derived
   symmetry calculation. `TransitionPathValidator.Validate(candidate.Model)` runs synchronously before commit, so
   an invalid candidate changes nothing; Core validation still runs through `ProjectEditor`.
@@ -307,7 +311,8 @@ master-detail document otherwise. The structure document and the stable-environm
   custom or inherited environment.
 - **Clusters** (`model.energyClusters`) is a master-detail over `Cluster`: name, centre, ordered 2–8 offsets,
   direct fractional entry with an inferred resolved site, resolved geometry, raw duplicate/centre-equivalent/
-  filtered status, a deterministic 2D mini preview, raw/unique permutation counts, and informational
+  filtered status, an embedded viewer preview (`ClusterSceneSource`) with local offset-row selection sync,
+  raw/unique permutation counts, and informational
   parameterization-template usage. The add form is uncommitted until Apply; the Core cluster rules and the
   Symmetry geometry validator gate the commit.
 - **Site energies** are hosted in the 26A **Parameterization templates** workspace detail as the
@@ -348,8 +353,10 @@ master-detail document otherwise. The structure document and the stable-environm
   navigation (`parameterization/{templateId}/...` sections, pair/group/rule cells, and usage section properties).
 - **Geometry preview.** `IEnergyGeometryPreviewService`/`EnergyGeometryPreviewService` returns the unfiltered
   shell and cluster geometry from the shared `EnergyGeometryContext`, marks filter membership, and classifies
-  duplicate/centre-equivalent/filtered/unresolved offsets through one shared classifier. The ring/mini-preview
-  controls are read-only; the numeric tables are authoritative.
+  duplicate/centre-equivalent/filtered/unresolved offsets through one shared classifier. The embedded radial-shell
+  and cluster viewer previews use `EnergyShellSceneSource`/`ClusterSceneSource`; they are read-only, sync local
+  filter/offset rows on click, and the numeric tables remain authoritative. The old ring/mini-preview controls and
+  their 2D state types are deleted.
 - **Cost preview.** `EnergyCompilePreviewService` in Packages validates and compiles the whole project, returning a
   Packages-owned DTO with no Compilation type. The app's per-document panel owns its request CTS; the singleton
   `EnergyPreviewController` is a four-entry completed-hash LRU only. `ModelSignature` is the successful
@@ -357,8 +364,9 @@ master-detail document otherwise. The structure document and the stable-environm
   cluster document hosts the shared advisory/compiled panel; the 25A1 stable/unstable forms keep the advisory
   foundation.
 - **Complete.** 25A1, 25A2, and 25A3 are implemented. Spec-26 slice 26A now adds the parameterization workspace;
-  25C is implemented. 26B adds job templates and 26C adds the Build workspace; 3D and later specifications remain
-  deferred.
+  25C is implemented. 26B adds job templates and 26C adds the Build workspace. Spec 27 is implemented as a
+  reusable full viewer (`model.viewer`) plus embedded previews in Sites, KMC, cluster, stable/unstable energy, and
+  Doping; later specifications remain separate.
 
 ## Lattice editors (25B1/25B2)
 
@@ -713,3 +721,26 @@ validation pipeline, and the real dialog overlay. Fakes are limited to the UI/OS
 clipboard, dispatcher, time, and in-memory settings stores. The solution uses xunit 2; the Avalonia 12
 `Avalonia.Headless.XUnit` package targets xunit v3 and is therefore not used. The suite drives the first-party
 `HeadlessUnitTestSession` directly instead.
+
+
+## Viewer document and embedded instances (spec 27)
+
+- `ViewerDocumentViewModel` (`model.viewer`, project-scoped) hosts the full `ViewerControl`; `ViewerControl` and
+  `AvaloniaRenderHost` present immutable `RenderFrameImage` frames and the shared `ViewerOverlayModel` overlay.
+  `ViewerExplorerNodeProvider` contributes the top-level **Viewer** node, `ViewerCommandRegistrar` registers
+  `model.open.viewer` ("Show: 3D Viewer"), and `ViewerNavigationTargetProvider` maps `viewer` paths and
+  "Show in 3D" selections.
+- `ViewerInstanceViewModel` owns independent scene/camera/selection/hover/style/lifecycle state; embedded
+  `ViewerControl` instances in editor cards use compact mode without persisted camera/chrome. All scene builders
+  consume typed `ViewerSceneSource` values and the read-only `Mocassin.Packages.Visualization` snapshot service.
+- `AvaloniaRenderWindowRegistry` maps each `TopLevel` to a window session/scheduler; hosts acquire backend-neutral
+  leases from `IRenderWindowSessionService` after scheduler admission. `AvaloniaRenderHost` never references
+  Vulkan types; `Mocassin.Rendering` owns the native Vulkan and software 2D backends. Hiding/detaching a host
+  releases its lease/resources; the per-window pool device is destroyed when the last lease ends.
+- The full viewer exposes toolbar/settings/legend, export, diagnostics, accessible summary/help, and fallback
+  banner. The fallback banner appears only for Windows/Linux unexpected fallback; macOS software renderer is a
+  normal status with explanatory help text.
+- Embedded preview surfaces: Sites (candidate structure scene), KMC path (supplied transition preview), cluster
+  (supplied geometry preview), stable/unstable radial shell (supplied shell + additive `Cartesian`/`Offset`), and
+  the Doping auxiliary results column (preview-lattice occupancy). Numeric tables/summaries remain authoritative;
+  clicks sync local rows only and "Open in 3D viewer" navigates to the full viewer.

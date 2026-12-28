@@ -168,7 +168,7 @@ public sealed class EnergyEditorScreenshotTests
                 var stable = stableDocument.Stable;
                 if (configureFilter)
                 {
-                    ConfigureFilter(stable);
+                    ConfigureFilter(stable, entry.Project);
                 }
 
                 stable.Stable.SelectedDiagramSite ??= stable.Stable.DiagramSites.FirstOrDefault();
@@ -198,7 +198,8 @@ public sealed class EnergyEditorScreenshotTests
                 detail.RefreshPreviewNow();
                 HeadlessSession.Pump(window);
                 Assert.True(detail.SampledImages > 0, "The unstable sampled pair count is empty.");
-                Assert.True(detail.Ring.Points.Count > 0, "The unstable radial shell is empty.");
+                Assert.True(detail.ShellSummary.HasData, "The unstable radial shell is empty.");
+                Assert.True(detail.EmbeddedViewer.HasScene);
             }
             else if (shell.Documents.ActiveDocument is ModelEditorDocumentViewModel siteDocument
                 && siteDocument.Editor is Mocassin.App.ViewModels.Editors.Parameterization.ParameterizationWorkspaceEditorViewModel siteWorkspace)
@@ -221,7 +222,8 @@ public sealed class EnergyEditorScreenshotTests
                 var detail = Assert.IsType<ClusterDetailViewModel>(clusterEditor.Detail);
                 detail.RefreshPreviewNow();
                 HeadlessSession.Pump(window);
-                Assert.True(detail.MiniPreview.Points.Count > 0, "The cluster mini preview is empty.");
+                Assert.True(detail.EmbeddedViewer.HasScene, "The cluster mini preview is empty.");
+                Assert.True(detail.PreviewSummary.HasData);
                 Assert.True(detail.RawPermutationCount > 0, "The cluster permutation preview is empty.");
                 Assert.True(detail.CompilePreview is not null, "The compiled preview panel is missing.");
                 if (scrollToCompiled)
@@ -252,21 +254,26 @@ public sealed class EnergyEditorScreenshotTests
         }
     }
 
-    private static void ConfigureFilter(EnergyStableEditorViewModel stable)
+    private static void ConfigureFilter(
+        EnergyStableEditorViewModel stable,
+        Mocassin.Core.Project.Project project)
     {
         stable.Stable.SelectedDiagramSite = stable.Stable.DiagramSites.First();
         stable.Stable.RefreshPreviewNow();
-        var point = stable.Stable.Ring.Points.First();
         var center = stable.Stable.SelectedDiagramSite!.Value;
+        var shell = new Mocassin.Symmetry.Energy.EnergyGeometryPreviewService()
+            .TryCreateShell(project.Model, center, out _);
+        var point = shell!.Points.First(candidate => candidate.SiteId != center);
         stable.Stable.Filters.AddCommand.Execute(null);
         var row = Assert.IsType<EnergyFilterRowViewModel>(stable.Stable.Filters.SelectedRow);
-        row.StartText = (point.Distance - 0.01).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
-        row.EndText = (point.Distance + 0.01).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+        row.StartText = (point.DistanceAngstrom - 0.01).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+        row.EndText = (point.DistanceAngstrom + 0.01).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
         row.SiteAPicker.Selected = row.SiteAPicker.FilteredOptions.First(option => option.Value == center);
         row.SiteBPicker.Selected = row.SiteBPicker.FilteredOptions.First(option => option.Value == point.SiteId);
         row.IsEnabled = false;
         stable.Stable.RefreshPreviewNow();
-        Assert.Contains(stable.Stable.Ring.Points, candidate => candidate.IsFilteredBySelection);
+        Assert.Contains("removed by the selected filter", stable.Stable.ShellSummary.SummaryText, StringComparison.OrdinalIgnoreCase);
+        Assert.True(stable.Stable.EmbeddedViewer.HasScene);
     }
 
     private static void AssertSimilar(string baselinePath, WriteableBitmap actual)

@@ -54,10 +54,15 @@ using Mocassin.Packages.Projects;
 using Mocassin.Packages.Parameterization;
 using Mocassin.Packages.Projects.Validation;
 using Mocassin.App.ViewModels.Shell;
+using Mocassin.App.ViewModels.Viewer;
+using Mocassin.App.ViewModels.Viewer.Document;
+using Mocassin.App.ViewModels.Viewer.Export;
+using Mocassin.App.ViewModels.Viewer.Scene;
 using Mocassin.App.Views.Dialogs;
 using Mocassin.App.Views.Platform;
 using Mocassin.App.Views.Shell;
 using Mocassin.App.Views.Theming;
+using Mocassin.App.Views.Viewer;
 using Mocassin.Symmetry.Structure;
 
 namespace Mocassin.App.Composition;
@@ -129,6 +134,24 @@ internal static class AppServiceRegistration
                 provider.GetServices<IProjectNavigationRouteHandler>()));
         services.AddSingleton<INavigationService, NavigationService>();
         services.AddSingleton<IExplorerNodeProvider, ProjectExplorerNodeProvider>();
+        services.AddSingleton<IExplorerNodeProvider, ViewerExplorerNodeProvider>();
+        services.AddSingleton<IProjectObjectSelection, ProjectObjectSelection>();
+        services.AddSingleton<ViewerSceneService>();
+        services.AddSingleton<INavigationTargetProvider, ViewerNavigationTargetProvider>();
+        services.AddSingleton(provider => new ViewerDocumentFactory(
+            provider.GetRequiredService<ViewerSceneService>(),
+            provider.GetRequiredService<IProjectObjectSelection>(),
+            provider.GetRequiredService<IStorageService>(),
+            provider.GetRequiredService<IClipboardService>(),
+            provider.GetRequiredService<IConsoleService>(),
+            provider.GetRequiredService<ISettingsService>(),
+            provider.GetRequiredService<IUiDispatcher>(),
+            provider.GetRequiredService<TimeProvider>(),
+            provider.GetService<IViewerFrameCapture>()));
+        services.AddSingleton(provider => new ViewerCommandRegistrar(
+            provider.GetRequiredService<ICommandCatalog>(),
+            provider.GetRequiredService<INavigationService>(),
+            provider.GetRequiredService<IProjectWorkspace>()));
         services.AddSingleton<ProjectExplorerViewModel>();
         return services;
     }
@@ -401,6 +424,7 @@ internal static class AppServiceRegistration
         services.AddSingleton<IStorageService>(provider => provider.GetRequiredService<AvaloniaStorageService>());
         services.AddSingleton<AvaloniaClipboardService>();
         services.AddSingleton<IClipboardService>(provider => provider.GetRequiredService<AvaloniaClipboardService>());
+        services.AddSingleton<IViewerFrameCapture, ViewerFrameCaptureService>();
         services.AddSingleton<IThemeApplier, AvaloniaThemeApplier>();
         services.AddSingleton<DialogService>();
         services.AddSingleton<IDialogService>(provider => provider.GetRequiredService<DialogService>());

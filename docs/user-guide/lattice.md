@@ -172,7 +172,9 @@ exchanges** for the editable exchange pool.
   surface. It is read-only and lists the dopings in priority order with their exchanges, deltas, compensation
   ratio, and, after a preview, the applied counts from the same report the build uses. It never computes a count
   or charge.
-- **Doping preview** is arranged in two equal columns in that lower auxiliary region: preview controls (source
+- **Doping preview** is arranged in two equal columns in that lower auxiliary region and includes a compact
+  embedded lattice preview card in the results column over the shared deterministic preview-lattice occupancy.
+  Preview controls (source
   template, supercell A/B/C, one fraction per doping, the action buttons/status, and the job-count simulation
   selector) on the left, and the actual preview output (sequence, diagnostics, applications, remaining
   populations, charges/neutrality, and job-count results) on the right. The controls wrap and fit narrow editor

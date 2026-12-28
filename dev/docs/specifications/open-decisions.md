@@ -7,7 +7,7 @@ lives in an ADR or in [Data contracts](data-contracts.md); this page holds only 
 
 | Topic | What must be decided | Current default until decided |
 | --- | --- | --- |
-| 3D backend | The renderer spike compares Silk.NET with an Avalonia native host against an OpenGL control or another backend, including the macOS/Metal path. | ADR 0006 fallback: keep the abstraction and ship the working backend; defer advanced effects. |
+| 3D backend | Resolved by owner and ADR 0023: native Vulkan (Silk.NET.Vulkan 2.23.0) on Windows/Linux with offscreen compositing, shared software 2D projection fallback everywhere, no OpenGL, macOS software mode now, Metal deferred behind backend-neutral seams; hardware validation deferred/unverified with durable runbook. | Record hardware evidence before calling Vulkan verified and before starting Metal; keep deterministic CPU/lavapipe evidence for CI. |
 | AOT / single-file CLI | Whether SQLite and MessagePack, plus the Windows and macOS RIDs, permit `PublishAot` or single-file publication for the CLI and tools. `System.CommandLine` is already verified AOT/trim-clean on `net11.0`/`linux-x64`; the `netstandard2.0` asset and Windows/macOS AOT are untested. | Normal self-contained publish; the GUI is not AOT. |
 | Update mechanism | Whether to ship any updater at all. | Offline-first: no auto-update; users install new releases through the package/installer. |
 | SDK feature band | Whether to stay on the `11.0.1xx` band with `latestPatch` or move to a later feature band (which can change analyzers and generated code). | Stay on `11.0.100`; any move is an explicit recorded change. |

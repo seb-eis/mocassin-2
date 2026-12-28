@@ -366,6 +366,8 @@ internal sealed partial class DopingEditorViewModel : ModelEditorViewModel<Dopin
         return null;
     }
 
+    private void OnAuxiliaryNavigationRequested(object? sender, ModelPath path) => RequestNavigation(path);
+
     private void UpdateAuxiliaryPanel()
     {
         if (Project.Dopings.IsDefaultOrEmpty)
@@ -383,7 +385,9 @@ internal sealed partial class DopingEditorViewModel : ModelEditorViewModel<Dopin
                 previewSource,
                 modelHasher,
                 timeProvider,
-                dispatcher);
+                dispatcher,
+                selectedDopingId: () => Table.SelectedRow?.ObjectId);
+            auxiliary.NavigationRequested += OnAuxiliaryNavigationRequested;
         }
 
         auxiliary.EditError = LastEditError;

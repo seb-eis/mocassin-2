@@ -7,6 +7,7 @@ using System.Text.Json;
 using Mocassin.App.ViewModels.Settings.Blocks;
 using Mocassin.App.ViewModels.Settings.Build;
 using Mocassin.App.ViewModels.Shell;
+using Mocassin.App.ViewModels.Viewer.Settings;
 
 namespace Mocassin.App.ViewModels.Settings.Json;
 
@@ -109,6 +110,7 @@ internal static class AppSettingsJsonReader
             Autosave = ReadAutosave(autosaveElement, warnings),
             Session = ReadSession(sessionElement, warnings, ignoreCasePaths),
             Build = BuildSettingsJsonReader.Read(root, warnings),
+            Viewer = ViewerSettingsJsonReader.Read(root, warnings),
         };
 
         return new AppSettingsLoadResult(settings, warnings, IsFatal: false, LoadedFromFile: true, FatalMessage: null);

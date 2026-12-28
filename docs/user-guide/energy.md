@@ -94,17 +94,17 @@ troubleshooting guidance are added with validation.
 ## Authoring environments and clusters in the GUI (25A1/25A2)
 
 The Energy explorer root opens **Stable environment** and **Unstable environments**. The stable form edits the
-cutoff, a staged filter list, a radial shell, and the live stable totals; the advisory cost panel shows the shared
+cutoff, a staged filter list, a embedded radial-shell viewer, and the live stable totals; the advisory cost panel shows the shared
 preview counts, labelled per unit cell (1,1,1), and shows **Preview unavailable** rather than zeros when the
 environment has no valid preview. The unstable table lists every unstable reference site as `Custom` or
-`Inherited`; the detail customizes, inherits, or copies an environment, shows the fixed-centre radial shell, and
+`Inherited`; the detail customizes, inherits, or copies an environment, shows the fixed-centre embedded radial-shell viewer, and
 reports the sampled unstable–stable pair count for the effective custom or inherited environment. Copying from
 another site stages the values; **Apply** creates the environment in one undo entry. **Inherit stable cutoff**
 asks for confirmation before removing the custom environment.
 
 - A filter row's **Enabled** flag is staged in the form. Disabled rows remain visible for comparison but are not
   saved; only enabled rows are committed.
-- Selecting a filter highlights the affected site pair in the radial shell. The numeric filter table, not the
+- Selecting a filter highlights the affected site pair in the embedded radial-shell viewer. The numeric filter table, not the
   diagram, is the authoritative representation.
 - A non-positive cutoff or an invalid filter blocks Apply; large cutoffs are accepted, and the sampling-count
   guard reports the actual position count.
@@ -113,7 +113,8 @@ asks for confirmation before removing the custom environment.
 
 **Clusters** opens the cluster table. The detail edits the name, centre, and ordered 2–8 offsets; offsets are
 entered directly as fractional expressions, and the table shows the inferred resolved site, distance, and
-duplicate/ring/filter status. The 2D mini preview is read-only and the numeric offset table is authoritative. The
+duplicate/ring/filter status. The embedded viewer preview is read-only; clicking a surrounding point selects its
+offset row, and the numeric offset table remains authoritative. The
 permutation preview shows raw/unique counts, table size, and too-large suggestions; the add form never commits a
 half-valid cluster. Template usage is informational and does not block deletion. **Duplicate** copies the cluster
 with a new id and a generated display name; cluster names are not uniqueness keys.

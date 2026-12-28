@@ -379,6 +379,22 @@ public static class ProjectValidator
                     new ModelPath("objectStyle", style.ObjectId, "scale")));
             }
 
+            if (style.Opacity is { } opacity && (!double.IsFinite(opacity) || opacity < 0.0 || opacity > 1.0))
+            {
+                bag.Add(Error(
+                    ProjectDiagnosticCodes.InvalidViewSettings,
+                    "Object style opacity must be finite and between 0 and 1.",
+                    new ModelPath("objectStyle", style.ObjectId, "opacity")));
+            }
+
+            if (style.Roughness is { } roughness && (!double.IsFinite(roughness) || roughness < 0.0 || roughness > 1.0))
+            {
+                bag.Add(Error(
+                    ProjectDiagnosticCodes.InvalidViewSettings,
+                    "Object style roughness must be finite and between 0 and 1.",
+                    new ModelPath("objectStyle", style.ObjectId, "roughness")));
+            }
+
             var stylePath = new ModelPath("objectStyle", style.ObjectId, "additionalProperties");
             var keys = new HashSet<string>(StringComparer.Ordinal);
             foreach (var property in style.AdditionalProperties)

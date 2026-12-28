@@ -180,19 +180,23 @@ public sealed class SimulationDiagnosticEvidenceTests
                 }
             });
 
-        var changedProperties = new List<string?>();
-        detail.PropertyChanged += (_, args) => changedProperties.Add(args.PropertyName);
-        detail.Kind = Mocassin.Core.Model.Simulations.SimulationKind.Mmc;
-        Assert.False(detail.HasSim038Message);
-        Assert.Equal(string.Empty, detail.Sim038Message);
-        Assert.False(detail.HasSim039Message);
-        Assert.Equal(string.Empty, detail.Sim039Message);
-        Assert.False(detail.HasMissingMobileNote);
-        Assert.Contains(nameof(detail.Sim038Message), changedProperties);
-        Assert.Contains(nameof(detail.HasSim038Message), changedProperties);
-        Assert.Contains(nameof(detail.Sim039Message), changedProperties);
-        Assert.Contains(nameof(detail.HasSim039Message), changedProperties);
-        Assert.Contains(nameof(detail.HasMissingMobileNote), changedProperties);
+        await HeadlessSession.DispatchAsync(
+            () =>
+            {
+                var changedProperties = new List<string?>();
+                detail.PropertyChanged += (_, args) => changedProperties.Add(args.PropertyName);
+                detail.Kind = Mocassin.Core.Model.Simulations.SimulationKind.Mmc;
+                Assert.False(detail.HasSim038Message);
+                Assert.Equal(string.Empty, detail.Sim038Message);
+                Assert.False(detail.HasSim039Message);
+                Assert.Equal(string.Empty, detail.Sim039Message);
+                Assert.False(detail.HasMissingMobileNote);
+                Assert.Contains(nameof(detail.Sim038Message), changedProperties);
+                Assert.Contains(nameof(detail.HasSim038Message), changedProperties);
+                Assert.Contains(nameof(detail.Sim039Message), changedProperties);
+                Assert.Contains(nameof(detail.HasSim039Message), changedProperties);
+                Assert.Contains(nameof(detail.HasMissingMobileNote), changedProperties);
+            });
     }
 
     [Fact]

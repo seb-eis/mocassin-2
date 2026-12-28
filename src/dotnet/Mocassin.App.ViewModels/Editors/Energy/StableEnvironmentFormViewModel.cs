@@ -15,7 +15,11 @@ using Mocassin.Core.Ids;
 using Mocassin.Core.Model.Energy;
 using Mocassin.Core.Model.Structure;
 using Mocassin.Core.Units;
+using Mocassin.App.ViewModels.Viewer;
+using Mocassin.App.ViewModels.Viewer.Scene;
+using Mocassin.Rendering.Scenes;
 using Mocassin.Symmetry.Energy;
+using Mocassin.Symmetry.Structure;
 using ProjectModel = Mocassin.Core.Project.Project;
 
 namespace Mocassin.App.ViewModels.Editors.Energy;
@@ -26,6 +30,12 @@ namespace Mocassin.App.ViewModels.Editors.Energy;
 /// </summary>
 internal sealed class StableEnvironmentFormViewModel : ModelDetailViewModel
 {
+    /// <inheritdoc />
+    protected override Mocassin.Core.Diagnostics.ModelPath? CreateViewerNavigationPath() =>
+        SelectedDiagramSite is { } site && site.Value.Value != Guid.Empty
+            ? new Mocassin.Core.Diagnostics.ModelPath("viewer", site.Value.Value, Mocassin.App.ViewModels.Editors.ModelEditorDomains.CellSite)
+            : null;
+
     private readonly ProjectSession session;
     private readonly IEnergyPreviewService previewService;
     private readonly IEnergyGeometryPreviewService geometryService;
@@ -47,13 +57,15 @@ internal sealed class StableEnvironmentFormViewModel : ModelDetailViewModel
     /// <param name="geometryValidator">The shared geometry validator used by the pre-apply gate.</param>
     /// <param name="timeProvider">The optional debounce clock.</param>
     /// <param name="uiDispatcher">The optional debounce dispatcher.</param>
+    /// <param name="viewerSceneService">The optional shared viewer scene service.</param>
     public StableEnvironmentFormViewModel(
         ProjectSession session,
         IEnergyPreviewService previewService,
         IEnergyGeometryPreviewService geometryService,
         EnergyGeometryValidator geometryValidator,
         TimeProvider? timeProvider = null,
-        IUiDispatcher? uiDispatcher = null)
+        IUiDispatcher? uiDispatcher = null,
+        ViewerSceneService? viewerSceneService = null)
         : base(Guid.Empty)
     {
         this.session = session ?? throw new ArgumentNullException(nameof(session));
@@ -71,7 +83,10 @@ internal sealed class StableEnvironmentFormViewModel : ModelDetailViewModel
         DuplicateFilterCommand = Filters.DuplicateCommand;
         Summary = new EnergyStableSummaryViewModel();
         CostPreview = new EnergyCostPreviewViewModel();
-        Ring = new EnergyRingDiagramViewModel();
+        ShellSummary = new EnergyShellSummaryViewModel();
+        EmbeddedViewer = new ViewerInstanceViewModel(
+            viewerSceneService ?? new ViewerSceneService());
+        EmbeddedViewer.ConfigureSelection(new ViewerSelectionAdapter(OnPreviewTagSelected));
         project = session.Project;
         LoadFrom(project);
     }
@@ -85,8 +100,14 @@ internal sealed class StableEnvironmentFormViewModel : ModelDetailViewModel
     /// <summary>Gets the advisory cost panel foundation.</summary>
     public EnergyCostPreviewViewModel CostPreview { get; }
 
-    /// <summary>Gets the radial shell state.</summary>
-    public EnergyRingDiagramViewModel Ring { get; }
+    /// <summary>Gets the radial-shell summary state.</summary>
+    public EnergyShellSummaryViewModel ShellSummary { get; }
+
+    /// <summary>Gets the reusable embedded preview instance.</summary>
+    public ViewerInstanceViewModel EmbeddedViewer { get; }
+
+    /// <summary>Gets the accessible preview summary text.</summary>
+    public string PreviewSummaryText => EmbeddedViewer.SummaryText;
 
     /// <summary>Gets the stable-site options for the diagram centre.</summary>
     public ObservableCollection<ReferenceOption<CellSiteId>> DiagramSites { get; } = [];
@@ -288,8 +309,63 @@ internal sealed class StableEnvironmentFormViewModel : ModelDetailViewModel
 
         disposed = true;
         previewScheduler?.Dispose();
+        EmbeddedViewer.Dispose();
         Filters.Changed -= OnFiltersChanged;
         Filters.PropertyChanged -= OnFiltersPropertyChanged;
+    }
+
+    private void RebuildEmbeddedPreview(
+        EnergyNeighbourShell? shell,
+        double cutoff,
+        IReadOnlyDictionary<Guid, string> siteNames)
+    {
+        if (shell is null || shell.CenterSiteId.Value == Guid.Empty)
+        {
+            EmbeddedViewer.LoadNow(null);
+            OnPropertyChanged(nameof(PreviewSummaryText));
+            return;
+        }
+
+        var structurePreview = new StructurePreviewService().TryCreatePreview(project.Structure, 1, 1, 1, out _);
+        if (structurePreview is null)
+        {
+            EmbeddedViewer.LoadNow(null);
+            return;
+        }
+
+        var effective = Filters.BuildFilters(cutoff, includeDisabled: false);
+        var source = new EnergyShellSceneSource(
+            project,
+            structurePreview,
+            shell,
+            cutoff,
+            effective,
+            Filters.SelectedRow?.StagedIndex);
+        var presentation = ViewerScenePresentation.Embedded with
+        {
+            ShowCell = true,
+            ShowAtoms = true,
+            ShowTransitions = false,
+            ShowPairs = false,
+            ShowClusters = false,
+            Quality = 0,
+        };
+        EmbeddedViewer.LoadNow(new ViewerSceneRequest(source, presentation));
+        OnPropertyChanged(nameof(PreviewSummaryText));
+    }
+
+    private void OnPreviewTagSelected(SceneTag? tag)
+    {
+        if (tag is null || !string.Equals(tag.Domain, "cellSite", StringComparison.Ordinal) || tag.ObjectId is null)
+        {
+            return;
+        }
+
+        var filter = Filters.Rows.FirstOrDefault(row => row.SiteAPicker.Selected?.Value.Value == tag.ObjectId.Value);
+        if (filter is not null)
+        {
+            Filters.SelectedRow = filter;
+        }
     }
 
     private void LoadFrom(ProjectModel projectSnapshot)
@@ -465,8 +541,9 @@ internal sealed class StableEnvironmentFormViewModel : ModelDetailViewModel
         var cutoff = NumericExpression.TryParse(CutoffText, out var parsed, out _) && parsed > 0d
             ? parsed
             : (project.Model.StableEnvironment ?? StableEnvironment.Default).Cutoff.Value;
-        Ring.Update(snapshot.Shell, cutoff, snapshot.SiteNames);
-        Ring.SelectFilter(Filters.SelectedRow?.StagedIndex);
+        ShellSummary.Update(snapshot.Shell, cutoff, snapshot.SiteNames);
+        ShellSummary.SelectFilter(Filters.SelectedRow?.StagedIndex);
+        RebuildEmbeddedPreview(snapshot.Shell, cutoff, snapshot.SiteNames);
     }
 
     private static ProjectEditResult NoOp(ProjectModel project) => new(project, null, []);

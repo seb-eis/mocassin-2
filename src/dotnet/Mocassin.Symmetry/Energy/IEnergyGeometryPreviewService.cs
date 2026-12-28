@@ -21,7 +21,18 @@ public sealed record EnergyNeighbourPoint(
     CellSiteId SiteId,
     int PartnerP,
     double DistanceAngstrom,
-    ImmutableArray<int> FilterIndices);
+    ImmutableArray<int> FilterIndices)
+{
+    /// <summary>
+    /// Gets the periodic image encoding relative to the centre unit cell.
+    /// </summary>
+    public Vector4I Offset { get; init; }
+
+    /// <summary>
+    /// Gets the Cartesian position of the partner image in ångström.
+    /// </summary>
+    public Cartesian3 Cartesian { get; init; }
+}
 
 /// <summary>
 /// The unfiltered environment shell of one reference site.

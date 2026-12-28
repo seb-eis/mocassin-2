@@ -36,6 +36,7 @@ The user guide covers the complete workflow, from project creation to analysis.
 - [Simulations](simulations.md)
 - [Job templates and supercells](job-templates.md)
 - [Building a simulation package](building.md)
+- [3D viewer and visualization](viewer.md)
 - Project lifecycle and model editors
 - Validation and diagnostics
 - Building and running simulations

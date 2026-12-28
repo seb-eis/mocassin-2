@@ -82,6 +82,7 @@ internal static class AppSettingsValidator
         var autosave = NormalizeAutosave(settings.Autosave, warnings);
         var session = NormalizeSession(settings.Session, warnings, ignoreCasePaths);
         var build = NormalizeBuild(settings.Build, warnings);
+        var viewer = NormalizeViewer(settings.Viewer);
         var normalized = settings with
         {
             Format = SettingsDefaults.Format,
@@ -93,6 +94,7 @@ internal static class AppSettingsValidator
             Autosave = autosave,
             Session = session,
             Build = build,
+            Viewer = viewer,
         };
         return (normalized, warnings);
     }
@@ -368,4 +370,14 @@ internal static class AppSettingsValidator
 
         return [.. ordered];
     }
+    private static Mocassin.App.ViewModels.Viewer.Settings.ViewerSettings NormalizeViewer(
+        Mocassin.App.ViewModels.Viewer.Settings.ViewerSettings? viewer) =>
+        viewer is null ? Mocassin.App.ViewModels.Viewer.Settings.ViewerSettings.Default : viewer with
+        {
+            AtomScale = Math.Clamp(double.IsFinite(viewer.AtomScale) ? viewer.AtomScale : 1.0, 0.25, 4.0),
+            BondRadius = Math.Clamp(double.IsFinite(viewer.BondRadius) ? viewer.BondRadius : 1.0, 0.25, 4.0),
+            ArrowThickness = Math.Clamp(double.IsFinite(viewer.ArrowThickness) ? viewer.ArrowThickness : 1.0, 0.25, 4.0),
+            DefaultBackground = string.IsNullOrWhiteSpace(viewer.DefaultBackground) ? "theme" : viewer.DefaultBackground,
+            Preset = string.IsNullOrWhiteSpace(viewer.Preset) ? "Structure" : viewer.Preset,
+        };
 }

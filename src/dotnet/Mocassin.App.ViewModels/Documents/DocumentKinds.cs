@@ -121,4 +121,9 @@ internal static class DocumentKinds
     /// The build-template, build, deploy, and history workspace document.
     /// </summary>
     public const string BuildWorkspace = "build.workspace";
+
+    /// <summary>
+    /// The project 3D viewer document.
+    /// </summary>
+    public const string ModelViewer = "model.viewer";
 }

@@ -18,6 +18,7 @@ using Mocassin.Core.Diagnostics;
 using Mocassin.App.ViewModels.Settings;
 using Mocassin.App.ViewModels.Settings.Blocks;
 using Mocassin.App.ViewModels.Settings.Dialog;
+using Mocassin.App.ViewModels.Viewer.Document;
 
 namespace Mocassin.App.ViewModels.Shell;
 
@@ -62,6 +63,7 @@ internal sealed partial class ShellViewModel : ObservableObject
     private bool isCheatSheetOpen;
 
     private ModelEditorDocumentViewModel? navigationDocument;
+    private ViewerDocumentViewModel? viewerDocument;
 
     [ObservableProperty]
     private bool hasInspectorContent;
@@ -551,6 +553,16 @@ internal sealed partial class ShellViewModel : ObservableObject
     private async void OnEditorNavigationRequested(object? sender, ModelPath path) =>
         await Navigation.NavigateToAsync(path, NavigationIntent.Activate);
 
+    private async void OnViewerNavigationRequested(object? sender, ModelPath path)
+    {
+        var intent = string.IsNullOrWhiteSpace(path.Property)
+            ? NavigationIntent.SelectObject
+            : NavigationIntent.FocusProperty;
+        await Navigation.NavigateToAsync(path, intent);
+    }
+
+    private void OnViewerSelectionChanged(object? sender, EventArgs args) => UpdateInspector();
+
     private void UpdateActiveDocument()
     {
         var active = Documents.ActiveDocument;
@@ -560,10 +572,23 @@ internal sealed partial class ShellViewModel : ObservableObject
             navigationDocument = null;
         }
 
+        if (viewerDocument is not null)
+        {
+            viewerDocument.NavigationRequested -= OnViewerNavigationRequested;
+            viewerDocument.SelectionChanged -= OnViewerSelectionChanged;
+            viewerDocument = null;
+        }
+
         if (active is ModelEditorDocumentViewModel editorDocument)
         {
             editorDocument.NavigationRequested += OnEditorNavigationRequested;
             navigationDocument = editorDocument;
+        }
+        else if (active is ViewerDocumentViewModel openViewer)
+        {
+            openViewer.NavigationRequested += OnViewerNavigationRequested;
+            openViewer.SelectionChanged += OnViewerSelectionChanged;
+            viewerDocument = openViewer;
         }
 
         StatusBar.SetActiveDocument(active?.Title);

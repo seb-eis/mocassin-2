@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MIT
 using System.Collections.Immutable;
 
+using Mocassin.App.ViewModels.Viewer.Scene;
 using Mocassin.Core.Model.Structure;
+using Mocassin.Rendering.Scenes;
 using Mocassin.Symmetry.Structure;
 
 namespace Mocassin.App.ViewModels.Editors.Sites;
@@ -93,50 +95,77 @@ internal sealed partial class CellSiteDetailViewModel
         }
     }
 
-    private void RebuildProjection()
+    private void RebuildEmbeddedPreview()
     {
-        ProjectionPoints.Clear();
-        var preview = candidatePreview ?? currentPreview;
-        if (preview is null)
+        var candidate = candidatePreview;
+        var preview = candidate ?? currentPreview;
+        if (preview is null || preview.PositionList.IsDefaultOrEmpty)
         {
+            EmbeddedViewer.LoadNow(null);
             OnPropertyChanged(nameof(ProjectionHelpText));
             return;
         }
 
-        var points = preview.CartesianPositions
-            .Select((position, index) =>
-            {
-                var (u, v) = SiteProjection.Project(position.X, position.Y, position.Z, SelectedPlane);
-                return (P: index, U: u, V: v);
-            })
-            .ToArray();
-        if (points.Length == 0)
+        var useCandidate = candidate is not null;
+        var sites = useCandidate
+            ? (previewSites.IsDefault ? ImmutableArray<CellSite>.Empty : previewSites)
+            : project.Structure.Sites;
+        var structure = useCandidate
+            ? project.Structure with { Sites = sites }
+            : project.Structure;
+        var previewProject = useCandidate
+            ? project with { Model = project.Model with { Structure = structure } }
+            : project;
+        var descriptors = ImmutableArray.CreateBuilder<StructureSceneSite>();
+        for (var index = 0; index < sites.Length; index++)
         {
-            OnPropertyChanged(nameof(ProjectionHelpText));
-            return;
+            var site = sites[index];
+            var positions = index < preview.Orbits.Length
+                ? preview.Orbits[index].PositionIndices
+                : ImmutableArray<int>.Empty;
+            descriptors.Add(new StructureSceneSite(
+                site.Id,
+                site.Name,
+                index,
+                site.Fractional,
+                site.Stability,
+                site.ParticleSetId,
+                positions));
         }
 
-        var orbitIndex = SiteIndex();
-        var selectedOrbit = orbitIndex >= 0 && orbitIndex < preview.Orbits.Length
-            ? preview.Orbits[orbitIndex].PositionIndices.ToHashSet()
+        var selectedIndex = IsNew
+            ? sites.Length - 1
+            : sites.Select((site, index) => (site, index))
+                .FirstOrDefault(item => item.site.Id.Value == ObjectId).index;
+        Guid? selectedId = selectedIndex >= 0 && selectedIndex < sites.Length
+            ? sites[selectedIndex].Id.Value
+            : null;
+        var highlighted = selectedIndex >= 0 && selectedIndex < preview.Orbits.Length
+            ? preview.Orbits[selectedIndex].PositionIndices.ToHashSet()
             : [];
-        var minU = points.Min(static point => point.U);
-        var maxU = points.Max(static point => point.U);
-        var minV = points.Min(static point => point.V);
-        var maxV = points.Max(static point => point.V);
-        var span = SiteProjection.Canvas - (2 * SiteProjection.Margin);
-        foreach (var point in points)
+        var source = new StructureSceneSource(
+            previewProject,
+            structure,
+            preview,
+            descriptors.ToImmutable(),
+            selectedId,
+            highlighted);
+        SceneTag? selectedTag = selectedId is { } id
+            ? new SceneTag("cellSite", id, id.ToString("D"), "candidate")
+            : null;
+        var presentation = ViewerScenePresentation.Embedded with
         {
-            var x = SiteProjection.Normalize(point.U, minU, maxU, span);
-            var y = SiteProjection.Canvas - SiteProjection.Normalize(point.V, minV, maxV, span);
-            ProjectionPoints.Add(new SiteProjectionPointViewModel(
-                point.P,
-                x,
-                y,
-                selectedOrbit.Contains(point.P)));
-        }
-
+            ShowTransitions = false,
+            ShowPairs = false,
+            ShowClusters = false,
+            ShowLabels = false,
+            ShowIndices = false,
+            ShowAxes = false,
+            ShowScaleBar = false,
+            Quality = 0,
+        };
+        EmbeddedViewer.LoadNow(new ViewerSceneRequest(source, presentation, selectedTag));
         OnPropertyChanged(nameof(ProjectionHelpText));
+        OnPropertyChanged(nameof(EmbeddedViewer));
     }
-
 }

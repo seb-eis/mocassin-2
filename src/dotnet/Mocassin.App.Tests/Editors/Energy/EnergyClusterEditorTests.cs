@@ -35,7 +35,8 @@ public sealed class EnergyClusterEditorTests
         Assert.Equal(2, detail.OffsetRows.Count);
         Assert.True(detail.RawPermutationCount > 0);
         Assert.True(detail.UniquePermutationCount > 0);
-        Assert.True(detail.MiniPreview.Points.Count > 0);
+        Assert.True(detail.EmbeddedViewer.HasScene);
+        Assert.True(detail.PreviewSummary.HasData);
         Assert.Contains("Oxygen migration edge", detail.Name, StringComparison.Ordinal);
     }
 

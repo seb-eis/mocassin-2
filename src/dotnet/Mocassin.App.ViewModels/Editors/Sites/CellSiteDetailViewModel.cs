@@ -26,6 +26,13 @@ namespace Mocassin.App.ViewModels.Editors.Sites;
 /// </summary>
 internal sealed partial class CellSiteDetailViewModel : ModelDetailViewModel
 {
+    /// <inheritdoc />
+    protected override string? ViewerDomain => ModelEditorDomains.CellSite;
+
+    /// <inheritdoc />
+    protected override Mocassin.Core.Diagnostics.ModelPath? CreateViewerNavigationPath() =>
+        IsNew ? null : base.CreateViewerNavigationPath();
+
     private readonly IStructurePreviewService previewService;
     private readonly IStructureValidator validator;
     private ProjectModel project;
@@ -43,7 +50,6 @@ internal sealed partial class CellSiteDetailViewModel : ModelDetailViewModel
     private bool fieldsValid;
     private bool candidateValidated = true;
     private bool showP1Preview = true;
-    private string selectedPlane = "a–b";
     private bool refreshingOptions;
     private bool refreshing;
     private readonly StructurePreviewScheduler? previewScheduler;
@@ -57,19 +63,23 @@ internal sealed partial class CellSiteDetailViewModel : ModelDetailViewModel
     /// <param name="previewService">The structure preview service.</param>
     /// <param name="validator">The structure validator.</param>
     /// <param name="previewScheduler">The optional debounced preview scheduler.</param>
+    /// <param name="viewerSceneService">The optional shared viewer scene service.</param>
     public CellSiteDetailViewModel(
         CellSite site,
         bool isNew,
         ProjectModel project,
         IStructurePreviewService previewService,
         IStructureValidator validator,
-        StructurePreviewScheduler? previewScheduler = null)
+        StructurePreviewScheduler? previewScheduler = null,
+        Mocassin.App.ViewModels.Viewer.Scene.ViewerSceneService? viewerSceneService = null)
         : base(site.Id.Value)
     {
         this.previewScheduler = previewScheduler;
         this.previewService = previewService ?? throw new ArgumentNullException(nameof(previewService));
         this.validator = validator ?? throw new ArgumentNullException(nameof(validator));
         this.project = project ?? throw new ArgumentNullException(nameof(project));
+        EmbeddedViewer = new Mocassin.App.ViewModels.Viewer.ViewerInstanceViewModel(
+            viewerSceneService ?? new Mocassin.App.ViewModels.Viewer.Scene.ViewerSceneService());
         IsNew = isNew;
         name = site.Name;
         fieldA = Format(site.Fractional.A);
@@ -248,6 +258,11 @@ internal sealed partial class CellSiteDetailViewModel : ModelDetailViewModel
     public string CartesianText { get; private set; } = "—";
 
     /// <summary>
+    /// Gets the reusable embedded preview instance.
+    /// </summary>
+    public Mocassin.App.ViewModels.Viewer.ViewerInstanceViewModel EmbeddedViewer { get; }
+
+    /// <summary>
     /// Gets the candidate preview status.
     /// </summary>
     public string PreviewStatus { get; private set; } = "No preview available.";
@@ -262,26 +277,6 @@ internal sealed partial class CellSiteDetailViewModel : ModelDetailViewModel
     }
 
     /// <summary>
-    /// Gets the projection plane choices.
-    /// </summary>
-    public IReadOnlyList<string> PlaneChoices { get; } = ["a–b", "a–c", "b–c"];
-
-    /// <summary>
-    /// Gets or sets the selected projection plane.
-    /// </summary>
-    public string SelectedPlane
-    {
-        get => selectedPlane;
-        set
-        {
-            if (SetProperty(ref selectedPlane, value))
-            {
-                RebuildProjection();
-            }
-        }
-    }
-
-    /// <summary>
     /// Gets the selected site's orbit rows.
     /// </summary>
     public ObservableCollection<SiteOrbitRowViewModel> OrbitRows { get; } = [];
@@ -292,17 +287,9 @@ internal sealed partial class CellSiteDetailViewModel : ModelDetailViewModel
     public ObservableCollection<SiteWholeStructureRowViewModel> WholeStructureRows { get; } = [];
 
     /// <summary>
-    /// Gets the deterministic 2D projection points.
+    /// Gets the accessible embedded-preview help text.
     /// </summary>
-    public ObservableCollection<SiteProjectionPointViewModel> ProjectionPoints { get; } = [];
-
-    /// <summary>
-    /// Gets the accessible help/summary text for the P1 projection.
-    /// </summary>
-    public string ProjectionHelpText => string.Create(
-        CultureInfo.InvariantCulture,
-        $"P1 projection on plane {SelectedPlane}: {ProjectionPoints.Count} point(s), "
-            + $"{ProjectionPoints.Count(static point => point.IsSelectedOrbit)} selected-orbit point(s).");
+    public string ProjectionHelpText => EmbeddedViewer.HelpText;
 
     /// <summary>
     /// Gets the stability warning when an MMC/KMC transition uses the site.
@@ -550,7 +537,10 @@ internal sealed partial class CellSiteDetailViewModel : ModelDetailViewModel
             ApplyPreview);
     }
 
-    private void RefreshPreviewNow()
+    /// <summary>
+    /// Recomputes the candidate preview synchronously.
+    /// </summary>
+    public void RefreshPreviewNow()
     {
         if (refreshing)
         {
@@ -628,7 +618,7 @@ internal sealed partial class CellSiteDetailViewModel : ModelDetailViewModel
         previewSites = computation.PreviewSites;
         RebuildOrbitRows();
         RebuildWholeStructureRows();
-        RebuildProjection();
+        RebuildEmbeddedPreview();
         PreviewStatus = candidatePreview is not null
             ? "Candidate preview."
             : HasOverlap

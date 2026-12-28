@@ -41,7 +41,7 @@ improvement or replacement; a feature marked `N` is optional or not required.
 | Space-group operation display | Y | Operation count, general multiplicity, matrix/translation, and human-readable form from the catalog |
 | Cell parameters + crystal-system locks | Y | Corrected transform, validation, and tolerances; expression fields, locks, live vectors/volume, geometry diagnostics, and undoable resets |
 | Stable/unstable sites | Y | Unstable sites default to void |
-| P1 expansion preview | Y | Encoder and P1 order; preview API/cache; orbit/whole-structure rows, canonical indices, and deterministic 2D projection |
+| P1 expansion preview | Y | Encoder and P1 order; preview API/cache; orbit/whole-structure rows, canonical indices, and embedded reusable viewer preview with software fallback |
 | Site overlap validation | Y | Exact grid; structured `CellSiteId` paths |
 | Dummy position editor | Y | Model, JSON, and validation; distinct-glyph visual-only document with save/load round-trip |
 | Correct triclinic/rhombohedral cell vectors | Y | Fixes the original triclinic/rhombohedral cell-vector bug. |
@@ -233,7 +233,7 @@ improvement or replacement; a feature marked `N` is optional or not required.
 | Parameterization editor | Y | 26A implements the template workspace, hosted energy editors, completeness/quality, rebase, and JSON fragment exchange; 26C makes build-template usage navigable and unlinking/editing available in the Build workspace while referenced-template deletion stays blocked |
 | Job template editor | Y | 26B implements the `model.jobTemplates` tree/detail editor, settings inheritance/overrides, lattice/doping/optimizer/seed authoring, shared config and job-expansion previews, validation/Problems/usage/navigation, atomic recovery/batch removal, and create-from-simulation navigation; 26C enables the real Build this template shortcut |
 | Build/deploy UI | Y | 26C implements the `build.workspace` document (build-template master-detail, shared preflight/options/six-stage build/result/job table/log, local deploy/HPC helpers, app-local history), Problems build source, F5/Shift+F5/Ctrl+Shift+B commands, and the `build` glyph; no remote deploy |
-| 3D viewer | Y | |
+| 3D viewer | Y | Reusable full viewer + embedded previews; cell/atoms/transitions/pairs/clusters/overlays, orbit/pan/zoom/focus, CPU picking/selection sync, styles/settings, PNG/summary export, accessibility, software 2D fallback; Vulkan Windows/Linux, macOS software mode, Metal deferred; result-lattice loading and 3D editing deferred |
 | 3D picking/selection | N | Original had none |
 | 3D style persistence | Y | |
 | 3D advanced effects (SSAO/shadows) | N | Quality subset first |

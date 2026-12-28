@@ -8,7 +8,7 @@ using Mocassin.App.ViewModels.Editors;
 using Mocassin.App.ViewModels.Editors.Energy;
 using Mocassin.App.ViewModels.Shell;
 using Mocassin.App.Views.Editors;
-using Mocassin.App.Views.Editors.Energy;
+using Mocassin.App.Views.Viewer;
 using Mocassin.Symmetry.Energy;
 
 namespace Mocassin.App.Tests.Editors.Energy;
@@ -123,7 +123,7 @@ public sealed class EnergyUnstableEditorTests
                 {
                     var heading = window.GetVisualDescendants().OfType<TextBlock>()
                         .Single(text => text.Text == "Radial shell");
-                    var diagram = window.GetVisualDescendants().OfType<EnergyRingDiagramControl>().Single();
+                    var diagram = window.GetVisualDescendants().OfType<ViewerControl>().Single();
                     var diagramCard = diagram.GetVisualAncestors().OfType<Border>().First();
                     var headingTop = heading.TranslatePoint(new Point(0, 0), window)!.Value.Y;
                     var diagramTop = diagram.TranslatePoint(new Point(0, 0), window)!.Value.Y;
@@ -233,7 +233,8 @@ public sealed class EnergyUnstableFilterTests
 
         Assert.False(detail.IsCustom);
         Assert.True(detail.SampledImages > 0);
-        Assert.True(detail.Ring.Points.Count > 0);
+        Assert.True(detail.ShellSummary.HasData);
+        Assert.True(detail.EmbeddedViewer.HasScene);
         Assert.Contains("inherited", detail.SampledText, StringComparison.OrdinalIgnoreCase);
     }
 

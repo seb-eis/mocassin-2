@@ -55,7 +55,7 @@ It is not acceptable as a shortcut to avoid understanding or exercising the real
 | --- | --- | --- |
 | Solver process launcher | Fake process/exit-code/signal harness | Keeps UI and orchestration tests fast and deterministic without a full solver build |
 | Native file/folder pickers and dialogs | Fake dialog service | No display / user interaction in CI |
-| GPU / windowing | Headless or stub renderer | CI has no reliable GPU; rendering contracts are tested separately |
+| GPU / windowing | Headless software backend + lavapipe-conditional Vulkan tests | CI has no reliable hardware GPU; hardware FPS/memory/device-loss behavior is deferred/unverified platform evidence, never claimed from CI |
 | Wall clock | `TimeProvider` fake | Deterministic timeouts, timestamps, and scheduling tests |
 | Failure injection | Fault-injecting stream/file/process wrappers | Permission, disk-full, truncation, and interruption cases are hard to trigger for real |
 | Network / remote deploy | Fake transport at the edge | No external service in CI; the real protocol is covered by contract fixtures |
@@ -776,7 +776,8 @@ Contract tests use files produced by the real writers and never share reader/wri
   scalable text, screen-reader names/roles, and no color-only information.
 - Automated accessibility-tree checks run in headless tests; manual screen-reader checks (NVDA/Orca/VoiceOver)
   are part of the release checklist.
-- Screenshot tests for the shell, each editor, and the 3D viewport on Windows/Linux/macOS (tolerance-based).
+- Screenshot tests for the shell, each editor, and the embedded/full viewer where the platform supports pixel comparison.
+  Hardware GPU PNGs are deferred platform evidence, not checked-in CI baselines.
 - The editor-layout spike produces owner-reviewable POCs and screenshot baselines for each option. The chosen
   layout gets headless selection/keyboard/virtualization tests; no data-grid dependency is added without an ADR.
 - Commands are tested through their observable effects: project state, diagnostics, generated files, and
@@ -902,7 +903,7 @@ the solver foundation records the load and RNG measurements as same-runner-class
 | Memory (20×20×20, 63 particles) | < 2 GB |
 | GUI cold start | < 2 s |
 | Open/save typical project | < 500 ms |
-| 3D viewport (10⁵ atoms) | ≥ 30 FPS on integrated GPU |
+| 3D viewport (10⁵ atoms) | ≥ 30 FPS on integrated GPU (deferred/unverified hardware evidence; deterministic proxy tests only in CI) |
 | P1 expansion (64 P1 positions, 20×20×20 = 512,000 positions) | < 1 s mean on `ubuntu-latest`, .NET 11 Release |
 | Structure preview (ceria and barium zirconate) | < 100 ms mean on `linux-x64-github-ubuntu-latest-dotnet10` |
 

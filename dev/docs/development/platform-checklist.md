@@ -109,3 +109,84 @@ a real desktop:
 A platform run is evidence only when its run ID, `head_sha`, platform, and conclusion are recorded with the
 change. The Xvfb run is recorded here with its command, environment, date, steps, and image hashes; the
 automated headless gates are recorded by CI run ID.
+
+## Viewer hardware validation runbook (deferred/unverified)
+
+The viewer implementation ships with deterministic CPU/software tests, SPIR-V structural validation, and
+conditional Linux Mesa lavapipe Vulkan offscreen tests. Real Windows/Linux integrated-GPU behavior and macOS
+GPU behavior are **not verified by CI** and remain deferred until a later owner/platform run records the evidence
+below. macOS runs the normal **2D projection (software renderer)** mode; Metal is deferred behind the
+backend-neutral seams and starts only after owner acceptance of recorded Vulkan verification or an explicit
+waiver after build/SPIR-V/lavapipe evidence.
+
+### Acceptance rounds
+
+| Surface | Rows to run manually |
+| --- | --- |
+| OS/driver matrix | Windows 10/11, Ubuntu Linux (X11; Wayland if available), macOS (Apple Silicon preferred, Intel if available). Record OS/build, CPU, Vulkan loader/driver/device/adapter/API version on Windows/Linux, Avalonia/Silk versions, pass/fail, and macOS software-fallback status only. |
+| Single full viewer | 10⁵ instanced spheres at 1280×800; 120 frames after warm-up; average FPS and p95 frame time; target ≥ 30 FPS on the reference integrated GPU; verify adaptive quality degradation and UI responsiveness. |
+| Picking | 10⁵-node CPU ray picking; p95 < 50 ms across repeated picks. |
+| Export/resize/DPI | Offscreen Vulkan image/staging readback at viewport and 4K, opaque and transparent PNG; resize and 100/150/200 % DPI without stale projection or clipped input; hidden/show and disposal. |
+| Multiple instances | One full viewer plus two embedded previews (300×300, ≤ 2,000 atoms each) at ≥ 30 FPS full-viewer target; synthetic four-embedded-host window (300×300 each) recording device/queue/resource creation/disposal, frame times, GPU memory, repeated hide/show and 20 open/close cycles with no unbounded growth; per-preview ≤ 48 MB, full ≤ 500 MB, pool ≤ 800 MB; device-loss/fallback transition. |
+| Deferred record | Record platform evidence below; until then no doc/test may claim verified hardware FPS or platform behavior. |
+
+### Evidence record schema
+
+Write one machine-readable `evidence.json` beside the PNG captures for each platform run. Required fields:
+
+```json
+{
+  "schema": "viewer-platform-evidence/1",
+  "dateUtc": "2026-12-28T00:00:00Z",
+  "os": { "name": "Ubuntu Linux", "version": "24.04", "kernel": "...", "display": "X11" },
+  "hardware": { "cpu": "...", "gpu": "...", "driver": "..." },
+  "vulkan": {
+    "loader": "libvulkan.so.1",
+    "apiVersion": "1.3.x",
+    "deviceName": "...",
+    "adapterType": "integrated",
+    "driverVersion": "..."
+  },
+  "software": { "avalonia": "12.1.6", "silkNet": "2.23.0", "dotSupport": "11.0.x" },
+  "result": "pass",
+  "singleFullViewer": {
+    "atoms": 100000,
+    "viewport": [1280, 800],
+    "framesMeasured": 120,
+    "averageFps": 0.0,
+    "p95FrameMs": 0.0,
+    "adaptiveQualityTriggered": false
+  },
+  "picking": { "nodes": 100000, "samples": 100, "p95Ms": 0.0 },
+  "export": {
+    "viewportPngSha256": "...",
+    "transparentPngSha256": "...",
+    "dpiScales": [1.0, 1.5, 2.0],
+    "resizePassed": true
+  },
+  "multiInstance": {
+    "fullPlusTwoPreviewsFps": 0.0,
+    "fourPreviewWindowFrameMs": 0.0,
+    "previewPeakGpuBytes": 0,
+    "fullPeakGpuBytes": 0,
+    "hideShowCycles": 20,
+    "openCloseCycles": 20,
+    "deviceLossTransition": "recovered-or-fell-back",
+    "deviceCountAfterCycles": 0
+  },
+  "images": [],
+  "notes": "",
+  "claimStatus": "deferred-unverified|verified-by-owner"
+}
+```
+
+On macOS record the same OS/hardware/software fields with `"renderer": "software2d"` and mark GPU fields as
+not applicable; do not include a Metal claim until a separately approved Metal slice-and-evidence run exists.
+
+### Current recorded evidence in this change
+
+Local Linux headless software/Vulkan tests pass; the manual `platform-ci` Ubuntu branch dispatch was not run, so
+`platform-ci` is not declared for this change and `platform-ci:ubuntu` is not recorded. The local environment
+provided the Vulkan loader and Mesa lavapipe, so `Mocassin.Rendering.Tests` exercised deterministic
+software/CPU contracts and lavapipe-conditional offscreen Vulkan tests; these are not hardware-FPS evidence.
+Windows/Linux real-GPU and macOS results remain **deferred/unverified**.

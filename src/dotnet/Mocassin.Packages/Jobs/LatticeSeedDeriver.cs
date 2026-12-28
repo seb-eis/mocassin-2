@@ -58,3 +58,14 @@ public static class LatticeSeedDeriver
         }
     }
 }
+
+/// <summary>
+/// The shared deterministic zero seed used by lattice previews and visualization occupancy previews.
+/// </summary>
+internal static class LatticePreviewSeed
+{
+    /// <summary>
+    /// Gets the 32-byte deterministic preview seed.
+    /// </summary>
+    internal static ImmutableArray<byte> Value { get; } = [.. new byte[LatticeSeedDeriver.SeedByteLength]];
+}

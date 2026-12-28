@@ -18,6 +18,7 @@
     <Project Path="src/dotnet/Mocassin.Packages.Tests/Mocassin.Packages.Tests.csproj" />
     <Project Path="src/dotnet/Mocassin.Packages/Mocassin.Packages.csproj" />
     <Project Path="src/dotnet/Mocassin.Rendering/Mocassin.Rendering.csproj" />
+    <Project Path="src/dotnet/Mocassin.Rendering.Tests/Mocassin.Rendering.Tests.csproj" />
     <Project Path="src/dotnet/Mocassin.Results.Tests/Mocassin.Results.Tests.csproj" />
     <Project Path="src/dotnet/Mocassin.Results/Mocassin.Results.csproj" />
     <Project Path="src/dotnet/Mocassin.Symmetry.Tests/Mocassin.Symmetry.Tests.csproj" />

@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Mocassin.App.ViewModels.Editors.Energy"
              xmlns:local="using:Mocassin.App.Views.Editors.Energy"
+             xmlns:viewer="using:Mocassin.App.Views.Viewer"
              xmlns:automation="using:Avalonia.Automation"
              x:Class="Mocassin.App.Views.Editors.Energy.UnstableEnvironmentDetailView"
              x:CompileBindings="False"
@@ -84,10 +85,16 @@
                 CornerRadius="{DynamicResource Mocassin.RadiusCard}"
                 Height="220"
                 Padding="6">
-          <local:EnergyRingDiagramControl DataContext="{Binding Ring}" />
+          <StackPanel Spacing="4">
+            <viewer:ViewerControl DataContext="{Binding EmbeddedViewer}" />
+            <Button Command="{Binding OpenIn3DViewerCommand}"
+                    automation:AutomationProperties.Name="Open unstable environment in 3D viewer" >
+            <TextBlock Text="Open in 3D viewer" TextWrapping="Wrap" />
+          </Button>
+          </StackPanel>
         </Border>
         <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
-          <TextBlock Text="{Binding Ring.SummaryText}" TextWrapping="Wrap"
+          <TextBlock Text="{Binding ShellSummary.SummaryText}" TextWrapping="Wrap"
                      automation:AutomationProperties.Name="Unstable radial shell summary" />
           <TextBlock Text="The numeric filter table is authoritative." Classes="caption" TextWrapping="Wrap" />
         </StackPanel>

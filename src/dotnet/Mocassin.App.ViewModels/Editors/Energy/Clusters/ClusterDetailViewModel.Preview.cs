@@ -1,3 +1,4 @@
+using System.Globalization;
 // SPDX-License-Identifier: MIT
 
 using System.Collections.Immutable;
@@ -6,6 +7,9 @@ using Mocassin.Core.Ids;
 using Mocassin.Core.Model.Energy;
 using Mocassin.Core.Model.Structure;
 using Mocassin.Symmetry.Energy;
+using Mocassin.Symmetry.Structure;
+using Mocassin.App.ViewModels.Viewer.Scene;
+using Mocassin.Rendering.Scenes;
 using ProjectModel = Mocassin.Core.Project.Project;
 
 namespace Mocassin.App.ViewModels.Editors.Energy.Clusters;
@@ -58,7 +62,7 @@ internal sealed partial class ClusterDetailViewModel
         }
 
         UpdateRows(snapshot.Preview, snapshot.Center);
-        MiniPreview.Update(snapshot.Preview, SiteNames(), SelectedOffsetRow?.Index);
+        RebuildEmbeddedPreview(project, snapshot.Preview);
         var clusterCost = snapshot.Cost?.ClusterCosts.IsDefault == false
             ? snapshot.Cost.ClusterCosts.FirstOrDefault(item => item.ClusterId.Value == ObjectId)
             : null;
@@ -109,7 +113,10 @@ internal sealed partial class ClusterDetailViewModel
 
     private void ResetPreview(string message)
     {
-        MiniPreview.Update(null, SiteNames(), null);
+        EmbeddedViewer.LoadNow(null);
+        PreviewSummary = new ClusterPreviewSummary(message, false);
+        OnPropertyChanged(nameof(PreviewSummary));
+        OnPropertyChanged(nameof(PreviewSummaryText));
         HasPermutationPreview = false;
         PreviewStatus = message;
         RawPermutationCount = 0;
@@ -118,6 +125,72 @@ internal sealed partial class ClusterDetailViewModel
         foreach (var row in OffsetRows)
         {
             row.ClearPreview(message);
+        }
+    }
+
+    private void RebuildEmbeddedPreview(ProjectModel snapshot, ClusterGeometryPreview? preview)
+    {
+        if (preview is null)
+        {
+            EmbeddedViewer.LoadNow(null);
+            PreviewSummary = ClusterPreviewSummary.Empty;
+            OnPropertyChanged(nameof(PreviewSummary));
+            OnPropertyChanged(nameof(PreviewSummaryText));
+            return;
+        }
+
+        var structurePreview = new StructurePreviewService().TryCreatePreview(snapshot.Structure, 1, 1, 1, out _);
+        if (structurePreview is null)
+        {
+            EmbeddedViewer.LoadNow(null);
+            return;
+        }
+
+        var source = new ClusterSceneSource(
+            snapshot,
+            structurePreview,
+            preview,
+            ObjectId,
+            SelectedOffsetRow?.Index);
+        var presentation = ViewerScenePresentation.Embedded with
+        {
+            ShowCell = true,
+            ShowAtoms = true,
+            ShowTransitions = false,
+            ShowPairs = false,
+            ShowClusters = true,
+            Quality = 0,
+        };
+        SceneTag selectedTag = SelectedOffsetRow is { } row
+            ? new SceneTag("cluster", ObjectId, string.Empty, string.Create(CultureInfo.InvariantCulture, $"offset:{row.Index}"))
+            : new SceneTag("cluster", ObjectId, string.Empty, "centre");
+        EmbeddedViewer.LoadNow(new ViewerSceneRequest(source, presentation, selectedTag));
+        var summary = EmbeddedViewer.Result?.SummaryText ?? "No cluster geometry to preview.";
+        PreviewSummary = new ClusterPreviewSummary(summary, preview.Points.Length > 0);
+        OnPropertyChanged(nameof(PreviewSummary));
+        OnPropertyChanged(nameof(PreviewSummaryText));
+    }
+
+    private void OnPreviewTagSelected(SceneTag? tag)
+    {
+        if (tag is null || !string.Equals(tag.Domain, "cluster", StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(tag.Detail) || string.Equals(tag.Detail, "centre", StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        if (tag.Detail.StartsWith("offset:", StringComparison.Ordinal) &&
+            int.TryParse(tag.Detail["offset:".Length..], NumberStyles.Integer, CultureInfo.InvariantCulture, out var index))
+        {
+            var row = OffsetRows.FirstOrDefault(candidate => candidate.Index == index);
+            if (row is not null)
+            {
+                SelectedOffsetRow = row;
+            }
         }
     }
 

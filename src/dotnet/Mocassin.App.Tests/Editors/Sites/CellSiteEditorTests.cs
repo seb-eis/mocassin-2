@@ -68,7 +68,7 @@ public sealed class CellSiteEditorTests
     }
 
     [Fact]
-    public async Task TheProjectionIsDeterministicAndFollowsTheSelectedPlane()
+    public async Task TheEmbeddedPreviewIsDeterministicAndFollowsTheOrientation()
     {
         var entry = await ProjectFixtures.LoadCeriaAsync();
         using var first = CreateEditor(entry);
@@ -79,17 +79,18 @@ public sealed class CellSiteEditorTests
         var firstDetail = Assert.IsType<CellSiteDetailViewModel>(first.Detail);
         var secondDetail = Assert.IsType<CellSiteDetailViewModel>(second.Detail);
 
-        Assert.Equal(firstDetail.ProjectionPoints, secondDetail.ProjectionPoints);
-        firstDetail.SelectedPlane = "a–c";
-        secondDetail.SelectedPlane = "a–c";
-        Assert.Equal(firstDetail.ProjectionPoints, secondDetail.ProjectionPoints);
-        Assert.NotEmpty(firstDetail.ProjectionPoints);
-        Assert.All(
-            firstDetail.ProjectionPoints,
-            point => Assert.InRange(point.X, 0d, 300d));
-        Assert.All(
-            firstDetail.ProjectionPoints,
-            point => Assert.InRange(point.Y, 0d, 300d));
+        Assert.NotNull(firstDetail.EmbeddedViewer.Result);
+        Assert.NotNull(secondDetail.EmbeddedViewer.Result);
+        Assert.Equal(
+            firstDetail.EmbeddedViewer.Result!.Statistics.Atoms,
+            secondDetail.EmbeddedViewer.Result!.Statistics.Atoms);
+        Assert.True(firstDetail.EmbeddedViewer.Result.Statistics.Atoms > 0);
+        firstDetail.EmbeddedViewer.SelectedOrientation = "a–c";
+        secondDetail.EmbeddedViewer.SelectedOrientation = "a–c";
+        Assert.Equal(
+            firstDetail.EmbeddedViewer.Camera.Position,
+            secondDetail.EmbeddedViewer.Camera.Position);
+        Assert.True(firstDetail.EmbeddedViewer.HasScene);
     }
 
     [Fact]

@@ -61,6 +61,7 @@ internal sealed class ShellTestHost : IDisposable
 
         services.AddMocassinShell();
         provider = services.BuildServiceProvider();
+        provider.GetRequiredService<Mocassin.App.ViewModels.Viewer.Document.ViewerCommandRegistrar>().Register();
         if (registerModelEditorCommands)
         {
             foreach (var registrar in provider.GetServices<Mocassin.App.ViewModels.Editors.Navigation.ModelEditorCommandRegistrar>())

@@ -17,7 +17,7 @@ using Mocassin.App.ViewModels.Navigation;
 using Mocassin.App.ViewModels.Settings;
 using Mocassin.App.ViewModels.Shell;
 using Mocassin.App.Views.Editors.Matrix;
-using Mocassin.App.Views.Editors.Transitions.Kmc;
+using Mocassin.App.Views.Viewer;
 using Mocassin.App.Views.Editors.Transitions.Preview;
 using Mocassin.App.Views.Shell;
 using Mocassin.App.Views.Theming;
@@ -207,7 +207,7 @@ public sealed class TransitionScreenshotTests
 
             if (scrollToPath)
             {
-                var projection = window.GetVisualDescendants().OfType<KineticPathProjectionControl>().Single();
+                var projection = window.GetVisualDescendants().OfType<ViewerControl>().Single();
                 projection.BringIntoView();
                 HeadlessSession.Pump(window);
             }

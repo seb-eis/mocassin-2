@@ -113,6 +113,41 @@ The settings document also gains an additive `build` top-level object, with **no
   UTC. Duplicate/invalid entries are dropped or cleared with warnings per the field table in
   [Repository and file layout](../reference/file-layout.md#mocassinsettings-v1).
 
+## Viewer preferences block
+
+The settings document also gains an additive `viewer` top-level object, with **no schema bump**:
+
+```json
+{
+  "viewer": {
+    "quality": "medium",
+    "embeddedPreviewQuality": "low",
+    "msaa": false,
+    "fxaa": true,
+    "ssao": false,
+    "renderStats": false,
+    "axes": true,
+    "viewCube": true,
+    "labels": false,
+    "atomScale": 1.0,
+    "bondRadius": 1.0,
+    "arrowThickness": 1.0,
+    "lighting": "standard",
+    "colorBlindSafePalette": false,
+    "background": "theme",
+    "preset": "Structure",
+    "transitions": true,
+    "pairs": true,
+    "clusters": true
+  }
+}
+```
+
+Quality values are `low`, `medium`, and `high`; lighting is `standard`, `highContrast`, or `studio`. Out-of-range
+scales fall back to `1.0`; unknown enums/values use defaults and record a warning. Named presets (`Structure`,
+`Transitions`, `Interactions`, `Publication`) and reset update only these app-local presentation fields. They never
+modify project camera, render box, background, or per-object styles. See [3D viewer](viewer.md).
+
 ## Read and write policy
 
 - Unknown properties are ignored and dropped on the next write.

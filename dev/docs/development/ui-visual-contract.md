@@ -804,21 +804,20 @@ remains a toolbar action, not a row action. Forward `Tab` from the table reaches
 other enabled actions, then the detail pane's first field. When a selected row has no editable detail, its
 read-only `DetailMessage` appears at the top of the detail
 card above the detail host in `SubtitleFontSize`/`SubtitleLineHeight` with `ForegroundBrush` and wrapping, keeping
-the existing `Editor selection explanation` accessible name. The cluster mini preview and the compiled/advisory
-preview cards use the same `CardBackground`/`RadiusCard`/4 px rhythm; both previews are read-only, not focus
-stops, and carry text equivalents. The read-only 24B matrix preview is also a card with the same rhythm and
+the existing `Editor selection explanation` accessible name. The embedded cluster viewer and the compiled/advisory
+preview cards use the same `CardBackground`/`RadiusCard`/4 px rhythm; the viewer is a focusable card with its
+compact status/help text, while numeric tables remain authoritative. The read-only 24B matrix preview is also a card with the same rhythm and
 `BorderBrush` cell borders; it is a single `Table` automation object rather than a focus stop, and the later 25A3
 editable matrix reuses the control and adds the focus ring and roving active cell. Matrix cells use the theme
 roles resolved in the active variant and refreshed on `ResourcesChanged`: normal cell `ForegroundBrush` on
 `CardBackground`; header `ForegroundStrongBrush`; highlighted/selected `SelectedForeground` on
 `SelectedBackground`; barrier `WarningForeground` on `WarningBackground`; invalid `ErrorForeground` on
-`ErrorBackground`; disabled `DisabledForegroundBrush`; grid border `BorderBrush`. The KMC path editor and 2D
-projection use the same card rhythm; each point row is `index | 4* vector fields | * stability/site info`, with
+`ErrorBackground`; disabled `DisabledForegroundBrush`; grid border `BorderBrush`. The KMC path editor and
+embedded viewer preview use the same card rhythm; each point row is `index | 4* vector fields | * stability/site info`, with
 the three fields taking about 80 % of the body and the stability glyph/word and resolved site directly to their
-right on the same row; projection points carry a glyph plus an index, with a text alternative below, so stability
-is never colour-only. The site P1 projection is a `Canvas` control that positions each ellipse
-directly, renders selected-orbit points larger in `AccentBrush` and other positions smaller in
-`ForegroundMutedBrush`, and refreshes its accessible help text on plane, point, site, and theme changes. A
+right on the same row. The embedded path/site/cluster/radial-shell/lattice viewer cards draw frames through the
+shared host with the same `CardBackground`/`BorderBrush`/`RadiusCard` chrome, compact status/help text, and
+high-contrast/fallback role colors; stability/selection/warning state is never colour-only. A
 same-site MMC exchange has no success card or notice; the exchange matrices reuse the read-only matrix card and
 table role. The summary and compiler-preview cards use the same card rhythm; the preview is read-only, carries a
 visible progress state while running, and keeps project-wide counters visually distinct from the selected
@@ -1064,10 +1063,27 @@ requirement; the record supplies the implementation and evidence plan. At minimu
 | Welcome button label centring at comfortable and compact density | PR-fast headless |
 | Inset `ListBox` surface and high-contrast border token; flush shell lists remain transparent | PR-fast headless |
 | Matrix theme brushes and 1 px ↔ 2 px border thickness in light, dark, high contrast, and post-realization high-contrast on/off toggles | PR-fast headless |
-| All five code-behind controls (`MatrixControl`, radial ring, cluster preview, kinetic path projection, cell-site projection) refresh on `ActualThemeVariantChanged` and `ResourcesChanged` after realization | PR-fast headless |
+| `MatrixControl` and embedded/full viewer controls refresh theme roles and fallback/status presentation on `ActualThemeVariantChanged` and `ResourcesChanged` after realization | PR-fast headless |
 | Editor heading line-height rule and descender non-clipping at 1.5× compact; short labels with full accessible header names; sort indicator fully visible | PR-fast headless |
-| Structure summary facts nested card chrome; void `DetailMessage` top placement/subtitle type; site P1 projection point positions, plane/site refresh, orbit emphasis, and help text | PR-fast headless |
+| Structure summary facts nested card chrome; void `DetailMessage` top placement/subtitle type; embedded site preview candidate scene update, orbit emphasis, and accessible text | PR-fast headless |
 | 1.5× font scale with compact density: no clipping on primary surfaces; the tab header grows above `TabHeight` | PR-fast headless |
 | Document tab strip overflow: single horizontal row, hidden scroll viewer with extent beyond viewport, hidden arrow pair without overflow, arrow enable/disable and clamped click-scroll to both ends, selected/new-tab visibility, and close/middle-click/context/drag reordering with offset and outside-visible-strip rejection | PR-fast headless |
 | Screenshot baselines for light, dark, high contrast, console tabs, settings, palette, cheat sheet, and the dark tab-hover state; the icon-pass regeneration adds the icon surfaces and open-project captures per §5.2; the 26C Build baselines add workspace light/dark/high-contrast/narrow, result/job table, and recovery | PR-medium |
 | Screen-reader pass, 125 %/150 % display scaling, Windows/macOS keyboard pass | Manual; recorded as platform evidence |
+
+
+## Viewer visual contract (spec 27)
+
+- The full viewer uses a toolbar spanning the top, a star viewport (`ViewerControl`), an optional resizable settings/
+  legend panel with minimum width and collapsible state, and a collapsible diagnostics banner for unexpected
+  Windows/Linux fallback; no fixed-width panel competes with the star viewport. Embedded viewer cards use compact
+  chrome, no toolbar/settings/export, and preserve the authoritative numeric tables/help text.
+- Frames are presented through a `WriteableBitmap` at the viewport pixel size with DPI scaling; the overlay layer
+  uses the shared palette roles, high-contrast axes/selection/legend roles, and text/glyph/shape cues so colour is
+  never the sole carrier of stability, selection, chirality, or filtered/warning state.
+- Renderer status text: normal Windows/Linux hardware mode shows the backend status; macOS shows normal
+  **2D projection (software renderer)** with explanatory help text and no error banner; Windows/Linux unexpected
+  fallback shows the diagnostic banner and **Open diagnostics** action.
+- Headless screenshot baselines (`ViewerScreenshotTests`: `viewer-light`, `viewer-dark`, `viewer-highcontrast`,
+  `viewer-narrow-light`, `viewer-embedded-light`) are software renderer baselines; hardware GPU PNGs are deferred
+  platform evidence and are not claimed verified on CI.

@@ -2281,3 +2281,15 @@ Mocassin.Core.Editing.ProjectEditor.UpdateBuildTemplate(Mocassin.Core.Project.Pr
 Mocassin.Core.Editing.ProjectEditor.RemoveBuildTemplate(Mocassin.Core.Project.Project! project, Mocassin.Core.Ids.BuildTemplateId id) -> Mocassin.Core.Editing.ProjectEditResult!
 Mocassin.Core.Editing.ProjectEditor.RemoveBuildTemplates(Mocassin.Core.Project.Project! project, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Ids.BuildTemplateId> ids) -> Mocassin.Core.Editing.ProjectEditResult!
 Mocassin.Core.Editing.ProjectEditor.RecoverBuildTemplates(Mocassin.Core.Project.Project! project, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Model.BuildTemplate!> updatedTemplates, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Ids.BuildTemplateId> removedTemplateIds) -> Mocassin.Core.Editing.ProjectEditResult!
+Mocassin.Core.Model.ObjectStyle.Opacity.get -> double?
+Mocassin.Core.Model.ObjectStyle.Opacity.init -> void
+Mocassin.Core.Model.ObjectStyle.Roughness.get -> double?
+Mocassin.Core.Model.ObjectStyle.Roughness.init -> void
+Mocassin.Core.Editing.ProjectDocument.ApplyViewSettings(string! description, System.Func<Mocassin.Core.Project.Project!, Mocassin.Core.Project.Project!>! mutation) -> Mocassin.Core.Editing.ProjectEditResult!
+Mocassin.Core.Editing.ProjectDocument.ApplyViewSettings(string! description, System.Func<Mocassin.Core.Editing.ProjectEditor!, Mocassin.Core.Project.Project!, Mocassin.Core.Editing.ProjectEditResult!>! operation) -> Mocassin.Core.Editing.ProjectEditResult!
+Mocassin.Core.Editing.ProjectEditor.SetViewCamera(Mocassin.Core.Project.Project! project, Mocassin.Core.Model.CameraSettings! camera) -> Mocassin.Core.Editing.ProjectEditResult!
+Mocassin.Core.Editing.ProjectEditor.SetRenderBox(Mocassin.Core.Project.Project! project, Mocassin.Core.Model.RenderBoxSettings! renderBox) -> Mocassin.Core.Editing.ProjectEditResult!
+Mocassin.Core.Editing.ProjectEditor.SetViewBackground(Mocassin.Core.Project.Project! project, string? background) -> Mocassin.Core.Editing.ProjectEditResult!
+Mocassin.Core.Editing.ProjectEditor.SetObjectStyle(Mocassin.Core.Project.Project! project, Mocassin.Core.Model.ObjectStyle! style) -> Mocassin.Core.Editing.ProjectEditResult!
+Mocassin.Core.Editing.ProjectEditor.RemoveObjectStyle(Mocassin.Core.Project.Project! project, System.Guid objectId) -> Mocassin.Core.Editing.ProjectEditResult!
+Mocassin.Core.Editing.ProjectEditor.ResetObjectStyles(Mocassin.Core.Project.Project! project) -> Mocassin.Core.Editing.ProjectEditResult!

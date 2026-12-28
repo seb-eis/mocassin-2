@@ -36,8 +36,10 @@ Run the local gate before using a development build:
 dotnet run --project src/dotnet/Mocassin.App -c Release
 ```
 
-On Linux the desktop session must provide an X11 or Wayland display. The application is GPU-free; the shell,
-tabs, console, settings, and read-only project documents do not require a GPU. The 3D viewer arrives in a later release.
+On Linux the desktop session must provide an X11 or Wayland display. The shell, tabs, console, settings, and
+read-only project documents do not require a GPU. The viewer uses native Vulkan on Windows/Linux when available and
+the built-in software 2D projection renderer as fallback everywhere; macOS uses the software renderer as its normal
+mode (Metal is deferred). No Vulkan SDK is required at runtime or build time.
 
 Useful startup options:
 

@@ -521,3 +521,24 @@ An editor added later must satisfy all of the following before it is done:
 
 Manual checks that remain: a screen reader pass on the overlays, 125 % and 150 % display scaling, and one
 Windows and one macOS keyboard pass. They are recorded as platform evidence when run, not as a PR gate.
+
+
+## Viewer interactions (spec 27)
+
+- The viewer control is one focus stop. Left drag past 4 px orbits; a click without drag picks; middle/right drag
+  pans; the wheel zooms only while over the viewport and marks the pointer-wheel event handled (edges fall through
+  to the surrounding scroll viewer only when the viewer cannot zoom further). `Ctrl+click` toggles multi-selection;
+  double-click focuses the selection/hit point.
+- Keyboard when the viewer (not a text field) has focus: unmodified arrows orbit, `+`/`-` zoom, `R` resets to the
+  framed camera, `F` frames the selection or all, `Shift+F` frames all; `Escape` is not consumed. Shell/editor
+  gestures with modifiers (`Ctrl+R`, `F5`, `F1`, `Alt+Left/Right`, `Ctrl+Tab`, `Ctrl+W`, `Ctrl+1..9`, palette and
+  dialog gestures) retain their owners. Reduce-motion disables camera animation.
+- Touch: one-finger drag orbits, two-finger drag pans, pinch zooms; touch picks only when movement remains below the
+  4 px threshold. Embedded previews use the same controller with compact framing and orientation presets.
+- Full-viewer selection navigates to the owning editor and publishes to the inspector; embedded preview clicks
+  sync local rows only and do not navigate tabs. "Open in 3D viewer" opens the full viewer with the object
+  selected; stale/deleted tags drop selection with an Application-console notice. Unknown tag domains are
+  inspector-only and never throw.
+- On macOS the status/help text identifies normal "2D projection (software renderer)" mode. On Windows/Linux an
+  unexpected fallback shows the diagnostic banner with an **Open diagnostics** action; embedded previews show a
+  compact inline status/help text.

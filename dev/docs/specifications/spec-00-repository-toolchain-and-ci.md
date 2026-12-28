@@ -246,7 +246,7 @@ zensical build --strict
 | --- | --- |
 | SDK availability on CI images | `actions/setup-dotnet` with an explicit version; pin in `global.json` |
 | Rust SQLite build time | Cargo cache; use `rusqlite` bundled only where needed |
-| macOS OpenGL deprecation | Not relevant before rendering; tracked in ADR 0006 |
+| macOS OpenGL deprecation | Resolved by the Vulkan + software-fallback policy in ADR 0023 (no OpenGL backend; Metal deferred) |
 | Over-configuring before code exists | Keep CI minimal but enforcing; expand with later specifications |
 | Contract artifacts drift from the manifest | Generated artifacts only; regeneration drift check |
 | Documentation and code diverge | Docs-as-code: every change updates its pages and keeps the strict build green |

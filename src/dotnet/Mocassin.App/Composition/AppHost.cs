@@ -81,6 +81,9 @@ internal sealed class AppHost : IDisposable
         host.Services
             .GetRequiredService<Mocassin.App.ViewModels.Editors.Navigation.BuildCommandRegistrar>()
             .Register();
+        host.Services
+            .GetRequiredService<Mocassin.App.ViewModels.Viewer.Document.ViewerCommandRegistrar>()
+            .Register();
         if (settingsLoad.IsFatal)
         {
             var settingsLogger = host.Services.GetRequiredService<ILoggerFactory>().CreateLogger<AppHost>();

@@ -28,9 +28,6 @@ public sealed class LatticePreviewService : ILatticePreviewService
     private const int maximumJobCount = 1_000;
     private const int minimumJobCount = 1;
 
-    private static readonly ImmutableArray<byte> previewSeed =
-        [.. new byte[LatticeSeedDeriver.SeedByteLength]];
-
     private readonly LatticePreviewCache cache;
 
     /// <summary>
@@ -97,7 +94,7 @@ public sealed class LatticePreviewService : ILatticePreviewService
             model,
             request,
             requestedDopings,
-            previewSeed.AsSpan(),
+            LatticePreviewSeed.Value.AsSpan(),
             PreviewPath(project, "lattice"),
             PreviewPath(project, "dopings"));
         diagnostics = result.Diagnostics;

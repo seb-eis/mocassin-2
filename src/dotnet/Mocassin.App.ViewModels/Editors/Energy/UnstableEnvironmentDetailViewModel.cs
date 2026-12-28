@@ -14,7 +14,11 @@ using Mocassin.Core.Ids;
 using Mocassin.Core.Model.Energy;
 using Mocassin.Core.Model.Structure;
 using Mocassin.Core.Units;
+using Mocassin.App.ViewModels.Viewer;
+using Mocassin.App.ViewModels.Viewer.Scene;
+using Mocassin.Rendering.Scenes;
 using Mocassin.Symmetry.Energy;
+using Mocassin.Symmetry.Structure;
 using ProjectModel = Mocassin.Core.Project.Project;
 
 namespace Mocassin.App.ViewModels.Editors.Energy;
@@ -25,6 +29,9 @@ namespace Mocassin.App.ViewModels.Editors.Energy;
 /// </summary>
 internal sealed class UnstableEnvironmentDetailViewModel : ModelDetailViewModel
 {
+    /// <inheritdoc />
+    protected override string? ViewerDomain => ModelEditorDomains.CellSite;
+
     private readonly ProjectSession session;
     private readonly IEnergyPreviewService previewService;
     private readonly IEnergyGeometryPreviewService geometryService;
@@ -50,12 +57,14 @@ internal sealed class UnstableEnvironmentDetailViewModel : ModelDetailViewModel
     /// <param name="previewService">The shared pair preview service.</param>
     /// <param name="geometryService">The shell geometry service.</param>
     /// <param name="geometryValidator">The shared geometry validator.</param>
+    /// <param name="viewerSceneService">The optional shared viewer scene service.</param>
     public UnstableEnvironmentDetailViewModel(
         UnstableSiteRowModel row,
         ProjectSession session,
         IEnergyPreviewService previewService,
         IEnergyGeometryPreviewService geometryService,
-        EnergyGeometryValidator geometryValidator)
+        EnergyGeometryValidator geometryValidator,
+        ViewerSceneService? viewerSceneService = null)
         : base(row.Site.Id.Value)
     {
         ArgumentNullException.ThrowIfNull(row);
@@ -71,7 +80,10 @@ internal sealed class UnstableEnvironmentDetailViewModel : ModelDetailViewModel
         AddFilterCommand = Filters.AddCommand;
         RemoveFilterCommand = Filters.RemoveCommand;
         DuplicateFilterCommand = Filters.DuplicateCommand;
-        Ring = new EnergyRingDiagramViewModel();
+        ShellSummary = new EnergyShellSummaryViewModel();
+        EmbeddedViewer = new ViewerInstanceViewModel(
+            viewerSceneService ?? new ViewerSceneService());
+        EmbeddedViewer.ConfigureSelection(new ViewerSelectionAdapter(OnPreviewTagSelected));
         CustomizeCommand = new RelayCommand(Customize, () => CanEditForm && !IsCustomMode);
         RequestInheritCommand = new RelayCommand(
             () => HasPendingInherit = true,
@@ -106,8 +118,14 @@ internal sealed class UnstableEnvironmentDetailViewModel : ModelDetailViewModel
     /// <summary>Gets the command that cancels the inherit confirmation.</summary>
     public IRelayCommand CancelInheritCommand { get; }
 
-    /// <summary>Gets the radial shell state.</summary>
-    public EnergyRingDiagramViewModel Ring { get; }
+    /// <summary>Gets the radial-shell summary state.</summary>
+    public EnergyShellSummaryViewModel ShellSummary { get; }
+
+    /// <summary>Gets the reusable embedded preview instance.</summary>
+    public ViewerInstanceViewModel EmbeddedViewer { get; }
+
+    /// <summary>Gets the accessible preview summary text.</summary>
+    public string PreviewSummaryText => EmbeddedViewer.SummaryText;
 
     /// <summary>Gets the copy command.</summary>
     public IRelayCommand CopyCommand { get; }
@@ -449,7 +467,7 @@ internal sealed class UnstableEnvironmentDetailViewModel : ModelDetailViewModel
     {
         if (args.PropertyName == nameof(EnergyFilterTableViewModel.SelectedRow))
         {
-            Ring.SelectFilter(Filters.SelectedRow?.StagedIndex);
+            ShellSummary.SelectFilter(Filters.SelectedRow?.StagedIndex);
         }
     }
 
@@ -551,6 +569,61 @@ internal sealed class UnstableEnvironmentDetailViewModel : ModelDetailViewModel
         StatusMessage = $"Copied the environment from {CopySource.DisplayName}; Apply creates the environment.";
     }
 
+    private void RebuildEmbeddedPreview(
+        EnergyNeighbourShell? shell,
+        double cutoff,
+        Mocassin.Core.Model.ModelDefinition shellModel)
+    {
+        if (shell is null)
+        {
+            EmbeddedViewer.LoadNow(null);
+            OnPropertyChanged(nameof(PreviewSummaryText));
+            return;
+        }
+
+        var snapshot = project with { Model = shellModel };
+        var structurePreview = new StructurePreviewService().TryCreatePreview(snapshot.Structure, 1, 1, 1, out _);
+        if (structurePreview is null)
+        {
+            EmbeddedViewer.LoadNow(null);
+            return;
+        }
+
+        var effective = Filters.BuildFilters(cutoff, includeDisabled: false);
+        var source = new EnergyShellSceneSource(
+            snapshot,
+            structurePreview,
+            shell,
+            cutoff,
+            effective,
+            Filters.SelectedRow?.StagedIndex);
+        var presentation = ViewerScenePresentation.Embedded with
+        {
+            ShowCell = true,
+            ShowAtoms = true,
+            ShowTransitions = false,
+            ShowPairs = false,
+            ShowClusters = false,
+            Quality = 0,
+        };
+        EmbeddedViewer.LoadNow(new ViewerSceneRequest(source, presentation));
+        OnPropertyChanged(nameof(PreviewSummaryText));
+    }
+
+    private void OnPreviewTagSelected(SceneTag? tag)
+    {
+        if (tag is null || !string.Equals(tag.Domain, "cellSite", StringComparison.Ordinal) || tag.ObjectId is null)
+        {
+            return;
+        }
+
+        var filter = Filters.Rows.FirstOrDefault(row => row.SiteAPicker.Selected?.Value.Value == tag.ObjectId.Value);
+        if (filter is not null)
+        {
+            Filters.SelectedRow = filter;
+        }
+    }
+
     private void RefreshSampledPairs()
     {
         var pairs = previewService.TryCreatePairPreview(BuildCandidateModel().Model, 1, 1, 1, out _);
@@ -586,8 +659,9 @@ internal sealed class UnstableEnvironmentDetailViewModel : ModelDetailViewModel
         var names = project.Structure.Sites.IsDefault
             ? new Dictionary<Guid, string>()
             : project.Structure.Sites.ToDictionary(static candidate => candidate.Id.Value, static candidate => candidate.Name);
-        Ring.Update(shell, cutoff, names);
-        Ring.SelectFilter(Filters.SelectedRow?.StagedIndex);
+        ShellSummary.Update(shell, cutoff, names);
+        ShellSummary.SelectFilter(Filters.SelectedRow?.StagedIndex);
+        RebuildEmbeddedPreview(shell, cutoff, shellModel);
     }
 
     private ProjectModel BuildCandidateModel()

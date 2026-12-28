@@ -161,7 +161,8 @@ public sealed class EnergyStableFilterTests
         editor.Stable.RefreshPreviewNow();
         var center = Assert.IsType<Mocassin.App.ViewModels.Editors.ReferencePicker.ReferenceOption<Mocassin.Core.Ids.CellSiteId>>(
             editor.Stable.SelectedDiagramSite);
-        var point = editor.Stable.Ring.Points.FirstOrDefault(candidate => candidate.SiteId != center.Value);
+        var shell = new EnergyGeometryPreviewService().TryCreateShell(entry.Project.Model, center.Value, out _);
+        var point = shell?.Points.FirstOrDefault(candidate => candidate.SiteId != center.Value);
         Assert.NotNull(point);
 
         editor.Stable.Filters.AddCommand.Execute(null);
@@ -173,12 +174,9 @@ public sealed class EnergyStableFilterTests
         editor.Stable.SelectedDiagramSite = center;
         editor.Stable.RefreshPreviewNow();
 
-        Assert.True(editor.Stable.Ring.Points.Count > 0);
-        Assert.Contains(
-            editor.Stable.Ring.Points,
-            candidate => candidate.SiteId == point!.SiteId
-                && Math.Abs(candidate.Distance - point.Distance) < 1e-9
-                && candidate.IsFilteredBySelection);
+        Assert.True(editor.Stable.ShellSummary.HasData);
+        Assert.True(editor.Stable.EmbeddedViewer.HasScene);
+        Assert.Contains("removed by the selected filter", editor.Stable.ShellSummary.SummaryText, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -190,7 +188,8 @@ public sealed class EnergyStableFilterTests
         editor.Stable.RefreshPreviewNow();
         var centerOption = editor.Stable.SelectedDiagramSite!;
         var center = centerOption.Value;
-        var point = editor.Stable.Ring.Points.First(candidate => candidate.SiteId != center);
+        var shell = new EnergyGeometryPreviewService().TryCreateShell(entry.Project.Model, center, out _);
+        var point = shell!.Points.First(candidate => candidate.SiteId != center);
 
         editor.Stable.Filters.AddCommand.Execute(null);
         var invalid = Assert.IsType<EnergyFilterRowViewModel>(editor.Stable.Filters.SelectedRow);
@@ -198,19 +197,15 @@ public sealed class EnergyStableFilterTests
         invalid.EndText = "1";
         editor.Stable.Filters.AddCommand.Execute(null);
         var valid = Assert.IsType<EnergyFilterRowViewModel>(editor.Stable.Filters.SelectedRow);
-        valid.StartText = (point.Distance - 0.01).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
-        valid.EndText = (point.Distance + 0.01).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+        valid.StartText = (point.DistanceAngstrom - 0.01).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+        valid.EndText = (point.DistanceAngstrom + 0.01).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
         valid.SiteAPicker.Selected = valid.SiteAPicker.FilteredOptions.First(option => option.Value == center);
         valid.SiteBPicker.Selected = valid.SiteBPicker.FilteredOptions.First(option => option.Value == point.SiteId);
         editor.Stable.SelectedDiagramSite = centerOption;
         editor.Stable.RefreshPreviewNow();
 
         Assert.Equal(0, valid.StagedIndex);
-        Assert.Contains(
-            editor.Stable.Ring.Points,
-            candidate => candidate.SiteId == point.SiteId
-                && Math.Abs(candidate.Distance - point.Distance) < 1e-9
-                && candidate.IsFilteredBySelection);
+        Assert.Contains("removed by the selected filter", editor.Stable.ShellSummary.SummaryText, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

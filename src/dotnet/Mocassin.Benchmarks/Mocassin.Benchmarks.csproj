@@ -16,5 +16,7 @@
     <ProjectReference Include="../Mocassin.Compilation/Mocassin.Compilation.csproj" />
     <ProjectReference Include="../Mocassin.Contracts/Mocassin.Contracts.csproj" />
     <ProjectReference Include="../Mocassin.Packages/Mocassin.Packages.csproj" />
+    <ProjectReference Include="../Mocassin.App.ViewModels/Mocassin.App.ViewModels.csproj" />
+    <ProjectReference Include="../Mocassin.Rendering/Mocassin.Rendering.csproj" />
   </ItemGroup>
 </Project>
