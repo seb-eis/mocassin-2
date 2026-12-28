@@ -1,19 +1,38 @@
 // SPDX-License-Identifier: MIT
 
-#pragma warning disable CS1591 // Public rendering contracts are documented in the design and XML summaries.
 using System.Numerics;
 using Mocassin.Rendering.Scenes;
+
 namespace Mocassin.Rendering.Cameras;
 
-/// <summary>Camera.</summary>
+/// <summary>
+/// Immutable right-handed turntable camera in world Cartesian coordinates.
+/// </summary>
+/// <param name="Position">The camera position in world units.</param>
+/// <param name="Target">The world point the camera looks at.</param>
+/// <param name="Up">The preferred up direction; a non-unit or near-zero vector falls back to <see cref="Vector3.UnitY"/>.</param>
+/// <param name="Projection">The projection mode.</param>
+/// <param name="FieldOfViewDegrees">The vertical field of view in degrees for perspective and the framing angle for orthographic.</param>
+/// <param name="NearPlane">The near clipping distance in world units.</param>
+/// <param name="FarPlane">The far clipping distance in world units.</param>
+/// <remarks>
+/// The camera record has no mutable state and is safe to share between frames. Operations return new cameras
+/// derived from the current position, target, and projection.
+/// </remarks>
 public sealed record Camera(
     Vector3 Position, Vector3 Target, Vector3 Up, ProjectionMode Projection,
     double FieldOfViewDegrees = 45.0, double NearPlane = 0.1, double FarPlane = 1000.0)
 {
-    /// <summary>Default.</summary>
+    /// <summary>
+    /// Gets the default perspective camera looking down the negative Z axis from the origin.
+    /// </summary>
     public static Camera Default { get; } = new(Vector3.Zero, -Vector3.UnitZ, Vector3.UnitY, ProjectionMode.Perspective);
 
-    /// <summary>GetMatrices.</summary>
+    /// <summary>
+    /// Builds the view, projection, combined view-projection, and inverse view-projection matrices for an aspect ratio.
+    /// </summary>
+    /// <param name="aspect">The viewport width divided by height; non-finite or non-positive values are treated as 1.</param>
+    /// <returns>The camera matrices for the current camera state.</returns>
     public CameraMatrices GetMatrices(float aspect)
     {
         if (!float.IsFinite(aspect) || aspect <= 0f)
@@ -30,7 +49,12 @@ public sealed record Camera(
         return new CameraMatrices(view, projection, viewProjection, inverse);
     }
 
-    /// <summary>Orbit.</summary>
+    /// <summary>
+    /// Orbits the camera around its target.
+    /// </summary>
+    /// <param name="deltaYawDegrees">The yaw change in degrees around the world Y axis.</param>
+    /// <param name="deltaPitchDegrees">The pitch change in degrees, clamped to approximately plus or minus 86 degrees.</param>
+    /// <returns>The orbited camera.</returns>
     public Camera Orbit(float deltaYawDegrees, float deltaPitchDegrees)
     {
         var offset = Position - Target;
@@ -46,7 +70,12 @@ public sealed record Camera(
         return this with { Position = Target + direction * distance };
     }
 
-    /// <summary>Pan.</summary>
+    /// <summary>
+    /// Pans the camera and its target together in the camera's right/up plane.
+    /// </summary>
+    /// <param name="deltaRight">The translation along the camera right vector in world units.</param>
+    /// <param name="deltaUp">The translation along the camera up vector in world units.</param>
+    /// <returns>The panned camera.</returns>
     public Camera Pan(float deltaRight, float deltaUp)
     {
         var forward = Vector3.Normalize(Target - Position);
@@ -56,7 +85,11 @@ public sealed record Camera(
         return this with { Position = Position + shift, Target = Target + shift };
     }
 
-    /// <summary>Dolly.</summary>
+    /// <summary>
+    /// Dollies the camera toward or away from its target by an exponential wheel increment.
+    /// </summary>
+    /// <param name="wheelDelta">The wheel delta; positive values move closer and negative values move farther.</param>
+    /// <returns>The dollied camera with distance scaled by <c>1.1^-wheelDelta</c>, clamped to a 0.1..10 factor.</returns>
     public Camera Dolly(float wheelDelta)
     {
         var offset = Position - Target;
@@ -64,10 +97,20 @@ public sealed record Camera(
         return this with { Position = Target + (offset * Math.Clamp(scale, 0.1f, 10f)) };
     }
 
-    /// <summary>WithProjection.</summary>
+    /// <summary>
+    /// Returns a copy of the camera with the requested projection mode.
+    /// </summary>
+    /// <param name="projection">The projection mode to apply.</param>
+    /// <returns>The updated camera.</returns>
     public Camera WithProjection(ProjectionMode projection) => this with { Projection = projection };
 
-    /// <summary>FrameBounds.</summary>
+    /// <summary>
+    /// Frames an axis-aligned world bounds volume from a fixed diagonal viewpoint with a configurable margin.
+    /// </summary>
+    /// <param name="bounds">The world bounds to frame; an empty bounds leaves the camera unchanged.</param>
+    /// <param name="aspect">The viewport aspect ratio used by the caller.</param>
+    /// <param name="margin">The relative radius margin applied before fitting the bounding sphere.</param>
+    /// <returns>A camera centered on the bounds and positioned to keep the volume in view.</returns>
     public Camera FrameBounds(Bounds3 bounds, float aspect, float margin = 0.15f)
     {
         if (bounds.IsEmpty)
@@ -89,7 +132,13 @@ public sealed record Camera(
         return this with { Target = center, Position = center + direction * distance };
     }
 
-    /// <summary>GetRay.</summary>
+    /// <summary>
+    /// Builds a world-space picking ray from normalized device coordinates.
+    /// </summary>
+    /// <param name="ndcX">The horizontal normalized device coordinate in the range -1..1.</param>
+    /// <param name="ndcY">The vertical normalized device coordinate in the range -1..1, positive up.</param>
+    /// <param name="aspect">The viewport width divided by height.</param>
+    /// <returns>A ray whose origin is on the near plane and whose direction is normalized toward the far plane.</returns>
     public Ray3 GetRay(float ndcX, float ndcY, float aspect)
     {
         var matrices = GetMatrices(aspect);

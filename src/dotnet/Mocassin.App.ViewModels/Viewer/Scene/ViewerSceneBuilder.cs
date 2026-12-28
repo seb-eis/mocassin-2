@@ -3,6 +3,7 @@
 using System.Collections.Immutable;
 using System.Globalization;
 using System.Numerics;
+using Mocassin.App.ViewModels.Viewer.Scene.Cache;
 using Mocassin.Core.Diagnostics;
 using Mocassin.Core.Geometry;
 using Mocassin.Core.Ids;
@@ -16,13 +17,17 @@ using Mocassin.Symmetry.Transitions;
 using ProjectModel = Mocassin.Core.Project.Project;
 using RenderScene = Mocassin.Rendering.Scenes.Scene;
 
-using Mocassin.App.ViewModels.Viewer.Scene.Cache;
-
 namespace Mocassin.App.ViewModels.Viewer.Scene;
 
 /// <summary>
 /// Pure deterministic builder from typed editor/viewer sources into the backend-independent scene graph.
 /// </summary>
+/// <remarks>
+/// Builds never mutate the project or preview inputs and perform no rendering. They apply render-box clipping in
+/// fractional cell coordinates, expand occupancy/transition placements deterministically, cap periodic transition
+/// placements with warnings, and return immutable scenes plus stable diagnostics, warnings, counts, cache keys,
+/// and accessible summaries. Cancellation is observed between major stages.
+/// </remarks>
 internal partial class ViewerSceneBuilder
 {
     private readonly ViewerModelService modelService;
@@ -48,6 +53,12 @@ internal partial class ViewerSceneBuilder
     /// <summary>
     /// Builds a scene synchronously.
     /// </summary>
+    /// <param name="request">The typed source, presentation options, and optional selection target.</param>
+    /// <param name="cancellationToken">The cancellation token observed between build stages.</param>
+    /// <returns>
+    /// The immutable scene result. Invalid project geometry, a missing project snapshot, or missing structure
+    /// preview returns an empty result with diagnostics/warnings instead of throwing.
+    /// </returns>
     public virtual ViewerSceneResult Build(ViewerSceneRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -218,6 +229,9 @@ internal partial class ViewerSceneBuilder
     /// <summary>
     /// Builds a scene without blocking the caller's synchronization context.
     /// </summary>
+    /// <param name="request">The typed source, presentation options, and optional selection target.</param>
+    /// <param name="cancellationToken">The cancellation token observed before and during the build.</param>
+    /// <returns>A task that completes with the immutable scene result.</returns>
     public virtual Task<ViewerSceneResult> BuildAsync(ViewerSceneRequest request, CancellationToken cancellationToken = default) =>
         Task.Run(() => Build(request, cancellationToken), cancellationToken);
 
@@ -382,6 +396,14 @@ internal partial class ViewerSceneBuilder
         return bytes;
     }
 
+    /// <summary>
+    /// Normalized site metadata used to resolve preview positions, tags, and colors.
+    /// </summary>
+    /// <param name="Index">The reference-site index used by the structure preview encoder.</param>
+    /// <param name="Id">The stable site identifier.</param>
+    /// <param name="Name">The display name.</param>
+    /// <param name="Stability">The stable or unstable site role.</param>
+    /// <param name="ParticleSetId">The allowed particle set.</param>
     private sealed record SiteDescriptor(
         int Index,
         CellSiteId Id,
@@ -389,6 +411,13 @@ internal partial class ViewerSceneBuilder
         SiteStability Stability,
         ParticleSetId ParticleSetId);
 
+    /// <summary>
+    /// Resolved structure preview, model snapshot, site descriptors, and cell geometry for one build.
+    /// </summary>
+    /// <param name="Snapshot">The compiled model snapshot, when available.</param>
+    /// <param name="Preview">The structure preview used for position expansion, or null when invalid.</param>
+    /// <param name="Sites">The site descriptors in reference-index order.</param>
+    /// <param name="Geometry">The validated cell geometry in ångström.</param>
     private sealed record StructureContext(
         ViewerModelSnapshot? Snapshot,
         StructurePreview? Preview,

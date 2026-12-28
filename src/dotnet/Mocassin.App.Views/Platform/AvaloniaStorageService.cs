@@ -324,6 +324,9 @@ internal sealed class AvaloniaStorageService : IStorageService
         });
     }
 
+    /// <summary>
+    /// Last-directory category used when seeding save and open dialog locations.
+    /// </summary>
     private enum PathKind
     {
         Open,

@@ -16,6 +16,11 @@ namespace Mocassin.App.ViewModels.Viewer;
 /// <summary>
 /// Reusable independently stateful viewer instance used by the full document and embedded previews.
 /// </summary>
+/// <remarks>
+/// Each instance owns its own scene/camera/selection/style/loading/fallback state and render session reference,
+/// while sharing the immutable scene service and optional project selection bus. Loads are cancellation-aware and
+/// stale results are dropped; disposal detaches session/selection subscriptions and releases session resources.
+/// </remarks>
 internal sealed partial class ViewerInstanceViewModel : ObservableObject, IDisposable
 {
     private readonly ViewerSceneService sceneService;

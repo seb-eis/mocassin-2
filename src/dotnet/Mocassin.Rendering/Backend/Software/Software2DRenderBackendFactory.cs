@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-#pragma warning disable CS1591 // Public rendering contracts are documented in the design and XML summaries.
-
 using Mocassin.Rendering.Backend.Sessions;
 
 namespace Mocassin.Rendering.Backend.Software;
@@ -9,6 +7,10 @@ namespace Mocassin.Rendering.Backend.Software;
 /// <summary>
 /// Factory for the always-available deterministic software 2D projection backend.
 /// </summary>
+/// <remarks>
+/// The factory reports the lowest priority so it acts as the last-resort fallback on Windows and Linux and the
+/// platform-default renderer on macOS and headless hosts.
+/// </remarks>
 public sealed class Software2DRenderBackendFactory : IRenderBackendFactory
 {
     /// <inheritdoc />

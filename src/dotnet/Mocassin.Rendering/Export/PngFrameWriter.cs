@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-#pragma warning disable CS1591 // Public rendering contracts are documented in the design and XML summaries.
-
 using System.Buffers.Binary;
 using System.IO.Compression;
 using System.Text;
@@ -12,6 +10,10 @@ namespace Mocassin.Rendering.Export;
 /// <summary>
 /// Encodes BGRA render frames as deterministic RGBA PNG documents using only BCL compression.
 /// </summary>
+/// <remarks>
+/// Premultiplied BGRA pixels are converted to straight RGBA, scanline-filtered with filter type zero, compressed
+/// with deterministic zlib settings, and written with big-endian PNG chunk lengths and CRC-32 checksums.
+/// </remarks>
 public static class PngFrameWriter
 {
     private static readonly byte[] signature = [137, 80, 78, 71, 13, 10, 26, 10];
@@ -19,8 +21,11 @@ public static class PngFrameWriter
     /// <summary>
     /// Encodes one validated frame as PNG bytes.
     /// </summary>
-    /// <param name="frame">The frame image.</param>
+    /// <param name="frame">The frame image; its dimensions must be at most 8192 by 8192 pixels.</param>
     /// <returns>The PNG document.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="frame"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException">The frame dimensions, stride, or pixel buffer are invalid.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">The frame exceeds the 8192-pixel PNG export limit.</exception>
     public static byte[] Encode(RenderFrameImage frame)
     {
         ArgumentNullException.ThrowIfNull(frame);
@@ -76,8 +81,9 @@ public static class PngFrameWriter
     /// Encodes one frame and writes it to a stream.
     /// </summary>
     /// <param name="frame">The frame image.</param>
-    /// <param name="stream">The destination stream.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <param name="stream">The destination stream, which must be writable.</param>
+    /// <param name="cancellationToken">The cancellation token for the asynchronous write.</param>
+    /// <returns>A task that completes when the PNG bytes have been written.</returns>
     public static async Task WriteAsync(
         RenderFrameImage frame,
         Stream stream,

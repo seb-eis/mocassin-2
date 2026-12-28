@@ -10,6 +10,12 @@ namespace Mocassin.App.Views.Viewer;
 /// <summary>
 /// Pointer, touch, wheel, and keyboard camera/picking controller for one viewer control.
 /// </summary>
+/// <remarks>
+/// Left drag past the four-pixel threshold orbits, click picks, middle/right drag pans, wheel zoom marks handled
+/// only when the camera changed, one-finger touch orbits, two-finger pinch/pan zooms and pans, and arrows, +/-,
+/// R, F, and Shift+F map to camera actions while reserved shell gestures return false. The controller attaches
+/// once and must operate on the UI thread.
+/// </remarks>
 internal sealed class ViewerInputController
 {
     private const double dragThreshold = 4.0;
@@ -34,8 +40,9 @@ internal sealed class ViewerInputController
     }
 
     /// <summary>
-    /// Attaches to a viewer view model.
+    /// Attaches to a viewer view model and installs the control input handlers once.
     /// </summary>
+    /// <param name="model">The viewer instance whose camera and picker receive input, or null to detach behavior.</param>
     public void Attach(ViewerInstanceViewModel? model)
     {
         viewModel = model;
@@ -232,6 +239,9 @@ internal sealed class ViewerInputController
     /// <summary>
     /// Maps one keyboard gesture for the viewer. Modifier combinations reserved by the shell return false.
     /// </summary>
+    /// <param name="key">The pressed key.</param>
+    /// <param name="modifiers">The active key modifiers.</param>
+    /// <returns><see langword="true"/> when the viewer handled the gesture and the event should be marked handled.</returns>
     internal bool HandleKey(Key key, KeyModifiers modifiers)
     {
         if (viewModel is null)

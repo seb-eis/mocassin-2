@@ -21,6 +21,14 @@ internal static class ViewerSceneSummaryExporter
     /// <summary>
     /// Builds the deterministic viewer scene summary JSON.
     /// </summary>
+    /// <param name="project">The immutable project snapshot supplying identity and authored view styles.</param>
+    /// <param name="result">The latest scene result, or null when no scene has been built.</param>
+    /// <param name="camera">The active render camera.</param>
+    /// <param name="selection">The current typed selection.</param>
+    /// <param name="rendererMode">The active renderer mode label.</param>
+    /// <param name="rendererFallbackReason">The fallback or status reason, when any.</param>
+    /// <param name="settings">The app-local viewer settings contributing presentation flags.</param>
+    /// <returns>The deterministic camelCase JSON document with no timestamps.</returns>
     public static string ToJson(
         ProjectModel project,
         ViewerSceneResult? result,
@@ -101,6 +109,9 @@ internal static class ViewerSceneSummaryExporter
         return JsonSerializer.Serialize(document, options);
     }
 
+    /// <summary>
+    /// Root JSON document for the deterministic viewer scene summary.
+    /// </summary>
     private sealed record SummaryDocument(
         string Format,
         Guid ProjectId,
@@ -140,6 +151,14 @@ internal static class ViewerSceneSummaryExporter
         SummaryStyle[] Styles,
         string? SceneSummaryVersion);
 
+    /// <summary>
+    /// Serialized selection tag entry.
+    /// </summary>
+    /// <param name="Domain">The tag domain.</param>
+    /// <param name="ObjectId">The optional stable project object identifier.</param>
+    /// <param name="StableId">The optional non-GUID stable identifier.</param>
+    /// <param name="Detail">The optional display detail.</param>
+    /// <param name="Location">The optional cell and position location.</param>
     private sealed record SummaryTag(
         string Domain,
         Guid? ObjectId,
@@ -147,6 +166,18 @@ internal static class ViewerSceneSummaryExporter
         string? Detail,
         Mocassin.Rendering.Scenes.SceneLocation? Location);
 
+    /// <summary>
+    /// Serialized authored project object style entry.
+    /// </summary>
+    /// <param name="ObjectId">The stable project object identifier.</param>
+    /// <param name="Visible">The authored visibility flag.</param>
+    /// <param name="Color">The optional color key.</param>
+    /// <param name="Material">The optional material preset name.</param>
+    /// <param name="Scale">The authored scale multiplier.</param>
+    /// <param name="Wireframe">The authored wireframe flag.</param>
+    /// <param name="Opacity">The optional opacity in 0..1.</param>
+    /// <param name="Roughness">The optional roughness in 0..1.</param>
+    /// <param name="AdditionalProperties">Ordinal-sorted additional style properties.</param>
     private sealed record SummaryStyle(
         Guid ObjectId,
         bool Visible,

@@ -7,6 +7,9 @@ using Mocassin.Rendering.Scenes;
 
 namespace Mocassin.App.ViewModels.Viewer;
 
+/// <summary>
+/// Picking, selection, camera navigation, and orientation interaction for one viewer instance.
+/// </summary>
 internal sealed partial class ViewerInstanceViewModel
 {
     /// <summary>
@@ -251,6 +254,11 @@ internal sealed partial class ViewerInstanceViewModel
         PushRender();
     }
 
+    /// <summary>
+    /// Moves to a target camera, either animating on the UI thread or applying it immediately.
+    /// </summary>
+    /// <param name="target">The destination camera.</param>
+    /// <param name="animate">Whether to request a smooth animation when not suppressed by reduce-motion, large scenes, or disposal.</param>
     internal void MoveCamera(Camera target, bool animate = true)
     {
         CancelCameraAnimation();

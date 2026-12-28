@@ -13,9 +13,14 @@ namespace Mocassin.Packages.Visualization;
 /// <summary>
 /// A read-only request for compiled viewer scene data and occupancy.
 /// </summary>
-/// <param name="Project">The immutable project snapshot.</param>
+/// <param name="Project">The immutable project snapshot; the service never mutates it.</param>
 /// <param name="ParameterizationTemplateId">The selected parameterization template, or null for implicit defaults.</param>
 /// <param name="Occupancy">The requested occupancy source.</param>
+/// <remarks>
+/// Model validation excludes parameterization, job-template, build-template, and view-settings failures from
+/// gating; the selected parameterization is applied independently and occupancy generation falls back to the
+/// default building block with a warning when the requested source cannot be produced.
+/// </remarks>
 public sealed record ViewerModelRequest(
     Project Project,
     Guid? ParameterizationTemplateId,
@@ -34,6 +39,10 @@ public sealed record ViewerModelRequest(
 /// <summary>
 /// The occupancy source requested by a viewer model request.
 /// </summary>
+/// <remarks>
+/// Occupancy requests are read-only descriptors; unsupported job/configuration indices or failed generation do not
+/// throw and instead fall back to the default building block with diagnostics and a warning.
+/// </remarks>
 public abstract record ViewerOccupancyRequest
 {
     /// <summary>
@@ -70,11 +79,16 @@ public abstract record ViewerOccupancyRequest
 /// <param name="Snapshot">The compiled model snapshot, or null when model compilation failed.</param>
 /// <param name="Energy">Applied parameterization values, or null when the selected template failed.</param>
 /// <param name="Lattice">The requested occupancy lattice, or null when generation failed.</param>
-/// <param name="Diagnostics">All model, template, compiler, and lattice diagnostics in stable order.</param>
-/// <param name="Warnings">Non-gating warnings and fallback explanations.</param>
+/// <param name="Diagnostics">All model, template, compiler, and lattice diagnostics in stable sorted order.</param>
+/// <param name="Warnings">Non-gating warnings and fallback explanations in distinct order.</param>
 /// <param name="IsModelCompiled">Whether model compilation succeeded.</param>
 /// <param name="IsEnergyOverlayAvailable">Whether parameterization values can color the scene.</param>
 /// <param name="UsesDefaultOccupancy">Whether a requested non-default occupancy failed and default occupancy applies.</param>
+/// <remarks>
+/// A failed model compilation leaves <paramref name="Snapshot"/> and the occupancy/energy projections null but
+/// still returns the sorted diagnostics. Parameterization or occupancy failures preserve the compiled model
+/// snapshot with warnings and fallback flags.
+/// </remarks>
 public sealed record ViewerModelResult(
     ViewerModelSnapshot? Snapshot,
     ViewerEnergySnapshot? Energy,
@@ -108,8 +122,12 @@ public enum ViewerOccupancyKind
 /// <param name="SizeB">The number of cells along b.</param>
 /// <param name="SizeC">The number of cells along c.</param>
 /// <param name="PositionCount">The number of canonical P1 positions per cell.</param>
-/// <param name="Particles">Row-major compiled particle indices.</param>
+/// <param name="Particles">Row-major compiled particle indices, one byte per cell/position slot in cell-major order.</param>
 /// <param name="SourceIdentity">The job-template or preview identity, when applicable.</param>
+/// <remarks>
+/// The lattice is read-only metadata for scene building and summaries; it is never written back to project or
+/// package state. Missing occupancy cells map to the compiled void index.
+/// </remarks>
 public sealed record ViewerLatticeSnapshot(
     ViewerOccupancyKind Kind,
     int SizeA,
@@ -180,8 +198,8 @@ public sealed record ViewerPositionSnapshot(
 /// <param name="CenterP">The centre P1 index.</param>
 /// <param name="PartnerSiteId">The partner site.</param>
 /// <param name="PartnerP">The partner P1 index.</param>
-/// <param name="Offset">The representative encoding.</param>
-/// <param name="DistanceAngstrom">The representative distance.</param>
+/// <param name="Offset">The representative periodic offset encoding relative to the centre cell.</param>
+/// <param name="DistanceAngstrom">The representative distance in ångström.</param>
 /// <param name="IsChiral">Whether the inverse direction is chiral.</param>
 /// <param name="ChiralPartnerGeometryId">The chiral partner geometry identifier.</param>
 public sealed record ViewerPairGeometrySnapshot(
@@ -202,7 +220,7 @@ public sealed record ViewerPairGeometrySnapshot(
 /// </summary>
 /// <param name="CanonicalCode">The encoded canonical tuple.</param>
 /// <param name="CanonicalTuple">The canonical particle indices in slot order.</param>
-/// <param name="ExpansionCodes">The encoded equivalent occupation tuples.</param>
+/// <param name="ExpansionCodes">The encoded equivalent occupation tuples derived by symmetry expansion.</param>
 public sealed record ViewerClusterOccupationSnapshot(
     ulong CanonicalCode,
     ImmutableArray<int> CanonicalTuple,
@@ -217,7 +235,7 @@ public sealed record ViewerClusterOccupationSnapshot(
 /// <param name="CenterSiteIndex">The centre site index.</param>
 /// <param name="CenterP">The centre P1 index.</param>
 /// <param name="SitePIndices">The slot ordered site P1 indices.</param>
-/// <param name="GeometryEncodings">The slot ordered geometry encodings.</param>
+/// <param name="GeometryEncodings">The slot ordered geometry encodings relative to the centre cell.</param>
 public sealed record ViewerClusterSnapshot(
     int Index,
     string ClusterEnergyId,
@@ -238,12 +256,16 @@ public sealed record ViewerClusterSnapshot(
 /// <param name="ModelHash">The canonical model hash.</param>
 /// <param name="ModelSignature">The compiled model signature.</param>
 /// <param name="CellVectors">The three cell vectors in ångström.</param>
-/// <param name="CellVolumeAngstrom3">The unit-cell volume.</param>
+/// <param name="CellVolumeAngstrom3">The unit-cell volume in cubic ångström.</param>
 /// <param name="Particles">The compiled particles including void.</param>
-/// <param name="Sites">The compiled reference sites.</param>
-/// <param name="Positions">The canonical P1 positions.</param>
+/// <param name="Sites">The compiled reference sites in fractional coordinates.</param>
+/// <param name="Positions">The canonical P1 positions with fractional and Cartesian coordinates.</param>
 /// <param name="PairGeometries">The compiled pair geometries.</param>
 /// <param name="Clusters">The compiled cluster tables.</param>
+/// <remarks>
+/// All arrays are immutable and already ordered deterministically; scene builders use this snapshot without
+/// recompiling or mutating the project.
+/// </remarks>
 public sealed record ViewerModelSnapshot(
     Guid ProjectId,
     string ModelHash,
@@ -262,7 +284,7 @@ public sealed record ViewerModelSnapshot(
 /// <param name="Index">The compiled table index.</param>
 /// <param name="EnergyId">The shared energy identity.</param>
 /// <param name="ParticleCount">The number of particles per table side.</param>
-/// <param name="Values">The row-major values in eV.</param>
+/// <param name="Values">The square row-major table values in eV, or an empty array when unavailable.</param>
 public sealed record ViewerPairEnergyTable(
     int Index,
     string EnergyId,
@@ -275,7 +297,7 @@ public sealed record ViewerPairEnergyTable(
 /// <param name="Index">The compiled table index.</param>
 /// <param name="ClusterEnergyId">The shared cluster energy identity.</param>
 /// <param name="ClusterId">The authored cluster identifier.</param>
-/// <param name="Values">The occupation values in eV.</param>
+/// <param name="Values">The occupation values in eV indexed by canonical tuple code, or an empty array when unavailable.</param>
 public sealed record ViewerClusterEnergyTable(
     int Index,
     string ClusterEnergyId,
@@ -289,12 +311,16 @@ public sealed record ViewerClusterEnergyTable(
 /// <param name="TemplateName">The selected template name, or null for implicit defaults.</param>
 /// <param name="TemplateSignature">The selected template model signature.</param>
 /// <param name="ParameterizationSignature">The applied parameterization signature.</param>
-/// <param name="PairTables">The applied pair tables.</param>
-/// <param name="ClusterTables">The applied cluster tables.</param>
+/// <param name="PairTables">The applied pair tables in energy units of eV.</param>
+/// <param name="ClusterTables">The applied cluster tables in energy units of eV.</param>
 /// <param name="SiteEnergies">The dense row-major site energies in eV.</param>
 /// <param name="RuleFrequencies">The applied rule frequencies in hertz.</param>
-/// <param name="MinimumEnergyEv">The minimum finite energy value.</param>
-/// <param name="MaximumEnergyEv">The maximum finite energy value.</param>
+/// <param name="MinimumEnergyEv">The minimum finite energy value in eV, or zero when no finite value exists.</param>
+/// <param name="MaximumEnergyEv">The maximum finite energy value in eV, or zero when no finite value exists.</param>
+/// <remarks>
+/// The legend bounds cover every finite pair-table, cluster-table, and site-energy value. Non-finite entries are
+/// preserved in the dense arrays but excluded from the bounds so coloring remains deterministic.
+/// </remarks>
 public sealed record ViewerEnergySnapshot(
     Guid? TemplateId,
     string? TemplateName,

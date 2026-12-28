@@ -13,6 +13,10 @@ namespace Mocassin.App.ViewModels.Viewer;
 /// <summary>
 /// Headless deterministic software render session used when no Avalonia host is attached.
 /// </summary>
+/// <remarks>
+/// The session owns one initialized software backend, resizes it to a fixed 640×480 headless surface on each
+/// submission, and reports an immutable software-mode status that never changes. Disposal releases the backend.
+/// </remarks>
 internal sealed class SoftwareViewerRenderSession : IViewerRenderSession
 {
     private readonly Software2DRenderBackend backend = new();

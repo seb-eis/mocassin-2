@@ -10,6 +10,10 @@ namespace Mocassin.App.Views.Viewer;
 /// <summary>
 /// Captures a composed viewer frame using the same overlay builder and renderer as the live host.
 /// </summary>
+/// <remarks>
+/// Export composes labels, indices, guides, selection markers, and legend into the rendered pixels, while
+/// excluding live-only hover text and transient status chrome.
+/// </remarks>
 internal sealed class ViewerFrameCaptureService : IViewerFrameCapture
 {
     /// <inheritdoc />

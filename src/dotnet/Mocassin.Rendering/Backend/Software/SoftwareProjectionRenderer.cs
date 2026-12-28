@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-#pragma warning disable CS1591 // Internal CPU software projection renderer.
-
 using System.Diagnostics;
 using System.Numerics;
 using Mocassin.Rendering.Backend.Frames;
@@ -14,6 +12,12 @@ namespace Mocassin.Rendering.Backend.Software;
 /// Deterministic CPU projection renderer for the software 2D fallback.
 /// Renders transformed mesh geometry, lit materials, instancing, wireframe overlays, and line primitives.
 /// </summary>
+/// <remarks>
+/// Rendering runs per call into a fresh output buffer with no shared mutable state, so independent calls are
+/// thread-safe as long as the scene, camera, and options are not mutated concurrently. Spheres are rasterized
+/// analytically as screen-space discs; other meshes are projected and triangle-filled or line-stroked with a
+/// depth buffer and premultiplied BGRA blending.
+/// </remarks>
 internal sealed class SoftwareProjectionRenderer
 {
     private readonly byte[] pixels;
@@ -55,6 +59,15 @@ internal sealed class SoftwareProjectionRenderer
         }
     }
 
+    /// <summary>
+    /// Renders one scene into a new premultiplied BGRA frame and reports deterministic statistics.
+    /// </summary>
+    /// <param name="scene">The immutable scene to render.</param>
+    /// <param name="camera">The camera defining the view and projection.</param>
+    /// <param name="options">Clear, background, and interaction options.</param>
+    /// <param name="width">The output width in pixels.</param>
+    /// <param name="height">The output height in pixels.</param>
+    /// <returns>The rendered frame and per-frame statistics.</returns>
     public static SoftwareRenderOutput Render(
         Scene scene,
         Camera camera,
@@ -476,12 +489,20 @@ internal sealed class SoftwareProjectionRenderer
     private static byte Premultiply(byte component, byte alpha) =>
         (byte)Math.Clamp((component * alpha) / 255, 0, 255);
 
+    /// <summary>
+    /// One transformed vertex after projection into screen coordinates and view depth.
+    /// </summary>
     private readonly record struct ProjectedVertex(Vector3 Position, Vector3 Normal, Vector2 Screen, float Depth, bool Visible);
 
+    /// <summary>
+    /// Linear RGB color in the range 0..1 used during shading.
+    /// </summary>
     private readonly record struct Color3(float R, float G, float B);
 }
 
 /// <summary>
 /// Result of one deterministic software render.
 /// </summary>
+/// <param name="Image">The rendered premultiplied BGRA frame.</param>
+/// <param name="Statistics">The deterministic draw, cull, upload, and timing statistics.</param>
 internal sealed record SoftwareRenderOutput(RenderFrameImage Image, RenderStatistics Statistics);
