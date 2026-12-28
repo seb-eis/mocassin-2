@@ -3,7 +3,7 @@
 - **Change:** `change/27-3d-viewer`
 - **Base:** `main` at `daae21ca8c458d3183adb3f0b927b57274d6af1f`
 - **Specification:** [spec 27](../specifications/spec-27-3d-viewer-and-visualization.md)
-- **Extras:** `design-review` (owner's standing choice)
+- **Extras:** `design-review` (owner's standing choice); `platform-ci` is declared only if the manual Linux lavapipe/Vulkan branch dispatch is run (§1.4/§8.1)
 - **Status:** frozen design for review; no implementation yet. This note is working-only and is deleted before the merge.
   The owner's decisions on the design questions are recorded in §1.4 and §9.3.
 
@@ -180,13 +180,22 @@ support is claimed. The durable runbook above records how Windows/Linux hardware
 Windows/Linux hardware run is needed to call Vulkan "verified", it is recorded as an owner/platform step, not a CI
 claim.
 
-**CI/platform step notes (no new gate/job).** Existing automatic CI stays Ubuntu headless. `platform-ci` remains
-the one manual branch dispatch (existing workflow): an Ubuntu dispatch may install/enable `mesa-vulkan-drivers`
-(lavapipe) in the existing test step and run `Mocassin.Rendering.Tests` Vulkan offscreen tests when the loader/ICD
-is present; a Windows dispatch compiles/tests and probes Vulkan without requiring a hardware device; a macOS
-dispatch runs headless software-fallback tests. Tests must skip/record "Vulkan unavailable" honestly when the
-loader/device is absent (no fake pass and no FPS claim); any workflow/test-runner step adjustments are made in
-the change branch and recorded, not as a new gate.
+**CI/platform step notes and `platform-ci` declaration (no new gate/job).** Existing automatic CI stays Ubuntu
+headless and runs `Mocassin.Rendering.Tests` through the solution test step. The existing `.github/workflows/ci.yml`
+`dotnet` job's non-Ubuntu platform steps currently run only Packages/Results/CLI/App tests; this change adds a
+`Platform tests - rendering` step after the App platform tests for `matrix.os != 'ubuntu-latest'` running
+`dotnet test src/dotnet/Mocassin.Rendering.Tests/Mocassin.Rendering.Tests.csproj -c Release --no-build`, and an
+Ubuntu-only conditional setup step in the existing Ubuntu job (guarded by `github.event_name == 'workflow_dispatch'`
+or an explicit lavapipe probe) that enables/installs `mesa-vulkan-drivers` when available before running
+`Mocassin.Rendering.Tests` Vulkan offscreen tests. No new job or gate is added and `tools/gates.env` is unchanged.
+`platform-ci` is the existing single manual branch dispatch: **this change declares `Extras: design-review,
+platform-ci` and records `platform-ci:ubuntu -> pass` only if the owner runs that Linux lavapipe dispatch** (add
+`windows`/`macos` targets to the entry only if those headless dispatches are also run; macOS dispatch runs
+headless software-fallback tests, Windows compiles/tests/probes Vulkan without requiring hardware). If no manual
+dispatch is run, `platform-ci` is not declared and the evidence records lavapipe/Vulkan tests as skipped/unavailable;
+tests must skip/record "Vulkan unavailable" honestly when the loader/device is absent (no fake pass and no
+hardware-FPS claim). Any workflow/test-runner step adjustments are made in the change branch and recorded, not as
+a new gate.
 
 ## 2. Renderer contract and layering
 
@@ -246,44 +255,14 @@ once in commit 4. Coordinates are right-handed; `System.Numerics` `float` vector
 ```csharp
 namespace Mocassin.Rendering;
 
-public interface IRenderBackend : IDisposable
-{
-    RenderBackendCapabilities Capabilities { get; }
-    RenderBackendStatus Status { get; }
-    void Initialize(RenderSurface surface);
-    void Resize(RenderSurface surface);
-    void Render(Scene scene, Camera camera, RenderFrameOptions options);
-    RenderStatistics Statistics { get; }
-    Task<RenderFrameImage> CaptureAsync(RenderCaptureRequest request, CancellationToken cancellationToken = default);
-    event EventHandler<RenderBackendLostEventArgs>? ContextLost;
-}
-
-public interface IRenderBackendFactory
-{
-    string Name { get; }
-    bool IsAvailable { get; }                 // probe only; no swapchain/native window creation requirement
-    IRenderBackend Create();                  // Initialize is still explicit; failures surface as status/exception
-}
-
-public interface IGlProcAddressSource
-{
-    nint GetProcAddress(string name);
-}
-
 public enum RenderSurfacePlatform { Windows, Linux, MacOS, Headless }
-public sealed record RenderSurface(int PixelWidth, int PixelHeight, double DpiScale, RenderSurfacePlatform Platform);
-public sealed record RenderFrameOptions(bool IsInteractive, bool ClearBackground, RenderColor? Background, int MsaaSampleCount);
+public sealed record RenderSurface(int PixelWidth, int PixelHeight, double DpiScale,
+    RenderSurfacePlatform Platform, bool IsVisible);
 public enum RenderBackendKind { Software2D, Vulkan }            // future Metal is an additive kind
-public sealed record RenderBackendSelection(RenderBackendKind Kind, string ReasonCode, string StatusText,
-    string HelpText, bool IsFallback, bool IsPlatformDefault);
-public static class RenderBackendPolicy
-{
-    public static RenderBackendSelection Select(RenderSurfacePlatform platform, bool vulkanProbeSucceeded);
-}
+public enum RenderBackendStatus { Uninitialized, Ready, Lost, Failed }
 public sealed record RenderBackendCapabilities(
     string ApiName, string Renderer, string Vendor, string Version, int MaxTextureSize,
     int MaxInstancesPerBatch, bool SupportsFramebufferReadback, bool SupportsInstancing);
-public enum RenderBackendStatus { Uninitialized, Ready, Lost, Failed }
 public sealed record RenderBackendLostEventArgs(string Reason, Exception? Exception);
 public sealed record RenderStatistics(int DrawCalls, int InstancesDrawn, int NodesCulled, long UploadedBytes, double LastFrameMilliseconds);
 public sealed record RenderCaptureRequest(int PixelWidth, int PixelHeight, bool TransparentBackground, RenderColor? Background);
@@ -291,6 +270,87 @@ public sealed record RenderFrameImage(int Width, int Height, int Stride, RenderP
     ImmutableArray<byte> Pixels);             // BGRA, top-left origin, premultiplied alpha; validates dimensions/stride
 public enum RenderPixelFormat { Bgra8888Premultiplied }
 public sealed record RenderColor(byte R, byte G, byte B, byte A = 255);
+public sealed record RenderFrameOptions(bool IsInteractive, bool ClearBackground, RenderColor? Background, int MsaaSampleCount);
+
+// Live-frame delivery (F11), export capture, and backend/device lifecycle.
+public enum RenderFrameDisposition { Accepted, DroppedHidden, DroppedBackpressure, DroppedDisposed }
+public enum RenderFrameStatus { Presented, DroppedHidden, DroppedResized, Superseded, Cancelled, Failed }
+public sealed record RenderFrameSubmission(long Sequence, RenderFrameDisposition Disposition, string? Message = null);
+public sealed record RenderFrameCompletedEventArgs(long Sequence, RenderSurface Surface, RenderFrameStatus Status,
+    RenderFrameImage? Image, string? Message = null);
+public sealed record RenderBackendStatusChangedEventArgs(RenderBackendStatus Status, string? ReasonCode,
+    string? Message, bool IsFallback);
+
+public interface IRenderBackend : IDisposable
+{
+    RenderBackendCapabilities Capabilities { get; }
+    RenderBackendStatus Status { get; }
+    void Initialize(RenderSurface surface);
+    void Resize(RenderSurface surface);       // size, DPI, and IsVisible changes; hidden drops pending live frames
+    RenderFrameSubmission SubmitFrame(Scene scene, Camera camera, RenderFrameOptions options);
+    event EventHandler<RenderFrameCompletedEventArgs>? FrameCompleted;
+    event EventHandler<RenderBackendStatusChangedEventArgs>? StatusChanged;
+    event EventHandler<RenderBackendLostEventArgs>? ContextLost;
+    RenderStatistics Statistics { get; }
+    Task<RenderFrameImage> CaptureAsync(RenderCaptureRequest request, CancellationToken cancellationToken = default);
+}
+
+// Backend-neutral per-window session/lease seam (F12) and factory/capability selection (F17).
+public readonly record struct RenderWindowId(Guid Value);
+public sealed record RenderWindowDescriptor(RenderWindowId WindowId, RenderSurfacePlatform Platform);
+public sealed record RenderEnvironment(RenderSurfacePlatform Platform, IReadOnlyDictionary<string, string>? Metadata = null);
+public sealed record RenderBackendProbe(bool IsAvailable, string ReasonCode, string? Detail);
+public sealed record RenderBackendSelectionRequest(RenderSurfacePlatform Platform,
+    IReadOnlyList<IRenderBackendFactory> Factories, RenderEnvironment Environment);
+public sealed record RenderBackendCandidate(string BackendId, RenderBackendKind Kind, int Priority, RenderBackendProbe Probe);
+public sealed record RenderBackendSelection(IRenderBackendFactory Factory, string BackendId, RenderBackendKind Kind,
+    string ReasonCode, string StatusText, string HelpText, bool IsFallback, bool IsPlatformDefault);
+
+public interface IRenderBackendFactory
+{
+    string BackendId { get; }                 // "vulkan", "software2d", future "metal"
+    RenderBackendKind Kind { get; }
+    int Priority { get; }                     // higher priority tried first; software2d is the final fallback
+    RenderBackendProbe Probe(RenderEnvironment environment);
+    IRenderBackend Create(IRenderBackendCreateContext context);
+}
+public interface IRenderBackendCreateContext
+{
+    RenderWindowId WindowId { get; }
+    RenderSurfacePlatform Platform { get; }
+    int BudgetBytes { get; }
+}
+public interface IRenderWindowSession : IDisposable
+{
+    RenderWindowId WindowId { get; }
+    RenderSurfacePlatform Platform { get; }
+    int ActiveLeaseCount { get; }
+    long EstimatedGpuBytes { get; }
+    RenderLeaseResult AcquireLease(IRenderBackendFactory factory, RenderSurface surface, int budgetBytes);
+    void Dispose();
+    event EventHandler<RenderBackendStatusChangedEventArgs>? StatusChanged;
+}
+public sealed record RenderLeaseResult(bool IsSuccess, IRenderBackendLease? Lease, string? ReasonCode, string? Message);
+public interface IRenderBackendLease : IDisposable
+{
+    Guid LeaseId { get; }
+    RenderWindowId WindowId { get; }
+    IRenderBackend Backend { get; }
+    bool IsDisposed { get; }
+    event EventHandler? Disposed;
+}
+public interface IRenderWindowSessionService : IDisposable
+{
+    IRenderWindowSession GetOrCreate(RenderWindowDescriptor window);
+    void Destroy(RenderWindowId windowId);
+    int SessionCount { get; }
+}
+public static class RenderBackendPolicy
+{
+    public static IReadOnlyList<RenderBackendCandidate> Probe(RenderBackendSelectionRequest request);
+    public static RenderBackendSelection Select(RenderBackendSelectionRequest request,
+        IReadOnlyList<RenderBackendCandidate>? candidates = null);
+}
 ```
 
 Scene graph:
@@ -325,9 +385,6 @@ public sealed record MeshKey(MeshKind Kind, int SubdivisionLevel);
 public sealed record Mesh(MeshKey Key, MeshKind Kind, int SubdivisionLevel,
     ImmutableArray<MeshVertex> Vertices, ImmutableArray<int> Indices, Bounds3 Bounds);
 
-public sealed record InstanceTransform(
-    Vector3 Translation, Quaternion Rotation, Vector3 Scale, RenderColor? Color = null, SceneTag? Tag = null);
-
 public sealed record SceneLocation(
     int CellA, int CellB, int CellC, int PositionP, int LinearIndex, int InstanceIndex);
 public sealed record SceneTag(
@@ -336,9 +393,16 @@ public sealed record SceneTag(
     string? StableId = null,
     string? Detail = null,
     SceneLocation? Location = null);
+public sealed record InstanceTransform(
+    Vector3 Translation, Quaternion Rotation, Vector3 Scale, RenderColor? Color = null, SceneTag? Tag = null);
+public sealed record InstanceBuffer(MeshKey MeshKey, ImmutableArray<InstanceTransform> Instances, bool IsStatic = true);
 
-public sealed record SceneLabel(string Text, Transform Anchor, string? TagDomain, Guid? ObjectId, string? Detail,
-    int Priority = 0);
+public sealed record SceneLabel(string Text, Transform Anchor, SceneTag? Tag = null, int Priority = 0);
+public sealed record ViewerObjectStyle(bool? Visible = null, RenderColor? Color = null, float? Roughness = null,
+    float? Metallic = null, float? Opacity = null, bool? Wireframe = null, float? Scale = null, int? Quality = null);
+public sealed record ViewerStyleOverrides(
+    IReadOnlyDictionary<string, ViewerObjectStyle> ByCategory,
+    IReadOnlyDictionary<Guid, ViewerObjectStyle> ByObjectId);
 
 public sealed class SceneNode
 {
@@ -347,7 +411,7 @@ public sealed class SceneNode
     public Transform Transform { get; init; } = Transform.Identity;
     public required Material Material { get; init; }
     public required Mesh Mesh { get; init; }
-    public object? Tag { get; init; }                       // a SceneTag for model geometry; null only for guides
+    public SceneTag? Tag { get; init; }                     // scene geometry tag; null only for guides
     public bool IsVisible { get; init; } = true;
     public bool IsPickable { get; init; } = true;
     public InstanceBuffer? Instances { get; init; }         // null = one node; non-null = instanced batch
@@ -403,11 +467,15 @@ public sealed class Picker
     public IReadOnlyList<PickResult> PickAll(Camera camera, float ndcX, float ndcY, float aspect, PickOptions options = default);
 }
 public readonly record struct PickOptions(bool VisibleOnly = true, bool PickableOnly = true, float NormalizedRadius = 0f);
-public sealed record PickResult(object? Tag, string NodeId, Vector3 WorldPoint, float Distance, int InstanceIndex, SceneNodeKind Kind);
+public sealed record PickResult(SceneTag? Tag, string NodeId, Vector3 WorldPoint, float Distance, int InstanceIndex, SceneNodeKind Kind);
 ```
 
-`ViewerStyleOverrides` maps category/object tags to per-instance style (visible, color, material, quality, scale,
-wireframe, opacity, roughness) without mutating the base scene; unknown/unmatched ids are ignored. `SceneNodeKind.Label`
+`ViewerStyleOverrides` maps category/object tags to per-instance `ViewerObjectStyle` values (visible, color,
+roughness, metallic, opacity, wireframe, scale, quality) without mutating the base scene; unknown/unmatched ids
+are ignored. `SceneNode.Tag`, `InstanceTransform.Tag`, `SceneLabel.Tag`, `PickResult.Tag`, and `ViewerSelection`
+all use typed `SceneTag?`; no untyped object tags. Unknown `SceneTag.Domain` values are accepted by the picker/host
+as inspector-only generic items (domain/id/detail shown, no navigation, never throw); stale/deleted ids for known
+domains drop selection with the Application-console notice. `SceneNodeKind.Label`
 nodes are **label anchors** (`SceneLabel`): they are intentionally not rendered as 3D geometry by any
 `IRenderBackend`; the overlay builder projects them to screen-space placements. The software 2D backend
 (`Software2DRenderBackend` in `Mocassin.Rendering`) implements `IRenderBackend` with no GPU and no Avalonia
@@ -435,17 +503,70 @@ differences remain accepted per the spec contract.
 ### 2.3 Vulkan backend, host integration, lifecycle, threading, disposal
 
 **Host and surface presentation (backend-neutral).** `AvaloniaRenderHost` (`Mocassin.App.Views/Viewer`) is a
-`UserControl`/`Decorator` that owns exactly one viewer instance's `IRenderBackend` session and presents completed
-frames through a `WriteableBitmap` plus the shared `ViewerOverlayRenderer` layer. It passes only a neutral
-`RenderSurface(PixelWidth, PixelHeight, DpiScale, RenderSurfacePlatform)` (platform enum for policy/probe context,
-no Vulkan types or native window handles required) and receives `RenderFrameImage` frames; both Vulkan and
-Software2D use the same presentation path. A future Metal backend can implement the same offscreen-frame path or
-add an optional native-drawable host extension without changing the scene/camera/picking/viewer contracts or
-baking Vulkan into `AvaloniaRenderHost`. The host creates/activates the backend lazily only when attached,
-effectively visible, and nonzero pixel bounds; bounds/`RenderScaling` changes call `Resize` with the new pixel
-size/DPI. Hidden/offscreen/tab-inactive instances keep lightweight CPU state (scene/camera/selection) but release
-GPU resources and show no render surface; showing them recreates the backend/lease and uploads from the cached
-scene. Disposing the view model/document detaches the host and disposes the backend/lease idempotently.
+`UserControl`/`Decorator` that owns exactly one viewer instance's lease/session and presents live frames through a
+`WriteableBitmap` plus the shared `ViewerOverlayRenderer` layer. It passes only a neutral
+`RenderSurface(PixelWidth, PixelHeight, DpiScale, RenderSurfacePlatform, IsVisible)` (platform enum for
+policy/probe context, no Vulkan types or native window handles) and receives immutable `RenderFrameImage` frames
+via the live-frame contract; both Vulkan and Software2D use the same path. The host creates/activates the lease
+lazily only when attached, effectively visible, and nonzero pixel bounds; bounds/`RenderScaling` changes call
+`Resize` with the new pixel size/DPI. Hidden/offscreen/tab-inactive instances keep lightweight CPU state
+(scene/camera/selection) but release their lease/GPU resources and show no render surface; showing them acquires a
+new lease and uploads from the cached scene. Disposing the view model/document detaches the host and disposes the
+backend/lease idempotently.
+
+**Live-frame delivery contract (F11; `Mocassin.Rendering`).** `SubmitFrame` is the live path and never blocks the
+UI thread; `CaptureAsync` remains the independent one-shot export/capture path (up to 4K/transparent, cancellable,
+serialized with live work on the pool render thread). The backend owns internal staging/render targets; when a
+live frame completes `Presented`, it copies the result into a newly allocated immutable `RenderFrameImage`
+(`ImmutableArray<byte>` BGRA); the image is owned by the event consumer and remains valid after the backend/lease
+is disposed. `SubmitFrame` assigns a monotonically increasing `Sequence` and returns one of `Accepted`,
+`DroppedHidden`, `DroppedBackpressure`, or `DroppedDisposed` without throwing; after `Dispose` it returns
+`DroppedDisposed` and no further events fire. `FrameCompleted` is the single completion channel: every accepted
+sequence completes exactly once (unless disposed cancels pending; pending then completes `Cancelled` before
+disposal returns) with `Presented` + Image, or `Superseded`/`DroppedHidden`/`DroppedResized`/`Cancelled`/`Failed`
+(no Image). Delivery is latest-wins with a single pending slot and bounded in-flight ring: a newer `SubmitFrame`
+replaces any not-started pending frame (old completes `Superseded`), an in-flight older result that finishes after
+a newer submission completes `Superseded` rather than overwriting the newer frame, and completion events are
+raised in ascending sequence order; the host additionally ignores any sequence below its latest presented one.
+Backpressure is thus bounded (no unbounded queue): bursts coalesce to the latest frame, and if a submission cannot
+be admitted it returns `DroppedBackpressure`/completes `DroppedBackpressure` with message. `Resize` with
+`IsVisible=false` releases per-instance targets/leases per host policy and completes pending live frames
+`DroppedHidden`; a size/DPI change completes any in-flight frame for the old surface as `DroppedResized` and
+subsequent frames use the new size. `CaptureAsync` uses its own `CancellationToken` (cancels only that capture; does
+not cancel live frames), throws `ObjectDisposedException` after disposal, and never mutates live sequences.
+`FrameCompleted`, `StatusChanged`, and `ContextLost` may be raised on the pool render thread; the host marshals to
+the UI thread via `IUiDispatcher`/Avalonia dispatcher and must return quickly (no blocking or UI work in the
+handler). Failed frames carry a message and also surface via status/diagnostics; backend `StatusChanged` reports
+`Lost/Failed` plus fallback reason. `Software2DRenderBackend` implements the same contract (render worker may
+complete synchronously inside `SubmitFrame` when called on its single worker; handlers must therefore be
+reentrancy-safe and may receive a completion before `SubmitFrame` returns), preserving ordering/hidden/resize/
+dispose rules.
+
+**Backend-neutral per-window session/lease seam (F12).** App composition registers one
+`IRenderWindowSessionService` (`RenderWindowSessionService` in `Mocassin.Rendering`, internal implementation)
+backed by a dictionary keyed by `RenderWindowId`; it owns per-window `IRenderWindowSession` instances and destroys
+them on `Destroy(windowId)`/dispose. Each `AvaloniaRenderHost` obtains a stable `RenderWindowId` for its `TopLevel`
+from an app/Views-owned per-window registry (`AvaloniaRenderWindowRegistry`, attached to the shell window lifetime;
+not viewer/scene state) and requests `GetOrCreate(new RenderWindowDescriptor(windowId, platform))` through the
+injected session service available to viewer/preview view models; Views/ViewModels see only
+`IRenderWindowSession`/`IRenderBackendLease`/`IRenderBackend` and never Vulkan types. The per-window
+`ViewerWindowScheduler` asks the session to `AcquireLease(factory, surface, budgetBytes)` after the scheduler's
+visible-host admission decision; the session enforces the per-window pool budget/concurrency accounting and returns
+`RenderLeaseResult` (`IsSuccess`, neutral `ReasonCode`/`Message` on denial). A lease owns one per-instance backend
+(`IRenderBackend` from the session's internal backend pool; Vulkan's internal `VulkanDevicePool`/`VkDevice` is
+shared across leases in that session, while per-instance images/buffers/commands are owned by each lease's
+backend). Two hosts in one window/top-level therefore share one window session/device and one render-thread queue;
+each has independent scene/camera/selection/frames. Hiding/tab-inactive/disposing a host disposes its lease
+(idempotent, raises `Disposed`, cancels/drops pending live frames, releases its GPU objects); other leases remain
+alive. The session destroys its shared device/pool when `ActiveLeaseCount` reaches zero (or on `Destroy`/dispose),
+and the host's next show acquires a fresh lease. Scheduler budgets: full viewer ≤ 500 MB, preview ≤ 48 MB,
+pool-level ≤ 800 MB, max four visible GPU leases per window; denial/suspension degrades LOD/quality or falls back
+to the software factory. On `VK_ERROR_DEVICE_LOST`/backend loss the session recreates its shared device/pool once
+and notifies leases via `StatusChanged`/`ContextLost`; if recreation fails or a lease fails again the host releases
+the failed lease and acquires a Software2D lease (Windows/Linux diagnostic fallback; macOS platform-default software
+mode). Future Metal adds an internal pool behind the same `IRenderWindowSession`/`IRenderBackendFactory` seam; no
+public session/lease/host signature changes. `RenderWindowSessionService` is session infrastructure, not viewer
+instance state; no static/global mutable render state exists.
 
 **Vulkan implementation and ownership.** `VulkanRenderBackend` and its device/pipeline/shader/resource helpers
 live in `Mocassin.Rendering/Backend/Vulkan` using the new `Silk.NET.Vulkan` 2.23.0 package; `Mocassin.App.Views`
@@ -556,9 +677,9 @@ It builds:
 1. `modelSnapshot = project with { Parameterizations = [], JobTemplates = [], BuildTemplates = [],
    ViewSettings = ViewSettings.Default }` and runs `ProjectValidationService.Validate(modelSnapshot)` to obtain
    Core + Symmetry model diagnostics without unrelated template/build/template-reference or view-setting errors.
-   Gating errors are `Severity == Error` diagnostics outside the `project` envelope domain (model-structured/
-   particle/site/transition/energy/lattice/simulation/cross-domain model diagnostics); `project`-domain metadata/
-   view-setting/symmetry-advisory diagnostics are retained in `Diagnostics`/`Warnings` as non-gating so a loaded
+   Gating errors are `Severity == Error` diagnostics whose `Diagnostic.Path?.Domain != "project"` **or whose
+   `Diagnostic.Path` is null (fail closed as a model error)**; diagnostics with `Path.Domain == "project"`
+   (metadata/view-settings/symmetry advisory) are retained in `Diagnostics`/`Warnings` as non-gating so a loaded
    invalid envelope still shows geometry. If gating errors exist or `new ModelCompiler().Compile(originalProject,
    ...)` fails, the service returns `ViewerModelResult(Snapshot: null, ... , IsModelCompiled: false)` with all
    diagnostics; scene rendering still proceeds from Symmetry (`IStructurePreviewService`) cell/sites and default
@@ -601,10 +722,13 @@ path mode, render box, style overrides, compact focus, selection). `ViewerSceneS
 
 ```csharp
 public abstract record ViewerSceneSource;
+public sealed record StructureSceneSite(CellSiteId Id, string Name, int ReferenceSiteIndex,
+    Fractional3 Fractional, SiteStability Stability, ParticleSetId ParticleSetId, ImmutableArray<int> PositionPs);
+public sealed record StructureSceneSource(Project PreviewProject, StructureModel Structure,
+    StructurePreview Preview, ImmutableArray<StructureSceneSite> Sites, Guid? SelectedSiteId,
+    IReadOnlySet<int> HighlightedPositionPs) : ViewerSceneSource;                 // Sites detail
 public sealed record ProjectSceneSource(Project Project, ViewerOccupancyRequest Occupancy,
     Guid? ParameterizationTemplateId, ViewerEnergyOverlayOptions Overlay) : ViewerSceneSource;
-public sealed record StructureSceneSource(Project Project, StructurePreview Preview, Guid? SelectedSiteId,
-    IReadOnlySet<int> HighlightedPositionPs) : ViewerSceneSource;                 // Sites detail
 public sealed record TransitionSceneSource(Project Project, StructurePreview Structure, TransitionPreview Preview,
     TransitionRef Transition, TransitionPathMode Mode, IReadOnlyList<int>? SelectedPathIndices) : ViewerSceneSource;
 public sealed record ClusterSceneSource(Project Project, StructurePreview Structure, ClusterGeometryPreview Preview,
@@ -616,18 +740,29 @@ public sealed record LatticePreviewSceneSource(Project Project, ViewerModelSnaps
     ViewerLatticeSnapshot? Lattice, ImmutableArray<Diagnostic> Diagnostics) : ViewerSceneSource; // Doping preview
 ```
 
-Editors pass the `StructurePreview`, `TransitionPreview`, `ClusterGeometryPreview`, or `EnergyNeighbourShell` they
-already computed (preview adapters in `ViewerSceneSources` convert detail VM state to the typed record); scene
-builders do not call those preview services again for preview sources. `ProjectSceneSource` (full viewer) builds
-via `ViewerModelService` + Symmetry preview services. If `ViewerModelService` reports model-compile failure
-(`Snapshot == null`), `ProjectSceneSource`/`LatticePreviewSceneSource` still render cell/sites/default occupancy
-from `IStructurePreviewService`/`ILatticeQuery`, attempt model-dependent preview categories through existing
-Symmetry services, omit failed categories with visible warnings, and never show a blank viewer. `ProjectSceneSource`/
-`LatticePreviewSceneSource` cache geometry by model hash + categories + occupancy/preview kind; preview sources
-are small and rebuilt per request. All builders are deterministic (canonical order by id/P/shell index) and
-thread-safe. Builds run off the UI thread with cancellation and stage progress; a bounded immutable cache is a DI
-service with no per-instance mutable state; every viewer instance owns its own scene reference/selection/camera/
-settings.
+**Candidate source semantics (F13 resolved).** `StructureSceneSource` carries the exact `PreviewProject` snapshot
+used to compute `Preview` (the Sites editor builds a candidate `Project` by replacing `Model.Structure` with its
+candidate structure), the matching candidate `Structure` (site additions, edits, stability changes included), the
+precomputed `StructurePreview`, and `Sites` descriptors in `ReferenceSiteIndex` order with candidate `CellSiteId`,
+name, fractional, stability, particle-set and owned P positions. Scene styling, tags, hover and selection use
+`Sites[ExpandedSite.ReferenceSiteIndex]` — never committed `Project.Structure.Sites` by index — so a newly added
+candidate site and an edited candidate stability style/tag/label/hover correctly; candidate tags carry the
+candidate site id and are embedded-only (`Detail` marked `candidate`), with local row selection only and no
+committed full-viewer navigation until Apply (full-viewer navigation ignores candidate tags with no error).
+Other preview sources' `Project` means the exact immutable snapshot used to compute the supplied preview (the
+committed project, or the editor's candidate snapshot when that preview was computed from candidate state); their
+`Structure` is that snapshot's structure preview. Editors pass the `StructurePreview`, `TransitionPreview`,
+`ClusterGeometryPreview`, or `EnergyNeighbourShell` they already computed (preview adapters in `ViewerSceneSources`
+convert detail VM state to the typed record); scene builders do not call those preview services again for preview
+sources. `ProjectSceneSource` (full viewer) builds via `ViewerModelService` + Symmetry preview services. If
+`ViewerModelService` reports model-compile failure (`Snapshot == null`), `ProjectSceneSource`/
+`LatticePreviewSceneSource` still render cell/sites/default occupancy from `IStructurePreviewService`/
+`ILatticeQuery`, attempt model-dependent preview categories through existing Symmetry services, omit failed
+categories with visible warnings, and never show a blank viewer. `ProjectSceneSource`/`LatticePreviewSceneSource`
+cache geometry by model hash + categories + occupancy/preview kind; preview sources are small and rebuilt per
+request. All builders are deterministic (canonical order by id/P/shell index) and thread-safe. Builds run off the
+UI thread with cancellation and stage progress; a bounded immutable cache is a DI service with no per-instance
+mutable state; every viewer instance owns its own scene reference/selection/camera/settings.
 
 ### 3.2 Cell, positions, occupancy
 
@@ -934,22 +1069,24 @@ with the software 2D fallback.
 
 | Current surface | Current control/view | Replacement | Inputs / selection / read-only behavior |
 | --- | --- | --- | --- |
-| Sites detail P1 orbit preview (`CellSiteDetailView`) | `CellSiteProjectionControl` (Canvas points) | Embedded `ViewerInstanceViewModel` + `ViewerControl` in the same bordered preview card, fed by `StructureSceneSource` | Editor supplies its already-computed candidate/committed `StructurePreview`, selected site id, highlighted orbit `P` set, and orientation (`3D`/`a–b`/`a–c`/`b–c`); scene builder does not re-query the structure preview. Highlights selected site orbit/reference; hover P/site/stability; click selects local P1 point/orbit (no project edit); orbit/whole-structure tables remain authoritative and accessible text alternative; compact Low quality, no persisted camera. |
+| Sites detail P1 orbit preview (`CellSiteDetailView`) | `CellSiteProjectionControl` (Canvas points) | Embedded `ViewerInstanceViewModel` + `ViewerControl` in the same bordered preview card, fed by `StructureSceneSource` | Editor supplies the candidate/committed `PreviewProject` snapshot + matching `StructureModel`, its already-computed `StructurePreview`, candidate `StructureSceneSite` descriptors (new site ids/names/stability), selected site id, highlighted orbit `P` set, and orientation (`3D`/`a–b`/`a–c`/`b–c`); scene builder does not re-query the structure preview or committed site indices. Highlights selected candidate orbit/reference; hover P/candidate site/stability; click selects local candidate point/row (no project edit/navigation); orbit/whole-structure tables remain authoritative text alternative; compact Low quality, no persisted camera. |
 | KMC transition detail path preview (`KineticTransitionDetailView`) | `KineticPathProjectionControl` (Canvas points/labels) | Embedded `ViewerInstanceViewModel` + `ViewerControl` replacing the 2D card; keep path text/row list; fed by `TransitionSceneSource` | Editor supplies its already-computed `TransitionPreview` (`ResolvedPath`/`ExpandedPaths`), `TransitionRef`, path mode (`Local` compact) and selected path indices; scene builder does not call `ITransitionPreviewService` again. Shows reference path points/markers, dynamic/static styling, selected path/hover; click path point selects the host path row; row selection highlights point; 3D orientation presets replace plane wording; text alternative/summary/diagnostics stay; read-only. |
 | Cluster detail mini preview (`ClusterDetailView`) | `ClusterMiniPreviewControl` (DrawingContext dots) | Embedded `ViewerInstanceViewModel` + `ViewerControl` in the existing preview card; fed by `ClusterSceneSource` | Editor supplies its already-computed `ClusterGeometryPreview` (center + offsets/status), cluster id and selected offset index; scene builder does not re-query `IEnergyGeometryPreviewService`. Shows markers, fan/polygon, status glyphs/text; click surrounding point selects offset row; selected row highlights; summary/permutation table stay authoritative; read-only compact. |
 | Stable/unstable environment radial shell (`StableEnvironmentFormView`, `UnstableEnvironmentDetailView`) | `EnergyRingDiagramControl` (DrawingContext rings/dots) | Embedded `ViewerInstanceViewModel` + `ViewerControl` in the same card, using real 3D shell geometry; fed by `EnergyShellSceneSource` | Editor supplies its already-computed `EnergyNeighbourShell` (with additive Cartesian/Offset), cutoff, effective filters and selected filter index; scene builder does not re-query the preview service. Centre site(s)/shell points, cutoff sphere/render box, selected filter highlight, filtered points with text/glyph; hover site/distance/filter; click matching shell point selects matching filter row when present; numeric filter table/summary stay authoritative; read-only compact. |
 | Doping preview auxiliary panel (`DopingEditorAuxiliaryView`) | No geometric control; sequence/tables only | **Add** a compact embedded viewer card in the results column above/beside the sequence | Current preview request (`LatticePreview.Request` + `Dopings`) rendered via the `PreviewLattice` occupancy variant of `ViewerModelService`/`LatticePreviewSceneSource` using the shared deterministic preview seed (not the selected job lattice); failure/fallback shows default building-block occupancy with an explicit warning; read-only; hover cell/site/particle; no row selection; numeric counts/charge/populations remain authoritative; only shown when a preview exists (with fallback/empty text otherwise). |
 | Job-template expansion/config preview (`JobTemplateExpansionPreviewView`) and simulation preview (`SimulationDetailView`) | Text/table previews only, no geometric view | **Deferred** in this change; keep existing tables/status | Decision: these previews show counts/diagnostics/overrides, not a geometric model; the selected job lattice is available in the full viewer occupancy selector and Doping preview shows its own requested preview lattice. Revisit after embedded previews ship; do not add a new 3D surface here without a follow-up. |
-| Other 2D geometric helpers/state | `SiteProjection`, `KineticPathProjectionBuilder`, `CellSiteProjectionPointViewModel`, `KineticPathProjectionPointViewModel` coordinate fields; `EnergyRingDiagramViewModel`/`EnergyRingPointViewModel`/`EnergyRingDistanceViewModel` (incl. display angles); `ClusterMiniPreviewViewModel`/`ClusterMiniPreviewPointViewModel` | Remove outright from production UI and view-model graph; replace with typed `ViewerSceneSource` adapters + lightweight row/selection/summary adapters (`EnergyShellSummaryViewModel`, `ClusterPreviewSummary`, path-row models without X/Y angles) | No duplicate 2D geometry path remains. Tests that only exercised 2D pixel positions/angles are replaced by scene/camera/fallback and row/selection tests; accessible numeric text alternatives remain. |
+| Other 2D geometric helpers/state | `SiteProjection`, `KineticPathProjectionBuilder`, `SiteProjectionPointViewModel`, `KineticPathProjectionPointViewModel` coordinate fields; `CellSiteDetailViewModel.ProjectionPoints`/`RebuildProjection` (2D coordinates), `KineticTransitionDetailViewModel.ProjectionPoints` 2D coordinates; `EnergyRingDiagramViewModel`/`EnergyRingPointViewModel`/`EnergyRingDistanceViewModel` (incl. display angles); `ClusterMiniPreviewViewModel`/`ClusterMiniPreviewPointViewModel` | Remove outright from production UI and view-model graph; replace with typed `ViewerSceneSource` adapters + lightweight row/selection/summary adapters (`EnergyShellSummaryViewModel`, `ClusterPreviewSummary`, path-row/site-row models without X/Y angles) | No duplicate 2D geometry path remains. Tests that only exercised 2D pixel positions/angles are replaced by scene/camera/fallback and row/selection tests; accessible numeric text alternatives remain; `EmbeddedPreviewReplacementTests` asserts no old control/view-model type remains. |
 
 The four old 2D controls (`CellSiteProjectionControl`, `KineticPathProjectionControl`,
 `ClusterMiniPreviewControl`, `EnergyRingDiagramControl`) and their old 2D state/view-model geometry
-(`SiteProjection`, `KineticPathProjectionBuilder`, `CellSiteProjectionPointViewModel`,
-`KineticPathProjectionPointViewModel` X/Y fields, `EnergyRingDiagramViewModel`, `EnergyRingPointViewModel`,
-`EnergyRingDistanceViewModel`, `ClusterMiniPreviewViewModel`, `ClusterMiniPreviewPointViewModel`) are deleted
-outright; code-behind/theme tests for them are deleted. `EnergyShellSummaryViewModel` keeps only summary text and
-selected-filter state, and cluster/path/site/ring adapters keep only row/selection/text state; no duplicate 2D
-rendering path remains. The shared software 2D projection backend is the only fallback/headless render path.
+(`SiteProjection`, `KineticPathProjectionBuilder`, `SiteProjectionPointViewModel`,
+`KineticPathProjectionPointViewModel` X/Y fields, `CellSiteDetailViewModel.ProjectionPoints`/`RebuildProjection`
+and its 2D coordinates, `KineticTransitionDetailViewModel.ProjectionPoints` 2D coordinates,
+`EnergyRingDiagramViewModel`, `EnergyRingPointViewModel`, `EnergyRingDistanceViewModel`, `ClusterMiniPreviewViewModel`,
+`ClusterMiniPreviewPointViewModel`) are deleted outright; code-behind/theme tests for them are deleted.
+`EnergyShellSummaryViewModel` keeps only summary text and selected-filter state, and cluster/path/site/ring
+adapters keep only row/selection/text state; no duplicate 2D rendering path remains. The shared software 2D
+projection backend is the only fallback/headless render path.
 `CellSiteProjectionTests` is replaced by `EmbeddedPreviewReplacementTests` and `ViewerSceneBuilderTests` plus
 scene/camera/fallback coverage; `CustomControlThemeTests` drops deleted control cases and gains embedded viewer
 theme/high-contrast fallback cases. Affected screenshots (`sites-*`, `energy-stable-*`, `energy-unstable-*`,
@@ -960,8 +1097,9 @@ regenerated via the documented baseline command and reviewed; existing numeric/a
 
 - Reusable types: `ViewerInstanceViewModel` (state/lifecycle; one per instance), `ViewerControl` (view),
   `ViewerSceneService`/`ViewerSceneBuilder` (pure scene producers), `ViewerModelService` (read-only compiled/
-  parameterized snapshot), `AvaloniaRenderHost` (one backend session per instance presenting Vulkan offscreen
-  frames or software frames; a per-window `VulkanDevicePool` shares one device/queue across leases), and
+  parameterized snapshot), `AvaloniaRenderHost` (one backend lease/backend session per instance presenting
+  Vulkan offscreen frames or software frames), `IRenderWindowSessionService`/`IRenderWindowSession`/lease (backend-
+  neutral per-window sharing seam; internal Vulkan `VulkanDevicePool` shares one device/queue across leases), and
   `ViewerWindowScheduler` (per-top-level visible-host admission/budget; not a process-global singleton).
   `IViewerRenderSession` is the view-model-to-host capture/status seam; tests supply a software/fake session.
 - Independent state includes scene, camera, selection, hover, styles/overrides, render settings, loading and
@@ -985,10 +1123,24 @@ New test project `Mocassin.Rendering.Tests` (xunit 2, xunit runner, test SDK; no
 
 - `SceneGraphTests`, `CameraTests`, `CpuRayPickerTests`, `Software2DRenderBackendTests`,
   `PngFrameWriterTests`, `SceneSummaryExportTests`, `RenderBackendLifecycleTests`, `ViewerProjectionTests`,
-  `ViewerOverlayModelTests` (projected labels/guides/selection/legend deterministic primitives).
-- `RenderBackendPolicyTests`: `WindowsLinuxSelectVulkanWhenProbeSucceedsAndSoftwareOnFailure`,
-  `MacOSAlwaysSelectsSoftware2DWithNormalPlatformModeAndHelpText`, `VulkanAbsentLoaderDeviceOrFeatureFallsBackWithReason`,
-  `DeviceLossRetriesOnceThenFallsBackToSoftware`, and `NoOpenGLOrMetalBackendFactoryIsRegistered`.
+  `ViewerOverlayModelTests` (projected labels/guides/selection/legend deterministic primitives, typed tags).
+- `RenderBackendFrameContractTests` (live-frame delivery, fake/software backends):
+  `LiveFrameCompletionCopiesImmutableImageAndOrdersSequences`,
+  `LatestWinsBackpressureSupersedesPendingAndDropsInFlightStale`, `HiddenAndResizedFramesCompleteDropped`,
+  `DisposedBackendReturnsDroppedDisposedStopsEventsAndCaptureThrows`, `Software2DCompletesThroughSameContract`.
+- `RenderWindowSessionTests` (`IRenderWindowSessionService`/lease, internal pool instrumentation):
+  `TwoHostsInOneWindowShareOneSessionLeasePoolAndDevice`,
+  `DisposingOneLeaseKeepsOtherHostAndPoolAlive`, `HiddenReleaseReleasesGpuResourcesAndLease`,
+  `LastLeaseDisposalDestroysPoolDeviceAndReshowAcquiresFreshLease`,
+  `SessionDestroyDisposesAllLeasesAndDisposedSafety`, and
+  `DeviceLossRecreatesOncePerSessionAndFallsBackToSoftware` (plus fake/pool factory tests for two leases sharing
+  one internal Vulkan pool/device).
+- `RenderBackendPolicyTests` (neutral factory/probe selection):
+  `WindowsLinuxSelectHighestPriorityAvailableFactoryAndSoftwareOnProbeFailure`,
+  `MacOSSelectsSoftwareWhenNoMacOSGpuFactoryIsAvailableWithNormalPlatformMode`,
+  `VulkanProbeUnavailableDeviceFeatureFallsBackWithReason`, `DeviceLossRetriesOnceThenFallsBackToSoftware`,
+  `FutureMetalFactoryCanRegisterWithoutChangingSelectionSignature` (fake factory only; no Metal package/code), and
+  `NoOpenGLOrMetalBackendFactoryIsRegistered`.
 - `ShaderResourceTests`: `EveryVulkanShaderSpirvIsWellFormedAndEntryPointsBind` (SPIR-V magic/version/word
   alignment/entry points/descriptor binding metadata/source hash; no GPU/SDK).
 - `VulkanBackendTests` (lavapipe/conditional; skip with recorded "Vulkan unavailable" when loader/ICD absent):
@@ -1026,7 +1178,9 @@ and `EnergyNeighbourPoint` additive properties tests (existing `ProjectFormatTes
 `Mocassin.App.Tests/Viewer` and affected editor tests:
 
 - `ViewerSceneBuilderTests` (ceria 4/8/24 site orbit expansion = 36 P1 positions, cell frame, atom counts/
-  positions, stable/unstable styling, occupancy modes, render-box clipping, labels/guides, deterministic order).
+  positions, stable/unstable styling, occupancy modes, render-box clipping, labels/guides, deterministic order),
+  including `NewlyAddedCandidateSiteAndStabilityEditUseCandidateSiteMetadata` (candidate site id/name/stability
+  drives styling/tag/hover; no stale committed index).
 - `ViewerSymmetrySceneTests` (None/Local/Full/FullWithClip expansion matches engine `TransitionPreview`/resolver;
   dynamic/static arrow styling/shortening; pair equivalents/chiral markers; cluster equivalents/fans/status).
 - `ViewerEnergyOverlayTests` (template/apply values, zero-neutral diverging palette, legend min/max, stale/
@@ -1039,6 +1193,9 @@ and `EnergyNeighbourPoint` additive properties tests (existing `ProjectFormatTes
   `PicksDopingMarkerTagShowsDopingIdentityAndNavigatesToDopingEditorOrStaleNotice`, and
   `PicksSpecificSupercellAtomCopyIncludesCellLinearIndexAndSelectionStaleness` (each asserts inspector content,
   exact `SceneLocation`/tag identity, stale/deleted-tag drop with notice, and full-viewer navigation target).
+- `ViewerHostPresentationTests` (headless host + fake backend): `HostPresentsLatestFrameThroughWriteableBitmapAndDropsStale`,
+  `ResizeAndHiddenStateDropPendingFramesAndReleaseLease`, and
+  `DisposedInstanceIgnoresLateFrameCallbacksAndDisposesLeaseSafely`.
 - `ViewerCameraTests` (perspective/orthographic matrices, orbit/pan/zoom/frame/reset, placeholder default camera
   auto-frame, persistence per project, read-only no write, undo/redo preserves view settings).
 - `ViewerInteractionContractTests`: `ReduceMotionDisablesCameraAnimation`,
@@ -1071,7 +1228,11 @@ and `EnergyNeighbourPoint` additive properties tests (existing `ProjectFormatTes
 - `EmbeddedPreviewReplacementTests` (Sites/KMC/Cluster/Stable/Unstable/Doping each render one embedded `ViewerControl`
   fed by its typed `ViewerSceneSource` and no old control/view-model type; supplied inputs/selection/row sync/hover/
   read-only; Doping preview occupancy matches shared preview generator; renderer-unavailable fallback keeps
-  numeric/tabular/help text; old controls and `ProjectionPoints`/2D geometry tests removed).
+  numeric/tabular/help text; old controls and `ProjectionPoints`/2D geometry tests removed). Named Sites case
+  `NewlyAddedCandidateSiteAndCandidateStabilityEditStyleTagHoverAndLocalSelection` uses candidate
+  `StructureSceneSource`/`StructureSceneSite`: a newly added candidate site renders with candidate id/name/stable
+  style, and a candidate stability edit changes sphere styling/translucency/tag/hover immediately; local click
+  selects the candidate row and candidate-only tags do not navigate to a committed editor before Apply.
 - `ViewerScreenshotTests` (headless software baselines for full viewer light/dark/high-contrast/narrow and embedded
   previews; regenerate affected editor baselines; hardware GPU PNGs are deferred platform evidence, not checked-in
   CI baselines and not claimed verified on CI).
@@ -1087,6 +1248,8 @@ Focused commands during iteration:
 ```sh
 dotnet test src/dotnet/Mocassin.Rendering.Tests/Mocassin.Rendering.Tests.csproj -c Release --filter "FullyQualifiedName~CameraTests"
 dotnet test src/dotnet/Mocassin.Rendering.Tests/Mocassin.Rendering.Tests.csproj -c Release --filter "FullyQualifiedName~ViewerOverlayModelTests"
+dotnet test src/dotnet/Mocassin.Rendering.Tests/Mocassin.Rendering.Tests.csproj -c Release --filter "FullyQualifiedName~RenderBackendFrameContractTests"
+dotnet test src/dotnet/Mocassin.Rendering.Tests/Mocassin.Rendering.Tests.csproj -c Release --filter "FullyQualifiedName~RenderWindowSessionTests"
 dotnet test src/dotnet/Mocassin.Rendering.Tests/Mocassin.Rendering.Tests.csproj -c Release --filter "FullyQualifiedName~RenderBackendPolicyTests"
 dotnet test src/dotnet/Mocassin.Rendering.Tests/Mocassin.Rendering.Tests.csproj -c Release --filter "FullyQualifiedName~ShaderResourceTests"
 dotnet test src/dotnet/Mocassin.Rendering.Tests/Mocassin.Rendering.Tests.csproj -c Release --filter "FullyQualifiedName~VulkanBackendTests"
@@ -1098,6 +1261,7 @@ dotnet test src/dotnet/Mocassin.App.Tests/Mocassin.App.Tests.csproj -c Release -
 dotnet test src/dotnet/Mocassin.App.Tests/Mocassin.App.Tests.csproj -c Release --filter "FullyQualifiedName~ViewerSceneConcurrencyTests"
 dotnet test src/dotnet/Mocassin.App.Tests/Mocassin.App.Tests.csproj -c Release --filter "FullyQualifiedName~ViewerShortcutConflictTests"
 dotnet test src/dotnet/Mocassin.App.Tests/Mocassin.App.Tests.csproj -c Release --filter "FullyQualifiedName~ViewerPickingSelectionTests"
+dotnet test src/dotnet/Mocassin.App.Tests/Mocassin.App.Tests.csproj -c Release --filter "FullyQualifiedName~ViewerHostPresentationTests"
 dotnet test src/dotnet/Mocassin.App.Tests/Mocassin.App.Tests.csproj -c Release --filter "FullyQualifiedName~ViewerScreenshotTests"
 ./tools/check-api-compat.sh
 ./tools/verify.sh docs --require
@@ -1106,9 +1270,11 @@ dotnet test src/dotnet/Mocassin.App.Tests/Mocassin.App.Tests.csproj -c Release -
 `./tools/verify.sh all --require` runs once only at the final freeze after merging current `main`, not during
 design or red/green iteration. Linux/headless deterministic software evidence and proxy benchmarks run in the
 normal suites; Windows/macOS/hardware performance and real GPU/context validation are deferred/unverified per the
-durable runbook in `platform-checklist.md`/ADR 0023 (§1.4). `platform-ci` remains headless-only and is not
-declared by default. `./tools/check-api-compat.sh` is run after the baseline refresh and before the final freeze
-(it is a separate CI job, not part of `verify.sh all`).
+durable runbook in `platform-checklist.md`/ADR 0023 (§1.4). `platform-ci` remains the existing headless manual
+dispatch: this change declares `platform-ci` and records `platform-ci:ubuntu -> pass` only if the Linux
+lavapipe/Vulkan manual dispatch is run (§1.4); otherwise it is not declared and lavapipe is recorded unavailable.
+`./tools/check-api-compat.sh` is run after the baseline refresh and before the final freeze (it is a separate CI
+job, not part of `verify.sh all`).
 
 ### 8.2 API baselines and dependency evidence
 
@@ -1133,8 +1299,9 @@ at the final gate. No OpenGL, Veldrid, Metal, System.Drawing, or SkiaSharp produ
 
 The durable hardware measurement runbook/evidence schema (§1.4) lives in
 `dev/docs/development/platform-checklist.md` and ADR 0023; it defines `evidence.json` and PNG fields for a later
-hardware run: OS/GPU/driver, single full-viewer FPS/p95, multi-instance FPS/context/memory/hide-show/dispose cycle
-results, pick p95, 4K/transparent PNG readback, resize/DPI snapshots, and context-loss/fallback transitions. The
+hardware run: OS/GPU/driver/Vulkan loader-device, single full-viewer FPS/p95, multi-instance
+FPS/device/memory/hide-show/dispose cycle results, pick p95, 4K/transparent PNG readback, resize/DPI snapshots,
+and device-loss/fallback transitions. The
 change records deterministic Linux/headless software evidence and proxy benchmarks against that schema; any
 throwaway harness under `.tmp/prototypes/viewer-spike/` is deleted or parked on a throwaway branch with its
 disposition recorded per `prototypes.md` and never merged. Windows/macOS and real GPU/context/performance
@@ -1208,10 +1375,13 @@ Always-code/normative pages updated in the change:
    interop now. Linux/headless deterministic evidence is sufficient now and Vulkan/viewer/preview commits are not
    blocked on manual hardware; keep the durable runbook in `platform-checklist.md`/ADR 0023; hardware validation
    (30 FPS, < 50 ms, < 500 MB, real Vulkan device/loader/device-loss/resize/DPI behavior, multi-instance) is
-   deferred/unverified and never claimed from CI. `platform-ci` remains headless-only; Linux lavapipe/software
-   Vulkan offscreen tests run conditionally via existing dispatch; Windows/Linux real hardware verification is an
-   owner/platform step if needed to call Vulkan "verified". The later Metal slice starts only after owner accepts
-   Vulkan Windows/Linux verification (or explicitly waives a hardware run after build/SPIR-V/lavapipe evidence).
+   deferred/unverified and never claimed from CI. `platform-ci` remains headless-only; Linux lavapipe/software-
+   Vulkan offscreen tests run conditionally via the existing manual dispatch, and `platform-ci:ubuntu -> pass` is
+   declared/recorded only if that dispatch is run (otherwise `platform-ci` is not declared and lavapipe is recorded
+   unavailable); Windows/macOS platform test steps add `Mocassin.Rendering.Tests` (macOS software-fallback only),
+   with Windows/macOS real hardware verification an owner/platform step if needed to call Vulkan "verified". The
+   later Metal slice starts only after owner accepts Vulkan Windows/Linux verification (or explicitly waives a
+   hardware run after build/SPIR-V/lavapipe evidence).
 6. View settings persist camera/styles in project `viewSettings` through a dedicated non-undo coordinator path
    that preserves view state across model undo/redo, marks dirty, never changes the model hash, and is disabled
    read-only. App-local global viewer preferences live in `mocassin.settings`'s additive `viewer` block. The owner
@@ -1247,9 +1417,11 @@ All design questions raised for this change are resolved by the owner decisions 
    now; Metal deferred behind backend-neutral seams.
 2. **Prototype/verification:** Linux/headless deterministic tests/SPIR-V/conditional lavapipe offscreen tests are
    sufficient now; Vulkan host/viewer and preview commits are not blocked on Windows/macOS hardware. Hardware
-   validation is deferred/unverified; `platform-ci` remains headless-only; the Vulkan-verified trigger for the
-   later Metal slice requires owner acceptance of recorded Windows/Linux evidence (or explicit waiver of a
-   hardware run after build/SPIR-V/lavapipe evidence), with a clear owner/platform hardware step if needed.
+   validation is deferred/unverified; `platform-ci` remains headless-only, declared with
+   `platform-ci:ubuntu -> pass` only if the manual Linux lavapipe/Vulkan dispatch is run (with `Mocassin.Rendering.Tests`
+   added to the existing Windows/macOS platform test steps); the Vulkan-verified trigger for the later Metal slice
+   requires owner acceptance of recorded Windows/Linux evidence (or explicit waiver of a hardware run after
+   build/SPIR-V/lavapipe evidence), with a clear owner/platform hardware step if needed.
 3. **Preview replacement scope:** confirmed — delete all four old 2D controls outright, replace with embedded
    reusable viewer instances, add the Doping preview embed, defer job-template/simulation geometric previews,
    embedded clicks sync local rows only while full-viewer clicks navigate to the editor, and keep numeric/tabular/
