@@ -571,3 +571,109 @@ static Mocassin.Results.Store.ResultsInfo.operator ==(Mocassin.Results.Store.Res
 ~override Mocassin.Results.Evaluation.Vector3D.Equals(object obj) -> bool
 ~override Mocassin.Results.Evaluation.Vector3D.ToString() -> string
 static Mocassin.Results.Packages.ResultPackage.OpenAsync(Mocassin.Results.Packages.ResultPackageOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Mocassin.Results.Packages.ResultPackage!>!
+Mocassin.Results.Collection.CollectJobOutcome
+Mocassin.Results.Collection.CollectJobOutcome.<Clone>$() -> Mocassin.Results.Collection.CollectJobOutcome!
+Mocassin.Results.Collection.CollectJobOutcome.CollectJobOutcome(int JobId, Mocassin.Results.Collection.CollectOutcome Outcome, Mocassin.Results.Store.ResultStatus? Status, string? Message) -> void
+Mocassin.Results.Collection.CollectJobOutcome.Deconstruct(out int JobId, out Mocassin.Results.Collection.CollectOutcome Outcome, out Mocassin.Results.Store.ResultStatus? Status, out string? Message) -> void
+Mocassin.Results.Collection.CollectJobOutcome.Equals(Mocassin.Results.Collection.CollectJobOutcome? other) -> bool
+Mocassin.Results.Collection.CollectJobOutcome.JobId.get -> int
+Mocassin.Results.Collection.CollectJobOutcome.JobId.init -> void
+Mocassin.Results.Collection.CollectJobOutcome.Message.get -> string?
+Mocassin.Results.Collection.CollectJobOutcome.Message.init -> void
+Mocassin.Results.Collection.CollectJobOutcome.Outcome.get -> Mocassin.Results.Collection.CollectOutcome
+Mocassin.Results.Collection.CollectJobOutcome.Outcome.init -> void
+Mocassin.Results.Collection.CollectJobOutcome.OutcomeName.get -> string!
+Mocassin.Results.Collection.CollectJobOutcome.Status.get -> Mocassin.Results.Store.ResultStatus?
+Mocassin.Results.Collection.CollectJobOutcome.Status.init -> void
+Mocassin.Results.Collection.CollectOptions
+Mocassin.Results.Collection.CollectOptions.<Clone>$() -> Mocassin.Results.Collection.CollectOptions!
+Mocassin.Results.Collection.CollectOptions.CollectOptions() -> void
+Mocassin.Results.Collection.CollectOptions.Equals(Mocassin.Results.Collection.CollectOptions? other) -> bool
+Mocassin.Results.Collection.CollectOptions.MaxEmbeddedStateBytes.get -> long
+Mocassin.Results.Collection.CollectOptions.MaxEmbeddedStateBytes.init -> void
+Mocassin.Results.Collection.CollectOptions.MaxErrorTailBytes.get -> long
+Mocassin.Results.Collection.CollectOptions.MaxErrorTailBytes.init -> void
+Mocassin.Results.Collection.CollectOptions.MaxLogBytes.get -> long
+Mocassin.Results.Collection.CollectOptions.MaxLogBytes.init -> void
+Mocassin.Results.Collection.CollectOptions.StateReaderOptions.get -> Mocassin.Results.State.McsReaderOptions!
+Mocassin.Results.Collection.CollectOptions.StateReaderOptions.init -> void
+Mocassin.Results.Collection.CollectOutcome
+Mocassin.Results.Collection.CollectOutcome.Collected = 0 -> Mocassin.Results.Collection.CollectOutcome
+Mocassin.Results.Collection.CollectOutcome.Failed = 1 -> Mocassin.Results.Collection.CollectOutcome
+Mocassin.Results.Collection.CollectOutcome.Invalid = 4 -> Mocassin.Results.Collection.CollectOutcome
+Mocassin.Results.Collection.CollectOutcome.Missing = 3 -> Mocassin.Results.Collection.CollectOutcome
+Mocassin.Results.Collection.CollectOutcome.Skipped = 2 -> Mocassin.Results.Collection.CollectOutcome
+Mocassin.Results.Collection.CollectRequest
+Mocassin.Results.Collection.CollectRequest.<Clone>$() -> Mocassin.Results.Collection.CollectRequest!
+Mocassin.Results.Collection.CollectRequest.CollectRequest() -> void
+Mocassin.Results.Collection.CollectRequest.Directory.get -> string?
+Mocassin.Results.Collection.CollectRequest.Directory.init -> void
+Mocassin.Results.Collection.CollectRequest.DryRun.get -> bool
+Mocassin.Results.Collection.CollectRequest.DryRun.init -> void
+Mocassin.Results.Collection.CollectRequest.Equals(Mocassin.Results.Collection.CollectRequest? other) -> bool
+Mocassin.Results.Collection.CollectRequest.ExternalStates.get -> bool
+Mocassin.Results.Collection.CollectRequest.ExternalStates.init -> void
+Mocassin.Results.Collection.CollectRequest.Force.get -> bool
+Mocassin.Results.Collection.CollectRequest.Force.init -> void
+Mocassin.Results.Collection.CollectRequest.JobIds.get -> System.Collections.Generic.IReadOnlyList<int>?
+Mocassin.Results.Collection.CollectRequest.JobIds.init -> void
+Mocassin.Results.Collection.CollectRequest.Options.get -> Mocassin.Results.Collection.CollectOptions!
+Mocassin.Results.Collection.CollectRequest.Options.init -> void
+Mocassin.Results.Collection.CollectRequest.PackagePath.get -> string!
+Mocassin.Results.Collection.CollectRequest.PackagePath.init -> void
+Mocassin.Results.Collection.CollectRequest.ResultsPath.get -> string?
+Mocassin.Results.Collection.CollectRequest.ResultsPath.init -> void
+Mocassin.Results.Collection.CollectSummary
+Mocassin.Results.Collection.CollectSummary.<Clone>$() -> Mocassin.Results.Collection.CollectSummary!
+Mocassin.Results.Collection.CollectSummary.CollectSummary(string! PackagePath, string! PackageSignature, int PackageFormatVersion, string! ResultsPath, string! Directory, bool DryRun, bool ExternalStates, string! JobSelection, System.Collections.Immutable.ImmutableArray<Mocassin.Results.Collection.CollectJobOutcome!> Jobs, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> Diagnostics) -> void
+Mocassin.Results.Collection.CollectSummary.Collected.get -> int
+Mocassin.Results.Collection.CollectSummary.Deconstruct(out string! PackagePath, out string! PackageSignature, out int PackageFormatVersion, out string! ResultsPath, out string! Directory, out bool DryRun, out bool ExternalStates, out string! JobSelection, out System.Collections.Immutable.ImmutableArray<Mocassin.Results.Collection.CollectJobOutcome!> Jobs, out System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!> Diagnostics) -> void
+Mocassin.Results.Collection.CollectSummary.Diagnostics.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.Diagnostic!>
+Mocassin.Results.Collection.CollectSummary.Diagnostics.init -> void
+Mocassin.Results.Collection.CollectSummary.Directory.get -> string!
+Mocassin.Results.Collection.CollectSummary.Directory.init -> void
+Mocassin.Results.Collection.CollectSummary.DryRun.get -> bool
+Mocassin.Results.Collection.CollectSummary.DryRun.init -> void
+Mocassin.Results.Collection.CollectSummary.Equals(Mocassin.Results.Collection.CollectSummary? other) -> bool
+Mocassin.Results.Collection.CollectSummary.ExitCode.get -> int
+Mocassin.Results.Collection.CollectSummary.ExternalStates.get -> bool
+Mocassin.Results.Collection.CollectSummary.ExternalStates.init -> void
+Mocassin.Results.Collection.CollectSummary.Failed.get -> int
+Mocassin.Results.Collection.CollectSummary.Invalid.get -> int
+Mocassin.Results.Collection.CollectSummary.JobSelection.get -> string!
+Mocassin.Results.Collection.CollectSummary.JobSelection.init -> void
+Mocassin.Results.Collection.CollectSummary.Jobs.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Results.Collection.CollectJobOutcome!>
+Mocassin.Results.Collection.CollectSummary.Jobs.init -> void
+Mocassin.Results.Collection.CollectSummary.Missing.get -> int
+Mocassin.Results.Collection.CollectSummary.PackageFormatVersion.get -> int
+Mocassin.Results.Collection.CollectSummary.PackageFormatVersion.init -> void
+Mocassin.Results.Collection.CollectSummary.PackagePath.get -> string!
+Mocassin.Results.Collection.CollectSummary.PackagePath.init -> void
+Mocassin.Results.Collection.CollectSummary.PackageSignature.get -> string!
+Mocassin.Results.Collection.CollectSummary.PackageSignature.init -> void
+Mocassin.Results.Collection.CollectSummary.ResultsPath.get -> string!
+Mocassin.Results.Collection.CollectSummary.ResultsPath.init -> void
+Mocassin.Results.Collection.CollectSummary.Skipped.get -> int
+Mocassin.Results.Collection.ResultCollector
+Mocassin.Results.Collection.ResultCollector.CollectAsync(Mocassin.Results.Collection.CollectRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Mocassin.Results.Collection.CollectSummary!>!
+Mocassin.Results.Collection.ResultCollector.ResultCollector() -> void
+override Mocassin.Results.Collection.CollectJobOutcome.Equals(object? obj) -> bool
+override Mocassin.Results.Collection.CollectJobOutcome.GetHashCode() -> int
+override Mocassin.Results.Collection.CollectJobOutcome.ToString() -> string!
+override Mocassin.Results.Collection.CollectOptions.Equals(object? obj) -> bool
+override Mocassin.Results.Collection.CollectOptions.GetHashCode() -> int
+override Mocassin.Results.Collection.CollectOptions.ToString() -> string!
+override Mocassin.Results.Collection.CollectRequest.Equals(object? obj) -> bool
+override Mocassin.Results.Collection.CollectRequest.GetHashCode() -> int
+override Mocassin.Results.Collection.CollectRequest.ToString() -> string!
+override Mocassin.Results.Collection.CollectSummary.Equals(object? obj) -> bool
+override Mocassin.Results.Collection.CollectSummary.GetHashCode() -> int
+override Mocassin.Results.Collection.CollectSummary.ToString() -> string!
+static Mocassin.Results.Collection.CollectJobOutcome.operator !=(Mocassin.Results.Collection.CollectJobOutcome? left, Mocassin.Results.Collection.CollectJobOutcome? right) -> bool
+static Mocassin.Results.Collection.CollectJobOutcome.operator ==(Mocassin.Results.Collection.CollectJobOutcome? left, Mocassin.Results.Collection.CollectJobOutcome? right) -> bool
+static Mocassin.Results.Collection.CollectOptions.operator !=(Mocassin.Results.Collection.CollectOptions? left, Mocassin.Results.Collection.CollectOptions? right) -> bool
+static Mocassin.Results.Collection.CollectOptions.operator ==(Mocassin.Results.Collection.CollectOptions? left, Mocassin.Results.Collection.CollectOptions? right) -> bool
+static Mocassin.Results.Collection.CollectRequest.operator !=(Mocassin.Results.Collection.CollectRequest? left, Mocassin.Results.Collection.CollectRequest? right) -> bool
+static Mocassin.Results.Collection.CollectRequest.operator ==(Mocassin.Results.Collection.CollectRequest? left, Mocassin.Results.Collection.CollectRequest? right) -> bool
+static Mocassin.Results.Collection.CollectSummary.operator !=(Mocassin.Results.Collection.CollectSummary? left, Mocassin.Results.Collection.CollectSummary? right) -> bool
+static Mocassin.Results.Collection.CollectSummary.operator ==(Mocassin.Results.Collection.CollectSummary? left, Mocassin.Results.Collection.CollectSummary? right) -> bool
