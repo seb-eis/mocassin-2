@@ -155,30 +155,44 @@ internal sealed class BuildHistoryViewModel : ObservableObject
     /// <summary>
     /// Persists one terminal history entry for this project; failure is a non-fatal inline warning.
     /// </summary>
-    internal async Task AppendAsync(BuildHistoryEntry entry, CancellationToken cancellationToken = default)
+    internal Task AppendAsync(BuildHistoryEntry entry, CancellationToken cancellationToken = default) =>
+        AppendAsync(projectId, projectPath, entry, reload: true, cancellationToken);
+
+    /// <summary>
+    /// Persists one terminal history entry for an explicit project identity; reloads the visible list when active.
+    /// </summary>
+    internal async Task AppendAsync(
+        Guid targetProjectId,
+        string? targetProjectPath,
+        BuildHistoryEntry entry,
+        bool reload,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(entry);
-        if (projectId == Guid.Empty)
+        if (targetProjectId == Guid.Empty)
         {
             return;
         }
 
         var result = await settings.AppendHistoryAsync(
-            projectId,
-            projectPath,
+            targetProjectId,
+            targetProjectPath,
             entry,
             clock.GetUtcNow(),
             cancellationToken).ConfigureAwait(true);
-        if (!result.IsSuccess)
+        if (reload)
         {
-            Message = $"Build history could not be saved: {result.Message ?? "settings write failed."}";
-        }
-        else
-        {
-            Message = string.Empty;
-        }
+            if (!result.IsSuccess)
+            {
+                Message = $"Build history could not be saved: {result.Message ?? "settings write failed."}";
+            }
+            else
+            {
+                Message = string.Empty;
+            }
 
-        Reload();
+            Reload();
+        }
     }
 
     /// <summary>

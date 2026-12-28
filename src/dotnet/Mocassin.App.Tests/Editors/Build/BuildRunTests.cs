@@ -611,6 +611,10 @@ public sealed class BuildRunTests
         Assert.False(File.Exists(harness.Temp.Combine("out.msl")));
         Assert.Null(wrapped.Editor.Result.BuildResult);
         Assert.Empty(harness.Diagnostics.GetDiagnostics(wrapped.Editor.Session.Id));
+        var settings = harness.SettingsStore.Saved!;
+        var entry = Assert.Single(settings.Build.Projects.Single(project => project.ProjectId == wrapped.Editor.Session.Id).History);
+        Assert.Equal(Mocassin.App.ViewModels.Settings.Build.BuildHistoryOutcome.Cancelled, entry.Outcome);
+        Assert.Equal(Mocassin.App.ViewModels.Settings.Build.BuildHistoryVerification.Skipped, entry.Verification);
     }
 
     [Fact]
@@ -638,6 +642,12 @@ public sealed class BuildRunTests
         Assert.Null(editor.Result.BuildResult);
         Assert.Empty(harness.Diagnostics.GetDiagnostics(editor.Session.Id));
         Assert.False(File.Exists(harness.Temp.Combine("out.msl")));
+        var settings = harness.SettingsStore.Saved!;
+        var entry = Assert.Single(settings.Build.Projects.Single(project => project.ProjectId == editor.Session.Id).History);
+        Assert.Equal(Mocassin.App.ViewModels.Settings.Build.BuildHistoryOutcome.Cancelled, entry.Outcome);
+        Assert.Equal(Mocassin.App.ViewModels.Settings.Build.BuildHistoryVerification.Skipped, entry.Verification);
+        var row = Assert.Single(editor.History.Entries);
+        Assert.Equal("Cancelled", row.OutcomeText);
     }
 
     [Fact]

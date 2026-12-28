@@ -7,6 +7,7 @@ using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Settings;
 using Mocassin.App.ViewModels.Settings.Build;
 using Mocassin.App.ViewModels.Settings.Json;
+using Mocassin.Core.Diagnostics;
 using Mocassin.Core.Project;
 
 namespace Mocassin.App.Tests.Editors.Build;
@@ -294,6 +295,15 @@ public sealed class BuildHistoryTests
         Assert.Equal(BuildHistoryOutcome.VerificationFailed, verificationEntry.Outcome);
         Assert.Equal(BuildHistoryVerification.Failed, verificationEntry.Verification);
         Assert.Equal(failedVerification.Temp.Combine("verify.msl"), verificationEntry.PackagePath);
+        var failureDiagnostic = Assert.Single(
+            verificationHarness.Editor.Result.DiagnosticRows,
+            row => row.Code == "PKG001" && row.IsVerification);
+        Assert.Equal(DiagnosticSeverity.Error, failureDiagnostic.Diagnostic.Severity);
+        Assert.Contains("simulated failure", failureDiagnostic.Message, StringComparison.Ordinal);
+        var failedCheck = Assert.Single(verificationHarness.Editor.Result.Checks, check => check.Code == "PKG001");
+        Assert.False(failedCheck.Passed);
+        Assert.Equal("Failed", failedCheck.StatusText);
+        Assert.Equal("Failed", verificationHarness.Editor.Result.VerificationSummary[..6]);
     }
 
     [Fact]

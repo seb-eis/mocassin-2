@@ -64,8 +64,8 @@ internal sealed class BuildTemplateDetailViewModel : ModelDetailViewModel
             () => editor.CurrentProject.JobTemplates is { IsDefault: false } && editor.CurrentProject.JobTemplates.Length > 0);
         OpenParameterizationsCommand = new RelayCommand(
             () => RequestNavigation(new ModelPath(ModelEditorDomains.Parameterization, Guid.Empty)));
-        SetAsDefaultCommand = new RelayCommand(
-            () => editor.SetDefaultTemplate(ObjectId),
+        SetAsDefaultCommand = new AsyncRelayCommand(
+            () => editor.SetDefaultTemplateAsync(ObjectId),
             () => CanSetDefault);
         if (isNew)
         {
@@ -289,7 +289,7 @@ internal sealed class BuildTemplateDetailViewModel : ModelDetailViewModel
     public IRelayCommand RevertActionCommand => RevertCommand;
     public IRelayCommand OpenJobTemplatesCommand { get; }
     public IRelayCommand OpenParameterizationsCommand { get; }
-    public IRelayCommand SetAsDefaultCommand { get; }
+    public IAsyncRelayCommand SetAsDefaultCommand { get; }
 
     public override bool CanApply =>
         base.CanApply

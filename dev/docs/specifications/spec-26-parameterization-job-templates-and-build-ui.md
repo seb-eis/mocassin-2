@@ -377,8 +377,8 @@ Additive Packages APIs: `IBuildPipeline` in-memory methods; `BuildTargetValidato
 `Mocassin.Packages.Build.Deploy` with `PackageDeploymentService`, request/result/validation records,
 `HpcScriptGenerator`, `HpcScriptRequest`/`HpcScriptResult`/`HpcScriptKind`. Local deploy copies the package with
 staged copy, source hash/size verification, atomic rename, overwrite applying to package and helpers, bare
-file-name/containment/symlink rejection, and source preservation; it writes no per-job folders/shard copies per
-ADR 0019. Optional SLURM/PBS scripts and the sibling `<stem>.jobs.txt` are shell-safe single-quoted scripts with raw
+file-name/containment/symlink rejection, canonical source/destination collision checks (including symlinked
+directory aliases), and source preservation; it writes no per-job folders/shard copies per ADR 0019. Optional SLURM/PBS scripts and the sibling `<stem>.jobs.txt` are shell-safe single-quoted scripts with raw
 array/id validation, no `module`/`eval`/`--seed`, solver exit-code preservation, and `jobs/` connected to
 `--io-root` when created (scheduler defaults otherwise). Remote SSH/SFTP deploy and remote submission remain
 deferred; `tools/hpc` is unchanged.
@@ -387,10 +387,12 @@ The additive app-local `mocassin.settings` `build` block stores up to 50 project
 `projectId`, oldest `lastUsedUtc` pruned) with at most 20 newest-first history entries per project, exact
 `yyyy-MM-dd'T'HH:mm:ss.fffffff'Z'` timestamps, `succeeded`/`failed`/`cancelled`/`verificationFailed` outcomes, and
 `passed`/`failed`/`skipped` verification. `ISettingsService.MutateAsync` shares one write gate with the other
-writers; `BuildSettingsService`/the history view model use it. The default marker is set explicitly or when the
-first template is created, cleared/ignored when the template disappears, and never restored by undo. History is
-keyed by project identity, not portable across machines/clones, shows missing packages honestly, and a settings
-write failure is non-fatal. The additive stable-settings rules are normative in `spec-23a` §6.1 and
+writers; `BuildSettingsService`/the history view model use it. Default-marker persistence is asynchronous through
+an ordered background chain and never blocks the UI thread; errors are marshalled back to the UI dispatcher. The
+default marker is set explicitly or when the first template is created, cleared/ignored when the template
+disappears, and never restored by undo. History is keyed by project identity, not portable across machines/clones,
+shows missing packages honestly, and a settings write failure is non-fatal; closing or replacing the workspace
+while cancelling still records the cancelled terminal entry. The additive stable-settings rules are normative in `spec-23a` §6.1 and
 `docs/reference/file-layout.md`.
 
 Problems adds the `build` source with one latest diagnostic set per project (later preflight/build replaces that

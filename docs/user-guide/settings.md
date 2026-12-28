@@ -97,11 +97,14 @@ The settings document also gains an additive `build` top-level object, with **no
   oldest `lastUsedUtc` are pruned. `history` holds at most 20 entries per project, newest first by `completedUtc`.
 - `defaultBuildTemplateId` is the app-local **Set as default** marker for the project. It is not a project edit,
   undo entry, or dirty-state change; deleting the referenced build template clears it, and undo does not restore
-  it. The CLI does not read this marker; its `--template`/auto-selection rules are unchanged.
+  it. Default-marker writes run asynchronously through the settings write gate (no UI-thread blocking) and a write
+  failure is a non-fatal inline warning. The CLI does not read this marker; its `--template`/auto-selection rules
+  are unchanged.
 - Every terminal build attempt appends one history entry with the exact outcome (`succeeded`, `failed`,
   `cancelled`, or `verificationFailed`), package or target path when known, build-template ID/name snapshot, job
   count, package size, duration, and verification (`passed`, `failed`, or `skipped`; cancellation before or during
-  verification stores `skipped`). Preflight, inspect, and verify do not append history.
+  verification stores `skipped`). Closing or replacing the Build workspace while cancelling still records the
+  cancelled entry. Preflight, inspect, and verify do not append history.
 - History and the default marker are keyed by project identity and are **not portable across machines or clones**.
   A missing package path is shown as **Missing package** with package actions disabled; **Clear history** removes
   only the current project's entries after confirmation. A settings write failure is reported as a non-fatal inline

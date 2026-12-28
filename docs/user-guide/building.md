@@ -86,7 +86,8 @@ the UI thread). The Signature column/card reports **Current**, **Stale**, **Inco
 the stored parameterization signature; a model edit invalidates the compiled signature and shows *The model
 changed — compile to check signatures.* Saving does not invalidate it, and preflight becomes stale until refreshed.
 **Set as default** writes the app-local default marker in `mocassin.settings` without a project edit or undo;
-deleting the default template clears the marker and undo does not restore it. Read-only projects keep Set as
+the write runs asynchronously without blocking the UI thread, and a write failure is a non-fatal inline warning.
+Deleting the default template clears the marker and undo does not restore it. Read-only projects keep Set as
 default, compile, preflight, build, deploy, and history actions enabled while template edits are disabled.
 
 Effective selection follows the CLI: the explicitly selected row, else a valid default marker, else the single
@@ -152,8 +153,10 @@ the `.msr` store, not in the package. A model edit while a build runs shows the 
 deploy copies a published or selected history package to an existing destination folder with an optional bare
 deployed file name (defaults to the source file name; `.msl` is appended if missing; path separators, rooted
 paths, `..`, control characters, source/destination collisions, symlinks/reparse points, and existing targets
-without **Overwrite existing package** are rejected). Copying is staged, length/SHA-256 verified, and atomically
-renamed; the source package is never modified. Optional **Write SLURM helper**, **Write PBS helper**, and
+without **Overwrite existing package** are rejected). Source and destination paths are canonicalized (including
+symlinked directory aliases) before the collision check, so a destination directory that aliases the source
+package's directory cannot replace the source. Copying is staged, length/SHA-256 verified, and atomically renamed;
+the source package is never modified. Optional **Write SLURM helper**, **Write PBS helper**, and
 **Create jobs output folder (`jobs/`)** write a shell-safe scheduler script (`-slurm.sbatch` / `-pbs.pbs`), sorted
 job list (`<stem>.jobs.txt`), and optional empty `jobs/` directory. Per ADR 0019, local deploy does not create
 per-job folders or copy shards; when `jobs/` is created, the generated scripts set `IO_ROOT="$SCRIPT_DIR/jobs"` and
@@ -170,7 +173,8 @@ Remote SSH/SFTP deploy and remote submission remain deferred; no credentials are
 
 Every terminal build appends a project-keyed entry in the app-local `mocassin.settings` `build` block:
 completed UTC time, outcome, package/target path, build-template ID/name snapshot, job count, size, duration, and
-verification (`passed`, `failed`, or `skipped`). The newest-first list is capped at 20 per project; selecting a row
+verification (`passed`, `failed`, or `skipped`). Closing or replacing the Build workspace while a build is
+cancelling still records the cancelled terminal attempt in that project's history. The newest-first list is capped at 20 per project; selecting a row
 sets the package source for Inspect/Verify/job table/deploy/helper, and missing package paths show **Missing
 package** with package actions disabled (history is still copyable). **Clear history** removes only the current
 project's entries after confirmation. History survives reopen/restart on the same machine but is not portable

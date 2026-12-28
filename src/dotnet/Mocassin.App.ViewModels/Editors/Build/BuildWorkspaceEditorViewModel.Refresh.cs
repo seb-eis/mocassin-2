@@ -77,7 +77,7 @@ internal sealed partial class BuildWorkspaceEditorViewModel
             defaultBuildTemplateId = null;
             if (persist)
             {
-                PersistDefaultMarkerSync(null);
+                _ = PersistDefaultMarkerAsync(null);
             }
 
             return true;

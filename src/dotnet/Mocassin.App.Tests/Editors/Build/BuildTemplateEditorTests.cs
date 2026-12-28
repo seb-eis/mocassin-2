@@ -48,7 +48,7 @@ public sealed class BuildTemplateEditorTests
         var detail = Assert.IsType<BuildTemplateDetailViewModel>(editor.Detail);
         Assert.False(detail.IsDefaultTemplate);
         Assert.True(detail.SetAsDefaultCommand.CanExecute(null));
-        detail.SetAsDefaultCommand.Execute(null);
+        await detail.SetAsDefaultCommand.ExecuteAsync(null);
         Assert.Equal(original.Id.Value, editor.DefaultBuildTemplateId);
         Assert.True(detail.IsDefaultTemplate);
         Assert.False(detail.SetAsDefaultCommand.CanExecute(null));
@@ -138,7 +138,9 @@ public sealed class BuildTemplateEditorTests
         Assert.True(detail.HasJobTemplateError);
         Assert.Contains("PROJ010", detail.JobTemplateErrorText, StringComparison.Ordinal);
         Assert.False(detail.CanApply);
-        Assert.Contains("buildTemplate", editor.RecoveryBannerText + " buildTemplate", StringComparison.Ordinal);
+        Assert.Contains("invalid build templates", editor.RecoveryBannerText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(invalid.Name, editor.RecoveryBannerText, StringComparison.Ordinal);
+        Assert.DoesNotContain("Unrelated errors", editor.RecoveryBannerText, StringComparison.Ordinal);
 
         var validJob = detail.JobTemplateOptions.Single(option => !option.IsMissing);
         detail.SelectedJobTemplateOption = validJob;
@@ -176,23 +178,157 @@ public sealed class BuildTemplateEditorTests
     [Fact]
     public async Task BuildTemplateIdentityDuplicateOrNullElementShowsBlockedBannerNotAutoRepair()
     {
-        using var harness = await BuildTestSupport.CreateAsync(
+        using (var duplicateHarness = await BuildTestSupport.CreateAsync(
             "tests/contracts/project-parameterization-warning.mocprj",
             project =>
             {
                 var template = project.BuildTemplates[0];
                 return project with { BuildTemplates = [template, template] };
+            }))
+        {
+            var editor = duplicateHarness.Editor;
+            Assert.True(editor.IsRecoveryMode);
+            Assert.True(editor.HasRecoveryIdentityBlocker);
+            Assert.Contains("duplicate", editor.RecoveryBannerText, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("identity", editor.RecoveryBannerText, StringComparison.OrdinalIgnoreCase);
+            Assert.False(editor.CanEditBuildTemplates);
+            Assert.False(editor.NewTemplateCommand.CanExecute(null));
+            Assert.False(editor.ApplyRecoveryCommand.CanExecute(null));
+            Assert.False(editor.DiscardRecoveryCommand.CanExecute(null));
+            Assert.False(editor.AddCommand.CanExecute(null));
+            Assert.False(editor.DuplicateCommand.CanExecute(null));
+        }
+
+        using var nullHarness = await BuildTestSupport.CreateAsync(
+            "tests/contracts/project-parameterization-warning.mocprj",
+            project =>
+            {
+                var template = project.BuildTemplates[0];
+                return project with { BuildTemplates = [template, null!] };
+            });
+        var nullEditor = nullHarness.Editor;
+        Assert.True(nullEditor.IsRecoveryMode);
+        Assert.True(nullEditor.HasRecoveryIdentityBlocker);
+        Assert.Contains("null", nullEditor.RecoveryBannerText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("identity", nullEditor.RecoveryBannerText, StringComparison.OrdinalIgnoreCase);
+        Assert.False(nullEditor.CanEditBuildTemplates);
+        Assert.False(nullEditor.NewTemplateCommand.CanExecute(null));
+        Assert.False(nullEditor.AddCommand.CanExecute(null));
+        Assert.False(nullEditor.DuplicateCommand.CanExecute(null));
+        Assert.False(nullEditor.ApplyRecoveryCommand.CanExecute(null));
+        Assert.False(nullEditor.DiscardRecoveryCommand.CanExecute(null));
+        Assert.False(nullEditor.StageRemoveInvalidCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task RecoveryStagesMixedUpdateAndRemovalInOneUndo()
+    {
+        using var harness = await BuildTestSupport.CreateAsync(
+            "tests/contracts/project-parameterization-warning.mocprj",
+            project =>
+            {
+                var template = project.BuildTemplates[0];
+                return project with
+                {
+                    BuildTemplates =
+                    [
+                        template with { Name = " ", OutputName = "keep" },
+                        template with
+                        {
+                            Id = Mocassin.Core.Ids.BuildTemplateId.New(),
+                            Name = "Drop invalid",
+                            JobTemplateId = Mocassin.Core.Ids.JobTemplateId.Create(Guid.NewGuid()),
+                            OutputName = "drop",
+                        },
+                    ],
+                };
             });
         var editor = harness.Editor;
         Assert.True(editor.IsRecoveryMode);
-        Assert.True(editor.HasRecoveryIdentityBlocker);
-        Assert.Contains("identity", editor.RecoveryBannerText, StringComparison.OrdinalIgnoreCase);
-        Assert.False(editor.CanEditBuildTemplates);
-        Assert.False(editor.NewTemplateCommand.CanExecute(null));
-        Assert.False(editor.ApplyRecoveryCommand.CanExecute(null));
-        Assert.False(editor.DiscardRecoveryCommand.CanExecute(null));
-        Assert.False(editor.AddCommand.CanExecute(null));
-        Assert.False(editor.DuplicateCommand.CanExecute(null));
+        var keep = editor.Session.Project.BuildTemplates[0];
+        var drop = editor.Session.Project.BuildTemplates[1];
+        var undo = editor.Session.Document.UndoStack.Length;
+
+        Assert.True(editor.RequestSelection(keep.Id.Value));
+        var detail = Assert.IsType<BuildTemplateDetailViewModel>(editor.Detail);
+        detail.EditNameText = "Repaired keep";
+        Assert.True(detail.CanApply);
+        detail.ApplyActionCommand.Execute(null);
+        Assert.Equal("Repaired keep", editor.FindCurrentTemplate(keep.Id.Value)!.Name);
+        Assert.True(editor.RecoverySessionHasChanges);
+
+        Assert.True(editor.RequestSelection(drop.Id.Value));
+        editor.RequestRemove();
+        Assert.True(editor.HasPendingRemove);
+        editor.ConfirmRemoveCommand.Execute(null);
+        Assert.Null(editor.FindCurrentTemplate(drop.Id.Value));
+        Assert.True(editor.RecoverySessionHasChanges);
+
+        await editor.ApplyRecoveryCommand.ExecuteAsync(null);
+        Assert.False(editor.IsRecoveryMode);
+        var final = Assert.Single(editor.Session.Project.BuildTemplates);
+        Assert.Equal(keep.Id, final.Id);
+        Assert.Equal("Repaired keep", final.Name);
+        Assert.Equal(undo + 1, editor.Session.Document.UndoStack.Length);
+
+        Assert.True(editor.Session.EditCoordinator.Undo());
+        Assert.True(editor.IsRecoveryMode);
+        Assert.Equal(2, editor.Session.Project.BuildTemplates.Length);
+    }
+
+    [Fact]
+    public async Task RecoveryRejectsResidualInvalidTemplateWithDiagnosticsAndNoChange()
+    {
+        using var harness = await BuildTestSupport.CreateAsync(
+            "tests/contracts/project-parameterization-warning.mocprj",
+            project =>
+            {
+                var template = project.BuildTemplates[0];
+                return project with
+                {
+                    BuildTemplates =
+                    [
+                        template with { Name = " ", OutputName = "first" },
+                        template with
+                        {
+                            Id = Mocassin.Core.Ids.BuildTemplateId.New(),
+                            Name = " ",
+                            OutputName = "second",
+                        },
+                    ],
+                };
+            });
+        var editor = harness.Editor;
+        Assert.True(editor.IsRecoveryMode);
+        var first = editor.Session.Project.BuildTemplates[0];
+        var second = editor.Session.Project.BuildTemplates[1];
+        var undo = editor.Session.Document.UndoStack.Length;
+        Assert.True(editor.RequestSelection(first.Id.Value));
+        var detail = Assert.IsType<BuildTemplateDetailViewModel>(editor.Detail);
+        detail.EditNameText = "Repaired first";
+        detail.ApplyActionCommand.Execute(null);
+        Assert.True(editor.RecoverySessionHasChanges);
+
+        await editor.ApplyRecoveryCommand.ExecuteAsync(null);
+
+        Assert.True(editor.IsRecoveryMode);
+        Assert.True(editor.HasRecoveryError);
+        Assert.Contains("PROJ020", editor.RecoveryError, StringComparison.Ordinal);
+        Assert.Contains("buildTemplate", editor.RecoveryError, StringComparison.Ordinal);
+        Assert.Equal(undo, editor.Session.Document.UndoStack.Length);
+        Assert.Equal(" ", editor.Session.Project.BuildTemplates[0].Name);
+        Assert.Equal(" ", editor.Session.Project.BuildTemplates[1].Name);
+        Assert.True(editor.RecoverySessionHasChanges);
+
+        Assert.True(editor.RequestSelection(second.Id.Value));
+        var secondDetail = Assert.IsType<BuildTemplateDetailViewModel>(editor.Detail);
+        secondDetail.EditNameText = "Repaired second";
+        secondDetail.ApplyActionCommand.Execute(null);
+        await editor.ApplyRecoveryCommand.ExecuteAsync(null);
+        Assert.False(editor.IsRecoveryMode);
+        Assert.Equal("Repaired first", editor.Session.Project.BuildTemplates[0].Name);
+        Assert.Equal("Repaired second", editor.Session.Project.BuildTemplates[1].Name);
+        Assert.Equal(undo + 1, editor.Session.Document.UndoStack.Length);
     }
 
     [Fact]
@@ -260,7 +396,7 @@ public sealed class BuildTemplateEditorTests
         Assert.False(detail.CanApply);
         Assert.False(detail.CanEditForm);
         Assert.True(detail.SetAsDefaultCommand.CanExecute(null));
-        detail.SetAsDefaultCommand.Execute(null);
+        await detail.SetAsDefaultCommand.ExecuteAsync(null);
         Assert.Equal(template.Id.Value, editor.DefaultBuildTemplateId);
 
         await editor.CompileCommand.ExecuteAsync(null);
@@ -367,7 +503,7 @@ public sealed class BuildTemplateEditorTests
         Assert.False(detail.IsDefaultTemplate);
         var undo = editor.Session.Document.UndoStack.Length;
         var dirty = editor.Session.IsDirty;
-        detail.SetAsDefaultCommand.Execute(null);
+        await detail.SetAsDefaultCommand.ExecuteAsync(null);
         Assert.True(detail.IsDefaultTemplate);
         Assert.Equal(undo, editor.Session.Document.UndoStack.Length);
         Assert.Equal(dirty, editor.Session.IsDirty);

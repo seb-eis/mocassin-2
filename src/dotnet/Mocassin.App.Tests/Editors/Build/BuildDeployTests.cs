@@ -105,11 +105,12 @@ public sealed class BuildDeployTests
         var destination = harness.Temp.Combine("deploy");
         Directory.CreateDirectory(destination);
         editor.Deploy.DestinationDirectory = destination;
-        foreach (var name in new[] { "../evil", "a/b", "a\\b", "/root", "a\0b" })
+        foreach (var name in new[] { "../evil", "a/b", "a\\b", "/root", ".", "..", "x..y", "a\0b", "a\nb" })
         {
             editor.Deploy.FileName = name;
-            Assert.False(editor.Deploy.CanDeploy);
-            Assert.False(PackageDeploymentService.ValidateRequest(new PackageDeployRequest(
+            Assert.False(editor.Deploy.CanDeploy, $"Expected UI to reject '{name}'.");
+            Assert.Contains("file name", editor.Deploy.DeployValidationMessage, StringComparison.OrdinalIgnoreCase);
+            var serviceValidation = PackageDeploymentService.ValidateRequest(new PackageDeployRequest(
                 editor.Result.PackagePath!,
                 destination,
                 name,
@@ -117,8 +118,13 @@ public sealed class BuildDeployTests
                 false,
                 false,
                 false,
-                [])).IsValid);
+                []));
+            Assert.False(serviceValidation.IsValid, $"Expected service to reject '{name}'.");
+            Assert.Contains("file name", serviceValidation.Message!, StringComparison.OrdinalIgnoreCase);
         }
+
+        editor.Deploy.FileName = "valid-bare-name";
+        Assert.True(editor.Deploy.CanDeploy, editor.Deploy.DeployValidationMessage);
     }
 
     [Fact]

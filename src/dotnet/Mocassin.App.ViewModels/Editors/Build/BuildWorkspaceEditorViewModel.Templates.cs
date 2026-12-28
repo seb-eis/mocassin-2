@@ -14,12 +14,26 @@ namespace Mocassin.App.ViewModels.Editors.Build;
 
 internal sealed partial class BuildWorkspaceEditorViewModel
 {
+    private readonly object defaultMarkerGate = new();
     private Guid? defaultBuildTemplateId;
+    private Task defaultMarkerPersistence = Task.CompletedTask;
     private string editorMessage = string.Empty;
     private bool programmaticSelectionChange;
 
     /// <summary>Gets the app-local default build-template marker, or null.</summary>
     public Guid? DefaultBuildTemplateId => defaultBuildTemplateId;
+
+    /// <summary>Gets the ordered background persistence chain for the app-local default marker (test seam).</summary>
+    internal Task PendingDefaultMarkerPersistence
+    {
+        get
+        {
+            lock (defaultMarkerGate)
+            {
+                return defaultMarkerPersistence;
+            }
+        }
+    }
 
     public string EditorMessage
     {
@@ -72,9 +86,11 @@ internal sealed partial class BuildWorkspaceEditorViewModel
     public bool IsDefaultTemplate(Guid id) => defaultBuildTemplateId == id;
 
     /// <summary>
-    /// Sets or clears the app-local default marker without a project edit or undo entry.
+    /// Sets or clears the app-local default marker without a project edit or undo entry and awaits its
+    /// background persistence.
     /// </summary>
-    public void SetDefaultTemplate(Guid? templateId)
+    /// <param name="templateId">The default build-template id, or null to clear the marker.</param>
+    public async Task SetDefaultTemplateAsync(Guid? templateId)
     {
         projectDefaultsSelected = false;
         if (templateId is { } id && FindCurrentTemplate(id) is null)
@@ -89,12 +105,14 @@ internal sealed partial class BuildWorkspaceEditorViewModel
 
         var previousDefault = defaultBuildTemplateId;
         defaultBuildTemplateId = templateId;
-        PersistDefaultMarkerSync(templateId);
+        var persistence = PersistDefaultMarkerAsync(templateId);
         NotifyDefaultChanged();
         if (previousDefault != defaultBuildTemplateId)
         {
             OnEffectiveSelectionChanged();
         }
+
+        await persistence.ConfigureAwait(true);
     }
 
     /// <summary>Opens the uncommitted new-template form with optional shortcut prefills.</summary>
@@ -153,7 +171,7 @@ internal sealed partial class BuildWorkspaceEditorViewModel
             && BuildEditBuilder.Templates(Project).Length == 1)
         {
             defaultBuildTemplateId = objectId;
-            PersistDefaultMarkerSync(objectId);
+            _ = PersistDefaultMarkerAsync(objectId);
         }
 
         NotifyDefaultChanged();
@@ -290,25 +308,76 @@ internal sealed partial class BuildWorkspaceEditorViewModel
         _ => ModelCellTone.Neutral,
     };
 
-    private void PersistDefaultMarkerSync(Guid? templateId)
+    private Task PersistDefaultMarkerAsync(Guid? templateId)
+    {
+        var projectId = Session.Id;
+        var projectPath = Session.Path;
+        var lastUsedUtc = clock.GetUtcNow();
+        Task next;
+        lock (defaultMarkerGate)
+        {
+            var previous = defaultMarkerPersistence;
+            next = PersistDefaultMarkerCoreAsync(previous, projectId, projectPath, templateId, lastUsedUtc);
+            defaultMarkerPersistence = next;
+        }
+
+        return next;
+    }
+
+    private async Task PersistDefaultMarkerCoreAsync(
+        Task previous,
+        Guid projectId,
+        string projectPath,
+        Guid? templateId,
+        DateTimeOffset lastUsedUtc)
     {
         try
         {
-            var result = buildSettings.UpdateDefaultAsync(
-                Session.Id,
-                Session.Path,
+            await previous.ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is IOException
+                                              or UnauthorizedAccessException
+                                              or InvalidOperationException
+                                              or ArgumentException)
+        {
+            // A prior persistence failure is reported by its own continuation; keep the ordered chain alive.
+        }
+
+        try
+        {
+            var result = await buildSettings.UpdateDefaultAsync(
+                projectId,
+                projectPath,
                 templateId,
-                clock.GetUtcNow()).GetAwaiter().GetResult();
+                lastUsedUtc).ConfigureAwait(false);
             if (!result.IsSuccess)
             {
-                EditorMessage = $"The default build-template preference could not be saved: {result.Message ?? "settings write failed."}";
+                await ReportDefaultMarkerErrorAsync(
+                    $"The default build-template preference could not be saved: {result.Message ?? "settings write failed."}")
+                    .ConfigureAwait(false);
             }
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException)
+        catch (Exception exception) when (exception is IOException
+                                              or UnauthorizedAccessException
+                                              or InvalidOperationException
+                                              or ArgumentException)
         {
-            EditorMessage = $"The default build-template preference could not be saved: {exception.Message}";
+            await ReportDefaultMarkerErrorAsync(
+                $"The default build-template preference could not be saved: {exception.Message}")
+                .ConfigureAwait(false);
         }
     }
+
+    private Task ReportDefaultMarkerErrorAsync(string message) =>
+        dispatcher.InvokeAsync(
+            () =>
+            {
+                if (!disposed)
+                {
+                    EditorMessage = message;
+                }
+            },
+            CancellationToken.None);
 
     private void NotifyDefaultChanged()
     {

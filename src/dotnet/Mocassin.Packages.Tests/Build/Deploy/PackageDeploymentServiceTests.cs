@@ -251,24 +251,82 @@ public sealed class PackageDeploymentServiceTests
     [Fact]
     public void DeployRejectsFileNameTraversalAbsoluteSeparatorsAndControlCharacters()
     {
-        foreach (var fileName in new[] { "../evil", "a/b", "a\\b", "/abs", ".", "..", "x..y", "a\0b", "a\nb" })
+        var setup = Setup();
+        try
         {
-            var request = new PackageDeployRequest(
-                "/tmp/source.msl",
-                "/tmp",
-                fileName,
-                false,
-                false,
-                false,
-                false,
-                []);
-            var result = PackageDeploymentService.ValidateRequest(request);
-            Assert.False(result.IsValid);
-            Assert.NotNull(result.Message);
+            foreach (var fileName in new[] { "../evil", "a/b", "a\\b", "/abs", ".", "..", "x..y", "a\0b", "a\nb" })
+            {
+                var request = new PackageDeployRequest(
+                    setup.Source,
+                    setup.Destination,
+                    fileName,
+                    false,
+                    false,
+                    false,
+                    false,
+                    []);
+                var result = PackageDeploymentService.ValidateRequest(request);
+                Assert.False(result.IsValid, $"Expected '{fileName}' to be rejected.");
+                Assert.Contains("file name", result.Message, StringComparison.OrdinalIgnoreCase);
+            }
+
+            foreach (var fileName in new[] { "bare.msl", "bare", "spaced name" })
+            {
+                var valid = new PackageDeployRequest(
+                    setup.Source,
+                    setup.Destination,
+                    fileName,
+                    false,
+                    false,
+                    false,
+                    false,
+                    []);
+                var result = PackageDeploymentService.ValidateRequest(valid);
+                Assert.True(result.IsValid, result.Message);
+            }
+        }
+        finally
+        {
+            Cleanup(setup.Root);
+        }
+    }
+
+    [Fact]
+    public async Task DeployRejectsSymlinkedDestinationDirectoryAliasingSourceDirectory()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return;
         }
 
-        var valid = new PackageDeployRequest("/tmp/source.msl", "/tmp", "bare.msl", false, false, false, false, []);
-        Assert.Equal("The source package does not exist.", PackageDeploymentService.ValidateRequest(valid).Message);
+        var setup = Setup();
+        try
+        {
+            var alias = Path.Combine(setup.Root, "source-alias");
+            Directory.CreateSymbolicLink(alias, Path.GetDirectoryName(setup.Source)!);
+            var request = new PackageDeployRequest(
+                setup.Source,
+                alias,
+                FileName: null,
+                Overwrite: true,
+                WriteSlurmScript: false,
+                WritePbsScript: false,
+                PrepareJobsDirectory: false,
+                JobIds: []);
+
+            var validation = PackageDeploymentService.ValidateRequest(request);
+
+            Assert.False(validation.IsValid);
+            Assert.Contains("differ", validation.Message!, StringComparison.OrdinalIgnoreCase);
+            await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                new PackageDeploymentService().DeployAsync(request));
+            Assert.Equal(setup.Bytes, await File.ReadAllBytesAsync(setup.Source));
+            Assert.Empty(Directory.GetFiles(setup.Root, "*.mocassin-staging", SearchOption.AllDirectories));
+        }
+        finally
+        {
+            Cleanup(setup.Root);
+        }
     }
 
     [Fact]

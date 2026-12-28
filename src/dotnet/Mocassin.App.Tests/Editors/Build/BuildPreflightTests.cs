@@ -71,7 +71,7 @@ public sealed class BuildPreflightTests
             "second");
         editor.Coordinator.Apply("add", (core, project) => core.AddBuildTemplate(project, other));
         editor.ClearTemplateSelection();
-        editor.SetDefaultTemplate(null);
+        await editor.SetDefaultTemplateAsync(null);
 
         await BuildTestSupport.RefreshPreflightAsync(harness);
 

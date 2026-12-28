@@ -5,6 +5,8 @@ using Mocassin.App.Composition;
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Documents;
 using Mocassin.App.ViewModels.Editors;
+using Mocassin.App.ViewModels.Editors.Parameterization;
+using Mocassin.App.ViewModels.Editors.JobTemplates;
 using Mocassin.App.ViewModels.Editors.Build;
 using Mocassin.App.ViewModels.Editors.Navigation;
 using Mocassin.App.ViewModels.Editors.Usage;
@@ -179,4 +181,54 @@ public sealed class BuildTemplateUsageNavigationTests
                     window.Close();
                 }
             });
+
+    [Fact]
+    public async Task UsageGoOpensBuildWorkspaceSelectingTemplate()
+    {
+        using var host = new ShellTestHost();
+        var entry = await ProjectFixtures.LoadAsync("tests", "contracts", "project-parameterization-warning.mocprj");
+        host.Workspace.Add(entry);
+        var build = entry.Project.BuildTemplates[0];
+        var job = entry.Project.JobTemplates[0];
+
+        Assert.True(await host.Shell.Navigation.NavigateToAsync(
+            new ModelPath(ModelEditorDomains.Parameterization, Guid.Empty),
+            NavigationIntent.Activate));
+        var parameterizationDocument = Assert.IsType<ModelEditorDocumentViewModel>(host.Shell.Documents.ActiveDocument);
+        var parameterizationEditor = Assert.IsType<ParameterizationWorkspaceEditorViewModel>(parameterizationDocument.Editor);
+        Assert.True(parameterizationEditor.RequestSelection(build.ParameterizationId.Value));
+        parameterizationEditor.ShowUsagesCommand.Execute(null);
+        var parameterizationUsage = Assert.Single(
+            parameterizationEditor.SelectedUsages,
+            usage => usage.Kind == ModelUsageKind.BuildTemplate);
+        Assert.True(parameterizationUsage.IsNavigable);
+        Assert.Null(parameterizationUsage.Property);
+
+        parameterizationEditor.OpenUsageCommand.Execute(parameterizationUsage);
+
+        var buildDocument = Assert.IsType<BuildWorkspaceDocumentViewModel>(host.Shell.Documents.ActiveDocument);
+        Assert.Equal(build.Id.Value, buildDocument.Build.SelectedTemplateId);
+        Assert.Equal(BuildWorkspaceSection.BuildTemplate, buildDocument.Build.SelectedSection);
+
+        Assert.True(await host.Shell.Navigation.NavigateToAsync(
+            new ModelPath(ModelEditorDomains.JobTemplate, job.Id.Value),
+            NavigationIntent.SelectObject));
+        var jobDocument = Assert.IsType<JobTemplateEditorDocumentViewModel>(host.Shell.Documents.ActiveDocument);
+        var jobEditor = jobDocument.JobTemplates;
+        Assert.True(jobEditor.SelectNode(JobTemplateNodeRef.Template(job.Id)));
+        jobEditor.ShowUsagesCommand.Execute(null);
+        var jobUsage = Assert.Single(
+            jobEditor.SelectedUsages,
+            usage => usage.Kind == ModelUsageKind.BuildTemplate);
+        Assert.True(jobUsage.IsNavigable);
+        Assert.Null(jobUsage.Property);
+
+        jobEditor.OpenUsageCommand.Execute(jobUsage);
+
+        var reopenedBuildDocument = Assert.IsType<BuildWorkspaceDocumentViewModel>(
+            host.Shell.Documents.ActiveDocument);
+        Assert.Same(buildDocument, reopenedBuildDocument);
+        Assert.Equal(build.Id.Value, reopenedBuildDocument.Build.SelectedTemplateId);
+        Assert.Equal(BuildWorkspaceSection.BuildTemplate, reopenedBuildDocument.Build.SelectedSection);
+    }
 }

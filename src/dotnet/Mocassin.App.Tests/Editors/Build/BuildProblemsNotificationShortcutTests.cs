@@ -229,6 +229,49 @@ public sealed class BuildProblemsNotificationShortcutTests
     }
 
     [Fact]
+    public async Task ProblemsBuildSourceFollowsActiveProjectSwitchWithoutClearingStoredSets()
+    {
+        using var first = await BuildTestSupport.CreateAsync("tests/contracts/project-parameterization-warning.mocprj");
+        using var second = await BuildTestSupport.CreateAsync(
+            "samples/jobs/ceria-temperature-sweep.mocprj",
+            project => project with { Metadata = project.Metadata with { ProjectId = Guid.NewGuid() } });
+        var firstEntry = new ProjectWorkspaceEntry(first.Editor.Session);
+        var secondEntry = new ProjectWorkspaceEntry(second.Editor.Session);
+        Assert.NotEqual(firstEntry.Id, secondEntry.Id);
+        var workspace = new WorkspaceViewModel();
+        workspace.Add(firstEntry);
+        workspace.Add(secondEntry);
+        workspace.Activate(firstEntry);
+        var diagnostics = new BuildDiagnosticsService();
+        diagnostics.SetDiagnostics(firstEntry.Id, [new Diagnostic("PRM001", DiagnosticSeverity.Error, "first build error")]);
+        diagnostics.SetDiagnostics(secondEntry.Id, [new Diagnostic("JOB001", DiagnosticSeverity.Warning, "second build warning")]);
+        var channel = new ProblemsChannelViewModel(
+            workspace,
+            new RecordingBuildNavigationService(),
+            new RecordingShellLauncher(),
+            diagnostics);
+        channel.SourceFilter = "build";
+
+        Assert.Equal("PRM001", Assert.Single(channel.Items).Code);
+        Assert.Equal("Build", channel.Items[0].SourceText);
+
+        workspace.Activate(secondEntry);
+        var secondItem = Assert.Single(channel.Items);
+        Assert.Equal("JOB001", secondItem.Code);
+        Assert.Equal("Build", secondItem.SourceText);
+        Assert.Equal("PRM001", Assert.Single(diagnostics.GetDiagnostics(firstEntry.Id)).Code);
+        Assert.Equal("JOB001", Assert.Single(diagnostics.GetDiagnostics(secondEntry.Id)).Code);
+
+        workspace.Activate(firstEntry);
+        Assert.Equal("PRM001", Assert.Single(channel.Items).Code);
+
+        diagnostics.SetDiagnostics(secondEntry.Id, [new Diagnostic("JOB002", DiagnosticSeverity.Warning, "second replaced")]);
+        workspace.Activate(secondEntry);
+        Assert.Equal("JOB002", Assert.Single(channel.Items).Code);
+        Assert.Equal("PRM001", Assert.Single(diagnostics.GetDiagnostics(firstEntry.Id)).Code);
+    }
+
+    [Fact]
     public async Task BuildCompletionShowsPassiveNotificationWithProjectAndPackageName()
     {
         using var success = await BuildTestSupport.CreateAsync("samples/jobs/ceria-temperature-sweep.mocprj");

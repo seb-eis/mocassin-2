@@ -136,8 +136,22 @@ internal sealed partial class BuildWorkspaceEditorViewModel
             templateName,
             targetPath,
             capturedHash);
-        if (completion is null || disposed || generation != Volatile.Read(ref buildGeneration))
+        if (completion is null)
         {
+            return;
+        }
+
+        var isCurrent = !disposed && generation == Volatile.Read(ref buildGeneration);
+        if (!isCurrent)
+        {
+            // Close/replace still records the terminal attempt (for example a cancellation history entry), but
+            // leaves the cleared/replaced view state untouched and sends no notification for the closed document.
+            var staleEntry = CreateHistoryEntry(completion, targetPath, templateId?.Value, templateName);
+            await History.AppendAsync(
+                projectId,
+                projectPath,
+                staleEntry,
+                reload: !disposed).ConfigureAwait(true);
             return;
         }
 
@@ -158,6 +172,40 @@ internal sealed partial class BuildWorkspaceEditorViewModel
         {
             BuildCoordinator.Cancel();
         }
+    }
+
+    private BuildHistoryEntry CreateHistoryEntry(
+        BuildCoordinatorResult completion,
+        string? targetPath,
+        Guid? templateId,
+        string? templateName)
+    {
+        var result = completion.Build;
+        var historyOutcome = completion.Outcome switch
+        {
+            BuildCoordinatorOutcome.Succeeded => BuildHistoryOutcome.Succeeded,
+            BuildCoordinatorOutcome.VerificationFailed => BuildHistoryOutcome.VerificationFailed,
+            BuildCoordinatorOutcome.Cancelled => BuildHistoryOutcome.Cancelled,
+            _ => BuildHistoryOutcome.Failed,
+        };
+        var verification = completion.VerificationOutcome switch
+        {
+            BuildCoordinatorVerification.Passed => BuildHistoryVerification.Passed,
+            BuildCoordinatorVerification.Failed => BuildHistoryVerification.Failed,
+            _ => BuildHistoryVerification.Skipped,
+        };
+        return new BuildHistoryEntry
+        {
+            CompletedUtc = clock.GetUtcNow(),
+            Outcome = historyOutcome,
+            PackagePath = result.Package?.Path ?? targetPath,
+            BuildTemplateId = templateId,
+            BuildTemplateName = templateName,
+            JobCount = result.Package?.JobCount ?? result.JobSelection?.SelectedCount,
+            SizeBytes = result.Package?.SizeBytes,
+            DurationMs = (long)result.Elapsed.TotalMilliseconds,
+            Verification = verification,
+        };
     }
 
     private async Task ApplyBuildCompletionAsync(
@@ -185,34 +233,10 @@ internal sealed partial class BuildWorkspaceEditorViewModel
             Deploy.SetSourcePackage(null);
         }
 
-        var historyOutcome = completion.Outcome switch
-        {
-            BuildCoordinatorOutcome.Succeeded => BuildHistoryOutcome.Succeeded,
-            BuildCoordinatorOutcome.VerificationFailed => BuildHistoryOutcome.VerificationFailed,
-            BuildCoordinatorOutcome.Cancelled => BuildHistoryOutcome.Cancelled,
-            _ => BuildHistoryOutcome.Failed,
-        };
-        var verification = completion.VerificationOutcome switch
-        {
-            BuildCoordinatorVerification.Passed => BuildHistoryVerification.Passed,
-            BuildCoordinatorVerification.Failed => BuildHistoryVerification.Failed,
-            _ => BuildHistoryVerification.Skipped,
-        };
-        var packagePath = result.Package?.Path ?? targetPath;
-        var historyEntry = new BuildHistoryEntry
-        {
-            CompletedUtc = clock.GetUtcNow(),
-            Outcome = historyOutcome,
-            PackagePath = packagePath,
-            BuildTemplateId = templateId,
-            BuildTemplateName = templateName,
-            JobCount = result.Package?.JobCount ?? result.JobSelection?.SelectedCount,
-            SizeBytes = result.Package?.SizeBytes,
-            DurationMs = (long)result.Elapsed.TotalMilliseconds,
-            Verification = verification,
-        };
-        await History.AppendAsync(historyEntry).ConfigureAwait(true);
+        var historyEntry = CreateHistoryEntry(completion, targetPath, templateId, templateName);
+        await History.AppendAsync(projectId, projectPath, historyEntry, reload: true).ConfigureAwait(true);
 
+        var packagePath = historyEntry.PackagePath;
         var packageName = packagePath is { Length: > 0 } ? BuildEditBuilder.FileName(packagePath) : "no package";
         var (message, severity) = completion.Outcome switch
         {

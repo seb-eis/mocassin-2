@@ -43,6 +43,8 @@ public sealed class PackageDeploymentService
             return new PackageDeployValidationResult(false, "The source package does not exist.", null);
         }
 
+        sourceFullPath = CanonicalizeExistingPath(sourceFullPath);
+
         if (string.IsNullOrWhiteSpace(request.DestinationDirectory))
         {
             return new PackageDeployValidationResult(false, "The destination folder is required.", null);
@@ -64,6 +66,8 @@ public sealed class PackageDeploymentService
         {
             return new PackageDeployValidationResult(false, "The destination folder does not exist.", null);
         }
+
+        destinationRoot = CanonicalizeExistingPath(destinationRoot);
 
         if (!TryNormalizePackageFileName(request.FileName, sourceFullPath, out var fileName, out var fileNameError))
         {
@@ -166,8 +170,8 @@ public sealed class PackageDeploymentService
             throw new InvalidOperationException(validation.Message ?? "The deploy request is invalid.");
         }
 
-        var sourceFullPath = Path.GetFullPath(request.SourcePackagePath);
-        var destinationRoot = Path.GetFullPath(request.DestinationDirectory);
+        var sourceFullPath = CanonicalizeExistingPath(Path.GetFullPath(request.SourcePackagePath));
+        var destinationRoot = CanonicalizeExistingPath(Path.GetFullPath(request.DestinationDirectory));
         var packagePath = validation.PackagePath;
         var packageFileName = Path.GetFileName(packagePath);
         var stem = Path.GetFileNameWithoutExtension(packagePath);
@@ -316,6 +320,7 @@ public sealed class PackageDeploymentService
             throw new InvalidOperationException("The package does not exist.");
         }
 
+        packageFullPath = CanonicalizeExistingPath(packageFullPath);
         var packageFileName = Path.GetFileName(packageFullPath);
         HpcScriptGenerator.RequireBareName(packageFileName, nameof(request.PackagePath));
         var stem = Path.GetFileNameWithoutExtension(packageFullPath);
@@ -328,6 +333,8 @@ public sealed class PackageDeploymentService
         {
             throw new InvalidOperationException("The output directory does not exist.");
         }
+
+        outputDirectory = CanonicalizeExistingPath(outputDirectory);
 
         if (request.JobsDirectoryName is not null)
         {
@@ -392,6 +399,53 @@ public sealed class PackageDeploymentService
                 TryDeleteFile(temp);
             }
         }
+    }
+
+    private static string CanonicalizeExistingPath(string fullPath)
+    {
+        var root = Path.GetPathRoot(fullPath);
+        if (string.IsNullOrEmpty(root))
+        {
+            return fullPath;
+        }
+
+        var current = root;
+        var segments = fullPath[root.Length..].Split(
+            [Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar],
+            StringSplitOptions.RemoveEmptyEntries);
+        foreach (var segment in segments)
+        {
+            current = Path.Combine(current, segment);
+            var info = Directory.Exists(current)
+                ? (FileSystemInfo)new DirectoryInfo(current)
+                : new FileInfo(current);
+            FileSystemInfo? target;
+            try
+            {
+                target = info.ResolveLinkTarget(returnFinalTarget: true);
+            }
+            catch (IOException)
+            {
+                return current;
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return current;
+            }
+
+            if (target is not null)
+            {
+                var targetPath = target.FullName;
+                if (!Path.IsPathRooted(targetPath))
+                {
+                    targetPath = Path.Combine(Path.GetDirectoryName(current) ?? root, targetPath);
+                }
+
+                current = Path.GetFullPath(targetPath);
+            }
+        }
+
+        return current;
     }
 
     private static bool TryNormalizePackageFileName(
