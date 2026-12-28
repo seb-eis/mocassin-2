@@ -269,14 +269,21 @@ internal sealed class KineticTransitionEditorViewModel : ModelEditorViewModel<Ki
     }
 
     /// <inheritdoc />
-    protected override void OnDisposed()
+    protected override void OnDetailReleased(ModelDetailViewModel? detail)
     {
-        if (Detail is IDisposable disposable)
+        if (detail is KineticTransitionDetailViewModel transitionDetail)
         {
-            disposable.Dispose();
+            transitionDetail.Dispose();
         }
 
+        base.OnDetailReleased(detail);
+    }
+
+    /// <inheritdoc />
+    protected override void OnDisposed()
+    {
         previewScheduler?.Dispose();
+        base.OnDisposed();
     }
 
     private string NextName()

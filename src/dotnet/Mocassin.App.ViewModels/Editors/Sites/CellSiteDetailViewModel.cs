@@ -24,7 +24,7 @@ namespace Mocassin.App.ViewModels.Editors.Sites;
 /// validation/overlap gate, the P1 orbit/whole-structure/projection preview, dependency-aware deletion, and the
 /// stability warning.
 /// </summary>
-internal sealed partial class CellSiteDetailViewModel : ModelDetailViewModel
+internal sealed partial class CellSiteDetailViewModel : ModelDetailViewModel, IDisposable
 {
     /// <inheritdoc />
     protected override string? ViewerDomain => ModelEditorDomains.CellSite;
@@ -55,6 +55,7 @@ internal sealed partial class CellSiteDetailViewModel : ModelDetailViewModel
     private readonly StructurePreviewScheduler? previewScheduler;
     private SiteOrbitRowViewModel? selectedOrbitRow;
     private SiteWholeStructureRowViewModel? selectedWholeStructureRow;
+    private bool disposed;
 
     /// <summary>
     /// Initializes a site detail.
@@ -100,6 +101,22 @@ internal sealed partial class CellSiteDetailViewModel : ModelDetailViewModel
         CancelEnergyDeleteCommand = new RelayCommand(CancelEnergyDelete, () => HasPendingEnergyDelete);
         RefreshParticleSetOptions(site.ParticleSetId);
         RefreshPreviewNow();
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        if (disposed)
+        {
+            return;
+        }
+
+        disposed = true;
+        ParticleSetPicker.SelectionChanged -= OnParticleSetChanged;
+        candidatePreview = null;
+        currentPreview = null;
+        previewSites = default;
+        EmbeddedViewer.Dispose();
     }
 
     /// <summary>

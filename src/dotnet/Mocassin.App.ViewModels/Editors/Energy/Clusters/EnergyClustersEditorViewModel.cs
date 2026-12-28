@@ -244,13 +244,19 @@ internal sealed class EnergyClustersEditorViewModel : ModelEditorViewModel<Clust
     }
 
     /// <inheritdoc />
-    protected override void OnDisposed()
+    protected override void OnDetailReleased(ModelDetailViewModel? detail)
     {
-        if (Detail is ClusterDetailViewModel detail)
+        if (detail is ClusterDetailViewModel clusterDetail)
         {
-            detail.Dispose();
+            clusterDetail.Dispose();
         }
 
+        base.OnDetailReleased(detail);
+    }
+
+    /// <inheritdoc />
+    protected override void OnDisposed()
+    {
         CompilePreview.Dispose();
         base.OnDisposed();
     }

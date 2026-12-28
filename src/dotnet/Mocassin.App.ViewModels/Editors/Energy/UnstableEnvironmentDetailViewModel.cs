@@ -27,7 +27,7 @@ namespace Mocassin.App.ViewModels.Editors.Energy;
 /// The per-site unstable-environment detail: custom/inherited state, cutoff, filters, copy-from-another-site, and
 /// the sampled unstable–stable pair count.
 /// </summary>
-internal sealed class UnstableEnvironmentDetailViewModel : ModelDetailViewModel
+internal sealed class UnstableEnvironmentDetailViewModel : ModelDetailViewModel, IDisposable
 {
     /// <inheritdoc />
     protected override string? ViewerDomain => ModelEditorDomains.CellSite;
@@ -48,6 +48,7 @@ internal sealed class UnstableEnvironmentDetailViewModel : ModelDetailViewModel
     private bool loading;
     private bool draftCustom;
     private bool hasPendingInherit;
+    private bool disposed;
 
     /// <summary>
     /// Initializes an unstable-environment detail.
@@ -92,6 +93,20 @@ internal sealed class UnstableEnvironmentDetailViewModel : ModelDetailViewModel
         CancelInheritCommand = new RelayCommand(() => HasPendingInherit = false, () => HasPendingInherit);
         CopyCommand = new RelayCommand(CopyFrom, () => CanEditForm && CopySource is not null);
         LoadFrom(row);
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        if (disposed)
+        {
+            return;
+        }
+
+        disposed = true;
+        Filters.Changed -= OnFiltersChanged;
+        Filters.PropertyChanged -= OnFiltersPropertyChanged;
+        EmbeddedViewer.Dispose();
     }
 
     /// <summary>Gets the filter table.</summary>

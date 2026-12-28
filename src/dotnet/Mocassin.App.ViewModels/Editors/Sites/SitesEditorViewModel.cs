@@ -80,6 +80,17 @@ internal sealed class SitesEditorViewModel : ModelEditorViewModel<CellSite>
     }
 
     /// <inheritdoc />
+    protected override void OnDetailReleased(ModelDetailViewModel? detail)
+    {
+        if (detail is CellSiteDetailViewModel siteDetail)
+        {
+            siteDetail.Dispose();
+        }
+
+        base.OnDetailReleased(detail);
+    }
+
+    /// <inheritdoc />
     protected override void OnDisposed()
     {
         previewScheduler?.Dispose();

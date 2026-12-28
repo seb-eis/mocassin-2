@@ -248,6 +248,17 @@ internal sealed class EnergyUnstableEditorViewModel : ModelEditorViewModel<Unsta
         OnPropertyChanged(nameof(HasStatusMessage));
     }
 
+    /// <inheritdoc />
+    protected override void OnDetailReleased(ModelDetailViewModel? detail)
+    {
+        if (detail is UnstableEnvironmentDetailViewModel unstableDetail)
+        {
+            unstableDetail.Dispose();
+        }
+
+        base.OnDetailReleased(detail);
+    }
+
     private void EnsurePairCounts(ProjectModel project)
     {
         if (ReferenceEquals(pairSnapshot, project))

@@ -51,6 +51,7 @@ internal sealed partial class KineticTransitionDetailViewModel : ModelDetailView
     private int expectedRuleCount;
     private string stabilitySummary = "—";
     private ImmutableArray<Diagnostic> validationDiagnostics = [];
+    private bool disposed;
 
     /// <summary>
     /// Initializes a KMC-transition detail.
@@ -437,6 +438,12 @@ internal sealed partial class KineticTransitionDetailViewModel : ModelDetailView
     /// <inheritdoc />
     public void Dispose()
     {
+        if (disposed)
+        {
+            return;
+        }
+
+        disposed = true;
         CompilePreview?.Dispose();
         EmbeddedViewer.Dispose();
     }

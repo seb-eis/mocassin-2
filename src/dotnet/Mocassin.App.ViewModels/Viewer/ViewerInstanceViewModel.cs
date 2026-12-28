@@ -24,6 +24,7 @@ internal sealed partial class ViewerInstanceViewModel : ObservableObject, IDispo
     private CancellationTokenSource? loadCancellation;
     private long loadVersion;
     private bool disposed;
+    private int disposeAttempts;
     private ViewerSceneRequest? request;
     private ViewerSceneResult? result;
     private RenderScene? scene;
@@ -109,6 +110,9 @@ internal sealed partial class ViewerInstanceViewModel : ObservableObject, IDispo
 
     /// <summary>Gets a value indicating whether this instance has been disposed.</summary>
     public bool IsDisposed => disposed;
+
+    /// <summary>Gets the number of Dispose calls received; intended for lifecycle tests.</summary>
+    internal int DisposeAttempts => Volatile.Read(ref disposeAttempts);
 
     /// <summary>Gets the current scene request.</summary>
     public ViewerSceneRequest? Request
@@ -559,6 +563,7 @@ internal sealed partial class ViewerInstanceViewModel : ObservableObject, IDispo
     /// <inheritdoc />
     public void Dispose()
     {
+        Interlocked.Increment(ref disposeAttempts);
         if (disposed)
         {
             return;
@@ -575,6 +580,7 @@ internal sealed partial class ViewerInstanceViewModel : ObservableObject, IDispo
         if (renderSession is not null)
         {
             renderSession.StatusChanged -= OnRenderStatusChanged;
+            renderSession = null;
         }
 
         if (selectionBus is not null)
@@ -584,6 +590,12 @@ internal sealed partial class ViewerInstanceViewModel : ObservableObject, IDispo
 
         sceneService.EmbeddedQualityChanged -= OnEmbeddedQualityChanged;
         selectionAdapter = null;
+        tagValidator = null;
+        Request = null;
+        Result = null;
+        Scene = null;
+        Selection = ViewerSelection.Empty;
+        StatusMessage = null;
         RenderStatus = ViewerRenderStatus.Uninitialized;
     }
 

@@ -16,6 +16,8 @@ internal sealed class ViewerSceneService
     private const int maximumCachedScenes = 64;
     private readonly ViewerSceneBuilder builder;
     private readonly ISettingsService? settingsService;
+    private readonly object subscriberSync = new();
+    private EventHandler? embeddedQualityChanged;
     private ViewerQualityPreset? lastEmbeddedQuality;
     private readonly ConcurrentDictionary<string, ViewerSceneResult> cache = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, Lazy<Task<ViewerSceneResult>>> inflight = new(StringComparer.Ordinal);
@@ -36,7 +38,36 @@ internal sealed class ViewerSceneService
     }
 
     /// <summary>Raised when the app-local embedded-preview quality setting changes.</summary>
-    public event EventHandler? EmbeddedQualityChanged;
+    public event EventHandler? EmbeddedQualityChanged
+    {
+        add
+        {
+            lock (subscriberSync)
+            {
+                embeddedQualityChanged += value;
+            }
+        }
+
+        remove
+        {
+            lock (subscriberSync)
+            {
+                embeddedQualityChanged -= value;
+            }
+        }
+    }
+
+    /// <summary>Gets the number of active embedded-quality subscribers. Intended for diagnostics and tests.</summary>
+    internal int EmbeddedQualitySubscriberCount
+    {
+        get
+        {
+            lock (subscriberSync)
+            {
+                return embeddedQualityChanged?.GetInvocationList().Length ?? 0;
+            }
+        }
+    }
 
     /// <summary>
     /// Gets the number of cached scene results. Intended for diagnostics and tests.
@@ -122,7 +153,13 @@ internal sealed class ViewerSceneService
         }
 
         lastEmbeddedQuality = quality;
-        EmbeddedQualityChanged?.Invoke(this, EventArgs.Empty);
+        EventHandler? handler;
+        lock (subscriberSync)
+        {
+            handler = embeddedQualityChanged;
+        }
+
+        handler?.Invoke(this, EventArgs.Empty);
     }
 
     private ViewerSceneRequest Normalize(ViewerSceneRequest request)

@@ -184,13 +184,29 @@ public sealed class EnergyStableFilterTests
     {
         var entry = await ProjectFixtures.LoadCeriaAsync();
         using var editor = CreateEditor(entry);
+        editor.Stable.CutoffText = "5";
         editor.Stable.SelectedDiagramSite = editor.Stable.DiagramSites.First();
         editor.Stable.RefreshPreviewNow();
         var centerOption = editor.Stable.SelectedDiagramSite!;
         var center = centerOption.Value;
-        var shell = new EnergyGeometryPreviewService().TryCreateShell(entry.Project.Model, center, out _)!;
-        var pointA = shell.Points.First(candidate => candidate.SiteId != center);
-        var pointB = shell.Points.Last(candidate => candidate.SiteId != center);
+        var environment = entry.Project.Model.StableEnvironment ?? Mocassin.Core.Model.Energy.StableEnvironment.Default;
+        var shell = new EnergyGeometryPreviewService().TryCreateShell(
+            entry.Project.Model with
+            {
+                StableEnvironment = environment with
+                {
+                    Cutoff = new Mocassin.Core.Units.LengthAngstrom(5),
+                    Filters = [],
+                },
+            },
+            center,
+            out _)!;
+        var candidates = shell.Points.Where(candidate => candidate.SiteId != center).ToArray();
+        var pointA = candidates[0];
+        var pointB = candidates.FirstOrDefault(candidate =>
+            candidate.SiteId != pointA.SiteId ||
+            Math.Abs(candidate.DistanceAngstrom - pointA.DistanceAngstrom) > 0.05);
+        Assert.NotNull(pointB);
 
         editor.Stable.Filters.AddCommand.Execute(null);
         var disabled = Assert.IsType<EnergyFilterRowViewModel>(editor.Stable.Filters.SelectedRow);
@@ -198,7 +214,7 @@ public sealed class EnergyStableFilterTests
         disabled.IsEnabled = false;
         editor.Stable.Filters.AddCommand.Execute(null);
         var enabled = Assert.IsType<EnergyFilterRowViewModel>(editor.Stable.Filters.SelectedRow);
-        ConfigureFilter(enabled, center, center, pointB.DistanceAngstrom);
+        ConfigureFilter(enabled, center, pointB!.SiteId, pointB.DistanceAngstrom);
         editor.Stable.Filters.SelectedRow = enabled;
         editor.Stable.SelectedDiagramSite = centerOption;
         editor.Stable.RefreshPreviewNow();
@@ -208,19 +224,17 @@ public sealed class EnergyStableFilterTests
         var nodes = editor.Stable.EmbeddedViewer.Scene!.Nodes
             .Where(static node => node.NodeId.StartsWith("shell:point:", StringComparison.Ordinal))
             .ToArray();
-        var matchingDisabled = nodes.Single(node => node.NodeId == ShellPointNodeId(pointA));
-        Assert.Contains("filtered:False", matchingDisabled.Tag!.Detail, StringComparison.Ordinal);
-        Assert.Contains("selectedFilter:False", matchingDisabled.Tag.Detail, StringComparison.Ordinal);
-        Assert.Contains("filters:0;", matchingDisabled.Tag.Detail, StringComparison.Ordinal);
-        Assert.All(nodes, node =>
-        {
-            Assert.Contains("filtered:False", node.Tag!.Detail, StringComparison.Ordinal);
-            Assert.Contains("selectedFilter:False", node.Tag.Detail, StringComparison.Ordinal);
-        });
+        var nodeA = nodes.Single(node => node.NodeId == ShellPointNodeId(pointA));
+        var nodeB = nodes.Single(node => node.NodeId == ShellPointNodeId(pointB));
+        Assert.Contains("filtered:False", nodeA.Tag!.Detail, StringComparison.Ordinal);
+        Assert.Contains("selectedFilter:False", nodeA.Tag.Detail, StringComparison.Ordinal);
+        Assert.Contains("filters:0;", nodeA.Tag.Detail, StringComparison.Ordinal);
+        Assert.Contains("filtered:True", nodeB.Tag!.Detail, StringComparison.Ordinal);
+        Assert.Contains("selectedFilter:True", nodeB.Tag.Detail, StringComparison.Ordinal);
+        Assert.Contains("filters:1;", nodeB.Tag.Detail, StringComparison.Ordinal);
         Assert.Contains(
             editor.Stable.EmbeddedViewer.Result!.Warnings,
-            warning => warning.Contains("0 of", StringComparison.OrdinalIgnoreCase) &&
-                warning.Contains("1 effective filter", StringComparison.OrdinalIgnoreCase));
+            warning => warning.Contains("removed by 1 effective filter", StringComparison.OrdinalIgnoreCase));
     }
 
     private static void ConfigureFilter(

@@ -197,7 +197,7 @@ viewer" path. Job-template/simulation geometric previews remain deferred.
 | `ViewerHostPresentationTests` | Latest frame, stale sequence drop, hidden/resize lease release, disposed safety |
 | `ViewerFallbackExportTests` | Software fallback, PNG/summary determinism, overlay/legend composition, live hover exclusion |
 | `ViewerMultiInstanceTests`, `ViewerSceneConcurrencyTests`, `ViewerPerformanceTests` | Isolation, races/cache, instancing/budgets |
-| `EmbeddedPreviewReplacementTests` | Old types/controls absent; production-factory embedded viewers receive app-local embedded quality |
+| `EmbeddedPreviewReplacementTests`, `EmbeddedViewerLifecycleTests` | Old types/controls absent; production-factory embedded viewers receive app-local embedded quality; row switches/close dispose viewers and unsubscribe quality events |
 | `RenderBackendFrameContractTests`, `RenderWindowSessionTests`, `RenderBackendPolicyTests` | Live-frame/lease/pool/fallback semantics |
 | `ShaderResourceTests`, `VulkanBackendTests` | SPIR-V structure/hashes; lavapipe-conditional probe/offscreen/resize/capture, renderer-creation failure completion |
 | `EnergyStableFilterTests`, `ViewerSymmetrySceneTests` | Staged/effective radial-shell filter mapping across disabled rows, 3D cutoff shell |
