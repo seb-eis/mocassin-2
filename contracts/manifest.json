@@ -1678,6 +1678,18 @@
                   "type": "bool",
                   "required": false,
                   "notes": "Optional; defaults to false."
+                },
+                {
+                  "name": "opacity",
+                  "type": "float64",
+                  "required": false,
+                  "notes": "Optional; range 0..1 when present."
+                },
+                {
+                  "name": "roughness",
+                  "type": "float64",
+                  "required": false,
+                  "notes": "Optional; range 0..1 when present."
                 }
               ],
               "notes": "Optional; defaults to an empty array."

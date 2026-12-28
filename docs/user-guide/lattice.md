@@ -172,7 +172,9 @@ exchanges** for the editable exchange pool.
   surface. It is read-only and lists the dopings in priority order with their exchanges, deltas, compensation
   ratio, and, after a preview, the applied counts from the same report the build uses. It never computes a count
   or charge.
-- **Doping preview** is arranged in two equal columns in that lower auxiliary region: preview controls (source
+- **Doping preview** is arranged in two equal columns in that lower auxiliary region and includes a compact
+  embedded lattice preview card in the results column over the shared deterministic preview-lattice occupancy.
+  Preview controls (source
   template, supercell A/B/C, one fraction per doping, the action buttons/status, and the job-count simulation
   selector) on the left, and the actual preview output (sequence, diagnostics, applications, remaining
   populations, charges/neutrality, and job-count results) on the right. The controls wrap and fit narrow editor
@@ -184,6 +186,10 @@ exchanges** for the editable exchange pool.
   and no partial result. A model edit clears the preview and asks you to compile again; a metadata edit or save
   does not. The job-count section reports the selected template/simulation's default, effective, and
   whole-template totals without generating a lattice.
+
+The embedded Doping viewer card uses the deterministic preview-lattice occupancy. If the preview lattice cannot be
+built, the card renders default building-block occupancy with an explicit warning instead of a blank or silent
+fallback.
 
 A doping referenced by a job template is still blocked from deletion in the 25B2 GUI, but the usage entry is now
 navigable: choose **Go** to open the referencing configuration in the **Job templates** editor (spec 26B) and

@@ -148,6 +148,7 @@ internal sealed partial class SettingsViewModel : ObservableObject
         AutosaveEnabled = value.Autosave.Enabled;
         AutosaveIntervalMinutes = value.Autosave.IntervalMinutes;
         LogLevel = value.Logging.Level;
+        LoadViewer(value.Viewer);
         RecentFiles.Clear();
         foreach (var recent in value.RecentFiles)
         {
@@ -175,6 +176,11 @@ internal sealed partial class SettingsViewModel : ObservableObject
             return;
         }
 
+        if (!TryValidateViewer())
+        {
+            return;
+        }
+
         var result = await settings.MutateAsync(
             current => current with
             {
@@ -196,6 +202,7 @@ internal sealed partial class SettingsViewModel : ObservableObject
                 },
                 Session = current.Session,
                 Build = current.Build,
+                Viewer = ApplyViewerEdits(current.Viewer),
                 RecentFiles = [.. RecentFiles],
             },
             cancellationToken);

@@ -19,6 +19,9 @@ namespace Mocassin.App.ViewModels.Editors.Lattice;
 /// </summary>
 internal sealed class DopingDetailViewModel : ModelDetailViewModel
 {
+    /// <inheritdoc />
+    protected override string? ViewerDomain => ModelEditorDomains.Doping;
+
     private ProjectModel project;
     private string name;
     private string priorityText;

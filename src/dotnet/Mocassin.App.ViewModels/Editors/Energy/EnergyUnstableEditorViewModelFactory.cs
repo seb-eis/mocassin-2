@@ -3,6 +3,7 @@
 using Mocassin.App.ViewModels.Editors.Navigation;
 using Mocassin.App.ViewModels.Projects;
 using Mocassin.App.ViewModels.Shell;
+using Mocassin.App.ViewModels.Viewer.Scene;
 using Mocassin.Symmetry.Energy;
 
 namespace Mocassin.App.ViewModels.Editors.Energy;
@@ -15,6 +16,7 @@ internal sealed class EnergyUnstableEditorViewModelFactory : IModelEditorFactory
     private readonly IEnergyPreviewService previewService;
     private readonly IEnergyGeometryPreviewService geometryService;
     private readonly EnergyGeometryValidator geometryValidator;
+    private readonly ViewerSceneService viewerSceneService;
 
     /// <summary>
     /// Initializes the factory.
@@ -22,14 +24,17 @@ internal sealed class EnergyUnstableEditorViewModelFactory : IModelEditorFactory
     /// <param name="previewService">The shared pair preview service.</param>
     /// <param name="geometryService">The shell geometry service.</param>
     /// <param name="geometryValidator">The shared geometry validator.</param>
+    /// <param name="viewerSceneService">The shared viewer scene service.</param>
     public EnergyUnstableEditorViewModelFactory(
         IEnergyPreviewService previewService,
         IEnergyGeometryPreviewService geometryService,
-        EnergyGeometryValidator geometryValidator)
+        EnergyGeometryValidator geometryValidator,
+        ViewerSceneService viewerSceneService)
     {
         this.previewService = previewService ?? throw new ArgumentNullException(nameof(previewService));
         this.geometryService = geometryService ?? throw new ArgumentNullException(nameof(geometryService));
         this.geometryValidator = geometryValidator ?? throw new ArgumentNullException(nameof(geometryValidator));
+        this.viewerSceneService = viewerSceneService ?? throw new ArgumentNullException(nameof(viewerSceneService));
     }
 
     /// <inheritdoc />
@@ -37,5 +42,5 @@ internal sealed class EnergyUnstableEditorViewModelFactory : IModelEditorFactory
 
     /// <inheritdoc />
     public ModelEditorViewModel Create(ProjectSession session, IEditorPaneLayout layout) =>
-        new EnergyUnstableEditorViewModel(session, layout, previewService, geometryService, geometryValidator);
+        new EnergyUnstableEditorViewModel(session, layout, previewService, geometryService, geometryValidator, viewerSceneService);
 }

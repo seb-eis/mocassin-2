@@ -196,3 +196,12 @@ the first mutation. A `MissingOccupationCode`, `ExpansionMapAbsent`, or other re
 returns with the context unchanged (particles, flags, tracker ids, pools, vectors, cluster rows, and the total
 all stay at their pre-call values). The commit is otherwise exact: a non-finite computed pair delta, `ΔU`, or
 lattice total is an exit-13 invariant failure and is never written into the stored total.
+
+
+## Viewer renderer fallback
+
+On Windows and Linux, if Vulkan is unavailable or the device is lost, the viewer switches to **2D projection
+(software fallback)** and shows a diagnostic banner. Use **Open diagnostics** to write the structured renderer
+report to the Application console (mode, reason code, fallback state, and detail). On macOS the **2D projection
+(software renderer)** status is the normal mode, not an error. The viewer and embedded previews remain usable without
+a GPU; see [3D viewer](../user-guide/viewer.md).

@@ -344,7 +344,11 @@ public sealed class ProjectJsonConverter : JsonConverter<Project>
                 item.Wireframe,
                 item.AdditionalProperties
                     .OrderBy(static property => property.Key, StringComparer.Ordinal)
-                    .ToImmutableArray()))
+                    .ToImmutableArray())
+            {
+                Opacity = item.Opacity,
+                Roughness = item.Roughness,
+            })
             .ToImmutableArray();
         var viewSettings = new ViewSettings(
             value.ViewSettings.Camera,

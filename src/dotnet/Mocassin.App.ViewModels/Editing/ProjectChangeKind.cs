@@ -31,4 +31,9 @@ internal enum ProjectChangeKind
     /// The coordinator adopted a different document.
     /// </summary>
     Replaced,
+
+    /// <summary>
+    /// View-only project state changed without an undo entry or revalidation.
+    /// </summary>
+    ViewSettings,
 }

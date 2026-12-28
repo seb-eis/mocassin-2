@@ -228,6 +228,7 @@ internal sealed class ProjectSessionService : IProjectSessionService
         await session.Gate.WaitAsync(cancellationToken);
         try
         {
+            session.EditCoordinator.RaiseBeforeSave();
             var result = await store.SaveAsync(session.Project, session.Path, cancellationToken);
             if (!result.IsSuccess)
             {

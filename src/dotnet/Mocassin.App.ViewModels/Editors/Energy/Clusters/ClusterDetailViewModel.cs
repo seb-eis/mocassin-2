@@ -8,6 +8,9 @@ using Mocassin.App.ViewModels.Editing;
 using Mocassin.App.ViewModels.Editors.ReferencePicker;
 using Mocassin.App.ViewModels.Projects;
 using Mocassin.App.ViewModels.Shell;
+using Mocassin.App.ViewModels.Viewer;
+using Mocassin.App.ViewModels.Viewer.Scene;
+using Mocassin.Rendering.Scenes;
 using Mocassin.Core.Diagnostics;
 using Mocassin.Core.Editing;
 using Mocassin.Core.Geometry;
@@ -24,6 +27,9 @@ namespace Mocassin.App.ViewModels.Editors.Energy.Clusters;
 /// </summary>
 internal sealed partial class ClusterDetailViewModel : ModelDetailViewModel, IDisposable
 {
+    /// <inheritdoc />
+    protected override string? ViewerDomain => ModelEditorDomains.Cluster;
+
     private readonly ProjectSession session;
     private readonly IEnergyPreviewService previewService;
     private readonly IEnergyGeometryPreviewService geometryService;
@@ -63,7 +69,8 @@ internal sealed partial class ClusterDetailViewModel : ModelDetailViewModel, IDi
         TimeProvider? timeProvider = null,
         IUiDispatcher? uiDispatcher = null,
         Action<ClusterId>? onCommitted = null,
-        EnergyCompilePreviewViewModel? compilePreview = null)
+        EnergyCompilePreviewViewModel? compilePreview = null,
+        ViewerSceneService? viewerSceneService = null)
         : base(cluster.Id.Value)
     {
         this.session = session ?? throw new ArgumentNullException(nameof(session));
@@ -78,7 +85,10 @@ internal sealed partial class ClusterDetailViewModel : ModelDetailViewModel, IDi
         this.isNew = isNew;
         draftCluster = cluster ?? throw new ArgumentNullException(nameof(cluster));
         project = session.Project;
-        MiniPreview = new ClusterMiniPreviewViewModel();
+        EmbeddedViewer = new ViewerInstanceViewModel(
+            viewerSceneService ?? new ViewerSceneService());
+        EmbeddedViewer.ConfigureSelection(new ViewerSelectionAdapter(OnPreviewTagSelected));
+        PreviewSummary = ClusterPreviewSummary.Empty;
         AddOffsetCommand = new RelayCommand(AddOffset, () => CanEditForm && OffsetRows.Count < EnergyLimits.ClusterOffsetsMax);
         RemoveOffsetCommand = new RelayCommand(RemoveOffset, () => CanEditForm && SelectedOffsetRow is not null);
         DuplicateOffsetCommand = new RelayCommand(DuplicateOffset, () => CanEditForm && SelectedOffsetRow is not null && OffsetRows.Count < EnergyLimits.ClusterOffsetsMax);
@@ -134,13 +144,30 @@ internal sealed partial class ClusterDetailViewModel : ModelDetailViewModel, IDi
                     row.IsSelected = ReferenceEquals(row, value);
                 }
 
-                MiniPreview.SelectOffset(value?.Index);
+                if (value is null)
+                {
+                    EmbeddedViewer.SetSelectedTag(new SceneTag("cluster", ObjectId, string.Empty, "centre"));
+                }
+                else
+                {
+                    EmbeddedViewer.SetSelectedTag(new SceneTag(
+                        "cluster",
+                        ObjectId,
+                        string.Empty,
+                        string.Create(CultureInfo.InvariantCulture, $"offset:{value.Index}")));
+                }
             }
         }
     }
 
-    /// <summary>Gets the mini preview state.</summary>
-    public ClusterMiniPreviewViewModel MiniPreview { get; }
+    /// <summary>Gets the reusable embedded preview instance.</summary>
+    public ViewerInstanceViewModel EmbeddedViewer { get; }
+
+    /// <summary>Gets the lightweight preview summary.</summary>
+    public ClusterPreviewSummary PreviewSummary { get; private set; }
+
+    /// <summary>Gets the accessible preview summary text.</summary>
+    public string PreviewSummaryText => PreviewSummary.SummaryText;
 
     /// <summary>Gets the shared compiled-model panel, when the editor supplies it.</summary>
     public EnergyCompilePreviewViewModel? CompilePreview { get; }
@@ -340,7 +367,7 @@ internal sealed partial class ClusterDetailViewModel : ModelDetailViewModel, IDi
             offsets,
             out var geometryDiagnostics);
         UpdateRows(preview, center);
-        MiniPreview.Update(preview, SiteNames(), SelectedOffsetRow?.Index);
+        RebuildEmbeddedPreview(candidateProject, preview);
 
         var diagnostics = geometryDiagnostics;
         var cost = previewService.TryCreatePreview(candidateProject.Model, 1, 1, 1, out var costDiagnostics);
@@ -641,6 +668,7 @@ internal sealed partial class ClusterDetailViewModel : ModelDetailViewModel, IDi
 
         disposed = true;
         previewScheduler?.Dispose();
+        EmbeddedViewer.Dispose();
     }
 }
 

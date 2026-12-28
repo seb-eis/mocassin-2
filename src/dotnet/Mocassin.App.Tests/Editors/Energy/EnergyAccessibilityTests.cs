@@ -126,7 +126,7 @@ public sealed class EnergyAccessibilityTests
                     Assert.Equal(AutomationControlType.List, peer!.GetAutomationControlType());
                     Assert.Contains(
                         window.GetVisualDescendants().OfType<TextBlock>(),
-                        text => AutomationProperties.GetName(text) == "Cluster mini preview summary");
+                        text => AutomationProperties.GetName(text) == "Cluster preview summary");
                 }
                 finally
                 {

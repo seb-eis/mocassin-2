@@ -309,6 +309,16 @@ public sealed record ObjectStyle
     public bool Wireframe { get; }
 
     /// <summary>
+    /// Gets the optional opacity in the inclusive range 0..1.
+    /// </summary>
+    public double? Opacity { get; init; }
+
+    /// <summary>
+    /// Gets the optional surface roughness in the inclusive range 0..1.
+    /// </summary>
+    public double? Roughness { get; init; }
+
+    /// <summary>
     /// Gets additional primitive style properties.
     /// </summary>
     public ImmutableArray<StyleProperty> AdditionalProperties { get; }
@@ -478,6 +488,8 @@ public sealed class ObjectStyleJsonConverter : JsonConverter<ObjectStyle>
         string? quality = null;
         var scale = 1.0;
         var wireframe = false;
+        double? opacity = null;
+        double? roughness = null;
         var additional = ImmutableArray.CreateBuilder<StyleProperty>();
         var keys = new HashSet<string>(StringComparer.Ordinal);
 
@@ -520,6 +532,22 @@ public sealed class ObjectStyleJsonConverter : JsonConverter<ObjectStyle>
                 case "wireframe":
                     wireframe = property.Value.GetBoolean();
                     break;
+                case "opacity" when property.Value.ValueKind == JsonValueKind.Number:
+                    opacity = property.Value.GetDouble();
+                    if (!double.IsFinite(opacity.Value))
+                    {
+                        throw new JsonException("Object style 'opacity' must be finite.");
+                    }
+
+                    break;
+                case "roughness" when property.Value.ValueKind == JsonValueKind.Number:
+                    roughness = property.Value.GetDouble();
+                    if (!double.IsFinite(roughness.Value))
+                    {
+                        throw new JsonException("Object style 'roughness' must be finite.");
+                    }
+
+                    break;
                 default:
                     additional.Add(new StyleProperty(property.Name, ReadStyleValue(property.Value)));
                     break;
@@ -531,7 +559,11 @@ public sealed class ObjectStyleJsonConverter : JsonConverter<ObjectStyle>
             throw new JsonException("Object style 'objectId' is required.");
         }
 
-        return new ObjectStyle(objectId, visible, color, material, quality, scale, wireframe, additional.ToImmutable());
+        return new ObjectStyle(objectId, visible, color, material, quality, scale, wireframe, additional.ToImmutable())
+        {
+            Opacity = opacity,
+            Roughness = roughness,
+        };
     }
 
     /// <inheritdoc />
@@ -560,10 +592,21 @@ public sealed class ObjectStyleJsonConverter : JsonConverter<ObjectStyle>
 
         writer.WriteNumber("scale", value.Scale == 0.0 ? 0.0 : value.Scale);
         writer.WriteBoolean("wireframe", value.Wireframe);
+        if (value.Opacity is { } opacity)
+        {
+            writer.WriteNumber("opacity", opacity == 0.0 ? 0.0 : opacity);
+        }
+
+        if (value.Roughness is { } roughness)
+        {
+            writer.WriteNumber("roughness", roughness == 0.0 ? 0.0 : roughness);
+        }
 
         foreach (var property in value.AdditionalProperties.OrderBy(static item => item.Key, StringComparer.Ordinal))
         {
-            if (property.Key is "objectId" or "visible" or "color" or "material" or "quality" or "scale" or "wireframe")
+            if (property.Key is "objectId" or "visible" or "color" or "material" or "quality" or "scale" or "wireframe" ||
+                (property.Key == "opacity" && value.Opacity is not null) ||
+                (property.Key == "roughness" && value.Roughness is not null))
             {
                 throw new InvalidOperationException($"Additional style property '{property.Key}' collides with a known key.");
             }

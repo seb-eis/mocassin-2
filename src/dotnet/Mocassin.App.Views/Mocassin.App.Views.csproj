@@ -16,5 +16,6 @@
 
   <ItemGroup>
     <ProjectReference Include="../Mocassin.App.ViewModels/Mocassin.App.ViewModels.csproj" />
+    <ProjectReference Include="../Mocassin.Rendering/Mocassin.Rendering.csproj" />
   </ItemGroup>
 </Project>

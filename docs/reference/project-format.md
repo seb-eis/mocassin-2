@@ -620,8 +620,13 @@ by `tests/contracts/parameterizations/` and `tests/contracts/projections/paramet
 - `background`: optional background key;
 - `objectStyles`: an array of per-object styles keyed by stable object ID.
 
-Known style keys are `visible`, `color`, `material`, `quality`, `scale`, and `wireframe`. Additional
-primitive keys are preserved on round-trip but are not interpreted by the current renderer.
+Known style keys are `visible`, `color`, `material`, `quality`, `scale`, `wireframe`, and the additive optional
+`opacity` and `roughness` in `0..1` (validated as `PROJ021`). Additional primitive keys are preserved on round-trip
+but are not interpreted by the current renderer. `background` accepts `theme`, `dark`, `light`, `transparent`, or
+`#RRGGBB`/`#RRGGBBAA`; unknown values are preserved and fall back to the theme background. `renderBox` bounds are
+fractional cell coordinates; the default `[-1,-1,-1]..[1,1,1]` contains canonical unit-cell positions. The shipped
+default camera is a placeholder: the viewer auto-frames without rewriting the project until the user changes the
+camera.
 
 `camera` and `renderBox` are required. `camera.projection`, `renderBox.visible`, `objectStyles`, and the
 object-style `visible`, `scale`, and `wireframe` fields are optional. Their defaults are `perspective`, `false`,

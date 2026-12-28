@@ -3,6 +3,7 @@
 using Mocassin.App.ViewModels.Editors.Navigation;
 using Mocassin.App.ViewModels.Projects;
 using Mocassin.App.ViewModels.Shell;
+using Mocassin.App.ViewModels.Viewer.Scene;
 using Mocassin.Symmetry.Energy;
 
 namespace Mocassin.App.ViewModels.Editors.Energy.Clusters;
@@ -20,6 +21,7 @@ internal sealed class EnergyClustersEditorViewModelFactory : IModelEditorFactory
     private readonly IEnergyCompilePreviewSource compileSource;
     private readonly EnergyPreviewController compileController;
     private readonly IProjectDocumentHasher documentHasher;
+    private readonly ViewerSceneService viewerSceneService;
 
     /// <summary>
     /// Initializes the factory.
@@ -32,7 +34,8 @@ internal sealed class EnergyClustersEditorViewModelFactory : IModelEditorFactory
         IUiDispatcher uiDispatcher,
         IEnergyCompilePreviewSource compileSource,
         EnergyPreviewController compileController,
-        IProjectDocumentHasher documentHasher)
+        IProjectDocumentHasher documentHasher,
+        ViewerSceneService viewerSceneService)
     {
         this.previewService = previewService ?? throw new ArgumentNullException(nameof(previewService));
         this.geometryService = geometryService ?? throw new ArgumentNullException(nameof(geometryService));
@@ -42,6 +45,7 @@ internal sealed class EnergyClustersEditorViewModelFactory : IModelEditorFactory
         this.compileSource = compileSource ?? throw new ArgumentNullException(nameof(compileSource));
         this.compileController = compileController ?? throw new ArgumentNullException(nameof(compileController));
         this.documentHasher = documentHasher ?? throw new ArgumentNullException(nameof(documentHasher));
+        this.viewerSceneService = viewerSceneService ?? throw new ArgumentNullException(nameof(viewerSceneService));
     }
 
     /// <inheritdoc />
@@ -59,5 +63,6 @@ internal sealed class EnergyClustersEditorViewModelFactory : IModelEditorFactory
             uiDispatcher,
             compileSource,
             compileController,
-            documentHasher);
+            documentHasher,
+            viewerSceneService);
 }

@@ -39,7 +39,7 @@ matrix control, not a general table. No Avalonia `DataGrid`, `TreeDataGrid` Pro,
 - Cutoff field in Å with a live "neighbor shells" summary: image count, unique pairs, estimated table size.
 - Filter table: start/end radius, site A/B, enabled flag, remove/duplicate. The horizontal Add/Remove/Duplicate
   action row sits directly above the column header and list. A same-site (A–A) filter is allowed.
-- A radial ring diagram shows cutoff and filter shells; selecting a filter highlights the affected site pair.
+- An embedded reusable viewer shows the cutoff shell and filter points; selecting a filter highlights the affected site pair.
 - A large cutoff is not flagged merely for exceeding half the cell; the sampling-count guard reports the actual
   position count.
 
@@ -56,7 +56,7 @@ matrix control, not a general table. No Avalonia `DataGrid`, `TreeDataGrid` Pro,
   - add/remove offsets;
   - enter raw fractional offsets directly; the resolved site is inferred and displayed (the model stores offsets
     only, and there is no per-offset site field);
-  - show center and surrounding points in a mini 2D/3D preview;
+  - show center and surrounding points in an embedded reusable viewer preview;
   - distance and range indicators;
   - raw duplicate and centre-equivalent warnings (periodic images are distinct raw positions);
 - Permutation preview: raw count, unique count, table size, and "too large" warnings with suggestions (fewer
@@ -130,6 +130,9 @@ matrix control, not a general table. No Avalonia `DataGrid`, `TreeDataGrid` Pro,
   - remaining particles per site;
   - total charge before/after and neutrality;
   - warnings for unattainable fractions.
+- The results column includes a compact embedded `ViewerControl` fed by `LatticePreviewSceneSource` over the
+  shared deterministic preview-lattice occupancy; failure shows the default building-block occupancy warning and
+  numeric counts/charge/populations remain authoritative. No result-lattice loading is in v1.
 - The preview calls `ILatticePreviewService.TryCreatePreview` with the current project and compiled model; the same
   service and supercell generator produce the build's `DopingReport`, so the editor cannot diverge from the build.
   A failed preview shows diagnostics and no partial result.
@@ -304,15 +307,15 @@ unchanged by this status note.
   (ADR 0020) for template-owned site energies.
 - Uses the compiler, lattice preview service, and job-count preview from the build pipeline.
 - Constrains spec-26 (parameterization/job templates/build), spec-27 (3D), and spec-28 (run monitoring).
-- Open question: the mini cluster preview's 2D/3D split is an implementation choice; the numeric table is the
-  authoritative representation.
+- The embedded cluster/radial-shell viewers are read-only reusable instances; the numeric offset/filter tables
+  remain authoritative.
 
 ## Risks
 
 | Risk | Mitigation |
 | --- | --- |
 | Cost preview expensive | Debounce, cancel, reuse compiled caches |
-| Cluster geometry hard to visualize | Mini preview plus numeric table; the table is authoritative |
+| Cluster geometry hard to visualize | Embedded viewer preview plus numeric table; the table is authoritative |
 | Doping preview diverges from build | Shared supercell generator and preview service |
 | Simulation settings overwhelming | Grouped sections, defaults, explanations |
 | Invalid states via cascades | Dependency checks and banners |

@@ -116,13 +116,22 @@ public sealed class EnergyGeometryPreviewService : IEnergyGeometryPreviewService
                     target,
                     image.DistanceAngstrom,
                     symmetric);
+                var basePosition = context.Encoder.Positions[image.Offset.P];
+                var imageFractional = new Fractional3(
+                    basePosition.A + image.Offset.A,
+                    basePosition.B + image.Offset.B,
+                    basePosition.C + image.Offset.C);
                 points.Add(
                     new EnergyNeighbourPoint(
                         centerP,
                         target.Id,
                         image.Offset.P,
                         image.DistanceAngstrom,
-                        filterIndices));
+                        filterIndices)
+                    {
+                        Offset = image.Offset,
+                        Cartesian = context.Cell.ToCartesian(imageFractional),
+                    });
             }
         }
 

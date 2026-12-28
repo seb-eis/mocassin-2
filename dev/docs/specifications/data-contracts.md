@@ -196,6 +196,17 @@ projection:
 The hash is used for dirty tracking and cache keys, not as a cross-language model signature. Model,
 parameterization, and lattice signatures use the MessagePack projection (section 1.3 and ADR 0010).
 
+### 2.1.1 Viewer view settings
+
+`viewSettings` has required `camera` and `renderBox` and optional `background` and `objectStyles`. Known
+`objectStyles` keys are `visible`, `color`, `material`, `quality`, `scale`, `wireframe`, plus the additive optional
+`opacity` and `roughness` in `0..1` validated as `PROJ021`; absent fields preserve the existing canonical bytes and
+unknown additional keys round-trip. `background` accepts `theme`, `dark`, `light`, `transparent`, or `#RRGGBB`/
+`#RRGGBBAA` (unknown values are preserved and fall back to the theme background). `renderBox` bounds are fractional
+cell coordinates; the default `[-1,-1,-1]..[1,1,1]` contains canonical unit-cell positions. The default camera
+`[0,0,0]`/`[0,0,-1]` is a placeholder that auto-frames without rewriting the project until the user edits view
+state. No schema version bump is required.
+
 ### 2.2 Model
 
 ```json

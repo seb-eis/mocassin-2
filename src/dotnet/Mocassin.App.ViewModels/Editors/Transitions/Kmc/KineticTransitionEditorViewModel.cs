@@ -7,6 +7,7 @@ using Mocassin.App.ViewModels.Editors.ModelTable;
 using Mocassin.App.ViewModels.Editors.Transitions.Preview;
 using Mocassin.App.ViewModels.Projects;
 using Mocassin.App.ViewModels.Shell;
+using Mocassin.App.ViewModels.Viewer.Scene;
 using Mocassin.Core.Diagnostics;
 using Mocassin.Core.Ids;
 using Mocassin.Core.Model.Transitions;
@@ -41,6 +42,7 @@ internal sealed class KineticTransitionEditorViewModel : ModelEditorViewModel<Ki
     private readonly TransitionPathValidator pathValidator;
     private readonly PreviewScheduler? previewScheduler;
     private readonly TransitionCompilePreviewController compileController;
+    private readonly ViewerSceneService? viewerSceneService;
     private string? lastEditError;
 
     /// <summary>
@@ -52,18 +54,21 @@ internal sealed class KineticTransitionEditorViewModel : ModelEditorViewModel<Ki
     /// <param name="pathValidator">The symmetry path validator.</param>
     /// <param name="previewScheduler">The optional debounced preview scheduler.</param>
     /// <param name="rulePreviewSource">The optional app-internal compiler-preview source.</param>
+    /// <param name="viewerSceneService">The optional shared viewer scene service.</param>
     public KineticTransitionEditorViewModel(
         ProjectSession session,
         IEditorPaneLayout layout,
         ITransitionPreviewService previewService,
         TransitionPathValidator pathValidator,
         PreviewScheduler? previewScheduler = null,
-        ITransitionRulePreviewSource? rulePreviewSource = null)
+        ITransitionRulePreviewSource? rulePreviewSource = null,
+        ViewerSceneService? viewerSceneService = null)
         : base(session, ModelEditorDomains.KineticTransitions, layout)
     {
         this.previewService = previewService ?? throw new ArgumentNullException(nameof(previewService));
         this.pathValidator = pathValidator ?? throw new ArgumentNullException(nameof(pathValidator));
         this.previewScheduler = previewScheduler;
+        this.viewerSceneService = viewerSceneService;
         compileController = new TransitionCompilePreviewController(
             rulePreviewSource ?? new TransitionRulePreviewSource(new TransitionRulePreviewService()));
         Table.SetColumns(Columns);
@@ -135,7 +140,8 @@ internal sealed class KineticTransitionEditorViewModel : ModelEditorViewModel<Ki
             service,
             pathValidator,
             previewScheduler,
-            compileController);
+            compileController,
+            viewerSceneService);
     }
 
     /// <inheritdoc />
@@ -263,14 +269,21 @@ internal sealed class KineticTransitionEditorViewModel : ModelEditorViewModel<Ki
     }
 
     /// <inheritdoc />
-    protected override void OnDisposed()
+    protected override void OnDetailReleased(ModelDetailViewModel? detail)
     {
-        if (Detail is IDisposable disposable)
+        if (detail is KineticTransitionDetailViewModel transitionDetail)
         {
-            disposable.Dispose();
+            transitionDetail.Dispose();
         }
 
+        base.OnDetailReleased(detail);
+    }
+
+    /// <inheritdoc />
+    protected override void OnDisposed()
+    {
         previewScheduler?.Dispose();
+        base.OnDisposed();
     }
 
     private string NextName()

@@ -1,6 +1,8 @@
 # ADR 0006 — 3D Rendering Approach
 
-- **Status:** Accepted (with a spike gate)
+- **Status:** Superseded by [ADR 0023](0023-viewer-embedding-and-render-backend.md) for the renderer backend,
+  verification strategy, and embedding decisions
+- **Superseded by:** 0023
 - **Date:** 2026-11-02
 - **Deciders:** Project owner
 

@@ -340,6 +340,7 @@ internal sealed partial class ValidationCoordinator : ObservableObject
                 OnPropertyChanged(nameof(HasErrors));
                 Changed?.Invoke(this, EventArgs.Empty);
                 break;
+            case ProjectChangeKind.ViewSettings:
             case ProjectChangeKind.Saved:
             default:
                 break;

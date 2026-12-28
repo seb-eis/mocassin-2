@@ -116,7 +116,7 @@ These sections are mandatory for the first release:
    process; how to add a model domain, transition mechanism, evaluation, or UI editor.
 7. **Performance and HPC guide** — benchmark methodology; memory/parallelism model; SLURM/PBS workflows;
    large-campaign layout and collection; profiling and troubleshooting slow jobs.
-8. **Troubleshooting and FAQ** — installation, GPU/OpenGL, solver aborts, validation errors, package corruption,
+8. **Troubleshooting and FAQ** — installation, GPU/Vulkan fallback, solver aborts, validation errors, package corruption,
    broken links.
 9. **Migration and clean-break guide** — no legacy import; how to recreate a legacy `.mocprj`; expected result
    differences (MessagePack state, attempt histograms, corrected formulas); citation and attribution.

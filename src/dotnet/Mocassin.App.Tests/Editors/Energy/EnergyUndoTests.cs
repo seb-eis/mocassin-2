@@ -52,7 +52,8 @@ public sealed class EnergyUndoTests
         editor.Stable.SelectedDiagramSite = editor.Stable.DiagramSites.First();
         editor.Stable.RefreshPreviewNow();
         var center = editor.Stable.SelectedDiagramSite!.Value;
-        var point = editor.Stable.Ring.Points.First(candidate => candidate.SiteId != center);
+        var shell = new EnergyGeometryPreviewService().TryCreateShell(entry.Project.Model, center, out _);
+        var point = shell!.Points.First(candidate => candidate.SiteId != center);
         editor.Stable.Filters.AddCommand.Execute(null);
         var row = Assert.IsType<EnergyFilterRowViewModel>(editor.Stable.Filters.SelectedRow);
         row.StartText = "0";

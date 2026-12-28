@@ -183,7 +183,61 @@ public sealed class ProjectDocument
     }
 
     /// <summary>
-    /// Undoes the most recent change.
+    /// Applies a validated view-settings mutation without adding an undo entry or clearing redo.
+    /// </summary>
+    /// <param name="description">The user-visible change description.</param>
+    /// <param name="mutation">The pure mutation that returns the candidate project.</param>
+    /// <returns>The edit result. Failed edits leave the document unchanged.</returns>
+    public ProjectEditResult ApplyViewSettings(string description, Func<ProjectModel, ProjectModel> mutation)
+    {
+        var result = editor.Apply(Project, description, mutation);
+        if (result.Change is null)
+        {
+            return result;
+        }
+
+        Project = result.Project;
+        return result;
+    }
+
+    /// <summary>
+    /// Applies one typed view-settings operation without adding an undo entry or clearing redo.
+    /// </summary>
+    /// <param name="description">The user-visible change description.</param>
+    /// <param name="operation">The typed operation invoked with the document's editor and current project.</param>
+    /// <returns>The edit result. Failed or no-op edits leave the document unchanged.</returns>
+    public ProjectEditResult ApplyViewSettings(
+        string description,
+        Func<ProjectEditor, ProjectModel, ProjectEditResult> operation)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(description);
+        ArgumentNullException.ThrowIfNull(operation);
+
+        var result = operation(editor, Project)
+            ?? throw new InvalidOperationException("A project edit operation returned null.");
+
+        if (!result.IsSuccess || result.Change is null)
+        {
+            return result;
+        }
+
+        if (!ReferenceEquals(result.Change.After, result.Project))
+        {
+            throw new InvalidOperationException(
+                "A project edit result must end its change at the result project.");
+        }
+
+        if (ReferenceEquals(result.Project, Project))
+        {
+            return result;
+        }
+
+        Project = result.Project;
+        return result;
+    }
+
+    /// <summary>
+    /// Undoes the most recent change while preserving the current view settings.
     /// </summary>
     /// <returns><see langword="true"/> when a change was undone.</returns>
     public bool Undo()
@@ -196,12 +250,18 @@ public sealed class ProjectDocument
         var change = undoStack[^1];
         undoStack.RemoveAt(undoStack.Count - 1);
         redoStack.Add(change);
-        Project = change.Before;
+        var restored = change.Before;
+        if (!Equals(restored.ViewSettings, Project.ViewSettings))
+        {
+            restored = restored with { ViewSettings = Project.ViewSettings };
+        }
+
+        Project = restored;
         return true;
     }
 
     /// <summary>
-    /// Redoes the most recently undone change.
+    /// Redoes the most recently undone change while preserving the current view settings.
     /// </summary>
     /// <returns><see langword="true"/> when a change was redone.</returns>
     public bool Redo()
@@ -215,7 +275,13 @@ public sealed class ProjectDocument
         redoStack.RemoveAt(redoStack.Count - 1);
         undoStack.Add(change);
         TrimUndoStack();
-        Project = change.After;
+        var restored = change.After;
+        if (!Equals(restored.ViewSettings, Project.ViewSettings))
+        {
+            restored = restored with { ViewSettings = Project.ViewSettings };
+        }
+
+        Project = restored;
         return true;
     }
 

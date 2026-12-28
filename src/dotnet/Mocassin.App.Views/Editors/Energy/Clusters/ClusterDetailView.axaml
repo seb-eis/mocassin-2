@@ -1,7 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Mocassin.App.ViewModels.Editors.Energy.Clusters"
-             xmlns:local="using:Mocassin.App.Views.Editors.Energy.Clusters"
+             xmlns:viewer="using:Mocassin.App.Views.Viewer"
              xmlns:energy="using:Mocassin.App.Views.Editors.Energy"
              xmlns:editors="using:Mocassin.App.Views.Editors"
              xmlns:automation="using:Avalonia.Automation"
@@ -105,16 +105,20 @@
                 BorderThickness="{DynamicResource Mocassin.BorderThickness}"
                 CornerRadius="{DynamicResource Mocassin.RadiusCard}"
                 Height="300" Padding="6">
-          <local:ClusterMiniPreviewControl DataContext="{Binding MiniPreview}" />
+          <viewer:ViewerControl DataContext="{Binding EmbeddedViewer}" />
         </Border>
         <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Center">
-          <TextBlock Text="Mini preview" FontWeight="SemiBold" TextWrapping="Wrap" />
-          <TextBlock Text="{Binding MiniPreview.SummaryText}" TextWrapping="Wrap"
-                     automation:AutomationProperties.Name="Cluster mini preview summary" />
-          <TextBlock Text="Plane" VerticalAlignment="Center" TextWrapping="Wrap" />
-          <ComboBox ItemsSource="{Binding MiniPreview.PlaneChoices}"
-                    SelectedItem="{Binding MiniPreview.SelectedPlane, Mode=TwoWay}"
-                    automation:AutomationProperties.Name="Cluster projection plane" />
+          <TextBlock Text="Cluster preview" FontWeight="SemiBold" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding PreviewSummaryText}" TextWrapping="Wrap"
+                     automation:AutomationProperties.Name="Cluster preview summary" />
+          <TextBlock Text="Orientation" VerticalAlignment="Center" TextWrapping="Wrap" />
+          <ComboBox ItemsSource="{Binding EmbeddedViewer.OrientationChoices}"
+                    SelectedItem="{Binding EmbeddedViewer.SelectedOrientation, Mode=TwoWay}"
+                    automation:AutomationProperties.Name="Cluster preview orientation" />
+          <Button Command="{Binding OpenIn3DViewerCommand}"
+                  automation:AutomationProperties.Name="Open cluster in 3D viewer" >
+            <TextBlock Text="Open in 3D viewer" TextWrapping="Wrap" />
+          </Button>
           <TextBlock Text="The numeric offset table is authoritative." Classes="caption" TextWrapping="Wrap" />
         </StackPanel>
       </Grid>

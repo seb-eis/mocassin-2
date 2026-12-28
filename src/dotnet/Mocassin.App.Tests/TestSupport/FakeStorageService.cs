@@ -31,6 +31,12 @@ internal sealed class FakeStorageService : IStorageService
     /// <summary>Gets the last written text.</summary>
     public string? LastWritten { get; private set; }
 
+    /// <summary>Gets the last written binary content.</summary>
+    public byte[]? LastWrittenBytes { get; private set; }
+
+    /// <summary>Gets or sets the path returned by the image save picker.</summary>
+    public string? SaveImagePath { get; set; }
+
     /// <summary>Gets or sets an exception thrown by <see cref="ReadTextAsync"/>.</summary>
     public Exception? ReadException { get; set; }
 
@@ -59,6 +65,22 @@ internal sealed class FakeStorageService : IStorageService
         string extension,
         CancellationToken cancellationToken = default) =>
         Task.FromResult(OpenPath);
+
+    /// <inheritdoc />
+    public Task<string?> PickSaveImageAsync(
+        string suggestedName,
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult(SaveImagePath);
+
+    /// <inheritdoc />
+    public Task WriteBytesAsync(
+        string path,
+        ReadOnlyMemory<byte> bytes,
+        CancellationToken cancellationToken = default)
+    {
+        LastWrittenBytes = bytes.ToArray();
+        return Task.CompletedTask;
+    }
 
     /// <inheritdoc />
     public Task<string?> PickSaveTextAsync(

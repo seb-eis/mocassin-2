@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using System.Text.Json.Serialization;
 using Mocassin.App.ViewModels.Settings.Blocks;
 using Mocassin.App.ViewModels.Settings.Build;
+using Mocassin.App.ViewModels.Viewer.Settings;
 
 namespace Mocassin.App.ViewModels.Settings;
 
@@ -95,6 +96,11 @@ internal sealed record AppSettings
     /// Gets the additive app-local build preference and history block.
     /// </summary>
     public BuildSettings Build { get; init; } = new();
+
+    /// <summary>
+    /// Gets the additive app-local viewer preference block.
+    /// </summary>
+    public ViewerSettings Viewer { get; init; } = new();
 
     /// <summary>
     /// Gets the documented default settings.

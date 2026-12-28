@@ -122,9 +122,16 @@ matrix (removing the standalone site-energy document/picker host), stable/unstab
 frequency editors, completeness/quality panel, rebase dialog with per-item nearest selection, JSON `.mocprj`
 fragment exchange, document-size preflight/save cap, and the additive Core final-candidate batch delete. Job
 templates and build UI are implemented in 26B and 26C. The 24B read-only matrix shares the
-`MatrixViewModel`/`MatrixControl` with the workspace site-energy section. Spec 18 is complete through 18C; spec 19A,
-19B, 19C, and 19D are implemented; spec 20 (results API/collection/evaluation) is implemented; analysis and
-Python specifications 21–22 and 27–31 remain specified but not implemented (remote deploy remains deferred).
+`MatrixViewModel`/`MatrixControl` with the workspace site-energy section. Spec 27 is implemented: the reusable
+`model.viewer` document (including job-lattice occupancy, resizable settings/legend, configurable PNG export) and
+embedded previews replace the old 2D previews; `Mocassin.Rendering` provides the model-free scene/camera/CPU-picker
+contracts, deterministic software 2D projection fallback, and native Vulkan backend for Windows/Linux
+(`Silk.NET.Vulkan` offscreen compositing with instanced draws and cached static meshes); MSAA/FXAA/SSAO flags are
+compatibility-only/deferred; macOS uses the normal software 2D mode and Metal remains deferred behind
+backend-neutral seams; hardware GPU validation is deferred/unverified per ADR 0023 and `platform-checklist.md`.
+Spec 18 is complete through 18C; spec 19A, 19B, 19C, and 19D are implemented; spec 20 (results API/collection/
+evaluation) is implemented; analysis and Python specifications 21–22 and 28–31 remain specified but not implemented
+(remote deploy remains deferred).
 
 The superseded combined steps 23 and 24 were split into the dependency-ordered A/B pairs shown above; no separate
 specification page exists for the combined step.

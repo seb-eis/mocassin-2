@@ -27,6 +27,7 @@ public sealed class EnergyCompileCancellationTests
         second.RefreshDocument(project);
 
         var firstTask = first.CompileCommand.ExecuteAsync(null);
+        await source.WaitForStartedAsync(1);
         var secondTask = second.CompileCommand.ExecuteAsync(null);
         await source.WaitForStartedAsync(2);
         first.Cancel();

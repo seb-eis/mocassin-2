@@ -121,8 +121,12 @@ toggle.
   data; the app does not re-derive them.
 - **Whole structure** lists every canonical P1 position in ascending `P` order with its owning reference site
   and stability.
-- The plane selector projects the whole list onto the a–b, a–c, or b–c plane. The projection is deterministic
-  for a fixed structure and plane and is virtualized as a list.
+- The preview is an embedded reusable 3D viewer fed by the candidate structure preview, candidate site
+  metadata, selected site/orbit highlights, and 3D/a–b/a–c/b–c orientation presets. It updates immediately for
+  candidate edits, applies effective project object styles, and falls back to the shared software 2D projection
+  when a GPU backend is unavailable. Clicking a candidate point selects the matching local orbit and
+  whole-structure rows; the numeric rows remain the authoritative text alternative. An **Open in 3D viewer**
+  action opens the full viewer for a committed site, while candidate-only edits stay local until Apply.
 - There is **no generating-operation label**. No preview API exposes which symmetry operation maps a reference
   position onto an orbit member, and the editor does not duplicate the symmetry layer's exact symmetry to guess it (M-1).
 

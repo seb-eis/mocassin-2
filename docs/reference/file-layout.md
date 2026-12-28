@@ -112,6 +112,27 @@ there is no schema bump.
     "cleanExit": true,
     "savedUtc": null
   },
+  "viewer": {
+    "quality": "medium",
+    "embeddedPreviewQuality": "low",
+    "msaa": false,
+    "fxaa": true,
+    "ssao": false,
+    "renderStats": false,
+    "axes": true,
+    "viewCube": true,
+    "labels": false,
+    "atomScale": 1.0,
+    "bondRadius": 1.0,
+    "arrowThickness": 1.0,
+    "lighting": "standard",
+    "colorBlindSafePalette": false,
+    "background": "theme",
+    "preset": "Structure",
+    "transitions": true,
+    "pairs": true,
+    "clusters": true
+  },
   "build": {
     "projects": [
       {
@@ -165,6 +186,7 @@ there is no schema bump.
 | `session.activeProject` | string or null | `null` | Must be one of `openProjects` after normalization |
 | `session.cleanExit` | boolean | `true` | False while running; true after a clean window close |
 | `session.savedUtc` | string or null | `null` | ISO-8601 UTC time the block was written |
+| `viewer` | object | documented defaults | Additive app-local viewer preferences; tolerant reader with defaults/warnings; presets/reset never mutate project view settings; `msaa`/`fxaa`/`ssao` are parsed for compatibility but deferred and not applied; no schema bump |
 | `build` | object | `{ "projects": [] }` | Additive app-local build block; absent/empty loads empty and is always written on the next settings write; no schema bump |
 | `build.projects` | array | `[]` | At most 50 entries, canonical ascending lowercase `projectId`; older entries by smallest `lastUsedUtc` are pruned with a warning; duplicate project entries drop the later entry |
 | `build.projects[].projectId` | UUID | required | Non-empty; identity key |
@@ -182,7 +204,7 @@ there is no schema bump.
 A wrong type, unknown enum, or out-of-range value falls back to that field's default and records a warning. A
 malformed or unreadable document loads all defaults, reports a banner/console warning, and is not overwritten.
 Migrations are pure functions keyed by `schemaVersion`; version 1 is the first version, so its migration is the
-identity. The added `autosave`, `session`, `layout.defaultsRevision`, `layout.editorFraction`, and `build` fields
+identity. The added `autosave`, `session`, `layout.defaultsRevision`, `layout.editorFraction`, `viewer`, and `build` fields
 are additive: no schema bump, and a document without them loads with the defaults above. They remain
 application-local and are not contract-manifest or cross-language fixtures. Build history and the default marker
 are keyed by project identity and are not portable across machines or clones; when a recorded package path is

@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "shaders": [
+    {
+      "name": "scene.vert",
+      "stage": "vertex",
+      "source": "scene.vert.glsl",
+      "sourceSha256": "adbda255e4e34b01d5fbcbc16e037f80c9ac8e39c3a3cae5a83c82398b1c78ba",
+      "spirv": "scene.vert.spv",
+      "spirvSha256": "69f7dac3aaac6c1822021947167335e60e9dcb0bdc53af5065fce6e6cf684138",
+      "entryPoint": "main",
+      "descriptorSets": [
+        0
+      ],
+      "bindings": [
+        0
+      ]
+    },
+    {
+      "name": "scene.frag",
+      "stage": "fragment",
+      "source": "scene.frag.glsl",
+      "sourceSha256": "04b5aa83eb996b69efc02a20ab020560b0fbe546fb693543f642eede1d2a2a00",
+      "spirv": "scene.frag.spv",
+      "spirvSha256": "4f7a88921a18eff56fd550cb78a022540e842f1d8a290ba7466f5b4e07fd151e",
+      "entryPoint": "main",
+      "descriptorSets": [
+        0
+      ],
+      "bindings": [
+        0,
+        1
+      ]
+    }
+  ]
+}

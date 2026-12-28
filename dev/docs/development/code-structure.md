@@ -104,6 +104,23 @@ Mocassin.Cli/
   `Assets/blank.mocprj`/`Assets/ceria.mocprj` resources. The `.mocprj` assets are not counted as `.cs` files;
   the public factory and template records are XML-documented and listed in `PublicAPI.Unshipped.txt`.
 
+### 2.1.1 `Mocassin.Rendering` and viewer folders (spec-27)
+
+`Mocassin.Rendering` is a model-free, Avalonia-free library. It owns the scene graph (`Scenes/`), camera and
+projection math (`Cameras/`), CPU ray picking (`Picking/`), deterministic PNG and scene-summary export (`Export/`),
+the portable software backend (`Backend/Software/`), the native Vulkan backend (`Backend/Vulkan/` with its checked-in
+shader sources/SPIR-V and offline `tools/viewer/compile_shaders.sh`), and the backend-neutral session/lease seam
+(`Backend/Sessions/`). It admits only BCL references plus the `Silk.NET.Vulkan` 2.23.0 package. The Avalonia host,
+frame capture, overlays, and input controller live in `Mocassin.App.Views/Viewer/` and
+`Mocassin.App.Views/Platform/`; Views has no `Silk.NET.Vulkan` package or native/internal Vulkan device/pool/
+resource types (the platform registry only registers the public backend factories).
+
+The reusable viewer state and scene builders live in `Mocassin.App.ViewModels/Viewer/` (`ViewerInstanceViewModel`,
+`Scene/`, `Settings/`, `Overlay/`, `Document/`, `Export/`); embedded previews use the same view-model and
+`ViewerControl` in compact mode. The read-only snapshot service lives in `Mocassin.Packages/Visualization/` and
+must remain independent of rendering/Avalonia. Rendering code follows the same folder/namespace, 20-file,
+800-line, and multi-type-file rules as every other project.
+
 ### 2.2 `Mocassin.Results` layout (spec-20)
 
 `Mocassin.Results` owns `State/` (`.mcs` reader and options), `Store/` (`.msr` schema, binding, store access,
@@ -302,7 +319,8 @@ src/dotnet/Mocassin.App.ViewModels/      # no Avalonia, no System.IO
 src/dotnet/Mocassin.App.Views/
   Shell/  Documents/  Navigation/  Consoles/  Settings/  Dialogs/  Controls/  Themes/
   Theming/         # AvaloniaThemeApplier and theme resource dictionaries
-  Platform/        # AvaloniaStorageService, AvaloniaUiDispatcher, key-binding binder
+  Platform/        # AvaloniaStorageService, AvaloniaUiDispatcher, key-binding binder, render-window registry/scheduler
+  Viewer/          # ViewerControl, AvaloniaRenderHost, overlay renderer, input controller, frame capture
 ```
 
 Rules:

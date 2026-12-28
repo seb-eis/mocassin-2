@@ -7,16 +7,14 @@ using Avalonia.VisualTree;
 using Avalonia;
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Editing;
-using Mocassin.App.ViewModels.Editors.Sites;
 using Mocassin.App.ViewModels.Editors.Transitions.Kmc;
 using Mocassin.App.ViewModels.Projects;
 using Mocassin.App.ViewModels.Shell;
 using Mocassin.App.Views.Editors.Transitions.Kmc;
+using Mocassin.App.Views.Viewer;
 using Mocassin.Core.Geometry;
 using Mocassin.Core.Ids;
 using Mocassin.Core.Model.Transitions;
-using Mocassin.Symmetry.Geometry;
-using Mocassin.Symmetry.Structure;
 using Mocassin.Symmetry.Transitions;
 
 namespace Mocassin.App.Tests.Editors.Transitions;
@@ -63,8 +61,8 @@ public sealed class KineticTransitionEditorTests
         Assert.Equal(["●", "◆", "●"], detail.Points.Select(static point => point.StabilityGlyph));
         Assert.Equal(["O", "O transition", "O"], detail.Points.Select(static point => point.SiteName));
         Assert.True(detail.HasProjection);
-        Assert.Equal(3, detail.ProjectionPoints.Count);
-        Assert.All(detail.ProjectionPoints, point => Assert.Contains(point.Word, point.AccessibleName, StringComparison.Ordinal));
+        Assert.True(detail.EmbeddedViewer.HasScene);
+        Assert.True(detail.EmbeddedViewer.Result!.Statistics.Transitions > 0);
         Assert.Equal("S U S", detail.StabilitySummary);
         Assert.True(detail.CanApply);
     }
@@ -437,43 +435,6 @@ public sealed class KineticTransitionEditorTests
     }
 
     [Fact]
-    public async Task ProjectionUsesThe24ASiteProjectionCoordinates()
-    {
-        var entry = await ProjectFixtures.LoadAsync("samples", "transitions", "ceria-kmc.mocprj");
-        var site = entry.Project.Structure.Sites.Single(candidate => candidate.Name == "O");
-        var siteDetail = new CellSiteDetailViewModel(
-            site,
-            isNew: false,
-            entry.Project,
-            new StructurePreviewService(),
-            new StructureValidator());
-        var preview = new StructurePreviewService().TryCreatePreview(entry.Project.Structure, 1, 1, 1, out _);
-        Assert.NotNull(preview);
-        var sites = entry.Project.Structure.Sites;
-        var positions = preview!.PositionList
-            .Select(position => new ResolvedPathPosition(
-                sites[position.ReferenceSiteIndex].Id,
-                position.P,
-                position.Encoding,
-                sites[position.ReferenceSiteIndex].Stability,
-                position.Fractional))
-            .ToImmutableArray();
-        Assert.True(CellGeometry.TryCreate(entry.Project.Structure.Cell, out var geometry, out _));
-        var projected = KineticPathProjectionBuilder.Build(positions, geometry, sites, "a–b");
-        var expected = siteDetail.ProjectionPoints.ToDictionary(static point => point.P);
-
-        Assert.NotEmpty(projected);
-        Assert.Equal(expected.Count, projected.Length);
-        foreach (var point in projected)
-        {
-            Assert.True(expected.TryGetValue(point.P, out var reference));
-            Assert.Equal(reference!.X, point.X, 6);
-            Assert.Equal(reference.Y, point.Y, 6);
-        }
-    }
-
-
-    [Fact]
     public async Task TransitionLimitIsRefusedWithTrn019AndNoUndoEntry()
     {
         var entry = await ProjectFixtures.LoadAsync("samples", "transitions", "ceria-kmc.mocprj");
@@ -567,15 +528,9 @@ public sealed class KineticTransitionEditorTests
                     Assert.True(
                         infoPane.Bounds.Top < fieldsPane.Bounds.Bottom && infoPane.Bounds.Bottom > fieldsPane.Bounds.Top,
                         "The stability/site info block must share the fields' vertical band.");
-                    var projection = view.GetVisualDescendants().OfType<KineticPathProjectionControl>().Single();
-                    Assert.Equal(detail.ProjectionPoints.Count * 2, projection.Children.Count);
-                    Assert.All(
-                        detail.ProjectionPoints,
-                        point =>
-                        {
-                            Assert.InRange(point.X, 0d, 300d);
-                            Assert.InRange(point.Y, 0d, 300d);
-                        });
+                    var projection = view.GetVisualDescendants().OfType<ViewerControl>().Single();
+                    Assert.True(detail.EmbeddedViewer.HasScene);
+                    Assert.NotNull(projection.RenderHost);
                 }
                 finally
                 {

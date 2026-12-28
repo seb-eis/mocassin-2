@@ -521,3 +521,30 @@ An editor added later must satisfy all of the following before it is done:
 
 Manual checks that remain: a screen reader pass on the overlays, 125 % and 150 % display scaling, and one
 Windows and one macOS keyboard pass. They are recorded as platform evidence when run, not as a PR gate.
+
+
+## Viewer interactions (spec 27)
+
+- The viewer control is one focus stop. Left drag past 4 px orbits; a click without drag picks; middle/right drag
+  pans; the wheel zooms only while over the viewport and marks the pointer-wheel event handled — at a zoom limit
+  it leaves the event unhandled so a surrounding scroll viewer can scroll. `Ctrl+click` toggles multi-selection;
+  double-click frames the selection/hit object (or frames the scene when nothing is selected). Wheel,
+  double-click, and touch paths are exercised through real headless routed events in
+  `ViewerInteractionContractTests`.
+- Reset/frame/orientation camera changes interpolate over roughly 150 ms when motion is allowed; direct
+  orbit/pan/zoom gestures apply immediately. Reduce-motion (and very large scenes) disables camera animation.
+- Keyboard when the viewer (not a text field) has focus: unmodified arrows orbit, `+`/`-` zoom, `R` resets to the
+  framed camera, `F` frames the selection or all, `Shift+F` frames all; `Escape` is not consumed. Shell/editor
+  gestures with modifiers (`Ctrl+R`, `F5`, `F1`, `Alt+Left/Right`, `Ctrl+Tab`, `Ctrl+W`, `Ctrl+1..9`, palette and
+  dialog gestures) retain their owners.
+- Touch: one-finger drag orbits, two-finger drag pans, pinch zooms; touch picks only when movement remains below the
+  4 px threshold. Embedded previews use the same controller with compact framing and orientation presets.
+- Full-viewer selection navigates to the owning editor and publishes to the inspector; embedded preview clicks
+  sync local rows only and do not navigate tabs (including Sites candidate orbit/whole-structure rows, KMC path
+  rows, cluster offset rows, and shell filter rows). "Open in 3D viewer" opens the full viewer with the object
+  selected; stale/deleted tags drop selection with an Application-console notice. Unknown tag domains are
+  inspector-only and never throw.
+- On macOS the status/help text identifies normal "2D projection (software renderer)" mode. On Windows/Linux an
+  unexpected fallback shows the diagnostic banner with an **Open diagnostics** action; embedded previews show a
+  compact inline status/help text. First Vulkan context loss follows the session's single device-pool recreation
+  path, and a second failure releases the failed lease and acquires the software fallback.

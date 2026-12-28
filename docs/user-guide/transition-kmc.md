@@ -32,11 +32,12 @@ The path action row sits directly under the list: **Add**, **Insert**, **Remove*
 - **Refresh** refreshes the path preview immediately.
 - The path length must equal the chain position count (`TRN010`).
 
-## Stability and 2D preview
+## Stability and embedded preview
 
 Every point shows a stability glyph, the word `stable` or `unstable`, and its resolved owning reference site. The
-glyph and word are both text; colour is never the only cue. The 2D preview projects the resolved canonical
-positions onto a–b, a–c, or b–c with the shared projection helper and carries a text alternative for every point.
+glyph and word are both text; colour is never the only cue. The embedded viewer shows the resolved canonical path
+with 3D orientation presets and falls back to the shared software 2D projection when needed. Clicking a path
+segment selects the associated local path row; the path rows and summaries remain the text alternatives.
 
 Stability and the expanded count come from the shared resolver and `TransitionPreviewService`; the editor does not
 re-derive symmetry.

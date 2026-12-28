@@ -312,6 +312,7 @@ adds the `build` block additively with no schema bump.
 | `autosave.enabled`/`autosave.intervalMinutes` | boolean/integer | true/5 | Interval 1–60; out of range falls back to 5 with warning |
 | `session.openProjects`/`activeProject`/`cleanExit`/`savedUtc` | array/string/boolean/string-or-null | []/null/true/null | Open paths capped at 20 and de-duplicated; active is one of those; clean-exit marker and UTC write time |
 | `build` | object | `{ "projects": [] }` | Additive app-local build preferences and history; absent/empty loads empty and is written on the next settings write; no schema bump |
+| `viewer` | object | documented defaults | Additive app-local viewer preferences (quality/full and embedded preview, render stats, axes/view cube, atom/bond/arrow scale, labels, lighting, colorblind palette, default background, named presets; `msaa`/`fxaa`/`ssao` flags are parsed for compatibility but deferred/not applied). Tolerant reader with warnings/defaults; presets/reset update only app-local presentation fields and never mutate project `viewSettings` styles or camera; no schema bump. |
 | `build.projects` | array | [] | Maximum 50 entries; canonical write order ascending lowercase `projectId`; when capped, entries with the smallest `lastUsedUtc` are pruned and a warning is recorded |
 | `build.projects[].projectId` | UUID | required | Non-empty; duplicate project entries: later entry is dropped with a warning |
 | `build.projects[].projectPath` | string/null | null | Last known display path, not identity; empty normalizes to null with a warning |
@@ -457,6 +458,7 @@ editing the shell.
 ## Interfaces and contracts
 
 - `mocassin.settings` v1 is application-local, versioned, migratable, bounded at 4 MiB, and written atomically with
+  additive `autosave`, `session`, `build`, and `viewer` blocks;
   fsync; it is not in the contract manifest.
 - Project lifecycle outcomes are typed and services never prompt. The store never validates on load; exactly one load
   validation pass produces the retained result.

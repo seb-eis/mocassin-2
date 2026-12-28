@@ -12,13 +12,13 @@ the CLI.
 In scope: state-change and group editors with group creation through Add / `ProjectEditor.MakeStateChangeGroup`;
 the visual chain builder (pattern picker, position cards, dynamic/static linkers, derived automatic inverse,
 per-position donor/acceptor matrix preview); the KMC path editor (add/insert/remove/derive/refresh, expression
-fields with a ~80 % vector-field column and adjacent stability/site information, non-colour stability coding, 2D
-preview, expanded count, ring/consecutive-unstable/endpoint warnings); the MMC editor (two-site chain, site A/B,
+fields with a ~80 % vector-field column and adjacent stability/site information, non-colour stability coding, embedded
+viewer preview, expanded count, ring/consecutive-unstable/endpoint warnings); the MMC editor (two-site chain, site A/B,
 legal same-site exchange without a notice, exchange matrix); the summary and real-compiler rule preview; the
 shared list action rows, redundant search removal, derived-facts `none` empty state, shared matrix control,
 navigation domains, explorer subtree, and inspector use; usage-index
-edges/domain correction, the 2D projection helper, the usage-banner and open-combo corrections, one additive
-Packages API, tests, and documentation.
+edges/domain correction, the embedded reusable viewer path preview, the usage-banner and open-combo corrections,
+one additive Packages API, tests, and documentation.
 
 Out of scope: **no new spec-24A feature or acceptance** (the 24A edits are framework seams; a missing feature stops
 this specification); **no energy, lattice, simulation, parameterization, job-template, build, 3D, run-monitoring,
@@ -208,7 +208,8 @@ One small presentation control:
   section; points are entered through the expression fields and resolved by the shared path resolver. The chain
   picker is a direct drop-down with no search box.
 - **Stability coding is never colour-only.** Each point shows a glyph, the word (`stable`/`unstable`), and the
-  resolved owning reference site; the 2D projection marks the same glyphs. Data comes from
+  resolved owning reference site; the embedded viewer marks the same stability via size/translucency/tag metadata.
+  Data comes from
   `TransitionPreview.ResolvedPath`/`TransitionPathResolver`, not a re-derived symmetry calculation.
 - Validate with shared services: `TransitionPreviewService` for expanded paths, advisory `ExpectedRuleCount` (before
   conservation filtering), and resolved path; `TransitionPathValidator` for `TRN010`–`TRN014`, `TRN020`, and
@@ -222,9 +223,12 @@ One small presentation control:
   through `ModelPath` with `property = referencePath` or `groupIds` and **no item index**; they focus the owning
   path/position section and the message names the index. The editor does not parse messages, re-derive rules, or
   change the diagnostic contract.
-- **2D path preview** uses a shared internal `SiteProjection` helper extracted from the 24A private site-detail
-  projection: same a–b/a–c/b–c planes, Cartesian positions, canvas, margin, and normalization. The 24A P1
-  projection test stays green; an equivalence test compares the helper and 24A output for a fixed
+- **Embedded path preview** uses an embedded `ViewerControl` fed by `TransitionSceneSource` with the editor's
+  already-computed `TransitionPreview`, structure preview, transition reference, `Local` compact mode, and selected
+  path indices; 3D orientation presets replace the old a–b/a–c/b–c 2D projection. `KineticPathProjectionControl`,
+  `KineticPathProjectionBuilder`, and `KineticPathProjectionPointViewModel` are deleted; clicking a path point syncs
+  the local path row and numeric/text alternatives remain authoritative. The viewer provides the same scene/camera
+  fallback as 24A; a scene test covers the fixed
   structure/plane. Ring, consecutive-unstable, and endpoint problems list a navigation link to the path section.
 - **Pre-apply gate.** `ProjectEditor` runs the Core structural validator, including `TransitionModelValidator`, but
   deliberately not the symmetry `TransitionPathValidator`. KMC and MMC details therefore run
@@ -396,7 +400,7 @@ public sealed record TransitionRulePreviewNode(
 | D-9 | Compile preview is a whole-project compile returning every collection/rule once; the panel filters; cache is per `Project` reference; `ExpectedRuleCount` remains before-conservation; conservation comes from project-wide compiler counters; `CMP009` only when emitted; no-simulation projects are explained without inventing a warning | The compiler short-circuits with no referenced transition; one compile must serve all transitions; counters are project-wide |
 | D-10 | DTOs expose `ParticleId` state nodes, not raw six-bit codes; the service maps through the compiled particle table | Keeps the Compilation layout out of the app while showing compiler semantics |
 | D-11 | The chain matrix preview needs a bound KMC/MMC transition; a picker appears when several bind; no bound transition shows the role skeleton; the app never computes matrices | `TransitionPreviewService` needs a transition to resolve the path |
-| D-12 | Extract the deterministic 2D projection into an internal `SiteProjection` helper shared by 24A and 24B; no public API | The 24A projection is private; the KMC preview needs a reusable primitive |
+| D-12 | Replace the old 2D projection helpers with embedded shared viewer instances (`ViewerControl` + typed `TransitionSceneSource`); no duplicated 2D geometry path | Spec 27 supplies the reusable viewer and software fallback; old controls and helpers are deleted |
 | D-13 | The usage-banner and open-combo corrections are owned here; row-drop/initial-focus assertions remain with the framework follow-up/spec-25 | The usage/delete and picker surfaces hit those defects directly |
 | D-14 | `TRN002` is a chain/position diagnostic, not a state-change-row warning; `TRN003`/`TRN006`/`TRN025` are errors; `TRN004` is a warning; the row shows a self-change badge only | The validator emits `TRN002` at `chain`/`groupIds` |
 | D-15 | Editor-owned form checks mark the exact control; validator diagnostics focus the owning section and the message names the index | `ModelPath` carries no item index; changing that would be a diagnostic-contract change |
@@ -471,7 +475,7 @@ public sealed record TransitionRulePreviewNode(
 | `TransitionNavigationTests` | All five domains open/select/focus; a representative form diagnostic per editor marks the owning field; `referencePath`/`groupIds` diagnostics focus the section; stale id returns `null`; usage entries use real domains |
 | `TransitionUndoTests` | Undo/redo across every operation, save point intact |
 | `TransitionAccessibilityTests` | Cards/linkers keyboard-reachable and named; stability glyph plus word; matrix table role; compile progress/cancel named |
-| `TransitionScreenshotTests` | Light/dark/high-contrast chain builder, matrix, KMC path, compile preview |
+| `TransitionScreenshotTests` | Light/dark/high-contrast chain builder, matrix, embedded KMC path viewer, compile preview |
 | `TransitionPerformanceTests` | Seven-position chain with many groups previews without blocking; path preview debounced and superseded results discarded; compile preview reports progress and is cancellable; no absolute-duration assertion |
 | `EditorIntegrationTests` additions | Standalone "Show usages" makes the list visible and navigable; `Enter` on an open combo does not apply; descriptor split registers each domain exactly once |
 

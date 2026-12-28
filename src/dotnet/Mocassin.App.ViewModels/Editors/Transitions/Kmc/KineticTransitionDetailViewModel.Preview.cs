@@ -4,8 +4,11 @@ using System.Collections.Immutable;
 using System.Globalization;
 using Mocassin.Core.Diagnostics;
 using Mocassin.Core.Geometry;
+using Mocassin.App.ViewModels.Viewer.Scene;
+using Mocassin.Core.Ids;
 using Mocassin.Core.Model.Transitions;
-using Mocassin.Symmetry.Geometry;
+using Mocassin.Rendering.Scenes;
+using Mocassin.Symmetry.Structure;
 using Mocassin.Symmetry.Transitions;
 using ProjectModel = Mocassin.Core.Project.Project;
 
@@ -124,10 +127,10 @@ internal sealed partial class KineticTransitionDetailViewModel
                 is { } error
                 ? $"{error.Code}: {error.Message}"
                 : "Preview unavailable.";
-        RebuildProjection();
+        RebuildEmbeddedPreview();
         RefreshSummary();
         OnPropertyChanged(nameof(PathLength));
-        OnPropertyChanged(nameof(ProjectionPoints));
+        OnPropertyChanged(nameof(PreviewSummaryText));
         OnPropertyChanged(nameof(ExpandedPathCountText));
         OnPropertyChanged(nameof(ExpectedRuleCountText));
     }
@@ -145,9 +148,9 @@ internal sealed partial class KineticTransitionDetailViewModel
         ExpectedRuleCount = 0;
         StabilitySummary = "—";
         PreviewStatus = status;
-        RebuildProjection();
+        RebuildEmbeddedPreview();
         RefreshSummary();
-        OnPropertyChanged(nameof(ProjectionPoints));
+        OnPropertyChanged(nameof(PreviewSummaryText));
     }
 
     private void RefreshSummary() =>
@@ -158,27 +161,85 @@ internal sealed partial class KineticTransitionDetailViewModel
             validationDiagnostics,
             hasIncompleteForm);
 
-    private void RebuildProjection()
+    private void RebuildEmbeddedPreview()
     {
-        ProjectionPoints.Clear();
-        if (!CellGeometry.TryCreate(project.Structure.Cell, out var geometry, out _) ||
-            geometry is null ||
-            resolvedPositions.IsDefaultOrEmpty)
+        var preview = currentPreview;
+        if (preview is null || resolvedPositions.IsDefaultOrEmpty)
         {
+            EmbeddedViewer.LoadNow(null);
             OnPropertyChanged(nameof(HasProjection));
+            OnPropertyChanged(nameof(PreviewSummaryText));
             return;
         }
 
-        foreach (var point in KineticPathProjectionBuilder.Build(
-                     resolvedPositions,
-                     geometry,
-                     ReferenceSites(),
-                     SelectedPlane))
+        var structurePreview = new StructurePreviewService().TryCreatePreview(project.Structure, 1, 1, 1, out _);
+        if (structurePreview is null)
         {
-            ProjectionPoints.Add(point);
+            EmbeddedViewer.LoadNow(null);
+            return;
         }
 
+        var selectedIndices = SelectedPoint is { } point ? new[] { point.Index } : null;
+        var source = new TransitionSceneSource(
+            project,
+            structurePreview,
+            preview,
+            TransitionRef.From(KineticTransitionId.Create(ObjectId)),
+            TransitionPathMode.Local,
+            selectedIndices);
+        var presentation = ViewerScenePresentation.Embedded with
+        {
+            ShowCell = true,
+            ShowAtoms = true,
+            ShowTransitions = true,
+            ShowPairs = false,
+            ShowClusters = false,
+            TransitionPathMode = TransitionPathMode.Local,
+            SelectedPathIndices = selectedIndices,
+            Quality = 0,
+            StyleOverrides = Mocassin.App.ViewModels.Viewer.Settings.ViewerStyleResolver.FromProject(project),
+            Background = Mocassin.App.ViewModels.Viewer.Settings.ViewerStyleResolver.ResolveBackground(project.ViewSettings.Background),
+        };
+        SceneTag? selectedTag = null;
+        if (SelectedPoint is { } selected)
+        {
+            selectedTag = new SceneTag(
+                "kineticTransition",
+                ObjectId,
+                "path:0",
+                $"segment:{selected.Index}");
+        }
+
+        EmbeddedViewer.LoadNow(new ViewerSceneRequest(source, presentation, selectedTag));
         OnPropertyChanged(nameof(HasProjection));
+        OnPropertyChanged(nameof(PreviewSummaryText));
+    }
+
+    private void OnPreviewTagSelected(SceneTag? tag)
+    {
+        if (tag is null || !string.Equals(tag.Domain, "kineticTransition", StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        var segment = 0;
+        if (!string.IsNullOrWhiteSpace(tag.Detail))
+        {
+            foreach (var part in tag.Detail.Split(';'))
+            {
+                if (part.StartsWith("segment:", StringComparison.Ordinal) &&
+                    int.TryParse(part["segment:".Length..], System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var parsed))
+                {
+                    segment = parsed;
+                }
+            }
+        }
+
+        var row = Math.Min(segment + 1, Math.Max(0, Points.Count - 1));
+        if (row >= 0 && row < Points.Count)
+        {
+            SelectedPoint = Points[row];
+        }
     }
 
     private sealed record PreviewComputation(

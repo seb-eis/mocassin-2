@@ -3,228 +3,217 @@
 ## Purpose
 
 Make the model spatially understandable. The viewer renders the idealized crystal and its symmetry expansions,
-shows migration paths and interactions, colors by parameterization values, and connects selection to the rest of
-the GUI.
+shows migration paths and interactions, colors by parameterization values, connects selection to the rest of
+the GUI, and embeds the same reusable viewer in editor preview surfaces.
 
 ## Scope
 
-In scope: a cross-platform 3D viewer for the cell, atoms, transitions, pairs, clusters, and parameterization
-overlays, with camera controls, picking, selection sync, styles, performance controls, image export, accessibility,
-and a 2D fallback. Out of scope: editing geometry in 3D, trajectory/video export, and model authoring (specs
-24–25).
+In scope: a cross-platform viewer for the cell, atoms, transitions, pairs, clusters, and parameterization
+overlays; orbit/pan/zoom/focus camera controls; CPU ray picking and synchronized selection; styles and settings;
+performance controls; PNG and scene-summary export; accessibility; a deterministic software 2D projection
+fallback; and embedded preview replacement in the Sites, KMC transition, cluster, stable/unstable energy, and
+Doping editors. Out of scope: editing geometry in 3D, trajectory/video/volume export, editing model/parameterization
+data from the viewer, job-template/simulation geometric previews, loading result lattices from result/package
+files, and model authoring (specs 24–25).
 
-### Original reference
+### Resolved backend and platform policy
 
-- Two viewers: a legacy WPF `Media3D`/HelixToolkit viewer and a current HelixToolkit.Wpf.SharpDX 2.15 + SharpDX D3D11
-  viewer (Windows-only).
-- Renders the cell frame; atoms as spheres with configurable mesh quality; pair interactions as two cylinders split
-  at the midpoint; group interactions as triangle fans; transitions as two-headed arrows for dynamic linkers and
-  thin cylinders for static linkers; P1/symmetry path extension modes (`None`, `Local`, `Full`, `FullWithClip`);
-  and a render box/clipping.
-- No GPU picking or object selection; hit testing uses a coordinate catalog against symmetry-expanded sites.
-- Per-object style stored in project resources: color, material, mesh quality, scaling, wireframe, visibility,
-  inactive flag, display name; render box also in project resources.
-- Twenty-seven viewport settings: MSAA, FXAA, SSAO, camera modes, background/info colors, lights, coordinate system,
-  view cube, render stats, infinite spin, FOV/near/far, export size, draw mode, manual camera.
-- Parallel scene building, instancing/batching, MSAA downgrade during interaction, image export. No selection or
-  editing in 3D.
+- Native **Vulkan** renderer for Windows and Linux inside `Mocassin.Rendering` (Silk.NET.Vulkan 2.23.0), with
+  offscreen color/depth targets and readback into immutable `RenderFrameImage` frames presented by the Avalonia
+  host through a `WriteableBitmap` plus the shared overlay layer. V1 does not create a swapchain or load native
+  window-surface extensions.
+- The deterministic CPU **software 2D projection** backend is a first-class fallback on every platform and the
+  normal mode on macOS. It uses the same scene, camera, picking, frame, and accessible summary contract.
+- **No OpenGL backend** is implemented. The unused `Silk.NET.OpenGL` central pin is removed.
+- **Metal is deferred.** No Metal package, interop, host code, or macOS GPU claim is included. Backend-neutral
+  factory/session/frame contracts keep a future Metal backend additive. The Metal slice begins only after owner
+  acceptance of recorded Windows/Linux Vulkan verification or an explicit waiver after build/SPIR-V/lavapipe
+  evidence.
+- Linux/headless deterministic tests, SPIR-V structural validation, and lavapipe-conditional offscreen Vulkan
+  tests are sufficient for implementation. Real Windows/Linux hardware performance and device-loss/DPI/
+  multi-instance behavior are deferred/unverified until recorded through the durable runbook in
+  `platform-checklist.md` and ADR 0023; no CI check claims verified hardware FPS.
 
 ## Design
 
-### 1. Renderer abstraction
+### 1. Layering and backend contracts
 
-```csharp
-public interface IRenderBackend : IDisposable
-{
-    void Initialize();
-    void Resize(int width, int height);
-    void Render(Scene scene, Camera camera);
-    void Dispose();
-}
-
-public sealed class Scene
-{
-    public IReadOnlyList<SceneNode> Nodes { get; }
-    public RenderBox Box { get; }
-    public Lighting Lighting { get; }
-}
-
-public sealed class SceneNode
-{
-    public SceneNodeKind Kind { get; }       // Cell, Atom, Bond, Arrow, Polygon, Label
-    public Transform Transform { get; }
-    public Material Material { get; }
-    public object? Tag { get; }              // model object id
-    public bool IsVisible { get; }
-}
-```
-
-- `Mocassin.Rendering` owns the scene graph and camera; backends are replaceable.
-- `AvaloniaRenderHost` hosts an `OpenGlControlBase` or a native control for another backend.
-- The first backend is Silk.NET.OpenGL; Veldrid/Metal is the fallback.
-- Scene builders are pure: model plus settings → `Scene`; they run off the UI thread.
+- `Mocassin.Rendering` has no dependency on `Core`, `Symmetry`, `Compilation`, `Packages`, Avalonia, or UI types.
+  It owns the scene graph, camera, render-box clipping, mesh/material/instance contracts, CPU picker, software 2D
+  backend, PNG writer, scene-summary export, and the replaceable backend/factory/session/frame contracts.
+- `Mocassin.App.ViewModels` references `Mocassin.Rendering` for pure scene builders and viewer state;
+  `Mocassin.App.Views` references Rendering only for the backend-neutral host and public factory registrations;
+  the `AvaloniaRenderWindowRegistry` in `Mocassin.App.Views/Platform/` composes the public backend factories and
+  per-window session services through Rendering's contracts. `Mocassin.App` composes the application services and
+  editor/viewer view models. Views never reference `Silk.NET.Vulkan` or internal Vulkan device/pool/resource
+  types.
+- `ViewerModelService` is an additive read-only `Mocassin.Packages.Visualization` service. It validates/compiles a
+  model snapshot with unrelated template/build failures excluded from gating, applies the selected
+  parameterization template independently, projects geometry/energy/lattice occupancy, and generates default,
+  selected job-lattice, or deterministic preview-lattice occupancy through the shared generator/preview seed.
+- Scene builders are pure, deterministic, cancellable, and off-thread. All scene tags use typed
+  `SceneTag?` values; unknown domains are inspector-only and never throw. `RenderFrameImage` is immutable BGRA
+  premultiplied top-left data. The live path is `SubmitFrame` plus ordered `FrameCompleted` statuses with
+  latest-wins/backpressure/hidden/resize/disposed rules; `CaptureAsync` is the serialized one-shot export path.
 
 ### 2. Scene content
 
-**Cell and positions**
+- Cell edges and canonical P1 positions come from the structure/compiled snapshot. Stable sites are spheres;
+  unstable sites are smaller translucent spheres. Colors use a deterministic species palette (colorblind-safe
+  option) or site/parameterization energy values with a zero-neutral diverging palette and legend.
+- Occupancy is the derived default building block or a selected job-template/config lattice (generated through
+  the shared expander/supercell path); the Doping preview uses the deterministic preview-lattice variant. Result
+  lattice loading is deliberately absent.
+- KMC paths use the resolved reference path and symmetry-expanded paths with `None`, `Local`, `Full`, and
+  `FullWithClip` modes. Dynamic linkers are arrowheads; static linkers are thin cylinders; `Full` periodic
+  placements beyond the supported `[-2,2]` cell range are capped with a visible warning. Pair geometries are split
+  cylinders colored by endpoint species or energy, with explicit chiral-partner markers/legend. Clusters use their
+  geometry encodings for periodic offsets and surrounding markers/centre fans/polygons, with energy/status metadata
+  and resolved/filtered/unresolved status preserved in tags, warnings, and summaries. The radial-shell preview uses
+  additive `Offset`/`Cartesian` metadata on `EnergyNeighbourPoint`, a 3D cutoff shell/box, and effective-filter
+  marking with warning text.
+- Render box clipping is expressed in fractional coordinates. Guides/labels/indices/axes/view cube/scale bar are
+  overlay primitives produced from the scene/camera/selection/viewport, not pickable backend geometry.
 
-- Unit-cell edges and optional supercell replication.
-- Stable sites as spheres; unstable sites as smaller/translucent spheres.
-- Particles colored by species (stable deterministic palette) or by parameterization value.
-- Occupancy from the default building block or a selected job lattice (future: load a result lattice).
-- Render box defined in fractional coordinates; nodes outside are clipped.
+### 3. Camera, picking, and selection
 
-**Transitions**
+- Right-handed `System.Numerics` camera with turntable orbit, pan, exponential dolly zoom, reset, frame all,
+  frame selection, frame render box, and perspective/orthographic toggle. Persisted project camera settings apply
+  when not the shipped placeholder; the unchanged default auto-frames without rewriting the project.
+- CPU ray picking uses the scene primitives and returns the topmost typed `SceneTag`/hit point/instance. Hidden,
+  inactive, and unpickable nodes are skipped; picking works identically in Vulkan and software 2D modes.
+- Selection is per-viewer typed state with optional host-local adapters. Full-viewer selection publishes through
+  the project selection bus/inspector and navigates to the owning editor; embedded preview selection syncs local
+  rows only. Stale/deleted ids drop selection with an application-console notice; unknown tag domains remain
+  inspector-only.
+- Pointer/touch/keyboard mapping: left drag past 4 px orbits; click picks; middle/right drag pans; wheel zooms
+  while over the viewport and marks the event handled; arrows orbit; `+`/`-` zoom; `R` resets; `F` frames
+  selection/all; `Shift+F` frames all; `Escape` is not consumed. Cloud/shell modifier gestures (`Ctrl+R`,
+  `F5`, `F1`, `Alt+Left/Right`, `Ctrl+Tab`, `Ctrl+W`, palette/dialog gestures) remain owned by the shell.
+  Reduce-motion skips camera animation.
 
-- KMC paths as arrows along symmetry-expanded reference paths.
-- Dynamic and static linkers styled differently.
-- Selecting a transition highlights all equivalent paths.
-- Path extension modes:
-  - `None` — reference path only;
-  - `Local` — paths in the render box;
-  - `Full` — all symmetry-equivalent paths;
-  - `FullWithClip` — full paths clipped to the box.
-- Arrow length is shortened to avoid intersecting atom spheres.
+### 4. Styles and settings
 
-**Pairs and clusters**
+- Project `viewSettings` stores camera, render box, background, and per-object styles keyed by stable object id.
+  `ObjectStyle` gains optional additive `opacity` and `roughness` in `0..1`, validated with `PROJ021`;
+  unspecified values preserve existing canonical bytes and unknown additional keys round-trip untouched.
+- View-settings writes use the dedicated non-undo `ProjectEditor`/`ProjectDocument`/coordinator path
+  (`ProjectChangeKind.ViewSettings`), mark dirty, preserve current view settings across model undo/redo, do not
+  change the model hash/cache, and are refused in read-only sessions. Camera gestures coalesce (~250 ms) and
+  flush before save/close/autosave; style/reset edits commit immediately.
+- App-local `mocassin.settings` gains an additive `viewer` block: quality/full and embedded preview presets,
+  render stats, axes/view cube, atom/bond/arrow scales, labels, lighting preset, colorblind palette, default
+  background, and named presets (`Structure`, `Transitions`, `Interactions`, `Publication`). The reader also
+  accepts `msaa`/`fxaa`/`ssao` flags for compatibility, but those effects are **deferred/not applied** and the
+  backends report them unsupported. Presets/reset update only app-local presentation fields and never project
+  styles/camera. The full viewer exposes applied controls in **Settings → Viewer** and a resizable settings/legend
+  panel; the shared settings-aware scene service is threaded through the production embedded editor factories, so
+  embedded previews consume the embedded quality setting and refresh open previews when it changes.
 
-- Stable/unstable pair interactions as cylinders between reference positions, split/colored by endpoint.
-- Base geometry plus all symmetry-equivalent interactions (toggle).
-- Clusters as polygons/fans from center to surrounding positions; selected cluster highlighted.
-- Parameterization overlay colors pairs/clusters by energy (diverging palette, zero neutral) with legend and
-  min/max labels.
-- Chiral partner indication.
+### 5. Performance and embedded instances
 
-**Labels and guides**
+- Atoms/cylinders/arrows are instanced; static geometry is cached by model snapshot/category/occupancy; quality
+  levels select mesh subdivision/LOD/impostor spheres. Embedded previews default to low quality and reduced
+  labels. Deterministic proxy tests cover instance/node counts, cache reuse, LOD, and byte estimates.
+- Each window shares one `IRenderWindowSession`/device pool via leases; each viewer instance owns independent
+  scene/camera/selection/style/loading/fallback state and per-instance resources. Budgets: full viewer ≤ 500 MB,
+  preview ≤ 48 MB, pool ≤ 800 MB, at most four visible GPU leases per window; hidden/disposed hosts release
+  leases/resources immediately, last-lease disposal destroys the shared device, and show acquires a fresh lease.
+- Hardware 10⁵-atom FPS, picking p95, 4K readback/DPI, multi-instance memory/FPS, and device-loss measurements
+  are deferred/unverified platform evidence; deterministic proxies and lavapipe-conditional Vulkan tests prove
+  logic/lifecycle only.
 
-- Optional site labels, indices, distances, axes triad, view cube.
-- Scale bar in Å.
-- Hover tooltip: object name, type, distance/energy.
+### 6. Export and accessibility
 
-### 3. Camera and interaction
+- PNG export captures the active scene at configurable resolution up to 4K, opaque or transparent (width/height
+  and transparent-background controls in the full viewer), composes the same overlay model/renderer used live
+  (labels/indices/guides/selection/legend, drawn into both live and exported frames), and writes through the
+  storage seam. Live-only hover/status/focus/banner/chrome is excluded.
+- Deterministic `viewer-scene-summary/1` JSON exports project/model/overlay/occupancy/camera/render-box/categories/
+  counts/selection/styles/renderer/fallback information with stable ordering and no timestamps.
+- Every viewer control is one focus stop with a role/name, HelpText, and textual summary. State never depends on
+  color alone. macOS software mode is a normal mode; Windows/Linux fallback shows a diagnostic banner with an
+  "Open diagnostics" action that writes a structured renderer report to the Application console.
 
-- Orbit (turntable), pan, zoom, reset; optional trackball/walk modes if inexpensive.
-- Perspective/orthographic toggle; FOV/near/far.
-- Focus on selection, frame all, frame render box.
-- Smooth animation for camera moves; no animation for large scenes if it hurts frame rate.
-- Mouse/touch: left drag orbits; middle/right drag pans; wheel zooms; click picks; Ctrl+click multi-selects;
-  double-click focuses.
-- Keyboard: arrows rotate, +/- zoom, R resets, F focuses.
-- Camera state persists per project.
+### 7. Embedded preview replacement
 
-### 4. Picking and selection
-
-- CPU ray picking against spheres/cylinders/polygons, or an id-color framebuffer pass.
-- Pick returns the topmost `SceneNode.Tag` (model object id) and hit point.
-- Selection synchronizes with the project tree/inspector: selecting a site/transition/cluster highlights it and
-  shows details; selecting in 3D opens or navigates to the editor.
-- Hover highlight and tooltip.
-- Multi-select with Ctrl; box select optional.
-- Hidden/inactive nodes are not pickable.
-- Target picking latency under 50 ms for $10^5$ nodes.
-
-### 5. Styling and settings
-
-- Per-object style: visible, color, material/roughness, mesh quality (sphere subdivisions), scale, wireframe,
-  opacity.
-- Global settings: background, lighting, MSAA/FXAA, SSAO (optional), render stats, axes/view cube, atom scale, bond
-  radius, arrow thickness, label visibility, and quality preset (low/medium/high).
-- Presets: "Structure", "Transitions", "Interactions", "Publication".
-- Styles persist in project view settings by stable object id; unknown keys survive.
-- Reset per object or all.
-
-### 6. Performance
-
-- Instanced rendering for spheres/cylinders/arrows.
-- Static geometry cached per model hash; rebuild only changed categories.
-- Level of detail: billboard/impostor spheres at low quality or large scenes; reduce subdivisions during camera
-  movement.
-- Frustum culling; occlusion is deferred.
-- Target at least 30 FPS for $10^5$ atoms on integrated graphics; degrade quality gracefully.
-- Scene build off the UI thread with progress for large models.
-- Memory budget: under 500 MB GPU for a 20×20×20 cell at medium quality.
-
-### 7. Export
-
-- Screenshot the current viewport as PNG at configurable resolution (up to 4K).
-- Transparent background option.
-- Export scene summary (camera, visible categories, styles) as JSON for reproducibility.
-- No trajectory or video export in v1.
-
-### 8. Accessibility and fallbacks
-
-- 2D projection fallback for machines without a usable GPU/OpenGL context.
-- Keyboard-only camera controls and selection; names, roles, and focus order for scene controls.
-- High-contrast colors and a colorblind-safe palette; never encode state by color alone.
-- A textual scene summary (counts, selection, visible categories) for screen-reader users.
-- A "renderer unavailable" banner with a link to diagnostics.
-
-### 9. Prototype gate
-
-Before full implementation, a two-week prototype must demonstrate on all three operating systems:
-
-- Avalonia plus Silk.NET OpenGL context creation;
-- $10^5$ instanced spheres at 30 FPS or better;
-- picking under 50 ms;
-- screenshot export;
-- resize/DPI handling.
-
-If macOS fails, switch to Veldrid/Metal; the scene layer stays unchanged.
+The four old 2D preview controls (`CellSiteProjectionControl`, `KineticPathProjectionControl`,
+`ClusterMiniPreviewControl`, `EnergyRingDiagramControl`) and old 2D geometry state/helpers are deleted outright.
+Embedded `ViewerControl` instances replace them in the Sites detail (candidate `StructureSceneSource` with
+candidate site metadata/tags/highlighting), KMC transition detail (`TransitionSceneSource` from the supplied
+preview), cluster detail (`ClusterSceneSource`), stable/unstable energy radial shell
+(`EnergyShellSceneSource` with additive Cartesian/Offset), and a new Doping auxiliary preview card
+(`LatticePreviewSceneSource` over the deterministic preview-lattice occupancy). Numeric tables/summaries/help
+text remain authoritative; embedded clicks sync local rows only, and editors expose an explicit "Open in 3D
+viewer" path. Job-template/simulation geometric previews remain deferred.
 
 ## Interfaces and contracts
 
-- `IRenderBackend`, `Scene`, `SceneNode`, `Camera`, `RenderBox`, and `Lighting` are the rendering contract; scene
-  builders are pure and backend-independent.
-- `SceneNode.Tag` carries a model object id understood by navigation and the inspector.
-- Picking returns a model object id and hit point; selection is bidirectional with the tree/inspector.
-- Object styles persist by stable id in project view settings; unknown keys survive.
-- Screenshot and scene-summary exports are deterministic for a fixed camera/scene, except renderer-version
-  differences.
-- The viewer never edits the project; all changes go through the model editors.
+- `IRenderBackend`, `IRenderBackendFactory`, `IRenderBackendLease`, `IRenderWindowSession`,
+  `IRenderWindowSessionService`, `RenderBackendPolicy`, `RenderWindowSessionService`, `VulkanBackendFactory`, and
+  `Software2DRenderBackendFactory` are the backend-neutral lifecycle/selection surface.
+- `Scene`, `SceneNode`, `SceneTag`, `Camera`, `RenderBox`, `Lighting`, `Mesh`, `InstanceBuffer`,
+  `Picker`, `RenderFrameImage`, `PngFrameWriter`, and `SceneSummary` are the rendering contract.
+- `ViewerModelService`/`ViewerModelRequest`/`ViewerModelResult`/snapshot records are the read-only Packages
+  visualization contract.
+- Full viewer: project-scoped `model.viewer` document (`ViewerDocumentViewModel`/`ViewerDocumentView`), explorer
+  node `project.viewer`, command `model.open.viewer` ("Show: 3D Viewer"), `ViewerNavigationTargetProvider` for
+  "Show in 3D", inspector contributor, and readable state/legend/fallback controls.
+- Embedded previews: `ViewerInstanceViewModel` + `ViewerControl` in compact mode with no persisted camera/chrome.
 
 ## Acceptance criteria
 
-- The ceria cell renders with correct atoms, cell frame, and site positions.
-- Transitions show all symmetry-equivalent paths with dynamic/static styling.
-- Pair/cluster overlays color by parameterization energy with a legend.
-- Clicking an atom/path/cluster selects it and navigates to the editor.
-- Camera orbit/pan/zoom/reset/focus work with mouse and keyboard.
-- Styles persist across save and reopen.
-- $10^5$ atoms render at 30 FPS or better on the reference integrated GPU.
-- Screenshot export produces the expected image on all operating systems.
-- Renderer failure falls back gracefully.
+- Ceria renders with canonical atoms, cell frame, site styling, selection tags, and occupancy.
+- Transitions show reference/symmetry-expanded paths with dynamic/static styling; pairs/clusters show energy
+  metadata/chiral markers; overlays have legend and deterministic layout.
+- Picking returns the correct typed tag; selection syncs with tree/editor/inspector/navigation and stale ids drop
+  with a console notice.
+- Styles/settings persist across save/reopen; unknown keys survive; view settings are non-undo, survive model
+  undo/redo, and are refused read-only.
+- PNG/export and scene-summary output are deterministic for a fixed software scene/camera; software fallback
+  remains usable when a GPU backend is unavailable; macOS normal software mode has no error banner.
+- All four old 2D controls and their old state types are absent; Sites, KMC, cluster, stable/unstable, and Doping
+  previews use embedded `ViewerControl`/typed sources with authoritative text/tables retained.
+- Multiple instances in one window/tab remain state-isolated, share the per-window session/device pool, respect
+  budgets, release leases when hidden/disposed, and reacquire safely; live frames are latest-wins, and one
+  Vulkan context loss recreates the shared device pool before fallback on a second failure.
+- MSAA/FXAA/SSAO are explicitly deferred/unsupported in this scope; settings flags are compatibility-only and do
+  not change rendered output.
+- Platform CI: existing Ubuntu headless runs all tests; Windows/macOS platform steps run Rendering tests; Ubuntu
+  manual dispatch conditionally enables lavapipe. Hardware FPS/picking/memory/device-loss claims remain explicitly
+  verified only by a later recorded platform run.
 
 ## Test strategy
 
 | Test | Assertion |
 | --- | --- |
-| Scene builder | Node counts and positions for ceria |
-| Symmetry paths | Expanded paths match the engine |
-| Picking | Ray/id pick returns the correct object |
-| Selection | 3D and tree/inspector stay synchronized |
-| Styles | Persist, round-trip, and preserve unknown keys |
-| Camera | Matrices, orthographic mode, focus |
-| Performance | Instancing and frame-rate budget |
-| Export | PNG dimensions and background |
-| Fallback | Banner and 2D mode |
-| Screenshots | Visual baselines per operating system |
+| `ViewerSceneBuilderTests` | Ceria atom/cell counts, clipping, candidate site metadata, labels/guides |
+| `ViewerSymmetrySceneTests` | Transition/pair/cluster builders and typed tags from supplied previews |
+| `ViewerEnergyOverlayTests` | Template bounds/legend and stale/unavailable overlay fallback |
+| `ViewerPickingSelectionTests` | CPU pick, typed tag selection, inspector/stale handling |
+| `ViewerCameraTests` | Matrices, framing, placeholder auto-frame, non-undo persistence/read-only |
+| `ViewerStyleSettingsTests` | App-local viewer settings/presets, opacity/roughness round-trip, `PROJ021` |
+| `ViewerDocumentAndAccessibilityTests` | Document/tab/explorer/command/Show-in-3D/inspector/accessibility |
+| `ViewerHostPresentationTests` | Latest frame, stale sequence drop, hidden/resize lease release, disposed safety |
+| `ViewerFallbackExportTests` | Software fallback, PNG/summary determinism, overlay/legend composition, live hover exclusion |
+| `ViewerMultiInstanceTests`, `ViewerSceneConcurrencyTests`, `ViewerPerformanceTests` | Isolation, races/cache, instancing/budgets |
+| `EmbeddedPreviewReplacementTests`, `EmbeddedViewerLifecycleTests` | Old types/controls absent; production-factory embedded viewers receive app-local embedded quality; row switches/close dispose viewers and unsubscribe quality events |
+| `RenderBackendFrameContractTests`, `RenderWindowSessionTests`, `RenderBackendPolicyTests` | Live-frame/lease/pool/fallback semantics |
+| `ShaderResourceTests`, `VulkanBackendTests` | SPIR-V structure/hashes; lavapipe-conditional probe/offscreen/resize/capture, renderer-creation failure completion |
+| `EnergyStableFilterTests`, `ViewerSymmetrySceneTests` | Staged/effective radial-shell filter mapping across disabled rows, 3D cutoff shell |
+| `ViewerModelServiceTests`, `EnergyNeighbourPointTests` | Snapshot/occupancy/overlay and additive point metadata |
+| `RenderingBoundaryTests` | Rendering has no project references/Avalonia/model tokens and only the allowed Vulkan package; Views has no Vulkan package/native types; required project edges; seeded positive control |
 
 ## Dependencies
 
-- Depends on spec-24 for document/navigation/inspector seams and specs 03–05 for the particle, structure,
-  transition, and energy models.
-- Uses [`../adr/0006-3d-rendering.md`](../adr/0006-3d-rendering.md) for the backend decision and
-  [`../development/ui-architecture.md`](../development/ui-architecture.md) for host integration.
-- Constrains spec-28 (selection links from run/analysis views) and spec-30 (viewer screenshots/tutorials).
-- Open question: whether a Metal backend is required depends on the prototype's macOS result.
+- Specs 03–05 model/energy contracts, spec 09 parameterization apply, spec 10 supercell/preview, spec 23A settings,
+  specs 24A/24B/25 editor surfaces and navigation/inspector seams.
+- ADR 0023 supersedes ADR 0006's backend/spike/Metal-fallback parts; ADR 0006 decision text remains unchanged.
+- `Silk.NET.Vulkan` 2.23.0 (MIT) is referenced only by `Mocassin.Rendering`; no Vulkan SDK/runtime is
+  redistributed. The Vulkan loader is supplied by the OS/driver; Linux tests may use Mesa lavapipe.
 
-## Risks
+## Deferred/open questions
 
-| Risk | Mitigation |
-| --- | --- |
-| Renderer integration instability | Prototype gate and Veldrid/Metal fallback |
-| Large-scene performance | Instancing, LOD, culling, quality presets |
-| macOS OpenGL deprecation | Backend abstraction and Metal fallback |
-| Picking complexity | CPU ray first; id buffer if needed |
-| Visual regressions | Screenshot tests and style fixtures |
-| Accessibility regression | Keyboard controls, textual summary, high-contrast palette |
+No open design questions remain. Deferred owner/platform work: record real Windows/Linux Vulkan hardware
+verification (or explicit waiver) before the Metal slice; decide and run the manual `platform-ci` Ubuntu lavapipe
+branch dispatch if a `platform-ci` declaration is required. Until then `platform-ci` is not declared.

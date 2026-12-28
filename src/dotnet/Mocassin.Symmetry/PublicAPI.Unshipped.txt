@@ -673,3 +673,7 @@ static Mocassin.Symmetry.Energy.ClusterGeometryPoint.operator !=(Mocassin.Symmet
 static Mocassin.Symmetry.Energy.ClusterGeometryPoint.operator ==(Mocassin.Symmetry.Energy.ClusterGeometryPoint? left, Mocassin.Symmetry.Energy.ClusterGeometryPoint? right) -> bool
 static Mocassin.Symmetry.Energy.ClusterGeometryPreview.operator !=(Mocassin.Symmetry.Energy.ClusterGeometryPreview? left, Mocassin.Symmetry.Energy.ClusterGeometryPreview? right) -> bool
 static Mocassin.Symmetry.Energy.ClusterGeometryPreview.operator ==(Mocassin.Symmetry.Energy.ClusterGeometryPreview? left, Mocassin.Symmetry.Energy.ClusterGeometryPreview? right) -> bool
+Mocassin.Symmetry.Energy.EnergyNeighbourPoint.Cartesian.get -> Mocassin.Core.Geometry.Cartesian3
+Mocassin.Symmetry.Energy.EnergyNeighbourPoint.Cartesian.init -> void
+Mocassin.Symmetry.Energy.EnergyNeighbourPoint.Offset.get -> Mocassin.Core.Geometry.Vector4I
+Mocassin.Symmetry.Energy.EnergyNeighbourPoint.Offset.init -> void

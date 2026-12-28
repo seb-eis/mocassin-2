@@ -25,7 +25,7 @@ cascade deletion** (the only cascade is a site whose remaining blocking dependen
 stable/unstable environment filters and cluster centre sites; template site-energy entries are advisory and are not
 cascade-deleted, ADR 0020); **no new data-grid or third-party grid dependency**; **no shell/workspace/settings/theming/
 lifecycle redesign**; **no format, schema, version, CLI-behavior, diagnostic-code, or manifest change**; and **no 3D**
-(the P1 preview is a 2D projection).
+(the P1 preview is an embedded viewer instance with the shared software 2D fallback).
 
 ### Original reference
 
@@ -314,8 +314,8 @@ duplicates no logic or binding and keeps the initial focus on the space-group se
   size and multiplicity (read-only from preview), Cartesian position (read-only).
 - **P1 preview panel** below the fields, as a toggle, not a tab. "This site's orbit" rows show fractional position,
   Cartesian position, canonical `P` index, and orbit-member index. "Whole structure" lists every canonical P1
-  position in `P` order plus a deterministic 2D projection on the selected a–b, a–c, or b–c plane. Overlaps are
-  marked with glyph and text.
+  position in `P` order plus an embedded reusable viewer preview with 3D and a–b/a–c/b–c orientation presets.
+  Overlaps are marked with glyph and text.
 - **No generating-operation label.** No symmetry preview API exposes the operation mapping a reference position to
   an orbit member. The editor shows positions and indices only and does not re-derive the operation in a view
   model. A labelled operation needs a later preview API and a design decision.
@@ -499,14 +499,14 @@ Implementation-time resolutions folded into the design:
 | `SpaceGroupPreviewTests` | Candidate setting previews orbit sizes and overlap before apply; cancel changes nothing; apply is one undo entry; incompatible candidates show `STR003`/`STR007` |
 | `CellParameterTests` | Locks match `CellGeometry` for every crystal system; invalid angles show the geometry diagnostic; reset commands are undoable; live vectors/volume match |
 | `CellSiteEditorTests` | Expressions, stability/set rules, overlap inline, orbit size/multiplicity match preview, duplicate copies fields as one undo entry and flags overlap until moved; blocking deletion dependents include MMC transitions, KMC resolved paths, exchanges/dopings, and model energy references (filters/cluster centres); template site-energy entries are advisory/non-blocking and untouched by the cascade; default delete blocked; energy-reference action only when remaining blocking dependents are model energy references and is one undo entry; index agrees with Core where Core checks; stability change warns |
-| `P1PreviewTests` | Whole-structure list equals `StructurePreview.PositionList` in canonical `P` order; per-orbit indices match the engine; no operation field or label is rendered; 2D projection is deterministic; >1,000 positions virtualized and cancellable |
+| `P1PreviewTests` | Whole-structure list equals `StructurePreview.PositionList` in canonical `P` order; per-orbit indices match the engine; no operation field or label is rendered; embedded viewer scene is deterministic and candidate site metadata drives styling/tags/hover; >1,000 positions virtualized and cancellable |
 | `DummyPositionTests`, `StructureSummaryTests` | Dummies round-trip with the distinct glyph; summary counts, volume, orbit table, and reference-site density equal recomputed values; no `ModelStatistics` call |
 | `EditorNavigationTests` | Five domains open/select/focus; stale id returns `null`; domain diagnostics navigate to their fields |
 | `EditorUndoTests` | Undo/redo across every operation, save point intact, dirty marker follows coordinator; bulk delete is one entry; mid-batch failure changes nothing |
 | `ProjectDocumentApplyOverloadTests` | One change with caller description, correct before/after, redo cleared; rejection and no-op leave state untouched; malformed result throws |
 | `EditorReadOnlyTests`, `EditorListActionContractTests`, `EditorListActionLayoutTests` | Shared Add/Remove/Duplicate row under the list with disabled read-only/default-building-block actions, same ordered `ListActions` as the context menu, filter row above the list and nested rows under their lists; Add/Remove/Duplicate/Apply/Enter disabled, banner rendered, coordinator never called, no undo/dirty change, forced Apply returns `ReadOnly` |
 | `EditorRefreshTests` | `Saved` does not rebuild; other-domain edits refresh options only; open-object edit shows conflict; removal disables Apply; `Replaced` rebuilds and discards forms |
-| `EditorScreenshotTests` | Light/dark/high-contrast captures of particles, sets, structure, sites, P1 preview, and narrow window |
+| `EditorScreenshotTests` | Light/dark/high-contrast captures of particles, sets, structure, sites, embedded P1 viewer preview, and narrow window |
 | `EditorAccessibilityTests` | Names on all interactive controls; table list role; severity text; splitter named, focusable, keyboard-resizable, and its ratio persisted |
 | `EditorPerformanceTests` | Functional only: realized containers bounded (100 versus 1,000 sites); all 1,000 rows present; last row selectable; rapid edits coalesce into one preview and superseded results are discarded |
 

@@ -4,10 +4,17 @@
     <RootNamespace>Mocassin.Rendering</RootNamespace>
     <AssemblyName>Mocassin.Rendering</AssemblyName>
     <IsPackable>true</IsPackable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Backend/Vulkan/Shaders/*.spv" />
+    <EmbeddedResource Include="Backend/Vulkan/Shaders/shader-manifest.json" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" PrivateAssets="all" />
+    <PackageReference Include="Silk.NET.Vulkan" />
     <AdditionalFiles Include="PublicAPI.Shipped.txt" />
     <AdditionalFiles Include="PublicAPI.Unshipped.txt" />
   </ItemGroup>

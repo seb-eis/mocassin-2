@@ -213,6 +213,46 @@ internal sealed class AvaloniaStorageService : IStorageService
     }
 
     /// <inheritdoc />
+    public async Task<string?> PickSaveImageAsync(
+        string suggestedName,
+        CancellationToken cancellationToken = default)
+    {
+        if (StorageProvider is null)
+        {
+            return null;
+        }
+
+        var file = await StorageProvider.SaveFilePickerAsync(
+            new FilePickerSaveOptions
+            {
+                Title = "Export viewer image",
+                SuggestedFileName = suggestedName,
+                DefaultExtension = "png",
+                FileTypeChoices =
+                [
+                    new FilePickerFileType("PNG image")
+                    {
+                        Patterns = ["*.png"],
+                        MimeTypes = ["image/png"],
+                    },
+                ],
+            });
+
+        cancellationToken.ThrowIfCancellationRequested();
+        return file?.TryGetLocalPath();
+    }
+
+    /// <inheritdoc />
+    public Task WriteBytesAsync(
+        string path,
+        ReadOnlyMemory<byte> bytes,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        return File.WriteAllBytesAsync(path, bytes.ToArray(), cancellationToken);
+    }
+
+    /// <inheritdoc />
     public async Task<string> ReadTextAsync(string path, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);

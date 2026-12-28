@@ -2,7 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Mocassin.App.ViewModels.Editors.Transitions.Kmc"
              xmlns:editors="using:Mocassin.App.Views.Editors"
-             xmlns:kmc="using:Mocassin.App.Views.Editors.Transitions.Kmc"
+             xmlns:viewer="using:Mocassin.App.Views.Viewer"
              xmlns:automation="using:Avalonia.Automation"
              x:Class="Mocassin.App.Views.Editors.Transitions.Kmc.KineticTransitionDetailView"
              x:CompileBindings="False"
@@ -141,20 +141,16 @@
               CornerRadius="{DynamicResource Mocassin.RadiusCard}"
               Padding="10">
         <StackPanel Spacing="6">
-          <TextBlock Text="2D path preview" FontWeight="SemiBold" TextWrapping="Wrap" />
-          <ComboBox ItemsSource="{Binding PlaneChoices}"
-                    SelectedItem="{Binding SelectedPlane, Mode=TwoWay}"
+          <TextBlock Text="Path preview" FontWeight="SemiBold" TextWrapping="Wrap" />
+          <ComboBox ItemsSource="{Binding EmbeddedViewer.OrientationChoices}"
+                    SelectedItem="{Binding EmbeddedViewer.SelectedOrientation, Mode=TwoWay}"
                     Width="120"
-                    automation:AutomationProperties.Name="Path projection plane" />
-          <kmc:KineticPathProjectionControl Width="300" Height="300" />
-          <ItemsControl ItemsSource="{Binding ProjectionPoints}"
-                        automation:AutomationProperties.Name="Path projection text alternative">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate>
-                <TextBlock Text="{Binding AccessibleName}" Classes="caption" />
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
+                    automation:AutomationProperties.Name="Path preview orientation" />
+          <viewer:ViewerControl DataContext="{Binding EmbeddedViewer}"
+                               Width="300" Height="300"
+                               automation:AutomationProperties.Name="Path preview" />
+          <TextBlock Text="{Binding PreviewSummaryText}" Classes="caption" TextWrapping="Wrap"
+                     automation:AutomationProperties.Name="Path preview text alternative" />
         </StackPanel>
       </Border>
 

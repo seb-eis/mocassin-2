@@ -80,6 +80,16 @@ internal sealed partial class ProjectEditCoordinator : ObservableObject
     public event EventHandler<EditRejectedEventArgs>? EditRejected;
 
     /// <summary>
+    /// Raised immediately before a save serializes the current project. Coalesced view-settings writers flush here.
+    /// </summary>
+    public event EventHandler? BeforeSave;
+
+    /// <summary>
+    /// Flushes pending view-settings state before serialization.
+    /// </summary>
+    internal void RaiseBeforeSave() => BeforeSave?.Invoke(this, EventArgs.Empty);
+
+    /// <summary>
     /// Applies one validated mutation, records one undoable change, and clears the redo stack on success.
     /// </summary>
     /// <param name="description">The user-visible change description.</param>
@@ -158,6 +168,80 @@ internal sealed partial class ProjectEditCoordinator : ObservableObject
 
         RefreshState();
         OnProjectChanged(ProjectChangeKind.Edited, previous, document.Project, description);
+        return new EditApplyResult(EditApplyOutcome.Applied, edit, null);
+    }
+
+    /// <summary>
+    /// Applies one validated view-settings mutation without undo, redo clearing, or model validation.
+    /// </summary>
+    /// <param name="description">The user-visible change description.</param>
+    /// <param name="operation">The typed view-settings operation.</param>
+    /// <returns>The edit result. Read-only sessions refuse view-settings writes.</returns>
+    public EditApplyResult ApplyViewSettings(
+        string description,
+        Func<ProjectEditor, ProjectModel, ProjectEditResult> operation)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(description);
+        ArgumentNullException.ThrowIfNull(operation);
+        if (!canEdit)
+        {
+            return new EditApplyResult(EditApplyOutcome.ReadOnly, null, ReadOnlyMessage);
+        }
+
+        var previous = document.Project;
+        var edit = document.ApplyViewSettings(description, operation);
+        if (!edit.IsSuccess)
+        {
+            var message = edit.Diagnostics
+                .FirstOrDefault(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
+                ?.Message;
+            EditRejected?.Invoke(this, new EditRejectedEventArgs(description, edit.Diagnostics));
+            return new EditApplyResult(EditApplyOutcome.Rejected, edit, message);
+        }
+
+        if (edit.Change is null)
+        {
+            return new EditApplyResult(EditApplyOutcome.Applied, edit, null);
+        }
+
+        RefreshState();
+        OnProjectChanged(ProjectChangeKind.ViewSettings, previous, document.Project, description);
+        return new EditApplyResult(EditApplyOutcome.Applied, edit, null);
+    }
+
+    /// <summary>
+    /// Applies one validated view-settings mutation without undo, redo clearing, or model validation.
+    /// </summary>
+    /// <param name="description">The user-visible change description.</param>
+    /// <param name="mutation">The pure project mutation.</param>
+    /// <returns>The edit result. Read-only sessions refuse view-settings writes.</returns>
+    public EditApplyResult ApplyViewSettings(string description, Func<ProjectModel, ProjectModel> mutation)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(description);
+        ArgumentNullException.ThrowIfNull(mutation);
+        if (!canEdit)
+        {
+            return new EditApplyResult(EditApplyOutcome.ReadOnly, null, ReadOnlyMessage);
+        }
+
+        var previous = document.Project;
+        var edit = document.ApplyViewSettings(description, mutation);
+        if (!edit.IsSuccess)
+        {
+            var message = edit.Diagnostics
+                .FirstOrDefault(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
+                ?.Message;
+            EditRejected?.Invoke(this, new EditRejectedEventArgs(description, edit.Diagnostics));
+            return new EditApplyResult(EditApplyOutcome.Rejected, edit, message);
+        }
+
+        if (edit.Change is null)
+        {
+            return new EditApplyResult(EditApplyOutcome.Applied, edit, null);
+        }
+
+        RefreshState();
+        OnProjectChanged(ProjectChangeKind.ViewSettings, previous, document.Project, description);
         return new EditApplyResult(EditApplyOutcome.Applied, edit, null);
     }
 

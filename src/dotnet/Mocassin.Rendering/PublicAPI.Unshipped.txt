@@ -1,1 +1,1091 @@
 #nullable enable
+Mocassin.Rendering.Backend.Frames.RenderCaptureRequest
+Mocassin.Rendering.Backend.Frames.RenderCaptureRequest.<Clone>$() -> Mocassin.Rendering.Backend.Frames.RenderCaptureRequest!
+Mocassin.Rendering.Backend.Frames.RenderCaptureRequest.Background.get -> Mocassin.Rendering.Scenes.RenderColor?
+Mocassin.Rendering.Backend.Frames.RenderCaptureRequest.Background.init -> void
+Mocassin.Rendering.Backend.Frames.RenderCaptureRequest.Deconstruct(out int PixelWidth, out int PixelHeight, out bool TransparentBackground, out Mocassin.Rendering.Scenes.RenderColor? Background) -> void
+Mocassin.Rendering.Backend.Frames.RenderCaptureRequest.Equals(Mocassin.Rendering.Backend.Frames.RenderCaptureRequest? other) -> bool
+Mocassin.Rendering.Backend.Frames.RenderCaptureRequest.PixelHeight.get -> int
+Mocassin.Rendering.Backend.Frames.RenderCaptureRequest.PixelHeight.init -> void
+Mocassin.Rendering.Backend.Frames.RenderCaptureRequest.PixelWidth.get -> int
+Mocassin.Rendering.Backend.Frames.RenderCaptureRequest.PixelWidth.init -> void
+Mocassin.Rendering.Backend.Frames.RenderCaptureRequest.RenderCaptureRequest(int PixelWidth, int PixelHeight, bool TransparentBackground, Mocassin.Rendering.Scenes.RenderColor? Background) -> void
+Mocassin.Rendering.Backend.Frames.RenderCaptureRequest.TransparentBackground.get -> bool
+Mocassin.Rendering.Backend.Frames.RenderCaptureRequest.TransparentBackground.init -> void
+Mocassin.Rendering.Backend.Frames.RenderFrameCompletedEventArgs
+Mocassin.Rendering.Backend.Frames.RenderFrameCompletedEventArgs.<Clone>$() -> Mocassin.Rendering.Backend.Frames.RenderFrameCompletedEventArgs!
+Mocassin.Rendering.Backend.Frames.RenderFrameCompletedEventArgs.Deconstruct(out long Sequence, out Mocassin.Rendering.Backend.RenderSurface! Surface, out Mocassin.Rendering.Backend.Frames.RenderFrameStatus Status, out Mocassin.Rendering.Backend.Frames.RenderFrameImage? Image, out string? Message) -> void
+Mocassin.Rendering.Backend.Frames.RenderFrameCompletedEventArgs.Equals(Mocassin.Rendering.Backend.Frames.RenderFrameCompletedEventArgs? other) -> bool
+Mocassin.Rendering.Backend.Frames.RenderFrameCompletedEventArgs.Image.get -> Mocassin.Rendering.Backend.Frames.RenderFrameImage?
+Mocassin.Rendering.Backend.Frames.RenderFrameCompletedEventArgs.Image.init -> void
+Mocassin.Rendering.Backend.Frames.RenderFrameCompletedEventArgs.Message.get -> string?
+Mocassin.Rendering.Backend.Frames.RenderFrameCompletedEventArgs.Message.init -> void
+Mocassin.Rendering.Backend.Frames.RenderFrameCompletedEventArgs.RenderFrameCompletedEventArgs(long Sequence, Mocassin.Rendering.Backend.RenderSurface! Surface, Mocassin.Rendering.Backend.Frames.RenderFrameStatus Status, Mocassin.Rendering.Backend.Frames.RenderFrameImage? Image, string? Message = null) -> void
+Mocassin.Rendering.Backend.Frames.RenderFrameCompletedEventArgs.Sequence.get -> long
+Mocassin.Rendering.Backend.Frames.RenderFrameCompletedEventArgs.Sequence.init -> void
+Mocassin.Rendering.Backend.Frames.RenderFrameCompletedEventArgs.Status.get -> Mocassin.Rendering.Backend.Frames.RenderFrameStatus
+Mocassin.Rendering.Backend.Frames.RenderFrameCompletedEventArgs.Status.init -> void
+Mocassin.Rendering.Backend.Frames.RenderFrameCompletedEventArgs.Surface.get -> Mocassin.Rendering.Backend.RenderSurface!
+Mocassin.Rendering.Backend.Frames.RenderFrameCompletedEventArgs.Surface.init -> void
+Mocassin.Rendering.Backend.Frames.RenderFrameDisposition
+Mocassin.Rendering.Backend.Frames.RenderFrameDisposition.Accepted = 0 -> Mocassin.Rendering.Backend.Frames.RenderFrameDisposition
+Mocassin.Rendering.Backend.Frames.RenderFrameDisposition.DroppedBackpressure = 2 -> Mocassin.Rendering.Backend.Frames.RenderFrameDisposition
+Mocassin.Rendering.Backend.Frames.RenderFrameDisposition.DroppedDisposed = 3 -> Mocassin.Rendering.Backend.Frames.RenderFrameDisposition
+Mocassin.Rendering.Backend.Frames.RenderFrameDisposition.DroppedHidden = 1 -> Mocassin.Rendering.Backend.Frames.RenderFrameDisposition
+Mocassin.Rendering.Backend.Frames.RenderFrameImage
+Mocassin.Rendering.Backend.Frames.RenderFrameImage.<Clone>$() -> Mocassin.Rendering.Backend.Frames.RenderFrameImage!
+Mocassin.Rendering.Backend.Frames.RenderFrameImage.Deconstruct(out int Width, out int Height, out int Stride, out Mocassin.Rendering.Backend.Frames.RenderPixelFormat Format, out System.Collections.Immutable.ImmutableArray<byte> Pixels) -> void
+Mocassin.Rendering.Backend.Frames.RenderFrameImage.Equals(Mocassin.Rendering.Backend.Frames.RenderFrameImage? other) -> bool
+Mocassin.Rendering.Backend.Frames.RenderFrameImage.Format.get -> Mocassin.Rendering.Backend.Frames.RenderPixelFormat
+Mocassin.Rendering.Backend.Frames.RenderFrameImage.Format.init -> void
+Mocassin.Rendering.Backend.Frames.RenderFrameImage.Height.get -> int
+Mocassin.Rendering.Backend.Frames.RenderFrameImage.Height.init -> void
+Mocassin.Rendering.Backend.Frames.RenderFrameImage.Pixels.get -> System.Collections.Immutable.ImmutableArray<byte>
+Mocassin.Rendering.Backend.Frames.RenderFrameImage.Pixels.init -> void
+Mocassin.Rendering.Backend.Frames.RenderFrameImage.RenderFrameImage(int Width, int Height, int Stride, Mocassin.Rendering.Backend.Frames.RenderPixelFormat Format, System.Collections.Immutable.ImmutableArray<byte> Pixels) -> void
+Mocassin.Rendering.Backend.Frames.RenderFrameImage.Stride.get -> int
+Mocassin.Rendering.Backend.Frames.RenderFrameImage.Stride.init -> void
+Mocassin.Rendering.Backend.Frames.RenderFrameImage.Validate() -> Mocassin.Rendering.Backend.Frames.RenderFrameImage!
+Mocassin.Rendering.Backend.Frames.RenderFrameImage.Width.get -> int
+Mocassin.Rendering.Backend.Frames.RenderFrameImage.Width.init -> void
+Mocassin.Rendering.Backend.Frames.RenderFrameOptions
+Mocassin.Rendering.Backend.Frames.RenderFrameOptions.<Clone>$() -> Mocassin.Rendering.Backend.Frames.RenderFrameOptions!
+Mocassin.Rendering.Backend.Frames.RenderFrameOptions.Background.get -> Mocassin.Rendering.Scenes.RenderColor?
+Mocassin.Rendering.Backend.Frames.RenderFrameOptions.Background.init -> void
+Mocassin.Rendering.Backend.Frames.RenderFrameOptions.ClearBackground.get -> bool
+Mocassin.Rendering.Backend.Frames.RenderFrameOptions.ClearBackground.init -> void
+Mocassin.Rendering.Backend.Frames.RenderFrameOptions.Deconstruct(out bool IsInteractive, out bool ClearBackground, out Mocassin.Rendering.Scenes.RenderColor? Background, out int MsaaSampleCount) -> void
+Mocassin.Rendering.Backend.Frames.RenderFrameOptions.Equals(Mocassin.Rendering.Backend.Frames.RenderFrameOptions? other) -> bool
+Mocassin.Rendering.Backend.Frames.RenderFrameOptions.IsInteractive.get -> bool
+Mocassin.Rendering.Backend.Frames.RenderFrameOptions.IsInteractive.init -> void
+Mocassin.Rendering.Backend.Frames.RenderFrameOptions.MsaaSampleCount.get -> int
+Mocassin.Rendering.Backend.Frames.RenderFrameOptions.MsaaSampleCount.init -> void
+Mocassin.Rendering.Backend.Frames.RenderFrameOptions.RenderFrameOptions(bool IsInteractive, bool ClearBackground, Mocassin.Rendering.Scenes.RenderColor? Background, int MsaaSampleCount) -> void
+Mocassin.Rendering.Backend.Frames.RenderFrameStatus
+Mocassin.Rendering.Backend.Frames.RenderFrameStatus.Cancelled = 5 -> Mocassin.Rendering.Backend.Frames.RenderFrameStatus
+Mocassin.Rendering.Backend.Frames.RenderFrameStatus.DroppedBackpressure = 3 -> Mocassin.Rendering.Backend.Frames.RenderFrameStatus
+Mocassin.Rendering.Backend.Frames.RenderFrameStatus.DroppedHidden = 1 -> Mocassin.Rendering.Backend.Frames.RenderFrameStatus
+Mocassin.Rendering.Backend.Frames.RenderFrameStatus.DroppedResized = 2 -> Mocassin.Rendering.Backend.Frames.RenderFrameStatus
+Mocassin.Rendering.Backend.Frames.RenderFrameStatus.Failed = 6 -> Mocassin.Rendering.Backend.Frames.RenderFrameStatus
+Mocassin.Rendering.Backend.Frames.RenderFrameStatus.Presented = 0 -> Mocassin.Rendering.Backend.Frames.RenderFrameStatus
+Mocassin.Rendering.Backend.Frames.RenderFrameStatus.Superseded = 4 -> Mocassin.Rendering.Backend.Frames.RenderFrameStatus
+Mocassin.Rendering.Backend.Frames.RenderFrameSubmission
+Mocassin.Rendering.Backend.Frames.RenderFrameSubmission.<Clone>$() -> Mocassin.Rendering.Backend.Frames.RenderFrameSubmission!
+Mocassin.Rendering.Backend.Frames.RenderFrameSubmission.Deconstruct(out long Sequence, out Mocassin.Rendering.Backend.Frames.RenderFrameDisposition Disposition, out string? Message) -> void
+Mocassin.Rendering.Backend.Frames.RenderFrameSubmission.Disposition.get -> Mocassin.Rendering.Backend.Frames.RenderFrameDisposition
+Mocassin.Rendering.Backend.Frames.RenderFrameSubmission.Disposition.init -> void
+Mocassin.Rendering.Backend.Frames.RenderFrameSubmission.Equals(Mocassin.Rendering.Backend.Frames.RenderFrameSubmission? other) -> bool
+Mocassin.Rendering.Backend.Frames.RenderFrameSubmission.Message.get -> string?
+Mocassin.Rendering.Backend.Frames.RenderFrameSubmission.Message.init -> void
+Mocassin.Rendering.Backend.Frames.RenderFrameSubmission.RenderFrameSubmission(long Sequence, Mocassin.Rendering.Backend.Frames.RenderFrameDisposition Disposition, string? Message = null) -> void
+Mocassin.Rendering.Backend.Frames.RenderFrameSubmission.Sequence.get -> long
+Mocassin.Rendering.Backend.Frames.RenderFrameSubmission.Sequence.init -> void
+Mocassin.Rendering.Backend.Frames.RenderPixelFormat
+Mocassin.Rendering.Backend.Frames.RenderPixelFormat.Bgra8888Premultiplied = 0 -> Mocassin.Rendering.Backend.Frames.RenderPixelFormat
+Mocassin.Rendering.Backend.IRenderBackend
+Mocassin.Rendering.Backend.IRenderBackend.Capabilities.get -> Mocassin.Rendering.Backend.RenderBackendCapabilities!
+Mocassin.Rendering.Backend.IRenderBackend.CaptureAsync(Mocassin.Rendering.Backend.Frames.RenderCaptureRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Mocassin.Rendering.Backend.Frames.RenderFrameImage!>!
+Mocassin.Rendering.Backend.IRenderBackend.ContextLost -> System.EventHandler<Mocassin.Rendering.Backend.RenderBackendLostEventArgs!>?
+Mocassin.Rendering.Backend.IRenderBackend.FrameCompleted -> System.EventHandler<Mocassin.Rendering.Backend.Frames.RenderFrameCompletedEventArgs!>?
+Mocassin.Rendering.Backend.IRenderBackend.Initialize(Mocassin.Rendering.Backend.RenderSurface! surface) -> void
+Mocassin.Rendering.Backend.IRenderBackend.Resize(Mocassin.Rendering.Backend.RenderSurface! surface) -> void
+Mocassin.Rendering.Backend.IRenderBackend.Statistics.get -> Mocassin.Rendering.Backend.RenderStatistics!
+Mocassin.Rendering.Backend.IRenderBackend.Status.get -> Mocassin.Rendering.Backend.RenderBackendStatus
+Mocassin.Rendering.Backend.IRenderBackend.StatusChanged -> System.EventHandler<Mocassin.Rendering.Backend.RenderBackendStatusChangedEventArgs!>?
+Mocassin.Rendering.Backend.IRenderBackend.SubmitFrame(Mocassin.Rendering.Scenes.Scene! scene, Mocassin.Rendering.Cameras.Camera! camera, Mocassin.Rendering.Backend.Frames.RenderFrameOptions! options) -> Mocassin.Rendering.Backend.Frames.RenderFrameSubmission!
+Mocassin.Rendering.Backend.IRenderBackendCreateContext
+Mocassin.Rendering.Backend.IRenderBackendCreateContext.BudgetBytes.get -> int
+Mocassin.Rendering.Backend.IRenderBackendCreateContext.Platform.get -> Mocassin.Rendering.Backend.RenderSurfacePlatform
+Mocassin.Rendering.Backend.IRenderBackendCreateContext.WindowId.get -> Mocassin.Rendering.Backend.Sessions.RenderWindowId
+Mocassin.Rendering.Backend.IRenderBackendFactory
+Mocassin.Rendering.Backend.IRenderBackendFactory.BackendId.get -> string!
+Mocassin.Rendering.Backend.IRenderBackendFactory.Create(Mocassin.Rendering.Backend.IRenderBackendCreateContext! context) -> Mocassin.Rendering.Backend.IRenderBackend!
+Mocassin.Rendering.Backend.IRenderBackendFactory.Kind.get -> Mocassin.Rendering.Backend.RenderBackendKind
+Mocassin.Rendering.Backend.IRenderBackendFactory.Priority.get -> int
+Mocassin.Rendering.Backend.IRenderBackendFactory.Probe(Mocassin.Rendering.Backend.Sessions.RenderEnvironment! environment) -> Mocassin.Rendering.Backend.Sessions.RenderBackendProbe!
+Mocassin.Rendering.Backend.IRenderBackendLease
+Mocassin.Rendering.Backend.IRenderBackendLease.Backend.get -> Mocassin.Rendering.Backend.IRenderBackend!
+Mocassin.Rendering.Backend.IRenderBackendLease.Disposed -> System.EventHandler?
+Mocassin.Rendering.Backend.IRenderBackendLease.IsDisposed.get -> bool
+Mocassin.Rendering.Backend.IRenderBackendLease.LeaseId.get -> System.Guid
+Mocassin.Rendering.Backend.IRenderBackendLease.WindowId.get -> Mocassin.Rendering.Backend.Sessions.RenderWindowId
+Mocassin.Rendering.Backend.IRenderWindowSession
+Mocassin.Rendering.Backend.IRenderWindowSession.AcquireLease(Mocassin.Rendering.Backend.IRenderBackendFactory! factory, Mocassin.Rendering.Backend.RenderSurface! surface, int budgetBytes) -> Mocassin.Rendering.Backend.Sessions.RenderLeaseResult!
+Mocassin.Rendering.Backend.IRenderWindowSession.ActiveLeaseCount.get -> int
+Mocassin.Rendering.Backend.IRenderWindowSession.EstimatedGpuBytes.get -> long
+Mocassin.Rendering.Backend.IRenderWindowSession.Platform.get -> Mocassin.Rendering.Backend.RenderSurfacePlatform
+Mocassin.Rendering.Backend.IRenderWindowSession.StatusChanged -> System.EventHandler<Mocassin.Rendering.Backend.RenderBackendStatusChangedEventArgs!>?
+Mocassin.Rendering.Backend.IRenderWindowSession.WindowId.get -> Mocassin.Rendering.Backend.Sessions.RenderWindowId
+Mocassin.Rendering.Backend.IRenderWindowSessionService
+Mocassin.Rendering.Backend.IRenderWindowSessionService.Destroy(Mocassin.Rendering.Backend.Sessions.RenderWindowId windowId) -> void
+Mocassin.Rendering.Backend.IRenderWindowSessionService.GetOrCreate(Mocassin.Rendering.Backend.Sessions.RenderWindowDescriptor! window) -> Mocassin.Rendering.Backend.IRenderWindowSession!
+Mocassin.Rendering.Backend.IRenderWindowSessionService.SessionCount.get -> int
+Mocassin.Rendering.Backend.RenderBackendCapabilities
+Mocassin.Rendering.Backend.RenderBackendCapabilities.<Clone>$() -> Mocassin.Rendering.Backend.RenderBackendCapabilities!
+Mocassin.Rendering.Backend.RenderBackendCapabilities.ApiName.get -> string!
+Mocassin.Rendering.Backend.RenderBackendCapabilities.ApiName.init -> void
+Mocassin.Rendering.Backend.RenderBackendCapabilities.Deconstruct(out string! ApiName, out string! Renderer, out string! Vendor, out string! Version, out int MaxTextureSize, out int MaxInstancesPerBatch, out bool SupportsFramebufferReadback, out bool SupportsInstancing) -> void
+Mocassin.Rendering.Backend.RenderBackendCapabilities.Equals(Mocassin.Rendering.Backend.RenderBackendCapabilities? other) -> bool
+Mocassin.Rendering.Backend.RenderBackendCapabilities.MaxInstancesPerBatch.get -> int
+Mocassin.Rendering.Backend.RenderBackendCapabilities.MaxInstancesPerBatch.init -> void
+Mocassin.Rendering.Backend.RenderBackendCapabilities.MaxTextureSize.get -> int
+Mocassin.Rendering.Backend.RenderBackendCapabilities.MaxTextureSize.init -> void
+Mocassin.Rendering.Backend.RenderBackendCapabilities.RenderBackendCapabilities(string! ApiName, string! Renderer, string! Vendor, string! Version, int MaxTextureSize, int MaxInstancesPerBatch, bool SupportsFramebufferReadback, bool SupportsInstancing) -> void
+Mocassin.Rendering.Backend.RenderBackendCapabilities.Renderer.get -> string!
+Mocassin.Rendering.Backend.RenderBackendCapabilities.Renderer.init -> void
+Mocassin.Rendering.Backend.RenderBackendCapabilities.SupportsFramebufferReadback.get -> bool
+Mocassin.Rendering.Backend.RenderBackendCapabilities.SupportsFramebufferReadback.init -> void
+Mocassin.Rendering.Backend.RenderBackendCapabilities.SupportsInstancing.get -> bool
+Mocassin.Rendering.Backend.RenderBackendCapabilities.SupportsInstancing.init -> void
+Mocassin.Rendering.Backend.RenderBackendCapabilities.Vendor.get -> string!
+Mocassin.Rendering.Backend.RenderBackendCapabilities.Vendor.init -> void
+Mocassin.Rendering.Backend.RenderBackendCapabilities.Version.get -> string!
+Mocassin.Rendering.Backend.RenderBackendCapabilities.Version.init -> void
+Mocassin.Rendering.Backend.RenderBackendKind
+Mocassin.Rendering.Backend.RenderBackendKind.Software2D = 0 -> Mocassin.Rendering.Backend.RenderBackendKind
+Mocassin.Rendering.Backend.RenderBackendKind.Vulkan = 1 -> Mocassin.Rendering.Backend.RenderBackendKind
+Mocassin.Rendering.Backend.RenderBackendLostEventArgs
+Mocassin.Rendering.Backend.RenderBackendLostEventArgs.<Clone>$() -> Mocassin.Rendering.Backend.RenderBackendLostEventArgs!
+Mocassin.Rendering.Backend.RenderBackendLostEventArgs.Deconstruct(out string! Reason, out System.Exception? Exception) -> void
+Mocassin.Rendering.Backend.RenderBackendLostEventArgs.Equals(Mocassin.Rendering.Backend.RenderBackendLostEventArgs? other) -> bool
+Mocassin.Rendering.Backend.RenderBackendLostEventArgs.Exception.get -> System.Exception?
+Mocassin.Rendering.Backend.RenderBackendLostEventArgs.Exception.init -> void
+Mocassin.Rendering.Backend.RenderBackendLostEventArgs.Reason.get -> string!
+Mocassin.Rendering.Backend.RenderBackendLostEventArgs.Reason.init -> void
+Mocassin.Rendering.Backend.RenderBackendLostEventArgs.RenderBackendLostEventArgs(string! Reason, System.Exception? Exception) -> void
+Mocassin.Rendering.Backend.RenderBackendPolicy
+Mocassin.Rendering.Backend.RenderBackendStatus
+Mocassin.Rendering.Backend.RenderBackendStatus.Failed = 3 -> Mocassin.Rendering.Backend.RenderBackendStatus
+Mocassin.Rendering.Backend.RenderBackendStatus.Lost = 2 -> Mocassin.Rendering.Backend.RenderBackendStatus
+Mocassin.Rendering.Backend.RenderBackendStatus.Ready = 1 -> Mocassin.Rendering.Backend.RenderBackendStatus
+Mocassin.Rendering.Backend.RenderBackendStatus.Uninitialized = 0 -> Mocassin.Rendering.Backend.RenderBackendStatus
+Mocassin.Rendering.Backend.RenderBackendStatusChangedEventArgs
+Mocassin.Rendering.Backend.RenderBackendStatusChangedEventArgs.<Clone>$() -> Mocassin.Rendering.Backend.RenderBackendStatusChangedEventArgs!
+Mocassin.Rendering.Backend.RenderBackendStatusChangedEventArgs.Deconstruct(out Mocassin.Rendering.Backend.RenderBackendStatus Status, out string? ReasonCode, out string? Message, out bool IsFallback) -> void
+Mocassin.Rendering.Backend.RenderBackendStatusChangedEventArgs.Equals(Mocassin.Rendering.Backend.RenderBackendStatusChangedEventArgs? other) -> bool
+Mocassin.Rendering.Backend.RenderBackendStatusChangedEventArgs.IsFallback.get -> bool
+Mocassin.Rendering.Backend.RenderBackendStatusChangedEventArgs.IsFallback.init -> void
+Mocassin.Rendering.Backend.RenderBackendStatusChangedEventArgs.Message.get -> string?
+Mocassin.Rendering.Backend.RenderBackendStatusChangedEventArgs.Message.init -> void
+Mocassin.Rendering.Backend.RenderBackendStatusChangedEventArgs.ReasonCode.get -> string?
+Mocassin.Rendering.Backend.RenderBackendStatusChangedEventArgs.ReasonCode.init -> void
+Mocassin.Rendering.Backend.RenderBackendStatusChangedEventArgs.RenderBackendStatusChangedEventArgs(Mocassin.Rendering.Backend.RenderBackendStatus Status, string? ReasonCode, string? Message, bool IsFallback) -> void
+Mocassin.Rendering.Backend.RenderBackendStatusChangedEventArgs.Status.get -> Mocassin.Rendering.Backend.RenderBackendStatus
+Mocassin.Rendering.Backend.RenderBackendStatusChangedEventArgs.Status.init -> void
+Mocassin.Rendering.Backend.RenderStatistics
+Mocassin.Rendering.Backend.RenderStatistics.<Clone>$() -> Mocassin.Rendering.Backend.RenderStatistics!
+Mocassin.Rendering.Backend.RenderStatistics.Deconstruct(out int DrawCalls, out int InstancesDrawn, out int NodesCulled, out long UploadedBytes, out double LastFrameMilliseconds) -> void
+Mocassin.Rendering.Backend.RenderStatistics.DrawCalls.get -> int
+Mocassin.Rendering.Backend.RenderStatistics.DrawCalls.init -> void
+Mocassin.Rendering.Backend.RenderStatistics.Equals(Mocassin.Rendering.Backend.RenderStatistics? other) -> bool
+Mocassin.Rendering.Backend.RenderStatistics.InstancesDrawn.get -> int
+Mocassin.Rendering.Backend.RenderStatistics.InstancesDrawn.init -> void
+Mocassin.Rendering.Backend.RenderStatistics.LastFrameMilliseconds.get -> double
+Mocassin.Rendering.Backend.RenderStatistics.LastFrameMilliseconds.init -> void
+Mocassin.Rendering.Backend.RenderStatistics.NodesCulled.get -> int
+Mocassin.Rendering.Backend.RenderStatistics.NodesCulled.init -> void
+Mocassin.Rendering.Backend.RenderStatistics.RenderStatistics(int DrawCalls, int InstancesDrawn, int NodesCulled, long UploadedBytes, double LastFrameMilliseconds) -> void
+Mocassin.Rendering.Backend.RenderStatistics.UploadedBytes.get -> long
+Mocassin.Rendering.Backend.RenderStatistics.UploadedBytes.init -> void
+Mocassin.Rendering.Backend.RenderSurface
+Mocassin.Rendering.Backend.RenderSurface.<Clone>$() -> Mocassin.Rendering.Backend.RenderSurface!
+Mocassin.Rendering.Backend.RenderSurface.Deconstruct(out int PixelWidth, out int PixelHeight, out double DpiScale, out Mocassin.Rendering.Backend.RenderSurfacePlatform Platform, out bool IsVisible) -> void
+Mocassin.Rendering.Backend.RenderSurface.DpiScale.get -> double
+Mocassin.Rendering.Backend.RenderSurface.DpiScale.init -> void
+Mocassin.Rendering.Backend.RenderSurface.Equals(Mocassin.Rendering.Backend.RenderSurface? other) -> bool
+Mocassin.Rendering.Backend.RenderSurface.IsVisible.get -> bool
+Mocassin.Rendering.Backend.RenderSurface.IsVisible.init -> void
+Mocassin.Rendering.Backend.RenderSurface.PixelHeight.get -> int
+Mocassin.Rendering.Backend.RenderSurface.PixelHeight.init -> void
+Mocassin.Rendering.Backend.RenderSurface.PixelWidth.get -> int
+Mocassin.Rendering.Backend.RenderSurface.PixelWidth.init -> void
+Mocassin.Rendering.Backend.RenderSurface.Platform.get -> Mocassin.Rendering.Backend.RenderSurfacePlatform
+Mocassin.Rendering.Backend.RenderSurface.Platform.init -> void
+Mocassin.Rendering.Backend.RenderSurface.RenderSurface(int PixelWidth, int PixelHeight, double DpiScale, Mocassin.Rendering.Backend.RenderSurfacePlatform Platform, bool IsVisible) -> void
+Mocassin.Rendering.Backend.RenderSurfacePlatform
+Mocassin.Rendering.Backend.RenderSurfacePlatform.Headless = 3 -> Mocassin.Rendering.Backend.RenderSurfacePlatform
+Mocassin.Rendering.Backend.RenderSurfacePlatform.Linux = 1 -> Mocassin.Rendering.Backend.RenderSurfacePlatform
+Mocassin.Rendering.Backend.RenderSurfacePlatform.MacOS = 2 -> Mocassin.Rendering.Backend.RenderSurfacePlatform
+Mocassin.Rendering.Backend.RenderSurfacePlatform.Windows = 0 -> Mocassin.Rendering.Backend.RenderSurfacePlatform
+Mocassin.Rendering.Backend.Sessions.RenderBackendCandidate
+Mocassin.Rendering.Backend.Sessions.RenderBackendCandidate.<Clone>$() -> Mocassin.Rendering.Backend.Sessions.RenderBackendCandidate!
+Mocassin.Rendering.Backend.Sessions.RenderBackendCandidate.BackendId.get -> string!
+Mocassin.Rendering.Backend.Sessions.RenderBackendCandidate.BackendId.init -> void
+Mocassin.Rendering.Backend.Sessions.RenderBackendCandidate.Deconstruct(out string! BackendId, out Mocassin.Rendering.Backend.RenderBackendKind Kind, out int Priority, out Mocassin.Rendering.Backend.Sessions.RenderBackendProbe! Probe) -> void
+Mocassin.Rendering.Backend.Sessions.RenderBackendCandidate.Equals(Mocassin.Rendering.Backend.Sessions.RenderBackendCandidate? other) -> bool
+Mocassin.Rendering.Backend.Sessions.RenderBackendCandidate.Kind.get -> Mocassin.Rendering.Backend.RenderBackendKind
+Mocassin.Rendering.Backend.Sessions.RenderBackendCandidate.Kind.init -> void
+Mocassin.Rendering.Backend.Sessions.RenderBackendCandidate.Priority.get -> int
+Mocassin.Rendering.Backend.Sessions.RenderBackendCandidate.Priority.init -> void
+Mocassin.Rendering.Backend.Sessions.RenderBackendCandidate.Probe.get -> Mocassin.Rendering.Backend.Sessions.RenderBackendProbe!
+Mocassin.Rendering.Backend.Sessions.RenderBackendCandidate.Probe.init -> void
+Mocassin.Rendering.Backend.Sessions.RenderBackendCandidate.RenderBackendCandidate(string! BackendId, Mocassin.Rendering.Backend.RenderBackendKind Kind, int Priority, Mocassin.Rendering.Backend.Sessions.RenderBackendProbe! Probe) -> void
+Mocassin.Rendering.Backend.Sessions.RenderBackendProbe
+Mocassin.Rendering.Backend.Sessions.RenderBackendProbe.<Clone>$() -> Mocassin.Rendering.Backend.Sessions.RenderBackendProbe!
+Mocassin.Rendering.Backend.Sessions.RenderBackendProbe.Deconstruct(out bool IsAvailable, out string! ReasonCode, out string? Detail) -> void
+Mocassin.Rendering.Backend.Sessions.RenderBackendProbe.Detail.get -> string?
+Mocassin.Rendering.Backend.Sessions.RenderBackendProbe.Detail.init -> void
+Mocassin.Rendering.Backend.Sessions.RenderBackendProbe.Equals(Mocassin.Rendering.Backend.Sessions.RenderBackendProbe? other) -> bool
+Mocassin.Rendering.Backend.Sessions.RenderBackendProbe.IsAvailable.get -> bool
+Mocassin.Rendering.Backend.Sessions.RenderBackendProbe.IsAvailable.init -> void
+Mocassin.Rendering.Backend.Sessions.RenderBackendProbe.ReasonCode.get -> string!
+Mocassin.Rendering.Backend.Sessions.RenderBackendProbe.ReasonCode.init -> void
+Mocassin.Rendering.Backend.Sessions.RenderBackendProbe.RenderBackendProbe(bool IsAvailable, string! ReasonCode, string? Detail) -> void
+Mocassin.Rendering.Backend.Sessions.RenderBackendSelection
+Mocassin.Rendering.Backend.Sessions.RenderBackendSelection.<Clone>$() -> Mocassin.Rendering.Backend.Sessions.RenderBackendSelection!
+Mocassin.Rendering.Backend.Sessions.RenderBackendSelection.BackendId.get -> string!
+Mocassin.Rendering.Backend.Sessions.RenderBackendSelection.BackendId.init -> void
+Mocassin.Rendering.Backend.Sessions.RenderBackendSelection.Deconstruct(out Mocassin.Rendering.Backend.IRenderBackendFactory! Factory, out string! BackendId, out Mocassin.Rendering.Backend.RenderBackendKind Kind, out string! ReasonCode, out string! StatusText, out string! HelpText, out bool IsFallback, out bool IsPlatformDefault) -> void
+Mocassin.Rendering.Backend.Sessions.RenderBackendSelection.Equals(Mocassin.Rendering.Backend.Sessions.RenderBackendSelection? other) -> bool
+Mocassin.Rendering.Backend.Sessions.RenderBackendSelection.Factory.get -> Mocassin.Rendering.Backend.IRenderBackendFactory!
+Mocassin.Rendering.Backend.Sessions.RenderBackendSelection.Factory.init -> void
+Mocassin.Rendering.Backend.Sessions.RenderBackendSelection.HelpText.get -> string!
+Mocassin.Rendering.Backend.Sessions.RenderBackendSelection.HelpText.init -> void
+Mocassin.Rendering.Backend.Sessions.RenderBackendSelection.IsFallback.get -> bool
+Mocassin.Rendering.Backend.Sessions.RenderBackendSelection.IsFallback.init -> void
+Mocassin.Rendering.Backend.Sessions.RenderBackendSelection.IsPlatformDefault.get -> bool
+Mocassin.Rendering.Backend.Sessions.RenderBackendSelection.IsPlatformDefault.init -> void
+Mocassin.Rendering.Backend.Sessions.RenderBackendSelection.Kind.get -> Mocassin.Rendering.Backend.RenderBackendKind
+Mocassin.Rendering.Backend.Sessions.RenderBackendSelection.Kind.init -> void
+Mocassin.Rendering.Backend.Sessions.RenderBackendSelection.ReasonCode.get -> string!
+Mocassin.Rendering.Backend.Sessions.RenderBackendSelection.ReasonCode.init -> void
+Mocassin.Rendering.Backend.Sessions.RenderBackendSelection.RenderBackendSelection(Mocassin.Rendering.Backend.IRenderBackendFactory! Factory, string! BackendId, Mocassin.Rendering.Backend.RenderBackendKind Kind, string! ReasonCode, string! StatusText, string! HelpText, bool IsFallback, bool IsPlatformDefault) -> void
+Mocassin.Rendering.Backend.Sessions.RenderBackendSelection.StatusText.get -> string!
+Mocassin.Rendering.Backend.Sessions.RenderBackendSelection.StatusText.init -> void
+Mocassin.Rendering.Backend.Sessions.RenderBackendSelectionRequest
+Mocassin.Rendering.Backend.Sessions.RenderBackendSelectionRequest.<Clone>$() -> Mocassin.Rendering.Backend.Sessions.RenderBackendSelectionRequest!
+Mocassin.Rendering.Backend.Sessions.RenderBackendSelectionRequest.Deconstruct(out Mocassin.Rendering.Backend.RenderSurfacePlatform Platform, out System.Collections.Generic.IReadOnlyList<Mocassin.Rendering.Backend.IRenderBackendFactory!>! Factories, out Mocassin.Rendering.Backend.Sessions.RenderEnvironment! Environment) -> void
+Mocassin.Rendering.Backend.Sessions.RenderBackendSelectionRequest.Environment.get -> Mocassin.Rendering.Backend.Sessions.RenderEnvironment!
+Mocassin.Rendering.Backend.Sessions.RenderBackendSelectionRequest.Environment.init -> void
+Mocassin.Rendering.Backend.Sessions.RenderBackendSelectionRequest.Equals(Mocassin.Rendering.Backend.Sessions.RenderBackendSelectionRequest? other) -> bool
+Mocassin.Rendering.Backend.Sessions.RenderBackendSelectionRequest.Factories.get -> System.Collections.Generic.IReadOnlyList<Mocassin.Rendering.Backend.IRenderBackendFactory!>!
+Mocassin.Rendering.Backend.Sessions.RenderBackendSelectionRequest.Factories.init -> void
+Mocassin.Rendering.Backend.Sessions.RenderBackendSelectionRequest.Platform.get -> Mocassin.Rendering.Backend.RenderSurfacePlatform
+Mocassin.Rendering.Backend.Sessions.RenderBackendSelectionRequest.Platform.init -> void
+Mocassin.Rendering.Backend.Sessions.RenderBackendSelectionRequest.RenderBackendSelectionRequest(Mocassin.Rendering.Backend.RenderSurfacePlatform Platform, System.Collections.Generic.IReadOnlyList<Mocassin.Rendering.Backend.IRenderBackendFactory!>! Factories, Mocassin.Rendering.Backend.Sessions.RenderEnvironment! Environment) -> void
+Mocassin.Rendering.Backend.Sessions.RenderEnvironment
+Mocassin.Rendering.Backend.Sessions.RenderEnvironment.<Clone>$() -> Mocassin.Rendering.Backend.Sessions.RenderEnvironment!
+Mocassin.Rendering.Backend.Sessions.RenderEnvironment.Deconstruct(out Mocassin.Rendering.Backend.RenderSurfacePlatform Platform, out System.Collections.Generic.IReadOnlyDictionary<string!, string!>? Metadata) -> void
+Mocassin.Rendering.Backend.Sessions.RenderEnvironment.Equals(Mocassin.Rendering.Backend.Sessions.RenderEnvironment? other) -> bool
+Mocassin.Rendering.Backend.Sessions.RenderEnvironment.Metadata.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>?
+Mocassin.Rendering.Backend.Sessions.RenderEnvironment.Metadata.init -> void
+Mocassin.Rendering.Backend.Sessions.RenderEnvironment.Platform.get -> Mocassin.Rendering.Backend.RenderSurfacePlatform
+Mocassin.Rendering.Backend.Sessions.RenderEnvironment.Platform.init -> void
+Mocassin.Rendering.Backend.Sessions.RenderEnvironment.RenderEnvironment(Mocassin.Rendering.Backend.RenderSurfacePlatform Platform, System.Collections.Generic.IReadOnlyDictionary<string!, string!>? Metadata = null) -> void
+Mocassin.Rendering.Backend.Sessions.RenderLeaseResult
+Mocassin.Rendering.Backend.Sessions.RenderLeaseResult.<Clone>$() -> Mocassin.Rendering.Backend.Sessions.RenderLeaseResult!
+Mocassin.Rendering.Backend.Sessions.RenderLeaseResult.Deconstruct(out bool IsSuccess, out Mocassin.Rendering.Backend.IRenderBackendLease? Lease, out string? ReasonCode, out string? Message) -> void
+Mocassin.Rendering.Backend.Sessions.RenderLeaseResult.Equals(Mocassin.Rendering.Backend.Sessions.RenderLeaseResult? other) -> bool
+Mocassin.Rendering.Backend.Sessions.RenderLeaseResult.IsSuccess.get -> bool
+Mocassin.Rendering.Backend.Sessions.RenderLeaseResult.IsSuccess.init -> void
+Mocassin.Rendering.Backend.Sessions.RenderLeaseResult.Lease.get -> Mocassin.Rendering.Backend.IRenderBackendLease?
+Mocassin.Rendering.Backend.Sessions.RenderLeaseResult.Lease.init -> void
+Mocassin.Rendering.Backend.Sessions.RenderLeaseResult.Message.get -> string?
+Mocassin.Rendering.Backend.Sessions.RenderLeaseResult.Message.init -> void
+Mocassin.Rendering.Backend.Sessions.RenderLeaseResult.ReasonCode.get -> string?
+Mocassin.Rendering.Backend.Sessions.RenderLeaseResult.ReasonCode.init -> void
+Mocassin.Rendering.Backend.Sessions.RenderLeaseResult.RenderLeaseResult(bool IsSuccess, Mocassin.Rendering.Backend.IRenderBackendLease? Lease, string? ReasonCode, string? Message) -> void
+Mocassin.Rendering.Backend.Sessions.RenderWindowDescriptor
+Mocassin.Rendering.Backend.Sessions.RenderWindowDescriptor.<Clone>$() -> Mocassin.Rendering.Backend.Sessions.RenderWindowDescriptor!
+Mocassin.Rendering.Backend.Sessions.RenderWindowDescriptor.Deconstruct(out Mocassin.Rendering.Backend.Sessions.RenderWindowId WindowId, out Mocassin.Rendering.Backend.RenderSurfacePlatform Platform) -> void
+Mocassin.Rendering.Backend.Sessions.RenderWindowDescriptor.Equals(Mocassin.Rendering.Backend.Sessions.RenderWindowDescriptor? other) -> bool
+Mocassin.Rendering.Backend.Sessions.RenderWindowDescriptor.Platform.get -> Mocassin.Rendering.Backend.RenderSurfacePlatform
+Mocassin.Rendering.Backend.Sessions.RenderWindowDescriptor.Platform.init -> void
+Mocassin.Rendering.Backend.Sessions.RenderWindowDescriptor.RenderWindowDescriptor(Mocassin.Rendering.Backend.Sessions.RenderWindowId WindowId, Mocassin.Rendering.Backend.RenderSurfacePlatform Platform) -> void
+Mocassin.Rendering.Backend.Sessions.RenderWindowDescriptor.WindowId.get -> Mocassin.Rendering.Backend.Sessions.RenderWindowId
+Mocassin.Rendering.Backend.Sessions.RenderWindowDescriptor.WindowId.init -> void
+Mocassin.Rendering.Backend.Sessions.RenderWindowId
+Mocassin.Rendering.Backend.Sessions.RenderWindowId.Deconstruct(out System.Guid Value) -> void
+Mocassin.Rendering.Backend.Sessions.RenderWindowId.Equals(Mocassin.Rendering.Backend.Sessions.RenderWindowId other) -> bool
+Mocassin.Rendering.Backend.Sessions.RenderWindowId.RenderWindowId() -> void
+Mocassin.Rendering.Backend.Sessions.RenderWindowId.RenderWindowId(System.Guid Value) -> void
+Mocassin.Rendering.Backend.Sessions.RenderWindowId.Value.get -> System.Guid
+Mocassin.Rendering.Backend.Sessions.RenderWindowId.Value.init -> void
+Mocassin.Rendering.Backend.Sessions.RenderWindowSessionService
+Mocassin.Rendering.Backend.Sessions.RenderWindowSessionService.Destroy(Mocassin.Rendering.Backend.Sessions.RenderWindowId windowId) -> void
+Mocassin.Rendering.Backend.Sessions.RenderWindowSessionService.Dispose() -> void
+Mocassin.Rendering.Backend.Sessions.RenderWindowSessionService.GetOrCreate(Mocassin.Rendering.Backend.Sessions.RenderWindowDescriptor! window) -> Mocassin.Rendering.Backend.IRenderWindowSession!
+Mocassin.Rendering.Backend.Sessions.RenderWindowSessionService.RenderWindowSessionService() -> void
+Mocassin.Rendering.Backend.Sessions.RenderWindowSessionService.SessionCount.get -> int
+Mocassin.Rendering.Backend.Software.Software2DRenderBackend
+Mocassin.Rendering.Backend.Software.Software2DRenderBackend.Capabilities.get -> Mocassin.Rendering.Backend.RenderBackendCapabilities!
+Mocassin.Rendering.Backend.Software.Software2DRenderBackend.CaptureAsync(Mocassin.Rendering.Backend.Frames.RenderCaptureRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Mocassin.Rendering.Backend.Frames.RenderFrameImage!>!
+Mocassin.Rendering.Backend.Software.Software2DRenderBackend.ContextLost -> System.EventHandler<Mocassin.Rendering.Backend.RenderBackendLostEventArgs!>?
+Mocassin.Rendering.Backend.Software.Software2DRenderBackend.Dispose() -> void
+Mocassin.Rendering.Backend.Software.Software2DRenderBackend.FrameCompleted -> System.EventHandler<Mocassin.Rendering.Backend.Frames.RenderFrameCompletedEventArgs!>?
+Mocassin.Rendering.Backend.Software.Software2DRenderBackend.Initialize(Mocassin.Rendering.Backend.RenderSurface! surface) -> void
+Mocassin.Rendering.Backend.Software.Software2DRenderBackend.Resize(Mocassin.Rendering.Backend.RenderSurface! surface) -> void
+Mocassin.Rendering.Backend.Software.Software2DRenderBackend.Software2DRenderBackend() -> void
+Mocassin.Rendering.Backend.Software.Software2DRenderBackend.Statistics.get -> Mocassin.Rendering.Backend.RenderStatistics!
+Mocassin.Rendering.Backend.Software.Software2DRenderBackend.Status.get -> Mocassin.Rendering.Backend.RenderBackendStatus
+Mocassin.Rendering.Backend.Software.Software2DRenderBackend.StatusChanged -> System.EventHandler<Mocassin.Rendering.Backend.RenderBackendStatusChangedEventArgs!>?
+Mocassin.Rendering.Backend.Software.Software2DRenderBackend.SubmitFrame(Mocassin.Rendering.Scenes.Scene! scene, Mocassin.Rendering.Cameras.Camera! camera, Mocassin.Rendering.Backend.Frames.RenderFrameOptions! options) -> Mocassin.Rendering.Backend.Frames.RenderFrameSubmission!
+Mocassin.Rendering.Backend.Software.Software2DRenderBackendFactory
+Mocassin.Rendering.Backend.Software.Software2DRenderBackendFactory.BackendId.get -> string!
+Mocassin.Rendering.Backend.Software.Software2DRenderBackendFactory.Create(Mocassin.Rendering.Backend.IRenderBackendCreateContext! context) -> Mocassin.Rendering.Backend.IRenderBackend!
+Mocassin.Rendering.Backend.Software.Software2DRenderBackendFactory.Kind.get -> Mocassin.Rendering.Backend.RenderBackendKind
+Mocassin.Rendering.Backend.Software.Software2DRenderBackendFactory.Priority.get -> int
+Mocassin.Rendering.Backend.Software.Software2DRenderBackendFactory.Probe(Mocassin.Rendering.Backend.Sessions.RenderEnvironment! environment) -> Mocassin.Rendering.Backend.Sessions.RenderBackendProbe!
+Mocassin.Rendering.Backend.Software.Software2DRenderBackendFactory.Software2DRenderBackendFactory() -> void
+Mocassin.Rendering.Cameras.Camera
+Mocassin.Rendering.Cameras.Camera.<Clone>$() -> Mocassin.Rendering.Cameras.Camera!
+Mocassin.Rendering.Cameras.Camera.Camera(System.Numerics.Vector3 Position, System.Numerics.Vector3 Target, System.Numerics.Vector3 Up, Mocassin.Rendering.Cameras.ProjectionMode Projection, double FieldOfViewDegrees = 45, double NearPlane = 0.1, double FarPlane = 1000) -> void
+Mocassin.Rendering.Cameras.Camera.Deconstruct(out System.Numerics.Vector3 Position, out System.Numerics.Vector3 Target, out System.Numerics.Vector3 Up, out Mocassin.Rendering.Cameras.ProjectionMode Projection, out double FieldOfViewDegrees, out double NearPlane, out double FarPlane) -> void
+Mocassin.Rendering.Cameras.Camera.Dolly(float wheelDelta) -> Mocassin.Rendering.Cameras.Camera!
+Mocassin.Rendering.Cameras.Camera.Equals(Mocassin.Rendering.Cameras.Camera? other) -> bool
+Mocassin.Rendering.Cameras.Camera.FarPlane.get -> double
+Mocassin.Rendering.Cameras.Camera.FarPlane.init -> void
+Mocassin.Rendering.Cameras.Camera.FieldOfViewDegrees.get -> double
+Mocassin.Rendering.Cameras.Camera.FieldOfViewDegrees.init -> void
+Mocassin.Rendering.Cameras.Camera.FrameBounds(Mocassin.Rendering.Scenes.Bounds3 bounds, float aspect, float margin = 0.15) -> Mocassin.Rendering.Cameras.Camera!
+Mocassin.Rendering.Cameras.Camera.GetMatrices(float aspect) -> Mocassin.Rendering.Cameras.CameraMatrices!
+Mocassin.Rendering.Cameras.Camera.GetRay(float ndcX, float ndcY, float aspect) -> Mocassin.Rendering.Cameras.Ray3
+Mocassin.Rendering.Cameras.Camera.NearPlane.get -> double
+Mocassin.Rendering.Cameras.Camera.NearPlane.init -> void
+Mocassin.Rendering.Cameras.Camera.Orbit(float deltaYawDegrees, float deltaPitchDegrees) -> Mocassin.Rendering.Cameras.Camera!
+Mocassin.Rendering.Cameras.Camera.Pan(float deltaRight, float deltaUp) -> Mocassin.Rendering.Cameras.Camera!
+Mocassin.Rendering.Cameras.Camera.Position.get -> System.Numerics.Vector3
+Mocassin.Rendering.Cameras.Camera.Position.init -> void
+Mocassin.Rendering.Cameras.Camera.Projection.get -> Mocassin.Rendering.Cameras.ProjectionMode
+Mocassin.Rendering.Cameras.Camera.Projection.init -> void
+Mocassin.Rendering.Cameras.Camera.Target.get -> System.Numerics.Vector3
+Mocassin.Rendering.Cameras.Camera.Target.init -> void
+Mocassin.Rendering.Cameras.Camera.Up.get -> System.Numerics.Vector3
+Mocassin.Rendering.Cameras.Camera.Up.init -> void
+Mocassin.Rendering.Cameras.Camera.WithProjection(Mocassin.Rendering.Cameras.ProjectionMode projection) -> Mocassin.Rendering.Cameras.Camera!
+Mocassin.Rendering.Cameras.CameraMatrices
+Mocassin.Rendering.Cameras.CameraMatrices.<Clone>$() -> Mocassin.Rendering.Cameras.CameraMatrices!
+Mocassin.Rendering.Cameras.CameraMatrices.CameraMatrices(System.Numerics.Matrix4x4 View, System.Numerics.Matrix4x4 Projection, System.Numerics.Matrix4x4 ViewProjection, System.Numerics.Matrix4x4 InverseViewProjection) -> void
+Mocassin.Rendering.Cameras.CameraMatrices.Deconstruct(out System.Numerics.Matrix4x4 View, out System.Numerics.Matrix4x4 Projection, out System.Numerics.Matrix4x4 ViewProjection, out System.Numerics.Matrix4x4 InverseViewProjection) -> void
+Mocassin.Rendering.Cameras.CameraMatrices.Equals(Mocassin.Rendering.Cameras.CameraMatrices? other) -> bool
+Mocassin.Rendering.Cameras.CameraMatrices.InverseViewProjection.get -> System.Numerics.Matrix4x4
+Mocassin.Rendering.Cameras.CameraMatrices.InverseViewProjection.init -> void
+Mocassin.Rendering.Cameras.CameraMatrices.Projection.get -> System.Numerics.Matrix4x4
+Mocassin.Rendering.Cameras.CameraMatrices.Projection.init -> void
+Mocassin.Rendering.Cameras.CameraMatrices.View.get -> System.Numerics.Matrix4x4
+Mocassin.Rendering.Cameras.CameraMatrices.View.init -> void
+Mocassin.Rendering.Cameras.CameraMatrices.ViewProjection.get -> System.Numerics.Matrix4x4
+Mocassin.Rendering.Cameras.CameraMatrices.ViewProjection.init -> void
+Mocassin.Rendering.Cameras.ProjectionMode
+Mocassin.Rendering.Cameras.ProjectionMode.Orthographic = 1 -> Mocassin.Rendering.Cameras.ProjectionMode
+Mocassin.Rendering.Cameras.ProjectionMode.Perspective = 0 -> Mocassin.Rendering.Cameras.ProjectionMode
+Mocassin.Rendering.Cameras.Ray3
+Mocassin.Rendering.Cameras.Ray3.Deconstruct(out System.Numerics.Vector3 Origin, out System.Numerics.Vector3 Direction) -> void
+Mocassin.Rendering.Cameras.Ray3.Direction.get -> System.Numerics.Vector3
+Mocassin.Rendering.Cameras.Ray3.Direction.init -> void
+Mocassin.Rendering.Cameras.Ray3.Equals(Mocassin.Rendering.Cameras.Ray3 other) -> bool
+Mocassin.Rendering.Cameras.Ray3.Origin.get -> System.Numerics.Vector3
+Mocassin.Rendering.Cameras.Ray3.Origin.init -> void
+Mocassin.Rendering.Cameras.Ray3.Ray3() -> void
+Mocassin.Rendering.Cameras.Ray3.Ray3(System.Numerics.Vector3 Origin, System.Numerics.Vector3 Direction) -> void
+Mocassin.Rendering.Export.CameraOptionsSummary
+Mocassin.Rendering.Export.CameraOptionsSummary.<Clone>$() -> Mocassin.Rendering.Export.CameraOptionsSummary!
+Mocassin.Rendering.Export.CameraOptionsSummary.Axes.get -> bool
+Mocassin.Rendering.Export.CameraOptionsSummary.Axes.init -> void
+Mocassin.Rendering.Export.CameraOptionsSummary.CameraOptionsSummary(bool Axes, bool ViewCube, bool ScaleBar, bool RenderBox, bool SiteLabels, bool Indices) -> void
+Mocassin.Rendering.Export.CameraOptionsSummary.Deconstruct(out bool Axes, out bool ViewCube, out bool ScaleBar, out bool RenderBox, out bool SiteLabels, out bool Indices) -> void
+Mocassin.Rendering.Export.CameraOptionsSummary.Equals(Mocassin.Rendering.Export.CameraOptionsSummary? other) -> bool
+Mocassin.Rendering.Export.CameraOptionsSummary.Indices.get -> bool
+Mocassin.Rendering.Export.CameraOptionsSummary.Indices.init -> void
+Mocassin.Rendering.Export.CameraOptionsSummary.RenderBox.get -> bool
+Mocassin.Rendering.Export.CameraOptionsSummary.RenderBox.init -> void
+Mocassin.Rendering.Export.CameraOptionsSummary.ScaleBar.get -> bool
+Mocassin.Rendering.Export.CameraOptionsSummary.ScaleBar.init -> void
+Mocassin.Rendering.Export.CameraOptionsSummary.SiteLabels.get -> bool
+Mocassin.Rendering.Export.CameraOptionsSummary.SiteLabels.init -> void
+Mocassin.Rendering.Export.CameraOptionsSummary.ViewCube.get -> bool
+Mocassin.Rendering.Export.CameraOptionsSummary.ViewCube.init -> void
+Mocassin.Rendering.Export.CameraSummary
+Mocassin.Rendering.Export.CameraSummary.<Clone>$() -> Mocassin.Rendering.Export.CameraSummary!
+Mocassin.Rendering.Export.CameraSummary.CameraSummary(double[]! Position, double[]! Target, double[]! Up, string! Projection, double FieldOfViewDegrees, double NearPlane, double FarPlane) -> void
+Mocassin.Rendering.Export.CameraSummary.Deconstruct(out double[]! Position, out double[]! Target, out double[]! Up, out string! Projection, out double FieldOfViewDegrees, out double NearPlane, out double FarPlane) -> void
+Mocassin.Rendering.Export.CameraSummary.Equals(Mocassin.Rendering.Export.CameraSummary? other) -> bool
+Mocassin.Rendering.Export.CameraSummary.FarPlane.get -> double
+Mocassin.Rendering.Export.CameraSummary.FarPlane.init -> void
+Mocassin.Rendering.Export.CameraSummary.FieldOfViewDegrees.get -> double
+Mocassin.Rendering.Export.CameraSummary.FieldOfViewDegrees.init -> void
+Mocassin.Rendering.Export.CameraSummary.NearPlane.get -> double
+Mocassin.Rendering.Export.CameraSummary.NearPlane.init -> void
+Mocassin.Rendering.Export.CameraSummary.Position.get -> double[]!
+Mocassin.Rendering.Export.CameraSummary.Position.init -> void
+Mocassin.Rendering.Export.CameraSummary.Projection.get -> string!
+Mocassin.Rendering.Export.CameraSummary.Projection.init -> void
+Mocassin.Rendering.Export.CameraSummary.Target.get -> double[]!
+Mocassin.Rendering.Export.CameraSummary.Target.init -> void
+Mocassin.Rendering.Export.CameraSummary.Up.get -> double[]!
+Mocassin.Rendering.Export.CameraSummary.Up.init -> void
+Mocassin.Rendering.Export.CategoryCount
+Mocassin.Rendering.Export.CategoryCount.<Clone>$() -> Mocassin.Rendering.Export.CategoryCount!
+Mocassin.Rendering.Export.CategoryCount.Category.get -> string!
+Mocassin.Rendering.Export.CategoryCount.Category.init -> void
+Mocassin.Rendering.Export.CategoryCount.CategoryCount(string! Category, int Nodes, int Instances) -> void
+Mocassin.Rendering.Export.CategoryCount.Deconstruct(out string! Category, out int Nodes, out int Instances) -> void
+Mocassin.Rendering.Export.CategoryCount.Equals(Mocassin.Rendering.Export.CategoryCount? other) -> bool
+Mocassin.Rendering.Export.CategoryCount.Instances.get -> int
+Mocassin.Rendering.Export.CategoryCount.Instances.init -> void
+Mocassin.Rendering.Export.CategoryCount.Nodes.get -> int
+Mocassin.Rendering.Export.CategoryCount.Nodes.init -> void
+Mocassin.Rendering.Export.PngFrameWriter
+Mocassin.Rendering.Export.RenderBoxSummary
+Mocassin.Rendering.Export.RenderBoxSummary.<Clone>$() -> Mocassin.Rendering.Export.RenderBoxSummary!
+Mocassin.Rendering.Export.RenderBoxSummary.Deconstruct(out double[]! Min, out double[]! Max, out bool Visible) -> void
+Mocassin.Rendering.Export.RenderBoxSummary.Equals(Mocassin.Rendering.Export.RenderBoxSummary? other) -> bool
+Mocassin.Rendering.Export.RenderBoxSummary.Max.get -> double[]!
+Mocassin.Rendering.Export.RenderBoxSummary.Max.init -> void
+Mocassin.Rendering.Export.RenderBoxSummary.Min.get -> double[]!
+Mocassin.Rendering.Export.RenderBoxSummary.Min.init -> void
+Mocassin.Rendering.Export.RenderBoxSummary.RenderBoxSummary(double[]! Min, double[]! Max, bool Visible) -> void
+Mocassin.Rendering.Export.RenderBoxSummary.Visible.get -> bool
+Mocassin.Rendering.Export.RenderBoxSummary.Visible.init -> void
+Mocassin.Rendering.Export.SceneSummary
+Mocassin.Rendering.Export.SceneSummary.<Clone>$() -> Mocassin.Rendering.Export.SceneSummary!
+Mocassin.Rendering.Export.SceneSummary.Camera.get -> Mocassin.Rendering.Export.CameraSummary!
+Mocassin.Rendering.Export.SceneSummary.Camera.init -> void
+Mocassin.Rendering.Export.SceneSummary.Categories.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Rendering.Export.CategoryCount!>
+Mocassin.Rendering.Export.SceneSummary.Categories.init -> void
+Mocassin.Rendering.Export.SceneSummary.Deconstruct(out string! Version, out System.Collections.Immutable.ImmutableArray<Mocassin.Rendering.Export.CategoryCount!> Categories, out System.Collections.Immutable.ImmutableArray<string!> VisibleCategories, out Mocassin.Rendering.Export.CameraSummary! Camera, out Mocassin.Rendering.Export.RenderBoxSummary! RenderBox, out Mocassin.Rendering.Export.CameraOptionsSummary! Options, out string! RendererMode, out string? RendererFallbackReason) -> void
+Mocassin.Rendering.Export.SceneSummary.Equals(Mocassin.Rendering.Export.SceneSummary? other) -> bool
+Mocassin.Rendering.Export.SceneSummary.Options.get -> Mocassin.Rendering.Export.CameraOptionsSummary!
+Mocassin.Rendering.Export.SceneSummary.Options.init -> void
+Mocassin.Rendering.Export.SceneSummary.RenderBox.get -> Mocassin.Rendering.Export.RenderBoxSummary!
+Mocassin.Rendering.Export.SceneSummary.RenderBox.init -> void
+Mocassin.Rendering.Export.SceneSummary.RendererFallbackReason.get -> string?
+Mocassin.Rendering.Export.SceneSummary.RendererFallbackReason.init -> void
+Mocassin.Rendering.Export.SceneSummary.RendererMode.get -> string!
+Mocassin.Rendering.Export.SceneSummary.RendererMode.init -> void
+Mocassin.Rendering.Export.SceneSummary.SceneSummary(string! Version, System.Collections.Immutable.ImmutableArray<Mocassin.Rendering.Export.CategoryCount!> Categories, System.Collections.Immutable.ImmutableArray<string!> VisibleCategories, Mocassin.Rendering.Export.CameraSummary! Camera, Mocassin.Rendering.Export.RenderBoxSummary! RenderBox, Mocassin.Rendering.Export.CameraOptionsSummary! Options, string! RendererMode, string? RendererFallbackReason) -> void
+Mocassin.Rendering.Export.SceneSummary.Version.get -> string!
+Mocassin.Rendering.Export.SceneSummary.Version.init -> void
+Mocassin.Rendering.Export.SceneSummary.VisibleCategories.get -> System.Collections.Immutable.ImmutableArray<string!>
+Mocassin.Rendering.Export.SceneSummary.VisibleCategories.init -> void
+Mocassin.Rendering.Export.SceneSummaryExporter
+Mocassin.Rendering.Picking.PickOptions
+Mocassin.Rendering.Picking.PickOptions.Deconstruct(out bool VisibleOnly, out bool PickableOnly, out float NormalizedRadius) -> void
+Mocassin.Rendering.Picking.PickOptions.Equals(Mocassin.Rendering.Picking.PickOptions other) -> bool
+Mocassin.Rendering.Picking.PickOptions.NormalizedRadius.get -> float
+Mocassin.Rendering.Picking.PickOptions.NormalizedRadius.init -> void
+Mocassin.Rendering.Picking.PickOptions.PickOptions() -> void
+Mocassin.Rendering.Picking.PickOptions.PickOptions(bool VisibleOnly = true, bool PickableOnly = true, float NormalizedRadius = 0) -> void
+Mocassin.Rendering.Picking.PickOptions.PickableOnly.get -> bool
+Mocassin.Rendering.Picking.PickOptions.PickableOnly.init -> void
+Mocassin.Rendering.Picking.PickOptions.VisibleOnly.get -> bool
+Mocassin.Rendering.Picking.PickOptions.VisibleOnly.init -> void
+Mocassin.Rendering.Picking.PickResult
+Mocassin.Rendering.Picking.PickResult.<Clone>$() -> Mocassin.Rendering.Picking.PickResult!
+Mocassin.Rendering.Picking.PickResult.Deconstruct(out Mocassin.Rendering.Scenes.SceneTag? Tag, out string! NodeId, out System.Numerics.Vector3 WorldPoint, out float Distance, out int InstanceIndex, out Mocassin.Rendering.Scenes.SceneNodeKind Kind) -> void
+Mocassin.Rendering.Picking.PickResult.Distance.get -> float
+Mocassin.Rendering.Picking.PickResult.Distance.init -> void
+Mocassin.Rendering.Picking.PickResult.Equals(Mocassin.Rendering.Picking.PickResult? other) -> bool
+Mocassin.Rendering.Picking.PickResult.InstanceIndex.get -> int
+Mocassin.Rendering.Picking.PickResult.InstanceIndex.init -> void
+Mocassin.Rendering.Picking.PickResult.Kind.get -> Mocassin.Rendering.Scenes.SceneNodeKind
+Mocassin.Rendering.Picking.PickResult.Kind.init -> void
+Mocassin.Rendering.Picking.PickResult.NodeId.get -> string!
+Mocassin.Rendering.Picking.PickResult.NodeId.init -> void
+Mocassin.Rendering.Picking.PickResult.PickResult(Mocassin.Rendering.Scenes.SceneTag? Tag, string! NodeId, System.Numerics.Vector3 WorldPoint, float Distance, int InstanceIndex, Mocassin.Rendering.Scenes.SceneNodeKind Kind) -> void
+Mocassin.Rendering.Picking.PickResult.Tag.get -> Mocassin.Rendering.Scenes.SceneTag?
+Mocassin.Rendering.Picking.PickResult.Tag.init -> void
+Mocassin.Rendering.Picking.PickResult.WorldPoint.get -> System.Numerics.Vector3
+Mocassin.Rendering.Picking.PickResult.WorldPoint.init -> void
+Mocassin.Rendering.Picking.Picker
+Mocassin.Rendering.Picking.Picker.Pick(Mocassin.Rendering.Cameras.Camera! camera, float ndcX, float ndcY, float aspect, Mocassin.Rendering.Picking.PickOptions options = default(Mocassin.Rendering.Picking.PickOptions)) -> Mocassin.Rendering.Picking.PickResult?
+Mocassin.Rendering.Picking.Picker.PickAll(Mocassin.Rendering.Cameras.Camera! camera, float ndcX, float ndcY, float aspect, Mocassin.Rendering.Picking.PickOptions options = default(Mocassin.Rendering.Picking.PickOptions)) -> System.Collections.Generic.IReadOnlyList<Mocassin.Rendering.Picking.PickResult!>!
+Mocassin.Rendering.Picking.Picker.Picker(Mocassin.Rendering.Scenes.Scene! scene) -> void
+Mocassin.Rendering.Scenes.Bounds3
+Mocassin.Rendering.Scenes.Bounds3.Bounds3() -> void
+Mocassin.Rendering.Scenes.Bounds3.Bounds3(System.Numerics.Vector3 Min, System.Numerics.Vector3 Max) -> void
+Mocassin.Rendering.Scenes.Bounds3.Center.get -> System.Numerics.Vector3
+Mocassin.Rendering.Scenes.Bounds3.Deconstruct(out System.Numerics.Vector3 Min, out System.Numerics.Vector3 Max) -> void
+Mocassin.Rendering.Scenes.Bounds3.Equals(Mocassin.Rendering.Scenes.Bounds3 other) -> bool
+Mocassin.Rendering.Scenes.Bounds3.Include(Mocassin.Rendering.Scenes.Bounds3 other) -> Mocassin.Rendering.Scenes.Bounds3
+Mocassin.Rendering.Scenes.Bounds3.Include(System.Numerics.Vector3 point) -> Mocassin.Rendering.Scenes.Bounds3
+Mocassin.Rendering.Scenes.Bounds3.Intersects(Mocassin.Rendering.Scenes.Bounds3 other) -> bool
+Mocassin.Rendering.Scenes.Bounds3.IsEmpty.get -> bool
+Mocassin.Rendering.Scenes.Bounds3.Max.get -> System.Numerics.Vector3
+Mocassin.Rendering.Scenes.Bounds3.Max.init -> void
+Mocassin.Rendering.Scenes.Bounds3.Min.get -> System.Numerics.Vector3
+Mocassin.Rendering.Scenes.Bounds3.Min.init -> void
+Mocassin.Rendering.Scenes.Bounds3.Radius.get -> float
+Mocassin.Rendering.Scenes.Bounds3.Size.get -> System.Numerics.Vector3
+Mocassin.Rendering.Scenes.DirectionalLight
+Mocassin.Rendering.Scenes.DirectionalLight.<Clone>$() -> Mocassin.Rendering.Scenes.DirectionalLight!
+Mocassin.Rendering.Scenes.DirectionalLight.Color.get -> Mocassin.Rendering.Scenes.RenderColor!
+Mocassin.Rendering.Scenes.DirectionalLight.Color.init -> void
+Mocassin.Rendering.Scenes.DirectionalLight.Deconstruct(out System.Numerics.Vector3 Direction, out Mocassin.Rendering.Scenes.RenderColor! Color, out float Intensity) -> void
+Mocassin.Rendering.Scenes.DirectionalLight.Direction.get -> System.Numerics.Vector3
+Mocassin.Rendering.Scenes.DirectionalLight.Direction.init -> void
+Mocassin.Rendering.Scenes.DirectionalLight.DirectionalLight(System.Numerics.Vector3 Direction, Mocassin.Rendering.Scenes.RenderColor! Color, float Intensity) -> void
+Mocassin.Rendering.Scenes.DirectionalLight.Equals(Mocassin.Rendering.Scenes.DirectionalLight? other) -> bool
+Mocassin.Rendering.Scenes.DirectionalLight.Intensity.get -> float
+Mocassin.Rendering.Scenes.DirectionalLight.Intensity.init -> void
+Mocassin.Rendering.Scenes.InstanceBuffer
+Mocassin.Rendering.Scenes.InstanceBuffer.<Clone>$() -> Mocassin.Rendering.Scenes.InstanceBuffer!
+Mocassin.Rendering.Scenes.InstanceBuffer.Deconstruct(out Mocassin.Rendering.Scenes.MeshKey! MeshKey, out System.Collections.Immutable.ImmutableArray<Mocassin.Rendering.Scenes.InstanceTransform!> Instances, out bool IsStatic) -> void
+Mocassin.Rendering.Scenes.InstanceBuffer.Equals(Mocassin.Rendering.Scenes.InstanceBuffer? other) -> bool
+Mocassin.Rendering.Scenes.InstanceBuffer.InstanceBuffer(Mocassin.Rendering.Scenes.MeshKey! MeshKey, System.Collections.Immutable.ImmutableArray<Mocassin.Rendering.Scenes.InstanceTransform!> Instances, bool IsStatic = true) -> void
+Mocassin.Rendering.Scenes.InstanceBuffer.Instances.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Rendering.Scenes.InstanceTransform!>
+Mocassin.Rendering.Scenes.InstanceBuffer.Instances.init -> void
+Mocassin.Rendering.Scenes.InstanceBuffer.IsStatic.get -> bool
+Mocassin.Rendering.Scenes.InstanceBuffer.IsStatic.init -> void
+Mocassin.Rendering.Scenes.InstanceBuffer.MeshKey.get -> Mocassin.Rendering.Scenes.MeshKey!
+Mocassin.Rendering.Scenes.InstanceBuffer.MeshKey.init -> void
+Mocassin.Rendering.Scenes.InstanceTransform
+Mocassin.Rendering.Scenes.InstanceTransform.<Clone>$() -> Mocassin.Rendering.Scenes.InstanceTransform!
+Mocassin.Rendering.Scenes.InstanceTransform.Color.get -> Mocassin.Rendering.Scenes.RenderColor?
+Mocassin.Rendering.Scenes.InstanceTransform.Color.init -> void
+Mocassin.Rendering.Scenes.InstanceTransform.Deconstruct(out System.Numerics.Vector3 Translation, out System.Numerics.Quaternion Rotation, out System.Numerics.Vector3 Scale, out Mocassin.Rendering.Scenes.RenderColor? Color, out Mocassin.Rendering.Scenes.SceneTag? Tag) -> void
+Mocassin.Rendering.Scenes.InstanceTransform.Equals(Mocassin.Rendering.Scenes.InstanceTransform? other) -> bool
+Mocassin.Rendering.Scenes.InstanceTransform.InstanceTransform(System.Numerics.Vector3 Translation, System.Numerics.Quaternion Rotation, System.Numerics.Vector3 Scale, Mocassin.Rendering.Scenes.RenderColor? Color = null, Mocassin.Rendering.Scenes.SceneTag? Tag = null) -> void
+Mocassin.Rendering.Scenes.InstanceTransform.Rotation.get -> System.Numerics.Quaternion
+Mocassin.Rendering.Scenes.InstanceTransform.Rotation.init -> void
+Mocassin.Rendering.Scenes.InstanceTransform.Scale.get -> System.Numerics.Vector3
+Mocassin.Rendering.Scenes.InstanceTransform.Scale.init -> void
+Mocassin.Rendering.Scenes.InstanceTransform.Tag.get -> Mocassin.Rendering.Scenes.SceneTag?
+Mocassin.Rendering.Scenes.InstanceTransform.Tag.init -> void
+Mocassin.Rendering.Scenes.InstanceTransform.Translation.get -> System.Numerics.Vector3
+Mocassin.Rendering.Scenes.InstanceTransform.Translation.init -> void
+Mocassin.Rendering.Scenes.Lighting
+Mocassin.Rendering.Scenes.Lighting.<Clone>$() -> Mocassin.Rendering.Scenes.Lighting!
+Mocassin.Rendering.Scenes.Lighting.Ambient.get -> Mocassin.Rendering.Scenes.RenderColor!
+Mocassin.Rendering.Scenes.Lighting.Ambient.init -> void
+Mocassin.Rendering.Scenes.Lighting.Deconstruct(out System.Collections.Immutable.ImmutableArray<Mocassin.Rendering.Scenes.DirectionalLight!> Directional, out System.Collections.Immutable.ImmutableArray<Mocassin.Rendering.Scenes.PointLight!> Point, out Mocassin.Rendering.Scenes.RenderColor! Ambient, out Mocassin.Rendering.Scenes.LightingPreset Preset) -> void
+Mocassin.Rendering.Scenes.Lighting.Directional.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Rendering.Scenes.DirectionalLight!>
+Mocassin.Rendering.Scenes.Lighting.Directional.init -> void
+Mocassin.Rendering.Scenes.Lighting.Equals(Mocassin.Rendering.Scenes.Lighting? other) -> bool
+Mocassin.Rendering.Scenes.Lighting.Lighting(System.Collections.Immutable.ImmutableArray<Mocassin.Rendering.Scenes.DirectionalLight!> Directional, System.Collections.Immutable.ImmutableArray<Mocassin.Rendering.Scenes.PointLight!> Point, Mocassin.Rendering.Scenes.RenderColor! Ambient, Mocassin.Rendering.Scenes.LightingPreset Preset = Mocassin.Rendering.Scenes.LightingPreset.Standard) -> void
+Mocassin.Rendering.Scenes.Lighting.Point.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Rendering.Scenes.PointLight!>
+Mocassin.Rendering.Scenes.Lighting.Point.init -> void
+Mocassin.Rendering.Scenes.Lighting.Preset.get -> Mocassin.Rendering.Scenes.LightingPreset
+Mocassin.Rendering.Scenes.Lighting.Preset.init -> void
+Mocassin.Rendering.Scenes.LightingPreset
+Mocassin.Rendering.Scenes.LightingPreset.HighContrast = 1 -> Mocassin.Rendering.Scenes.LightingPreset
+Mocassin.Rendering.Scenes.LightingPreset.Standard = 0 -> Mocassin.Rendering.Scenes.LightingPreset
+Mocassin.Rendering.Scenes.LightingPreset.Studio = 2 -> Mocassin.Rendering.Scenes.LightingPreset
+Mocassin.Rendering.Scenes.Material
+Mocassin.Rendering.Scenes.Material.<Clone>$() -> Mocassin.Rendering.Scenes.Material!
+Mocassin.Rendering.Scenes.Material.Color.get -> Mocassin.Rendering.Scenes.RenderColor!
+Mocassin.Rendering.Scenes.Material.Color.init -> void
+Mocassin.Rendering.Scenes.Material.Deconstruct(out Mocassin.Rendering.Scenes.RenderColor! Color, out float Roughness, out float Metallic, out float Opacity, out bool Wireframe, out Mocassin.Rendering.Scenes.MaterialPreset Preset, out bool Unlit, out float Emissive) -> void
+Mocassin.Rendering.Scenes.Material.Emissive.get -> float
+Mocassin.Rendering.Scenes.Material.Emissive.init -> void
+Mocassin.Rendering.Scenes.Material.Equals(Mocassin.Rendering.Scenes.Material? other) -> bool
+Mocassin.Rendering.Scenes.Material.Material(Mocassin.Rendering.Scenes.RenderColor! Color, float Roughness = 0.6, float Metallic = 0, float Opacity = 1, bool Wireframe = false, Mocassin.Rendering.Scenes.MaterialPreset Preset = Mocassin.Rendering.Scenes.MaterialPreset.Standard, bool Unlit = false, float Emissive = 0) -> void
+Mocassin.Rendering.Scenes.Material.Metallic.get -> float
+Mocassin.Rendering.Scenes.Material.Metallic.init -> void
+Mocassin.Rendering.Scenes.Material.Opacity.get -> float
+Mocassin.Rendering.Scenes.Material.Opacity.init -> void
+Mocassin.Rendering.Scenes.Material.Preset.get -> Mocassin.Rendering.Scenes.MaterialPreset
+Mocassin.Rendering.Scenes.Material.Preset.init -> void
+Mocassin.Rendering.Scenes.Material.Roughness.get -> float
+Mocassin.Rendering.Scenes.Material.Roughness.init -> void
+Mocassin.Rendering.Scenes.Material.Unlit.get -> bool
+Mocassin.Rendering.Scenes.Material.Unlit.init -> void
+Mocassin.Rendering.Scenes.Material.Wireframe.get -> bool
+Mocassin.Rendering.Scenes.Material.Wireframe.init -> void
+Mocassin.Rendering.Scenes.MaterialPreset
+Mocassin.Rendering.Scenes.MaterialPreset.Glossy = 2 -> Mocassin.Rendering.Scenes.MaterialPreset
+Mocassin.Rendering.Scenes.MaterialPreset.Highlight = 5 -> Mocassin.Rendering.Scenes.MaterialPreset
+Mocassin.Rendering.Scenes.MaterialPreset.Matte = 1 -> Mocassin.Rendering.Scenes.MaterialPreset
+Mocassin.Rendering.Scenes.MaterialPreset.Metallic = 3 -> Mocassin.Rendering.Scenes.MaterialPreset
+Mocassin.Rendering.Scenes.MaterialPreset.Standard = 0 -> Mocassin.Rendering.Scenes.MaterialPreset
+Mocassin.Rendering.Scenes.MaterialPreset.Unstable = 4 -> Mocassin.Rendering.Scenes.MaterialPreset
+Mocassin.Rendering.Scenes.MaterialPreset.Wireframe = 6 -> Mocassin.Rendering.Scenes.MaterialPreset
+Mocassin.Rendering.Scenes.Mesh
+Mocassin.Rendering.Scenes.Mesh.<Clone>$() -> Mocassin.Rendering.Scenes.Mesh!
+Mocassin.Rendering.Scenes.Mesh.Bounds.get -> Mocassin.Rendering.Scenes.Bounds3
+Mocassin.Rendering.Scenes.Mesh.Bounds.init -> void
+Mocassin.Rendering.Scenes.Mesh.Deconstruct(out Mocassin.Rendering.Scenes.MeshKey! Key, out Mocassin.Rendering.Scenes.MeshKind Kind, out int SubdivisionLevel, out System.Collections.Immutable.ImmutableArray<Mocassin.Rendering.Scenes.MeshVertex!> Vertices, out System.Collections.Immutable.ImmutableArray<int> Indices, out Mocassin.Rendering.Scenes.Bounds3 Bounds) -> void
+Mocassin.Rendering.Scenes.Mesh.Equals(Mocassin.Rendering.Scenes.Mesh? other) -> bool
+Mocassin.Rendering.Scenes.Mesh.Indices.get -> System.Collections.Immutable.ImmutableArray<int>
+Mocassin.Rendering.Scenes.Mesh.Indices.init -> void
+Mocassin.Rendering.Scenes.Mesh.Key.get -> Mocassin.Rendering.Scenes.MeshKey!
+Mocassin.Rendering.Scenes.Mesh.Key.init -> void
+Mocassin.Rendering.Scenes.Mesh.Kind.get -> Mocassin.Rendering.Scenes.MeshKind
+Mocassin.Rendering.Scenes.Mesh.Kind.init -> void
+Mocassin.Rendering.Scenes.Mesh.Mesh(Mocassin.Rendering.Scenes.MeshKey! Key, Mocassin.Rendering.Scenes.MeshKind Kind, int SubdivisionLevel, System.Collections.Immutable.ImmutableArray<Mocassin.Rendering.Scenes.MeshVertex!> Vertices, System.Collections.Immutable.ImmutableArray<int> Indices, Mocassin.Rendering.Scenes.Bounds3 Bounds) -> void
+Mocassin.Rendering.Scenes.Mesh.SubdivisionLevel.get -> int
+Mocassin.Rendering.Scenes.Mesh.SubdivisionLevel.init -> void
+Mocassin.Rendering.Scenes.Mesh.Vertices.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Rendering.Scenes.MeshVertex!>
+Mocassin.Rendering.Scenes.Mesh.Vertices.init -> void
+Mocassin.Rendering.Scenes.MeshFactory
+Mocassin.Rendering.Scenes.MeshKey
+Mocassin.Rendering.Scenes.MeshKey.<Clone>$() -> Mocassin.Rendering.Scenes.MeshKey!
+Mocassin.Rendering.Scenes.MeshKey.Deconstruct(out Mocassin.Rendering.Scenes.MeshKind Kind, out int SubdivisionLevel) -> void
+Mocassin.Rendering.Scenes.MeshKey.Equals(Mocassin.Rendering.Scenes.MeshKey? other) -> bool
+Mocassin.Rendering.Scenes.MeshKey.Kind.get -> Mocassin.Rendering.Scenes.MeshKind
+Mocassin.Rendering.Scenes.MeshKey.Kind.init -> void
+Mocassin.Rendering.Scenes.MeshKey.MeshKey(Mocassin.Rendering.Scenes.MeshKind Kind, int SubdivisionLevel) -> void
+Mocassin.Rendering.Scenes.MeshKey.SubdivisionLevel.get -> int
+Mocassin.Rendering.Scenes.MeshKey.SubdivisionLevel.init -> void
+Mocassin.Rendering.Scenes.MeshKind
+Mocassin.Rendering.Scenes.MeshKind.ImpostorSphere = 5 -> Mocassin.Rendering.Scenes.MeshKind
+Mocassin.Rendering.Scenes.MeshKind.LineSegment = 4 -> Mocassin.Rendering.Scenes.MeshKind
+Mocassin.Rendering.Scenes.MeshKind.Polygon = 3 -> Mocassin.Rendering.Scenes.MeshKind
+Mocassin.Rendering.Scenes.MeshKind.UnitArrow = 2 -> Mocassin.Rendering.Scenes.MeshKind
+Mocassin.Rendering.Scenes.MeshKind.UnitCylinder = 1 -> Mocassin.Rendering.Scenes.MeshKind
+Mocassin.Rendering.Scenes.MeshKind.UnitSphere = 0 -> Mocassin.Rendering.Scenes.MeshKind
+Mocassin.Rendering.Scenes.MeshVertex
+Mocassin.Rendering.Scenes.MeshVertex.<Clone>$() -> Mocassin.Rendering.Scenes.MeshVertex!
+Mocassin.Rendering.Scenes.MeshVertex.Deconstruct(out System.Numerics.Vector3 Position, out System.Numerics.Vector3 Normal, out System.Numerics.Vector2 Uv) -> void
+Mocassin.Rendering.Scenes.MeshVertex.Equals(Mocassin.Rendering.Scenes.MeshVertex? other) -> bool
+Mocassin.Rendering.Scenes.MeshVertex.MeshVertex(System.Numerics.Vector3 Position, System.Numerics.Vector3 Normal, System.Numerics.Vector2 Uv) -> void
+Mocassin.Rendering.Scenes.MeshVertex.Normal.get -> System.Numerics.Vector3
+Mocassin.Rendering.Scenes.MeshVertex.Normal.init -> void
+Mocassin.Rendering.Scenes.MeshVertex.Position.get -> System.Numerics.Vector3
+Mocassin.Rendering.Scenes.MeshVertex.Position.init -> void
+Mocassin.Rendering.Scenes.MeshVertex.Uv.get -> System.Numerics.Vector2
+Mocassin.Rendering.Scenes.MeshVertex.Uv.init -> void
+Mocassin.Rendering.Scenes.PointLight
+Mocassin.Rendering.Scenes.PointLight.<Clone>$() -> Mocassin.Rendering.Scenes.PointLight!
+Mocassin.Rendering.Scenes.PointLight.Color.get -> Mocassin.Rendering.Scenes.RenderColor!
+Mocassin.Rendering.Scenes.PointLight.Color.init -> void
+Mocassin.Rendering.Scenes.PointLight.Deconstruct(out System.Numerics.Vector3 Position, out Mocassin.Rendering.Scenes.RenderColor! Color, out float Intensity, out float Range) -> void
+Mocassin.Rendering.Scenes.PointLight.Equals(Mocassin.Rendering.Scenes.PointLight? other) -> bool
+Mocassin.Rendering.Scenes.PointLight.Intensity.get -> float
+Mocassin.Rendering.Scenes.PointLight.Intensity.init -> void
+Mocassin.Rendering.Scenes.PointLight.PointLight(System.Numerics.Vector3 Position, Mocassin.Rendering.Scenes.RenderColor! Color, float Intensity, float Range) -> void
+Mocassin.Rendering.Scenes.PointLight.Position.get -> System.Numerics.Vector3
+Mocassin.Rendering.Scenes.PointLight.Position.init -> void
+Mocassin.Rendering.Scenes.PointLight.Range.get -> float
+Mocassin.Rendering.Scenes.PointLight.Range.init -> void
+Mocassin.Rendering.Scenes.RenderBox
+Mocassin.Rendering.Scenes.RenderBox.<Clone>$() -> Mocassin.Rendering.Scenes.RenderBox!
+Mocassin.Rendering.Scenes.RenderBox.CellBasis.get -> System.Numerics.Matrix4x4
+Mocassin.Rendering.Scenes.RenderBox.CellBasis.init -> void
+Mocassin.Rendering.Scenes.RenderBox.ContainsFractional(System.Numerics.Vector3 fractional) -> bool
+Mocassin.Rendering.Scenes.RenderBox.Deconstruct(out System.Numerics.Vector3 FractionalMin, out System.Numerics.Vector3 FractionalMax, out bool IsVisible, out System.Numerics.Matrix4x4 CellBasis) -> void
+Mocassin.Rendering.Scenes.RenderBox.Equals(Mocassin.Rendering.Scenes.RenderBox? other) -> bool
+Mocassin.Rendering.Scenes.RenderBox.FractionalMax.get -> System.Numerics.Vector3
+Mocassin.Rendering.Scenes.RenderBox.FractionalMax.init -> void
+Mocassin.Rendering.Scenes.RenderBox.FractionalMin.get -> System.Numerics.Vector3
+Mocassin.Rendering.Scenes.RenderBox.FractionalMin.init -> void
+Mocassin.Rendering.Scenes.RenderBox.IntersectsFractional(System.Numerics.Vector3 min, System.Numerics.Vector3 max) -> bool
+Mocassin.Rendering.Scenes.RenderBox.IsVisible.get -> bool
+Mocassin.Rendering.Scenes.RenderBox.IsVisible.init -> void
+Mocassin.Rendering.Scenes.RenderBox.RenderBox(System.Numerics.Vector3 FractionalMin, System.Numerics.Vector3 FractionalMax, bool IsVisible, System.Numerics.Matrix4x4 CellBasis) -> void
+Mocassin.Rendering.Scenes.RenderBox.ToCartesianBounds() -> Mocassin.Rendering.Scenes.Bounds3
+Mocassin.Rendering.Scenes.RenderColor
+Mocassin.Rendering.Scenes.RenderColor.<Clone>$() -> Mocassin.Rendering.Scenes.RenderColor!
+Mocassin.Rendering.Scenes.RenderColor.A.get -> byte
+Mocassin.Rendering.Scenes.RenderColor.A.init -> void
+Mocassin.Rendering.Scenes.RenderColor.B.get -> byte
+Mocassin.Rendering.Scenes.RenderColor.B.init -> void
+Mocassin.Rendering.Scenes.RenderColor.Deconstruct(out byte R, out byte G, out byte B, out byte A) -> void
+Mocassin.Rendering.Scenes.RenderColor.Equals(Mocassin.Rendering.Scenes.RenderColor? other) -> bool
+Mocassin.Rendering.Scenes.RenderColor.G.get -> byte
+Mocassin.Rendering.Scenes.RenderColor.G.init -> void
+Mocassin.Rendering.Scenes.RenderColor.R.get -> byte
+Mocassin.Rendering.Scenes.RenderColor.R.init -> void
+Mocassin.Rendering.Scenes.RenderColor.RenderColor(byte R, byte G, byte B, byte A = 255) -> void
+Mocassin.Rendering.Scenes.RenderColor.ToVector3() -> System.Numerics.Vector3
+Mocassin.Rendering.Scenes.Scene
+Mocassin.Rendering.Scenes.Scene.Box.get -> Mocassin.Rendering.Scenes.RenderBox!
+Mocassin.Rendering.Scenes.Scene.Box.init -> void
+Mocassin.Rendering.Scenes.Scene.EstimatedGpuBytes.get -> long
+Mocassin.Rendering.Scenes.Scene.EstimatedGpuBytes.init -> void
+Mocassin.Rendering.Scenes.Scene.Guides.get -> Mocassin.Rendering.Scenes.SceneGuides!
+Mocassin.Rendering.Scenes.Scene.Guides.init -> void
+Mocassin.Rendering.Scenes.Scene.Labels.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Rendering.Scenes.SceneLabel!>
+Mocassin.Rendering.Scenes.Scene.Labels.init -> void
+Mocassin.Rendering.Scenes.Scene.Lighting.get -> Mocassin.Rendering.Scenes.Lighting!
+Mocassin.Rendering.Scenes.Scene.Lighting.init -> void
+Mocassin.Rendering.Scenes.Scene.Nodes.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Rendering.Scenes.SceneNode!>
+Mocassin.Rendering.Scenes.Scene.Nodes.init -> void
+Mocassin.Rendering.Scenes.Scene.Scene() -> void
+Mocassin.Rendering.Scenes.Scene.VisibleCategories.get -> System.Collections.Immutable.ImmutableArray<string!>
+Mocassin.Rendering.Scenes.Scene.VisibleCategories.init -> void
+Mocassin.Rendering.Scenes.Scene.WithStyleOverrides(Mocassin.Rendering.Scenes.ViewerStyleOverrides! styles) -> Mocassin.Rendering.Scenes.Scene!
+Mocassin.Rendering.Scenes.SceneGuides
+Mocassin.Rendering.Scenes.SceneGuides.<Clone>$() -> Mocassin.Rendering.Scenes.SceneGuides!
+Mocassin.Rendering.Scenes.SceneGuides.Axes.get -> bool
+Mocassin.Rendering.Scenes.SceneGuides.Axes.init -> void
+Mocassin.Rendering.Scenes.SceneGuides.Deconstruct(out bool Axes, out bool ViewCube, out bool ScaleBar, out bool RenderBox, out bool SiteLabels, out bool Indices) -> void
+Mocassin.Rendering.Scenes.SceneGuides.Equals(Mocassin.Rendering.Scenes.SceneGuides? other) -> bool
+Mocassin.Rendering.Scenes.SceneGuides.Indices.get -> bool
+Mocassin.Rendering.Scenes.SceneGuides.Indices.init -> void
+Mocassin.Rendering.Scenes.SceneGuides.RenderBox.get -> bool
+Mocassin.Rendering.Scenes.SceneGuides.RenderBox.init -> void
+Mocassin.Rendering.Scenes.SceneGuides.ScaleBar.get -> bool
+Mocassin.Rendering.Scenes.SceneGuides.ScaleBar.init -> void
+Mocassin.Rendering.Scenes.SceneGuides.SceneGuides(bool Axes = false, bool ViewCube = false, bool ScaleBar = false, bool RenderBox = false, bool SiteLabels = false, bool Indices = false) -> void
+Mocassin.Rendering.Scenes.SceneGuides.SiteLabels.get -> bool
+Mocassin.Rendering.Scenes.SceneGuides.SiteLabels.init -> void
+Mocassin.Rendering.Scenes.SceneGuides.ViewCube.get -> bool
+Mocassin.Rendering.Scenes.SceneGuides.ViewCube.init -> void
+Mocassin.Rendering.Scenes.SceneLabel
+Mocassin.Rendering.Scenes.SceneLabel.<Clone>$() -> Mocassin.Rendering.Scenes.SceneLabel!
+Mocassin.Rendering.Scenes.SceneLabel.Anchor.get -> Mocassin.Rendering.Scenes.Transform!
+Mocassin.Rendering.Scenes.SceneLabel.Anchor.init -> void
+Mocassin.Rendering.Scenes.SceneLabel.Deconstruct(out string! Text, out Mocassin.Rendering.Scenes.Transform! Anchor, out Mocassin.Rendering.Scenes.SceneTag? Tag, out int Priority) -> void
+Mocassin.Rendering.Scenes.SceneLabel.Equals(Mocassin.Rendering.Scenes.SceneLabel? other) -> bool
+Mocassin.Rendering.Scenes.SceneLabel.Priority.get -> int
+Mocassin.Rendering.Scenes.SceneLabel.Priority.init -> void
+Mocassin.Rendering.Scenes.SceneLabel.SceneLabel(string! Text, Mocassin.Rendering.Scenes.Transform! Anchor, Mocassin.Rendering.Scenes.SceneTag? Tag = null, int Priority = 0) -> void
+Mocassin.Rendering.Scenes.SceneLabel.Tag.get -> Mocassin.Rendering.Scenes.SceneTag?
+Mocassin.Rendering.Scenes.SceneLabel.Tag.init -> void
+Mocassin.Rendering.Scenes.SceneLabel.Text.get -> string!
+Mocassin.Rendering.Scenes.SceneLabel.Text.init -> void
+Mocassin.Rendering.Scenes.SceneLocation
+Mocassin.Rendering.Scenes.SceneLocation.<Clone>$() -> Mocassin.Rendering.Scenes.SceneLocation!
+Mocassin.Rendering.Scenes.SceneLocation.CellA.get -> int
+Mocassin.Rendering.Scenes.SceneLocation.CellA.init -> void
+Mocassin.Rendering.Scenes.SceneLocation.CellB.get -> int
+Mocassin.Rendering.Scenes.SceneLocation.CellB.init -> void
+Mocassin.Rendering.Scenes.SceneLocation.CellC.get -> int
+Mocassin.Rendering.Scenes.SceneLocation.CellC.init -> void
+Mocassin.Rendering.Scenes.SceneLocation.Deconstruct(out int CellA, out int CellB, out int CellC, out int PositionP, out int LinearIndex, out int InstanceIndex) -> void
+Mocassin.Rendering.Scenes.SceneLocation.Equals(Mocassin.Rendering.Scenes.SceneLocation? other) -> bool
+Mocassin.Rendering.Scenes.SceneLocation.InstanceIndex.get -> int
+Mocassin.Rendering.Scenes.SceneLocation.InstanceIndex.init -> void
+Mocassin.Rendering.Scenes.SceneLocation.LinearIndex.get -> int
+Mocassin.Rendering.Scenes.SceneLocation.LinearIndex.init -> void
+Mocassin.Rendering.Scenes.SceneLocation.PositionP.get -> int
+Mocassin.Rendering.Scenes.SceneLocation.PositionP.init -> void
+Mocassin.Rendering.Scenes.SceneLocation.SceneLocation(int CellA, int CellB, int CellC, int PositionP, int LinearIndex, int InstanceIndex) -> void
+Mocassin.Rendering.Scenes.SceneNode
+Mocassin.Rendering.Scenes.SceneNode.Bounds.get -> Mocassin.Rendering.Scenes.Bounds3
+Mocassin.Rendering.Scenes.SceneNode.Bounds.init -> void
+Mocassin.Rendering.Scenes.SceneNode.Category.get -> string!
+Mocassin.Rendering.Scenes.SceneNode.Category.init -> void
+Mocassin.Rendering.Scenes.SceneNode.Instances.get -> Mocassin.Rendering.Scenes.InstanceBuffer?
+Mocassin.Rendering.Scenes.SceneNode.Instances.init -> void
+Mocassin.Rendering.Scenes.SceneNode.IsPickable.get -> bool
+Mocassin.Rendering.Scenes.SceneNode.IsPickable.init -> void
+Mocassin.Rendering.Scenes.SceneNode.IsVisible.get -> bool
+Mocassin.Rendering.Scenes.SceneNode.IsVisible.init -> void
+Mocassin.Rendering.Scenes.SceneNode.Kind.get -> Mocassin.Rendering.Scenes.SceneNodeKind
+Mocassin.Rendering.Scenes.SceneNode.Kind.init -> void
+Mocassin.Rendering.Scenes.SceneNode.Material.get -> Mocassin.Rendering.Scenes.Material!
+Mocassin.Rendering.Scenes.SceneNode.Material.init -> void
+Mocassin.Rendering.Scenes.SceneNode.Mesh.get -> Mocassin.Rendering.Scenes.Mesh!
+Mocassin.Rendering.Scenes.SceneNode.Mesh.init -> void
+Mocassin.Rendering.Scenes.SceneNode.NodeId.get -> string!
+Mocassin.Rendering.Scenes.SceneNode.NodeId.init -> void
+Mocassin.Rendering.Scenes.SceneNode.SceneNode() -> void
+Mocassin.Rendering.Scenes.SceneNode.Tag.get -> Mocassin.Rendering.Scenes.SceneTag?
+Mocassin.Rendering.Scenes.SceneNode.Tag.init -> void
+Mocassin.Rendering.Scenes.SceneNode.Transform.get -> Mocassin.Rendering.Scenes.Transform!
+Mocassin.Rendering.Scenes.SceneNode.Transform.init -> void
+Mocassin.Rendering.Scenes.SceneNodeKind
+Mocassin.Rendering.Scenes.SceneNodeKind.Arrow = 3 -> Mocassin.Rendering.Scenes.SceneNodeKind
+Mocassin.Rendering.Scenes.SceneNodeKind.Atom = 1 -> Mocassin.Rendering.Scenes.SceneNodeKind
+Mocassin.Rendering.Scenes.SceneNodeKind.Bond = 2 -> Mocassin.Rendering.Scenes.SceneNodeKind
+Mocassin.Rendering.Scenes.SceneNodeKind.Cell = 0 -> Mocassin.Rendering.Scenes.SceneNodeKind
+Mocassin.Rendering.Scenes.SceneNodeKind.Label = 5 -> Mocassin.Rendering.Scenes.SceneNodeKind
+Mocassin.Rendering.Scenes.SceneNodeKind.Polygon = 4 -> Mocassin.Rendering.Scenes.SceneNodeKind
+Mocassin.Rendering.Scenes.SceneTag
+Mocassin.Rendering.Scenes.SceneTag.<Clone>$() -> Mocassin.Rendering.Scenes.SceneTag!
+Mocassin.Rendering.Scenes.SceneTag.Deconstruct(out string! Domain, out System.Guid? ObjectId, out string? StableId, out string? Detail, out Mocassin.Rendering.Scenes.SceneLocation? Location) -> void
+Mocassin.Rendering.Scenes.SceneTag.Detail.get -> string?
+Mocassin.Rendering.Scenes.SceneTag.Detail.init -> void
+Mocassin.Rendering.Scenes.SceneTag.Domain.get -> string!
+Mocassin.Rendering.Scenes.SceneTag.Domain.init -> void
+Mocassin.Rendering.Scenes.SceneTag.Equals(Mocassin.Rendering.Scenes.SceneTag? other) -> bool
+Mocassin.Rendering.Scenes.SceneTag.Location.get -> Mocassin.Rendering.Scenes.SceneLocation?
+Mocassin.Rendering.Scenes.SceneTag.Location.init -> void
+Mocassin.Rendering.Scenes.SceneTag.ObjectId.get -> System.Guid?
+Mocassin.Rendering.Scenes.SceneTag.ObjectId.init -> void
+Mocassin.Rendering.Scenes.SceneTag.SceneTag(string! Domain, System.Guid? ObjectId = null, string? StableId = null, string? Detail = null, Mocassin.Rendering.Scenes.SceneLocation? Location = null) -> void
+Mocassin.Rendering.Scenes.SceneTag.StableId.get -> string?
+Mocassin.Rendering.Scenes.SceneTag.StableId.init -> void
+Mocassin.Rendering.Scenes.Transform
+Mocassin.Rendering.Scenes.Transform.<Clone>$() -> Mocassin.Rendering.Scenes.Transform!
+Mocassin.Rendering.Scenes.Transform.Deconstruct(out System.Numerics.Matrix4x4 Matrix) -> void
+Mocassin.Rendering.Scenes.Transform.Equals(Mocassin.Rendering.Scenes.Transform? other) -> bool
+Mocassin.Rendering.Scenes.Transform.Inverse() -> Mocassin.Rendering.Scenes.Transform!
+Mocassin.Rendering.Scenes.Transform.Matrix.get -> System.Numerics.Matrix4x4
+Mocassin.Rendering.Scenes.Transform.Matrix.init -> void
+Mocassin.Rendering.Scenes.Transform.Transform(System.Numerics.Matrix4x4 Matrix) -> void
+Mocassin.Rendering.Scenes.ViewerObjectStyle
+Mocassin.Rendering.Scenes.ViewerObjectStyle.<Clone>$() -> Mocassin.Rendering.Scenes.ViewerObjectStyle!
+Mocassin.Rendering.Scenes.ViewerObjectStyle.Color.get -> Mocassin.Rendering.Scenes.RenderColor?
+Mocassin.Rendering.Scenes.ViewerObjectStyle.Color.init -> void
+Mocassin.Rendering.Scenes.ViewerObjectStyle.Deconstruct(out bool? Visible, out Mocassin.Rendering.Scenes.RenderColor? Color, out float? Roughness, out float? Metallic, out float? Opacity, out bool? Wireframe, out float? Scale, out int? Quality) -> void
+Mocassin.Rendering.Scenes.ViewerObjectStyle.Equals(Mocassin.Rendering.Scenes.ViewerObjectStyle? other) -> bool
+Mocassin.Rendering.Scenes.ViewerObjectStyle.Metallic.get -> float?
+Mocassin.Rendering.Scenes.ViewerObjectStyle.Metallic.init -> void
+Mocassin.Rendering.Scenes.ViewerObjectStyle.Opacity.get -> float?
+Mocassin.Rendering.Scenes.ViewerObjectStyle.Opacity.init -> void
+Mocassin.Rendering.Scenes.ViewerObjectStyle.Quality.get -> int?
+Mocassin.Rendering.Scenes.ViewerObjectStyle.Quality.init -> void
+Mocassin.Rendering.Scenes.ViewerObjectStyle.Roughness.get -> float?
+Mocassin.Rendering.Scenes.ViewerObjectStyle.Roughness.init -> void
+Mocassin.Rendering.Scenes.ViewerObjectStyle.Scale.get -> float?
+Mocassin.Rendering.Scenes.ViewerObjectStyle.Scale.init -> void
+Mocassin.Rendering.Scenes.ViewerObjectStyle.ViewerObjectStyle(bool? Visible = null, Mocassin.Rendering.Scenes.RenderColor? Color = null, float? Roughness = null, float? Metallic = null, float? Opacity = null, bool? Wireframe = null, float? Scale = null, int? Quality = null) -> void
+Mocassin.Rendering.Scenes.ViewerObjectStyle.Visible.get -> bool?
+Mocassin.Rendering.Scenes.ViewerObjectStyle.Visible.init -> void
+Mocassin.Rendering.Scenes.ViewerObjectStyle.Wireframe.get -> bool?
+Mocassin.Rendering.Scenes.ViewerObjectStyle.Wireframe.init -> void
+Mocassin.Rendering.Scenes.ViewerStyleOverrides
+Mocassin.Rendering.Scenes.ViewerStyleOverrides.<Clone>$() -> Mocassin.Rendering.Scenes.ViewerStyleOverrides!
+Mocassin.Rendering.Scenes.ViewerStyleOverrides.ByCategory.get -> System.Collections.Generic.IReadOnlyDictionary<string!, Mocassin.Rendering.Scenes.ViewerObjectStyle!>!
+Mocassin.Rendering.Scenes.ViewerStyleOverrides.ByCategory.init -> void
+Mocassin.Rendering.Scenes.ViewerStyleOverrides.ByObjectId.get -> System.Collections.Generic.IReadOnlyDictionary<System.Guid, Mocassin.Rendering.Scenes.ViewerObjectStyle!>!
+Mocassin.Rendering.Scenes.ViewerStyleOverrides.ByObjectId.init -> void
+Mocassin.Rendering.Scenes.ViewerStyleOverrides.Deconstruct(out System.Collections.Generic.IReadOnlyDictionary<string!, Mocassin.Rendering.Scenes.ViewerObjectStyle!>! ByCategory, out System.Collections.Generic.IReadOnlyDictionary<System.Guid, Mocassin.Rendering.Scenes.ViewerObjectStyle!>! ByObjectId) -> void
+Mocassin.Rendering.Scenes.ViewerStyleOverrides.Equals(Mocassin.Rendering.Scenes.ViewerStyleOverrides? other) -> bool
+Mocassin.Rendering.Scenes.ViewerStyleOverrides.ViewerStyleOverrides(System.Collections.Generic.IReadOnlyDictionary<string!, Mocassin.Rendering.Scenes.ViewerObjectStyle!>! ByCategory, System.Collections.Generic.IReadOnlyDictionary<System.Guid, Mocassin.Rendering.Scenes.ViewerObjectStyle!>! ByObjectId) -> void
+override Mocassin.Rendering.Backend.Frames.RenderCaptureRequest.Equals(object? obj) -> bool
+override Mocassin.Rendering.Backend.Frames.RenderCaptureRequest.GetHashCode() -> int
+override Mocassin.Rendering.Backend.Frames.RenderCaptureRequest.ToString() -> string!
+override Mocassin.Rendering.Backend.Frames.RenderFrameCompletedEventArgs.Equals(object? obj) -> bool
+override Mocassin.Rendering.Backend.Frames.RenderFrameCompletedEventArgs.GetHashCode() -> int
+override Mocassin.Rendering.Backend.Frames.RenderFrameCompletedEventArgs.ToString() -> string!
+override Mocassin.Rendering.Backend.Frames.RenderFrameImage.Equals(object? obj) -> bool
+override Mocassin.Rendering.Backend.Frames.RenderFrameImage.GetHashCode() -> int
+override Mocassin.Rendering.Backend.Frames.RenderFrameImage.ToString() -> string!
+override Mocassin.Rendering.Backend.Frames.RenderFrameOptions.Equals(object? obj) -> bool
+override Mocassin.Rendering.Backend.Frames.RenderFrameOptions.GetHashCode() -> int
+override Mocassin.Rendering.Backend.Frames.RenderFrameOptions.ToString() -> string!
+override Mocassin.Rendering.Backend.Frames.RenderFrameSubmission.Equals(object? obj) -> bool
+override Mocassin.Rendering.Backend.Frames.RenderFrameSubmission.GetHashCode() -> int
+override Mocassin.Rendering.Backend.Frames.RenderFrameSubmission.ToString() -> string!
+override Mocassin.Rendering.Backend.RenderBackendCapabilities.Equals(object? obj) -> bool
+override Mocassin.Rendering.Backend.RenderBackendCapabilities.GetHashCode() -> int
+override Mocassin.Rendering.Backend.RenderBackendCapabilities.ToString() -> string!
+override Mocassin.Rendering.Backend.RenderBackendLostEventArgs.Equals(object? obj) -> bool
+override Mocassin.Rendering.Backend.RenderBackendLostEventArgs.GetHashCode() -> int
+override Mocassin.Rendering.Backend.RenderBackendLostEventArgs.ToString() -> string!
+override Mocassin.Rendering.Backend.RenderBackendStatusChangedEventArgs.Equals(object? obj) -> bool
+override Mocassin.Rendering.Backend.RenderBackendStatusChangedEventArgs.GetHashCode() -> int
+override Mocassin.Rendering.Backend.RenderBackendStatusChangedEventArgs.ToString() -> string!
+override Mocassin.Rendering.Backend.RenderStatistics.Equals(object? obj) -> bool
+override Mocassin.Rendering.Backend.RenderStatistics.GetHashCode() -> int
+override Mocassin.Rendering.Backend.RenderStatistics.ToString() -> string!
+override Mocassin.Rendering.Backend.RenderSurface.Equals(object? obj) -> bool
+override Mocassin.Rendering.Backend.RenderSurface.GetHashCode() -> int
+override Mocassin.Rendering.Backend.RenderSurface.ToString() -> string!
+override Mocassin.Rendering.Backend.Sessions.RenderBackendCandidate.Equals(object? obj) -> bool
+override Mocassin.Rendering.Backend.Sessions.RenderBackendCandidate.GetHashCode() -> int
+override Mocassin.Rendering.Backend.Sessions.RenderBackendCandidate.ToString() -> string!
+override Mocassin.Rendering.Backend.Sessions.RenderBackendProbe.Equals(object? obj) -> bool
+override Mocassin.Rendering.Backend.Sessions.RenderBackendProbe.GetHashCode() -> int
+override Mocassin.Rendering.Backend.Sessions.RenderBackendProbe.ToString() -> string!
+override Mocassin.Rendering.Backend.Sessions.RenderBackendSelection.Equals(object? obj) -> bool
+override Mocassin.Rendering.Backend.Sessions.RenderBackendSelection.GetHashCode() -> int
+override Mocassin.Rendering.Backend.Sessions.RenderBackendSelection.ToString() -> string!
+override Mocassin.Rendering.Backend.Sessions.RenderBackendSelectionRequest.Equals(object? obj) -> bool
+override Mocassin.Rendering.Backend.Sessions.RenderBackendSelectionRequest.GetHashCode() -> int
+override Mocassin.Rendering.Backend.Sessions.RenderBackendSelectionRequest.ToString() -> string!
+override Mocassin.Rendering.Backend.Sessions.RenderEnvironment.Equals(object? obj) -> bool
+override Mocassin.Rendering.Backend.Sessions.RenderEnvironment.GetHashCode() -> int
+override Mocassin.Rendering.Backend.Sessions.RenderEnvironment.ToString() -> string!
+override Mocassin.Rendering.Backend.Sessions.RenderLeaseResult.Equals(object? obj) -> bool
+override Mocassin.Rendering.Backend.Sessions.RenderLeaseResult.GetHashCode() -> int
+override Mocassin.Rendering.Backend.Sessions.RenderLeaseResult.ToString() -> string!
+override Mocassin.Rendering.Backend.Sessions.RenderWindowDescriptor.Equals(object? obj) -> bool
+override Mocassin.Rendering.Backend.Sessions.RenderWindowDescriptor.GetHashCode() -> int
+override Mocassin.Rendering.Backend.Sessions.RenderWindowDescriptor.ToString() -> string!
+override Mocassin.Rendering.Backend.Sessions.RenderWindowId.GetHashCode() -> int
+override Mocassin.Rendering.Cameras.Camera.Equals(object? obj) -> bool
+override Mocassin.Rendering.Cameras.Camera.GetHashCode() -> int
+override Mocassin.Rendering.Cameras.Camera.ToString() -> string!
+override Mocassin.Rendering.Cameras.CameraMatrices.Equals(object? obj) -> bool
+override Mocassin.Rendering.Cameras.CameraMatrices.GetHashCode() -> int
+override Mocassin.Rendering.Cameras.CameraMatrices.ToString() -> string!
+override Mocassin.Rendering.Cameras.Ray3.GetHashCode() -> int
+override Mocassin.Rendering.Export.CameraOptionsSummary.Equals(object? obj) -> bool
+override Mocassin.Rendering.Export.CameraOptionsSummary.GetHashCode() -> int
+override Mocassin.Rendering.Export.CameraOptionsSummary.ToString() -> string!
+override Mocassin.Rendering.Export.CameraSummary.Equals(object? obj) -> bool
+override Mocassin.Rendering.Export.CameraSummary.GetHashCode() -> int
+override Mocassin.Rendering.Export.CameraSummary.ToString() -> string!
+override Mocassin.Rendering.Export.CategoryCount.Equals(object? obj) -> bool
+override Mocassin.Rendering.Export.CategoryCount.GetHashCode() -> int
+override Mocassin.Rendering.Export.CategoryCount.ToString() -> string!
+override Mocassin.Rendering.Export.RenderBoxSummary.Equals(object? obj) -> bool
+override Mocassin.Rendering.Export.RenderBoxSummary.GetHashCode() -> int
+override Mocassin.Rendering.Export.RenderBoxSummary.ToString() -> string!
+override Mocassin.Rendering.Export.SceneSummary.Equals(object? obj) -> bool
+override Mocassin.Rendering.Export.SceneSummary.GetHashCode() -> int
+override Mocassin.Rendering.Export.SceneSummary.ToString() -> string!
+override Mocassin.Rendering.Picking.PickOptions.GetHashCode() -> int
+override Mocassin.Rendering.Picking.PickResult.Equals(object? obj) -> bool
+override Mocassin.Rendering.Picking.PickResult.GetHashCode() -> int
+override Mocassin.Rendering.Picking.PickResult.ToString() -> string!
+override Mocassin.Rendering.Scenes.Bounds3.GetHashCode() -> int
+override Mocassin.Rendering.Scenes.DirectionalLight.Equals(object? obj) -> bool
+override Mocassin.Rendering.Scenes.DirectionalLight.GetHashCode() -> int
+override Mocassin.Rendering.Scenes.DirectionalLight.ToString() -> string!
+override Mocassin.Rendering.Scenes.InstanceBuffer.Equals(object? obj) -> bool
+override Mocassin.Rendering.Scenes.InstanceBuffer.GetHashCode() -> int
+override Mocassin.Rendering.Scenes.InstanceBuffer.ToString() -> string!
+override Mocassin.Rendering.Scenes.InstanceTransform.Equals(object? obj) -> bool
+override Mocassin.Rendering.Scenes.InstanceTransform.GetHashCode() -> int
+override Mocassin.Rendering.Scenes.InstanceTransform.ToString() -> string!
+override Mocassin.Rendering.Scenes.Lighting.Equals(object? obj) -> bool
+override Mocassin.Rendering.Scenes.Lighting.GetHashCode() -> int
+override Mocassin.Rendering.Scenes.Lighting.ToString() -> string!
+override Mocassin.Rendering.Scenes.Material.Equals(object? obj) -> bool
+override Mocassin.Rendering.Scenes.Material.GetHashCode() -> int
+override Mocassin.Rendering.Scenes.Material.ToString() -> string!
+override Mocassin.Rendering.Scenes.Mesh.Equals(object? obj) -> bool
+override Mocassin.Rendering.Scenes.Mesh.GetHashCode() -> int
+override Mocassin.Rendering.Scenes.Mesh.ToString() -> string!
+override Mocassin.Rendering.Scenes.MeshKey.Equals(object? obj) -> bool
+override Mocassin.Rendering.Scenes.MeshKey.GetHashCode() -> int
+override Mocassin.Rendering.Scenes.MeshKey.ToString() -> string!
+override Mocassin.Rendering.Scenes.MeshVertex.Equals(object? obj) -> bool
+override Mocassin.Rendering.Scenes.MeshVertex.GetHashCode() -> int
+override Mocassin.Rendering.Scenes.MeshVertex.ToString() -> string!
+override Mocassin.Rendering.Scenes.PointLight.Equals(object? obj) -> bool
+override Mocassin.Rendering.Scenes.PointLight.GetHashCode() -> int
+override Mocassin.Rendering.Scenes.PointLight.ToString() -> string!
+override Mocassin.Rendering.Scenes.RenderBox.Equals(object? obj) -> bool
+override Mocassin.Rendering.Scenes.RenderBox.GetHashCode() -> int
+override Mocassin.Rendering.Scenes.RenderBox.ToString() -> string!
+override Mocassin.Rendering.Scenes.RenderColor.Equals(object? obj) -> bool
+override Mocassin.Rendering.Scenes.RenderColor.GetHashCode() -> int
+override Mocassin.Rendering.Scenes.RenderColor.ToString() -> string!
+override Mocassin.Rendering.Scenes.SceneGuides.Equals(object? obj) -> bool
+override Mocassin.Rendering.Scenes.SceneGuides.GetHashCode() -> int
+override Mocassin.Rendering.Scenes.SceneGuides.ToString() -> string!
+override Mocassin.Rendering.Scenes.SceneLabel.Equals(object? obj) -> bool
+override Mocassin.Rendering.Scenes.SceneLabel.GetHashCode() -> int
+override Mocassin.Rendering.Scenes.SceneLabel.ToString() -> string!
+override Mocassin.Rendering.Scenes.SceneLocation.Equals(object? obj) -> bool
+override Mocassin.Rendering.Scenes.SceneLocation.GetHashCode() -> int
+override Mocassin.Rendering.Scenes.SceneLocation.ToString() -> string!
+override Mocassin.Rendering.Scenes.SceneTag.Equals(object? obj) -> bool
+override Mocassin.Rendering.Scenes.SceneTag.GetHashCode() -> int
+override Mocassin.Rendering.Scenes.SceneTag.ToString() -> string!
+override Mocassin.Rendering.Scenes.Transform.Equals(object? obj) -> bool
+override Mocassin.Rendering.Scenes.Transform.GetHashCode() -> int
+override Mocassin.Rendering.Scenes.Transform.ToString() -> string!
+override Mocassin.Rendering.Scenes.ViewerObjectStyle.Equals(object? obj) -> bool
+override Mocassin.Rendering.Scenes.ViewerObjectStyle.GetHashCode() -> int
+override Mocassin.Rendering.Scenes.ViewerObjectStyle.ToString() -> string!
+override Mocassin.Rendering.Scenes.ViewerStyleOverrides.Equals(object? obj) -> bool
+override Mocassin.Rendering.Scenes.ViewerStyleOverrides.GetHashCode() -> int
+override Mocassin.Rendering.Scenes.ViewerStyleOverrides.ToString() -> string!
+static Mocassin.Rendering.Backend.Frames.RenderCaptureRequest.operator !=(Mocassin.Rendering.Backend.Frames.RenderCaptureRequest? left, Mocassin.Rendering.Backend.Frames.RenderCaptureRequest? right) -> bool
+static Mocassin.Rendering.Backend.Frames.RenderCaptureRequest.operator ==(Mocassin.Rendering.Backend.Frames.RenderCaptureRequest? left, Mocassin.Rendering.Backend.Frames.RenderCaptureRequest? right) -> bool
+static Mocassin.Rendering.Backend.Frames.RenderFrameCompletedEventArgs.operator !=(Mocassin.Rendering.Backend.Frames.RenderFrameCompletedEventArgs? left, Mocassin.Rendering.Backend.Frames.RenderFrameCompletedEventArgs? right) -> bool
+static Mocassin.Rendering.Backend.Frames.RenderFrameCompletedEventArgs.operator ==(Mocassin.Rendering.Backend.Frames.RenderFrameCompletedEventArgs? left, Mocassin.Rendering.Backend.Frames.RenderFrameCompletedEventArgs? right) -> bool
+static Mocassin.Rendering.Backend.Frames.RenderFrameImage.operator !=(Mocassin.Rendering.Backend.Frames.RenderFrameImage? left, Mocassin.Rendering.Backend.Frames.RenderFrameImage? right) -> bool
+static Mocassin.Rendering.Backend.Frames.RenderFrameImage.operator ==(Mocassin.Rendering.Backend.Frames.RenderFrameImage? left, Mocassin.Rendering.Backend.Frames.RenderFrameImage? right) -> bool
+static Mocassin.Rendering.Backend.Frames.RenderFrameOptions.operator !=(Mocassin.Rendering.Backend.Frames.RenderFrameOptions? left, Mocassin.Rendering.Backend.Frames.RenderFrameOptions? right) -> bool
+static Mocassin.Rendering.Backend.Frames.RenderFrameOptions.operator ==(Mocassin.Rendering.Backend.Frames.RenderFrameOptions? left, Mocassin.Rendering.Backend.Frames.RenderFrameOptions? right) -> bool
+static Mocassin.Rendering.Backend.Frames.RenderFrameSubmission.operator !=(Mocassin.Rendering.Backend.Frames.RenderFrameSubmission? left, Mocassin.Rendering.Backend.Frames.RenderFrameSubmission? right) -> bool
+static Mocassin.Rendering.Backend.Frames.RenderFrameSubmission.operator ==(Mocassin.Rendering.Backend.Frames.RenderFrameSubmission? left, Mocassin.Rendering.Backend.Frames.RenderFrameSubmission? right) -> bool
+static Mocassin.Rendering.Backend.RenderBackendCapabilities.operator !=(Mocassin.Rendering.Backend.RenderBackendCapabilities? left, Mocassin.Rendering.Backend.RenderBackendCapabilities? right) -> bool
+static Mocassin.Rendering.Backend.RenderBackendCapabilities.operator ==(Mocassin.Rendering.Backend.RenderBackendCapabilities? left, Mocassin.Rendering.Backend.RenderBackendCapabilities? right) -> bool
+static Mocassin.Rendering.Backend.RenderBackendLostEventArgs.operator !=(Mocassin.Rendering.Backend.RenderBackendLostEventArgs? left, Mocassin.Rendering.Backend.RenderBackendLostEventArgs? right) -> bool
+static Mocassin.Rendering.Backend.RenderBackendLostEventArgs.operator ==(Mocassin.Rendering.Backend.RenderBackendLostEventArgs? left, Mocassin.Rendering.Backend.RenderBackendLostEventArgs? right) -> bool
+static Mocassin.Rendering.Backend.RenderBackendPolicy.Probe(Mocassin.Rendering.Backend.Sessions.RenderBackendSelectionRequest! request) -> System.Collections.Generic.IReadOnlyList<Mocassin.Rendering.Backend.Sessions.RenderBackendCandidate!>!
+static Mocassin.Rendering.Backend.RenderBackendPolicy.Select(Mocassin.Rendering.Backend.Sessions.RenderBackendSelectionRequest! request, System.Collections.Generic.IReadOnlyList<Mocassin.Rendering.Backend.Sessions.RenderBackendCandidate!>? candidates = null) -> Mocassin.Rendering.Backend.Sessions.RenderBackendSelection!
+static Mocassin.Rendering.Backend.RenderBackendStatusChangedEventArgs.operator !=(Mocassin.Rendering.Backend.RenderBackendStatusChangedEventArgs? left, Mocassin.Rendering.Backend.RenderBackendStatusChangedEventArgs? right) -> bool
+static Mocassin.Rendering.Backend.RenderBackendStatusChangedEventArgs.operator ==(Mocassin.Rendering.Backend.RenderBackendStatusChangedEventArgs? left, Mocassin.Rendering.Backend.RenderBackendStatusChangedEventArgs? right) -> bool
+static Mocassin.Rendering.Backend.RenderStatistics.operator !=(Mocassin.Rendering.Backend.RenderStatistics? left, Mocassin.Rendering.Backend.RenderStatistics? right) -> bool
+static Mocassin.Rendering.Backend.RenderStatistics.operator ==(Mocassin.Rendering.Backend.RenderStatistics? left, Mocassin.Rendering.Backend.RenderStatistics? right) -> bool
+static Mocassin.Rendering.Backend.RenderSurface.operator !=(Mocassin.Rendering.Backend.RenderSurface? left, Mocassin.Rendering.Backend.RenderSurface? right) -> bool
+static Mocassin.Rendering.Backend.RenderSurface.operator ==(Mocassin.Rendering.Backend.RenderSurface? left, Mocassin.Rendering.Backend.RenderSurface? right) -> bool
+static Mocassin.Rendering.Backend.Sessions.RenderBackendCandidate.operator !=(Mocassin.Rendering.Backend.Sessions.RenderBackendCandidate? left, Mocassin.Rendering.Backend.Sessions.RenderBackendCandidate? right) -> bool
+static Mocassin.Rendering.Backend.Sessions.RenderBackendCandidate.operator ==(Mocassin.Rendering.Backend.Sessions.RenderBackendCandidate? left, Mocassin.Rendering.Backend.Sessions.RenderBackendCandidate? right) -> bool
+static Mocassin.Rendering.Backend.Sessions.RenderBackendProbe.operator !=(Mocassin.Rendering.Backend.Sessions.RenderBackendProbe? left, Mocassin.Rendering.Backend.Sessions.RenderBackendProbe? right) -> bool
+static Mocassin.Rendering.Backend.Sessions.RenderBackendProbe.operator ==(Mocassin.Rendering.Backend.Sessions.RenderBackendProbe? left, Mocassin.Rendering.Backend.Sessions.RenderBackendProbe? right) -> bool
+static Mocassin.Rendering.Backend.Sessions.RenderBackendSelection.operator !=(Mocassin.Rendering.Backend.Sessions.RenderBackendSelection? left, Mocassin.Rendering.Backend.Sessions.RenderBackendSelection? right) -> bool
+static Mocassin.Rendering.Backend.Sessions.RenderBackendSelection.operator ==(Mocassin.Rendering.Backend.Sessions.RenderBackendSelection? left, Mocassin.Rendering.Backend.Sessions.RenderBackendSelection? right) -> bool
+static Mocassin.Rendering.Backend.Sessions.RenderBackendSelectionRequest.operator !=(Mocassin.Rendering.Backend.Sessions.RenderBackendSelectionRequest? left, Mocassin.Rendering.Backend.Sessions.RenderBackendSelectionRequest? right) -> bool
+static Mocassin.Rendering.Backend.Sessions.RenderBackendSelectionRequest.operator ==(Mocassin.Rendering.Backend.Sessions.RenderBackendSelectionRequest? left, Mocassin.Rendering.Backend.Sessions.RenderBackendSelectionRequest? right) -> bool
+static Mocassin.Rendering.Backend.Sessions.RenderEnvironment.operator !=(Mocassin.Rendering.Backend.Sessions.RenderEnvironment? left, Mocassin.Rendering.Backend.Sessions.RenderEnvironment? right) -> bool
+static Mocassin.Rendering.Backend.Sessions.RenderEnvironment.operator ==(Mocassin.Rendering.Backend.Sessions.RenderEnvironment? left, Mocassin.Rendering.Backend.Sessions.RenderEnvironment? right) -> bool
+static Mocassin.Rendering.Backend.Sessions.RenderLeaseResult.operator !=(Mocassin.Rendering.Backend.Sessions.RenderLeaseResult? left, Mocassin.Rendering.Backend.Sessions.RenderLeaseResult? right) -> bool
+static Mocassin.Rendering.Backend.Sessions.RenderLeaseResult.operator ==(Mocassin.Rendering.Backend.Sessions.RenderLeaseResult? left, Mocassin.Rendering.Backend.Sessions.RenderLeaseResult? right) -> bool
+static Mocassin.Rendering.Backend.Sessions.RenderWindowDescriptor.operator !=(Mocassin.Rendering.Backend.Sessions.RenderWindowDescriptor? left, Mocassin.Rendering.Backend.Sessions.RenderWindowDescriptor? right) -> bool
+static Mocassin.Rendering.Backend.Sessions.RenderWindowDescriptor.operator ==(Mocassin.Rendering.Backend.Sessions.RenderWindowDescriptor? left, Mocassin.Rendering.Backend.Sessions.RenderWindowDescriptor? right) -> bool
+static Mocassin.Rendering.Backend.Sessions.RenderWindowId.operator !=(Mocassin.Rendering.Backend.Sessions.RenderWindowId left, Mocassin.Rendering.Backend.Sessions.RenderWindowId right) -> bool
+static Mocassin.Rendering.Backend.Sessions.RenderWindowId.operator ==(Mocassin.Rendering.Backend.Sessions.RenderWindowId left, Mocassin.Rendering.Backend.Sessions.RenderWindowId right) -> bool
+static Mocassin.Rendering.Cameras.Camera.Default.get -> Mocassin.Rendering.Cameras.Camera!
+static Mocassin.Rendering.Cameras.Camera.operator !=(Mocassin.Rendering.Cameras.Camera? left, Mocassin.Rendering.Cameras.Camera? right) -> bool
+static Mocassin.Rendering.Cameras.Camera.operator ==(Mocassin.Rendering.Cameras.Camera? left, Mocassin.Rendering.Cameras.Camera? right) -> bool
+static Mocassin.Rendering.Cameras.CameraMatrices.operator !=(Mocassin.Rendering.Cameras.CameraMatrices? left, Mocassin.Rendering.Cameras.CameraMatrices? right) -> bool
+static Mocassin.Rendering.Cameras.CameraMatrices.operator ==(Mocassin.Rendering.Cameras.CameraMatrices? left, Mocassin.Rendering.Cameras.CameraMatrices? right) -> bool
+static Mocassin.Rendering.Cameras.Ray3.operator !=(Mocassin.Rendering.Cameras.Ray3 left, Mocassin.Rendering.Cameras.Ray3 right) -> bool
+static Mocassin.Rendering.Cameras.Ray3.operator ==(Mocassin.Rendering.Cameras.Ray3 left, Mocassin.Rendering.Cameras.Ray3 right) -> bool
+static Mocassin.Rendering.Export.CameraOptionsSummary.operator !=(Mocassin.Rendering.Export.CameraOptionsSummary? left, Mocassin.Rendering.Export.CameraOptionsSummary? right) -> bool
+static Mocassin.Rendering.Export.CameraOptionsSummary.operator ==(Mocassin.Rendering.Export.CameraOptionsSummary? left, Mocassin.Rendering.Export.CameraOptionsSummary? right) -> bool
+static Mocassin.Rendering.Export.CameraSummary.operator !=(Mocassin.Rendering.Export.CameraSummary? left, Mocassin.Rendering.Export.CameraSummary? right) -> bool
+static Mocassin.Rendering.Export.CameraSummary.operator ==(Mocassin.Rendering.Export.CameraSummary? left, Mocassin.Rendering.Export.CameraSummary? right) -> bool
+static Mocassin.Rendering.Export.CategoryCount.operator !=(Mocassin.Rendering.Export.CategoryCount? left, Mocassin.Rendering.Export.CategoryCount? right) -> bool
+static Mocassin.Rendering.Export.CategoryCount.operator ==(Mocassin.Rendering.Export.CategoryCount? left, Mocassin.Rendering.Export.CategoryCount? right) -> bool
+static Mocassin.Rendering.Export.PngFrameWriter.Encode(Mocassin.Rendering.Backend.Frames.RenderFrameImage! frame) -> byte[]!
+static Mocassin.Rendering.Export.PngFrameWriter.WriteAsync(Mocassin.Rendering.Backend.Frames.RenderFrameImage! frame, System.IO.Stream! stream, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static Mocassin.Rendering.Export.RenderBoxSummary.operator !=(Mocassin.Rendering.Export.RenderBoxSummary? left, Mocassin.Rendering.Export.RenderBoxSummary? right) -> bool
+static Mocassin.Rendering.Export.RenderBoxSummary.operator ==(Mocassin.Rendering.Export.RenderBoxSummary? left, Mocassin.Rendering.Export.RenderBoxSummary? right) -> bool
+static Mocassin.Rendering.Export.SceneSummary.From(Mocassin.Rendering.Scenes.Scene! scene, Mocassin.Rendering.Cameras.Camera! camera, string! rendererMode, string? rendererFallbackReason) -> Mocassin.Rendering.Export.SceneSummary!
+static Mocassin.Rendering.Export.SceneSummary.operator !=(Mocassin.Rendering.Export.SceneSummary? left, Mocassin.Rendering.Export.SceneSummary? right) -> bool
+static Mocassin.Rendering.Export.SceneSummary.operator ==(Mocassin.Rendering.Export.SceneSummary? left, Mocassin.Rendering.Export.SceneSummary? right) -> bool
+static Mocassin.Rendering.Export.SceneSummaryExporter.ToJson(Mocassin.Rendering.Export.SceneSummary! summary) -> string!
+static Mocassin.Rendering.Picking.PickOptions.operator !=(Mocassin.Rendering.Picking.PickOptions left, Mocassin.Rendering.Picking.PickOptions right) -> bool
+static Mocassin.Rendering.Picking.PickOptions.operator ==(Mocassin.Rendering.Picking.PickOptions left, Mocassin.Rendering.Picking.PickOptions right) -> bool
+static Mocassin.Rendering.Picking.PickResult.operator !=(Mocassin.Rendering.Picking.PickResult? left, Mocassin.Rendering.Picking.PickResult? right) -> bool
+static Mocassin.Rendering.Picking.PickResult.operator ==(Mocassin.Rendering.Picking.PickResult? left, Mocassin.Rendering.Picking.PickResult? right) -> bool
+static Mocassin.Rendering.Scenes.Bounds3.Empty.get -> Mocassin.Rendering.Scenes.Bounds3
+static Mocassin.Rendering.Scenes.Bounds3.operator !=(Mocassin.Rendering.Scenes.Bounds3 left, Mocassin.Rendering.Scenes.Bounds3 right) -> bool
+static Mocassin.Rendering.Scenes.Bounds3.operator ==(Mocassin.Rendering.Scenes.Bounds3 left, Mocassin.Rendering.Scenes.Bounds3 right) -> bool
+static Mocassin.Rendering.Scenes.DirectionalLight.operator !=(Mocassin.Rendering.Scenes.DirectionalLight? left, Mocassin.Rendering.Scenes.DirectionalLight? right) -> bool
+static Mocassin.Rendering.Scenes.DirectionalLight.operator ==(Mocassin.Rendering.Scenes.DirectionalLight? left, Mocassin.Rendering.Scenes.DirectionalLight? right) -> bool
+static Mocassin.Rendering.Scenes.InstanceBuffer.operator !=(Mocassin.Rendering.Scenes.InstanceBuffer? left, Mocassin.Rendering.Scenes.InstanceBuffer? right) -> bool
+static Mocassin.Rendering.Scenes.InstanceBuffer.operator ==(Mocassin.Rendering.Scenes.InstanceBuffer? left, Mocassin.Rendering.Scenes.InstanceBuffer? right) -> bool
+static Mocassin.Rendering.Scenes.InstanceTransform.operator !=(Mocassin.Rendering.Scenes.InstanceTransform? left, Mocassin.Rendering.Scenes.InstanceTransform? right) -> bool
+static Mocassin.Rendering.Scenes.InstanceTransform.operator ==(Mocassin.Rendering.Scenes.InstanceTransform? left, Mocassin.Rendering.Scenes.InstanceTransform? right) -> bool
+static Mocassin.Rendering.Scenes.Lighting.Default.get -> Mocassin.Rendering.Scenes.Lighting!
+static Mocassin.Rendering.Scenes.Lighting.operator !=(Mocassin.Rendering.Scenes.Lighting? left, Mocassin.Rendering.Scenes.Lighting? right) -> bool
+static Mocassin.Rendering.Scenes.Lighting.operator ==(Mocassin.Rendering.Scenes.Lighting? left, Mocassin.Rendering.Scenes.Lighting? right) -> bool
+static Mocassin.Rendering.Scenes.Material.operator !=(Mocassin.Rendering.Scenes.Material? left, Mocassin.Rendering.Scenes.Material? right) -> bool
+static Mocassin.Rendering.Scenes.Material.operator ==(Mocassin.Rendering.Scenes.Material? left, Mocassin.Rendering.Scenes.Material? right) -> bool
+static Mocassin.Rendering.Scenes.Mesh.operator !=(Mocassin.Rendering.Scenes.Mesh? left, Mocassin.Rendering.Scenes.Mesh? right) -> bool
+static Mocassin.Rendering.Scenes.Mesh.operator ==(Mocassin.Rendering.Scenes.Mesh? left, Mocassin.Rendering.Scenes.Mesh? right) -> bool
+static Mocassin.Rendering.Scenes.MeshFactory.Create(Mocassin.Rendering.Scenes.MeshKind kind, int subdivisionLevel = 1) -> Mocassin.Rendering.Scenes.Mesh!
+static Mocassin.Rendering.Scenes.MeshKey.operator !=(Mocassin.Rendering.Scenes.MeshKey? left, Mocassin.Rendering.Scenes.MeshKey? right) -> bool
+static Mocassin.Rendering.Scenes.MeshKey.operator ==(Mocassin.Rendering.Scenes.MeshKey? left, Mocassin.Rendering.Scenes.MeshKey? right) -> bool
+static Mocassin.Rendering.Scenes.MeshVertex.operator !=(Mocassin.Rendering.Scenes.MeshVertex? left, Mocassin.Rendering.Scenes.MeshVertex? right) -> bool
+static Mocassin.Rendering.Scenes.MeshVertex.operator ==(Mocassin.Rendering.Scenes.MeshVertex? left, Mocassin.Rendering.Scenes.MeshVertex? right) -> bool
+static Mocassin.Rendering.Scenes.PointLight.operator !=(Mocassin.Rendering.Scenes.PointLight? left, Mocassin.Rendering.Scenes.PointLight? right) -> bool
+static Mocassin.Rendering.Scenes.PointLight.operator ==(Mocassin.Rendering.Scenes.PointLight? left, Mocassin.Rendering.Scenes.PointLight? right) -> bool
+static Mocassin.Rendering.Scenes.RenderBox.operator !=(Mocassin.Rendering.Scenes.RenderBox? left, Mocassin.Rendering.Scenes.RenderBox? right) -> bool
+static Mocassin.Rendering.Scenes.RenderBox.operator ==(Mocassin.Rendering.Scenes.RenderBox? left, Mocassin.Rendering.Scenes.RenderBox? right) -> bool
+static Mocassin.Rendering.Scenes.RenderColor.FromRgb(uint rgb, byte alpha = 255) -> Mocassin.Rendering.Scenes.RenderColor!
+static Mocassin.Rendering.Scenes.RenderColor.operator !=(Mocassin.Rendering.Scenes.RenderColor? left, Mocassin.Rendering.Scenes.RenderColor? right) -> bool
+static Mocassin.Rendering.Scenes.RenderColor.operator ==(Mocassin.Rendering.Scenes.RenderColor? left, Mocassin.Rendering.Scenes.RenderColor? right) -> bool
+static Mocassin.Rendering.Scenes.SceneGuides.None.get -> Mocassin.Rendering.Scenes.SceneGuides!
+static Mocassin.Rendering.Scenes.SceneGuides.operator !=(Mocassin.Rendering.Scenes.SceneGuides? left, Mocassin.Rendering.Scenes.SceneGuides? right) -> bool
+static Mocassin.Rendering.Scenes.SceneGuides.operator ==(Mocassin.Rendering.Scenes.SceneGuides? left, Mocassin.Rendering.Scenes.SceneGuides? right) -> bool
+static Mocassin.Rendering.Scenes.SceneLabel.operator !=(Mocassin.Rendering.Scenes.SceneLabel? left, Mocassin.Rendering.Scenes.SceneLabel? right) -> bool
+static Mocassin.Rendering.Scenes.SceneLabel.operator ==(Mocassin.Rendering.Scenes.SceneLabel? left, Mocassin.Rendering.Scenes.SceneLabel? right) -> bool
+static Mocassin.Rendering.Scenes.SceneLocation.operator !=(Mocassin.Rendering.Scenes.SceneLocation? left, Mocassin.Rendering.Scenes.SceneLocation? right) -> bool
+static Mocassin.Rendering.Scenes.SceneLocation.operator ==(Mocassin.Rendering.Scenes.SceneLocation? left, Mocassin.Rendering.Scenes.SceneLocation? right) -> bool
+static Mocassin.Rendering.Scenes.SceneTag.operator !=(Mocassin.Rendering.Scenes.SceneTag? left, Mocassin.Rendering.Scenes.SceneTag? right) -> bool
+static Mocassin.Rendering.Scenes.SceneTag.operator ==(Mocassin.Rendering.Scenes.SceneTag? left, Mocassin.Rendering.Scenes.SceneTag? right) -> bool
+static Mocassin.Rendering.Scenes.Transform.FromTranslationRotationScale(System.Numerics.Vector3 translation, System.Numerics.Quaternion rotation, System.Numerics.Vector3 scale) -> Mocassin.Rendering.Scenes.Transform!
+static Mocassin.Rendering.Scenes.Transform.Identity.get -> Mocassin.Rendering.Scenes.Transform!
+static Mocassin.Rendering.Scenes.Transform.operator !=(Mocassin.Rendering.Scenes.Transform? left, Mocassin.Rendering.Scenes.Transform? right) -> bool
+static Mocassin.Rendering.Scenes.Transform.operator ==(Mocassin.Rendering.Scenes.Transform? left, Mocassin.Rendering.Scenes.Transform? right) -> bool
+static Mocassin.Rendering.Scenes.ViewerObjectStyle.operator !=(Mocassin.Rendering.Scenes.ViewerObjectStyle? left, Mocassin.Rendering.Scenes.ViewerObjectStyle? right) -> bool
+static Mocassin.Rendering.Scenes.ViewerObjectStyle.operator ==(Mocassin.Rendering.Scenes.ViewerObjectStyle? left, Mocassin.Rendering.Scenes.ViewerObjectStyle? right) -> bool
+static Mocassin.Rendering.Scenes.ViewerStyleOverrides.Empty.get -> Mocassin.Rendering.Scenes.ViewerStyleOverrides!
+static Mocassin.Rendering.Scenes.ViewerStyleOverrides.operator !=(Mocassin.Rendering.Scenes.ViewerStyleOverrides? left, Mocassin.Rendering.Scenes.ViewerStyleOverrides? right) -> bool
+static Mocassin.Rendering.Scenes.ViewerStyleOverrides.operator ==(Mocassin.Rendering.Scenes.ViewerStyleOverrides? left, Mocassin.Rendering.Scenes.ViewerStyleOverrides? right) -> bool
+~override Mocassin.Rendering.Backend.Sessions.RenderWindowId.Equals(object obj) -> bool
+~override Mocassin.Rendering.Backend.Sessions.RenderWindowId.ToString() -> string
+~override Mocassin.Rendering.Cameras.Ray3.Equals(object obj) -> bool
+~override Mocassin.Rendering.Cameras.Ray3.ToString() -> string
+~override Mocassin.Rendering.Picking.PickOptions.Equals(object obj) -> bool
+~override Mocassin.Rendering.Picking.PickOptions.ToString() -> string
+~override Mocassin.Rendering.Scenes.Bounds3.Equals(object obj) -> bool
+~override Mocassin.Rendering.Scenes.Bounds3.ToString() -> string
+Mocassin.Rendering.Backend.Vulkan.VulkanBackendFactory
+Mocassin.Rendering.Backend.Vulkan.VulkanBackendFactory.BackendId.get -> string!
+Mocassin.Rendering.Backend.Vulkan.VulkanBackendFactory.Create(Mocassin.Rendering.Backend.IRenderBackendCreateContext! context) -> Mocassin.Rendering.Backend.IRenderBackend!
+Mocassin.Rendering.Backend.Vulkan.VulkanBackendFactory.Kind.get -> Mocassin.Rendering.Backend.RenderBackendKind
+Mocassin.Rendering.Backend.Vulkan.VulkanBackendFactory.Priority.get -> int
+Mocassin.Rendering.Backend.Vulkan.VulkanBackendFactory.Probe(Mocassin.Rendering.Backend.Sessions.RenderEnvironment! environment) -> Mocassin.Rendering.Backend.Sessions.RenderBackendProbe!
+Mocassin.Rendering.Backend.Vulkan.VulkanBackendFactory.VulkanBackendFactory() -> void
+Mocassin.Rendering.Backend.RenderBackendCapabilities.SupportsFxaa.get -> bool
+Mocassin.Rendering.Backend.RenderBackendCapabilities.SupportsFxaa.init -> void
+Mocassin.Rendering.Backend.RenderBackendCapabilities.SupportsMsaa.get -> bool
+Mocassin.Rendering.Backend.RenderBackendCapabilities.SupportsMsaa.init -> void
+Mocassin.Rendering.Backend.RenderBackendCapabilities.SupportsSsao.get -> bool
+Mocassin.Rendering.Backend.RenderBackendCapabilities.SupportsSsao.init -> void

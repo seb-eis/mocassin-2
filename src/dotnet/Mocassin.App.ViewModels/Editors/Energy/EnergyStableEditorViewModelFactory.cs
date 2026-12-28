@@ -3,6 +3,7 @@
 using Mocassin.App.ViewModels.Editors.Navigation;
 using Mocassin.App.ViewModels.Projects;
 using Mocassin.App.ViewModels.Shell;
+using Mocassin.App.ViewModels.Viewer.Scene;
 using Mocassin.Symmetry.Energy;
 
 namespace Mocassin.App.ViewModels.Editors.Energy;
@@ -17,6 +18,7 @@ internal sealed class EnergyStableEditorViewModelFactory : IModelEditorFactory
     private readonly EnergyGeometryValidator geometryValidator;
     private readonly TimeProvider timeProvider;
     private readonly IUiDispatcher uiDispatcher;
+    private readonly ViewerSceneService viewerSceneService;
 
     /// <summary>
     /// Initializes the factory.
@@ -26,18 +28,21 @@ internal sealed class EnergyStableEditorViewModelFactory : IModelEditorFactory
     /// <param name="geometryValidator">The shared geometry validator.</param>
     /// <param name="timeProvider">The preview clock.</param>
     /// <param name="uiDispatcher">The preview dispatcher.</param>
+    /// <param name="viewerSceneService">The shared viewer scene service.</param>
     public EnergyStableEditorViewModelFactory(
         IEnergyPreviewService previewService,
         IEnergyGeometryPreviewService geometryService,
         EnergyGeometryValidator geometryValidator,
         TimeProvider timeProvider,
-        IUiDispatcher uiDispatcher)
+        IUiDispatcher uiDispatcher,
+        ViewerSceneService viewerSceneService)
     {
         this.previewService = previewService ?? throw new ArgumentNullException(nameof(previewService));
         this.geometryService = geometryService ?? throw new ArgumentNullException(nameof(geometryService));
         this.geometryValidator = geometryValidator ?? throw new ArgumentNullException(nameof(geometryValidator));
         this.timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
         this.uiDispatcher = uiDispatcher ?? throw new ArgumentNullException(nameof(uiDispatcher));
+        this.viewerSceneService = viewerSceneService ?? throw new ArgumentNullException(nameof(viewerSceneService));
     }
 
     /// <inheritdoc />
@@ -52,5 +57,6 @@ internal sealed class EnergyStableEditorViewModelFactory : IModelEditorFactory
             geometryService,
             geometryValidator,
             timeProvider,
-            uiDispatcher);
+            uiDispatcher,
+            viewerSceneService);
 }

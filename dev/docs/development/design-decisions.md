@@ -602,3 +602,27 @@ The single-job `mocassin-sim` run path adds these Rust dependencies; all are MIT
 - No new production dependency is added to `mocassin-solver`, `mocassin-state`, or `mocassin-msl`. The
   `mocassin-msl::SUPPORTED_FORMAT_VERSION` constant is public for `--version`; the solver state module gains
   prefixed constructors and a public `format_utc` re-export.
+
+
+## Viewer embedding and render backend
+
+- `Mocassin.Rendering` owns a model-free/Avalonia-free scene/camera/CPU-picking contract, deterministic software
+  2D projection backend, PNG/summary export, and backend-neutral factory/session/frame contracts. Native Vulkan
+  (`Silk.NET.Vulkan` 2.23.0, offscreen targets/readback) serves Windows/Linux; software fallback is always present
+  and normal on macOS; no OpenGL backend or Metal dependency exists; Metal is deferred behind the seams.
+- `ViewerModelService` in `Mocassin.Packages.Visualization` is a read-only snapshot/lattice service with gating
+  model diagnostics separated from project-envelope warnings and independent selected parameterization/job
+  handling. Scene builders consume typed sources; candidate Sites preview metadata is carried explicitly.
+- The viewer is a reusable independently stateful component (`ViewerInstanceViewModel`/`ViewerControl`) embedded
+  in Sites, KMC, cluster, stable/unstable energy, and Doping previews, replacing the old 2D controls and geometry
+  state outright. The full viewer is `model.viewer`; selection/navigation/inspector follow the shared app seams.
+- Per-window `IRenderWindowSession`/lease sharing uses a stable top-level id and scheduler admission; device pools
+  are destroyed with the last lease and recreated once per session on context loss before fallback. Project view
+  settings are the sole non-undo viewer write and survive model undo/redo; app-local `viewer` settings hold global
+  presentation presets and applied presentation fields. MSAA/FXAA/SSAO settings-file flags are parsed for
+  compatibility but deferred/not applied; the backends report those capabilities unsupported. Embedded previews
+  apply project styles/background and the app-local embedded quality; the full viewer provides job-lattice
+  occupancy, a resizable settings/legend panel, live/exported legend rendering, and configurable PNG size/
+  transparency.
+- Hardware GPU/performance/multi-instance validation is deferred/unverified using the durable runbook/evidence
+  schema in ADR 0023/platform-checklist; deterministic CPU/software/SPIR-V/lavapipe evidence is the CI boundary.

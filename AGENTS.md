@@ -87,8 +87,18 @@ or `.mcs` files.
   selection. Spec 20 is implemented: the safe `.mcs` reader, `ResultPackage`/`JobContext` and `.msr` collection/
   binding, all 14 evaluation queries including MMCFE/coordination, `collect`/`evaluate` CLI with
   `collect-v1`/`evaluation-v1`, the additive optional `.msl` `fractional` member, and the real-writer/
-  real-solver `package-v1` fixtures. Analysis and the Python API (specs 21–22), remote deploy, 3D viewer
-  (spec 27), run monitoring (spec 28), and packaging/release (spec 31) are not implemented.
+  real-solver `package-v1` fixtures. Spec 27 is implemented: a reusable full `model.viewer` document (job-lattice
+  occupancy selector, resizable settings/legend panel, configurable PNG export) plus embedded previews in Sites,
+  KMC transition, cluster, stable/unstable energy, and Doping; model-free `Mocassin.Rendering` with
+  scene/camera/CPU picking, software 2D projection fallback, native Vulkan backend for Windows/Linux using
+  `Silk.NET.Vulkan` offscreen targets and instanced draws, PNG/scene-summary export, accessibility,
+  styles/settings, and per-window session/lease device sharing with one context-loss recreation before fallback.
+  MSAA/FXAA/SSAO flags are compatibility-only/deferred and capabilities report them unsupported. macOS uses normal
+  software 2D mode and Metal remains deferred behind backend-neutral seams; result-lattice loading,
+  job-template/simulation 3D previews, trajectory/video, and 3D editing are deferred; hardware GPU
+  performance/validation is deferred/unverified per the durable platform-checklist runbook and ADR 0023. Analysis
+  and the Python API (specs 21–22), remote deploy, run monitoring (spec 28), and packaging/release (spec 31) are
+  not implemented.
 
 **Operating model:** one to three people and one accountable human owner. The owner may also build; the reviewer
 must still be a fresh context, and a solo review records its limits. The engineering sequence and acceptance
