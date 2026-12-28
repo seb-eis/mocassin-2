@@ -8,6 +8,11 @@ namespace Mocassin.App.Views.Platform;
 /// <summary>
 /// One window's visible-host admission, budget enforcement, and software fallback policy.
 /// </summary>
+/// <remarks>
+/// At most four visible GPU hosts are admitted per window; full viewers reserve a 500 MB lease budget and embedded
+/// previews 48 MB. Admission and release are lock-protected, and acquisition falls back to the software backend
+/// when the preferred renderer is unavailable, over the host cap, or fails to lease.
+/// </remarks>
 internal sealed class ViewerWindowScheduler
 {
     private readonly IReadOnlyList<IRenderBackendFactory> factories;
@@ -66,6 +71,11 @@ internal sealed class ViewerWindowScheduler
     /// <summary>
     /// Acquires one lease through the per-window session, applying budget, admission, and fallback policy.
     /// </summary>
+    /// <param name="context">The owning window context.</param>
+    /// <param name="surface">The surface platform and dimensions for the host.</param>
+    /// <param name="isPreview">Whether the host is a compact embedded preview using the preview budget.</param>
+    /// <returns>The acquired lease and effective selection.</returns>
+    /// <exception cref="InvalidOperationException">No software fallback could acquire a lease.</exception>
     public AcquiredRenderLease Acquire(
         WindowRenderContext context,
         RenderSurface surface,
@@ -143,10 +153,16 @@ internal sealed class ViewerWindowScheduler
         return new AcquiredRenderLease(result.Lease, selection!);
     }
 
-
     /// <summary>
     /// Acquires a software-fallback lease after a previously acquired backend reported device loss or failure.
     /// </summary>
+    /// <param name="context">The owning window context.</param>
+    /// <param name="surface">The surface platform and dimensions for the host.</param>
+    /// <param name="isPreview">Whether the host is a compact embedded preview using the preview budget.</param>
+    /// <returns>The acquired software lease and fallback selection.</returns>
+    /// <exception cref="InvalidOperationException">
+    /// No software factory is registered, the GPU host cap is reached, or the lease cannot be acquired.
+    /// </exception>
     public AcquiredRenderLease AcquireSoftwareFallback(
         WindowRenderContext context,
         RenderSurface surface,
@@ -217,6 +233,9 @@ internal sealed class ViewerWindowScheduler
 /// <summary>
 /// One acquired backend lease and its effective selection.
 /// </summary>
+/// <param name="Lease">The acquired backend lease owned by the calling host.</param>
+/// <param name="Selection">The effective backend selection including fallback metadata.</param>
+/// <param name="CountsTowardGpuLimit">Whether releasing the lease frees a GPU host slot rather than a software slot.</param>
 internal sealed record AcquiredRenderLease(
     IRenderBackendLease Lease,
     RenderBackendSelection Selection,

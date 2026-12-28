@@ -13,6 +13,11 @@ namespace Mocassin.App.Views.Viewer;
 /// <summary>
 /// Reusable viewer surface for full-document and compact embedded modes.
 /// </summary>
+/// <remarks>
+/// The control owns a render host, a status footer, and one input controller bound to the current
+/// <see cref="ViewerInstanceViewModel"/> data context. It must be used on the Avalonia UI thread. Backend leases,
+/// bitmaps, and input subscriptions are released when the control is detached from the visual tree.
+/// </remarks>
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable", Justification = "The visual tree owns the control lifetime; leases and bitmaps are released on detach.")]
 internal sealed class ViewerControl : UserControl
 {
@@ -23,7 +28,7 @@ internal sealed class ViewerControl : UserControl
     private ViewerInstanceViewModel? viewModel;
 
     /// <summary>
-    /// Initializes the viewer control.
+    /// Initializes the viewer control, its render host, status footer, automation metadata, and input controller.
     /// </summary>
     public ViewerControl()
     {

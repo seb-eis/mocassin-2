@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-#pragma warning disable CS1591
-
 using System.Collections.Concurrent;
 using System.Runtime.ExceptionServices;
 using Silk.NET.Vulkan;
@@ -64,32 +62,74 @@ internal sealed unsafe class VulkanDevicePool : IDisposable
         renderThread.Start();
     }
 
+    /// <summary>
+    /// Gets the Venus/Silk.NET Vulkan API instance bound to this pool.
+    /// </summary>
     public Vk Vk => vk;
 
+    /// <summary>
+    /// Gets the Vulkan instance owned by this pool.
+    /// </summary>
     public Instance Instance => instance;
 
+    /// <summary>
+    /// Gets the selected physical device.
+    /// </summary>
     public PhysicalDevice PhysicalDevice => physicalDevice;
 
+    /// <summary>
+    /// Gets the logical Vulkan device owned by this pool.
+    /// </summary>
     public Device Device => device;
 
+    /// <summary>
+    /// Gets the graphics queue used for rendering and transfer commands.
+    /// </summary>
     public Queue Queue => queue;
 
+    /// <summary>
+    /// Gets the graphics-capable queue family index selected for the logical device.
+    /// </summary>
     public uint GraphicsQueueFamily { get; }
 
+    /// <summary>
+    /// Gets the supported color attachment format selected for offscreen targets.
+    /// </summary>
     public Format ColorFormat { get; }
 
+    /// <summary>
+    /// Gets the supported depth attachment format selected for offscreen targets.
+    /// </summary>
     public Format DepthFormat { get; }
 
+    /// <summary>
+    /// Gets the uniform buffer offset alignment in bytes, at least 32 bytes.
+    /// </summary>
     public ulong MinUniformBufferOffsetAlignment { get; }
 
+    /// <summary>
+    /// Gets the selected adapter's display name.
+    /// </summary>
     public string DeviceName { get; }
 
+    /// <summary>
+    /// Gets the selected adapter's vendor identifier.
+    /// </summary>
     public string Vendor { get; }
 
+    /// <summary>
+    /// Gets the selected adapter's driver version string.
+    /// </summary>
     public string Version { get; }
 
+    /// <summary>
+    /// Gets the selected adapter's maximum 2D image dimension in pixels.
+    /// </summary>
     public uint MaxTextureSize { get; }
 
+    /// <summary>
+    /// Gets the number of active backend leases currently referencing this pool.
+    /// </summary>
     public int LeaseCount
     {
         get
@@ -101,11 +141,24 @@ internal sealed unsafe class VulkanDevicePool : IDisposable
         }
     }
 
+    /// <summary>
+    /// Gets a value indicating whether the pool has been disposed.
+    /// </summary>
     public bool IsDisposed => Volatile.Read(ref disposed) != 0;
 
+    /// <summary>
+    /// Gets the dedicated render thread that executes all logical-device work.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The render thread is not available.</exception>
     public Thread RenderThread => renderThread ?? throw new InvalidOperationException("The pool render thread is not available.");
     private int leaseCount;
 
+    /// <summary>
+    /// Creates the Vulkan instance, selects a suitable physical device, creates one logical device and graphics
+    /// queue, and starts the dedicated render thread.
+    /// </summary>
+    /// <returns>The initialized shared device pool.</returns>
+    /// <exception cref="InvalidOperationException">No suitable device or logical device could be created.</exception>
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Loader cleanup must not mask initialization failure.")]
     public static VulkanDevicePool Create()
     {
@@ -237,6 +290,13 @@ internal sealed unsafe class VulkanDevicePool : IDisposable
         }
     }
 
+    /// <summary>
+    /// Finds a memory type index compatible with a buffer/image memory requirement mask and required properties.
+    /// </summary>
+    /// <param name="typeFilter">The bitmask of allowed memory type indices.</param>
+    /// <param name="properties">The required memory property flags.</param>
+    /// <returns>The matching zero-based memory type index.</returns>
+    /// <exception cref="InvalidOperationException">No memory type satisfies the request.</exception>
     public uint FindMemoryType(uint typeFilter, MemoryPropertyFlags properties)
     {
         var memoryProperties = default(PhysicalDeviceMemoryProperties);
@@ -256,6 +316,12 @@ internal sealed unsafe class VulkanDevicePool : IDisposable
             $"No Vulkan memory type satisfies {properties} for type bits 0x{typeFilter:X8}.");
     }
 
+    /// <summary>
+    /// Runs an action synchronously on the pool render thread, or inline when already on that thread.
+    /// </summary>
+    /// <param name="action">The action to execute.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="action"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ObjectDisposedException">The pool has been disposed.</exception>
     public void RunOnRenderThread(Action action)
     {
         ArgumentNullException.ThrowIfNull(action);
@@ -293,6 +359,14 @@ internal sealed unsafe class VulkanDevicePool : IDisposable
         failure?.Throw();
     }
 
+    /// <summary>
+    /// Runs a value-returning function synchronously on the pool render thread.
+    /// </summary>
+    /// <typeparam name="T">The result type.</typeparam>
+    /// <param name="action">The function to execute.</param>
+    /// <returns>The function result.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="action"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ObjectDisposedException">The pool has been disposed.</exception>
     public T RunOnRenderThread<T>(Func<T> action)
     {
         ArgumentNullException.ThrowIfNull(action);
@@ -330,6 +404,10 @@ internal sealed unsafe class VulkanDevicePool : IDisposable
         }
     }
 
+    /// <summary>
+    /// Increments the active lease count.
+    /// </summary>
+    /// <exception cref="ObjectDisposedException">The pool has been disposed.</exception>
     public void AcquireLease()
     {
         lock (sync)
@@ -339,6 +417,9 @@ internal sealed unsafe class VulkanDevicePool : IDisposable
         }
     }
 
+    /// <summary>
+    /// Decrements the active lease count, ignoring calls after disposal.
+    /// </summary>
     public void ReleaseLease()
     {
         lock (sync)
@@ -352,8 +433,16 @@ internal sealed unsafe class VulkanDevicePool : IDisposable
         }
     }
 
+    /// <summary>
+    /// Returns a snapshot of the adapter and lease state for diagnostics and tests.
+    /// </summary>
+    /// <returns>The current device descriptor.</returns>
     public VulkanDeviceDescriptor Describe() => new(DeviceName, Vendor, Version, MaxTextureSize, LeaseCount, IsDisposed);
 
+    /// <summary>
+    /// Stops the render thread and destroys the logical device, instance, and API instance, or schedules
+    /// destruction on the render thread when called from that thread. Repeated calls are no-ops.
+    /// </summary>
     public void Dispose()
     {
         if (Interlocked.Exchange(ref disposed, 1) != 0)
@@ -441,13 +530,17 @@ internal sealed unsafe class VulkanDevicePool : IDisposable
             }
         }
     }
-
-
-
-
-
 }
 
+/// <summary>
+/// Immutable diagnostic snapshot of one shared Vulkan device pool and its lease state.
+/// </summary>
+/// <param name="DeviceName">The selected adapter's display name.</param>
+/// <param name="Vendor">The selected adapter's vendor identifier.</param>
+/// <param name="Version">The selected adapter's driver version string.</param>
+/// <param name="MaxTextureSize">The selected adapter's maximum 2D image dimension in pixels.</param>
+/// <param name="LeaseCount">The number of active leases referencing the pool.</param>
+/// <param name="IsDisposed">Whether the pool has been disposed.</param>
 internal sealed record VulkanDeviceDescriptor(
     string DeviceName,
     string Vendor,

@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-#pragma warning disable CS1591 // Public rendering contracts are documented in the design and XML summaries.
-
 using System.Collections.Concurrent;
 using System.Numerics;
 using Mocassin.Rendering.Backend.Frames;
@@ -13,6 +11,13 @@ namespace Mocassin.Rendering.Backend.Software;
 /// <summary>
 /// Deterministic CPU-only projected renderer used as the portable fallback and headless test backend.
 /// </summary>
+/// <remarks>
+/// A dedicated background worker owns all rendering work. Live submissions use the latest-wins frame scheduler,
+/// capture requests are serialized through the same queue, and completed frames are emitted in ascending
+/// sequence order. The backend never loses a graphics context, so <see cref="ContextLost"/> is a no-op event.
+/// Disposal completes pending work as cancelled, drains the queue, and joins the worker unless called from that
+/// worker thread.
+/// </remarks>
 public sealed class Software2DRenderBackend : IRenderBackend
 {
     private readonly object sync = new();

@@ -1,25 +1,35 @@
 // SPDX-License-Identifier: MIT
 
-#pragma warning disable CS1591
-
 using System.Runtime.InteropServices;
 using Silk.NET.Vulkan;
 
 namespace Mocassin.Rendering.Backend.Vulkan;
 
 /// <summary>
-/// Vertex layout shared by the Vulkan scene shaders.
+/// Vertex layout shared by the Vulkan scene shaders: a 3-component position followed by a 3-component normal.
 /// </summary>
 [StructLayout(LayoutKind.Sequential)]
 internal struct VulkanVertex
 {
+    /// <summary>
+    /// The local-space vertex position.
+    /// </summary>
     public System.Numerics.Vector3 Position;
+
+    /// <summary>
+    /// The local-space vertex normal.
+    /// </summary>
     public System.Numerics.Vector3 Normal;
 }
 
 /// <summary>
 /// Device-lifetime Vulkan pipeline, render-pass, and descriptor-layout resources shared by all frames and targets.
 /// </summary>
+/// <remarks>
+/// Construction loads the embedded SPIR-V shaders, creates the two uniform descriptor bindings (scene uniforms
+/// and dynamic per-color uniforms), the offscreen render pass, and the triangle and line-list pipelines. Disposal
+/// destroys every created handle and is idempotent.
+/// </remarks>
 internal sealed unsafe class VulkanPipelineResources : IDisposable
 {
     private readonly VulkanDevicePool pool;
@@ -61,18 +71,41 @@ internal sealed unsafe class VulkanPipelineResources : IDisposable
         }
     }
 
+    /// <summary>
+    /// Gets the color attachment format used by the render pass and offscreen targets.
+    /// </summary>
     public Format ColorFormat { get; }
 
+    /// <summary>
+    /// Gets the depth attachment format used by the render pass and offscreen targets.
+    /// </summary>
     public Format DepthFormat { get; }
 
+    /// <summary>
+    /// Gets the descriptor set layout with the scene and dynamic color uniform bindings.
+    /// </summary>
     public DescriptorSetLayout DescriptorSetLayout => descriptorSetLayout;
 
+    /// <summary>
+    /// Gets the pipeline layout used for every draw.
+    /// </summary>
     public PipelineLayout PipelineLayout => pipelineLayout;
 
+    /// <summary>
+    /// Gets the offscreen render pass with one color and one depth attachment.
+    /// </summary>
     public RenderPass RenderPass => renderPass;
 
+    /// <summary>
+    /// Returns the pipeline for line-list or triangle-list primitives.
+    /// </summary>
+    /// <param name="lineList">Whether to return the line-list pipeline.</param>
+    /// <returns>The matching graphics pipeline.</returns>
     public Pipeline PipelineFor(bool lineList) => lineList ? linePipeline : trianglePipeline;
 
+    /// <summary>
+    /// Destroys the pipelines, render pass, layouts, descriptor layout, and shader modules. Repeated calls are no-ops.
+    /// </summary>
     public void Dispose()
     {
         if (disposed)
@@ -437,8 +470,16 @@ internal sealed unsafe class VulkanPipelineResources : IDisposable
     }
 }
 
+/// <summary>
+/// Signals that Vulkan reported <c>VK_ERROR_DEVICE_LOST</c> during a pipeline operation so the session can attempt
+/// one shared device recreation before falling back.
+/// </summary>
 internal sealed class VulkanDeviceLostException : Exception
 {
+    /// <summary>
+    /// Initializes the exception with a diagnostic message.
+    /// </summary>
+    /// <param name="message">The diagnostic message describing the failed operation.</param>
     public VulkanDeviceLostException(string message) : base(message)
     {
     }

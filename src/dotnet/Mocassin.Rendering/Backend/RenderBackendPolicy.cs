@@ -1,20 +1,36 @@
 // SPDX-License-Identifier: MIT
 
-#pragma warning disable CS1591 // Public rendering contracts are documented in the design and XML summaries.
 using Mocassin.Rendering.Backend.Sessions;
 
 namespace Mocassin.Rendering.Backend;
-/// <summary>RenderBackendPolicy.</summary>
+
+/// <summary>
+/// Stateless backend probing and selection policy shared by host sessions and tests.
+/// </summary>
 public static class RenderBackendPolicy
 {
-    /// <summary>Probe.</summary>
+    /// <summary>
+    /// Probes every registered factory in request order and returns the candidate list.
+    /// </summary>
+    /// <param name="request">The selection request containing platform, factories, and environment.</param>
+    /// <returns>One candidate per registered factory with its probe result.</returns>
     public static IReadOnlyList<RenderBackendCandidate> Probe(RenderBackendSelectionRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
         return request.Factories.Select(factory => new RenderBackendCandidate(factory.BackendId, factory.Kind, factory.Priority, factory.Probe(request.Environment))).ToList();
     }
 
-    /// <summary>Select.</summary>
+    /// <summary>
+    /// Selects the highest-priority available backend, classifying software on macOS/headless as the platform
+    /// default and software elsewhere as a fallback.
+    /// </summary>
+    /// <param name="request">The selection request containing platform, factories, and environment.</param>
+    /// <param name="candidates">Optional pre-computed probe candidates; otherwise probed from the request.</param>
+    /// <returns>The selected factory, backend metadata, and user-facing status and help text.</returns>
+    /// <exception cref="InvalidOperationException">
+    /// No registered factory reported an available backend, which indicates the mandatory software fallback is
+    /// missing.
+    /// </exception>
     public static RenderBackendSelection Select(RenderBackendSelectionRequest request, IReadOnlyList<RenderBackendCandidate>? candidates = null)
     {
         ArgumentNullException.ThrowIfNull(request);

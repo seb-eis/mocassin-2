@@ -1,15 +1,19 @@
 // SPDX-License-Identifier: MIT
 
-#pragma warning disable CS1591 // Internal live-frame delivery scheduler used by render backends.
-
 using Mocassin.Rendering.Cameras;
 using Mocassin.Rendering.Scenes;
 
 namespace Mocassin.Rendering.Backend.Frames;
 
 /// <summary>
-/// One immutable live-frame request captured at submission time.
+/// One immutable live-frame request captured at submission time together with the surface generation it targets.
 /// </summary>
+/// <param name="Sequence">The monotonically increasing submission sequence.</param>
+/// <param name="Scene">The immutable scene submitted for the frame.</param>
+/// <param name="Camera">The camera active at submission time.</param>
+/// <param name="Options">The frame options to apply.</param>
+/// <param name="Surface">The surface snapshot captured with the submission.</param>
+/// <param name="SurfaceGeneration">The scheduler surface generation that invalidates the frame on resize or hide.</param>
 internal sealed record FrameWorkItem(
     long Sequence,
     Scene Scene,

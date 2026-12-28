@@ -14,6 +14,10 @@ namespace Mocassin.App.Views.Platform;
 /// Host-side render session over one acquired backend lease. It retains the latest submitted scene/camera so a
 /// superseded, resized, or backpressured submission is coalesced and retried without leaving a stale viewport.
 /// </summary>
+/// <remarks>
+/// Submission coalescing is guarded by an internal lock; backend events and captures are dispatched to the UI
+/// thread when a dispatcher is available. Disposing detaches backend handlers and disposes the owned lease.
+/// </remarks>
 internal sealed class AvaloniaRenderSession : IViewerRenderSession
 {
     private readonly IRenderBackendLease lease;
@@ -93,6 +97,7 @@ internal sealed class AvaloniaRenderSession : IViewerRenderSession
     /// <summary>
     /// Resizes the active backend surface.
     /// </summary>
+    /// <param name="surface">The new surface dimensions, DPI, and visibility.</param>
     public void Resize(RenderSurface surface)
     {
         ObjectDisposedException.ThrowIf(IsDisposed(), this);

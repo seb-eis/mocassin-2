@@ -15,6 +15,11 @@ internal static class ViewerCameraMapper
     /// <summary>
     /// Creates the render camera, or null when the persisted placeholder is unchanged or invalid.
     /// </summary>
+    /// <param name="settings">The persisted project camera settings.</param>
+    /// <returns>
+    /// The render camera with finite, range-clamped values, or <see langword="null"/> for absent settings, the
+    /// unchanged shipped placeholder, degenerate direction/up vectors, or non-finite vectors.
+    /// </returns>
     public static Camera? TryCreate(CameraSettings? settings)
     {
         if (settings is null)
@@ -54,6 +59,8 @@ internal static class ViewerCameraMapper
     /// <summary>
     /// Converts a render camera to persisted project settings.
     /// </summary>
+    /// <param name="camera">The render camera in world coordinates.</param>
+    /// <returns>The serializable project camera settings.</returns>
     public static CameraSettings ToSettings(Camera camera)
     {
         ArgumentNullException.ThrowIfNull(camera);
@@ -72,6 +79,8 @@ internal static class ViewerCameraMapper
     /// <summary>
     /// Determines whether persisted settings are the shipped placeholder.
     /// </summary>
+    /// <param name="settings">The persisted project camera settings.</param>
+    /// <returns><see langword="true"/> when the camera is the unchanged origin-to-negative-Z placeholder.</returns>
     public static bool IsPlaceholderDefault(CameraSettings settings) =>
         settings.Position.Length == 3 &&
         settings.Target.Length == 3 &&

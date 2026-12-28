@@ -72,21 +72,21 @@ internal interface IStorageService
     public Task<string> ReadTextAsync(string path, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Picks a target PNG image file.
+    /// Picks a target PNG image file for viewer export.
     /// </summary>
-    /// <param name="suggestedName">The suggested name.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The selected path, or null when cancelled.</returns>
+    /// <param name="suggestedName">The suggested <c>.png</c> file name.</param>
+    /// <param name="cancellationToken">The cancellation token for the picker.</param>
+    /// <returns>The selected local path, or <see langword="null"/> when cancelled or unavailable.</returns>
     public Task<string?> PickSaveImageAsync(
         string suggestedName,
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Writes raw bytes to a file.
+    /// Writes raw bytes to a file, replacing existing content.
     /// </summary>
-    /// <param name="path">The path.</param>
-    /// <param name="bytes">The binary content.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <param name="path">The destination local path.</param>
+    /// <param name="bytes">The binary content to write.</param>
+    /// <param name="cancellationToken">The cancellation token for the asynchronous write.</param>
     /// <returns>A task that completes when the file is written.</returns>
     public Task WriteBytesAsync(
         string path,

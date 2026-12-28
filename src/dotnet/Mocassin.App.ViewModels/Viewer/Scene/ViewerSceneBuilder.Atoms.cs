@@ -14,6 +14,9 @@ using ProjectModel = Mocassin.Core.Project.Project;
 
 namespace Mocassin.App.ViewModels.Viewer.Scene;
 
+/// <summary>
+/// Atom, cell-frame, occupancy, energy-coloring, and label construction for <see cref="ViewerSceneBuilder"/>.
+/// </summary>
 internal partial class ViewerSceneBuilder
 {
     private static (int Atoms, int Sites) BuildAtomsAndCell(
@@ -383,6 +386,9 @@ internal partial class ViewerSceneBuilder
         }
     }
 
+    /// <summary>
+    /// Accumulates atom instances that share one mesh, color, radius, opacity, and highlight state.
+    /// </summary>
     private sealed class AtomGroup(
         string key,
         bool isUnstable,
@@ -392,12 +398,25 @@ internal partial class ViewerSceneBuilder
         RenderColor color,
         List<InstanceTransform> instances)
     {
+        /// <summary>Gets the grouping key derived from species/site identity and highlight state.</summary>
         public string Key { get; } = key;
+
+        /// <summary>Gets a value indicating whether the group represents unstable sites.</summary>
         public bool IsUnstable { get; } = isUnstable;
+
+        /// <summary>Gets a value indicating whether the group's instances are highlighted.</summary>
         public bool IsHighlighted { get; } = isHighlighted;
+
+        /// <summary>Gets the world-space sphere radius for the group in scene units.</summary>
         public float Radius { get; } = radius;
+
+        /// <summary>Gets the material opacity for the group in 0..1.</summary>
         public float Opacity { get; } = opacity;
+
+        /// <summary>Gets the shared rendered color for the group.</summary>
         public RenderColor Color { get; } = color;
+
+        /// <summary>Gets the mutable per-instance transform list populated while iterating the lattice.</summary>
         public List<InstanceTransform> Instances { get; } = instances;
     }
 }
