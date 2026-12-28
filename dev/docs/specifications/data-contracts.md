@@ -930,7 +930,7 @@ MessagePack map with snake_case keys. Top-level:
 | Key | Type | Meaning |
 | --- | --- | --- |
 | `cell_vectors_ang` | `[[f64;3];3]` | Cartesian a/b/c vectors in Å |
-| `positions` | array | `{vector4:[i32;4], site_index:u32, stable:bool, particle_ids:u8[]}` in ascending `P` order; `vector4` is `[cellA, cellB, cellC, P]`, with base positions `[0,0,0,P]` |
+| `positions` | array | `{vector4:[i32;4], site_index:u32, stable:bool, particle_ids:u8[], fractional?:[f64;3]}` in ascending `P` order; `vector4` is `[cellA, cellB, cellC, P]`, with base positions `[0,0,0,P]`; `fractional` is the additive optional canonical P1 coordinate (`[fa,fb,fc]`, finite length 3) emitted by the current writer for every position and absent from pre-change packages |
 | `position_count` | u32 | Length of `positions` |
 | `site_count` | u32 | Number of user reference sites |
 | `environments` | array | Per position: `selection_particle_mask:u64`, `pairs:[{target_position:u32, offset:[i32;3], energy_id:u32}]`, `clusters:[{cluster_id:u32, byte_position:u8}]`, `update_particle_ids:u8[]` |
@@ -942,7 +942,10 @@ MessagePack map with snake_case keys. Top-level:
 - `site_index` identifies the reference site; reference sites are sorted by `CellSiteId` during compilation,
   so the index is stable for a given structure. It is not the P index.
 - `positions` are in ascending `P` order. `vector4` is the full encoded position `[cellA, cellB, cellC, P]`
-  with base positions `[0,0,0,P]`. `particle_ids` is the ascending list of **non-void** compiled particle
+  with base positions `[0,0,0,P]`. `fractional` is an additive optional member under ADR 0013 (no payload
+  version, table, or signature change): the writer always emits three finite values per position; readers ignore
+  it when absent, all evaluations except coordination work on old packages, and coordination fails closed with
+  `RES012`. `particle_ids` is the ascending list of **non-void** compiled particle
   indices set in `AllowedParticleMask`; the writer does not include void (`0`)
   (`StructureCompilationStage.BuildMask` rejects compiled index 0). Void is the empty occupation and is not
   evidence that the position is disallowed; consumers must not reject a state merely because void is absent
@@ -1356,8 +1359,13 @@ Rules:
   `*_path`, with the same SHA-256. `--external-states` forces external storage.
 - `.msr` and its external state files travel together; `verify` checks that every external path stays inside
   the `.msr` directory and that the hash matches. This is state spill, not the deferred external-results mode.
-- External state files are written atomically before the `.msr` transaction commits. Orphan files are ignored
-  and can be removed by `mocassin clean`.
+- External state files live in `<msr-stem>.states/<jobId:D8>-<phase>-<sha256>.mcs` relative to the `.msr`
+  directory with forward-slash separators; they are written atomically before the `.msr` transaction commits.
+  Existing content-addressed files are verified and reused; a content collision is `RES009`; orphan files are
+  ignored and left untouched. Only `.msr` v1 exists today; the previous-major `.msr` reader/fixture is added
+  when a v2 format is defined (ADR 0013).
+- Results-store opens reject `-wal`/`-shm` sidecars, non-DELETE journals, missing tables/columns/index, unknown
+  `format_version`, and `package_signature`/`package_format_version` mismatches (`RES005`/`RES006`).
 - `schema_info.package_signature` is the SHA-256 of the exact `.msl` file bytes; `package_format_version` is
   the package major version. A mismatch is an error, not a warning. Rebuilding a package invalidates old
   results, even if the logical model is unchanged.
@@ -1584,10 +1592,14 @@ mocassin doctor [--json]
 mocassin clean <project.msl> [--dir <dir>] [--older-than <days>] --dry-run [--json]
 mocassin simulate <project.msl> --jobs <range> [--io <dir>] [--solver <path>]
                   [--parallel <n>] [--json]        # reserved, the production solver CLI/27
-mocassin collect <project.msl> [--dir <dir>] [--results <file.msr>]
-                 [--external-states] [--json]      # the results layer
-mocassin evaluate <project.msl> [--results <file.msr>] --query <name> [--where <expr>]
-                  [-o <file>] [--format csv|json|parquet]   # the analysis layer
+mocassin collect <package.msl> [--dir <dir>] [--results <file.msr>] [--jobs <range>]
+                 [--force] [--dry-run] [--external-states] [--json]
+mocassin evaluate <package.msl> [--results <file.msr>] [--dir <dir>] --query <name>
+                  [--where <expr>] [-o <file>] [--format csv|json]
+                  [--jobs <range>] [--parallel <n>]
+                  [--include-vacancies] [--yield-immobile]
+                  [--coordination-mode cell|local] [--max-distance <angstrom>]
+                  [--temperature <kelvin>]
 mocassin export <project.mocprj> -o <dir> [--format json|csv] [--json]  # the analysis layer
 mocassin clean <project.msl> [--results <file.msr>] [--dir <dir>]
                [--older-than <days>]               # deletion, the run monitoring
@@ -1615,10 +1627,19 @@ mocassin clean <project.msl> [--results <file.msr>] [--dir <dir>]
   default. Package writes are serialized in ascending `job_id` order, and output is independent of the degree.
 - `simulate` launches `mocassin-sim` per job and captures stdout/stderr. It does not modify the `.msl`.
 - `collect` reads `<jobs-root>/<shard_name>/<p>-solver.json`, `<p>-run.mcs`, `<p>-prerun.mcs`, and logs,
-  validates them, and writes the `.msr` results store. The shard name and job prefix are defined in §5.3. The
-  default results path is `<package>.msr`; `--results` overrides it.
-- `evaluate` requires a `.msr` store (or an explicit `--results` path) in addition to the package.
-- `collect --external-states` stores large `.mcs` files next to `.msr` with relative paths/hashes.
+  validates them, and writes the `.msr` results store using ADR 0019 sharded output only (legacy `Job%05d`
+  folders are never read; explicit-shard form is accepted when present; both forms for one job is ambiguous).
+  The shard name and job prefix are defined in §5.3. The default results path is `<package>.msr`; `--results`
+  overrides it. `--jobs` uses the build grammar applied to package ids; `--dry-run` validates without writing or
+  taking the lock; `--force` rewrites unchanged rows; `--external-states` forces external state files.
+  Per-job outcomes are mutually exclusive `collected|skipped|missing|invalid|failed` and sum to the selection.
+  `collect --json` emits `collect-v1` and stderr JSON Lines (`collect.started`, `collect.progress`,
+  `diagnostic`, `collect.finished` with all five outcome counts).
+- `evaluate` requires a `.msr` store (or an explicit `--results` path) in addition to the package; `--dir`
+  resolves MMCFE shards. All selected jobs are evaluated with per-job diagnostics; wide 34-column sparse rows
+  are written as `evaluation-v1` JSON or CSV with resolved `parameters` and quantity-keyed `units`; `-o`
+  commits atomically iff at least one job succeeded; exits are 0/5/1/2/3/6/10 as described in §5.7.7.
+  `--format parquet` is a deferred usage error (`CLI001`/2).
 - `clean` removes shards and/or result rows only with an explicit selection and confirmation; `--dry-run`
   reports what would be removed. the build CLI implements **only** the dry run; deletion is the run monitoring. With `--json`,
   a missing `--dry-run` is a usage error that still emits `clean-v1` with `dryRun = false`, `removedCount = 0`,
@@ -2037,6 +2058,8 @@ JSON object with `--json`. The objects are contract reports, not ad-hoc DTO dump
 | `verify` | `verify` | `verify` |
 | `doctor` | `doctor` | `doctor` |
 | `clean` | `clean` | `clean --dry-run` |
+| `collect` | `collect` | `collect` |
+| `evaluation` | `evaluation` | `evaluate` |
 
 `validation-v1` (§5.6) remains separate. The reports are serialized to a buffer and written once, so a
 failure cannot leave a truncated object. Numeric formatting is invariant shortest round-trip; JSON is
@@ -2164,6 +2187,33 @@ payload and signature defects, so those are reported by `verify`; only a fatal s
 `compiled-inspection-v1` and `package-summary-v1` remain canonical inspection projections rather than new
 CLI report ids: `compile -o` writes the former, and `inspect-v1`/`verify-v1` embed the latter’s data.
 
+#### 5.7.7 `collect-v1` and `evaluation-v1`
+
+- `collect-v1` fields after the shared envelope: `packagePath`, `packageSignature`, `packageFormatVersion`,
+  `resultsPath`, `directory`, `dryRun`, `externalStates`, `jobSelection` (all nullable strings/fields as
+  emitted), `counts {collected,skipped,missing,invalid,failed}`, and `jobs[] {jobId,outcome,status?,message?}`.
+- `evaluation-v1` fields after the shared envelope: `query`, `parameters`, `units`, `columns`, and `rows`.
+  `parameters` has exactly `packagePath`, `resultsPath`, `dir`, `query`, `where`, `jobs`, `jobIds`, `parallel`,
+  `skipVacancies`, `yieldImmobile`, `coordinationMode`, `maxDistanceAngstrom`, `temperatureK`, `format`, and
+  `outputPath` with resolved values (`jobs` canonical effective selection, `"all"` when all package jobs are
+  selected; `parallel` never zero). `units` maps each emitted `quantity` to its unit string. `columns` is the
+  ordered 34-key list `jobId,collection,config,particle,direction,value,unit,kind,temperatureK,electricFieldVm,
+  status,ensemble,particleSymbol,charge,vacancy,tracker,transition,site,position,cellA,cellB,cellC,
+  targetParticle,targetSymbol,pairI,pairJ,histogram,bin,energyEv,energyEvPerCell,shell,distanceAngstrom,variant,
+  quantity`; CSV header is its snake_case equivalent (`job,...`) and CSV metadata header is
+  `# format=mocassin.evaluation.csv`, `# formatVersion=1`, `# query=<name>`, `# parameters=<compact JSON>`,
+  `# units=<compact JSON>`. Rows are identical between formats; `parameters.format` is the actual format.
+  Per-query row populations, null/empty representation, units and the API-only non-exported fields
+  (`MmcfeVariantResult.ModelSignature`; `UnitCellVolumeAngstrom3`; correlation/Onsager `TrackedCount`) are
+  normative in spec-20 §6.2; MMCFE rows carry the variant evaluation temperature in `temperature_k`.
+- Exit precedence for `evaluate`: 0 all selected succeeded; 5 at least one succeeded and at least one failed;
+  1 zero succeeded with failures or invalid package/results binding; 2 usage/query/where/jobs/options; 3
+  missing/unreadable input or output path I/O; 6 cancelled; 10 internal. Without `-o`, stdout receives one
+  valid document on exit 0/5/1; with `-o`, the sibling temp file is fsynced and renamed only on exit 0/5 with at
+  least one success and is discarded otherwise, leaving existing targets untouched. Fatal setup errors produce
+  no data output. `collect` uses the exit table in spec-20 §4.5 (0/5/1/2/3/6/10) with lock contention `RES007`
+  at exit 3.
+
 #### 5.7.5 Versioning and fixtures
 
 - Every report starts at `schemaVersion = 1`; additive fields keep the version. A breaking change increments
@@ -2224,8 +2274,13 @@ oversized `@file`) are the same usage class: `CLI001`/2, not `CLI002`/3.
   summary and extracted payloads and is the F-1 fixture for the reader/the KMC engine exact check.
   Both are test artifacts, not a schema
   change; the implementor adds it from a committed sample with the standard regeneration command.
-- `tests/contracts/package-v1.msl` and `package-v1.msr` are produced by the real writers and read by all
-  readers; previous-major fixtures are retained for the compatibility window.
+- `tests/contracts/package-v1.msl`, `package-v1.msr`, `package-v1-source.mocprj`, and `job-folder/` are the
+  current real-writer/real-solver Step 20 fixture (jobs 1 KMC, 2 normal MMC, 3 state-less `--no-state` MMCFE,
+  4 authored `noSaving` MMCFE); provenance, job ids, commands, and hashes are in
+  `tests/contracts/package-v1/README.md`. `evaluation/formula-vectors-v1.json` is the shared formula/unit
+  fixture consumed unchanged by spec 22, with schema in `tests/contracts/evaluation/README.md`.
+  `packages/msl-v1/` is the regenerated current writer fixture with additive `fractional`;
+  `packages/amend-1-net10/` is the byte-fixed pre-change package without `fractional`.
 - `tests/contracts/packages/19a-cli/` is the real low-barrier `.msl` fixture used by the 19A run tests; its
   README records provenance and regeneration. The CLI tests produce shard folders with `<p>-solver.json`,
   `<p>-run.mcs`, `<p>-prerun.mcs`, and `<p>-stdout.log`/`<p>-stderr.log` in the §5.3 shape; collection readers
@@ -2233,8 +2288,8 @@ oversized `@file`) are the same usage class: `CLI001`/2, not `CLI002`/3.
 - `tests/contracts/events-v1.jsonl` is accepted by the CLI schema validator; the build UI GUI event parser
   will accept it when that parser exists. the build CLI adds a real build sequence (started, stage, progress,
   diagnostic, finished).
-- The `build-v1`, `new-project-v1`, `compile-v1`, `inspect-v1`, `verify-v1`, `doctor-v1`, and `clean-v1`
-  reports are validated against their generated schemas using real CLI output; `validation-v1` keeps its
-  existing schema test. Usage-error reports are validated too.
+- The `build-v1`, `new-project-v1`, `compile-v1`, `inspect-v1`, `verify-v1`, `doctor-v1`, `clean-v1`,
+  `collect-v1`, and `evaluation-v1` reports are validated against their generated schemas using real CLI output;
+  `validation-v1` keeps its existing schema test. Usage-error reports are validated too.
 - A schema-change PR must update the fixture, the version field, this document, the contract manifest, and the
   relevant ADR.

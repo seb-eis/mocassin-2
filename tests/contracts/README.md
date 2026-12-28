@@ -22,6 +22,11 @@ Versioned cross-language fixtures for the formats defined in
   `.mcs` bytes are an observation (`createdUtc` changes) and the summaries are deterministic;
 - `packages/19a-cli/` — the low-barrier 19A CLI run fixture package written by the .NET writer from
   `19a-cli-source.mocprj`, with its checksum and provenance; process tests copy it and tune job settings in place;
+- `package-v1.msl`, `package-v1.msr`, `package-v1-source.mocprj`, `package-v1.sha256`, `job-folder/` — the
+  Step 20 real-writer/real-solver results fixture (KMC, normal MMC, state-less `--no-state` MMCFE, and
+  authored-`noSaving` MMCFE jobs); provenance and regeneration commands are in `package-v1/README.md`;
+- `evaluation/formula-vectors-v1.json` — the shared formula/unit vectors consumed by .NET and (unchanged) spec 22;
+  its schema is documented in `evaluation/README.md`;
 - `events-*.jsonl` — machine-readable event streams (including the additive 19B batch sequence and optional `state` on `sim.finished`);
 - `signature-vectors.json` — canonical projection bytes and SHA-256 digests;
 - `api-baseline/net11.0/` — checked-in assemblies for the `ApiCompat` gate.

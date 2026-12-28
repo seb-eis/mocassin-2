@@ -202,9 +202,133 @@ internal sealed class CliCommandGraph
         CleanCommand.Add(CleanResults);
         CleanCommand.Add(CleanJson);
 
+        CollectPackage = new Argument<string>("package")
+        {
+            Description = "The .msl package to collect results for.",
+        };
+        CollectDirectory = new Option<string>("--dir")
+        {
+            Description = "The jobs root or explicit shard directory (default: the package directory).",
+        };
+        CollectResults = new Option<string>("--results")
+        {
+            Description = "The output .msr results path (default: the package stem with .msr).",
+        };
+        CollectJobs = new Option<string>("--jobs")
+        {
+            Description = "The 1-based job selection: all, 1-3, 2,5, or a mixed list.",
+        };
+        CollectForce = new Option<bool>("--force")
+        {
+            Description = "Rewrite selected rows even when unchanged.",
+        };
+        CollectDryRun = new Option<bool>("--dry-run")
+        {
+            Description = "Validate and count without writing .msr or external state files.",
+        };
+        CollectExternalStates = new Option<bool>("--external-states")
+        {
+            Description = "Store run and pre-run states in <msr-stem>.states instead of blobs.",
+        };
+        CollectJson = JsonOption();
+        CollectCommand = new Command(CliCommandNames.Collect, "Collect solver shard output into an .msr results store.")
+        {
+            TreatUnmatchedTokensAsErrors = true,
+        };
+        CollectCommand.Add(CollectPackage);
+        CollectCommand.Add(CollectDirectory);
+        CollectCommand.Add(CollectResults);
+        CollectCommand.Add(CollectJobs);
+        CollectCommand.Add(CollectForce);
+        CollectCommand.Add(CollectDryRun);
+        CollectCommand.Add(CollectExternalStates);
+        CollectCommand.Add(CollectJson);
+
+        EvaluatePackage = new Argument<string>("package")
+        {
+            Description = "The .msl package to evaluate.",
+        };
+        EvaluateResults = new Option<string>("--results")
+        {
+            Description = "The .msr results store (default: the package stem with .msr).",
+        };
+        EvaluateDirectory = new Option<string>("--dir")
+        {
+            Description = "The jobs root for MMCFE shard lookup (default: the package directory).",
+        };
+        EvaluateQuery = new Option<string>("--query")
+        {
+            Description = "The evaluation query name.",
+        };
+        EvaluateWhere = new Option<string>("--where")
+        {
+            Description = "A safe conjunction filter over kind, collection, config, temperature, field, or status.",
+        };
+        EvaluateOutput = new Option<string>("-o", "--output")
+        {
+            Description = "Write the derived output to this path atomically.",
+        };
+        EvaluateFormat = new Option<string>("--format")
+        {
+            Description = "The output format: csv or json (default: csv).",
+            DefaultValueFactory = _ => "csv",
+        };
+        EvaluateJobs = new Option<string>("--jobs")
+        {
+            Description = "The 1-based job selection: all, 1-3, 2,5, or a mixed list.",
+        };
+        EvaluateParallel = new Option<int>("--parallel")
+        {
+            Description = "The evaluation concurrency (1..256; default: min(processors, selected jobs)).",
+            DefaultValueFactory = _ => 0,
+        };
+        EvaluateParallel.Validators.Add(result =>
+        {
+            if (!result.Implicit && result.GetValueOrDefault<int>() is < 1 or > 256)
+            {
+                result.AddError("--parallel must be between 1 and 256.");
+            }
+        });
+        EvaluateIncludeVacancies = new Option<bool>("--include-vacancies")
+        {
+            Description = "Include vacancy-flagged particles in per-species rows.",
+        };
+        EvaluateYieldImmobile = new Option<bool>("--yield-immobile")
+        {
+            Description = "Emit species/ensembles with zero tracked count.",
+        };
+        EvaluateCoordinationMode = new Option<string?>("--coordination-mode")
+        {
+            Description = "Coordination aggregation mode: cell or local.",
+        };
+        EvaluateMaxDistance = new Option<string?>("--max-distance")
+        {
+            Description = "Coordination neighbor cutoff in angstrom (default: 4.0).",
+        };
+        EvaluateTemperature = new Option<string?>("--temperature")
+        {
+            Description = "MMCFE evaluation temperature in kelvin (default: the job temperature).",
+        };
+        EvaluateCommand = new Command(CliCommandNames.Evaluate, "Evaluate collected job results.")
+        {
+            TreatUnmatchedTokensAsErrors = true,
+        };
+        EvaluateCommand.Add(EvaluatePackage);
+        EvaluateCommand.Add(EvaluateResults);
+        EvaluateCommand.Add(EvaluateDirectory);
+        EvaluateCommand.Add(EvaluateQuery);
+        EvaluateCommand.Add(EvaluateWhere);
+        EvaluateCommand.Add(EvaluateOutput);
+        EvaluateCommand.Add(EvaluateFormat);
+        EvaluateCommand.Add(EvaluateJobs);
+        EvaluateCommand.Add(EvaluateParallel);
+        EvaluateCommand.Add(EvaluateIncludeVacancies);
+        EvaluateCommand.Add(EvaluateYieldImmobile);
+        EvaluateCommand.Add(EvaluateCoordinationMode);
+        EvaluateCommand.Add(EvaluateMaxDistance);
+        EvaluateCommand.Add(EvaluateTemperature);
+
         SimulateCommand = Reserved(CliCommandNames.Simulate);
-        CollectCommand = Reserved(CliCommandNames.Collect);
-        EvaluateCommand = Reserved(CliCommandNames.Evaluate);
         ExportCommand = Reserved(CliCommandNames.Export);
 
         Root.Add(NewCommand);
@@ -364,11 +488,77 @@ internal sealed class CliCommandGraph
     /// <summary>Gets the reserved <c>simulate</c> command.</summary>
     public Command SimulateCommand { get; }
 
-    /// <summary>Gets the reserved <c>collect</c> command.</summary>
+    /// <summary>Gets the <c>collect</c> command.</summary>
     public Command CollectCommand { get; }
 
-    /// <summary>Gets the reserved <c>evaluate</c> command.</summary>
+    /// <summary>Gets the <c>collect</c> package argument.</summary>
+    public Argument<string> CollectPackage { get; }
+
+    /// <summary>Gets the <c>collect --dir</c> option.</summary>
+    public Option<string> CollectDirectory { get; }
+
+    /// <summary>Gets the <c>collect --results</c> option.</summary>
+    public Option<string> CollectResults { get; }
+
+    /// <summary>Gets the <c>collect --jobs</c> option.</summary>
+    public Option<string> CollectJobs { get; }
+
+    /// <summary>Gets the <c>collect --force</c> option.</summary>
+    public Option<bool> CollectForce { get; }
+
+    /// <summary>Gets the <c>collect --dry-run</c> option.</summary>
+    public Option<bool> CollectDryRun { get; }
+
+    /// <summary>Gets the <c>collect --external-states</c> option.</summary>
+    public Option<bool> CollectExternalStates { get; }
+
+    /// <summary>Gets the <c>collect --json</c> option.</summary>
+    public Option<bool> CollectJson { get; }
+
+    /// <summary>Gets the <c>evaluate</c> command.</summary>
     public Command EvaluateCommand { get; }
+
+    /// <summary>Gets the <c>evaluate</c> package argument.</summary>
+    public Argument<string> EvaluatePackage { get; }
+
+    /// <summary>Gets the <c>evaluate --results</c> option.</summary>
+    public Option<string> EvaluateResults { get; }
+
+    /// <summary>Gets the <c>evaluate --dir</c> option.</summary>
+    public Option<string> EvaluateDirectory { get; }
+
+    /// <summary>Gets the <c>evaluate --query</c> option.</summary>
+    public Option<string> EvaluateQuery { get; }
+
+    /// <summary>Gets the <c>evaluate --where</c> option.</summary>
+    public Option<string> EvaluateWhere { get; }
+
+    /// <summary>Gets the <c>evaluate -o</c> option.</summary>
+    public Option<string> EvaluateOutput { get; }
+
+    /// <summary>Gets the <c>evaluate --format</c> option.</summary>
+    public Option<string> EvaluateFormat { get; }
+
+    /// <summary>Gets the <c>evaluate --jobs</c> option.</summary>
+    public Option<string> EvaluateJobs { get; }
+
+    /// <summary>Gets the <c>evaluate --parallel</c> option.</summary>
+    public Option<int> EvaluateParallel { get; }
+
+    /// <summary>Gets the <c>evaluate --include-vacancies</c> option.</summary>
+    public Option<bool> EvaluateIncludeVacancies { get; }
+
+    /// <summary>Gets the <c>evaluate --yield-immobile</c> option.</summary>
+    public Option<bool> EvaluateYieldImmobile { get; }
+
+    /// <summary>Gets the <c>evaluate --coordination-mode</c> option.</summary>
+    public Option<string?> EvaluateCoordinationMode { get; }
+
+    /// <summary>Gets the <c>evaluate --max-distance</c> option.</summary>
+    public Option<string?> EvaluateMaxDistance { get; }
+
+    /// <summary>Gets the <c>evaluate --temperature</c> option.</summary>
+    public Option<string?> EvaluateTemperature { get; }
 
     /// <summary>Gets the reserved <c>export</c> command.</summary>
     public Command ExportCommand { get; }
@@ -388,7 +578,8 @@ internal sealed class CliCommandGraph
             || ReferenceEquals(command, InspectCommand)
             || ReferenceEquals(command, VerifyCommand)
             || ReferenceEquals(command, DoctorCommand)
-            || ReferenceEquals(command, CleanCommand);
+            || ReferenceEquals(command, CleanCommand)
+            || ReferenceEquals(command, CollectCommand);
     }
 
     private static Option<bool> JsonOption() =>

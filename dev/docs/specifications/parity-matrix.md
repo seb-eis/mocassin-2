@@ -183,21 +183,21 @@ improvement or replacement; a feature marked `N` is optional or not required.
 
 | Feature | Req | Notes |
 | --- | :---: | --- |
-| `.mcs` reader | Y | MessagePack |
-| `.msr` results store | Y | Separate from immutable `.msl` |
-| Job query/metadata | Y | |
-| Model context from package | Y | |
+| `.mcs` reader | Y | Safe bounded MessagePack reader mirroring Rust validation; typed `RES` errors |
+| `.msr` results store | Y | Separate from immutable `.msl`; read-only binding/hash validation |
+| Job query/metadata | Y | Metadata-first joined `.msl`/`.msr` queries; no state blob loads |
+| Model context from package | Y | Cached validated `ParameterizedModel`/`SimulationModel`/`LatticeGeometry`; state may be absent |
 | Particle counts/meta | Y | |
 | Displacement/MSD/diffusion | Y | Origin-based MSD; tracked-ensemble normalization |
-| Mobility/conductivity | Y | Per-species + total; corrected Nernst–Einstein |
+| Mobility/conductivity | Y | Per-species + total; corrected Nernst–Einstein; `σ_norm = σ_s/z_s` retains original signed parity (no scientific correction), all-or-nothing `σ_total` guard |
 | Transition-resolved mobility | Y | |
 | Correlation/Onsager | Y | Symmetric |
 | Static tracking/flow | Y | |
-| Coordination analysis | Y | Sorted |
+| Coordination analysis | Y | Sorted; anchor-based shells; additive optional `.msl` `fractional` coordinates (old packages fail closed `RES012`) |
 | Jump statistics | Y | |
-| MMCFE evaluation | Y | |
-| Result collection | Y | Transactional `.msr` write; `.msl` untouched |
-| CSV/JSON export | Y | |
+| MMCFE evaluation | Y | State-less; deterministic per-cell (`A*B*C`) chain alignment, persisted-DB validation, SEM, per-variant ordering |
+| Result collection | Y | Transactional `.msr` write; ADR 0019 sharded layout only; five exclusive outcomes; `.msl`/job folders untouched |
+| CSV/JSON export | Y | Complete 34-column sparse wide rows, resolved parameters, quantity-keyed units; `evaluation-v1`/`collect-v1`; Parquet deferred |
 | Parquet export | N | Optional |
 | Plots/Arrhenius fits | N | |
 | Reports | N | |

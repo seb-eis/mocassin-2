@@ -30,6 +30,8 @@ crystalline solids. This site documents the modern, cross-platform reimplementat
 - [Reference](reference/index.md) — CLI, formats, diagnostics, and repository layout.
 - [Repository and file layout](reference/file-layout.md)
 - [Simulation package format](reference/msl-format.md)
+- [Result state format (.mcs)](reference/mcs-format.md)
+- [Results store format (.msr)](reference/msr-format.md)
 - [Project format](reference/project-format.md)
 - [Transitions](reference/transitions.md)
 - [Energy](reference/energy.md)

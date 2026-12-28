@@ -90,11 +90,17 @@ public static class ContractVersions
     /// <summary>Clean report version.</summary>
     public const int CleanReportVersion = 1;
 
+    /// <summary>Collect report version.</summary>
+    public const int CollectReportVersion = 1;
+
     /// <summary>Compile report version.</summary>
     public const int CompileReportVersion = 1;
 
     /// <summary>Doctor report version.</summary>
     public const int DoctorReportVersion = 1;
+
+    /// <summary>Evaluation report version.</summary>
+    public const int EvaluationReportVersion = 1;
 
     /// <summary>Inspect report version.</summary>
     public const int InspectReportVersion = 1;

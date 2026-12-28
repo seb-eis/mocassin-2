@@ -792,3 +792,5 @@ override Mocassin.Contracts.State.McsVector3.ToString() -> string!
 static Mocassin.Contracts.Results.ResultsDiagnosticDescriptors.All.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Diagnostics.DiagnosticDescriptor!>
 static Mocassin.Contracts.State.McsVector3.operator !=(Mocassin.Contracts.State.McsVector3? left, Mocassin.Contracts.State.McsVector3? right) -> bool
 static Mocassin.Contracts.State.McsVector3.operator ==(Mocassin.Contracts.State.McsVector3? left, Mocassin.Contracts.State.McsVector3? right) -> bool
+const Mocassin.Contracts.ContractVersions.CollectReportVersion = 1 -> int
+const Mocassin.Contracts.ContractVersions.EvaluationReportVersion = 1 -> int

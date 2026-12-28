@@ -3,7 +3,7 @@
   "project": "MOCASSIN",
   "description": "Machine-readable contract manifest for MOCASSIN project, package, results, state, job-folder, event, and MMCFE formats.",
   "status": "step-12",
-  "notes": "Step 06 adds the flat occupationExchanges, dopings, and simulations model sections. The simulation DTO is a flat object with kind, the matching transition array, and a settings object; kind-specific fields are optional in the generated schema because the generator has no oneOf/discriminator support, and the validator rejects a mismatched shape. Nullable simulation settings use the manifest nullable flag. The lattice and simulation sections remain additive under project schema v1; the manifest status/notes and fixtures were updated at that step, and ADR 0009's version-bump rule resumes with the first released format. Step 07 adds the additive reports.validation validation-v1 report; the project schema remains v1 and the report is versioned separately. Step 09 adds the project-resident parameterization template section and finalizes the parameterization signature (ParameterizationSignatureV1, a domain-separated six-field canonical MessagePack projection over the compiled-model signature and the dense applied values, with float64 values quantized to 12 decimals); the project schema remains additive v1 and the parameterization golden fixtures are registered. Step 10 extends the jobTemplates identity stub with collections, configurations, inheritable settings, lattice requests, dopings, selection optimizers, and opaque canonical extension configs; the project schema remains additive v1 and the new populated fixture is registered. Step 11 adds the immutable .msl package payload contracts at format version 1: the package and parameterized-model payload schema, the lattice signature (LatticeSignatureV1), and the real ceria lattice fixtures; the compiled-model signature entry from Step 08 is reused rather than duplicated. Step 12 adds the seven command-report descriptors (build, new-project, compile, inspect, verify, doctor, clean) at schemaVersion 1, the additive build.stage event, and the events-v1 build-sequence fixture; validation-v1 is unchanged. ADR 0020 moves site energies out of the model into parameterization templates: model.siteEnergies is removed and the template field siteEnergyOverrides is replaced by siteEnergies; this is a pre-release clean break under project schemaVersion 1 with updated fixtures and no migration. Step 19B adds the additive batch.started, batch.progress, and batch.finished events to events-v1; schemaVersion remains 1 and the batch-sequence lines extend the events-v1 fixture.",
+  "notes": "Step 06 adds the flat occupationExchanges, dopings, and simulations model sections. The simulation DTO is a flat object with kind, the matching transition array, and a settings object; kind-specific fields are optional in the generated schema because the generator has no oneOf/discriminator support, and the validator rejects a mismatched shape. Nullable simulation settings use the manifest nullable flag. The lattice and simulation sections remain additive under project schema v1; the manifest status/notes and fixtures were updated at that step, and ADR 0009's version-bump rule resumes with the first released format. Step 07 adds the additive reports.validation validation-v1 report; the project schema remains v1 and the report is versioned separately. Step 09 adds the project-resident parameterization template section and finalizes the parameterization signature (ParameterizationSignatureV1, a domain-separated six-field canonical MessagePack projection over the compiled-model signature and the dense applied values, with float64 values quantized to 12 decimals); the project schema remains additive v1 and the parameterization golden fixtures are registered. Step 10 extends the jobTemplates identity stub with collections, configurations, inheritable settings, lattice requests, dopings, selection optimizers, and opaque canonical extension configs; the project schema remains additive v1 and the new populated fixture is registered. Step 11 adds the immutable .msl package payload contracts at format version 1: the package and parameterized-model payload schema, the lattice signature (LatticeSignatureV1), and the real ceria lattice fixtures; the compiled-model signature entry from Step 08 is reused rather than duplicated. Step 12 adds the seven command-report descriptors (build, new-project, compile, inspect, verify, doctor, clean) at schemaVersion 1, the additive build.stage event, and the events-v1 build-sequence fixture; validation-v1 is unchanged. ADR 0020 moves site energies out of the model into parameterization templates: model.siteEnergies is removed and the template field siteEnergyOverrides is replaced by siteEnergies; this is a pre-release clean break under project schemaVersion 1 with updated fixtures and no migration. Step 19B adds the additive batch.started, batch.progress, and batch.finished events to events-v1; schemaVersion remains 1 and the batch-sequence lines extend the events-v1 fixture. Step 20 adds collect/evaluation report contracts, the additive optional structure.positions[].fractional member, and the shared formula-vectors-v1 fixture.",
   "formats": {
     "project": {
       "id": "project",
@@ -2529,7 +2529,9 @@
           "requiredFields": [
             "collected",
             "skipped",
-            "failed"
+            "failed",
+            "missing",
+            "invalid"
           ]
         },
         {
@@ -3801,29 +3803,33 @@
         "id": "package-v1",
         "path": "tests/contracts/package-v1.msl",
         "kind": "package",
-        "status": "planned",
-        "step": "11"
+        "status": "current",
+        "step": "11",
+        "notes": "Step 20 real-writer/real-solver current fixture."
       },
       {
         "id": "state-v1",
         "path": "tests/contracts/state-v1.mcs",
         "kind": "state",
-        "status": "planned",
-        "step": "18"
+        "status": "current",
+        "step": "18",
+        "notes": "Synthetic .mcs reader-summary fixture (not paired with a package); reader tests only."
       },
       {
         "id": "results-v1",
         "path": "tests/contracts/package-v1.msr",
         "kind": "results",
-        "status": "planned",
-        "step": "20"
+        "status": "current",
+        "step": "20",
+        "notes": "Step 20 real-writer/real-solver current fixture."
       },
       {
         "id": "job-folder",
         "path": "tests/contracts/job-folder",
         "kind": "job-folder",
-        "status": "planned",
-        "step": "18"
+        "status": "current",
+        "step": "18",
+        "notes": "Step 20 real-writer/real-solver current fixture."
       },
       {
         "id": "events-v1",
@@ -3992,6 +3998,14 @@
         "kind": "project",
         "status": "current",
         "step": "10"
+      },
+      {
+        "id": "formula-vectors-v1",
+        "path": "tests/contracts/evaluation/formula-vectors-v1.json",
+        "format": "mocassin.formula-vectors",
+        "formatVersion": 1,
+        "status": "current",
+        "notes": "Step 20 shared formula/unit vectors consumed unchanged by spec 22."
       }
     ]
   },
@@ -6367,6 +6381,761 @@
           "name": "removedCount",
           "type": "int64",
           "required": true
+        }
+      ]
+    },
+    "collect": {
+      "id": "collect",
+      "title": "Collect report",
+      "schemaVersion": 1,
+      "unknownFields": "ignore",
+      "fields": [
+        {
+          "name": "schemaVersion",
+          "type": "int64",
+          "required": true
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "required": true,
+          "enum": [
+            "collect"
+          ]
+        },
+        {
+          "name": "ok",
+          "type": "bool",
+          "required": true
+        },
+        {
+          "name": "exitCode",
+          "type": "int64",
+          "required": true
+        },
+        {
+          "name": "summary",
+          "type": "object",
+          "required": true,
+          "additionalProperties": false,
+          "fields": [
+            {
+              "name": "errors",
+              "type": "int64",
+              "required": true
+            },
+            {
+              "name": "warnings",
+              "type": "int64",
+              "required": true
+            },
+            {
+              "name": "infos",
+              "type": "int64",
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "diagnostics",
+          "type": "array",
+          "required": true,
+          "items": "object",
+          "itemAdditionalProperties": false,
+          "itemFields": [
+            {
+              "name": "code",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "severity",
+              "type": "string",
+              "required": true,
+              "enum": [
+                "error",
+                "warning",
+                "info"
+              ]
+            },
+            {
+              "name": "message",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "path",
+              "type": "object",
+              "required": false,
+              "nullable": true,
+              "additionalProperties": false,
+              "fields": [
+                {
+                  "name": "domain",
+                  "type": "string",
+                  "required": true
+                },
+                {
+                  "name": "objectId",
+                  "type": "string",
+                  "required": true
+                },
+                {
+                  "name": "property",
+                  "type": "string",
+                  "required": false,
+                  "nullable": true
+                }
+              ]
+            },
+            {
+              "name": "hint",
+              "type": "string",
+              "required": false,
+              "nullable": true
+            },
+            {
+              "name": "related",
+              "type": "array",
+              "required": false,
+              "items": "object",
+              "itemAdditionalProperties": false,
+              "itemFields": [
+                {
+                  "name": "domain",
+                  "type": "string",
+                  "required": true
+                },
+                {
+                  "name": "objectId",
+                  "type": "string",
+                  "required": true
+                },
+                {
+                  "name": "property",
+                  "type": "string",
+                  "required": false,
+                  "nullable": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "packagePath",
+          "type": "string",
+          "required": true,
+          "nullable": true
+        },
+        {
+          "name": "packageSignature",
+          "type": "string",
+          "required": true,
+          "nullable": true
+        },
+        {
+          "name": "packageFormatVersion",
+          "type": "int64",
+          "required": true
+        },
+        {
+          "name": "resultsPath",
+          "type": "string",
+          "required": true,
+          "nullable": true
+        },
+        {
+          "name": "directory",
+          "type": "string",
+          "required": true,
+          "nullable": true
+        },
+        {
+          "name": "dryRun",
+          "type": "bool",
+          "required": true
+        },
+        {
+          "name": "externalStates",
+          "type": "bool",
+          "required": true
+        },
+        {
+          "name": "jobSelection",
+          "type": "string",
+          "required": true,
+          "nullable": true
+        },
+        {
+          "name": "counts",
+          "type": "object",
+          "required": true,
+          "fields": [
+            {
+              "name": "collected",
+              "type": "int64",
+              "required": true
+            },
+            {
+              "name": "skipped",
+              "type": "int64",
+              "required": true
+            },
+            {
+              "name": "missing",
+              "type": "int64",
+              "required": true
+            },
+            {
+              "name": "invalid",
+              "type": "int64",
+              "required": true
+            },
+            {
+              "name": "failed",
+              "type": "int64",
+              "required": true
+            }
+          ],
+          "additionalProperties": false
+        },
+        {
+          "name": "jobs",
+          "type": "array",
+          "required": true,
+          "items": "object",
+          "itemFields": [
+            {
+              "name": "jobId",
+              "type": "int64",
+              "required": true
+            },
+            {
+              "name": "outcome",
+              "type": "string",
+              "required": true,
+              "enum": [
+                "collected",
+                "skipped",
+                "missing",
+                "invalid",
+                "failed"
+              ]
+            },
+            {
+              "name": "status",
+              "type": "string",
+              "required": true,
+              "nullable": true,
+              "enum": [
+                "pending",
+                "running",
+                "completed",
+                "failed",
+                "cancelled",
+                "aborted"
+              ]
+            },
+            {
+              "name": "message",
+              "type": "string",
+              "required": true,
+              "nullable": true
+            }
+          ],
+          "itemAdditionalProperties": false
+        }
+      ]
+    },
+    "evaluation": {
+      "id": "evaluation",
+      "title": "Evaluation report",
+      "schemaVersion": 1,
+      "unknownFields": "ignore",
+      "fields": [
+        {
+          "name": "schemaVersion",
+          "type": "int64",
+          "required": true
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "required": true,
+          "enum": [
+            "evaluation"
+          ]
+        },
+        {
+          "name": "ok",
+          "type": "bool",
+          "required": true
+        },
+        {
+          "name": "exitCode",
+          "type": "int64",
+          "required": true
+        },
+        {
+          "name": "summary",
+          "type": "object",
+          "required": true,
+          "additionalProperties": false,
+          "fields": [
+            {
+              "name": "errors",
+              "type": "int64",
+              "required": true
+            },
+            {
+              "name": "warnings",
+              "type": "int64",
+              "required": true
+            },
+            {
+              "name": "infos",
+              "type": "int64",
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "diagnostics",
+          "type": "array",
+          "required": true,
+          "items": "object",
+          "itemAdditionalProperties": false,
+          "itemFields": [
+            {
+              "name": "code",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "severity",
+              "type": "string",
+              "required": true,
+              "enum": [
+                "error",
+                "warning",
+                "info"
+              ]
+            },
+            {
+              "name": "message",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "path",
+              "type": "object",
+              "required": false,
+              "nullable": true,
+              "additionalProperties": false,
+              "fields": [
+                {
+                  "name": "domain",
+                  "type": "string",
+                  "required": true
+                },
+                {
+                  "name": "objectId",
+                  "type": "string",
+                  "required": true
+                },
+                {
+                  "name": "property",
+                  "type": "string",
+                  "required": false,
+                  "nullable": true
+                }
+              ]
+            },
+            {
+              "name": "hint",
+              "type": "string",
+              "required": false,
+              "nullable": true
+            },
+            {
+              "name": "related",
+              "type": "array",
+              "required": false,
+              "items": "object",
+              "itemAdditionalProperties": false,
+              "itemFields": [
+                {
+                  "name": "domain",
+                  "type": "string",
+                  "required": true
+                },
+                {
+                  "name": "objectId",
+                  "type": "string",
+                  "required": true
+                },
+                {
+                  "name": "property",
+                  "type": "string",
+                  "required": false,
+                  "nullable": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "query",
+          "type": "string",
+          "required": true,
+          "enum": [
+            "particle-count",
+            "lattice-meta",
+            "ensemble-meta",
+            "displacement",
+            "msd",
+            "diffusion",
+            "mobility",
+            "transition-mobility",
+            "correlation",
+            "onsager",
+            "static-tracking",
+            "jump-statistics",
+            "coordination",
+            "mmcfe"
+          ]
+        },
+        {
+          "name": "parameters",
+          "type": "object",
+          "required": true,
+          "fields": [
+            {
+              "name": "packagePath",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "resultsPath",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "dir",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "query",
+              "type": "string",
+              "required": true,
+              "enum": [
+                "particle-count",
+                "lattice-meta",
+                "ensemble-meta",
+                "displacement",
+                "msd",
+                "diffusion",
+                "mobility",
+                "transition-mobility",
+                "correlation",
+                "onsager",
+                "static-tracking",
+                "jump-statistics",
+                "coordination",
+                "mmcfe"
+              ]
+            },
+            {
+              "name": "where",
+              "type": "string",
+              "required": true,
+              "nullable": true
+            },
+            {
+              "name": "jobs",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "jobIds",
+              "type": "array",
+              "required": true,
+              "items": "int64"
+            },
+            {
+              "name": "parallel",
+              "type": "int64",
+              "required": true
+            },
+            {
+              "name": "skipVacancies",
+              "type": "bool",
+              "required": true
+            },
+            {
+              "name": "yieldImmobile",
+              "type": "bool",
+              "required": true
+            },
+            {
+              "name": "coordinationMode",
+              "type": "string",
+              "required": true,
+              "nullable": true
+            },
+            {
+              "name": "maxDistanceAngstrom",
+              "type": "float64",
+              "required": true,
+              "nullable": true
+            },
+            {
+              "name": "temperatureK",
+              "type": "float64",
+              "required": true,
+              "nullable": true
+            },
+            {
+              "name": "format",
+              "type": "string",
+              "required": true,
+              "enum": [
+                "csv",
+                "json"
+              ]
+            },
+            {
+              "name": "outputPath",
+              "type": "string",
+              "required": true,
+              "nullable": true
+            }
+          ],
+          "additionalProperties": false
+        },
+        {
+          "name": "units",
+          "type": "map",
+          "required": true,
+          "additionalProperties": true
+        },
+        {
+          "name": "columns",
+          "type": "array",
+          "required": true,
+          "items": "string"
+        },
+        {
+          "name": "rows",
+          "type": "array",
+          "required": true,
+          "items": "object",
+          "itemFields": [
+            {
+              "name": "jobId",
+              "type": "int64",
+              "required": true,
+              "nullable": true
+            },
+            {
+              "name": "collection",
+              "type": "string",
+              "required": true,
+              "nullable": true
+            },
+            {
+              "name": "config",
+              "type": "string",
+              "required": true,
+              "nullable": true
+            },
+            {
+              "name": "particle",
+              "type": "int64",
+              "required": true,
+              "nullable": true
+            },
+            {
+              "name": "direction",
+              "type": "string",
+              "required": true,
+              "nullable": true
+            },
+            {
+              "name": "value",
+              "type": "float64",
+              "required": true,
+              "nullable": true
+            },
+            {
+              "name": "unit",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "kind",
+              "type": "string",
+              "required": true,
+              "nullable": true
+            },
+            {
+              "name": "temperatureK",
+              "type": "float64",
+              "required": true,
+              "nullable": true
+            },
+            {
+              "name": "electricFieldVm",
+              "type": "float64",
+              "required": true,
+              "nullable": true
+            },
+            {
+              "name": "status",
+              "type": "string",
+              "required": true,
+              "nullable": true
+            },
+            {
+              "name": "ensemble",
+              "type": "string",
+              "required": true,
+              "nullable": true
+            },
+            {
+              "name": "particleSymbol",
+              "type": "string",
+              "required": true,
+              "nullable": true
+            },
+            {
+              "name": "charge",
+              "type": "float64",
+              "required": true,
+              "nullable": true
+            },
+            {
+              "name": "vacancy",
+              "type": "bool",
+              "required": true,
+              "nullable": true
+            },
+            {
+              "name": "tracker",
+              "type": "int64",
+              "required": true,
+              "nullable": true
+            },
+            {
+              "name": "transition",
+              "type": "int64",
+              "required": true,
+              "nullable": true
+            },
+            {
+              "name": "site",
+              "type": "int64",
+              "required": true,
+              "nullable": true
+            },
+            {
+              "name": "position",
+              "type": "int64",
+              "required": true,
+              "nullable": true
+            },
+            {
+              "name": "cellA",
+              "type": "int64",
+              "required": true,
+              "nullable": true
+            },
+            {
+              "name": "cellB",
+              "type": "int64",
+              "required": true,
+              "nullable": true
+            },
+            {
+              "name": "cellC",
+              "type": "int64",
+              "required": true,
+              "nullable": true
+            },
+            {
+              "name": "targetParticle",
+              "type": "int64",
+              "required": true,
+              "nullable": true
+            },
+            {
+              "name": "targetSymbol",
+              "type": "string",
+              "required": true,
+              "nullable": true
+            },
+            {
+              "name": "pairI",
+              "type": "int64",
+              "required": true,
+              "nullable": true
+            },
+            {
+              "name": "pairJ",
+              "type": "int64",
+              "required": true,
+              "nullable": true
+            },
+            {
+              "name": "histogram",
+              "type": "string",
+              "required": true,
+              "nullable": true
+            },
+            {
+              "name": "bin",
+              "type": "int64",
+              "required": true,
+              "nullable": true
+            },
+            {
+              "name": "energyEv",
+              "type": "float64",
+              "required": true,
+              "nullable": true
+            },
+            {
+              "name": "energyEvPerCell",
+              "type": "float64",
+              "required": true,
+              "nullable": true
+            },
+            {
+              "name": "shell",
+              "type": "int64",
+              "required": true,
+              "nullable": true
+            },
+            {
+              "name": "distanceAngstrom",
+              "type": "float64",
+              "required": true,
+              "nullable": true
+            },
+            {
+              "name": "variant",
+              "type": "string",
+              "required": true,
+              "nullable": true
+            },
+            {
+              "name": "quantity",
+              "type": "string",
+              "required": true
+            }
+          ],
+          "itemAdditionalProperties": false
         }
       ]
     }

@@ -401,6 +401,70 @@ and with `--json` it emits one `clean-v1` report with `dryRun: false`, the listi
 ever removed by either path. With `--dry-run`, `--json` prints `clean-v1` with `dryRun: true`, the folder
 list, total bytes, and `removedCount: 0`.
 
+## `mocassin collect`
+
+```text
+mocassin collect <package.msl> [--dir <dir>] [--results <file.msr>] [--jobs <range>]
+                 [--force] [--dry-run] [--external-states] [--json]
+```
+
+Collects solver output from the ADR 0019 sharded layout (`<dir>/<shard_name>/<prefix>-<file>`, with explicit
+`--io` shard directories `<dir>/<prefix>-<file>` also accepted) into a bound `.msr` store. Legacy `Job%05d`
+folders are never read; a job with only a legacy folder is `missing` with a hint. Each selected job has exactly
+one outcome: `collected`, `failed`, `skipped`, `missing`, or `invalid`; the five counts sum to the selection.
+`--jobs` uses the build range grammar applied to package ids; `--dry-run` validates and counts without taking
+the `.msr.lock` or writing files; `--force` rewrites valid selected rows even when unchanged;
+`--external-states` writes content-addressed states to `<msr-stem>.states/<jobId:D8>-<phase>-<sha256>.mcs`.
+Collection never writes `.msl` or job folders.
+
+`--json` prints one `collect-v1` report (`schemaVersion`, `kind`, `ok`, `exitCode`, `summary`, `diagnostics`,
+`packagePath`, `packageSignature`, `packageFormatVersion`, `resultsPath`, `directory`, `dryRun`,
+`externalStates`, `jobSelection`, `counts`, `jobs[]`) and stderr JSON Lines emits `collect.started`,
+`collect.progress`, `diagnostic`, and `collect.finished` (with `collected`, `skipped`, `failed`, `missing`,
+`invalid`). Exits: 0 no missing/invalid, 5 mixed with missing/invalid, 1 all missing/invalid or binding
+failure, 2 usage/`--jobs`, 3 missing input or lock contention (`RES007`), 6 cancelled, 10 internal.
+
+## `mocassin evaluate`
+
+```text
+mocassin evaluate <package.msl> [--results <file.msr>] [--dir <dir>] --query <name>
+                  [--where <expr>] [-o <file>] [--format csv|json]
+                  [--jobs <range>] [--parallel <n>]
+                  [--include-vacancies] [--yield-immobile]
+                  [--coordination-mode cell|local] [--max-distance <angstrom>]
+                  [--temperature <kelvin>]
+```
+
+Queries: `particle-count`, `lattice-meta`, `ensemble-meta`, `displacement`, `msd`, `diffusion`, `mobility`,
+`transition-mobility`, `correlation`, `onsager`, `static-tracking`, `jump-statistics`, `coordination`, `mmcfe`.
+`--dir` defaults to the package directory and supplies the MMCFE shard root. `--where` is a safe conjunction
+over `kind|collection|config|temperature|field|status` (`= != < <= > >=`, string fields `=`/`!=`, quoted strings
+with `\"`/`\\` escapes); `--jobs` is the build grammar applied to package ids (`CLI005`/2); `--parallel` is
+`1..256` (explicit `0` is `CLI001`/2); resolved default is `min(processors, selected jobs)`. Vacancy/immobile
+options map to `SkipVacancies`/`YieldImmobile`; `--coordination-mode`/`--max-distance` apply only to
+`coordination`; `--temperature` applies only to `mmcfe`. `--format parquet` is a deferred `CLI001`/2 usage error.
+`MaxEntriesPerJob` (1,000,000) and coordination `DistanceToleranceAngstrom` (1e-5) are library-only.
+
+Output is the complete 34-column sparse wide row contract shared by CSV and JSON (`job,collection,config,
+particle,direction,value,unit,kind,temperature_k,electric_field_vm,status,ensemble,particle_symbol,charge,
+vacancy,tracker,transition,site,position,cell_a,cell_b,cell_c,target_particle,target_symbol,pair_i,pair_j,histogram,
+bin,energy_ev,energy_ev_per_cell,shell,distance_angstrom,variant,quantity`). Every row carries job metadata and a
+quantity-keyed `unit`; MMCFE rows carry the variant evaluation temperature in `temperature_k`. JSON is the
+`evaluation-v1` report with ordered `columns`, resolved `parameters` (`packagePath`, `resultsPath`, `dir`,
+`query`, `where`, `jobs`, `jobIds`, `parallel`, `skipVacancies`, `yieldImmobile`, `coordinationMode`,
+`maxDistanceAngstrom`, `temperatureK`, `format`, `outputPath`), quantity-keyed `units`, diagnostics, and rows.
+CSV is UTF-8 with `\n`, RFC 4180 quoting, and metadata lines `# format=mocassin.evaluation.csv`,
+`# formatVersion=1`, `# query=<name>`, `# parameters=<compact JSON>`, `# units=<compact JSON>` before the wide
+header. `parameters.format` is the actual format. API-only fields (`MmcfeVariantResult.ModelSignature`,
+`UnitCellVolumeAngstrom3`, correlation/Onsager `TrackedCount`) are intentionally not exported in the 34 columns.
+
+All selected jobs are evaluated; per-job errors become `RES` diagnostics with the job id and do not stop later
+jobs. Without `-o`, stdout receives one valid document for exits 0/5/1 (empty rows on all-failed); diagnostics
+go to stderr only. With `-o`, the sibling temp is fsynced and renamed atomically iff at least one job succeeded
+(exit 0/5); on exit 1 or cancellation (6) the temp is discarded and an existing target stays untouched; stdout is
+empty. Exits: 0 all succeeded; 5 partial; 1 zero succeeded with failures or invalid binding; 2 usage; 3 missing
+input/output I/O; 6 cancelled; 10 internal.
+
 ## `mocassin-sim` (Rust solver)
 
 ```text
@@ -652,8 +716,9 @@ integration is deferred to packaging; until then, script the commands directly.
 
 ## Reserved commands
 
-`simulate`, `collect`, `evaluate`, `export`, and full `clean` are recognised by the parser and exit 2 with a
-`CLI008` diagnostic naming the owning command. They are not silently treated as unknown commands.
+`simulate`, `export`, and full `clean` deletion are recognised by the parser and exit 2 with a `CLI008`
+diagnostic naming the owning command. `collect` and `evaluate` are implemented; they are not silently treated
+as unknown commands.
 
 ## Exit codes
 
@@ -664,12 +729,12 @@ integration is deferred to packaging; until then, script the commands directly.
 | 2 | Usage error, selection ambiguity, malformed/out-of-range `--jobs`, reserved command or option. |
 | 3 | I/O error, missing/unreadable input, existing target without `--force`. |
 | 4 | Compilation or parameterization error, promoted parameterization warning. |
-| 5 | Partial success — reserved for multi-job commands; `build` is all-or-nothing and does not emit it. |
+| 5 | Partial success — `collect`/`evaluate` mixed success/failure or missing/invalid outcomes; `build` is all-or-nothing and does not emit it. |
 | 6 | Cancelled by the user. |
 | 10 | Unexpected internal error. |
 
 `validate` uses only 0/1/2/3. A usage error with `--json` prints exactly one report with `exitCode: 2` for
-`validate` and the seven report-backed commands. `--help`, `--version`, and reserved commands do not accept
+`validate` and the report-backed commands (including `collect`). `--help`, `--version`, and reserved commands do not accept
 `--json` and print no report. A parse error is always `CLI001`/2; the parser library's default exit code (1)
 is never exposed.
 
@@ -700,6 +765,9 @@ stderr is JSONL-only; the single report object stays on stdout. Every line has `
 | `build.progress` | `completed`, `total` (optional `stage`, `current`, `etaS`) |
 | `build.finished` | `exitCode`, `wallTimeS` (emitted exactly once) |
 | `diagnostic` | `code`, `severity`, `message` (optional `path`) |
+| `collect.started` | `total` |
+| `collect.progress` | `completed`, `total`, `jobId` |
+| `collect.finished` | `collected`, `skipped`, `failed`, `missing`, `invalid` |
 | `log` (reserved) | `level`, `message` |
 
 Consumers ignore unknown events and fields. `log` is reserved: the schema accepts it, but this release emits no

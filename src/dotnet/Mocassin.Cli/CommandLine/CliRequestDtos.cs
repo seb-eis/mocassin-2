@@ -94,6 +94,34 @@ internal sealed record VerifyRequest(
 /// <param name="Json">Whether the JSON report was requested.</param>
 internal sealed record DoctorRequest(bool Json);
 
+/// <summary>The typed request of the <c>collect</c> command.</summary>
+internal sealed record CollectCommandRequest(
+    string PackagePath,
+    string? Directory,
+    string? ResultsPath,
+    string? Jobs,
+    bool Force,
+    bool DryRun,
+    bool ExternalStates,
+    bool Json);
+
+/// <summary>The typed request of the <c>evaluate</c> command.</summary>
+internal sealed record EvaluateCommandRequest(
+    string PackagePath,
+    string? ResultsPath,
+    string? Directory,
+    string Query,
+    string? Where,
+    string? OutputPath,
+    string Format,
+    string? Jobs,
+    int? Parallel,
+    bool IncludeVacancies,
+    bool YieldImmobile,
+    string? CoordinationMode,
+    double? MaxDistanceAngstrom,
+    double? TemperatureK);
+
 /// <summary>
 /// The typed request of the <c>clean</c> command.
 /// </summary>

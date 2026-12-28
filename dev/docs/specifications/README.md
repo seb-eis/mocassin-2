@@ -89,8 +89,11 @@ error-state saving, CLI path/`builtin:<name>` selector and name-keyed config map
 built-in registry seam (empty in 19C; 19D adds `mmcfe`), sample/reference cdylib fixtures, and header parity tests.
 Spec 19D is implemented: the single-job MMC run/resume path (prefixed `load_mmc`, MMC state writer,
 `MmcCompletionRule`, MMC host/hooks, entry/initialize ordering, statistics dump/events/signals/batch/HPC
-integration) and the built-in `mmcfe` extension (`builtin:mmcfe`) with the `<p>-mmcfe.db` log database. The spec
-20/22 readers and spec 29 fuzzing remain unimplemented. Spec 24B slices
+integration) and the built-in `mmcfe` extension (`builtin:mmcfe`) with the `<p>-mmcfe.db` log database. Spec 20
+is implemented: the safe `.mcs` reader, `ResultPackage`/`.msr` read and collection contracts, all 14 evaluation
+queries/MMCFE/coordination, `collect`/`evaluate` CLI with `collect-v1`/`evaluation-v1`, the additive optional
+`.msl` `fractional` member, and `package-v1` real-writer/real-solver fixtures. The spec 22 Python reader and
+spec 29 fuzzing remain unimplemented; spec 22 consumes the shared `formula-vectors-v1.json` fixture unchanged. Spec 24B slices
 1–6 are the state-change and state-change-group editors, the transition-chain builder with the derived automatic
 inverse and the read-only per-position matrix control, the KMC-transition editor with the ordered reference path,
 resolved stability coding, 2D projection, and synchronous path gate, the MMC-transition editor with the same-site
@@ -120,8 +123,8 @@ frequency editors, completeness/quality panel, rebase dialog with per-item neare
 fragment exchange, document-size preflight/save cap, and the additive Core final-candidate batch delete. Job
 templates and build UI are implemented in 26B and 26C. The 24B read-only matrix shares the
 `MatrixViewModel`/`MatrixControl` with the workspace site-energy section. Spec 18 is complete through 18C; spec 19A,
-19B, 19C, and 19D are implemented; the results/analysis specifications 20–22 and 27–31 are specified but not
-implemented (remote deploy remains deferred).
+19B, 19C, and 19D are implemented; spec 20 (results API/collection/evaluation) is implemented; analysis and
+Python specifications 21–22 and 27–31 remain specified but not implemented (remote deploy remains deferred).
 
 The superseded combined steps 23 and 24 were split into the dependency-ordered A/B pairs shown above; no separate
 specification page exists for the combined step.

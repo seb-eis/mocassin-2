@@ -1,0 +1,15 @@
+2026-12-28T16:27:34.060613Z  INFO job loaded job_id=1 kind="kmc" model_signature=1b1b7b09394c24368b3ab67e8137c74a6b986a5ed275dca2965772eeca345cd1 seed_hash=7a92d9422dd2e67335cfca29239ec8c4d6a42a8a7f2f0ceb1068a33295a9687c shard=tests/contracts/job-folder/0000-0999 prefix=0001
+2026-12-28T16:27:34.060772Z  INFO context phase completed phase="memory plan" bytes=64532
+2026-12-28T16:27:34.060788Z  INFO context phase completed phase="input validation" environments=864 particles=5
+2026-12-28T16:27:34.060804Z  INFO context phase completed phase="lattice" mobile=648
+2026-12-28T16:27:34.060814Z  INFO context phase completed phase="links" links=0 inverse=0
+2026-12-28T16:27:34.060825Z  INFO context phase completed phase="clusters" instances=0 slots=0
+2026-12-28T16:27:34.060884Z  INFO context phase completed phase="site vectors" site=20 vectors=4320
+2026-12-28T16:27:34.060894Z  INFO context phase completed phase="cluster vectors" rows=0
+2026-12-28T16:27:34.060906Z  INFO context phase completed phase="initial energy" energy_ev=0.0
+2026-12-28T16:27:34.060942Z  INFO context phase completed phase="selection pools" pools=1 members=432 selectable=432
+2026-12-28T16:27:34.060990Z  INFO context phase completed phase="jump status" statuses=16 links=0
+2026-12-28T16:27:34.061019Z  INFO context phase completed phase="goals and counters" mobile=648 total=3300 dt=4.629629629629629e-16
+2026-12-28T16:27:34.061032Z  INFO context phase completed phase="rng and time" time_s=0.0
+2026-12-28T16:27:34.061051Z  INFO context phase completed phase="invariant sweep"
+2026-12-28T16:27:34.579215Z  INFO KMC finished stage="summary" abort="completed" cycles=3200538 mcs=3300 wall_time_s=0.517196257 simulated_time_s=1.4817305555555555e-9
