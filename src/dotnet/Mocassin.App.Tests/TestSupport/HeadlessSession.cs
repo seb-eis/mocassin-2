@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 
 using Avalonia.Headless;
+using Mocassin.App.ViewModels.Settings;
+using Mocassin.App.Views.Theming;
 
 namespace Mocassin.App.Tests.TestSupport;
 
@@ -11,11 +13,31 @@ namespace Mocassin.App.Tests.TestSupport;
 /// The project uses xunit 2, while the Avalonia 12 <c>Avalonia.Headless.XUnit</c> package requires xunit v3. The
 /// first-party <see cref="HeadlessUnitTestSession"/> from <c>Avalonia.Headless</c> provides the same UI-thread
 /// dispatch without a test-framework change.
+/// The session uses <see cref="AvaloniaTestIsolationLevel.PerAssembly"/> so the application and dispatcher are
+/// created once for the test assembly. The default <see cref="AvaloniaTestIsolationLevel.PerTest"/> mode calls
+/// <c>Dispatcher.ResetBeforeUnitTests</c> before every dispatch; concurrent test dispatches can then race on
+/// claiming the UI dispatcher from the render loop and fail with "The calling thread cannot access this object
+/// because a different thread owns it". Tests must still clean up any application resource, theme, or other
+/// shared state they change so it does not leak into later tests.
 /// </remarks>
 internal static class HeadlessSession
 {
     private static readonly Lazy<HeadlessUnitTestSession> session =
-        new(() => HeadlessUnitTestSession.StartNew(typeof(TestAppBuilder)));
+        new(() => HeadlessUnitTestSession.StartNew(
+            typeof(TestAppBuilder),
+            AvaloniaTestIsolationLevel.PerAssembly));
+    private static int uiThreadId;
+
+    /// <summary>
+    /// Gets a value indicating whether the current thread is the headless session's UI thread.
+    /// </summary>
+    /// <remarks>
+    /// Reading <c>Dispatcher.UIThread</c> from a plain xunit thread before the headless application initializes can
+    /// bind the dispatcher to that thread and make the session's first setup fail with a cross-thread access error.
+    /// Non-dispatched tests must check this property instead of touching the Avalonia dispatcher.
+    /// </remarks>
+    public static bool IsOnUiThread =>
+        uiThreadId != 0 && Environment.CurrentManagedThreadId == Volatile.Read(ref uiThreadId);
 
     /// <summary>
     /// Dispatches an action onto the headless UI thread.
@@ -26,6 +48,7 @@ internal static class HeadlessSession
         session.Value.Dispatch(
             () =>
             {
+                MarkUiThread();
                 action();
                 return Task.CompletedTask;
             },
@@ -45,6 +68,7 @@ internal static class HeadlessSession
         session.Value.Dispatch(
             async () =>
             {
+                MarkUiThread();
                 await action().ConfigureAwait(true);
                 return true;
             },
@@ -65,4 +89,29 @@ internal static class HeadlessSession
 
         Avalonia.Threading.Dispatcher.UIThread.RunJobs();
     }
+
+    private static void MarkUiThread() =>
+        Volatile.Write(ref uiThreadId, Environment.CurrentManagedThreadId);
+}
+
+/// <summary>
+/// Applies theme settings to the shared headless application and restores the default appearance on disposal.
+/// </summary>
+/// <remarks>
+/// The headless session shares one application across the assembly. A test that changes the live theme, density,
+/// contrast, motion, or resource dictionaries must restore the default appearance so later tests start from the
+/// same baseline the per-test application reset used to provide.
+/// </remarks>
+internal sealed class ApplicationAppearance : IDisposable
+{
+    private readonly AvaloniaThemeApplier applier = new();
+
+    /// <summary>
+    /// Applies settings to the shared headless application.
+    /// </summary>
+    /// <param name="settings">The settings to apply.</param>
+    public void Apply(AppSettings settings) => applier.Apply(settings);
+
+    /// <inheritdoc />
+    public void Dispose() => applier.Apply(AppSettings.Default);
 }

@@ -6,7 +6,6 @@ using Avalonia.Media;
 using Avalonia.Styling;
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Settings;
-using Mocassin.App.Views.Theming;
 
 namespace Mocassin.App.Tests.Settings;
 
@@ -21,8 +20,8 @@ public sealed class ThemeApplierTests
         HeadlessSession.DispatchAsync(
             () =>
             {
-                var applier = new AvaloniaThemeApplier();
-                applier.Apply(
+                using var appearance = new ApplicationAppearance();
+                appearance.Apply(
                     AppSettings.Default with
                     {
                         Theme = ThemeSelection.Dark,
@@ -51,8 +50,8 @@ public sealed class ThemeApplierTests
         HeadlessSession.DispatchAsync(
             () =>
             {
-                var applier = new AvaloniaThemeApplier();
-                applier.Apply(AppSettings.Default with { Theme = ThemeSelection.Light });
+                using var appearance = new ApplicationAppearance();
+                appearance.Apply(AppSettings.Default with { Theme = ThemeSelection.Light });
 
                 Assert.Equal(ThemeVariant.Light, Application.Current!.RequestedThemeVariant);
                 Assert.Equal(Color.Parse("#007ACC"), Assert.IsType<Color>(Application.Current.Resources["SystemAccentColor"]));

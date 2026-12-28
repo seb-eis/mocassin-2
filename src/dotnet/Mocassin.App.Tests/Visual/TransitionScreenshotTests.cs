@@ -20,7 +20,6 @@ using Mocassin.App.Views.Editors.Matrix;
 using Mocassin.App.Views.Viewer;
 using Mocassin.App.Views.Editors.Transitions.Preview;
 using Mocassin.App.Views.Shell;
-using Mocassin.App.Views.Theming;
 using Mocassin.Core.Diagnostics;
 
 namespace Mocassin.App.Tests.Visual;
@@ -75,7 +74,8 @@ public sealed class TransitionScreenshotTests
         HeadlessSession.DispatchAsync(
             () =>
             {
-                new AvaloniaThemeApplier().Apply(HighContrast());
+                using var appearance = new ApplicationAppearance();
+                appearance.Apply(HighContrast());
                 var matrix = new MatrixViewModel();
                 matrix.Set(
                     "Position 1",
@@ -116,10 +116,11 @@ public sealed class TransitionScreenshotTests
 
     private static async Task CaptureAsync(string name, AppSettings settings, bool scrollToMatrix = false)
     {
+        using var appearance = new ApplicationAppearance();
         using var workspace = new TempWorkspace();
         using var host = AppHost.Build(new AppStartupOptions { DataDirectory = workspace.Path });
         var window = host.Services.GetRequiredService<ShellWindow>();
-        new AvaloniaThemeApplier().Apply(settings);
+        appearance.Apply(settings);
         window.Width = 1280;
         window.Height = 900;
         window.Show();
@@ -178,10 +179,11 @@ public sealed class TransitionScreenshotTests
         AppSettings settings,
         bool scrollToPath = false)
     {
+        using var appearance = new ApplicationAppearance();
         using var workspace = new TempWorkspace();
         using var host = AppHost.Build(new AppStartupOptions { DataDirectory = workspace.Path });
         var window = host.Services.GetRequiredService<ShellWindow>();
-        new AvaloniaThemeApplier().Apply(settings);
+        appearance.Apply(settings);
         window.Width = 1280;
         window.Height = 900;
         window.Show();
@@ -239,10 +241,11 @@ public sealed class TransitionScreenshotTests
         AppSettings settings,
         bool scrollToMatrix = false)
     {
+        using var appearance = new ApplicationAppearance();
         using var workspace = new TempWorkspace();
         using var host = AppHost.Build(new AppStartupOptions { DataDirectory = workspace.Path });
         var window = host.Services.GetRequiredService<ShellWindow>();
-        new AvaloniaThemeApplier().Apply(settings);
+        appearance.Apply(settings);
         window.Width = 1280;
         window.Height = 900;
         window.Show();
@@ -297,10 +300,11 @@ public sealed class TransitionScreenshotTests
 
     private static async Task CaptureCompileAsync(string name, AppSettings settings)
     {
+        using var appearance = new ApplicationAppearance();
         using var workspace = new TempWorkspace();
         using var host = AppHost.Build(new AppStartupOptions { DataDirectory = workspace.Path });
         var window = host.Services.GetRequiredService<ShellWindow>();
-        new AvaloniaThemeApplier().Apply(settings);
+        appearance.Apply(settings);
         window.Width = 1280;
         window.Height = 900;
         window.Show();

@@ -20,7 +20,6 @@ using Mocassin.App.ViewModels.Shell;
 using Mocassin.App.Views.Documents;
 using Mocassin.App.Views.Settings;
 using Mocassin.App.Views.Shell;
-using Mocassin.App.Views.Theming;
 using Mocassin.Core.Diagnostics;
 using Mocassin.Packages.Projects.Templates;
 using AvaloniaPath = Avalonia.Controls.Shapes.Path;
@@ -162,6 +161,7 @@ public sealed class IconAssetTests
         HeadlessSession.DispatchAsync(
             async () =>
             {
+                using var appearance = new ApplicationAppearance();
                 foreach (var settings in new[]
                 {
                     new AppSettings { Theme = ThemeSelection.Light },
@@ -176,7 +176,7 @@ public sealed class IconAssetTests
                 {
                     using var workspace = new TempWorkspace();
                     using var host = AppHost.Build(new AppStartupOptions { DataDirectory = workspace.Path });
-                    new AvaloniaThemeApplier().Apply(settings);
+                    appearance.Apply(settings);
                     var window = host.Services.GetRequiredService<ShellWindow>();
                     window.Show();
                     HeadlessSession.Pump(window);

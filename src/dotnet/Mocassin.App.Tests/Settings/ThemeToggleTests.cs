@@ -46,22 +46,24 @@ public sealed class ThemeToggleTests
     }
 
     [Fact]
-    public async Task SystemToggleUsesTheResolvedEffectiveTheme()
-    {
-        using var workspace = new TempWorkspace();
-        using var host = AppHost.Build(new AppStartupOptions { DataDirectory = workspace.Path });
-        var shell = host.Services.GetRequiredService<ShellViewModel>();
-        var settings = host.Services.GetRequiredService<ISettingsService>();
-        var applier = host.Services.GetRequiredService<IThemeApplier>();
-        await settings.UpdateAsync(settings.Current with { Theme = ThemeSelection.System });
-        var effective = applier.ResolveEffectiveTheme(ThemeSelection.System);
-        var expected = ThemeToggle.NextTheme(ThemeSelection.System, effective);
-        var command = Assert.IsAssignableFrom<IAsyncRelayCommand>(
-            shell.Commands.Find("view.toggleTheme")!.Command);
+    public Task SystemToggleUsesTheResolvedEffectiveTheme() =>
+        HeadlessSession.DispatchAsync(
+            async () =>
+            {
+                using var workspace = new TempWorkspace();
+                using var host = AppHost.Build(new AppStartupOptions { DataDirectory = workspace.Path });
+                var shell = host.Services.GetRequiredService<ShellViewModel>();
+                var settings = host.Services.GetRequiredService<ISettingsService>();
+                var applier = host.Services.GetRequiredService<IThemeApplier>();
+                await settings.UpdateAsync(settings.Current with { Theme = ThemeSelection.System });
+                var effective = applier.ResolveEffectiveTheme(ThemeSelection.System);
+                var expected = ThemeToggle.NextTheme(ThemeSelection.System, effective);
+                var command = Assert.IsAssignableFrom<IAsyncRelayCommand>(
+                    shell.Commands.Find("view.toggleTheme")!.Command);
 
-        await command.ExecuteAsync(null);
+                await command.ExecuteAsync(null);
 
-        Assert.Equal(expected, settings.Current.Theme);
-        Assert.NotEqual(ThemeSelection.System, settings.Current.Theme);
-    }
+                Assert.Equal(expected, settings.Current.Theme);
+                Assert.NotEqual(ThemeSelection.System, settings.Current.Theme);
+            });
 }

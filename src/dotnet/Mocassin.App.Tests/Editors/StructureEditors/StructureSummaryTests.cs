@@ -7,7 +7,6 @@ using Avalonia.VisualTree;
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Settings;
 using Mocassin.App.Views.Editors.Structure;
-using Mocassin.App.Views.Theming;
 using Mocassin.App.ViewModels.Editors.Structure;
 using Mocassin.Core.Model.Structure;
 using Mocassin.Symmetry.Structure;
@@ -72,7 +71,8 @@ public sealed class StructureSummaryTests
                 var previewService = new StructurePreviewService();
                 var validator = new StructureValidator();
                 using var summary = new StructureSummaryViewModel(entry.Session, previewService, validator);
-                new AvaloniaThemeApplier().Apply(new AppSettings { Theme = ThemeSelection.Light });
+                using var appearance = new ApplicationAppearance();
+                appearance.Apply(new AppSettings { Theme = ThemeSelection.Light });
                 var view = new StructureSummaryView { DataContext = summary };
                 var window = new Window { Width = 500, Height = 700, Content = view };
                 window.Show();

@@ -20,7 +20,6 @@ using Mocassin.App.Views.Consoles;
 using Mocassin.App.Views.Documents;
 using Mocassin.App.Views.Settings;
 using Mocassin.App.Views.Shell;
-using Mocassin.App.Views.Theming;
 
 namespace Mocassin.App.Tests.Visual;
 
@@ -256,12 +255,13 @@ public sealed class AccessibilityTests
         HeadlessSession.DispatchAsync(
             () =>
             {
+                using var appearance = new ApplicationAppearance();
                 using var workspace = new TempWorkspace();
                 File.WriteAllText(
                     Path.Combine(workspace.Path, "Mocassin.Settings.json"),
                     """{"format":"mocassin.settings","fontScale":1.5,"density":"compact"}""");
                 using var host = AppHost.Build(new AppStartupOptions { DataDirectory = workspace.Path });
-                new AvaloniaThemeApplier().Apply(
+                appearance.Apply(
                     AppSettings.Default with { FontScale = 1.5, Density = Density.Compact, Theme = ThemeSelection.Light });
                 var window = host.Services.GetRequiredService<ShellWindow>();
                 window.Show();
@@ -456,6 +456,7 @@ public sealed class AccessibilityTests
         HeadlessSession.DispatchAsync(
             async () =>
             {
+                using var appearance = new ApplicationAppearance();
                 using var workspace = new TempWorkspace();
                 using var host = AppHost.Build(new AppStartupOptions { DataDirectory = workspace.Path });
                 var window = host.Services.GetRequiredService<ShellWindow>();
@@ -467,7 +468,7 @@ public sealed class AccessibilityTests
                     var shell = Assert.IsType<ShellViewModel>(window.DataContext);
                     var entry = await ProjectFixtures.LoadCeriaAsync();
                     shell.Workspace.Add(entry);
-                    new AvaloniaThemeApplier().Apply(
+                    appearance.Apply(
                         AppSettings.Default with { Density = Density.Compact, FontScale = 1.5 });
                     HeadlessSession.Pump(window);
 

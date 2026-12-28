@@ -16,7 +16,6 @@ using Mocassin.App.ViewModels.Settings;
 using Mocassin.App.ViewModels.Shell;
 using Mocassin.App.Views.Editors.Build;
 using Mocassin.App.Views.Shell;
-using Mocassin.App.Views.Theming;
 using Mocassin.Core.Diagnostics;
 using Mocassin.Core.Project;
 
@@ -77,8 +76,9 @@ public sealed class BuildScreenshotTests
     {
         using var workspace = new TempWorkspace();
         using var host = AppHost.Build(new AppStartupOptions { DataDirectory = workspace.Combine("appdata") });
+        using var appearance = new ApplicationAppearance();
         var window = host.Services.GetRequiredService<ShellWindow>();
-        new AvaloniaThemeApplier().Apply(settings);
+        appearance.Apply(settings);
         window.Width = width;
         window.Height = height;
         window.Show();
@@ -109,8 +109,9 @@ public sealed class BuildScreenshotTests
     {
         using var workspace = new TempWorkspace();
         using var host = AppHost.Build(new AppStartupOptions { DataDirectory = workspace.Combine("appdata") });
+        using var appearance = new ApplicationAppearance();
         var window = host.Services.GetRequiredService<ShellWindow>();
-        new AvaloniaThemeApplier().Apply(new AppSettings { Theme = ThemeSelection.Light });
+        appearance.Apply(new AppSettings { Theme = ThemeSelection.Light });
         window.Width = 1280;
         window.Height = 900;
         window.Show();
@@ -144,8 +145,9 @@ public sealed class BuildScreenshotTests
     {
         using var workspace = new TempWorkspace();
         using var host = AppHost.Build(new AppStartupOptions { DataDirectory = workspace.Combine("appdata") });
+        using var appearance = new ApplicationAppearance();
         var window = host.Services.GetRequiredService<ShellWindow>();
-        new AvaloniaThemeApplier().Apply(new AppSettings { Theme = ThemeSelection.Light });
+        appearance.Apply(new AppSettings { Theme = ThemeSelection.Light });
         window.Width = 1280;
         window.Height = 900;
         window.Show();

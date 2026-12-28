@@ -9,7 +9,6 @@ using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Documents.Project;
 using Mocassin.App.ViewModels.Settings;
 using Mocassin.App.Views.Documents.Project;
-using Mocassin.App.Views.Theming;
 
 namespace Mocassin.App.Tests.Documents;
 
@@ -70,9 +69,10 @@ public sealed class JsonSyntaxHighlightTests
                     entry,
                     new RecordingClipboardService(),
                     new FakeStorageService());
+                using var appearance = new ApplicationAppearance();
                 var view = new ProjectJsonView { DataContext = document };
                 var window = new Window { Width = 900, Height = 600, Content = view };
-                new AvaloniaThemeApplier().Apply(AppSettings.Default with { Theme = ThemeSelection.Light });
+                appearance.Apply(AppSettings.Default with { Theme = ThemeSelection.Light });
                 window.Show();
                 HeadlessSession.Pump(window);
                 try
@@ -86,7 +86,7 @@ public sealed class JsonSyntaxHighlightTests
                     Assert.Equal("#1F1F1F", $"#{light.R:X2}{light.G:X2}{light.B:X2}");
                     Assert.Equal(document.JsonText, string.Concat(runs.Select(run => run.Text)));
 
-                    new AvaloniaThemeApplier().Apply(AppSettings.Default with { Theme = ThemeSelection.Dark });
+                    appearance.Apply(AppSettings.Default with { Theme = ThemeSelection.Dark });
                     HeadlessSession.Pump(window);
                     propertyRun = block.Inlines!.OfType<Run>().First(run => run.Text == "\"name\"");
                     var dark = Assert.IsAssignableFrom<ISolidColorBrush>(propertyRun.Foreground).Color;

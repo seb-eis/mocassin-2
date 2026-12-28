@@ -20,7 +20,6 @@ using Mocassin.App.ViewModels.Settings;
 using Mocassin.App.ViewModels.Settings.Dialog;
 using Mocassin.App.ViewModels.Shell;
 using Mocassin.App.Views.Shell;
-using Mocassin.App.Views.Theming;
 
 namespace Mocassin.App.Tests.Visual;
 
@@ -328,7 +327,7 @@ public sealed class AccentDeliveryTests
                 AssertColor("#007ACC", normal.Background);
                 AssertColor("#007ACC", thumb.Background);
 
-                new AvaloniaThemeApplier().Apply(cases[1].Settings);
+                fixture.ApplySettings(cases[1].Settings);
                 HeadlessSession.Pump(fixture.Window);
                 AssertColor("#007ACC", normal.Background);
                 AssertColor("#007ACC", thumb.Background);
@@ -430,10 +429,10 @@ public sealed class AccentDeliveryTests
         HeadlessSession.DispatchAsync(
             () =>
             {
-                var applier = new AvaloniaThemeApplier();
+                using var appearance = new ApplicationAppearance();
                 foreach (var theme in cases)
                 {
-                    applier.Apply(theme.Settings);
+                    appearance.Apply(theme.Settings);
                     var primary = ResolveHex("SystemControlFocusVisualPrimaryBrush", theme.Variant);
                     var secondary = ResolveHex("SystemControlFocusVisualSecondaryBrush", theme.Variant);
                     var surfaces = theme.Name == "light" ? lightFocusSurfaces
@@ -522,11 +521,13 @@ public sealed class AccentDeliveryTests
 
     private sealed class ShellFixture : IDisposable
     {
+        private readonly ApplicationAppearance appearance = new();
+
         public ShellFixture(AppSettings settings)
         {
             Workspace = new TempWorkspace();
             Host = AppHost.Build(new AppStartupOptions { DataDirectory = Workspace.Path });
-            new AvaloniaThemeApplier().Apply(settings);
+            appearance.Apply(settings);
             Window = Host.Services.GetRequiredService<ShellWindow>();
             Window.Width = 1000;
             Window.Height = 700;
@@ -543,11 +544,20 @@ public sealed class AccentDeliveryTests
 
         public ShellViewModel Shell { get; }
 
+        public void ApplySettings(AppSettings settings) => appearance.Apply(settings);
+
         public void Dispose()
         {
             Window.Close();
-            Host.Dispose();
-            Workspace.Dispose();
+            try
+            {
+                Host.Dispose();
+                Workspace.Dispose();
+            }
+            finally
+            {
+                appearance.Dispose();
+            }
         }
     }
 }

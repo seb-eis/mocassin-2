@@ -16,7 +16,6 @@ using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Settings;
 using Mocassin.App.ViewModels.Shell;
 using Mocassin.App.Views.Shell;
-using Mocassin.App.Views.Theming;
 
 namespace Mocassin.App.Tests.Visual;
 
@@ -129,10 +128,10 @@ public sealed class TabTreatmentTests
         HeadlessSession.DispatchAsync(
             () =>
             {
-                var applier = new AvaloniaThemeApplier();
+                using var appearance = new ApplicationAppearance();
                 foreach (var theme in cases)
                 {
-                    applier.Apply(theme.Settings);
+                    appearance.Apply(theme.Settings);
 
                     AssertColor(ResolveHex("Mocassin.TabActiveBackground", theme.Variant), ResolveBrush("TabItemHeaderBackgroundSelected", theme.Variant));
                     AssertColor(ResolveHex("Mocassin.WorkspaceBackground", theme.Variant), ResolveBrush("TabItemHeaderBackgroundSelected", theme.Variant));
@@ -162,9 +161,10 @@ public sealed class TabTreatmentTests
         HeadlessSession.DispatchAsync(
             () =>
             {
+                using var appearance = new ApplicationAppearance();
                 foreach (var theme in cases)
                 {
-                    new AvaloniaThemeApplier().Apply(theme.Settings);
+                    appearance.Apply(theme.Settings);
                     Assert.False(
                         Application.Current!.Resources.TryGetResource("Mocassin.TabStripBackground", theme.Variant, out _),
                         $"{theme.Name}: Mocassin.TabStripBackground still resolves.");
@@ -259,11 +259,13 @@ public sealed class TabTreatmentTests
 
     private sealed class ShellFixture : IDisposable
     {
+        private readonly ApplicationAppearance appearance = new();
+
         public ShellFixture(AppSettings settings)
         {
             Workspace = new TempWorkspace();
             Host = AppHost.Build(new AppStartupOptions { DataDirectory = Workspace.Path });
-            new AvaloniaThemeApplier().Apply(settings);
+            appearance.Apply(settings);
             Window = Host.Services.GetRequiredService<ShellWindow>();
             Window.Width = 1000;
             Window.Height = 700;
@@ -283,8 +285,15 @@ public sealed class TabTreatmentTests
         public void Dispose()
         {
             Window.Close();
-            Host.Dispose();
-            Workspace.Dispose();
+            try
+            {
+                Host.Dispose();
+                Workspace.Dispose();
+            }
+            finally
+            {
+                appearance.Dispose();
+            }
         }
     }
 }

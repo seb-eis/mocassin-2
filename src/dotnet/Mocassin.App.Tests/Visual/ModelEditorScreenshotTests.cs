@@ -14,7 +14,6 @@ using Mocassin.App.ViewModels.Navigation;
 using Mocassin.App.ViewModels.Settings;
 using Mocassin.App.ViewModels.Shell;
 using Mocassin.App.Views.Shell;
-using Mocassin.App.Views.Theming;
 using Mocassin.Core.Diagnostics;
 
 namespace Mocassin.App.Tests.Visual;
@@ -81,8 +80,9 @@ public sealed class ModelEditorScreenshotTests
     {
         using var workspace = new TempWorkspace();
         using var host = AppHost.Build(new AppStartupOptions { DataDirectory = workspace.Path });
+        using var appearance = new ApplicationAppearance();
         var window = host.Services.GetRequiredService<ShellWindow>();
-        new AvaloniaThemeApplier().Apply(settings);
+        appearance.Apply(settings);
         window.Width = width;
         window.Height = height;
         window.Show();
