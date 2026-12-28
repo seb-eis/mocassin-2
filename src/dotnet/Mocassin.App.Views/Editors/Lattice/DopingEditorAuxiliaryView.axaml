@@ -141,6 +141,12 @@
             <viewer:ViewerControl DataContext="{Binding EmbeddedViewer}"
                                   Height="200"
                                   automation:AutomationProperties.Name="Lattice preview" />
+            <TextBlock Text="{Binding PreviewWarningText}"
+                       IsVisible="{Binding HasPreviewWarning}"
+                       Classes="caption"
+                       Foreground="{DynamicResource Mocassin.WarningForeground}"
+                       TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Doping preview occupancy warning" />
             <Button Command="{Binding OpenIn3DViewerCommand}"
                     automation:AutomationProperties.Name="Open doping preview in 3D viewer" >
             <TextBlock Text="Open in 3D viewer" TextWrapping="Wrap" />

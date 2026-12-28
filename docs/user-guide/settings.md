@@ -146,7 +146,11 @@ The settings document also gains an additive `viewer` top-level object, with **n
 Quality values are `low`, `medium`, and `high`; lighting is `standard`, `highContrast`, or `studio`. Out-of-range
 scales fall back to `1.0`; unknown enums/values use defaults and record a warning. Named presets (`Structure`,
 `Transitions`, `Interactions`, `Publication`) and reset update only these app-local presentation fields. They never
-modify project camera, render box, background, or per-object styles. See [3D viewer](viewer.md).
+modify project camera, render box, background, or per-object styles. The quality, embedded quality, render stats,
+axes/view cube, labels, atom/bond/arrow scales, lighting, colorblind-safe palette, background, and preset fields are
+applied by the viewer. The `msaa`, `fxaa`, and `ssao` flags are retained in the file for compatibility but are
+deferred and not applied; both render backends report MSAA/FXAA/SSAO as unsupported, and the Settings dialog does
+not present them as active options. See [3D viewer](viewer.md).
 
 ## Read and write policy
 

@@ -167,7 +167,17 @@ public sealed class ViewerModelService
                 cluster.CenterSiteIndex,
                 cluster.CenterP,
                 cluster.SitePIndices.IsDefault ? [] : cluster.SitePIndices,
-                cluster.GeometryEncodings.IsDefault ? [] : cluster.GeometryEncodings))
+                cluster.GeometryEncodings.IsDefault ? [] : cluster.GeometryEncodings)
+            {
+                Occupations = cluster.Occupations.IsDefault
+                    ? []
+                    : cluster.Occupations.Select(static occupation => new ViewerClusterOccupationSnapshot(
+                        occupation.CanonicalCode,
+                        occupation.CanonicalTuple,
+                        occupation.Expansions.IsDefault
+                            ? []
+                            : occupation.Expansions.Select(static expansion => expansion.OccupationCode).ToImmutableArray())).ToImmutableArray(),
+            })
             .ToImmutableArray();
         return new ViewerModelSnapshot(
             project.Metadata.ProjectId,
@@ -381,7 +391,9 @@ public sealed class ViewerModelService
             lattice.SizeC,
             lattice.PositionCount,
             lattice.Particles,
-            request.JobTemplateId.Value.ToString("D", CultureInfo.InvariantCulture));
+            string.Create(
+                CultureInfo.InvariantCulture,
+                $"{request.JobTemplateId.Value:D}:{request.CollectionIndex}:{request.ConfigIndex}:{request.JobIndex}"));
     }
 
     private static ViewerLatticeSnapshot? BuildPreviewLattice(

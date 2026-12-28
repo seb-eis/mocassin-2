@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: MIT
 using System.Collections.Immutable;
-
 using Mocassin.App.ViewModels.Viewer.Scene;
 using Mocassin.Core.Model.Structure;
 using Mocassin.Rendering.Scenes;
@@ -163,9 +162,28 @@ internal sealed partial class CellSiteDetailViewModel
             ShowAxes = false,
             ShowScaleBar = false,
             Quality = 0,
+            StyleOverrides = Mocassin.App.ViewModels.Viewer.Settings.ViewerStyleResolver.FromProject(previewProject),
+            Background = Mocassin.App.ViewModels.Viewer.Settings.ViewerStyleResolver.ResolveBackground(previewProject.ViewSettings.Background),
         };
         EmbeddedViewer.LoadNow(new ViewerSceneRequest(source, presentation, selectedTag));
         OnPropertyChanged(nameof(ProjectionHelpText));
         OnPropertyChanged(nameof(EmbeddedViewer));
+    }
+
+    private void OnPreviewTagSelected(SceneTag? tag)
+    {
+        if (tag is null || !string.Equals(tag.Domain, "cellSite", StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        var p = tag.Location?.PositionP;
+        if (p is not { } position)
+        {
+            return;
+        }
+
+        SelectedOrbitRow = OrbitRows.FirstOrDefault(row => row.P == position);
+        SelectedWholeStructureRow = WholeStructureRows.FirstOrDefault(row => row.P == position);
     }
 }

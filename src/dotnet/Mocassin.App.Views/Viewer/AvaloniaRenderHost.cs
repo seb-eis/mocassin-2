@@ -308,6 +308,10 @@ internal sealed class AvaloniaRenderHost : Control, IDisposable
 
         latestPresentedSequence = args.Sequence;
         PresentFrame(args.Image);
+        if (lease is not null && viewModel is not null)
+        {
+            viewModel.UpdateRenderStatistics(lease.Lease.Backend.Statistics);
+        }
     }
 
     /// <inheritdoc />

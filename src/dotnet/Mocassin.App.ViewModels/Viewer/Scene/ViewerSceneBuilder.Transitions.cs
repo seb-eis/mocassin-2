@@ -12,7 +12,7 @@ using ProjectModel = Mocassin.Core.Project.Project;
 
 namespace Mocassin.App.ViewModels.Viewer.Scene;
 
-internal sealed partial class ViewerSceneBuilder
+internal partial class ViewerSceneBuilder
 {
     private int AddTransitions(
         ProjectModel project,
@@ -24,6 +24,7 @@ internal sealed partial class ViewerSceneBuilder
         List<SceneNode> nodes,
         ref Bounds3 bounds,
         List<Diagnostic> diagnostics,
+        List<string> warnings,
         CancellationToken cancellationToken)
     {
         if (!presentation.ShowTransitions)
@@ -33,7 +34,7 @@ internal sealed partial class ViewerSceneBuilder
 
         if (source is TransitionSceneSource transitionSource)
         {
-            return AddTransitionPreview(project, transitionSource.Transition, transitionSource.Preview, transitionSource.Mode, transitionSource.SelectedPathIndices, geometry, box, presentation, nodes, ref bounds);
+            return AddTransitionPreview(project, transitionSource.Transition, transitionSource.Preview, transitionSource.Mode, transitionSource.SelectedPathIndices, geometry, box, presentation, nodes, ref bounds, warnings);
         }
 
         if (source is not ProjectSceneSource)
@@ -49,7 +50,7 @@ internal sealed partial class ViewerSceneBuilder
             diagnostics.AddRange(transitionDiagnostics);
             if (preview is not null)
             {
-                count += AddTransitionPreview(project, TransitionRef.From(transition.Id), preview, presentation.TransitionPathMode, presentation.SelectedPathIndices, geometry, box, presentation, nodes, ref bounds);
+                count += AddTransitionPreview(project, TransitionRef.From(transition.Id), preview, presentation.TransitionPathMode, presentation.SelectedPathIndices, geometry, box, presentation, nodes, ref bounds, warnings);
             }
         }
 
@@ -60,7 +61,7 @@ internal sealed partial class ViewerSceneBuilder
             diagnostics.AddRange(transitionDiagnostics);
             if (preview is not null)
             {
-                count += AddTransitionPreview(project, TransitionRef.From(transition.Id), preview, presentation.TransitionPathMode, presentation.SelectedPathIndices, geometry, box, presentation, nodes, ref bounds);
+                count += AddTransitionPreview(project, TransitionRef.From(transition.Id), preview, presentation.TransitionPathMode, presentation.SelectedPathIndices, geometry, box, presentation, nodes, ref bounds, warnings);
             }
         }
 
@@ -77,7 +78,8 @@ internal sealed partial class ViewerSceneBuilder
         RenderBox box,
         ViewerScenePresentation presentation,
         List<SceneNode> nodes,
-        ref Bounds3 bounds)
+        ref Bounds3 bounds,
+        List<string> warnings)
     {
         var basePaths = new List<(IReadOnlyList<Fractional3> Points, int Index)>();
         if (mode == TransitionPathMode.None)
@@ -111,7 +113,7 @@ internal sealed partial class ViewerSceneBuilder
         }
 
         var placements = mode is TransitionPathMode.Full or TransitionPathMode.FullWithClip
-            ? TranslationPlacements(box)
+            ? TranslationPlacements(box, warnings, "Full transition placements")
             : new[] { (A: 0, B: 0, C: 0) };
         var chain = project.Chains.FirstOrDefault(candidate => candidate.Id.Value == FindChainId(project, transition));
         var selected = selectedPathIndices?.ToHashSet() ?? [];
@@ -180,7 +182,13 @@ internal sealed partial class ViewerSceneBuilder
                             CultureInfo.InvariantCulture,
                             $"{domain}:{transition.Id}:path:{pathIndex}:cell:{cellA},{cellB},{cellC}:segment:{segment}"),
                         Kind = kind,
-                        Transform = SegmentTransform(trimmedStart, trimmedEnd, 0.12f),
+                        Transform = SegmentTransform(
+                            trimmedStart,
+                            trimmedEnd,
+                            0.12f * (float)Math.Clamp(
+                                linker == TransitionLinker.Dynamic ? presentation.ArrowThickness : presentation.BondRadius,
+                                0.25,
+                                4.0)),
                         Mesh = mesh,
                         Material = new Material(color, Roughness: 0.55f),
                         Tag = tag,
@@ -198,14 +206,29 @@ internal sealed partial class ViewerSceneBuilder
         return segmentCount;
     }
 
-    private static (int A, int B, int C)[] TranslationPlacements(RenderBox box)
+    private static (int A, int B, int C)[] TranslationPlacements(
+        RenderBox box,
+        List<string>? warnings = null,
+        string context = "Periodic placements")
     {
-        var minA = Math.Clamp((int)MathF.Floor(box.FractionalMin.X), -2, 2);
-        var maxA = Math.Clamp((int)MathF.Ceiling(box.FractionalMax.X) - 1, minA, 2);
-        var minB = Math.Clamp((int)MathF.Floor(box.FractionalMin.Y), -2, 2);
-        var maxB = Math.Clamp((int)MathF.Ceiling(box.FractionalMax.Y) - 1, minB, 2);
-        var minC = Math.Clamp((int)MathF.Floor(box.FractionalMin.Z), -2, 2);
-        var maxC = Math.Clamp((int)MathF.Ceiling(box.FractionalMax.Z) - 1, minC, 2);
+        var rawMinA = (int)MathF.Floor(box.FractionalMin.X);
+        var rawMaxA = (int)MathF.Ceiling(box.FractionalMax.X) - 1;
+        var rawMinB = (int)MathF.Floor(box.FractionalMin.Y);
+        var rawMaxB = (int)MathF.Ceiling(box.FractionalMax.Y) - 1;
+        var rawMinC = (int)MathF.Floor(box.FractionalMin.Z);
+        var rawMaxC = (int)MathF.Ceiling(box.FractionalMax.Z) - 1;
+        var capped = rawMinA < -2 || rawMaxA > 2 || rawMinB < -2 || rawMaxB > 2 || rawMinC < -2 || rawMaxC > 2;
+        if (capped && warnings is not null)
+        {
+            warnings.Add($"{context} were capped to the supported [-2,2] cell range.");
+        }
+
+        var minA = Math.Clamp(rawMinA, -2, 2);
+        var maxA = Math.Clamp(rawMaxA, minA, 2);
+        var minB = Math.Clamp(rawMinB, -2, 2);
+        var maxB = Math.Clamp(rawMaxB, minB, 2);
+        var minC = Math.Clamp(rawMinC, -2, 2);
+        var maxC = Math.Clamp(rawMaxC, minC, 2);
         var placements = new List<(int A, int B, int C)>();
         for (var a = minA; a <= maxA; a++)
         {

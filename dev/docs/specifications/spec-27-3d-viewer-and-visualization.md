@@ -42,8 +42,9 @@ files, and model authoring (specs 24–25).
   It owns the scene graph, camera, render-box clipping, mesh/material/instance contracts, CPU picker, software 2D
   backend, PNG writer, scene-summary export, and the replaceable backend/factory/session/frame contracts.
 - `Mocassin.App.ViewModels` references `Mocassin.Rendering` for pure scene builders and viewer state;
-  `Mocassin.App.Views` references Rendering only for the backend-neutral host; `Mocassin.App` composes factories
-  and session services. Views never reference Vulkan types or packages.
+  `Mocassin.App.Views` references Rendering only for the backend-neutral host and public factory registrations;
+  `Mocassin.App` composes factories and session services. Views never reference `Silk.NET.Vulkan` or internal
+  Vulkan device/pool/resource types.
 - `ViewerModelService` is an additive read-only `Mocassin.Packages.Visualization` service. It validates/compiles a
   model snapshot with unrelated template/build failures excluded from gating, applies the selected
   parameterization template independently, projects geometry/energy/lattice occupancy, and generates default,
@@ -62,10 +63,13 @@ files, and model authoring (specs 24–25).
   the shared expander/supercell path); the Doping preview uses the deterministic preview-lattice variant. Result
   lattice loading is deliberately absent.
 - KMC paths use the resolved reference path and symmetry-expanded paths with `None`, `Local`, `Full`, and
-  `FullWithClip` modes. Dynamic linkers are arrowheads; static linkers are thin cylinders. Pair geometries are
-  split cylinders colored by endpoint species or energy, with explicit chiral-partner markers/legend. Clusters are
-  surrounding markers and centre fans/polygons with resolved/filtered/unresolved status preserved in labels and
-  summaries. The radial-shell preview uses additive `Offset`/`Cartesian` metadata on `EnergyNeighbourPoint`.
+  `FullWithClip` modes. Dynamic linkers are arrowheads; static linkers are thin cylinders; `Full` periodic
+  placements beyond the supported `[-2,2]` cell range are capped with a visible warning. Pair geometries are split
+  cylinders colored by endpoint species or energy, with explicit chiral-partner markers/legend. Clusters use their
+  geometry encodings for periodic offsets and surrounding markers/centre fans/polygons, with energy/status metadata
+  and resolved/filtered/unresolved status preserved in tags, warnings, and summaries. The radial-shell preview uses
+  additive `Offset`/`Cartesian` metadata on `EnergyNeighbourPoint`, a 3D cutoff shell/box, and effective-filter
+  marking with warning text.
 - Render box clipping is expressed in fractional coordinates. Guides/labels/indices/axes/view cube/scale bar are
   overlay primitives produced from the scene/camera/selection/viewport, not pickable backend geometry.
 
@@ -96,9 +100,12 @@ files, and model authoring (specs 24–25).
   change the model hash/cache, and are refused in read-only sessions. Camera gestures coalesce (~250 ms) and
   flush before save/close/autosave; style/reset edits commit immediately.
 - App-local `mocassin.settings` gains an additive `viewer` block: quality/full and embedded preview presets,
-  MSAA/FXAA/optional SSAO flags, render stats, axes/view cube, atom/bond/arrow scales, labels, lighting preset,
-  colorblind palette, default background, and named presets (`Structure`, `Transitions`, `Interactions`,
-  `Publication`). Presets/reset update only app-local presentation fields and never project styles/camera.
+  render stats, axes/view cube, atom/bond/arrow scales, labels, lighting preset, colorblind palette, default
+  background, and named presets (`Structure`, `Transitions`, `Interactions`, `Publication`). The reader also
+  accepts `msaa`/`fxaa`/`ssao` flags for compatibility, but those effects are **deferred/not applied** and the
+  backends report them unsupported. Presets/reset update only app-local presentation fields and never project
+  styles/camera. The full viewer exposes applied controls in **Settings → Viewer** and a resizable settings/legend
+  panel; embedded previews consume the embedded quality setting.
 
 ### 5. Performance and embedded instances
 
@@ -115,9 +122,10 @@ files, and model authoring (specs 24–25).
 
 ### 6. Export and accessibility
 
-- PNG export captures the active scene at configurable resolution up to 4K, opaque or transparent, composes the
-  same overlay model/renderer used live (labels/indices/guides/selection/legend), and writes through the storage
-  seam. Live-only hover/status/focus/banner/chrome is excluded.
+- PNG export captures the active scene at configurable resolution up to 4K, opaque or transparent (width/height
+  and transparent-background controls in the full viewer), composes the same overlay model/renderer used live
+  (labels/indices/guides/selection/legend, drawn into both live and exported frames), and writes through the
+  storage seam. Live-only hover/status/focus/banner/chrome is excluded.
 - Deterministic `viewer-scene-summary/1` JSON exports project/model/overlay/occupancy/camera/render-box/categories/
   counts/selection/styles/renderer/fallback information with stable ordering and no timestamps.
 - Every viewer control is one focus stop with a role/name, HelpText, and textual summary. State never depends on
@@ -164,7 +172,10 @@ viewer" path. Job-template/simulation geometric previews remain deferred.
 - All four old 2D controls and their old state types are absent; Sites, KMC, cluster, stable/unstable, and Doping
   previews use embedded `ViewerControl`/typed sources with authoritative text/tables retained.
 - Multiple instances in one window/tab remain state-isolated, share the per-window session/device pool, respect
-  budgets, release leases when hidden/disposed, and reacquire safely.
+  budgets, release leases when hidden/disposed, and reacquire safely; live frames are latest-wins, and one
+  Vulkan context loss recreates the shared device pool before fallback on a second failure.
+- MSAA/FXAA/SSAO are explicitly deferred/unsupported in this scope; settings flags are compatibility-only and do
+  not change rendered output.
 - Platform CI: existing Ubuntu headless runs all tests; Windows/macOS platform steps run Rendering tests; Ubuntu
   manual dispatch conditionally enables lavapipe. Hardware FPS/picking/memory/device-loss claims remain explicitly
   verified only by a later recorded platform run.
@@ -187,6 +198,7 @@ viewer" path. Job-template/simulation geometric previews remain deferred.
 | `RenderBackendFrameContractTests`, `RenderWindowSessionTests`, `RenderBackendPolicyTests` | Live-frame/lease/pool/fallback semantics |
 | `ShaderResourceTests`, `VulkanBackendTests` | SPIR-V structure/hashes; lavapipe-conditional probe/offscreen/resize/capture |
 | `ViewerModelServiceTests`, `EnergyNeighbourPointTests` | Snapshot/occupancy/overlay and additive point metadata |
+| `RenderingBoundaryTests` | Rendering has no project references/Avalonia/model tokens and only the allowed Vulkan package; Views has no Vulkan package/native types; required project edges; seeded positive control |
 
 ## Dependencies
 

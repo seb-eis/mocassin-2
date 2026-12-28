@@ -5,9 +5,9 @@
       "name": "scene.vert",
       "stage": "vertex",
       "source": "scene.vert.glsl",
-      "sourceSha256": "4126b17b1e0bd53d4c4a6ca8931d80909c172ee91b85bd06019df8840ed8e9fb",
+      "sourceSha256": "adbda255e4e34b01d5fbcbc16e037f80c9ac8e39c3a3cae5a83c82398b1c78ba",
       "spirv": "scene.vert.spv",
-      "spirvSha256": "696904f20282adcf7185e007e8f64b45fb40c54434dc33ff00963328a0fc0a6e",
+      "spirvSha256": "69f7dac3aaac6c1822021947167335e60e9dcb0bdc53af5065fce6e6cf684138",
       "entryPoint": "main",
       "descriptorSets": [
         0
@@ -20,14 +20,15 @@
       "name": "scene.frag",
       "stage": "fragment",
       "source": "scene.frag.glsl",
-      "sourceSha256": "6caa4e78ce69b8d8eccc82014327309db58c3df1a7eb3f67f7a157b4ac227f7d",
+      "sourceSha256": "04b5aa83eb996b69efc02a20ab020560b0fbe546fb693543f642eede1d2a2a00",
       "spirv": "scene.frag.spv",
-      "spirvSha256": "ae7c8350dec658f64c20f9c1785f631ebfbeda4200f3c8eed7ac605de3e74f8c",
+      "spirvSha256": "4f7a88921a18eff56fd550cb78a022540e842f1d8a290ba7466f5b4e07fd151e",
       "entryPoint": "main",
       "descriptorSets": [
         0
       ],
       "bindings": [
+        0,
         1
       ]
     }

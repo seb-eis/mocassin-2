@@ -172,4 +172,60 @@ public sealed class ViewerSceneBuilderTests
         Assert.NotEmpty(overlayColors);
         Assert.NotEqual(plainColors, overlayColors);
     }
+
+    [Fact]
+    public async Task PresentationSettingsScaleAtomsBondsArrowsViewCubeAndPalette()
+    {
+        var entry = await ProjectFixtures.LoadCeriaAsync();
+        var baseline = ViewerTestSupport.ProjectRequest(entry, ViewerScenePresentation.Embedded with
+        {
+            ShowCell = false,
+            ShowAtoms = true,
+            ShowTransitions = true,
+            ShowPairs = true,
+            ShowClusters = false,
+            AtomScale = 1.0,
+            BondRadius = 1.0,
+            ArrowThickness = 1.0,
+            ShowViewCube = true,
+            ColorBlindSafePalette = false,
+        });
+        var scaled = ViewerTestSupport.ProjectRequest(entry, ViewerScenePresentation.Embedded with
+        {
+            ShowCell = false,
+            ShowAtoms = true,
+            ShowTransitions = true,
+            ShowPairs = true,
+            ShowClusters = false,
+            AtomScale = 2.0,
+            BondRadius = 2.0,
+            ArrowThickness = 2.0,
+            ShowViewCube = false,
+            ColorBlindSafePalette = true,
+        });
+        var service = ViewerTestSupport.CreateSceneService();
+        var first = await service.GetSceneAsync(baseline);
+        var second = await service.GetSceneAsync(scaled);
+        var firstAtom = first.Scene!.Nodes.First(static node => node.Category == "Atom").Instances!.Instances[0];
+        var secondAtom = second.Scene!.Nodes.First(static node => node.Category == "Atom").Instances!.Instances[0];
+        Assert.Equal(firstAtom.Scale.X * 2f, secondAtom.Scale.X, 4);
+        var firstPair = first.Scene.Nodes.First(static node => node.Category == "Pair");
+        var secondPair = second.Scene.Nodes.First(static node => node.Category == "Pair");
+        Assert.True(
+            System.Numerics.Vector3.TransformNormal(System.Numerics.Vector3.UnitY, secondPair.Transform.Matrix).Length() >
+            System.Numerics.Vector3.TransformNormal(System.Numerics.Vector3.UnitY, firstPair.Transform.Matrix).Length());
+        var firstArrow = first.Scene.Nodes.FirstOrDefault(static node => node.Kind == SceneNodeKind.Arrow);
+        var secondArrow = second.Scene.Nodes.FirstOrDefault(static node => node.Kind == SceneNodeKind.Arrow);
+        if (firstArrow is not null && secondArrow is not null)
+        {
+            Assert.True(
+                System.Numerics.Vector3.TransformNormal(System.Numerics.Vector3.UnitY, secondArrow.Transform.Matrix).Length() >
+                System.Numerics.Vector3.TransformNormal(System.Numerics.Vector3.UnitY, firstArrow.Transform.Matrix).Length());
+        }
+
+        Assert.False(second.Scene.Guides.ViewCube);
+        Assert.NotEqual(
+            first.Scene.Nodes.First(static node => node.Category == "Atom").Material.Color,
+            second.Scene.Nodes.First(static node => node.Category == "Atom").Material.Color);
+    }
 }

@@ -1074,16 +1074,22 @@ requirement; the record supplies the implementation and evidence plan. At minimu
 
 ## Viewer visual contract (spec 27)
 
-- The full viewer uses a toolbar spanning the top, a star viewport (`ViewerControl`), an optional resizable settings/
-  legend panel with minimum width and collapsible state, and a collapsible diagnostics banner for unexpected
-  Windows/Linux fallback; no fixed-width panel competes with the star viewport. Embedded viewer cards use compact
-  chrome, no toolbar/settings/export, and preserve the authoritative numeric tables/help text.
+- The full viewer uses a toolbar spanning the top, a star viewport (`ViewerControl`), and an optional collapsible
+  settings/legend panel in a fractional star column with a minimum width (220 px, 20–60 % fraction) and a 4 px
+  resizable splitter; no fixed-width panel competes with the star viewport. The panel contains occupancy controls,
+  live legend rows, presentation/style settings, and PNG export controls (width/height up to 3840 and transparent
+  background). Embedded viewer cards use compact chrome, no toolbar/settings/export, apply effective project
+  styles/background, and preserve the authoritative numeric tables/help text. The Stable/Unstable shell cards use
+  a star/fixed row grid so the embedded viewport has nonzero height.
 - Frames are presented through a `WriteableBitmap` at the viewport pixel size with DPI scaling; the overlay layer
-  uses the shared palette roles, high-contrast axes/selection/legend roles, and text/glyph/shape cues so colour is
-  never the sole carrier of stability, selection, chirality, or filtered/warning state.
+  draws labels/indices/guides/selection and renders legend rows both live and into PNG composition, using the
+  shared palette roles, high-contrast axes/selection/legend roles, and text/glyph/shape cues so colour is never
+  the sole carrier of stability, selection, chirality, or filtered/warning state.
 - Renderer status text: normal Windows/Linux hardware mode shows the backend status; macOS shows normal
   **2D projection (software renderer)** with explanatory help text and no error banner; Windows/Linux unexpected
-  fallback shows the diagnostic banner and **Open diagnostics** action.
+  fallback shows the diagnostic banner and **Open diagnostics** action. MSAA/FXAA/SSAO are deferred: settings
+  flags are compatibility-only and capabilities report them unsupported.
 - Headless screenshot baselines (`ViewerScreenshotTests`: `viewer-light`, `viewer-dark`, `viewer-highcontrast`,
-  `viewer-narrow-light`, `viewer-embedded-light`) are software renderer baselines; hardware GPU PNGs are deferred
-  platform evidence and are not claimed verified on CI.
+  `viewer-narrow-light`, `viewer-embedded-light`) are captured with the forced software backend; hardware GPU PNGs
+  are deferred platform evidence and are not claimed verified on CI. The baselines were regenerated after the
+  resizable panel, occupancy selector, legend rendering, and shell layout fixes.

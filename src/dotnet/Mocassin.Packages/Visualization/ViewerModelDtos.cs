@@ -198,6 +198,17 @@ public sealed record ViewerPairGeometrySnapshot(
     string? ChiralPartnerGeometryId);
 
 /// <summary>
+/// One symmetry-reduced occupied cluster tuple exposed to the viewer for energy lookup.
+/// </summary>
+/// <param name="CanonicalCode">The encoded canonical tuple.</param>
+/// <param name="CanonicalTuple">The canonical particle indices in slot order.</param>
+/// <param name="ExpansionCodes">The encoded equivalent occupation tuples.</param>
+public sealed record ViewerClusterOccupationSnapshot(
+    ulong CanonicalCode,
+    ImmutableArray<int> CanonicalTuple,
+    ImmutableArray<ulong> ExpansionCodes);
+
+/// <summary>
 /// A compiled cluster table exposed to the viewer.
 /// </summary>
 /// <param name="Index">The compiled table index.</param>
@@ -214,7 +225,11 @@ public sealed record ViewerClusterSnapshot(
     int CenterSiteIndex,
     int CenterP,
     ImmutableArray<int> SitePIndices,
-    ImmutableArray<Vector4I> GeometryEncodings);
+    ImmutableArray<Vector4I> GeometryEncodings)
+{
+    /// <summary>Gets the canonical/expansion occupation tuples for cluster-energy lookup.</summary>
+    public ImmutableArray<ViewerClusterOccupationSnapshot> Occupations { get; init; } = [];
+}
 
 /// <summary>
 /// The complete compiled model projection consumed by viewer scene builders.

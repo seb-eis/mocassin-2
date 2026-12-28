@@ -189,4 +189,6 @@ Local Linux headless software/Vulkan tests pass; the manual `platform-ci` Ubuntu
 `platform-ci` is not declared for this change and `platform-ci:ubuntu` is not recorded. The local environment
 provided the Vulkan loader and Mesa lavapipe, so `Mocassin.Rendering.Tests` exercised deterministic
 software/CPU contracts and lavapipe-conditional offscreen Vulkan tests; these are not hardware-FPS evidence.
+When the loader/ICD is absent, the Vulkan facts attach a static skip with the explicit `Vulkan unavailable` probe
+reason instead of passing silently. MSAA/FXAA/SSAO and real hardware performance remain deferred/unsupported.
 Windows/Linux real-GPU and macOS results remain **deferred/unverified**.

@@ -69,18 +69,22 @@ public sealed class RenderBackendPolicyTests
     [Fact]
     public void DeviceLossRetriesOnceThenFallsBackToSoftware()
     {
-        var attempts = 0;
-        var factory = new StubFactory("vulkan", RenderBackendKind.Vulkan, 100, false, "DeviceLost");
+        var factory = new ProbeSequenceFactory("vulkan", RenderBackendKind.Vulkan, 100, true, false);
         var request = new RenderBackendSelectionRequest(
             RenderSurfacePlatform.Windows,
             [factory, new Software2DRenderBackendFactory()],
             new RenderEnvironment(RenderSurfacePlatform.Windows));
         var first = RenderBackendPolicy.Select(request);
-        Assert.Equal("software2d", first.BackendId);
-        attempts++;
-        var second = RenderBackendPolicy.Select(request);
+        Assert.Equal("vulkan", first.BackendId);
+        Assert.False(first.IsFallback);
+        Assert.Equal(1, factory.ProbeAttempts);
+
+        var secondCandidates = RenderBackendPolicy.Probe(request);
+        Assert.Contains(secondCandidates, static candidate => candidate.BackendId == "vulkan" && !candidate.Probe.IsAvailable);
+        var second = RenderBackendPolicy.Select(request, secondCandidates);
         Assert.Equal("software2d", second.BackendId);
-        Assert.Equal(1, attempts);
+        Assert.True(second.IsFallback);
+        Assert.Equal(2, factory.ProbeAttempts);
     }
 
     [Fact]
@@ -108,6 +112,28 @@ public sealed class RenderBackendPolicyTests
         Assert.Contains("Software2DRenderBackendFactory", factoryNames);
         Assert.DoesNotContain(factoryNames, name => name.Contains("OpenGL", StringComparison.OrdinalIgnoreCase));
         Assert.DoesNotContain(factoryNames, name => name.Contains("Metal", StringComparison.OrdinalIgnoreCase));
+    }
+
+
+    private sealed class ProbeSequenceFactory(
+        string id,
+        RenderBackendKind kind,
+        int priority,
+        bool firstAvailable,
+        bool secondAvailable) : IRenderBackendFactory
+    {
+        public int ProbeAttempts { get; private set; }
+        public string BackendId { get; } = id;
+        public RenderBackendKind Kind { get; } = kind;
+        public int Priority { get; } = priority;
+        public RenderBackendProbe Probe(RenderEnvironment environment)
+        {
+            ProbeAttempts++;
+            return ProbeAttempts == 1
+                ? new RenderBackendProbe(firstAvailable, firstAvailable ? "VulkanAvailable" : "DeviceLost", "first")
+                : new RenderBackendProbe(secondAvailable, secondAvailable ? "VulkanAvailable" : "DeviceLost", "second");
+        }
+        public IRenderBackend Create(IRenderBackendCreateContext context) => throw new InvalidOperationException();
     }
 
     private sealed class StubFactory(

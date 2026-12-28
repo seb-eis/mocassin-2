@@ -83,12 +83,16 @@ or `.mcs` files.
   Spec 24B slices 1–6 are complete. The 25A energy surfaces also include the filter/cluster corrections: same-site
   filters are valid, `ENM002` is retired, duplicate/ring checks use raw geometry while periodic images stay
   distinct, cluster offsets are direct fractional entries with inferred sites, and Add clears the stale table
-  selection. Spec 27 is implemented: a reusable full `model.viewer` document plus embedded previews in Sites, KMC
-  transition, cluster, stable/unstable energy, and Doping; model-free `Mocassin.Rendering` with scene/camera/CPU
-  picking, software 2D projection fallback, native Vulkan backend for Windows/Linux using `Silk.NET.Vulkan`
-  offscreen targets, PNG/scene-summary export, accessibility, styles/settings, and per-window session/lease device
-  sharing. macOS uses normal software 2D mode and Metal remains deferred behind backend-neutral seams; hardware
-  GPU performance/validation is deferred/unverified per the durable platform-checklist runbook and ADR 0023. The
+  selection. Spec 27 is implemented: a reusable full `model.viewer` document (job-lattice occupancy selector, resizable
+  settings/legend panel, configurable PNG export) plus embedded previews in Sites, KMC transition, cluster,
+  stable/unstable energy, and Doping; model-free `Mocassin.Rendering` with scene/camera/CPU picking, software 2D
+  projection fallback, native Vulkan backend for Windows/Linux using `Silk.NET.Vulkan` offscreen targets and
+  instanced draws, PNG/scene-summary export, accessibility, styles/settings, and per-window session/lease device
+  sharing with one context-loss recreation before fallback. MSAA/FXAA/SSAO flags are compatibility-only/deferred
+  and capabilities report them unsupported. macOS uses normal software 2D mode and Metal remains deferred behind
+  backend-neutral seams; result-lattice loading, job-template/simulation 3D previews, trajectory/video, and 3D
+  editing are deferred; hardware GPU performance/validation is deferred/unverified per the durable
+  platform-checklist runbook and ADR 0023. The
   results API, remote deploy, run monitoring (spec 28), and packaging/release (spec 31) are not implemented.
 
 **Operating model:** one to three people and one accountable human owner. The owner may also build; the reviewer

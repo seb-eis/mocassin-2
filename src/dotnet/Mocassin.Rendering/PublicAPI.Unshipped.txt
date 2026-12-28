@@ -1083,3 +1083,9 @@ Mocassin.Rendering.Backend.Vulkan.VulkanBackendFactory.Kind.get -> Mocassin.Rend
 Mocassin.Rendering.Backend.Vulkan.VulkanBackendFactory.Priority.get -> int
 Mocassin.Rendering.Backend.Vulkan.VulkanBackendFactory.Probe(Mocassin.Rendering.Backend.Sessions.RenderEnvironment! environment) -> Mocassin.Rendering.Backend.Sessions.RenderBackendProbe!
 Mocassin.Rendering.Backend.Vulkan.VulkanBackendFactory.VulkanBackendFactory() -> void
+Mocassin.Rendering.Backend.RenderBackendCapabilities.SupportsFxaa.get -> bool
+Mocassin.Rendering.Backend.RenderBackendCapabilities.SupportsFxaa.init -> void
+Mocassin.Rendering.Backend.RenderBackendCapabilities.SupportsMsaa.get -> bool
+Mocassin.Rendering.Backend.RenderBackendCapabilities.SupportsMsaa.init -> void
+Mocassin.Rendering.Backend.RenderBackendCapabilities.SupportsSsao.get -> bool
+Mocassin.Rendering.Backend.RenderBackendCapabilities.SupportsSsao.init -> void

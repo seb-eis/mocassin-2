@@ -3,7 +3,6 @@
 #pragma warning disable CS1591
 
 using System.Collections.Concurrent;
-using System.Globalization;
 using System.Runtime.ExceptionServices;
 using Silk.NET.Vulkan;
 
@@ -24,7 +23,9 @@ internal sealed unsafe class VulkanDevicePool : IDisposable
     private readonly Queue queue;
     private readonly BlockingCollection<Action>? work;
     private readonly Thread? renderThread;
-    private bool disposed;
+    private int disposed;
+    private readonly object sync = new();
+    private int selfDispose;
 
     private VulkanDevicePool(
         Vk vk,
@@ -49,7 +50,7 @@ internal sealed unsafe class VulkanDevicePool : IDisposable
         GraphicsQueueFamily = graphicsQueueFamily;
         ColorFormat = colorFormat;
         DepthFormat = depthFormat;
-        MinUniformBufferOffsetAlignment = Math.Max(16ul, minUniformBufferOffsetAlignment);
+        MinUniformBufferOffsetAlignment = Math.Max(32ul, minUniformBufferOffsetAlignment);
         DeviceName = deviceName;
         Vendor = vendor;
         Version = version;
@@ -89,9 +90,21 @@ internal sealed unsafe class VulkanDevicePool : IDisposable
 
     public uint MaxTextureSize { get; }
 
-    public int LeaseCount { get; private set; }
+    public int LeaseCount
+    {
+        get
+        {
+            lock (sync)
+            {
+                return leaseCount;
+            }
+        }
+    }
 
-    public bool IsDisposed => disposed;
+    public bool IsDisposed => Volatile.Read(ref disposed) != 0;
+
+    public Thread RenderThread => renderThread ?? throw new InvalidOperationException("The pool render thread is not available.");
+    private int leaseCount;
 
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Loader cleanup must not mask initialization failure.")]
     public static VulkanDevicePool Create()
@@ -142,50 +155,19 @@ internal sealed unsafe class VulkanDevicePool : IDisposable
                         }
                     }
 
-                    var selected = default(PhysicalDevice);
-                    var selectedProperties = default(PhysicalDeviceProperties);
-                    var selectedFamily = uint.MaxValue;
-                    var bestScore = int.MinValue;
-                    foreach (var candidate in devices)
+                    if (!VulkanDeviceSelection.TrySelect(vk, devices, out var choice, out var reason, out var detail) || choice is null)
                     {
-                        vk.GetPhysicalDeviceProperties(candidate, &selectedProperties);
-                        var family = FindGraphicsQueue(vk, candidate);
-                        if (family == uint.MaxValue)
-                        {
-                            continue;
-                        }
-
-                        var score = selectedProperties.DeviceType switch
-                        {
-                            PhysicalDeviceType.DiscreteGpu => 400,
-                            PhysicalDeviceType.IntegratedGpu => 300,
-                            PhysicalDeviceType.VirtualGpu => 200,
-                            PhysicalDeviceType.Cpu => 100,
-                            _ => 0,
-                        };
-                        if (score > bestScore)
-                        {
-                            bestScore = score;
-                            selected = candidate;
-                            selectedFamily = family;
-                        }
+                        throw new InvalidOperationException($"{reason}: {detail}");
                     }
 
-                    if (selectedFamily == uint.MaxValue)
-                    {
-                        throw new InvalidOperationException("No Vulkan graphics queue is available.");
-                    }
-
-                    vk.GetPhysicalDeviceProperties(selected, &selectedProperties);
-                    if (!TrySelectColorFormat(vk, selected, out var colorFormat))
-                    {
-                        throw new InvalidOperationException("No Vulkan BGRA/RGBA color attachment format is available.");
-                    }
-
-                    if (!TrySelectDepthFormat(vk, selected, out var depthFormat))
-                    {
-                        throw new InvalidOperationException("No Vulkan depth attachment format is available.");
-                    }
+                    var selected = choice.Device;
+                    var selectedProperties = choice.Properties;
+                    var selectedFamily = choice.GraphicsQueueFamily;
+                    var colorFormat = choice.ColorFormat;
+                    var depthFormat = choice.DepthFormat;
+                    var deviceName = choice.DeviceName;
+                    var vendor = choice.Vendor;
+                    var driverVersion = choice.DriverVersion;
 
                     var priority = 1f;
                     var queueInfo = new DeviceQueueCreateInfo
@@ -211,9 +193,6 @@ internal sealed unsafe class VulkanDevicePool : IDisposable
                     {
                         Queue queue = default;
                         vk.GetDeviceQueue(device, selectedFamily, 0, &queue);
-                        var deviceName = ReadDeviceName(selectedProperties);
-                        var vendor = string.Create(CultureInfo.InvariantCulture, $"0x{selectedProperties.VendorID:X4}");
-                        var version = FormatVersion(selectedProperties.DriverVersion);
                         var alignment = selectedProperties.Limits.MinUniformBufferOffsetAlignment;
                         return new VulkanDevicePool(
                             vk,
@@ -227,7 +206,7 @@ internal sealed unsafe class VulkanDevicePool : IDisposable
                             alignment,
                             deviceName,
                             vendor,
-                            version,
+                            driverVersion,
                             Math.Max(1u, selectedProperties.Limits.MaxImageDimension2D));
                     }
                     catch
@@ -280,10 +259,7 @@ internal sealed unsafe class VulkanDevicePool : IDisposable
     public void RunOnRenderThread(Action action)
     {
         ArgumentNullException.ThrowIfNull(action);
-        if (disposed)
-        {
-            return;
-        }
+        ObjectDisposedException.ThrowIf(IsDisposed, this);
 
         if (ReferenceEquals(Thread.CurrentThread, renderThread))
         {
@@ -293,7 +269,7 @@ internal sealed unsafe class VulkanDevicePool : IDisposable
 
         using var completed = new ManualResetEventSlim(false);
         ExceptionDispatchInfo? failure = null;
-        Post(() =>
+        if (!Post(() =>
         {
             try
             {
@@ -307,7 +283,12 @@ internal sealed unsafe class VulkanDevicePool : IDisposable
             {
                 completed.Set();
             }
-        });
+        }))
+        {
+            ObjectDisposedException.ThrowIf(IsDisposed, this);
+            throw new ObjectDisposedException(nameof(VulkanDevicePool));
+        }
+
         completed.Wait();
         failure?.Throw();
     }
@@ -326,55 +307,87 @@ internal sealed unsafe class VulkanDevicePool : IDisposable
     /// <summary>
     /// Queues work to run on the pool render thread in FIFO order.
     /// </summary>
-    public void Post(Action action)
+    public bool Post(Action action)
     {
         ArgumentNullException.ThrowIfNull(action);
-        if (disposed || work is null || work.IsAddingCompleted)
+        if (IsDisposed || work is null || work.IsAddingCompleted)
         {
-            return;
+            return false;
         }
 
         try
         {
             work.Add(action);
+            return true;
+        }
+        catch (ObjectDisposedException)
+        {
+            return false;
         }
         catch (InvalidOperationException)
         {
-            // The pool was disposed concurrently with the post.
+            return false;
         }
     }
 
     public void AcquireLease()
     {
-        ObjectDisposedException.ThrowIf(disposed, this);
-        LeaseCount++;
+        lock (sync)
+        {
+            ObjectDisposedException.ThrowIf(Volatile.Read(ref disposed) != 0, this);
+            leaseCount++;
+        }
     }
 
     public void ReleaseLease()
     {
-        if (disposed)
+        lock (sync)
         {
-            return;
-        }
+            if (Volatile.Read(ref disposed) != 0)
+            {
+                return;
+            }
 
-        LeaseCount = Math.Max(0, LeaseCount - 1);
+            leaseCount = Math.Max(0, leaseCount - 1);
+        }
     }
 
     public VulkanDeviceDescriptor Describe() => new(DeviceName, Vendor, Version, MaxTextureSize, LeaseCount, IsDisposed);
 
     public void Dispose()
     {
-        if (disposed)
+        if (Interlocked.Exchange(ref disposed, 1) != 0)
         {
             return;
         }
 
-        disposed = true;
+        if (ReferenceEquals(Thread.CurrentThread, renderThread) && work is not null)
+        {
+            // Called from a render-thread callback (device-loss recovery): keep the device alive while the
+            // remaining queued callbacks drain, then destroy native resources on the render thread itself.
+            Volatile.Write(ref selfDispose, 1);
+            try
+            {
+                work.Add(DestroyNativeResources);
+            }
+            catch (Exception exception) when (exception is InvalidOperationException or ObjectDisposedException)
+            {
+                DestroyNativeResources();
+            }
+
+            work.CompleteAdding();
+            return;
+        }
+
         try
         {
-            if (work is not null && renderThread is not null && !ReferenceEquals(Thread.CurrentThread, renderThread))
+            if (work is not null)
             {
                 work.CompleteAdding();
+            }
+
+            if (renderThread is not null)
+            {
                 renderThread.Join();
             }
 
@@ -389,98 +402,50 @@ internal sealed unsafe class VulkanDevicePool : IDisposable
         }
     }
 
+    private void DestroyNativeResources()
+    {
+        try
+        {
+            vk.DeviceWaitIdle(device);
+            vk.DestroyDevice(device, null);
+            vk.DestroyInstance(instance, null);
+        }
+        catch
+        {
+            // Device destruction after a lost device is best effort.
+        }
+    }
+
     private void RenderLoop()
     {
-        foreach (var action in work!.GetConsumingEnumerable())
+        try
         {
-            try
+            foreach (var action in work!.GetConsumingEnumerable())
             {
-                action();
+                try
+                {
+                    action();
+                }
+                catch
+                {
+                    // Work items contain their own failure/completion propagation.
+                }
             }
-            catch
+        }
+        finally
+        {
+            if (Volatile.Read(ref selfDispose) != 0)
             {
-                // Work items contain their own failure/completion propagation.
+                work?.Dispose();
+                vk.Dispose();
             }
         }
     }
 
-    private static uint FindGraphicsQueue(Vk vk, PhysicalDevice device)
-    {
-        uint count = 0;
-        vk.GetPhysicalDeviceQueueFamilyProperties(device, ref count, null);
-        if (count == 0)
-        {
-            return uint.MaxValue;
-        }
 
-        var properties = new QueueFamilyProperties[count];
-        fixed (QueueFamilyProperties* pointer = properties)
-        {
-            vk.GetPhysicalDeviceQueueFamilyProperties(device, ref count, pointer);
-        }
 
-        for (var index = 0u; index < properties.Length; index++)
-        {
-            if ((properties[index].QueueFlags & QueueFlags.GraphicsBit) != 0 && properties[index].QueueCount > 0)
-            {
-                return index;
-            }
-        }
 
-        return uint.MaxValue;
-    }
 
-    private static bool TrySelectColorFormat(Vk vk, PhysicalDevice device, out Format format)
-    {
-        foreach (var candidate in new[] { Format.B8G8R8A8Unorm, Format.R8G8B8A8Unorm })
-        {
-            FormatProperties properties;
-            vk.GetPhysicalDeviceFormatProperties(device, candidate, &properties);
-            if ((properties.OptimalTilingFeatures & FormatFeatureFlags.ColorAttachmentBit) != 0 &&
-                (properties.OptimalTilingFeatures & FormatFeatureFlags.TransferSrcBit) != 0)
-            {
-                format = candidate;
-                return true;
-            }
-        }
-
-        format = Format.Undefined;
-        return false;
-    }
-
-    private static bool TrySelectDepthFormat(Vk vk, PhysicalDevice device, out Format format)
-    {
-        foreach (var candidate in new[] { Format.D32Sfloat, Format.D24UnormS8Uint })
-        {
-            FormatProperties properties;
-            vk.GetPhysicalDeviceFormatProperties(device, candidate, &properties);
-            if ((properties.OptimalTilingFeatures & FormatFeatureFlags.DepthStencilAttachmentBit) != 0)
-            {
-                format = candidate;
-                return true;
-            }
-        }
-
-        format = Format.Undefined;
-        return false;
-    }
-
-    private static string FormatVersion(uint version) =>
-        string.Create(
-            CultureInfo.InvariantCulture,
-            $"{(version >> 22) & 0x7f}.{(version >> 12) & 0x3ff}.{version & 0xfff}");
-
-    private static string ReadDeviceName(PhysicalDeviceProperties properties)
-    {
-        var bytes = new ReadOnlySpan<byte>(properties.DeviceName, 256);
-        var length = 0;
-        while (length < bytes.Length && bytes[length] != 0)
-        {
-            length++;
-        }
-
-        return System.Text.Encoding.UTF8.GetString(bytes[..length]);
-    }
 }
 
 internal sealed record VulkanDeviceDescriptor(

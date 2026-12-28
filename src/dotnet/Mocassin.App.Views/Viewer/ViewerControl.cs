@@ -96,7 +96,9 @@ internal sealed class ViewerControl : UserControl
             or nameof(ViewerInstanceViewModel.HelpText)
             or nameof(ViewerInstanceViewModel.SummaryText)
             or nameof(ViewerInstanceViewModel.Request)
-            or nameof(ViewerInstanceViewModel.RenderStatus))
+            or nameof(ViewerInstanceViewModel.RenderStatus)
+            or nameof(ViewerInstanceViewModel.ShowRenderStats)
+            or nameof(ViewerInstanceViewModel.RenderStatsText))
         {
             UpdateStatus();
         }
@@ -110,9 +112,12 @@ internal sealed class ViewerControl : UserControl
             return;
         }
 
-        statusText.Text = string.IsNullOrWhiteSpace(viewModel.StatusText)
+        statusText.Text = (string.IsNullOrWhiteSpace(viewModel.StatusText)
             ? viewModel.RendererMode
-            : viewModel.StatusText + " · " + viewModel.RendererMode;
+            : viewModel.StatusText + " · " + viewModel.RendererMode)
+            + (viewModel.ShowRenderStats && !string.IsNullOrWhiteSpace(viewModel.RenderStatsText)
+                ? " · " + viewModel.RenderStatsText
+                : string.Empty);
         AutomationProperties.SetName(this, AccessibleName());
         AutomationProperties.SetHelpText(this, viewModel.AccessibleDescription);
     }

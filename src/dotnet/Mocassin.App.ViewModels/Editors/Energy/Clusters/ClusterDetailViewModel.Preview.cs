@@ -160,6 +160,8 @@ internal sealed partial class ClusterDetailViewModel
             ShowPairs = false,
             ShowClusters = true,
             Quality = 0,
+            StyleOverrides = Mocassin.App.ViewModels.Viewer.Settings.ViewerStyleResolver.FromProject(snapshot),
+            Background = Mocassin.App.ViewModels.Viewer.Settings.ViewerStyleResolver.ResolveBackground(snapshot.ViewSettings.Background),
         };
         SceneTag selectedTag = SelectedOffsetRow is { } row
             ? new SceneTag("cluster", ObjectId, string.Empty, string.Create(CultureInfo.InvariantCulture, $"offset:{row.Index}"))

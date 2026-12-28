@@ -6,8 +6,8 @@
              x:Class="Mocassin.App.Views.Viewer.Document.ViewerDocumentView"
              x:CompileBindings="False"
              x:DataType="vm:ViewerDocumentViewModel">
-  <Grid RowDefinitions="Auto,*,Auto" ColumnDefinitions="*,Auto,Auto">
-    <Border Grid.Row="0" Grid.ColumnSpan="3"
+  <Grid RowDefinitions="Auto,*,Auto">
+    <Border Grid.Row="0"
             Background="{DynamicResource Mocassin.CardBackground}"
             BorderBrush="{DynamicResource Mocassin.BorderBrush}"
             BorderThickness="{DynamicResource Mocassin.BorderThickness}"
@@ -31,85 +31,158 @@
       </StackPanel>
     </Border>
 
-    <viewer:ViewerControl Grid.Row="1" Grid.Column="0"
-                          DataContext="{Binding Viewer}"
-                          automation:AutomationProperties.Name="3D viewer"
-                          automation:AutomationProperties.HelpText="{Binding HelpText}" />
+    <Grid Grid.Row="1" x:Name="ViewerBodyGrid">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="0.72*" MinWidth="320" />
+        <ColumnDefinition Width="4" />
+        <ColumnDefinition Width="0.28*" MinWidth="220" />
+      </Grid.ColumnDefinitions>
+      <viewer:ViewerControl Grid.Column="0"
+                            DataContext="{Binding Viewer}"
+                            automation:AutomationProperties.Name="3D viewer"
+                            automation:AutomationProperties.HelpText="{Binding HelpText}" />
 
-    <GridSplitter Grid.Row="1" Grid.Column="1" Width="4" ResizeDirection="Columns" />
-    <Border Grid.Row="1" Grid.Column="2"
-            Width="280"
-            IsVisible="{Binding IsSettingsPanelVisible}"
-            Background="{DynamicResource Mocassin.CardBackground}"
-            BorderBrush="{DynamicResource Mocassin.BorderBrush}"
-            BorderThickness="{DynamicResource Mocassin.BorderThickness}"
-            Padding="10">
-      <ScrollViewer Classes="scroll-gutter-right">
-        <StackPanel Spacing="8">
-          <TextBlock Text="Viewer settings" FontWeight="SemiBold" TextWrapping="Wrap" />
-          <TextBlock Text="{Binding SummaryText}" TextWrapping="Wrap"
-                     automation:AutomationProperties.Name="Viewer accessibility summary" />
-          <TextBlock Text="{Binding SelectionSummary}" TextWrapping="Wrap" />
-          <TextBlock Text="{Binding HelpText}" Classes="caption" TextWrapping="Wrap" />
-          <TextBlock Text="{Binding RendererMode}" FontWeight="SemiBold" TextWrapping="Wrap" />
-          <TextBlock Text="Presentation preset (app-local)" FontWeight="SemiBold" TextWrapping="Wrap" />
-          <ComboBox ItemsSource="{Binding PresetNames}"
-                    SelectedItem="{Binding SelectedPreset, Mode=TwoWay}"
-                    automation:AutomationProperties.Name="Viewer presentation preset" />
-          <Button Content="Apply preset" Command="{Binding ApplyPresetCommand}"
-                  automation:AutomationProperties.Name="Apply viewer preset" />
-          <Button Content="Reset viewer preferences" Command="{Binding ResetViewerPreferencesCommand}"
-                  automation:AutomationProperties.Name="Reset viewer preferences" />
-          <TextBlock Text="Project background (theme, dark, light, transparent, or #RRGGBB)" FontWeight="SemiBold" TextWrapping="Wrap" />
-          <TextBox Text="{Binding BackgroundKey, Mode=TwoWay}"
-                   IsEnabled="{Binding CanEditViewSettings}"
-                   automation:AutomationProperties.Name="Viewer project background" />
-          <Button Content="Apply background" Command="{Binding ApplyBackgroundCommand}"
-                  IsEnabled="{Binding CanEditViewSettings}"
-                  automation:AutomationProperties.Name="Apply viewer background" />
-          <Button Content="Reset object styles" Command="{Binding ResetObjectStylesCommand}"
-                  IsEnabled="{Binding CanEditViewSettings}"
-                  automation:AutomationProperties.Name="Reset viewer object styles" />
-          <TextBlock Text="Selected object style" FontWeight="SemiBold" TextWrapping="Wrap" />
-          <TextBlock Text="{Binding SelectedStyleTarget}" Classes="caption" TextWrapping="Wrap" />
-          <CheckBox Content="Visible" IsChecked="{Binding SelectedStyleVisible, Mode=TwoWay}"
-                    IsEnabled="{Binding CanEditViewSettings}"
-                    automation:AutomationProperties.Name="Selected object visible" />
-          <CheckBox Content="Wireframe" IsChecked="{Binding SelectedStyleWireframe, Mode=TwoWay}"
-                    IsEnabled="{Binding CanEditViewSettings}"
-                    automation:AutomationProperties.Name="Selected object wireframe" />
-          <TextBox Text="{Binding SelectedStyleColor, Mode=TwoWay}"
-                   PlaceholderText="Color (#RRGGBB, optional)"
-                   IsEnabled="{Binding CanEditViewSettings}"
-                   automation:AutomationProperties.Name="Selected object color" />
-          <TextBox Text="{Binding SelectedStyleOpacity, Mode=TwoWay}"
-                   PlaceholderText="Opacity 0..1 (optional)"
-                   IsEnabled="{Binding CanEditViewSettings}"
-                   automation:AutomationProperties.Name="Selected object opacity" />
-          <TextBox Text="{Binding SelectedStyleRoughness, Mode=TwoWay}"
-                   PlaceholderText="Roughness 0..1 (optional)"
-                   IsEnabled="{Binding CanEditViewSettings}"
-                   automation:AutomationProperties.Name="Selected object roughness" />
-          <Button Content="Apply selected style" Command="{Binding ApplySelectedObjectStyleCommand}"
-                  IsEnabled="{Binding CanEditViewSettings}"
-                  automation:AutomationProperties.Name="Apply selected object style" />
-          <Button Content="Reset selected style" Command="{Binding ResetSelectedObjectStyleCommand}"
-                  IsEnabled="{Binding CanEditViewSettings}"
-                  automation:AutomationProperties.Name="Reset selected object style" />
-          <TextBlock Text="{Binding StyleError}" IsVisible="{Binding HasStyleError}"
-                     Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap" />
-          <TextBlock Text="App-local presentation presets live in Settings → Viewer and never mutate project camera or object styles. Project camera, render box, background, and per-object styles persist in view settings." Classes="caption" TextWrapping="Wrap" />
-          <Button Content="Open diagnostics" Command="{Binding OpenDiagnosticsCommand}"
-                  IsVisible="{Binding IsFallback}"
-                  automation:AutomationProperties.Name="Open renderer diagnostics" />
-          <Button Content="Copy summary" Command="{Binding CopySummaryCommand}"
-                  automation:AutomationProperties.Name="Copy viewer summary" />
-          <TextBlock Text="Occupancy: default building block. Use the parameterization overlay for energy coloring; result-lattice loading is not part of v1." Classes="caption" TextWrapping="Wrap" />
-        </StackPanel>
-      </ScrollViewer>
-    </Border>
+      <GridSplitter Grid.Column="1"
+                    x:Name="ViewerSettingsSplitter"
+                    Width="4"
+                    MinWidth="4"
+                    ResizeDirection="Columns"
+                    ResizeBehavior="PreviousAndNext"
+                    Background="Transparent"
+                    Focusable="True"
+                    IsVisible="{Binding IsSettingsPanelVisible}"
+                    automation:AutomationProperties.Name="Resize viewer settings and legend panel"
+                    automation:AutomationProperties.HelpText="Use the arrow keys to resize the viewer panel" />
 
-    <Border Grid.Row="2" Grid.ColumnSpan="3"
+      <Border Grid.Column="2"
+              x:Name="ViewerSettingsPanel"
+              MinWidth="220"
+              IsVisible="{Binding IsSettingsPanelVisible}"
+              Background="{DynamicResource Mocassin.CardBackground}"
+              BorderBrush="{DynamicResource Mocassin.BorderBrush}"
+              BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+              CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+              Padding="10">
+        <ScrollViewer Classes="scroll-gutter-right">
+          <StackPanel Spacing="8">
+            <TextBlock Text="Viewer settings" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <TextBlock Text="Occupancy" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <ComboBox ItemsSource="{Binding OccupancyModes}"
+                      SelectedItem="{Binding SelectedOccupancyMode, Mode=TwoWay}"
+                      automation:AutomationProperties.Name="Viewer occupancy mode" />
+            <ComboBox ItemsSource="{Binding OccupancyTemplates}"
+                      SelectedItem="{Binding SelectedOccupancyTemplate, Mode=TwoWay}"
+                      DisplayMemberBinding="{Binding Name}"
+                      automation:AutomationProperties.Name="Viewer occupancy job template" />
+            <Grid ColumnDefinitions="Auto,*,Auto,*,Auto,*" ColumnSpacing="4"
+                  IsVisible="{Binding IsJobOccupancySelected}">
+              <TextBlock Text="Collection" VerticalAlignment="Center" />
+              <NumericUpDown Grid.Column="1" Minimum="0" Value="{Binding OccupancyCollectionIndex, Mode=TwoWay}"
+                             automation:AutomationProperties.Name="Viewer occupancy collection index" />
+              <TextBlock Grid.Column="2" Text="Config" VerticalAlignment="Center" />
+              <NumericUpDown Grid.Column="3" Minimum="0" Value="{Binding OccupancyConfigIndex, Mode=TwoWay}"
+                             automation:AutomationProperties.Name="Viewer occupancy configuration index" />
+              <TextBlock Grid.Column="4" Text="Job" VerticalAlignment="Center" />
+              <NumericUpDown Grid.Column="5" Minimum="0" Value="{Binding OccupancyJobIndex, Mode=TwoWay}"
+                             automation:AutomationProperties.Name="Viewer occupancy job index" />
+            </Grid>
+            <Button Content="Apply occupancy" Command="{Binding ApplyOccupancyCommand}"
+                    automation:AutomationProperties.Name="Apply viewer occupancy" />
+            <TextBlock Text="{Binding OccupancyError}" IsVisible="{Binding HasOccupancyError}"
+                       Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding OccupancySummary}" Classes="caption" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Viewer occupancy summary" />
+            <TextBlock Text="Legend" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <ItemsControl ItemsSource="{Binding LegendRows}"
+                          automation:AutomationProperties.Name="Viewer legend">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Grid ColumnDefinitions="Auto,*" Margin="0,1">
+                    <TextBlock Text="{Binding Label}" FontWeight="SemiBold" />
+                    <TextBlock Grid.Column="1" Text="{Binding Detail}" TextWrapping="Wrap" Margin="6,0,0,0" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Text="{Binding SummaryText}" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Viewer accessibility summary" />
+            <TextBlock Text="{Binding SelectionSummary}" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding HelpText}" Classes="caption" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding RendererMode}" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <TextBlock Text="Presentation preset (app-local)" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <ComboBox ItemsSource="{Binding PresetNames}"
+                      SelectedItem="{Binding SelectedPreset, Mode=TwoWay}"
+                      automation:AutomationProperties.Name="Viewer presentation preset" />
+            <Button Content="Apply preset" Command="{Binding ApplyPresetCommand}"
+                    automation:AutomationProperties.Name="Apply viewer preset" />
+            <Button Content="Reset viewer preferences" Command="{Binding ResetViewerPreferencesCommand}"
+                    automation:AutomationProperties.Name="Reset viewer preferences" />
+            <TextBlock Text="Project background (theme, dark, light, transparent, or #RRGGBB)" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <TextBox Text="{Binding BackgroundKey, Mode=TwoWay}"
+                     IsEnabled="{Binding CanEditViewSettings}"
+                     automation:AutomationProperties.Name="Viewer project background" />
+            <Button Content="Apply background" Command="{Binding ApplyBackgroundCommand}"
+                    IsEnabled="{Binding CanEditViewSettings}"
+                    automation:AutomationProperties.Name="Apply viewer background" />
+            <Button Content="Reset object styles" Command="{Binding ResetObjectStylesCommand}"
+                    IsEnabled="{Binding CanEditViewSettings}"
+                    automation:AutomationProperties.Name="Reset viewer object styles" />
+            <TextBlock Text="Selected object style" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding SelectedStyleTarget}" Classes="caption" TextWrapping="Wrap" />
+            <CheckBox Content="Visible" IsChecked="{Binding SelectedStyleVisible, Mode=TwoWay}"
+                      IsEnabled="{Binding CanEditViewSettings}"
+                      automation:AutomationProperties.Name="Selected object visible" />
+            <CheckBox Content="Wireframe" IsChecked="{Binding SelectedStyleWireframe, Mode=TwoWay}"
+                      IsEnabled="{Binding CanEditViewSettings}"
+                      automation:AutomationProperties.Name="Selected object wireframe" />
+            <TextBox Text="{Binding SelectedStyleColor, Mode=TwoWay}"
+                     PlaceholderText="Color (#RRGGBB, optional)"
+                     IsEnabled="{Binding CanEditViewSettings}"
+                     automation:AutomationProperties.Name="Selected object color" />
+            <TextBox Text="{Binding SelectedStyleOpacity, Mode=TwoWay}"
+                     PlaceholderText="Opacity 0..1 (optional)"
+                     IsEnabled="{Binding CanEditViewSettings}"
+                     automation:AutomationProperties.Name="Selected object opacity" />
+            <TextBox Text="{Binding SelectedStyleRoughness, Mode=TwoWay}"
+                     PlaceholderText="Roughness 0..1 (optional)"
+                     IsEnabled="{Binding CanEditViewSettings}"
+                     automation:AutomationProperties.Name="Selected object roughness" />
+            <Button Content="Apply selected style" Command="{Binding ApplySelectedObjectStyleCommand}"
+                    IsEnabled="{Binding CanEditViewSettings}"
+                    automation:AutomationProperties.Name="Apply selected object style" />
+            <Button Content="Reset selected style" Command="{Binding ResetSelectedObjectStyleCommand}"
+                    IsEnabled="{Binding CanEditViewSettings}"
+                    automation:AutomationProperties.Name="Reset selected object style" />
+            <TextBlock Text="{Binding StyleError}" IsVisible="{Binding HasStyleError}"
+                       Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap" />
+            <TextBlock Text="App-local presentation presets live in Settings → Viewer and never mutate project camera or object styles. Project camera, render box, background, and per-object styles persist in view settings." Classes="caption" TextWrapping="Wrap" />
+            <Button Content="Open diagnostics" Command="{Binding OpenDiagnosticsCommand}"
+                    IsVisible="{Binding IsFallback}"
+                    automation:AutomationProperties.Name="Open renderer diagnostics" />
+            <Button Content="Copy summary" Command="{Binding CopySummaryCommand}"
+                    automation:AutomationProperties.Name="Copy viewer summary" />
+            <TextBlock Text="PNG export" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <Grid ColumnDefinitions="Auto,*,Auto,*" ColumnSpacing="4">
+              <TextBlock Text="Width" VerticalAlignment="Center" />
+              <NumericUpDown Grid.Column="1" Minimum="1" Maximum="3840"
+                             Value="{Binding ExportWidth, Mode=TwoWay}"
+                             automation:AutomationProperties.Name="Viewer export width" />
+              <TextBlock Grid.Column="2" Text="Height" VerticalAlignment="Center" />
+              <NumericUpDown Grid.Column="3" Minimum="1" Maximum="3840"
+                             Value="{Binding ExportHeight, Mode=TwoWay}"
+                             automation:AutomationProperties.Name="Viewer export height" />
+            </Grid>
+            <CheckBox Content="Transparent background" IsChecked="{Binding ExportTransparentBackground, Mode=TwoWay}"
+                      automation:AutomationProperties.Name="Viewer export transparent background" />
+            <TextBlock Text="{Binding ExportError}" IsVisible="{Binding HasExportError}"
+                       Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap" />
+            <TextBlock Text="Use the parameterization overlay for energy coloring; result-lattice loading is not part of v1." Classes="caption" TextWrapping="Wrap" />
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+    </Grid>
+
+    <Border Grid.Row="2"
             IsVisible="{Binding IsFallback}"
             Background="{DynamicResource Mocassin.WarningBackground}"
             BorderBrush="{DynamicResource Mocassin.WarningForeground}"

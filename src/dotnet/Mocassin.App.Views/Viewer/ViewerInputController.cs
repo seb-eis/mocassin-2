@@ -21,6 +21,8 @@ internal sealed class ViewerInputController
     private bool panning;
     private Point pressOrigin;
     private Point lastPoint;
+    private long lastClickTimestamp;
+    private Point lastClickPosition;
     private readonly Dictionary<int, Point> touchPoints = [];
 
     /// <summary>
@@ -47,6 +49,7 @@ internal sealed class ViewerInputController
         control.PointerMoved += OnPointerMoved;
         control.PointerReleased += OnPointerReleased;
         control.PointerWheelChanged += OnPointerWheel;
+        control.DoubleTapped += OnDoubleTapped;
         control.KeyDown += OnKeyDown;
     }
 
@@ -81,6 +84,11 @@ internal sealed class ViewerInputController
         if (args.Pointer.Type == PointerType.Touch)
         {
             touchPoints[args.Pointer.Id] = point.Position;
+            pressed = true;
+            dragged = false;
+            panning = false;
+            pressOrigin = point.Position;
+            lastPoint = point.Position;
         }
     }
 
@@ -146,7 +154,29 @@ internal sealed class ViewerInputController
             var ndcX = (float)(((point.Position.X / control.Bounds.Width) * 2.0) - 1.0);
             var ndcY = (float)(1.0 - ((point.Position.Y / control.Bounds.Height) * 2.0));
             var aspect = (float)(control.Bounds.Width / control.Bounds.Height);
-            viewModel.Pick(ndcX, ndcY, aspect, args.KeyModifiers.HasFlag(KeyModifiers.Control));
+            var now = Environment.TickCount64;
+            var isDoubleClick = args.Pointer.Type != PointerType.Touch &&
+                now - lastClickTimestamp <= 500 &&
+                Distance(point.Position, lastClickPosition) <= dragThreshold;
+            var hit = viewModel.Pick(ndcX, ndcY, aspect, args.KeyModifiers.HasFlag(KeyModifiers.Control));
+            if (isDoubleClick)
+            {
+                if (hit?.Tag is not null || viewModel.SelectedTag is not null)
+                {
+                    viewModel.FrameSelection();
+                }
+                else
+                {
+                    viewModel.FrameAll();
+                }
+
+                lastClickTimestamp = 0;
+            }
+            else
+            {
+                lastClickTimestamp = args.Pointer.Type == PointerType.Touch ? 0 : now;
+                lastClickPosition = point.Position;
+            }
         }
 
         pressed = false;
@@ -162,7 +192,32 @@ internal sealed class ViewerInputController
             return;
         }
 
+        var before = viewModel.Camera.Position;
         viewModel.Zoom((float)args.Delta.Y);
+        args.Handled = viewModel.Camera.Position != before;
+    }
+
+    private void OnDoubleTapped(object? sender, TappedEventArgs args)
+    {
+        if (viewModel is null || control.Bounds.Width <= 0 || control.Bounds.Height <= 0)
+        {
+            return;
+        }
+
+        var position = args.GetPosition(control);
+        var ndcX = (float)(((position.X / control.Bounds.Width) * 2.0) - 1.0);
+        var ndcY = (float)(1.0 - ((position.Y / control.Bounds.Height) * 2.0));
+        var aspect = (float)(control.Bounds.Width / control.Bounds.Height);
+        var hit = viewModel.Pick(ndcX, ndcY, aspect, additive: false);
+        if (hit?.Tag is not null || viewModel.SelectedTag is not null)
+        {
+            viewModel.FrameSelection();
+        }
+        else
+        {
+            viewModel.FrameAll();
+        }
+
         args.Handled = true;
     }
 

@@ -3,6 +3,8 @@
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Settings;
 using Mocassin.App.ViewModels.Settings.Dialog;
+using Mocassin.App.ViewModels.Viewer.Settings;
+using Mocassin.Rendering.Scenes;
 
 namespace Mocassin.App.Tests.Settings;
 
@@ -164,5 +166,69 @@ public sealed class SettingsViewModelTests
         Assert.Equal(1, environment.OpenFolderCalls);
         Assert.Equal(1, environment.ClearCalls);
         Assert.Contains("1234", dialog.StatusMessage, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ViewerSettingsSectionSavesAppliedFieldsAndPreservesDeferredFlags()
+    {
+        var initial = AppSettings.Default with
+        {
+            Viewer = ViewerSettings.Default with { Msaa = true, Fxaa = true, Ssao = true },
+        };
+        var store = new InMemorySettingsStore
+        {
+            LoadResult = new AppSettingsLoadResult(initial, [], false, true, null),
+        };
+        var service = new SettingsService(store, store.LoadResult);
+        var dialog = new SettingsViewModel(service, new RecordingSettingsEnvironment()) { IsOpen = true };
+        dialog.ViewerQuality = ViewerQualityPreset.High;
+        dialog.ViewerEmbeddedQuality = ViewerQualityPreset.Medium;
+        dialog.ViewerShowRenderStats = true;
+        dialog.ViewerShowViewCube = false;
+        dialog.ViewerShowLabels = true;
+        dialog.ViewerShowAxes = false;
+        dialog.ViewerAtomScale = 2.0;
+        dialog.ViewerBondRadius = 0.5;
+        dialog.ViewerArrowThickness = 1.5;
+        dialog.ViewerLighting = LightingPreset.Studio;
+        dialog.ViewerColorBlindSafePalette = true;
+        dialog.ViewerDefaultBackground = "dark";
+
+        await dialog.SaveCommand.ExecuteAsync(null);
+
+        Assert.False(dialog.IsOpen);
+        var saved = service.Current.Viewer;
+        Assert.Equal(ViewerQualityPreset.High, saved.Quality);
+        Assert.Equal(ViewerQualityPreset.Medium, saved.EmbeddedPreviewQuality);
+        Assert.True(saved.ShowRenderStats);
+        Assert.False(saved.ShowViewCube);
+        Assert.True(saved.ShowLabels);
+        Assert.False(saved.ShowAxes);
+        Assert.Equal(2.0, saved.AtomScale);
+        Assert.Equal(0.5, saved.BondRadius);
+        Assert.Equal(1.5, saved.ArrowThickness);
+        Assert.Equal(LightingPreset.Studio, saved.LightingPreset);
+        Assert.True(saved.ColorBlindSafePalette);
+        Assert.Equal("dark", saved.DefaultBackground);
+        // Deferred compatibility flags remain parsed/preserved but are not applied by the renderer.
+        Assert.True(saved.Msaa);
+        Assert.True(saved.Fxaa);
+        Assert.True(saved.Ssao);
+    }
+
+    [Fact]
+    public async Task InvalidViewerScaleKeepsTheDialogOpenWithoutWriting()
+    {
+        var store = new InMemorySettingsStore();
+        var service = new SettingsService(store, AppSettingsLoadResult.Missing());
+        var dialog = new SettingsViewModel(service, new RecordingSettingsEnvironment())
+        {
+            IsOpen = true,
+            ViewerAtomScale = 9.0,
+        };
+        await dialog.SaveCommand.ExecuteAsync(null);
+        Assert.True(dialog.IsOpen);
+        Assert.Contains("Atom scale", dialog.ErrorMessage, StringComparison.Ordinal);
+        Assert.Null(store.Saved);
     }
 }

@@ -3,6 +3,10 @@
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Viewer;
 using Mocassin.Rendering.Scenes;
+using Avalonia.Controls;
+using Mocassin.App.Views.Platform;
+using Mocassin.App.Views.Viewer;
+using Mocassin.Rendering.Backend;
 
 namespace Mocassin.App.Tests.Viewer;
 
@@ -49,4 +53,59 @@ public sealed class ViewerMultiInstanceTests
         Assert.False(instance.IsLoading);
         await Task.CompletedTask;
     }
+
+    [Fact]
+    public Task HiddenOrDetachedHostsNeedNoRenderSurfaceUntilShown() =>
+        HeadlessSession.DispatchAsync(
+            async () =>
+            {
+                var previous = AvaloniaRenderWindowRegistry.FactoriesOverrideForTests;
+                var previousPlatform = AvaloniaRenderWindowRegistry.PlatformOverrideForTests;
+                AvaloniaRenderWindowRegistry.FactoriesOverrideForTests = [new Mocassin.Rendering.Backend.Software.Software2DRenderBackendFactory()];
+                AvaloniaRenderWindowRegistry.PlatformOverrideForTests = RenderSurfacePlatform.Headless;
+                try
+                {
+                    var entry = await ProjectFixtures.LoadCeriaAsync();
+                    var firstInstance = ViewerTestSupport.CreateLoadedInstance(entry);
+                    var secondInstance = ViewerTestSupport.CreateLoadedInstance(entry);
+                    var firstControl = new ViewerControl { Width = 220, Height = 180, DataContext = firstInstance };
+                    var secondControl = new ViewerControl { Width = 220, Height = 180, DataContext = secondInstance };
+                    var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*") };
+                    grid.Children.Add(firstControl);
+                    Grid.SetColumn(secondControl, 1);
+                    grid.Children.Add(secondControl);
+                    var window = new Window { Width = 520, Height = 240, Content = grid };
+                    window.Show();
+                    try
+                    {
+                        HeadlessSession.Pump(window);
+                        Assert.True(firstControl.RenderHost.HasActiveLease);
+                        Assert.True(secondControl.RenderHost.HasActiveLease);
+                        firstControl.IsVisible = false;
+                        HeadlessSession.Pump(window);
+                        Assert.False(firstControl.RenderHost.HasActiveLease);
+                        Assert.True(secondControl.RenderHost.HasActiveLease);
+                        firstControl.IsVisible = true;
+                        HeadlessSession.Pump(window);
+                        Assert.True(firstControl.RenderHost.HasActiveLease);
+
+                        window.Content = null;
+                        HeadlessSession.Pump(window);
+                        Assert.False(firstControl.RenderHost.HasActiveLease);
+                        Assert.False(secondControl.RenderHost.HasActiveLease);
+                    }
+                    finally
+                    {
+                        window.Close();
+                        firstInstance.Dispose();
+                        secondInstance.Dispose();
+                    }
+                }
+                finally
+                {
+                    AvaloniaRenderWindowRegistry.FactoriesOverrideForTests = previous;
+                    AvaloniaRenderWindowRegistry.PlatformOverrideForTests = previousPlatform;
+                }
+            });
+
 }

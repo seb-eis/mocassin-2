@@ -28,7 +28,7 @@ internal static unsafe class VulkanNativeProbe
             {
                 return Unavailable(
                     "VulkanVersionUnsupported",
-                    string.Create(CultureInfo.InvariantCulture, $"Vulkan 1.1 is required; the loader reports {FormatVersion(instanceVersion)}."),
+                    string.Create(CultureInfo.InvariantCulture, $"Vulkan 1.1 is required; the loader reports {VulkanDeviceSelection.FormatVersion(instanceVersion)}."),
                     instanceVersion);
             }
 
@@ -68,42 +68,19 @@ internal static unsafe class VulkanNativeProbe
                     return Unavailable("VulkanDeviceMissing", "No Vulkan physical device was found.", instanceVersion);
                 }
 
-                PhysicalDevice? selected = null;
-                PhysicalDeviceProperties selectedProperties = default;
-                var bestScore = int.MinValue;
-                foreach (var device in devices)
+                if (!VulkanDeviceSelection.TrySelect(vk, devices, out var choice, out var reason, out var detail) || choice is null)
                 {
-                    vk.GetPhysicalDeviceProperties(device, &selectedProperties);
-                    var score = ScoreDevice(selectedProperties);
-                    if (score > bestScore && HasGraphicsQueue(vk, device))
-                    {
-                        bestScore = score;
-                        selected = device;
-                    }
+                    return Unavailable(reason, detail, instanceVersion);
                 }
 
-                if (selected is null)
-                {
-                    return Unavailable("VulkanGraphicsQueueMissing", "No Vulkan physical device has a graphics-capable queue.", instanceVersion);
-                }
-
-                if (!HasColorAttachmentFormat(vk, selected.Value) || !HasDepthAttachmentFormat(vk, selected.Value))
-                {
-                    return Unavailable("VulkanFormatMissing", "The Vulkan device lacks the required color or depth attachment format.", instanceVersion);
-                }
-
-                if (!HasRequiredMemoryTypes(vk, selected.Value))
-                {
-                    return Unavailable("VulkanMemoryTypeMissing", "The Vulkan device lacks device-local and host-visible coherent memory types.", instanceVersion);
-                }
-
-                var deviceName = ReadDeviceName(selectedProperties);
-                var vendor = string.Create(CultureInfo.InvariantCulture, $"0x{selectedProperties.VendorID:X4}");
-                var driver = FormatVersion(selectedProperties.DriverVersion);
+                var selectedProperties = choice.Properties;
+                var deviceName = choice.DeviceName;
+                var vendor = choice.Vendor;
+                var driver = choice.DriverVersion;
                 return new VulkanProbeResult(
                     true,
                     "VulkanAvailable",
-                    $"Vulkan {FormatVersion(instanceVersion)} on {deviceName}.",
+                    $"Vulkan {VulkanDeviceSelection.FormatVersion(instanceVersion)} on {deviceName}.",
                     instanceVersion,
                     deviceName,
                     vendor,
@@ -157,108 +134,13 @@ internal static unsafe class VulkanNativeProbe
         return false;
     }
 
-    private static unsafe bool HasGraphicsQueue(Vk vk, PhysicalDevice device)
-    {
-        uint count = 0;
-        vk.GetPhysicalDeviceQueueFamilyProperties(device, ref count, null);
-        if (count == 0)
-        {
-            return false;
-        }
-
-        var properties = new QueueFamilyProperties[count];
-        fixed (QueueFamilyProperties* pointer = properties)
-        {
-            vk.GetPhysicalDeviceQueueFamilyProperties(device, ref count, pointer);
-        }
-
-        foreach (var family in properties)
-        {
-            if ((family.QueueFlags & QueueFlags.GraphicsBit) != 0 && family.QueueCount > 0)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
 
 
-    private static bool HasColorAttachmentFormat(Vk vk, PhysicalDevice device)
-    {
-        foreach (var format in new[] { Format.B8G8R8A8Unorm, Format.R8G8B8A8Unorm })
-        {
-            FormatProperties properties;
-            vk.GetPhysicalDeviceFormatProperties(device, format, &properties);
-            if ((properties.OptimalTilingFeatures & FormatFeatureFlags.ColorAttachmentBit) != 0 &&
-                (properties.OptimalTilingFeatures & FormatFeatureFlags.TransferSrcBit) != 0)
-            {
-                return true;
-            }
-        }
 
-        return false;
-    }
 
-    private static bool HasDepthAttachmentFormat(Vk vk, PhysicalDevice device)
-    {
-        foreach (var format in new[] { Format.D32Sfloat, Format.D24UnormS8Uint })
-        {
-            FormatProperties properties;
-            vk.GetPhysicalDeviceFormatProperties(device, format, &properties);
-            if ((properties.OptimalTilingFeatures & FormatFeatureFlags.DepthStencilAttachmentBit) != 0)
-            {
-                return true;
-            }
-        }
 
-        return false;
-    }
 
-    private static bool HasRequiredMemoryTypes(Vk vk, PhysicalDevice device)
-    {
-        var properties = default(PhysicalDeviceMemoryProperties);
-        vk.GetPhysicalDeviceMemoryProperties(device, &properties);
-        var hasDeviceLocal = false;
-        var hasHostVisibleCoherent = false;
-        var count = Math.Min(properties.MemoryTypeCount, (uint)properties.MemoryTypes.AsSpan().Length);
-        for (var index = 0u; index < count; index++)
-        {
-            var flags = properties.MemoryTypes[(int)index].PropertyFlags;
-            hasDeviceLocal |= (flags & MemoryPropertyFlags.DeviceLocalBit) == MemoryPropertyFlags.DeviceLocalBit;
-            hasHostVisibleCoherent |= (flags & (MemoryPropertyFlags.HostVisibleBit | MemoryPropertyFlags.HostCoherentBit)) ==
-                (MemoryPropertyFlags.HostVisibleBit | MemoryPropertyFlags.HostCoherentBit);
-        }
 
-        return hasDeviceLocal && hasHostVisibleCoherent;
-    }
-
-    private static int ScoreDevice(PhysicalDeviceProperties properties) =>
-        properties.DeviceType switch
-        {
-            PhysicalDeviceType.DiscreteGpu => 400,
-            PhysicalDeviceType.IntegratedGpu => 300,
-            PhysicalDeviceType.VirtualGpu => 200,
-            PhysicalDeviceType.Cpu => 100,
-            _ => 0,
-        };
-
-    private static unsafe string ReadDeviceName(PhysicalDeviceProperties properties)
-    {
-        var bytes = new ReadOnlySpan<byte>(properties.DeviceName, 256);
-        var length = 0;
-        while (length < bytes.Length && bytes[length] != 0)
-        {
-            length++;
-        }
-
-        return System.Text.Encoding.UTF8.GetString(bytes[..length]);
-    }
-
-    private static string FormatVersion(uint version) =>
-        string.Create(
-            CultureInfo.InvariantCulture,
-            $"{(version >> 22) & 0x7f}.{(version >> 12) & 0x3ff}.{version & 0xfff}");
 
     private static VulkanProbeResult Unavailable(string reason, string detail, uint version) =>
         new(false, reason, detail, version, string.Empty, string.Empty, string.Empty, false, 0, null);

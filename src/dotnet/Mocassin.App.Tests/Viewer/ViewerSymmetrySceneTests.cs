@@ -8,6 +8,7 @@ using Mocassin.App.ViewModels.Shell;
 using Mocassin.App.ViewModels.Viewer.Scene;
 using Mocassin.App.Composition;
 using Mocassin.Packages.Energy;
+using Mocassin.Packages.Visualization;
 using Mocassin.Core.Model.Transitions;
 using Mocassin.Rendering.Scenes;
 using Mocassin.Symmetry.Energy;
@@ -77,7 +78,60 @@ public sealed class ViewerSymmetrySceneTests
         var clusterNodes = result.Scene.Nodes.Where(static node => node.Category == "Cluster").ToArray();
         Assert.NotEmpty(clusterNodes);
         Assert.All(clusterNodes, node => Assert.Equal("cluster", node.Tag!.Domain));
-        Assert.Contains(clusterNodes, static node => node.Tag!.Detail == "centre");
+        Assert.Contains(clusterNodes, node =>
+            node.Tag!.Detail!.StartsWith("centre;", StringComparison.Ordinal) &&
+            node.Tag.Detail.Contains("energy:", StringComparison.Ordinal) &&
+            node.Tag.Detail.Contains("status:resolved", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ClusterEnergyLookupUsesGeometryCellOffsetsAndPeriodicSupercellParticles()
+    {
+        var clusterId = new Mocassin.Core.Ids.ClusterId(Guid.NewGuid());
+        var canonicalCode = 1UL | (2UL << 6);
+        var cluster = new ViewerClusterSnapshot(
+            0,
+            "cluster-energy",
+            clusterId,
+            0,
+            0,
+            [0, 1],
+            [new Mocassin.Core.Geometry.Vector4I(0, 0, 0, 0), new Mocassin.Core.Geometry.Vector4I(-1, 0, 0, 1)])
+        {
+            Occupations =
+            [
+                new ViewerClusterOccupationSnapshot(
+                    canonicalCode,
+                    [1, 2],
+                    [canonicalCode]),
+            ],
+        };
+        var particles = new byte[16];
+        Array.Fill(particles, (byte)4);
+        particles[0] = 1;
+        particles[1] = 3;
+        particles[9] = 2;
+        var lattice = new ViewerLatticeSnapshot(
+            ViewerOccupancyKind.JobLattice,
+            2,
+            2,
+            2,
+            2,
+            [.. particles],
+            "job");
+        var energy = new ViewerEnergySnapshot(
+            Guid.NewGuid(),
+            "parameters",
+            "signature",
+            "parameterization",
+            [],
+            [new ViewerClusterEnergyTable(0, "cluster-energy", clusterId, [-1.25])],
+            [],
+            [],
+            -1.25,
+            -1.25);
+
+        Assert.Equal(-1.25, ViewerSceneBuilder.ClusterEnergyValue(cluster, lattice, energy), 6);
     }
 
     [Fact]
@@ -108,7 +162,7 @@ public sealed class ViewerSymmetrySceneTests
             .Select(static node => node.Tag)
             .Where(static tag => tag is not null)
             .ToArray();
-        Assert.Contains(tags, static tag => tag!.Detail == "centre");
+        Assert.Contains(tags, static tag => tag!.Detail!.StartsWith("centre;", StringComparison.Ordinal));
         Assert.Contains(tags, static tag => tag!.Detail != null && tag.Detail.StartsWith("offset:0", StringComparison.Ordinal));
         Assert.True(detail.PreviewSummary.HasData);
     }
@@ -154,13 +208,14 @@ public sealed class ViewerSymmetrySceneTests
     public async Task PairAndClusterEquivalentTogglesIncreaseGeometryAndPreserveTags()
     {
         var entry = await ProjectFixtures.LoadCeriaAsync();
+        var shared = ViewerTestSupport.CreateSceneService();
         var baseRequest = ViewerTestSupport.ProjectRequest(entry, ViewerScenePresentation.Embedded with
         {
             ShowTransitions = false,
             ShowPairs = true,
             ShowClusters = true,
         });
-        var baseResult = await ViewerTestSupport.CreateSceneService().GetSceneAsync(baseRequest);
+        var baseResult = await shared.GetSceneAsync(baseRequest);
         var equivalentsRequest = ViewerTestSupport.ProjectRequest(entry, ViewerScenePresentation.Embedded with
         {
             ShowTransitions = false,
@@ -169,7 +224,11 @@ public sealed class ViewerSymmetrySceneTests
             ShowPairEquivalents = true,
             ShowClusterEquivalents = true,
         });
-        var equivalents = await ViewerTestSupport.CreateSceneService().GetSceneAsync(equivalentsRequest);
+        var equivalents = await shared.GetSceneAsync(equivalentsRequest);
+        Assert.NotEqual(baseRequest.Presentation, equivalentsRequest.Presentation);
+        Assert.NotSame(baseResult, equivalents);
+        Assert.NotEqual(baseResult.CacheKey, equivalents.CacheKey);
+        Assert.Equal(2, shared.CachedSceneCount);
         Assert.True(
             equivalents.Scene!.Nodes.Count(static node => node.Category == "Pair") >
             baseResult.Scene!.Nodes.Count(static node => node.Category == "Pair"));
@@ -179,5 +238,246 @@ public sealed class ViewerSymmetrySceneTests
         Assert.All(
             equivalents.Scene.Nodes.Where(static node => node.Category is "Pair" or "Cluster"),
             static node => Assert.NotNull(node.Tag));
+    }
+
+    [Fact]
+    public async Task SharedCacheSeparatesStyleColorRenderBoxSelectedTargetAndCandidateMetadataKeys()
+    {
+        var entry = await ProjectFixtures.LoadCeriaAsync();
+        var shared = ViewerTestSupport.CreateSceneService();
+        var site = entry.Project.Structure.Sites.First();
+        var basePresentation = ViewerScenePresentation.Embedded with
+        {
+            ShowTransitions = false,
+            ShowPairs = false,
+            ShowClusters = false,
+        };
+        var baseRequest = ViewerTestSupport.ProjectRequest(entry, basePresentation);
+        var baseResult = await shared.GetSceneAsync(baseRequest);
+
+        var redStyle = new Mocassin.Rendering.Scenes.ViewerStyleOverrides(
+            new Dictionary<string, Mocassin.Rendering.Scenes.ViewerObjectStyle>
+            {
+                ["Atom"] = new(Color: new Mocassin.Rendering.Scenes.RenderColor(250, 20, 20)),
+            },
+            new Dictionary<Guid, Mocassin.Rendering.Scenes.ViewerObjectStyle>());
+        var blueStyle = redStyle with
+        {
+            ByCategory = new Dictionary<string, Mocassin.Rendering.Scenes.ViewerObjectStyle>
+            {
+                ["Atom"] = new(Color: new Mocassin.Rendering.Scenes.RenderColor(20, 20, 250)),
+            },
+        };
+        var redResult = await shared.GetSceneAsync(ViewerTestSupport.ProjectRequest(entry, basePresentation with { StyleOverrides = redStyle }));
+        var blueResult = await shared.GetSceneAsync(ViewerTestSupport.ProjectRequest(entry, basePresentation with { StyleOverrides = blueStyle }));
+        Assert.NotEqual(redResult.CacheKey, blueResult.CacheKey);
+        Assert.NotEqual(
+            redResult.Scene!.Nodes.First(static node => node.Category == "Atom").Material.Color,
+            blueResult.Scene!.Nodes.First(static node => node.Category == "Atom").Material.Color);
+
+        var boxed = await shared.GetSceneAsync(ViewerTestSupport.ProjectRequest(entry, basePresentation with
+        {
+            RenderBox = new Mocassin.Core.Model.RenderBoxSettings([0, 0, 0], [0.6, 0.6, 0.6], true),
+        }));
+        Assert.NotEqual(baseResult.CacheKey, boxed.CacheKey);
+
+        var targetRequest = baseRequest with { SelectedTag = new SceneTag("cellSite", site.Id.Value) };
+        var targeted = await shared.GetSceneAsync(targetRequest);
+        Assert.NotEqual(baseResult.CacheKey, targeted.CacheKey);
+
+        var candidateProject = entry.Project;
+        var preview = new StructurePreviewService().TryCreatePreview(candidateProject.Structure, 1, 1, 1, out _)!;
+        var sites = new[]
+        {
+            new StructureSceneSite(
+                new Mocassin.Core.Ids.CellSiteId(site.Id.Value),
+                "Original",
+                0,
+                site.Fractional,
+                site.Stability,
+                site.ParticleSetId,
+                [0]),
+        };
+        var firstStructure = new ViewerSceneRequest(
+            new StructureSceneSource(candidateProject, candidateProject.Structure, preview, [.. sites], null, new HashSet<int>()),
+            basePresentation with { ShowAtoms = true });
+        var secondStructure = new ViewerSceneRequest(
+            new StructureSceneSource(candidateProject, candidateProject.Structure, preview, [.. sites.Select(static item => item with { Name = "Renamed" })], null, new HashSet<int>()),
+            basePresentation with { ShowAtoms = true });
+        var firstCandidate = await shared.GetSceneAsync(firstStructure);
+        var secondCandidate = await shared.GetSceneAsync(secondStructure);
+        Assert.NotEqual(firstCandidate.CacheKey, secondCandidate.CacheKey);
+        Assert.NotSame(firstCandidate, secondCandidate);
+    }
+
+    [Fact]
+    public async Task ClusterGeometryEncodingsOffsetSurroundingPositionsAndEnergyMetadata()
+    {
+        var entry = await ProjectFixtures.LoadAsync("samples", "step-11-cluster-expansion", "step-11-cluster-expansion.mocprj");
+        var template = entry.Project.Parameterizations.FirstOrDefault();
+        var model = new Mocassin.Packages.Visualization.ViewerModelService().Create(
+            new Mocassin.Packages.Visualization.ViewerModelRequest(
+                entry.Project,
+                template?.Id.Value,
+                new Mocassin.Packages.Visualization.ViewerOccupancyRequest.Default()));
+        var cluster = model.Snapshot!.Clusters.Single();
+        Assert.Contains(cluster.GeometryEncodings, static encoding => encoding.A != 0 || encoding.B != 0 || encoding.C != 0);
+        var request = ViewerTestSupport.ProjectRequest(
+            entry,
+            new Mocassin.App.ViewModels.Viewer.Scene.ViewerScenePresentation(
+                Mode: Mocassin.App.ViewModels.Viewer.Scene.ViewerSceneMode.EmbeddedPreview,
+                ShowCell: false,
+                ShowAtoms: false,
+                ShowTransitions: false,
+                ShowPairs: false,
+                ShowClusters: true,
+                Quality: 0));
+        var result = await ViewerTestSupport.CreateSceneService().GetSceneAsync(request);
+        var marker = result.Scene!.Nodes.First(node => node.NodeId.Contains($":0:marker", StringComparison.Ordinal));
+        var expected = new System.Numerics.Vector3(
+            (float)model.Snapshot.Positions.First(position => position.P == cluster.SitePIndices[1]).Cartesian.X,
+            (float)model.Snapshot.Positions.First(position => position.P == cluster.SitePIndices[1]).Cartesian.Y,
+            (float)model.Snapshot.Positions.First(position => position.P == cluster.SitePIndices[1]).Cartesian.Z);
+        var encoding = cluster.GeometryEncodings[1];
+        expected += System.Numerics.Vector3.Transform(
+            new System.Numerics.Vector3(encoding.A, encoding.B, encoding.C),
+            result.Scene.Box.CellBasis);
+        var actual = System.Numerics.Vector3.Transform(System.Numerics.Vector3.Zero, marker.Transform.Matrix);
+        Assert.True(System.Numerics.Vector3.Distance(expected, actual) < 1e-3f);
+        Assert.Contains("encoding:", marker.Tag!.Detail, StringComparison.Ordinal);
+        Assert.Contains("energy:", marker.Tag.Detail, StringComparison.Ordinal);
+        Assert.Contains("status:resolved", marker.Tag.Detail, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ClusterPreviewPreservesUnresolvedAndFilteredStatusInTagsAndWarnings()
+    {
+        var entry = await ProjectFixtures.LoadCeriaAsync();
+        var structurePreview = new StructurePreviewService().TryCreatePreview(entry.Project.Structure, 1, 1, 1, out _)!;
+        var centerSite = entry.Project.Structure.Sites.First();
+        var preview = new ClusterGeometryPreview(
+            centerSite.Id,
+            0,
+            centerSite.Fractional,
+            new Mocassin.Core.Geometry.Cartesian3(0, 0, 0),
+            [
+                new ClusterGeometryPoint(
+                    0,
+                    new Mocassin.Core.Geometry.Fractional3(0.25, 0, 0),
+                    ClusterGeometryPointStatus.Unresolved,
+                    0,
+                    null,
+                    null,
+                    null,
+                    false,
+                    false,
+                    false),
+                new ClusterGeometryPoint(
+                    1,
+                    new Mocassin.Core.Geometry.Fractional3(0, 0.25, 0),
+                    ClusterGeometryPointStatus.Filtered,
+                    0,
+                    centerSite.Id,
+                    new Mocassin.Core.Geometry.Cartesian3(0, 1, 0),
+                    1,
+                    true,
+                    false,
+                    false),
+            ]);
+        var source = new Mocassin.App.ViewModels.Viewer.Scene.ClusterSceneSource(
+            entry.Project,
+            structurePreview,
+            preview,
+            entry.Project.Model.Clusters.First().Id.Value,
+            SelectedOffsetIndex: 1);
+        var request = new Mocassin.App.ViewModels.Viewer.Scene.ViewerSceneRequest(
+            source,
+            Mocassin.App.ViewModels.Viewer.Scene.ViewerScenePresentation.Embedded with
+            {
+                ShowCell = false,
+                ShowAtoms = false,
+                ShowTransitions = false,
+                ShowPairs = false,
+                ShowClusters = true,
+            });
+        var result = await ViewerTestSupport.CreateSceneService().GetSceneAsync(request);
+        var tags = result.Scene!.Nodes
+            .Where(static node => node.Category == "Cluster")
+            .Select(static node => node.Tag!)
+            .ToArray();
+        Assert.Contains(tags, static tag => tag.Detail!.Contains("status:Unresolved", StringComparison.Ordinal));
+        Assert.Contains(tags, static tag => tag.Detail!.Contains("status:Filtered", StringComparison.Ordinal) && tag.Detail.Contains("filtered:True", StringComparison.Ordinal));
+        Assert.Contains(result.Warnings, warning => warning.Contains("Unresolved", StringComparison.Ordinal) && warning.Contains("Filtered", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task FullTransitionPlacementCapEmitsVisibleWarning()
+    {
+        var entry = await ProjectFixtures.LoadAsync("samples", "transitions", "ceria-kmc.mocprj");
+        var transition = entry.Project.KineticTransitions.Single();
+        var preview = new TransitionPreviewService().TryCreatePreview(transition, entry.Project, 1, 1, 1, out _)!;
+        var structure = new StructurePreviewService().TryCreatePreview(entry.Project.Structure, 1, 1, 1, out _)!;
+        var source = new Mocassin.App.ViewModels.Viewer.Scene.TransitionSceneSource(
+            entry.Project,
+            structure,
+            preview,
+            Mocassin.Core.Model.Transitions.TransitionRef.From(transition.Id),
+            Mocassin.App.ViewModels.Viewer.Scene.TransitionPathMode.Full,
+            null);
+        var result = await ViewerTestSupport.CreateSceneService().GetSceneAsync(
+            new Mocassin.App.ViewModels.Viewer.Scene.ViewerSceneRequest(
+                source,
+                Mocassin.App.ViewModels.Viewer.Scene.ViewerScenePresentation.Embedded with
+                {
+                    ShowCell = false,
+                    ShowAtoms = false,
+                    ShowPairs = false,
+                    ShowClusters = false,
+                    TransitionPathMode = Mocassin.App.ViewModels.Viewer.Scene.TransitionPathMode.Full,
+                    RenderBox = new Mocassin.Core.Model.RenderBoxSettings([-4, -4, -4], [4, 4, 4], true),
+                }));
+        Assert.Contains(result.Warnings, warning =>
+            warning.Contains("capped", StringComparison.OrdinalIgnoreCase) &&
+            warning.Contains("[-2,2]", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task RadialShellUsesEffectiveFiltersAndDrawsThreeDimensionalCutoffShell()
+    {
+        var entry = await ProjectFixtures.LoadCeriaAsync();
+        var site = entry.Project.Structure.Sites.First();
+        var shell = new EnergyGeometryPreviewService().TryCreateShell(entry.Project.Model, site.Id, out _)!;
+        var structure = new StructurePreviewService().TryCreatePreview(entry.Project.Structure, 1, 1, 1, out _)!;
+        var other = entry.Project.Structure.Sites.Skip(1).FirstOrDefault() ?? site;
+        var filter = new Mocassin.Core.Model.Energy.InteractionFilter(
+            new Mocassin.Core.Units.LengthAngstrom(0),
+            new Mocassin.Core.Units.LengthAngstrom(2),
+            site.Id,
+            other.Id);
+        var source = new Mocassin.App.ViewModels.Viewer.Scene.EnergyShellSceneSource(
+            entry.Project,
+            structure,
+            shell,
+            5.0,
+            [filter],
+            0);
+        var result = await ViewerTestSupport.CreateSceneService().GetSceneAsync(
+            new Mocassin.App.ViewModels.Viewer.Scene.ViewerSceneRequest(
+                source,
+                Mocassin.App.ViewModels.Viewer.Scene.ViewerScenePresentation.Embedded with
+                {
+                    ShowCell = false,
+                    ShowAtoms = false,
+                    ShowTransitions = false,
+                    ShowPairs = false,
+                    ShowClusters = false,
+                }));
+        Assert.NotNull(result.Scene);
+        Assert.Contains(result.Scene!.Nodes, static node => node.NodeId.StartsWith("shell:cutoff:xy:", StringComparison.Ordinal));
+        Assert.Contains(result.Scene.Nodes, static node => node.NodeId.StartsWith("shell:cutoff:xz:", StringComparison.Ordinal));
+        Assert.Contains(result.Scene.Nodes, static node => node.NodeId.StartsWith("shell:cutoff:yz:", StringComparison.Ordinal));
+        Assert.Contains(result.Scene.Nodes, static node => node.NodeId.StartsWith("shell:cutoff:box:", StringComparison.Ordinal));
+        Assert.Contains(result.Scene.Nodes, static node => node.Tag?.Detail?.Contains("effectiveFilters:1", StringComparison.Ordinal) == true);
+        Assert.Contains(result.Warnings, warning => warning.Contains("effective filter", StringComparison.OrdinalIgnoreCase));
     }
 }

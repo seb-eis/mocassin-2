@@ -58,6 +58,54 @@ internal static class ViewerOverlayRenderer
                 new SolidColorBrush(FromArgb(text.Color)));
             context.DrawText(formatted, new Point(text.X * scaleX, text.Y * scaleY));
         }
+
+        if (!model.Legend.IsDefaultOrEmpty)
+        {
+            DrawLegend(context, model, viewport, typeface);
+        }
+    }
+
+    private static void DrawLegend(DrawingContext context, ViewerOverlayModel model, Size viewport, Typeface typeface)
+    {
+        const double rowHeight = 16.0;
+        var rows = model.Legend;
+        var width = Math.Min(
+            viewport.Width - 16,
+            Math.Max(
+                120,
+                rows.Max(static row => ((row.Label?.Length ?? 0) + (row.Detail?.Length ?? 0) + 2) * 7.0) + 20));
+        var height = (rows.Length * rowHeight) + 10;
+        var left = 8.0;
+        var top = Math.Max(8.0, viewport.Height - height - 8.0);
+        context.FillRectangle(
+            new SolidColorBrush(Color.FromArgb(190, 18, 22, 28)),
+            new Rect(left, top, width, height));
+        context.DrawRectangle(
+            new Pen(new SolidColorBrush(Color.FromArgb(180, 160, 170, 184)), 1),
+            new Rect(left, top, width, height));
+        for (var index = 0; index < rows.Length; index++)
+        {
+            var row = rows[index];
+            var y = top + 5 + (index * rowHeight);
+            var x = left + 8;
+            if (row.Color is { } swatch)
+            {
+                context.FillRectangle(
+                    new SolidColorBrush(FromArgb(swatch)),
+                    new Rect(x, y + 2, 8, 8));
+                x += 12;
+            }
+
+            var label = string.IsNullOrWhiteSpace(row.Detail) ? row.Label : row.Label + ": " + row.Detail;
+            var formatted = new FormattedText(
+                label,
+                CultureInfo.InvariantCulture,
+                FlowDirection.LeftToRight,
+                typeface,
+                11,
+                new SolidColorBrush(Color.FromArgb(255, 230, 234, 240)));
+            context.DrawText(formatted, new Point(x, y));
+        }
     }
 
     /// <summary>
@@ -117,11 +165,64 @@ internal static class ViewerOverlayRenderer
                 text.Color);
         }
 
+        if (!model.Legend.IsDefaultOrEmpty)
+        {
+            DrawLegendPixels(pixels, baseFrame.Width, baseFrame.Height, baseFrame.Stride, model, scaleX, scaleY);
+        }
+
         return baseFrame with
         {
             Format = RenderPixelFormat.Bgra8888Premultiplied,
             Pixels = pixels.ToImmutable(),
         };
+    }
+
+    private static void DrawLegendPixels(
+        ImmutableArray<byte>.Builder pixels,
+        int width,
+        int height,
+        int stride,
+        ViewerOverlayModel model,
+        double scaleX,
+        double scaleY)
+    {
+        const int rowHeight = 14;
+        var rows = model.Legend;
+        var maxChars = rows.Max(static row => (row.Label?.Length ?? 0) + (row.Detail?.Length ?? 0) + 2);
+        var boxWidth = Math.Min(width - 8, Math.Max(80, (maxChars * 5) + 20));
+        var boxHeight = (rows.Length * rowHeight) + 8;
+        var left = 4;
+        var top = Math.Max(4, height - boxHeight - 4);
+        var background = 0xD012161C;
+        for (var y = top; y < Math.Min(height, top + boxHeight); y++)
+        {
+            for (var x = left; x < Math.Min(width, left + boxWidth); x++)
+            {
+                Blend(pixels, width, height, stride, x, y, background);
+            }
+        }
+
+        for (var index = 0; index < rows.Length; index++)
+        {
+            var row = rows[index];
+            var y = top + 4 + (index * rowHeight);
+            var x = left + 4;
+            if (row.Color is { } swatch)
+            {
+                for (var oy = 0; oy < 6; oy++)
+                {
+                    for (var ox = 0; ox < 6; ox++)
+                    {
+                        Blend(pixels, width, height, stride, x + ox, y + oy + 1, swatch);
+                    }
+                }
+
+                x += 8;
+            }
+
+            var text = string.IsNullOrWhiteSpace(row.Detail) ? row.Label : row.Label + ": " + row.Detail;
+            DrawTextBlock(pixels, width, height, stride, x, y, text, 0xFFE6EAF0);
+        }
     }
 
     private static Color FromArgb(uint color) =>

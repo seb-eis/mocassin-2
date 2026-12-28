@@ -71,6 +71,14 @@ internal sealed partial class DopingEditorAuxiliaryViewModel : ObservableObject,
     /// <summary>Gets the accessible embedded-preview summary.</summary>
     public string PreviewSummaryText => EmbeddedViewer.SummaryText;
 
+    /// <summary>Gets any fallback warning from the embedded preview-lattice build.</summary>
+    public string? PreviewWarningText => EmbeddedViewer.Result?.Warnings.IsDefaultOrEmpty == false
+        ? string.Join(" ", EmbeddedViewer.Result.Warnings)
+        : null;
+
+    /// <summary>Gets a value indicating whether the embedded preview is showing default-occupancy fallback.</summary>
+    public bool HasPreviewWarning => !string.IsNullOrWhiteSpace(PreviewWarningText);
+
     /// <summary>Gets or sets the last add/duplicate/remove refusal.</summary>
     public string? EditError
     {
@@ -134,6 +142,8 @@ internal sealed partial class DopingEditorAuxiliaryViewModel : ObservableObject,
         {
             EmbeddedViewer.LoadNow(null);
             OnPropertyChanged(nameof(PreviewSummaryText));
+            OnPropertyChanged(nameof(PreviewWarningText));
+            OnPropertyChanged(nameof(HasPreviewWarning));
             return;
         }
 
@@ -146,7 +156,9 @@ internal sealed partial class DopingEditorAuxiliaryViewModel : ObservableObject,
             project,
             result.Snapshot,
             result.Lattice,
-            result.Diagnostics);
+            result.Diagnostics,
+            result.UsesDefaultOccupancy,
+            result.Warnings);
         var presentation = ViewerScenePresentation.Embedded with
         {
             ShowCell = true,
@@ -155,8 +167,12 @@ internal sealed partial class DopingEditorAuxiliaryViewModel : ObservableObject,
             ShowPairs = false,
             ShowClusters = false,
             Quality = 0,
+            StyleOverrides = Mocassin.App.ViewModels.Viewer.Settings.ViewerStyleResolver.FromProject(project),
+            Background = Mocassin.App.ViewModels.Viewer.Settings.ViewerStyleResolver.ResolveBackground(project.ViewSettings.Background),
         };
         EmbeddedViewer.LoadNow(new ViewerSceneRequest(source, presentation));
         OnPropertyChanged(nameof(PreviewSummaryText));
+        OnPropertyChanged(nameof(PreviewWarningText));
+        OnPropertyChanged(nameof(HasPreviewWarning));
     }
 }

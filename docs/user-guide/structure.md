@@ -123,8 +123,9 @@ toggle.
   and stability.
 - The preview is an embedded reusable 3D viewer fed by the candidate structure preview, candidate site
   metadata, selected site/orbit highlights, and 3D/a–b/a–c/b–c orientation presets. It updates immediately for
-  candidate edits and falls back to the shared software 2D projection when a GPU backend is unavailable. The
-  orbit and whole-structure numeric rows remain the authoritative text alternative; an **Open in 3D viewer**
+  candidate edits, applies effective project object styles, and falls back to the shared software 2D projection
+  when a GPU backend is unavailable. Clicking a candidate point selects the matching local orbit and
+  whole-structure rows; the numeric rows remain the authoritative text alternative. An **Open in 3D viewer**
   action opens the full viewer for a committed site, while candidate-only edits stay local until Apply.
 - There is **no generating-operation label**. No preview API exposes which symmetry operation maps a reference
   position onto an orbit member, and the editor does not duplicate the symmetry layer's exact symmetry to guess it (M-1).

@@ -53,6 +53,8 @@ internal sealed partial class CellSiteDetailViewModel : ModelDetailViewModel
     private bool refreshingOptions;
     private bool refreshing;
     private readonly StructurePreviewScheduler? previewScheduler;
+    private SiteOrbitRowViewModel? selectedOrbitRow;
+    private SiteWholeStructureRowViewModel? selectedWholeStructureRow;
 
     /// <summary>
     /// Initializes a site detail.
@@ -80,6 +82,7 @@ internal sealed partial class CellSiteDetailViewModel : ModelDetailViewModel
         this.project = project ?? throw new ArgumentNullException(nameof(project));
         EmbeddedViewer = new Mocassin.App.ViewModels.Viewer.ViewerInstanceViewModel(
             viewerSceneService ?? new Mocassin.App.ViewModels.Viewer.Scene.ViewerSceneService());
+        EmbeddedViewer.ConfigureSelection(new Mocassin.App.ViewModels.Viewer.ViewerSelectionAdapter(OnPreviewTagSelected));
         IsNew = isNew;
         name = site.Name;
         fieldA = Format(site.Fractional.A);
@@ -285,6 +288,20 @@ internal sealed partial class CellSiteDetailViewModel : ModelDetailViewModel
     /// Gets the whole-structure P1 rows in canonical P order.
     /// </summary>
     public ObservableCollection<SiteWholeStructureRowViewModel> WholeStructureRows { get; } = [];
+
+    /// <summary>Gets or sets the locally selected orbit row.</summary>
+    public SiteOrbitRowViewModel? SelectedOrbitRow
+    {
+        get => selectedOrbitRow;
+        set => SetProperty(ref selectedOrbitRow, value);
+    }
+
+    /// <summary>Gets or sets the locally selected whole-structure row.</summary>
+    public SiteWholeStructureRowViewModel? SelectedWholeStructureRow
+    {
+        get => selectedWholeStructureRow;
+        set => SetProperty(ref selectedWholeStructureRow, value);
+    }
 
     /// <summary>
     /// Gets the accessible embedded-preview help text.

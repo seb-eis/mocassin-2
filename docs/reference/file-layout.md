@@ -185,7 +185,7 @@ there is no schema bump.
 | `session.activeProject` | string or null | `null` | Must be one of `openProjects` after normalization |
 | `session.cleanExit` | boolean | `true` | False while running; true after a clean window close |
 | `session.savedUtc` | string or null | `null` | ISO-8601 UTC time the block was written |
-| `viewer` | object | documented defaults | Additive app-local viewer preferences; tolerant reader with defaults/warnings; presets/reset never mutate project view settings; no schema bump |
+| `viewer` | object | documented defaults | Additive app-local viewer preferences; tolerant reader with defaults/warnings; presets/reset never mutate project view settings; `msaa`/`fxaa`/`ssao` are parsed for compatibility but deferred and not applied; no schema bump |
 | `build` | object | `{ "projects": [] }` | Additive app-local build block; absent/empty loads empty and is always written on the next settings write; no schema bump |
 | `build.projects` | array | `[]` | At most 50 entries, canonical ascending lowercase `projectId`; older entries by smallest `lastUsedUtc` are pruned with a warning; duplicate project entries drop the later entry |
 | `build.projects[].projectId` | UUID | required | Non-empty; identity key |

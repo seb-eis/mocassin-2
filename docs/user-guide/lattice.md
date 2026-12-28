@@ -187,6 +187,10 @@ exchanges** for the editable exchange pool.
   does not. The job-count section reports the selected template/simulation's default, effective, and
   whole-template totals without generating a lattice.
 
+The embedded Doping viewer card uses the deterministic preview-lattice occupancy. If the preview lattice cannot be
+built, the card renders default building-block occupancy with an explicit warning instead of a blank or silent
+fallback.
+
 A doping referenced by a job template is still blocked from deletion in the 25B2 GUI, but the usage entry is now
 navigable: choose **Go** to open the referencing configuration in the **Job templates** editor (spec 26B) and
 remove or change the doping row there.

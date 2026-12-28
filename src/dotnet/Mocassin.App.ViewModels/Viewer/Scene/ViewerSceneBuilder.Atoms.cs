@@ -14,7 +14,7 @@ using ProjectModel = Mocassin.Core.Project.Project;
 
 namespace Mocassin.App.ViewModels.Viewer.Scene;
 
-internal sealed partial class ViewerSceneBuilder
+internal partial class ViewerSceneBuilder
 {
     private static (int Atoms, int Sites) BuildAtomsAndCell(
         ProjectModel project,
@@ -122,7 +122,7 @@ internal sealed partial class ViewerSceneBuilder
                             color = highlightColor;
                         }
 
-                        var radius = isUnstable ? 0.26f : 0.45f;
+                        var radius = (isUnstable ? 0.26f : 0.45f) * (float)Math.Clamp(presentation.AtomScale, 0.25, 4.0);
                         var opacity = isUnstable ? 0.55f : 1f;
                         var key = string.Create(
                             CultureInfo.InvariantCulture,

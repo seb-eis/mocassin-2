@@ -18,13 +18,13 @@ internal sealed record ViewerSettings
     [JsonConverter(typeof(JsonStringEnumConverter<ViewerQualityPreset>))]
     public ViewerQualityPreset EmbeddedPreviewQuality { get; init; } = ViewerQualityPreset.Low;
 
-    /// <summary>Gets a value indicating whether MSAA is requested where supported.</summary>
+    /// <summary>Gets a compatibility-parsed MSAA flag; MSAA is deferred and not applied.</summary>
     public bool Msaa { get; init; }
 
-    /// <summary>Gets a value indicating whether FXAA is requested.</summary>
+    /// <summary>Gets a compatibility-parsed FXAA flag; FXAA is deferred and not applied.</summary>
     public bool Fxaa { get; init; } = true;
 
-    /// <summary>Gets a value indicating whether optional SSAO is enabled (default off).</summary>
+    /// <summary>Gets a compatibility-parsed SSAO flag; SSAO is deferred and not applied.</summary>
     public bool Ssao { get; init; }
 
     /// <summary>Gets a value indicating whether render statistics are shown.</summary>

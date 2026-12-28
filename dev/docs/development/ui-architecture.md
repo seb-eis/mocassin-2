@@ -727,20 +727,41 @@ clipboard, dispatcher, time, and in-memory settings stores. The solution uses xu
 
 - `ViewerDocumentViewModel` (`model.viewer`, project-scoped) hosts the full `ViewerControl`; `ViewerControl` and
   `AvaloniaRenderHost` present immutable `RenderFrameImage` frames and the shared `ViewerOverlayModel` overlay.
+  The document exposes the full-viewer occupancy selector (default building block or selected job-template,
+  collection, configuration, and job lattice), the fractional resizable settings/legend panel with live legend
+  rows, PNG export resolution/transparency controls, and the inspector occupancy summary.
   `ViewerExplorerNodeProvider` contributes the top-level **Viewer** node, `ViewerCommandRegistrar` registers
   `model.open.viewer` ("Show: 3D Viewer"), and `ViewerNavigationTargetProvider` maps `viewer` paths and
   "Show in 3D" selections.
 - `ViewerInstanceViewModel` owns independent scene/camera/selection/hover/style/lifecycle state; embedded
   `ViewerControl` instances in editor cards use compact mode without persisted camera/chrome. All scene builders
   consume typed `ViewerSceneSource` values and the read-only `Mocassin.Packages.Visualization` snapshot service.
+  `ViewerSceneService` keys its bounded cache by deterministic source/presentation/style/occupancy/overlay/render-box
+  content (no runtime object hashes), honors caller cancellation, and normalizes embedded preview quality from the
+  app-local viewer settings. All embedded sources apply effective project styles/background.
 - `AvaloniaRenderWindowRegistry` maps each `TopLevel` to a window session/scheduler; hosts acquire backend-neutral
-  leases from `IRenderWindowSessionService` after scheduler admission. `AvaloniaRenderHost` never references
-  Vulkan types; `Mocassin.Rendering` owns the native Vulkan and software 2D backends. Hiding/detaching a host
-  releases its lease/resources; the per-window pool device is destroyed when the last lease ends.
-- The full viewer exposes toolbar/settings/legend, export, diagnostics, accessible summary/help, and fallback
-  banner. The fallback banner appears only for Windows/Linux unexpected fallback; macOS software renderer is a
-  normal status with explanatory help text.
-- Embedded preview surfaces: Sites (candidate structure scene), KMC path (supplied transition preview), cluster
-  (supplied geometry preview), stable/unstable radial shell (supplied shell + additive `Cartesian`/`Offset`), and
-  the Doping auxiliary results column (preview-lattice occupancy). Numeric tables/summaries remain authoritative;
-  clicks sync local rows only and "Open in 3D viewer" navigates to the full viewer.
+  leases from `IRenderWindowSessionService` after scheduler admission. `AvaloniaRenderHost` uses only the neutral
+  backend/lease/session contracts and presents frames through a `WriteableBitmap`; `Mocassin.Rendering` owns the
+  native Vulkan and software 2D backends. `AvaloniaRenderSession` retains the latest scene/camera and retries the
+  latest frame after backpressure, while the shared latest-wins scheduler coalesces pending/in-flight work and
+  reports `Superseded`/`DroppedResized`/`Cancelled` completions. Hiding/detaching a host releases its
+  lease/resources; the per-window pool device is destroyed when the last lease ends. One `ContextLost` triggers a
+  single shared device-pool recreation per session; a second failure marks leases unrecoverable so the host
+  releases the failed lease and acquires Software2D.
+- The full viewer exposes toolbar/settings/legend, occupancy, export, diagnostics, accessible summary/help, and
+  fallback banner. `Settings → Viewer` edits applied app-local preferences (quality, embedded quality, render
+  stats, view cube/axes/labels, atom/bond/arrow scale, lighting, colorblind palette, background, presets); MSAA,
+  FXAA, and SSAO remain compatibility-parsed settings only and are deferred/unsupported. The fallback banner
+  appears only for Windows/Linux unexpected fallback; macOS software renderer is a normal status with explanatory
+  help text.
+- Embedded preview surfaces: Sites (candidate structure scene with local orbit/whole-structure row selection),
+  KMC path (supplied transition preview with local path-row selection), cluster (supplied geometry preview with
+  encoded periodic offsets, energy/status metadata, and local offset-row selection), stable/unstable radial shell
+  (supplied shell + additive `Cartesian`/`Offset`, 3D cutoff shell/box, effective filter marking, and local
+  filter-row selection), and the Doping auxiliary results column (preview-lattice occupancy with failure warning
+  retaining default-occupancy feedback). Numeric tables/summaries remain authoritative; clicks sync local rows
+  only and "Open in 3D viewer" navigates to the full viewer.
+- The `Mocassin.Rendering` project remains model-free/Avalonia-free and has an architecture guard test for its
+  package/project/token boundary, Views' native-Vulkan isolation, and required project edges. Views' platform
+  registry references only the public backend factory registrations and no `Silk.NET.Vulkan` package or internal
+  Vulkan device/pool/resource types.

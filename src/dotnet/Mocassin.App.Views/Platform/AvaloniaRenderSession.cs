@@ -11,12 +11,21 @@ using RenderScene = Mocassin.Rendering.Scenes.Scene;
 namespace Mocassin.App.Views.Platform;
 
 /// <summary>
-/// Host-side render session over one acquired backend lease. It bridges backend events to the view-model seam.
+/// Host-side render session over one acquired backend lease. It retains the latest submitted scene/camera so a
+/// superseded, resized, or backpressured submission is coalesced and retried without leaving a stale viewport.
 /// </summary>
 internal sealed class AvaloniaRenderSession : IViewerRenderSession
 {
     private readonly IRenderBackendLease lease;
     private readonly IRenderBackend backend;
+    private readonly object sync = new();
+    private RenderScene? latestScene;
+    private Camera? latestCamera;
+    private RenderColor? latestBackground;
+    private long latestVersion;
+    private long submittedVersion;
+    private long submittedSequence;
+    private bool submitPending;
     private bool disposed;
 
     /// <summary>
@@ -43,18 +52,42 @@ internal sealed class AvaloniaRenderSession : IViewerRenderSession
     /// <inheritdoc />
     public event EventHandler<ViewerRenderStatus>? StatusChanged;
 
+    /// <summary>Gets the latest sequence submitted to the backend, for diagnostics and tests.</summary>
+    internal long LatestSubmittedSequence
+    {
+        get
+        {
+            lock (sync)
+            {
+                return submittedSequence;
+            }
+        }
+    }
+
     /// <inheritdoc />
     public void Submit(RenderScene scene, Camera camera, RenderColor? background = null)
     {
-        if (disposed || backend.Status is not RenderBackendStatus.Ready)
+        ArgumentNullException.ThrowIfNull(scene);
+        ArgumentNullException.ThrowIfNull(camera);
+        bool ready;
+        lock (sync)
         {
-            return;
+            if (disposed)
+            {
+                return;
+            }
+
+            latestScene = scene;
+            latestCamera = camera;
+            latestBackground = background;
+            latestVersion++;
+            ready = backend.Status is RenderBackendStatus.Ready;
         }
 
-        backend.SubmitFrame(
-            scene,
-            camera,
-            new RenderFrameOptions(IsInteractive: false, ClearBackground: true, Background: background, MsaaSampleCount: 1));
+        if (ready)
+        {
+            TrySubmitLatest();
+        }
     }
 
     /// <summary>
@@ -62,73 +95,177 @@ internal sealed class AvaloniaRenderSession : IViewerRenderSession
     /// </summary>
     public void Resize(RenderSurface surface)
     {
-        ObjectDisposedException.ThrowIf(disposed, this);
+        ObjectDisposedException.ThrowIf(IsDisposed(), this);
         backend.Resize(surface);
     }
 
     /// <inheritdoc />
     public Task<RenderFrameImage> CaptureAsync(RenderCaptureRequest request, CancellationToken cancellationToken = default)
     {
-        ObjectDisposedException.ThrowIf(disposed, this);
+        ObjectDisposedException.ThrowIf(IsDisposed(), this);
         return backend.CaptureAsync(request, cancellationToken);
     }
 
     /// <inheritdoc />
     public void Dispose()
     {
-        if (disposed)
+        lock (sync)
         {
-            return;
+            if (disposed)
+            {
+                return;
+            }
+
+            disposed = true;
+            latestScene = null;
+            latestCamera = null;
         }
 
-        disposed = true;
         backend.StatusChanged -= OnBackendStatusChanged;
         backend.FrameCompleted -= OnFrameCompleted;
         lease.Dispose();
     }
 
-    private void OnBackendStatusChanged(object? sender, RenderBackendStatusChangedEventArgs args)
+    private bool TrySubmitLatest()
     {
-        if (disposed)
+        RenderScene? scene;
+        Camera? camera;
+        RenderColor? background;
+        long version;
+        lock (sync)
         {
-            return;
+            if (disposed || backend.Status is not RenderBackendStatus.Ready)
+            {
+                return false;
+            }
+
+            scene = latestScene;
+            camera = latestCamera;
+            background = latestBackground;
+            version = latestVersion;
+            if (scene is null || camera is null)
+            {
+                return false;
+            }
+
+            if (version == submittedVersion && !submitPending)
+            {
+                return false;
+            }
         }
 
-        var current = Status;
-        var isFallback = args.IsFallback || (current.Selection?.IsFallback ?? false);
-        Status = current with
+        var submission = backend.SubmitFrame(
+            scene,
+            camera,
+            new RenderFrameOptions(IsInteractive: false, ClearBackground: true, Background: background, MsaaSampleCount: 1));
+        lock (sync)
         {
-            Status = args.Status,
-            ReasonCode = args.ReasonCode,
-            Message = args.Message,
-            IsFallback = isFallback,
-            StatusText = args.Status is RenderBackendStatus.Failed or RenderBackendStatus.Lost
-                ? args.IsFallback ? "2D projection (software fallback)" : "Renderer unavailable"
-                : current.StatusText,
-        };
+            if (disposed)
+            {
+                return false;
+            }
+
+            if (submission.Disposition == RenderFrameDisposition.Accepted)
+            {
+                submittedVersion = version;
+                submittedSequence = submission.Sequence;
+                submitPending = false;
+            }
+            else if (submission.Disposition is RenderFrameDisposition.DroppedBackpressure)
+            {
+                submitPending = true;
+            }
+        }
+
+        return submission.Disposition == RenderFrameDisposition.Accepted;
+    }
+
+    private bool IsDisposed()
+    {
+        lock (sync)
+        {
+            return disposed;
+        }
+    }
+
+    private void OnBackendStatusChanged(object? sender, RenderBackendStatusChangedEventArgs args)
+    {
+        bool resubmit;
+        lock (sync)
+        {
+            if (disposed)
+            {
+                return;
+            }
+
+            var current = Status;
+            var isFallback = args.IsFallback || (current.Selection?.IsFallback ?? false);
+            Status = current with
+            {
+                Status = args.Status,
+                ReasonCode = args.ReasonCode,
+                Message = args.Message,
+                IsFallback = isFallback,
+                StatusText = args.Status is RenderBackendStatus.Failed or RenderBackendStatus.Lost
+                    ? args.IsFallback ? "2D projection (software fallback)" : "Renderer unavailable"
+                    : current.StatusText,
+            };
+            if (args.Status is not RenderBackendStatus.Ready)
+            {
+                submitPending = true;
+            }
+
+            resubmit = args.Status is RenderBackendStatus.Ready &&
+                (submitPending || submittedVersion < latestVersion);
+        }
+
         StatusChanged?.Invoke(this, Status);
+        if (resubmit)
+        {
+            TrySubmitLatest();
+        }
     }
 
     private void OnFrameCompleted(object? sender, RenderFrameCompletedEventArgs args)
     {
-        if (disposed)
+        bool resubmit;
+        lock (sync)
         {
-            return;
+            if (disposed)
+            {
+                return;
+            }
+
+            resubmit = (submitPending || submittedVersion < latestVersion) &&
+                args.Status is RenderFrameStatus.Presented
+                    or RenderFrameStatus.Superseded
+                    or RenderFrameStatus.DroppedResized
+                    or RenderFrameStatus.DroppedBackpressure
+                    or RenderFrameStatus.Failed;
         }
 
+        Dispatch(() =>
+        {
+            if (!IsDisposed())
+            {
+                FrameCompleted?.Invoke(this, args);
+            }
+        });
+        if (resubmit)
+        {
+            TrySubmitLatest();
+        }
+    }
+
+    private static void Dispatch(Action action)
+    {
         if (Dispatcher.UIThread.CheckAccess())
         {
-            FrameCompleted?.Invoke(this, args);
+            action();
         }
         else
         {
-            Dispatcher.UIThread.Post(() =>
-            {
-                if (!disposed)
-                {
-                    FrameCompleted?.Invoke(this, args);
-                }
-            });
+            Dispatcher.UIThread.Post(action);
         }
     }
 }

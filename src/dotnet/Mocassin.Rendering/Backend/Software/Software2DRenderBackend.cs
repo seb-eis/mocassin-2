@@ -2,11 +2,11 @@
 
 #pragma warning disable CS1591 // Public rendering contracts are documented in the design and XML summaries.
 
+using System.Collections.Concurrent;
 using System.Numerics;
 using Mocassin.Rendering.Backend.Frames;
 using Mocassin.Rendering.Cameras;
 using Mocassin.Rendering.Scenes;
-
 
 namespace Mocassin.Rendering.Backend.Software;
 
@@ -16,14 +16,37 @@ namespace Mocassin.Rendering.Backend.Software;
 public sealed class Software2DRenderBackend : IRenderBackend
 {
     private readonly object sync = new();
+    private readonly LatestWinsFrameScheduler scheduler;
+    private readonly BlockingCollection<Action> work = new();
+    private readonly Thread worker;
     private RenderSurface surface = new(1, 1, 1.0, RenderSurfacePlatform.Headless, true);
     private RenderBackendStatus status = RenderBackendStatus.Uninitialized;
     private RenderStatistics statistics = new(0, 0, 0, 0, 0);
-    private long sequence;
-    private bool rendering;
-    private bool disposed;
     private Scene latestScene = EmptyScene();
     private Camera latestCamera = Camera.Default;
+    private bool disposed;
+
+    /// <summary>Initializes the software backend and its render worker.</summary>
+    public Software2DRenderBackend()
+    {
+        scheduler = new LatestWinsFrameScheduler(
+            QueueRender,
+            args =>
+            {
+                if (disposed && args.Status != RenderFrameStatus.Cancelled)
+                {
+                    return;
+                }
+
+                FrameCompleted?.Invoke(this, args);
+            });
+        worker = new Thread(WorkerLoop)
+        {
+            IsBackground = true,
+            Name = "Mocassin.Software2D",
+        };
+        worker.Start();
+    }
 
     /// <inheritdoc />
     public RenderBackendCapabilities Capabilities { get; } = new(
@@ -34,13 +57,36 @@ public sealed class Software2DRenderBackend : IRenderBackend
         4096,
         100_000,
         true,
-        false);
+        true)
+    {
+        SupportsMsaa = false,
+        SupportsFxaa = false,
+        SupportsSsao = false,
+    };
 
     /// <inheritdoc />
-    public RenderBackendStatus Status => status;
+    public RenderBackendStatus Status
+    {
+        get
+        {
+            lock (sync)
+            {
+                return status;
+            }
+        }
+    }
 
     /// <inheritdoc />
-    public RenderStatistics Statistics => statistics;
+    public RenderStatistics Statistics
+    {
+        get
+        {
+            lock (sync)
+            {
+                return statistics;
+            }
+        }
+    }
 
     /// <inheritdoc />
     public event EventHandler<RenderFrameCompletedEventArgs>? FrameCompleted;
@@ -59,12 +105,13 @@ public sealed class Software2DRenderBackend : IRenderBackend
     public void Initialize(RenderSurface surface)
     {
         ArgumentNullException.ThrowIfNull(surface);
+        ValidateSurface(surface);
         lock (sync)
         {
             ObjectDisposedException.ThrowIf(disposed, this);
-            ValidateSurface(surface);
             this.surface = surface;
             status = RenderBackendStatus.Ready;
+            scheduler.Resize(surface);
         }
 
         StatusChanged?.Invoke(this, new RenderBackendStatusChangedEventArgs(
@@ -78,6 +125,7 @@ public sealed class Software2DRenderBackend : IRenderBackend
     public void Resize(RenderSurface surface)
     {
         ArgumentNullException.ThrowIfNull(surface);
+        ValidateSurface(surface);
         lock (sync)
         {
             if (disposed)
@@ -85,9 +133,10 @@ public sealed class Software2DRenderBackend : IRenderBackend
                 return;
             }
 
-            ValidateSurface(surface);
             this.surface = surface;
         }
+
+        scheduler.Resize(surface);
     }
 
     /// <inheritdoc />
@@ -96,66 +145,13 @@ public sealed class Software2DRenderBackend : IRenderBackend
         ArgumentNullException.ThrowIfNull(scene);
         ArgumentNullException.ThrowIfNull(camera);
         ArgumentNullException.ThrowIfNull(options);
-
-        RenderSurface frameSurface;
-        bool dropHidden;
-        bool dropBackpressure;
-        bool dropDisposed;
-        long frameSequence;
         lock (sync)
         {
             latestScene = scene;
             latestCamera = camera;
-            frameSequence = ++sequence;
-            dropDisposed = disposed;
-            dropHidden = !disposed && !surface.IsVisible;
-            dropBackpressure = !disposed && !dropHidden && rendering;
-            if (disposed || dropHidden || dropBackpressure)
-            {
-                frameSurface = surface;
-            }
-            else
-            {
-                rendering = true;
-                frameSurface = surface;
-            }
         }
 
-        if (dropDisposed)
-        {
-            return new RenderFrameSubmission(frameSequence, RenderFrameDisposition.DroppedDisposed, "The renderer is disposed.");
-        }
-
-        if (dropHidden)
-        {
-            Complete(frameSequence, frameSurface, RenderFrameStatus.DroppedHidden, null, "The render surface is hidden.");
-            return new RenderFrameSubmission(frameSequence, RenderFrameDisposition.DroppedHidden, "The render surface is hidden.");
-        }
-
-        if (dropBackpressure)
-        {
-            Complete(frameSequence, frameSurface, RenderFrameStatus.DroppedBackpressure, null, "The renderer is busy.");
-            return new RenderFrameSubmission(frameSequence, RenderFrameDisposition.DroppedBackpressure, "The renderer is busy.");
-        }
-
-        try
-        {
-            var image = Render(scene, camera, options, frameSurface.PixelWidth, frameSurface.PixelHeight);
-            Complete(frameSequence, frameSurface, RenderFrameStatus.Presented, image, null);
-            return new RenderFrameSubmission(frameSequence, RenderFrameDisposition.Accepted);
-        }
-        catch (Exception exception) when (exception is not OutOfMemoryException)
-        {
-            Complete(frameSequence, frameSurface, RenderFrameStatus.Failed, null, exception.Message);
-            return new RenderFrameSubmission(frameSequence, RenderFrameDisposition.Accepted, exception.Message);
-        }
-        finally
-        {
-            lock (sync)
-            {
-                rendering = false;
-            }
-        }
+        return scheduler.Submit(scene, camera, options);
     }
 
     /// <inheritdoc />
@@ -164,7 +160,7 @@ public sealed class Software2DRenderBackend : IRenderBackend
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
-        ObjectDisposedException.ThrowIf(disposed, this);
+        ObjectDisposedException.ThrowIf(IsDisposed(), this);
         cancellationToken.ThrowIfCancellationRequested();
         if (request.PixelWidth <= 0 || request.PixelHeight <= 0)
         {
@@ -176,11 +172,6 @@ public sealed class Software2DRenderBackend : IRenderBackend
             throw new ArgumentOutOfRangeException(nameof(request), "Capture dimensions exceed the 8192 pixel limit.");
         }
 
-        var options = new RenderFrameOptions(
-            false,
-            !request.TransparentBackground,
-            request.Background,
-            1);
         Scene scene;
         Camera camera;
         lock (sync)
@@ -189,12 +180,45 @@ public sealed class Software2DRenderBackend : IRenderBackend
             camera = latestCamera;
         }
 
-        return Task.FromResult(Render(scene, camera, options, request.PixelWidth, request.PixelHeight));
+        var options = new RenderFrameOptions(false, !request.TransparentBackground, request.Background, 1);
+        var completion = new TaskCompletionSource<RenderFrameImage>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var registration = cancellationToken.Register(
+            static state => ((TaskCompletionSource<RenderFrameImage>)state!).TrySetCanceled(),
+            completion);
+        if (!TryPost(() =>
+            {
+                if (completion.Task.IsCompleted)
+                {
+                    return;
+                }
+
+                if (IsDisposed())
+                {
+                    completion.TrySetException(new ObjectDisposedException(nameof(Software2DRenderBackend)));
+                    return;
+                }
+
+                try
+                {
+                    var result = SoftwareProjectionRenderer.Render(scene, camera, options, request.PixelWidth, request.PixelHeight);
+                    completion.TrySetResult(result.Image);
+                }
+                catch (Exception exception) when (exception is not OutOfMemoryException)
+                {
+                    completion.TrySetException(exception);
+                }
+            }))
+        {
+            completion.TrySetException(new ObjectDisposedException(nameof(Software2DRenderBackend)));
+        }
+
+        return completion.Task;
     }
 
     /// <inheritdoc />
     public void Dispose()
     {
+        bool shouldDispose;
         lock (sync)
         {
             if (disposed)
@@ -203,294 +227,103 @@ public sealed class Software2DRenderBackend : IRenderBackend
             }
 
             disposed = true;
-            rendering = false;
+            shouldDispose = true;
+        }
+
+        if (shouldDispose)
+        {
+            scheduler.Dispose();
+            work.CompleteAdding();
+            if (!ReferenceEquals(Thread.CurrentThread, worker))
+            {
+                worker.Join();
+            }
+
+            work.Dispose();
         }
     }
 
-    private void Complete(
-        long frameSequence,
-        RenderSurface frameSurface,
-        RenderFrameStatus frameStatus,
-        RenderFrameImage? image,
-        string? message)
+    private bool IsDisposed()
     {
-        if (disposed && frameStatus != RenderFrameStatus.Cancelled)
+        lock (sync)
         {
+            return disposed;
+        }
+    }
+
+    private void QueueRender(FrameWorkItem frame)
+    {
+        if (!TryPost(() => RenderFrame(frame)))
+        {
+            scheduler.CompleteRender(frame, null, "The renderer is disposed.");
+        }
+    }
+
+    private void RenderFrame(FrameWorkItem frame)
+    {
+        if (IsDisposed())
+        {
+            scheduler.CompleteRender(frame, null, "The renderer is disposed.");
             return;
         }
 
-        if (status == RenderBackendStatus.Ready)
+        try
         {
-            FrameCompleted?.Invoke(this, new RenderFrameCompletedEventArgs(
-                frameSequence,
-                frameSurface,
-                frameStatus,
-                image,
-                message));
+            var result = SoftwareProjectionRenderer.Render(
+                frame.Scene,
+                frame.Camera,
+                frame.Options,
+                frame.Surface.PixelWidth,
+                frame.Surface.PixelHeight);
+            lock (sync)
+            {
+                if (!disposed)
+                {
+                    statistics = result.Statistics;
+                }
+            }
+
+            scheduler.CompleteRender(frame, result.Image, null);
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            scheduler.CompleteRender(frame, null, exception.Message);
         }
     }
 
-    private RenderFrameImage Render(Scene scene, Camera camera, RenderFrameOptions options, int width, int height)
+    private bool TryPost(Action action)
     {
-        var stride = width * 4;
-        var pixels = new byte[stride * height];
-        var clear = options.ClearBackground;
-        if (clear)
+        lock (sync)
         {
-            var background = options.Background ?? new RenderColor(24, 27, 34);
-            var b = ToByte(background.B, background.A);
-            var g = ToByte(background.G, background.A);
-            var r = ToByte(background.R, background.A);
-            var a = background.A;
-            for (var index = 0; index < pixels.Length; index += 4)
+            if (disposed)
             {
-                pixels[index] = b;
-                pixels[index + 1] = g;
-                pixels[index + 2] = r;
-                pixels[index + 3] = a;
+                return false;
             }
         }
 
-        var matrices = camera.GetMatrices(width / (float)height);
-        var drawables = new List<Drawable>();
-        var culled = 0;
-        var instancesDrawn = 0;
-        foreach (var node in scene.Nodes)
+        try
         {
-            if (!node.IsVisible || node.Kind == SceneNodeKind.Label)
-            {
-                culled++;
-                continue;
-            }
-
-            if (node.Instances is { } instances)
-            {
-                foreach (var item in instances.Instances)
-                {
-                    var world = Vector3.Transform(item.Translation, node.Transform.Matrix);
-                    if (!TryProject(world, matrices, width, height, out var screen, out var depth))
-                    {
-                        culled++;
-                        continue;
-                    }
-
-                    var scale = Math.Max(Math.Max(Math.Abs(item.Scale.X), Math.Abs(item.Scale.Y)), Math.Abs(item.Scale.Z));
-                    var pixelRadius = Math.Max(1.5f, Math.Abs(depth) * 0f + scale * EstimateSphereRadius(height, camera, world, 1.0f));
-                    drawables.Add(new Drawable(
-                        depth,
-                        DrawableKind.Disc,
-                        screen,
-                        Vector2.Zero,
-                        pixelRadius,
-                        item.Color ?? node.Material.Color,
-                        node.Material.Opacity,
-                        node.Kind));
-                    instancesDrawn++;
-                }
-            }
-            else
-            {
-                var center = node.Bounds.IsEmpty ? Vector3.Zero : node.Bounds.Center;
-                var world = Vector3.Transform(center, node.Transform.Matrix);
-                if (!TryProject(world, matrices, width, height, out var screen, out var depth))
-                {
-                    culled++;
-                    continue;
-                }
-
-                var color = node.Material.Color;
-                if (node.Kind is SceneNodeKind.Bond or SceneNodeKind.Arrow or SceneNodeKind.Cell or SceneNodeKind.Polygon)
-                {
-                    var half = node.Bounds.IsEmpty ? new Vector3(0.5f, 0f, 0f) : node.Bounds.Size * 0.5f;
-                    var start = Vector3.Transform(center - (node.Bounds.IsEmpty ? Vector3.UnitX : Vector3.Normalize(half)), node.Transform.Matrix);
-                    var end = Vector3.Transform(center + (node.Bounds.IsEmpty ? Vector3.UnitX : Vector3.Normalize(half)), node.Transform.Matrix);
-                    if (TryProject(start, matrices, width, height, out var a, out var da) &&
-                        TryProject(end, matrices, width, height, out var b, out var db))
-                    {
-                        drawables.Add(new Drawable(
-                            (da + db) * 0.5f,
-                            DrawableKind.Line,
-                            a,
-                            b,
-                            Math.Max(1f, node.Material.Wireframe ? 1f : 2f),
-                            color,
-                            node.Material.Opacity,
-                            node.Kind));
-                        instancesDrawn++;
-                    }
-                    else
-                    {
-                        culled++;
-                    }
-                }
-                else
-                {
-                    var pixelRadius = Math.Max(2f, EstimateSphereRadius(height, camera, world, Math.Max(1f, node.Bounds.Radius)));
-                    drawables.Add(new Drawable(
-                        depth,
-                        DrawableKind.Disc,
-                        screen,
-                        Vector2.Zero,
-                        pixelRadius,
-                        color,
-                        node.Material.Opacity,
-                        node.Kind));
-                    instancesDrawn++;
-                }
-            }
+            work.Add(action);
+            return true;
         }
-
-        drawables.Sort(static (left, right) => right.Depth.CompareTo(left.Depth));
-        foreach (var item in drawables)
+        catch (ObjectDisposedException)
         {
-            if (item.Kind == DrawableKind.Disc)
-            {
-                DrawDisc(pixels, width, height, stride, item.Start, item.Radius, item.Color, item.Opacity);
-            }
-            else
-            {
-                DrawLine(pixels, width, height, stride, item.Start, item.End, item.Color, item.Opacity);
-            }
-        }
-
-        var estimated = pixels.LongLength;
-        statistics = new RenderStatistics(
-            drawables.Count,
-            instancesDrawn,
-            culled,
-            estimated,
-            statistics.LastFrameMilliseconds);
-        return new RenderFrameImage(width, height, stride, RenderPixelFormat.Bgra8888Premultiplied, [.. pixels]);
-    }
-
-    private static float EstimateSphereRadius(int height, Camera camera, Vector3 world, float radius)
-    {
-        var distance = Math.Max(Vector3.Distance(world, camera.Position), 0.1f);
-        var fov = Math.Clamp(camera.FieldOfViewDegrees, 5.0, 120.0) * Math.PI / 180.0;
-        var pixels = (float)(radius / distance * (height * 0.5) / Math.Tan(fov * 0.5));
-        return Math.Clamp(pixels, 0.75f, height * 0.25f);
-    }
-
-    private static bool TryProject(
-        Vector3 world,
-        CameraMatrices matrices,
-        int width,
-        int height,
-        out Vector2 screen,
-        out float depth)
-    {
-        var clip = Vector4.Transform(new Vector4(world, 1f), matrices.ViewProjection);
-        if (clip.W <= 1e-6f)
-        {
-            screen = default;
-            depth = 0f;
             return false;
         }
-
-        var ndc = new Vector3(clip.X, clip.Y, clip.Z) / clip.W;
-        if (ndc.Z < -1.5f || ndc.Z > 1.5f || ndc.X < -2f || ndc.X > 2f || ndc.Y < -2f || ndc.Y > 2f)
+        catch (InvalidOperationException)
         {
-            screen = default;
-            depth = 0f;
             return false;
         }
-
-        screen = new Vector2((ndc.X * 0.5f + 0.5f) * width, (0.5f - ndc.Y * 0.5f) * height);
-        depth = clip.W;
-        return true;
     }
 
-    private static void DrawDisc(
-        byte[] pixels,
-        int width,
-        int height,
-        int stride,
-        Vector2 center,
-        float radius,
-        RenderColor color,
-        float opacity)
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Worker tasks convert their own failures into completions.")]
+    private void WorkerLoop()
     {
-        var minX = Math.Max(0, (int)MathF.Floor(center.X - radius));
-        var maxX = Math.Min(width - 1, (int)MathF.Ceiling(center.X + radius));
-        var minY = Math.Max(0, (int)MathF.Floor(center.Y - radius));
-        var maxY = Math.Min(height - 1, (int)MathF.Ceiling(center.Y + radius));
-        var alpha = Math.Clamp(opacity, 0f, 1f) * (color.A / 255f);
-        for (var y = minY; y <= maxY; y++)
+        foreach (var action in work.GetConsumingEnumerable())
         {
-            for (var x = minX; x <= maxX; x++)
-            {
-                var dx = x + 0.5f - center.X;
-                var dy = y + 0.5f - center.Y;
-                var distance = MathF.Sqrt((dx * dx) + (dy * dy));
-                if (distance > radius)
-                {
-                    continue;
-                }
-
-                var shade = 0.58f + (0.42f * (1f - Math.Clamp(distance / radius, 0f, 1f)));
-                Blend(pixels, (y * stride) + (x * 4), color, alpha, shade);
-            }
+            action();
         }
     }
-
-    private static void DrawLine(
-        byte[] pixels,
-        int width,
-        int height,
-        int stride,
-        Vector2 start,
-        Vector2 end,
-        RenderColor color,
-        float opacity)
-    {
-        var dx = end.X - start.X;
-        var dy = end.Y - start.Y;
-        var steps = (int)MathF.Ceiling(MathF.Max(MathF.Abs(dx), MathF.Abs(dy)));
-        if (steps <= 0)
-        {
-            return;
-        }
-
-        var alpha = Math.Clamp(opacity, 0f, 1f) * (color.A / 255f);
-        for (var i = 0; i <= steps; i++)
-        {
-            var t = i / (float)steps;
-            var x = (int)MathF.Round(start.X + (dx * t));
-            var y = (int)MathF.Round(start.Y + (dy * t));
-            if (x < 0 || x >= width || y < 0 || y >= height)
-            {
-                continue;
-            }
-
-            Blend(pixels, (y * stride) + (x * 4), color, alpha, 1f);
-        }
-    }
-
-    private static void Blend(byte[] pixels, int offset, RenderColor color, float alpha, float shade)
-    {
-        if (alpha <= 0f)
-        {
-            return;
-        }
-
-        var r = Math.Clamp((int)(color.R * shade), 0, 255) / 255f;
-        var g = Math.Clamp((int)(color.G * shade), 0, 255) / 255f;
-        var b = Math.Clamp((int)(color.B * shade), 0, 255) / 255f;
-        var existingAlpha = pixels[offset + 3] / 255f;
-        var outAlpha = alpha + (existingAlpha * (1f - alpha));
-        if (outAlpha <= 0f)
-        {
-            return;
-        }
-
-        pixels[offset] = (byte)Math.Clamp((int)MathF.Round(((b * alpha) + ((pixels[offset] / 255f) * existingAlpha * (1f - alpha))) * 255f), 0, 255);
-        pixels[offset + 1] = (byte)Math.Clamp((int)MathF.Round(((g * alpha) + ((pixels[offset + 1] / 255f) * existingAlpha * (1f - alpha))) * 255f), 0, 255);
-        pixels[offset + 2] = (byte)Math.Clamp((int)MathF.Round(((r * alpha) + ((pixels[offset + 2] / 255f) * existingAlpha * (1f - alpha))) * 255f), 0, 255);
-        pixels[offset + 3] = (byte)Math.Clamp((int)MathF.Round(outAlpha * 255f), 0, 255);
-    }
-
-    private static byte ToByte(byte component, byte alpha) =>
-        (byte)Math.Clamp((component * alpha) / 255, 0, 255);
 
     private static Scene EmptyScene() => new()
     {
@@ -506,20 +339,4 @@ public sealed class Software2DRenderBackend : IRenderBackend
             throw new ArgumentOutOfRangeException(nameof(surface), "Render surface dimensions must be positive.");
         }
     }
-
-    private enum DrawableKind
-    {
-        Disc,
-        Line,
-    }
-
-    private readonly record struct Drawable(
-        float Depth,
-        DrawableKind Kind,
-        Vector2 Start,
-        Vector2 End,
-        float Radius,
-        RenderColor Color,
-        float Opacity,
-        SceneNodeKind NodeKind);
 }

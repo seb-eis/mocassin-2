@@ -91,4 +91,60 @@ public sealed class SceneGraphTests
         Assert.True(bounds.Intersects(new Bounds3(Vector3.Zero, new Vector3(100))));
         Assert.False(bounds.Intersects(new Bounds3(new Vector3(10), new Vector3(11))));
     }
+
+    [Fact]
+    public void StyleOverridesRecolorInstancesAndScaleAboutLocalGeometryCentre()
+    {
+        var objectId = Guid.Parse("018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5e6f");
+        var instanced = new SceneNode
+        {
+            NodeId = "instanced",
+            Kind = SceneNodeKind.Atom,
+            Mesh = MeshFactory.Create(MeshKind.UnitSphere),
+            Material = new Material(new RenderColor(10, 20, 30)),
+            Tag = new SceneTag("cellSite", objectId),
+            Instances = new InstanceBuffer(
+                MeshFactory.Create(MeshKind.UnitSphere).Key,
+                [new InstanceTransform(new Vector3(2, 0, 0), Quaternion.Identity, Vector3.One, new RenderColor(1, 2, 3))]),
+            Category = "Atom",
+            Bounds = new Bounds3(-Vector3.One, Vector3.One),
+        };
+        var polygonMesh = MeshFactory.Create(MeshKind.Polygon);
+        var nonInstanced = new SceneNode
+        {
+            NodeId = "polygon",
+            Kind = SceneNodeKind.Polygon,
+            Mesh = polygonMesh,
+            Transform = new Transform(Matrix4x4.CreateTranslation(3, 0, 0)),
+            Material = new Material(new RenderColor(100, 100, 100)),
+            Tag = new SceneTag("pair", Guid.NewGuid(), "geometry"),
+            Category = "Pair",
+            Bounds = polygonMesh.Bounds,
+        };
+        var scene = new Scene
+        {
+            Nodes = [instanced, nonInstanced],
+            Box = new RenderBox(Vector3.Zero, Vector3.One, false, Matrix4x4.Identity),
+            Lighting = Lighting.Default,
+        };
+        var styled = scene.WithStyleOverrides(new ViewerStyleOverrides(
+            new Dictionary<string, ViewerObjectStyle>
+            {
+                ["Atom"] = new(Color: new RenderColor(200, 10, 10), Scale: 2.0f),
+                ["Pair"] = new(Scale: 2.0f),
+            },
+            new Dictionary<Guid, ViewerObjectStyle>()));
+        var styledInstance = styled.Nodes.Single(static node => node.NodeId == "instanced").Instances!.Instances[0];
+        Assert.Equal(new RenderColor(200, 10, 10), styledInstance.Color);
+        Assert.Equal(new Vector3(2), styledInstance.Scale);
+        Assert.Equal(new Vector3(2, 0, 0), styledInstance.Translation);
+
+        var styledPolygon = styled.Nodes.Single(static node => node.NodeId == "polygon");
+        var originalCenter = Vector3.Transform(polygonMesh.Bounds.Center, nonInstanced.Transform.Matrix);
+        var actualCenter = Vector3.Transform(polygonMesh.Bounds.Center, styledPolygon.Transform.Matrix);
+        Assert.True(Vector3.Distance(originalCenter, actualCenter) < 1e-4f, "Scaling must not translate the geometry centre.");
+        var originalCorner = Vector3.Transform(new Vector3(1, 0, 0), nonInstanced.Transform.Matrix);
+        var scaledCorner = Vector3.Transform(new Vector3(1, 0, 0), styledPolygon.Transform.Matrix);
+        Assert.True(Vector3.Distance(originalCenter, scaledCorner) > Vector3.Distance(originalCenter, originalCorner) * 1.9f);
+    }
 }

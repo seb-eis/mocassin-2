@@ -148,4 +148,33 @@ public sealed class ProjectViewSettingsTests
             [],
             ViewSettings.Default);
     }
+
+    [Fact]
+    public void NonNumericLegacyOpacityAndRoughnessRemainAdditionalPropertiesAndRoundTrip()
+    {
+        var project = CreateProject();
+        var id = project.Metadata.ProjectId;
+        var json = ProjectJson.Serialize(project with
+        {
+            ViewSettings = new ViewSettings(
+                project.ViewSettings.Camera,
+                project.ViewSettings.RenderBox,
+                project.ViewSettings.Background,
+                [new ObjectStyle(id, true, null, null, null, 1.0, false, [])]),
+        }).Replace(
+            "\"wireframe\": false",
+            "\"wireframe\": false,\n    \"opacity\": \"fade\",\n    \"roughness\": true",
+            StringComparison.Ordinal);
+        var loaded = ProjectJson.Deserialize(json);
+        var style = Assert.Single(loaded.ViewSettings.ObjectStyles);
+        Assert.Null(style.Opacity);
+        Assert.Null(style.Roughness);
+        Assert.Contains(style.AdditionalProperties, property => property.Key == "opacity" && property.Value.StringValue == "fade");
+        Assert.Contains(style.AdditionalProperties, property => property.Key == "roughness" && property.Value.BooleanValue);
+
+        var reloaded = ProjectJson.Deserialize(ProjectJson.Serialize(loaded));
+        var reloadedStyle = Assert.Single(reloaded.ViewSettings.ObjectStyles);
+        Assert.Contains(reloadedStyle.AdditionalProperties, property => property.Key == "opacity" && property.Value.StringValue == "fade");
+        Assert.Contains(reloadedStyle.AdditionalProperties, property => property.Key == "roughness" && property.Value.BooleanValue);
+    }
 }

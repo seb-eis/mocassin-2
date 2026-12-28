@@ -532,7 +532,7 @@ public sealed class ObjectStyleJsonConverter : JsonConverter<ObjectStyle>
                 case "wireframe":
                     wireframe = property.Value.GetBoolean();
                     break;
-                case "opacity":
+                case "opacity" when property.Value.ValueKind == JsonValueKind.Number:
                     opacity = property.Value.GetDouble();
                     if (!double.IsFinite(opacity.Value))
                     {
@@ -540,7 +540,7 @@ public sealed class ObjectStyleJsonConverter : JsonConverter<ObjectStyle>
                     }
 
                     break;
-                case "roughness":
+                case "roughness" when property.Value.ValueKind == JsonValueKind.Number:
                     roughness = property.Value.GetDouble();
                     if (!double.IsFinite(roughness.Value))
                     {
@@ -604,7 +604,9 @@ public sealed class ObjectStyleJsonConverter : JsonConverter<ObjectStyle>
 
         foreach (var property in value.AdditionalProperties.OrderBy(static item => item.Key, StringComparer.Ordinal))
         {
-            if (property.Key is "objectId" or "visible" or "color" or "material" or "quality" or "scale" or "wireframe" or "opacity" or "roughness")
+            if (property.Key is "objectId" or "visible" or "color" or "material" or "quality" or "scale" or "wireframe" ||
+                (property.Key == "opacity" && value.Opacity is not null) ||
+                (property.Key == "roughness" && value.Roughness is not null))
             {
                 throw new InvalidOperationException($"Additional style property '{property.Key}' collides with a known key.");
             }

@@ -35,6 +35,9 @@ internal static class AvaloniaRenderWindowRegistry
     /// </summary>
     internal static RenderSurfacePlatform? PlatformOverrideForTests { get; set; }
 
+    /// <summary>Gets or sets a test-only factory list override used by headless host fallback tests.</summary>
+    internal static IReadOnlyList<IRenderBackendFactory>? FactoriesOverrideForTests { get; set; }
+
     /// <summary>
     /// Gets the platform enum for the current host.
     /// </summary>
@@ -49,9 +52,9 @@ internal static class AvaloniaRenderWindowRegistry
     private static WindowRenderContext Create()
     {
         var platform = CurrentPlatform;
-        var factories = ForceSoftwareForTests
+        var factories = FactoriesOverrideForTests ?? (ForceSoftwareForTests
             ? new IRenderBackendFactory[] { new Software2DRenderBackendFactory() }
-            : new IRenderBackendFactory[] { new VulkanBackendFactory(), new Software2DRenderBackendFactory() };
+            : new IRenderBackendFactory[] { new VulkanBackendFactory(), new Software2DRenderBackendFactory() });
         var environment = new RenderEnvironment(platform);
         var selection = RenderBackendPolicy.Select(
             new RenderBackendSelectionRequest(platform, factories, environment));

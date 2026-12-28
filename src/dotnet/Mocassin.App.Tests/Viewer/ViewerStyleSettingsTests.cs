@@ -8,6 +8,9 @@ using Mocassin.App.ViewModels.Settings.Json;
 using Mocassin.App.ViewModels.Viewer.Settings;
 using Mocassin.Core.Model;
 using Mocassin.Core.Project;
+using Mocassin.App.ViewModels.Viewer.Document;
+using Mocassin.App.ViewModels.Viewer.Scene;
+using Mocassin.Rendering.Scenes;
 
 namespace Mocassin.App.Tests.Viewer;
 
@@ -196,5 +199,63 @@ public sealed class ViewerStyleSettingsTests
         Assert.NotNull(document.StyleError);
         Assert.Empty(entry.Project.ViewSettings.ObjectStyles);
         document.Dispose();
+    }
+
+    [Fact]
+    public async Task AppLocalViewerPreferencesAreWiredIntoFullAndEmbeddedScenes()
+    {
+        var entry = await ProjectFixtures.LoadCeriaAsync();
+        var store = new InMemorySettingsStore();
+        var settings = new SettingsService(store, AppSettingsLoadResult.Missing());
+        await settings.MutateAsync(current => current with
+        {
+            Viewer = current.Viewer with
+            {
+                Quality = ViewerQualityPreset.High,
+                EmbeddedPreviewQuality = ViewerQualityPreset.High,
+                ShowRenderStats = true,
+                ShowViewCube = false,
+                LightingPreset = LightingPreset.Studio,
+                ColorBlindSafePalette = true,
+                AtomScale = 2.0,
+                BondRadius = 0.5,
+                ArrowThickness = 1.5,
+                DefaultBackground = "dark",
+            },
+        });
+        var selection = new Mocassin.App.ViewModels.Viewer.ProjectObjectSelection();
+        var viewer = new Mocassin.App.ViewModels.Viewer.ViewerInstanceViewModel(
+            new ViewerSceneService(new ViewerSceneBuilder(new Mocassin.Packages.Visualization.ViewerModelService()), settings),
+            new Mocassin.App.ViewModels.Viewer.SoftwareViewerRenderSession(),
+            selection);
+        var writer = new Mocassin.App.ViewModels.Viewer.Settings.ViewSettingsWriter(entry.Session.EditCoordinator);
+        using var document = new ViewerDocumentViewModel(
+            entry,
+            viewer,
+            writer,
+            selection,
+            new FakeStorageService(),
+            new RecordingClipboardService(),
+            new ConsoleService(new InlineUiDispatcher(), TimeProvider.System),
+            settings);
+        await document.EnsureInitializedAsync();
+        Assert.True(document.Viewer.ShowRenderStats);
+        var presentation = document.CreateRequest().Presentation;
+        Assert.False(presentation.ShowViewCube);
+        Assert.Equal(2.0, presentation.AtomScale);
+        Assert.Equal(0.5, presentation.BondRadius);
+        Assert.Equal(1.5, presentation.ArrowThickness);
+        Assert.Equal(LightingPreset.Studio, presentation.LightingPreset);
+        Assert.True(presentation.ColorBlindSafePalette);
+        Assert.Equal(new RenderColor(24, 27, 34), presentation.Background);
+        Assert.False(document.Viewer.Result!.Scene!.Guides.ViewCube);
+
+        var embeddedRequest = ViewerTestSupport.ProjectRequest(
+            entry,
+            ViewerScenePresentation.Embedded with { ShowTransitions = false, ShowPairs = false, ShowClusters = false, Quality = 0 });
+        var embeddedService = new ViewerSceneService(new ViewerSceneBuilder(new Mocassin.Packages.Visualization.ViewerModelService()), settings);
+        var embedded = await embeddedService.GetSceneAsync(embeddedRequest);
+        var atomNode = embedded.Scene!.Nodes.First(static node => node.Category == "Atom");
+        Assert.Equal(2, atomNode.Mesh.SubdivisionLevel);
     }
 }

@@ -78,6 +78,14 @@ required the viewer to be reusable and embedded in existing editor preview surfa
   readback, DPI/resize, multi-instance memory/FPS, device-loss) is **deferred/unverified** until recorded as
   platform evidence using the durable runbook/evidence schema in `platform-checklist.md`. No docs or tests claim
   verified hardware FPS or platform behavior from CI.
+- MSAA, FXAA, and SSAO are explicitly deferred/unsupported in this implementation: their app-local settings flags
+  are parsed for compatibility but not applied; backend capabilities report them unsupported and live/capture
+  frames use single-sample targets. Numeric simulation budgets/preview quality still degrade/fallback through the
+  per-lease scene budget check and Software2D fallback path.
+- Vulkan instancing, static mesh caching, per-scene instance buffers, and associated shaders are implemented with
+  checked-in SPIR-V; device loss triggers at most one shared pool recreation per window session before the host
+  falls back to Software2D. Individual Vulkan tests skip explicitly with a `Vulkan unavailable` reason when the
+  loader/ICD is absent rather than passing silently.
 - The deferred Metal slice starts only after the owner accepts recorded Windows/Linux Vulkan verification or
   explicitly waives the real hardware run after build/SPIR-V/lavapipe evidence. A future macOS GPU failure or
   unverifiability stops and returns to the owner.

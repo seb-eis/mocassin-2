@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: MIT
 
-using System.Runtime.CompilerServices;
-
 using System.Collections.Concurrent;
+using Mocassin.App.ViewModels.Settings;
+using Mocassin.App.ViewModels.Viewer.Settings;
+
+using Mocassin.App.ViewModels.Viewer.Scene.Cache;
 
 namespace Mocassin.App.ViewModels.Viewer.Scene;
 
@@ -13,6 +15,7 @@ internal sealed class ViewerSceneService
 {
     private const int maximumCachedScenes = 64;
     private readonly ViewerSceneBuilder builder;
+    private readonly ISettingsService? settingsService;
     private readonly ConcurrentDictionary<string, ViewerSceneResult> cache = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, Lazy<Task<ViewerSceneResult>>> inflight = new(StringComparer.Ordinal);
     private readonly ConcurrentQueue<string> order = new();
@@ -20,9 +23,10 @@ internal sealed class ViewerSceneService
     /// <summary>
     /// Initializes the scene service.
     /// </summary>
-    public ViewerSceneService(ViewerSceneBuilder? builder = null)
+    public ViewerSceneService(ViewerSceneBuilder? builder = null, ISettingsService? settingsService = null)
     {
         this.builder = builder ?? new ViewerSceneBuilder();
+        this.settingsService = settingsService;
     }
 
     /// <summary>
@@ -37,6 +41,7 @@ internal sealed class ViewerSceneService
     {
         ArgumentNullException.ThrowIfNull(request);
         cancellationToken.ThrowIfCancellationRequested();
+        request = Normalize(request);
         var key = Key(request);
         if (cache.TryGetValue(key, out var cached))
         {
@@ -46,7 +51,7 @@ internal sealed class ViewerSceneService
         var lazy = inflight.GetOrAdd(
             key,
             _ => new Lazy<Task<ViewerSceneResult>>(
-                () => BuildAndCacheAsync(key, request),
+                () => BuildAndCacheAsync(key, request, cancellationToken),
                 LazyThreadSafetyMode.ExecutionAndPublication));
         return lazy.Value.GetAwaiter().GetResult();
     }
@@ -60,6 +65,7 @@ internal sealed class ViewerSceneService
     {
         ArgumentNullException.ThrowIfNull(request);
         cancellationToken.ThrowIfCancellationRequested();
+        request = Normalize(request);
         var key = Key(request);
         if (cache.TryGetValue(key, out var cached))
         {
@@ -69,16 +75,63 @@ internal sealed class ViewerSceneService
         var lazy = inflight.GetOrAdd(
             key,
             _ => new Lazy<Task<ViewerSceneResult>>(
-                () => BuildAndCacheAsync(key, request),
+                () => BuildAndCacheAsync(key, request, cancellationToken),
                 LazyThreadSafetyMode.ExecutionAndPublication));
-        return await lazy.Value.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            return await lazy.Value.WaitAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            RequestCancellation(lazy.Value);
+            throw;
+        }
     }
 
-    private async Task<ViewerSceneResult> BuildAndCacheAsync(string key, ViewerSceneRequest request)
+    /// <summary>
+    /// Clears the shared cache. Intended for diagnostics and tests.
+    /// </summary>
+    public void ClearCache()
+    {
+        cache.Clear();
+        while (order.TryDequeue(out _))
+        {
+        }
+    }
+
+    /// <summary>
+    /// Computes the deterministic content cache key for a request.
+    /// </summary>
+    public static string Key(ViewerSceneRequest request) => ViewerSceneCacheKey.Compute(request);
+
+    private ViewerSceneRequest Normalize(ViewerSceneRequest request)
+    {
+        if (settingsService is null || request.Presentation.Mode != ViewerSceneMode.EmbeddedPreview)
+        {
+            return request;
+        }
+
+        var quality = settingsService.Current.Viewer.EmbeddedPreviewQuality switch
+        {
+            ViewerQualityPreset.Low => 0,
+            ViewerQualityPreset.High => 2,
+            _ => 1,
+        };
+        return request.Presentation.Quality == quality
+            ? request
+            : request with { Presentation = request.Presentation with { Quality = quality } };
+    }
+
+    private async Task<ViewerSceneResult> BuildAndCacheAsync(
+        string key,
+        ViewerSceneRequest request,
+        CancellationToken cancellationToken)
     {
         try
         {
-            var result = await builder.BuildAsync(request, CancellationToken.None).ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
+            var result = await builder.BuildAsync(request, cancellationToken).ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
             var stored = result with { CacheKey = key };
             cache[key] = stored;
             order.Enqueue(key);
@@ -95,32 +148,14 @@ internal sealed class ViewerSceneService
         }
     }
 
-    /// <summary>
-    /// Clears the shared cache. Intended for diagnostics and tests.
-    /// </summary>
-    public void ClearCache()
+    private static void RequestCancellation(Task<ViewerSceneResult> task)
     {
-        cache.Clear();
-        while (order.TryDequeue(out _))
-        {
-        }
-    }
-
-    private static string Key(ViewerSceneRequest request)
-    {
-        var extra = request.Source switch
-        {
-            ProjectSceneSource source => $"{source.Project.Metadata.ProjectId}:{RuntimeHelpers.GetHashCode(source.Project)}:{source.ParameterizationTemplateId}:{source.Occupancy}:{source.Overlay.Enabled}:{source.Overlay.TemplateId}",
-            StructureSceneSource source => $"{RuntimeHelpers.GetHashCode(source.PreviewProject)}:{source.Preview.PositionList.Length}:{source.SelectedSiteId}:{string.Join(',', source.HighlightedPositionPs.Order())}",
-            TransitionSceneSource source => $"{RuntimeHelpers.GetHashCode(source.Project)}:{source.Transition.Kind}:{source.Transition.Id}:{source.Mode}:{string.Join(',', source.SelectedPathIndices ?? [])}",
-            ClusterSceneSource source => $"{RuntimeHelpers.GetHashCode(source.Project)}:{source.ClusterId}:{source.SelectedOffsetIndex}:{source.Preview.Points.Length}",
-            EnergyShellSceneSource source => $"{RuntimeHelpers.GetHashCode(source.Project)}:{source.Shell.CenterSiteId}:{source.Shell.Points.Length}:{source.SelectedFilterIndex}:{source.CutoffAngstrom}",
-            LatticePreviewSceneSource source => $"{RuntimeHelpers.GetHashCode(source.Project)}:{source.Lattice?.SizeA}x{source.Lattice?.SizeB}x{source.Lattice?.SizeC}:{source.Lattice?.Particles.Length}",
-            _ => request.Source.GetType().Name,
-        };
-        var presentation = request.Presentation;
-        var overlay = presentation.Overlay;
-        var styleCount = (presentation.StyleOverrides?.ByCategory.Count ?? 0) + (presentation.StyleOverrides?.ByObjectId.Count ?? 0);
-        return $"{extra}:{presentation.Mode}:{presentation.ShowCell}:{presentation.ShowAtoms}:{presentation.ShowTransitions}:{presentation.ShowPairs}:{presentation.ShowClusters}:{presentation.ShowLabels}:{presentation.ShowIndices}:{presentation.TransitionPathMode}:{presentation.Quality}:{overlay?.Enabled}:{overlay?.TemplateId}:{styleCount}";
+        // WaitAsync only cancels the waiter; the builder observes the linked token passed above. Observe any
+        // eventual fault/cancellation so a canceled request never leaves an unobserved task exception.
+        _ = task.ContinueWith(
+            static completed => _ = completed.Exception,
+            CancellationToken.None,
+            TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default);
     }
 }

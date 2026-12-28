@@ -197,6 +197,8 @@ internal sealed partial class KineticTransitionDetailViewModel
             TransitionPathMode = TransitionPathMode.Local,
             SelectedPathIndices = selectedIndices,
             Quality = 0,
+            StyleOverrides = Mocassin.App.ViewModels.Viewer.Settings.ViewerStyleResolver.FromProject(project),
+            Background = Mocassin.App.ViewModels.Viewer.Settings.ViewerStyleResolver.ResolveBackground(project.ViewSettings.Background),
         };
         SceneTag? selectedTag = null;
         if (SelectedPoint is { } selected)

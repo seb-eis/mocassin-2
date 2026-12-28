@@ -4,6 +4,7 @@ using System.Numerics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Mocassin.App.ViewModels.Viewer.Scene;
+using Mocassin.Rendering.Backend;
 using Mocassin.Rendering.Backend.Frames;
 using Mocassin.Rendering.Cameras;
 using Mocassin.Rendering.Picking;
@@ -32,6 +33,12 @@ internal sealed partial class ViewerInstanceViewModel : ObservableObject, IDispo
     private string? statusMessage;
     private bool isLoading;
     private bool hasUserCamera;
+    private bool showRenderStats;
+    private string? renderStatsText;
+    private bool reduceMotion;
+    private bool isAnimatingCamera;
+    private CancellationTokenSource? cameraAnimationCancellation;
+    private Task cameraAnimationTask = Task.CompletedTask;
     private string selectedOrientation = "3D";
     private ViewerSelectionAdapter? selectionAdapter;
     private Func<SceneTag?, bool>? tagValidator;
@@ -195,6 +202,46 @@ internal sealed partial class ViewerInstanceViewModel : ObservableObject, IDispo
             }
         }
     }
+
+    /// <summary>Gets or sets a value indicating whether render statistics are shown by the host.</summary>
+    public bool ShowRenderStats
+    {
+        get => showRenderStats;
+        set => SetProperty(ref showRenderStats, value);
+    }
+
+    /// <summary>Gets the latest render statistics summary, when available.</summary>
+    public string? RenderStatsText
+    {
+        get => renderStatsText;
+        private set => SetProperty(ref renderStatsText, value);
+    }
+
+    /// <summary>Updates the displayed render statistics from the host backend.</summary>
+    public void UpdateRenderStatistics(RenderStatistics statistics)
+    {
+        ArgumentNullException.ThrowIfNull(statistics);
+        RenderStatsText = string.Create(
+            System.Globalization.CultureInfo.InvariantCulture,
+            $"{statistics.DrawCalls} draw(s), {statistics.InstancesDrawn} instance(s), {statistics.NodesCulled} culled, {statistics.UploadedBytes} B uploaded, {statistics.LastFrameMilliseconds:0.##} ms");
+    }
+
+    /// <summary>Gets or sets a value indicating whether non-essential camera animation is disabled.</summary>
+    public bool ReduceMotion
+    {
+        get => reduceMotion;
+        set => SetProperty(ref reduceMotion, value);
+    }
+
+    /// <summary>Gets a value indicating whether a camera animation is currently running.</summary>
+    public bool IsAnimatingCamera
+    {
+        get => isAnimatingCamera;
+        private set => SetProperty(ref isAnimatingCamera, value);
+    }
+
+    /// <summary>Gets the currently active camera animation task, or a completed task.</summary>
+    internal Task CameraAnimationTask => cameraAnimationTask;
 
     /// <summary>Gets the transient status or stale-selection notice.</summary>
     public string? StatusMessage
@@ -516,6 +563,9 @@ internal sealed partial class ViewerInstanceViewModel : ObservableObject, IDispo
         }
 
         disposed = true;
+        cameraAnimationCancellation?.Cancel();
+        cameraAnimationCancellation?.Dispose();
+        cameraAnimationCancellation = null;
         Interlocked.Increment(ref loadVersion);
         loadCancellation?.Cancel();
         loadCancellation?.Dispose();
@@ -544,7 +594,15 @@ internal sealed partial class ViewerInstanceViewModel : ObservableObject, IDispo
         }
     }
 
-    private void OnRenderStatusChanged(object? sender, ViewerRenderStatus status) => UpdateRenderStatus(status);
+    private void OnRenderStatusChanged(object? sender, ViewerRenderStatus status)
+    {
+        if (sender is IViewerRenderSession source && !ReferenceEquals(source, renderSession))
+        {
+            return;
+        }
+
+        UpdateRenderStatus(status);
+    }
 
     private void OnExternalSelectionChanged(object? sender, SceneTag? tag)
     {
@@ -565,7 +623,7 @@ internal sealed partial class ViewerInstanceViewModel : ObservableObject, IDispo
     private void DropStaleSelection(SceneTag tag)
     {
         StatusMessage = $"The selected {tag.Domain} object no longer exists; selection cleared.";
-        Selection = Selection with { Tags = Selection.Tags.Remove(tag) };
+        Selection = Selection with { Tags = [], Hovered = null };
         selectionAdapter?.Selected?.Invoke(null);
     }
 

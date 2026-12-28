@@ -110,7 +110,8 @@ the portable software backend (`Backend/Software/`), the native Vulkan backend (
 shader sources/SPIR-V and offline `tools/viewer/compile_shaders.sh`), and the backend-neutral session/lease seam
 (`Backend/Sessions/`). It admits only BCL references plus the `Silk.NET.Vulkan` 2.23.0 package. The Avalonia host,
 frame capture, overlays, and input controller live in `Mocassin.App.Views/Viewer/` and
-`Mocassin.App.Views/Platform/`; views never reference Vulkan types.
+`Mocassin.App.Views/Platform/`; Views has no `Silk.NET.Vulkan` package or native/internal Vulkan device/pool/
+resource types (the platform registry only registers the public backend factories).
 
 The reusable viewer state and scene builders live in `Mocassin.App.ViewModels/Viewer/` (`ViewerInstanceViewModel`,
 `Scene/`, `Settings/`, `Overlay/`, `Document/`, `Export/`); embedded previews use the same view-model and

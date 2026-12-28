@@ -92,7 +92,7 @@ internal sealed partial class ViewerInstanceViewModel
         if (hit.Tag is not null)
         {
             SetSelectedTag(hit.Tag, additive);
-            if (!additive)
+            if (!additive && Equals(Selection.Primary, hit.Tag))
             {
                 SelectionActivated?.Invoke(this, hit.Tag);
             }
@@ -117,6 +117,7 @@ internal sealed partial class ViewerInstanceViewModel
     /// </summary>
     public void Orbit(float deltaYawDegrees, float deltaPitchDegrees)
     {
+        CancelCameraAnimation();
         hasUserCamera = true;
         Camera = Camera.Orbit(deltaYawDegrees, deltaPitchDegrees);
         PushRender();
@@ -128,6 +129,7 @@ internal sealed partial class ViewerInstanceViewModel
     /// </summary>
     public void Pan(float deltaRight, float deltaUp)
     {
+        CancelCameraAnimation();
         hasUserCamera = true;
         Camera = Camera.Pan(deltaRight, deltaUp);
         PushRender();
@@ -139,6 +141,7 @@ internal sealed partial class ViewerInstanceViewModel
     /// </summary>
     public void Zoom(float wheelDelta)
     {
+        CancelCameraAnimation();
         hasUserCamera = true;
         Camera = Camera.Dolly(wheelDelta);
         PushRender();
@@ -153,9 +156,7 @@ internal sealed partial class ViewerInstanceViewModel
         hasUserCamera = false;
         if (scene is not null)
         {
-            Camera = Camera.FrameBounds(ComputeSceneBounds(scene), 1f);
-            PushRender();
-            RaiseCameraChanged();
+            MoveCamera(Camera.FrameBounds(ComputeSceneBounds(scene), 1f));
         }
     }
 
@@ -170,9 +171,7 @@ internal sealed partial class ViewerInstanceViewModel
         }
 
         hasUserCamera = true;
-        Camera = Camera.FrameBounds(ComputeSceneBounds(scene), 1f);
-        PushRender();
-        RaiseCameraChanged();
+        MoveCamera(Camera.FrameBounds(ComputeSceneBounds(scene), 1f));
     }
 
     /// <summary>
@@ -192,9 +191,7 @@ internal sealed partial class ViewerInstanceViewModel
         }
 
         hasUserCamera = true;
-        Camera = Camera.FrameBounds(bounds, 1f, 0.35f);
-        PushRender();
-        RaiseCameraChanged();
+        MoveCamera(Camera.FrameBounds(bounds, 1f, 0.35f));
     }
 
     /// <summary>
@@ -202,6 +199,7 @@ internal sealed partial class ViewerInstanceViewModel
     /// </summary>
     public void ToggleProjection()
     {
+        CancelCameraAnimation();
         hasUserCamera = true;
         Camera = Camera.WithProjection(
             Camera.Projection == ProjectionMode.Perspective
@@ -233,13 +231,12 @@ internal sealed partial class ViewerInstanceViewModel
             "b–c" => new Vector3(1f, 0f, 0f),
             _ => Vector3.Normalize(new Vector3(1f, 0.65f, 1f)),
         };
-        Camera = Camera with
+        hasUserCamera = true;
+        MoveCamera(Camera with
         {
             Target = center,
             Position = center + (direction * radius),
-        };
-        hasUserCamera = true;
-        PushRender();
+        });
     }
 
     /// <summary>
@@ -248,9 +245,91 @@ internal sealed partial class ViewerInstanceViewModel
     public void SetPersistedCamera(Camera persisted)
     {
         ArgumentNullException.ThrowIfNull(persisted);
+        CancelCameraAnimation();
         Camera = persisted;
         hasUserCamera = true;
         PushRender();
     }
 
+    internal void MoveCamera(Camera target, bool animate = true)
+    {
+        CancelCameraAnimation();
+        var largeScene = scene is not null &&
+            scene.Nodes.Sum(static node => node.Instances?.Instances.Length ?? 1) > 50_000;
+        if (!animate || ReduceMotion || largeScene || Camera.Position == target.Position && Camera.Target == target.Target && Camera.Up == target.Up && Camera.Projection == target.Projection)
+        {
+            Camera = target;
+            PushRender();
+            RaiseCameraChanged();
+            return;
+        }
+
+        var start = Camera;
+        var cancellation = new CancellationTokenSource();
+        cameraAnimationCancellation = cancellation;
+        IsAnimatingCamera = true;
+        cameraAnimationTask = AnimateCameraAsync(start, target, cancellation.Token);
+    }
+
+    private async Task AnimateCameraAsync(Camera start, Camera target, CancellationToken cancellationToken)
+    {
+        try
+        {
+            const int steps = 10;
+            for (var step = 1; step <= steps; step++)
+            {
+                await Task.Delay(15, cancellationToken).ConfigureAwait(true);
+                if (cancellationToken.IsCancellationRequested || disposed)
+                {
+                    return;
+                }
+
+                var t = step / (float)steps;
+                var smooth = t * t * (3f - (2f * t));
+                Camera = start with
+                {
+                    Position = Vector3.Lerp(start.Position, target.Position, smooth),
+                    Target = Vector3.Lerp(start.Target, target.Target, smooth),
+                    Up = Vector3.Lerp(start.Up, target.Up, smooth),
+                };
+                PushRender();
+                RaiseCameraChanged();
+            }
+
+            if (!cancellationToken.IsCancellationRequested && !disposed)
+            {
+                Camera = target;
+                PushRender();
+                RaiseCameraChanged();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        finally
+        {
+            if (!cancellationToken.IsCancellationRequested && !disposed)
+            {
+                IsAnimatingCamera = false;
+            }
+        }
+    }
+
+    private void CancelCameraAnimation()
+    {
+        if (cameraAnimationCancellation is { } existing)
+        {
+            existing.Cancel();
+            existing.Dispose();
+            cameraAnimationCancellation = null;
+        }
+
+        if (IsAnimatingCamera)
+        {
+            IsAnimatingCamera = false;
+        }
+    }
+
+    /// <summary>Gets a value indicating whether a camera animation task is active (test helper).</summary>
+    internal Task ActiveCameraAnimation => cameraAnimationTask;
 }

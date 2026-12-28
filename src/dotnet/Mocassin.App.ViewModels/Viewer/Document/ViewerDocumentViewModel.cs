@@ -15,11 +15,11 @@ using Mocassin.App.ViewModels.Projects;
 using Mocassin.App.ViewModels.Settings;
 using Mocassin.App.ViewModels.Shell;
 using Mocassin.App.ViewModels.Viewer.Export;
+using Mocassin.App.ViewModels.Viewer.Overlay;
 using Mocassin.App.ViewModels.Viewer.Scene;
 using Mocassin.App.ViewModels.Viewer.Settings;
 using Mocassin.Core.Diagnostics;
 using Mocassin.Core.Ids;
-using Mocassin.Packages.Visualization;
 using Mocassin.Rendering.Backend.Frames;
 using Mocassin.Rendering.Export;
 using Mocassin.Rendering.Scenes;
@@ -45,6 +45,10 @@ internal sealed partial class ViewerDocumentViewModel : ProjectDocumentViewModel
     private string selectedPreset = "Structure";
     private string backgroundKey = "theme";
     private bool isSettingsPanelVisible = true;
+    private int exportWidth = 1280;
+    private int exportHeight = 800;
+    private bool exportTransparentBackground;
+    private string? exportError;
 
     /// <summary>
     /// Initializes the full viewer document.
@@ -93,6 +97,7 @@ internal sealed partial class ViewerDocumentViewModel : ProjectDocumentViewModel
         ResetObjectStylesCommand = new RelayCommand(ResetObjectStyles, () => CanEditViewSettings);
         ToggleSettingsPanelCommand = new RelayCommand(() => IsSettingsPanelVisible = !IsSettingsPanelVisible);
         InitializeStyleCommands();
+        InitializeOccupancy();
     }
 
     /// <summary>Gets the reusable viewer instance.</summary>
@@ -158,6 +163,43 @@ internal sealed partial class ViewerDocumentViewModel : ProjectDocumentViewModel
     /// <summary>Gets the command that clears all project object styles.</summary>
     public IRelayCommand ResetObjectStylesCommand { get; }
 
+    /// <summary>Gets or sets the export image width in pixels (1..3840).</summary>
+    public int ExportWidth
+    {
+        get => exportWidth;
+        set => SetProperty(ref exportWidth, value);
+    }
+
+    /// <summary>Gets or sets the export image height in pixels (1..3840).</summary>
+    public int ExportHeight
+    {
+        get => exportHeight;
+        set => SetProperty(ref exportHeight, value);
+    }
+
+    /// <summary>Gets or sets whether the exported PNG has a transparent background.</summary>
+    public bool ExportTransparentBackground
+    {
+        get => exportTransparentBackground;
+        set => SetProperty(ref exportTransparentBackground, value);
+    }
+
+    /// <summary>Gets the last export-setting validation message.</summary>
+    public string? ExportError
+    {
+        get => exportError;
+        private set
+        {
+            if (SetProperty(ref exportError, value))
+            {
+                OnPropertyChanged(nameof(HasExportError));
+            }
+        }
+    }
+
+    /// <summary>Gets a value indicating whether an export validation message is present.</summary>
+    public bool HasExportError => !string.IsNullOrWhiteSpace(ExportError);
+
     /// <summary>Gets or sets a value indicating whether the full viewer settings panel is visible.</summary>
     public bool IsSettingsPanelVisible
     {
@@ -201,6 +243,19 @@ internal sealed partial class ViewerDocumentViewModel : ProjectDocumentViewModel
     /// <summary>Gets the viewer settings.</summary>
     public ViewerSettings Settings => settingsService?.Current.Viewer ?? ViewerSettings.Default;
 
+    /// <summary>Gets the live overlay/legend rows derived from the current scene, overlay template, and renderer state.</summary>
+    public IReadOnlyList<ViewerLegendRow> LegendRows =>
+        ViewerOverlayBuilder.Build(
+            Viewer.Scene,
+            Viewer.Camera,
+            1,
+            1,
+            Viewer.Selection,
+            Viewer.Request?.Presentation,
+            Viewer.Result?.Energy,
+            Viewer.RendererMode,
+            Viewer.Result).Legend;
+
     /// <summary>
     /// Initializes and loads the viewer scene once.
     /// </summary>
@@ -212,6 +267,8 @@ internal sealed partial class ViewerDocumentViewModel : ProjectDocumentViewModel
         }
 
         initialized = true;
+        Viewer.ShowRenderStats = Settings.ShowRenderStats;
+        Viewer.ReduceMotion = settingsService?.Current.ReduceMotion ?? false;
         await Viewer.LoadAsync(CreateRequest(), cancellationToken).ConfigureAwait(true);
         if (ViewerCameraMapper.TryCreate(entry.Project.ViewSettings.Camera) is { } persisted)
         {
@@ -252,6 +309,8 @@ internal sealed partial class ViewerDocumentViewModel : ProjectDocumentViewModel
         }
 
         var selected = Viewer.SelectedTag ?? pendingSelection;
+        Viewer.ShowRenderStats = Settings.ShowRenderStats;
+        Viewer.ReduceMotion = settingsService?.Current.ReduceMotion ?? false;
         await Viewer.LoadAsync(CreateRequest(), cancellationToken).ConfigureAwait(true);
         if (selected is not null)
         {
@@ -308,10 +367,16 @@ internal sealed partial class ViewerDocumentViewModel : ProjectDocumentViewModel
                 _ => 1,
             },
             Background: ViewerStyleResolver.ResolveBackground(
-                project.ViewSettings.Background ?? settings.DefaultBackground));
+                project.ViewSettings.Background ?? settings.DefaultBackground),
+            ShowViewCube: settings.ShowViewCube,
+            AtomScale: settings.AtomScale,
+            BondRadius: settings.BondRadius,
+            ArrowThickness: settings.ArrowThickness,
+            MsaaSampleCount: 1,
+            ShowRenderStats: settings.ShowRenderStats);
         var source = new ProjectSceneSource(
             project,
-            new ViewerOccupancyRequest.Default(),
+            CurrentOccupancy,
             template?.Id.Value,
             overlay);
         return new ViewerSceneRequest(source, presentation, pendingSelection ?? Viewer.SelectedTag);
@@ -328,7 +393,7 @@ internal sealed partial class ViewerDocumentViewModel : ProjectDocumentViewModel
                 Viewer.IsFallback
                     ? "Fallback: " + (Viewer.RenderStatus.Message ?? Viewer.RenderStatus.ReasonCode ?? "software fallback")
                     : "Renderer status: " + Viewer.RenderStatus.Status,
-                "Occupancy: default building block",
+                "Occupancy: " + OccupancySummary,
                 "Camera: " + Viewer.CameraSummary,
                 "The viewer never edits geometry; only view settings are persisted.",
             ]);
@@ -376,13 +441,21 @@ internal sealed partial class ViewerDocumentViewModel : ProjectDocumentViewModel
             return;
         }
 
+        if (ExportWidth is < 1 or > 3840 || ExportHeight is < 1 or > 3840)
+        {
+            ExportError = "Export width and height must be between 1 and 3840 pixels (up to 4K).";
+            return;
+        }
+
+        ExportError = null;
         try
         {
             var request = new RenderCaptureRequest(
-                1280,
-                800,
-                TransparentBackground: Viewer.RenderStatus.Selection?.IsPlatformDefault == true && Settings.DefaultBackground == "transparent",
-                Background: ViewerStyleResolver.ResolveBackground(Settings.DefaultBackground));
+                ExportWidth,
+                ExportHeight,
+                TransparentBackground: ExportTransparentBackground,
+                Background: ViewerStyleResolver.ResolveBackground(
+                    entry.Project.ViewSettings.Background ?? Settings.DefaultBackground));
             RenderFrameImage image;
             if (frameCapture is not null)
             {
@@ -461,8 +534,12 @@ internal sealed partial class ViewerDocumentViewModel : ProjectDocumentViewModel
             or nameof(ViewerInstanceViewModel.IsFallback)
             or nameof(ViewerInstanceViewModel.StatusText)
             or nameof(ViewerInstanceViewModel.Selection)
-            or nameof(ViewerInstanceViewModel.SelectedTag))
+            or nameof(ViewerInstanceViewModel.SelectedTag)
+            or nameof(ViewerInstanceViewModel.Scene)
+            or nameof(ViewerInstanceViewModel.Result)
+            or nameof(ViewerInstanceViewModel.Request))
         {
+            OnPropertyChanged(nameof(LegendRows));
             OnPropertyChanged(nameof(RendererMode));
             OnPropertyChanged(nameof(IsFallback));
             OnPropertyChanged(nameof(StatusText));
@@ -624,6 +701,7 @@ internal sealed partial class ViewerDocumentViewModel : ProjectDocumentViewModel
     private void OnSettingsChanged(object? sender, AppSettings settings)
     {
         SelectedPreset = settings.Viewer.Preset;
+        Viewer.ReduceMotion = settings.ReduceMotion;
         if (entry.Project.ViewSettings.Background is null)
         {
             BackgroundKey = settings.Viewer.DefaultBackground;

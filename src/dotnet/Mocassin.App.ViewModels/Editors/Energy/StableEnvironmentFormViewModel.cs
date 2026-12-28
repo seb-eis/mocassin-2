@@ -349,6 +349,8 @@ internal sealed class StableEnvironmentFormViewModel : ModelDetailViewModel
             ShowPairs = false,
             ShowClusters = false,
             Quality = 0,
+            StyleOverrides = Mocassin.App.ViewModels.Viewer.Settings.ViewerStyleResolver.FromProject(project),
+            Background = Mocassin.App.ViewModels.Viewer.Settings.ViewerStyleResolver.ResolveBackground(project.ViewSettings.Background),
         };
         EmbeddedViewer.LoadNow(new ViewerSceneRequest(source, presentation));
         OnPropertyChanged(nameof(PreviewSummaryText));

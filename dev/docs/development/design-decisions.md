@@ -617,7 +617,12 @@ The single-job `mocassin-sim` run path adds these Rust dependencies; all are MIT
   in Sites, KMC, cluster, stable/unstable energy, and Doping previews, replacing the old 2D controls and geometry
   state outright. The full viewer is `model.viewer`; selection/navigation/inspector follow the shared app seams.
 - Per-window `IRenderWindowSession`/lease sharing uses a stable top-level id and scheduler admission; device pools
-  are destroyed with the last lease. Project view settings are the sole non-undo viewer write and survive model
-  undo/redo; app-local `viewer` settings hold global presentation presets.
+  are destroyed with the last lease and recreated once per session on context loss before fallback. Project view
+  settings are the sole non-undo viewer write and survive model undo/redo; app-local `viewer` settings hold global
+  presentation presets and applied presentation fields. MSAA/FXAA/SSAO settings-file flags are parsed for
+  compatibility but deferred/not applied; the backends report those capabilities unsupported. Embedded previews
+  apply project styles/background and the app-local embedded quality; the full viewer provides job-lattice
+  occupancy, a resizable settings/legend panel, live/exported legend rendering, and configurable PNG size/
+  transparency.
 - Hardware GPU/performance/multi-instance validation is deferred/unverified using the durable runbook/evidence
   schema in ADR 0023/platform-checklist; deterministic CPU/software/SPIR-V/lavapipe evidence is the CI boundary.

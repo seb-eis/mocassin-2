@@ -30,6 +30,12 @@ namespace Mocassin.App.ViewModels.Viewer.Scene;
 /// <param name="Quality">The mesh subdivision/quality preset.</param>
 /// <param name="FocusBounds">Optional explicit focus bounds.</param>
 /// <param name="Background">Optional resolved viewer background color.</param>
+/// <param name="ShowViewCube">Whether the full-viewer view-cube guide is shown.</param>
+/// <param name="AtomScale">Atom radius scale factor (0.25..4).</param>
+/// <param name="BondRadius">Bond/cylinder radius scale factor (0.25..4).</param>
+/// <param name="ArrowThickness">Arrow thickness scale factor (0.25..4).</param>
+/// <param name="MsaaSampleCount">Requested MSAA sample count (backend capability decides whether supported).</param>
+/// <param name="ShowRenderStats">Whether live render statistics should be displayed by the host.</param>
 internal sealed record ViewerScenePresentation(
     ViewerSceneMode Mode = ViewerSceneMode.Full,
     bool ShowCell = true,
@@ -52,7 +58,13 @@ internal sealed record ViewerScenePresentation(
     LightingPreset LightingPreset = LightingPreset.Standard,
     int Quality = 1,
     Bounds3? FocusBounds = null,
-    RenderColor? Background = null)
+    RenderColor? Background = null,
+    bool ShowViewCube = true,
+    double AtomScale = 1.0,
+    double BondRadius = 1.0,
+    double ArrowThickness = 1.0,
+    int MsaaSampleCount = 1,
+    bool ShowRenderStats = false)
 {
     /// <summary>
     /// Gets the compact embedded preview defaults.

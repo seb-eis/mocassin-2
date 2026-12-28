@@ -8,12 +8,14 @@ using Mocassin.Core.Ids;
 using Mocassin.Packages.Visualization;
 using Mocassin.Rendering.Scenes;
 using Mocassin.Symmetry.Energy;
+using Mocassin.Symmetry.Reduction;
+using System.Collections.Immutable;
 using Mocassin.Symmetry.Geometry;
 using ProjectModel = Mocassin.Core.Project.Project;
 
 namespace Mocassin.App.ViewModels.Viewer.Scene;
 
-internal sealed partial class ViewerSceneBuilder
+internal partial class ViewerSceneBuilder
 {
     private int AddSourceEffects(
         ProjectModel project,
@@ -42,6 +44,7 @@ internal sealed partial class ViewerSceneBuilder
             nodes,
             ref bounds,
             diagnostics,
+            warnings,
             cancellationToken);
         if (source is ProjectSceneSource && snapshot is not null)
         {
@@ -52,17 +55,17 @@ internal sealed partial class ViewerSceneBuilder
 
             if (presentation.ShowClusters)
             {
-                AddSnapshotClusters(snapshot, lattice, energy, box, presentation, nodes, ref bounds);
+                AddSnapshotClusters(project, snapshot, lattice, energy, box, presentation, nodes, ref bounds, warnings);
             }
         }
 
         switch (source)
         {
             case ClusterSceneSource clusterSource:
-                AddClusterPreview(clusterSource, presentation, nodes, ref bounds);
+                AddClusterPreview(clusterSource, presentation, nodes, ref bounds, warnings);
                 break;
             case EnergyShellSceneSource shellSource:
-                AddEnergyShell(shellSource, geometry, presentation, nodes, ref bounds, descriptor);
+                AddEnergyShell(shellSource, geometry, presentation, nodes, ref bounds, descriptor, warnings);
                 break;
         }
 
@@ -176,7 +179,8 @@ internal sealed partial class ViewerSceneBuilder
                     mid,
                     mesh,
                     new Material(centerColor, Roughness: 0.6f),
-                    tag);
+                    tag,
+                    0.07f * (float)Math.Clamp(presentation.BondRadius, 0.25, 4.0));
                 AddSegmentNode(
                     nodes,
                     ref bounds,
@@ -187,7 +191,8 @@ internal sealed partial class ViewerSceneBuilder
                     partnerCartesian,
                     mesh,
                     new Material(partnerColor, Roughness: 0.6f),
-                    tag);
+                    tag,
+                    0.07f * (float)Math.Clamp(presentation.BondRadius, 0.25, 4.0));
                 if (pair.IsChiral && !string.IsNullOrWhiteSpace(pair.ChiralPartnerGeometryId))
                 {
                     var markerTag = new SceneTag(
@@ -275,20 +280,23 @@ internal sealed partial class ViewerSceneBuilder
     }
 
     private static void AddSnapshotClusters(
+        ProjectModel project,
         ViewerModelSnapshot snapshot,
         ViewerLatticeSnapshot? lattice,
         ViewerEnergySnapshot? energy,
         RenderBox box,
         ViewerScenePresentation presentation,
         List<SceneNode> nodes,
-        ref Bounds3 bounds)
+        ref Bounds3 bounds,
+        List<string> warnings)
     {
         var positions = snapshot.Positions.ToDictionary(static position => position.P);
         var lineMesh = MeshFactory.Create(MeshKind.LineSegment, presentation.Quality);
         var markerMesh = MeshFactory.Create(MeshKind.UnitSphere, presentation.Quality);
         var placements = presentation.ShowClusterEquivalents
-            ? TranslationPlacements(box)
+            ? TranslationPlacements(box, warnings)
             : new[] { (A: 0, B: 0, C: 0) };
+        var bondRadius = 0.07f * (float)Math.Clamp(presentation.BondRadius, 0.25, 4.0);
         foreach (var cluster in snapshot.Clusters)
         {
             if (!positions.TryGetValue(cluster.CenterP, out var center))
@@ -296,6 +304,10 @@ internal sealed partial class ViewerSceneBuilder
                 continue;
             }
 
+            var energyValue = ClusterEnergyValue(cluster, lattice, energy);
+            var energyMetadata = string.Create(
+                CultureInfo.InvariantCulture,
+                $"energy:{energyValue:0.###};energyId:{cluster.ClusterEnergyId};status:resolved");
             var centerPointBase = ToVector3(center.Cartesian);
             foreach (var (cellA, cellB, cellC) in placements)
             {
@@ -308,7 +320,7 @@ internal sealed partial class ViewerSceneBuilder
                     "cluster",
                     cluster.ClusterId.Value,
                     cluster.ClusterEnergyId,
-                    "centre");
+                    "centre;" + energyMetadata);
                 var index = 0;
                 foreach (var p in cluster.SitePIndices.Skip(1))
                 {
@@ -318,12 +330,19 @@ internal sealed partial class ViewerSceneBuilder
                         continue;
                     }
 
-                    var point = ToVector3(surrounding.Cartesian) + offset;
+                    var encoding = index + 1 < cluster.GeometryEncodings.Length
+                        ? cluster.GeometryEncodings[index + 1]
+                        : default;
+                    var point = ToVector3(surrounding.Cartesian) + offset +
+                        CellOffset(box, encoding.A, encoding.B, encoding.C);
+                    var detail = string.Create(
+                        CultureInfo.InvariantCulture,
+                        $"offset:{index};{energyMetadata};encoding:{encoding.A},{encoding.B},{encoding.C}");
                     var tag = new SceneTag(
                         "cluster",
                         cluster.ClusterId.Value,
                         cluster.ClusterEnergyId,
-                        string.Create(CultureInfo.InvariantCulture, $"offset:{index}"));
+                        detail);
                     AddSegmentNode(
                         nodes,
                         ref bounds,
@@ -334,7 +353,8 @@ internal sealed partial class ViewerSceneBuilder
                         point,
                         lineMesh,
                         new Material(new RenderColor(158, 122, 230), Roughness: 0.6f),
-                        tag);
+                        tag,
+                        bondRadius);
                     nodes.Add(new SceneNode
                     {
                         NodeId = $"cluster:{cluster.ClusterId}:{cluster.Index}:{index}:marker{cellSuffix}",
@@ -370,11 +390,107 @@ internal sealed partial class ViewerSceneBuilder
         }
     }
 
+    internal static double ClusterEnergyValue(
+        ViewerClusterSnapshot cluster,
+        ViewerLatticeSnapshot? lattice,
+        ViewerEnergySnapshot? energy)
+    {
+        if (energy is null)
+        {
+            return 0.0;
+        }
+
+        var table = energy.ClusterTables.FirstOrDefault(candidate =>
+            string.Equals(candidate.ClusterEnergyId, cluster.ClusterEnergyId, StringComparison.Ordinal));
+        if (table is null || table.Values.IsDefaultOrEmpty)
+        {
+            return 0.0;
+        }
+
+        if (lattice is null || lattice.Particles.IsDefaultOrEmpty || cluster.Occupations.IsDefaultOrEmpty)
+        {
+            return 0.0;
+        }
+
+        var encodings = cluster.GeometryEncodings.IsDefaultOrEmpty
+            ? cluster.SitePIndices.Select(static p => new Vector4I(0, 0, 0, p)).ToImmutableArray()
+            : cluster.GeometryEncodings;
+        var tuple = ImmutableArray.CreateBuilder<int>(encodings.Length);
+        foreach (var encoding in encodings)
+        {
+            var particle = ResolveClusterParticle(encoding, lattice);
+            if (particle < 0)
+            {
+                return 0.0;
+            }
+
+            tuple.Add(particle);
+        }
+
+        ulong code;
+        try
+        {
+            code = ClusterReduction.EncodeOccupation(tuple.MoveToImmutable());
+        }
+        catch (ArgumentException)
+        {
+            return 0.0;
+        }
+
+        var index = -1;
+        for (var candidateIndex = 0; candidateIndex < cluster.Occupations.Length; candidateIndex++)
+        {
+            var occupation = cluster.Occupations[candidateIndex];
+            if (occupation.CanonicalCode == code || occupation.ExpansionCodes.Contains(code))
+            {
+                index = candidateIndex;
+                break;
+            }
+        }
+
+        if (index < 0 || index >= table.Values.Length)
+        {
+            return 0.0;
+        }
+
+        var value = table.Values[index];
+        return double.IsFinite(value) ? value : 0.0;
+    }
+
+    private static int ResolveClusterParticle(Vector4I encoding, ViewerLatticeSnapshot lattice)
+    {
+        if (lattice.PositionCount <= 0 || encoding.P < 0 || encoding.P >= lattice.PositionCount)
+        {
+            return -1;
+        }
+
+        var sizeA = Math.Max(1, lattice.SizeA);
+        var sizeB = Math.Max(1, lattice.SizeB);
+        var sizeC = Math.Max(1, lattice.SizeC);
+        var a = Modulo(encoding.A, sizeA);
+        var b = Modulo(encoding.B, sizeB);
+        var c = Modulo(encoding.C, sizeC);
+        var index = ((((long)a * sizeB) + b) * sizeC + c) * lattice.PositionCount + encoding.P;
+        if (index < 0 || index >= lattice.Particles.Length)
+        {
+            return -1;
+        }
+
+        return lattice.Particles[(int)index];
+    }
+
+    private static int Modulo(int value, int modulus)
+    {
+        var remainder = value % modulus;
+        return remainder < 0 ? remainder + modulus : remainder;
+    }
+
     private static void AddClusterPreview(
         ClusterSceneSource source,
         ViewerScenePresentation presentation,
         List<SceneNode> nodes,
-        ref Bounds3 bounds)
+        ref Bounds3 bounds,
+        List<string> warnings)
     {
         var preview = source.Preview;
         var center = new Vector3((float)preview.CenterCartesian.X, (float)preview.CenterCartesian.Y, (float)preview.CenterCartesian.Z);
@@ -382,7 +498,7 @@ internal sealed partial class ViewerSceneBuilder
             "cluster",
             source.ClusterId,
             string.Empty,
-            "centre");
+            "centre;status:resolved");
         nodes.Add(new SceneNode
         {
             NodeId = "cluster:preview:center",
@@ -397,24 +513,41 @@ internal sealed partial class ViewerSceneBuilder
         bounds = bounds.Include(center - Vector3.One);
         bounds = bounds.Include(center + Vector3.One);
         var mesh = MeshFactory.Create(MeshKind.LineSegment, presentation.Quality);
+        var bondRadius = 0.07f * (float)Math.Clamp(presentation.BondRadius, 0.25, 4.0);
+        CellGeometry? geometry = CellGeometry.TryCreate(source.Project.Structure.Cell, out var cellGeometry, out _)
+            ? cellGeometry
+            : null;
+        var statusCounts = new Dictionary<ClusterGeometryPointStatus, int>();
         foreach (var point in preview.Points)
         {
-            if (point.Cartesian is not { } cartesian)
-            {
-                continue;
-            }
-
-            var world = ToVector3(cartesian);
+            var world = point.Cartesian is { } cartesian
+                ? ToVector3(cartesian)
+                : geometry is not null
+                    ? Cartesian(
+                        geometry,
+                        new Fractional3(
+                            preview.CenterFractional.A + point.Offset.A,
+                            preview.CenterFractional.B + point.Offset.B,
+                            preview.CenterFractional.C + point.Offset.C))
+                    : center;
             var selected = source.SelectedOffsetIndex == point.OffsetIndex;
             var warning = point.Status != ClusterGeometryPointStatus.Resolved;
+            if (warning)
+            {
+                statusCounts[point.Status] = statusCounts.GetValueOrDefault(point.Status) + 1;
+            }
+
             var color = selected
                 ? highlightColor
                 : warning ? new RenderColor(230, 118, 76) : new RenderColor(158, 122, 230);
+            var detail = string.Create(
+                CultureInfo.InvariantCulture,
+                $"offset:{point.OffsetIndex};status:{point.Status};filtered:{point.IsFiltered || point.Status == ClusterGeometryPointStatus.Filtered};duplicate:{point.IsDuplicate};centreEquivalent:{point.IsCentreEquivalent};distance:{point.DistanceAngstrom?.ToString("0.###", CultureInfo.InvariantCulture) ?? "unknown"}");
             var tag = new SceneTag(
                 "cluster",
                 source.ClusterId,
                 string.Empty,
-                string.Create(CultureInfo.InvariantCulture, $"offset:{point.OffsetIndex}"));
+                detail);
             AddSegmentNode(
                 nodes,
                 ref bounds,
@@ -425,7 +558,8 @@ internal sealed partial class ViewerSceneBuilder
                 world,
                 mesh,
                 new Material(color, Opacity: warning ? 0.78f : 1f),
-                tag);
+                tag,
+                bondRadius);
             nodes.Add(new SceneNode
             {
                 NodeId = $"cluster:preview:point:{point.OffsetIndex}",
@@ -441,124 +575,13 @@ internal sealed partial class ViewerSceneBuilder
             bounds = bounds.Include(world - new Vector3(0.35f));
             bounds = bounds.Include(world + new Vector3(0.35f));
         }
-    }
 
-    private static void AddEnergyShell(
-        EnergyShellSceneSource source,
-        CellGeometry geometry,
-        ViewerScenePresentation presentation,
-        List<SceneNode> nodes,
-        ref Bounds3 bounds,
-        StructureContext descriptor)
-    {
-        var shell = source.Shell;
-        var siteColor = new RenderColor(96, 178, 224);
-        var centerPoints = new List<Vector3>();
-        foreach (var centerP in shell.CenterPs)
+        if (statusCounts.Count > 0)
         {
-            var position = source.Structure.PositionList.FirstOrDefault(candidate => candidate.P == centerP);
-            if (position is null)
-            {
-                continue;
-            }
-
-            var point = Cartesian(geometry, position.Fractional);
-            centerPoints.Add(point);
-            var centerTag = new SceneTag(
-                "cellSite",
-                shell.CenterSiteId.Value,
-                shell.CenterSiteId.Value.ToString("D"),
-                "shell:centre");
-            nodes.Add(new SceneNode
-            {
-                NodeId = string.Create(CultureInfo.InvariantCulture, $"shell:center:{centerP}"),
-                Kind = SceneNodeKind.Atom,
-                Mesh = MeshFactory.Create(MeshKind.UnitSphere, presentation.Quality),
-                Material = new Material(siteColor, Preset: MaterialPreset.Highlight),
-                Tag = centerTag,
-                Transform = new Transform(Matrix4x4.CreateTranslation(point)),
-                Category = "Overlay",
-                Bounds = new Bounds3(-Vector3.One, Vector3.One),
-            });
-            bounds = bounds.Include(point - new Vector3(0.45f));
-            bounds = bounds.Include(point + new Vector3(0.45f));
-        }
-
-        foreach (var point in shell.Points)
-        {
-            if (!point.Cartesian.IsFinite)
-            {
-                continue;
-            }
-
-            var world = new Vector3((float)point.Cartesian.X, (float)point.Cartesian.Y, (float)point.Cartesian.Z);
-            var filtered = source.SelectedFilterIndex is { } index && point.FilterIndices.Contains(index);
-            var color = filtered ? new RenderColor(232, 120, 76) : new RenderColor(102, 196, 130);
-            var tag = new SceneTag(
-                "cellSite",
-                point.SiteId.Value,
-                point.SiteId.Value.ToString("D"),
-                string.Create(
-                    CultureInfo.InvariantCulture,
-                    $"shell:centerP:{point.CenterP};distanceAngstrom:{point.DistanceAngstrom:0.###};filtered:{filtered};filters:{string.Join(',', point.FilterIndices)}"),
-                new SceneLocation(point.Offset.A, point.Offset.B, point.Offset.C, point.PartnerP, point.PartnerP, 0));
-            nodes.Add(new SceneNode
-            {
-                NodeId = string.Create(CultureInfo.InvariantCulture, $"shell:point:{point.CenterP}:{point.SiteId.Value}:{point.PartnerP}:{point.Offset}"),
-                Kind = SceneNodeKind.Atom,
-                Mesh = MeshFactory.Create(MeshKind.UnitSphere, presentation.Quality),
-                Material = new Material(color, Opacity: filtered ? 0.55f : 1f, Preset: filtered ? MaterialPreset.Unstable : MaterialPreset.Standard),
-                Tag = tag,
-                Transform = new Transform(
-                    Matrix4x4.CreateTranslation(world) *
-                    Matrix4x4.CreateScale(filtered ? 0.22f : 0.3f)),
-                Category = "Overlay",
-                Bounds = new Bounds3(-Vector3.One, Vector3.One),
-            });
-            bounds = bounds.Include(world - new Vector3(0.3f));
-            bounds = bounds.Include(world + new Vector3(0.3f));
-            if (centerPoints.Count > 0)
-            {
-                var centerIndex = Math.Max(0, Array.IndexOf(shell.CenterPs.ToArray(), point.CenterP));
-                var center = centerPoints[Math.Min(centerIndex, centerPoints.Count - 1)];
-                var lineMesh = MeshFactory.Create(MeshKind.LineSegment, presentation.Quality);
-                AddSegmentNode(
-                    nodes,
-                    ref bounds,
-                    "Overlay",
-                    $"shell:link:{point.CenterP}:{point.SiteId.Value}:{point.PartnerP}:{point.Offset}",
-                    SceneNodeKind.Bond,
-                    center,
-                    world,
-                    lineMesh,
-                    new Material(color, Opacity: filtered ? 0.45f : 0.7f),
-                    tag);
-            }
-        }
-
-        if (centerPoints.Count > 0 && source.CutoffAngstrom > 0)
-        {
-            var center = centerPoints[0];
-            var radius = (float)source.CutoffAngstrom;
-            var mesh = MeshFactory.Create(MeshKind.LineSegment, 0);
-            for (var index = 0; index < 24; index++)
-            {
-                var a0 = MathF.Tau * index / 24f;
-                var a1 = MathF.Tau * (index + 1) / 24f;
-                var p0 = center + new Vector3(MathF.Cos(a0), MathF.Sin(a0), 0f) * radius;
-                var p1 = center + new Vector3(MathF.Cos(a1), MathF.Sin(a1), 0f) * radius;
-                nodes.Add(new SceneNode
-                {
-                    NodeId = string.Create(CultureInfo.InvariantCulture, $"shell:cutoff:{index}"),
-                    Kind = SceneNodeKind.Polygon,
-                    Transform = SegmentTransform(p0, p1, 0.025f),
-                    Mesh = mesh,
-                    Material = new Material(new RenderColor(190, 190, 200), Opacity: 0.55f, Preset: MaterialPreset.Wireframe),
-                    Category = "Overlay",
-                    IsPickable = false,
-                    Bounds = new Bounds3(Vector3.Min(p0, p1), Vector3.Max(p0, p1)),
-                });
-            }
+            warnings.Add(
+                "Cluster preview status: " +
+                string.Join(", ", statusCounts.OrderBy(static item => item.Key).Select(static item => $"{item.Value} {item.Key}")) +
+                " offset(s) preserved.");
         }
     }
 
@@ -572,13 +595,14 @@ internal sealed partial class ViewerSceneBuilder
         Vector3 end,
         Mesh mesh,
         Material material,
-        SceneTag tag)
+        SceneTag tag,
+        float radius = 0.07f)
     {
         nodes.Add(new SceneNode
         {
             NodeId = nodeId,
             Kind = kind,
-            Transform = SegmentTransform(start, end, 0.07f),
+            Transform = SegmentTransform(start, end, radius),
             Mesh = mesh,
             Material = material,
             Tag = tag,

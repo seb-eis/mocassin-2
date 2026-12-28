@@ -11,9 +11,13 @@ using Mocassin.App.ViewModels.Icons;
 using Mocassin.App.ViewModels.Navigation;
 using Mocassin.App.ViewModels.Shell;
 using Mocassin.App.ViewModels.Viewer.Document;
+using Mocassin.App.ViewModels.Viewer.Scene;
 using Mocassin.App.Views.Viewer;
 using Mocassin.App.Views.Viewer.Document;
 using Mocassin.Core.Diagnostics;
+using Mocassin.Packages.Visualization;
+using Mocassin.Rendering.Backend.Frames;
+using Mocassin.App.ViewModels.Viewer.Export;
 
 namespace Mocassin.App.Tests.Viewer;
 
@@ -147,5 +151,136 @@ public sealed class ViewerDocumentAndAccessibilityTests
         var inspector = Assert.IsType<InspectorSummaryViewModel>(document.CreateInspector(
             new InspectorSelection(document.Key, entry.Id, [], null)));
         Assert.Contains(inspector.Details, detail => detail.Contains("Selected:", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task FullViewerOccupancySelectorUsesJobLatticeAndReportsFallbackWarnings()
+    {
+        var entry = await ProjectFixtures.LoadAsync("samples", "jobs", "ceria-temperature-sweep.mocprj");
+        using var document = ViewerTestSupport.CreateDocument(entry);
+        await document.EnsureInitializedAsync();
+        Assert.Equal("Default building block", document.OccupancySummary);
+        Assert.IsType<ViewerOccupancyRequest.Default>(((ProjectSceneSource)document.CreateRequest().Source).Occupancy);
+
+        document.SelectedOccupancyMode = ViewerDocumentViewModel.JobLatticeOccupancyMode;
+        document.SelectedOccupancyTemplate = document.OccupancyTemplates[0];
+        document.OccupancyCollectionIndex = 0;
+        document.OccupancyConfigIndex = 0;
+        document.OccupancyJobIndex = 0;
+        await document.ApplyOccupancyCommand.ExecuteAsync(null);
+        Assert.Null(document.OccupancyError);
+        Assert.IsType<ViewerOccupancyRequest.JobLattice>(((ProjectSceneSource)document.CreateRequest().Source).Occupancy);
+        Assert.Equal(ViewerOccupancyKind.JobLattice, document.Viewer.Result!.Lattice?.Kind);
+        Assert.Contains(document.Viewer.Result.Scene!.Nodes.SelectMany(static node => node.Instances?.Instances ?? []),
+            static instance => instance.Tag?.Detail?.Contains("occupancy:JobLattice", StringComparison.Ordinal) == true);
+        Assert.Contains("Job lattice", document.OccupancySummary, StringComparison.Ordinal);
+        var inspector = Assert.IsType<InspectorSummaryViewModel>(
+            document.CreateInspector(new InspectorSelection(document.Key, entry.Id, [], null)));
+        Assert.Contains(inspector.Details, detail => detail.Contains("Occupancy: Job lattice", StringComparison.Ordinal));
+
+        document.OccupancyJobIndex = 99;
+        await document.ApplyOccupancyCommand.ExecuteAsync(null);
+        Assert.True(document.Viewer.Result!.UsesDefaultOccupancy);
+        Assert.Null(document.Viewer.Result.Lattice);
+        Assert.NotEmpty(document.Viewer.Result.Warnings);
+        Assert.Contains(document.Viewer.Result.Warnings, warning => warning.Contains("default occupancy", StringComparison.OrdinalIgnoreCase));
+        document.Dispose();
+    }
+
+    [Fact]
+    public async Task ExportSettingsControlResolutionTransparencyAndValidation()
+    {
+        var entry = await ProjectFixtures.LoadCeriaAsync();
+        var storage = new FakeStorageService { SaveImagePath = "/tmp/custom.png" };
+        var capture = new RecordingCapture();
+        using var document = ViewerTestSupport.CreateDocument(entry, storage, capture: capture);
+        await document.EnsureInitializedAsync();
+        document.ExportWidth = 320;
+        document.ExportHeight = 240;
+        document.ExportTransparentBackground = true;
+        await document.ExportPngCommand.ExecuteAsync(null);
+        Assert.Null(document.ExportError);
+        Assert.NotNull(capture.LastRequest);
+        Assert.Equal(320, capture.LastRequest!.PixelWidth);
+        Assert.Equal(240, capture.LastRequest.PixelHeight);
+        Assert.True(capture.LastRequest.TransparentBackground);
+        Assert.Equal(1, capture.CallCount);
+
+        document.ExportWidth = 5000;
+        await document.ExportPngCommand.ExecuteAsync(null);
+        Assert.True(document.HasExportError);
+        Assert.Contains("3840", document.ExportError, StringComparison.Ordinal);
+        Assert.Equal(1, capture.CallCount);
+        document.Dispose();
+    }
+
+    [Fact]
+    public Task FullViewerHasResizableFractionalSettingsLegendPanel() =>
+        HeadlessSession.DispatchAsync(
+            async () =>
+            {
+                var entry = await ProjectFixtures.LoadCeriaAsync();
+                var document = ViewerTestSupport.CreateDocument(entry);
+                await document.EnsureInitializedAsync();
+                var view = new ViewerDocumentView { DataContext = document };
+                var window = new Window { Width = 1000, Height = 700, Content = view };
+                window.Show();
+                try
+                {
+                    HeadlessSession.Pump(window);
+                    Assert.Equal(3, view.BodyGrid.ColumnDefinitions.Count);
+                    Assert.True(view.BodyGrid.ColumnDefinitions[0].Width.IsStar);
+                    Assert.True(view.BodyGrid.ColumnDefinitions[2].Width.IsStar);
+                    Assert.True(double.IsNaN(view.SettingsPanel.Width));
+                    Assert.Equal(220, view.SettingsPanel.MinWidth);
+                    Assert.True(view.SettingsPanel.Bounds.Width > 0);
+                    Assert.True(view.SettingsPanel.Bounds.Width < 500);
+                    var legend = view.GetVisualDescendants().OfType<ItemsControl>()
+                        .Single(control => AutomationProperties.GetName(control) == "Viewer legend");
+                    Assert.True(((System.Collections.IEnumerable)legend.ItemsSource!).Cast<object>().Any());
+
+                    view.ApplyPanelFraction(0.05);
+                    Assert.Equal(0.20, view.PanelFraction, 3);
+                    view.ApplyPanelFraction(0.45);
+                    HeadlessSession.Pump(window);
+                    Assert.Equal(0.45, view.PanelFraction, 3);
+                    view.CommitSplitterFraction();
+                    Assert.InRange(view.PanelFraction, 0.20, 0.60);
+
+                    document.IsSettingsPanelVisible = false;
+                    HeadlessSession.Pump(window);
+                    Assert.False(view.SettingsPanel.IsVisible);
+                    Assert.Equal(0, view.BodyGrid.ColumnDefinitions[1].Width.Value);
+                    Assert.Equal(0, view.BodyGrid.ColumnDefinitions[2].Width.Value);
+                    document.IsSettingsPanelVisible = true;
+                    HeadlessSession.Pump(window);
+                    Assert.True(view.SettingsPanel.IsVisible);
+                    Assert.True(view.BodyGrid.ColumnDefinitions[2].Width.IsStar);
+                }
+                finally
+                {
+                    window.Close();
+                    document.Dispose();
+                }
+            });
+
+    private sealed class RecordingCapture : IViewerFrameCapture
+    {
+        public int CallCount { get; private set; }
+        public RenderCaptureRequest? LastRequest { get; private set; }
+        public Task<RenderFrameImage> CaptureAsync(
+            Mocassin.App.ViewModels.Viewer.ViewerInstanceViewModel viewer,
+            RenderCaptureRequest request,
+            CancellationToken cancellationToken = default)
+        {
+            CallCount++;
+            LastRequest = request;
+            return Task.FromResult(new RenderFrameImage(
+                2,
+                2,
+                8,
+                RenderPixelFormat.Bgra8888Premultiplied,
+                [10, 20, 30, 255, 10, 20, 30, 255, 10, 20, 30, 255, 10, 20, 30, 255]));
+        }
     }
 }

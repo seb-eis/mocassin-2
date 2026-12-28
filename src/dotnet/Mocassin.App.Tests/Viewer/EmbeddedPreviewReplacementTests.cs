@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
 
+using Avalonia.Controls;
+using Avalonia.VisualTree;
 using Mocassin.App.Composition;
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.Packages.Energy;
@@ -17,6 +19,8 @@ using Mocassin.Symmetry.Energy;
 using Mocassin.Symmetry.Structure;
 using Mocassin.Symmetry.Transitions;
 using Mocassin.Core.Diagnostics;
+using Mocassin.Rendering.Scenes;
+using Mocassin.Core.Model.Jobs;
 
 namespace Mocassin.App.Tests.Viewer;
 
@@ -247,5 +251,146 @@ public sealed class EmbeddedPreviewReplacementTests
         Assert.NotNull(dopingPath);
         Assert.Equal("viewer", dopingPath!.Domain);
         auxiliary.Dispose();
+    }
+
+    [Fact]
+    public async Task CandidateSitePreviewAppliesProjectStyleAndWiresLocalSelection()
+    {
+        var entry = await ProjectFixtures.LoadCeriaAsync();
+        var site = entry.Project.Structure.Sites.First();
+        var style = new Mocassin.Core.Model.ObjectStyle(
+            site.Id.Value,
+            true,
+            "#112233",
+            "matte",
+            "high",
+            1.0,
+            false,
+            []);
+        var styledProject = entry.Project with
+        {
+            ViewSettings = new Mocassin.Core.Model.ViewSettings(
+                entry.Project.ViewSettings.Camera,
+                entry.Project.ViewSettings.RenderBox,
+                null,
+                [style]),
+        };
+        var detail = new CellSiteDetailViewModel(
+            site,
+            isNew: false,
+            styledProject,
+            new StructurePreviewService(),
+            new StructureValidator());
+        var atomNode = detail.EmbeddedViewer.Result!.Scene!.Nodes
+            .First(static node => node.Category == "Atom");
+        var candidateInstances = atomNode.Instances!.Instances
+            .Where(instance => instance.Tag?.ObjectId == site.Id.Value)
+            .ToArray();
+        Assert.NotEmpty(candidateInstances);
+        var styledNodes = detail.EmbeddedViewer.Result.Scene.Nodes
+            .Where(node => node.Category == "Atom" && node.Tag?.ObjectId == site.Id.Value)
+            .ToArray();
+        Assert.NotEmpty(styledNodes);
+        Assert.All(styledNodes, node => Assert.Equal(new RenderColor(0x11, 0x22, 0x33), node.Material.Color));
+        Assert.All(styledNodes, node => Assert.All(node.Instances!.Instances, instance => Assert.Equal(new RenderColor(0x11, 0x22, 0x33), instance.Color)));
+
+        var row = detail.OrbitRows[Math.Min(1, detail.OrbitRows.Count - 1)];
+        var tag = new SceneTag(
+            "cellSite",
+            site.Id.Value,
+            detail.ObjectId.ToString("D"),
+            "candidate",
+            new SceneLocation(0, 0, 0, row.P, row.P, 0));
+        detail.EmbeddedViewer.SetSelectedTag(tag);
+        Assert.NotNull(detail.SelectedOrbitRow);
+        Assert.Equal(row.P, detail.SelectedOrbitRow!.P);
+        Assert.NotNull(detail.SelectedWholeStructureRow);
+        Assert.Equal(row.P, detail.SelectedWholeStructureRow!.P);
+        Assert.Equal("cellSite", detail.EmbeddedViewer.SelectedTag?.Domain);
+    }
+
+    [Fact]
+    public Task StableAndUnstableEmbeddedViewersHaveNonZeroMeasuredHeight() =>
+        HeadlessSession.DispatchAsync(
+            async () =>
+            {
+                var entry = await ProjectFixtures.LoadCeriaAsync();
+                using var stable = new EnergyStableEditorViewModel(
+                    entry.Session,
+                    new ShellRegionsViewModel(),
+                    new EnergyPreviewService(),
+                    new EnergyGeometryPreviewService(),
+                    new EnergyGeometryValidator());
+                stable.Stable.SelectedDiagramSite = stable.Stable.DiagramSites.First();
+                stable.Stable.RefreshPreviewNow();
+                var stableView = new Mocassin.App.Views.Editors.Energy.StableEnvironmentFormView { DataContext = stable.Stable };
+                var stableWindow = new Window { Width = 1000, Height = 700, Content = stableView };
+                stableWindow.Show();
+                try
+                {
+                    HeadlessSession.Pump(stableWindow);
+                    var stableViewer = stableView.GetVisualDescendants().OfType<Mocassin.App.Views.Viewer.ViewerControl>().First();
+                    Assert.True(stableViewer.RenderHost.Bounds.Height > 80, $"Stable viewer height was {stableViewer.RenderHost.Bounds.Height}.");
+                }
+                finally
+                {
+                    stableWindow.Close();
+                }
+
+                using var unstableEditor = new EnergyUnstableEditorViewModel(
+                    entry.Session,
+                    new ShellRegionsViewModel(),
+                    new EnergyPreviewService(),
+                    new EnergyGeometryPreviewService(),
+                    new EnergyGeometryValidator());
+                var unstableSite = entry.Project.Structure.Sites.Single(candidate => candidate.Stability == Mocassin.Core.Model.Structure.SiteStability.Unstable);
+                Assert.True(unstableEditor.RequestSelection(unstableSite.Id.Value));
+                var unstable = Assert.IsType<UnstableEnvironmentDetailViewModel>(unstableEditor.Detail);
+                unstable.RefreshPreviewNow();
+                var unstableView = new Mocassin.App.Views.Editors.Energy.UnstableEnvironmentDetailView { DataContext = unstable };
+                var unstableWindow = new Window { Width = 1000, Height = 700, Content = unstableView };
+                unstableWindow.Show();
+                try
+                {
+                    HeadlessSession.Pump(unstableWindow);
+                    var unstableViewer = unstableView.GetVisualDescendants().OfType<Mocassin.App.Views.Viewer.ViewerControl>().First();
+                    Assert.True(unstableViewer.RenderHost.Bounds.Height > 80, $"Unstable viewer height was {unstableViewer.RenderHost.Bounds.Height}.");
+                }
+                finally
+                {
+                    unstableWindow.Close();
+                }
+            });
+
+    [Fact]
+    public async Task DopingPreviewFailurePreservesDefaultOccupancyWarningInEmbeddedStatus()
+    {
+        var entry = await Mocassin.App.Tests.Editors.Lattice.LatticeTestSupport.LoadCeriaReductionAsync();
+        var real = new Mocassin.App.Tests.Editors.Lattice.Dopings.FakeLatticePreviewSource(
+            Mocassin.App.Tests.Editors.Lattice.Dopings.DopingTestSupport.RealSource());
+        var realInner = Mocassin.App.Tests.Editors.Lattice.Dopings.DopingTestSupport.RealSource();
+        real.PreviewFactory = (project, compilation, request, dopings) =>
+        {
+            var actual = realInner.TryCreatePreview(project, compilation, request, dopings, out var diagnostics);
+            return actual is null
+                ? (null, diagnostics)
+                : (actual with { Request = new LatticeRequest(0, 0, 0) }, diagnostics);
+        };
+        using var auxiliary = new DopingEditorAuxiliaryViewModel(
+            entry.Project,
+            real,
+            new ProjectModelHasher(),
+            TimeProvider.System,
+            new InlineUiDispatcher());
+        auxiliary.Preview.SupercellA = "10";
+        auxiliary.Preview.SupercellB = "10";
+        auxiliary.Preview.SupercellC = "10";
+        Assert.Single(auxiliary.Preview.Fractions).FractionText = "0.01";
+        await auxiliary.Preview.CompileCommand.ExecuteAsync(null);
+        Assert.True(auxiliary.Preview.HasPreview, auxiliary.Preview.StatusText);
+        Assert.True(auxiliary.HasPreviewWarning);
+        Assert.Contains("default", auxiliary.PreviewWarningText, StringComparison.OrdinalIgnoreCase);
+        Assert.True(auxiliary.EmbeddedViewer.Result!.UsesDefaultOccupancy);
+        Assert.NotEmpty(auxiliary.EmbeddedViewer.Result.Warnings);
     }
 }

@@ -38,17 +38,19 @@ internal static class ViewerStyleResolver
     public static ViewerObjectStyle Convert(ObjectStyle style)
     {
         ArgumentNullException.ThrowIfNull(style);
+        var material = style.Material?.Trim().ToLowerInvariant();
         return new ViewerObjectStyle(
             style.Visible,
             string.IsNullOrWhiteSpace(style.Color) ? null : ParseColor(style.Color),
-            style.Roughness is { } roughness ? (float)Math.Clamp(roughness, 0.0, 1.0) : null,
-            style.Material?.ToLowerInvariant() switch
-            {
-                "metallic" => 0.85f,
-                "glossy" => 0.15f,
-                "matte" => 0.95f,
-                _ => null,
-            },
+            style.Roughness is { } roughness
+                ? (float)Math.Clamp(roughness, 0.0, 1.0)
+                : material switch
+                {
+                    "glossy" => 0.15f,
+                    "matte" => 0.95f,
+                    _ => null,
+                },
+            material == "metallic" ? 0.85f : null,
             style.Opacity is { } opacity ? (float)Math.Clamp(opacity, 0.0, 1.0) : null,
             style.Wireframe,
             (float)Math.Clamp(style.Scale, 0.1, 10.0),

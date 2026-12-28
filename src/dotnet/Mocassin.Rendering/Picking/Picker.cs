@@ -1,20 +1,40 @@
 // SPDX-License-Identifier: MIT
 
 #pragma warning disable CS1591 // Public rendering contracts are documented in the design and XML summaries.
+
 using System.Numerics;
 using Mocassin.Rendering.Cameras;
 using Mocassin.Rendering.Scenes;
 
 namespace Mocassin.Rendering.Picking;
 
-/// <summary>Picker.</summary>
+/// <summary>
+/// CPU ray picker over scene primitives with a bounding-volume hierarchy.
+/// </summary>
 public sealed class Picker
 {
     private readonly Scene scene;
-    /// <summary>Picker.</summary>
-    public Picker(Scene scene) { this.scene = scene ?? throw new ArgumentNullException(nameof(scene)); }
+    private readonly Primitive[] primitives;
+    private readonly BvhNode[] nodes;
+    private int lastVisitedPrimitives;
 
-    /// <summary>Pick.</summary>
+    /// <summary>
+    /// Builds a picker for one immutable scene.
+    /// </summary>
+    /// <param name="scene">The scene to pick against.</param>
+    public Picker(Scene scene)
+    {
+        this.scene = scene ?? throw new ArgumentNullException(nameof(scene));
+        primitives = BuildPrimitives();
+        nodes = BuildHierarchy(primitives);
+    }
+
+    /// <summary>Gets the number of leaf primitives tested by the most recent pick (BVH pruning diagnostic).</summary>
+    internal int LastVisitedPrimitives => Volatile.Read(ref lastVisitedPrimitives);
+
+    /// <summary>
+    /// Picks the closest topmost primitive hit by a camera ray.
+    /// </summary>
     public PickResult? Pick(Camera camera, float ndcX, float ndcY, float aspect, PickOptions options = default)
     {
         ArgumentNullException.ThrowIfNull(camera);
@@ -24,54 +44,13 @@ public sealed class Picker
         }
 
         var ray = camera.GetRay(ndcX, ndcY, aspect);
-        PickResult? best = null;
-        foreach (var node in scene.Nodes)
-        {
-            if (options.VisibleOnly && !node.IsVisible)
-            {
-                continue;
-            }
-
-            if (options.PickableOnly && !node.IsPickable)
-            {
-                continue;
-            }
-
-            if (node.Kind == SceneNodeKind.Label)
-            {
-                continue;
-            }
-
-            if (node.Instances is { } instances)
-            {
-                for (var i = 0; i < instances.Instances.Length; i++)
-                {
-                    var inst = instances.Instances[i];
-                    var world = Vector3.Transform(inst.Translation, node.Transform.Matrix);
-                    var scale = Math.Max(Math.Max(Math.Abs(inst.Scale.X), Math.Abs(inst.Scale.Y)), Math.Abs(inst.Scale.Z));
-                    var radius = Math.Max(node.Bounds.Radius, 0.1f) * scale;
-                    var hit = IntersectSphere(ray, world, radius);
-                    if (hit is { } t && (best is null || t < best.Distance))
-                    {
-                        best = new PickResult(inst.Tag ?? node.Tag, node.NodeId, ray.Origin + ray.Direction * t, t, i, node.Kind);
-                    }
-                }
-            }
-            else
-            {
-                var center = Vector3.Transform(node.Bounds.IsEmpty ? Vector3.Zero : node.Bounds.Center, node.Transform.Matrix);
-                var radius = Math.Max(node.Bounds.Radius, 0.1f) * Math.Max(1f, node.Transform.Matrix.GetDeterminant() > 0 ? MathF.Pow(MathF.Abs(node.Transform.Matrix.GetDeterminant()), 1f / 3f) : 1f);
-                var hit = IntersectSphere(ray, center, radius);
-                if (hit is { } t && (best is null || t < best.Distance))
-                {
-                    best = new PickResult(node.Tag, node.NodeId, ray.Origin + ray.Direction * t, t, 0, node.Kind);
-                }
-            }
-        }
+        var best = FindClosest(ray, options, stopAfterFirst: false);
         return best;
     }
 
-    /// <summary>PickAll.</summary>
+    /// <summary>
+    /// Returns every primitive hit by a camera ray sorted from nearest to farthest.
+    /// </summary>
     public IReadOnlyList<PickResult> PickAll(Camera camera, float ndcX, float ndcY, float aspect, PickOptions options = default)
     {
         ArgumentNullException.ThrowIfNull(camera);
@@ -80,58 +59,577 @@ public sealed class Picker
             options = new PickOptions(true, true, 0f);
         }
 
-        var results = new List<PickResult>();
         var ray = camera.GetRay(ndcX, ndcY, aspect);
+        var results = new List<PickResult>();
+        if (nodes.Length == 0)
+        {
+            Volatile.Write(ref lastVisitedPrimitives, 0);
+            return results;
+        }
+
+        var visited = 0;
+        var stack = new Stack<int>();
+        stack.Push(0);
+        while (stack.Count > 0)
+        {
+            var nodeIndex = stack.Pop();
+            ref readonly var node = ref nodes[nodeIndex];
+            if (!IntersectsBounds(ray, node.Bounds))
+            {
+                continue;
+            }
+
+            if (node.Left < 0)
+            {
+                for (var index = node.Start; index < node.Start + node.Count; index++)
+                {
+                    visited++;
+                    var primitive = primitives[index];
+                    if (!IsEligible(primitive, options))
+                    {
+                        continue;
+                    }
+
+                    if (Intersect(ray, primitive, options.NormalizedRadius, out var t))
+                    {
+                        results.Add(CreateResult(primitive, ray, t));
+                    }
+                }
+
+                continue;
+            }
+
+            stack.Push(node.Right);
+            stack.Push(node.Left);
+        }
+
+        Volatile.Write(ref lastVisitedPrimitives, visited);
+        return results.OrderBy(static result => result.Distance).ToList();
+    }
+
+    private PickResult? FindClosest(Ray3 ray, PickOptions options, bool stopAfterFirst)
+    {
+        if (nodes.Length == 0)
+        {
+            return null;
+        }
+
+        PickResult? best = null;
+        var visited = 0;
+        var stack = new Stack<int>();
+        stack.Push(0);
+        while (stack.Count > 0)
+        {
+            var nodeIndex = stack.Pop();
+            ref readonly var node = ref nodes[nodeIndex];
+            if (!IntersectsBounds(ray, node.Bounds))
+            {
+                continue;
+            }
+
+            if (node.Left < 0)
+            {
+                for (var index = node.Start; index < node.Start + node.Count; index++)
+                {
+                    visited++;
+                    var primitive = primitives[index];
+                    if (!IsEligible(primitive, options))
+                    {
+                        continue;
+                    }
+
+                    if (!Intersect(ray, primitive, options.NormalizedRadius, out var t))
+                    {
+                        continue;
+                    }
+
+                    if (best is null || t < best.Distance)
+                    {
+                        best = CreateResult(primitive, ray, t);
+                        if (stopAfterFirst)
+                        {
+                            return best;
+                        }
+                    }
+                }
+
+                continue;
+            }
+
+            stack.Push(node.Right);
+            stack.Push(node.Left);
+        }
+
+        Volatile.Write(ref lastVisitedPrimitives, visited);
+        return best;
+    }
+
+    private static bool IsEligible(Primitive primitive, PickOptions options)
+    {
+        if (primitive.Node.Kind == SceneNodeKind.Label)
+        {
+            return false;
+        }
+
+        if (options.VisibleOnly && !primitive.Node.IsVisible)
+        {
+            return false;
+        }
+
+        return !options.PickableOnly || primitive.Node.IsPickable;
+    }
+
+    private static PickResult CreateResult(Primitive primitive, Ray3 ray, float distance)
+    {
+        var worldPoint = ray.Origin + (ray.Direction * distance);
+        return new PickResult(
+            primitive.Tag,
+            primitive.Node.NodeId,
+            worldPoint,
+            distance,
+            primitive.InstanceIndex,
+            primitive.Node.Kind);
+    }
+
+    private Primitive[] BuildPrimitives()
+    {
+        var entries = new List<Primitive>();
         foreach (var node in scene.Nodes)
         {
-            if (!node.IsVisible && options.VisibleOnly || !node.IsPickable && options.PickableOnly)
+            if (node.Kind == SceneNodeKind.Label)
             {
                 continue;
             }
 
             if (node.Instances is { } instances)
             {
-                for (var i = 0; i < instances.Instances.Length; i++)
+                for (var index = 0; index < instances.Instances.Length; index++)
                 {
-                    var inst = instances.Instances[i];
-                    var world = Vector3.Transform(inst.Translation, node.Transform.Matrix);
-                    var scale = Math.Max(Math.Max(Math.Abs(inst.Scale.X), Math.Abs(inst.Scale.Y)), Math.Abs(inst.Scale.Z));
-                    if (IntersectSphere(ray, world, Math.Max(node.Bounds.Radius, 0.1f) * scale) is { } t)
-                    {
-                        results.Add(new PickResult(inst.Tag ?? node.Tag, node.NodeId, ray.Origin + ray.Direction * t, t, i, node.Kind));
-                    }
+                    var instance = instances.Instances[index];
+                    var matrix = Matrix4x4.CreateScale(instance.Scale) *
+                        Matrix4x4.CreateFromQuaternion(instance.Rotation) *
+                        Matrix4x4.CreateTranslation(instance.Translation) *
+                        node.Transform.Matrix;
+                    entries.Add(CreatePrimitive(
+                        node,
+                        instance.Tag ?? node.Tag,
+                        index,
+                        matrix,
+                        instance.Color ?? node.Material.Color));
                 }
             }
             else
             {
-                var center = Vector3.Transform(node.Bounds.IsEmpty ? Vector3.Zero : node.Bounds.Center, node.Transform.Matrix);
-                if (IntersectSphere(ray, center, Math.Max(node.Bounds.Radius, 0.1f)) is { } t)
+                entries.Add(CreatePrimitive(
+                    node,
+                    node.Tag,
+                    0,
+                    node.Transform.Matrix,
+                    node.Material.Color));
+            }
+        }
+
+        return [.. entries];
+    }
+
+    private static Primitive CreatePrimitive(
+        SceneNode node,
+        SceneTag? tag,
+        int instanceIndex,
+        Matrix4x4 matrix,
+        RenderColor color)
+    {
+        var localBounds = node.Mesh.Bounds.IsEmpty
+            ? new Bounds3(new Vector3(-0.5f), new Vector3(0.5f))
+            : node.Mesh.Bounds;
+        var bounds = TransformBounds(localBounds, matrix);
+        var radius = Math.Max(0.01f, Math.Max(
+            Vector3.TransformNormal(Vector3.UnitX, matrix).Length(),
+            Math.Max(
+                Vector3.TransformNormal(Vector3.UnitY, matrix).Length(),
+                Vector3.TransformNormal(Vector3.UnitZ, matrix).Length())));
+        return new Primitive(node, tag, instanceIndex, matrix, InvertOrIdentity(matrix), bounds, radius);
+    }
+
+    private static Bounds3 TransformBounds(Bounds3 local, Matrix4x4 matrix)
+    {
+        var bounds = Bounds3.Empty;
+        for (var index = 0; index < 8; index++)
+        {
+            var corner = new Vector3(
+                (index & 1) == 0 ? local.Min.X : local.Max.X,
+                (index & 2) == 0 ? local.Min.Y : local.Max.Y,
+                (index & 4) == 0 ? local.Min.Z : local.Max.Z);
+            bounds = bounds.Include(Vector3.Transform(corner, matrix));
+        }
+
+        return bounds;
+    }
+
+    private static Matrix4x4 InvertOrIdentity(Matrix4x4 matrix) =>
+        Matrix4x4.Invert(matrix, out var inverse) ? inverse : Matrix4x4.Identity;
+
+    private static BvhNode[] BuildHierarchy(Primitive[] entries)
+    {
+        if (entries.Length == 0)
+        {
+            return [];
+        }
+
+        var indices = Enumerable.Range(0, entries.Length).ToArray();
+        var nodes = new List<BvhNode>(entries.Length * 2);
+        BuildNode(indices, 0, entries.Length, entries, nodes);
+        var ordered = indices.Select(index => entries[index]).ToArray();
+        Array.Copy(ordered, entries, entries.Length);
+        return [.. nodes];
+    }
+
+    private static int BuildNode(int[] indices, int start, int count, Primitive[] entries, List<BvhNode> nodes)
+    {
+        var bounds = Bounds3.Empty;
+        for (var index = start; index < start + count; index++)
+        {
+            bounds = bounds.Include(entries[indices[index]].Bounds);
+        }
+
+        var nodeIndex = nodes.Count;
+        nodes.Add(new BvhNode(bounds, start, count, -1, -1));
+        if (count <= 4)
+        {
+            return nodeIndex;
+        }
+
+        var extent = bounds.Size;
+        var axis = extent.X >= extent.Y && extent.X >= extent.Z ? 0 : extent.Y >= extent.Z ? 1 : 2;
+        Array.Sort(indices, start, count, Comparer<int>.Create((left, right) =>
+        {
+            var a = entries[left].Bounds.Center;
+            var b = entries[right].Bounds.Center;
+            return (axis switch { 0 => a.X.CompareTo(b.X), 1 => a.Y.CompareTo(b.Y), _ => a.Z.CompareTo(b.Z) });
+        }));
+        var leftCount = count / 2;
+        var left = BuildNode(indices, start, leftCount, entries, nodes);
+        var right = BuildNode(indices, start + leftCount, count - leftCount, entries, nodes);
+        nodes[nodeIndex] = nodes[nodeIndex] with { Left = left, Right = right };
+        return nodeIndex;
+    }
+
+    private static bool Intersect(Ray3 ray, Primitive primitive, float normalizedRadius, out float distance)
+    {
+        var tolerance = Math.Max(0f, normalizedRadius);
+        var kind = primitive.Node.Mesh.Kind;
+        if (kind is MeshKind.UnitSphere or MeshKind.ImpostorSphere)
+        {
+            return IntersectLocalSphere(ray, primitive, tolerance, out distance);
+        }
+
+        if (kind == MeshKind.LineSegment || primitive.Node.Mesh.Indices.Length == 2)
+        {
+            return IntersectWorldSegment(ray, primitive, tolerance, out distance);
+        }
+
+        return kind switch
+        {
+            MeshKind.UnitCylinder => IntersectLocalCylinder(ray, primitive, -0.5f, 0.5f, 1f, tolerance, out distance),
+            MeshKind.UnitArrow => IntersectLocalCylinder(ray, primitive, -0.5f, 1f, 1f, tolerance, out distance),
+            MeshKind.Polygon => IntersectLocalPolygon(ray, primitive, tolerance, out distance),
+            _ => IntersectLocalBounds(ray, primitive, out distance),
+        };
+    }
+
+    private static bool IntersectLocalSphere(Ray3 ray, Primitive primitive, float tolerance, out float distance)
+    {
+        var origin = Vector3.Transform(ray.Origin, primitive.Inverse);
+        var direction = Vector3.TransformNormal(ray.Direction, primitive.Inverse);
+        var radius = 1f + (2f * tolerance);
+        var a = Vector3.Dot(direction, direction);
+        var b = 2f * Vector3.Dot(origin, direction);
+        var c = Vector3.Dot(origin, origin) - (radius * radius);
+        var discriminant = (b * b) - (4f * a * c);
+        if (discriminant < 0f || MathF.Abs(a) < 1e-9f)
+        {
+            distance = 0f;
+            return false;
+        }
+
+        var root = MathF.Sqrt(discriminant);
+        var t0 = (-b - root) / (2f * a);
+        var t1 = (-b + root) / (2f * a);
+        var t = t0 >= 0f ? t0 : t1;
+        if (t < 0f)
+        {
+            distance = 0f;
+            return false;
+        }
+
+        distance = t;
+        return true;
+    }
+
+    private static bool IntersectWorldSegment(Ray3 ray, Primitive primitive, float tolerance, out float distance)
+    {
+        var start = Vector3.Transform(new Vector3(-0.5f, 0f, 0f), primitive.Matrix);
+        var end = Vector3.Transform(new Vector3(0.5f, 0f, 0f), primitive.Matrix);
+        var axis = end - start;
+        var length = axis.Length();
+        if (length < 1e-6f)
+        {
+            distance = 0f;
+            return false;
+        }
+
+        var radius = Math.Max(0.015f, Math.Max(
+            Vector3.TransformNormal(Vector3.UnitY, primitive.Matrix).Length(),
+            Vector3.TransformNormal(Vector3.UnitZ, primitive.Matrix).Length()));
+        radius += tolerance * length;
+        if (!ClosestRaySegment(ray, start, end, out var rayT, out var segmentT))
+        {
+            distance = 0f;
+            return false;
+        }
+
+        var rayPoint = ray.Origin + (ray.Direction * rayT);
+        var segmentPoint = start + (axis * segmentT);
+        var distanceToSegment = Vector3.Distance(rayPoint, segmentPoint);
+        if (distanceToSegment > radius)
+        {
+            distance = 0f;
+            return false;
+        }
+
+        distance = Math.Max(0f, rayT);
+        return true;
+    }
+
+    private static bool ClosestRaySegment(Ray3 ray, Vector3 start, Vector3 end, out float rayT, out float segmentT)
+    {
+        var segment = end - start;
+        var segmentLengthSquared = segment.LengthSquared();
+        if (segmentLengthSquared < 1e-9f)
+        {
+            rayT = Vector3.Dot(start - ray.Origin, ray.Direction);
+            segmentT = 0f;
+            return rayT >= 0f;
+        }
+
+        var w0 = ray.Origin - start;
+        var a = Vector3.Dot(ray.Direction, ray.Direction);
+        var b = Vector3.Dot(ray.Direction, segment);
+        var c = Vector3.Dot(segment, segment);
+        var d = Vector3.Dot(ray.Direction, w0);
+        var e = Vector3.Dot(segment, w0);
+        var denominator = (a * c) - (b * b);
+        rayT = denominator > 1e-8f ? Math.Clamp(((b * e) - (c * d)) / denominator, 0f, float.MaxValue) : 0f;
+        segmentT = Math.Clamp(((a * e) - (b * d)) / Math.Max(denominator, 1e-8f), 0f, 1f);
+        if (denominator <= 1e-8f)
+        {
+            rayT = Math.Max(0f, -d / Math.Max(a, 1e-8f));
+            segmentT = 0f;
+        }
+
+        return rayT >= 0f;
+    }
+
+    private static bool IntersectLocalCylinder(
+        Ray3 ray,
+        Primitive primitive,
+        float minX,
+        float maxX,
+        float radius,
+        float tolerance,
+        out float distance)
+    {
+        var origin = Vector3.Transform(ray.Origin, primitive.Inverse);
+        var direction = Vector3.TransformNormal(ray.Direction, primitive.Inverse);
+        radius *= 1f + (2f * tolerance);
+        var a = (direction.Y * direction.Y) + (direction.Z * direction.Z);
+        var b = 2f * ((origin.Y * direction.Y) + (origin.Z * direction.Z));
+        var c = (origin.Y * origin.Y) + (origin.Z * origin.Z) - (radius * radius);
+        var best = float.PositiveInfinity;
+        if (a > 1e-9f)
+        {
+            var discriminant = (b * b) - (4f * a * c);
+            if (discriminant >= 0f)
+            {
+                var root = MathF.Sqrt(discriminant);
+                foreach (var t in new[] { (-b - root) / (2f * a), (-b + root) / (2f * a) })
                 {
-                    results.Add(new PickResult(node.Tag, node.NodeId, ray.Origin + ray.Direction * t, t, 0, node.Kind));
+                    if (t >= 0f)
+                    {
+                        var x = origin.X + (direction.X * t);
+                        if (x >= minX && x <= maxX)
+                        {
+                            best = Math.Min(best, t);
+                        }
+                    }
                 }
             }
         }
-        return results.OrderBy(r => r.Distance).ToList();
+
+        if (MathF.Abs(direction.X) > 1e-8f)
+        {
+            foreach (var planeX in new[] { minX, maxX })
+            {
+                var t = (planeX - origin.X) / direction.X;
+                if (t < 0f)
+                {
+                    continue;
+                }
+
+                var y = origin.Y + (direction.Y * t);
+                var z = origin.Z + (direction.Z * t);
+                if ((y * y) + (z * z) <= radius * radius)
+                {
+                    best = Math.Min(best, t);
+                }
+            }
+        }
+
+        if (float.IsPositiveInfinity(best))
+        {
+            distance = 0f;
+            return false;
+        }
+
+        distance = best;
+        return true;
     }
 
-    private static float? IntersectSphere(Ray3 ray, Vector3 center, float radius)
+    private static bool IntersectLocalPolygon(Ray3 ray, Primitive primitive, float tolerance, out float distance)
     {
-        var oc = ray.Origin - center;
-        var b = Vector3.Dot(oc, ray.Direction);
-        var c = Vector3.Dot(oc, oc) - radius * radius;
-        var disc = b * b - c;
-        if (disc < 0f)
+        var origin = Vector3.Transform(ray.Origin, primitive.Inverse);
+        var direction = Vector3.TransformNormal(ray.Direction, primitive.Inverse);
+        var v0 = new Vector3(0f, 0f, 0f);
+        var v1 = new Vector3(1f, 0f, 0f);
+        var v2 = new Vector3(0.5f, 0.866f, 0f);
+        var edge1 = v1 - v0;
+        var edge2 = v2 - v0;
+        var p = Vector3.Cross(direction, edge2);
+        var determinant = Vector3.Dot(edge1, p);
+        if (MathF.Abs(determinant) < 1e-7f)
         {
-            return null;
+            distance = 0f;
+            return false;
         }
 
-        var sqrt = MathF.Sqrt(disc);
-        var t = -b - sqrt;
-        if (t < 0f)
+        var inverse = 1f / determinant;
+        var tvec = origin - v0;
+        var u = Vector3.Dot(tvec, p) * inverse;
+        var q = Vector3.Cross(tvec, edge1);
+        var v = Vector3.Dot(direction, q) * inverse;
+        var t = Vector3.Dot(edge2, q) * inverse;
+        if (u < -tolerance || v < -tolerance || (u + v) > 1f + tolerance || t < 0f)
         {
-            t = -b + sqrt;
+            distance = 0f;
+            return false;
         }
 
-        return t >= 0f ? t : null;
+        distance = t;
+        return true;
     }
+
+    private static bool IntersectLocalBounds(Ray3 ray, Primitive primitive, out float distance)
+    {
+        var origin = Vector3.Transform(ray.Origin, primitive.Inverse);
+        var direction = Vector3.TransformNormal(ray.Direction, primitive.Inverse);
+        var bounds = primitive.Node.Mesh.Bounds.IsEmpty
+            ? new Bounds3(new Vector3(-0.5f), new Vector3(0.5f))
+            : primitive.Node.Mesh.Bounds;
+        var tMin = 0f;
+        var tMax = float.PositiveInfinity;
+        for (var axis = 0; axis < 3; axis++)
+        {
+            var o = axis switch { 0 => origin.X, 1 => origin.Y, _ => origin.Z };
+            var d = axis switch { 0 => direction.X, 1 => direction.Y, _ => direction.Z };
+            var min = axis switch { 0 => bounds.Min.X, 1 => bounds.Min.Y, _ => bounds.Min.Z };
+            var max = axis switch { 0 => bounds.Max.X, 1 => bounds.Max.Y, _ => bounds.Max.Z };
+            if (MathF.Abs(d) < 1e-8f)
+            {
+                if (o < min || o > max)
+                {
+                    distance = 0f;
+                    return false;
+                }
+
+                continue;
+            }
+
+            var a = (min - o) / d;
+            var b = (max - o) / d;
+            if (a > b)
+            {
+                (a, b) = (b, a);
+            }
+
+            tMin = MathF.Max(tMin, a);
+            tMax = MathF.Min(tMax, b);
+            if (tMin > tMax)
+            {
+                distance = 0f;
+                return false;
+            }
+        }
+
+        distance = tMin;
+        return tMax >= 0f;
+    }
+
+    private static bool IntersectsBounds(Ray3 ray, Bounds3 bounds)
+    {
+        if (bounds.IsEmpty)
+        {
+            return false;
+        }
+
+        var tMin = 0f;
+        var tMax = float.PositiveInfinity;
+        for (var axis = 0; axis < 3; axis++)
+        {
+            var o = axis switch { 0 => ray.Origin.X, 1 => ray.Origin.Y, _ => ray.Origin.Z };
+            var d = axis switch { 0 => ray.Direction.X, 1 => ray.Direction.Y, _ => ray.Direction.Z };
+            var min = axis switch { 0 => bounds.Min.X, 1 => bounds.Min.Y, _ => bounds.Min.Z };
+            var max = axis switch { 0 => bounds.Max.X, 1 => bounds.Max.Y, _ => bounds.Max.Z };
+            if (MathF.Abs(d) < 1e-8f)
+            {
+                if (o < min || o > max)
+                {
+                    return false;
+                }
+
+                continue;
+            }
+
+            var a = (min - o) / d;
+            var b = (max - o) / d;
+            if (a > b)
+            {
+                (a, b) = (b, a);
+            }
+
+            tMin = MathF.Max(tMin, a);
+            tMax = MathF.Min(tMax, b);
+            if (tMin > tMax)
+            {
+                return false;
+            }
+        }
+
+        return tMax >= 0f;
+    }
+
+    private readonly record struct Primitive(
+        SceneNode Node,
+        SceneTag? Tag,
+        int InstanceIndex,
+        Matrix4x4 Matrix,
+        Matrix4x4 Inverse,
+        Bounds3 Bounds,
+        float Radius);
+
+    private readonly record struct BvhNode(
+        Bounds3 Bounds,
+        int Start,
+        int Count,
+        int Left,
+        int Right);
 }

@@ -58,6 +58,58 @@
             </StackPanel>
 
             <StackPanel Spacing="6">
+              <TextBlock Text="Viewer" FontWeight="SemiBold" />
+              <Grid ColumnDefinitions="200,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="4">
+                <TextBlock Text="Full-viewer quality" VerticalAlignment="Center" />
+                <ComboBox Grid.Column="1" ItemsSource="{Binding ViewerQualityChoices}"
+                          SelectedItem="{Binding ViewerQuality, Mode=TwoWay}"
+                          automation:AutomationProperties.Name="Viewer quality" automation:AutomationProperties.HelpText="Full-viewer mesh subdivision and label/overlay quality." />
+                <TextBlock Grid.Row="1" Text="Embedded preview quality" VerticalAlignment="Center" />
+                <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding ViewerQualityChoices}"
+                          SelectedItem="{Binding ViewerEmbeddedQuality, Mode=TwoWay}"
+                          automation:AutomationProperties.Name="Embedded preview quality" automation:AutomationProperties.HelpText="Mesh quality used by embedded editor previews." />
+                <TextBlock Grid.Row="2" Text="Lighting" VerticalAlignment="Center" />
+                <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding ViewerLightingChoices}"
+                          SelectedItem="{Binding ViewerLighting, Mode=TwoWay}"
+                          automation:AutomationProperties.Name="Viewer lighting" automation:AutomationProperties.HelpText="Lighting preset applied to the scene." />
+                <TextBlock Grid.Row="3" Text="Default background" VerticalAlignment="Center" />
+                <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding ViewerDefaultBackground, Mode=TwoWay}"
+                         automation:AutomationProperties.Name="Viewer default background" automation:AutomationProperties.HelpText="Default background key: theme, dark, light, transparent, or a color." />
+                <TextBlock Grid.Row="4" Text="Atom scale" VerticalAlignment="Center" />
+                <Grid Grid.Row="4" Grid.Column="1" ColumnDefinitions="*,Auto">
+                  <Slider Minimum="0.25" Maximum="4" TickFrequency="0.05" Value="{Binding ViewerAtomScale, Mode=TwoWay}"
+                          automation:AutomationProperties.Name="Viewer atom scale" automation:AutomationProperties.HelpText="Scale atom sphere radii from 0.25 to 4." />
+                  <TextBlock Grid.Column="1" Text="{Binding ViewerAtomScale, StringFormat='{}{0:0.00}×'}" VerticalAlignment="Center" />
+                </Grid>
+                <TextBlock Grid.Row="5" Text="Bond radius" VerticalAlignment="Center" />
+                <Grid Grid.Row="5" Grid.Column="1" ColumnDefinitions="*,Auto">
+                  <Slider Minimum="0.25" Maximum="4" TickFrequency="0.05" Value="{Binding ViewerBondRadius, Mode=TwoWay}"
+                          automation:AutomationProperties.Name="Viewer bond radius" automation:AutomationProperties.HelpText="Scale bond cylinder radii from 0.25 to 4." />
+                  <TextBlock Grid.Column="1" Text="{Binding ViewerBondRadius, StringFormat='{}{0:0.00}×'}" VerticalAlignment="Center" />
+                </Grid>
+                <TextBlock Grid.Row="6" Text="Arrow thickness" VerticalAlignment="Center" />
+                <Grid Grid.Row="6" Grid.Column="1" ColumnDefinitions="*,Auto">
+                  <Slider Minimum="0.25" Maximum="4" TickFrequency="0.05" Value="{Binding ViewerArrowThickness, Mode=TwoWay}"
+                          automation:AutomationProperties.Name="Viewer arrow thickness" automation:AutomationProperties.HelpText="Scale transition arrow thickness from 0.25 to 4." />
+                  <TextBlock Grid.Column="1" Text="{Binding ViewerArrowThickness, StringFormat='{}{0:0.00}×'}" VerticalAlignment="Center" />
+                </Grid>
+                <CheckBox Grid.Row="7" Grid.Column="1" Content="Show render statistics" IsChecked="{Binding ViewerShowRenderStats, Mode=TwoWay}"
+                          automation:AutomationProperties.Name="Viewer render statistics" automation:AutomationProperties.HelpText="Show draw calls, instances, upload bytes, and frame time in the viewer status." />
+                <CheckBox Grid.Row="8" Grid.Column="1" Content="Show view cube" IsChecked="{Binding ViewerShowViewCube, Mode=TwoWay}"
+                          automation:AutomationProperties.Name="Viewer view cube" automation:AutomationProperties.HelpText="Show the orientation view-cube guide in the full viewer." />
+                <CheckBox Grid.Row="9" Grid.Column="1" Content="Show labels" IsChecked="{Binding ViewerShowLabels, Mode=TwoWay}"
+                          automation:AutomationProperties.Name="Viewer labels" automation:AutomationProperties.HelpText="Show site labels in the viewer." />
+                <CheckBox Grid.Row="10" Grid.Column="1" Content="Show axes" IsChecked="{Binding ViewerShowAxes, Mode=TwoWay}"
+                          automation:AutomationProperties.Name="Viewer axes" automation:AutomationProperties.HelpText="Show the axes triad guide." />
+              </Grid>
+              <CheckBox Content="Color-blind-safe species palette" IsChecked="{Binding ViewerColorBlindSafePalette, Mode=TwoWay}"
+                        automation:AutomationProperties.Name="Viewer color-blind-safe palette" automation:AutomationProperties.HelpText="Use the deterministic colorblind-safe species palette." />
+              <TextBlock Text="MSAA, FXAA, and SSAO remain parsed in the viewer settings file for compatibility but are deferred and not applied in this release; the renderer reports those capabilities as unsupported."
+                         Classes="caption" TextWrapping="Wrap"
+                         automation:AutomationProperties.Name="Viewer deferred anti-aliasing note" />
+            </StackPanel>
+
+            <StackPanel Spacing="6">
               <Grid ColumnDefinitions="*,Auto">
                 <TextBlock Text="Recent projects" FontWeight="SemiBold" />
                 <Button Grid.Column="1" Content="Clear recent" Command="{Binding ClearRecentCommand}" automation:AutomationProperties.HelpText="Remove every entry from the recent-project list." />

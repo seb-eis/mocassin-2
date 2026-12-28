@@ -85,13 +85,13 @@
                 CornerRadius="{DynamicResource Mocassin.RadiusCard}"
                 Height="220"
                 Padding="6">
-          <StackPanel Spacing="4">
+          <Grid RowDefinitions="*,Auto" RowSpacing="4">
             <viewer:ViewerControl DataContext="{Binding EmbeddedViewer}" />
-            <Button Command="{Binding OpenIn3DViewerCommand}"
+            <Button Grid.Row="1" Command="{Binding OpenIn3DViewerCommand}"
                     automation:AutomationProperties.Name="Open unstable environment in 3D viewer" >
             <TextBlock Text="Open in 3D viewer" TextWrapping="Wrap" />
           </Button>
-          </StackPanel>
+          </Grid>
         </Border>
         <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
           <TextBlock Text="{Binding ShellSummary.SummaryText}" TextWrapping="Wrap"

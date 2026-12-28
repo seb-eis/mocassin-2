@@ -2,6 +2,7 @@
 
 #pragma warning disable CS1591 // Public rendering contracts are documented in the design and XML summaries.
 using System.Collections.Immutable;
+using System.Numerics;
 namespace Mocassin.Rendering.Scenes;
 /// <summary>Scene.</summary>
 public sealed class Scene
@@ -61,20 +62,50 @@ public sealed class Scene
             Opacity = style.Opacity ?? node.Material.Opacity,
             Wireframe = style.Wireframe ?? node.Material.Wireframe,
         };
-        var transform = style.Scale is { } scale
-            ? new Transform(node.Transform.Matrix * System.Numerics.Matrix4x4.CreateScale(scale))
-            : node.Transform;
+        var instances = node.Instances;
+        Matrix4x4 transformMatrix = node.Transform.Matrix;
+        if (instances is not null)
+        {
+            if (style.Color is not null || style.Scale is not null)
+            {
+                var items = instances.Instances.Select(item =>
+                {
+                    var changed = item;
+                    if (style.Color is { } color)
+                    {
+                        changed = changed with { Color = color };
+                    }
+
+                    if (style.Scale is { } scale)
+                    {
+                        changed = changed with { Scale = changed.Scale * scale };
+                    }
+
+                    return changed;
+                }).ToImmutableArray();
+                instances = instances with { Instances = items };
+            }
+        }
+        else if (style.Scale is { } scale)
+        {
+            var center = node.Mesh.Bounds.IsEmpty ? Vector3.Zero : node.Mesh.Bounds.Center;
+            var localScale = Matrix4x4.CreateTranslation(-center) *
+                Matrix4x4.CreateScale(scale) *
+                Matrix4x4.CreateTranslation(center);
+            transformMatrix = localScale * node.Transform.Matrix;
+        }
+
         return new SceneNode
         {
             NodeId = node.NodeId,
             Kind = node.Kind,
-            Transform = transform,
+            Transform = new Transform(transformMatrix),
             Material = material,
             Mesh = node.Mesh,
             Tag = node.Tag,
             IsVisible = style.Visible ?? node.IsVisible,
             IsPickable = node.IsPickable,
-            Instances = node.Instances,
+            Instances = instances,
             Category = node.Category,
             Bounds = node.Bounds
         };

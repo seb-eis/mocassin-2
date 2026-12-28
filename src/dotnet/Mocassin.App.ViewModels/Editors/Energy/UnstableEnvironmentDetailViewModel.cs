@@ -605,6 +605,8 @@ internal sealed class UnstableEnvironmentDetailViewModel : ModelDetailViewModel
             ShowPairs = false,
             ShowClusters = false,
             Quality = 0,
+            StyleOverrides = Mocassin.App.ViewModels.Viewer.Settings.ViewerStyleResolver.FromProject(snapshot),
+            Background = Mocassin.App.ViewModels.Viewer.Settings.ViewerStyleResolver.ResolveBackground(snapshot.ViewSettings.Background),
         };
         EmbeddedViewer.LoadNow(new ViewerSceneRequest(source, presentation));
         OnPropertyChanged(nameof(PreviewSummaryText));

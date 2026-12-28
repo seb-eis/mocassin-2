@@ -75,7 +75,54 @@ public sealed class ViewerFallbackExportTests
         Assert.NotEqual(baseFrame.Pixels.ToArray(), composed.Pixels.ToArray());
         var again = ViewerOverlayRenderer.Compose(baseFrame, overlay);
         Assert.Equal(composed.Pixels.ToArray(), again.Pixels.ToArray());
+
+        var legendOnly = new ViewerOverlayModel(
+            160,
+            120,
+            [],
+            [],
+            [],
+            [new ViewerLegendRow("Renderer", "2D projection (software renderer)", 0xFFFFBE46)]);
+        var legendComposed = ViewerOverlayRenderer.Compose(baseFrame, legendOnly);
+        Assert.NotEqual(baseFrame.Pixels.ToArray(), legendComposed.Pixels.ToArray());
     }
+
+    [Fact]
+    public Task LiveOverlayLegendDrawsIntoTheRenderTarget() =>
+        HeadlessSession.DispatchAsync(
+            () =>
+            {
+                var legend = new ViewerOverlayModel(
+                    160,
+                    120,
+                    [],
+                    [],
+                    [],
+                    [new ViewerLegendRow("Renderer", "2D projection (software renderer)", 0xFFFFBE46)]);
+                static byte[] Render(Avalonia.Media.Imaging.RenderTargetBitmap bitmap)
+                {
+                    using var stream = new MemoryStream();
+                    bitmap.Save(stream, Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
+                    return stream.ToArray();
+                }
+
+                using var without = new Avalonia.Media.Imaging.RenderTargetBitmap(
+                    new Avalonia.PixelSize(160, 120), new Avalonia.Vector(96, 96));
+                using (var context = without.CreateDrawingContext())
+                {
+                    context.FillRectangle(Avalonia.Media.Brushes.Black, new Avalonia.Rect(0, 0, 160, 120));
+                }
+
+                using var withLegend = new Avalonia.Media.Imaging.RenderTargetBitmap(
+                    new Avalonia.PixelSize(160, 120), new Avalonia.Vector(96, 96));
+                using (var context = withLegend.CreateDrawingContext())
+                {
+                    context.FillRectangle(Avalonia.Media.Brushes.Black, new Avalonia.Rect(0, 0, 160, 120));
+                    ViewerOverlayRenderer.Draw(context, legend, new Avalonia.Size(160, 120), Avalonia.Media.Brushes.Gray);
+                }
+
+                Assert.NotEqual(Render(without), Render(withLegend));
+            });
 
     [Fact]
     public async Task CaptureUsesLiveSubmittedSceneAndTransparentBackground()

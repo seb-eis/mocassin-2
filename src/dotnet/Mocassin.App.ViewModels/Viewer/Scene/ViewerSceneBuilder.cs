@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-using System.Runtime.CompilerServices;
-
 using System.Collections.Immutable;
 using System.Globalization;
 using System.Numerics;
@@ -18,12 +16,14 @@ using Mocassin.Symmetry.Transitions;
 using ProjectModel = Mocassin.Core.Project.Project;
 using RenderScene = Mocassin.Rendering.Scenes.Scene;
 
+using Mocassin.App.ViewModels.Viewer.Scene.Cache;
+
 namespace Mocassin.App.ViewModels.Viewer.Scene;
 
 /// <summary>
 /// Pure deterministic builder from typed editor/viewer sources into the backend-independent scene graph.
 /// </summary>
-internal sealed partial class ViewerSceneBuilder
+internal partial class ViewerSceneBuilder
 {
     private readonly ViewerModelService modelService;
     private readonly IStructurePreviewService structurePreviewService;
@@ -48,7 +48,7 @@ internal sealed partial class ViewerSceneBuilder
     /// <summary>
     /// Builds a scene synchronously.
     /// </summary>
-    public ViewerSceneResult Build(ViewerSceneRequest request, CancellationToken cancellationToken = default)
+    public virtual ViewerSceneResult Build(ViewerSceneRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(request.Source);
@@ -75,7 +75,7 @@ internal sealed partial class ViewerSceneBuilder
         ViewerLatticeSnapshot? lattice = null;
         ViewerEnergySnapshot? energy = null;
         var usesDefault = false;
-        var sourceKey = SourceKey(source, presentation);
+        var sourceKey = SourceKey(request);
         switch (source)
         {
             case ProjectSceneSource projectSource:
@@ -98,6 +98,13 @@ internal sealed partial class ViewerSceneBuilder
                 snapshot = latticeSource.Snapshot;
                 lattice = latticeSource.Lattice;
                 diagnostics.AddRange(latticeSource.Diagnostics);
+                if (!latticeSource.Warnings.IsDefaultOrEmpty)
+                {
+                    warnings.AddRange(latticeSource.Warnings);
+                }
+
+                usesDefault = latticeSource.UsesDefaultOccupancy ||
+                    (latticeSource.Lattice is null && !string.IsNullOrWhiteSpace(latticeSource.Snapshot?.ModelHash));
                 break;
         }
 
@@ -158,7 +165,7 @@ internal sealed partial class ViewerSceneBuilder
             .ToImmutableArray();
         var guides = new SceneGuides(
             presentation.ShowAxes,
-            presentation.Mode == ViewerSceneMode.Full,
+            presentation.ShowViewCube && presentation.Mode == ViewerSceneMode.Full,
             presentation.ShowScaleBar,
             box.IsVisible,
             presentation.ShowLabels,
@@ -211,7 +218,7 @@ internal sealed partial class ViewerSceneBuilder
     /// <summary>
     /// Builds a scene without blocking the caller's synchronization context.
     /// </summary>
-    public Task<ViewerSceneResult> BuildAsync(ViewerSceneRequest request, CancellationToken cancellationToken = default) =>
+    public virtual Task<ViewerSceneResult> BuildAsync(ViewerSceneRequest request, CancellationToken cancellationToken = default) =>
         Task.Run(() => Build(request, cancellationToken), cancellationToken);
 
     private static ProjectModel? ProjectOf(ViewerSceneSource source) => source switch
@@ -225,20 +232,7 @@ internal sealed partial class ViewerSceneBuilder
         _ => null,
     };
 
-    private static string SourceKey(ViewerSceneSource source, ViewerScenePresentation presentation)
-    {
-        var key = source switch
-        {
-            StructureSceneSource structure => $"structure:{RuntimeHelpers.GetHashCode(structure.PreviewProject)}:{string.Join(',', structure.HighlightedPositionPs.Order())}:{structure.SelectedSiteId}",
-            ProjectSceneSource project => $"project:{RuntimeHelpers.GetHashCode(project.Project)}:{project.ParameterizationTemplateId}:{project.Occupancy.GetType().Name}:{project.Overlay.Enabled}",
-            TransitionSceneSource transition => $"transition:{transition.Transition.Kind}:{transition.Transition.Id}:{transition.Mode}:{transition.Project.Structure.Name}",
-            ClusterSceneSource cluster => $"cluster:{cluster.ClusterId}:{cluster.Preview.Points.Length}",
-            EnergyShellSceneSource shell => $"shell:{shell.Shell.CenterSiteId}:{shell.Shell.Points.Length}:{shell.SelectedFilterIndex}",
-            LatticePreviewSceneSource lattice => $"lattice:{RuntimeHelpers.GetHashCode(lattice.Project)}:{lattice.Lattice?.SizeA}x{lattice.Lattice?.SizeB}x{lattice.Lattice?.SizeC}",
-            _ => "unknown",
-        };
-        return $"{key}:{presentation.Mode}:{presentation.ShowCell}:{presentation.ShowAtoms}:{presentation.ShowPairs}:{presentation.ShowClusters}:{presentation.ShowTransitions}:{presentation.Quality}";
-    }
+    private static string SourceKey(ViewerSceneRequest request) => ViewerSceneCacheKey.Compute(request);
 
     private static bool TryGetCellGeometry(
         ProjectModel project,

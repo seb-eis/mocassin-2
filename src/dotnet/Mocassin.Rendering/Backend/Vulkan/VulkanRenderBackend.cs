@@ -12,23 +12,24 @@ using RenderScene = Mocassin.Rendering.Scenes.Scene;
 namespace Mocassin.Rendering.Backend.Vulkan;
 
 /// <summary>
-/// Native Vulkan render backend over the shared per-window device pool. All Vulkan calls are serialized on the
-/// pool render thread; live submissions return immediately and report completion through <see cref="FrameCompleted"/>.
+/// Native Vulkan render backend over the shared per-window device pool. Vulkan calls are serialized on the
+/// pool render thread; live submissions are latest-wins through <see cref="LatestWinsFrameScheduler"/>.
 /// </summary>
-internal sealed class VulkanRenderBackend : IRenderBackend
+internal sealed class VulkanRenderBackend : IRenderBackend, IRenderBackendRecovery
 {
-    private readonly VulkanDevicePool pool;
+    private readonly IBackendStateHost? stateHost;
+    private readonly LatestWinsFrameScheduler scheduler;
     private readonly object sync = new();
+    private VulkanDevicePool pool;
     private VulkanOffscreenRenderer? renderer;
-    private RenderSurface surface = new(1, 1, 1, RenderSurfacePlatform.Headless, false);
     private RenderBackendStatus status = RenderBackendStatus.Uninitialized;
     private RenderStatistics statistics = new(0, 0, 0, 0, 0);
     private RenderScene latestScene = EmptyScene();
     private Camera latestCamera = Camera.Default;
-    private long sequence;
-    private long surfaceGeneration;
+    private RenderBackendCapabilities capabilities;
+    private RenderSurface? currentSurface;
+    private readonly long budgetBytes;
     private bool initialized;
-    private bool rendering;
     private bool disposed;
     private EventHandler<RenderFrameCompletedEventArgs>? frameCompleted;
     private EventHandler<RenderBackendStatusChangedEventArgs>? statusChanged;
@@ -37,30 +38,25 @@ internal sealed class VulkanRenderBackend : IRenderBackend
     public VulkanRenderBackend(IRenderBackendCreateContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
-        if (context is IBackendStateHost host)
-        {
-            pool = host.GetOrCreateState("vulkan.device-pool", VulkanDevicePool.Create);
-        }
-        else
-        {
-            pool = VulkanDevicePool.Create();
-        }
-
-        pool.AcquireLease();
-        Capabilities = new RenderBackendCapabilities(
-            "Vulkan",
-            pool.DeviceName,
-            pool.Vendor,
-            pool.Version,
-            checked((int)Math.Min(int.MaxValue, pool.MaxTextureSize)),
-            100_000,
-            true,
-            true);
+        stateHost = context as IBackendStateHost;
+        budgetBytes = context.BudgetBytes;
+        pool = AcquirePool();
+        capabilities = BuildCapabilities(pool);
+        scheduler = new LatestWinsFrameScheduler(QueueRender, EmitCompletion);
     }
 
-    public VulkanDeviceDescriptor DevicePoolDescriptor => pool.Describe();
+    public VulkanDeviceDescriptor DevicePoolDescriptor => CurrentPool.Describe();
 
-    public RenderBackendCapabilities Capabilities { get; }
+    public RenderBackendCapabilities Capabilities
+    {
+        get
+        {
+            lock (sync)
+            {
+                return capabilities;
+            }
+        }
+    }
 
     public RenderBackendStatus Status
     {
@@ -86,54 +82,45 @@ internal sealed class VulkanRenderBackend : IRenderBackend
 
     public event EventHandler<RenderFrameCompletedEventArgs>? FrameCompleted
     {
-        add
-        {
-            lock (sync)
-            {
-                frameCompleted += value;
-            }
-        }
-        remove
-        {
-            lock (sync)
-            {
-                frameCompleted -= value;
-            }
-        }
+        add { lock (sync) { frameCompleted += value; } }
+        remove { lock (sync) { frameCompleted -= value; } }
     }
 
     public event EventHandler<RenderBackendStatusChangedEventArgs>? StatusChanged
     {
-        add
-        {
-            lock (sync)
-            {
-                statusChanged += value;
-            }
-        }
-        remove
-        {
-            lock (sync)
-            {
-                statusChanged -= value;
-            }
-        }
+        add { lock (sync) { statusChanged += value; } }
+        remove { lock (sync) { statusChanged -= value; } }
     }
 
     public event EventHandler<RenderBackendLostEventArgs>? ContextLost
     {
-        add
+        add { lock (sync) { contextLost += value; } }
+        remove { lock (sync) { contextLost -= value; } }
+    }
+
+    internal VulkanDevicePool PoolForTests => CurrentPool;
+
+    internal void SimulateDeviceLossForTests(string reason = "Simulated Vulkan device loss.") =>
+        HandleRenderFailure(new VulkanDeviceLostException(reason));
+
+    internal bool HasRendererForTests
+    {
+        get
         {
             lock (sync)
             {
-                contextLost += value;
+                return renderer is not null;
             }
         }
-        remove
+    }
+
+    private VulkanDevicePool CurrentPool
+    {
+        get
         {
             lock (sync)
             {
-                contextLost -= value;
+                return pool;
             }
         }
     }
@@ -145,32 +132,67 @@ internal sealed class VulkanRenderBackend : IRenderBackend
         lock (sync)
         {
             ObjectDisposedException.ThrowIf(disposed, this);
-            this.surface = surface;
-            surfaceGeneration++;
+            currentSurface = surface;
         }
 
+        scheduler.Resize(surface);
+        VulkanOffscreenRenderer? created = null;
+        var activePool = CurrentPool;
         try
         {
-            var created = pool.RunOnRenderThread(() => new VulkanOffscreenRenderer(pool));
+            created = activePool.RunOnRenderThread(() => new VulkanOffscreenRenderer(activePool, budgetBytes));
+            var disposeCreated = false;
             lock (sync)
             {
-                ObjectDisposedException.ThrowIf(disposed, this);
-                renderer = created;
-                initialized = true;
-                status = RenderBackendStatus.Ready;
+                if (disposed)
+                {
+                    disposeCreated = true;
+                }
+                else if (!ReferenceEquals(pool, activePool))
+                {
+                    disposeCreated = true;
+                }
+                else
+                {
+                    renderer = created;
+                    initialized = true;
+                    status = RenderBackendStatus.Ready;
+                }
+            }
+
+            if (disposeCreated)
+            {
+                try
+                {
+                    activePool.RunOnRenderThread(created!.Dispose);
+                }
+                catch (Exception exception) when (exception is ObjectDisposedException or InvalidOperationException)
+                {
+                    // The pool was disposed concurrently; native cleanup is handled by the pool teardown.
+                }
+
+                ObjectDisposedException.ThrowIf(IsDisposed(), this);
+                throw new InvalidOperationException("The Vulkan device was replaced while initializing the renderer.");
             }
 
             RaiseStatus(new RenderBackendStatusChangedEventArgs(
                 RenderBackendStatus.Ready,
                 "Vulkan",
-                $"Vulkan renderer ready on {pool.DeviceName}.",
+                $"Vulkan renderer ready on {activePool.DeviceName}.",
                 false));
+        }
+        catch (ObjectDisposedException)
+        {
+            throw;
         }
         catch (Exception exception) when (exception is not OutOfMemoryException)
         {
             lock (sync)
             {
-                status = RenderBackendStatus.Failed;
+                if (!disposed)
+                {
+                    status = RenderBackendStatus.Failed;
+                }
             }
 
             RaiseStatus(new RenderBackendStatusChangedEventArgs(
@@ -186,16 +208,28 @@ internal sealed class VulkanRenderBackend : IRenderBackend
     {
         ArgumentNullException.ThrowIfNull(surface);
         ValidateSurface(surface);
+        if (IsDisposed())
+        {
+            return;
+        }
+
+        var releaseRenderer = false;
         lock (sync)
         {
-            if (disposed)
+            if (!disposed)
             {
-                return;
+                currentSurface = surface;
+                releaseRenderer = !surface.IsVisible && renderer is not null;
             }
-
-            this.surface = surface;
-            surfaceGeneration++;
         }
+
+        if (releaseRenderer)
+        {
+            var activePool = CurrentPool;
+            activePool.Post(ReleaseRendererResources);
+        }
+
+        scheduler.Resize(surface);
     }
 
     public RenderFrameSubmission SubmitFrame(RenderScene scene, Camera camera, RenderFrameOptions options)
@@ -203,48 +237,13 @@ internal sealed class VulkanRenderBackend : IRenderBackend
         ArgumentNullException.ThrowIfNull(scene);
         ArgumentNullException.ThrowIfNull(camera);
         ArgumentNullException.ThrowIfNull(options);
-
-        RenderSurface frameSurface;
-        long frameGeneration;
-        long frameSequence;
-        bool dropDisposed;
-        bool dropHidden;
-        bool dropBackpressure;
         lock (sync)
         {
             latestScene = scene;
             latestCamera = camera;
-            frameSequence = ++sequence;
-            dropDisposed = disposed;
-            dropHidden = !disposed && !surface.IsVisible;
-            dropBackpressure = !disposed && !dropHidden && (rendering || !initialized || renderer is null);
-            frameSurface = surface;
-            frameGeneration = surfaceGeneration;
-            if (!dropDisposed && !dropHidden && !dropBackpressure)
-            {
-                rendering = true;
-            }
         }
 
-        if (dropDisposed)
-        {
-            return new RenderFrameSubmission(frameSequence, RenderFrameDisposition.DroppedDisposed, "The renderer is disposed.");
-        }
-
-        if (dropHidden)
-        {
-            pool.Post(() => Complete(frameSequence, frameSurface, RenderFrameStatus.DroppedHidden, null, "The render surface is hidden."));
-            return new RenderFrameSubmission(frameSequence, RenderFrameDisposition.DroppedHidden, "The render surface is hidden.");
-        }
-
-        if (dropBackpressure)
-        {
-            pool.Post(() => Complete(frameSequence, frameSurface, RenderFrameStatus.DroppedBackpressure, null, "The Vulkan renderer is busy."));
-            return new RenderFrameSubmission(frameSequence, RenderFrameDisposition.DroppedBackpressure, "The Vulkan renderer is busy.");
-        }
-
-        pool.Post(() => RenderFrame(frameSequence, scene, camera, options, frameSurface, frameGeneration));
-        return new RenderFrameSubmission(frameSequence, RenderFrameDisposition.Accepted);
+        return scheduler.Submit(scene, camera, options);
     }
 
     public Task<RenderFrameImage> CaptureAsync(
@@ -252,7 +251,7 @@ internal sealed class VulkanRenderBackend : IRenderBackend
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
-        ObjectDisposedException.ThrowIf(disposed, this);
+        ObjectDisposedException.ThrowIf(IsDisposed(), this);
         cancellationToken.ThrowIfCancellationRequested();
         if (request.PixelWidth <= 0 || request.PixelHeight <= 0)
         {
@@ -266,54 +265,99 @@ internal sealed class VulkanRenderBackend : IRenderBackend
 
         RenderScene scene;
         Camera camera;
-        VulkanOffscreenRenderer? currentRenderer;
         lock (sync)
         {
             ObjectDisposedException.ThrowIf(disposed, this);
             scene = latestScene;
             camera = latestCamera;
-            currentRenderer = renderer;
-        }
-
-        if (currentRenderer is null)
-        {
-            throw new InvalidOperationException("The Vulkan backend is not initialized.");
         }
 
         var completion = new TaskCompletionSource<RenderFrameImage>(TaskCreationOptions.RunContinuationsAsynchronously);
         using var registration = cancellationToken.Register(
             static state => ((TaskCompletionSource<RenderFrameImage>)state!).TrySetCanceled(),
             completion);
-        pool.Post(() =>
+        PostOnCurrentPool(scheduledPool =>
         {
             if (completion.Task.IsCompleted)
             {
                 return;
             }
 
-            if (disposed)
+            if (IsDisposed())
             {
                 completion.TrySetException(new ObjectDisposedException(nameof(VulkanRenderBackend)));
                 return;
             }
 
+            if (!ReferenceEquals(scheduledPool, CurrentPool))
+            {
+                PostOnCurrentPool(Retry);
+                return;
+            }
+
+            var currentRenderer = EnsureRenderer(scheduledPool);
+            if (currentRenderer is null)
+            {
+                completion.TrySetException(new InvalidOperationException("The Vulkan backend is not initialized."));
+                return;
+            }
+
             try
             {
-                var image = currentRenderer.Capture(scene, camera, request);
-                completion.TrySetResult(image);
+                completion.TrySetResult(currentRenderer.Capture(scene, camera, request));
             }
             catch (Exception exception) when (exception is not OutOfMemoryException)
             {
                 HandleRenderFailure(exception);
                 completion.TrySetException(exception);
             }
-        });
+
+            void Retry(VulkanDevicePool _) => PostOnCurrentPool(RetryAction);
+            void RetryAction(VulkanDevicePool retryPool)
+            {
+                if (completion.Task.IsCompleted)
+                {
+                    return;
+                }
+
+                if (IsDisposed())
+                {
+                    completion.TrySetException(new ObjectDisposedException(nameof(VulkanRenderBackend)));
+                    return;
+                }
+
+                if (!ReferenceEquals(retryPool, CurrentPool))
+                {
+                    PostOnCurrentPool(RetryAction);
+                    return;
+                }
+
+                var retryRenderer = EnsureRenderer(retryPool);
+                if (retryRenderer is null)
+                {
+                    completion.TrySetException(new InvalidOperationException("The Vulkan backend is not initialized."));
+                    return;
+                }
+
+                try
+                {
+                    completion.TrySetResult(retryRenderer.Capture(scene, camera, request));
+                }
+                catch (Exception exception) when (exception is not OutOfMemoryException)
+                {
+                    HandleRenderFailure(exception);
+                    completion.TrySetException(exception);
+                }
+            }
+        }, () => completion.TrySetException(new ObjectDisposedException(nameof(VulkanRenderBackend))));
+
         return completion.Task;
     }
 
     public void Dispose()
     {
         VulkanOffscreenRenderer? toDispose;
+        VulkanDevicePool activePool;
         lock (sync)
         {
             if (disposed)
@@ -322,23 +366,34 @@ internal sealed class VulkanRenderBackend : IRenderBackend
             }
 
             disposed = true;
+            initialized = false;
             toDispose = renderer;
             renderer = null;
-            initialized = false;
+            activePool = pool;
         }
 
         try
         {
+            scheduler.Dispose();
             if (toDispose is not null)
             {
-                pool.RunOnRenderThread(toDispose.Dispose);
+                try
+                {
+                    activePool.RunOnRenderThread(toDispose.Dispose);
+                }
+                catch (ObjectDisposedException)
+                {
+                }
+                catch (InvalidOperationException)
+                {
+                }
             }
         }
         finally
         {
             try
             {
-                pool.ReleaseLease();
+                activePool.ReleaseLease();
             }
             finally
             {
@@ -352,123 +407,299 @@ internal sealed class VulkanRenderBackend : IRenderBackend
         }
     }
 
-    private void RenderFrame(
-        long frameSequence,
-        RenderScene scene,
-        Camera camera,
-        RenderFrameOptions options,
-        RenderSurface frameSurface,
-        long frameGeneration)
+    /// <inheritdoc />
+    public void PrepareForDeviceRecreation()
     {
-        VulkanRenderResult result;
-        try
+        VulkanOffscreenRenderer? toDispose;
+        VulkanDevicePool activePool;
+        lock (sync)
         {
-            VulkanOffscreenRenderer? currentRenderer;
-            lock (sync)
+            if (disposed)
             {
-                if (disposed)
-                {
-                    currentRenderer = null;
-                }
-                else
-                {
-                    currentRenderer = renderer;
-                }
-            }
-
-            if (currentRenderer is null)
-            {
-                Complete(frameSequence, frameSurface, RenderFrameStatus.Cancelled, null, "The renderer was disposed.");
-                lock (sync)
-                {
-                    rendering = false;
-                }
-
                 return;
             }
 
-            result = currentRenderer.Render(scene, camera, options, frameSurface);
+            toDispose = renderer;
+            renderer = null;
+            activePool = pool;
+        }
+
+        if (toDispose is not null)
+        {
+            activePool.RunOnRenderThread(toDispose.Dispose);
+        }
+    }
+
+    /// <inheritdoc />
+    public void RecreateAfterDeviceLoss()
+    {
+        VulkanDevicePool newPool;
+        VulkanOffscreenRenderer created;
+        lock (sync)
+        {
+            if (disposed)
+            {
+                return;
+            }
+        }
+
+        newPool = AcquirePool();
+        try
+        {
+            created = newPool.RunOnRenderThread(() => new VulkanOffscreenRenderer(newPool, budgetBytes));
+        }
+        catch
+        {
+            newPool.ReleaseLease();
+            throw;
+        }
+
+        var disposeCreated = false;
+        lock (sync)
+        {
+            if (disposed)
+            {
+                disposeCreated = true;
+            }
+            else
+            {
+                pool = newPool;
+                renderer = created;
+                capabilities = BuildCapabilities(newPool);
+                status = RenderBackendStatus.Ready;
+            }
+        }
+
+        if (disposeCreated)
+        {
+            try
+            {
+                newPool.RunOnRenderThread(created.Dispose);
+            }
+            catch (Exception exception) when (exception is ObjectDisposedException or InvalidOperationException)
+            {
+            }
+
+            newPool.ReleaseLease();
+            return;
+        }
+
+        RaiseStatus(new RenderBackendStatusChangedEventArgs(
+            RenderBackendStatus.Ready,
+            "DeviceRecreated",
+            $"Vulkan renderer recreated on {newPool.DeviceName}.",
+            false));
+    }
+
+    /// <inheritdoc />
+    public void MarkDeviceLossUnrecoverable(string reason)
+    {
+        lock (sync)
+        {
+            if (disposed)
+            {
+                return;
+            }
+
+            status = RenderBackendStatus.Lost;
+        }
+
+        RaiseStatus(new RenderBackendStatusChangedEventArgs(
+            RenderBackendStatus.Lost,
+            "VulkanDeviceLossFallback",
+            reason,
+            true));
+    }
+
+    private VulkanDevicePool AcquirePool()
+    {
+        var created = stateHost is not null
+            ? stateHost.GetOrCreateState("vulkan.device-pool", VulkanDevicePool.Create)
+            : VulkanDevicePool.Create();
+        created.AcquireLease();
+        return created;
+    }
+
+    private static RenderBackendCapabilities BuildCapabilities(VulkanDevicePool activePool) =>
+        new(
+            "Vulkan",
+            activePool.DeviceName,
+            activePool.Vendor,
+            activePool.Version,
+            checked((int)Math.Min(int.MaxValue, activePool.MaxTextureSize)),
+            100_000,
+            true,
+            true)
+        {
+            SupportsMsaa = false,
+            SupportsFxaa = false,
+            SupportsSsao = false,
+        };
+
+    private void PostOnCurrentPool(Action<VulkanDevicePool> action, Action? onDisposed = null)
+    {
+        var scheduledPool = CurrentPool;
+        var wrapped = new Action(() =>
+        {
+            if (IsDisposed())
+            {
+                onDisposed?.Invoke();
+                return;
+            }
+
+            action(scheduledPool);
+        });
+        if (!scheduledPool.Post(wrapped))
+        {
+            if (IsDisposed())
+            {
+                onDisposed?.Invoke();
+            }
+            else
+            {
+                onDisposed?.Invoke();
+            }
+        }
+    }
+
+    private void ReleaseRendererResources()
+    {
+        VulkanOffscreenRenderer? toDispose;
+        lock (sync)
+        {
+            toDispose = renderer;
+            renderer = null;
+        }
+
+        if (toDispose is not null)
+        {
+            try
+            {
+                toDispose.Dispose();
+            }
+            catch (InvalidOperationException)
+            {
+            }
+        }
+    }
+
+    private VulkanOffscreenRenderer? EnsureRenderer(VulkanDevicePool activePool)
+    {
+        VulkanOffscreenRenderer? existing;
+        lock (sync)
+        {
+            if (disposed)
+            {
+                return null;
+            }
+
+            existing = renderer;
+            if (existing is not null)
+            {
+                return existing;
+            }
+
+            if (!initialized)
+            {
+                return null;
+            }
+        }
+
+        var created = new VulkanOffscreenRenderer(activePool, budgetBytes);
+        lock (sync)
+        {
+            if (disposed)
+            {
+                created.Dispose();
+                return null;
+            }
+
+            if (renderer is not null)
+            {
+                created.Dispose();
+                return renderer;
+            }
+
+            renderer = created;
+            return created;
+        }
+    }
+
+    private void QueueRender(FrameWorkItem work)
+    {
+        PostOnCurrentPool(
+            scheduledPool =>
+            {
+                if (!ReferenceEquals(scheduledPool, CurrentPool))
+                {
+                    QueueRender(work);
+                    return;
+                }
+
+                RenderFrame(work);
+            },
+            () => scheduler.CompleteRender(work, null, "The renderer is disposed.", cancelled: true));
+    }
+
+    private void RenderFrame(FrameWorkItem work)
+    {
+        VulkanOffscreenRenderer? currentRenderer;
+        VulkanDevicePool activePool;
+        lock (sync)
+        {
+            if (disposed)
+            {
+                scheduler.CompleteRender(work, null, "The renderer is disposed.", cancelled: true);
+                return;
+            }
+
+            currentRenderer = renderer;
+            activePool = pool;
+        }
+
+        if (currentRenderer is null)
+        {
+            currentRenderer = EnsureRenderer(activePool);
+        }
+
+        if (currentRenderer is null)
+        {
+            scheduler.CompleteRender(work, null, "The Vulkan backend is not initialized.");
+            return;
+        }
+
+        try
+        {
+            if (!ReferenceEquals(Thread.CurrentThread, activePool.RenderThread))
+            {
+                QueueRender(work);
+                return;
+            }
+
+            var result = currentRenderer.Render(work.Scene, work.Camera, work.Options, work.Surface);
+            lock (sync)
+            {
+                if (!disposed)
+                {
+                    statistics = result.Statistics;
+                }
+            }
+
+            scheduler.CompleteRender(work, result.Image, null);
         }
         catch (Exception exception) when (exception is not OutOfMemoryException)
         {
             HandleRenderFailure(exception);
-            Complete(frameSequence, frameSurface, RenderFrameStatus.Failed, null, exception.Message);
-            lock (sync)
-            {
-                rendering = false;
-            }
-
-            return;
-        }
-
-        bool disposedNow;
-        bool resized;
-        bool hidden;
-        lock (sync)
-        {
-            disposedNow = disposed;
-            resized = frameGeneration != surfaceGeneration;
-            hidden = !surface.IsVisible;
-            if (!disposedNow)
-            {
-                statistics = result.Statistics;
-            }
-
-            rendering = false;
-        }
-
-        if (disposedNow)
-        {
-            Complete(frameSequence, frameSurface, RenderFrameStatus.Cancelled, null, "The renderer was disposed.");
-        }
-        else if (resized)
-        {
-            Complete(
-                frameSequence,
-                frameSurface,
-                hidden ? RenderFrameStatus.DroppedHidden : RenderFrameStatus.DroppedResized,
-                null,
-                hidden ? "The render surface is hidden." : "The render surface was resized.");
-        }
-        else
-        {
-            Complete(frameSequence, frameSurface, RenderFrameStatus.Presented, result.Image, null);
+            scheduler.CompleteRender(work, null, exception.Message);
         }
     }
 
-    private void HandleRenderFailure(Exception exception)
-    {
-        var lost = exception is VulkanDeviceLostException;
-        lock (sync)
-        {
-            status = lost ? RenderBackendStatus.Lost : RenderBackendStatus.Failed;
-        }
-
-        RaiseStatus(new RenderBackendStatusChangedEventArgs(
-            lost ? RenderBackendStatus.Lost : RenderBackendStatus.Failed,
-            lost ? "VulkanDeviceLost" : "VulkanRenderFailed",
-            exception.Message,
-            false));
-        EventHandler<RenderBackendLostEventArgs>? lostHandler;
-        lock (sync)
-        {
-            lostHandler = contextLost;
-        }
-
-        lostHandler?.Invoke(this, new RenderBackendLostEventArgs(lost ? "VulkanDeviceLost" : "VulkanRenderFailed", exception));
-    }
-
-    private void Complete(
-        long frameSequence,
-        RenderSurface frameSurface,
-        RenderFrameStatus frameStatus,
-        RenderFrameImage? image,
-        string? message)
+    private void EmitCompletion(RenderFrameCompletedEventArgs args)
     {
         EventHandler<RenderFrameCompletedEventArgs>? handler;
         lock (sync)
         {
-            if (disposed && frameStatus != RenderFrameStatus.Cancelled)
+            if (disposed && args.Status != RenderFrameStatus.Cancelled)
             {
                 return;
             }
@@ -476,12 +707,37 @@ internal sealed class VulkanRenderBackend : IRenderBackend
             handler = frameCompleted;
         }
 
-        handler?.Invoke(this, new RenderFrameCompletedEventArgs(
-            frameSequence,
-            frameSurface,
-            frameStatus,
-            image,
-            message));
+        handler?.Invoke(this, args);
+    }
+
+    private void HandleRenderFailure(Exception exception)
+    {
+        var lost = exception is VulkanDeviceLostException;
+        EventHandler<RenderBackendLostEventArgs>? lostHandler;
+        lock (sync)
+        {
+            if (disposed)
+            {
+                return;
+            }
+
+            status = lost ? RenderBackendStatus.Lost : RenderBackendStatus.Failed;
+            lostHandler = contextLost;
+        }
+
+        if (lost)
+        {
+            // The per-window session decides whether to recreate the shared device or signal fallback.
+            lostHandler?.Invoke(this, new RenderBackendLostEventArgs("VulkanDeviceLost", exception));
+            return;
+        }
+
+        var budgetFailure = exception is RenderBackendBudgetExceededException;
+        RaiseStatus(new RenderBackendStatusChangedEventArgs(
+            RenderBackendStatus.Failed,
+            budgetFailure ? "VulkanBudgetExceeded" : "VulkanRenderFailed",
+            exception.Message,
+            false));
     }
 
     private void RaiseStatus(RenderBackendStatusChangedEventArgs args)
@@ -498,6 +754,14 @@ internal sealed class VulkanRenderBackend : IRenderBackend
         }
 
         handler?.Invoke(this, args);
+    }
+
+    private bool IsDisposed()
+    {
+        lock (sync)
+        {
+            return disposed;
+        }
     }
 
     private static RenderScene EmptyScene() => new()

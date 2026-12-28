@@ -163,7 +163,7 @@ internal sealed unsafe class VulkanPipelineResources : IDisposable
             Binding = 0,
             DescriptorType = DescriptorType.UniformBuffer,
             DescriptorCount = 1,
-            StageFlags = ShaderStageFlags.VertexBit,
+            StageFlags = ShaderStageFlags.VertexBit | ShaderStageFlags.FragmentBit,
         };
         bindings[1] = new DescriptorSetLayoutBinding
         {
@@ -293,13 +293,20 @@ internal sealed unsafe class VulkanPipelineResources : IDisposable
                 Module = fragmentShader,
                 PName = mainName,
             };
-            var binding = new VertexInputBindingDescription
+            var bindings = stackalloc VertexInputBindingDescription[2];
+            bindings[0] = new VertexInputBindingDescription
             {
                 Binding = 0,
                 Stride = (uint)Marshal.SizeOf<VulkanVertex>(),
                 InputRate = VertexInputRate.Vertex,
             };
-            var attributes = stackalloc VertexInputAttributeDescription[2];
+            bindings[1] = new VertexInputBindingDescription
+            {
+                Binding = 1,
+                Stride = 64,
+                InputRate = VertexInputRate.Instance,
+            };
+            var attributes = stackalloc VertexInputAttributeDescription[6];
             attributes[0] = new VertexInputAttributeDescription
             {
                 Location = 0,
@@ -314,12 +321,23 @@ internal sealed unsafe class VulkanPipelineResources : IDisposable
                 Format = Format.R32G32B32Sfloat,
                 Offset = 12,
             };
+            for (var attribute = 0; attribute < 4; attribute++)
+            {
+                attributes[2 + attribute] = new VertexInputAttributeDescription
+                {
+                    Location = (uint)(2 + attribute),
+                    Binding = 1,
+                    Format = Format.R32G32B32A32Sfloat,
+                    Offset = (uint)(attribute * 16),
+                };
+            }
+
             var vertexInput = new PipelineVertexInputStateCreateInfo
             {
                 SType = StructureType.PipelineVertexInputStateCreateInfo,
-                VertexBindingDescriptionCount = 1,
-                PVertexBindingDescriptions = &binding,
-                VertexAttributeDescriptionCount = 2,
+                VertexBindingDescriptionCount = 2,
+                PVertexBindingDescriptions = bindings,
+                VertexAttributeDescriptionCount = 6,
                 PVertexAttributeDescriptions = attributes,
             };
             var inputAssembly = new PipelineInputAssemblyStateCreateInfo

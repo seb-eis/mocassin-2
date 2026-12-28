@@ -104,8 +104,10 @@ asks for confirmation before removing the custom environment.
 
 - A filter row's **Enabled** flag is staged in the form. Disabled rows remain visible for comparison but are not
   saved; only enabled rows are committed.
-- Selecting a filter highlights the affected site pair in the embedded radial-shell viewer. The numeric filter table, not the
-  diagram, is the authoritative representation.
+- The embedded radial-shell viewer draws a 3D cutoff shell (three great-circle rings and cutoff box), highlights
+  the selected filter, and uses the effective filter list to mark removed images with warning text. Selecting a
+  filter highlights the affected site pair. The numeric filter table, not the diagram, is the authoritative
+  representation.
 - A non-positive cutoff or an invalid filter blocks Apply; large cutoffs are accepted, and the sampling-count
   guard reports the actual position count.
 - Apply commits one undo entry. Foreign structure, particle, or site edits refresh the forms; an environment edit
@@ -113,8 +115,9 @@ asks for confirmation before removing the custom environment.
 
 **Clusters** opens the cluster table. The detail edits the name, centre, and ordered 2–8 offsets; offsets are
 entered directly as fractional expressions, and the table shows the inferred resolved site, distance, and
-duplicate/ring/filter status. The embedded viewer preview is read-only; clicking a surrounding point selects its
-offset row, and the numeric offset table remains authoritative. The
+duplicate/ring/filter status. The embedded viewer preview is read-only; it uses the cluster geometry encodings for periodic offsets and carries
+energy/status metadata in tags and warnings. Clicking a surrounding point selects its offset row, and the numeric
+offset table remains authoritative. The
 permutation preview shows raw/unique counts, table size, and too-large suggestions; the add form never commits a
 half-valid cluster. Template usage is informational and does not block deletion. **Duplicate** copies the cluster
 with a new id and a generated display name; cluster names are not uniqueness keys.

@@ -2789,3 +2789,21 @@ static Mocassin.Packages.Visualization.ViewerSiteSnapshot.operator ==(Mocassin.P
 virtual Mocassin.Packages.Visualization.ViewerOccupancyRequest.EqualityContract.get -> System.Type!
 virtual Mocassin.Packages.Visualization.ViewerOccupancyRequest.Equals(Mocassin.Packages.Visualization.ViewerOccupancyRequest? other) -> bool
 virtual Mocassin.Packages.Visualization.ViewerOccupancyRequest.PrintMembers(System.Text.StringBuilder! builder) -> bool
+Mocassin.Packages.Visualization.ViewerClusterOccupationSnapshot
+Mocassin.Packages.Visualization.ViewerClusterOccupationSnapshot.<Clone>$() -> Mocassin.Packages.Visualization.ViewerClusterOccupationSnapshot!
+Mocassin.Packages.Visualization.ViewerClusterOccupationSnapshot.CanonicalCode.get -> ulong
+Mocassin.Packages.Visualization.ViewerClusterOccupationSnapshot.CanonicalCode.init -> void
+Mocassin.Packages.Visualization.ViewerClusterOccupationSnapshot.CanonicalTuple.get -> System.Collections.Immutable.ImmutableArray<int>
+Mocassin.Packages.Visualization.ViewerClusterOccupationSnapshot.CanonicalTuple.init -> void
+Mocassin.Packages.Visualization.ViewerClusterOccupationSnapshot.Deconstruct(out ulong CanonicalCode, out System.Collections.Immutable.ImmutableArray<int> CanonicalTuple, out System.Collections.Immutable.ImmutableArray<ulong> ExpansionCodes) -> void
+Mocassin.Packages.Visualization.ViewerClusterOccupationSnapshot.Equals(Mocassin.Packages.Visualization.ViewerClusterOccupationSnapshot? other) -> bool
+Mocassin.Packages.Visualization.ViewerClusterOccupationSnapshot.ExpansionCodes.get -> System.Collections.Immutable.ImmutableArray<ulong>
+Mocassin.Packages.Visualization.ViewerClusterOccupationSnapshot.ExpansionCodes.init -> void
+Mocassin.Packages.Visualization.ViewerClusterOccupationSnapshot.ViewerClusterOccupationSnapshot(ulong CanonicalCode, System.Collections.Immutable.ImmutableArray<int> CanonicalTuple, System.Collections.Immutable.ImmutableArray<ulong> ExpansionCodes) -> void
+override Mocassin.Packages.Visualization.ViewerClusterOccupationSnapshot.Equals(object? obj) -> bool
+override Mocassin.Packages.Visualization.ViewerClusterOccupationSnapshot.GetHashCode() -> int
+override Mocassin.Packages.Visualization.ViewerClusterOccupationSnapshot.ToString() -> string!
+static Mocassin.Packages.Visualization.ViewerClusterOccupationSnapshot.operator !=(Mocassin.Packages.Visualization.ViewerClusterOccupationSnapshot? left, Mocassin.Packages.Visualization.ViewerClusterOccupationSnapshot? right) -> bool
+static Mocassin.Packages.Visualization.ViewerClusterOccupationSnapshot.operator ==(Mocassin.Packages.Visualization.ViewerClusterOccupationSnapshot? left, Mocassin.Packages.Visualization.ViewerClusterOccupationSnapshot? right) -> bool
+Mocassin.Packages.Visualization.ViewerClusterSnapshot.Occupations.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Visualization.ViewerClusterOccupationSnapshot!>
+Mocassin.Packages.Visualization.ViewerClusterSnapshot.Occupations.init -> void
