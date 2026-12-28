@@ -419,9 +419,9 @@ Collection never writes `.msl` or job folders.
 
 `--json` prints one `collect-v1` report (`schemaVersion`, `kind`, `ok`, `exitCode`, `summary`, `diagnostics`,
 `packagePath`, `packageSignature`, `packageFormatVersion`, `resultsPath`, `directory`, `dryRun`,
-`externalStates`, `jobSelection`, `counts`, `jobs[]`) and stderr JSON Lines emits `collect.started`,
-`collect.progress`, `diagnostic`, and `collect.finished` (with `collected`, `skipped`, `failed`, `missing`,
-`invalid`). Exits: 0 no missing/invalid, 5 mixed with missing/invalid, 1 all missing/invalid or binding
+`externalStates`, `jobSelection`, `counts`, `jobs[]`) and stderr JSON Lines emits `collect.started` before the
+job loop, `collect.progress` and `diagnostic` as jobs complete, and `collect.finished` (with `collected`,
+`skipped`, `failed`, `missing`, `invalid`) after the summary. Exits: 0 no missing/invalid, 5 mixed with missing/invalid, 1 all missing/invalid or binding
 failure, 2 usage/`--jobs`, 3 missing input or lock contention (`RES007`), 6 cancelled, 10 internal.
 
 ## `mocassin evaluate`
@@ -437,9 +437,11 @@ mocassin evaluate <package.msl> [--results <file.msr>] [--dir <dir>] --query <na
 
 Queries: `particle-count`, `lattice-meta`, `ensemble-meta`, `displacement`, `msd`, `diffusion`, `mobility`,
 `transition-mobility`, `correlation`, `onsager`, `static-tracking`, `jump-statistics`, `coordination`, `mmcfe`.
-`--dir` defaults to the package directory and supplies the MMCFE shard root. `--where` is a safe conjunction
-over `kind|collection|config|temperature|field|status` (`= != < <= > >=`, string fields `=`/`!=`, quoted strings
-with `\"`/`\\` escapes); `--jobs` is the build grammar applied to package ids (`CLI005`/2); `--parallel` is
+`--dir` defaults to the package directory and supplies the MMCFE shard root. `--where` is a non-empty safe
+conjunction over `kind|collection|config|temperature|field|status` (`= != < <= > >=`, string fields `=`/`!=`,
+quoted strings with `\"`/`\\` escapes); clauses must be separated by `&&` or `and` and leading, trailing,
+repeated, or adjacent-without-conjunction forms are rejected (`CLI001`/2). `--jobs` is the build grammar applied to
+package ids (`CLI005`/2); `--parallel` is
 `1..256` (explicit `0` is `CLI001`/2); resolved default is `min(processors, selected jobs)`. Vacancy/immobile
 options map to `SkipVacancies`/`YieldImmobile`; `--coordination-mode`/`--max-distance` apply only to
 `coordination`; `--temperature` applies only to `mmcfe`. `--format parquet` is a deferred `CLI001`/2 usage error.

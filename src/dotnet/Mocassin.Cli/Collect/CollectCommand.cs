@@ -40,6 +40,7 @@ internal sealed class CollectCommand
         ArgumentNullException.ThrowIfNull(stdout);
         ArgumentNullException.ThrowIfNull(stderr);
 
+        var jsonObserver = request.Json ? new JsonCollectEventObserver(stderr) : null;
         if (request.Jobs is not null && JobSelection.ValidateSyntax(request.Jobs) is { } syntaxError)
         {
             return Finish(
@@ -142,6 +143,7 @@ internal sealed class CollectCommand
                     DryRun = request.DryRun,
                     ExternalStates = request.ExternalStates,
                 },
+                jsonObserver,
                 cancellationToken).ConfigureAwait(false);
         }
         catch (ResultsException exception)
@@ -160,7 +162,8 @@ internal sealed class CollectCommand
                     exitCode,
                     CliDiagnosticFactory.ToReportDiagnostics([
                         new Diagnostic(exception.Code, DiagnosticSeverity.Error, FormatJobMessage(exception)),
-                    ])));
+                    ])),
+                jsonObserver);
         }
         catch (OperationCanceledException)
         {
@@ -172,7 +175,8 @@ internal sealed class CollectCommand
                     CliExitCode.Cancelled,
                     CliDiagnosticFactory.ToReportDiagnostics([
                         CliDiagnosticFactory.Cancelled("The command was cancelled."),
-                    ])));
+                    ])),
+                jsonObserver);
         }
         catch (Exception exception) when (exception is IOException
                                               or UnauthorizedAccessException
@@ -189,7 +193,8 @@ internal sealed class CollectCommand
                         CliDiagnosticFactory.Io(string.Create(
                             CultureInfo.InvariantCulture,
                             $"Collection I/O failed: {exception.Message}")),
-                    ])));
+                    ])),
+                jsonObserver);
         }
 
         var reportDiagnostics = CliDiagnosticFactory.ToReportDiagnostics(summary.Diagnostics);
@@ -220,18 +225,28 @@ internal sealed class CollectCommand
                 job.OutcomeName,
                 job.Status is { } status ? Mocassin.Results.Store.ResultStatusValues.ToWire(status) : null,
                 job.Message))]);
-        return Finish(request, stdout, stderr, report);
+        return Finish(request, stdout, stderr, report, jsonObserver);
     }
 
     private static int Finish(
         CollectCommandRequest request,
         TextWriter stdout,
         TextWriter stderr,
-        CollectReport report)
+        CollectReport report,
+        JsonCollectEventObserver? observer = null)
     {
         if (request.Json)
         {
-            WriteEvents(stderr, report);
+            if (observer is { Started: true })
+            {
+                observer.EmitRemainingDiagnostics(report.Diagnostics);
+                WriteFinishedEvent(stderr, report.Counts);
+            }
+            else
+            {
+                WriteEvents(stderr, report);
+            }
+
             CollectReportWriter.WriteJson(stdout, report);
         }
         else
@@ -272,27 +287,33 @@ internal sealed class CollectCommand
 
         foreach (var diagnostic in report.Diagnostics)
         {
-            WriteEvent(stderr, new Dictionary<string, object?>
-            {
-                ["schemaVersion"] = 1,
-                ["event"] = "diagnostic",
-                ["code"] = diagnostic.Code,
-                ["severity"] = diagnostic.Severity,
-                ["message"] = diagnostic.Message,
-            });
+            WriteDiagnosticEvent(stderr, diagnostic.Code, diagnostic.Severity, diagnostic.Message);
         }
 
+        WriteFinishedEvent(stderr, report.Counts);
+    }
+
+    private static void WriteDiagnosticEvent(TextWriter stderr, string code, string severity, string message) =>
+        WriteEvent(stderr, new Dictionary<string, object?>
+        {
+            ["schemaVersion"] = 1,
+            ["event"] = "diagnostic",
+            ["code"] = code,
+            ["severity"] = severity,
+            ["message"] = message,
+        });
+
+    private static void WriteFinishedEvent(TextWriter stderr, CollectReportCounts counts) =>
         WriteEvent(stderr, new Dictionary<string, object?>
         {
             ["schemaVersion"] = 1,
             ["event"] = "collect.finished",
-            ["collected"] = report.Counts.Collected,
-            ["skipped"] = report.Counts.Skipped,
-            ["failed"] = report.Counts.Failed,
-            ["missing"] = report.Counts.Missing,
-            ["invalid"] = report.Counts.Invalid,
+            ["collected"] = counts.Collected,
+            ["skipped"] = counts.Skipped,
+            ["failed"] = counts.Failed,
+            ["missing"] = counts.Missing,
+            ["invalid"] = counts.Invalid,
         });
-    }
 
     private static void WriteEvent(TextWriter writer, Dictionary<string, object?> value) =>
         writer.WriteLine(JsonSerializer.Serialize(value));
@@ -372,5 +393,58 @@ internal sealed class CollectCommand
         }
 
         return ([.. selected], null);
+    }
+
+    private sealed class JsonCollectEventObserver(TextWriter stderr) : ICollectObserver
+    {
+        private readonly HashSet<(string Code, string Message)> emittedDiagnostics = [];
+
+        public bool Started { get; private set; }
+
+        public void StartedEvent(int total)
+        {
+            Started = true;
+            WriteEvent(stderr, new Dictionary<string, object?>
+            {
+                ["schemaVersion"] = 1,
+                ["event"] = "collect.started",
+                ["total"] = total,
+            });
+        }
+
+        void ICollectObserver.Started(int total) => StartedEvent(total);
+
+        public void Progress(int completed, int total, int jobId) =>
+            WriteEvent(stderr, new Dictionary<string, object?>
+            {
+                ["schemaVersion"] = 1,
+                ["event"] = "collect.progress",
+                ["completed"] = completed,
+                ["total"] = total,
+                ["jobId"] = jobId,
+            });
+
+        public void Diagnostic(Diagnostic diagnostic)
+        {
+            ArgumentNullException.ThrowIfNull(diagnostic);
+            var report = CliDiagnosticFactory.ToReportDiagnostics([diagnostic])[0];
+            EmitDiagnostic(report);
+        }
+
+        public void EmitRemainingDiagnostics(IEnumerable<ReportDiagnostic> diagnostics)
+        {
+            foreach (var diagnostic in diagnostics)
+            {
+                EmitDiagnostic(diagnostic);
+            }
+        }
+
+        private void EmitDiagnostic(ReportDiagnostic diagnostic)
+        {
+            if (emittedDiagnostics.Add((diagnostic.Code, diagnostic.Message)))
+            {
+                WriteDiagnosticEvent(stderr, diagnostic.Code, diagnostic.Severity, diagnostic.Message);
+            }
+        }
     }
 }

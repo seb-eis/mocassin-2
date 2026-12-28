@@ -63,6 +63,33 @@ public sealed class EvaluationMetaTests
     }
 
     [Fact]
+    public async Task LatticeMetaUsesNonCubicTwoByThreeByFourCellProduct()
+    {
+        using var temp = new TemporaryDirectory();
+        var built = await PackageTestSupport.BuildAsync(temp.Path, 1);
+        await using (var connection = await PackageTestSupport.OpenReadWriteAsync(built.Path))
+        {
+            await PackageTestSupport.ExecuteAsync(
+                connection,
+                "UPDATE jobs SET lattice_a = 2, lattice_b = 3, lattice_c = 4 WHERE job_id = 1;");
+        }
+
+        var resultsPath = Path.Combine(temp.Path, "noncubic.msr");
+        await ResultsTestSupport.CreateStoreAsync(
+            resultsPath,
+            ResultsTestSupport.HexSha256(await File.ReadAllBytesAsync(built.Path)),
+            rows: [StoreRow.Completed(1)]);
+        await using var package = await ResultPackage.OpenAsync(built.Path, resultsPath);
+        var meta = Assert.Single(await new LatticeMetaEvaluation(package, JobQuery.All).RunAsync());
+        Assert.Equal(2, meta.A);
+        Assert.Equal(3, meta.B);
+        Assert.Equal(4, meta.C);
+        Assert.Equal(24, meta.UnitCellCount);
+        Assert.NotEqual(meta.A + meta.B + meta.C, meta.UnitCellCount);
+        Assert.Equal(meta.UnitCellVolumeM3!.Value * 24, meta.SupercellVolumeM3!.Value, 12);
+    }
+
+    [Fact]
     public async Task LatticeMetaIsStateFreeAndReportsNullTimeWithoutState()
     {
         using var temp = new TemporaryDirectory();

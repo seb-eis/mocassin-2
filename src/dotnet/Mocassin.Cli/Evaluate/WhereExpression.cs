@@ -21,10 +21,16 @@ internal sealed class WhereExpression
     {
         result = null;
         error = null;
-        if (string.IsNullOrWhiteSpace(expression))
+        if (expression is null)
         {
             result = new WhereExpression([]);
             return true;
+        }
+
+        if (string.IsNullOrWhiteSpace(expression))
+        {
+            error = "The --where expression must not be empty or whitespace.";
+            return false;
         }
 
         var tokens = Tokenize(expression, out error);
@@ -37,10 +43,10 @@ internal sealed class WhereExpression
         var index = 0;
         while (index < tokens.Count)
         {
-            if (tokens[index].Kind == TokenKind.And)
+            if (IsConjunction(tokens[index]))
             {
-                index++;
-                continue;
+                error = $"The --where expression has an unexpected conjunction near '{tokens[index].Text}'.";
+                return false;
             }
 
             if (index + 2 >= tokens.Count ||
@@ -56,22 +62,35 @@ internal sealed class WhereExpression
             var op = tokens[index + 1].Text;
             var valueToken = tokens[index + 2];
             index += 3;
-            if (index < tokens.Count && tokens[index].Kind == TokenKind.Word &&
-                string.Equals(tokens[index].Text, "and", StringComparison.Ordinal))
-            {
-                index++;
-            }
-            else if (index < tokens.Count && tokens[index].Kind == TokenKind.And)
-            {
-                index++;
-            }
-
             if (!TryBuildClause(field, op, valueToken, out var clause, out error))
             {
                 return false;
             }
 
             parsed.Add(clause!);
+            if (index == tokens.Count)
+            {
+                break;
+            }
+
+            if (!IsConjunction(tokens[index]))
+            {
+                error = $"Expected '&&' or 'and' before '{tokens[index].Text}' in --where.";
+                return false;
+            }
+
+            index++;
+            if (index >= tokens.Count)
+            {
+                error = "The --where expression must not end with a conjunction.";
+                return false;
+            }
+
+            if (IsConjunction(tokens[index]))
+            {
+                error = $"The --where expression has repeated conjunctions near '{tokens[index].Text}'.";
+                return false;
+            }
         }
 
         if (parsed.Count == 0)
@@ -96,6 +115,10 @@ internal sealed class WhereExpression
 
         return true;
     }
+
+    private static bool IsConjunction(Token token) =>
+        token.Kind == TokenKind.And ||
+        token.Kind == TokenKind.Word && string.Equals(token.Text, "and", StringComparison.Ordinal);
 
     private static bool TryBuildClause(
         string field,

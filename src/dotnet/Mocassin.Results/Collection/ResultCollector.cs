@@ -8,6 +8,7 @@ using Mocassin.Results.Collection.Internal;
 using Mocassin.Results.Diagnostics;
 using Mocassin.Results.Store;
 using Mocassin.Results.Store.Internal;
+using Microsoft.Data.Sqlite;
 
 namespace Mocassin.Results.Collection;
 
@@ -31,9 +32,24 @@ public sealed class ResultCollector
         this.timeProvider = timeProvider;
     }
 
+    /// <summary>Gets the peak buffered row count observed by the most recent collection.</summary>
+    internal int PeakBufferedRows { get; private set; }
+
+    /// <summary>Gets the peak buffered embedded state bytes observed by the most recent collection.</summary>
+    internal long PeakBufferedStateBytes { get; private set; }
+
+    /// <summary>Gets the peak buffered stdout characters observed by the most recent collection.</summary>
+    internal long PeakBufferedLogChars { get; private set; }
+
     /// <summary>Collects the selected jobs into the results store.</summary>
-    public async Task<CollectSummary> CollectAsync(
+    public Task<CollectSummary> CollectAsync(
         CollectRequest request,
+        CancellationToken cancellationToken = default) =>
+        CollectAsync(request, observer: null, cancellationToken);
+
+    internal async Task<CollectSummary> CollectAsync(
+        CollectRequest request,
+        ICollectObserver? observer,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -58,11 +74,15 @@ public sealed class ResultCollector
                 path: directory);
         }
 
+        PeakBufferedRows = 0;
+        PeakBufferedStateBytes = 0;
+        PeakBufferedLogChars = 0;
         var resultsPath = Path.GetFullPath(
             request.ResultsPath ?? Path.ChangeExtension(packagePath, ".msr"));
         var snapshot = await PackageSnapshotReader.ReadAsync(packagePath, cancellationToken).ConfigureAwait(false);
         var selectedJobs = SelectJobs(snapshot, request.JobIds);
         FileStream? lockStream = null;
+        ResultsStoreWriterSession? writer = null;
         try
         {
             if (!request.DryRun)
@@ -77,8 +97,9 @@ public sealed class ResultCollector
                 cancellationToken).ConfigureAwait(false);
             var now = timeProvider.GetUtcNow();
             var outcomes = new List<CollectJobOutcome>(selectedJobs.Count);
-            var pending = ImmutableArray.CreateBuilder<PendingRow>();
             var diagnostics = ImmutableArray.CreateBuilder<Diagnostic>();
+            observer?.Started(selectedJobs.Count);
+            var completedJobs = 0;
 
             foreach (var job in selectedJobs)
             {
@@ -100,6 +121,8 @@ public sealed class ResultCollector
                 {
                     _ = ResultStatusValues.TryParse(existing.Status, out var existingStatus);
                     outcomes.Add(new CollectJobOutcome(job.JobId, CollectOutcome.Skipped, existingStatus, "unchanged"));
+                    completedJobs++;
+                    observer?.Progress(completedJobs, selectedJobs.Count, job.JobId);
                     continue;
                 }
 
@@ -112,40 +135,51 @@ public sealed class ResultCollector
                         CollectOutcome.Skipped => DiagnosticSeverity.Info,
                         _ => DiagnosticSeverity.Error,
                     };
-                    diagnostics.Add(new Diagnostic(
+                    var diagnostic = new Diagnostic(
                         inspected.DiagnosticCode,
                         severity,
-                        message ?? $"Job {job.JobId} was not collected."));
+                        message ?? $"Job {job.JobId} was not collected.");
+                    diagnostics.Add(diagnostic);
+                    observer?.Diagnostic(diagnostic);
                 }
 
-                if (inspected.Row is not null)
+                if (!request.DryRun && inspected.Row is not null)
                 {
-                    pending.Add(inspected.Row);
+                    try
+                    {
+                        writer ??= await ResultsStoreWriterSession.OpenAsync(
+                            resultsPath,
+                            snapshot.Sha256,
+                            snapshot.FormatVersion,
+                            now,
+                            fileSystem,
+                            cancellationToken).ConfigureAwait(false);
+                        await writer.AddAsync(inspected.Row, cancellationToken).ConfigureAwait(false);
+                        CaptureWriterPeaks(writer);
+                    }
+                    catch (Exception exception) when (
+                        exception is IOException or UnauthorizedAccessException or SqliteException)
+                    {
+                        throw WriteFailure(resultsPath, exception);
+                    }
                 }
 
                 outcomes.Add(new CollectJobOutcome(job.JobId, outcome, status, message));
+                completedJobs++;
+                observer?.Progress(completedJobs, selectedJobs.Count, job.JobId);
             }
 
-            if (!request.DryRun)
+            if (!request.DryRun && writer is not null)
             {
                 try
                 {
-                    await ResultsStoreWriter.WriteAsync(
-                        resultsPath,
-                        snapshot.Sha256,
-                        snapshot.FormatVersion,
-                        pending.ToImmutable(),
-                        now,
-                        fileSystem,
-                        cancellationToken).ConfigureAwait(false);
+                    await writer.CompleteAsync(cancellationToken).ConfigureAwait(false);
+                    CaptureWriterPeaks(writer);
                 }
-                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+                catch (Exception exception) when (
+                    exception is IOException or UnauthorizedAccessException or SqliteException)
                 {
-                    throw new ResultsException(
-                        ResultsDiagnosticCodes.ResultsStoreSchema,
-                        $"The results store '{resultsPath}' could not be written: {exception.Message}",
-                        path: resultsPath,
-                        innerException: exception);
+                    throw WriteFailure(resultsPath, exception);
                 }
             }
 
@@ -163,9 +197,29 @@ public sealed class ResultCollector
         }
         finally
         {
+            if (writer is not null)
+            {
+                CaptureWriterPeaks(writer);
+                await writer.DisposeAsync().ConfigureAwait(false);
+            }
+
             lockStream?.Dispose();
         }
     }
+
+    private void CaptureWriterPeaks(ResultsStoreWriterSession writer)
+    {
+        PeakBufferedRows = Math.Max(PeakBufferedRows, writer.PeakBufferedRows);
+        PeakBufferedStateBytes = Math.Max(PeakBufferedStateBytes, writer.PeakBufferedStateBytes);
+        PeakBufferedLogChars = Math.Max(PeakBufferedLogChars, writer.PeakBufferedLogChars);
+    }
+
+    private static ResultsException WriteFailure(string resultsPath, Exception exception) =>
+        new(
+            ResultsDiagnosticCodes.ResultsStoreSchema,
+            $"The results store '{resultsPath}' could not be written: {exception.Message}",
+            path: resultsPath,
+            innerException: exception);
 
     private static List<PackageJobDescriptor> SelectJobs(
         PackageSnapshot snapshot,

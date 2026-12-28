@@ -287,56 +287,62 @@ public sealed class ResultPackage : IAsyncDisposable
 
         var simulation = model.GetSimulation(checked((int)payload.SimulationIndex), payload);
         var geometry = new LatticeGeometry(model, row.LatticeA, row.LatticeB, row.LatticeC);
-        var primary = await ResultsStoreAccess.LoadStateAsync(
-            resultsConnection,
-            ResultsPath,
-            jobId,
-            preRun: false,
-            StateReaderOptions,
-            cancellationToken).ConfigureAwait(false);
-        var preRun = await ResultsStoreAccess.LoadStateAsync(
-            resultsConnection,
-            ResultsPath,
-            jobId,
-            preRun: true,
-            StateReaderOptions,
-            cancellationToken).ConfigureAwait(false);
-        if (row.Kind == "mmc" && preRun is not null)
+        McsReader? primary = null;
+        McsReader? preRun = null;
+        try
         {
-            preRun.Dispose();
-            preRun = null;
+            primary = await ResultsStoreAccess.LoadStateAsync(
+                resultsConnection,
+                ResultsPath,
+                jobId,
+                preRun: false,
+                StateReaderOptions,
+                cancellationToken).ConfigureAwait(false);
+            preRun = await ResultsStoreAccess.LoadStateAsync(
+                resultsConnection,
+                ResultsPath,
+                jobId,
+                preRun: true,
+                StateReaderOptions,
+                cancellationToken).ConfigureAwait(false);
+            if (row.Kind == "mmc" && preRun is not null)
+            {
+                throw new ResultsException(
+                    ResultsDiagnosticCodes.BindingMismatch,
+                    $"MMC job {jobId} must not carry a pre-run state.",
+                    jobId,
+                    ResultsPath);
+            }
+
+            var info = row.ToInfo(resultRow.ToInfo());
+            if (primary is not null)
+            {
+                ValidateStateBinding(primary, info, model, payload, primaryState: true);
+            }
+
+            if (preRun is not null)
+            {
+                ValidateStateBinding(preRun, info, model, payload, primaryState: false);
+            }
+
+            if (primary is not null && preRun is not null &&
+                !string.Equals(primary.Metadata.SeedHash, preRun.Metadata.SeedHash, StringComparison.Ordinal))
+            {
+                throw new ResultsException(
+                    ResultsDiagnosticCodes.BindingMismatch,
+                    $"Job {jobId} pre-run and run states have different seed hashes.",
+                    jobId,
+                    ResultsPath);
+            }
+
+            return new JobContext(info, model, simulation, geometry, payload, primary, preRun);
+        }
+        catch
+        {
             primary?.Dispose();
-            throw new ResultsException(
-                ResultsDiagnosticCodes.BindingMismatch,
-                $"MMC job {jobId} must not carry a pre-run state.",
-                jobId,
-                ResultsPath);
+            preRun?.Dispose();
+            throw;
         }
-
-        var info = row.ToInfo(resultRow.ToInfo());
-        if (primary is not null)
-        {
-            ValidateStateBinding(primary, info, model, payload, primaryState: true);
-        }
-
-        if (preRun is not null)
-        {
-            ValidateStateBinding(preRun, info, model, payload, primaryState: false);
-        }
-
-        if (primary is not null && preRun is not null &&
-            !string.Equals(primary.Metadata.SeedHash, preRun.Metadata.SeedHash, StringComparison.Ordinal))
-        {
-            primary.Dispose();
-            preRun.Dispose();
-            throw new ResultsException(
-                ResultsDiagnosticCodes.BindingMismatch,
-                $"Job {jobId} pre-run and run states have different seed hashes.",
-                jobId,
-                ResultsPath);
-        }
-
-        return new JobContext(info, model, simulation, geometry, payload, primary, preRun);
     }
 
     /// <inheritdoc />

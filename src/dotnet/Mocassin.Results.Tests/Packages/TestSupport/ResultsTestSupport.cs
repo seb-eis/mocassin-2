@@ -101,6 +101,41 @@ internal static class ResultsTestSupport
         }
     }
 
+    public static async Task DuplicateJobRowsAsync(string packagePath, int jobCount)
+    {
+        if (jobCount <= 1)
+        {
+            return;
+        }
+
+        await using var connection = new SqliteConnection(new SqliteConnectionStringBuilder
+        {
+            DataSource = packagePath,
+            Pooling = false,
+        }.ToString());
+        await connection.OpenAsync();
+        for (var jobId = 2; jobId <= jobCount; jobId++)
+        {
+            await using var command = connection.CreateCommand();
+            command.CommandText = """
+                INSERT INTO jobs (
+                    job_id, model_id, lattice_id, kind, collection_name, config_name, collection_index,
+                    config_index, job_index, temperature_k, electric_field_vm, target_mcsp, write_out_count,
+                    pre_run_mcsp, time_limit_s, min_success_rate, lattice_a, lattice_b, lattice_c, doping_info,
+                    flags, seed, payload, created_utc)
+                SELECT
+                    $job, model_id, lattice_id, kind, collection_name, config_name, collection_index,
+                    config_index, job_index + $offset, temperature_k, electric_field_vm, target_mcsp,
+                    write_out_count, pre_run_mcsp, time_limit_s, min_success_rate, lattice_a, lattice_b,
+                    lattice_c, doping_info, flags, seed, payload, created_utc
+                FROM jobs WHERE job_id = 1;
+                """;
+            command.Parameters.AddWithValue("$job", jobId);
+            command.Parameters.AddWithValue("$offset", jobId - 1);
+            await command.ExecuteNonQueryAsync();
+        }
+    }
+
     public static async Task<byte[]> ReadPackageHashAsync(string packagePath) =>
         await Task.FromResult(SHA256.HashData(await File.ReadAllBytesAsync(packagePath)));
 

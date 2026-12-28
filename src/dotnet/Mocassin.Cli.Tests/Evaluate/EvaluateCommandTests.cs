@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 using System.Text.Json;
+using Mocassin.Cli.Evaluate;
 using Mocassin.Cli.Tests.CommandLine;
 using Mocassin.Cli.Tests.TestSupport;
 
@@ -89,6 +90,8 @@ public sealed class EvaluateCommandTests
                  {
                      new[] { "evaluate", packagePath, "--results", resultsPath, "--query", "bogus" },
                      new[] { "evaluate", packagePath, "--results", resultsPath, "--query", "lattice-meta", "--where", "temperature>abc" },
+                     new[] { "evaluate", packagePath, "--results", resultsPath, "--query", "lattice-meta", "--where", "kind=kmc status=completed" },
+                     new[] { "evaluate", packagePath, "--results", resultsPath, "--query", "lattice-meta", "--where", "   " },
                      new[] { "evaluate", packagePath, "--results", resultsPath, "--query", "lattice-meta", "--jobs", "0" },
                      new[] { "evaluate", packagePath, "--results", resultsPath, "--query", "lattice-meta", "--jobs", "99" },
                      new[] { "evaluate", packagePath, "--results", resultsPath, "--query", "lattice-meta", "--parallel", "0" },
@@ -197,4 +200,30 @@ public sealed class EvaluateCommandTests
         Assert.Equal(string.Empty, csvStderr);
         Assert.StartsWith("# format=mocassin.evaluation.csv", csvStdout, StringComparison.Ordinal);
     }
+    [Theory]
+    [InlineData("&& kind=kmc")]
+    [InlineData("and kind=kmc")]
+    [InlineData("kind=kmc &&")]
+    [InlineData("kind=kmc and")]
+    [InlineData("kind=kmc && && status=completed")]
+    [InlineData("kind=kmc status=completed")]
+    [InlineData("   ")]
+    [InlineData("")]
+    public void WhereGrammarRejectsMalformedConjunctionsAndWhitespace(string expression)
+    {
+        Assert.False(WhereExpression.TryParse(expression, out _, out var error));
+        Assert.False(string.IsNullOrWhiteSpace(error));
+    }
+
+    [Fact]
+    public void WhereGrammarAcceptsExplicitConjunctionsAndOmittedFilter()
+    {
+        Assert.True(WhereExpression.TryParse(null, out var omitted, out _));
+        Assert.NotNull(omitted);
+        Assert.True(WhereExpression.TryParse("kind=kmc && status=completed", out var ampersand, out _));
+        Assert.NotNull(ampersand);
+        Assert.True(WhereExpression.TryParse("kind=kmc and status=completed", out var wordAnd, out _));
+        Assert.NotNull(wordAnd);
+    }
+
 }

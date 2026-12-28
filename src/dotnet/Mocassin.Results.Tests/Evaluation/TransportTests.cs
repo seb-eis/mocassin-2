@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
 
+using FsCheck.Xunit;
+using Mocassin.Contracts.State;
 using Mocassin.Results.Evaluation;
 using Mocassin.Results.Packages;
 using Mocassin.Results.Tests.Evaluation.TestSupport;
@@ -107,6 +109,9 @@ public sealed class TransportTests
         var result = Assert.Single(await new MobilityEvaluation(sample.Package, JobQuery.All).RunAsync());
         var pos = result.Species.Single(entry => entry.ParticleIndex == positive);
         var neg = result.Species.Single(entry => entry.ParticleIndex == negative);
+        Assert.Equal(
+            result.Species.Select(static entry => entry.ParticleIndex),
+            result.Species.Select(static entry => entry.ParticleIndex).Order());
         Assert.True(pos.SigmaNormSPerM > 0);
         Assert.True(neg.SigmaNormSPerM < 0);
         var expectedSigma = pos.ConductivitySPerM!.Value + neg.ConductivitySPerM!.Value;
@@ -118,6 +123,83 @@ public sealed class TransportTests
         var mean = new Vector3D((dPos.X + dNeg.X) / 2, 0, 0);
         AssertApproximately(mean.X / (1000.0 * 2.0), result.Total.MobilityM2PerVs);
         AssertApproximately((4.0 + 6.0) / (2.0 * 2.0), result.Total.MigrationRateHz);
+    }
+
+    [Fact]
+    public async Task MigrationRatesUsePerParticleSuccessCountersNotGlobalAcceptedCount()
+    {
+        using var temp = new TemporaryDirectory();
+        const double time = 2.0;
+        int[] carriers = [];
+        await using var sample = await EvaluationSample.CreateAsync(
+            temp.Path,
+            (doc, model, info) =>
+            {
+                carriers = [.. Enumerable.Range(1, model.ParticleCount - 1)
+                    .Where(index => !model.ParticleVacancyFlags[index] && model.ParticleCharges[index] != 0.0)
+                    .Take(2)];
+                Assert.Equal(2, carriers.Length);
+                EvaluationStateBuilder.SetParticles(
+                    doc,
+                    model,
+                    info,
+                    [
+                        (carriers[0], new Vector3D(0.2, 0, 0), 7),
+                        (carriers[1], new Vector3D(-0.1, 0, 0), 11),
+                    ]);
+                var histogram = EvaluationStateBuilder.Histogram(0.0, 1.0, 0, 0, 1);
+                doc.GlobalTrackers = [new McsVector3(0, 0, 0)];
+                doc.Metadata.TrackerCounts.Global = 1;
+                doc.JumpStatistics =
+                [
+                    new McsJumpStatistics
+                    {
+                        GlobalTrackerIndex = 0,
+                        ParticleIndex = (uint)carriers[0],
+                        AcceptedCount = 999,
+                        Edge = histogram,
+                        PositiveConfiguration = histogram,
+                        NegativeConfiguration = histogram,
+                        Total = histogram,
+                    },
+                ];
+            },
+            electricFieldVm: 1000.0,
+            simulatedTimeS: time);
+        var result = Assert.Single(await new MobilityEvaluation(sample.Package, JobQuery.All).RunAsync());
+        var first = result.Species.Single(entry => entry.ParticleIndex == carriers[0]);
+        var second = result.Species.Single(entry => entry.ParticleIndex == carriers[1]);
+        AssertApproximately(7.0 / time, first.MigrationRateHz);
+        AssertApproximately(11.0 / time, second.MigrationRateHz);
+        AssertApproximately(18.0 / (time * 2.0), result.Total.MigrationRateHz);
+        Assert.NotEqual(999.0 / time, result.Total.MigrationRateHz);
+    }
+
+    [Property(MaxTest = 50)]
+    public bool TransportIdentitiesConserveChargeAndNernstEinstein(
+        int mobilitySeed, int chargeSeed, int densitySeed, int temperatureSeed)
+    {
+        var mobility = 1e-10 * (1 + Math.Abs(mobilitySeed % 1000));
+        var charge = (chargeSeed & 3) switch { 0 => 1.0, 1 => -1.0, 2 => 2.0, _ => -2.0 };
+        var density = 1e20 * (1 + Math.Abs(densitySeed % 1000));
+        var temperature = 300.0 + Math.Abs(temperatureSeed % 1200);
+        var conductivity = MobilityEvaluation.Conductivity(mobility, charge, density);
+        var dSigma = MobilityEvaluation.NernstEinstein(conductivity, charge, density, temperature);
+        var normalized = MobilityEvaluation.NormalizedConductivity(mobility, density);
+        if (conductivity is not { } sigma || dSigma is not { } diffusion || normalized is not { } sigmaNorm)
+        {
+            return false;
+        }
+
+        var reconstructed = diffusion * density * Math.Pow(charge * elementaryCharge, 2) / (kb * temperature);
+        var normalizedFromCharge = sigmaNorm * charge;
+        var sigmaTolerance = 1e-9 * (1.0 + Math.Abs(sigma));
+        var normTolerance = 1e-9 * (1.0 + Math.Abs(sigmaNorm));
+        return Math.Abs(reconstructed - sigma) <= sigmaTolerance &&
+               Math.Abs(normalizedFromCharge - sigma) <= sigmaTolerance &&
+               Math.Abs(sigmaNorm - (mobility * density * elementaryCharge)) <= normTolerance &&
+               MobilityEvaluation.Conductivity(mobility, 0.0, density) is null &&
+               MobilityEvaluation.Conductivity(mobility, charge, 0.0) is null;
     }
 
     [Fact]

@@ -52,7 +52,7 @@ public sealed class StaticTrackingTests
                 return;
             }
 
-            trackers[offset] = new McsVector3(0.25, 0.5, 0);
+            trackers[offset] = new McsVector3(-0.0, 0.5, 0);
             doc.StaticTrackers = [.. trackers];
             doc.Metadata.TrackerCounts.Static = (uint)trackers.Length;
             doc.Metadata.TrackerCounts.Mobile = 0;
@@ -73,9 +73,10 @@ public sealed class StaticTrackingTests
             item.CellA == 0 && item.CellB == 0 && item.CellC == 0 &&
             item.Position == position && item.ParticleIndex == particle);
         Assert.Equal(offset, entry.TrackerIndex);
-        Assert.Equal(0.25, entry.FractionalDisplacement.X);
+        Assert.Equal(0.0, entry.FractionalDisplacement.X);
+        Assert.Equal(0, BitConverter.DoubleToInt64Bits(entry.FractionalDisplacement.X));
         Assert.Equal(0.5, entry.FractionalDisplacement.Y);
-        var cartesian = EvaluationStateBuilder.ToCartesian(sample.Model, new Vector3D(0.25, 0.5, 0)) * 1e-10;
+        var cartesian = EvaluationStateBuilder.ToCartesian(sample.Model, new Vector3D(0, 0.5, 0)) * 1e-10;
         var expected = new Vector3D(cartesian.X / time, cartesian.Y / time, cartesian.Z / time);
         Assert.NotNull(entry.VelocityMps);
         Assert.Equal(expected.X, entry.VelocityMps!.Value.X, 12);

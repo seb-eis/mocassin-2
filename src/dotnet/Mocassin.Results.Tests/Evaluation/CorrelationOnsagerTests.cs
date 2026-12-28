@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+using FsCheck.Xunit;
 using Mocassin.Results.Evaluation;
 using Mocassin.Results.Packages;
 using Mocassin.Results.Tests.Evaluation.TestSupport;
@@ -133,6 +134,34 @@ public sealed class CorrelationOnsagerTests
         }));
         var defaultResult = Assert.Single(await new OnsagerEvaluation(immobile.Package, JobQuery.All).RunAsync());
         Assert.Empty(defaultResult.L);
+    }
+
+    [Property(MaxTest = 50)]
+    public bool OnsagerMatrixIsSymmetricForGeneratedCumulativeSums(
+        int ax, int ay, int az, int bx, int by, int bz, int crossRaw)
+    {
+        double Coordinate(int raw) => Math.Clamp(raw, -1000, 1000) / 100.0;
+        var cross = new double[2, 2];
+        var value = Math.Clamp(crossRaw, -100000, 100000) / 100.0;
+        cross[0, 1] = value;
+        cross[1, 0] = value;
+        var data = new CorrelationMathData
+        {
+            Particles = [1, 2],
+            Counts = [1, 1],
+            Sums = [new Vector3D(Coordinate(ax), Coordinate(ay), Coordinate(az)),
+                new Vector3D(Coordinate(bx), Coordinate(by), Coordinate(bz))],
+            SelfSquared = [1.0, 1.0],
+            Distinct = [0.0, 0.0],
+            Cross = cross,
+        };
+        var matrix = OnsagerEvaluation.BuildMatrix(data, 2.0, 1000.0, 1.0);
+        return matrix.Length == 2 &&
+               matrix[0].Length == 2 &&
+               matrix[1].Length == 2 &&
+               matrix[0][0] >= 0 && matrix[1][1] >= 0 &&
+               matrix[0][1] == matrix[1][0] &&
+               matrix[0][0] is not null && matrix[1][1] is not null && matrix[0][1] is not null;
     }
 
     private static int IndexOf(IReadOnlyList<CorrelationEnsemble> ensembles, int particle)

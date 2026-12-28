@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+using Mocassin.Results.Context;
 using Mocassin.Results.Diagnostics;
 using Mocassin.Results.Evaluation;
 using Mocassin.Results.Packages;
@@ -82,6 +83,62 @@ public sealed class EvaluationFailureOrderTests
             {
             }
         });
+    }
+
+    [Fact]
+    public async Task EvaluateJobsStopsEarlyAndCancelsWithinTheBoundedBuffer()
+    {
+        using var earlyTemp = new TemporaryDirectory();
+        var (earlyPackage, _, _) = await CreateThreeJobPackageAsync(earlyTemp.Path, validJobIds: [1, 2, 3]);
+        var early = new CountingParticleCountEvaluation(
+            earlyPackage,
+            JobQuery.All,
+            new EvaluationOptions { MaxDegreeOfParallelism = 1 });
+        await using (var enumerator = early.EvaluateJobsAsync().GetAsyncEnumerator())
+        {
+            Assert.True(await enumerator.MoveNextAsync());
+            Assert.Equal(1, enumerator.Current.JobId);
+            Assert.True(enumerator.Current.IsSuccess);
+        }
+
+        Assert.InRange(early.EvaluateCount, 1, 2);
+        var full = new CountingParticleCountEvaluation(
+            earlyPackage,
+            JobQuery.All,
+            new EvaluationOptions { MaxDegreeOfParallelism = 1 });
+        await foreach (var _ in full.EvaluateJobsAsync())
+        {
+        }
+
+        Assert.Equal(3, full.EvaluateCount);
+
+        using var cancelTemp = new TemporaryDirectory();
+        var (cancelPackage, _, _) = await CreateThreeJobPackageAsync(cancelTemp.Path, validJobIds: [1, 2, 3]);
+        var cancel = new CountingParticleCountEvaluation(
+            cancelPackage,
+            JobQuery.All,
+            new EvaluationOptions { MaxDegreeOfParallelism = 1 });
+        using var cts = new CancellationTokenSource();
+        await using var cancelEnumerator = cancel.EvaluateJobsAsync(cts.Token).GetAsyncEnumerator();
+        Assert.True(await cancelEnumerator.MoveNextAsync());
+        Assert.Equal(1, cancelEnumerator.Current.JobId);
+        cts.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => cancelEnumerator.MoveNextAsync().AsTask());
+        Assert.InRange(cancel.EvaluateCount, 1, 2);
+    }
+
+    private sealed class CountingParticleCountEvaluation(
+        ResultPackage package,
+        JobQuery query,
+        EvaluationOptions options) : JobEvaluation<ParticleCountResult>(package, query, options)
+    {
+        public int EvaluateCount { get; private set; }
+
+        protected override ParticleCountResult Evaluate(JobContext job)
+        {
+            EvaluateCount++;
+            return new ParticleCountResult(job.Info.JobId, [], 1);
+        }
     }
 
     private static async Task<(ResultPackage Package, List<JobInfo> Jobs, string ResultsPath)> CreateThreeJobPackageAsync(

@@ -79,6 +79,53 @@ public sealed class McsReaderTests
     }
 
     [Fact]
+    public void RejectsDuplicateKeysForFixstrAndStr32()
+    {
+        var duplicateFixstr = new byte[] { 0x82, 0xA1, (byte)'x', 0xC0, 0xA1, (byte)'x', 0xC0 };
+        var fixstr = Assert.Throws<McsReaderException>(() => McsReader.FromBytes(duplicateFixstr));
+        Assert.Equal(McsErrorKind.Decode, fixstr.Kind);
+        Assert.Contains("duplicate map key", fixstr.Message, StringComparison.Ordinal);
+
+        var key = Encoding.ASCII.GetBytes("format");
+        var bytes = new List<byte> { 0xDE, 0x00, 0x02 };
+        for (var entry = 0; entry < 2; entry++)
+        {
+            bytes.Add(0xDB);
+            bytes.AddRange(BitConverter.GetBytes((uint)key.Length).Reverse());
+            bytes.AddRange(key);
+            bytes.Add(0xC0);
+        }
+
+        var str32 = Assert.Throws<McsReaderException>(() => McsReader.FromBytes(bytes.ToArray()));
+        Assert.Equal(McsErrorKind.Decode, str32.Kind);
+        Assert.Contains("duplicate map key", str32.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RejectsNestingBeyondMaxDepth()
+    {
+        var nested = new byte[] { 0x81, 0xA1, (byte)'x', 0x91, 0x91, 0xC0 };
+        var exception = Assert.Throws<McsReaderException>(() => McsReader.FromBytes(
+            nested,
+            new McsReaderOptions { MaxDepth = 1 }));
+        Assert.Equal(McsErrorKind.Decode, exception.Kind);
+        Assert.Contains("depth", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void AcceptsNegativeZeroFiniteValues()
+    {
+        var document = DecodeFixture();
+        document.Metadata.ElectricFieldVm = -0.0;
+        document.Metadata.SimulatedTimeS = -0.0;
+        document.GlobalTrackers![0] = new McsVector3(-0.0, -0.0, -0.0);
+        using var reader = McsReader.FromBytes(MessagePackSerializer.Serialize(document, options));
+        Assert.Equal(0.0, reader.Metadata.ElectricFieldVm);
+        Assert.Equal(0.0, reader.Metadata.SimulatedTimeS);
+        Assert.Equal(0.0, reader.GlobalTrackers[0].X);
+    }
+
+    [Fact]
     public void RejectsMalformedTopLevelAndTrailingBytes()
     {
         Assert.True(Throws(bytes => McsReader.FromBytes(bytes), [0x91, 0x01], McsErrorKind.Format));

@@ -419,6 +419,183 @@ public sealed class CollectorTests
         Assert.Contains('\uFFFD', stdout);
     }
 
+    [Fact]
+    public async Task HardCrashMmcJobWithPreRunStateIsInvalid()
+    {
+        using var temp = new TemporaryDirectory();
+        var built = await PackageTestSupport.BuildAsync(temp.Path, 1);
+        await using (var connection = await PackageTestSupport.OpenReadWriteAsync(built.Path))
+        {
+            await PackageTestSupport.ExecuteAsync(connection, "UPDATE jobs SET kind = 'mmc' WHERE job_id = 1;");
+        }
+
+        var contextPath = Path.Combine(temp.Path, "context.msr");
+        await ResultsTestSupport.CreateStoreAsync(
+            contextPath,
+            ResultsTestSupport.HexSha256(await File.ReadAllBytesAsync(built.Path)),
+            rows: [StoreRow.Completed(1)]);
+        Mocassin.Results.Context.ParameterizedModel model;
+        await using (var probe = await ResultPackage.OpenAsync(built.Path, contextPath))
+        {
+            model = await probe.LoadModelAsync((await CollectJobs(probe)).Single().ModelSignature);
+        }
+
+        var root = Path.Combine(temp.Path, "jobs");
+        Directory.CreateDirectory(root);
+        var folder = ResultsTestSupport.CreateJobFolder(root, 1, 1);
+        var prefix = ResultsTestSupport.Prefix(1, 1);
+        var jobInfo = new JobInfo(
+            1, Mocassin.Core.Model.Simulations.SimulationKind.Mmc, "c", "x", 0, 0, 0,
+            1.0, 0.0, 1, 100, 0, null, null, 1, 1, 1, string.Empty, 0,
+            model.Signature, string.Empty, null);
+        var prerun = ResultsTestSupport.SerializeDocument(
+            ResultsTestSupport.MakeKmcState(jobInfo, model, phase: "prerun"));
+        await File.WriteAllBytesAsync(Path.Combine(folder, prefix + "-prerun.mcs"), prerun);
+
+        var summary = await new ResultCollector().CollectAsync(new CollectRequest
+        {
+            PackagePath = built.Path,
+            Directory = root,
+            ResultsPath = Path.Combine(temp.Path, "hardcrash.msr"),
+        });
+        var outcome = Assert.Single(summary.Jobs);
+        Assert.Equal(CollectOutcome.Invalid, outcome.Outcome);
+        Assert.Contains("MMC jobs cannot carry a pre-run state", outcome.Message, StringComparison.Ordinal);
+        Assert.Contains(summary.Diagnostics, static diagnostic => diagnostic.Code == "RES003");
+    }
+
+    [Fact]
+    public async Task ExistingStoreUpdateFailureRollsBackAndLeavesPriorStoreIntact()
+    {
+        using var temp = new TemporaryDirectory();
+        var (built, model, jobs) = await SetupAsync(temp.Path, 2);
+        var root = Path.Combine(temp.Path, "jobs");
+        Directory.CreateDirectory(root);
+        var maxId = jobs.Max(static job => job.JobId);
+        await WriteJobAsync(root, jobs[0], model, maxId, 0, "completed", runState: true, stdout: "old-log");
+        var resultsPath = Path.Combine(temp.Path, "rollback.msr");
+        var collector = new ResultCollector();
+        var initial = await collector.CollectAsync(new CollectRequest
+        {
+            PackagePath = built.Path,
+            Directory = root,
+            ResultsPath = resultsPath,
+            JobIds = [1],
+        });
+        Assert.Equal(1, initial.Collected);
+        DateTimeOffset? lastCollectedBefore;
+        await using (var initialPackage = await ResultPackage.OpenAsync(built.Path, resultsPath))
+        {
+            lastCollectedBefore = initialPackage.Results.LastCollectedUtc;
+            var firstInfo = await initialPackage.LoadJobAsync(1);
+            Assert.Equal(1.25, firstInfo.Info.Result!.WallTimeS);
+            await firstInfo.DisposeAsync();
+        }
+
+        await using (var connection = await PackageTestSupport.OpenReadWriteAsync(resultsPath))
+        {
+            await PackageTestSupport.ExecuteAsync(
+                connection,
+                """
+                CREATE TRIGGER fail_job2 BEFORE INSERT ON results
+                WHEN NEW.job_id = 2
+                BEGIN
+                    SELECT RAISE(ABORT, 'injected mid-update failure');
+                END;
+                """);
+        }
+
+        await WriteJobAsync(root, jobs[0], model, maxId, 0, "completed", runState: true, stdout: "new-log", wallTimeS: 9.5);
+        await WriteJobAsync(root, jobs[1], model, maxId, 0, "completed", runState: true, stdout: "job2-log");
+        var failure = await Assert.ThrowsAsync<ResultsException>(() => collector.CollectAsync(new CollectRequest
+        {
+            PackagePath = built.Path,
+            Directory = root,
+            ResultsPath = resultsPath,
+            Force = true,
+        }));
+        Assert.Equal("RES005", failure.Code);
+
+        await using var reopened = await ResultPackage.OpenAsync(built.Path, resultsPath);
+        Assert.Equal(lastCollectedBefore, reopened.Results.LastCollectedUtc);
+        await using var job1 = await reopened.LoadJobAsync(1);
+        Assert.Equal(1.25, job1.Info.Result!.WallTimeS);
+        Assert.Equal("old-log", await ReadStdoutAsync(resultsPath, 1));
+        await Assert.ThrowsAsync<ResultsException>(() => reopened.LoadJobAsync(2));
+    }
+
+    [Fact]
+    public async Task ManyJobCollectionBoundsBufferedRowsBytesAndExternalStates()
+    {
+        using var temp = new TemporaryDirectory();
+        const int jobCount = 250;
+        var built = await PackageTestSupport.BuildAsync(temp.Path, 1);
+        await ResultsTestSupport.DuplicateJobRowsAsync(built.Path, jobCount);
+        var contextPath = Path.Combine(temp.Path, "context.msr");
+        var (model, jobs) = await ResultsTestSupport.ReadPackageContextAsync(built.Path, contextPath);
+        var root = Path.Combine(temp.Path, "jobs");
+        Directory.CreateDirectory(root);
+        var maxId = jobs.Max(static job => job.JobId);
+        var maxStateBytes = 0L;
+        var totalStateBytes = 0L;
+        const int logLength = 2048;
+        const int expectedBatchRows = 100;
+        foreach (var job in jobs)
+        {
+            var folder = ResultsTestSupport.CreateJobFolder(root, job.JobId, maxId);
+            var prefix = ResultsTestSupport.Prefix(job.JobId, maxId);
+            var state = ResultsTestSupport.SerializeDocument(ResultsTestSupport.MakeKmcState(job, model));
+            maxStateBytes = Math.Max(maxStateBytes, state.LongLength);
+            totalStateBytes += state.LongLength;
+            await File.WriteAllBytesAsync(Path.Combine(folder, prefix + "-run.mcs"), state);
+            await ResultsTestSupport.WriteSolverJsonAsync(
+                folder,
+                prefix,
+                job.JobId,
+                0,
+                "completed",
+                prefix + "-run.mcs",
+                null,
+                new string('a', 64));
+            await File.WriteAllTextAsync(Path.Combine(folder, prefix + "-stdout.log"), new string('l', logLength));
+        }
+
+        var embeddedPath = Path.Combine(temp.Path, "batched.msr");
+        var embeddedCollector = new ResultCollector();
+        var embedded = await embeddedCollector.CollectAsync(new CollectRequest
+        {
+            PackagePath = built.Path,
+            Directory = root,
+            ResultsPath = embeddedPath,
+        });
+        Assert.Equal(jobCount, embedded.Collected);
+        Assert.True(embeddedCollector.PeakBufferedRows <= expectedBatchRows);
+        Assert.True(embeddedCollector.PeakBufferedRows > 1);
+        Assert.True(
+            embeddedCollector.PeakBufferedStateBytes <= expectedBatchRows * maxStateBytes,
+            $"{embeddedCollector.PeakBufferedStateBytes} > {expectedBatchRows * maxStateBytes}");
+        Assert.True(
+            embeddedCollector.PeakBufferedStateBytes < totalStateBytes,
+            $"{embeddedCollector.PeakBufferedStateBytes} >= {totalStateBytes}");
+        Assert.True(
+            embeddedCollector.PeakBufferedLogChars <= (long)expectedBatchRows * logLength);
+
+        var externalPath = Path.Combine(temp.Path, "external-batched.msr");
+        var externalCollector = new ResultCollector();
+        var external = await externalCollector.CollectAsync(new CollectRequest
+        {
+            PackagePath = built.Path,
+            Directory = root,
+            ResultsPath = externalPath,
+            ExternalStates = true,
+        });
+        Assert.Equal(jobCount, external.Collected);
+        Assert.True(externalCollector.PeakBufferedRows <= expectedBatchRows);
+        Assert.Equal(0, externalCollector.PeakBufferedStateBytes);
+        Assert.True(externalCollector.PeakBufferedLogChars <= (long)expectedBatchRows * logLength);
+        Assert.True(Directory.EnumerateFiles(Path.Combine(temp.Path, "external-batched.states")).Count() == jobCount);
+    }
+
     private static async Task<(BuiltPackage Built, Mocassin.Results.Context.ParameterizedModel Model, List<JobInfo> Jobs)> SetupAsync(
         string directory,
         int jobCount)
@@ -439,7 +616,8 @@ public sealed class CollectorTests
         bool runState,
         string? error = null,
         string? stdout = null,
-        string? declaredRunFile = null)
+        string? declaredRunFile = null,
+        double wallTimeS = 1.25)
     {
         var prefix = ResultsTestSupport.Prefix(job.JobId, packageMaxJobId);
         var directory = ResultsTestSupport.CreateJobFolder(root, job.JobId, packageMaxJobId);
@@ -462,6 +640,7 @@ public sealed class CollectorTests
             runName,
             null,
             seed,
+            wallTimeS: wallTimeS,
             error: error);
         if (stdout is not null)
         {

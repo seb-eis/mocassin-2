@@ -2,6 +2,7 @@
 
 using Microsoft.Data.Sqlite;
 using MessagePack;
+using Mocassin.Results.Store.Internal;
 
 namespace Mocassin.Results.Evaluation;
 
@@ -49,6 +50,12 @@ internal static class MmcfeDatabase
                 return false;
             }
 
+            if (SqliteFileProbe.HasWalHeader(path))
+            {
+                error = "The MMCFE database journal_mode is WAL; published databases use DELETE mode.";
+                return false;
+            }
+
             using var connection = new SqliteConnection(new SqliteConnectionStringBuilder
             {
                 DataSource = path,
@@ -62,6 +69,17 @@ internal static class MmcfeDatabase
             {
                 pragma.CommandText = "PRAGMA query_only = ON; PRAGMA foreign_keys = ON;";
                 pragma.ExecuteNonQuery();
+            }
+
+            using (var journal = connection.CreateCommand())
+            {
+                journal.CommandText = "PRAGMA journal_mode;";
+                var journalMode = Convert.ToString(journal.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty;
+                if (!string.Equals(journalMode, "delete", StringComparison.OrdinalIgnoreCase))
+                {
+                    error = $"The MMCFE database journal_mode is '{journalMode}'; published databases use DELETE mode.";
+                    return false;
+                }
             }
 
             if (!HasRequiredSchema(connection, out error))
@@ -149,7 +167,8 @@ internal static class MmcfeDatabase
         }
         catch (Exception exception) when (
             exception is SqliteException or IOException or UnauthorizedAccessException or
-                MessagePackSerializationException or EndOfStreamException or OverflowException or InvalidOperationException)
+                MessagePackSerializationException or EndOfStreamException or OverflowException or
+                InvalidOperationException or InvalidCastException or FormatException or ArgumentException)
         {
             error = $"The MMCFE database cannot be read: {exception.Message}";
             return false;

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+using System.Collections.Immutable;
 using Mocassin.Core.Geometry;
 using Mocassin.Results.Evaluation;
 using Mocassin.Results.Packages;
@@ -273,6 +274,151 @@ public sealed class CoordinationTests
         var run = await new CellSiteCoordinationEvaluation(package, new JobQuery { JobIds = [info.JobId] }).RunWithOutcomesAsync();
         var failure = Assert.Single(run.Failures);
         Assert.Equal("RES012", failure.Error.Code);
+    }
+
+    [Fact]
+    public async Task NonOrthogonalCellUsesFiniteSearchBoundAndPeriodicWrapping()
+    {
+        using var temp = new TemporaryDirectory();
+        var centerParticle = -1;
+        var targetParticle = -1;
+        await using var sample = await CreateMutatedModelSampleAsync(
+            temp.Path,
+            static payload => payload with
+            {
+                Structure = payload.Structure with
+                {
+                    CellVectorsAng =
+                    [
+                        ImmutableArray.Create(3.0, 0.0, 0.0),
+                        ImmutableArray.Create(1.5, 2.6, 0.0),
+                        ImmutableArray.Create(0.5, 0.8, 3.0),
+                    ],
+                    Positions = payload.Structure.Positions
+                        .SetItem(0, payload.Structure.Positions[0] with
+                        {
+                            Fractional = ImmutableArray.Create(0.1, 0.0, 0.0),
+                        })
+                        .SetItem(1, payload.Structure.Positions[1] with
+                        {
+                            Fractional = ImmutableArray.Create(0.9, 0.0, 0.0),
+                        }),
+                },
+            },
+            (doc, model, info) =>
+            {
+                var nonVacancy = Enumerable.Range(1, model.ParticleCount - 1)
+                    .Where(index => !model.ParticleVacancyFlags[index])
+                    .Take(2)
+                    .ToArray();
+                centerParticle = nonVacancy[0];
+                targetParticle = nonVacancy.Length > 1 ? nonVacancy[1] : nonVacancy[0];
+                var a = info.LatticeA;
+                EvaluationStateBuilder.SetLatticeEntries(
+                    doc,
+                    model,
+                    info,
+                    [
+                        (a - 1, 0, 0, 0, centerParticle),
+                        (0, 0, 0, 1, targetParticle),
+                    ]);
+            });
+        Assert.NotEqual(0.0, Vector3D.Dot(sample.Model.CellVectorsAngstrom[0], sample.Model.CellVectorsAngstrom[1]));
+        var geometry = sample.Context.Geometry;
+        var expected = geometry.ToCartesianAngstrom(new Fractional3(0.9 + 1.0 - 0.1, 0.0, 0.0)).Magnitude;
+        var radius = expected + 0.05;
+        var result = Assert.Single(await new LocalSiteCoordinationEvaluation(
+            sample.Package,
+            JobQuery.All,
+            new EvaluationOptions { Coordination = new CoordinationOptions { MaxDistanceAngstrom = radius } })
+            .RunAsync());
+        var entry = result.Centers.Single(center =>
+            center.CellA == sample.Info.LatticeA - 1 &&
+            center.CellB == 0 &&
+            center.CellC == 0 &&
+            center.Position == 0 &&
+            center.CenterParticleIndex == centerParticle);
+        var shell = Assert.Single(entry.Shells);
+        Assert.Equal(expected, shell.DistanceAngstrom, 10);
+        Assert.Equal(1, shell.CountPerCenter, 10);
+        var species = Assert.Single(shell.SpeciesCounts);
+        Assert.Equal(targetParticle, species.ParticleIndex);
+        Assert.Equal(1, species.Count, 10);
+    }
+
+    [Fact]
+    public async Task CellModeAveragesRepeatedCentersAcrossCells()
+    {
+        using var temp = new TemporaryDirectory();
+        var centerParticle = -1;
+        var targetParticle = -1;
+        var distance = 0.0;
+        await using var sample = await EvaluationSample.CreateAsync(temp.Path, (doc, model, info) =>
+        {
+            var nonVacancy = Enumerable.Range(1, model.ParticleCount - 1)
+                .Where(index => !model.ParticleVacancyFlags[index])
+                .ToArray();
+            Assert.True(nonVacancy.Length >= 2);
+            centerParticle = nonVacancy[0];
+            targetParticle = nonVacancy[1];
+            var entries = new List<(int CellA, int CellB, int CellC, int Position, int Particle)>();
+            for (var cellA = 0; cellA < info.LatticeA; cellA++)
+            {
+                for (var cellB = 0; cellB < info.LatticeB; cellB++)
+                {
+                    for (var cellC = 0; cellC < info.LatticeC; cellC++)
+                    {
+                        entries.Add((cellA, cellB, cellC, 0, centerParticle));
+                        entries.Add((cellA, cellB, cellC, 1, targetParticle));
+                    }
+                }
+            }
+
+            EvaluationStateBuilder.SetLatticeEntries(doc, model, info, entries);
+        });
+        distance = Distance(sample.Context.Geometry, Fractional(sample.Model, 0), Fractional(sample.Model, 1));
+        var radius = distance + 0.2;
+        var local = Assert.Single(await new LocalSiteCoordinationEvaluation(
+            sample.Package,
+            JobQuery.All,
+            new EvaluationOptions { Coordination = new CoordinationOptions { MaxDistanceAngstrom = radius } })
+            .RunAsync());
+        var localEntry = local.Centers.Single(entry =>
+            entry.CellA == 0 && entry.CellB == 0 && entry.CellC == 0 &&
+            entry.Position == 0 && entry.CenterParticleIndex == centerParticle);
+        var cell = Assert.Single(await new CellSiteCoordinationEvaluation(
+            sample.Package,
+            JobQuery.All,
+            new EvaluationOptions { Coordination = new CoordinationOptions { MaxDistanceAngstrom = radius } })
+            .RunAsync());
+        var cells = checked(sample.Info.LatticeA * sample.Info.LatticeB * sample.Info.LatticeC);
+        var group = cell.Centers.Single(entry =>
+            entry.SiteIndex == sample.Model.Positions[0].SiteIndex &&
+            entry.CenterParticleIndex == centerParticle);
+        Assert.Equal(cells, group.NumberOfCenters);
+        Assert.Equal(localEntry.CoordinationNumber, group.CoordinationNumber, 12);
+        Assert.Equal(localEntry.Shells.Length, group.Shells.Length);
+        for (var index = 0; index < localEntry.Shells.Length; index++)
+        {
+            Assert.Equal(localEntry.Shells[index].DistanceAngstrom, group.Shells[index].DistanceAngstrom, 12);
+            Assert.Equal(localEntry.Shells[index].CountPerCenter, group.Shells[index].CountPerCenter, 12);
+            Assert.Equal(
+                localEntry.Shells[index].SpeciesCounts.OrderBy(static item => item.ParticleIndex),
+                group.Shells[index].SpeciesCounts.OrderBy(static item => item.ParticleIndex));
+        }
+    }
+
+    private static async Task<EvaluationSample> CreateMutatedModelSampleAsync(
+        string directory,
+        Func<Mocassin.Contracts.Packages.ModelPayload, Mocassin.Contracts.Packages.ModelPayload> mutate,
+        Action<Mocassin.Contracts.State.McsDocument, Mocassin.Results.Context.ParameterizedModel, JobInfo> configure)
+    {
+        var built = await PackageTestSupport.BuildAsync(directory, 1);
+        var payload = PackageTestSupport.DecodeModel(await PackageTestSupport.ReadModelPayloadAsync(built.Path));
+        await PackageTestSupport.WriteModelPayloadAsync(
+            built.Path,
+            PackageTestSupport.Encode(mutate(payload)));
+        return await EvaluationSample.CreateFromBuiltAsync(built, directory, configure);
     }
 
     private static async Task<TwoPositionSample> CreateTwoPositionSampleAsync(string directory)

@@ -109,18 +109,6 @@ internal sealed class JobFolderInspector
         }
 
         var status = mapping.Status!.Value;
-        if (status is ResultStatus.Completed or ResultStatus.Cancelled or ResultStatus.Aborted &&
-            !noSaving && run.Bytes is null && summary.RunStatePath is not null)
-        {
-            return Invalid(
-                ResultsDiagnosticCodes.JobFolder,
-                $"Job {job.JobId}: run state '{summary.RunStatePath}' is missing.");
-        }
-
-        if (job.Kind == "mmc" && preRun.Bytes is not null)
-        {
-            return Invalid(ResultsDiagnosticCodes.BindingMismatch, $"Job {job.JobId}: MMC jobs cannot carry a pre-run state.");
-        }
 
         var row = BuildRow(
             job,
@@ -179,6 +167,11 @@ internal sealed class JobFolderInspector
         if (run.Error is not null)
         {
             return Invalid(run.Code ?? ResultsDiagnosticCodes.BindingMismatch, $"Job {job.JobId}: {run.Error}");
+        }
+
+        if (job.Kind == "mmc" && File.Exists(preRunPath))
+        {
+            return Invalid(ResultsDiagnosticCodes.BindingMismatch, $"Job {job.JobId}: MMC jobs cannot carry a pre-run state.");
         }
 
         var preRun = File.Exists(preRunPath)

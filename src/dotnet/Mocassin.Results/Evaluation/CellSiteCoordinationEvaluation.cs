@@ -43,9 +43,9 @@ internal static class CoordinationEngine
 
     private sealed record CenterKey(int? SiteIndex, int? CellA, int? CellB, int? CellC, int? Position, int CenterParticle);
 
-    private sealed class CenterAccumulator(long numberOfCenters, int centerParticle, string symbol)
+    private sealed class CenterAccumulator(int centerParticle, string symbol)
     {
-        public long NumberOfCenters { get; } = numberOfCenters;
+        public long NumberOfCenters { get; set; } = 1;
         public int CenterParticle { get; } = centerParticle;
         public string Symbol { get; } = symbol;
         public List<Neighbor> Neighbors { get; } = [];
@@ -131,16 +131,13 @@ internal static class CoordinationEngine
                             : new CenterKey(null, cellA, cellB, cellC, position, centerParticle);
                         if (!groups.TryGetValue(key, out var accumulator))
                         {
-                            accumulator = new CenterAccumulator(1, centerParticle, model.ParticleSymbols[centerParticle]);
+                            accumulator = new CenterAccumulator(centerParticle, model.ParticleSymbols[centerParticle]);
                             groups[key] = accumulator;
                         }
                         else
                         {
-                            // A cell-site group accumulates multiple centers; local keys are unique.
-                            var next = new CenterAccumulator(accumulator.NumberOfCenters + 1, centerParticle, accumulator.Symbol);
-                            next.Neighbors.AddRange(accumulator.Neighbors);
-                            accumulator = next;
-                            groups[key] = accumulator;
+                            // Cell-site groups aggregate multiple supercell centers in place; local keys are unique.
+                            accumulator.NumberOfCenters++;
                         }
 
                         var centerFraction = positions[position];

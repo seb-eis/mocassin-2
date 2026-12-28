@@ -126,7 +126,7 @@ internal static partial class EvaluationRowMapper
             AddSpeciesScalar(rows, units, job, model, entry.ParticleIndex, ensemble, "tracked_density", "total", entry.TrackedDensityM3);
         }
 
-        AddScalar(rows, units, job, "total_particles", "total", result.TotalParticles);
+        AddScalar(rows, units, job, "total_particles", "total", result.TotalParticles, ensemble: "total");
         AddScalar(rows, units, job, "volume", "total", result.VolumeM3, ensemble: "total");
     }
 
@@ -421,7 +421,7 @@ internal static partial class EvaluationRowMapper
                 row.Position = entry.Position;
                 SetSpecies(row, model, entry.ParticleIndex);
                 row.Direction = direction;
-                row.Value = value;
+                row.Value = NormalizeZero(value);
             }
 
             AddValue("fractional_displacement", "x", entry.FractionalDisplacement.X);
@@ -525,8 +525,8 @@ internal static partial class EvaluationRowMapper
                 row.Variant = variant.Variant;
                 row.TemperatureK = variant.TemperatureK;
                 row.Direction = "total";
-                row.Value = value;
-                row.EnergyEvPerCell = energyEvPerCell;
+                row.Value = NormalizeZero(value);
+                row.EnergyEvPerCell = NormalizeZero(energyEvPerCell);
             }
 
             AddVariant("unit_cell_count", variant.UnitCellCount);
@@ -540,6 +540,9 @@ internal static partial class EvaluationRowMapper
             }
         }
     }
+
+    private static double? NormalizeZero(double? value) =>
+        value is { } number && number == 0.0 ? 0.0 : value;
 
     private static EvaluationRow Add(
         List<EvaluationRow> rows,

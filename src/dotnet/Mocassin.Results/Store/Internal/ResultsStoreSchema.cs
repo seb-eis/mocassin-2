@@ -55,6 +55,17 @@ internal static class ResultsStoreSchema
 
     public static SqliteConnection OpenReadOnly(string path)
     {
+        if (File.Exists(path + "-wal") || File.Exists(path + "-shm"))
+        {
+            throw StoreError($"The results store '{path}' has a -wal/-shm sidecar; published stores use DELETE mode.", path);
+        }
+
+        if (SqliteFileProbe.HasWalHeader(path))
+        {
+            throw StoreError(
+                $"The results store '{path}' journal_mode is WAL; published stores must use DELETE mode.", path);
+        }
+
         var connection = new SqliteConnection(new SqliteConnectionStringBuilder
         {
             DataSource = path,
@@ -67,6 +78,17 @@ internal static class ResultsStoreSchema
         using var queryOnly = connection.CreateCommand();
         queryOnly.CommandText = "PRAGMA query_only = ON; PRAGMA foreign_keys = ON;";
         queryOnly.ExecuteNonQuery();
+        using var journal = connection.CreateCommand();
+        journal.CommandText = "PRAGMA journal_mode;";
+        var journalMode = Convert.ToString(journal.ExecuteScalar(), CultureInfo.InvariantCulture) ?? string.Empty;
+        if (!string.Equals(journalMode, "delete", StringComparison.OrdinalIgnoreCase))
+        {
+            connection.Dispose();
+            throw StoreError(
+                $"The results store '{path}' journal_mode is '{journalMode}'; published stores must use DELETE mode.",
+                path);
+        }
+
         return connection;
     }
 
@@ -78,6 +100,22 @@ internal static class ResultsStoreSchema
         if (File.Exists(path + "-wal") || File.Exists(path + "-shm"))
         {
             throw StoreError($"The results store '{path}' has a -wal/-shm sidecar; published stores use DELETE mode.", path);
+        }
+
+        if (SqliteFileProbe.HasWalHeader(path))
+        {
+            throw StoreError(
+                $"The results store '{path}' journal_mode is WAL; published stores must use DELETE mode.", path);
+        }
+
+        var journalMode = Convert.ToString(
+            await ScalarAsync(connection, "PRAGMA journal_mode;", cancellationToken).ConfigureAwait(false),
+            CultureInfo.InvariantCulture) ?? string.Empty;
+        if (!string.Equals(journalMode, "delete", StringComparison.OrdinalIgnoreCase))
+        {
+            throw StoreError(
+                $"The results store '{path}' journal_mode is '{journalMode}'; published stores must use DELETE mode.",
+                path);
         }
 
         await CheckRequiredSchemaAsync(connection, path, cancellationToken).ConfigureAwait(false);

@@ -156,6 +156,53 @@ public sealed class ResultPackageTests
     }
 
     [Fact]
+    public async Task WalModePackageWithoutSidecarsIsRejectedWithoutCreatingSidecars()
+    {
+        using var temp = new TemporaryDirectory();
+        var built = await PackageTestSupport.BuildAsync(temp.Path, jobCount: 1);
+        await SetWalModeAsync(built.Path);
+        Assert.False(File.Exists(built.Path + "-wal"));
+        Assert.False(File.Exists(built.Path + "-shm"));
+        var bytesBefore = await File.ReadAllBytesAsync(built.Path);
+        var entriesBefore = Directory.EnumerateFileSystemEntries(temp.Path).Order(StringComparer.Ordinal).ToArray();
+
+        var exception = await Assert.ThrowsAsync<ResultsException>(() => ResultPackage.OpenAsync(built.Path));
+        Assert.Equal("PKG008", exception.Code);
+        Assert.Equal(bytesBefore, await File.ReadAllBytesAsync(built.Path));
+        Assert.False(File.Exists(built.Path + "-wal"));
+        Assert.False(File.Exists(built.Path + "-shm"));
+        Assert.Equal(
+            entriesBefore,
+            Directory.EnumerateFileSystemEntries(temp.Path).Order(StringComparer.Ordinal).ToArray());
+    }
+
+    [Fact]
+    public async Task WalModeResultsStoreWithoutSidecarsIsRejectedWithoutCreatingSidecars()
+    {
+        using var temp = new TemporaryDirectory();
+        var built = await PackageTestSupport.BuildAsync(temp.Path, jobCount: 1);
+        var resultsPath = Path.ChangeExtension(built.Path, ".msr");
+        await ResultsTestSupport.CreateStoreAsync(
+            resultsPath,
+            ResultsTestSupport.HexSha256(await File.ReadAllBytesAsync(built.Path)),
+            rows: [StoreRow.Completed(1)]);
+        await SetWalModeAsync(resultsPath);
+        Assert.False(File.Exists(resultsPath + "-wal"));
+        Assert.False(File.Exists(resultsPath + "-shm"));
+        var bytesBefore = await File.ReadAllBytesAsync(resultsPath);
+        var entriesBefore = Directory.EnumerateFileSystemEntries(temp.Path).Order(StringComparer.Ordinal).ToArray();
+
+        var exception = await Assert.ThrowsAsync<ResultsException>(() => ResultPackage.OpenAsync(built.Path, resultsPath));
+        Assert.Equal("RES005", exception.Code);
+        Assert.Equal(bytesBefore, await File.ReadAllBytesAsync(resultsPath));
+        Assert.False(File.Exists(resultsPath + "-wal"));
+        Assert.False(File.Exists(resultsPath + "-shm"));
+        Assert.Equal(
+            entriesBefore,
+            Directory.EnumerateFileSystemEntries(temp.Path).Order(StringComparer.Ordinal).ToArray());
+    }
+
+    [Fact]
     public async Task RejectsOperationsAfterDispose()
     {
         using var temp = new TemporaryDirectory();
@@ -199,4 +246,20 @@ public sealed class ResultPackageTests
         Assert.Equal(Path.GetFullPath(resultsPath), package.ResultsPath);
         Assert.Equal(Path.GetFullPath(temp.Path), package.JobsRoot);
     }
+    private static async Task SetWalModeAsync(string path)
+    {
+        await using var connection = await PackageTestSupport.OpenReadWriteAsync(path);
+        await using (var pragma = connection.CreateCommand())
+        {
+            pragma.CommandText = "PRAGMA journal_mode = WAL;";
+            _ = await pragma.ExecuteScalarAsync();
+        }
+
+        await using (var checkpoint = connection.CreateCommand())
+        {
+            checkpoint.CommandText = "PRAGMA wal_checkpoint(TRUNCATE);";
+            await checkpoint.ExecuteNonQueryAsync();
+        }
+    }
+
 }

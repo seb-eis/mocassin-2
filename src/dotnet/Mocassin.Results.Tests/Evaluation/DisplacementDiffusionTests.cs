@@ -177,6 +177,57 @@ public sealed class DisplacementDiffusionTests
     }
 
     [Property(MaxTest = 50)]
+    public bool DiffusionIdentitiesConserveComponentsAndTimeOrder(int dx, int dy, int dz, int countRaw, int timeRaw)
+    {
+        var x = Math.Clamp(dx, -1000, 1000) / 1000.0;
+        var y = Math.Clamp(dy, -1000, 1000) / 1000.0;
+        var z = Math.Clamp(dz, -1000, 1000) / 1000.0;
+        var count = 1 + Math.Abs(countRaw % 10);
+        var time = (1 + Math.Abs(timeRaw % 20)) / 10.0;
+        var mass = count * ((x * x) + (y * y) + (z * z));
+        var entry = DiffusionEvaluation.Compute(
+            "total",
+            null,
+            null,
+            null,
+            null,
+            count,
+            new Vector3D(x * x * count, y * y * count, z * z * count),
+            mass,
+            time);
+        if (entry.MsdX is not { } msdX || entry.MsdY is not { } msdY || entry.MsdZ is not { } msdZ ||
+            entry.MsdTotal is not { } msdTotal || entry.Dx is not { } dxValue || entry.Dy is not { } dyValue ||
+            entry.Dz is not { } dzValue || entry.DTracer is not { } dTracer)
+        {
+            return false;
+        }
+
+        var doubledTime = DiffusionEvaluation.Compute(
+            "total",
+            null,
+            null,
+            null,
+            null,
+            count,
+            new Vector3D(x * x * count, y * y * count, z * z * count),
+            mass,
+            2.0 * time);
+        var tolerance = 1e-12;
+        return Math.Abs(msdTotal - (msdX + msdY + msdZ)) <= tolerance &&
+               Math.Abs(dxValue - msdX / (2.0 * time)) <= tolerance &&
+               Math.Abs(dyValue - msdY / (2.0 * time)) <= tolerance &&
+               Math.Abs(dzValue - msdZ / (2.0 * time)) <= tolerance &&
+               Math.Abs(dTracer - msdTotal / (6.0 * time)) <= tolerance &&
+               doubledTime.DTracer is { } doubled &&
+               Math.Abs(doubled - dTracer / 2.0) <= tolerance &&
+               msdX >= 0 && msdY >= 0 && msdZ >= 0 && msdTotal >= 0 &&
+               DiffusionEvaluation.Compute("total", null, null, null, null, 0,
+                   new Vector3D(1, 1, 1), 3, time).MsdTotal is null &&
+               DiffusionEvaluation.Compute("total", null, null, null, null, count,
+                   new Vector3D(1, 1, 1), 3, 0).DTracer is null;
+    }
+
+    [Property(MaxTest = 50)]
     public bool SquaredComponentSumsAreNonNegative(int dx, int dy, int dz)
     {
         var x = Math.Clamp(dx, -1000, 1000) / 1000.0;

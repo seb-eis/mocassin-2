@@ -29,12 +29,39 @@ public sealed class OnsagerEvaluation : JobEvaluation<OnsagerResult>
         var valid = double.IsFinite(time) && time > 0 &&
                     double.IsFinite(temperature) && temperature > 0 &&
                     volume is { } v && v > 0 && double.IsFinite(v);
+        var matrix = BuildMatrix(data, time, temperature, volume);
+        var ensembles = ImmutableArray.CreateBuilder<CorrelationEnsemble>(count);
+        for (var index = 0; index < count; index++)
+        {
+            var particle = data.Particles[index];
+            ensembles.Add(new CorrelationEnsemble(
+                particle,
+                job.Model.ParticleSymbols[particle],
+                job.Model.ParticleCharges[particle],
+                job.Model.ParticleVacancyFlags[particle],
+                data.Counts[index]));
+        }
+
+        return new OnsagerResult(job.Info.JobId, ensembles.ToImmutable(), matrix);
+    }
+
+    internal static ImmutableArray<ImmutableArray<double?>> BuildMatrix(
+        CorrelationMathData data,
+        double time,
+        double temperature,
+        double? volume)
+    {
+        var count = data.Particles.Length;
+        var valid = double.IsFinite(time) && time > 0 &&
+                    double.IsFinite(temperature) && temperature > 0 &&
+                    volume is { } v && v > 0 && double.IsFinite(v);
         var denominator = valid
             ? 6.0 * time * volume!.Value * EvaluationPhysics.BoltzmannJPerK * temperature
             : 0.0;
         if (!valid || !double.IsFinite(denominator) || denominator <= 0)
         {
             valid = false;
+            denominator = 0.0;
         }
 
         var values = new double?[count, count];
@@ -63,18 +90,6 @@ public sealed class OnsagerEvaluation : JobEvaluation<OnsagerResult>
             matrix.Add(row.ToImmutable());
         }
 
-        var ensembles = ImmutableArray.CreateBuilder<CorrelationEnsemble>(count);
-        for (var index = 0; index < count; index++)
-        {
-            var particle = data.Particles[index];
-            ensembles.Add(new CorrelationEnsemble(
-                particle,
-                job.Model.ParticleSymbols[particle],
-                job.Model.ParticleCharges[particle],
-                job.Model.ParticleVacancyFlags[particle],
-                data.Counts[index]));
-        }
-
-        return new OnsagerResult(job.Info.JobId, ensembles.ToImmutable(), matrix.ToImmutable());
+        return matrix.ToImmutable();
     }
 }

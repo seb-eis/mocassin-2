@@ -254,7 +254,7 @@ public sealed class MmcfeEvaluation : JobEvaluation<MmcfeResult>
                     continue;
                 }
 
-                var offset = AlignOffset(rowPoints, aligned, neighbor, job.Info.JobId, run.Variant);
+                var offset = AlignOffset(rowPoints, offsets, aligned, neighbor, job.Info.JobId, run.Variant);
                 offsets[neighbor] = offset;
                 aligned.Add(neighbor);
                 queue.Enqueue(neighbor);
@@ -358,8 +358,8 @@ public sealed class MmcfeEvaluation : JobEvaluation<MmcfeResult>
         }
 
         var curve = shifted.Select(point => new MmcfeEnergyPoint(
-            point.Energy / unitCells,
-            point.LogG / unitCells)).ToImmutableArray();
+            EvaluationPhysics.NormalizeZero(point.Energy / unitCells) ?? 0.0,
+            EvaluationPhysics.NormalizeZero(point.LogG / unitCells) ?? 0.0)).ToImmutableArray();
         return new MmcfeVariantResult(
             job.Model.Signature,
             run.Variant,
@@ -374,6 +374,7 @@ public sealed class MmcfeEvaluation : JobEvaluation<MmcfeResult>
 
     private static double AlignOffset(
         List<List<(double Energy, double LogG, ulong Count)>> rowPoints,
+        double?[] offsets,
         List<int> aligned,
         int target,
         int jobId,
@@ -401,7 +402,6 @@ public sealed class MmcfeEvaluation : JobEvaluation<MmcfeResult>
 
             var combinedWeight = 0.0;
             var combinedValue = 0.0;
-            double combinedCount = 0;
             foreach (var index in aligned)
             {
                 var value = Interpolate(rowPoints[index], energy);
@@ -411,9 +411,8 @@ public sealed class MmcfeEvaluation : JobEvaluation<MmcfeResult>
                 }
 
                 var weight = Math.Max(1.0, v.Count);
-                combinedValue += weight * v.LogG;
+                combinedValue += weight * (v.LogG + offsets[index]!.Value);
                 combinedWeight += weight;
-                combinedCount += v.Count;
             }
 
             if (combinedWeight <= 0)
@@ -421,7 +420,7 @@ public sealed class MmcfeEvaluation : JobEvaluation<MmcfeResult>
                 continue;
             }
 
-            var weightForOffset = Math.Max(1.0, Math.Sqrt(Math.Max(1.0, t.Count * Math.Max(1.0, combinedCount))));
+            var weightForOffset = Math.Max(1.0, t.Count);
             weighted += weightForOffset * (combinedValue / combinedWeight - t.LogG);
             weightSum += weightForOffset;
         }

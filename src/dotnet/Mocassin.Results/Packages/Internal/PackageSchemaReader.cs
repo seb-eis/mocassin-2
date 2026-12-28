@@ -6,6 +6,7 @@ using Microsoft.Data.Sqlite;
 using Mocassin.Contracts;
 using Mocassin.Contracts.Packages;
 using Mocassin.Results.Diagnostics;
+using Mocassin.Results.Store.Internal;
 
 namespace Mocassin.Results.Packages.Internal;
 
@@ -36,8 +37,28 @@ internal static class PackageSchemaReader
         "lattice_a", "lattice_b", "lattice_c", "doping_info", "flags", "seed", "payload", "created_utc",
     ];
 
+    public static void EnsureImmutableOpenPreflight(string path)
+    {
+        if (File.Exists(path + "-wal") || File.Exists(path + "-shm"))
+        {
+            throw new ResultsException(
+                PackageDiagnosticCodes.NotImmutable,
+                $"The package '{path}' has a -wal/-shm sidecar; published packages must be immutable.",
+                path: path);
+        }
+
+        if (SqliteFileProbe.HasWalHeader(path))
+        {
+            throw new ResultsException(
+                PackageDiagnosticCodes.NotImmutable,
+                $"The package journal_mode is WAL; published packages must use DELETE.",
+                path: path);
+        }
+    }
+
     public static SqliteConnection OpenReadOnly(string path)
     {
+        EnsureImmutableOpenPreflight(path);
         var connection = new SqliteConnection(new SqliteConnectionStringBuilder
         {
             DataSource = path,

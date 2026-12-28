@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-using System.Collections.Immutable;
 using System.Security.Cryptography;
 using System.Globalization;
 using Microsoft.Data.Sqlite;
@@ -82,62 +81,7 @@ internal static class ResultsStoreWriter
         }
     }
 
-    public static async Task WriteAsync(
-        string resultsPath,
-        string packageSignature,
-        int packageFormatVersion,
-        ImmutableArray<PendingRow> pendingRows,
-        DateTimeOffset now,
-        IResultsFileSystem fileSystem,
-        CancellationToken cancellationToken)
-    {
-        var directory = Path.GetDirectoryName(resultsPath);
-        if (string.IsNullOrEmpty(directory) || !Directory.Exists(directory))
-        {
-            throw new ResultsException(
-                ResultsDiagnosticCodes.ResultsStoreSchema,
-                $"The results directory '{directory}' does not exist.",
-                path: resultsPath);
-        }
-
-        foreach (var row in pendingRows)
-        {
-            await WriteExternalStatesAsync(resultsPath, directory, row, fileSystem, cancellationToken)
-                .ConfigureAwait(false);
-        }
-
-        var exists = File.Exists(resultsPath);
-        if (!exists)
-        {
-            if (pendingRows.Length == 0)
-            {
-                return;
-            }
-
-            await CreateNewStoreAsync(
-                resultsPath,
-                directory,
-                packageSignature,
-                packageFormatVersion,
-                pendingRows,
-                now,
-                fileSystem,
-                cancellationToken).ConfigureAwait(false);
-            return;
-        }
-
-        await UpdateExistingStoreAsync(
-            resultsPath,
-            directory,
-            packageSignature,
-            packageFormatVersion,
-            pendingRows,
-            now,
-            fileSystem,
-            cancellationToken).ConfigureAwait(false);
-    }
-
-    private static async Task WriteExternalStatesAsync(
+    internal static async Task<PendingRow> WriteExternalStatesAsync(
         string resultsPath,
         string resultsDirectory,
         PendingRow row,
@@ -148,6 +92,11 @@ internal static class ResultsStoreWriter
             .ConfigureAwait(false);
         await WriteExternalAsync(row.PreRunState, row.PreRunStateStorage, row.PreRunStatePath, row.PreRunStateSha256, "prerun", row.JobId, resultsDirectory, fileSystem, cancellationToken)
             .ConfigureAwait(false);
+        return row with
+        {
+            RunState = row.RunStateStorage == "external" ? null : row.RunState,
+            PreRunState = row.PreRunStateStorage == "external" ? null : row.PreRunState,
+        };
     }
 
     private static async Task WriteExternalAsync(
@@ -218,106 +167,7 @@ internal static class ResultsStoreWriter
         }
     }
 
-    private static async Task CreateNewStoreAsync(
-        string resultsPath,
-        string directory,
-        string packageSignature,
-        int packageFormatVersion,
-        ImmutableArray<PendingRow> pendingRows,
-        DateTimeOffset now,
-        IResultsFileSystem fileSystem,
-        CancellationToken cancellationToken)
-    {
-        var tempPath = Path.Combine(
-            directory,
-            Path.GetFileName(resultsPath) + ".tmp-" + Environment.ProcessId.ToString(CultureInfo.InvariantCulture) + "-" + Guid.NewGuid().ToString("N"));
-        try
-        {
-            var builder = new SqliteConnectionStringBuilder
-            {
-                DataSource = tempPath,
-                Mode = SqliteOpenMode.ReadWriteCreate,
-                Pooling = false,
-                DefaultTimeout = 5,
-            };
-            await using var connection = new SqliteConnection(builder.ToString());
-            await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
-            await ConfigureWriteConnectionAsync(connection, cancellationToken).ConfigureAwait(false);
-            await ExecuteAsync(connection, ResultsStoreSchema.CreateSql, cancellationToken).ConfigureAwait(false);
-            await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
-            await InsertSchemaInfoAsync(connection, transaction, packageSignature, packageFormatVersion, now, cancellationToken)
-                .ConfigureAwait(false);
-            await UpsertRowsAsync(connection, transaction, pendingRows, now, cancellationToken).ConfigureAwait(false);
-            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
-            await connection.CloseAsync().ConfigureAwait(false);
-            fileSystem.FlushFile(tempPath);
-            fileSystem.Move(tempPath, resultsPath, overwrite: false);
-            fileSystem.FlushDirectory(directory);
-        }
-        catch
-        {
-            try
-            {
-                fileSystem.Delete(tempPath);
-            }
-            catch (IOException)
-            {
-                // Preserve the original failure.
-            }
-
-            throw;
-        }
-    }
-
-    private static async Task UpdateExistingStoreAsync(
-        string resultsPath,
-        string directory,
-        string packageSignature,
-        int packageFormatVersion,
-        ImmutableArray<PendingRow> pendingRows,
-        DateTimeOffset now,
-        IResultsFileSystem fileSystem,
-        CancellationToken cancellationToken)
-    {
-        var builder = new SqliteConnectionStringBuilder
-        {
-            DataSource = resultsPath,
-            Mode = SqliteOpenMode.ReadWrite,
-            Pooling = false,
-            DefaultTimeout = 5,
-        };
-        await using var connection = new SqliteConnection(builder.ToString());
-        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
-        await ConfigureWriteConnectionAsync(connection, cancellationToken).ConfigureAwait(false);
-        var header = await ResultsStoreSchema.ReadHeaderAsync(connection, resultsPath, cancellationToken)
-            .ConfigureAwait(false);
-        if (!string.Equals(header.PackageSignature, packageSignature, StringComparison.OrdinalIgnoreCase) ||
-            header.PackageFormatVersion != packageFormatVersion)
-        {
-            throw new ResultsException(
-                ResultsDiagnosticCodes.ResultsPackageBinding,
-                "The existing results store is bound to a different package.",
-                path: resultsPath);
-        }
-
-        if (pendingRows.Length > 0)
-        {
-            await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
-            await UpsertRowsAsync(connection, transaction, pendingRows, now, cancellationToken).ConfigureAwait(false);
-            await using var update = connection.CreateCommand();
-            update.Transaction = transaction;
-            update.CommandText = "UPDATE schema_info SET value = $value WHERE key = 'last_collected_utc';";
-            update.Parameters.AddWithValue("$value", FormatUtc(now));
-            await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
-            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
-        }
-
-        await connection.CloseAsync().ConfigureAwait(false);
-        fileSystem.FlushFile(resultsPath);
-        fileSystem.FlushDirectory(directory);
-    }
-
-    private static async Task ConfigureWriteConnectionAsync(SqliteConnection connection, CancellationToken cancellationToken)
+    internal static async Task ConfigureWriteConnectionAsync(SqliteConnection connection, CancellationToken cancellationToken)
     {
         await ExecuteAsync(
             connection,
@@ -325,7 +175,7 @@ internal static class ResultsStoreWriter
             cancellationToken).ConfigureAwait(false);
     }
 
-    private static async Task InsertSchemaInfoAsync(
+    internal static async Task InsertSchemaInfoAsync(
         SqliteConnection connection,
         SqliteTransaction transaction,
         string packageSignature,
@@ -355,14 +205,14 @@ internal static class ResultsStoreWriter
         }
     }
 
-    private static async Task UpsertRowsAsync(
+    internal static async Task UpsertRowsAsync(
         SqliteConnection connection,
         SqliteTransaction transaction,
-        ImmutableArray<PendingRow> rows,
+        IReadOnlyList<PendingRow> rows,
         DateTimeOffset now,
         CancellationToken cancellationToken)
     {
-        if (rows.Length == 0)
+        if (rows.Count == 0)
         {
             return;
         }
@@ -459,6 +309,6 @@ internal static class ResultsStoreWriter
                 jobId,
                 path);
 
-    private static string FormatUtc(DateTimeOffset value) =>
+    internal static string FormatUtc(DateTimeOffset value) =>
         value.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture);
 }

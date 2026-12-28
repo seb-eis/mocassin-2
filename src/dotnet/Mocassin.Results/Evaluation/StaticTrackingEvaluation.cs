@@ -69,7 +69,7 @@ public sealed class StaticTrackingEvaluation : JobEvaluation<StaticTrackingResul
                     }
 
                     var vector = trackers[trackerIndex];
-                    var fractional = new Vector3D(vector.X, vector.Y, vector.Z);
+                    var fractional = EvaluationPhysics.NormalizeZero(new Vector3D(vector.X, vector.Y, vector.Z)) ?? default;
                     Vector3D? velocity = null;
                     double? speed = null;
                     if (double.IsFinite(time) && time > 0)

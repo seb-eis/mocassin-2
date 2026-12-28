@@ -53,6 +53,27 @@ public sealed class DiffusionEvaluation : JobEvaluation<DiffusionResult>
         int count,
         Vector3D squaredSum,
         double radialSquaredSum,
+        double time) =>
+        Compute(
+            ensemble,
+            particle,
+            particle is { } p ? job.Model.ParticleSymbols[p] : null,
+            particle is { } q ? job.Model.ParticleCharges[q] : null,
+            particle is { } r ? job.Model.ParticleVacancyFlags[r] : null,
+            count,
+            squaredSum,
+            radialSquaredSum,
+            time);
+
+    internal static DiffusionEntry Compute(
+        string ensemble,
+        int? particle,
+        string? symbol,
+        double? charge,
+        bool? isVacancy,
+        int count,
+        Vector3D squaredSum,
+        double radialSquaredSum,
         double time)
     {
         var valid = count > 0 && double.IsFinite(time) && time > 0;
@@ -63,9 +84,9 @@ public sealed class DiffusionEvaluation : JobEvaluation<DiffusionResult>
         return new DiffusionEntry(
             ensemble,
             particle,
-            particle is { } p ? job.Model.ParticleSymbols[p] : null,
-            particle is { } q ? job.Model.ParticleCharges[q] : null,
-            particle is { } r ? job.Model.ParticleVacancyFlags[r] : null,
+            symbol,
+            charge,
+            isVacancy,
             count,
             msdX,
             msdY,

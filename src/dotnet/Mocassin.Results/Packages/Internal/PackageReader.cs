@@ -5,6 +5,7 @@ using System.Globalization;
 using Microsoft.Data.Sqlite;
 using Mocassin.Contracts;
 using Mocassin.Contracts.Packages;
+using Mocassin.Results.Store.Internal;
 
 namespace Mocassin.Results.Packages.Internal;
 
@@ -43,6 +44,17 @@ internal static class PackageReader
 
         var sizeBytes = new FileInfo(path).Length;
         var hasWalSidecar = File.Exists(path + "-wal") || File.Exists(path + "-shm");
+        var hasWalHeader = !hasWalSidecar && SqliteFileProbe.HasWalHeader(path);
+        if (hasWalSidecar || hasWalHeader)
+        {
+            var reason = hasWalSidecar
+                ? "a -wal or -shm sidecar is present"
+                : "journal_mode is WAL";
+            return PackageReadResult.Fatal(
+                PackageDiagnosticCodes.NotImmutable,
+                $"The package is not immutable: {reason}.");
+        }
+
         var connectionString = new SqliteConnectionStringBuilder
         {
             DataSource = path,

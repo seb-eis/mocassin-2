@@ -57,7 +57,9 @@ public sealed record ResultPackageOptions
 ```
 
 - Use `Microsoft.Data.Sqlite` directly, not EF Core.
-- Open `.msl` read-only (`Mode=ReadOnly`, `Cache=Private`) and require no `-wal`/`-shm` files.
+- Before opening `.msl` or `.msr`, reject `-wal`/`-shm` sidecars and inspect the SQLite header bytes so a
+  WAL-format database is rejected without creating sidecars; open read-only (`Mode=ReadOnly`, `Cache=Private`,
+  `query_only=ON`, `foreign_keys=ON`) and explicitly require `journal_mode=DELETE` (no non-DELETE journal).
 - Open `.msr` read-only for evaluation; `resultsPath` defaults to `<package>.msr`.
 - Validate `results.schema_info.package_signature` (SHA-256 of the exact `.msl` bytes) and
   `package_format_version` against the package.
@@ -292,8 +294,10 @@ public abstract class JobEvaluation<TResult>
   job closed.
 - Wang–Landau/Valleau–Card chain (deterministic): reference row is the row with the most occupied bins (ties
   highest alpha), `c_ref=0`; adjacency connects rows whose occupied energy intervals overlap; BFS from the
-  reference aligns each connected row using the count-weighted mean of `ln g_combined(E) - ln g_i(E)` over
-  overlapping energies, with linear interpolation over occupied points and weight `max(1, H_interp)`. A
+  reference (neighbors in ascending row order) aligns each connected row using the `max(1, H_interp)`-weighted
+  mean of `ln g_combined(E) - ln g_i(E)` over overlapping energies, where `ln g_combined(E)` is the weighted
+  mean of each already-aligned row's `ln g_j(E) + c_j` (including its accumulated offset) with linear
+  interpolation over occupied points and weight `max(1, H_j,interp)`. A
   disconnected support graph fails closed `RES012`. The combined DOS is evaluated on the sorted union of
   occupied left-edge energies (merge within `1e-9 eV`) using the same interpolation and weights; raw histogram is
   authoritative and stored/recomputed `log_dos` agrees within 1e-9. `ln g` is referenced by subtracting
@@ -355,17 +359,20 @@ public abstract class JobEvaluation<TResult>
    `--dry-run` never creates/modifies `.msr` or external files and never acquires the lock.
 6. Exclusive lock `<resultsPath>.lock` (`OpenOrCreate`, `ReadWrite`, `FileShare.None`) is held for the entire
    non-dry-run collection and never deleted; contention is `RES007`/exit 3. New `.msr` stores are created with
-   `journal_mode=DELETE`, `foreign_keys=ON` in `<results>.tmp-<pid>-<random>`, schema + first rows committed,
-   connection closed, temp fsynced, renamed over target, directory fsynced; a failure leaves no target/temp.
-   Existing stores are validated (schema/version/package binding), opened read-write with
-   `journal_mode=DELETE`, `synchronous=FULL`, `foreign_keys=ON`, updated in one transaction, then closed and
-   file+directory fsynced before lock release. `last_collected_utc`/`updated_utc` use the collection clock.
+   `journal_mode=DELETE`, `foreign_keys=ON` in `<results>.tmp-<pid>-<random>`, schema inserted and rows written
+   in bounded batches of at most 100 inside one transaction, committed once, connection closed, temp fsynced,
+   renamed over target, directory fsynced; a failure rolls back and leaves no target/temp. Existing stores are
+   validated (schema/version/package binding), opened read-write with `journal_mode=DELETE`, `synchronous=FULL`,
+   `foreign_keys=ON`, updated in one transaction with the same bounded batches, then closed and file+directory
+   fsynced before lock release; a failed update rolls back and leaves the previous store intact.
+   `last_collected_utc`/`updated_utc` use the collection clock.
 7. External states: states larger than `CollectOptions.MaxEmbeddedStateBytes` (1 GiB) or with
-   `--external-states` are written atomically before the `.msr` transaction to
-   `<msr-stem>.states/<jobId:D8>-<phase>-<hash>.mcs` (forward slashes, relative); rows store
-   `storage='external'`, relative path, hash, null blob. Existing content-addressed files are verified/reused;
-   collision different bytes is `RES009`; orphan external files are left untouched. External paths must remain
-   inside the `.msr` directory.
+   `--external-states` are validated/hashed and written atomically during the per-job pass before the `.msr`
+   batch commits to `<msr-stem>.states/<jobId:D8>-<phase>-<hash>.mcs` (forward slashes, relative); only
+   metadata/hash/path are retained for the store row and the state byte array is released immediately. Rows
+   store `storage='external'`, relative path, hash, null blob. Existing content-addressed files are
+   verified/reused; collision different bytes is `RES009`; orphan external files are left untouched. External
+   paths must remain inside the `.msr` directory.
 8. Per-job diagnostics include the job id; `problem = missing + invalid`, `processed = collected + failed +
    skipped`; exit 0 when `problem==0` (including all-failed), 5 when `problem>0 && processed>0`, 1 when
    `problem>0 && processed==0` or `.msl`/`.msr` binding fails before processing, 2 usage/`--jobs` (build grammar
@@ -373,11 +380,11 @@ public abstract class JobEvaluation<TResult>
 9. `collect --json` prints one `collect-v1` report (`schemaVersion`, `kind:"collect"`, `ok`, `exitCode`,
    `summary`, `diagnostics`, `packagePath`, `packageSignature`, `packageFormatVersion`, `resultsPath`,
    `directory`, `dryRun`, `externalStates`, `jobSelection`, `counts{collected,skipped,missing,invalid,failed}`,
-   `jobs[]{jobId,outcome,status,message}`) and stderr JSON Lines emits `collect.started` (`total`),
-   `collect.progress` (`completed`,`total`,`jobId`), `diagnostic`, and `collect.finished` (all five outcome
-   counts `collected,skipped,failed,missing,invalid`). `collect.finished` is additively extended with
-   `missing`/`invalid`. Human mode writes a summary to stdout and diagnostics to stderr. Collection never
-   mutates `.msl` or job folders.
+   `jobs[]{jobId,outcome,status,message}`) and stderr JSON Lines emits `collect.started` (`total`) before the
+   job loop, `collect.progress` (`completed`,`total`,`jobId`) and `diagnostic` as each job completes, and
+   `collect.finished` (all five outcome counts `collected,skipped,failed,missing,invalid`) after the summary.
+   `collect.finished` is additively extended with `missing`/`invalid`. Human mode writes a summary to stdout
+   and diagnostics to stderr. Collection never mutates `.msl` or job folders.
 
 ### 6. Evaluation CLI
 
@@ -518,7 +525,7 @@ Queries: `particle-count`, `lattice-meta`, `ensemble-meta`, `displacement`, `msd
 
 | Test | Assertion |
 | --- | --- |
-| Formula property | MSD/diffusion/mobility/conductivity identities hold on random walks and arrays |
+| Formula property | FsCheck identities/conservation for diffusion/transport and Onsager symmetry on random values |
 | Shared vectors | .NET and Python evaluation agree on manifest formula vectors |
 | Acceptance | Real solver `.mcs` files produce expected evaluation summaries |
 | MCS reader | MessagePack schema/version/lengths; corrupt files rejected |
@@ -533,7 +540,8 @@ Queries: `particle-count`, `lattice-meta`, `ensemble-meta`, `displacement`, `msd
 | Results binding | Wrong package signature/version rejected |
 | Species transport | Per-species and total values match hand calculations |
 | Origin MSD | Tracker displacement from the initial state matches the analytic walk |
-| Streaming | Memory stays bounded for many jobs |
+| Streaming | 1,000-job metadata/evaluation streams in order with bounded buffers, lazy corrupt/oversize blobs, early stop and cancellation |
+| Collection batching | Bounded 100-row batches, external-state byte release, transaction rollback on existing-store failure |
 
 ## Dependencies
 

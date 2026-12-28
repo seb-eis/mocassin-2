@@ -1258,7 +1258,9 @@ The `.msl` is immutable after a successful build:
 
 A published `.msl` must be readable without `-wal` or `-shm` files. This makes it safe on read-only media and
 shared HPC filesystems. The solver and evaluation readers open it with
-`SQLITE_OPEN_READONLY`, `query_only=ON`, and `foreign_keys=ON`. Readers must not rely on WAL semantics.
+`SQLITE_OPEN_READONLY`, `query_only=ON`, and `foreign_keys=ON`. Readers must not rely on WAL semantics; before
+opening they reject `-wal`/`-shm` sidecars and inspect the SQLite header bytes so a WAL-format input is rejected
+without creating sidecars, and they require `journal_mode=DELETE`.
 
 #### Canonical package summary (`package-summary-v1`)
 
@@ -1364,7 +1366,8 @@ Rules:
   Existing content-addressed files are verified and reused; a content collision is `RES009`; orphan files are
   ignored and left untouched. Only `.msr` v1 exists today; the previous-major `.msr` reader/fixture is added
   when a v2 format is defined (ADR 0013).
-- Results-store opens reject `-wal`/`-shm` sidecars, non-DELETE journals, missing tables/columns/index, unknown
+- Results-store opens reject `-wal`/`-shm` sidecars before opening, reject a WAL header or any non-DELETE
+  journal without creating sidecars or modifying the file, and reject missing tables/columns/index, unknown
   `format_version`, and `package_signature`/`package_format_version` mismatches (`RES005`/`RES006`).
 - `schema_info.package_signature` is the SHA-256 of the exact `.msl` file bytes; `package_format_version` is
   the package major version. A mismatch is an error, not a warning. Rebuilding a package invalidates old

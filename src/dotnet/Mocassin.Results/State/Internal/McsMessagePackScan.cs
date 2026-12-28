@@ -278,6 +278,7 @@ internal static class McsMessagePackScan
         }
         else if (prefix == 0xDB)
         {
+            position++;
             var longLength = ReadU32AsLong(data, ref position);
             if (longLength > int.MaxValue || longLength > data.Length - position)
             {

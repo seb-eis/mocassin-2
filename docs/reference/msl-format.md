@@ -15,7 +15,7 @@ and the generated schemas under `contracts/generated/schema/`; this page explain
 | SQLite `user_version` | `1` |
 | `schema_info.format_version` | `1` |
 | Page size | 8192 bytes |
-| Published journal mode | `DELETE` (no `-wal`/`-shm` files) |
+| Published journal mode | `DELETE` (no `-wal`/`-shm` files; readers reject a WAL header before opening) |
 | Results table | None; a package with a `results` table fails verification (`PKG008`) |
 
 `schema_info` carries `format_version`, `app_version`, `created_utc`, `project_id`, `generator`, `job_selection`,

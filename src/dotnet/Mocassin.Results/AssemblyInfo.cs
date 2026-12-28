@@ -3,3 +3,4 @@
 using System.Runtime.CompilerServices;
 
 [assembly: InternalsVisibleTo("Mocassin.Results.Tests")]
+[assembly: InternalsVisibleTo("Mocassin.Cli")]

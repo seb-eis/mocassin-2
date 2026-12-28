@@ -2,8 +2,10 @@
 
 using System.Globalization;
 using System.Text.Json;
+using Mocassin.Cli.Evaluate;
 using Mocassin.Cli.Tests.CommandLine;
 using Mocassin.Cli.Tests.TestSupport;
+using Mocassin.Results.Evaluation;
 
 namespace Mocassin.Cli.Tests.Evaluate;
 
@@ -171,6 +173,66 @@ public sealed class EvaluationOutputContractTests
                 }
             }
         }
+    }
+
+    [Fact]
+    public async Task MapperNormalizesNegativeZeroAndMarksTotalEnsemble()
+    {
+        var packagePath = EvaluationCliFixture.FixturePath;
+        var (model, info, _) = await EvaluationCliFixture.ReadModelAndJobAsync(packagePath, 1);
+        var ensemble = new EnsembleMetaResult(info.JobId, 1.0, 10, []);
+        var ensembleRows = EvaluationRowMapper.Map("ensemble-meta", info, model, ensemble).Rows;
+        var total = Assert.Single(ensembleRows, static row => row.Quantity == "total_particles");
+        Assert.Equal("total", total.Ensemble);
+        var volume = Assert.Single(ensembleRows, static row => row.Quantity == "volume");
+        Assert.Equal("total", volume.Ensemble);
+
+        var staticResult = new StaticTrackingResult(
+            info.JobId,
+            [
+                new StaticTrackerEntry(
+                    0, 0, 0, 0, 0, 1, "X", 0.0, false,
+                    new Vector3D(-0.0, -0.0, -0.0),
+                    new Vector3D(-0.0, -0.0, -0.0),
+                    -0.0),
+            ]);
+        var staticRows = EvaluationRowMapper.Map("static-tracking", info, model, staticResult).Rows
+            .Where(static row => row.Quantity is "fractional_displacement" or "velocity" or "speed")
+            .ToArray();
+        Assert.NotEmpty(staticRows);
+        Assert.All(staticRows, static row =>
+        {
+            Assert.NotNull(row.Value);
+            Assert.Equal(0, BitConverter.DoubleToInt64Bits(row.Value!.Value));
+        });
+
+        var mmcfe = new MmcfeResult(
+            info.JobId,
+            [
+                new MmcfeVariantResult(
+                    model.Signature,
+                    "total",
+                    info.TemperatureK,
+                    1,
+                    2,
+                    -0.0,
+                    -0.0,
+                    -0.0,
+                    [new MmcfeEnergyPoint(-0.0, -0.0)]),
+            ]);
+        var mmcfeRows = EvaluationRowMapper.Map("mmcfe", info, model, mmcfe).Rows
+            .Where(static row => row.Quantity is "free_energy" or "mean_energy" or "entropy" or "log_dos_per_cell")
+            .ToArray();
+        Assert.NotEmpty(mmcfeRows);
+        Assert.All(mmcfeRows, static row =>
+        {
+            Assert.NotNull(row.Value);
+            Assert.Equal(0, BitConverter.DoubleToInt64Bits(row.Value!.Value));
+            if (row.EnergyEvPerCell is { } energy)
+            {
+                Assert.Equal(0, BitConverter.DoubleToInt64Bits(energy));
+            }
+        });
     }
 
     private static string[] ParseCsvLine(string line)

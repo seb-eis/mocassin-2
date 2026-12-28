@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 
+using System.Globalization;
 using System.Text.Json;
+using Mocassin.Cli.CommandLine;
 using Mocassin.Cli.Tests.CommandLine;
 using Mocassin.Cli.Tests.TestSupport;
 
@@ -181,4 +183,58 @@ public sealed class CollectCommandTests
         Assert.Equal(3, exitCode);
         JsonSchemaAssert.Matches("collect-v1", stdout);
     }
+    [Fact]
+    public async Task JsonEventsAreEmittedLiveBeforeTheStoreIsPublished()
+    {
+        using var temp = new TempDirectory();
+        var packagePath = EvaluationCliFixture.FixturePath;
+        var jobsRoot = Path.Combine(temp.Path, "jobs");
+        var resultsPath = Path.Combine(temp.Path, "live.msr");
+        var document = await EvaluationCliFixture.BuildRichStateAsync(packagePath, 1);
+        await EvaluationCliFixture.WriteJobFolderAsync(jobsRoot, 1, 6, document);
+        var observed = new List<(string Event, bool StoreExists)>();
+        using var stdout = new StringWriter(CultureInfo.InvariantCulture);
+        using var stderr = new TrackingWriter(line =>
+        {
+            if (!line.StartsWith("{\"schemaVersion\":1,\"event\":\"collect.", StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            using var eventDocument = JsonDocument.Parse(line);
+            observed.Add((
+                eventDocument.RootElement.GetProperty("event").GetString()!,
+                File.Exists(resultsPath)));
+        });
+
+        var exitCode = await new CliApplication().RunAsync(
+            [
+                "collect", packagePath, "--dir", jobsRoot, "--results", resultsPath,
+                "--jobs", "1", "--json",
+            ],
+            stdout,
+            stderr);
+
+        Assert.Equal(0, exitCode);
+        Assert.Contains(observed, static item => item.Event == "collect.started" && !item.StoreExists);
+        Assert.Contains(observed, static item => item.Event == "collect.progress" && !item.StoreExists);
+        Assert.Contains(observed, static item => item.Event == "collect.finished" && item.StoreExists);
+        Assert.True(File.Exists(resultsPath));
+        using var report = JsonDocument.Parse(stdout.ToString());
+        Assert.Equal(1, report.RootElement.GetProperty("counts").GetProperty("collected").GetInt32());
+    }
+
+    private sealed class TrackingWriter(Action<string> onLine) : StringWriter(CultureInfo.InvariantCulture)
+    {
+        public override void WriteLine(string? value)
+        {
+            if (value is not null)
+            {
+                onLine(value);
+            }
+
+            base.WriteLine(value);
+        }
+    }
+
 }

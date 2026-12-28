@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+using Microsoft.Data.Sqlite;
 using Mocassin.Results.Evaluation;
 using Mocassin.Results.Packages;
 using Mocassin.Results.Tests.Evaluation.TestSupport;
@@ -184,6 +185,95 @@ public sealed class MmcfeEvaluationTests
         Assert.Equal("RES012", Assert.Single(run.Failures).Error.Code);
     }
 
+    [Fact]
+    public async Task ConstantDosMultiAlphaChainAlignsOffsetsRelativeToReferenceRow()
+    {
+        using var temp = new TemporaryDirectory();
+        await using var sample = await EvaluationSample.CreateAsync(temp.Path, state: false);
+        var temperature = sample.Info.TemperatureK;
+        var alphaMax = kbEv * temperature * Math.Log(4.0);
+        Assert.InRange(alphaMax, 0.0, 1.0);
+        var rows = BuildConstantDosRows(temperature, alphaMax);
+        var dbPath = MmcfeDbFixture.DatabasePath(
+            sample.Package.JobsRoot,
+            sample.Info.JobId,
+            sample.Package.Package.MaxJobId);
+        await MmcfeDbFixture.WriteAsync(dbPath, sample.Info.JobId, "total", rows, 0.0, alphaMax, 2);
+
+        var result = Assert.Single(await new MmcfeEvaluation(sample.Package, JobQuery.All).RunAsync());
+        var variant = Assert.Single(result.Variants);
+        var cells = checked(sample.Info.LatticeA * sample.Info.LatticeB * sample.Info.LatticeC);
+        Assert.Equal(4, variant.EnergyCurve.Length);
+        for (var index = 0; index < 4; index++)
+        {
+            Assert.Equal(index / (double)cells, variant.EnergyCurve[index].EnergyEvPerCell, 12);
+            Assert.Equal(0.0, variant.EnergyCurve[index].LogDensityOfStatesPerCell, 9);
+        }
+
+        var spread = variant.EnergyCurve.Max(static point => point.LogDensityOfStatesPerCell) -
+                     variant.EnergyCurve.Min(static point => point.LogDensityOfStatesPerCell);
+        Assert.True(spread < 1e-6, $"Constant-DOS combined log curve spread was {spread}.");
+    }
+
+    [Fact]
+    public async Task DifferingSupportMultiAlphaChainIncludesAccumulatedOffsets()
+    {
+        using var temp = new TemporaryDirectory();
+        await using var sample = await EvaluationSample.CreateAsync(temp.Path, state: false);
+        var temperature = sample.Info.TemperatureK;
+        const double alphaMax = 0.1;
+        var histogram = new[]
+        {
+            new ulong[] { 100, 200, 0, 0 },
+            new ulong[] { 0, 150, 300, 0 },
+            new ulong[] { 0, 0, 500, 700 },
+        };
+        var alphas = new[] { 0.0, 0.05, 0.1 };
+        var rows = new List<MmcfeAlphaRow>();
+        for (var index = 0; index < 3; index++)
+        {
+            var alpha = alphas[index];
+            var logDos = new double[4];
+            for (var bin = 0; bin < 4; bin++)
+            {
+                logDos[bin] = histogram[index][bin] == 0
+                    ? double.NegativeInfinity
+                    : Math.Log(histogram[index][bin]) + alpha * bin / (kbEv * temperature);
+            }
+
+            rows.Add(new MmcfeAlphaRow(index, alpha, 0.0, 4.0, histogram[index], logDos));
+        }
+
+        var dbPath = MmcfeDbFixture.DatabasePath(
+            sample.Package.JobsRoot,
+            sample.Info.JobId,
+            sample.Package.Package.MaxJobId);
+        await MmcfeDbFixture.WriteAsync(dbPath, sample.Info.JobId, "total", rows, 0.0, alphaMax, 2);
+        var result = Assert.Single(await new MmcfeEvaluation(sample.Package, JobQuery.All).RunAsync());
+        var variant = Assert.Single(result.Variants);
+        var cells = checked(sample.Info.LatticeA * sample.Info.LatticeB * sample.Info.LatticeC);
+        double LogG(int row, int energy) =>
+            Math.Log(histogram[row][energy]) + alphas[row] * energy / (kbEv * temperature);
+        var c2 = 0.0;
+        var c1 = LogG(2, 2) - LogG(1, 2);
+        var c0 = LogG(1, 1) + c1 - LogG(0, 1);
+        Assert.True(c0 > c1 && c1 > 0);
+        var expected = new[]
+        {
+            LogG(0, 0) + c0,
+            ((200.0 * (LogG(0, 1) + c0)) + (150.0 * (LogG(1, 1) + c1))) / 350.0,
+            ((300.0 * (LogG(1, 2) + c1)) + (500.0 * (LogG(2, 2) + c2))) / 800.0,
+            LogG(2, 3) + c2,
+        };
+        var maxLog = expected.Max();
+        Assert.Equal(4, variant.EnergyCurve.Length);
+        for (var index = 0; index < 4; index++)
+        {
+            Assert.Equal(index / (double)cells, variant.EnergyCurve[index].EnergyEvPerCell, 12);
+            Assert.Equal((expected[index] - maxLog) / cells, variant.EnergyCurve[index].LogDensityOfStatesPerCell, 9);
+        }
+    }
+
     private static List<MmcfeAlphaRow> BuildThreeAlphaRows(double jobTemperature, double alphaMax)
     {
         var rows = new List<MmcfeAlphaRow>();
@@ -200,6 +290,114 @@ public sealed class MmcfeEvaluationTests
             }
 
             rows.Add(new MmcfeAlphaRow(index, alpha, 0.0, 2.0, histogram, logDos));
+        }
+
+        return rows;
+    }
+
+    [Fact]
+    public async Task WalModeMmcfeDatabaseIsRejectedWithoutCreatingSidecars()
+    {
+        using var temp = new TemporaryDirectory();
+        await using var sample = await EvaluationSample.CreateAsync(temp.Path, state: false);
+        var jobTemperature = sample.Info.TemperatureK;
+        var alphaMax = 2.0 * Math.Log(2.0) * kbEv * jobTemperature;
+        var dbPath = MmcfeDbFixture.DatabasePath(
+            sample.Package.JobsRoot,
+            sample.Info.JobId,
+            sample.Package.Package.MaxJobId);
+        await MmcfeDbFixture.WriteAsync(
+            dbPath,
+            sample.Info.JobId,
+            "total",
+            BuildThreeAlphaRows(jobTemperature, alphaMax),
+            0.0,
+            alphaMax,
+            2);
+        await using (var connection = await PackageTestSupport.OpenReadWriteAsync(dbPath))
+        {
+            await PackageTestSupport.ExecuteAsync(connection, "PRAGMA journal_mode = WAL;");
+            await PackageTestSupport.ExecuteAsync(connection, "PRAGMA wal_checkpoint(TRUNCATE);");
+        }
+
+        Assert.False(File.Exists(dbPath + "-wal"));
+        Assert.False(File.Exists(dbPath + "-shm"));
+        var bytesBefore = await File.ReadAllBytesAsync(dbPath);
+        var run = await new MmcfeEvaluation(sample.Package, JobQuery.All).RunWithOutcomesAsync();
+        Assert.Equal("RES012", Assert.Single(run.Failures).Error.Code);
+        Assert.False(File.Exists(dbPath + "-wal"));
+        Assert.False(File.Exists(dbPath + "-shm"));
+        Assert.Equal(bytesBefore, await File.ReadAllBytesAsync(dbPath));
+    }
+
+    [Fact]
+    public async Task MalformedNullableMmcfeColumnsFailClosedWithRes012()
+    {
+        using var temp = new TemporaryDirectory();
+        await using var sample = await EvaluationSample.CreateAsync(temp.Path, state: false);
+        var dbPath = MmcfeDbFixture.DatabasePath(
+            sample.Package.JobsRoot,
+            sample.Info.JobId,
+            sample.Package.Package.MaxJobId);
+        if (File.Exists(dbPath))
+        {
+            File.Delete(dbPath);
+        }
+
+        await using (var connection = new SqliteConnection(
+                         new SqliteConnectionStringBuilder { DataSource = dbPath, Pooling = false }.ToString()))
+        {
+            await connection.OpenAsync();
+            await using var create = connection.CreateCommand();
+            create.CommandText = """
+                CREATE TABLE schema_info (key TEXT, value TEXT);
+                CREATE TABLE mmcfe_runs (
+                    run_id INTEGER, job_id INTEGER, variant TEXT, alpha_count INTEGER, alpha_min REAL,
+                    alpha_max REAL, cycles_per_alpha INTEGER, relax_cycles INTEGER, seed_hash TEXT, status TEXT);
+                CREATE TABLE mmcfe_alpha (
+                    run_id INTEGER, alpha_index INTEGER, alpha REAL, cycles INTEGER, accepted INTEGER,
+                    energy_min_ev REAL, energy_max_ev REAL, bin_count INTEGER, histogram BLOB,
+                    log_dos BLOB, underflow INTEGER, overflow INTEGER);
+                CREATE TABLE mmcfe_resume (run_id INTEGER, state BLOB, state_sha256 TEXT, updated_utc TEXT);
+                INSERT INTO schema_info VALUES ('format_version', '1');
+                INSERT INTO schema_info VALUES ('app_version', '19.0.0');
+                INSERT INTO schema_info VALUES ('generator', 'malformed test');
+                """;
+            await create.ExecuteNonQueryAsync();
+            await using var run = connection.CreateCommand();
+            run.CommandText = """
+                INSERT INTO mmcfe_runs (
+                    run_id, job_id, variant, alpha_count, alpha_min, alpha_max, cycles_per_alpha,
+                    relax_cycles, seed_hash, status)
+                VALUES (1, $job, 'total', 1, 0.0, 0.1, 0, 0, $seed, NULL);
+                """;
+            run.Parameters.AddWithValue("$job", sample.Info.JobId);
+            run.Parameters.AddWithValue("$seed", new string('a', 64));
+            await run.ExecuteNonQueryAsync();
+        }
+
+        var runResult = await new MmcfeEvaluation(sample.Package, JobQuery.All).RunWithOutcomesAsync();
+        Assert.Equal("RES012", Assert.Single(runResult.Failures).Error.Code);
+    }
+
+    private static List<MmcfeAlphaRow> BuildConstantDosRows(double temperature, double alphaMax)
+    {
+        var normalizations = new ulong[] { 100000, 200000, 400000 };
+        var rows = new List<MmcfeAlphaRow>();
+        for (var index = 0; index < 3; index++)
+        {
+            var alpha = index == 2 ? alphaMax : alphaMax * index / 2.0;
+            var kt = kbEv * temperature;
+            var histogram = new ulong[4];
+            var logDos = new double[4];
+            for (var bin = 0; bin < 4; bin++)
+            {
+                var probability = Math.Exp(-alpha * bin / kt);
+                histogram[bin] = checked((ulong)Math.Round(normalizations[index] * probability));
+                logDos[bin] = Math.Log(histogram[bin]) + alpha * bin / kt;
+            }
+
+            rows.Add(new MmcfeAlphaRow(index, alpha, 0.0, 4.0, histogram, logDos));
         }
 
         return rows;

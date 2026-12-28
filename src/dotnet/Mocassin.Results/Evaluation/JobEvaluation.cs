@@ -77,10 +77,7 @@ public abstract class JobEvaluation<TResult> where TResult : class
         }
 
         var slots = new (TResult? Result, EvaluationFailure? Failure)[jobs.Count];
-        var requestedParallel = Options.MaxDegreeOfParallelism == 0
-            ? Math.Min(Environment.ProcessorCount, Math.Max(1, jobs.Count))
-            : Options.MaxDegreeOfParallelism;
-        var parallel = Math.Clamp(requestedParallel, 1, 256);
+        var parallel = ResolveParallelism(jobs.Count);
         if (jobs.Count > 0)
         {
             await Parallel.ForEachAsync(
@@ -88,29 +85,7 @@ public abstract class JobEvaluation<TResult> where TResult : class
                 new ParallelOptions { MaxDegreeOfParallelism = parallel, CancellationToken = cancellationToken },
                 async (index, token) =>
                 {
-                    token.ThrowIfCancellationRequested();
-                    var job = jobs[index];
-                    JobContext? context = null;
-                    try
-                    {
-                        context = await Package.LoadJobAsync(job.JobId, token).ConfigureAwait(false);
-                        var result = Evaluate(context);
-                        slots[index] = (result, null);
-                    }
-                    catch (ResultsException exception)
-                    {
-                        var failure = exception.JobId is null
-                            ? new ResultsException(exception.Code, exception.Message, job.JobId, exception.Path, exception)
-                            : exception;
-                        slots[index] = (null, new EvaluationFailure(job.JobId, failure));
-                    }
-                    finally
-                    {
-                        if (context is not null)
-                        {
-                            await context.DisposeAsync().ConfigureAwait(false);
-                        }
-                    }
+                    slots[index] = await EvaluateSlotAsync(jobs[index], token).ConfigureAwait(false);
                 }).ConfigureAwait(false);
         }
 
@@ -146,31 +121,87 @@ public abstract class JobEvaluation<TResult> where TResult : class
         return run.Results;
     }
 
-    /// <summary>Yields successful results and failures in ascending job order.</summary>
+    /// <summary>Yields successful results and failures in ascending job order with a bounded ordered buffer.</summary>
     public async IAsyncEnumerable<EvaluationItem<TResult>> EvaluateJobsAsync(
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
-        var run = await RunWithOutcomesAsync(cancellationToken).ConfigureAwait(false);
-        var resultIndex = 0;
-        var failureIndex = 0;
-        var jobs = new List<int>();
-        await foreach (var job in Package.QueryJobsAsync(Query, cancellationToken).ConfigureAwait(false))
+        if (!prepared)
         {
-            jobs.Add(job.JobId);
+            Prepare();
+            prepared = true;
         }
 
-        foreach (var jobId in jobs)
+        var jobs = new List<JobInfo>();
+        await foreach (var job in Package.QueryJobsAsync(Query, cancellationToken).ConfigureAwait(false))
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (failureIndex < run.Failures.Length && run.Failures[failureIndex].JobId == jobId)
+            jobs.Add(job);
+        }
+
+        var parallel = ResolveParallelism(jobs.Count);
+        var windowSize = checked(parallel * 2);
+        for (var offset = 0; offset < jobs.Count; offset += windowSize)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var count = Math.Min(windowSize, jobs.Count - offset);
+            var slots = new (TResult? Result, EvaluationFailure? Failure)[count];
+            await Parallel.ForEachAsync(
+                Enumerable.Range(0, count),
+                new ParallelOptions { MaxDegreeOfParallelism = parallel, CancellationToken = cancellationToken },
+                async (localIndex, token) =>
+                {
+                    slots[localIndex] = await EvaluateSlotAsync(jobs[offset + localIndex], token).ConfigureAwait(false);
+                }).ConfigureAwait(false);
+            for (var index = 0; index < count; index++)
             {
-                yield return new EvaluationItem<TResult>(jobId, null, run.Failures[failureIndex]);
-                failureIndex++;
+                cancellationToken.ThrowIfCancellationRequested();
+                var slot = slots[index];
+                yield return new EvaluationItem<TResult>(
+                    jobs[offset + index].JobId,
+                    slot.Result,
+                    slot.Failure);
             }
-            else
+        }
+    }
+
+    private int ResolveParallelism(int jobCount)
+    {
+        var requested = Options.MaxDegreeOfParallelism == 0
+            ? Math.Min(Environment.ProcessorCount, Math.Max(1, jobCount))
+            : Options.MaxDegreeOfParallelism;
+        return Math.Clamp(requested, 1, 256);
+    }
+
+    private async Task<(TResult? Result, EvaluationFailure? Failure)> EvaluateSlotAsync(
+        JobInfo job,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        JobContext? context = null;
+        try
+        {
+            context = await Package.LoadJobAsync(job.JobId, cancellationToken).ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
+            var result = Evaluate(context);
+            cancellationToken.ThrowIfCancellationRequested();
+            return (result, null);
+        }
+        catch (ResultsException exception)
+        {
+            var failure = exception.JobId is null
+                ? new ResultsException(exception.Code, exception.Message, job.JobId, exception.Path, exception)
+                : exception;
+            return (null, new EvaluationFailure(job.JobId, failure));
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        finally
+        {
+            if (context is not null)
             {
-                yield return new EvaluationItem<TResult>(jobId, run.Results[resultIndex], null);
-                resultIndex++;
+                await context.DisposeAsync().ConfigureAwait(false);
             }
         }
     }
