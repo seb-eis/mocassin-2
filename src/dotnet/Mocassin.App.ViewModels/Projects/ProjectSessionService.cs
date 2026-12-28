@@ -637,17 +637,18 @@ internal sealed class ProjectSessionService : IProjectSessionService
     {
         var open = Sessions.Select(session => session.Path).ToArray();
         var active = ActiveSession?.Path;
-        var updated = settings.Current with
-        {
-            Session = new SessionSettings
+        await settings.MutateAsync(
+            current => current with
             {
-                OpenProjects = [.. open],
-                ActiveProject = active,
-                CleanExit = cleanExit,
-                SavedUtc = timeProvider.GetUtcNow(),
+                Session = new SessionSettings
+                {
+                    OpenProjects = [.. open],
+                    ActiveProject = active,
+                    CleanExit = cleanExit,
+                    SavedUtc = timeProvider.GetUtcNow(),
+                },
             },
-        };
-        await settings.UpdateAsync(updated, cancellationToken);
+            cancellationToken);
     }
 
     /// <inheritdoc />
@@ -712,11 +713,16 @@ internal sealed class ProjectSessionService : IProjectSessionService
     private async Task RecordOpenAsync(ProjectSession session, CancellationToken cancellationToken)
     {
         var directory = probe.GetDirectoryName(session.Path);
-        var paths = settings.Current.Paths;
-        var updated = string.IsNullOrWhiteSpace(directory)
-            ? settings.Current
-            : settings.Current with { Paths = paths with { LastOpenDirectory = directory } };
-        await settings.UpdateAsync(updated, cancellationToken);
+        if (!string.IsNullOrWhiteSpace(directory))
+        {
+            await settings.MutateAsync(
+                current => current with
+                {
+                    Paths = current.Paths with { LastOpenDirectory = directory },
+                },
+                cancellationToken);
+        }
+
         await settings.AddRecentFileAsync(session.Path, timeProvider.GetUtcNow(), cancellationToken);
         await RecordSessionStateAsync(cleanExit: false, cancellationToken);
     }
@@ -726,8 +732,11 @@ internal sealed class ProjectSessionService : IProjectSessionService
         var directory = probe.GetDirectoryName(session.Path);
         if (!string.IsNullOrWhiteSpace(directory))
         {
-            await settings.UpdateAsync(
-                settings.Current with { Paths = settings.Current.Paths with { LastSaveDirectory = directory } },
+            await settings.MutateAsync(
+                current => current with
+                {
+                    Paths = current.Paths with { LastSaveDirectory = directory },
+                },
                 cancellationToken);
         }
 

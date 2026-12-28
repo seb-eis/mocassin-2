@@ -173,6 +173,15 @@ public static class ProjectValidator
                     "Build template output name must not be empty.",
                     new ModelPath("buildTemplate", template.Id.Value, "outputName")));
             }
+            else if (template.OutputName.Contains('/', StringComparison.Ordinal)
+                     || template.OutputName.Contains('\\', StringComparison.Ordinal)
+                     || template.OutputName.Contains("..", StringComparison.Ordinal))
+            {
+                bag.Add(Error(
+                    ProjectDiagnosticCodes.InvalidMetadata,
+                    "Build template output name must be a file-name stem without path separators or '..'.",
+                    new ModelPath("buildTemplate", template.Id.Value, "outputName")));
+            }
 
             ValidateReference(
                 template.JobTemplateId.Value,

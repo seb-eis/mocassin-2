@@ -125,6 +125,11 @@ internal static class ModelEditorDomains
     public const string JobConfig = "jobConfig";
 
     /// <summary>
+    /// The build-template and build-workspace domain. The domain string is also the diagnostic and usage domain.
+    /// </summary>
+    public const string BuildTemplate = "buildTemplate";
+
+    /// <summary>
     /// The project-level model diagnostic domain used by <c>SIM039</c> (<c>model/Guid.Empty/simulations</c>).
     /// It is not a descriptor domain.
     /// </summary>
@@ -469,10 +474,32 @@ internal static class ModelEditorDomains
     ];
 
     /// <summary>
+    /// Gets the build workspace descriptor: build templates, build/preflight, deploy, and history.
+    /// </summary>
+    public static ModelEditorDescriptor BuildWorkspaceEditor { get; } = new(
+        BuildTemplate,
+        DocumentKinds.BuildWorkspace,
+        "Build",
+        "No build templates yet — add a recipe selecting a job template and parameterization, or build with project defaults.",
+        "build template")
+    {
+        IconKey = IconKeys.Build,
+        Description = "Create build recipes, preview and build immutable packages, inspect results, and deploy or generate HPC helpers.",
+    };
+
+    /// <summary>
+    /// Gets the implemented build-workspace descriptors in explorer order.
+    /// </summary>
+    public static IReadOnlyList<ModelEditorDescriptor> AllBuildTemplates { get; } =
+    [
+        BuildWorkspaceEditor,
+    ];
+
+    /// <summary>
     /// Gets every descriptor for lookups. Providers must claim <see cref="AllModel"/>,
     /// <see cref="AllTransitions"/>, <see cref="AllEnergy"/>, <see cref="AllLattice"/>,
-    /// <see cref="AllParameterizations"/>, or <see cref="AllSimulations"/>, never this concatenation, so no domain
-    /// is claimed twice.
+    /// <see cref="AllParameterizations"/>, <see cref="AllSimulations"/>, <see cref="AllJobTemplates"/>, or
+    /// <see cref="AllBuildTemplates"/>, never this concatenation, so no domain is claimed twice.
     /// </summary>
     public static IReadOnlyList<ModelEditorDescriptor> All { get; } =
     [
@@ -483,6 +510,7 @@ internal static class ModelEditorDomains
         .. AllParameterizations,
         .. AllSimulations,
         .. AllJobTemplates,
+        .. AllBuildTemplates,
     ];
 
     /// <summary>

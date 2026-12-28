@@ -23,6 +23,16 @@ internal interface IStorageService
     public Task<string?> PickSaveProjectAsync(string suggestedName, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Picks a target <c>.msl</c> package file.
+    /// </summary>
+    /// <param name="suggestedName">The suggested file name.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The selected path, or <see langword="null"/> when cancelled.</returns>
+    public Task<string?> PickSavePackageAsync(
+        string suggestedName,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Picks a folder.
     /// </summary>
     /// <param name="cancellationToken">The cancellation token.</param>

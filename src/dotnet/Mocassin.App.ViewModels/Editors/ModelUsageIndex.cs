@@ -136,7 +136,7 @@ internal sealed class ModelUsageIndex
                 template.Name,
                 "Build template",
                 IsBlocking: true,
-                IsNavigable: false);
+                IsNavigable: true);
             Add(ModelObjectRef.ParameterizationTemplate(template.ParameterizationId), buildEntry);
             Add(ModelObjectRef.JobTemplate(template.JobTemplateId), buildEntry);
         }

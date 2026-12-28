@@ -3,6 +3,7 @@
 using System.Collections.Immutable;
 
 using Mocassin.App.ViewModels.Settings.Blocks;
+using Mocassin.App.ViewModels.Settings.Build;
 
 namespace Mocassin.App.ViewModels.Settings;
 
@@ -80,6 +81,7 @@ internal static class AppSettingsValidator
         var recent = NormalizeRecentFiles(settings.RecentFiles, warnings, ignoreCasePaths);
         var autosave = NormalizeAutosave(settings.Autosave, warnings);
         var session = NormalizeSession(settings.Session, warnings, ignoreCasePaths);
+        var build = NormalizeBuild(settings.Build, warnings);
         var normalized = settings with
         {
             Format = SettingsDefaults.Format,
@@ -90,6 +92,7 @@ internal static class AppSettingsValidator
             RecentFiles = recent,
             Autosave = autosave,
             Session = session,
+            Build = build,
         };
         return (normalized, warnings);
     }
@@ -225,5 +228,144 @@ internal static class AppSettingsValidator
         }
 
         return builder.ToImmutable();
+    }
+
+    private static BuildSettings NormalizeBuild(BuildSettings? build, List<string> warnings)
+    {
+        if (build is null)
+        {
+            warnings.Add("build was null; it was cleared.");
+            return BuildSettings.Default;
+        }
+
+        var sourceProjects = build.Projects.IsDefault ? [] : build.Projects;
+        var seen = new HashSet<Guid>();
+        var projects = new List<BuildProjectSettings>();
+        foreach (var project in sourceProjects)
+        {
+            if (project is null || project.ProjectId == Guid.Empty)
+            {
+                warnings.Add("A build.projects entry was dropped because its projectId is missing or empty.");
+                continue;
+            }
+
+            if (!seen.Add(project.ProjectId))
+            {
+                warnings.Add($"The duplicate build project entry '{project.ProjectId:D}' was dropped.");
+                continue;
+            }
+
+            var projectPath = project.ProjectPath;
+            if (string.IsNullOrWhiteSpace(projectPath))
+            {
+                if (projectPath is not null)
+                {
+                    warnings.Add("A build project's projectPath was empty; it was cleared.");
+                }
+
+                projectPath = null;
+            }
+
+            var defaultId = project.DefaultBuildTemplateId;
+            if (defaultId == Guid.Empty)
+            {
+                defaultId = null;
+            }
+
+            var history = NormalizeBuildHistory(project.History, warnings);
+            projects.Add(project with
+            {
+                ProjectPath = projectPath,
+                LastUsedUtc = project.LastUsedUtc.ToUniversalTime(),
+                DefaultBuildTemplateId = defaultId,
+                History = history,
+            });
+        }
+
+        if (projects.Count > SettingsDefaults.MaxBuildProjects)
+        {
+            var keep = projects
+                .Select((project, index) => (project, index))
+                .OrderByDescending(static item => item.project.LastUsedUtc)
+                .ThenBy(static item => item.index)
+                .Take(SettingsDefaults.MaxBuildProjects)
+                .Select(static item => item.project)
+                .ToList();
+            projects = keep;
+            warnings.Add($"build.projects was capped at {SettingsDefaults.MaxBuildProjects} entries.");
+        }
+
+        var canonical = projects
+            .OrderBy(static project => project.ProjectId.ToString("D"), StringComparer.Ordinal)
+            .ToImmutableArray();
+        return build with { Projects = canonical };
+    }
+
+    private static ImmutableArray<BuildHistoryEntry> NormalizeBuildHistory(
+        ImmutableArray<BuildHistoryEntry> history,
+        List<string> warnings)
+    {
+        if (history.IsDefaultOrEmpty)
+        {
+            return [];
+        }
+
+        var entries = new List<BuildHistoryEntry>();
+        foreach (var entry in history)
+        {
+            if (entry is null || !Enum.IsDefined(entry.Outcome))
+            {
+                warnings.Add("A build history entry with an unknown outcome was dropped.");
+                continue;
+            }
+
+            var packagePath = entry.PackagePath;
+            if (string.IsNullOrWhiteSpace(packagePath))
+            {
+                if (packagePath is not null)
+                {
+                    warnings.Add("A build history packagePath was empty; it was cleared.");
+                }
+
+                packagePath = null;
+            }
+
+            var templateId = entry.BuildTemplateId == Guid.Empty ? null : entry.BuildTemplateId;
+            var jobCount = entry.JobCount is >= 0 ? entry.JobCount : null;
+            var sizeBytes = entry.SizeBytes is >= 0 ? entry.SizeBytes : null;
+            var durationMs = entry.DurationMs is >= 0 ? entry.DurationMs : null;
+            if (entry.JobCount is < 0 || entry.SizeBytes is < 0 || entry.DurationMs is < 0)
+            {
+                warnings.Add("A negative build history numeric field was cleared.");
+            }
+
+            var verification = Enum.IsDefined(entry.Verification)
+                ? entry.Verification
+                : BuildHistoryVerification.Skipped;
+            entries.Add(entry with
+            {
+                CompletedUtc = entry.CompletedUtc.ToUniversalTime(),
+                PackagePath = packagePath,
+                BuildTemplateId = templateId,
+                JobCount = jobCount,
+                SizeBytes = sizeBytes,
+                DurationMs = durationMs,
+                Verification = verification,
+            });
+        }
+
+        var ordered = entries
+            .Select((entry, index) => (entry, index))
+            .OrderByDescending(static item => item.entry.CompletedUtc)
+            .ThenBy(static item => item.index)
+            .Select(static item => item.entry)
+            .ToList();
+        if (ordered.Count > SettingsDefaults.MaxBuildHistoryEntries)
+        {
+            ordered = ordered.Take(SettingsDefaults.MaxBuildHistoryEntries).ToList();
+            warnings.Add($"A build history list was capped at {SettingsDefaults.MaxBuildHistoryEntries} entries.");
+        }
+
+        return [.. ordered];
     }
 }

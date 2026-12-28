@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 using Mocassin.App.ViewModels.Documents;
+using Mocassin.App.ViewModels.Editors.Build;
 using Mocassin.App.ViewModels.Editors.Energy;
 
 namespace Mocassin.App.ViewModels.Editors.Navigation;
@@ -25,6 +26,11 @@ internal static class ModelEditorDocumentViewModelFactory
         if (descriptor.DocumentKind == DocumentKinds.ModelJobTemplates)
         {
             return new JobTemplateEditorDocumentViewModel(descriptor, editor);
+        }
+
+        if (descriptor.DocumentKind == DocumentKinds.BuildWorkspace)
+        {
+            return new BuildWorkspaceDocumentViewModel(descriptor, editor);
         }
 
         if (descriptor.Shape == ModelEditorDocumentShape.Form)

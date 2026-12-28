@@ -67,7 +67,7 @@ public sealed class JobTemplateUsageTests
     }
 
     [Fact]
-    public async Task BuildTemplateUsageBlocksJobTemplateDeleteAndIsNonNavigable()
+    public async Task BuildTemplateUsageBlocksJobTemplateDeleteAndIsNavigable()
     {
         var entry = await JobTemplateTestSupport.LoadJobSampleAsync();
         var template = entry.Project.JobTemplates[0];
@@ -82,7 +82,8 @@ public sealed class JobTemplateUsageTests
         var usage = index.GetDependents(ModelObjectRef.JobTemplate(template.Id))
             .Single(candidate => candidate.Kind == ModelUsageKind.BuildTemplate);
         Assert.True(usage.IsBlocking);
-        Assert.False(usage.IsNavigable);
+        Assert.True(usage.IsNavigable);
+        Assert.Null(usage.Property);
         Assert.Equal("Build", usage.DisplayName);
     }
 

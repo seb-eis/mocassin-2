@@ -12,6 +12,7 @@ using Mocassin.App.ViewModels.Consoles;
 using Mocassin.App.ViewModels.Dialogs;
 using Mocassin.App.ViewModels.Diagnostics;
 using Mocassin.App.ViewModels.Editors;
+using Mocassin.App.ViewModels.Editors.Build;
 using Mocassin.App.ViewModels.Editors.Navigation;
 using Mocassin.App.ViewModels.Editors.Dummies;
 using Mocassin.App.ViewModels.Editors.Energy;
@@ -38,12 +39,16 @@ using Mocassin.App.ViewModels.Projects;
 using Mocassin.App.ViewModels.Scheduling;
 using Mocassin.App.ViewModels.Recovery;
 using Mocassin.App.ViewModels.Settings;
+using Mocassin.App.ViewModels.Settings.Build;
 using Mocassin.App.ViewModels.Settings.Dialog;
 using Mocassin.Symmetry.Energy;
 using Mocassin.Symmetry.Transitions;
 using Mocassin.Packages.Energy;
 using Mocassin.Packages.Jobs;
+using Mocassin.Packages.Build;
+using Mocassin.Packages.Build.Deploy;
 using Mocassin.Packages.Jobs.Preview;
+using Mocassin.Results.Packages;
 using Mocassin.Packages.Transitions;
 using Mocassin.Packages.Projects;
 using Mocassin.Packages.Parameterization;
@@ -99,6 +104,8 @@ internal static class AppServiceRegistration
     {
         services.AddSingleton<IConsoleService, ConsoleService>();
         services.AddSingleton<SettingsViewModel>();
+        services.AddSingleton<IBuildSettingsService, BuildSettingsService>();
+        services.AddSingleton<IBuildDiagnosticsService, BuildDiagnosticsService>();
         services.AddSingleton<IConsoleChannelProvider, ApplicationConsoleChannelProvider>();
         services.AddSingleton<ProblemsChannelViewModel>();
         services.AddSingleton<ProblemsChannelOpener>();
@@ -176,9 +183,34 @@ internal static class AppServiceRegistration
         services.AddSingleton<IModelEditorFactory, SimulationEditorViewModelFactory>();
         services.AddSingleton<JobTemplateWorkspaceService>();
         services.AddSingleton<IJobTemplatePreviewSource, JobTemplatePreviewSource>();
-        services.AddSingleton<IBuildTemplateShortcut, UnavailableBuildTemplateShortcut>();
+        services.AddSingleton<IBuildPipeline, BuildPipeline>();
+        services.AddSingleton<IMslPackageInspector, MslPackageInspector>();
+        services.AddSingleton<IPackageVerifier, PackageVerifier>();
+        services.AddSingleton<IMslPackageJobReader, MslPackageJobReader>();
+        services.AddSingleton<PackageDeploymentService>();
+        services.AddSingleton<IBuildWorkspaceSource, BuildWorkspaceSource>();
+        services.AddSingleton<IBuildWorkspaceOpener, BuildWorkspaceOpener>();
+        services.AddSingleton<IBuildTemplateShortcut, BuildTemplateShortcut>();
         services.AddSingleton<IModelEditorFactory, JobTemplateEditorViewModelFactory>();
         services.AddSingleton<IProjectNavigationRouteHandler, JobTemplateProjectRouteHandler>();
+        services.AddSingleton<IProjectNavigationRouteHandler, BuildTemplateProjectRouteHandler>();
+        services.AddSingleton(provider => new BuildWorkspaceEditorViewModelFactory(
+            provider.GetRequiredService<IBuildWorkspaceSource>(),
+            provider.GetRequiredService<IProjectModelHasher>(),
+            provider.GetRequiredService<IUiDispatcher>(),
+            provider.GetRequiredService<IStorageService>(),
+            provider.GetRequiredService<IDialogService>(),
+            provider.GetRequiredService<IShellLauncher>(),
+            provider.GetRequiredService<IClipboardService>(),
+            provider.GetRequiredService<IProjectFileProbe>(),
+            provider.GetRequiredService<IBuildSettingsService>(),
+            provider.GetRequiredService<IBuildDiagnosticsService>(),
+            provider.GetRequiredService<INotificationService>(),
+            provider.GetRequiredService<ProblemsChannelOpener>(),
+            provider.GetRequiredService<TimeProvider>(),
+            Environment.ProcessorCount));
+        services.AddSingleton<IModelEditorFactory>(
+            provider => provider.GetRequiredService<BuildWorkspaceEditorViewModelFactory>());
 
         // One navigation provider, explorer root, and command registrar per descriptor set. The sets are disjoint,
         // so NavigationService's duplicate-domain check passes and 24A commands are registered by their own
@@ -236,6 +268,12 @@ internal static class AppServiceRegistration
                 provider.GetRequiredService<DocumentCollectionViewModel>(),
                 provider.GetServices<IModelEditorFactory>(),
                 provider.GetRequiredService<IEditorPaneLayout>()));
+        services.AddSingleton<INavigationTargetProvider>(
+            provider => new BuildTemplateNavigationTargetProvider(
+                provider.GetRequiredService<IProjectWorkspace>(),
+                provider.GetRequiredService<DocumentCollectionViewModel>(),
+                provider.GetServices<IModelEditorFactory>(),
+                provider.GetRequiredService<IEditorPaneLayout>()));
         services.AddSingleton<IExplorerNodeProvider>(
             _ => new ModelEditorExplorerNodeProvider(
                 ModelEditorDomains.AllModel,
@@ -285,6 +323,13 @@ internal static class AppServiceRegistration
                 "Job templates",
                 "jobTemplates",
                 "Define job templates, collections, configurations, settings, dopings, optimizers, seeds, and previews."));
+        services.AddSingleton<IExplorerNodeProvider>(
+            _ => new ModelEditorExplorerNodeProvider(
+                ModelEditorDomains.AllBuildTemplates,
+                "build",
+                "Build",
+                "build",
+                "Create build recipes, build packages, deploy, and review build history."));
         services.AddSingleton(
             provider => new ModelEditorCommandRegistrar(
                 provider.GetRequiredService<ICommandCatalog>(),
@@ -327,6 +372,18 @@ internal static class AppServiceRegistration
                 provider.GetRequiredService<INavigationService>(),
                 provider.GetRequiredService<IProjectWorkspace>(),
                 ModelEditorDomains.AllJobTemplates));
+        services.AddSingleton(
+            provider => new ModelEditorCommandRegistrar(
+                provider.GetRequiredService<ICommandCatalog>(),
+                provider.GetRequiredService<INavigationService>(),
+                provider.GetRequiredService<IProjectWorkspace>(),
+                ModelEditorDomains.AllBuildTemplates));
+        services.AddSingleton(provider => new BuildCommandRegistrar(
+            provider.GetRequiredService<ICommandCatalog>(),
+            provider.GetRequiredService<IProjectWorkspace>(),
+            provider.GetRequiredService<IBuildWorkspaceOpener>(),
+            provider.GetRequiredService<IDialogService>(),
+            provider.GetRequiredService<DocumentCollectionViewModel>()));
         return services;
     }
 

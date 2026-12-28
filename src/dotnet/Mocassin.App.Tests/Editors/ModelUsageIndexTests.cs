@@ -110,7 +110,7 @@ public sealed class ModelUsageIndexTests
     }
 
     [Fact]
-    public async Task BuildTemplateUsageBlocksTheParameterizationTemplateAndIsNotNavigable()
+    public async Task BuildTemplateUsageBlocksTheParameterizationTemplateAndIsNavigable()
     {
         var entry = await LoadAsync("tests", "contracts", "project-parameterization-warning.mocprj");
         var template = Assert.Single(entry.Project.Parameterizations);
@@ -124,7 +124,8 @@ public sealed class ModelUsageIndexTests
         Assert.Equal(ModelObjectRef.BuildTemplate(buildTemplate.Id), usage.Reference);
         Assert.Equal(buildTemplate.Name, usage.DisplayName);
         Assert.True(usage.IsBlocking);
-        Assert.False(usage.IsNavigable);
+        Assert.True(usage.IsNavigable);
+        Assert.Null(usage.Property);
         Assert.Equal("buildTemplate", usage.Reference.Domain);
         Assert.Equal(buildTemplate.Id.Value, usage.Reference.ObjectId);
     }

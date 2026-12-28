@@ -210,7 +210,7 @@ public sealed class ParameterizationWorkspaceLifecycleTests
 
         Assert.True(workspace.HasBlockedDelete);
         Assert.Contains("Unset warning", workspace.BlockedDeleteMessage, StringComparison.Ordinal);
-        Assert.Contains("26C", workspace.BlockedDeleteMessage, StringComparison.Ordinal);
+        Assert.Contains("Build workspace", workspace.BlockedDeleteMessage, StringComparison.Ordinal);
         Assert.Single(entry.Project.Parameterizations);
         var core = new ProjectEditor().RemoveParameterizationTemplates(
             entry.Project,

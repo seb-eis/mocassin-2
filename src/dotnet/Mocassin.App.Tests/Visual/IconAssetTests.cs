@@ -33,12 +33,13 @@ namespace Mocassin.App.Tests.Visual;
 [Trait("Tier", "PR-fast")]
 public sealed class IconAssetTests
 {
-    private static readonly string[] geometryNames = ["BuildingBlock", "Chains", "Clusters", "Dopings", "DummyPositions", "Energy", "JobTemplates", "Json", "KmcTransitions", "Lattice", "Missing", "MmcTransitions", "Model", "OccupationExchanges", "Overview", "Parameterizations", "ParticleSets", "Particles", "Project", "Simulations", "SiteEnergies", "Sites", "StableEnvironment", "StateChangeGroups", "StateChanges", "Structure", "Transitions", "UnstableEnvironments", "Welcome"];
+    private static readonly string[] geometryNames = ["Build", "BuildingBlock", "Chains", "Clusters", "Dopings", "DummyPositions", "Energy", "JobTemplates", "Json", "KmcTransitions", "Lattice", "Missing", "MmcTransitions", "Model", "OccupationExchanges", "Overview", "Parameterizations", "ParticleSets", "Particles", "Project", "Simulations", "SiteEnergies", "Sites", "StableEnvironment", "StateChangeGroups", "StateChanges", "Structure", "Transitions", "UnstableEnvironments", "Welcome"];
 
     private static readonly IReadOnlyDictionary<string, string> expectedChecksums =
         new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["arrows-down-up"] = "64046920e174a406b080ec61e040bf73bf231be019d92ce8caec14d2035e167d",
+            ["hammer"] = "286bddc0b30f4b0b0864cf8ca871b07a9c0a16d1df1f743b2cbabb15b6d9140d",
             ["arrows-left-right"] = "84c43373542a3ac2e7de3d22ddef0c8eb61ef6ba7a270c6aca5aa493dd40f8b4",
             ["atom"] = "fcaf798c130924dd93a3de5c66ee492143ba2a2c72cd3f606a3087c597d59961",
             ["brackets-curly"] = "170562ad2b247d86bf2b5fd727cf3f96681b0cbef92aab49346ec6e235802ca9",
@@ -109,7 +110,7 @@ public sealed class IconAssetTests
 
                     var tree = FindTree(window);
                     var nodes = tree.GetVisualDescendants().OfType<TreeViewItem>().ToList();
-                    Assert.Equal(28, nodes.Count);
+                    Assert.Equal(30, nodes.Count);
                     AssertGlyph(nodes[0], "NodeIconSlot", "Overview", IconKeys.Overview);
                     AssertGlyph(nodes[1], "NodeIconSlot", "Json", IconKeys.Json);
                     var missingGeometry = GeometryResource("Missing");
@@ -211,7 +212,7 @@ public sealed class IconAssetTests
                         }
 
                         var nodes = FindTree(window).GetVisualDescendants().OfType<TreeViewItem>().ToList();
-                        Assert.Equal(28, nodes.Count);
+                        Assert.Equal(30, nodes.Count);
                         AssertGlyphFill(nodes[0], "NodeIconSlot", "Mocassin.SelectedForeground");
                         AssertGlyphFill(nodes[1], "NodeIconSlot", "Mocassin.ForegroundMutedBrush");
                         foreach (var node in nodes.Skip(2))
@@ -402,6 +403,7 @@ public sealed class IconAssetTests
             "dopings",
             "simulations",
             "jobTemplates",
+            "build",
         ];
         foreach (var key in keys)
         {

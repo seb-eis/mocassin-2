@@ -343,7 +343,7 @@ internal sealed partial class ParameterizationWorkspaceEditorViewModel
     protected override string FormatBlockedDeleteMessage(IReadOnlyList<ModelUsageEntry> blocking) =>
         string.Create(
             CultureInfo.InvariantCulture,
-            $"The {Descriptor.ObjectNoun} is used by {blocking.Count} object(s): {string.Join(", ", blocking.Select(static entry => entry.DisplayName))}. Build-template editing and unlinking are deferred to 26C; remove or repair the build template outside the parameterization workspace before deleting this template.");
+            $"The {Descriptor.ObjectNoun} is used by {blocking.Count} object(s): {string.Join(", ", blocking.Select(static entry => entry.DisplayName))}. Edit or unlink the build template in the Build workspace before deleting this template.");
 
     /// <inheritdoc />
     public EditApplyResult CommitTemplate(
@@ -384,7 +384,7 @@ internal sealed partial class ParameterizationWorkspaceEditorViewModel
         {
             var blocked = string.Create(
                 CultureInfo.InvariantCulture,
-                $"This template is referenced by build template(s) {string.Join(", ", BuildTemplateNamesFor(template.Id))}; build-template editing and unlinking are deferred to 26C, so the template cannot be repaired here.");
+                $"This template is referenced by build template(s) {string.Join(", ", BuildTemplateNamesFor(template.Id))}; edit or unlink the build template in the Build workspace before repairing this template.");
             SetWorkspaceMessage(blocked);
             return new EditApplyResult(EditApplyOutcome.Rejected, null, blocked);
         }

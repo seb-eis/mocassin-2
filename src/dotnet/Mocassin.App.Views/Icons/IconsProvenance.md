@@ -53,9 +53,10 @@ resource. No build-time or run-time URL is dereferenced.
 | `dopings` | `Mocassin.Icon.Dopings` | `flask` | `assets/regular/flask.svg` | `6fe1929c860962cadddc917a3d119145444537ccaee6a9d618e7d856c16f8501` |
 | `simulations` | `Mocassin.Icon.Simulations` | `play-circle` | `assets/regular/play-circle.svg` | `378c08eea12bc0dc63ee7914bcfe8b9764716abb7f760fe044c90381a3e9c3c2` |
 | `jobTemplates` | `Mocassin.Icon.JobTemplates` | `clipboard-text` | `assets/regular/clipboard-text.svg` | `1b1116133ad78d227c8d77f52856bde049dc02a351a1810d5dc91b2475cb873f` |
+| `build` | `Mocassin.Icon.Build` | `hammer` | `assets/regular/hammer.svg` | `286bddc0b30f4b0b0864cf8ca871b07a9c0a16d1df1f743b2cbabb15b6d9140d` |
 | — | `Mocassin.Icon.Missing` | `warning-circle` | `assets/regular/warning-circle.svg` | `e48a90760a68659fd3f06dd9187e471aead4877c72e915339071b2c7f7bd714c` |
 
-The subset has 29 glyphs (23 explorer/model icon keys plus the five original keys/resources plus the job-template key). The `Missing` resource is not an icon key: it is the fallback marker for a non-null key with no vendored
+The subset has 30 glyphs (23 explorer/model icon keys plus the five original keys/resources plus the job-template and build keys). The `Missing` resource is not an icon key: it is the fallback marker for a non-null key with no vendored
 geometry, and no shipped kind or node maps to it.
 
 ## Conversion note

@@ -183,8 +183,8 @@ internal sealed partial class JobTemplateEditorViewModel : ModelEditorViewModel
         }
 
         RecoveryMessage = excluded.Count == 0
-            ? $"Staged removal of {staged} invalid unreferenced template(s); build-template editing/deletion belongs to spec 26C."
-            : $"Staged removal of {staged} invalid unreferenced template(s); kept {string.Join("; ", excluded)} because build-template editing/deletion belongs to spec 26C.";
+            ? $"Staged removal of {staged} invalid unreferenced template(s)."
+            : $"Staged removal of {staged} invalid unreferenced template(s); kept {string.Join("; ", excluded)} because a build template references them; edit or remove them in the Build workspace.";
         AfterOverlayChanged(null);
     }
 

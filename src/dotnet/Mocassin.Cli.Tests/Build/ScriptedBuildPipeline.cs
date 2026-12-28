@@ -3,6 +3,7 @@
 using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
 using Mocassin.Core.Diagnostics;
+using Mocassin.Core.Project;
 using Mocassin.Packages.Build;
 
 namespace Mocassin.Cli.Tests.Build;
@@ -29,6 +30,26 @@ internal sealed class ScriptedBuildPipeline : IBuildPipeline
     }
 
     public Task<BuildResult> BuildToCompletionAsync(
+        BuildRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        LastRequest = request;
+        return Task.FromResult(factory(request));
+    }
+
+    public async IAsyncEnumerable<BuildEvent> BuildProjectAsync(
+        Project project,
+        BuildRequest request,
+        [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
+        LastRequest = request;
+        yield return new BuildStarted(0, 0);
+        yield return new BuildFinished(factory(request));
+        await Task.CompletedTask;
+    }
+
+    public Task<BuildResult> BuildProjectToCompletionAsync(
+        Project project,
         BuildRequest request,
         CancellationToken cancellationToken = default)
     {

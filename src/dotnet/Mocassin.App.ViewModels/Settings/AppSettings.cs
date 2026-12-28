@@ -3,6 +3,7 @@
 using System.Collections.Immutable;
 using System.Text.Json.Serialization;
 using Mocassin.App.ViewModels.Settings.Blocks;
+using Mocassin.App.ViewModels.Settings.Build;
 
 namespace Mocassin.App.ViewModels.Settings;
 
@@ -89,6 +90,11 @@ internal sealed record AppSettings
     /// Gets the additive session settings block.
     /// </summary>
     public SessionSettings Session { get; init; } = new();
+
+    /// <summary>
+    /// Gets the additive app-local build preference and history block.
+    /// </summary>
+    public BuildSettings Build { get; init; } = new();
 
     /// <summary>
     /// Gets the documented default settings.

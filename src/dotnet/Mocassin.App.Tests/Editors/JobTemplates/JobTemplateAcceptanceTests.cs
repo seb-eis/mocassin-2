@@ -157,22 +157,24 @@ public sealed class JobTemplateAcceptanceTests
         };
         var session = JobTemplateTestSupport.Standalone(project, entry.Path);
         await session.ValidationCoordinator.RevalidateAsync();
-        using var editor = JobTemplateTestSupport.Editor(session);
+        var shortcut = new RecordingBuildTemplateShortcut();
+        using var editor = JobTemplateTestSupport.Editor(session, shortcut: shortcut);
         Assert.True(editor.SelectNode(JobTemplateNodeRef.Template(template.Id)));
         await editor.CompileAsync();
         await editor.RefreshPreviewNowAsync();
-        Assert.False(editor.ExpansionPreview.BuildThisTemplateEnabled);
-        Assert.False(editor.ExpansionPreview.BuildTemplateCommand.CanExecute(null));
-        Assert.Contains("26C", editor.ExpansionPreview.BuildThisTemplateExplanation);
+        Assert.True(editor.ExpansionPreview.BuildThisTemplateEnabled);
+        Assert.True(editor.ExpansionPreview.BuildTemplateCommand.CanExecute(null));
+        Assert.Equal("Opens the Build workspace for this job template.", editor.ExpansionPreview.BuildThisTemplateExplanation);
         var hash = ProjectHasher.ComputeDocument(session.Project);
         await editor.ExpansionPreview.BuildTemplateCommand.ExecuteAsync(null);
+        Assert.Equal(template.Id, shortcut.LastRequested);
         Assert.Equal(hash, ProjectHasher.ComputeDocument(session.Project));
 
         var usage = Assert.Single(editor.UsageEntriesForTemplate(template.Id));
         Assert.Equal(ModelUsageKind.BuildTemplate, usage.Kind);
         Assert.Equal("Acceptance build", usage.DisplayName);
         Assert.True(usage.IsBlocking);
-        Assert.False(usage.IsNavigable);
+        Assert.True(usage.IsNavigable);
         editor.RequestRemove();
         Assert.True(editor.HasBlockedDelete);
         Assert.Contains("Acceptance build", editor.BlockedDeleteMessage!);
@@ -194,4 +196,15 @@ public sealed class JobTemplateAcceptanceTests
             invalidSession.ValidationCoordinator.Diagnostics,
             diagnostic => diagnostic.Code == "JOB001");
     }
+
+internal sealed class RecordingBuildTemplateShortcut : IBuildTemplateShortcut
+{
+    public bool IsAvailable => true;
+    public JobTemplateId? LastRequested { get; private set; }
+    public Task<bool> RequestAsync(JobTemplateId templateId)
+    {
+        LastRequested = templateId;
+        return Task.FromResult(true);
+    }
+}
 }

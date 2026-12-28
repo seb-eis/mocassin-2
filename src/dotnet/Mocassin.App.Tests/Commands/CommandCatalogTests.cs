@@ -131,7 +131,7 @@ public sealed class CommandCatalogTests
         var allowed = new HashSet<string>(StringComparer.Ordinal)
         {
             "New", "Open", "Save", "Close", "Reload", "Edit", "Show", "Toggle", "Reset",
-            "Navigate", "Theme", "Exit",
+            "Navigate", "Theme", "Exit", "Build",
         };
 
         Assert.NotEmpty(shell.Commands.Commands);

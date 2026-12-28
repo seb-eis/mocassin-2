@@ -60,8 +60,10 @@ internal sealed partial class RecentProjectsViewModel : ObservableObject
 
     private async Task RemoveAsync(RecentFile file)
     {
-        var updated = settings.Current.RecentFiles.Where(candidate => candidate != file).ToImmutableArray();
-        await settings.UpdateAsync(settings.Current with { RecentFiles = updated });
+        await settings.MutateAsync(current => current with
+        {
+            RecentFiles = [.. current.RecentFiles.Where(candidate => candidate != file)],
+        });
         Refresh();
     }
 }

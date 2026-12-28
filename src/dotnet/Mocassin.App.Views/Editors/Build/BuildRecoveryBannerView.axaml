@@ -1,0 +1,36 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Mocassin.App.ViewModels.Editors.Build"
+             xmlns:automation="using:Avalonia.Automation"
+             x:Class="Mocassin.App.Views.Editors.Build.BuildRecoveryBannerView"
+             x:CompileBindings="False"
+             x:DataType="vm:BuildWorkspaceEditorViewModel"
+             IsVisible="{Binding RecoveryBannerVisible}">
+  <Border x:Name="RecoveryBanner"
+          Background="{DynamicResource Mocassin.WarningBackground}"
+          BorderBrush="{DynamicResource Mocassin.WarningBorderBrush}"
+          BorderThickness="{DynamicResource Mocassin.BorderThickness}"
+          CornerRadius="{DynamicResource Mocassin.RadiusCard}"
+          Padding="{DynamicResource Mocassin.RegionHeaderPadding}">
+    <StackPanel Spacing="4">
+      <TextBlock Text="{Binding RecoveryBannerText}" TextWrapping="Wrap"
+                 automation:AutomationProperties.Name="Build template recovery banner" />
+      <TextBlock Text="{Binding RecoveryMessage}" IsVisible="{Binding HasRecoveryMessage}" TextWrapping="Wrap"
+                 automation:AutomationProperties.Name="Build template recovery message" />
+      <TextBlock Text="{Binding RecoveryError}" IsVisible="{Binding HasRecoveryError}"
+                 Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap"
+                 automation:AutomationProperties.Name="Build template recovery error" />
+      <WrapPanel Orientation="Horizontal" ItemSpacing="6" LineSpacing="4">
+        <Button Content="Apply recovery" Command="{Binding ApplyRecoveryCommand}"
+                automation:AutomationProperties.Name="Apply the staged build-template recovery"
+                automation:AutomationProperties.HelpText="Commit all staged build-template repairs and removals in one final-candidate edit." />
+        <Button Content="Discard recovery" Command="{Binding DiscardRecoveryCommand}"
+                automation:AutomationProperties.Name="Discard staged build-template recovery"
+                automation:AutomationProperties.HelpText="Discard the staged build-template recovery overlay." />
+        <Button Content="Remove all invalid unreferenced" Command="{Binding StageRemoveInvalidCommand}"
+                automation:AutomationProperties.Name="Stage removal of all invalid unreferenced build templates"
+                automation:AutomationProperties.HelpText="Stage removal of invalid build templates in the recovery overlay." />
+      </WrapPanel>
+    </StackPanel>
+  </Border>
+</UserControl>

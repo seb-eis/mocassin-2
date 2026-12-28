@@ -26,6 +26,7 @@ internal sealed partial class ProblemsChannelViewModel : ConsoleChannelViewModel
     private readonly IProjectWorkspace workspace;
     private readonly INavigationService navigation;
     private readonly IShellLauncher launcher;
+    private readonly IBuildDiagnosticsService buildDiagnostics;
     private readonly List<DiagnosticItemViewModel> editItems = [];
     private ProjectSession? session;
 
@@ -53,15 +54,19 @@ internal sealed partial class ProblemsChannelViewModel : ConsoleChannelViewModel
     /// <param name="workspace">The project workspace.</param>
     /// <param name="navigation">The navigation service.</param>
     /// <param name="launcher">The help-link launcher.</param>
+    /// <param name="buildDiagnostics">The per-project build-source diagnostics store, or null for a standalone store.</param>
     public ProblemsChannelViewModel(
         IProjectWorkspace workspace,
         INavigationService navigation,
-        IShellLauncher launcher)
+        IShellLauncher launcher,
+        IBuildDiagnosticsService? buildDiagnostics = null)
         : base("problems", "Problems", "Validation")
     {
         this.workspace = workspace ?? throw new ArgumentNullException(nameof(workspace));
         this.navigation = navigation ?? throw new ArgumentNullException(nameof(navigation));
         this.launcher = launcher ?? throw new ArgumentNullException(nameof(launcher));
+        this.buildDiagnostics = buildDiagnostics ?? new BuildDiagnosticsService();
+        this.buildDiagnostics.Changed += OnBuildDiagnosticsChanged;
         SeverityOptions = [new ProblemsSeverityOption("All severities", null), new("Error", DiagnosticSeverity.Error), new("Warning", DiagnosticSeverity.Warning), new("Info", DiagnosticSeverity.Info)];
         SeverityOption = SeverityOptions[0];
         RevalidateCommand = new AsyncRelayCommand(RevalidateAsync, () => session is not null);
@@ -83,7 +88,7 @@ internal sealed partial class ProblemsChannelViewModel : ConsoleChannelViewModel
     /// <summary>
     /// Gets the source filter options.
     /// </summary>
-    public IReadOnlyList<string> SourceOptions { get; } = ["All", "validation", "edit"];
+    public IReadOnlyList<string> SourceOptions { get; } = ["All", "validation", "edit", "build"];
 
     /// <summary>
     /// Gets the sort options.
@@ -179,6 +184,14 @@ internal sealed partial class ProblemsChannelViewModel : ConsoleChannelViewModel
 
     private void OnValidationChanged(object? sender, EventArgs e) => Rebuild();
 
+    private void OnBuildDiagnosticsChanged(object? sender, Guid projectId)
+    {
+        if (session is not null && session.Id == projectId)
+        {
+            Rebuild();
+        }
+    }
+
     private void OnProjectChanged(object? sender, ProjectChangedEventArgs args)
     {
         if (args.Kind is ProjectChangeKind.Saved)
@@ -229,6 +242,18 @@ internal sealed partial class ProblemsChannelViewModel : ConsoleChannelViewModel
             foreach (var diagnostic in session.ValidationCoordinator.Diagnostics)
             {
                 var item = new DiagnosticItemViewModel(diagnostic, "validation", navigation, launcher);
+                if (Matches(item))
+                {
+                    rows.Add(item);
+                }
+            }
+        }
+
+        if (session is not null)
+        {
+            foreach (var diagnostic in buildDiagnostics.GetDiagnostics(session.Id))
+            {
+                var item = new DiagnosticItemViewModel(diagnostic, "build", navigation, launcher);
                 if (Matches(item))
                 {
                     rows.Add(item);

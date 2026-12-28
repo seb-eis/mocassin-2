@@ -175,28 +175,30 @@ internal sealed partial class SettingsViewModel : ObservableObject
             return;
         }
 
-        var updated = settings.Current with
-        {
-            Theme = Theme,
-            Density = Density,
-            FontScale = FontScale,
-            HighContrast = HighContrast,
-            ReduceMotion = ReduceMotion,
-            Logging = new LoggingSettings { Level = LogLevel },
-            Ui = new UiSettings
+        var result = await settings.MutateAsync(
+            current => current with
             {
-                ConfirmOnExternalChange = ConfirmOnExternalChange,
-                ShowWelcomeOnStart = ShowWelcomeOnStart,
+                Theme = Theme,
+                Density = Density,
+                FontScale = FontScale,
+                HighContrast = HighContrast,
+                ReduceMotion = ReduceMotion,
+                Logging = new LoggingSettings { Level = LogLevel },
+                Ui = new UiSettings
+                {
+                    ConfirmOnExternalChange = ConfirmOnExternalChange,
+                    ShowWelcomeOnStart = ShowWelcomeOnStart,
+                },
+                Autosave = new AutosaveSettings
+                {
+                    Enabled = AutosaveEnabled,
+                    IntervalMinutes = AutosaveIntervalMinutes,
+                },
+                Session = current.Session,
+                Build = current.Build,
+                RecentFiles = [.. RecentFiles],
             },
-            Autosave = new AutosaveSettings
-            {
-                Enabled = AutosaveEnabled,
-                IntervalMinutes = AutosaveIntervalMinutes,
-            },
-            Session = settings.Current.Session,
-            RecentFiles = [.. RecentFiles],
-        };
-        var result = await settings.UpdateAsync(updated, cancellationToken);
+            cancellationToken);
         if (!result.IsSuccess)
         {
             ErrorMessage = result.Message ?? "The settings could not be saved.";
