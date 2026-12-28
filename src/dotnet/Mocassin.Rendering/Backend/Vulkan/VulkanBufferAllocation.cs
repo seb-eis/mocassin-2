@@ -28,13 +28,15 @@ internal sealed unsafe class VulkanBufferAllocation : IDisposable
     /// <param name="size">The buffer size in bytes; must be positive.</param>
     /// <param name="usage">The Vulkan buffer usage flags.</param>
     /// <param name="memoryProperties">The required memory property flags.</param>
+    /// <param name="preferredMemoryProperties">Optional preferred memory flags, such as host-cached readback memory.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="size"/> is zero.</exception>
     /// <exception cref="InvalidOperationException">Buffer creation, allocation, or binding failed.</exception>
     public VulkanBufferAllocation(
         VulkanDevicePool pool,
         ulong size,
         BufferUsageFlags usage,
-        MemoryPropertyFlags memoryProperties)
+        MemoryPropertyFlags memoryProperties,
+        MemoryPropertyFlags preferredMemoryProperties = default)
     {
         this.pool = pool;
         if (size == 0)
@@ -67,7 +69,7 @@ internal sealed unsafe class VulkanBufferAllocation : IDisposable
             {
                 SType = StructureType.MemoryAllocateInfo,
                 AllocationSize = requirements.Size,
-                MemoryTypeIndex = pool.FindMemoryType(requirements.MemoryTypeBits, memoryProperties),
+                MemoryTypeIndex = pool.FindMemoryType(requirements.MemoryTypeBits, memoryProperties, preferredMemoryProperties),
             };
             result = vk.AllocateMemory(device, &allocateInfo, null, out var memory);
             if (result != Result.Success)

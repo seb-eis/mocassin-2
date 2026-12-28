@@ -313,21 +313,35 @@ internal sealed unsafe class VulkanDevicePool : IDisposable
     /// </summary>
     /// <param name="typeFilter">The bitmask of allowed memory type indices.</param>
     /// <param name="properties">The required memory property flags.</param>
+    /// <param name="preferred">Optional preferred flags searched before accepting the first required match.</param>
     /// <returns>The matching zero-based memory type index.</returns>
     /// <exception cref="InvalidOperationException">No memory type satisfies the request.</exception>
-    public uint FindMemoryType(uint typeFilter, MemoryPropertyFlags properties)
+    public uint FindMemoryType(uint typeFilter, MemoryPropertyFlags properties, MemoryPropertyFlags preferred = default)
     {
         var memoryProperties = default(PhysicalDeviceMemoryProperties);
         vk.GetPhysicalDeviceMemoryProperties(physicalDevice, &memoryProperties);
         var count = Math.Min(memoryProperties.MemoryTypeCount, (uint)memoryProperties.MemoryTypes.AsSpan().Length);
+        uint? fallback = null;
         for (var index = 0u; index < count; index++)
         {
             var memoryType = memoryProperties.MemoryTypes[(int)index];
-            if ((typeFilter & (1u << (int)index)) != 0 &&
-                (memoryType.PropertyFlags & properties) == properties)
+            if ((typeFilter & (1u << (int)index)) == 0 ||
+                (memoryType.PropertyFlags & properties) != properties)
+            {
+                continue;
+            }
+
+            if ((memoryType.PropertyFlags & preferred) == preferred)
             {
                 return index;
             }
+
+            fallback ??= index;
+        }
+
+        if (fallback is { } match)
+        {
+            return match;
         }
 
         throw new InvalidOperationException(
