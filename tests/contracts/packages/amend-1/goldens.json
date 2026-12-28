@@ -5,7 +5,7 @@
   "capturedAt": "2026-11-15",
   "capturedFromCommit": "aa481143aff254e0a7faf2828e7dc150c2d82833",
   "toolchain": "dotnet SDK 10.0.403 / runtime 10.0.14; zstd CLI 1.5.7",
-  "note": "Pre-amendment ZstdSharp frames for the real .msl payloads. The in-box .NET 11 Zstandard encoder produced byte-identical frames at the same level on the measured runtime (2026-11-15); that equivalence is an observation, not a format contract (ADR 0010, data contracts \u00a73.5). Re-capture the bytes with a recorded note if a later runtime patch changes them; the level->Quality mapping does not change.",
+  "note": "Pre-amendment ZstdSharp frames for the real .msl payloads. The in-box .NET 11 Zstandard encoder produced byte-identical frames at the same level on the measured runtime (2026-11-15); that equivalence is an observation, not a format contract (ADR 0010, data contracts \u00a73.5). Re-capture the bytes with a recorded note if a later runtime patch changes them; the level->Quality mapping does not change. On 2026-12-28 the sample-model-1 payload and its two frames were recaptured for the additive optional structure.positions[].fractional member (ADR 0013); all other frames are unchanged.",
   "payloads": [
     {
       "id": "sample-job-2",
@@ -91,8 +91,8 @@
       "id": "sample-model-1",
       "kind": "model",
       "origin": "sample",
-      "rawBytes": 3475,
-      "rawSha256": "066e9f3e069e379802c7135f6ab5c4a4c01ac5fa08aa658c0b335aa5ba8a4180",
+      "rawBytes": 3631,
+      "rawSha256": "d792b1797fce0b4a7f5f6b5f1b14180bc7992b0c5413cd8d46caf19aa571bfe0",
       "path": "payloads/sample-model-1.bin"
     },
     {
@@ -248,15 +248,15 @@
     {
       "payloadId": "sample-model-1",
       "level": 3,
-      "bytes": 1415,
-      "sha256": "1dc0bf3b5c82b1146c3ee2db85863e035bff8761cfedaa10047569dd21fc943f",
+      "bytes": 1432,
+      "sha256": "19f05a2f9b8d9fdee1cd767d1d2a7bcca406b66d31592de6b20fb8d8281832b0",
       "path": "golden/sample-model-1-l3.zst"
     },
     {
       "payloadId": "sample-model-1",
       "level": 9,
-      "bytes": 1387,
-      "sha256": "4b7e6106efcc23f56eb07d8462d0c09ef9bc9e9320a370fba31339874172400b",
+      "bytes": 1410,
+      "sha256": "cd316c5b43b8de8d4977eec063755da72a0b518dae395e669f34af0835c7e157",
       "path": "golden/sample-model-1-l9.zst"
     },
     {
@@ -276,14 +276,14 @@
   ],
   "seedVector": {
     "payloadId": "sample-model-1",
-    "rawBytes": 3475,
+    "rawBytes": 3631,
     "level3": {
-      "bytes": 1415,
-      "sha256": "1dc0bf3b5c82b1146c3ee2db85863e035bff8761cfedaa10047569dd21fc943f"
+      "bytes": 1432,
+      "sha256": "19f05a2f9b8d9fdee1cd767d1d2a7bcca406b66d31592de6b20fb8d8281832b0"
     },
     "level9": {
-      "bytes": 1387,
-      "sha256": "4b7e6106efcc23f56eb07d8462d0c09ef9bc9e9320a370fba31339874172400b"
+      "bytes": 1410,
+      "sha256": "cd316c5b43b8de8d4977eec063755da72a0b518dae395e669f34af0835c7e157"
     }
   }
 }
