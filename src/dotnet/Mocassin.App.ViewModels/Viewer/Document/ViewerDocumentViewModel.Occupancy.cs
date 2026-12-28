@@ -13,6 +13,9 @@ namespace Mocassin.App.ViewModels.Viewer.Document;
 /// <param name="Name">The display name.</param>
 internal sealed record ViewerOccupancyTemplateOption(Guid Id, string Name);
 
+/// <summary>
+/// Occupancy selection, validation, and apply behavior for the project-scoped viewer document.
+/// </summary>
 internal sealed partial class ViewerDocumentViewModel
 {
     /// <summary>The default building-block occupancy mode label.</summary>

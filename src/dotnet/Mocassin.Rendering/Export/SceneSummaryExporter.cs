@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-#pragma warning disable CS1591 // Public rendering contracts are documented in the design and XML summaries.
-
 using System.Text.Json;
 
 namespace Mocassin.Rendering.Export;
@@ -9,6 +7,9 @@ namespace Mocassin.Rendering.Export;
 /// <summary>
 /// Serializes deterministic viewer scene summaries.
 /// </summary>
+/// <remarks>
+/// Output uses camelCase property names and indented JSON with no timestamps or runtime-specific values.
+/// </remarks>
 public static class SceneSummaryExporter
 {
     private static readonly JsonSerializerOptions options = new()

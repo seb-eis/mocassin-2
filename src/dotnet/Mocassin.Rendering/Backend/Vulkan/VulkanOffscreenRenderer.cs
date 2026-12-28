@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-#pragma warning disable CS1591
-
 using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Numerics;
@@ -37,7 +35,11 @@ internal sealed unsafe class VulkanOffscreenRenderer : IDisposable
     private VulkanTargetResources? target;
     private bool disposed;
 
-    /// <summary>Initializes the offscreen renderer.</summary>
+    /// <summary>
+    /// Initializes the offscreen renderer and creates its pipeline, command, fence, descriptor, and uniform resources.
+    /// </summary>
+    /// <param name="pool">The shared device pool that owns the logical device and render thread.</param>
+    /// <param name="budgetBytes">The optional positive GPU budget in bytes; zero disables budget enforcement.</param>
     public VulkanOffscreenRenderer(VulkanDevicePool pool, long budgetBytes = 0)
     {
         this.pool = pool;
@@ -78,7 +80,15 @@ internal sealed unsafe class VulkanOffscreenRenderer : IDisposable
         }
     }
 
-    /// <summary>Renders one live frame into the cached surface target.</summary>
+    /// <summary>
+    /// Renders one live frame into the cached surface target, applying LOD degradation if the scene exceeds the
+    /// configured GPU budget.
+    /// </summary>
+    /// <param name="scene">The immutable scene to render.</param>
+    /// <param name="camera">The active camera in world coordinates.</param>
+    /// <param name="options">Clear, background, and sample options.</param>
+    /// <param name="surface">The output surface whose pixel dimensions select the cached target.</param>
+    /// <returns>The rendered frame and statistics.</returns>
     public VulkanRenderResult Render(RenderScene scene, Camera camera, RenderFrameOptions options, RenderSurface surface)
     {
         ObjectDisposedException.ThrowIf(disposed, this);
@@ -96,7 +106,14 @@ internal sealed unsafe class VulkanOffscreenRenderer : IDisposable
         return RenderToTarget(scene, camera, options, target!);
     }
 
-    /// <summary>Captures one serialized offscreen frame at an explicit size.</summary>
+    /// <summary>
+    /// Captures one serialized offscreen frame at explicit dimensions using a temporary target up to the 8192-pixel
+    /// export limit.
+    /// </summary>
+    /// <param name="scene">The immutable scene to render.</param>
+    /// <param name="camera">The active camera in world coordinates.</param>
+    /// <param name="request">The capture dimensions, transparency, and background options.</param>
+    /// <returns>The immutable BGRA premultiplied frame image.</returns>
     public RenderFrameImage Capture(RenderScene scene, Camera camera, RenderCaptureRequest request)
     {
         ObjectDisposedException.ThrowIf(disposed, this);
@@ -119,7 +136,10 @@ internal sealed unsafe class VulkanOffscreenRenderer : IDisposable
         return RenderToTarget(scene, camera, options, captureTarget).Image;
     }
 
-    /// <summary>Releases all per-instance resources. Must run on the pool render thread.</summary>
+    /// <summary>
+    /// Releases all per-instance renderer resources and cached GPU buffers. Must run on the pool render thread.
+    /// Repeated calls are no-ops.
+    /// </summary>
     public void Dispose()
     {
         if (disposed)
@@ -623,10 +643,22 @@ internal sealed unsafe class VulkanOffscreenRenderer : IDisposable
     }
 }
 
+/// <summary>
+/// Result of one Vulkan offscreen render.
+/// </summary>
+/// <param name="Image">The rendered premultiplied BGRA frame image.</param>
+/// <param name="Statistics">The draw, instance, cull, upload, and timing statistics.</param>
 internal sealed record VulkanRenderResult(RenderFrameImage Image, RenderStatistics Statistics);
 
+/// <summary>
+/// Signals that a scene or upload exceeds the Vulkan lease GPU budget even after LOD degradation.
+/// </summary>
 internal sealed class RenderBackendBudgetExceededException : Exception
 {
+    /// <summary>
+    /// Initializes the exception with a diagnostic message.
+    /// </summary>
+    /// <param name="message">The diagnostic message describing the exceeded budget.</param>
     public RenderBackendBudgetExceededException(string message) : base(message)
     {
     }

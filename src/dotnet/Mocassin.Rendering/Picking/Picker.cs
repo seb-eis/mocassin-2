@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-#pragma warning disable CS1591 // Public rendering contracts are documented in the design and XML summaries.
-
 using System.Numerics;
 using Mocassin.Rendering.Cameras;
 using Mocassin.Rendering.Scenes;
@@ -9,8 +7,14 @@ using Mocassin.Rendering.Scenes;
 namespace Mocassin.Rendering.Picking;
 
 /// <summary>
-/// CPU ray picker over scene primitives with a bounding-volume hierarchy.
+/// Deterministic CPU ray picker over scene primitives with a bounding-volume hierarchy.
 /// </summary>
+/// <remarks>
+/// Construct the picker once for an immutable scene. Label nodes are never pickable. Sphere, impostor sphere,
+/// cylinder, arrow, polygon, line-segment, and bounds primitives use analytic intersection in local space and
+/// respect instance transforms; hits are sorted nearest-first and honor <see cref="PickOptions"/> visibility and
+/// pickability filters.
+/// </remarks>
 public sealed class Picker
 {
     private readonly Scene scene;
@@ -35,6 +39,12 @@ public sealed class Picker
     /// <summary>
     /// Picks the closest topmost primitive hit by a camera ray.
     /// </summary>
+    /// <param name="camera">The camera used to build the world ray.</param>
+    /// <param name="ndcX">The horizontal normalized device coordinate in -1..1.</param>
+    /// <param name="ndcY">The vertical normalized device coordinate in -1..1, positive up.</param>
+    /// <param name="aspect">The viewport width divided by height.</param>
+    /// <param name="options">Optional visibility, pickability, and tolerance filters.</param>
+    /// <returns>The nearest hit, or <see langword="null"/> when the ray hits nothing.</returns>
     public PickResult? Pick(Camera camera, float ndcX, float ndcY, float aspect, PickOptions options = default)
     {
         ArgumentNullException.ThrowIfNull(camera);
@@ -51,6 +61,12 @@ public sealed class Picker
     /// <summary>
     /// Returns every primitive hit by a camera ray sorted from nearest to farthest.
     /// </summary>
+    /// <param name="camera">The camera used to build the world ray.</param>
+    /// <param name="ndcX">The horizontal normalized device coordinate in -1..1.</param>
+    /// <param name="ndcY">The vertical normalized device coordinate in -1..1, positive up.</param>
+    /// <param name="aspect">The viewport width divided by height.</param>
+    /// <param name="options">Optional visibility, pickability, and tolerance filters.</param>
+    /// <returns>All hits ordered by increasing distance along the ray.</returns>
     public IReadOnlyList<PickResult> PickAll(Camera camera, float ndcX, float ndcY, float aspect, PickOptions options = default)
     {
         ArgumentNullException.ThrowIfNull(camera);
@@ -617,6 +633,9 @@ public sealed class Picker
         return tMax >= 0f;
     }
 
+    /// <summary>
+    /// One pickable primitive captured from a scene node or instance with its world bounds and transform.
+    /// </summary>
     private readonly record struct Primitive(
         SceneNode Node,
         SceneTag? Tag,
@@ -626,6 +645,9 @@ public sealed class Picker
         Bounds3 Bounds,
         float Radius);
 
+    /// <summary>
+    /// One bounding-volume hierarchy node; negative child indices mark a leaf range in the ordered primitive list.
+    /// </summary>
     private readonly record struct BvhNode(
         Bounds3 Bounds,
         int Start,

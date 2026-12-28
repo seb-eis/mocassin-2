@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-#pragma warning disable CS1591
-
 using System.Globalization;
 using Silk.NET.Vulkan;
 
@@ -10,10 +8,22 @@ namespace Mocassin.Rendering.Backend.Vulkan;
 /// <summary>
 /// Performs loader/instance/physical-device probing without creating a window or swapchain.
 /// </summary>
+/// <remarks>
+/// Probing creates a temporary Vulkan 1.1 instance, enumerates physical devices, runs the shared selection rules,
+/// and destroys the instance before returning. Loader or initialization failures are converted into an
+/// unavailable result rather than throwing into backend selection.
+/// </remarks>
 internal static unsafe class VulkanNativeProbe
 {
     private const uint requiredApiVersion = (1u << 22) | (1u << 12);
 
+    /// <summary>
+    /// Probes the local Vulkan loader and selects one usable physical device.
+    /// </summary>
+    /// <returns>
+    /// An available probe result with adapter details, or an unavailable result with a stable reason code and
+    /// diagnostic detail.
+    /// </returns>
     public static VulkanProbeResult Probe()
     {
         try
@@ -133,14 +143,6 @@ internal static unsafe class VulkanNativeProbe
         devices = [];
         return false;
     }
-
-
-
-
-
-
-
-
 
     private static VulkanProbeResult Unavailable(string reason, string detail, uint version) =>
         new(false, reason, detail, version, string.Empty, string.Empty, string.Empty, false, 0, null);

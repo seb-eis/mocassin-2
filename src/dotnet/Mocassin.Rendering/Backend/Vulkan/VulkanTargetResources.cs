@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-#pragma warning disable CS1591
-
 using Silk.NET.Vulkan;
 
 namespace Mocassin.Rendering.Backend.Vulkan;
@@ -9,6 +7,11 @@ namespace Mocassin.Rendering.Backend.Vulkan;
 /// <summary>
 /// Per-size offscreen color/depth targets, framebuffer, and staging buffer used by one Vulkan render pass.
 /// </summary>
+/// <remarks>
+/// The color image supports color attachment and transfer-source use; the staging buffer is host-visible and
+/// writable as a transfer destination for readback. All native objects are created on the owning device pool and
+/// released idempotently on disposal.
+/// </remarks>
 internal sealed unsafe class VulkanTargetResources : IDisposable
 {
     private readonly VulkanDevicePool pool;
@@ -70,16 +73,35 @@ internal sealed unsafe class VulkanTargetResources : IDisposable
         }
     }
 
+    /// <summary>
+    /// Gets the target width in pixels.
+    /// </summary>
     public int Width { get; }
 
+    /// <summary>
+    /// Gets the target height in pixels.
+    /// </summary>
     public int Height { get; }
 
+    /// <summary>
+    /// Gets the offscreen color attachment image that receives the rendered frame.
+    /// </summary>
     public Image ColorImage => colorImage;
 
+    /// <summary>
+    /// Gets the framebuffer combining the color and depth attachments.
+    /// </summary>
     public Framebuffer Framebuffer => framebuffer;
 
+    /// <summary>
+    /// Gets the host-visible staging buffer used to read the rendered color image back to CPU memory.
+    /// </summary>
+    /// <exception cref="ObjectDisposedException">The target has been disposed.</exception>
     public VulkanBufferAllocation Staging => staging ?? throw new ObjectDisposedException(nameof(VulkanTargetResources));
 
+    /// <summary>
+    /// Releases the staging buffer, framebuffer, image views, images, and memory. Repeated calls are no-ops.
+    /// </summary>
     public void Dispose()
     {
         if (disposed)

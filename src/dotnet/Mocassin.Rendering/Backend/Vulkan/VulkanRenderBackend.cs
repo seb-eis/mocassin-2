@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-#pragma warning disable CS1591
-
 using System.Numerics;
 using Mocassin.Rendering.Backend.Frames;
 using Mocassin.Rendering.Backend.Sessions;
@@ -15,7 +13,7 @@ namespace Mocassin.Rendering.Backend.Vulkan;
 /// Native Vulkan render backend over the shared per-window device pool. Vulkan calls are serialized on the
 /// pool render thread; live submissions are latest-wins through <see cref="LatestWinsFrameScheduler"/>.
 /// </summary>
-internal sealed class VulkanRenderBackend : IRenderBackend, IRenderBackendRecovery
+internal sealed partial class VulkanRenderBackend : IRenderBackend, IRenderBackendRecovery
 {
     private readonly IBackendStateHost? stateHost;
     private readonly LatestWinsFrameScheduler scheduler;
@@ -35,6 +33,10 @@ internal sealed class VulkanRenderBackend : IRenderBackend, IRenderBackendRecove
     private EventHandler<RenderBackendStatusChangedEventArgs>? statusChanged;
     private EventHandler<RenderBackendLostEventArgs>? contextLost;
 
+    /// <summary>
+    /// Acquires the shared per-window device pool and creates the latest-wins frame scheduler.
+    /// </summary>
+    /// <param name="context">The window-session create context supplying the budget and shared-state host.</param>
     public VulkanRenderBackend(IRenderBackendCreateContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -45,8 +47,14 @@ internal sealed class VulkanRenderBackend : IRenderBackend, IRenderBackendRecove
         scheduler = new LatestWinsFrameScheduler(QueueRender, EmitCompletion);
     }
 
+    /// <summary>
+    /// Gets a diagnostic snapshot of the currently acquired shared device pool.
+    /// </summary>
     public VulkanDeviceDescriptor DevicePoolDescriptor => CurrentPool.Describe();
 
+    /// <summary>
+    /// Gets the capabilities reported for the current shared device pool.
+    /// </summary>
     public RenderBackendCapabilities Capabilities
     {
         get
@@ -58,6 +66,9 @@ internal sealed class VulkanRenderBackend : IRenderBackend, IRenderBackendRecove
         }
     }
 
+    /// <summary>
+    /// Gets the current backend lifecycle status.
+    /// </summary>
     public RenderBackendStatus Status
     {
         get
@@ -69,6 +80,9 @@ internal sealed class VulkanRenderBackend : IRenderBackend, IRenderBackendRecove
         }
     }
 
+    /// <summary>
+    /// Gets the statistics snapshot from the most recently completed Vulkan frame.
+    /// </summary>
     public RenderStatistics Statistics
     {
         get
@@ -80,32 +94,51 @@ internal sealed class VulkanRenderBackend : IRenderBackend, IRenderBackendRecove
         }
     }
 
+    /// <summary>
+    /// Raised in ascending sequence order as scheduled frames complete, are superseded, or are cancelled.
+    /// </summary>
     public event EventHandler<RenderFrameCompletedEventArgs>? FrameCompleted
     {
         add { lock (sync) { frameCompleted += value; } }
         remove { lock (sync) { frameCompleted -= value; } }
     }
 
+    /// <summary>
+    /// Raised when initialization, recovery, or failure changes the backend status.
+    /// </summary>
     public event EventHandler<RenderBackendStatusChangedEventArgs>? StatusChanged
     {
         add { lock (sync) { statusChanged += value; } }
         remove { lock (sync) { statusChanged -= value; } }
     }
 
+    /// <summary>
+    /// Raised when Vulkan reports device loss so the window session can attempt one shared-device recovery.
+    /// </summary>
     public event EventHandler<RenderBackendLostEventArgs>? ContextLost
     {
         add { lock (sync) { contextLost += value; } }
         remove { lock (sync) { contextLost -= value; } }
     }
 
+    /// <summary>
+    /// Gets the currently acquired shared device pool for tests.
+    /// </summary>
     internal VulkanDevicePool PoolForTests => CurrentPool;
 
     /// <summary>Gets or sets a test-only renderer factory used to exercise renderer-creation failures.</summary>
     internal Func<VulkanDevicePool, VulkanOffscreenRenderer>? RendererFactoryForTests { get; set; }
 
+    /// <summary>
+    /// Simulates a device-loss failure through the normal failure-handling path for tests.
+    /// </summary>
+    /// <param name="reason">The diagnostic reason attached to the simulated loss.</param>
     internal void SimulateDeviceLossForTests(string reason = "Simulated Vulkan device loss.") =>
         HandleRenderFailure(new VulkanDeviceLostException(reason));
 
+    /// <summary>
+    /// Gets a value indicating whether the backend currently holds an offscreen renderer, for tests.
+    /// </summary>
     internal bool HasRendererForTests
     {
         get
@@ -128,6 +161,13 @@ internal sealed class VulkanRenderBackend : IRenderBackend, IRenderBackendRecove
         }
     }
 
+    /// <summary>
+    /// Initializes the renderer for a surface on the shared device's render thread.
+    /// </summary>
+    /// <param name="surface">The initial output surface in physical pixels.</param>
+    /// <exception cref="ArgumentOutOfRangeException">The surface dimensions are non-positive.</exception>
+    /// <exception cref="ObjectDisposedException">The backend has been disposed.</exception>
+    /// <exception cref="InvalidOperationException">Renderer creation failed.</exception>
     public void Initialize(RenderSurface surface)
     {
         ArgumentNullException.ThrowIfNull(surface);
@@ -207,6 +247,11 @@ internal sealed class VulkanRenderBackend : IRenderBackend, IRenderBackendRecove
         }
     }
 
+    /// <summary>
+    /// Updates the surface dimensions or visibility and releases the offscreen renderer resources when hidden.
+    /// </summary>
+    /// <param name="surface">The new output surface.</param>
+    /// <exception cref="ArgumentOutOfRangeException">The surface dimensions are non-positive.</exception>
     public void Resize(RenderSurface surface)
     {
         ArgumentNullException.ThrowIfNull(surface);
@@ -235,6 +280,13 @@ internal sealed class VulkanRenderBackend : IRenderBackend, IRenderBackendRecove
         scheduler.Resize(surface);
     }
 
+    /// <summary>
+    /// Submits the latest scene and camera for live rendering through the latest-wins scheduler.
+    /// </summary>
+    /// <param name="scene">The immutable scene to render.</param>
+    /// <param name="camera">The active camera.</param>
+    /// <param name="options">Frame clear, background, and sample options.</param>
+    /// <returns>The submission sequence and immediate disposition.</returns>
     public RenderFrameSubmission SubmitFrame(RenderScene scene, Camera camera, RenderFrameOptions options)
     {
         ArgumentNullException.ThrowIfNull(scene);
@@ -249,114 +301,9 @@ internal sealed class VulkanRenderBackend : IRenderBackend, IRenderBackendRecove
         return scheduler.Submit(scene, camera, options);
     }
 
-    public Task<RenderFrameImage> CaptureAsync(
-        RenderCaptureRequest request,
-        CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(request);
-        ObjectDisposedException.ThrowIf(IsDisposed(), this);
-        cancellationToken.ThrowIfCancellationRequested();
-        if (request.PixelWidth <= 0 || request.PixelHeight <= 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(request), "Capture dimensions must be positive.");
-        }
-
-        if (request.PixelWidth > 8192 || request.PixelHeight > 8192)
-        {
-            throw new ArgumentOutOfRangeException(nameof(request), "Capture dimensions exceed the 8192 pixel limit.");
-        }
-
-        RenderScene scene;
-        Camera camera;
-        lock (sync)
-        {
-            ObjectDisposedException.ThrowIf(disposed, this);
-            scene = latestScene;
-            camera = latestCamera;
-        }
-
-        var completion = new TaskCompletionSource<RenderFrameImage>(TaskCreationOptions.RunContinuationsAsynchronously);
-        using var registration = cancellationToken.Register(
-            static state => ((TaskCompletionSource<RenderFrameImage>)state!).TrySetCanceled(),
-            completion);
-        PostOnCurrentPool(scheduledPool =>
-        {
-            if (completion.Task.IsCompleted)
-            {
-                return;
-            }
-
-            if (IsDisposed())
-            {
-                completion.TrySetException(new ObjectDisposedException(nameof(VulkanRenderBackend)));
-                return;
-            }
-
-            if (!ReferenceEquals(scheduledPool, CurrentPool))
-            {
-                PostOnCurrentPool(Retry);
-                return;
-            }
-
-            try
-            {
-                var currentRenderer = EnsureRenderer(scheduledPool);
-                if (currentRenderer is null)
-                {
-                    completion.TrySetException(new InvalidOperationException("The Vulkan backend is not initialized."));
-                    return;
-                }
-
-                completion.TrySetResult(currentRenderer.Capture(scene, camera, request));
-            }
-            catch (Exception exception) when (exception is not OutOfMemoryException)
-            {
-                HandleRenderFailure(exception);
-                completion.TrySetException(exception);
-            }
-
-            void Retry(VulkanDevicePool _) => PostOnCurrentPool(RetryAction);
-            void RetryAction(VulkanDevicePool retryPool)
-            {
-                if (completion.Task.IsCompleted)
-                {
-                    return;
-                }
-
-                if (IsDisposed())
-                {
-                    completion.TrySetException(new ObjectDisposedException(nameof(VulkanRenderBackend)));
-                    return;
-                }
-
-                if (!ReferenceEquals(retryPool, CurrentPool))
-                {
-                    PostOnCurrentPool(RetryAction);
-                    return;
-                }
-
-                try
-                {
-                    var retryRenderer = EnsureRenderer(retryPool);
-                    if (retryRenderer is null)
-                    {
-                        completion.TrySetException(new InvalidOperationException("The Vulkan backend is not initialized."));
-                        return;
-                    }
-
-                    completion.TrySetResult(retryRenderer.Capture(scene, camera, request));
-                }
-                catch (Exception exception) when (exception is not OutOfMemoryException)
-                {
-                    HandleRenderFailure(exception);
-                    completion.TrySetException(exception);
-                }
-            }
-        }, () => completion.TrySetException(new ObjectDisposedException(nameof(VulkanRenderBackend))));
-
-        return completion.Task;
-    }
-
+    /// <summary>
+    /// Disposes the scheduler and renderer on the render thread and releases the pool lease. Repeated calls are no-ops.
+    /// </summary>
     public void Dispose()
     {
         VulkanOffscreenRenderer? toDispose;

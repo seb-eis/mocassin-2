@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-#pragma warning disable CS1591
-
 using System.Numerics;
 using Mocassin.Rendering.Scenes;
 using Silk.NET.Vulkan;
@@ -34,18 +32,48 @@ internal sealed class VulkanSceneResources : IDisposable
         ColorAlignment = colorAlignment;
     }
 
+    /// <summary>
+    /// Gets the aligned uniform buffer containing per-batch color, material, and opacity slots.
+    /// </summary>
     public VulkanBufferAllocation ColorBuffer { get; }
 
+    /// <summary>
+    /// Gets the instanced draw batches in deterministic scene-node order.
+    /// </summary>
     public IReadOnlyList<VulkanBatch> Batches { get; }
 
+    /// <summary>
+    /// Gets the total number of instances uploaded across all batches.
+    /// </summary>
     public int TotalInstances { get; }
 
+    /// <summary>
+    /// Gets the number of invisible or label nodes skipped while building the batch list.
+    /// </summary>
     public int NodesCulled { get; }
 
+    /// <summary>
+    /// Gets the total bytes allocated for this scene's instance and color buffers.
+    /// </summary>
     public long UploadedBytes { get; }
 
+    /// <summary>
+    /// Gets the minimum uniform-buffer alignment used for color slots.
+    /// </summary>
     public ulong ColorAlignment { get; }
 
+    /// <summary>
+    /// Builds per-scene GPU resources by grouping instances by color, uploading instance buffers, and packing
+    /// material/color uniform slots into one aligned buffer.
+    /// </summary>
+    /// <param name="pool">The device pool that owns the buffers and render thread.</param>
+    /// <param name="scene">The immutable scene to upload.</param>
+    /// <param name="getOrCreateMesh">The mesh cache callback returning shared mesh buffers.</param>
+    /// <returns>The uploaded scene resources owned by the caller.</returns>
+    /// <remarks>
+    /// Hidden nodes, label nodes, and zero-opacity batches are skipped. On failure all buffers created so far are
+    /// disposed before the exception propagates.
+    /// </remarks>
     public static VulkanSceneResources Build(
         VulkanDevicePool pool,
         Scene scene,
@@ -171,6 +199,9 @@ internal sealed class VulkanSceneResources : IDisposable
         }
     }
 
+    /// <summary>
+    /// Releases all instance and color uniform buffers owned by this scene cache.
+    /// </summary>
     public void Dispose()
     {
         foreach (var buffer in ownedBuffers)
@@ -190,6 +221,16 @@ internal sealed class VulkanSceneResources : IDisposable
         buffer[offset + 3] = bytes[3];
     }
 
+    /// <summary>
+    /// Temporary batch description populated while scene buffers and uniform slots are being built.
+    /// </summary>
+    /// <param name="Mesh">The shared mesh geometry buffers.</param>
+    /// <param name="InstanceBuffer">The uploaded per-instance transform buffer.</param>
+    /// <param name="InstanceCount">The number of instances in the batch.</param>
+    /// <param name="UseWireframe">Whether the batch uses derived wireframe edges.</param>
+    /// <param name="Color">The batch base color.</param>
+    /// <param name="Material">The node material supplying roughness, metallic, and unlit flags.</param>
+    /// <param name="Opacity">The combined material and color alpha in 0..1.</param>
     private sealed record PendingBatch(
         VulkanMeshResources Mesh,
         VulkanBufferAllocation InstanceBuffer,
@@ -203,6 +244,11 @@ internal sealed class VulkanSceneResources : IDisposable
 /// <summary>
 /// One instanced draw batch within a scene cache.
 /// </summary>
+/// <param name="Mesh">The shared mesh geometry buffers.</param>
+/// <param name="InstanceBuffer">The host-visible per-instance transform buffer.</param>
+/// <param name="InstanceCount">The number of instances in the batch.</param>
+/// <param name="UseWireframe">Whether to draw the mesh's derived edge indices with the line pipeline.</param>
+/// <param name="ColorSlot">The aligned dynamic uniform slot index into <see cref="VulkanSceneResources.ColorBuffer"/>.</param>
 internal sealed record VulkanBatch(
     VulkanMeshResources Mesh,
     VulkanBufferAllocation InstanceBuffer,

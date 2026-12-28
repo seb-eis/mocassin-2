@@ -1,6 +1,27 @@
 // SPDX-License-Identifier: MIT
 
-#pragma warning disable CS1591 // Public rendering contracts are documented in the design and XML summaries.
 namespace Mocassin.Rendering.Scenes;
-/// <summary>SceneNodeKind.</summary>
-public enum SceneNodeKind { Cell, Atom, Bond, Arrow, Polygon, Label }
+
+/// <summary>
+/// Semantic kind of a scene node.
+/// </summary>
+public enum SceneNodeKind
+{
+    /// <summary>Cell frame or unit-cell edge geometry.</summary>
+    Cell,
+
+    /// <summary>Atomic site or species marker.</summary>
+    Atom,
+
+    /// <summary>Bond, pair, or interaction cylinder/polygon.</summary>
+    Bond,
+
+    /// <summary>Directed transition arrow.</summary>
+    Arrow,
+
+    /// <summary>Filled polygon or marker primitive.</summary>
+    Polygon,
+
+    /// <summary>Non-pickable label marker always excluded from picking.</summary>
+    Label,
+}

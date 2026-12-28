@@ -1,27 +1,55 @@
 // SPDX-License-Identifier: MIT
 
-#pragma warning disable CS1591 // Public rendering contracts are documented in the design and XML summaries.
 namespace Mocassin.Rendering.Backend.Sessions;
 
+/// <summary>
+/// Window-session lease that owns one backend, releases its budget and admission slot on disposal, and notifies
+/// the owning session exactly once.
+/// </summary>
 internal sealed class RenderBackendLease : IRenderBackendLease
 {
     private readonly RenderWindowSession session;
     private int disposed;
-    /// <summary>RenderBackendLease.</summary>
+
+    /// <summary>
+    /// Initializes a lease for one backend owned by a render-window session.
+    /// </summary>
+    /// <param name="session">The session that tracks this lease.</param>
+    /// <param name="backend">The backend owned by the lease.</param>
+    /// <param name="budgetBytes">The GPU budget reserved by the lease.</param>
     public RenderBackendLease(RenderWindowSession session, IRenderBackend backend, int budgetBytes)
-    { this.session = session; Backend = backend; LeaseId = Guid.NewGuid(); WindowId = session.WindowId; BudgetBytes = budgetBytes; }
-    /// <summary>LeaseId.</summary>
+    {
+        this.session = session;
+        Backend = backend;
+        LeaseId = Guid.NewGuid();
+        WindowId = session.WindowId;
+        BudgetBytes = budgetBytes;
+    }
+
+    /// <inheritdoc />
     public Guid LeaseId { get; }
-    /// <summary>WindowId.</summary>
+
+    /// <inheritdoc />
     public RenderWindowId WindowId { get; }
-    /// <summary>Backend.</summary>
+
+    /// <inheritdoc />
     public IRenderBackend Backend { get; }
+
+    /// <summary>
+    /// Gets the GPU budget in bytes reserved by this lease.
+    /// </summary>
     internal int BudgetBytes { get; }
-    /// <summary>IsDisposed.</summary>
+
+    /// <inheritdoc />
     public bool IsDisposed => Volatile.Read(ref disposed) != 0;
-    /// <summary>Disposed.</summary>
+
+    /// <inheritdoc />
     public event EventHandler? Disposed;
-    /// <summary>Dispose.</summary>
+
+    /// <summary>
+    /// Disposes the owned backend, releases the lease from its window session, and raises <see cref="Disposed"/>.
+    /// Repeated calls are no-ops.
+    /// </summary>
     public void Dispose()
     {
         if (Interlocked.Exchange(ref disposed, 1) != 0)
@@ -29,6 +57,14 @@ internal sealed class RenderBackendLease : IRenderBackendLease
             return;
         }
 
-        try { Backend.Dispose(); } finally { session.Release(this); Disposed?.Invoke(this, EventArgs.Empty); }
+        try
+        {
+            Backend.Dispose();
+        }
+        finally
+        {
+            session.Release(this);
+            Disposed?.Invoke(this, EventArgs.Empty);
+        }
     }
 }

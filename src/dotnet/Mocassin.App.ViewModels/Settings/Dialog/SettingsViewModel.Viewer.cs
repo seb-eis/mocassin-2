@@ -6,6 +6,9 @@ using Mocassin.Rendering.Scenes;
 
 namespace Mocassin.App.ViewModels.Settings.Dialog;
 
+/// <summary>
+/// App-local viewer presentation settings editing and validation for the settings dialog.
+/// </summary>
 internal sealed partial class SettingsViewModel
 {
     [ObservableProperty]

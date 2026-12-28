@@ -17,6 +17,11 @@ namespace Mocassin.App.ViewModels.Viewer.Scene.Cache;
 /// </summary>
 internal static class ViewerSceneCacheKey
 {
+    /// <summary>
+    /// Computes the deterministic SHA-256 content key for a scene request.
+    /// </summary>
+    /// <param name="request">The scene source, presentation, and selection target.</param>
+    /// <returns>The prefixed lowercase hexadecimal cache key.</returns>
     public static string Compute(ViewerSceneRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);

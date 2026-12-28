@@ -1,12 +1,17 @@
 // SPDX-License-Identifier: MIT
 
-#pragma warning disable CS1591 // Public rendering contracts are documented in the design and XML summaries.
-
 namespace Mocassin.Rendering.Picking;
 
 /// <summary>
-/// Picking filters.
+/// Picking filters and hit tolerance.
 /// </summary>
+/// <param name="VisibleOnly">Whether nodes marked invisible are skipped.</param>
+/// <param name="PickableOnly">Whether nodes opted out of picking are skipped.</param>
+/// <param name="NormalizedRadius">An extra tolerance relative to the primitive size; zero uses exact geometry with a line-radius floor.</param>
+/// <remarks>
+/// Use <c>new PickOptions()</c> for the defaults. <c>default(PickOptions)</c> has all-false flags and is normalized
+/// by <see cref="Picker"/> to the default true/true/zero options.
+/// </remarks>
 public readonly record struct PickOptions(bool VisibleOnly = true, bool PickableOnly = true, float NormalizedRadius = 0f)
 {
     /// <summary>

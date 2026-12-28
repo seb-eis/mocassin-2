@@ -11,6 +11,12 @@ namespace Mocassin.App.ViewModels.Viewer.Settings;
 /// <summary>
 /// Session-local writer for the viewer's sole allowed project mutation path: non-undo view settings.
 /// </summary>
+/// <remarks>
+/// Writes go through the project edit coordinator's non-undo view-settings path, are refused in read-only
+/// sessions, and never change the model hash or push undo entries. Camera gestures are coalesced for 250 ms and
+/// flushed through <see cref="Flush"/> before save/close or disposal; style and background updates apply
+/// immediately. Requires UI-thread access when a dispatcher is supplied so posted callbacks run on the UI thread.
+/// </remarks>
 internal sealed class ViewSettingsWriter : IDisposable
 {
     private readonly ProjectEditCoordinator coordinator;
@@ -42,6 +48,7 @@ internal sealed class ViewSettingsWriter : IDisposable
     /// <summary>
     /// Coalesces one camera gesture write. A read-only session returns without staging.
     /// </summary>
+    /// <param name="camera">The camera settings to write after the coalescing delay.</param>
     public void StageCamera(CameraSettings camera)
     {
         ArgumentNullException.ThrowIfNull(camera);
@@ -61,6 +68,7 @@ internal sealed class ViewSettingsWriter : IDisposable
     /// <summary>
     /// Flushes a pending camera write immediately.
     /// </summary>
+    /// <returns>The edit result, or <see langword="null"/> when no camera write was pending.</returns>
     public EditApplyResult? Flush()
     {
         debounce?.Cancel();
@@ -75,12 +83,16 @@ internal sealed class ViewSettingsWriter : IDisposable
     }
 
     /// <summary>Sets the optional project background key.</summary>
+    /// <param name="background">The background key or color, or <see langword="null"/> for the theme default.</param>
+    /// <returns>The coordinator edit result.</returns>
     public EditApplyResult SetBackground(string? background) =>
         coordinator.ApplyViewSettings(
             "Update view background",
             (editor, project) => editor.SetViewBackground(project, background));
 
     /// <summary>Adds or replaces one per-object style.</summary>
+    /// <param name="style">The object style keyed by stable object identifier.</param>
+    /// <returns>The coordinator edit result.</returns>
     public EditApplyResult SetObjectStyle(ObjectStyle style)
     {
         ArgumentNullException.ThrowIfNull(style);
@@ -90,18 +102,23 @@ internal sealed class ViewSettingsWriter : IDisposable
     }
 
     /// <summary>Removes one per-object style.</summary>
+    /// <param name="objectId">The stable object identifier whose style is removed.</param>
+    /// <returns>The coordinator edit result.</returns>
     public EditApplyResult RemoveObjectStyle(Guid objectId) =>
         coordinator.ApplyViewSettings(
             "Remove object style",
             (editor, project) => editor.RemoveObjectStyle(project, objectId));
 
     /// <summary>Clears all per-object styles.</summary>
+    /// <returns>The coordinator edit result.</returns>
     public EditApplyResult ResetObjectStyles() =>
         coordinator.ApplyViewSettings(
             "Reset object styles",
             (editor, project) => editor.ResetObjectStyles(project));
 
     /// <summary>Sets the persisted fractional render box.</summary>
+    /// <param name="renderBox">The fractional render-box settings.</param>
+    /// <returns>The coordinator edit result.</returns>
     public EditApplyResult SetRenderBox(RenderBoxSettings renderBox)
     {
         ArgumentNullException.ThrowIfNull(renderBox);

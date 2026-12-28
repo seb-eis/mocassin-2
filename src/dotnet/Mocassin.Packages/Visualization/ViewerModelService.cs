@@ -19,14 +19,28 @@ namespace Mocassin.Packages.Visualization;
 /// <summary>
 /// Read-only compiled and parameterized viewer snapshot service. It never mutates the project or package format.
 /// </summary>
+/// <remarks>
+/// The service validates a model-only copy of the project (excluding parameterization, job-template, build-template,
+/// and view-settings failures from gating), compiles the model, applies the selected parameterization template
+/// independently, and derives the requested occupancy through the shared job expander or preview generator. Every
+/// returned array is deterministic, and failures are reported through diagnostics/warnings while preserving the
+/// compiled model snapshot where possible.
+/// </remarks>
 public sealed class ViewerModelService
 {
     /// <summary>
     /// Builds a viewer snapshot for one request.
     /// </summary>
-    /// <param name="request">The viewer model request.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The snapshot result.</returns>
+    /// <param name="request">The immutable project snapshot, optional parameterization template id, and occupancy source.</param>
+    /// <param name="cancellationToken">The cancellation token observed during validation, compilation, and generation.</param>
+    /// <returns>
+    /// The snapshot result containing the compiled model, optional energy overlay, optional occupancy lattice, sorted
+    /// diagnostics, non-gating warnings, and fallback flags. A requested occupancy that cannot be generated reports
+    /// <see cref="ViewerModelResult.UsesDefaultOccupancy"/> and applies the default building block.
+    /// </returns>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="request"/>, its project, or its occupancy source is <see langword="null"/>.
+    /// </exception>
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822:Mark members as static", Justification = "The viewer snapshot service is an injectable instance service.")]
     public ViewerModelResult Create(ViewerModelRequest request, CancellationToken cancellationToken = default)
     {
