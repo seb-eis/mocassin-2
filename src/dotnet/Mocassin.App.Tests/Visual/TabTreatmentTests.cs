@@ -284,9 +284,9 @@ public sealed class TabTreatmentTests
 
         public void Dispose()
         {
-            Window.Close();
             try
             {
+                Window.Close();
                 Host.Dispose();
                 Workspace.Dispose();
             }

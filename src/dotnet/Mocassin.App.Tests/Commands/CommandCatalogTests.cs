@@ -123,7 +123,10 @@ public sealed class CommandCatalogTests
     }
 
     [Fact]
-    public async Task EveryShippedCommandHasCanonicalPalettePrefixAndDescription()
+    public Task EveryShippedCommandHasCanonicalPalettePrefixAndDescription() =>
+        HeadlessSession.DispatchAsync(EveryShippedCommandHasCanonicalPalettePrefixAndDescriptionCore);
+
+    private static void EveryShippedCommandHasCanonicalPalettePrefixAndDescriptionCore()
     {
         using var workspace = new TempWorkspace();
         using var host = AppHost.Build(new AppStartupOptions { DataDirectory = workspace.Path });
@@ -154,7 +157,6 @@ public sealed class CommandCatalogTests
         Assert.Null(contrast.Menu);
         Assert.Null(theme.Gesture);
         Assert.Null(contrast.Gesture);
-        await Task.CompletedTask;
     }
 
     [Fact]

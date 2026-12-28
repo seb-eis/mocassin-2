@@ -723,12 +723,15 @@ validation pipeline, and the real dialog overlay. Fakes are limited to the UI/OS
 clipboard, dispatcher, time, and in-memory settings stores. The solution uses xunit 2; the Avalonia 12
 `Avalonia.Headless.XUnit` package targets xunit v3 and is therefore not used. The suite drives the first-party
 `HeadlessUnitTestSession` directly instead. The session uses `AvaloniaTestIsolationLevel.PerAssembly` so one
-application and dispatcher are shared for the assembly (the default `PerTest` reset races with concurrent
-dispatches on the dispatcher); tests that change the live application theme, density, contrast, or resource
-dictionaries restore the default appearance through the shared test scope so state does not leak between tests.
-Non-dispatched tests must not touch the Avalonia dispatcher or current application, because the first plain test
-thread to read `Dispatcher.UIThread` would claim the UI dispatcher away from the session; `HeadlessSession.IsOnUiThread`
-guards the temporary-workspace drain instead.
+application and dispatcher are shared for the assembly; the default `PerTest` mode resets the application per
+dispatch and can let a plain test thread claim the UI dispatcher before the session initializes. Tests that change
+the shared headless application's theme, density, contrast, or resource dictionaries restore the default
+appearance through the shared test scope so state does not leak between tests. `AvaloniaUiDispatcher` takes the
+dispatcher from `Application.Current` instead of the static `Dispatcher.UIThread` getter and runs inline when no
+application exists, so plain host, console, and settings calls do not create or claim the dispatcher.
+`TempWorkspace` guards its headless drain with `HeadlessSession.IsOnUiThread`, real-host tests run under the
+shared session, and a startup regression test ordered first proves the plain path cannot claim the dispatcher
+before session initialization.
 
 
 ## Viewer document and embedded instances (spec 27)

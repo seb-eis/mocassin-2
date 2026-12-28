@@ -548,9 +548,9 @@ public sealed class AccentDeliveryTests
 
         public void Dispose()
         {
-            Window.Close();
             try
             {
+                Window.Close();
                 Host.Dispose();
                 Workspace.Dispose();
             }

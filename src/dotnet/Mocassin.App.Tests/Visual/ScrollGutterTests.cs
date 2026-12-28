@@ -428,9 +428,9 @@ public sealed class ScrollGutterTests
 
         public void Dispose()
         {
-            Window.Close();
             try
             {
+                Window.Close();
                 Host.Dispose();
                 Workspace.Dispose();
             }

@@ -27,7 +27,9 @@ namespace Mocassin.App.Tests.Composition;
 public sealed class AppHostTests
 {
     [Fact]
-    public void EveryRegisteredServiceResolves()
+    public void EveryRegisteredServiceResolves() => RunOnUiThread(EveryRegisteredServiceResolvesCore);
+
+    private static void EveryRegisteredServiceResolvesCore()
     {
         using var workspace = new TempWorkspace();
         using var host = AppHost.Build(new AppStartupOptions { DataDirectory = workspace.Path });
@@ -66,7 +68,9 @@ public sealed class AppHostTests
     }
 
     [Fact]
-    public void TheSettingsLogLevelIsAppliedAtStartup()
+    public void TheSettingsLogLevelIsAppliedAtStartup() => RunOnUiThread(TheSettingsLogLevelIsAppliedAtStartupCore);
+
+    private static void TheSettingsLogLevelIsAppliedAtStartupCore()
     {
         using var workspace = new TempWorkspace();
         File.WriteAllText(
@@ -86,7 +90,10 @@ public sealed class AppHostTests
     }
 
     [Fact]
-    public void TheConsoleServiceAndDialogServiceAreSingletons()
+    public void TheConsoleServiceAndDialogServiceAreSingletons() =>
+        RunOnUiThread(TheConsoleServiceAndDialogServiceAreSingletonsCore);
+
+    private static void TheConsoleServiceAndDialogServiceAreSingletonsCore()
     {
         using var workspace = new TempWorkspace();
         using var host = AppHost.Build(new AppStartupOptions { DataDirectory = workspace.Path });
@@ -100,7 +107,10 @@ public sealed class AppHostTests
     }
 
     [Fact]
-    public void TheHostWritesALogFileInTheApplicationDataDirectory()
+    public void TheHostWritesALogFileInTheApplicationDataDirectory() =>
+        RunOnUiThread(TheHostWritesALogFileInTheApplicationDataDirectoryCore);
+
+    private static void TheHostWritesALogFileInTheApplicationDataDirectoryCore()
     {
         using var workspace = new TempWorkspace();
         var paths = new AppPaths(workspace.Path);
@@ -114,4 +124,7 @@ public sealed class AppHostTests
         Assert.True(Directory.Exists(paths.LogsDirectory));
         Assert.NotEmpty(Directory.GetFiles(paths.LogsDirectory, "mocassin-*.log"));
     }
+
+    private static void RunOnUiThread(Action action) =>
+        HeadlessSession.DispatchAsync(action).GetAwaiter().GetResult();
 }
