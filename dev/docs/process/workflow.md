@@ -12,8 +12,8 @@ non-docs-only order, tags, and rollback. The merge commit is the durable artifac
 | Implement | Builder | Code, tests, documentation, local gates |
 | Freeze | Builder | Merges current `main`, runs the full gate, freezes the commit |
 | Working review | Reviewer | A fresh context reviews the frozen commit and writes `.tmp/reviews/<slug>.md` |
-| Post-merge audit | Lead, reviewer | Lead schedules a fresh reviewer when §3 triggers; reviewer writes `.tmp/audits/<slug>.md` |
 | Approve and merge | Owner, lead | Owner approves; lead checks the message, merges, waits for CI, deletes the branch |
+| Post-merge audit | Lead, reviewer | Lead schedules a fresh reviewer when §3 triggers; reviewer writes `.tmp/audits/<slug>.md` |
 
 ## 2. Branches
 

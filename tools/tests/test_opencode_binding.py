@@ -198,7 +198,9 @@ class BindingTests(unittest.TestCase):
         rules = permission_rules(AGENTS / "review.md")
         self.assertEqual(effective(rules, "edit", "dev/docs/reviews/demo.md"), "deny")
         self.assertEqual(effective(rules, "edit", ".tmp/reviews/demo.md"), "allow")
+        self.assertEqual(effective(rules, "edit", ".tmp/audits/demo.md"), "allow")
         for path in (
+            ".tmp/audits/note.txt",
             "dev/docs/design/demo.md",
             "dev/docs/changes/demo.md",
             "docs/reviews/demo.md",
