@@ -446,20 +446,29 @@ public sealed class ViewerSymmetrySceneTests
     {
         var entry = await ProjectFixtures.LoadCeriaAsync();
         var site = entry.Project.Structure.Sites.First();
-        var shell = new EnergyGeometryPreviewService().TryCreateShell(entry.Project.Model, site.Id, out _)!;
+        var baseShell = new EnergyGeometryPreviewService().TryCreateShell(entry.Project.Model, site.Id, out _)!;
+        var point = baseShell.Points.First(candidate => candidate.SiteId != site.Id);
         var structure = new StructurePreviewService().TryCreatePreview(entry.Project.Structure, 1, 1, 1, out _)!;
-        var other = entry.Project.Structure.Sites.Skip(1).FirstOrDefault() ?? site;
         var filter = new Mocassin.Core.Model.Energy.InteractionFilter(
-            new Mocassin.Core.Units.LengthAngstrom(0),
-            new Mocassin.Core.Units.LengthAngstrom(2),
+            new Mocassin.Core.Units.LengthAngstrom(Math.Max(0, point.DistanceAngstrom - 0.01)),
+            new Mocassin.Core.Units.LengthAngstrom(point.DistanceAngstrom + 0.01),
             site.Id,
-            other.Id);
+            point.SiteId);
+        var environment = entry.Project.Model.StableEnvironment ?? Mocassin.Core.Model.Energy.StableEnvironment.Default;
+        var filteredModel = entry.Project.Model with
+        {
+            StableEnvironment = environment with { Filters = [filter] },
+        };
+        var shell = new EnergyGeometryPreviewService().TryCreateShell(filteredModel, site.Id, out _)!;
+        Assert.Contains(shell.Points, static candidate => candidate.FilterIndices.Contains(0));
+        var filteredProject = entry.Project with { Model = filteredModel };
         var source = new Mocassin.App.ViewModels.Viewer.Scene.EnergyShellSceneSource(
-            entry.Project,
+            filteredProject,
             structure,
             shell,
-            5.0,
+            environment.Cutoff.Value,
             [filter],
+            [0],
             0);
         var result = await ViewerTestSupport.CreateSceneService().GetSceneAsync(
             new Mocassin.App.ViewModels.Viewer.Scene.ViewerSceneRequest(
@@ -477,7 +486,11 @@ public sealed class ViewerSymmetrySceneTests
         Assert.Contains(result.Scene.Nodes, static node => node.NodeId.StartsWith("shell:cutoff:xz:", StringComparison.Ordinal));
         Assert.Contains(result.Scene.Nodes, static node => node.NodeId.StartsWith("shell:cutoff:yz:", StringComparison.Ordinal));
         Assert.Contains(result.Scene.Nodes, static node => node.NodeId.StartsWith("shell:cutoff:box:", StringComparison.Ordinal));
-        Assert.Contains(result.Scene.Nodes, static node => node.Tag?.Detail?.Contains("effectiveFilters:1", StringComparison.Ordinal) == true);
-        Assert.Contains(result.Warnings, warning => warning.Contains("effective filter", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(result.Scene.Nodes, static node =>
+            node.Tag?.Detail?.Contains("filtered:True", StringComparison.Ordinal) == true &&
+            node.Tag.Detail.Contains("selectedFilter:True", StringComparison.Ordinal));
+        Assert.Contains(result.Scene.Nodes, static node =>
+            node.Tag?.Detail?.Contains("effectiveFilters:1", StringComparison.Ordinal) == true);
+        Assert.Contains(result.Warnings, warning => warning.Contains("removed by 1 effective filter", StringComparison.OrdinalIgnoreCase));
     }
 }

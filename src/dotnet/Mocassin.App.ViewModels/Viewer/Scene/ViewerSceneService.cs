@@ -16,6 +16,7 @@ internal sealed class ViewerSceneService
     private const int maximumCachedScenes = 64;
     private readonly ViewerSceneBuilder builder;
     private readonly ISettingsService? settingsService;
+    private ViewerQualityPreset? lastEmbeddedQuality;
     private readonly ConcurrentDictionary<string, ViewerSceneResult> cache = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, Lazy<Task<ViewerSceneResult>>> inflight = new(StringComparer.Ordinal);
     private readonly ConcurrentQueue<string> order = new();
@@ -27,7 +28,15 @@ internal sealed class ViewerSceneService
     {
         this.builder = builder ?? new ViewerSceneBuilder();
         this.settingsService = settingsService;
+        if (settingsService is not null)
+        {
+            lastEmbeddedQuality = settingsService.Current.Viewer.EmbeddedPreviewQuality;
+            settingsService.Changed += OnSettingsChanged;
+        }
     }
+
+    /// <summary>Raised when the app-local embedded-preview quality setting changes.</summary>
+    public event EventHandler? EmbeddedQualityChanged;
 
     /// <summary>
     /// Gets the number of cached scene results. Intended for diagnostics and tests.
@@ -103,6 +112,18 @@ internal sealed class ViewerSceneService
     /// Computes the deterministic content cache key for a request.
     /// </summary>
     public static string Key(ViewerSceneRequest request) => ViewerSceneCacheKey.Compute(request);
+
+    private void OnSettingsChanged(object? sender, AppSettings settings)
+    {
+        var quality = settings.Viewer.EmbeddedPreviewQuality;
+        if (quality == lastEmbeddedQuality)
+        {
+            return;
+        }
+
+        lastEmbeddedQuality = quality;
+        EmbeddedQualityChanged?.Invoke(this, EventArgs.Empty);
+    }
 
     private ViewerSceneRequest Normalize(ViewerSceneRequest request)
     {

@@ -9,6 +9,7 @@ using Mocassin.Rendering.Backend;
 using Mocassin.Rendering.Backend.Frames;
 using Mocassin.Rendering.Backend.Software;
 using Mocassin.Rendering.Cameras;
+using Mocassin.Rendering.Scenes;
 using Mocassin.App.ViewModels.Consoles;
 using Mocassin.App.ViewModels.Viewer;
 using Mocassin.Rendering.Backend.Sessions;
@@ -157,6 +158,28 @@ public sealed class ViewerFallbackExportTests
         Assert.Equal(64, capture.Width);
         Assert.Equal(48, capture.Height);
         Assert.Contains(capture.Pixels.ToArray(), static value => value != 0);
+    }
+
+    [Fact]
+    public async Task ExportOverlayExcludesLiveHoverState()
+    {
+        var entry = await ProjectFixtures.LoadCeriaAsync();
+        var presentation = ViewerScenePresentation.Embedded with
+        {
+            ShowTransitions = false,
+            ShowPairs = false,
+            ShowClusters = false,
+        };
+        var instance = ViewerTestSupport.CreateLoadedInstance(entry, ViewerTestSupport.ProjectRequest(entry, presentation));
+        var selectedTag = instance.Scene!.Nodes.First(static node => node.Tag is not null).Tag!;
+        instance.SetSelectedTag(selectedTag);
+        instance.SetHoveredTag(new SceneTag("cellSite", Guid.NewGuid(), Detail: "live hover only"));
+        var capture = new ViewerFrameCaptureService();
+        var request = new RenderCaptureRequest(160, 120, false, new Mocassin.Rendering.Scenes.RenderColor(20, 20, 20));
+        var hovered = await capture.CaptureAsync(instance, request);
+        instance.SetHoveredTag(null);
+        var plain = await capture.CaptureAsync(instance, request);
+        Assert.Equal(plain.Pixels.ToArray(), hovered.Pixels.ToArray());
     }
 
     [Fact]

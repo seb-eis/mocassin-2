@@ -218,6 +218,44 @@ internal sealed partial class EnergyFilterTableViewModel : ObservableObject
     }
 
     /// <summary>
+    /// Builds the staged and effective filters together, preserving the staged indices of effective filters.
+    /// </summary>
+    /// <param name="cutoff">The environment cutoff.</param>
+    /// <returns>The staged filters, effective filters, and effective filter staged indices.</returns>
+    public EnergyFilterBuildResult BuildPreviewFilters(double cutoff)
+    {
+        foreach (var row in Rows)
+        {
+            row.StagedIndex = null;
+        }
+
+        var staged = ImmutableArray.CreateBuilder<InteractionFilter>();
+        var effective = ImmutableArray.CreateBuilder<InteractionFilter>();
+        var effectiveIndices = ImmutableArray.CreateBuilder<int>();
+        foreach (var row in Rows)
+        {
+            if (!row.TryBuild(cutoff, out var filter, out _))
+            {
+                continue;
+            }
+
+            var stagedIndex = staged.Count;
+            row.StagedIndex = stagedIndex;
+            staged.Add(filter);
+            if (row.IsEnabled)
+            {
+                effective.Add(filter);
+                effectiveIndices.Add(stagedIndex);
+            }
+        }
+
+        return new EnergyFilterBuildResult(
+            staged.ToImmutable(),
+            effective.ToImmutable(),
+            effectiveIndices.ToImmutable());
+    }
+
+    /// <summary>
     /// Builds the staged filters, optionally including disabled rows.
     /// </summary>
     /// <param name="cutoff">The environment cutoff.</param>

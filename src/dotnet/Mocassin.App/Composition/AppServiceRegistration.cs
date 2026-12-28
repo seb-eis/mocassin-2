@@ -136,7 +136,8 @@ internal static class AppServiceRegistration
         services.AddSingleton<IExplorerNodeProvider, ProjectExplorerNodeProvider>();
         services.AddSingleton<IExplorerNodeProvider, ViewerExplorerNodeProvider>();
         services.AddSingleton<IProjectObjectSelection, ProjectObjectSelection>();
-        services.AddSingleton<ViewerSceneService>();
+        services.AddSingleton(provider => new ViewerSceneService(
+            settingsService: provider.GetRequiredService<ISettingsService>()));
         services.AddSingleton<INavigationTargetProvider, ViewerNavigationTargetProvider>();
         services.AddSingleton(provider => new ViewerDocumentFactory(
             provider.GetRequiredService<ViewerSceneService>(),

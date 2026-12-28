@@ -129,6 +129,7 @@ internal static class ViewerSceneCacheKey
                 builder.Append("|centers=").Append(string.Join(',', shell.Shell.CenterPs));
                 builder.Append("|cutoff=").Append(shell.CutoffAngstrom.ToString("R", CultureInfo.InvariantCulture));
                 builder.Append("|selected=").Append(shell.SelectedFilterIndex?.ToString(CultureInfo.InvariantCulture) ?? "none");
+                builder.Append("|effectiveIndices=").Append(string.Join(',', shell.EffectiveFilterStagedIndices.IsDefault ? [] : shell.EffectiveFilterStagedIndices));
                 foreach (var filter in shell.EffectiveFilters)
                 {
                     builder.Append("|filter=").Append(filter.Start.Value.ToString("R", CultureInfo.InvariantCulture)).Append(':')

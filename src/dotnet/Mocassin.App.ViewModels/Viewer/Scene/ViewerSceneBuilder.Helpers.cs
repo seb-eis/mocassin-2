@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+using System.Collections.Immutable;
 using System.Globalization;
 using System.Numerics;
 using Mocassin.Core.Geometry;
@@ -140,9 +141,10 @@ internal partial class ViewerSceneBuilder
         var shell = source.Shell;
         var siteColor = new RenderColor(96, 178, 224);
         var centerPoints = new List<Vector3>();
-        var effectiveFilterMap = source.EffectiveFilters
-            .Select(static (filter, index) => (filter, index))
-            .ToArray();
+        var effectiveFilterIndices = source.EffectiveFilterStagedIndices.IsDefault
+            ? Enumerable.Range(0, source.EffectiveFilters.Count).ToImmutableArray()
+            : source.EffectiveFilterStagedIndices;
+        var effectiveFilterSet = effectiveFilterIndices.ToHashSet();
         foreach (var centerP in shell.CenterPs)
         {
             var position = source.Structure.PositionList.FirstOrDefault(candidate => candidate.P == centerP);
@@ -183,8 +185,7 @@ internal partial class ViewerSceneBuilder
 
             var world = new Vector3((float)point.Cartesian.X, (float)point.Cartesian.Y, (float)point.Cartesian.Z);
             var selectedFilter = source.SelectedFilterIndex is { } index && point.FilterIndices.Contains(index);
-            var effectiveFiltered = point.FilterIndices.Any(filterIndex =>
-                filterIndex >= 0 && filterIndex < effectiveFilterMap.Length);
+            var effectiveFiltered = point.FilterIndices.Any(effectiveFilterSet.Contains);
             if (effectiveFiltered)
             {
                 removedByEffective++;
@@ -200,7 +201,7 @@ internal partial class ViewerSceneBuilder
                 point.SiteId.Value.ToString("D"),
                 string.Create(
                     CultureInfo.InvariantCulture,
-                    $"shell:centerP:{point.CenterP};distanceAngstrom:{point.DistanceAngstrom:0.###};filtered:{effectiveFiltered};filters:{string.Join(',', point.FilterIndices)};selectedFilter:{selectedFilter};effectiveFilters:{source.EffectiveFilters.Count}"),
+                    $"shell:centerP:{point.CenterP};distanceAngstrom:{point.DistanceAngstrom:0.###};filtered:{effectiveFiltered};filters:{string.Join(',', point.FilterIndices)};selectedFilter:{selectedFilter};effectiveFilters:{effectiveFilterIndices.Length}"),
                 new SceneLocation(point.Offset.A, point.Offset.B, point.Offset.C, point.PartnerP, point.PartnerP, 0));
             nodes.Add(new SceneNode
             {
@@ -237,12 +238,12 @@ internal partial class ViewerSceneBuilder
             }
         }
 
-        if (source.EffectiveFilters.Count > 0)
+        if (effectiveFilterIndices.Length > 0)
         {
             warnings.Add(
                 string.Create(
                     CultureInfo.InvariantCulture,
-                    $"Radial shell: {removedByEffective} of {shell.Points.Length} image(s) removed by {source.EffectiveFilters.Count} effective filter(s)."));
+                    $"Radial shell: {removedByEffective} of {shell.Points.Length} image(s) removed by {effectiveFilterIndices.Length} effective filter(s)."));
         }
 
         if (centerPoints.Count > 0 && source.CutoffAngstrom > 0)

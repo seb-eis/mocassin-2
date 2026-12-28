@@ -572,7 +572,10 @@ internal sealed class UnstableEnvironmentDetailViewModel : ModelDetailViewModel
     private void RebuildEmbeddedPreview(
         EnergyNeighbourShell? shell,
         double cutoff,
-        Mocassin.Core.Model.ModelDefinition shellModel)
+        Mocassin.Core.Model.ModelDefinition shellModel,
+        ImmutableArray<InteractionFilter> effectiveFilters,
+        ImmutableArray<int> effectiveFilterStagedIndices,
+        int? selectedFilterIndex)
     {
         if (shell is null)
         {
@@ -589,14 +592,14 @@ internal sealed class UnstableEnvironmentDetailViewModel : ModelDetailViewModel
             return;
         }
 
-        var effective = Filters.BuildFilters(cutoff, includeDisabled: false);
         var source = new EnergyShellSceneSource(
             snapshot,
             structurePreview,
             shell,
             cutoff,
-            effective,
-            Filters.SelectedRow?.StagedIndex);
+            effectiveFilters,
+            effectiveFilterStagedIndices,
+            selectedFilterIndex);
         var presentation = ViewerScenePresentation.Embedded with
         {
             ShowCell = true,
@@ -648,8 +651,17 @@ internal sealed class UnstableEnvironmentDetailViewModel : ModelDetailViewModel
     private void RefreshRing()
     {
         var cutoff = EffectiveCutoff();
-        var shellFilters = Filters.BuildFilters(cutoff, includeDisabled: true);
-        var shellModel = IsCustomMode
+        var built = Filters.BuildPreviewFilters(cutoff);
+        var custom = IsCustomMode;
+        var shellFilters = custom
+            ? built.Staged
+            : project.FindEnvironment(site.Id)?.Filters ?? ImmutableArray<InteractionFilter>.Empty;
+        var effectiveFilters = custom ? built.Effective : shellFilters;
+        var effectiveIndices = custom
+            ? built.EffectiveStagedIndices
+            : Enumerable.Range(0, shellFilters.Length).ToImmutableArray();
+        var selectedFilterIndex = custom ? Filters.SelectedRow?.StagedIndex : null;
+        var shellModel = custom
             ? project.Model with
             {
                 UnstableEnvironments = Replace(
@@ -662,8 +674,14 @@ internal sealed class UnstableEnvironmentDetailViewModel : ModelDetailViewModel
             ? new Dictionary<Guid, string>()
             : project.Structure.Sites.ToDictionary(static candidate => candidate.Id.Value, static candidate => candidate.Name);
         ShellSummary.Update(shell, cutoff, names);
-        ShellSummary.SelectFilter(Filters.SelectedRow?.StagedIndex);
-        RebuildEmbeddedPreview(shell, cutoff, shellModel);
+        ShellSummary.SelectFilter(selectedFilterIndex);
+        RebuildEmbeddedPreview(
+            shell,
+            cutoff,
+            shellModel,
+            effectiveFilters,
+            effectiveIndices,
+            selectedFilterIndex);
     }
 
     private ProjectModel BuildCandidateModel()

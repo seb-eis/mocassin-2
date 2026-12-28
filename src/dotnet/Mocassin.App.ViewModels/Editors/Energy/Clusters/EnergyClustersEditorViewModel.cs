@@ -6,6 +6,7 @@ using Mocassin.App.ViewModels.Editing;
 using Mocassin.App.ViewModels.Editors.ModelTable;
 using Mocassin.App.ViewModels.Projects;
 using Mocassin.App.ViewModels.Shell;
+using Mocassin.App.ViewModels.Viewer.Scene;
 using Mocassin.Core.Diagnostics;
 using Mocassin.Core.Ids;
 using Mocassin.Core.Model.Energy;
@@ -39,6 +40,7 @@ internal sealed class EnergyClustersEditorViewModel : ModelEditorViewModel<Clust
     private readonly IEnergyCompilePreviewSource compileSource;
     private readonly EnergyPreviewController compileController;
     private readonly IProjectDocumentHasher documentHasher;
+    private readonly ViewerSceneService? viewerSceneService;
     private ProjectModel? costSnapshot;
     private Dictionary<Guid, ClusterCostPreview> costs = [];
 
@@ -55,7 +57,8 @@ internal sealed class EnergyClustersEditorViewModel : ModelEditorViewModel<Clust
         IUiDispatcher uiDispatcher,
         IEnergyCompilePreviewSource compileSource,
         EnergyPreviewController compileController,
-        IProjectDocumentHasher documentHasher)
+        IProjectDocumentHasher documentHasher,
+        ViewerSceneService? viewerSceneService = null)
         : base(session, ModelEditorDomains.ClustersEditor, layout)
     {
         this.previewService = previewService ?? throw new ArgumentNullException(nameof(previewService));
@@ -66,6 +69,7 @@ internal sealed class EnergyClustersEditorViewModel : ModelEditorViewModel<Clust
         this.compileSource = compileSource ?? throw new ArgumentNullException(nameof(compileSource));
         this.compileController = compileController ?? throw new ArgumentNullException(nameof(compileController));
         this.documentHasher = documentHasher ?? throw new ArgumentNullException(nameof(documentHasher));
+        this.viewerSceneService = viewerSceneService;
         CompilePreview = new EnergyCompilePreviewViewModel(compileSource, compileController, uiDispatcher, documentHasher);
         CompilePreview.RefreshDocument(session.Project);
         Table.SetColumns(Columns);
@@ -126,7 +130,8 @@ internal sealed class EnergyClustersEditorViewModel : ModelEditorViewModel<Clust
             timeProvider,
             uiDispatcher,
             SelectAfterAdd,
-            CompilePreview);
+            CompilePreview,
+            viewerSceneService);
 
     /// <inheritdoc />
     protected override bool IsReadOnlyObject(Guid objectId) => false;
@@ -164,7 +169,8 @@ internal sealed class EnergyClustersEditorViewModel : ModelEditorViewModel<Clust
             timeProvider,
             uiDispatcher,
             SelectAfterAdd,
-            CompilePreview));
+            CompilePreview,
+            viewerSceneService));
     }
 
     /// <inheritdoc />

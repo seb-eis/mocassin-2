@@ -69,6 +69,8 @@ internal sealed partial class ViewerInstanceViewModel : ObservableObject, IDispo
             selectionBus.SelectionChanged += OnExternalSelectionChanged;
         }
 
+        this.sceneService.EmbeddedQualityChanged += OnEmbeddedQualityChanged;
+
         ResetCameraCommand = new RelayCommand(ResetCamera);
         FrameAllCommand = new RelayCommand(FrameAll);
         FrameSelectionCommand = new RelayCommand(FrameSelection, () => Selection.Primary is not null);
@@ -580,6 +582,7 @@ internal sealed partial class ViewerInstanceViewModel : ObservableObject, IDispo
             selectionBus.SelectionChanged -= OnExternalSelectionChanged;
         }
 
+        sceneService.EmbeddedQualityChanged -= OnEmbeddedQualityChanged;
         selectionAdapter = null;
         RenderStatus = ViewerRenderStatus.Uninitialized;
     }
@@ -602,6 +605,17 @@ internal sealed partial class ViewerInstanceViewModel : ObservableObject, IDispo
         }
 
         UpdateRenderStatus(status);
+    }
+
+    private void OnEmbeddedQualityChanged(object? sender, EventArgs args)
+    {
+        if (disposed ||
+            Request is not { Presentation.Mode: ViewerSceneMode.EmbeddedPreview } currentRequest)
+        {
+            return;
+        }
+
+        LoadNow(currentRequest);
     }
 
     private void OnExternalSelectionChanged(object? sender, SceneTag? tag)

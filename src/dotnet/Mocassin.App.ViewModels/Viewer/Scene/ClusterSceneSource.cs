@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+using System.Collections.Immutable;
 using Mocassin.Core.Model.Energy;
 using Mocassin.Symmetry.Energy;
 using Mocassin.Symmetry.Structure;
@@ -30,11 +31,13 @@ internal sealed record ClusterSceneSource(
 /// <param name="Shell">The supplied neighbour shell.</param>
 /// <param name="CutoffAngstrom">The cutoff in ångström.</param>
 /// <param name="EffectiveFilters">The effective environment filters.</param>
-/// <param name="SelectedFilterIndex">The selected filter index, if any.</param>
+/// <param name="EffectiveFilterStagedIndices">The staged-list indices of the effective filters.</param>
+/// <param name="SelectedFilterIndex">The selected staged filter index, if any.</param>
 internal sealed record EnergyShellSceneSource(
     ProjectModel Project,
     StructurePreview Structure,
     EnergyNeighbourShell Shell,
     double CutoffAngstrom,
     IReadOnlyList<InteractionFilter> EffectiveFilters,
+    ImmutableArray<int> EffectiveFilterStagedIndices,
     int? SelectedFilterIndex) : ViewerSceneSource;

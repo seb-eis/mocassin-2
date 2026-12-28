@@ -73,9 +73,11 @@ developer platform checklist.
 
 ## Selection, styles, and settings
 
-- Click an atom, path segment, pair, cluster, cell primitive, or explicit doping marker to select its typed tag.
-  Unknown tag domains are shown in the inspector without navigation. Embedded previews sync clicks to their local
-  rows only and never switch editor tabs; the full viewer navigates to the owning editor.
+- Click an atom, transition/path segment, pair, or cluster node to select its typed tag. Cell-frame guides and
+  other unpickable guides are not selectable, and the scene has no separate doping-marker node (open a doping from
+  the Doping editor or use its **Open in 3D viewer** action). Unknown tag domains are shown in the inspector
+  without navigation. Embedded previews sync clicks to their local rows only and never switch editor tabs; the full
+  viewer navigates to the owning editor.
 - Project `viewSettings` records camera position/target/up/projection/FOV/clip planes, render box, background, and
   per-object styles (`visible`, `color`, `material`, `quality`, `scale`, `wireframe`, optional `opacity` and
   `roughness`). View-settings writes mark the project dirty but are not undo entries and are preserved across
@@ -109,8 +111,8 @@ developer platform checklist.
 
 The Sites, KMC transition, cluster, stable/unstable energy, and Doping editor cards host compact viewer instances
 with independent scene/camera/selection state and no persisted camera. Embedded previews use the app-local
-embedded quality setting, apply effective project object styles/background, default to no document chrome and
-reduced labels, and share the software fallback. Stable and unstable preview cards use a star-sized viewer row so
+embedded quality setting (changing it refreshes open embedded previews), apply effective project object
+styles/background, default to no document chrome and reduced labels, and share the software fallback. Stable and unstable preview cards use a star-sized viewer row so
 the viewport has nonzero height. Clicking a preview point/segment/candidate row syncs the corresponding local row;
 use **Open in 3D viewer** to open the full viewer with the object selected. If the Doping preview lattice cannot be
 built, the card shows default building-block occupancy with an explicit warning.

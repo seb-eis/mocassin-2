@@ -316,6 +316,74 @@ public sealed class VulkanBackendTests
     }
 
     [VulkanFact]
+    public async Task RendererCreationFailureCompletesFrameAndCaptureWithoutHang()
+    {
+        var (service, _, lease) = CreateLease();
+        using (service)
+        using (lease)
+        {
+            var backend = Assert.IsType<VulkanRenderBackend>(lease.Backend);
+            var scene = Software2DRenderBackendTests.CreateScene();
+            var camera = new Camera(new Vector3(0, 0, 6), Vector3.Zero, Vector3.UnitY, ProjectionMode.Perspective);
+            backend.Resize(new RenderSurface(96, 64, 1, platform, false));
+            var releaseDeadline = Environment.TickCount64 + 5000;
+            while (backend.HasRendererForTests && Environment.TickCount64 < releaseDeadline)
+            {
+                Thread.Sleep(10);
+            }
+
+            Assert.False(backend.HasRendererForTests);
+            backend.RendererFactoryForTests = _ => throw new InvalidOperationException("Simulated renderer creation failure.");
+            backend.Resize(new RenderSurface(96, 64, 1, platform, true));
+
+            RenderFrameCompletedEventArgs? failed = null;
+            using var frameSignal = new ManualResetEventSlim(false);
+            void OnCompleted(object? sender, RenderFrameCompletedEventArgs args)
+            {
+                failed = args;
+                frameSignal.Set();
+            }
+
+            backend.FrameCompleted += OnCompleted;
+            try
+            {
+                var submission = backend.SubmitFrame(scene, camera, new RenderFrameOptions(false, true, null, 1));
+                Assert.Equal(RenderFrameDisposition.Accepted, submission.Disposition);
+                Assert.True(frameSignal.Wait(TimeSpan.FromSeconds(10)), "Renderer creation failure hung the frame completion.");
+            }
+            finally
+            {
+                backend.FrameCompleted -= OnCompleted;
+            }
+
+            Assert.NotNull(failed);
+            Assert.Equal(RenderFrameStatus.Failed, failed!.Status);
+            Assert.Contains("Simulated renderer creation failure", failed.Message ?? string.Empty, StringComparison.Ordinal);
+
+            // The scheduler and backend continue after the failed frame once rendering can be recreated.
+            backend.RendererFactoryForTests = null;
+            var recovered = SubmitAndWait(backend, scene, camera);
+            Assert.Equal(RenderFrameStatus.Presented, recovered.Status);
+
+            // Capture uses a separate renderer-creation path and must also complete with the failure.
+            backend.Resize(new RenderSurface(96, 64, 1, platform, false));
+            releaseDeadline = Environment.TickCount64 + 5000;
+            while (backend.HasRendererForTests && Environment.TickCount64 < releaseDeadline)
+            {
+                Thread.Sleep(10);
+            }
+
+            Assert.False(backend.HasRendererForTests);
+            backend.RendererFactoryForTests = _ => throw new InvalidOperationException("Simulated capture renderer creation failure.");
+            var capture = backend.CaptureAsync(new RenderCaptureRequest(32, 32, false, null));
+            var exception = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+                await capture.WaitAsync(TimeSpan.FromSeconds(10)));
+            Assert.Contains("Simulated capture renderer creation failure", exception.Message, StringComparison.Ordinal);
+            backend.RendererFactoryForTests = null;
+        }
+    }
+
+    [VulkanFact]
     public void DeviceLossRecreatesPoolOnceThenSignalsFallback()
     {
         var (service, windowId, firstLease) = CreateLease();

@@ -7,13 +7,18 @@ using Mocassin.App.Tests.TestSupport;
 using Mocassin.Packages.Energy;
 using Mocassin.Packages.Jobs;
 using Mocassin.Packages.Jobs.Preview;
+using Mocassin.App.ViewModels.Editors;
 using Mocassin.App.ViewModels.Editors.Energy;
+using Mocassin.App.ViewModels.Viewer.Settings;
+using Mocassin.App.ViewModels.Projects;
+using Mocassin.App.ViewModels.Editors.Navigation;
 using Mocassin.App.ViewModels.Editors.Energy.Clusters;
 using Mocassin.App.ViewModels.Editors.Lattice;
 using Mocassin.App.ViewModels.Editors.Lattice.Preview;
 using Mocassin.App.ViewModels.Editors.Sites;
 using Mocassin.App.ViewModels.Editors.Transitions.Kmc;
 using Mocassin.App.ViewModels.Shell;
+using Mocassin.App.ViewModels.Settings;
 using Mocassin.App.Views;
 using Mocassin.Symmetry.Energy;
 using Mocassin.Symmetry.Structure;
@@ -392,5 +397,102 @@ public sealed class EmbeddedPreviewReplacementTests
         Assert.Contains("default", auxiliary.PreviewWarningText, StringComparison.OrdinalIgnoreCase);
         Assert.True(auxiliary.EmbeddedViewer.Result!.UsesDefaultOccupancy);
         Assert.NotEmpty(auxiliary.EmbeddedViewer.Result.Warnings);
+    }
+
+    [Fact]
+    public async Task ProductionEmbeddedEditorsReceiveAppLocalEmbeddedPreviewQuality()
+    {
+        var settings = new AppSettings
+        {
+            Viewer = ViewerSettings.Default with { EmbeddedPreviewQuality = ViewerQualityPreset.High },
+        };
+        using var host = new ShellTestHost(initialSettings: settings);
+        var layout = host.Get<IEditorPaneLayout>();
+        var factories = host.Get<IEnumerable<IModelEditorFactory>>().ToArray();
+        var ceria = await ProjectFixtures.LoadCeriaAsync();
+        var site = ceria.Project.Structure.Sites.First();
+        var unstableSite = ceria.Project.Structure.Sites.Single(
+            candidate => candidate.Stability == Mocassin.Core.Model.Structure.SiteStability.Unstable);
+
+        T CreateEditor<T>(ModelEditorDescriptor descriptor, ProjectSession session) where T : ModelEditorViewModel =>
+            Assert.IsType<T>(factories.Single(factory => factory.Descriptor == descriptor).Create(session, layout));
+
+        using (var editor = CreateEditor<SitesEditorViewModel>(ModelEditorDomains.Sites, ceria.Session))
+        {
+            Assert.True(editor.RequestSelection(site.Id.Value));
+            var detail = Assert.IsType<CellSiteDetailViewModel>(editor.Detail);
+            detail.RefreshPreviewNow();
+            AssertHighEmbeddedQuality(detail.EmbeddedViewer.Result?.Scene, "Sites");
+            await host.Settings.MutateAsync(current => current with
+            {
+                Viewer = current.Viewer with { EmbeddedPreviewQuality = ViewerQualityPreset.Low },
+            });
+            Assert.DoesNotContain(
+                detail.EmbeddedViewer.Result!.Scene!.Nodes,
+                static node => node.Mesh.SubdivisionLevel == 2);
+            await host.Settings.MutateAsync(current => current with
+            {
+                Viewer = current.Viewer with { EmbeddedPreviewQuality = ViewerQualityPreset.High },
+            });
+            AssertHighEmbeddedQuality(detail.EmbeddedViewer.Result?.Scene, "Sites after settings refresh");
+        }
+
+        using (var editor = CreateEditor<EnergyClustersEditorViewModel>(ModelEditorDomains.ClustersEditor, ceria.Session))
+        {
+            var cluster = ceria.Project.Model.Clusters.Single();
+            Assert.True(editor.RequestSelection(cluster.Id.Value));
+            var detail = Assert.IsType<ClusterDetailViewModel>(editor.Detail);
+            detail.RefreshPreviewNow();
+            AssertHighEmbeddedQuality(detail.EmbeddedViewer.Result?.Scene, "cluster");
+        }
+
+        using (var editor = CreateEditor<EnergyStableEditorViewModel>(ModelEditorDomains.StableEnvironmentEditor, ceria.Session))
+        {
+            editor.Stable.SelectedDiagramSite = editor.Stable.DiagramSites.First();
+            editor.Stable.RefreshPreviewNow();
+            AssertHighEmbeddedQuality(editor.Stable.EmbeddedViewer.Result?.Scene, "stable environment");
+        }
+
+        using (var editor = CreateEditor<EnergyUnstableEditorViewModel>(ModelEditorDomains.UnstableEnvironmentsEditor, ceria.Session))
+        {
+            Assert.True(editor.RequestSelection(unstableSite.Id.Value));
+            var detail = Assert.IsType<UnstableEnvironmentDetailViewModel>(editor.Detail);
+            detail.RefreshPreviewNow();
+            AssertHighEmbeddedQuality(detail.EmbeddedViewer.Result?.Scene, "unstable environment");
+        }
+
+        var transitionEntry = await ProjectFixtures.LoadAsync("samples", "transitions", "ceria-kmc.mocprj");
+        using (var editor = CreateEditor<KineticTransitionEditorViewModel>(
+                   ModelEditorDomains.KineticTransitions,
+                   transitionEntry.Session))
+        {
+            var transition = transitionEntry.Project.KineticTransitions.Single();
+            Assert.True(editor.RequestSelection(transition.Id.Value));
+            var detail = Assert.IsType<KineticTransitionDetailViewModel>(editor.Detail);
+            detail.RefreshPreviewNow();
+            AssertHighEmbeddedQuality(detail.EmbeddedViewer.Result?.Scene, "KMC transition");
+        }
+
+        var dopingEntry = await ProjectFixtures.LoadAsync("samples", "lattice", "ceria-reduction.mocprj");
+        using (var editor = CreateEditor<DopingEditorViewModel>(ModelEditorDomains.DopingsEditor, dopingEntry.Session))
+        {
+            var auxiliary = Assert.IsType<DopingEditorAuxiliaryViewModel>(editor.Auxiliary);
+            auxiliary.Preview.SupercellA = "10";
+            auxiliary.Preview.SupercellB = "10";
+            auxiliary.Preview.SupercellC = "10";
+            Assert.Single(auxiliary.Preview.Fractions).FractionText = "0.01";
+            await auxiliary.Preview.CompileCommand.ExecuteAsync(null);
+            AssertHighEmbeddedQuality(auxiliary.EmbeddedViewer.Result?.Scene, "Doping");
+        }
+    }
+
+    private static void AssertHighEmbeddedQuality(
+        Mocassin.Rendering.Scenes.Scene? scene,
+        string surface)
+    {
+        Assert.NotNull(scene);
+        Assert.True(
+            scene!.Nodes.Any(static node => node.Mesh.SubdivisionLevel == 2),
+            $"The {surface} embedded preview did not receive the High embedded quality.");
     }
 }

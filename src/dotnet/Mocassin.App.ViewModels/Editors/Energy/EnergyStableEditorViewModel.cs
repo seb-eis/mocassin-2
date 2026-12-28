@@ -5,6 +5,7 @@ using Mocassin.App.ViewModels.Editors.ModelTable;
 using Mocassin.App.ViewModels.Navigation;
 using Mocassin.App.ViewModels.Projects;
 using Mocassin.App.ViewModels.Shell;
+using Mocassin.App.ViewModels.Viewer.Scene;
 using Mocassin.Core.Diagnostics;
 using Mocassin.Symmetry.Energy;
 using ProjectModel = Mocassin.Core.Project.Project;
@@ -26,6 +27,7 @@ internal sealed class EnergyStableEditorViewModel : ModelEditorViewModel
     /// <param name="geometryValidator">The shared geometry validator.</param>
     /// <param name="timeProvider">The optional preview clock.</param>
     /// <param name="uiDispatcher">The optional preview dispatcher.</param>
+    /// <param name="viewerSceneService">The optional shared viewer scene service.</param>
     public EnergyStableEditorViewModel(
         ProjectSession session,
         IEditorPaneLayout layout,
@@ -33,7 +35,8 @@ internal sealed class EnergyStableEditorViewModel : ModelEditorViewModel
         IEnergyGeometryPreviewService geometryService,
         EnergyGeometryValidator geometryValidator,
         TimeProvider? timeProvider = null,
-        IUiDispatcher? uiDispatcher = null)
+        IUiDispatcher? uiDispatcher = null,
+        ViewerSceneService? viewerSceneService = null)
         : base(session, ModelEditorDomains.StableEnvironmentEditor, layout)
     {
         ArgumentNullException.ThrowIfNull(geometryValidator);
@@ -43,7 +46,8 @@ internal sealed class EnergyStableEditorViewModel : ModelEditorViewModel
             geometryService,
             geometryValidator,
             timeProvider,
-            uiDispatcher);
+            uiDispatcher,
+            viewerSceneService);
         Stable.Attach(Coordinator);
     }
 

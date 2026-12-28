@@ -738,7 +738,9 @@ clipboard, dispatcher, time, and in-memory settings stores. The solution uses xu
   consume typed `ViewerSceneSource` values and the read-only `Mocassin.Packages.Visualization` snapshot service.
   `ViewerSceneService` keys its bounded cache by deterministic source/presentation/style/occupancy/overlay/render-box
   content (no runtime object hashes), honors caller cancellation, and normalizes embedded preview quality from the
-  app-local viewer settings. All embedded sources apply effective project styles/background.
+  app-local viewer settings. Composition injects the shared settings-aware `ViewerSceneService` into the Sites,
+  KMC transition, cluster, stable/unstable, and Doping editor factories, and open embedded previews refresh when
+  the embedded quality setting changes. All embedded sources apply effective project styles/background.
 - `AvaloniaRenderWindowRegistry` maps each `TopLevel` to a window session/scheduler; hosts acquire backend-neutral
   leases from `IRenderWindowSessionService` after scheduler admission. `AvaloniaRenderHost` uses only the neutral
   backend/lease/session contracts and presents frames through a `WriteableBitmap`; `Mocassin.Rendering` owns the

@@ -7,6 +7,7 @@ using Mocassin.App.ViewModels.Editors.ModelTable;
 using Mocassin.App.ViewModels.Navigation;
 using Mocassin.App.ViewModels.Projects;
 using Mocassin.App.ViewModels.Shell;
+using Mocassin.App.ViewModels.Viewer.Scene;
 using Mocassin.Core.Diagnostics;
 using Mocassin.Core.Model.Energy;
 using Mocassin.Core.Model.Structure;
@@ -37,6 +38,7 @@ internal sealed class EnergyUnstableEditorViewModel : ModelEditorViewModel<Unsta
     private readonly IEnergyPreviewService previewService;
     private readonly IEnergyGeometryPreviewService geometryService;
     private readonly EnergyGeometryValidator geometryValidator;
+    private readonly ViewerSceneService? viewerSceneService;
     private readonly EnergyUnstableStatusViewModel status = new();
     private ProjectModel? pairSnapshot;
     private Dictionary<Guid, (long Images, long Tables)> pairCounts = [];
@@ -49,17 +51,20 @@ internal sealed class EnergyUnstableEditorViewModel : ModelEditorViewModel<Unsta
     /// <param name="previewService">The shared pair preview service.</param>
     /// <param name="geometryService">The shell geometry service.</param>
     /// <param name="geometryValidator">The shared geometry validator.</param>
+    /// <param name="viewerSceneService">The optional shared viewer scene service.</param>
     public EnergyUnstableEditorViewModel(
         ProjectSession session,
         IEditorPaneLayout layout,
         IEnergyPreviewService previewService,
         IEnergyGeometryPreviewService geometryService,
-        EnergyGeometryValidator geometryValidator)
+        EnergyGeometryValidator geometryValidator,
+        ViewerSceneService? viewerSceneService = null)
         : base(session, ModelEditorDomains.UnstableEnvironmentsEditor, layout)
     {
         this.previewService = previewService ?? throw new ArgumentNullException(nameof(previewService));
         this.geometryService = geometryService ?? throw new ArgumentNullException(nameof(geometryService));
         this.geometryValidator = geometryValidator ?? throw new ArgumentNullException(nameof(geometryValidator));
+        this.viewerSceneService = viewerSceneService;
         Table.SetColumns(Columns);
         pairSnapshot = null;
         RebuildRows();
@@ -118,7 +123,7 @@ internal sealed class EnergyUnstableEditorViewModel : ModelEditorViewModel<Unsta
 
     /// <inheritdoc />
     protected override ModelDetailViewModel? CreateDetailFor(UnstableSiteRowModel model) =>
-        new UnstableEnvironmentDetailViewModel(model, Session, previewService, geometryService, geometryValidator);
+        new UnstableEnvironmentDetailViewModel(model, Session, previewService, geometryService, geometryValidator, viewerSceneService);
 
     /// <inheritdoc />
     protected override bool IsReadOnlyObject(Guid objectId)

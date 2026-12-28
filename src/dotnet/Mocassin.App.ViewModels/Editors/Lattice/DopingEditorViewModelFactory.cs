@@ -3,6 +3,7 @@
 using Mocassin.App.ViewModels.Editors.Navigation;
 using Mocassin.App.ViewModels.Projects;
 using Mocassin.App.ViewModels.Shell;
+using Mocassin.App.ViewModels.Viewer.Scene;
 
 using Mocassin.App.ViewModels.Editors.Lattice.Preview;
 
@@ -17,6 +18,7 @@ internal sealed class DopingEditorViewModelFactory : IModelEditorFactory
     private readonly IProjectModelHasher modelHasher;
     private readonly TimeProvider timeProvider;
     private readonly IUiDispatcher dispatcher;
+    private readonly ViewerSceneService viewerSceneService;
 
     /// <summary>
     /// Initializes the factory.
@@ -25,16 +27,19 @@ internal sealed class DopingEditorViewModelFactory : IModelEditorFactory
     /// <param name="modelHasher">The app-local model-hash seam.</param>
     /// <param name="timeProvider">The debounce clock.</param>
     /// <param name="dispatcher">The UI dispatcher.</param>
+    /// <param name="viewerSceneService">The shared viewer scene service.</param>
     public DopingEditorViewModelFactory(
         ILatticePreviewSource previewSource,
         IProjectModelHasher modelHasher,
         TimeProvider timeProvider,
-        IUiDispatcher dispatcher)
+        IUiDispatcher dispatcher,
+        ViewerSceneService viewerSceneService)
     {
         this.previewSource = previewSource ?? throw new ArgumentNullException(nameof(previewSource));
         this.modelHasher = modelHasher ?? throw new ArgumentNullException(nameof(modelHasher));
         this.timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
         this.dispatcher = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
+        this.viewerSceneService = viewerSceneService ?? throw new ArgumentNullException(nameof(viewerSceneService));
     }
 
     /// <inheritdoc />
@@ -42,5 +47,5 @@ internal sealed class DopingEditorViewModelFactory : IModelEditorFactory
 
     /// <inheritdoc />
     public ModelEditorViewModel Create(ProjectSession session, IEditorPaneLayout layout) =>
-        new DopingEditorViewModel(session, layout, previewSource, modelHasher, timeProvider, dispatcher);
+        new DopingEditorViewModel(session, layout, previewSource, modelHasher, timeProvider, dispatcher, viewerSceneService);
 }

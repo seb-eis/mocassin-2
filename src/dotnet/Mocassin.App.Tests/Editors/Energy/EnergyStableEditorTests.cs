@@ -180,6 +180,65 @@ public sealed class EnergyStableFilterTests
     }
 
     [Fact]
+    public async Task DisabledRowBeforeEnabledRowMarksEffectiveAndSelectedImagesCorrectly()
+    {
+        var entry = await ProjectFixtures.LoadCeriaAsync();
+        using var editor = CreateEditor(entry);
+        editor.Stable.SelectedDiagramSite = editor.Stable.DiagramSites.First();
+        editor.Stable.RefreshPreviewNow();
+        var centerOption = editor.Stable.SelectedDiagramSite!;
+        var center = centerOption.Value;
+        var shell = new EnergyGeometryPreviewService().TryCreateShell(entry.Project.Model, center, out _)!;
+        var pointA = shell.Points.First(candidate => candidate.SiteId != center);
+        var pointB = shell.Points.Last(candidate => candidate.SiteId != center);
+
+        editor.Stable.Filters.AddCommand.Execute(null);
+        var disabled = Assert.IsType<EnergyFilterRowViewModel>(editor.Stable.Filters.SelectedRow);
+        ConfigureFilter(disabled, center, pointA.SiteId, pointA.DistanceAngstrom);
+        disabled.IsEnabled = false;
+        editor.Stable.Filters.AddCommand.Execute(null);
+        var enabled = Assert.IsType<EnergyFilterRowViewModel>(editor.Stable.Filters.SelectedRow);
+        ConfigureFilter(enabled, center, center, pointB.DistanceAngstrom);
+        editor.Stable.Filters.SelectedRow = enabled;
+        editor.Stable.SelectedDiagramSite = centerOption;
+        editor.Stable.RefreshPreviewNow();
+
+        Assert.Equal(0, disabled.StagedIndex);
+        Assert.Equal(1, enabled.StagedIndex);
+        var nodes = editor.Stable.EmbeddedViewer.Scene!.Nodes
+            .Where(static node => node.NodeId.StartsWith("shell:point:", StringComparison.Ordinal))
+            .ToArray();
+        var matchingDisabled = nodes.Single(node => node.NodeId == ShellPointNodeId(pointA));
+        Assert.Contains("filtered:False", matchingDisabled.Tag!.Detail, StringComparison.Ordinal);
+        Assert.Contains("selectedFilter:False", matchingDisabled.Tag.Detail, StringComparison.Ordinal);
+        Assert.Contains("filters:0;", matchingDisabled.Tag.Detail, StringComparison.Ordinal);
+        Assert.All(nodes, node =>
+        {
+            Assert.Contains("filtered:False", node.Tag!.Detail, StringComparison.Ordinal);
+            Assert.Contains("selectedFilter:False", node.Tag.Detail, StringComparison.Ordinal);
+        });
+        Assert.Contains(
+            editor.Stable.EmbeddedViewer.Result!.Warnings,
+            warning => warning.Contains("0 of", StringComparison.OrdinalIgnoreCase) &&
+                warning.Contains("1 effective filter", StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static void ConfigureFilter(
+        EnergyFilterRowViewModel row,
+        Mocassin.Core.Ids.CellSiteId center,
+        Mocassin.Core.Ids.CellSiteId partner,
+        double distance)
+    {
+        row.StartText = Math.Max(0, distance - 0.01).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+        row.EndText = (distance + 0.01).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+        row.SiteAPicker.Selected = row.SiteAPicker.FilteredOptions.First(option => option.Value == center);
+        row.SiteBPicker.Selected = row.SiteBPicker.FilteredOptions.First(option => option.Value == partner);
+    }
+
+    private static string ShellPointNodeId(EnergyNeighbourPoint point) =>
+        $"shell:point:{point.CenterP}:{point.SiteId.Value}:{point.PartnerP}:{point.Offset}";
+
+    [Fact]
     public async Task InvalidRowBeforeTheSelectedRowDoesNotShiftTheHighlightIndex()
     {
         var entry = await ProjectFixtures.LoadCeriaAsync();

@@ -43,8 +43,10 @@ files, and model authoring (specs 24–25).
   backend, PNG writer, scene-summary export, and the replaceable backend/factory/session/frame contracts.
 - `Mocassin.App.ViewModels` references `Mocassin.Rendering` for pure scene builders and viewer state;
   `Mocassin.App.Views` references Rendering only for the backend-neutral host and public factory registrations;
-  `Mocassin.App` composes factories and session services. Views never reference `Silk.NET.Vulkan` or internal
-  Vulkan device/pool/resource types.
+  the `AvaloniaRenderWindowRegistry` in `Mocassin.App.Views/Platform/` composes the public backend factories and
+  per-window session services through Rendering's contracts. `Mocassin.App` composes the application services and
+  editor/viewer view models. Views never reference `Silk.NET.Vulkan` or internal Vulkan device/pool/resource
+  types.
 - `ViewerModelService` is an additive read-only `Mocassin.Packages.Visualization` service. It validates/compiles a
   model snapshot with unrelated template/build failures excluded from gating, applies the selected
   parameterization template independently, projects geometry/energy/lattice occupancy, and generates default,
@@ -105,7 +107,8 @@ files, and model authoring (specs 24–25).
   accepts `msaa`/`fxaa`/`ssao` flags for compatibility, but those effects are **deferred/not applied** and the
   backends report them unsupported. Presets/reset update only app-local presentation fields and never project
   styles/camera. The full viewer exposes applied controls in **Settings → Viewer** and a resizable settings/legend
-  panel; embedded previews consume the embedded quality setting.
+  panel; the shared settings-aware scene service is threaded through the production embedded editor factories, so
+  embedded previews consume the embedded quality setting and refresh open previews when it changes.
 
 ### 5. Performance and embedded instances
 
@@ -192,11 +195,12 @@ viewer" path. Job-template/simulation geometric previews remain deferred.
 | `ViewerStyleSettingsTests` | App-local viewer settings/presets, opacity/roughness round-trip, `PROJ021` |
 | `ViewerDocumentAndAccessibilityTests` | Document/tab/explorer/command/Show-in-3D/inspector/accessibility |
 | `ViewerHostPresentationTests` | Latest frame, stale sequence drop, hidden/resize lease release, disposed safety |
-| `ViewerFallbackExportTests` | Software fallback, PNG/summary determinism, overlay composition |
+| `ViewerFallbackExportTests` | Software fallback, PNG/summary determinism, overlay/legend composition, live hover exclusion |
 | `ViewerMultiInstanceTests`, `ViewerSceneConcurrencyTests`, `ViewerPerformanceTests` | Isolation, races/cache, instancing/budgets |
-| `EmbeddedPreviewReplacementTests` | Old types/controls absent; embedded viewers fed by typed sources |
+| `EmbeddedPreviewReplacementTests` | Old types/controls absent; production-factory embedded viewers receive app-local embedded quality |
 | `RenderBackendFrameContractTests`, `RenderWindowSessionTests`, `RenderBackendPolicyTests` | Live-frame/lease/pool/fallback semantics |
-| `ShaderResourceTests`, `VulkanBackendTests` | SPIR-V structure/hashes; lavapipe-conditional probe/offscreen/resize/capture |
+| `ShaderResourceTests`, `VulkanBackendTests` | SPIR-V structure/hashes; lavapipe-conditional probe/offscreen/resize/capture, renderer-creation failure completion |
+| `EnergyStableFilterTests`, `ViewerSymmetrySceneTests` | Staged/effective radial-shell filter mapping across disabled rows, 3D cutoff shell |
 | `ViewerModelServiceTests`, `EnergyNeighbourPointTests` | Snapshot/occupancy/overlay and additive point metadata |
 | `RenderingBoundaryTests` | Rendering has no project references/Avalonia/model tokens and only the allowed Vulkan package; Views has no Vulkan package/native types; required project edges; seeded positive control |
 

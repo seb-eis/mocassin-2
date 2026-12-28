@@ -8,6 +8,7 @@ using Mocassin.App.ViewModels.Editors.ModelTable;
 using Mocassin.App.ViewModels.Editors.Usage;
 using Mocassin.App.ViewModels.Projects;
 using Mocassin.App.ViewModels.Shell;
+using Mocassin.App.ViewModels.Viewer.Scene;
 using Mocassin.Core.Diagnostics;
 using Mocassin.Core.Ids;
 using Mocassin.Core.Model.Lattice;
@@ -41,6 +42,7 @@ internal sealed partial class DopingEditorViewModel : ModelEditorViewModel<Dopin
     private readonly IProjectModelHasher modelHasher;
     private readonly TimeProvider timeProvider;
     private readonly IUiDispatcher dispatcher;
+    private readonly ViewerSceneService? viewerSceneService;
     private DopingEditorAuxiliaryViewModel? auxiliary;
     private string? lastEditError;
 
@@ -53,19 +55,22 @@ internal sealed partial class DopingEditorViewModel : ModelEditorViewModel<Dopin
     /// <param name="modelHasher">The app-local model-hash seam.</param>
     /// <param name="timeProvider">The debounce clock.</param>
     /// <param name="dispatcher">The UI dispatcher.</param>
+    /// <param name="viewerSceneService">The optional shared viewer scene service.</param>
     public DopingEditorViewModel(
         ProjectSession session,
         IEditorPaneLayout layout,
         ILatticePreviewSource previewSource,
         IProjectModelHasher modelHasher,
         TimeProvider timeProvider,
-        IUiDispatcher dispatcher)
+        IUiDispatcher dispatcher,
+        ViewerSceneService? viewerSceneService = null)
         : base(session, ModelEditorDomains.DopingsEditor, layout)
     {
         this.previewSource = previewSource ?? throw new ArgumentNullException(nameof(previewSource));
         this.modelHasher = modelHasher ?? throw new ArgumentNullException(nameof(modelHasher));
         this.timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
         this.dispatcher = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
+        this.viewerSceneService = viewerSceneService;
         MoveUpCommand = new RelayCommand(() => Move(-1), () => CanMove(-1));
         MoveDownCommand = new RelayCommand(() => Move(1), () => CanMove(1));
         Table.SetColumns(Columns);
@@ -386,6 +391,7 @@ internal sealed partial class DopingEditorViewModel : ModelEditorViewModel<Dopin
                 modelHasher,
                 timeProvider,
                 dispatcher,
+                viewerSceneService: viewerSceneService,
                 selectedDopingId: () => Table.SelectedRow?.ObjectId);
             auxiliary.NavigationRequested += OnAuxiliaryNavigationRequested;
         }

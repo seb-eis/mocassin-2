@@ -26,7 +26,7 @@ internal sealed class ViewerFrameCaptureService : IViewerFrameCapture
             viewer.Camera,
             baseFrame.Width,
             baseFrame.Height,
-            viewer.Selection,
+            viewer.Selection with { Hovered = null },
             viewer.Request?.Presentation,
             viewer.Result?.Energy,
             viewer.RendererMode,

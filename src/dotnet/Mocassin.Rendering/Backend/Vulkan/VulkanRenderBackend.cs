@@ -100,6 +100,9 @@ internal sealed class VulkanRenderBackend : IRenderBackend, IRenderBackendRecove
 
     internal VulkanDevicePool PoolForTests => CurrentPool;
 
+    /// <summary>Gets or sets a test-only renderer factory used to exercise renderer-creation failures.</summary>
+    internal Func<VulkanDevicePool, VulkanOffscreenRenderer>? RendererFactoryForTests { get; set; }
+
     internal void SimulateDeviceLossForTests(string reason = "Simulated Vulkan device loss.") =>
         HandleRenderFailure(new VulkanDeviceLostException(reason));
 
@@ -140,7 +143,7 @@ internal sealed class VulkanRenderBackend : IRenderBackend, IRenderBackendRecove
         var activePool = CurrentPool;
         try
         {
-            created = activePool.RunOnRenderThread(() => new VulkanOffscreenRenderer(activePool, budgetBytes));
+            created = activePool.RunOnRenderThread(() => CreateRenderer(activePool));
             var disposeCreated = false;
             lock (sync)
             {
@@ -295,15 +298,15 @@ internal sealed class VulkanRenderBackend : IRenderBackend, IRenderBackendRecove
                 return;
             }
 
-            var currentRenderer = EnsureRenderer(scheduledPool);
-            if (currentRenderer is null)
-            {
-                completion.TrySetException(new InvalidOperationException("The Vulkan backend is not initialized."));
-                return;
-            }
-
             try
             {
+                var currentRenderer = EnsureRenderer(scheduledPool);
+                if (currentRenderer is null)
+                {
+                    completion.TrySetException(new InvalidOperationException("The Vulkan backend is not initialized."));
+                    return;
+                }
+
                 completion.TrySetResult(currentRenderer.Capture(scene, camera, request));
             }
             catch (Exception exception) when (exception is not OutOfMemoryException)
@@ -332,15 +335,15 @@ internal sealed class VulkanRenderBackend : IRenderBackend, IRenderBackendRecove
                     return;
                 }
 
-                var retryRenderer = EnsureRenderer(retryPool);
-                if (retryRenderer is null)
-                {
-                    completion.TrySetException(new InvalidOperationException("The Vulkan backend is not initialized."));
-                    return;
-                }
-
                 try
                 {
+                    var retryRenderer = EnsureRenderer(retryPool);
+                    if (retryRenderer is null)
+                    {
+                        completion.TrySetException(new InvalidOperationException("The Vulkan backend is not initialized."));
+                        return;
+                    }
+
                     completion.TrySetResult(retryRenderer.Capture(scene, camera, request));
                 }
                 catch (Exception exception) when (exception is not OutOfMemoryException)
@@ -446,7 +449,7 @@ internal sealed class VulkanRenderBackend : IRenderBackend, IRenderBackendRecove
         newPool = AcquirePool();
         try
         {
-            created = newPool.RunOnRenderThread(() => new VulkanOffscreenRenderer(newPool, budgetBytes));
+            created = newPool.RunOnRenderThread(() => CreateRenderer(newPool));
         }
         catch
         {
@@ -583,6 +586,11 @@ internal sealed class VulkanRenderBackend : IRenderBackend, IRenderBackendRecove
         }
     }
 
+    private VulkanOffscreenRenderer CreateRenderer(VulkanDevicePool activePool) =>
+        RendererFactoryForTests is { } factory
+            ? factory(activePool)
+            : new VulkanOffscreenRenderer(activePool, budgetBytes);
+
     private VulkanOffscreenRenderer? EnsureRenderer(VulkanDevicePool activePool)
     {
         VulkanOffscreenRenderer? existing;
@@ -605,7 +613,7 @@ internal sealed class VulkanRenderBackend : IRenderBackend, IRenderBackendRecove
             }
         }
 
-        var created = new VulkanOffscreenRenderer(activePool, budgetBytes);
+        var created = CreateRenderer(activePool);
         lock (sync)
         {
             if (disposed)
@@ -657,19 +665,19 @@ internal sealed class VulkanRenderBackend : IRenderBackend, IRenderBackendRecove
             activePool = pool;
         }
 
-        if (currentRenderer is null)
-        {
-            currentRenderer = EnsureRenderer(activePool);
-        }
-
-        if (currentRenderer is null)
-        {
-            scheduler.CompleteRender(work, null, "The Vulkan backend is not initialized.");
-            return;
-        }
-
         try
         {
+            if (currentRenderer is null)
+            {
+                currentRenderer = EnsureRenderer(activePool);
+            }
+
+            if (currentRenderer is null)
+            {
+                scheduler.CompleteRender(work, null, "The Vulkan backend is not initialized.");
+                return;
+            }
+
             if (!ReferenceEquals(Thread.CurrentThread, activePool.RenderThread))
             {
                 QueueRender(work);

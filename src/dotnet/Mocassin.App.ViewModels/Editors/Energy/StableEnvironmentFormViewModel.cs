@@ -232,11 +232,10 @@ internal sealed class StableEnvironmentFormViewModel : ModelDetailViewModel
 
         var center = SelectedDiagramSite?.Value
             ?? project.Structure.Sites.FirstOrDefault(static site => site.Stability == SiteStability.Stable)?.Id;
-        var enabled = new StableEnvironment(
-            new LengthAngstrom(Math.Max(cutoff, 0d)),
-            Filters.BuildFilters(Math.Max(cutoff, 0d), includeDisabled: false));
-        var staged = Filters.BuildFilters(Math.Max(cutoff, 0d), includeDisabled: true);
-        ApplySnapshot(ComputeSnapshot(project, enabled, staged, center));
+        var built = Filters.BuildPreviewFilters(Math.Max(cutoff, 0d));
+        var enabled = new StableEnvironment(new LengthAngstrom(Math.Max(cutoff, 0d)), built.Effective);
+        var selected = Filters.SelectedRow?.StagedIndex;
+        ApplySnapshot(ComputeSnapshot(project, enabled, built, selected, center));
     }
 
     /// <inheritdoc />
@@ -317,7 +316,10 @@ internal sealed class StableEnvironmentFormViewModel : ModelDetailViewModel
     private void RebuildEmbeddedPreview(
         EnergyNeighbourShell? shell,
         double cutoff,
-        IReadOnlyDictionary<Guid, string> siteNames)
+        IReadOnlyDictionary<Guid, string> siteNames,
+        ImmutableArray<InteractionFilter> effectiveFilters,
+        ImmutableArray<int> effectiveFilterStagedIndices,
+        int? selectedFilterIndex)
     {
         if (shell is null || shell.CenterSiteId.Value == Guid.Empty)
         {
@@ -333,14 +335,14 @@ internal sealed class StableEnvironmentFormViewModel : ModelDetailViewModel
             return;
         }
 
-        var effective = Filters.BuildFilters(cutoff, includeDisabled: false);
         var source = new EnergyShellSceneSource(
             project,
             structurePreview,
             shell,
             cutoff,
-            effective,
-            Filters.SelectedRow?.StagedIndex);
+            effectiveFilters,
+            effectiveFilterStagedIndices,
+            selectedFilterIndex);
         var presentation = ViewerScenePresentation.Embedded with
         {
             ShowCell = true,
@@ -478,19 +480,18 @@ internal sealed class StableEnvironmentFormViewModel : ModelDetailViewModel
 
         var center = SelectedDiagramSite?.Value
             ?? project.Structure.Sites.FirstOrDefault(static site => site.Stability == SiteStability.Stable)?.Id;
-        var enabled = new StableEnvironment(
-            new LengthAngstrom(Math.Max(cutoff, 0d)),
-            Filters.BuildFilters(Math.Max(cutoff, 0d), includeDisabled: false));
-        var staged = Filters.BuildFilters(Math.Max(cutoff, 0d), includeDisabled: true);
+        var built = Filters.BuildPreviewFilters(Math.Max(cutoff, 0d));
+        var enabled = new StableEnvironment(new LengthAngstrom(Math.Max(cutoff, 0d)), built.Effective);
+        var selected = Filters.SelectedRow?.StagedIndex;
         var snapshot = project;
         if (previewScheduler is null)
         {
-            ApplySnapshot(ComputeSnapshot(snapshot, enabled, staged, center));
+            ApplySnapshot(ComputeSnapshot(snapshot, enabled, built, selected, center));
         }
         else
         {
             previewScheduler.Schedule(
-                () => ComputeSnapshot(snapshot, enabled, staged, center),
+                () => ComputeSnapshot(snapshot, enabled, built, selected, center),
                 ApplySnapshot);
         }
     }
@@ -498,9 +499,11 @@ internal sealed class StableEnvironmentFormViewModel : ModelDetailViewModel
     private StablePreviewSnapshot ComputeSnapshot(
         ProjectModel snapshot,
         StableEnvironment enabled,
-        ImmutableArray<InteractionFilter> staged,
+        EnergyFilterBuildResult built,
+        int? selectedFilterIndex,
         CellSiteId? center)
     {
+        var staged = built.Staged;
         var enabledModel = snapshot.Model with { StableEnvironment = enabled };
         var shellModel = snapshot.Model with
         {
@@ -527,7 +530,16 @@ internal sealed class StableEnvironmentFormViewModel : ModelDetailViewModel
             ? new()
             : snapshot.Structure.Sites.ToDictionary(static site => site.Id.Value);
         var names = sites.ToDictionary(static pair => pair.Key, static pair => pair.Value.Name);
-        return new StablePreviewSnapshot(cost, pairs, shell, diagnostics.Distinct().ToImmutableArray(), sites, names);
+        return new StablePreviewSnapshot(
+            cost,
+            pairs,
+            shell,
+            diagnostics.Distinct().ToImmutableArray(),
+            sites,
+            names,
+            built.Effective,
+            built.EffectiveStagedIndices,
+            selectedFilterIndex);
     }
 
     private void ApplySnapshot(StablePreviewSnapshot snapshot)
@@ -544,8 +556,14 @@ internal sealed class StableEnvironmentFormViewModel : ModelDetailViewModel
             ? parsed
             : (project.Model.StableEnvironment ?? StableEnvironment.Default).Cutoff.Value;
         ShellSummary.Update(snapshot.Shell, cutoff, snapshot.SiteNames);
-        ShellSummary.SelectFilter(Filters.SelectedRow?.StagedIndex);
-        RebuildEmbeddedPreview(snapshot.Shell, cutoff, snapshot.SiteNames);
+        ShellSummary.SelectFilter(snapshot.SelectedFilterIndex);
+        RebuildEmbeddedPreview(
+            snapshot.Shell,
+            cutoff,
+            snapshot.SiteNames,
+            snapshot.EffectiveFilters,
+            snapshot.EffectiveFilterStagedIndices,
+            snapshot.SelectedFilterIndex);
     }
 
     private static ProjectEditResult NoOp(ProjectModel project) => new(project, null, []);
@@ -560,4 +578,7 @@ internal sealed record StablePreviewSnapshot(
     EnergyNeighbourShell? Shell,
     ImmutableArray<Diagnostic> Diagnostics,
     IReadOnlyDictionary<Guid, CellSite> Sites,
-    IReadOnlyDictionary<Guid, string> SiteNames);
+    IReadOnlyDictionary<Guid, string> SiteNames,
+    ImmutableArray<InteractionFilter> EffectiveFilters,
+    ImmutableArray<int> EffectiveFilterStagedIndices,
+    int? SelectedFilterIndex);
