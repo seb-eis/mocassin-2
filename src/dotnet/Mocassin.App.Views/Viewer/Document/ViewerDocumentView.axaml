@@ -157,7 +157,6 @@
                        Foreground="{DynamicResource Mocassin.ErrorForeground}" TextWrapping="Wrap" />
             <TextBlock Text="App-local presentation presets live in Settings → Viewer and never mutate project camera or object styles. Project camera, render box, background, and per-object styles persist in view settings." Classes="caption" TextWrapping="Wrap" />
             <Button Content="Open diagnostics" Command="{Binding OpenDiagnosticsCommand}"
-                    IsVisible="{Binding IsFallback}"
                     automation:AutomationProperties.Name="Open renderer diagnostics" />
             <Button Content="Copy summary" Command="{Binding CopySummaryCommand}"
                     automation:AutomationProperties.Name="Copy viewer summary" />

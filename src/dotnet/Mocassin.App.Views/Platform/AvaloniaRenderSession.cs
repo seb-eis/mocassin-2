@@ -22,6 +22,7 @@ internal sealed class AvaloniaRenderSession : IViewerRenderSession
 {
     private readonly IRenderBackendLease lease;
     private readonly IRenderBackend backend;
+    private readonly bool paceInFlight;
     private readonly object sync = new();
     private RenderScene? latestScene;
     private Camera? latestCamera;
@@ -29,18 +30,34 @@ internal sealed class AvaloniaRenderSession : IViewerRenderSession
     private long latestVersion;
     private long submittedVersion;
     private long submittedSequence;
+    private long lastCompletedSequence;
     private bool submitPending;
+    private bool awaitingCompletion;
+    private bool submitting;
     private bool disposed;
 
     /// <summary>
     /// Initializes the session over one lease.
     /// </summary>
-    public AvaloniaRenderSession(AcquiredRenderLease acquired)
+    /// <param name="acquired">The acquired lease and effective backend selection.</param>
+    /// <param name="paceInFlight">
+    /// Whether to coalesce updates while one live frame is in flight. Paced sessions submit the latest scene and
+    /// camera after each completion so an in-flight frame is presented instead of superseded by input cadence.
+    /// </param>
+    public AvaloniaRenderSession(AcquiredRenderLease acquired, bool paceInFlight = false)
     {
         ArgumentNullException.ThrowIfNull(acquired);
         lease = acquired.Lease;
         backend = acquired.Lease.Backend;
-        Status = ViewerRenderStatus.FromSelection(acquired.Selection, backend.Status);
+        this.paceInFlight = paceInFlight;
+        var capabilities = backend.Capabilities;
+        Status = ViewerRenderStatus.FromSelection(acquired.Selection, backend.Status) with
+        {
+            Capabilities = capabilities,
+            Message = backend.Status is RenderBackendStatus.Ready
+                ? $"{capabilities.ApiName} renderer ready on {capabilities.Renderer}."
+                : null,
+        };
         backend.StatusChanged += OnBackendStatusChanged;
         backend.FrameCompleted += OnFrameCompleted;
     }
@@ -124,6 +141,8 @@ internal sealed class AvaloniaRenderSession : IViewerRenderSession
             disposed = true;
             latestScene = null;
             latestCamera = null;
+            awaitingCompletion = false;
+            submitting = false;
         }
 
         backend.StatusChanged -= OnBackendStatusChanged;
@@ -157,14 +176,46 @@ internal sealed class AvaloniaRenderSession : IViewerRenderSession
             {
                 return false;
             }
+
+            if (paceInFlight && (awaitingCompletion || submitting))
+            {
+                return false;
+            }
+
+            submitting = true;
+            if (paceInFlight)
+            {
+                awaitingCompletion = true;
+            }
         }
 
-        var submission = backend.SubmitFrame(
-            scene,
-            camera,
-            new RenderFrameOptions(IsInteractive: false, ClearBackground: true, Background: background, MsaaSampleCount: 1));
+        RenderFrameSubmission submission;
+        try
+        {
+            submission = backend.SubmitFrame(
+                scene,
+                camera,
+                new RenderFrameOptions(IsInteractive: false, ClearBackground: true, Background: background, MsaaSampleCount: 1));
+        }
+        catch
+        {
+            lock (sync)
+            {
+                submitting = false;
+                if (paceInFlight)
+                {
+                    awaitingCompletion = false;
+                }
+            }
+
+            throw;
+        }
+
+        var accepted = false;
+        var retry = false;
         lock (sync)
         {
+            submitting = false;
             if (disposed)
             {
                 return false;
@@ -172,17 +223,42 @@ internal sealed class AvaloniaRenderSession : IViewerRenderSession
 
             if (submission.Disposition == RenderFrameDisposition.Accepted)
             {
+                accepted = true;
                 submittedVersion = version;
                 submittedSequence = submission.Sequence;
                 submitPending = false;
+                if (paceInFlight)
+                {
+                    awaitingCompletion = lastCompletedSequence < submission.Sequence;
+                }
             }
             else if (submission.Disposition is RenderFrameDisposition.DroppedBackpressure)
             {
                 submitPending = true;
+                if (paceInFlight)
+                {
+                    awaitingCompletion = false;
+                }
+            }
+            else if (paceInFlight)
+            {
+                awaitingCompletion = false;
+            }
+
+            if (paceInFlight)
+            {
+                retry = backend.Status is RenderBackendStatus.Ready &&
+                    !awaitingCompletion &&
+                    (submitPending || submittedVersion < latestVersion);
             }
         }
 
-        return submission.Disposition == RenderFrameDisposition.Accepted;
+        if (retry)
+        {
+            return TrySubmitLatest();
+        }
+
+        return accepted;
     }
 
     private bool IsDisposed()
@@ -211,6 +287,7 @@ internal sealed class AvaloniaRenderSession : IViewerRenderSession
                 ReasonCode = args.ReasonCode,
                 Message = args.Message,
                 IsFallback = isFallback,
+                Capabilities = backend.Capabilities,
                 StatusText = args.Status is RenderBackendStatus.Failed or RenderBackendStatus.Lost
                     ? args.IsFallback ? "2D projection (software fallback)" : "Renderer unavailable"
                     : current.StatusText,
@@ -218,6 +295,10 @@ internal sealed class AvaloniaRenderSession : IViewerRenderSession
             if (args.Status is not RenderBackendStatus.Ready)
             {
                 submitPending = true;
+                if (paceInFlight)
+                {
+                    awaitingCompletion = false;
+                }
             }
 
             resubmit = args.Status is RenderBackendStatus.Ready &&
@@ -241,12 +322,26 @@ internal sealed class AvaloniaRenderSession : IViewerRenderSession
                 return;
             }
 
+            if (args.Sequence > lastCompletedSequence)
+            {
+                lastCompletedSequence = args.Sequence;
+            }
+
+            if (paceInFlight && awaitingCompletion && args.Sequence >= submittedSequence)
+            {
+                awaitingCompletion = false;
+            }
+
             resubmit = (submitPending || submittedVersion < latestVersion) &&
                 args.Status is RenderFrameStatus.Presented
                     or RenderFrameStatus.Superseded
                     or RenderFrameStatus.DroppedResized
                     or RenderFrameStatus.DroppedBackpressure
                     or RenderFrameStatus.Failed;
+            if (paceInFlight && submitting)
+            {
+                resubmit = false;
+            }
         }
 
         Dispatch(() =>

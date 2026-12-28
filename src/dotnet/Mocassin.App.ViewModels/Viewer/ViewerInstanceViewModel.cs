@@ -228,13 +228,38 @@ internal sealed partial class ViewerInstanceViewModel : ObservableObject, IDispo
         private set => SetProperty(ref renderStatsText, value);
     }
 
+    /// <summary>Gets the latest render statistics snapshot supplied by the host, for diagnostics.</summary>
+    internal RenderStatistics? LastRenderStatistics { get; private set; }
+
     /// <summary>Updates the displayed render statistics from the host backend.</summary>
     public void UpdateRenderStatistics(RenderStatistics statistics)
     {
         ArgumentNullException.ThrowIfNull(statistics);
-        RenderStatsText = string.Create(
+        LastRenderStatistics = statistics;
+        var text = string.Create(
             System.Globalization.CultureInfo.InvariantCulture,
-            $"{statistics.DrawCalls} draw(s), {statistics.InstancesDrawn} instance(s), {statistics.NodesCulled} culled, {statistics.UploadedBytes} B uploaded, {statistics.LastFrameMilliseconds:0.##} ms");
+            $"{statistics.DrawCalls} draw(s), {statistics.InstancesDrawn} instance(s), {statistics.NodesCulled} culled, {statistics.UploadedBytes} B uploaded");
+        if (statistics.FrameWidth > 0 && statistics.FrameHeight > 0)
+        {
+            text += string.Create(
+                System.Globalization.CultureInfo.InvariantCulture,
+                $", {statistics.FrameWidth}×{statistics.FrameHeight}");
+        }
+
+        text += string.Create(
+            System.Globalization.CultureInfo.InvariantCulture,
+            $", {statistics.LastFrameMilliseconds:0.##} ms");
+        if (statistics.SceneMilliseconds > 0 ||
+            statistics.CommandRecordingMilliseconds > 0 ||
+            statistics.SubmitWaitMilliseconds > 0 ||
+            statistics.ReadbackMilliseconds > 0)
+        {
+            text += string.Create(
+                System.Globalization.CultureInfo.InvariantCulture,
+                $" (scene {statistics.SceneMilliseconds:0.##}, record {statistics.CommandRecordingMilliseconds:0.##}, wait {statistics.SubmitWaitMilliseconds:0.##}, readback {statistics.ReadbackMilliseconds:0.##})");
+        }
+
+        RenderStatsText = text;
     }
 
     /// <summary>Gets or sets a value indicating whether non-essential camera animation is disabled.</summary>
