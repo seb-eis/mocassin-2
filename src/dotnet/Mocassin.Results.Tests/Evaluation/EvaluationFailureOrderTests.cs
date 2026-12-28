@@ -86,6 +86,38 @@ public sealed class EvaluationFailureOrderTests
     }
 
     [Fact]
+    public async Task EvaluateJobsStreamDoesNotPopulateOrClearLegacyResultAndFailures()
+    {
+        using var temp = new TemporaryDirectory();
+        var (package, _, _) = await CreateThreeJobPackageAsync(temp.Path, validJobIds: [1, 2, 3]);
+        var evaluation = new ParticleCountEvaluation(package, JobQuery.All);
+        Assert.Empty(evaluation.Result);
+        Assert.Empty(evaluation.Failures);
+
+        var streamed = new List<int>();
+        await foreach (var item in evaluation.EvaluateJobsAsync())
+        {
+            Assert.True(item.IsSuccess);
+            streamed.Add(item.JobId);
+        }
+
+        Assert.Equal([1, 2, 3], streamed);
+        Assert.Empty(evaluation.Result);
+        Assert.Empty(evaluation.Failures);
+
+        await evaluation.RunWithOutcomesAsync();
+        Assert.Equal([1, 2, 3], evaluation.Result.Select(static result => result.JobId));
+        Assert.Empty(evaluation.Failures);
+
+        await foreach (var _ in evaluation.EvaluateJobsAsync())
+        {
+        }
+
+        Assert.Equal([1, 2, 3], evaluation.Result.Select(static result => result.JobId));
+        Assert.Empty(evaluation.Failures);
+    }
+
+    [Fact]
     public async Task EvaluateJobsStopsEarlyAndCancelsWithinTheBoundedBuffer()
     {
         using var earlyTemp = new TemporaryDirectory();

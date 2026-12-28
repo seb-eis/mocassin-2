@@ -26,9 +26,6 @@ public sealed class OnsagerEvaluation : JobEvaluation<OnsagerResult>
         var time = state.Metadata.SimulatedTimeS;
         var temperature = state.Metadata.TemperatureK;
         var volume = job.Geometry.SupercellVolumeM3;
-        var valid = double.IsFinite(time) && time > 0 &&
-                    double.IsFinite(temperature) && temperature > 0 &&
-                    volume is { } v && v > 0 && double.IsFinite(v);
         var matrix = BuildMatrix(data, time, temperature, volume);
         var ensembles = ImmutableArray.CreateBuilder<CorrelationEnsemble>(count);
         for (var index = 0; index < count; index++)

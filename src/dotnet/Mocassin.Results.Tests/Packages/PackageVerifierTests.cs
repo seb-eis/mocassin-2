@@ -208,6 +208,25 @@ public sealed class PackageVerifierTests
         Assert.Contains(report.Diagnostics, static diagnostic => diagnostic.Code == "PKG008");
     }
 
+    [Theory]
+    [InlineData("TRUNCATE")]
+    [InlineData("PERSIST")]
+    public async Task Pkg008NonDeleteJournalModeIsRejectedWithoutMutation(string mode)
+    {
+        using var temp = new TemporaryDirectory();
+        var built = await PackageTestSupport.BuildAsync(temp.Path);
+        await ResultsTestSupport.PutNonDeleteJournalModeAsync(built.Path, mode);
+        var journalPath = built.Path + "-journal";
+        Assert.True(File.Exists(journalPath));
+        var bytesBefore = await File.ReadAllBytesAsync(built.Path);
+        var journalBefore = await File.ReadAllBytesAsync(journalPath);
+        var report = await new PackageVerifier().VerifyAsync(built.Path, standard);
+        Assert.False(report.IsValid);
+        Assert.Contains(report.Diagnostics, static diagnostic => diagnostic.Code == "PKG008");
+        Assert.Equal(bytesBefore, await File.ReadAllBytesAsync(built.Path));
+        Assert.Equal(journalBefore, await File.ReadAllBytesAsync(journalPath));
+    }
+
     [Fact]
     public async Task Pkg008WalHeaderIsRejectedWithoutCreatingSidecars()
     {

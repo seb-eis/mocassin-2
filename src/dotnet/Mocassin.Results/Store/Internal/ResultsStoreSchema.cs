@@ -60,6 +60,13 @@ internal static class ResultsStoreSchema
             throw StoreError($"The results store '{path}' has a -wal/-shm sidecar; published stores use DELETE mode.", path);
         }
 
+        if (File.Exists(path + "-journal"))
+        {
+            throw StoreError(
+                $"The results store '{path}' has a -journal sidecar (non-DELETE journal mode); published stores use DELETE mode.",
+                path);
+        }
+
         if (SqliteFileProbe.HasWalHeader(path))
         {
             throw StoreError(
@@ -100,6 +107,13 @@ internal static class ResultsStoreSchema
         if (File.Exists(path + "-wal") || File.Exists(path + "-shm"))
         {
             throw StoreError($"The results store '{path}' has a -wal/-shm sidecar; published stores use DELETE mode.", path);
+        }
+
+        if (File.Exists(path + "-journal"))
+        {
+            throw StoreError(
+                $"The results store '{path}' has a -journal sidecar (non-DELETE journal mode); published stores use DELETE mode.",
+                path);
         }
 
         if (SqliteFileProbe.HasWalHeader(path))

@@ -8,7 +8,7 @@ with `.msr`; `--results` overrides it. The schema is defined in `data-contracts`
 (`pending|running|completed|failed|cancelled|aborted`), exit code, timestamps, wall time, stdout, embedded or
 external run/pre-run state references and SHA-256 hashes, error message, and update timestamp.
 
-Readers check `-wal`/`-shm` sidecars and the SQLite header before opening, open `.msr` read-only
+Readers check `-wal`/`-shm`/`-journal` sidecars and the SQLite header before opening, open `.msr` read-only
 (`query_only=ON`, `foreign_keys=ON`, private cache, no pooling), and require `journal_mode=DELETE`; a WAL-mode
 input is rejected without creating or modifying files, and missing schema elements, unsupported versions
 (`RES005`), and package/format binding mismatches (`RES006`) are rejected. Collection uses the exclusive

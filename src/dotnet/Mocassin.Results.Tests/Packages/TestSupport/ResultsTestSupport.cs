@@ -101,6 +101,38 @@ internal static class ResultsTestSupport
         }
     }
 
+    public static async Task PutNonDeleteJournalModeAsync(string databasePath, string mode)
+    {
+        if (mode is not ("TRUNCATE" or "PERSIST"))
+        {
+            throw new ArgumentOutOfRangeException(nameof(mode), mode, "Expected TRUNCATE or PERSIST.");
+        }
+
+        await using var connection = new SqliteConnection(new SqliteConnectionStringBuilder
+        {
+            DataSource = databasePath,
+            Pooling = false,
+        }.ToString());
+        await connection.OpenAsync();
+        await using (var pragma = connection.CreateCommand())
+        {
+            pragma.CommandText = $"PRAGMA journal_mode = {mode};";
+            var applied = Convert.ToString(
+                await pragma.ExecuteScalarAsync(),
+                System.Globalization.CultureInfo.InvariantCulture);
+            if (!string.Equals(applied, mode, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException($"SQLite did not enter {mode} journal mode (got '{applied}').");
+            }
+        }
+
+        await using (var write = connection.CreateCommand())
+        {
+            write.CommandText = "CREATE TABLE _journal_probe (x TEXT); DROP TABLE _journal_probe;";
+            await write.ExecuteNonQueryAsync();
+        }
+    }
+
     public static async Task DuplicateJobRowsAsync(string packagePath, int jobCount)
     {
         if (jobCount <= 1)

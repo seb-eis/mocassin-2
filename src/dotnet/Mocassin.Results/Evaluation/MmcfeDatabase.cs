@@ -50,6 +50,12 @@ internal static class MmcfeDatabase
                 return false;
             }
 
+            if (File.Exists(path + "-journal"))
+            {
+                error = "The MMCFE database has a -journal sidecar (non-DELETE journal mode).";
+                return false;
+            }
+
             if (SqliteFileProbe.HasWalHeader(path))
             {
                 error = "The MMCFE database journal_mode is WAL; published databases use DELETE mode.";

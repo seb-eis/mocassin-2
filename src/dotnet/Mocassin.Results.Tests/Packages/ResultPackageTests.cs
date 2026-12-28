@@ -155,6 +155,57 @@ public sealed class ResultPackageTests
         File.Delete(built.Path + "-wal");
     }
 
+    [Theory]
+    [InlineData("TRUNCATE")]
+    [InlineData("PERSIST")]
+    public async Task NonDeleteJournalPackageIsRejectedWithoutMutation(string mode)
+    {
+        using var temp = new TemporaryDirectory();
+        var built = await PackageTestSupport.BuildAsync(temp.Path, jobCount: 1);
+        await ResultsTestSupport.PutNonDeleteJournalModeAsync(built.Path, mode);
+        var journalPath = built.Path + "-journal";
+        Assert.True(File.Exists(journalPath));
+        var bytesBefore = await File.ReadAllBytesAsync(built.Path);
+        var journalBefore = await File.ReadAllBytesAsync(journalPath);
+        var entriesBefore = Directory.EnumerateFileSystemEntries(temp.Path).Order(StringComparer.Ordinal).ToArray();
+
+        var exception = await Assert.ThrowsAsync<ResultsException>(() => ResultPackage.OpenAsync(built.Path));
+        Assert.Equal("PKG008", exception.Code);
+        Assert.Equal(bytesBefore, await File.ReadAllBytesAsync(built.Path));
+        Assert.Equal(journalBefore, await File.ReadAllBytesAsync(journalPath));
+        Assert.Equal(
+            entriesBefore,
+            Directory.EnumerateFileSystemEntries(temp.Path).Order(StringComparer.Ordinal).ToArray());
+    }
+
+    [Theory]
+    [InlineData("TRUNCATE")]
+    [InlineData("PERSIST")]
+    public async Task NonDeleteJournalResultsStoreIsRejectedWithoutMutation(string mode)
+    {
+        using var temp = new TemporaryDirectory();
+        var built = await PackageTestSupport.BuildAsync(temp.Path, jobCount: 1);
+        var resultsPath = Path.ChangeExtension(built.Path, ".msr");
+        await ResultsTestSupport.CreateStoreAsync(
+            resultsPath,
+            ResultsTestSupport.HexSha256(await File.ReadAllBytesAsync(built.Path)),
+            rows: [StoreRow.Completed(1)]);
+        await ResultsTestSupport.PutNonDeleteJournalModeAsync(resultsPath, mode);
+        var journalPath = resultsPath + "-journal";
+        Assert.True(File.Exists(journalPath));
+        var bytesBefore = await File.ReadAllBytesAsync(resultsPath);
+        var journalBefore = await File.ReadAllBytesAsync(journalPath);
+        var entriesBefore = Directory.EnumerateFileSystemEntries(temp.Path).Order(StringComparer.Ordinal).ToArray();
+
+        var exception = await Assert.ThrowsAsync<ResultsException>(() => ResultPackage.OpenAsync(built.Path, resultsPath));
+        Assert.Equal("RES005", exception.Code);
+        Assert.Equal(bytesBefore, await File.ReadAllBytesAsync(resultsPath));
+        Assert.Equal(journalBefore, await File.ReadAllBytesAsync(journalPath));
+        Assert.Equal(
+            entriesBefore,
+            Directory.EnumerateFileSystemEntries(temp.Path).Order(StringComparer.Ordinal).ToArray());
+    }
+
     [Fact]
     public async Task WalModePackageWithoutSidecarsIsRejectedWithoutCreatingSidecars()
     {

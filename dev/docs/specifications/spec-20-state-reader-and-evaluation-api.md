@@ -57,9 +57,10 @@ public sealed record ResultPackageOptions
 ```
 
 - Use `Microsoft.Data.Sqlite` directly, not EF Core.
-- Before opening `.msl` or `.msr`, reject `-wal`/`-shm` sidecars and inspect the SQLite header bytes so a
-  WAL-format database is rejected without creating sidecars; open read-only (`Mode=ReadOnly`, `Cache=Private`,
-  `query_only=ON`, `foreign_keys=ON`) and explicitly require `journal_mode=DELETE` (no non-DELETE journal).
+- Before opening `.msl` or `.msr`, reject `-wal`/`-shm` and persistent `-journal` sidecars and inspect the
+  SQLite header bytes so a WAL-format database is rejected without creating sidecars; open read-only
+  (`Mode=ReadOnly`, `Cache=Private`, `query_only=ON`, `foreign_keys=ON`) and explicitly require
+  `journal_mode=DELETE` (no non-DELETE journal, including TRUNCATE/PERSIST).
 - Open `.msr` read-only for evaluation; `resultsPath` defaults to `<package>.msr`.
 - Validate `results.schema_info.package_signature` (SHA-256 of the exact `.msl` bytes) and
   `package_format_version` against the package.
@@ -145,6 +146,9 @@ public abstract class JobEvaluation<TResult>
 
 - Evaluations are pure functions of a `JobContext` and do not mutate it.
 - `RunAsync` uses bounded parallelism and returns results indexed by job order.
+- `RunWithOutcomesAsync`/`RunAsync` populate the legacy `Result` and `Failures` properties;
+  `EvaluateJobsAsync` yields `EvaluationItem<TResult>` from the bounded order-preserving buffer without
+  populating or clearing those properties.
 - No sync-over-async and no `Task.Result` in UI paths; cancellation is checked per job.
 
 **Particle count and metadata**

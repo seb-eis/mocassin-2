@@ -44,12 +44,15 @@ internal static class PackageReader
 
         var sizeBytes = new FileInfo(path).Length;
         var hasWalSidecar = File.Exists(path + "-wal") || File.Exists(path + "-shm");
-        var hasWalHeader = !hasWalSidecar && SqliteFileProbe.HasWalHeader(path);
-        if (hasWalSidecar || hasWalHeader)
+        var hasJournalSidecar = File.Exists(path + "-journal");
+        var hasWalHeader = !hasWalSidecar && !hasJournalSidecar && SqliteFileProbe.HasWalHeader(path);
+        if (hasWalSidecar || hasJournalSidecar || hasWalHeader)
         {
             var reason = hasWalSidecar
                 ? "a -wal or -shm sidecar is present"
-                : "journal_mode is WAL";
+                : hasJournalSidecar
+                    ? "a -journal sidecar is present (non-DELETE journal mode)"
+                    : "journal_mode is WAL";
             return PackageReadResult.Fatal(
                 PackageDiagnosticCodes.NotImmutable,
                 $"The package is not immutable: {reason}.");

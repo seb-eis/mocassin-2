@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 using System.Text.Json;
+using Mocassin.Contracts.Packages;
 using Mocassin.Results.Packages.Internal;
 
 namespace Mocassin.Results.Packages;
@@ -39,6 +40,12 @@ public sealed class MslPackageInspector : IMslPackageInspector
         if (read.FatalCode is { } code)
         {
             throw new InvalidDataException($"{code}: {read.FatalMessage}");
+        }
+
+        if (read.IsWalJournal)
+        {
+            throw new InvalidDataException(
+                $"{PackageDiagnosticCodes.NotImmutable}: The package journal_mode is not DELETE.");
         }
     }
 }

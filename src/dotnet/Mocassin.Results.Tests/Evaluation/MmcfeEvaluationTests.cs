@@ -296,6 +296,100 @@ public sealed class MmcfeEvaluationTests
     }
 
     [Fact]
+    public async Task MultiAlphaAlignmentUsesInterpolatedTargetHistogramOuterWeight()
+    {
+        using var temp = new TemporaryDirectory();
+        await using var sample = await EvaluationSample.CreateAsync(temp.Path, state: false);
+        var temperature = sample.Info.TemperatureK;
+        const double alphaMax = 0.08;
+        var histogram = new[]
+        {
+            new ulong[] { 5, 40, 7, 60, 9 },
+            new ulong[] { 70, 3, 80, 2, 90 },
+        };
+        var alphas = new[] { 0.0, alphaMax };
+        var rows = new List<MmcfeAlphaRow>();
+        for (var index = 0; index < 2; index++)
+        {
+            var alpha = alphas[index];
+            var logDos = new double[5];
+            for (var bin = 0; bin < 5; bin++)
+            {
+                logDos[bin] = Math.Log(histogram[index][bin]) + alpha * bin / (kbEv * temperature);
+            }
+
+            rows.Add(new MmcfeAlphaRow(index, alpha, 0.0, 5.0, histogram[index], logDos));
+        }
+
+        var dbPath = MmcfeDbFixture.DatabasePath(
+            sample.Package.JobsRoot,
+            sample.Info.JobId,
+            sample.Package.Package.MaxJobId);
+        await MmcfeDbFixture.WriteAsync(dbPath, sample.Info.JobId, "total", rows, 0.0, alphaMax, 1);
+        var result = Assert.Single(await new MmcfeEvaluation(sample.Package, JobQuery.All).RunAsync());
+        var variant = Assert.Single(result.Variants);
+        var cells = checked(sample.Info.LatticeA * sample.Info.LatticeB * sample.Info.LatticeC);
+        double LogG(int row, int bin) => Math.Log(histogram[row][bin]) + alphas[row] * bin / (kbEv * temperature);
+        var weights0 = histogram[0].Select(static count => (double)count).ToArray();
+        var weights1 = histogram[1].Select(static count => (double)count).ToArray();
+        var offset = Enumerable.Range(0, 5)
+            .Sum(bin => weights0[bin] * (LogG(1, bin) - LogG(0, bin))) / weights0.Sum();
+        var flatOffset = Enumerable.Range(0, 5)
+            .Average(bin => LogG(1, bin) - LogG(0, bin));
+        Assert.True(Math.Abs(offset - flatOffset) > 0.1);
+        var combined = Enumerable.Range(0, 5)
+            .Select(bin =>
+                ((weights0[bin] * (LogG(0, bin) + offset)) + (weights1[bin] * LogG(1, bin))) /
+                (weights0[bin] + weights1[bin]))
+            .ToArray();
+        var maxLog = combined.Max();
+        Assert.Equal(5, variant.EnergyCurve.Length);
+        for (var bin = 0; bin < 5; bin++)
+        {
+            Assert.Equal(bin / (double)cells, variant.EnergyCurve[bin].EnergyEvPerCell, 12);
+            Assert.Equal((combined[bin] - maxLog) / cells, variant.EnergyCurve[bin].LogDensityOfStatesPerCell, 9);
+        }
+    }
+
+    [Theory]
+    [InlineData("TRUNCATE")]
+    [InlineData("PERSIST")]
+    public async Task NonDeleteJournalMmcfeDatabaseIsRejectedWithoutMutation(string mode)
+    {
+        using var temp = new TemporaryDirectory();
+        await using var sample = await EvaluationSample.CreateAsync(temp.Path, state: false);
+        var jobTemperature = sample.Info.TemperatureK;
+        var alphaMax = 2.0 * Math.Log(2.0) * kbEv * jobTemperature;
+        var dbPath = MmcfeDbFixture.DatabasePath(
+            sample.Package.JobsRoot,
+            sample.Info.JobId,
+            sample.Package.Package.MaxJobId);
+        await MmcfeDbFixture.WriteAsync(
+            dbPath,
+            sample.Info.JobId,
+            "total",
+            BuildThreeAlphaRows(jobTemperature, alphaMax),
+            0.0,
+            alphaMax,
+            2);
+        await ResultsTestSupport.PutNonDeleteJournalModeAsync(dbPath, mode);
+        var journalPath = dbPath + "-journal";
+        Assert.True(File.Exists(journalPath));
+        var bytesBefore = await File.ReadAllBytesAsync(dbPath);
+        var journalBefore = await File.ReadAllBytesAsync(journalPath);
+        var directory = Path.GetDirectoryName(dbPath)!;
+        var entriesBefore = Directory.EnumerateFileSystemEntries(directory).Order(StringComparer.Ordinal).ToArray();
+
+        var run = await new MmcfeEvaluation(sample.Package, JobQuery.All).RunWithOutcomesAsync();
+        Assert.Equal("RES012", Assert.Single(run.Failures).Error.Code);
+        Assert.Equal(bytesBefore, await File.ReadAllBytesAsync(dbPath));
+        Assert.Equal(journalBefore, await File.ReadAllBytesAsync(journalPath));
+        Assert.Equal(
+            entriesBefore,
+            Directory.EnumerateFileSystemEntries(directory).Order(StringComparer.Ordinal).ToArray());
+    }
+
+    [Fact]
     public async Task WalModeMmcfeDatabaseIsRejectedWithoutCreatingSidecars()
     {
         using var temp = new TemporaryDirectory();

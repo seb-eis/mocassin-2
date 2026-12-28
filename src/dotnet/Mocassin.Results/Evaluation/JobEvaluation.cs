@@ -55,10 +55,18 @@ public abstract class JobEvaluation<TResult> where TResult : class
     /// <summary>Gets the evaluation options.</summary>
     protected EvaluationOptions Options { get; }
 
-    /// <summary>Gets the successful results of the most recent run in job order.</summary>
+    /// <summary>
+    /// Gets the successful results of the most recent <see cref="RunWithOutcomesAsync"/> or
+    /// <see cref="RunAsync"/> call in job order. <see cref="EvaluateJobsAsync"/> streams items without
+    /// populating or clearing this property.
+    /// </summary>
     public IReadOnlyList<TResult> Result { get; private set; }
 
-    /// <summary>Gets the failures of the most recent run in job order.</summary>
+    /// <summary>
+    /// Gets the failures of the most recent <see cref="RunWithOutcomesAsync"/> or
+    /// <see cref="RunAsync"/> call in job order. <see cref="EvaluateJobsAsync"/> streams items without
+    /// populating or clearing this property.
+    /// </summary>
     public IReadOnlyList<EvaluationFailure> Failures { get; private set; }
 
     /// <summary>Evaluates every selected job and returns successful results and failures.</summary>

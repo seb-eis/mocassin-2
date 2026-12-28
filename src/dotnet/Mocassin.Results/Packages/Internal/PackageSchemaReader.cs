@@ -47,6 +47,14 @@ internal static class PackageSchemaReader
                 path: path);
         }
 
+        if (File.Exists(path + "-journal"))
+        {
+            throw new ResultsException(
+                PackageDiagnosticCodes.NotImmutable,
+                $"The package '{path}' has a -journal sidecar (non-DELETE journal mode); published packages must use DELETE.",
+                path: path);
+        }
+
         if (SqliteFileProbe.HasWalHeader(path))
         {
             throw new ResultsException(
