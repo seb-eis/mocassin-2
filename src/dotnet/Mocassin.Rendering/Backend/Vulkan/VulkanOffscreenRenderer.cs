@@ -388,14 +388,7 @@ internal sealed unsafe class VulkanOffscreenRenderer : IDisposable
         currentTarget.Staging.Read(pixels);
         if (pipeline.ColorFormat == Format.R8G8B8A8Unorm)
         {
-            var words = MemoryMarshal.Cast<byte, uint>(pixels);
-            for (var index = 0; index < words.Length; index++)
-            {
-                var value = words[index];
-                words[index] = (value & 0xFF00FF00u) |
-                    ((value & 0x00FF0000u) >> 16) |
-                    ((value & 0x000000FFu) << 16);
-            }
+            ConvertRgbaToBgra(pixels);
         }
 
         var image = new RenderFrameImage(
@@ -422,6 +415,22 @@ internal sealed unsafe class VulkanOffscreenRenderer : IDisposable
             ReadbackMilliseconds = Stopwatch.GetElapsedTime(waitTimestamp, endTimestamp).TotalMilliseconds,
         };
         return new VulkanRenderResult(image, statistics);
+    }
+
+    /// <summary>
+    /// Converts packed RGBA bytes in place to BGRA bytes by swapping the red and blue channel of each pixel.
+    /// </summary>
+    /// <param name="pixels">A pixel buffer whose length is a multiple of four bytes.</param>
+    internal static void ConvertRgbaToBgra(Span<byte> pixels)
+    {
+        var words = MemoryMarshal.Cast<byte, uint>(pixels);
+        for (var index = 0; index < words.Length; index++)
+        {
+            var value = words[index];
+            words[index] = (value & 0xFF00FF00u) |
+                ((value & 0x00FF0000u) >> 16) |
+                ((value & 0x000000FFu) << 16);
+        }
     }
 
     private RenderScene ApplyBudget(RenderScene scene)

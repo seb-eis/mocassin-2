@@ -599,6 +599,27 @@ public sealed class VulkanBackendTests
         Assert.True(pool.IsDisposed);
         Assert.Throws<ObjectDisposedException>(() => pool.RunOnRenderThread(() => { }));
     }
+
+    [Fact]
+    public void RgbaToBgraConversionSwapsRedAndBlueChannels()
+    {
+        var pixels = new byte[]
+        {
+            10, 20, 30, 40,
+            255, 0, 128, 255,
+            1, 2, 3, 4,
+        };
+        VulkanOffscreenRenderer.ConvertRgbaToBgra(pixels);
+        Assert.Equal(
+            new byte[]
+            {
+                30, 20, 10, 40,
+                128, 0, 255, 255,
+                3, 2, 1, 4,
+            },
+            pixels);
+    }
+
     [Fact]
     public void DeviceSelectionScorePrefersHardwareAdaptersOverSoftwareCpu()
     {

@@ -126,11 +126,12 @@ files, and model authoring (specs 24–25).
   in flight, rapid camera changes coalesce, and the newest camera is submitted after each completion so completed
   frames are presented continuously instead of superseded by input cadence. The host submits once per gesture and
   does not duplicate view-model pushes.
-- Live render statistics expose the frame viewport, draw/instance/cull/upload counts, and scene, command-recording,
-  submit/fence-wait, and readback phase timings. Backend capabilities expose the selected adapter name, vendor,
-  driver version, device type, and device id; **Open diagnostics** (available in all renderer modes) writes the
-  same adapter identity, viewport, statistics, and phase breakdown to the Application console so hardware adapters
-  can be distinguished from CPU/software adapters such as llvmpipe.
+- Live render statistics expose the frame viewport and draw/instance/cull/upload counts; the Vulkan backend also
+  reports scene, command-recording, submit/fence-wait, and readback phase timings (the software backend leaves
+  these phases zero). Backend capabilities expose the selected adapter name, vendor, driver version, device type,
+  and device id; **Open diagnostics** (available in all renderer modes) writes the adapter identity (when known),
+  viewport, statistics, and phase values to the Application console so hardware adapters can be distinguished from
+  CPU/software adapters such as llvmpipe.
 - Hardware 10⁵-atom FPS, picking p95, 4K readback/DPI, multi-instance memory/FPS, and device-loss measurements
   are deferred/unverified platform evidence; deterministic proxies and lavapipe-conditional Vulkan tests prove
   logic/lifecycle only.

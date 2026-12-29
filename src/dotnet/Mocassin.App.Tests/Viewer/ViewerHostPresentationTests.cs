@@ -380,6 +380,53 @@ public sealed class ViewerHostPresentationTests
                 Assert.True(capture.IsCompleted);
             });
 
+
+    [Fact]
+    public Task PacedSessionDefersPersistentDropResponsesWithoutRecursionOrBusySpin() =>
+        HeadlessSession.DispatchAsync(
+            () =>
+            {
+                foreach (var disposition in new[]
+                         {
+                             RenderFrameDisposition.DroppedBackpressure,
+                             RenderFrameDisposition.DroppedHidden,
+                             RenderFrameDisposition.DroppedDisposed,
+                         })
+                {
+                    var backend = new AlwaysDropBackend(disposition);
+                    var lease = new FakeLease(backend);
+                    var selection = new RenderBackendSelection(
+                        new Software2DRenderBackendFactory(),
+                        "software2d",
+                        RenderBackendKind.Software2D,
+                        "Test",
+                        "Test",
+                        "Test",
+                        false,
+                        true);
+                    using var session = new AvaloniaRenderSession(new AcquiredRenderLease(lease, selection), paceInFlight: true);
+                    session.Submit(EmptyScene(), Camera.Default);
+                    Assert.Equal(1, backend.SubmitCount);
+
+                    if (disposition is RenderFrameDisposition.DroppedBackpressure)
+                    {
+                        // A status event may retry once, but must not recurse or spin while the drop persists.
+                        backend.RaiseReady();
+                        Assert.Equal(2, backend.SubmitCount);
+                        backend.RaiseReady();
+                        Assert.Equal(3, backend.SubmitCount);
+                    }
+                    else
+                    {
+                        // Hidden/disposed drops are handled as the current version; a status event does not spin.
+                        backend.RaiseReady();
+                        Assert.Equal(1, backend.SubmitCount);
+                        session.Submit(EmptyScene(), Camera.Default);
+                        Assert.Equal(2, backend.SubmitCount);
+                    }
+                }
+            });
+
     [Fact]
     public Task PacedSessionDisposalCancelsPendingAndIgnoresLateCompletions() =>
         HeadlessSession.DispatchAsync(
@@ -625,6 +672,32 @@ public sealed class ViewerHostPresentationTests
         public void Dispose() => DisposedCount++;
     }
 
+
+
+    private sealed class AlwaysDropBackend(RenderFrameDisposition disposition) : IRenderBackend
+    {
+        private long sequence;
+        public int SubmitCount { get; private set; }
+        public RenderBackendCapabilities Capabilities { get; } = new("Test", "Test GPU", "0x1002", "1.0", 4096, 100000, true, true);
+        public RenderBackendStatus Status { get; private set; } = RenderBackendStatus.Ready;
+        public RenderStatistics Statistics { get; } = new(0, 0, 0, 0, 0);
+        public event EventHandler<RenderFrameCompletedEventArgs>? FrameCompleted { add { } remove { } }
+        public event EventHandler<RenderBackendStatusChangedEventArgs>? StatusChanged;
+        public event EventHandler<RenderBackendLostEventArgs>? ContextLost { add { } remove { } }
+        public void Initialize(RenderSurface surface) { }
+        public void Resize(RenderSurface surface) { }
+        public RenderFrameSubmission SubmitFrame(RenderScene scene, Camera camera, RenderFrameOptions options)
+        {
+            SubmitCount++;
+            return new RenderFrameSubmission(++sequence, disposition);
+        }
+        public Task<RenderFrameImage> CaptureAsync(RenderCaptureRequest request, CancellationToken cancellationToken = default) =>
+            Task.FromException<RenderFrameImage>(new NotSupportedException());
+        public void Dispose() { }
+        public void RaiseReady() => StatusChanged?.Invoke(
+            this,
+            new RenderBackendStatusChangedEventArgs(RenderBackendStatus.Ready, "Ready", "Ready.", false));
+    }
 
     private sealed class ManualCompletionBackend(RenderSurface surface) : IRenderBackend
     {

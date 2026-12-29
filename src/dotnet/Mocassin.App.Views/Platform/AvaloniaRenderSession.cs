@@ -157,113 +157,134 @@ internal sealed class AvaloniaRenderSession : IViewerRenderSession
 
     private bool TrySubmitLatest()
     {
-        RenderScene? scene;
-        Camera? camera;
-        RenderColor? background;
-        long version;
-        lock (sync)
+        const int maxSynchronousResubmissions = 8;
+        var attempts = 0;
+        while (true)
         {
-            if (disposed || backend.Status is not RenderBackendStatus.Ready)
+            RenderScene? scene;
+            Camera? camera;
+            RenderColor? background;
+            long version;
+            lock (sync)
             {
-                return false;
+                if (disposed || backend.Status is not RenderBackendStatus.Ready)
+                {
+                    return false;
+                }
+
+                scene = latestScene;
+                camera = latestCamera;
+                background = latestBackground;
+                version = latestVersion;
+                if (scene is null || camera is null)
+                {
+                    return false;
+                }
+
+                if (version == submittedVersion && !submitPending)
+                {
+                    return false;
+                }
+
+                if (paceInFlight && (awaitingCompletion || submitting))
+                {
+                    return false;
+                }
+
+                submitting = true;
+                if (paceInFlight)
+                {
+                    awaitingCompletion = true;
+                }
             }
 
-            scene = latestScene;
-            camera = latestCamera;
-            background = latestBackground;
-            version = latestVersion;
-            if (scene is null || camera is null)
+            RenderFrameSubmission submission;
+            try
             {
-                return false;
+                submission = backend.SubmitFrame(
+                    scene,
+                    camera,
+                    new RenderFrameOptions(IsInteractive: false, ClearBackground: true, Background: background, MsaaSampleCount: 1));
+            }
+            catch
+            {
+                lock (sync)
+                {
+                    submitting = false;
+                    if (paceInFlight)
+                    {
+                        awaitingCompletion = false;
+                    }
+                }
+
+                throw;
             }
 
-            if (version == submittedVersion && !submitPending)
-            {
-                return false;
-            }
-
-            if (paceInFlight && (awaitingCompletion || submitting))
-            {
-                return false;
-            }
-
-            submitting = true;
-            if (paceInFlight)
-            {
-                awaitingCompletion = true;
-            }
-        }
-
-        RenderFrameSubmission submission;
-        try
-        {
-            submission = backend.SubmitFrame(
-                scene,
-                camera,
-                new RenderFrameOptions(IsInteractive: false, ClearBackground: true, Background: background, MsaaSampleCount: 1));
-        }
-        catch
-        {
+            var accepted = false;
+            var retry = false;
             lock (sync)
             {
                 submitting = false;
-                if (paceInFlight)
+                if (disposed)
                 {
+                    return false;
+                }
+
+                if (submission.Disposition == RenderFrameDisposition.Accepted)
+                {
+                    accepted = true;
+                    submittedVersion = version;
+                    submittedSequence = submission.Sequence;
+                    submitPending = false;
+                    if (paceInFlight)
+                    {
+                        awaitingCompletion = lastCompletedSequence < submission.Sequence;
+                    }
+                }
+                else if (submission.Disposition is RenderFrameDisposition.DroppedBackpressure)
+                {
+                    submitPending = true;
+                    if (paceInFlight)
+                    {
+                        awaitingCompletion = false;
+                    }
+                }
+                else if (paceInFlight)
+                {
+                    // Hidden/disposed drops stay deferred until a later submission/status/resize; mark this
+                    // version handled so a status or completion event cannot spin on a persistent drop.
                     awaitingCompletion = false;
+                    submittedVersion = version;
+                    submitPending = false;
                 }
-            }
 
-            throw;
-        }
-
-        var accepted = false;
-        var retry = false;
-        lock (sync)
-        {
-            submitting = false;
-            if (disposed)
-            {
-                return false;
-            }
-
-            if (submission.Disposition == RenderFrameDisposition.Accepted)
-            {
-                accepted = true;
-                submittedVersion = version;
-                submittedSequence = submission.Sequence;
-                submitPending = false;
                 if (paceInFlight)
                 {
-                    awaitingCompletion = lastCompletedSequence < submission.Sequence;
+                    // Only synchronous accepted-frame completions can need an immediate follow-up. Backpressure and
+                    // hidden/disposed drops wait for a completion, status change, or new submission.
+                    retry = accepted &&
+                        !awaitingCompletion &&
+                        backend.Status is RenderBackendStatus.Ready &&
+                        (submitPending || submittedVersion < latestVersion);
                 }
             }
-            else if (submission.Disposition is RenderFrameDisposition.DroppedBackpressure)
+
+            if (!retry)
             {
-                submitPending = true;
-                if (paceInFlight)
+                return accepted;
+            }
+
+            attempts++;
+            if (attempts >= maxSynchronousResubmissions)
+            {
+                lock (sync)
                 {
-                    awaitingCompletion = false;
+                    submitPending = true;
                 }
-            }
-            else if (paceInFlight)
-            {
-                awaitingCompletion = false;
-            }
 
-            if (paceInFlight)
-            {
-                retry = backend.Status is RenderBackendStatus.Ready &&
-                    !awaitingCompletion &&
-                    (submitPending || submittedVersion < latestVersion);
+                return accepted;
             }
         }
-
-        if (retry)
-        {
-            return TrySubmitLatest();
-        }
-
-        return accepted;
     }
 
     private void SubmitLatestForCapture()

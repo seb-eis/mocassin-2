@@ -23,8 +23,8 @@ Sites, KMC transition, cluster, stable/unstable energy, and Doping editor previe
 Both renderers use the same scene, camera, CPU ray picking, geometry transforms, lighting/material inputs,
 accessibility summaries, and export path. Vulkan uses real per-instance vertex buffers and instanced draws with a
 cached static mesh library, merges adjacent compatible batches (for example the 12 cell-frame edges become one
-instanced draw), reads back through a persistent host-cached staging mapping, and copies each frame directly into
-the `WriteableBitmap`. The software renderer projects transformed meshes and primitives on the CPU. MSAA,
+instanced draw with 12 instances), reads back through a persistent host-visible staging mapping that prefers
+host-cached memory when available, and copies each frame directly into the `WriteableBitmap`. The software renderer projects transformed meshes and primitives on the CPU. MSAA,
 FXAA, and SSAO are **not implemented**; their settings-file flags are parsed for compatibility but are ignored and
 the backends report those capabilities as unsupported. Hardware performance (for example 10⁵-atom FPS or 4K
 readback timing) is not claimed from CI and is validated separately with a recorded platform run; see the
@@ -33,13 +33,15 @@ developer platform checklist.
 ### Render statistics and diagnostics
 
 - **Settings → Viewer → Show render statistics** adds the draw/instance/cull/upload counts, the rendered pixel
-  size, the total frame time, and the backend phase breakdown (`scene`, `record`, `wait`, `readback`) to the viewer
-  footer. The phase breakdown separates scene-cache preparation, command recording, GPU submit/fence wait, and
-  staging readback/BGRA conversion/image materialization so a fixed per-frame cost can be distinguished from a
-  pixel-size-dependent readback cost.
+  size, and the total frame time to the viewer footer. When the Vulkan backend is active it also shows the backend
+  phase breakdown (`scene`, `record`, `wait`, `readback`), separating scene-cache preparation, command recording,
+  GPU submit/fence wait, and staging readback/BGRA conversion/image materialization so a fixed per-frame cost can
+  be distinguished from a pixel-size-dependent readback cost. The software fallback reports the counts, viewport,
+  and total frame time only.
 - **Open diagnostics** (viewer settings panel, and the fallback banner) writes a structured `Renderer report:` to
   the Application console with the active renderer mode/status/reason, selected adapter name, vendor, driver
-  version, device type, device id, maximum texture size, rendered viewport, statistics, and phase timings. This
+  version, device type, device id, maximum texture size, rendered viewport, and statistics; the Vulkan backend also
+  populates the `scene`/`record`/`submitWait`/`readback` phase timings (software reports zero phase values). This
   confirms whether a hardware Vulkan adapter (for example an integrated or discrete GPU) or a CPU/software adapter
   such as llvmpipe was selected.
 - During camera drags, wheel zoom, and animations, the host paces live rendering to one in-flight frame: rapid
