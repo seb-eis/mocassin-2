@@ -190,6 +190,7 @@ internal sealed unsafe class VulkanOffscreenRenderer : IDisposable
         var height = currentTarget.Height;
         var sceneUploaded = GetSceneResources(scene);
         var resources = sceneResources!;
+        var sceneTimestamp = Stopwatch.GetTimestamp();
         WriteSceneUniforms(scene, camera, width, height);
 
         var vk = pool.Vk;
@@ -369,6 +370,7 @@ internal sealed unsafe class VulkanOffscreenRenderer : IDisposable
             0,
             null);
         Check(vk.EndCommandBuffer(commandBuffer), "end command buffer");
+        var recordTimestamp = Stopwatch.GetTimestamp();
         var command = commandBuffer;
         var submitInfo = new SubmitInfo
         {
@@ -380,17 +382,22 @@ internal sealed unsafe class VulkanOffscreenRenderer : IDisposable
         Check(vk.ResetFences(device, 1, &fenceHandle), "reset fence");
         Check(vk.QueueSubmit(pool.Queue, 1, &submitInfo, fenceHandle), "submit frame");
         Check(vk.WaitForFences(device, 1, &fenceHandle, true, ulong.MaxValue), "wait for frame");
+        var waitTimestamp = Stopwatch.GetTimestamp();
 
-        var pixels = new byte[width * height * 4];
+        var pixels = GC.AllocateUninitializedArray<byte>(width * height * 4);
         currentTarget.Staging.Read(pixels);
         if (pipeline.ColorFormat == Format.R8G8B8A8Unorm)
         {
-            for (var index = 0; index < pixels.Length; index += 4)
-            {
-                (pixels[index], pixels[index + 2]) = (pixels[index + 2], pixels[index]);
-            }
+            ConvertRgbaToBgra(pixels);
         }
 
+        var image = new RenderFrameImage(
+            width,
+            height,
+            width * 4,
+            RenderPixelFormat.Bgra8888Premultiplied,
+            ImmutableCollectionsMarshal.AsImmutableArray(pixels));
+        var endTimestamp = Stopwatch.GetTimestamp();
         var elapsed = Stopwatch.GetElapsedTime(startTimestamp).TotalMilliseconds;
         var uploaded = sceneUploaded + 192;
         var statistics = new RenderStatistics(
@@ -398,10 +405,32 @@ internal sealed unsafe class VulkanOffscreenRenderer : IDisposable
             resources.TotalInstances,
             resources.NodesCulled,
             uploaded,
-            elapsed);
-        return new VulkanRenderResult(
-            new RenderFrameImage(width, height, width * 4, RenderPixelFormat.Bgra8888Premultiplied, [.. pixels]),
-            statistics);
+            elapsed)
+        {
+            FrameWidth = width,
+            FrameHeight = height,
+            SceneMilliseconds = Stopwatch.GetElapsedTime(startTimestamp, sceneTimestamp).TotalMilliseconds,
+            CommandRecordingMilliseconds = Stopwatch.GetElapsedTime(sceneTimestamp, recordTimestamp).TotalMilliseconds,
+            SubmitWaitMilliseconds = Stopwatch.GetElapsedTime(recordTimestamp, waitTimestamp).TotalMilliseconds,
+            ReadbackMilliseconds = Stopwatch.GetElapsedTime(waitTimestamp, endTimestamp).TotalMilliseconds,
+        };
+        return new VulkanRenderResult(image, statistics);
+    }
+
+    /// <summary>
+    /// Converts packed RGBA bytes in place to BGRA bytes by swapping the red and blue channel of each pixel.
+    /// </summary>
+    /// <param name="pixels">A pixel buffer whose length is a multiple of four bytes.</param>
+    internal static void ConvertRgbaToBgra(Span<byte> pixels)
+    {
+        var words = MemoryMarshal.Cast<byte, uint>(pixels);
+        for (var index = 0; index < words.Length; index++)
+        {
+            var value = words[index];
+            words[index] = (value & 0xFF00FF00u) |
+                ((value & 0x00FF0000u) >> 16) |
+                ((value & 0x000000FFu) << 16);
+        }
     }
 
     private RenderScene ApplyBudget(RenderScene scene)
@@ -525,34 +554,34 @@ internal sealed unsafe class VulkanOffscreenRenderer : IDisposable
 
     private void WriteSceneUniforms(RenderScene scene, Camera camera, int width, int height)
     {
-        var values = new float[48];
+        Span<float> values = stackalloc float[48];
         var viewProjection = camera.GetMatrices(width / (float)height).ViewProjection *
             Matrix4x4.CreateScale(1f, -1f, 1f);
-        WriteMatrix(0, viewProjection);
-        WriteVector(16, camera.Position.X, camera.Position.Y, camera.Position.Z, 1f);
+        WriteMatrix(values, 0, viewProjection);
+        WriteVector(values, 16, camera.Position.X, camera.Position.Y, camera.Position.Z, 1f);
         var ambient = scene.Lighting?.Ambient ?? new RenderColor(48, 48, 48);
-        WriteVector(20, ambient.R / 255f, ambient.G / 255f, ambient.B / 255f, 1f);
+        WriteVector(values, 20, ambient.R / 255f, ambient.G / 255f, ambient.B / 255f, 1f);
         var directional = scene.Lighting?.Directional ?? [];
-        WriteLightDirection(24, directional, 0);
-        WriteLightColor(28, directional, 0);
-        WriteLightDirection(32, directional, 1);
-        WriteLightColor(36, directional, 1);
+        WriteLightDirection(values, 24, directional, 0);
+        WriteLightColor(values, 28, directional, 0);
+        WriteLightDirection(values, 32, directional, 1);
+        WriteLightColor(values, 36, directional, 1);
         var point = scene.Lighting?.Point ?? [];
         if (!point.IsDefaultOrEmpty)
         {
             var light = point[0];
-            WriteVector(40, light.Position.X, light.Position.Y, light.Position.Z, Math.Max(0.0001f, light.Range));
-            WriteVector(44, light.Color.R / 255f, light.Color.G / 255f, light.Color.B / 255f, light.Intensity);
+            WriteVector(values, 40, light.Position.X, light.Position.Y, light.Position.Z, Math.Max(0.0001f, light.Range));
+            WriteVector(values, 44, light.Color.R / 255f, light.Color.G / 255f, light.Color.B / 255f, light.Intensity);
         }
         else
         {
-            WriteVector(40, 0f, 0f, 0f, 1f);
-            WriteVector(44, 1f, 1f, 1f, 0f);
+            WriteVector(values, 40, 0f, 0f, 0f, 1f);
+            WriteVector(values, 44, 1f, 1f, 1f, 0f);
         }
 
-        sceneUniformBuffer.Write(values);
+        sceneUniformBuffer.Write<float>(values);
 
-        void WriteMatrix(int offset, Matrix4x4 matrix)
+        static void WriteMatrix(Span<float> values, int offset, Matrix4x4 matrix)
         {
             var source = MemoryMarshal.AsBytes(MemoryMarshal.CreateReadOnlySpan(ref matrix, 1));
             var floats = MemoryMarshal.Cast<byte, float>(source);
@@ -562,7 +591,7 @@ internal sealed unsafe class VulkanOffscreenRenderer : IDisposable
             }
         }
 
-        void WriteVector(int offset, float x, float y, float z, float w)
+        static void WriteVector(Span<float> values, int offset, float x, float y, float z, float w)
         {
             values[offset] = x;
             values[offset + 1] = y;
@@ -570,7 +599,7 @@ internal sealed unsafe class VulkanOffscreenRenderer : IDisposable
             values[offset + 3] = w;
         }
 
-        void WriteLightDirection(int offset, ImmutableArray<DirectionalLight> lights, int index)
+        static void WriteLightDirection(Span<float> values, int offset, ImmutableArray<DirectionalLight> lights, int index)
         {
             if (index < lights.Length)
             {
@@ -580,24 +609,24 @@ internal sealed unsafe class VulkanOffscreenRenderer : IDisposable
                     direction = Vector3.Normalize(direction);
                 }
 
-                WriteVector(offset, direction.X, direction.Y, direction.Z, lights[index].Intensity);
+                WriteVector(values, offset, direction.X, direction.Y, direction.Z, lights[index].Intensity);
             }
             else
             {
-                WriteVector(offset, 0f, 0f, 1f, 0f);
+                WriteVector(values, offset, 0f, 0f, 1f, 0f);
             }
         }
 
-        void WriteLightColor(int offset, ImmutableArray<DirectionalLight> lights, int index)
+        static void WriteLightColor(Span<float> values, int offset, ImmutableArray<DirectionalLight> lights, int index)
         {
             if (index < lights.Length)
             {
                 var color = lights[index].Color;
-                WriteVector(offset, color.R / 255f, color.G / 255f, color.B / 255f, 1f);
+                WriteVector(values, offset, color.R / 255f, color.G / 255f, color.B / 255f, 1f);
             }
             else
             {
-                WriteVector(offset, 1f, 1f, 1f, 0f);
+                WriteVector(values, offset, 1f, 1f, 1f, 0f);
             }
         }
     }

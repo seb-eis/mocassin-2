@@ -4,6 +4,7 @@
     <RootNamespace>Mocassin.App.Views</RootNamespace>
     <AssemblyName>Mocassin.App.Views</AssemblyName>
     <IsPackable>true</IsPackable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
   <ItemGroup>

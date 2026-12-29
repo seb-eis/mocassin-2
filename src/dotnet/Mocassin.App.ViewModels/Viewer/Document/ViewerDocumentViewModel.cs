@@ -510,12 +510,33 @@ internal sealed partial class ViewerDocumentViewModel : ProjectDocumentViewModel
     private void OpenDiagnostics()
     {
         var status = Viewer.RenderStatus;
-        console.Write(
-            ConsoleSeverity.Warning,
-            "viewer",
-            string.Create(
+        var capabilities = status.Capabilities;
+        var statistics = Viewer.LastRenderStatistics;
+        var report = string.Create(
+            CultureInfo.InvariantCulture,
+            $"Renderer report: mode={Viewer.RendererMode}; status={status.Status}; reason={status.ReasonCode ?? "none"}; fallback={status.IsFallback}; platformDefault={status.IsPlatformDefault}; detail={status.Message ?? "none"}");
+        if (capabilities is not null)
+        {
+            report += string.Create(
                 CultureInfo.InvariantCulture,
-                $"Renderer report: mode={Viewer.RendererMode}; status={status.Status}; reason={status.ReasonCode ?? "none"}; fallback={status.IsFallback}; platformDefault={status.IsPlatformDefault}; detail={status.Message ?? "none"}"));
+                $"; api={capabilities.ApiName}; adapter={capabilities.Renderer}; vendor={capabilities.Vendor}; driver={capabilities.Version}; deviceType={capabilities.DeviceType ?? "unknown"}; deviceId=0x{capabilities.DeviceId:X4}; maxTexture={capabilities.MaxTextureSize}");
+        }
+
+        if (statistics is not null)
+        {
+            var viewport = statistics.FrameWidth > 0 && statistics.FrameHeight > 0
+                ? string.Create(CultureInfo.InvariantCulture, $"{statistics.FrameWidth}x{statistics.FrameHeight}")
+                : "unknown";
+            report += string.Create(
+                CultureInfo.InvariantCulture,
+                $"; viewport={viewport}; stats={statistics.DrawCalls} draw(s), {statistics.InstancesDrawn} instance(s), {statistics.NodesCulled} culled, {statistics.UploadedBytes} B uploaded, {statistics.LastFrameMilliseconds:0.##} ms; phases(ms) scene={statistics.SceneMilliseconds:0.##} record={statistics.CommandRecordingMilliseconds:0.##} submitWait={statistics.SubmitWaitMilliseconds:0.##} readback={statistics.ReadbackMilliseconds:0.##}");
+        }
+        else
+        {
+            report += "; viewport=unknown; stats=none";
+        }
+
+        console.Write(ConsoleSeverity.Warning, "viewer", report);
         console.Write(ConsoleSeverity.Information, "viewer", Viewer.HelpText);
     }
 

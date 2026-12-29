@@ -83,6 +83,7 @@ internal sealed class VulkanSceneResources : IDisposable
         ArgumentNullException.ThrowIfNull(scene);
         ArgumentNullException.ThrowIfNull(getOrCreateMesh);
         var alignment = pool.MinUniformBufferOffsetAlignment;
+        var groups = new List<PendingGroup>();
         var pending = new List<PendingBatch>();
         var buffers = new List<VulkanBufferAllocation>();
         var culled = 0;
@@ -98,32 +99,36 @@ internal sealed class VulkanSceneResources : IDisposable
                 }
 
                 var mesh = getOrCreateMesh(node.Mesh);
-                var groups = new List<(RenderColor Color, List<Matrix4x4> Matrices)>();
+                var useWireframe = node.Material.Wireframe && mesh.EdgeIndexBuffer is not null;
+                var roughness = Math.Clamp(node.Material.Roughness, 0f, 1f);
+                var metallic = Math.Clamp(node.Material.Metallic, 0f, 1f);
+                var unlit = node.Material.Unlit;
+                var nodeGroups = new List<(RenderColor Color, List<Matrix4x4> Matrices)>();
                 if (node.Instances is { } instances)
                 {
                     foreach (var instance in instances.Instances)
                     {
                         var color = instance.Color ?? node.Material.Color;
-                        var groupIndex = groups.FindIndex(group => Equals(group.Color, color));
+                        var groupIndex = nodeGroups.FindIndex(group => Equals(group.Color, color));
                         if (groupIndex < 0)
                         {
-                            groups.Add((color, []));
-                            groupIndex = groups.Count - 1;
+                            nodeGroups.Add((color, []));
+                            groupIndex = nodeGroups.Count - 1;
                         }
 
                         var matrix = Matrix4x4.CreateScale(instance.Scale) *
                             Matrix4x4.CreateFromQuaternion(instance.Rotation) *
                             Matrix4x4.CreateTranslation(instance.Translation) *
                             node.Transform.Matrix;
-                        groups[groupIndex].Matrices.Add(matrix);
+                        nodeGroups[groupIndex].Matrices.Add(matrix);
                     }
                 }
                 else
                 {
-                    groups.Add((node.Material.Color, [node.Transform.Matrix]));
+                    nodeGroups.Add((node.Material.Color, [node.Transform.Matrix]));
                 }
 
-                foreach (var group in groups)
+                foreach (var group in nodeGroups)
                 {
                     if (group.Matrices.Count == 0)
                     {
@@ -136,24 +141,45 @@ internal sealed class VulkanSceneResources : IDisposable
                         continue;
                     }
 
-                    var matrices = group.Matrices.ToArray();
-                    var buffer = new VulkanBufferAllocation(
-                        pool,
-                        (ulong)matrices.Length * 64ul,
-                        BufferUsageFlags.VertexBufferBit,
-                        MemoryPropertyFlags.HostVisibleBit | MemoryPropertyFlags.HostCoherentBit);
-                    buffers.Add(buffer);
-                    buffer.Write(matrices);
-                    pending.Add(new PendingBatch(
-                        mesh,
-                        buffer,
-                        (uint)matrices.Length,
-                        node.Material.Wireframe && mesh.EdgeIndexBuffer is not null,
-                        group.Color,
-                        node.Material,
-                        opacity));
-                    totalInstances += matrices.Length;
+                    var key = new BatchKey(mesh.Key, useWireframe, group.Color, opacity, roughness, metallic, unlit);
+                    if (groups.Count > 0 && groups[^1].Key == key)
+                    {
+                        groups[^1].Matrices.AddRange(group.Matrices);
+                    }
+                    else
+                    {
+                        var pendingGroup = new PendingGroup(mesh, key);
+                        pendingGroup.Matrices.AddRange(group.Matrices);
+                        groups.Add(pendingGroup);
+                    }
                 }
+            }
+
+            foreach (var group in groups)
+            {
+                var matrices = group.Matrices.ToArray();
+                var buffer = new VulkanBufferAllocation(
+                    pool,
+                    (ulong)matrices.Length * 64ul,
+                    BufferUsageFlags.VertexBufferBit,
+                    MemoryPropertyFlags.HostVisibleBit | MemoryPropertyFlags.HostCoherentBit);
+                buffers.Add(buffer);
+                buffer.Write(matrices);
+                var key = group.Key;
+                pending.Add(new PendingBatch(
+                    group.Mesh,
+                    buffer,
+                    (uint)matrices.Length,
+                    key.UseWireframe,
+                    key.Color,
+                    new Material(
+                        key.Color,
+                        Roughness: key.Roughness,
+                        Metallic: key.Metallic,
+                        Opacity: 1f,
+                        Unlit: key.Unlit),
+                    key.Opacity));
+                totalInstances += matrices.Length;
             }
 
             var colorWords = Math.Max(8, (int)(alignment / sizeof(float)));
@@ -239,6 +265,39 @@ internal sealed class VulkanSceneResources : IDisposable
         RenderColor Color,
         Material Material,
         float Opacity);
+
+    /// <summary>
+    /// Stable key for adjacent batches that render with identical pipeline state and material inputs.
+    /// </summary>
+    /// <param name="MeshKey">The shared mesh cache key.</param>
+    /// <param name="UseWireframe">Whether the batch uses derived wireframe edges.</param>
+    /// <param name="Color">The effective batch color.</param>
+    /// <param name="Opacity">The effective combined alpha.</param>
+    /// <param name="Roughness">The clamped roughness.</param>
+    /// <param name="Metallic">The clamped metallic value.</param>
+    /// <param name="Unlit">Whether lighting is bypassed.</param>
+    private readonly record struct BatchKey(
+        MeshKey MeshKey,
+        bool UseWireframe,
+        RenderColor Color,
+        float Opacity,
+        float Roughness,
+        float Metallic,
+        bool Unlit);
+
+    /// <summary>
+    /// One accumulated adjacent batch before its instance buffer is uploaded.
+    /// </summary>
+    /// <param name="Mesh">The shared mesh geometry resources.</param>
+    /// <param name="Key">The pipeline/material key used to merge adjacent compatible batches.</param>
+    private sealed class PendingGroup(VulkanMeshResources Mesh, BatchKey Key)
+    {
+        public VulkanMeshResources Mesh { get; } = Mesh;
+
+        public BatchKey Key { get; } = Key;
+
+        public List<Matrix4x4> Matrices { get; } = [];
+    }
 }
 
 /// <summary>
