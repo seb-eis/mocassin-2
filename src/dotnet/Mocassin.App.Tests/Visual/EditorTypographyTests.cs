@@ -30,7 +30,6 @@ using Mocassin.App.Views.Editors.Transitions.StateChangeGroups;
 using Mocassin.App.Views.Editors.Transitions.StateChanges;
 using Mocassin.App.ViewModels.Settings;
 using Mocassin.App.ViewModels.Shell;
-using Mocassin.App.Views.Theming;
 
 namespace Mocassin.App.Tests.Visual;
 
@@ -77,6 +76,7 @@ public sealed class EditorTypographyTests
         HeadlessSession.DispatchAsync(
             () =>
             {
+                using var appearance = new ApplicationAppearance();
                 foreach (var (settings, expectedForeground) in new[]
                 {
                     (
@@ -87,7 +87,7 @@ public sealed class EditorTypographyTests
                         "#FFFFFF"),
                 })
                 {
-                    new AvaloniaThemeApplier().Apply(settings);
+                    appearance.Apply(settings);
                     var titleSize = Assert.IsType<double>(Application.Current!.Resources["Mocassin.TitleFontSize"]);
                     var titleLineHeight = Assert.IsType<double>(Application.Current.Resources["Mocassin.TitleLineHeight"]);
                     var headingCount = 0;
@@ -146,6 +146,7 @@ public sealed class EditorTypographyTests
         HeadlessSession.DispatchAsync(
             () =>
             {
+                using var appearance = new ApplicationAppearance();
                 foreach (var (settings, _) in new[]
                 {
                     (
@@ -156,7 +157,7 @@ public sealed class EditorTypographyTests
                         "#FFFFFF"),
                 })
                 {
-                    new AvaloniaThemeApplier().Apply(settings);
+                    appearance.Apply(settings);
                     var checkedLabels = 0;
                     foreach (var view in CreateLabelViews())
                     {

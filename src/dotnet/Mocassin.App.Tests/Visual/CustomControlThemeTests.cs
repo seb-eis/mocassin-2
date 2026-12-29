@@ -6,7 +6,6 @@ using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Editors.Sites;
 using Mocassin.App.ViewModels.Settings;
 using Mocassin.App.ViewModels.Shell;
-using Mocassin.App.Views.Theming;
 using Mocassin.App.Views.Viewer;
 using Mocassin.Symmetry.Structure;
 
@@ -45,7 +44,8 @@ public sealed class CustomControlThemeTests
                 var detail = Assert.IsType<CellSiteDetailViewModel>(editor.Detail);
                 Assert.NotNull(detail.EmbeddedViewer.Result);
 
-                new AvaloniaThemeApplier().Apply(lightTheme);
+                using var appearance = new ApplicationAppearance();
+                appearance.Apply(lightTheme);
                 var control = new ViewerControl { DataContext = detail.EmbeddedViewer, Width = 300d, Height = 300d };
                 var window = new Window { Width = 320d, Height = 320d, Content = control };
                 window.Show();
@@ -56,7 +56,7 @@ public sealed class CustomControlThemeTests
                     Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetHelpText(control)));
                     foreach (var theme in new[] { darkTheme, highContrastTheme, darkTheme, lightTheme })
                     {
-                        new AvaloniaThemeApplier().Apply(theme);
+                        appearance.Apply(theme);
                         HeadlessSession.Pump(window);
                         Assert.NotNull(detail.EmbeddedViewer.SummaryText);
                         Assert.True(detail.EmbeddedViewer.HasScene);

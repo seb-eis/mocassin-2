@@ -9,7 +9,6 @@ using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Settings;
 using Mocassin.App.Views.Documents;
 using Mocassin.App.Views.Shell;
-using Mocassin.App.Views.Theming;
 
 namespace Mocassin.App.Tests.Views;
 
@@ -35,7 +34,8 @@ public sealed class WelcomeCentringTests
                             Path.Combine(workspace.Path, "Mocassin.Settings.json"),
                             $$$"""{"format":"mocassin.settings","theme":"{{{theme.ToString().ToLowerInvariant()}}}","density":"{{{density.ToString().ToLowerInvariant()}}}","recentFiles":[{"path":{{{System.Text.Json.JsonSerializer.Serialize(projectPath)}}},"lastOpenedUtc":"2026-11-20T12:00:00Z"}]}""");
                         using var host = AppHost.Build(new AppStartupOptions { DataDirectory = workspace.Path });
-                        new AvaloniaThemeApplier().Apply(
+                        using var appearance = new ApplicationAppearance();
+                        appearance.Apply(
                             AppSettings.Default with { Theme = theme, Density = density });
                         var window = host.Services.GetRequiredService<ShellWindow>();
                         window.Show();

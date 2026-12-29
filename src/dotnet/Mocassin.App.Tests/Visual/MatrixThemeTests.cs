@@ -8,7 +8,6 @@ using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Editors.Matrix;
 using Mocassin.App.ViewModels.Settings;
 using Mocassin.App.Views.Editors.Matrix;
-using Mocassin.App.Views.Theming;
 
 namespace Mocassin.App.Tests.Visual;
 
@@ -43,7 +42,8 @@ public sealed class MatrixThemeTests
         HeadlessSession.DispatchAsync(
             () =>
             {
-                new AvaloniaThemeApplier().Apply(darkTheme);
+                using var appearance = new ApplicationAppearance();
+                appearance.Apply(darkTheme);
                 var matrix = CreateMatrix();
                 var control = new MatrixControl { DataContext = matrix };
                 var window = new Window { Width = 500, Height = 320, Content = control };
@@ -53,11 +53,11 @@ public sealed class MatrixThemeTests
                 {
                     AssertMatrixColors(control, "#D4D4D4", "#FFFFFF", "#3C3C3C", 1d, "#094771", "#FFFFFF");
 
-                    new AvaloniaThemeApplier().Apply(highContrastTheme);
+                    appearance.Apply(highContrastTheme);
                     HeadlessSession.Pump(window);
                     AssertMatrixColors(control, "#FFFFFF", "#FFFFFF", "#FFD700", 2d, "#FFD700", "#000000");
 
-                    new AvaloniaThemeApplier().Apply(darkTheme);
+                    appearance.Apply(darkTheme);
                     HeadlessSession.Pump(window);
                     AssertMatrixColors(control, "#D4D4D4", "#FFFFFF", "#3C3C3C", 1d, "#094771", "#FFFFFF");
                 }
@@ -72,7 +72,8 @@ public sealed class MatrixThemeTests
         HeadlessSession.DispatchAsync(
             () =>
             {
-                new AvaloniaThemeApplier().Apply(lightTheme);
+                using var appearance = new ApplicationAppearance();
+                appearance.Apply(lightTheme);
                 var matrix = CreateMatrix();
                 var control = new MatrixControl { DataContext = matrix };
                 var window = new Window { Width = 500, Height = 320, Content = control };
@@ -81,10 +82,10 @@ public sealed class MatrixThemeTests
                 try
                 {
                     AssertMatrixColors(control, "#333333", "#1F1F1F", "#E0E0E0", 1d, "#CCE5FF", "#1F1F1F");
-                    new AvaloniaThemeApplier().Apply(darkTheme);
+                    appearance.Apply(darkTheme);
                     HeadlessSession.Pump(window);
                     AssertMatrixColors(control, "#D4D4D4", "#FFFFFF", "#3C3C3C", 1d, "#094771", "#FFFFFF");
-                    new AvaloniaThemeApplier().Apply(lightTheme);
+                    appearance.Apply(lightTheme);
                     HeadlessSession.Pump(window);
                     AssertMatrixColors(control, "#333333", "#1F1F1F", "#E0E0E0", 1d, "#CCE5FF", "#1F1F1F");
                 }
@@ -99,7 +100,8 @@ public sealed class MatrixThemeTests
         HeadlessSession.DispatchAsync(
             () =>
             {
-                new AvaloniaThemeApplier().Apply(darkTheme);
+                using var appearance = new ApplicationAppearance();
+                appearance.Apply(darkTheme);
                 var matrix = new MatrixViewModel();
                 matrix.EnableEditing(new NoopEditHandler());
                 matrix.Set(
@@ -135,7 +137,8 @@ public sealed class MatrixThemeTests
         string highlightedBackground,
         string highlightedForeground)
     {
-        new AvaloniaThemeApplier().Apply(settings);
+        using var appearance = new ApplicationAppearance();
+        appearance.Apply(settings);
         var matrix = CreateMatrix();
         var control = new MatrixControl { DataContext = matrix };
         var window = new Window { Width = 500, Height = 320, Content = control };

@@ -8,7 +8,6 @@ using Mocassin.App.ViewModels.Projects;
 using Mocassin.App.ViewModels.Settings;
 using Mocassin.App.ViewModels.Shell;
 using Mocassin.App.Views.Platform;
-using Mocassin.App.Views.Theming;
 
 namespace Mocassin.App.Tests.Settings;
 
@@ -23,16 +22,16 @@ public sealed class SettingsChangedThreadingTests
         HeadlessSession.DispatchAsync(
             async () =>
             {
+                using var appearance = new ApplicationAppearance();
                 using var workspace = new TempWorkspace();
                 using var host = AppHost.Build(new AppStartupOptions { DataDirectory = workspace.Path });
                 var settings = host.Services.GetRequiredService<ISettingsService>();
-                var themeApplier = host.Services.GetRequiredService<IThemeApplier>();
-                themeApplier.Apply(settings.Current);
+                appearance.Apply(settings.Current);
                 var changeThreadOnUi = false;
                 settings.Changed += (_, updated) =>
                 {
                     changeThreadOnUi = Dispatcher.UIThread.CheckAccess();
-                    themeApplier.Apply(updated);
+                    appearance.Apply(updated);
                 };
 
                 var result = await settings.AddRecentFileAsync("/tmp/ceria.mocprj", DateTimeOffset.UnixEpoch)
@@ -80,18 +79,18 @@ public sealed class SettingsChangedThreadingTests
         HeadlessSession.DispatchAsync(
             async () =>
             {
+                using var appearance = new ApplicationAppearance();
                 var settings = new SettingsService(
                     new InMemorySettingsStore(),
                     AppSettingsLoadResult.Fatal("rejected settings"),
                     uiDispatcher: new AvaloniaUiDispatcher());
-                var themeApplier = new AvaloniaThemeApplier();
                 var observedOnUi = false;
                 var observedCurrent = false;
                 settings.Changed += (_, updated) =>
                 {
                     observedOnUi = Dispatcher.UIThread.CheckAccess();
                     observedCurrent = ReferenceEquals(updated, settings.Current);
-                    themeApplier.Apply(updated);
+                    appearance.Apply(updated);
                 };
 
                 var result = await Task.Run(
@@ -167,16 +166,16 @@ public sealed class SettingsChangedThreadingTests
         HeadlessSession.DispatchAsync(
             async () =>
             {
+                using var appearance = new ApplicationAppearance();
                 using var workspace = new TempWorkspace();
                 using var host = AppHost.Build(new AppStartupOptions { DataDirectory = workspace.Path });
                 var settings = host.Services.GetRequiredService<ISettingsService>();
-                var themeApplier = host.Services.GetRequiredService<IThemeApplier>();
                 _ = host.Services.GetRequiredService<ShellViewModel>();
                 var changesOnUi = new List<bool>();
                 settings.Changed += (_, updated) =>
                 {
                     changesOnUi.Add(Dispatcher.UIThread.CheckAccess());
-                    themeApplier.Apply(updated);
+                    appearance.Apply(updated);
                 };
                 var projectPath = workspace.Combine("ceria.mocprj");
                 File.Copy(

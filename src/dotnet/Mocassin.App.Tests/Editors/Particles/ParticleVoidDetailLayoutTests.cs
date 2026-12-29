@@ -10,7 +10,6 @@ using Mocassin.App.ViewModels.Editors.Particles;
 using Mocassin.App.ViewModels.Settings;
 using Mocassin.App.ViewModels.Shell;
 using Mocassin.App.Views.Editors;
-using Mocassin.App.Views.Theming;
 using Mocassin.Core.Ids;
 
 namespace Mocassin.App.Tests.Editors.Particles;
@@ -27,7 +26,8 @@ public sealed class ParticleVoidDetailLayoutTests
             async () =>
             {
                 var entry = await ProjectFixtures.LoadCeriaAsync();
-                new AvaloniaThemeApplier().Apply(new AppSettings { Theme = ThemeSelection.Dark });
+                using var appearance = new ApplicationAppearance();
+                appearance.Apply(new AppSettings { Theme = ThemeSelection.Dark });
                 using var editor = new ParticlesEditorViewModel(entry.Session, new ShellRegionsViewModel());
                 var document = new ModelEditorDocumentViewModel(ModelEditorDomains.Particles, editor);
                 var view = new ModelEditorDocumentView { DataContext = document };

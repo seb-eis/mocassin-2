@@ -65,7 +65,7 @@ internal sealed class TempWorkspace : IDisposable
 
     private static void DrainHeadlessQueue()
     {
-        if (!Avalonia.Threading.Dispatcher.UIThread.CheckAccess())
+        if (!HeadlessSession.IsOnUiThread)
         {
             return;
         }
