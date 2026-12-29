@@ -97,9 +97,9 @@ The `c` factor in the C y-component is required; omitting it is the legacy bug. 
 `a b c sqrt(det G)`, and `C` always has a positive z-component.
 
 Crystal-system constraints are checked when the resolved setting is supplied: monoclinic unique-axis B/C,
-orthorhombic and tetragonal right angles, trigonal/hexagonal `a=b` with `γ=120°`, rhombohedral `a=b=c` with
-`α=β=γ<120°`, and cubic equal lengths. Inconsistent parameters produce `STR002`/`STR003` diagnostics; the
-model never silently normalizes user input.
+orthorhombic and tetragonal right angles, trigonal/hexagonal `a=b` with `γ=120°` (including standard trigonal-P
+settings with `axis: none`), rhombohedral `a=b=c` with `α=β=γ<120°`, and cubic equal lengths. Inconsistent
+parameters produce `STR002`/`STR003` diagnostics; the model never silently normalizes user input.
 
 ## Canonical P1 order
 

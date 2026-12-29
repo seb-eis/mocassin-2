@@ -355,7 +355,7 @@ public sealed class CellGeometry
                 RequireAllRightAngles(parameters, crystalSystem, bag);
                 break;
 
-            case CrystalSystem.Trigonal when axis == AxisSetting.Hexagonal:
+            case CrystalSystem.Trigonal when axis is AxisSetting.Hexagonal or AxisSetting.None:
                 RequireHexagonalGeometry(parameters, crystalSystem, bag);
                 break;
 
@@ -388,7 +388,7 @@ public sealed class CellGeometry
             case CrystalSystem.Trigonal:
                 AddSystemDiagnostic(
                     crystalSystem,
-                    "Trigonal cells require the hexagonal or rhombohedral axis setting.",
+                    "Trigonal cells require the hexagonal (including standard none) or rhombohedral axis setting.",
                     bag);
                 break;
 
