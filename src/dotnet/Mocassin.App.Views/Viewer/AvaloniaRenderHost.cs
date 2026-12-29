@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
@@ -32,6 +31,7 @@ internal sealed class AvaloniaRenderHost : Control, IDisposable
     private WindowRenderContext? windowContext;
     private AvaloniaRenderSession? session;
     private AcquiredRenderLease? lease;
+    private RenderSurface? currentSurface;
     private WriteableBitmap? bitmap;
     private long latestPresentedSequence;
 
@@ -80,7 +80,7 @@ internal sealed class AvaloniaRenderHost : Control, IDisposable
     /// Presents one immutable frame. Callers must marshal to the UI thread.
     /// </summary>
     /// <param name="image">The validated premultiplied BGRA frame to copy into the writeable bitmap.</param>
-    internal void PresentFrame(RenderFrameImage image)
+    internal unsafe void PresentFrame(RenderFrameImage image)
     {
         ArgumentNullException.ThrowIfNull(image);
         image.Validate();
@@ -102,10 +102,18 @@ internal sealed class AvaloniaRenderHost : Control, IDisposable
         {
             var rowBytes = image.Width * 4;
             var bytes = image.Pixels.AsSpan();
-            for (var row = 0; row < image.Height; row++)
+            var baseAddress = (byte*)locked.Address;
+            if (image.Stride == rowBytes && locked.RowBytes == rowBytes)
             {
-                var destination = IntPtr.Add(locked.Address, row * locked.RowBytes);
-                Marshal.Copy(bytes.Slice(row * image.Stride, rowBytes).ToArray(), 0, destination, rowBytes);
+                bytes[..(rowBytes * image.Height)].CopyTo(new Span<byte>(baseAddress, rowBytes * image.Height));
+            }
+            else
+            {
+                for (var row = 0; row < image.Height; row++)
+                {
+                    var destination = new Span<byte>(baseAddress + (row * locked.RowBytes), rowBytes);
+                    bytes.Slice(row * image.Stride, rowBytes).CopyTo(destination);
+                }
             }
         }
 
@@ -150,7 +158,6 @@ internal sealed class AvaloniaRenderHost : Control, IDisposable
         if (viewModel is not null)
         {
             viewModel.PropertyChanged -= OnViewModelPropertyChanged;
-            viewModel.CameraChanged -= OnCameraChanged;
             if (ReferenceEquals(viewModel.RenderSession, session))
             {
                 viewModel.DetachRenderSession();
@@ -161,7 +168,6 @@ internal sealed class AvaloniaRenderHost : Control, IDisposable
         if (viewModel is not null)
         {
             viewModel.PropertyChanged += OnViewModelPropertyChanged;
-            viewModel.CameraChanged += OnCameraChanged;
         }
 
         InvalidateVisual();
@@ -189,11 +195,20 @@ internal sealed class AvaloniaRenderHost : Control, IDisposable
     private void OnViewportChanged()
     {
         EnsureLease();
-        if (session is not null && viewModel is not null)
+        if (session is null || viewModel is null)
         {
-            session.Resize(BuildSurface());
-            SubmitLatest();
+            return;
         }
+
+        var surface = BuildSurface();
+        if (surface == currentSurface)
+        {
+            return;
+        }
+
+        currentSurface = surface;
+        session.Resize(surface);
+        SubmitLatest();
     }
 
     private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
@@ -202,16 +217,9 @@ internal sealed class AvaloniaRenderHost : Control, IDisposable
             or nameof(ViewerInstanceViewModel.Result)
             or nameof(ViewerInstanceViewModel.Selection))
         {
-            if (args.PropertyName is nameof(ViewerInstanceViewModel.Scene) or nameof(ViewerInstanceViewModel.Result))
-            {
-                SubmitLatest();
-            }
-
             InvalidateVisual();
         }
     }
-
-    private void OnCameraChanged(object? sender, Mocassin.Rendering.Cameras.Camera camera) => SubmitLatest();
 
     private void SubmitLatest()
     {
@@ -243,16 +251,14 @@ internal sealed class AvaloniaRenderHost : Control, IDisposable
         {
             var isPreview = viewModel.Request?.Presentation.Mode !=
                 Mocassin.App.ViewModels.Viewer.Scene.ViewerSceneMode.Full;
-            var acquired = windowContext.Scheduler.Acquire(windowContext, BuildSurface(), isPreview);
+            var surface = BuildSurface();
+            var acquired = windowContext.Scheduler.Acquire(windowContext, surface, isPreview);
             lease = acquired;
-            session = new AvaloniaRenderSession(acquired);
+            currentSurface = surface;
+            session = new AvaloniaRenderSession(acquired, paceInFlight: true);
             session.FrameCompleted += OnFrameCompleted;
             session.StatusChanged += OnStatusChanged;
             viewModel.AttachRenderSession(session);
-            if (viewModel.Scene is not null)
-            {
-                session.Submit(viewModel.Scene, viewModel.Camera, viewModel.Request?.Presentation?.Background);
-            }
         }
         catch (InvalidOperationException)
         {
@@ -284,6 +290,7 @@ internal sealed class AvaloniaRenderHost : Control, IDisposable
 
         bitmap?.Dispose();
         bitmap = null;
+        currentSurface = null;
         PresentedFrameCount = 0;
         latestPresentedSequence = 0;
         InvalidateVisual();
@@ -375,15 +382,12 @@ internal sealed class AvaloniaRenderHost : Control, IDisposable
         {
             var acquired = windowContext.Scheduler.AcquireSoftwareFallback(windowContext, surface, isPreview);
             lease = acquired;
-            session = new AvaloniaRenderSession(acquired);
+            currentSurface = surface;
+            session = new AvaloniaRenderSession(acquired, paceInFlight: true);
             session.FrameCompleted += OnFrameCompleted;
             session.StatusChanged += OnStatusChanged;
             viewModel.AttachRenderSession(session);
             viewModel.UpdateRenderStatus(session.Status);
-            if (viewModel.Scene is not null)
-            {
-                session.Submit(viewModel.Scene, viewModel.Camera, viewModel.Request?.Presentation?.Background);
-            }
         }
         catch (InvalidOperationException)
         {

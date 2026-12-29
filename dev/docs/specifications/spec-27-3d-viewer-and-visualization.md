@@ -21,7 +21,10 @@ files, and model authoring (specs 24–25).
 - Native **Vulkan** renderer for Windows and Linux inside `Mocassin.Rendering` (Silk.NET.Vulkan 2.23.0), with
   offscreen color/depth targets and readback into immutable `RenderFrameImage` frames presented by the Avalonia
   host through a `WriteableBitmap` plus the shared overlay layer. V1 does not create a swapchain or load native
-  window-surface extensions.
+  window-surface extensions. Readback uses persistent host-visible mappings that prefer host-cached memory for
+  staging, allocates one ownership-transferred pixel buffer per frame without a second immutable copy, and copies
+  into the locked `WriteableBitmap` directly (contiguous when row pitches match, row spans otherwise). Adjacent
+  compatible scene batches merge into one instanced draw while preserving draw order.
 - The deterministic CPU **software 2D projection** backend is a first-class fallback on every platform and the
   normal mode on macOS. It uses the same scene, camera, picking, frame, and accessible summary contract.
 - **No OpenGL backend** is implemented. The unused `Silk.NET.OpenGL` central pin is removed.
@@ -119,6 +122,16 @@ files, and model authoring (specs 24–25).
   scene/camera/selection/style/loading/fallback state and per-instance resources. Budgets: full viewer ≤ 500 MB,
   preview ≤ 48 MB, pool ≤ 800 MB, at most four visible GPU leases per window; hidden/disposed hosts release
   leases/resources immediately, last-lease disposal destroys the shared device, and show acquires a fresh lease.
+- Camera interaction, wheel zoom, and animation use a paced single-flight host session: at most one live frame is
+  in flight, rapid camera changes coalesce, and the newest camera is submitted after each completion so completed
+  frames are presented continuously instead of superseded by input cadence. The host submits once per gesture and
+  does not duplicate view-model pushes.
+- Live render statistics expose the frame viewport and draw/instance/cull/upload counts; the Vulkan backend also
+  reports scene, command-recording, submit/fence-wait, and readback phase timings (the software backend leaves
+  these phases zero). Backend capabilities expose the selected adapter name, vendor, driver version, device type,
+  and device id; **Open diagnostics** (available in all renderer modes) writes the adapter identity (when known),
+  viewport, statistics, and phase values to the Application console so hardware adapters can be distinguished from
+  CPU/software adapters such as llvmpipe.
 - Hardware 10⁵-atom FPS, picking p95, 4K readback/DPI, multi-instance memory/FPS, and device-loss measurements
   are deferred/unverified platform evidence; deterministic proxies and lavapipe-conditional Vulkan tests prove
   logic/lifecycle only.
@@ -154,6 +167,8 @@ viewer" path. Job-template/simulation geometric previews remain deferred.
   `Software2DRenderBackendFactory` are the backend-neutral lifecycle/selection surface.
 - `Scene`, `SceneNode`, `SceneTag`, `Camera`, `RenderBox`, `Lighting`, `Mesh`, `InstanceBuffer`,
   `Picker`, `RenderFrameImage`, `PngFrameWriter`, and `SceneSummary` are the rendering contract.
+  `RenderStatistics` carries the additive frame viewport and scene/command-recording/submit-wait/readback phase
+  timings; `RenderBackendCapabilities` carries the additive selected adapter `DeviceType` and `DeviceId`.
 - `ViewerModelService`/`ViewerModelRequest`/`ViewerModelResult`/snapshot records are the read-only Packages
   visualization contract.
 - Full viewer: project-scoped `model.viewer` document (`ViewerDocumentViewModel`/`ViewerDocumentView`), explorer
@@ -176,7 +191,10 @@ viewer" path. Job-template/simulation geometric previews remain deferred.
   previews use embedded `ViewerControl`/typed sources with authoritative text/tables retained.
 - Multiple instances in one window/tab remain state-isolated, share the per-window session/device pool, respect
   budgets, release leases when hidden/disposed, and reacquire safely; live frames are latest-wins, and one
-  Vulkan context loss recreates the shared device pool before fallback on a second failure.
+  Vulkan context loss recreates the shared device pool before fallback on a second failure. During continuous
+  interaction the paced host presents completed frames continuously while coalescing the latest camera, and one
+  gesture submits one live frame. Render statistics and diagnostics expose the selected adapter identity,
+  viewport, and frame phase timings.
 - MSAA/FXAA/SSAO are explicitly deferred/unsupported in this scope; settings flags are compatibility-only and do
   not change rendered output.
 - Platform CI: existing Ubuntu headless runs all tests; Windows/macOS platform steps run Rendering tests; Ubuntu
@@ -194,12 +212,13 @@ viewer" path. Job-template/simulation geometric previews remain deferred.
 | `ViewerCameraTests` | Matrices, framing, placeholder auto-frame, non-undo persistence/read-only |
 | `ViewerStyleSettingsTests` | App-local viewer settings/presets, opacity/roughness round-trip, `PROJ021` |
 | `ViewerDocumentAndAccessibilityTests` | Document/tab/explorer/command/Show-in-3D/inspector/accessibility |
-| `ViewerHostPresentationTests` | Latest frame, stale sequence drop, hidden/resize lease release, disposed safety |
+| `ViewerHostPresentationTests`, `ViewerHostPacingTests` | Latest frame, stale sequence drop, hidden/resize lease release, disposed safety; paced single-flight presentation, persistent-drop retry safety, one submission per gesture, allocation-free present copy, adapter-ready status |
+| `ViewerRenderDiagnosticsTests` | Render stats viewport/phase text and diagnostics adapter/vendor/driver/device type/device id/viewport/phase report |
 | `ViewerFallbackExportTests` | Software fallback, PNG/summary determinism, overlay/legend composition, live hover exclusion |
 | `ViewerMultiInstanceTests`, `ViewerSceneConcurrencyTests`, `ViewerPerformanceTests` | Isolation, races/cache, instancing/budgets |
 | `EmbeddedPreviewReplacementTests`, `EmbeddedViewerLifecycleTests` | Old types/controls absent; production-factory embedded viewers receive app-local embedded quality; row switches/close dispose viewers and unsubscribe quality events |
 | `RenderBackendFrameContractTests`, `RenderWindowSessionTests`, `RenderBackendPolicyTests` | Live-frame/lease/pool/fallback semantics |
-| `ShaderResourceTests`, `VulkanBackendTests` | SPIR-V structure/hashes; lavapipe-conditional probe/offscreen/resize/capture, renderer-creation failure completion |
+| `ShaderResourceTests`, `VulkanBackendTests` | SPIR-V structure/hashes; lavapipe-conditional probe/offscreen/resize/capture, renderer-creation failure completion; adapter identity exposure, adjacent-batch merging, one-frame-buffer live allocation, hardware-over-CPU device scoring |
 | `EnergyStableFilterTests`, `ViewerSymmetrySceneTests` | Staged/effective radial-shell filter mapping across disabled rows, 3D cutoff shell |
 | `ViewerModelServiceTests`, `EnergyNeighbourPointTests` | Snapshot/occupancy/overlay and additive point metadata |
 | `RenderingBoundaryTests` | Rendering has no project references/Avalonia/model tokens and only the allowed Vulkan package; Views has no Vulkan package/native types; required project edges; seeded positive control |

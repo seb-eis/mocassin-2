@@ -38,6 +38,8 @@ internal sealed unsafe class VulkanDevicePool : IDisposable
         string deviceName,
         string vendor,
         string version,
+        uint deviceId,
+        PhysicalDeviceType deviceType,
         uint maxTextureSize)
     {
         this.vk = vk;
@@ -52,6 +54,8 @@ internal sealed unsafe class VulkanDevicePool : IDisposable
         DeviceName = deviceName;
         Vendor = vendor;
         Version = version;
+        DeviceId = deviceId;
+        DeviceType = deviceType;
         MaxTextureSize = maxTextureSize;
         work = new BlockingCollection<Action>();
         renderThread = new Thread(RenderLoop)
@@ -121,6 +125,16 @@ internal sealed unsafe class VulkanDevicePool : IDisposable
     /// Gets the selected adapter's driver version string.
     /// </summary>
     public string Version { get; }
+
+    /// <summary>
+    /// Gets the selected adapter's numeric device identifier.
+    /// </summary>
+    public uint DeviceId { get; }
+
+    /// <summary>
+    /// Gets the selected adapter's physical device type.
+    /// </summary>
+    public PhysicalDeviceType DeviceType { get; }
 
     /// <summary>
     /// Gets the selected adapter's maximum 2D image dimension in pixels.
@@ -221,6 +235,8 @@ internal sealed unsafe class VulkanDevicePool : IDisposable
                     var deviceName = choice.DeviceName;
                     var vendor = choice.Vendor;
                     var driverVersion = choice.DriverVersion;
+                    var deviceId = choice.DeviceId;
+                    var deviceType = choice.DeviceType;
 
                     var priority = 1f;
                     var queueInfo = new DeviceQueueCreateInfo
@@ -260,6 +276,8 @@ internal sealed unsafe class VulkanDevicePool : IDisposable
                             deviceName,
                             vendor,
                             driverVersion,
+                            deviceId,
+                            deviceType,
                             Math.Max(1u, selectedProperties.Limits.MaxImageDimension2D));
                     }
                     catch
@@ -295,21 +313,35 @@ internal sealed unsafe class VulkanDevicePool : IDisposable
     /// </summary>
     /// <param name="typeFilter">The bitmask of allowed memory type indices.</param>
     /// <param name="properties">The required memory property flags.</param>
+    /// <param name="preferred">Optional preferred flags searched before accepting the first required match.</param>
     /// <returns>The matching zero-based memory type index.</returns>
     /// <exception cref="InvalidOperationException">No memory type satisfies the request.</exception>
-    public uint FindMemoryType(uint typeFilter, MemoryPropertyFlags properties)
+    public uint FindMemoryType(uint typeFilter, MemoryPropertyFlags properties, MemoryPropertyFlags preferred = default)
     {
         var memoryProperties = default(PhysicalDeviceMemoryProperties);
         vk.GetPhysicalDeviceMemoryProperties(physicalDevice, &memoryProperties);
         var count = Math.Min(memoryProperties.MemoryTypeCount, (uint)memoryProperties.MemoryTypes.AsSpan().Length);
+        uint? fallback = null;
         for (var index = 0u; index < count; index++)
         {
             var memoryType = memoryProperties.MemoryTypes[(int)index];
-            if ((typeFilter & (1u << (int)index)) != 0 &&
-                (memoryType.PropertyFlags & properties) == properties)
+            if ((typeFilter & (1u << (int)index)) == 0 ||
+                (memoryType.PropertyFlags & properties) != properties)
+            {
+                continue;
+            }
+
+            if ((memoryType.PropertyFlags & preferred) == preferred)
             {
                 return index;
             }
+
+            fallback ??= index;
+        }
+
+        if (fallback is { } match)
+        {
+            return match;
         }
 
         throw new InvalidOperationException(
@@ -437,7 +469,7 @@ internal sealed unsafe class VulkanDevicePool : IDisposable
     /// Returns a snapshot of the adapter and lease state for diagnostics and tests.
     /// </summary>
     /// <returns>The current device descriptor.</returns>
-    public VulkanDeviceDescriptor Describe() => new(DeviceName, Vendor, Version, MaxTextureSize, LeaseCount, IsDisposed);
+    public VulkanDeviceDescriptor Describe() => new(DeviceName, Vendor, Version, DeviceId, DeviceType, MaxTextureSize, LeaseCount, IsDisposed);
 
     /// <summary>
     /// Stops the render thread and destroys the logical device, instance, and API instance, or schedules
@@ -538,6 +570,8 @@ internal sealed unsafe class VulkanDevicePool : IDisposable
 /// <param name="DeviceName">The selected adapter's display name.</param>
 /// <param name="Vendor">The selected adapter's vendor identifier.</param>
 /// <param name="Version">The selected adapter's driver version string.</param>
+/// <param name="DeviceId">The selected adapter's numeric device identifier.</param>
+/// <param name="DeviceType">The selected adapter's physical device type.</param>
 /// <param name="MaxTextureSize">The selected adapter's maximum 2D image dimension in pixels.</param>
 /// <param name="LeaseCount">The number of active leases referencing the pool.</param>
 /// <param name="IsDisposed">Whether the pool has been disposed.</param>
@@ -545,6 +579,8 @@ internal sealed record VulkanDeviceDescriptor(
     string DeviceName,
     string Vendor,
     string Version,
+    uint DeviceId,
+    PhysicalDeviceType DeviceType,
     uint MaxTextureSize,
     int LeaseCount,
     bool IsDisposed);
