@@ -13,8 +13,8 @@ the bytes without changing the format or the readable content. If that happens, 
 
 - `payloads/<id>.bin` — the raw MessagePack payload, extracted from a package built by the writer and
   decompressed with `zstd` 1.5.7. The `sample-model-1` payload was recaptured from the current writer with the
-  additive optional `structure.positions[].fractional` member; the other payloads are unchanged pre-amendment
-  bytes.
+  additive optional `structure.positions[].fractional` and `transitions.jump_rules[].mobile_tracker_order`
+  members; the other payloads are unchanged pre-amendment bytes.
 - `golden/<id>-l<level>.zst` — the `ZstdSharp` frame at level 3 or 9 for that raw payload.
 - `goldens.json` — the machine-readable manifest: payload id, kind, origin, raw size and SHA-256, frame level,
   size and SHA-256, the capture commit, and the `sample-model-1` seed vector.
@@ -23,7 +23,7 @@ Payload ids and kinds:
 
 | id | kind | origin | raw bytes |
 | --- | --- | --- | ---: |
-| `sample-model-1` | model | authored sample (recaptured with additive `fractional`) | 3,631 |
+| `sample-model-1` | model | authored sample (recaptured with additive `fractional`, `mobile_tracker_order`) | 3,731 |
 | `sample-lattice-3`, `sample-lattice-4`, `sample-lattice-6` | lattice | authored sample | 2,109 |
 | `sample-lattice-1`, `sample-lattice-2`, `sample-lattice-5` | lattice | authored sample | 925 |
 | `sample-job-2`, `sample-job-4`, `sample-job-5`, `sample-job-6` | job | authored sample | 509–544 |
@@ -45,5 +45,5 @@ The supplementary payload is real pipeline output from the same compiled model a
 
 The codec-swap feature adds a PR-fast test that reads every `payloads/*.bin`, compresses it with the package
 encoder at levels 3 and 9, and compares the frame to `golden/<id>-l<level>.zst`. The `sample-model-1` seed vector
-is 3,631 B → 1,432 B at level 3 and 1,410 B at level 9 (recaptured 2026-12-28 for the additive
-`fractional` member; all other frames remain the pre-amendment bytes).
+is 3,731 B → 1,441 B at level 3 and 1,418 B at level 9 (recaptured 2026-12-29 for the additive
+`mobile_tracker_order` member; all other frames remain the pre-amendment bytes).

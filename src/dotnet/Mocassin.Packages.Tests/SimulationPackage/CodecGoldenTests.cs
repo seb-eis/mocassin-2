@@ -14,7 +14,8 @@ namespace Mocassin.Packages.Tests.SimulationPackage;
 /// <remarks>
 /// The goldens in <c>tests/contracts/packages/amend-1/</c> were captured with the former third-party codec from
 /// the real payload bytes; the <c>sample-model-1</c> payload and its frames were recaptured for the additive
-/// optional <c>structure.positions[].fractional</c> member. Byte equality is an observation, not a format
+/// optional <c>structure.positions[].fractional</c> and <c>transitions.jump_rules[].mobile_tracker_order</c>
+/// members. Byte equality is an observation, not a format
 /// contract: a later runtime patch may change the bytes and re-baseline the goldens with a recorded note, but the
 /// level → quality mapping must not change (amendment 1 §9.4).
 /// </remarks>
@@ -62,8 +63,8 @@ public sealed class CodecGoldenTests
         var level3 = Encode(raw, "model", 3);
         var level9 = Encode(raw, "model", 9);
 
-        Assert.Equal(1432, level3.Length);
-        Assert.Equal(1410, level9.Length);
+        Assert.Equal(1441, level3.Length);
+        Assert.Equal(1418, level9.Length);
         Assert.NotEqual(level3, level9);
     }
 
