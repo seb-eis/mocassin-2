@@ -206,6 +206,87 @@ fn a_tracker_index_out_of_range_is_rejected() {
 }
 
 #[test]
+fn the_fixture_maps_the_compiled_mobile_tracker_order() {
+    let model = map_ok(&model_dto());
+    assert!(
+        model
+            .transitions
+            .rules
+            .iter()
+            .all(|rule| rule.mobile_tracker_order.is_some())
+    );
+    // Every ceria rule is the symmetric three-site migration whose movement pair (0, 2) swaps the endpoints.
+    assert!(
+        model
+            .transitions
+            .rules
+            .iter()
+            .all(|rule| rule.mobile_tracker_order.as_deref() == Some([2, 1, 0].as_slice()))
+    );
+}
+
+#[test]
+fn a_legacy_package_without_mobile_tracker_order_still_maps() {
+    let mut payload = model_dto();
+    for rule in &mut payload.transitions.jump_rules {
+        rule.mobile_tracker_order = None;
+    }
+    let model = map_ok(&payload);
+    assert!(
+        model
+            .transitions
+            .rules
+            .iter()
+            .all(|rule| rule.mobile_tracker_order.is_none())
+    );
+}
+
+#[test]
+fn a_mobile_tracker_order_length_mismatch_is_rejected() {
+    let error = rejected(|payload| {
+        payload.transitions.jump_rules[0]
+            .mobile_tracker_order
+            .as_mut()
+            .expect("fixture order")
+            .pop();
+    });
+    assert!(
+        error.to_string().contains("mobile_tracker_order"),
+        "{error}"
+    );
+}
+
+#[test]
+fn a_mobile_tracker_order_out_of_range_is_rejected() {
+    let error = rejected(|payload| {
+        payload.transitions.jump_rules[0]
+            .mobile_tracker_order
+            .as_mut()
+            .expect("fixture order")[0] = 3;
+    });
+    assert!(
+        error.to_string().contains("mobile_tracker_order"),
+        "{error}"
+    );
+}
+
+#[test]
+fn a_mobile_tracker_order_duplicate_is_rejected() {
+    let error = rejected(|payload| {
+        let order = payload.transitions.jump_rules[0]
+            .mobile_tracker_order
+            .as_mut()
+            .expect("fixture order");
+        order[1] = order[0];
+    });
+    assert!(
+        error.to_string().contains("permutation")
+            && error.to_string().contains("mobile_tracker_order"),
+        "{error}"
+    );
+}
+
+#[test]
 fn a_rule_id_that_is_not_the_dense_index_is_rejected() {
     let error = rejected(|payload| {
         payload.transitions.jump_rules[1].rule_id = 9;

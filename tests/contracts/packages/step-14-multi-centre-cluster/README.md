@@ -8,10 +8,10 @@ the Step 14 feature-6 acceptance fixture for the one-instance-per-slot-0-link cl
 
 | File | Size | Notes |
 | --- | ---: | --- |
-| `step-14-multi-centre-cluster.msl` | 98,304 bytes | immutable SQLite package; SHA-256 `ace6f38e2cd4ecfeddfb4ae85470705564ecc4fe3a29f4187b5d23a359ef9fe2` |
+| `step-14-multi-centre-cluster.msl` | 98,304 bytes | immutable SQLite package; SHA-256 `28f558d9360e9633ae63355e73d8463d8c03e83440c50443261585219bd05d43` |
 | `step-14-multi-centre-cluster.sha256` | — | `sha256sum` line for the package |
 | `package-summary-v1.json` | 1,960 bytes | canonical inspector projection (data contracts §3.5) |
-| `payloads/model-1.bin` | 10,083 bytes | raw model MessagePack |
+| `payloads/model-1.bin` | 10,743 bytes | raw model MessagePack |
 | `payloads/lattice-1.bin` | 157 bytes | raw lattice MessagePack |
 | `payloads/job-1.bin` | 450 bytes | raw MMC job MessagePack |
 | `payloads/index.json` | 1,242 bytes | kind, id, compressed/raw size and SHA-256 for every payload |

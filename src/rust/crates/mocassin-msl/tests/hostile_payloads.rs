@@ -29,6 +29,25 @@ fn a_duplicate_known_key_is_rejected() {
 }
 
 #[test]
+fn a_mobile_tracker_order_with_the_wrong_path_length_is_rejected_at_scan() {
+    let raw = fs::read(raw_payload("model-1.bin")).expect("read model payload");
+    let mut model = decode_model_payload(&raw, &ReaderLimits::default()).expect("decode fixture");
+    model.transitions.jump_rules[0]
+        .mobile_tracker_order
+        .as_mut()
+        .expect("fixture has the additive member")
+        .pop();
+    let bytes = rmp_serde::to_vec_named(&model).expect("re-encode model payload");
+    let error = decode_model_payload(&bytes, &ReaderLimits::default())
+        .expect_err("the scan must reject the path-length mismatch");
+    expect_package_error(&error);
+    assert!(
+        error.to_string().contains("mobile_tracker_order"),
+        "{error}"
+    );
+}
+
+#[test]
 fn a_missing_required_key_is_rejected() {
     let error = decode_model_payload(&msgpack::map(0), &ReaderLimits::default())
         .expect_err("an empty map has no required keys");

@@ -1091,7 +1091,7 @@ MessagePack map with snake_case keys. Top-level:
 | --- | --- | --- |
 | `jump_collections` | array | `{kind, transition_id, mobile_particle_mask:u64, rule_ids:[u32], direction_ids:[u32]}` |
 | `jump_directions` | array | `{object_id, position_id, collection_id, path:[i32;4], movement:[[f64;3]], path_vector:[f64;3], length, is_inverse}` |
-| `jump_rules` | array | `{rule_id, collection_id, state0:u64, state1:u64, state2:u64, frequency_hz:f64, charge_transport_vector:[f64;3], static_correction, tracker_order:u8[]}` |
+| `jump_rules` | array | `{rule_id, collection_id, state0:u64, state1:u64, state2:u64, frequency_hz:f64, charge_transport_vector:[f64;3], static_correction, tracker_order:u8[], mobile_tracker_order?:u8[]}` |
 | `jump_count` | array | `[position][particle] -> u32` |
 | `jump_mapping` | array | Flat `u32` concatenation in `[position][particle][relative]` order; offsets are the prefix sums of `jump_count` |
 | `static_tracker_mapping` | array | Dense `[position][particle] -> i32` tracker offset, `-1` when none |
@@ -1122,6 +1122,14 @@ MessagePack map with snake_case keys. Top-level:
   representative direction's `path` length and the state-code node count); it is a variable-length `u8[]`, not
   a fixed eight-entry array. The compiled source is `CompiledJumpRule.TrackerOrder`, whose length the model
   signature also projects. Tracker mappings are definitions; the tracking layer owns the values and updates.
+- `mobile_tracker_order` is the optional additive per-node **mobile identity permutation** derived from the
+  original movement connector pairs (entry `i` is the destination path node that receives the pre-state identity
+  of node `i`; interstitialcy5 forward `(0,2),(2,4)` gives `[2,1,4,3,0]` and vehicle5 `(0,1),(3,4)` gives
+  `[1,0,2,4,3]`). It is separate from the global-tracker `tracker_order`, is not part of the model signature, and
+  has `path_length` entries forming a permutation of `0..path_length-1`. The current writer always emits it;
+  absence marks a package written before the member and remains readable, while KMC tracking fails closed with an
+  actionable rebuild error rather than guessing an identity transfer. This within-v1 additive member follows ADR
+  0013's optional-member rule.
 - Within one collection, `state0` maps to at most one rule; the compiler rejects ambiguity in newly written
   packages. The Step 16 engine keeps the lowest rule id for a legacy duplicate key, matching the original linear
   search and the checked-in Step 13 fixtures. A direction is listed in `jump_mapping` only when at least one rule

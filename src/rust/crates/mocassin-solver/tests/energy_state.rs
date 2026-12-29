@@ -60,6 +60,7 @@ fn a_centre_only_change_rebuilds_the_instance_and_keeps_the_identities_in_place(
     model.transitions.rules[0].state2 = state_code(&[1, 1, 1]);
     // Global indices are deliberately unrelated to the mobile ids; the engine must not use them.
     model.transitions.rules[0].tracker_order = vec![7, 6, 5];
+    model.transitions.rules[0].mobile_tracker_order = Some(vec![0, 1, 2]);
 
     let mut ctx = context(job);
     let initial_energy = ctx.lattice_energy_ev;
@@ -133,6 +134,7 @@ fn a_conserving_migration_permutes_the_trackers_and_updates_every_owner() {
     model.transitions.rules[0].state1 = state_code(&[0, 1, 0]);
     model.transitions.rules[0].state2 = state_code(&[1, 1, 2]);
     model.transitions.rules[0].tracker_order = vec![7, 6, 5];
+    model.transitions.rules[0].mobile_tracker_order = Some(vec![2, 1, 0]);
 
     let mut ctx = context(job);
     let initial_energy = ctx.lattice_energy_ev;
@@ -197,6 +199,7 @@ fn a_centre_and_member_change_rebuilds_the_shared_instance_once() {
     model.transitions.rules[0].state0 = state_code(&[2, 1, 1]);
     model.transitions.rules[0].state1 = state_code(&[0, 1, 0]);
     model.transitions.rules[0].state2 = state_code(&[1, 2, 1]);
+    model.transitions.rules[0].mobile_tracker_order = Some(vec![1, 0, 2]);
 
     let mut ctx = context(job);
     let initial_energy = ctx.lattice_energy_ev;
@@ -249,6 +252,7 @@ fn a_vacancy_hop_clears_the_departed_identity_and_flags() {
     model.transitions.rules[0].state0 = state_code(&[1, 0, 1]);
     model.transitions.rules[0].state1 = state_code(&[0, 1, 0]);
     model.transitions.rules[0].state2 = state_code(&[0, 1, 1]);
+    model.transitions.rules[0].mobile_tracker_order = Some(vec![1, 0, 2]);
 
     let mut ctx = context(job);
     let initial_energy = ctx.lattice_energy_ev;
@@ -328,6 +332,7 @@ fn owner_updates_cover_an_owner_outside_the_path() {
     model.transitions.rules[0].state0 = state_code(&[2, 1, 1]);
     model.transitions.rules[0].state1 = state_code(&[0, 1, 0]);
     model.transitions.rules[0].state2 = state_code(&[1, 1, 2]);
+    model.transitions.rules[0].mobile_tracker_order = Some(vec![2, 1, 0]);
 
     let mut ctx = context(job);
     let scale = ctx.ev_to_kt();

@@ -4,7 +4,7 @@
   "jobId": 1,
   "exitCode": 0,
   "abortReason": "completed",
-  "wallTimeS": 0.517196257,
+  "wallTimeS": 0.26093384,
   "simulatedTimeS": 1.4817305555555555e-9,
   "state": {
     "run": "0001-run.mcs",
@@ -18,5 +18,5 @@
     "rejected": 11636,
     "blocked": 3185602
   },
-  "createdUtc": "2026-12-28T16:27:34Z"
+  "createdUtc": "2026-12-29T22:46:23Z"
 }

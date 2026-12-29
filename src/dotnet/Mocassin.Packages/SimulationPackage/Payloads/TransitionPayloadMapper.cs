@@ -88,6 +88,24 @@ internal static class TransitionPayloadMapper
                 }
             }
 
+            if (rule.MobileTrackerOrder.IsDefault || rule.MobileTrackerOrder.Length != representativePathLength)
+            {
+                throw new InvalidOperationException(
+                    $"Rule {rule.Index} mobile tracker order has length {rule.MobileTrackerOrder.Length}, expected {representativePathLength}.");
+            }
+
+            var seenMobileDestinations = new bool[representativePathLength];
+            foreach (var destination in rule.MobileTrackerOrder)
+            {
+                if (destination >= representativePathLength || seenMobileDestinations[destination])
+                {
+                    throw new InvalidOperationException(
+                        $"Rule {rule.Index} mobile tracker order is not a permutation of its path nodes.");
+                }
+
+                seenMobileDestinations[destination] = true;
+            }
+
             rules[index] = new JumpRulePayload(
                 (uint)rule.Index,
                 (uint)rule.CollectionIndex,
@@ -99,7 +117,10 @@ internal static class TransitionPayloadMapper
                 rule.StaticCorrection is { } correction
                     ? ImmutableArray.Create(correction.X, correction.Y, correction.Z)
                     : null,
-                rule.TrackerOrder);
+                rule.TrackerOrder)
+            {
+                MobileTrackerOrder = rule.MobileTrackerOrder,
+            };
         }
 
         return new TransitionPayload(

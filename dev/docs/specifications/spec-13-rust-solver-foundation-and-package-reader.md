@@ -84,7 +84,7 @@ Field names and types are owned by Contracts and the generated payload schema; R
 | Transitions | `jump_collections`, `jump_directions`, `jump_rules`, `jump_count`, `jump_mapping`, `static_tracker_mapping`, `global_tracker_mapping` |
 | Collection | `kind`, `transition_id`, `mobile_particle_mask`, `rule_ids`, `direction_ids` |
 | Direction | `object_id`, `position_id`, `collection_id`, `path`, `movement`, `path_vector`, `length`, `is_inverse` |
-| Rule | `rule_id`, `collection_id`, `state0`, `state1`, `state2`, `frequency_hz`, `charge_transport_vector`, `static_correction`, `tracker_order` |
+| Rule | `rule_id`, `collection_id`, `state0`, `state1`, `state2`, `frequency_hz`, `charge_transport_vector`, `static_correction`, `tracker_order`, optional `mobile_tracker_order` |
 | Simulation | `id`, `kind`, `jump_collection_ids`, `default_settings`, `tracker_models` |
 | Settings | `temperature_k`, `target_mcsp`, `write_out_count`, `pre_run_mcsp`, `time_limit_s`, `min_success_rate`, `electric_field_vm`, `electric_field_direction`, `normalization_energy_ev`, `max_attempt_frequency_hz`, `break_tolerance`, `break_sample_length_mcsp`, `break_sample_interval_mcsp`, `result_sample_mcsp`, `flags` |
 | Tracker models | `global_tracker_indices`, `static_tracker_indices` |
@@ -144,6 +144,7 @@ pub struct JumpRule {
     pub state0: StateCode, pub state1: StateCode, pub state2: StateCode,
     pub frequency_hz: f64, pub charge_transport_vector: [f64;3],
     pub static_correction: Option<[f64;3]>, pub tracker_order: Vec<u8>,
+    pub mobile_tracker_order: Option<Vec<u8>>,
 }
 pub struct SimulationModel {
     pub id: String, pub kind: SimulationKind, pub jump_collection_ids: Vec<u32>,
@@ -261,8 +262,9 @@ known keys; skip unknown keys with the same rules; record `ScanFacts` (format ve
 collection/direction/rule/simulation counts, path lengths, tracker counts, top-level array lengths); cross-check facts
 that must agree (particle arrays vs count; positions/environments vs position count; pair energies vs particle count
 squared; background vs position×particle; jump count and static mapping vs position×particle; global mapping vs
-collection×particle; direction path vs movement; rule tracker order vs collection path length; simulation kind vs
-collections); reject trailing bytes and a non-map top level or missing required key.
+collection×particle; direction path vs movement; rule tracker order vs collection path length; optional rule mobile
+tracker order vs collection path length when present; simulation kind vs collections); reject trailing bytes and a
+non-map top level or missing required key.
 
 Only after the scan passes does `rmp_serde::from_slice` decode into DTOs. Serde's cautious growth plus the scan budget
 bound the decode; a second typed pass validates indices and semantics. The scan is the primary fuzz target and must
@@ -294,7 +296,10 @@ range, finite movement/path vector, `length ≥ 0` and equal to `|path_vector|` 
 `1e-9·max(1,|path_vector|)`. Directions in one collection share path length. Rule `rule_id == index`, collection in
 range, state node slots below the count with bits above `6·path_len` zero (MMC `state1 == 0`, ignored), `frequency_hz`
 finite and ≥ 0 (zero = disabled), transport vector finite, static correction none or finite, `tracker_order.len()`
-equal to the collection path length with non-sentinel values below `global_tracker_count` and sentinel `0xFF`.
+equal to the collection path length with non-sentinel values below `global_tracker_count` and sentinel `0xFF`. The
+optional `mobile_tracker_order`, when present, has length equal to the collection path length, values below that
+length, and is a permutation of `0..path_length-1`; an absent member is a legacy package that remains readable and
+inspectable but is rejected with an actionable rebuild error when KMC tracking needs the permutation.
 
 `jump_count.len() == position_count·particle_count`; `sum(jump_count) == jump_mapping.len()`; each mapped direction
 exists and its collection is in range; duplicates/out-of-range values rejected. Do **not** require a mapped direction's
@@ -318,7 +323,8 @@ invariants that need no project geometry:
 - **Transport vector.** Finite, and zero (norm `≤ 1e-9`) when no node changes charge. The full positional formula
   belongs to the energy engine: the v1 payload carries no fractional P1 coordinates, so it cannot be recomputed here.
 - **Ordering.** A direction's `path[0]` is `[0,0,0,position_id]`; a rule's collection owns a direction with the same
-  path length; `tracker_order` length matches it.
+  path length; `tracker_order` length matches it; a present `mobile_tracker_order` has that length and is a
+  path-node permutation.
 
 **Simulations/job.** `simulation_index < simulations.len()`; job kind, row kind, and simulation kind agree; kind strings
 are exactly `"kmc"`/`"mmc"`. Job settings are validated in their own right and need not equal simulation defaults.

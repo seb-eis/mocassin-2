@@ -34,8 +34,9 @@ with `<p>-mmcfe.db`, including the additive MMC progress statistics snapshot, ac
 
 - Trackers are fractional vector accumulators:
   - **global** per `(jump collection, particle)`; every mobile path node adds its movement;
-  - **mobile** one per potentially mobile particle (including passive species); tracker identity transfers via
-    `JumpRule.TrackerOrderCode`;
+  - **mobile** one per potentially mobile particle (including passive species); the original transferred identity
+    through `JumpRule.TrackerOrderCode`, a per-node permutation derived from the chain's dynamic connector
+    movement pairs (not by matching particle values at changed nodes);
   - **static** per `(cell, position, particle)`; every path node adds movement for its current particle.
 - Jump statistics use four histograms per global tracker: raw $\sum E_i(S1)$, positive conformation
   $\Delta E_{conf}$, negative conformation $|\Delta E_{conf}|$, and total barrier including field.
@@ -75,14 +76,27 @@ pub struct TrackerState {
   - when the pre-state particle is mobile and `movement[i]` is non-zero, add it to the static tracker for
     `(cell, position, particle)` and to the mobile tracker id of the pre-state environment;
   - add it to the global tracker named by `tracker_order[i]` when that value is not `0xFF`;
-  - the committed state change moves the mobile identity ids afterwards, so movement is accumulated at the
-    departure point and the particle's accumulator follows it.
-- `tracker_order[i]` is the compiled **global** tracker index for the pre-state particle at path node `i`,
-  or `0xFF` for a node without a global tracker. Its length equals the rule's path-node count. It is not a
-  mobile-id permutation index; mobile identity follows the committed state-code movement.
-- Validate order codes at load: length equals path length, and every value is below
-  `tracker_transition_count`/`global_tracker_count` or is the `0xFF` sentinel. The Step 16 engine validates the
-  same length and range at construction (exit 12).
+  - the committed state change applies the rule's `mobile_tracker_order[i]` permutation afterwards, so movement
+    is accumulated at the departure point and the identity's accumulator follows it.
+- A rule carries two independent per-node arrays, both length `path_length`:
+  - `mobile_tracker_order[i]` is the compiled **mobile identity permutation** derived from the original chain
+    movement connector pairs: entry `i` is the destination path node that receives the pre-state identity of
+    node `i`. Dynamic connectors are paired in chain order while skipping unstable-position groups; the result
+    is built by swapping the destination entries at each pair and is reversed for an automatically generated
+    inverse direction. For example, the interstitialcy5 forward pairs `(0,2),(2,4)` give
+    `[2,1,4,3,0]`, so old node 0's identity moves to node 2, node 2's (spectator) identity moves to node 4, and
+    node 4's identity moves to node 0; vehicle5 pairs `(0,1),(3,4)` give `[1,0,2,4,3]`. A node whose particle is
+    unchanged is not kept in place artificially; its identity transfers when the connector permutation maps it
+    elsewhere. The compiled source is `CompiledJumpRule.MobileTrackerOrder` and the payload member is
+    `mobile_tracker_order` (optional for legacy packages: absent state is readable but KMC state application
+    fails closed with an actionable rebuild error rather than guessing from particle values).
+  - `tracker_order[i]` is the compiled **global** tracker index for the pre-state particle at path node `i`,
+    or `0xFF` for a node without a global tracker. It is not a mobile-id permutation index.
+- Validate order codes at load: `tracker_order` length equals path length and every value is below
+  `tracker_transition_count`/`global_tracker_count` or is the `0xFF` sentinel; when `mobile_tracker_order` is
+  present its length equals path length, every value is below path length, and the array is a permutation of
+  `0..path_length-1`. The Step 16 engine validates the same `tracker_order` and requires a valid
+  `mobile_tracker_order` for KMC rules at construction (exit 12).
 
 ### 2. Jump histograms
 
@@ -342,7 +356,9 @@ particlePositions: [ u32 ]        // optional diagnostics
 - Per-species and total transport values use the tracked ensemble count, not total particles.
 - Global trackers separate transition contributions correctly.
 - Static trackers reproduce per-position flow for a simple lattice.
-- Mobile trackers follow particle identity across a 3-site migration.
+- Mobile trackers follow particle identity across a 3-site migration and the original connector-pair
+  permutations for spectator mechanisms (interstitialcy5 and vehicle5), covering `.mcs mobileMapping` and
+  per-identity displacements/positions.
 - Histograms bin values correctly, including underflow and overflow.
 - MessagePack state files round-trip through the reader and pass semantic validation.
 - KMC resume restores lattice, cumulative counters, live trackers, histograms, RNG state,
@@ -370,7 +386,7 @@ particlePositions: [ u32 ]        // optional diagnostics
 | Tracker property | Random accepted transitions preserve displacement/MSD and particle identities |
 | State acceptance | Real KMC/MMC runs write `.mcs` files that .NET and Python readers parse identically |
 | Trackers | Known displacement sums for global, mobile, and static trackers |
-| Order code | Global indices match the compiled per-node order; mobile identity follows the state change |
+| Order code | Global indices match the compiled per-node `tracker_order`; mobile identity follows the compiled connector-pair `mobile_tracker_order` permutation, including spectators |
 | MSD/D | Analytic 1D/3D random walk |
 | Conductivity | Nernst–Einstein consistency |
 | Histograms | Bin edges, underflow, overflow, attempts versus accepted |
@@ -408,5 +424,5 @@ particlePositions: [ u32 ]        // optional diagnostics
 | State format bugs | Golden fixtures, `.msr` SHA-256, fuzz reader |
 | Large state files | Fail-closed size cap and external compression path |
 | Resume mismatch | Signature, seed hash, dimension, and live-mapping checks |
-| Mobile-tracker drift | Departure-point accumulation, live id mapping in the resume payload, identity tests |
+| Mobile-tracker drift | Departure-point accumulation, compiled connector-pair identity permutation, live id mapping in the resume payload, spectator/identity tests |
 | 16/18 duplication | One live owner (16) and one wire owner (18); the sink trait is the seam |

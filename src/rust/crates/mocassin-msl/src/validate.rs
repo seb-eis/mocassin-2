@@ -410,6 +410,33 @@ pub(crate) fn validate_scientific(model: &ParameterizedModel) -> Result<(), Pack
                 });
             }
         }
+        if let Some(order) = &rule.mobile_tracker_order {
+            if order.len() != path_length {
+                return Err(PackageError::LengthMismatch {
+                    what: "transitions.jump_rules.mobile_tracker_order",
+                    expected: path_length as u64,
+                    found: order.len() as u64,
+                });
+            }
+            let mut seen = vec![false; path_length];
+            for destination in order {
+                let index = usize::from(*destination);
+                if index >= path_length {
+                    return Err(PackageError::InvalidIndex {
+                        what: "transitions.jump_rules.mobile_tracker_order",
+                        value: u64::from(*destination),
+                        limit: path_length as u64,
+                    });
+                }
+                if seen[index] {
+                    return Err(invalid(
+                        "transitions.jump_rules.mobile_tracker_order",
+                        "the mobile tracker order must be a permutation of the path nodes",
+                    ));
+                }
+                seen[index] = true;
+            }
+        }
 
         // M-3: void is exempt; every non-void state particle must be in the collection union at the same node.
         for (name, state) in [

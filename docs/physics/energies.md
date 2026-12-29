@@ -155,8 +155,9 @@ the bounded binary-exponent approximation.
 
 When a caller accepts a transition, `apply_state_change` commits the rule's final (\(S2\)) occupation at the
 resolved path. The write order is fixed: affected cluster tuples are resolved before the first mutation;
-particles and derived flags follow; the mobile tracker ids are permuted so each identity follows the moved ion
-(an unchanged node keeps its identity, and a void destination has none); each changed environment leaves its old
+particles and derived flags follow; the mobile tracker ids follow the rule's compiled
+`mobile_tracker_order` movement connector-pair permutation (a spectator whose particle value is unchanged still
+transfers identity when the pair maps it onward, and a void destination has none); each changed environment leaves its old
 selection pool and joins its new one; every owner in the inverse link index receives the owner-major pair delta
 for all particles; and each affected cluster is rebuilt once from the final state. The affected cluster set is
 the union of the member-side `ClusterAssoc` route and the centre-side

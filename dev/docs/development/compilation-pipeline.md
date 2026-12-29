@@ -123,9 +123,9 @@ public interface IModelCompiler
   transition. Translation-equivalent starts are represented on the same direction and do not create duplicate
   rule instances. Dependent rules are the remaining symmetry-equivalent instances required at other start
   positions; they are deduplicated by the full rule outcome
-  `(state0, state1, state2, movement, chargeTransportVector, trackerOrder)`, and two directions may share one
-  rule only when every outcome field is identical. General rotational orbit reduction and dependent-rule
-  emission remain the spec-29 parity item.
+  `(state0, state1, state2, movement, chargeTransportVector, trackerOrder, mobileTrackerOrder)`, and two
+  directions may share one rule only when every outcome field is identical. General rotational orbit reduction
+  and dependent-rule emission remain the spec-29 parity item.
 - Rule lookup is guaranteed unambiguous: within one collection, a `state0` maps to at most one rule. A
   collision with a different outcome is `CMP004`.
 - Rule IDs in the payload are dense `u32`; stable rule geometry IDs are domain-separated SHA-256 strings used
@@ -151,8 +151,14 @@ public interface IModelCompiler
 - Tracker **definitions** and index mappings are compiled:
   - global: `(collection, particle)`, excluding void;
   - static: `position * (particleCount - 1) + (particle - 1)`, excluding void;
-  - `tracker_order` per rule follows particle identity and uses `0xFF` for non-mobile nodes.
-  Spec-18 owns mutable tracker values, mobile-tracker assignment, and `.mcs` output. MMC has no trackers.
+  - `tracker_order` per rule is the global tracker index at each path node or `0xFF` for a non-mobile node;
+  - `mobile_tracker_order` per rule is the original movement connector-pair identity permutation: dynamic
+    connectors pair each node with the next non-unstable position (skipping unstable-position groups), the pairs
+    swap destination entries in order, and an auto-generated inverse uses the reversed pair list. Interstitialcy5
+    forward pairs `(0,2),(2,4)` therefore produce `[2,1,4,3,0]` and vehicle5 `(0,1),(3,4)` produce `[1,0,2,4,3]`;
+    a spectator whose particle value is unchanged still transfers identity.
+  Spec-18 owns mutable tracker values, mobile-tracker assignment, identity transfer, and `.mcs` output. MMC has no
+  trackers.
 - MMC `interaction_range` is the `[maxCellA, maxCellB, maxCellC, 0]` local-update cube derived from the
   maximum cutoff and interplanar spacings.
 - `CompiledSolverIntent` carries `Kind`, `UsePrerun = Kmc && PreRunMcsp > 0`, and

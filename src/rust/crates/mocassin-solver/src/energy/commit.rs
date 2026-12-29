@@ -11,7 +11,8 @@ use mocassin_types::{JumpDirectionId, JumpRule, ParticleId, PositionId, Simulati
 
 use super::path::{MAX_PATH_NODES, resolve_rule_path};
 use crate::context::derivation::{
-    derive_environment, permute_mobile_trackers, rebuild_mobile_positions,
+    derive_environment, permute_mobile_trackers, permute_mobile_trackers_for_exchange,
+    rebuild_mobile_positions, require_mobile_tracker_order,
 };
 use crate::context::{
     ContextError, EnvId, NO_CLUSTER_CODE, SimulationContext, raw_has_void_member,
@@ -305,6 +306,11 @@ pub(crate) fn apply_state_change(
     let state0 = resolved.state0();
     let s2 = resolved.state2();
     let length = resolved.len();
+    let mobile_order = require_mobile_tracker_order(
+        rule.mobile_tracker_order.as_deref(),
+        length,
+        rule.rule_id.get(),
+    )?;
 
     let mut old = [0_u8; MAX_PATH_NODES];
     let mut changed = [0_usize; MAX_PATH_NODES];
@@ -395,8 +401,8 @@ pub(crate) fn apply_state_change(
         derive_environment(&ctx.job, &ctx.dimensions, &mut ctx.lattice, environment);
     }
 
-    // Step 3: mobile identities follow the changed path nodes.
-    permute_mobile_trackers(&mut ctx.lattice, path, &old[..length], &s2[..length]);
+    // Step 3: mobile identities follow the compiled movement connector-pair permutation.
+    permute_mobile_trackers(&mut ctx.lattice, path, mobile_order, &s2[..length]);
 
     // Step 4: each changed environment leaves its old pool and joins its new one.
     for &node in changed.iter().take(changed_count) {
@@ -607,8 +613,8 @@ pub(crate) fn apply_exchange(
         derive_environment(&ctx.job, &ctx.dimensions, &mut ctx.lattice, environment);
     }
 
-    // Step 3: mobile identities.
-    permute_mobile_trackers(&mut ctx.lattice, path_slice, old_slice, s2_slice);
+    // Step 3: mobile identities (MMC has no tracker identity contract; keep the historical environment swap).
+    permute_mobile_trackers_for_exchange(&mut ctx.lattice, path_slice, old_slice, s2_slice);
 
     // Step 5: owner deltas.
     for &node in changed.iter().take(changed_count) {

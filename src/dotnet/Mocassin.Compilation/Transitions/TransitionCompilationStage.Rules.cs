@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+using System.Collections.Immutable;
 using Mocassin.Compilation.Compiler;
 using Mocassin.Compilation.Context;
 using Mocassin.Compilation.Diagnostics;
@@ -17,6 +18,7 @@ internal sealed partial class TransitionCompilationStage
         int[] state0,
         int[] state1,
         int[] state2,
+        ImmutableArray<byte> mobileTrackerOrder,
         bool allowVoidDonor,
         int[] rejectionCounts)
     {
@@ -56,6 +58,7 @@ internal sealed partial class TransitionCompilationStage
             EncodeState(state2),
             [.. transport.Value.Movement],
             transport.Value.ChargeTransportVector,
+            mobileTrackerOrder,
             IsInverse: false);
     }
 
@@ -117,6 +120,7 @@ internal sealed partial class TransitionCompilationStage
             [direction.Index],
             outcome.Movement,
             outcome.ChargeTransportVector,
+            outcome.MobileTrackerOrder,
             outcome.IsInverse,
             ComputeRuleGeometryId(outcome, direction)));
     }

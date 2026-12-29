@@ -43,6 +43,7 @@ pub(crate) struct ScanFacts {
     pub rule_count: Option<u64>,
     pub rule_collections: Vec<u32>,
     pub rule_tracker_lengths: Vec<u64>,
+    pub rule_mobile_tracker_lengths: Vec<Option<u64>>,
     pub jump_count_len: Option<u64>,
     pub jump_mapping_len: Option<u64>,
     pub static_tracker_mapping_len: Option<u64>,
@@ -216,21 +217,32 @@ pub(crate) fn validate_model(facts: &ScanFacts) -> Result<(), PackageError> {
         }
     }
 
-    for (index, (collection, tracker_length)) in facts
+    for (index, ((collection, tracker_length), mobile_length)) in facts
         .rule_collections
         .iter()
         .zip(&facts.rule_tracker_lengths)
+        .zip(&facts.rule_mobile_tracker_lengths)
         .enumerate()
     {
-        if let Some(Some(path_length)) = collection_path_lengths.get(*collection as usize)
-            && tracker_length != path_length
-        {
-            return Err(PackageError::Scan {
-                section: SECTION,
-                detail: format!(
-                    "transitions.jump_rules[{index}].tracker_order has {tracker_length} entries but its collection path has {path_length}"
-                ),
-            });
+        if let Some(Some(path_length)) = collection_path_lengths.get(*collection as usize) {
+            if tracker_length != path_length {
+                return Err(PackageError::Scan {
+                    section: SECTION,
+                    detail: format!(
+                        "transitions.jump_rules[{index}].tracker_order has {tracker_length} entries but its collection path has {path_length}"
+                    ),
+                });
+            }
+            if let Some(mobile_length) = mobile_length
+                && mobile_length != path_length
+            {
+                return Err(PackageError::Scan {
+                    section: SECTION,
+                    detail: format!(
+                        "transitions.jump_rules[{index}].mobile_tracker_order has {mobile_length} entries but its collection path has {path_length}"
+                    ),
+                });
+            }
         }
     }
 

@@ -3,12 +3,14 @@
 //! Per-environment derived-state refresh for committed particle changes.
 //!
 //! Step 14 froze the derived flags and assigned every non-void environment a sequential mobile tracker id.
-//! State application keeps the flags in step with the particle (never a full-array scan) and permutes the ids so
-//! each identity follows the particle that moved. Tracker values belong to Step 18; this module only maintains
-//! the context's id space and its inverse mapping.
+//! State application keeps the flags in step with the particle (never a full-array scan) and permutes the ids
+//! through the rule's compiled `mobile_tracker_order`, which reproduces the original movement connector-pair
+//! identity transfer. Tracker values belong to Step 18; this module only maintains the context's id space and
+//! its inverse mapping.
 
 use mocassin_types::JobPackage;
 
+use super::ContextError;
 use super::dimensions::{Dimensions, EnvId};
 use super::jumps::MAX_PATH_NODES;
 use super::lattice::{HAS_MOBILE_TRACKER, LatticeState, MOBILE, NO_MOBILE_TRACKER, STABLE};
@@ -42,15 +44,101 @@ pub(crate) fn derive_environment(
     lattice.set_flags(env, flags);
 }
 
-/// Permutes the mobile tracker ids so each identity follows its particle through the committed path.
+/// Validates a rule's mobile tracker identity permutation against its path length.
 ///
-/// A node whose particle does not change keeps its identity: an ion that stays at its site has not moved. The
-/// changed nodes form a closed source/destination set. Within it, each destination first takes the id of a
-/// source that held the same particle value (a vacancy hop, a ring migration, or a two-particle swap); any
-/// remaining pair — possible only for a path whose state codes do not conserve the particle multiset — is
-/// paired in ascending node order. The rule's `tracker_order` is the Step 18 global-tracker order and is not
-/// used. A void destination always has no id.
+/// An absent member is a legacy package that predates the additive `mobile_tracker_order` field; KMC identity
+/// tracking fails closed with an actionable rebuild error instead of guessing a permutation from particle values.
+pub(crate) fn require_mobile_tracker_order(
+    order: Option<&[u8]>,
+    length: usize,
+    rule_index: u32,
+) -> Result<&[u8], ContextError> {
+    let Some(order) = order else {
+        return Err(ContextError::InvalidInput {
+            what: "mobile tracker order",
+            detail: format!(
+                "rule {rule_index} has no mobile_tracker_order (the package predates this member; rebuild the package)"
+            ),
+        });
+    };
+    if order.len() != length {
+        return Err(ContextError::InvalidInput {
+            what: "mobile tracker order",
+            detail: format!(
+                "rule {rule_index} mobile_tracker_order has {} entries but its path has {length} nodes",
+                order.len()
+            ),
+        });
+    }
+    let mut seen = [false; MAX_NODES];
+    for destination in order {
+        let index = usize::from(*destination);
+        if index >= length {
+            return Err(ContextError::InvalidInput {
+                what: "mobile tracker order",
+                detail: format!(
+                    "rule {rule_index} mobile_tracker_order destination {destination} is outside 0..{length}"
+                ),
+            });
+        }
+        if seen[index] {
+            return Err(ContextError::InvalidInput {
+                what: "mobile tracker order",
+                detail: format!(
+                    "rule {rule_index} mobile_tracker_order is not a permutation of the path nodes"
+                ),
+            });
+        }
+        seen[index] = true;
+    }
+    Ok(order)
+}
+
+/// Permutes the mobile tracker ids through the compiled movement connector-pair permutation.
+///
+/// Entry `i` of `order` is the destination path node that receives path node `i`'s pre-state identity. This
+/// reproduces the original `TrackerOrderCode` movement exactly, including spectators whose particle value is
+/// unchanged across the step. A void destination always has no id.
 pub(crate) fn permute_mobile_trackers(
+    lattice: &mut LatticeState,
+    path: &[EnvId],
+    order: &[u8],
+    final_particles: &[u8],
+) {
+    let length = path
+        .len()
+        .min(order.len())
+        .min(final_particles.len())
+        .min(MAX_NODES);
+
+    let mut old_ids = [NO_MOBILE_TRACKER; MAX_NODES];
+    let mut assigned = [NO_MOBILE_TRACKER; MAX_NODES];
+    for node in 0..length {
+        old_ids[node] = lattice
+            .mobile_tracker_id(path[node])
+            .unwrap_or(NO_MOBILE_TRACKER);
+    }
+    for (source, &destination) in order.iter().enumerate().take(length) {
+        let destination = usize::from(destination);
+        if destination < length {
+            assigned[destination] = old_ids[source];
+        }
+    }
+    for node in 0..length {
+        let id = if final_particles[node] == 0 {
+            NO_MOBILE_TRACKER
+        } else {
+            assigned[node]
+        };
+        lattice.set_mobile_tracker(path[node], id);
+    }
+}
+
+/// Keeps the historical particle-value permutation for MMC exchanges, which have no tracker identity contract.
+///
+/// MMC states omit `mobileMapping` and mobile tracker values, but the lattice arena still carries one id per
+/// non-void environment for its structural invariants. KMC state application never calls this fallback.
+pub(crate) fn permute_mobile_trackers_for_exchange(
     lattice: &mut LatticeState,
     path: &[EnvId],
     old: &[u8],

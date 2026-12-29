@@ -7,7 +7,7 @@ by the real .NET 11 package writer from `19a-cli-source.mocprj` and is never han
 
 | File | SHA-256 | Notes |
 | --- | --- | --- |
-| `19a-cli.msl` | `2881075b76a7a69a1cc49f20b43998500b570d2dd59f73cef34089121ca0f0e6` | immutable SQLite package, 98,304 bytes, format version 1 |
+| `19a-cli.msl` | `59a1a5ac88912d0c2ecf830d3578538a8fb396302d81af921d3aeb35bed717d3` | immutable SQLite package, 98,304 bytes, format version 1 |
 | `19a-cli.sha256` | — | `sha256sum` line for the package |
 | `19a-cli-source.mocprj` | — | source project: `samples/jobs/ceria-temperature-sweep.mocprj` plus one sparse parameterization |
 

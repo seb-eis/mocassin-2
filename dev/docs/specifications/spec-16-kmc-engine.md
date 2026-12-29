@@ -143,7 +143,8 @@ pub struct KmcSummary {
   stores both the context and an `EnergyEngine`.
 - `KmcEngine::new` requires `KmcOptions::resume` exactly when the context origin is `Resumed`; a mismatch is exit
   12. It builds the rule index and frequency factors, allocates the live statistics once, and rejects an invalid
-  `tracker_order` length/range or a non-KMC context with exit 12. A duplicate `(collection, StateCode0)` keeps the
+  `tracker_order` length/range, a missing or non-permutation `mobile_tracker_order` on a KMC rule, or a non-KMC context
+  with exit 12. A duplicate `(collection, StateCode0)` keeps the
   lowest rule id, matching the original linear search; the compiler's `CMP004` prevents ambiguity in newly written
   packages, while the checked-in Step 13 fixtures still carry shadowed duplicate rules.
 - `KmcSummary.mcs` and `cycles` are cumulative across the pre-run and main run; `simulated_time_s` is the
@@ -247,9 +248,9 @@ pub struct KmcSummary {
 - **Tracker values.** Movement is added for a path node when its pre-state particle is mobile and
   `direction.movement[i]` is non-zero: to the static tracker of `(cell, position, particle)` and the mobile
   tracker id of the pre-state environment. The global tracker is `rule.tracker_order[i]` when it is not `0xFF`.
-  This is the departure-point accumulation; the committed state change moves the mobile ids afterwards.
-  `tracker_order[i]` is a per-node **global** tracker index, not a mobile permutation index; mobile identity
-  follows the state-code movement.
+  This is the departure-point accumulation; the committed state change moves the mobile ids afterwards through
+  `rule.mobile_tracker_order`. `tracker_order[i]` is a per-node **global** tracker index; `mobile_tracker_order`
+  is the independent compiled movement connector-pair permutation (including spectators).
 - **Attempt histograms.** Use the pre-state path particle's `tracker_order[i]` global tracker for every
   energy-evaluated outcome (accepted, rejected, start-unstable, end-unstable). A `0xFF` node records no histogram.
   Accepted and start-unstable also increment that tracker's accepted count. Values are in eV using `ctx.kt_ev()`:

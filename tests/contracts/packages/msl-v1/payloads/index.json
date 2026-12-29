@@ -115,10 +115,10 @@
       "kind": "model",
       "index": 1,
       "path": "model-1.bin",
-      "compressedBytes": 1432,
-      "compressedSha256": "19f05a2f9b8d9fdee1cd767d1d2a7bcca406b66d31592de6b20fb8d8281832b0",
-      "rawBytes": 3631,
-      "rawSha256": "d792b1797fce0b4a7f5f6b5f1b14180bc7992b0c5413cd8d46caf19aa571bfe0"
+      "compressedBytes": 1441,
+      "compressedSha256": "ab7ec5c179c0fd175277221ee1951459b65b8810a260489542f9a28a4ceadf05",
+      "rawBytes": 3731,
+      "rawSha256": "672a438b59eee1dca22cd850ed5ab9f0ce34662e2f8202b9bfaf629a39e686e6"
     }
   ]
 }

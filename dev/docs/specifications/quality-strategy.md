@@ -425,11 +425,13 @@ solver with the same binary, platform, package, and seed.
   (`CompiledModel`, `ParameterizationValues`); pair/cluster energies and the defect background are the applied
   the parameterization layer values, never the compiler's zero defaults; every environment pair entry carries its compiled
   representative `offset` and `target_position`; `tracker_order` is variable-length with one entry per path
-  node; the job payload equals the resolved `JobDescriptor` plus the generated lattice; the lattice byte array
-  equals `GeneratedLattice.Particles` in the documented row-major order.
+  node and `mobile_tracker_order` carries the original movement connector-pair identity permutation (example
+  interstitialcy5 `[2,1,4,3,0]`); the job payload equals the resolved `JobDescriptor` plus the generated lattice;
+  the lattice byte array equals `GeneratedLattice.Particles` in the documented row-major order.
 - **Cross-step payload conformance:** the simulation context's link expansion (`cell + offset` wrapped, `target_position`)
   reproduces the compiled minimum-image links, and the energy engine's `(target, pair_id)` deltas consume them; the tracking layer
-  consumes the variable-length `tracker_order` with the `0xFF` sentinel. A fixture package exercises a partner
+  consumes the variable-length `tracker_order` with the `0xFF` sentinel and the independent
+  `mobile_tracker_order` path permutation for mobile identity transfer. A fixture package exercises a partner
   position with more than one periodic image.
 - **Signatures:** the parameterization projection re-encodes from the payload's applied tables and absolute
   `frequency_hz` values; the lattice projection re-encodes from the payload plus the referenced
@@ -574,9 +576,10 @@ solver with the same binary, platform, package, and seed.
   element-budget violations, duplicate known keys, trailing bytes, and malformed `schema_info`. No unbounded
   allocation or panic is acceptable.
 - **Validation:** every particle/position/site/environment/pair/cluster/collection/direction/rule/tracker
-  index and length; state-code node values; `tracker_order` length against the collection path; jump-count
-  prefix sums; kind/flag consistency; finite values; normalized field direction; lattice length and particle
-  indices; `models`/`lattices` `format_version` columns against their payloads.
+  index and length; state-code node values; `tracker_order` length against the collection path; optional
+  `mobile_tracker_order` length and path-node permutation when present; jump-count prefix sums; kind/flag
+  consistency; finite values; normalized field direction; lattice length and particle indices;
+  `models`/`lattices` `format_version` columns against their payloads.
 - **Scientific invariants:** each rule preserves the non-void particle-symbol multiset and charge within
   `1e-9`; `path_vector`/`length` match the cell-vector sum of `movement`; a no-charge-change rule has a zero
   transport vector. Void is exempt from the occupation check; a non-void state particle must be in the

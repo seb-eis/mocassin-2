@@ -24,7 +24,7 @@ public sealed class GoldenModelTests
         Assert.True(result.IsSuccess);
         var json = CompiledModelJson.Write(result.Model!);
         Assert.Equal("812a7a77a8b78993cf8c475061fbf071fea27082569f154737ed12eb3d64a314", result.Model!.ModelSignature);
-        Assert.Equal("e2b4be280cf91724446b35e91e312765efe249c368919c91ffef45f2d476c162", Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(json))));
+        Assert.Equal("7756c006e586093d335452bce529af30f5d041f4a08975ce1fee4d25b481b378", Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(json))));
         Assert.Contains("compiled-inspection-v1", CompiledModelJson.Write(result.Model), StringComparison.Ordinal);
     }
 }

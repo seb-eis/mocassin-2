@@ -106,6 +106,8 @@ const RULE_KEYS: &[&str] = &[
     "tracker_order",
 ];
 
+const RULE_OPTIONAL_KEYS: &[&str] = &["mobile_tracker_order"];
+
 const SIMULATION_KEYS: &[&str] = &[
     "id",
     "kind",
@@ -678,39 +680,59 @@ fn scan_rule(
 ) -> Result<(), PackageError> {
     let mut collection = 0_u32;
     let mut tracker_length = 0_u64;
+    let mut mobile_tracker_length: Option<u64> = None;
 
-    scan_map(cursor, RULE_KEYS, |cursor, key| match key {
-        "rule_id" => {
-            let _ = cursor.read_u32()?;
-            Ok(())
-        }
-        "collection_id" => {
-            collection = cursor.read_u32()?;
-            Ok(())
-        }
-        "state0" | "state1" | "state2" => {
-            let _ = cursor.read_u64()?;
-            Ok(())
-        }
-        "frequency_hz" => cursor.skip_value(),
-        "charge_transport_vector" => scan_fixed_value_array(cursor, 3),
-        "static_correction" => cursor.skip_value(),
-        "tracker_order" => {
-            let length = skip_array(cursor)?;
-            check_cap(
-                cursor,
-                "tracker order entries",
-                length,
-                u64::from(limits.max_path_nodes),
-            )?;
-            tracker_length = length;
-            Ok(())
-        }
-        _ => unreachable!(),
-    })?;
+    scan_map_optional(
+        cursor,
+        RULE_KEYS,
+        RULE_OPTIONAL_KEYS,
+        |cursor, key| match key {
+            "rule_id" => {
+                let _ = cursor.read_u32()?;
+                Ok(())
+            }
+            "collection_id" => {
+                collection = cursor.read_u32()?;
+                Ok(())
+            }
+            "state0" | "state1" | "state2" => {
+                let _ = cursor.read_u64()?;
+                Ok(())
+            }
+            "frequency_hz" => cursor.skip_value(),
+            "charge_transport_vector" => scan_fixed_value_array(cursor, 3),
+            "static_correction" => cursor.skip_value(),
+            "tracker_order" => {
+                let length = skip_array(cursor)?;
+                check_cap(
+                    cursor,
+                    "tracker order entries",
+                    length,
+                    u64::from(limits.max_path_nodes),
+                )?;
+                tracker_length = length;
+                Ok(())
+            }
+            "mobile_tracker_order" => {
+                let length = skip_array(cursor)?;
+                check_cap(
+                    cursor,
+                    "mobile tracker order entries",
+                    length,
+                    u64::from(limits.max_path_nodes),
+                )?;
+                mobile_tracker_length = Some(length);
+                Ok(())
+            }
+            _ => unreachable!(),
+        },
+    )?;
 
     facts.rule_collections.push(collection);
     facts.rule_tracker_lengths.push(tracker_length);
+    facts
+        .rule_mobile_tracker_lengths
+        .push(mobile_tracker_length);
     Ok(())
 }
 

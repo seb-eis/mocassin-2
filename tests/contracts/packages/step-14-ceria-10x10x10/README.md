@@ -7,10 +7,10 @@ context-initialization performance/acceptance fixture for the Rust solver.
 
 | File | Size | Notes |
 | --- | ---: | --- |
-| `step-14-ceria-10x10x10.msl` | 98,304 bytes | immutable SQLite package; SHA-256 `0865dd75abf306029327605ed5912e88135f43f6c9f283ff641ba585c6a33df7` |
+| `step-14-ceria-10x10x10.msl` | 98,304 bytes | immutable SQLite package; SHA-256 `2635ccf2b3d7d6a43105bcfcf2a7787d8e1c296b2e95dcbafd8c259fbb03aad2` |
 | `step-14-ceria-10x10x10.sha256` | — | `sha256sum` line for the package |
 | `package-summary-v1.json` | 2,026 bytes | canonical inspector projection (data contracts §3.5) |
-| `payloads/model-1.bin` | 3,475 bytes | raw model MessagePack |
+| `payloads/model-1.bin` | 3,731 bytes | raw model MessagePack |
 | `payloads/lattice-1.bin` | 4,061 bytes | raw lattice MessagePack |
 | `payloads/job-1.bin` | 530 bytes | raw KMC job MessagePack |
 | `payloads/index.json` | 1,231 bytes | kind, id, compressed/raw size and SHA-256 for every payload |

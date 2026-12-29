@@ -339,9 +339,12 @@ fixed, documented, and never hash-iteration-dependent:
    affected `(instance, cell)` row `C` in this pass, before any rebuild can overwrite it.
 2. **Particles and flags.** Set the particle for each path node with $S0_i \ne S2_i$, then derive the node's flags
    entry once per change (crate-internal helper; `STABLE`/`MOBILE` per the context rules — never a full-array scan).
-3. **Mobile tracker ids.** Permute the context's `mobile_tracker` entries so each id follows the moved mobile particle
-   (the permutation follows the state-code movement; the rule's `tracker_order` is the global-tracker order and is not
-   used here). The state layer owns tracker values and its live inverse mapping.
+3. **Mobile tracker ids.** Permute the context's `mobile_tracker` entries through the rule's compiled
+   `mobile_tracker_order`: entry `i` moves the pre-state identity of path node `i` to its destination node, matching
+   the original movement connector-pair transfer including spectators whose particle value is unchanged. The rule's
+   `tracker_order` is the independent global-tracker order and is not used here. An absent legacy
+   `mobile_tracker_order` fails closed with an actionable rebuild error before any mutation. The state layer owns
+   tracker values and its live inverse mapping.
 4. **Pool membership.** Remove the departed and add the arrived particle for each changed environment (the context
    reads the current particle; callers always set particles first).
 5. **Owner deltas.** For each changed environment, distribute the §4 pair deltas to every owner in `incoming(V)` (all

@@ -142,6 +142,7 @@ public sealed class VehicleChargeTransportTests
         Assert.Equal(0.2, rule.Movement[3].A, 12);
         Assert.Equal(-0.2, rule.Movement[1].A, 12);
         Assert.Equal(-0.2, rule.Movement[4].A, 12);
+        Assert.Equal<byte>([1, 0, 2, 4, 3], [.. rule.MobileTrackerOrder]);
     }
 }
 
@@ -167,6 +168,8 @@ public sealed class SpectatorMovementTests
         Assert.Equal(-0.4, rule.Movement[4].A, 12);
         Assert.NotEqual((byte)0xFF, rule.TrackerOrder[2]);
         Assert.Equal(rule.TrackerOrder[0], rule.TrackerOrder[2]);
+        // Movement pairs (0,2), (2,4): old 0 -> new 2, old 2 -> new 4, old 4 -> new 0.
+        Assert.Equal<byte>([2, 1, 4, 3, 0], [.. rule.MobileTrackerOrder]);
     }
 }
 

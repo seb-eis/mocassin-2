@@ -75,11 +75,12 @@ internal sealed record RuleOutcome(
     ulong State2,
     ImmutableArray<Fractional3> Movement,
     Cartesian3 ChargeTransportVector,
+    ImmutableArray<byte> MobileTrackerOrder,
     bool IsInverse)
 {
     public string OutcomeKey => string.Create(
         CultureInfo.InvariantCulture,
-        $"{State0}|{State1}|{State2}|{MovementKey(Movement)}|{ChargeTransportVector.X:R},{ChargeTransportVector.Y:R},{ChargeTransportVector.Z:R}");
+        $"{State0}|{State1}|{State2}|{MovementKey(Movement)}|{ChargeTransportVector.X:R},{ChargeTransportVector.Y:R},{ChargeTransportVector.Z:R}|{string.Join(',', MobileTrackerOrder)}");
 
     private static string MovementKey(ImmutableArray<Fractional3> movement) =>
         string.Join(
@@ -100,6 +101,7 @@ internal sealed class RuleDraft(
     List<int> directionIndices,
     ImmutableArray<Fractional3> movement,
     Cartesian3 chargeTransportVector,
+    ImmutableArray<byte> mobileTrackerOrder,
     bool isInverse,
     string provisionalRuleId)
 {
@@ -122,6 +124,8 @@ internal sealed class RuleDraft(
     public ImmutableArray<Fractional3> Movement { get; } = movement;
 
     public Cartesian3 ChargeTransportVector { get; } = chargeTransportVector;
+
+    public ImmutableArray<byte> MobileTrackerOrder { get; } = mobileTrackerOrder;
 
     public bool IsInverse { get; } = isInverse;
 

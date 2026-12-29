@@ -6,6 +6,8 @@ using System.Security.Cryptography;
 using System.Text;
 using Mocassin.Compilation.Context;
 using Mocassin.Core.Geometry;
+using Mocassin.Core.Ids;
+using Mocassin.Core.Model.Transitions;
 using Mocassin.Symmetry.Geometry;
 
 namespace Mocassin.Compilation.Transitions;
@@ -180,8 +182,104 @@ internal static class TransitionRuleHelpers
 
     internal static string ComputeRuleGeometryId(RuleDraft rule, DirectionDraft direction) =>
         ComputeRuleGeometryId(
-            new RuleOutcome(rule.State0, rule.State1, rule.State2, rule.Movement, rule.ChargeTransportVector, rule.IsInverse),
+            new RuleOutcome(
+                rule.State0,
+                rule.State1,
+                rule.State2,
+                rule.Movement,
+                rule.ChargeTransportVector,
+                rule.MobileTrackerOrder,
+                rule.IsInverse),
             direction);
+
+    /// <summary>
+    /// Computes the mobile-tracker identity transfer from the chain's dynamic connectors, matching the original
+    /// <c>TrackerOrderCode</c> movement-pair permutation.
+    /// </summary>
+    /// <param name="context">The compilation context with the authored state-change groups.</param>
+    /// <param name="direction">The compiled direction whose chain linkers and sense select the permutation.</param>
+    /// <returns>
+    /// A permutation where entry <c>i</c> is the destination path node that receives the pre-state identity of
+    /// path node <c>i</c>. Auto-generated inverse directions use the reversed movement-pair list.
+    /// </returns>
+    internal static ImmutableArray<byte> ComputeMobileTrackerOrder(
+        CompilationContext context,
+        DirectionDraft direction)
+    {
+        var length = direction.Absolute.Length;
+        var chain = direction.Chain;
+        var groupIds = chain.GroupIds.IsDefault ? [] : chain.GroupIds;
+        var linkers = chain.Linkers.IsDefault ? [] : chain.Linkers;
+        var order = new byte[length];
+        for (var node = 0; node < length; node++)
+        {
+            order[node] = (byte)node;
+        }
+
+        if (groupIds.Length != length || linkers.Length + 1 != length)
+        {
+            throw new InvalidOperationException(
+                "The transition chain group and linker counts do not match the compiled path length.");
+        }
+
+        var pairs = new List<(int Left, int Right)>();
+        for (var index = 0; index < linkers.Length; index++)
+        {
+            if (linkers[index] != TransitionLinker.Dynamic)
+            {
+                continue;
+            }
+
+            var source = index;
+            while (index + 1 < groupIds.Length && IsUnstablePositionGroup(context, groupIds[index + 1]))
+            {
+                index++;
+            }
+
+            if (index + 1 >= groupIds.Length)
+            {
+                break;
+            }
+
+            pairs.Add((source, index + 1));
+        }
+
+        if (direction.IsInverse)
+        {
+            pairs.Reverse();
+        }
+
+        // The original CreateEndIndexingDeltas swaps the result entries at the connector-pair endpoints in
+        // order; the final order code is that result directly (the delta subtraction is cancelled on encoding).
+        foreach (var (left, right) in pairs)
+        {
+            (order[left], order[right]) = (order[right], order[left]);
+        }
+
+        return [.. order];
+    }
+
+    private static bool IsUnstablePositionGroup(
+        CompilationContext context,
+        StateChangeGroupId groupId)
+    {
+        var group = context.Project.Find(groupId);
+        if (group is null || group.StateChangeIds.IsDefaultOrEmpty)
+        {
+            return false;
+        }
+
+        foreach (var stateChangeId in group.StateChangeIds)
+        {
+            var stateChange = context.Project.Find(stateChangeId);
+            if (stateChange is not null && stateChange.AcceptorParticleId == ParticleId.Void)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     internal static void AppendPath(StringBuilder builder, Vector4I[] relative)
     {

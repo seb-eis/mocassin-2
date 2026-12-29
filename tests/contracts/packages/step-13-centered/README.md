@@ -8,10 +8,10 @@ This directory holds a real-writer `.msl` v1 package with **translation-equivale
 
 | File | Size | Notes |
 | --- | ---: | --- |
-| `step-13-centered.msl` | 98,304 bytes | immutable SQLite package; SHA-256 `1074682afec617b9b48cea45352083b7550e137940ac2f62f194cf478d8ca316` |
+| `step-13-centered.msl` | 98,304 bytes | immutable SQLite package; SHA-256 `a59f9f3a18c3bb6bdca945769faf6bbd4e7dc3f72627c2567b429fc5a351c4a5` |
 | `step-13-centered.sha256` | — | `sha256sum` line for the package |
 | `package-summary-v1.json` | 1,956 bytes | canonical inspector projection (data contracts §3.5) |
-| `payloads/model-1.bin` | 6,395 bytes | raw model MessagePack |
+| `payloads/model-1.bin` | 6,899 bytes | raw model MessagePack |
 | `payloads/lattice-1.bin` | 125 bytes | raw lattice MessagePack |
 | `payloads/job-1.bin` | 450 bytes | raw MMC job MessagePack |
 | `payloads/index.json` | 1,217 bytes | kind, id, compressed/raw size and SHA-256 for every payload |
