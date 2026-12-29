@@ -401,7 +401,11 @@ the compiler, writes the inspection if requested, and maps failures to the build
 
 Ceria compiles to the expected P1 positions, pair sets/tables, cluster sets, and oxygen migration rules. A 2-site MMC
 model compiles forward and inverse rules. A 3-site migration compiles forward/inverse rules including a chiral case and
-keeps the KMC dual-DOF default. A 5-site vehicle compiles unidirectional rules only. A 5-site interstitialcy with an
+keeps the KMC dual-DOF default. A single authored stable `[D,A]` pair compiles to the same signature, rule count, and
+both directed occupancy outcomes as an equivalent explicit `[D,A]` plus `[A,D]` fixture. An explicit forward/reverse
+state-change pair stays deduplicated and produces no duplicate rules or `CMP004`; stable void pairs and self pairs
+contribute only their authored direction, while a same-symbol/different-charge pair mirrors both directions by
+particle ID. A 5-site vehicle compiles unidirectional rules only. A 5-site interstitialcy with an
 explicit spectator self state change at its interior stable centre compiles and keeps its explicit reverse. A
 centred-group project merges only proven lattice-translation starts, keeps rotational variants distinct, maps into
 every matching bucket, and leaves single-start signatures unchanged. Rule generation enforces the stability/void
@@ -422,6 +426,7 @@ model and leaves the project unchanged. Every `CMP` code has a descriptor, docs 
 | Pairs | Counts, distances, multiplicities, chiral links, table order match brute force; equivalent images share buckets; boundary images included with the 1 fm margin; counts equal the energy cost/pair preview |
 | Clusters | Canonical tuples/codes match exhaustive oracles; expansion maps complete; rows, code order, mapping, and zero defaults exact |
 | Rules | S0/S1/S2, stability roles, conservation, rejection counts, forward/inverse/dependent counts; ambiguity fails with both identities |
+| Pair symmetry | Single authored stable pair matches the explicit forward/reverse signature and rules; explicit pairs produce no duplicates or `CMP004`; void and self pairs do not mirror; same-symbol charge pairs mirror by particle ID |
 | Charge transport | Single charge → $q\Delta x$; vacancy sign; identical-ion zero; distinct-charge and non-collinear non-zero |
 | Vehicle/interstitialcy | Unidirectional only; explicit reverse kept; KMC dual-DOF default; spectator self change accepted at an interior stable centre |
 | Centred groups | Translation-equivalent starts merged, rotational variants distinct, cross-bucket mapping, single-start payload pinned |

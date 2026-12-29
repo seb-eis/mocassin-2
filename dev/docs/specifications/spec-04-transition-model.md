@@ -475,6 +475,11 @@ public interface ITransitionPreviewService
   stable-unstable-stable path whose endpoints are symmetry-equivalent O orbit members, not only the single authored
   O representative.
 - A 2-site MMC exchange `[A,B]` can be defined and previewed, including a same-site exchange.
+- A single authored stable `[D,A]` pair previews with the same matrices, expected count, and both directed
+  outcomes as an equivalent explicit `[D,A]` plus `[A,D]` pair.
+- An explicit forward/reverse state-change pair produces no duplicate matrix entries, expected-count options, or
+  rules and no `CMP004`; stable void pairs and self pairs contribute only their authored direction, while a
+  same-symbol/different-charge pair mirrors both directions by particle ID.
 - A 5-site vehicle with five chain groups (`[A,V_A]`, `[A,V_A]`, `[AB,∅]`, `[B,V_B]`, `[B,V_B]`), a `D,S,S,D` chain,
   and an `S,S,U,S,S` reference path validates.
 - A 5-site interstitialcy with an `S,U,S,U,S` path validates.
@@ -499,6 +504,7 @@ preview benchmark (not a PR-fast wall-clock gate).
 | Test | Assertion | Tier |
 | --- | --- | --- |
 | State changes | Donor/acceptor/void validation, including donor-void reverse pairs | PR-fast |
+| Pair symmetry | Single authored stable pair matches the explicit forward/reverse preview matrices and expected count; void/self pairs do not mirror; same-symbol/different-charge pairs mirror by particle ID; explicit pairs stay deduplicated with no `CMP004` | PR-fast |
 | Groups | Mixed physical/charge exchange rejected; homogeneous charge-state group accepted; mixed role group rejected | PR-fast |
 | Patterns | Every built-in pattern accepts only its valid linker sequence | PR-fast |
 | Custom | Valid/invalid 2-position and 3–8-position chains; static placement; `D S D` rejected; `D+ S+ D+` accepted | PR-fast |

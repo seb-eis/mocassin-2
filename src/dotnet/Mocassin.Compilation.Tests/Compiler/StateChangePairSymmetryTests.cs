@@ -75,6 +75,12 @@ public sealed class StateChangePairSymmetryTests
         Assert.Equal(2, forward.Length);
         Assert.NotEqual(forward[0].State0, forward[1].State0);
         Assert.Equal(4, rules.Select(static rule => rule.RuleGeometryId).Distinct().Count());
+        Assert.All(rules, rule =>
+        {
+            Assert.Equal(0UL, (rule.State0 >> 6) & 63UL);
+            Assert.NotEqual(0UL, (rule.State1 >> 6) & 63UL);
+            Assert.Equal(0UL, (rule.State2 >> 6) & 63UL);
+        });
     }
 
     [Fact]
@@ -95,6 +101,67 @@ public sealed class StateChangePairSymmetryTests
         Assert.All(
             transitions.Rules,
             rule => Assert.Equal(rule.DirectionIndices.Length, rule.DirectionIndices.Distinct().Count()));
+    }
+
+    [Fact]
+    public void SameSymbolDifferentChargePairMirrorsByParticleIdAndMatchesExplicitPair()
+    {
+        var explicitPair = CreateChargeStateMetropolisProject(includeReverse: true);
+        var single = WithSingleStableChange(explicitPair, "Charge exchange");
+
+        var singleResult = new ModelCompiler().Compile(single);
+        var explicitResult = new ModelCompiler().Compile(explicitPair);
+
+        Assert.True(
+            singleResult.IsSuccess,
+            string.Join(Environment.NewLine, singleResult.Diagnostics.Select(static item => item.ToString())));
+        Assert.True(
+            explicitResult.IsSuccess,
+            string.Join(Environment.NewLine, explicitResult.Diagnostics.Select(static item => item.ToString())));
+        Assert.Equal(explicitResult.Model!.ModelSignature, singleResult.Model!.ModelSignature);
+        Assert.Equal(4, singleResult.Model.Transitions.RuleCount);
+        Assert.Equal(2, singleResult.Model.Transitions.InverseRuleCount);
+        Assert.Equal(
+            singleResult.Model.Transitions.RuleCount,
+            singleResult.Model.Transitions.Rules.Select(static rule => rule.RuleGeometryId).Distinct().Count());
+        Assert.Contains(
+            singleResult.Model.Transitions.Rules,
+            static rule => rule.ChargeTransportVector.X != 0.0
+                || rule.ChargeTransportVector.Y != 0.0
+                || rule.ChargeTransportVector.Z != 0.0);
+    }
+
+    [Fact]
+    public void VoidStablePairIsNotMirroredInCompilation()
+    {
+        var project = CreateVoidPairMigrationProject();
+
+        var result = new ModelCompiler().Compile(project);
+
+        Assert.False(result.IsSuccess);
+        Assert.Null(result.Model);
+        var diagnostic = Assert.Single(result.Diagnostics, static item => item.Code == "CMP005");
+        Assert.Contains("mass", diagnostic.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task SelfPairAtSpectatorCompilesWithoutSelfMirror()
+    {
+        var project = StageTestSupport.WithFirstSimulationTransition(
+            await StageTestSupport.LoadProjectAsync("samples/transitions/interstitialcy5.mocprj"),
+            kinetic: true);
+
+        var result = new ModelCompiler().Compile(project);
+
+        Assert.True(
+            result.IsSuccess,
+            string.Join(Environment.NewLine, result.Diagnostics.Select(static item => item.ToString())));
+        Assert.Equal(0, result.Model!.Transitions.InverseRuleCount);
+        var rule = Assert.Single(result.Model.Transitions.Rules.Where(static candidate => !candidate.IsInverse));
+        var spectatorState0 = (rule.State0 >> 12) & 63UL;
+        var spectatorState2 = (rule.State2 >> 12) & 63UL;
+        Assert.NotEqual(0UL, spectatorState0);
+        Assert.Equal(spectatorState0, spectatorState2);
     }
 
     private static ProjectModel WithSingleStableChange(ProjectModel project, string groupName)
@@ -204,6 +271,110 @@ public sealed class StateChangePairSymmetryTests
             [stableGroup, unstableGroup],
             [chain],
             kineticTransitions: [transition],
+            metropolisTransitions: [],
+            simulations: [simulation]);
+    }
+
+    private static ProjectModel CreateChargeStateMetropolisProject(bool includeReverse)
+    {
+        var aPlus = new Particle(ParticleId.New(), "A+", "A", new ChargeElementary(1.0), false);
+        var aNeutral = new Particle(ParticleId.New(), "A0", "A", new ChargeElementary(0.0), false);
+        var set = new ParticleSet(ParticleSetId.New(), "A site", [aPlus.Id, aNeutral.Id]);
+        var s0 = new CellSite(CellSiteId.New(), "A site 0", new Fractional3(0.1, 0.1, 0.1), set.Id, SiteStability.Stable);
+        var s1 = new CellSite(CellSiteId.New(), "A site 1", new Fractional3(0.4, 0.2, 0.1), set.Id, SiteStability.Stable);
+        var forward = new StateChange(StateChangeId.New(), "A+ -> A0", aPlus.Id, aNeutral.Id);
+        var reverse = new StateChange(StateChangeId.New(), "A0 -> A+", aNeutral.Id, aPlus.Id);
+        var changes = includeReverse ? new[] { forward, reverse } : [forward];
+        var group = new StateChangeGroup(
+            StateChangeGroupId.New(),
+            "Charge exchange",
+            [.. changes.Select(static change => change.Id)]);
+        var chain = new TransitionChain(
+            TransitionChainId.New(),
+            "Charge exchange chain",
+            TransitionPattern.Metropolis2,
+            [group.Id, group.Id],
+            [TransitionLinker.Dynamic],
+            GeneratesReverse: true);
+        var transition = new MetropolisTransition(
+            MetropolisTransitionId.New(),
+            "Charge exchange",
+            chain.Id,
+            s0.Id,
+            s1.Id,
+            ReverseTransitionId: null);
+        var simulation = new MetropolisSimulation
+        {
+            Id = SimulationId.New(),
+            Name = "MMC",
+            TransitionIds = [TransitionRef.From(transition.Id)],
+        };
+        return CreateProject(
+            [aPlus, aNeutral],
+            [set],
+            [s0, s1],
+            [.. changes],
+            [group],
+            [chain],
+            kineticTransitions: [],
+            metropolisTransitions: [transition],
+            simulations: [simulation]);
+    }
+
+    private static ProjectModel CreateVoidPairMigrationProject()
+    {
+        var oxygen = new Particle(ParticleId.New(), "O2-", "O", new ChargeElementary(-2.0), false);
+        var vacancy = new Particle(ParticleId.New(), "Vacancy", "Vc", new ChargeElementary(0.0), true);
+        var set = new ParticleSet(ParticleSetId.New(), "O/V", [oxygen.Id, vacancy.Id]);
+        var s0 = new CellSite(CellSiteId.New(), "O0", new Fractional3(0.1, 0.1, 0.1), set.Id, SiteStability.Stable);
+        var s1 = new CellSite(CellSiteId.New(), "O1", new Fractional3(0.2, 0.3, 0.1), set.Id, SiteStability.Unstable);
+        var s2 = new CellSite(CellSiteId.New(), "O2", new Fractional3(0.4, 0.2, 0.1), set.Id, SiteStability.Stable);
+        var voidToVacancy = new StateChange(
+            StateChangeId.New(),
+            "void -> vacancy",
+            ParticleId.Void,
+            vacancy.Id);
+        var unstable = new StateChange(StateChangeId.New(), "O -> void", oxygen.Id, ParticleId.Void);
+        var stableGroup = new StateChangeGroup(
+            StateChangeGroupId.New(),
+            "Void stable",
+            [voidToVacancy.Id]);
+        var unstableGroup = new StateChangeGroup(StateChangeGroupId.New(), "Unstable", [unstable.Id]);
+        var chain = new TransitionChain(
+            TransitionChainId.New(),
+            "Void migration",
+            TransitionPattern.Migration3,
+            [stableGroup.Id, unstableGroup.Id, stableGroup.Id],
+            [TransitionLinker.Dynamic, TransitionLinker.Dynamic],
+            GeneratesReverse: true);
+        var forwardId = KineticTransitionId.New();
+        var reverseId = KineticTransitionId.New();
+        var forward = new KineticTransition(
+            forwardId,
+            "Void migration",
+            chain.Id,
+            [s0.Fractional, s1.Fractional, s2.Fractional],
+            reverseId);
+        var reverse = new KineticTransition(
+            reverseId,
+            "Void migration reverse",
+            chain.Id,
+            [s0.Fractional, s1.Fractional, s2.Fractional],
+            forwardId);
+        var simulation = new KineticSimulation
+        {
+            Id = SimulationId.New(),
+            Name = "KMC",
+            TransitionIds = [TransitionRef.From(forwardId)],
+        };
+        return CreateProject(
+            [oxygen, vacancy],
+            [set],
+            [s0, s1, s2],
+            [voidToVacancy, unstable],
+            [stableGroup, unstableGroup],
+            [chain],
+            kineticTransitions: [forward, reverse],
             metropolisTransitions: [],
             simulations: [simulation]);
     }
