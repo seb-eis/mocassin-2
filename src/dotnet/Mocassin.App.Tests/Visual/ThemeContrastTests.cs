@@ -14,7 +14,6 @@ using Mocassin.App.Views.Editors;
 using Mocassin.App.Views.Shell;
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Settings;
-using Mocassin.App.Views.Theming;
 
 namespace Mocassin.App.Tests.Visual;
 
@@ -241,7 +240,7 @@ public sealed class ThemeContrastTests
         HeadlessSession.DispatchAsync(
             () =>
             {
-                var applier = new AvaloniaThemeApplier();
+                using var appearance = new ApplicationAppearance();
                 foreach (var (selection, variant, index) in new[]
                 {
                     (ThemeSelection.Light, ThemeVariant.Light, 1),
@@ -249,7 +248,7 @@ public sealed class ThemeContrastTests
                     (ThemeSelection.System, ThemeVariant.Default, 1),
                 })
                 {
-                    applier.Apply(AppSettings.Default with { Theme = selection });
+                    appearance.Apply(AppSettings.Default with { Theme = selection });
                     foreach (var (key, values) in roles)
                     {
                         var actual = ResolveColor(key, variant);
@@ -266,7 +265,7 @@ public sealed class ThemeContrastTests
         HeadlessSession.DispatchAsync(
             () =>
             {
-                var applier = new AvaloniaThemeApplier();
+                using var appearance = new ApplicationAppearance();
                 foreach (var (selection, variant) in new[]
                 {
                     (ThemeSelection.Light, ThemeVariant.Light),
@@ -274,7 +273,7 @@ public sealed class ThemeContrastTests
                     (ThemeSelection.System, ThemeVariant.Default),
                 })
                 {
-                    applier.Apply(AppSettings.Default with { Theme = selection });
+                    appearance.Apply(AppSettings.Default with { Theme = selection });
                     Assert.Equal(variant, Application.Current!.RequestedThemeVariant);
                     foreach (var key in fluentKeys)
                     {
@@ -291,7 +290,8 @@ public sealed class ThemeContrastTests
         HeadlessSession.DispatchAsync(
             () =>
             {
-                new AvaloniaThemeApplier().Apply(
+                using var appearance = new ApplicationAppearance();
+                appearance.Apply(
                     AppSettings.Default with
                     {
                         Theme = ThemeSelection.Dark,
@@ -338,7 +338,8 @@ public sealed class ThemeContrastTests
         HeadlessSession.DispatchAsync(
             () =>
             {
-                new AvaloniaThemeApplier().Apply(AppSettings.Default with { Theme = ThemeSelection.Light });
+                using var appearance = new ApplicationAppearance();
+                appearance.Apply(AppSettings.Default with { Theme = ThemeSelection.Light });
                 Assert.False(Application.Current!.Resources.ContainsKey("Mocassin.ChromeBackground"));
                 Assert.False(Application.Current.Resources.ContainsKey("Mocassin.AccentBrush"));
                 Assert.False(Application.Current.Resources.ContainsKey("Mocassin.OnAccentBrush"));
@@ -349,7 +350,7 @@ public sealed class ThemeContrastTests
         HeadlessSession.DispatchAsync(
             () =>
             {
-                var applier = new AvaloniaThemeApplier();
+                using var appearance = new ApplicationAppearance();
                 foreach (var (selection, variant) in new[]
                 {
                     (ThemeSelection.Light, ThemeVariant.Light),
@@ -357,14 +358,14 @@ public sealed class ThemeContrastTests
                     (ThemeSelection.System, ThemeVariant.Default),
                 })
                 {
-                    applier.Apply(AppSettings.Default with { Theme = selection });
+                    appearance.Apply(AppSettings.Default with { Theme = selection });
                     foreach (var key in derivedAccentKeys)
                     {
                         Assert.IsType<Color>(ResolveResource(key, variant));
                     }
                 }
 
-                applier.Apply(AppSettings.Default with { Theme = ThemeSelection.Dark, HighContrast = true });
+                appearance.Apply(AppSettings.Default with { Theme = ThemeSelection.Dark, HighContrast = true });
                 foreach (var key in derivedAccentKeys)
                 {
                     Assert.Equal("#FFD700", Hex(Assert.IsType<Color>(ResolveResource(key, ThemeVariant.Dark))));
@@ -376,8 +377,8 @@ public sealed class ThemeContrastTests
         HeadlessSession.DispatchAsync(
             () =>
             {
-                var applier = new AvaloniaThemeApplier();
-                applier.Apply(AppSettings.Default with { Theme = ThemeSelection.Dark });
+                using var appearance = new ApplicationAppearance();
+                appearance.Apply(AppSettings.Default with { Theme = ThemeSelection.Dark });
                 Assert.Equal("#007ACC", Hex(ResolveColor("Mocassin.AccentBrush", ThemeVariant.Dark)));
                 Assert.Equal("#FFFFFF", Hex(ResolveColor("Mocassin.OnAccentBrush", ThemeVariant.Dark)));
                 Assert.Equal("#248DD3", Hex(ResolveColor("Mocassin.FocusBrush", ThemeVariant.Dark)));
@@ -390,7 +391,7 @@ public sealed class ThemeContrastTests
                 Assert.Equal("#3A9CDD", Hex(Assert.IsType<Color>(ResolveResource("SystemAccentColorLight1", ThemeVariant.Dark))));
                 Assert.Equal("#248CD1", Hex(Assert.IsType<Color>(ResolveResource("SystemAccentColorDark1", ThemeVariant.Dark))));
 
-                applier.Apply(AppSettings.Default with { Theme = ThemeSelection.Light });
+                appearance.Apply(AppSettings.Default with { Theme = ThemeSelection.Light });
                 Assert.Equal("#007ACC", Hex(ResolveColor("Mocassin.AccentBrush", ThemeVariant.Light)));
                 Assert.Equal("#007ACC", Hex(ResolveColor("Mocassin.FocusBrush", ThemeVariant.Light)));
                 Assert.Equal("#005A9E", Hex(ResolveColor("Mocassin.AccentTextBrush", ThemeVariant.Light)));
@@ -559,6 +560,7 @@ public sealed class ThemeContrastTests
         HeadlessSession.DispatchAsync(
             () =>
             {
+                using var appearance = new ApplicationAppearance();
                 var cases = new[]
                 {
                     (new AppSettings { Theme = ThemeSelection.Light }, "#FFFFFF", "#E0E0E0", 1d),
@@ -571,7 +573,7 @@ public sealed class ThemeContrastTests
                 };
                 foreach (var (settings, background, border, thickness) in cases)
                 {
-                    new AvaloniaThemeApplier().Apply(settings);
+                    appearance.Apply(settings);
                     var list = new ListBox { Width = 120, Height = 80 };
                     var window = new Window { Width = 160, Height = 120, Content = list };
                     window.Show();
@@ -592,7 +594,7 @@ public sealed class ThemeContrastTests
                     }
                 }
 
-                new AvaloniaThemeApplier().Apply(
+                appearance.Apply(
                     new AppSettings { Theme = ThemeSelection.Light });
                 var dialog = new ChoiceDialogView
                 {

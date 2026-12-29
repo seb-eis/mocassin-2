@@ -23,7 +23,6 @@ using Mocassin.App.Views.Dialogs;
 using Mocassin.App.Views.Documents.Project;
 using Mocassin.App.Views.Settings;
 using Mocassin.App.Views.Shell;
-using Mocassin.App.Views.Theming;
 using Mocassin.Core.Diagnostics;
 using Mocassin.Packages.Projects;
 
@@ -404,11 +403,13 @@ public sealed class ScrollGutterTests
 
     private sealed class ShellFixture : IDisposable
     {
+        private readonly ApplicationAppearance appearance = new();
+
         public ShellFixture(AppSettings settings, int width, int height)
         {
             Workspace = new TempWorkspace();
             Host = AppHost.Build(new AppStartupOptions { DataDirectory = Workspace.Path });
-            new AvaloniaThemeApplier().Apply(settings);
+            appearance.Apply(settings);
             Window = Host.Services.GetRequiredService<ShellWindow>();
             Window.Width = width;
             Window.Height = height;
@@ -427,9 +428,16 @@ public sealed class ScrollGutterTests
 
         public void Dispose()
         {
-            Window.Close();
-            Host.Dispose();
-            Workspace.Dispose();
+            try
+            {
+                Window.Close();
+                Host.Dispose();
+                Workspace.Dispose();
+            }
+            finally
+            {
+                appearance.Dispose();
+            }
         }
     }
 }

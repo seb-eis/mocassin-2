@@ -794,9 +794,13 @@ recovery fixtures.
   `Avalonia.Headless` package at the pinned Avalonia 12.1.6 version and, as a test-only rendering reference,
   `Avalonia.Skia` (test-only, no product dependency, no new licence surface beyond the 23A ANGLE exception).
   `Avalonia.Headless.XUnit` is **not** referenced: the repository uses xunit 2 and the package requires xunit v3.
-  Tests drive `HeadlessUnitTestSession` directly through the 23A `HeadlessSession`. No other package is added; a
-  `ManualTimeProvider` and an inline UI dispatcher are written in test support rather than adopting a fake-clock
-  package.
+  Tests drive `HeadlessUnitTestSession` directly through the 23A `HeadlessSession` with
+  `AvaloniaTestIsolationLevel.PerAssembly`, sharing one application and dispatcher for the assembly instead of the
+  default per-test dispatcher reset, restoring any shared application appearance state a test changes, and keeping
+  `AvaloniaUiDispatcher` on the live application's dispatcher (with an inline no-application fallback) so plain
+  host, console, and settings paths cannot create or claim the UI dispatcher before session initialization. No
+  other package is added; a `ManualTimeProvider` and an inline UI dispatcher are written in test support rather
+  than adopting a fake-clock package.
 - **Real objects everywhere.** Tests use the real `ProjectStore` (with `ValidateOnLoad = false` and the load
   diagnostics seeded into the validation pipeline), real temporary directories, real `Project` values, the real
   validation pipeline, the real dialog overlay, and the real App-layer settings/recovery stores when the test is

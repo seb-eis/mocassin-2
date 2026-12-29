@@ -10,7 +10,6 @@ using Mocassin.App.Tests.Viewer;
 using Mocassin.App.ViewModels.Settings;
 using Mocassin.App.ViewModels.Viewer.Scene;
 using Mocassin.App.Views.Platform;
-using Mocassin.App.Views.Theming;
 using Mocassin.App.Views.Viewer;
 using Mocassin.App.Views.Viewer.Document;
 using Mocassin.Rendering.Backend;
@@ -84,10 +83,11 @@ public sealed class ViewerScreenshotTests
                     Child = new ViewerControl { DataContext = instance },
                 };
                 var window = new Window { Width = 380, Height = 280, Content = card };
+                using var appearance = new ApplicationAppearance();
                 try
                 {
                     using var forced = ForceSoftware();
-                    new AvaloniaThemeApplier().Apply(new AppSettings { Theme = ThemeSelection.Light });
+                    appearance.Apply(new AppSettings { Theme = ThemeSelection.Light });
                     window.Show();
                     HeadlessSession.Pump(window);
                     HeadlessSession.Pump(window);
@@ -109,10 +109,11 @@ public sealed class ViewerScreenshotTests
         await document.EnsureInitializedAsync();
         var view = new ViewerDocumentView { DataContext = document };
         var window = new Window { Width = width, Height = height, Content = view };
+        using var appearance = new ApplicationAppearance();
         try
         {
             using var forced = ForceSoftware();
-            new AvaloniaThemeApplier().Apply(settings);
+            appearance.Apply(settings);
             window.Show();
             HeadlessSession.Pump(window);
             HeadlessSession.Pump(window);
