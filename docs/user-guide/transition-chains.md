@@ -62,8 +62,8 @@ one undo entry.
 
 A chain bound to at least one KMC or MMC transition shows the shared read-only matrix panel. When several
 transitions bind, a picker selects one. The panel calls the shared `TransitionPreviewService` and renders one dense
-donor/acceptor matrix per chain position with `ParticleOrder` on both axes; void is last. The values are never
-recomputed or re-sorted by the editor. With no bound transition, the panel explains that a KMC or MMC transition is
+effective donor/acceptor matrix per chain position with `ParticleOrder` on both axes; void is last and stable
+interchangeable pairs show both directions. The values are never recomputed or re-sorted by the editor. With no bound transition, the panel explains that a KMC or MMC transition is
 needed and shows the group-role skeleton.
 
 See [Transition chains in the model reference](../reference/transitions.md) for the JSON shape and canonical

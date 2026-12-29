@@ -27,9 +27,13 @@ A state change is one donor/acceptor pair:
 { "id": "…", "name": "O2- -> VO", "donorParticleId": "…", "acceptorParticleId": "…" }
 ```
 
-- `[D, A]` replaces donor `D` with acceptor `A` at a position.
+- `[D, A]` is an interchangeable state-change pair: at a stable position it may apply as `D -> A` or `A -> D`.
+  The donor/acceptor field order is retained for display and defines the unstable-role convention. When a chain
+  already uses both `[D, A]` and `[A, D]` as separate state changes, each position keeps its authored direction;
+  otherwise the reverse direction is generated at every stable position that uses the pair.
 - The implicit void particle (`ParticleId.Void`) is a valid acceptor. A void donor is allowed only for an
-  explicit reverse vacancy pair.
+  explicit reverse vacancy pair, and a pair involving void is never mirrored. An unstable-position `[D, void]`
+  pair always uses void in S0/S2 and `D` in S1.
 - A self state change (donor equals acceptor) is valid only at an interior stable spectator position with unstable
   neighbours; otherwise it is `TRN002`. Both must not be void (`TRN003`).
 - A known donor/acceptor is required (`TRN001`). A charged acceptor with a void donor warns `TRN004`.
@@ -150,13 +154,17 @@ requested `(A, B, C)` counts:
 - the authored path or Metropolis site positions;
 - resolved P1 positions and owning sites;
 - symmetry-expanded paths or site pairs;
-- dense donor/acceptor matrices for each chain position;
+- dense effective donor/acceptor matrices for each chain position;
 - the expected rule count before conservation filtering.
 
 `ParticleOrder` is the authored particles sorted by ID followed by the implicit void particle. Each matrix is
 row-major with `ParticleOrder.Length²` entries; the entry at
-`donorIndex * ParticleOrder.Length + acceptorIndex` is `1` when the group contains that pair. An unstable
-position has exactly one `1` at `[donor, void]`; a stable position has at least one `1`.
+`donorIndex * ParticleOrder.Length + acceptorIndex` is `1` when that effective directed pair is available at the
+position. A stable position expands interchangeable `[D, A]` pairs to both directions unless the chain already
+references `[A, D]` as a separate state change; a self pair contributes one entry and a void pair is never
+mirrored. An unstable position has exactly one `1` at `[donor, void]`; a stable position has at least one `1`.
+`ExpectedRuleCount` is the product of those per-position entry counts times the expanded path (or site-pair)
+count, before conservation filtering.
 
 An invalid transition returns `null` with diagnostics and never a partial preview. Non-positive `(A, B, C)`
 counts are programmer errors and throw `ArgumentOutOfRangeException`. The preview is never written to the

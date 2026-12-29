@@ -17,14 +17,16 @@ group, a rule contains:
 - **S1** — the intermediate or unstable occupation;
 - **S2** — the acceptor occupation after the move.
 
-The transition model `StateChangeMatrices` expose the authored donor/acceptor sets per position. The compiler turns them into
+The transition model `StateChangeMatrices` expose the effective directed donor/acceptor sets per position. A
+stable `[D, A]` pair is interchangeable and contributes both `D -> A` and `A -> D` unless the chain explicitly
+authors both directions; an unstable `[D, void]` pair contributes only `[D, void]`. The compiler turns them into
 compiled rules and checks mass and charge conservation.
 
 ## Shared transition model
 
 The authored model separates:
 
-- **state changes** — one donor/acceptor pair;
+- **state changes** — one interchangeable donor/acceptor pair;
 - **state-change groups** — the allowed pairs at one position;
 - **chains** — ordered groups and dynamic/static linkers;
 - **concrete transitions** — a kinetic reference path or a Metropolis site pair.

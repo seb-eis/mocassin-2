@@ -228,6 +228,8 @@ public sealed class ChainMatrixPreviewTests
         var detail = Assert.IsType<TransitionChainDetailViewModel>(editor.Detail);
         var names = Names(entry.Project, preview!.ParticleOrder);
         Assert.Equal("∅", names[^1]);
+        Assert.Equal(2, preview.StateChangeMatrices[0].Count(static value => value != 0));
+        Assert.Equal(2, preview.StateChangeMatrices[2].Count(static value => value != 0));
 
         Assert.Equal(preview.StateChangeMatrices.Length, detail.Matrices.Count);
         for (var position = 0; position < detail.Matrices.Count; position++)

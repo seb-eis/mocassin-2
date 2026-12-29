@@ -51,6 +51,7 @@ collection, not only the selected transition.
 
 ## Relationship to the matrix preview
 
-The matrix preview is a per-position donor/acceptor view from `TransitionPreviewService`; the compiler preview is
-the compiled collection/rule view. They use the same transition model but answer different questions. Neither
-display is a substitute for the final build.
+The matrix preview is a per-position effective donor/acceptor view from `TransitionPreviewService`; stable
+interchangeable pairs show both directions, while unstable `[donor, void]` positions show only their single
+entry. The compiler preview is the compiled collection/rule view. They use the same transition model but answer
+different questions. Neither display is a substitute for the final build.

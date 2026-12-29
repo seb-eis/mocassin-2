@@ -23,8 +23,8 @@ remain visible as marked options.
 ## Exchange matrix
 
 The exchange panel renders the shared `TransitionPreview` output with the read-only matrix control. Rows are
-donors, columns are acceptors, both axes follow `ParticleOrder` with void last, and every value and label comes
-from the preview. An unavailable preview shows the explanation, not zeros.
+the effective directed pair starts, columns are the pair ends; both axes follow `ParticleOrder` with void last,
+and every value and label comes from the preview. An unavailable preview shows the explanation, not zeros.
 
 ## Validation and gate
 
