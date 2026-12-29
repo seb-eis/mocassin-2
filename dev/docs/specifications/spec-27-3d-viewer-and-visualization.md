@@ -212,7 +212,7 @@ viewer" path. Job-template/simulation geometric previews remain deferred.
 | `ViewerCameraTests` | Matrices, framing, placeholder auto-frame, non-undo persistence/read-only |
 | `ViewerStyleSettingsTests` | App-local viewer settings/presets, opacity/roughness round-trip, `PROJ021` |
 | `ViewerDocumentAndAccessibilityTests` | Document/tab/explorer/command/Show-in-3D/inspector/accessibility |
-| `ViewerHostPresentationTests` | Latest frame, stale sequence drop, hidden/resize lease release, disposed safety, paced single-flight presentation, one submission per gesture, allocation-free present copy, adapter-ready status |
+| `ViewerHostPresentationTests`, `ViewerHostPacingTests` | Latest frame, stale sequence drop, hidden/resize lease release, disposed safety; paced single-flight presentation, persistent-drop retry safety, one submission per gesture, allocation-free present copy, adapter-ready status |
 | `ViewerRenderDiagnosticsTests` | Render stats viewport/phase text and diagnostics adapter/vendor/driver/device type/device id/viewport/phase report |
 | `ViewerFallbackExportTests` | Software fallback, PNG/summary determinism, overlay/legend composition, live hover exclusion |
 | `ViewerMultiInstanceTests`, `ViewerSceneConcurrencyTests`, `ViewerPerformanceTests` | Isolation, races/cache, instancing/budgets |
