@@ -124,7 +124,7 @@ public sealed class TransitionPreviewService : ITransitionPreviewService
             resolved.Positions,
             expandedPaths,
             matrices,
-            ComputeExpectedRuleCount(project, chain, expandedPaths.Length),
+            ComputeExpectedRuleCount(project, chain, resolved.Positions, expandedPaths.Length),
             cellCountA,
             cellCountB,
             cellCountC);
@@ -216,7 +216,7 @@ public sealed class TransitionPreviewService : ITransitionPreviewService
             resolvedPositions,
             expandedSites,
             matrices,
-            ComputeExpectedRuleCount(project, chain, expandedSites.Length),
+            ComputeExpectedRuleCount(project, chain, resolvedPositions, expandedSites.Length),
             cellCountA,
             cellCountB,
             cellCountC);
@@ -371,6 +371,30 @@ public sealed class TransitionPreviewService : ITransitionPreviewService
                 matrix[(donorIndex * particleOrder.Length) + acceptorIndex] = 1;
             }
 
+            if (position < resolvedPositions.Length &&
+                resolvedPositions[position].Stability == SiteStability.Stable)
+            {
+                // Replace the authored entries with the effective directed options so stable pairs show both
+                // interchangeable directions unless the chain explicitly authors both directions.
+                Array.Fill(matrix, 0);
+                foreach (var direction in StateChangePairSemantics.GetStableDirections(project, chain, group))
+                {
+                    if (!particleIndex.TryGetValue(direction.StartParticleId, out var donorIndex) ||
+                        !particleIndex.TryGetValue(direction.EndParticleId, out var acceptorIndex))
+                    {
+                        bag.Add(Error(
+                            TransitionDiagnosticCodes.UnknownParticle,
+                            "State change references an unknown particle.",
+                            "stateChangeGroup",
+                            group.Id.Value,
+                            "stateChangeIds"));
+                        return false;
+                    }
+
+                    matrix[(donorIndex * particleOrder.Length) + acceptorIndex] = 1;
+                }
+            }
+
             if (position < resolvedPositions.Length)
             {
                 var stability = resolvedPositions[position].Stability;
@@ -415,19 +439,32 @@ public sealed class TransitionPreviewService : ITransitionPreviewService
         ];
     }
 
-    private static int ComputeExpectedRuleCount(IProjectQuery project, TransitionChain chain, int expandedCount)
+    private static int ComputeExpectedRuleCount(
+        IProjectQuery project,
+        TransitionChain chain,
+        ImmutableArray<ResolvedPathPosition> resolvedPositions,
+        int expandedCount)
     {
         long count = 1;
-        foreach (var groupId in chain.GroupIds.IsDefault ? [] : chain.GroupIds)
+        var groupIds = chain.GroupIds.IsDefault ? [] : chain.GroupIds;
+        for (var position = 0; position < groupIds.Length; position++)
         {
-            var group = project.Find(groupId);
-            var stateChanges = group is null || group.StateChangeIds.IsDefault ? 0 : group.StateChangeIds.Length;
-            if (stateChanges == 0)
+            var group = project.Find(groupIds[position]);
+            if (group is null || group.StateChangeIds.IsDefaultOrEmpty)
             {
                 return 0;
             }
 
-            count *= stateChanges;
+            var options = position < resolvedPositions.Length &&
+                          resolvedPositions[position].Stability == SiteStability.Stable
+                ? StateChangePairSemantics.GetStableDirections(project, chain, group).Length
+                : group.StateChangeIds.Length;
+            if (options == 0)
+            {
+                return 0;
+            }
+
+            count *= options;
             if (count > int.MaxValue)
             {
                 break;
