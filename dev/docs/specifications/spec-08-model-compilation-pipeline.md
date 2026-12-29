@@ -186,11 +186,15 @@ centering/lattice translation). Rotational/mirror images stay distinct. Merged d
 `EquivalentStartPositions` and map into every matching `jump_mapping` bucket; single-start directions keep the empty
 list so existing signatures are unchanged.
 
-**State triplets and conservation.** Stable nodes choose one state change (S0 donor, S2 acceptor; a void donor only for
-an authored reverse vacancy pair). Unstable nodes have S0/S2 void and S1 the single `[D, ∅]` donor; stable nodes have
-S1 void. Mass conservation: the non-void symbol multiset in S0 equals S2. Charge conservation: total S0 charge equals
-S2 within 1e-9. Rejected combinations are counted by reason and never emitted; a transition with no valid rule emits
-`CMP005` and fails.
+**State triplets and conservation.** Stable nodes choose one effective directed state-change option (S0 start, S2
+end). A stable `[D, A]` pair is interchangeable: it contributes both `D → A` and `A → D`. When the chain already
+references both directions as separate state changes, each position keeps its authored direction and is not mirrored
+again; pairs involving the implicit void are never mirrored, and a void donor remains allowed only for an authored
+reverse vacancy pair. Equivalent ordered options from duplicate reverse entries are deduplicated, so explicit
+forward/reverse fixtures produce no duplicate rules or `CMP004`. Unstable nodes have S0/S2 void and S1 the single
+`[D, ∅]` donor; stable nodes have S1 void. Mass conservation: the non-void symbol multiset in S0 equals S2. Charge
+conservation: total S0 charge equals S2 within 1e-9. Rejected combinations are counted by reason and never emitted; a
+transition with no valid rule emits `CMP005` and fails.
 
 **Forward/inverse/dependent rules.** Emit one forward rule per accepted `(collection, direction, state0..2)`. Emit an
 inverse rule only when `GeneratesReverse` is true, unless the reverse is an authored explicit transition (which

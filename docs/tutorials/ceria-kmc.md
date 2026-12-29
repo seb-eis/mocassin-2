@@ -19,8 +19,8 @@ Open **Transitions → State changes** and add:
 | `O -> vacancy` | `O2-` | `Vacancy` |
 | `O -> void` | `O2-` | the implicit void `∅` |
 
-The first is the stable vacancy exchange. The second is the unstable `[donor, void]` pair used at the transition
-position.
+The first is the stable vacancy exchange; as an interchangeable pair it also supplies the reverse direction, so a
+single member is enough. The second is the unstable `[donor, void]` pair used at the transition position.
 
 ## 3. Groups
 
@@ -67,8 +67,10 @@ The points must resolve to stable, unstable, stable; the stability column shows 
 site. A ring, a repeated encoding, consecutive unstable positions, an unstable endpoint, or a wrong length blocks
 Apply with `TRN010`–`TRN014`, `TRN020`, or `TRN028`.
 
-Check the summary: three positions, **96 expanded paths**, **96 expected rules before conservation filtering**, and
-automatic inverse **yes**. The 96 is the sample's symmetry-expanded count, not one path. Apply.
+Check the summary: three positions, **96 expanded paths**, **384 expected rules before conservation filtering**,
+and automatic inverse **yes**. The 96 is the sample's symmetry-expanded count, not one path; each path has two
+interchangeable directions at each stable endpoint, giving four combinations per path before conservation
+filtering. Apply.
 
 ## 6. Compare and undo
 

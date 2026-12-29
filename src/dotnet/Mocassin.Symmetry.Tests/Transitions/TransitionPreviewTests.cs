@@ -75,6 +75,116 @@ public sealed class TransitionPreviewTests
     }
 
     [Fact]
+    public void SingleStablePairKineticPreviewMirrorsBothDirectionsLikeExplicitPair()
+    {
+        var explicitProject = TransitionTestModels.CreateProject(
+            TransitionTestModels.WithKineticPath(
+                TransitionTestModels.CreateModel(),
+                stableA,
+                unstablePoint,
+                stableB));
+        var singleGroup = TransitionTestModels.StableGroup with
+        {
+            StateChangeIds = [TransitionTestModels.Forward.Id],
+        };
+        var singleModel = TransitionTestModels.CreateModel() with
+        {
+            StateChangeGroups = [singleGroup, TransitionTestModels.UnstableGroup],
+        };
+        var singleProject = TransitionTestModels.CreateProject(
+            TransitionTestModels.WithKineticPath(singleModel, stableA, unstablePoint, stableB));
+        var service = new TransitionPreviewService();
+
+        var explicitPreview = service.TryCreatePreview(
+            explicitProject.Model.KineticTransitions[0],
+            explicitProject,
+            1,
+            1,
+            1,
+            out var explicitDiagnostics);
+        var singlePreview = service.TryCreatePreview(
+            singleProject.Model.KineticTransitions[0],
+            singleProject,
+            1,
+            1,
+            1,
+            out var singleDiagnostics);
+
+        Assert.Empty(explicitDiagnostics);
+        Assert.Empty(singleDiagnostics);
+        Assert.NotNull(explicitPreview);
+        Assert.NotNull(singlePreview);
+        Assert.Equal(explicitPreview.ExpectedRuleCount, singlePreview!.ExpectedRuleCount);
+        Assert.Equal(4, singlePreview.ExpectedRuleCount);
+        Assert.Equal(explicitPreview.StateChangeMatrices.Length, singlePreview.StateChangeMatrices.Length);
+        for (var position = 0; position < explicitPreview.StateChangeMatrices.Length; position++)
+        {
+            Assert.Equal(
+                explicitPreview.StateChangeMatrices[position].ToArray(),
+                singlePreview.StateChangeMatrices[position].ToArray());
+        }
+
+        var oxygen = singlePreview.ParticleOrder.IndexOf(TransitionTestModels.Oxygen.Id);
+        var vacancy = singlePreview.ParticleOrder.IndexOf(TransitionTestModels.Vacancy.Id);
+        var size = singlePreview.ParticleOrder.Length;
+        Assert.Equal(1, singlePreview.StateChangeMatrices[0][(oxygen * size) + vacancy]);
+        Assert.Equal(1, singlePreview.StateChangeMatrices[0][(vacancy * size) + oxygen]);
+        Assert.Equal(1, singlePreview.StateChangeMatrices[2][(oxygen * size) + vacancy]);
+        Assert.Equal(1, singlePreview.StateChangeMatrices[2][(vacancy * size) + oxygen]);
+        Assert.Equal(1, singlePreview.StateChangeMatrices[1].Count(static value => value != 0));
+    }
+
+    [Fact]
+    public void SingleStablePairMetropolisPreviewMirrorsBothDirectionsLikeExplicitPair()
+    {
+        var site = TransitionTestModels.SiteId(TransitionTestModels.Site2);
+        var explicitProject = TransitionTestModels.CreateProject(
+            TransitionTestModels.WithMetropolisTransition(
+                TransitionTestModels.CreateModel(),
+                site,
+                site));
+        var singleGroup = TransitionTestModels.StableGroup with
+        {
+            StateChangeIds = [TransitionTestModels.Forward.Id],
+        };
+        var singleModel = TransitionTestModels.CreateModel() with
+        {
+            StateChangeGroups = [singleGroup, TransitionTestModels.UnstableGroup],
+        };
+        var singleProject = TransitionTestModels.CreateProject(
+            TransitionTestModels.WithMetropolisTransition(singleModel, site, site));
+        var service = new TransitionPreviewService();
+
+        var explicitPreview = service.TryCreatePreview(
+            explicitProject.Model.MetropolisTransitions[0],
+            explicitProject,
+            1,
+            1,
+            1,
+            out var explicitDiagnostics);
+        var singlePreview = service.TryCreatePreview(
+            singleProject.Model.MetropolisTransitions[0],
+            singleProject,
+            1,
+            1,
+            1,
+            out var singleDiagnostics);
+
+        Assert.Empty(explicitDiagnostics);
+        Assert.Empty(singleDiagnostics);
+        Assert.NotNull(explicitPreview);
+        Assert.NotNull(singlePreview);
+        Assert.Equal(4, singlePreview!.ExpectedRuleCount);
+        Assert.Equal(explicitPreview.ExpectedRuleCount, singlePreview.ExpectedRuleCount);
+        for (var position = 0; position < explicitPreview.StateChangeMatrices.Length; position++)
+        {
+            Assert.Equal(
+                explicitPreview.StateChangeMatrices[position].ToArray(),
+                singlePreview.StateChangeMatrices[position].ToArray());
+        }
+    }
+
+    [Fact]
     public void InvalidPathReturnsNullWithDiagnostics()
     {
         var model = TransitionTestModels.CreateModel();

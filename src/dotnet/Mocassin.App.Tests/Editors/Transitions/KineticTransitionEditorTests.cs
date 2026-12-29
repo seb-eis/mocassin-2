@@ -191,7 +191,7 @@ public sealed class KineticTransitionEditorTests
             .ToArray());
         Assert.True(detail.CanApply);
         Assert.Equal("96", detail.Summary.ExpandedPathsText);
-        Assert.Equal("96", detail.Summary.ExpectedRulesText);
+        Assert.Equal("384", detail.Summary.ExpectedRulesText);
     }
 
     [Fact]

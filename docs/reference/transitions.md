@@ -11,8 +11,8 @@ Transition sections are flat members of `model`. Missing sections load as empty 
 | --- | --- | --- | --- |
 | `id` | UUID string | yes | Stable `StateChangeId`. |
 | `name` | string | yes | Unique case-insensitive name. |
-| `donorParticleId` | UUID string | yes | Replaced particle; may be the implicit void. |
-| `acceptorParticleId` | UUID string | yes | Replacement particle; may be the implicit void. |
+| `donorParticleId` | UUID string | yes | First particle of the interchangeable pair; may be the implicit void only for an explicit reverse vacancy pair. |
+| `acceptorParticleId` | UUID string | yes | Second particle of the interchangeable pair; may be the implicit void for an unstable-position pair. |
 
 ### `stateChangeGroups`
 
@@ -128,9 +128,13 @@ anchors is consolidated in [Diagnostics](diagnostics.md).
 `TransitionPreview` is derived data and is never persisted. Its `StateChangeMatrices` are one dense row-major
 matrix per chain position, each with `ParticleOrder.Length²` integers. `ParticleOrder` is authored particles
 sorted by ID followed by the implicit void particle. The entry at
-`donorIndex * ParticleOrder.Length + acceptorIndex` is `1` when the group contains that pair. An unstable
-position has exactly one `1` at `[donor, void]`; a stable position has at least one `1`. An invalid transition
-returns `null` and diagnostics, never a partial preview.
+`donorIndex * ParticleOrder.Length + acceptorIndex` is `1` when that effective directed pair is available at the
+position. A stable pair `[D, A]` is interchangeable and contributes both directions unless the chain already
+references `[A, D]` separately, in which case the authored directions are kept; self pairs contribute one entry
+and void pairs are never mirrored. An unstable position has exactly one `1` at `[donor, void]`; a stable position
+has at least one `1`. `ExpectedRuleCount` is the product of those per-position entry counts times the expanded
+path (or site-pair) count before conservation filtering. An invalid transition returns `null` and diagnostics,
+never a partial preview.
 
 ## Help anchors
 

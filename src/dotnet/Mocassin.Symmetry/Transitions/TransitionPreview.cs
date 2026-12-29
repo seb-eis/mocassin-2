@@ -16,7 +16,7 @@ namespace Mocassin.Symmetry.Transitions;
 /// <param name="ReferencePath">The authored reference path, or the two Metropolis site positions.</param>
 /// <param name="ResolvedPath">The resolved reference positions.</param>
 /// <param name="ExpandedPaths">The symmetry-expanded paths or Metropolis site pairs.</param>
-/// <param name="StateChangeMatrices">Dense per-position donor/acceptor matrices.</param>
+/// <param name="StateChangeMatrices">Dense per-position effective directed donor/acceptor matrices.</param>
 /// <param name="ExpectedRuleCount">The expected rule count before conservation filtering.</param>
 /// <param name="CellCountA">The requested supercell count along a.</param>
 /// <param name="CellCountB">The requested supercell count along b.</param>
