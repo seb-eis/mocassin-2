@@ -258,6 +258,11 @@ internal static class McsMessagePackScan
 
     private static string? TryReadString(ReadOnlySpan<byte> data, ref int position)
     {
+        if ((uint)position >= (uint)data.Length)
+        {
+            return null;
+        }
+
         var start = position;
         var prefix = data[position];
         int length;
@@ -311,7 +316,7 @@ internal static class McsMessagePackScan
         int maxSingleArrayBytes,
         string kind)
     {
-        if (length > maxSingleArrayBytes || length < 0 || length > data.Length - position)
+        if (position < 0 || length > maxSingleArrayBytes || length < 0 || length > data.Length - position)
         {
             throw Error(McsErrorKind.SizeCap, $"The .mcs {kind} length {length} exceeds the remaining bytes or cap.");
         }
@@ -321,7 +326,7 @@ internal static class McsMessagePackScan
 
     private static void SkipExt(ReadOnlySpan<byte> data, ref int position, long length, int maxSingleArrayBytes)
     {
-        if (length > maxSingleArrayBytes || length < 0 || length > data.Length - position - 1)
+        if (position < 0 || length > maxSingleArrayBytes || length < 0 || length > data.Length - position - 1)
         {
             throw Error(McsErrorKind.SizeCap, $"The .mcs extension length {length} exceeds the remaining bytes or cap.");
         }
@@ -331,7 +336,7 @@ internal static class McsMessagePackScan
 
     private static byte ReadByte(ReadOnlySpan<byte> data, ref int position)
     {
-        if (position >= data.Length)
+        if ((uint)position >= (uint)data.Length)
         {
             throw Error(McsErrorKind.Decode, "The .mcs document is truncated.");
         }
@@ -344,7 +349,7 @@ internal static class McsMessagePackScan
 
     private static long ReadU16AsLong(ReadOnlySpan<byte> data, ref int position)
     {
-        if (data.Length - position < 2)
+        if (position < 0 || data.Length - position < 2)
         {
             throw Error(McsErrorKind.Decode, "The .mcs document is truncated.");
         }
@@ -356,7 +361,7 @@ internal static class McsMessagePackScan
 
     private static long ReadU32AsLong(ReadOnlySpan<byte> data, ref int position)
     {
-        if (data.Length - position < 4)
+        if (position < 0 || data.Length - position < 4)
         {
             throw Error(McsErrorKind.Decode, "The .mcs document is truncated.");
         }

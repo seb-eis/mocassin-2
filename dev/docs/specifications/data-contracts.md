@@ -1575,8 +1575,10 @@ A reader must:
 16. Reject null (MessagePack nil) elements in object arrays and nested objects (`counters`, tracker vector lists,
     `jumpStatistics` entries and their histograms, `energySamples`, and `particleSymbols`); non-finite tracker
     vectors and missing histograms are validation failures.
-17. Contain all semantic validation and optional-field normalization so malformed input fails closed as the
-    reader's validation diagnostic (`RES002`), never as an unhandled exception.
+17. Contain the MessagePack pre-scan, decode, semantic validation, and optional-field normalization so malformed
+    input fails closed as a `McsReaderException`, never as an unhandled exception: pre-scan, decode, format,
+    version, and size-cap failures use their corresponding kind with `RES001`; semantic validation and
+    normalization failures use `Validation` with `RES002`.
 
 The collector and `.msr` readers verify `run_state_sha256` before storing or evaluating a state.
 

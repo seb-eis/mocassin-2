@@ -270,6 +270,47 @@ public sealed class CollectorTests
     }
 
     [Fact]
+    public async Task MalformedPreScanStateIsInvalidRes001InsteadOfAbortingCollection()
+    {
+        using var temp = new TemporaryDirectory();
+        var (built, model, jobs) = await SetupAsync(temp.Path, 2);
+        var root = Path.Combine(temp.Path, "jobs");
+        Directory.CreateDirectory(root);
+        var maxId = jobs.Max(static job => job.JobId);
+        await WriteJobAsync(root, jobs[0], model, maxId, 0, "completed", runState: true, stdout: "ok\n");
+        var malformed = new byte[] { 0x82, 0xA1, (byte)'a', 0xA1, (byte)'b' };
+        var prefix = ResultsTestSupport.Prefix(jobs[1].JobId, maxId);
+        var directory = ResultsTestSupport.CreateJobFolder(root, jobs[1].JobId, maxId);
+        await File.WriteAllBytesAsync(Path.Combine(directory, prefix + "-run.mcs"), malformed);
+        await ResultsTestSupport.WriteSolverJsonAsync(
+            directory,
+            prefix,
+            jobs[1].JobId,
+            0,
+            "completed",
+            prefix + "-run.mcs",
+            null,
+            new string('a', 64));
+
+        var resultsPath = Path.Combine(temp.Path, "malformed.msr");
+        var summary = await new ResultCollector().CollectAsync(new CollectRequest
+        {
+            PackagePath = built.Path,
+            Directory = root,
+            ResultsPath = resultsPath,
+        });
+
+        Assert.Equal(1, summary.Collected);
+        Assert.Equal(1, summary.Invalid);
+        Assert.Equal(5, summary.ExitCode);
+        Assert.Equal(CollectOutcome.Collected, summary.Jobs.Single(job => job.JobId == jobs[0].JobId).Outcome);
+        var invalid = summary.Jobs.Single(job => job.JobId == jobs[1].JobId);
+        Assert.Equal(CollectOutcome.Invalid, invalid.Outcome);
+        Assert.Contains($"Job {jobs[1].JobId}", invalid.Message, StringComparison.Ordinal);
+        Assert.Equal(1, summary.Diagnostics.Count(diagnostic => diagnostic.Code == "RES001"));
+    }
+
+    [Fact]
     public async Task IdempotencyForceDryRunJobsAndNeverMutatesInputs()
     {
         using var temp = new TemporaryDirectory();

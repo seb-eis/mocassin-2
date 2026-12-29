@@ -266,6 +266,46 @@ public sealed class McsReaderTests
     }
 
     [Fact]
+    public void RejectsTruncatedMapEntryAsDecodeError()
+    {
+        var bytes = new byte[] { 0x82, 0xA1, (byte)'a', 0xA1, (byte)'b' };
+        var exception = Assert.Throws<McsReaderException>(() => McsReader.FromBytes(bytes));
+        Assert.Equal(McsErrorKind.Decode, exception.Kind);
+        Assert.Equal("RES001", exception.Code);
+    }
+
+    [Fact]
+    public void RejectsOtherMalformedPreScanStructuresAsMcsReaderExceptions()
+    {
+        var cases = new List<(string Name, byte[] Bytes, McsErrorKind ExpectedKind)>
+        {
+            ("missing second map value", [0x82, 0xA1, (byte)'a', 0xA1, (byte)'b', 0xC0], McsErrorKind.Decode),
+            ("map16 header truncated", [0xDE, 0x00], McsErrorKind.Decode),
+            ("map32 header truncated", [0xDF, 0x00, 0x00, 0x00], McsErrorKind.Decode),
+            ("map key string8 truncated header", [0x82, 0xA1, (byte)'a', 0xA1, (byte)'b', 0xD9], McsErrorKind.Decode),
+            ("non-string map key truncated value", [0x81, 0x91, 0xC0], McsErrorKind.Decode),
+            ("string8 header truncated value", [0x81, 0xA1, (byte)'a', 0xD9], McsErrorKind.Decode),
+            ("string16 header truncated value", [0x81, 0xA1, (byte)'a', 0xDA, 0x00], McsErrorKind.Decode),
+            ("string32 header truncated value", [0x81, 0xA1, (byte)'a', 0xDB, 0x00, 0x00, 0x00], McsErrorKind.Decode),
+            ("string body truncated", [0x81, 0xA1, (byte)'a', 0xA5, (byte)'b', (byte)'c'], McsErrorKind.SizeCap),
+            ("string32 key length overflow", [0x81, 0xDB, 0xFF, 0xFF, 0xFF, 0xFF], McsErrorKind.SizeCap),
+            ("array16 header truncated value", [0x81, 0xA1, (byte)'a', 0xDC, 0x00], McsErrorKind.Decode),
+            ("array32 header truncated value", [0x81, 0xA1, (byte)'a', 0xDD, 0x00, 0x00, 0x00], McsErrorKind.Decode),
+            ("array declared count exceeds remaining", [0x81, 0xA1, (byte)'a', 0x92, 0xC0], McsErrorKind.SizeCap),
+            ("bin32 header truncated value", [0x81, 0xA1, (byte)'a', 0xC6, 0x00, 0x00, 0x00], McsErrorKind.Decode),
+            ("ext32 header truncated value", [0x81, 0xA1, (byte)'a', 0xC9, 0x00, 0x00, 0x00], McsErrorKind.Decode),
+        };
+
+        foreach (var (name, bytes, expectedKind) in cases)
+        {
+            var exception = Assert.Throws<McsReaderException>(() => McsReader.FromBytes(bytes));
+            Assert.True(
+                exception.Kind == expectedKind && exception.Code == "RES001",
+                $"{name}: expected {expectedKind}/RES001 but got {exception.Kind}/{exception.Code}: {exception.Message}");
+        }
+    }
+
+    [Fact]
     public void RejectsMmcSpecificViolations()
     {
         var mutations = new List<Action<McsDocument>>

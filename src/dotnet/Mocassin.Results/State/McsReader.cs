@@ -14,9 +14,11 @@ namespace Mocassin.Results.State;
 /// Safe, bounded reader for a version-1 MessagePack <c>.mcs</c> state document.
 /// </summary>
 /// <remarks>
-/// Malformed encodings, oversized declarations, and semantic validation failures, including overflowing lattice
-/// dimension products, null list elements, and out-of-range structural values, fail closed as
-/// <see cref="McsReaderException"/> rather than escaping as unhandled exceptions.
+/// Malformed encodings, oversized declarations, format or version failures, and semantic validation failures fail
+/// closed as <see cref="McsReaderException"/> rather than escaping as unhandled exceptions. Pre-scan, decode,
+/// format, version, and size-cap failures use <c>RES001</c> (`Decode`, `Format`, `Version`, `SizeCap`); semantic
+/// validation and normalization failures, including overflowing lattice dimension products, null list elements,
+/// and out-of-range structural values, use <see cref="McsErrorKind.Validation"/> and <c>RES002</c>.
 /// </remarks>
 public sealed partial class McsReader : IDisposable
 {
@@ -109,14 +111,14 @@ public sealed partial class McsReader : IDisposable
                 path);
         }
 
-        McsMessagePackScan.Validate(
-            bytes,
-            options.MaxEncodedBytes,
-            options.MaxSingleArrayBytes,
-            options.MaxDepth);
         McsDocument document;
         try
         {
+            McsMessagePackScan.Validate(
+                bytes,
+                options.MaxEncodedBytes,
+                options.MaxSingleArrayBytes,
+                options.MaxDepth);
             document = MessagePackSerializer.Deserialize<McsDocument>(bytes, serializerOptions)
                 ?? throw new McsReaderException(
                     McsErrorKind.Decode,
@@ -128,8 +130,7 @@ public sealed partial class McsReader : IDisposable
         {
             throw;
         }
-        catch (Exception exception) when (
-            exception is MessagePackSerializationException or EndOfStreamException or InvalidOperationException)
+        catch (Exception exception) when (IsContainable(exception))
         {
             throw new McsReaderException(
                 McsErrorKind.Decode,
@@ -148,7 +149,7 @@ public sealed partial class McsReader : IDisposable
         {
             throw;
         }
-        catch (Exception exception) when (exception is not OutOfMemoryException)
+        catch (Exception exception) when (IsContainable(exception))
         {
             throw new McsReaderException(
                 McsErrorKind.Validation,
@@ -229,6 +230,9 @@ public sealed partial class McsReader : IDisposable
 
     private static long EffectiveCap(long maxEncodedBytes, int maxSingleArrayBytes) =>
         Math.Min(maxEncodedBytes, maxSingleArrayBytes);
+
+    private static bool IsContainable(Exception exception) =>
+        exception is not (OutOfMemoryException or StackOverflowException or AccessViolationException);
 
     private static ulong ComputeEnvironmentCount(uint[] latticeSize, uint positionCount)
     {

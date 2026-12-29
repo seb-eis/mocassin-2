@@ -109,12 +109,13 @@ public sealed class McsReader : IDisposable
   lists; malformed KMC fields in MMC states are rejected. Unknown fields are ignored; unsupported
   `format`/version is `RES001`.
 - `McsErrorKind` distinguishes `Io`, `Format`, `Version`, `Decode`, `SizeCap`, and `Validation`; semantic
-  validation failures are `RES002`. Validation and optional-field normalization are contained so every malformed
-  or hostile document fails closed as `McsReaderException` (`Validation`/`RES002`) rather than escaping as an
-  unhandled exception; collection marks only that job `invalid` and evaluation reports a per-job `RES002`
-  failure. Verify `.msr` `run_state_sha256` before decoding when the state came from a
-  collected result (`RES004` embedded / `RES009` external). No memory mapping, pinned arrays, native structs, or
-  section table is used.
+  validation failures are `RES002`. Pre-scan, decode, format, version, and size-cap failures fail closed as
+  `McsReaderException` with their corresponding kind and `RES001`; semantic validation and optional-field
+  normalization failures are contained as `Validation`/`RES002`. Every malformed or hostile document therefore
+  fails closed as `McsReaderException` rather than escaping as an unhandled exception; collection marks only that
+  job `invalid` and evaluation reports a per-job failure with the same diagnostic code. Verify `.msr`
+  `run_state_sha256` before decoding when the state came from a collected result (`RES004` embedded / `RES009`
+  external). No memory mapping, pinned arrays, native structs, or section table is used.
 
 ### 3. Job and model context
 
