@@ -101,9 +101,14 @@ public sealed record StateChangeGroup(
     StateChangeGroupId Id, string Name, ImmutableArray<StateChangeId> StateChangeIds);
 ```
 
-- `[D, A]` means donor `D` is replaced by acceptor `A` at a position.
+- `[D, A]` is an interchangeable state-change pair. At a stable position it may be applied as `D → A` or `A → D`;
+  the donor/acceptor field order is retained for display and defines the unstable-role convention. When a chain
+  already references both `[D, A]` and `[A, D]` as separate state changes, each position keeps its authored
+  direction and no implicit reverse is added; when only one direction is referenced, the reverse is generated at
+  every stable position that uses the pair. A pair involving the implicit void is never mirrored.
 - The void particle is a valid acceptor. A void donor is allowed only for an explicit reverse vacancy pair; it is
-  never valid at an unstable position.
+  never valid at an unstable position. An unstable-position pair `[D, ∅]` always uses `∅` in S0/S2 and `D` in S1
+  and is never interchangeable.
 - A group is a set of state changes with the same role. It may contain one or many pairs (for example all halides
   migrating into a vacancy).
 - A group must not mix a physical exchange (donor and acceptor symbols differ) with a charge-state exchange (same
@@ -420,11 +425,17 @@ public interface ITransitionPreviewService
   - `ParticleOrder` is the canonical particle order supplied by `IProjectQuery`: `Particles` sorted by ID, followed
     by `VoidParticle`; `ParticleCount = ParticleOrder.Length`;
   - each matrix is dense row-major with `ParticleCount * ParticleCount` entries; the entry at
-    `donorIndex * ParticleCount + acceptorIndex` is `1` when the position's group contains that `[donor, acceptor]`
-    pair and `0` otherwise;
+    `donorIndex * ParticleCount + acceptorIndex` is `1` when the position's effective directed pair includes that
+    `[donor, acceptor]` and `0` otherwise;
+  - a stable position expands each interchangeable pair to both directions unless the chain already references the
+    reverse direction as a separate state change, in which case the authored directions are kept; a self pair
+    contributes one entry and a void pair is never mirrored;
   - an unstable position must have exactly one `1`, at `[donor, void]`; a stable position must have at least one
     `1`; an empty or default matrix array means the chain is invalid and is never returned by a successful preview.
-- `StateChangeMatrices` are the per-position donor/acceptor sets used by rule generation and the GUI S0/S1/S2 preview.
+  - `ExpectedRuleCount` is the product of the effective directed-pair entry count over the chain positions times the
+    number of expanded paths (or site pairs), before conservation filtering.
+- `StateChangeMatrices` are the per-position effective donor/acceptor sets used by rule generation and the GUI
+  S0/S1/S2 preview.
 
 ### 11. Omitted and derived original fields
 
@@ -464,6 +475,11 @@ public interface ITransitionPreviewService
   stable-unstable-stable path whose endpoints are symmetry-equivalent O orbit members, not only the single authored
   O representative.
 - A 2-site MMC exchange `[A,B]` can be defined and previewed, including a same-site exchange.
+- A single authored stable `[D,A]` pair previews with the same matrices, expected count, and both directed
+  outcomes as an equivalent explicit `[D,A]` plus `[A,D]` pair.
+- An explicit forward/reverse state-change pair produces no duplicate matrix entries, expected-count options, or
+  rules and no `CMP004`; stable void pairs and self pairs contribute only their authored direction, while a
+  same-symbol/different-charge pair mirrors both directions by particle ID.
 - A 5-site vehicle with five chain groups (`[A,V_A]`, `[A,V_A]`, `[AB,∅]`, `[B,V_B]`, `[B,V_B]`), a `D,S,S,D` chain,
   and an `S,S,U,S,S` reference path validates.
 - A 5-site interstitialcy with an `S,U,S,U,S` path validates.
@@ -488,6 +504,7 @@ preview benchmark (not a PR-fast wall-clock gate).
 | Test | Assertion | Tier |
 | --- | --- | --- |
 | State changes | Donor/acceptor/void validation, including donor-void reverse pairs | PR-fast |
+| Pair symmetry | Single authored stable pair matches the explicit forward/reverse preview matrices and expected count; void/self pairs do not mirror; same-symbol/different-charge pairs mirror by particle ID; explicit pairs stay deduplicated with no `CMP004` | PR-fast |
 | Groups | Mixed physical/charge exchange rejected; homogeneous charge-state group accepted; mixed role group rejected | PR-fast |
 | Patterns | Every built-in pattern accepts only its valid linker sequence | PR-fast |
 | Custom | Valid/invalid 2-position and 3–8-position chains; static placement; `D S D` rejected; `D+ S+ D+` accepted | PR-fast |
