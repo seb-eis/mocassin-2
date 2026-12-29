@@ -208,6 +208,64 @@ public sealed class McsReaderTests
     }
 
     [Fact]
+    public void RejectsHugeLatticeDimensionsAsValidationError()
+    {
+        var mutations = new List<(string Name, Action<McsDocument> Mutate)>
+        {
+            ("overflowing product", doc => doc.Metadata.LatticeSize = [uint.MaxValue, uint.MaxValue, uint.MaxValue]),
+            ("oversized axis", doc => doc.Metadata.LatticeSize = [uint.MaxValue, 1, 1]),
+            ("just above array limit", doc => doc.Metadata.LatticeSize = [46341, 46341, 1]),
+            ("oversized position count", doc => doc.Metadata.PositionCount = uint.MaxValue),
+        };
+        foreach (var (name, mutate) in mutations)
+        {
+            var document = DecodeFixture();
+            mutate(document);
+            var exception = Assert.Throws<McsReaderException>(() =>
+                McsReader.FromBytes(MessagePackSerializer.Serialize(document, options)));
+            Assert.True(
+                exception.Kind == McsErrorKind.Validation && exception.Code == "RES002",
+                $"{name}: expected Validation/RES002 but got {exception.Kind}/{exception.Code}: {exception.Message}");
+        }
+    }
+
+    [Fact]
+    public void RejectsNullElementsAndMalformedVectorsAndListsAsValidationError()
+    {
+        var mutations = new List<(string Name, Action<McsDocument> Mutate)>
+        {
+            ("null counters list", doc => doc.Counters = null!),
+            ("null global trackers list", doc => doc.GlobalTrackers = null),
+            ("null jump statistics list", doc => doc.JumpStatistics = null),
+            ("null counter", doc => doc.Counters[0] = null!),
+            ("null global tracker", doc => doc.GlobalTrackers![0] = null!),
+            ("null mobile tracker", doc => doc.MobileTrackers![0] = null!),
+            ("null static tracker", doc => doc.StaticTrackers![0] = null!),
+            ("null jump entry", doc => doc.JumpStatistics![0] = null!),
+            ("null jump edge", doc => doc.JumpStatistics![0].Edge = null!),
+            ("null jump positiveConfiguration", doc => doc.JumpStatistics![0].PositiveConfiguration = null!),
+            ("null jump negativeConfiguration", doc => doc.JumpStatistics![0].NegativeConfiguration = null!),
+            ("null jump total", doc => doc.JumpStatistics![0].Total = null!),
+            ("null energy sample", doc => doc.EnergySamples = [null!]),
+            ("null particle symbol", doc => doc.Metadata.ParticleSymbols[0] = null!),
+            ("NaN tracker", doc => doc.GlobalTrackers![0] = new McsVector3(double.NaN, 0, 0)),
+            ("infinite tracker", doc => doc.MobileTrackers![0] = new McsVector3(0, double.PositiveInfinity, 0)),
+            ("null histogram bins", doc => doc.JumpStatistics![0].Edge.Bins = null!),
+        };
+
+        foreach (var (name, mutate) in mutations)
+        {
+            var document = DecodeFixture();
+            mutate(document);
+            var exception = Assert.Throws<McsReaderException>(() =>
+                McsReader.FromBytes(MessagePackSerializer.Serialize(document, options)));
+            Assert.True(
+                exception.Kind == McsErrorKind.Validation && exception.Code == "RES002",
+                $"{name}: expected Validation/RES002 but got {exception.Kind}/{exception.Code}: {exception.Message}");
+        }
+    }
+
+    [Fact]
     public void RejectsMmcSpecificViolations()
     {
         var mutations = new List<Action<McsDocument>>

@@ -1570,6 +1570,13 @@ A reader must:
 14. Validate `energySamples` `mcs` values are at most `metadata.mcsCount` and strictly increasing between
     consecutive entries; a first sample at `mcs = 0` is allowed, while duplicate or decreasing values are
     rejected.
+15. Compute `latticeSize[0] * latticeSize[1] * latticeSize[2] * positionCount` with overflow-safe bounded
+    arithmetic; a product above the array limit is a validation failure, never an overflow or allocation.
+16. Reject null (MessagePack nil) elements in object arrays and nested objects (`counters`, tracker vector lists,
+    `jumpStatistics` entries and their histograms, `energySamples`, and `particleSymbols`); non-finite tracker
+    vectors and missing histograms are validation failures.
+17. Contain all semantic validation and optional-field normalization so malformed input fails closed as the
+    reader's validation diagnostic (`RES002`), never as an unhandled exception.
 
 The collector and `.msr` readers verify `run_state_sha256` before storing or evaluating a state.
 

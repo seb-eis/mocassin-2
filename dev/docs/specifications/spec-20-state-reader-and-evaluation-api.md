@@ -102,11 +102,17 @@ public sealed class McsReader : IDisposable
 - Validate `format == "mocassin.mcs"`, `formatVersion == 1`, metadata (cell vectors, particle
   charges/symbols/vacancy flags, temperature, field, RNG, units, abort reason), lattice length and particle
   indices, counters, tracker counts, mobile mapping permutation over non-void environments, 1000-bin histograms,
-  energy samples, particle positions, and all finite numeric rules in `data-contracts` §4.5. Missing optional
-  fields, especially KMC fields in MMC states, normalize to empty read-only lists; malformed KMC fields in MMC
-  states are rejected. Unknown fields are ignored; unsupported `format`/version is `RES001`.
+  energy samples, particle positions, and all finite numeric rules in `data-contracts` §4.5. Compute the
+  `A*B*C*positionCount` lattice bound with overflow-safe bounded arithmetic, and reject null (MessagePack nil)
+  counter entries, tracker vectors, jump-statistics entries/histograms, energy samples, and particle symbols as
+  validation errors. Missing optional fields, especially KMC fields in MMC states, normalize to empty read-only
+  lists; malformed KMC fields in MMC states are rejected. Unknown fields are ignored; unsupported
+  `format`/version is `RES001`.
 - `McsErrorKind` distinguishes `Io`, `Format`, `Version`, `Decode`, `SizeCap`, and `Validation`; semantic
-  validation failures are `RES002`. Verify `.msr` `run_state_sha256` before decoding when the state came from a
+  validation failures are `RES002`. Validation and optional-field normalization are contained so every malformed
+  or hostile document fails closed as `McsReaderException` (`Validation`/`RES002`) rather than escaping as an
+  unhandled exception; collection marks only that job `invalid` and evaluation reports a per-job `RES002`
+  failure. Verify `.msr` `run_state_sha256` before decoding when the state came from a
   collected result (`RES004` embedded / `RES009` external). No memory mapping, pinned arrays, native structs, or
   section table is used.
 

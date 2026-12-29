@@ -69,6 +69,47 @@ public sealed class EvaluationFailureOrderTests
     }
 
     [Fact]
+    public async Task HostileStatesFailPerJobAsRes002WithoutAbortingOtherJobs()
+    {
+        using var temp = new TemporaryDirectory();
+        var built = await PackageTestSupport.BuildAsync(temp.Path, 3);
+        var contextPath = Path.Combine(temp.Path, "context.msr");
+        var (model, jobs) = await ResultsTestSupport.ReadPackageContextAsync(built.Path, contextPath);
+        var valid = ResultsTestSupport.SerializeDocument(ResultsTestSupport.MakeKmcState(jobs[0], model));
+        var huge = ResultsTestSupport.SerializeDocument(ResultsTestSupport.MakeKmcState(
+            jobs[1],
+            model,
+            configure: doc => doc.Metadata.LatticeSize = [uint.MaxValue, uint.MaxValue, uint.MaxValue]));
+        var nil = ResultsTestSupport.SerializeDocument(ResultsTestSupport.MakeKmcState(
+            jobs[2],
+            model,
+            configure: doc => doc.Counters[0] = null!));
+        var resultsPath = Path.Combine(temp.Path, "hostile-evaluation.msr");
+        await ResultsTestSupport.CreateStoreAsync(
+            resultsPath,
+            ResultsTestSupport.HexSha256(await File.ReadAllBytesAsync(built.Path)),
+            rows:
+            [
+                new StoreRow(jobs[0].JobId, RunState: valid, RunStateSha256: ResultsTestSupport.HexSha256(valid)),
+                new StoreRow(jobs[1].JobId, RunState: huge, RunStateSha256: ResultsTestSupport.HexSha256(huge)),
+                new StoreRow(jobs[2].JobId, RunState: nil, RunStateSha256: ResultsTestSupport.HexSha256(nil)),
+            ]);
+        await using var package = await ResultPackage.OpenAsync(built.Path, resultsPath);
+        var run = await new ParticleCountEvaluation(package, JobQuery.All).RunWithOutcomesAsync();
+
+        Assert.Equal(3, run.SelectedCount);
+        Assert.Equal([jobs[0].JobId], run.Results.Select(static result => result.JobId));
+        Assert.Equal([jobs[1].JobId, jobs[2].JobId], run.Failures.Select(static failure => failure.JobId));
+        Assert.All(run.Failures, static failure => Assert.Equal("RES002", failure.Error.Code));
+        foreach (var job in jobs.Skip(1))
+        {
+            var exception = await Assert.ThrowsAsync<ResultsException>(() => package.LoadJobAsync(job.JobId));
+            Assert.Equal("RES002", exception.Code);
+            Assert.Equal(job.JobId, exception.JobId);
+        }
+    }
+
+    [Fact]
     public async Task CancellationStopsEnumerationAndIsNotAJobFailure()
     {
         using var temp = new TemporaryDirectory();
