@@ -41,8 +41,8 @@ diagnostic hint lists the allowed settings for the space-group number when the c
 - The Gram determinant must be positive and above the near-degeneracy tolerance.
 - The cell-matrix condition number must not exceed `1e12`.
 - Crystal-system constraints apply: monoclinic unique-axis angles, orthorhombic/tetragonal/cubic right angles,
-  tetragonal/cubic equal lengths, trigonal/hexagonal `a=b` with `γ=120°` (standard trigonal `none` and
-  `hexagonal`), and rhombohedral `a=b=c` with `α=β=γ<120°`.
+  tetragonal/cubic equal lengths, trigonal/hexagonal `a=b` with `α=β=90°` and `γ=120°` (standard trigonal
+  `none` and `hexagonal`), and rhombohedral `a=b=c` with `α=β=γ<120°`.
 
 Inconsistent values are rejected with `STR003`; the API never silently overwrites user input. A user interface
 may lock dependent fields as a convenience, but the model validation is authoritative.
@@ -76,10 +76,10 @@ buttons wrap, so the form stays readable at the shell's 684 px and 510 px centre
 - The six fields (`a`, `b`, `c` in Å; `α`, `β`, `γ` in degrees) accept the same numeric expressions as the other
   model editors: `+ - * / ^`, parentheses, `pi`/`e`, and `sqrt`/`ln`/`exp`/`abs`.
 - Fields that the resolved crystal system fixes are locked and show the reason: right angles for
-  orthorhombic/tetragonal/cubic, `a = b` for tetragonal/hexagonal including trigonal `none`/`hexagonal`,
-  `a = b = c` for cubic/rhombohedral, `α = β = γ` for rhombohedral, the unique-axis right angles for monoclinic,
-  and `γ = 120°` for hexagonal. The
-  locks are an affordance; `CellGeometry` remains the validity authority.
+  orthorhombic/tetragonal/cubic; `a = b` for tetragonal; `a = b`, `α = β = 90°`, and `γ = 120°` for hexagonal
+  and trigonal `none`/`hexagonal`; `a = b = c` for cubic and rhombohedral, with `α = β = γ` for rhombohedral;
+  and the unique-axis right angles for monoclinic. The locks are an affordance; `CellGeometry` remains the
+  validity authority.
 - The live cell vectors and volume update as you type. An invalid length, angle, Gram determinant, condition
   number, or crystal-system constraint is shown with the violated inequality (for example “The cell angle α must
   be 90°, but was 80°”) and disables **Apply**.
