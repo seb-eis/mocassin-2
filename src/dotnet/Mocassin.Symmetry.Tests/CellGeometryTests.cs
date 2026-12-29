@@ -79,6 +79,7 @@ public sealed class CellGeometryTests
         AssertValid(Parameters(5.0, 6.0, 7.0, 90.0, 90.0, 90.0), CrystalSystem.Orthorhombic, AxisSetting.None);
         AssertValid(Parameters(5.0, 5.0, 7.0, 90.0, 90.0, 90.0), CrystalSystem.Tetragonal, AxisSetting.None);
         AssertValid(Parameters(5.0, 5.0, 7.0, 90.0, 90.0, 120.0), CrystalSystem.Trigonal, AxisSetting.Hexagonal);
+        AssertValid(Parameters(5.0, 5.0, 7.0, 90.0, 90.0, 120.0), CrystalSystem.Trigonal, AxisSetting.None);
         AssertValid(Parameters(5.0, 5.0, 5.0, 75.0, 75.0, 75.0), CrystalSystem.Trigonal, AxisSetting.Rhombohedral);
         AssertValid(Parameters(5.0, 5.0, 7.0, 90.0, 90.0, 120.0), CrystalSystem.Hexagonal, AxisSetting.None);
         AssertValid(Parameters(5.0, 5.0, 5.0, 90.0, 90.0, 90.0), CrystalSystem.Cubic, AxisSetting.None);
@@ -139,9 +140,47 @@ public sealed class CellGeometryTests
         AssertViolatesSystem(Parameters(5.0, 6.0, 7.0, 90.0, 91.0, 100.0), CrystalSystem.Monoclinic, AxisSetting.UniqueAxisC);
         AssertViolatesSystem(Parameters(5.0, 6.0, 7.0, 90.0, 100.0, 90.0), CrystalSystem.Monoclinic, AxisSetting.None);
         AssertViolatesSystem(Parameters(5.0, 5.0, 7.0, 90.0, 90.0, 119.0), CrystalSystem.Hexagonal, AxisSetting.None);
-        AssertViolatesSystem(Parameters(5.0, 5.0, 7.0, 90.0, 90.0, 120.0), CrystalSystem.Trigonal, AxisSetting.None);
+        AssertViolatesSystem(Parameters(5.0, 5.0, 7.0, 90.0, 90.0, 119.0), CrystalSystem.Trigonal, AxisSetting.None);
+        AssertViolatesSystem(Parameters(5.0, 6.0, 7.0, 90.0, 90.0, 120.0), CrystalSystem.Trigonal, AxisSetting.None);
+        AssertViolatesSystem(Parameters(5.0, 5.0, 7.0, 90.0, 90.0, 120.0), CrystalSystem.Trigonal, AxisSetting.UniqueAxisB);
         AssertViolatesSystem(Parameters(5.0, 5.0, 5.0, 75.0, 75.0, 74.0), CrystalSystem.Trigonal, AxisSetting.Rhombohedral);
         AssertViolatesSystem(Parameters(5.0, 5.0, 5.0, 120.0, 120.0, 120.0), CrystalSystem.Trigonal, AxisSetting.Rhombohedral);
+    }
+
+    [Theory]
+    [InlineData(143)]
+    [InlineData(162)]
+    public void StandardTrigonalPSettingsUseHexagonalGeometry(int spaceGroupNumber)
+    {
+        var setting = SpaceGroupCatalog.Default.GetSetting(
+            spaceGroupNumber,
+            AxisSetting.None,
+            OriginChoice.None);
+
+        Assert.NotNull(setting);
+        Assert.Equal(CrystalSystem.Trigonal, setting.CrystalSystem);
+        Assert.Equal(AxisSetting.None, setting.Axis);
+        AssertValidForSetting(Parameters(5.0, 5.0, 7.0, 90.0, 90.0, 120.0), setting);
+        AssertViolatesSystemForSetting(Parameters(5.0, 5.0, 7.0, 90.0, 90.0, 119.0), setting);
+        AssertViolatesSystemForSetting(Parameters(5.0, 6.0, 7.0, 90.0, 90.0, 120.0), setting);
+    }
+
+    [Fact]
+    public void EveryCatalogueSettingValidatesAConsistentCell()
+    {
+        var settings = SpaceGroupCatalog.Default.Settings;
+        Assert.Equal(274, settings.Length);
+
+        foreach (var setting in settings)
+        {
+            var parameters = ValidCellFor(setting.CrystalSystem, setting.Axis);
+            Assert.True(
+                CellGeometry.TryCreate(parameters, setting, out var geometry, out var diagnostics),
+                $"{setting.Number}/{setting.Axis}/{setting.Origin}: "
+                + string.Join("; ", diagnostics.Select(static diagnostic => diagnostic.Message)));
+            Assert.NotNull(geometry);
+            Assert.Empty(diagnostics);
+        }
     }
 
     [Fact]
@@ -238,6 +277,35 @@ public sealed class CellGeometryTests
         Assert.Null(geometry);
         Assert.Contains(diagnostics, static diagnostic => diagnostic.Code == "STR003");
     }
+
+    private static void AssertValidForSetting(CellParameters parameters, SpaceGroupSetting setting)
+    {
+        Assert.True(CellGeometry.TryCreate(parameters, setting, out var geometry, out var diagnostics));
+        Assert.Empty(diagnostics);
+        Assert.NotNull(geometry);
+    }
+
+    private static void AssertViolatesSystemForSetting(CellParameters parameters, SpaceGroupSetting setting)
+    {
+        Assert.False(CellGeometry.TryCreate(parameters, setting, out var geometry, out var diagnostics));
+        Assert.Null(geometry);
+        Assert.Contains(diagnostics, static diagnostic => diagnostic.Code == "STR003");
+    }
+
+    private static CellParameters ValidCellFor(CrystalSystem system, AxisSetting axis) => (system, axis) switch
+    {
+        (CrystalSystem.Triclinic, AxisSetting.None) => Parameters(5.0, 6.0, 7.0, 80.0, 85.0, 95.0),
+        (CrystalSystem.Monoclinic, AxisSetting.UniqueAxisB) => Parameters(5.0, 5.5, 6.5, 90.0, 100.0, 90.0),
+        (CrystalSystem.Monoclinic, AxisSetting.UniqueAxisC) => Parameters(5.0, 5.5, 6.5, 90.0, 90.0, 100.0),
+        (CrystalSystem.Orthorhombic, AxisSetting.None) => Parameters(5.0, 6.0, 7.0, 90.0, 90.0, 90.0),
+        (CrystalSystem.Tetragonal, AxisSetting.None) => Parameters(5.0, 5.0, 7.0, 90.0, 90.0, 90.0),
+        (CrystalSystem.Trigonal, AxisSetting.None) or (CrystalSystem.Trigonal, AxisSetting.Hexagonal) =>
+            Parameters(5.0, 5.0, 7.0, 90.0, 90.0, 120.0),
+        (CrystalSystem.Trigonal, AxisSetting.Rhombohedral) => Parameters(5.0, 5.0, 5.0, 75.0, 75.0, 75.0),
+        (CrystalSystem.Hexagonal, AxisSetting.None) => Parameters(5.0, 5.0, 7.0, 90.0, 90.0, 120.0),
+        (CrystalSystem.Cubic, AxisSetting.None) => Parameters(5.0, 5.0, 5.0, 90.0, 90.0, 90.0),
+        _ => throw new InvalidOperationException($"No valid cell fixture for {system}/{axis}."),
+    };
 
     private static double GramDeterminant(double alpha, double beta, double gamma)
     {

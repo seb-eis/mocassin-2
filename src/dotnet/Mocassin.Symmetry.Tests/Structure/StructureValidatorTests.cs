@@ -99,6 +99,32 @@ public sealed class StructureValidatorTests
         Assert.Contains(diagnostic.Related, path => path.ObjectId == firstId.Value);
     }
 
+    [Theory]
+    [InlineData(143)]
+    [InlineData(162)]
+    public void StandardTrigonalPSettingsWithHexagonalCellProduceNoDiagnostics(int spaceGroupNumber)
+    {
+        var structure = CreateStructure() with
+        {
+            Name = $"Trigonal P {spaceGroupNumber}",
+            SpaceGroup = new SpaceGroupRef(spaceGroupNumber, AxisSetting.None, OriginChoice.None),
+            Cell = new CellParameters(
+                new LengthAngstrom(5.0),
+                new LengthAngstrom(5.0),
+                new LengthAngstrom(7.0),
+                new AngleDegrees(90.0),
+                new AngleDegrees(90.0),
+                new AngleDegrees(120.0)),
+            Sites =
+            [
+                CreateSite("Ce", Fractional3.Zero),
+                CreateSite("O", new Fractional3(0.25, 0.25, 0.25)),
+            ],
+        };
+
+        Assert.Empty(validator.Validate(structure));
+    }
+
     [Fact]
     public void P1BudgetProducesStr009Warning()
     {

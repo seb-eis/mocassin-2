@@ -124,8 +124,9 @@ may be parsed for diagnostics/tests, but the catalogue stores numeric operations
 
 - Seven systems: triclinic (no fixed lengths/angles); monoclinic (unique axis B/C maps to β/γ, other angles 90°; unique
   axis A reserved and rejected in v1); orthorhombic (α=β=γ=90°); tetragonal (a=b, all 90°); trigonal hexagonal axes
-  (a=b, α=β=90°, γ=120°); trigonal rhombohedral axes (a=b=c, α=β=γ, 0<α<120°); hexagonal (a=b, α=β=90°, γ=120°);
-  cubic (a=b=c, all 90°).
+  (a=b, α=β=90°, γ=120°), used by both the standard trigonal-P settings with `axis: none` and the explicit
+  `axis: hexagonal` settings; trigonal rhombohedral axes (`axis: rhombohedral`, a=b=c, α=β=γ, 0<α<120°); hexagonal
+  (a=b, α=β=90°, γ=120°); cubic (a=b=c, all 90°).
 - Angle validity: $0<\alpha,\beta,\gamma<180°$; the Gram determinant is strictly positive:
 
 $$\det G = 1 - \cos^2\alpha - \cos^2\beta - \cos^2\gamma + 2\cos\alpha\cos\beta\cos\gamma > 0$$
@@ -334,9 +335,11 @@ duplicates with different offsets stay distinct, results sort by `(P, cellA, cel
 ## Acceptance criteria
 
 All 230 groups and 274 settings load; every setting passes identity, inverse, closure, determinant, and
-translation-normalization checks; group 47 matches spglib's `Pmmm`; general-position multiplicities match
-International Tables; P1 expansion matches brute force; canonical order is stable across runs/OS/input order; the
-triclinic test produces the correct C vector and angles; pair/cluster reduction matches brute force; the
+translation-normalization checks; every catalogue setting validates a cell consistent with its crystal system and
+axis setting (including standard trigonal-P settings with `axis: none` and hexagonal geometry); group 47 matches
+spglib's `Pmmm`; general-position multiplicities match International Tables; P1 expansion matches brute force;
+canonical order is stable across runs/OS/input order; the triclinic test produces the correct C vector and angles;
+pair/cluster reduction matches brute force; the
 64-position × 20×20×20 `P1Expansion20Cubed` benchmark meets mean-under-1-second on the recorded runner class; the
 version record is produced here and persisted by the package writer; golden indices/shells/codes match across
 operating systems; cache scope and parallel determinism pass.
@@ -346,7 +349,8 @@ operating systems; cache scope and parallel determinism pass.
 Property/group-law tests for orbit membership, associativity, inverses, and catalog integrity; golden counts for all
 230/274; canonical-order shuffle invariance and P1 goldens; coordinate round-trips, linear-index boundaries
 (`int.MaxValue` accepted, `int.MaxValue+1` rejected), generic-math equivalence; all seven cell systems, both trigonal
-descriptions, unique-axis B/C, volume, right-handedness, triclinic regression; pair/cluster brute-force oracles and
+descriptions (standard `none`/`hexagonal` and `rhombohedral`) plus a sweep over all 274 catalogue settings with a
+consistent cell, unique-axis B/C, volume, right-handedness, triclinic regression; pair/cluster brute-force oracles and
 6-bit code round-trips; minimum image, radial search, bounding box, multiplicities, buckets, and half-open box queries
 against brute force; grid invalid input, boundary trimming, conditioning; cache scope, parallel determinism, contract
 version; thread safety; assembly boundary; catalogue checksum and drift; setting identity; grid conversion/closure/

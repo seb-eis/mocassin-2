@@ -133,7 +133,8 @@ The symmetry layer supplies the catalog, cell validation, and coordinate vocabul
 - `spaceGroup` persists only `(number, axis, origin)`. The Hermann–Mauguin symbol, Hall symbol, crystal
   system, operations, and catalog data version are resolved from the embedded catalog.
 - `axis` is one of `none`, `uniqueAxisB`, `uniqueAxisC`, `hexagonal`, or `rhombohedral`. `uniqueAxisA` is
-  reserved for a future catalog extension and is rejected by the v1 validator with `STR001`.
+  reserved for a future catalog extension and is rejected by the v1 validator with `STR001`. Standard trigonal-P
+  settings use `none` with hexagonal-axis cell geometry (`a=b`, `α=β=90°`, `γ=120°`).
 - `origin` is `none`, `originChoice1`, or `originChoice2`.
 - `fractional` is a three-number array `[a, b, c]`. `axis`, `origin`, and `stability` are camelCase strings.
 - Cell lengths are in ångström and must be in `0.1..1000 Å` (`STR002`). Angles are in degrees and must be

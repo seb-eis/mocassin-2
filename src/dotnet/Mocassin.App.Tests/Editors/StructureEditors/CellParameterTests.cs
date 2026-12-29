@@ -34,13 +34,6 @@ public sealed class CellParameterTests
         var failures = new List<string>();
         foreach (var setting in SpaceGroupCatalog.Default.Settings)
         {
-            // A trigonal entry without a hexagonal/rhombohedral axis is an unresolvable reference, not a lock-table
-            // case: CellGeometry rejects the axis itself. The editor shows that error instead of masking it.
-            if (setting.CrystalSystem == CrystalSystem.Trigonal && setting.Axis == AxisSetting.None)
-            {
-                continue;
-            }
-
             var locks = CellParameterLocks.For(setting.CrystalSystem, setting.Axis);
             var locked = locks.Apply(baseCell);
             if (!CellGeometry.TryCreate(locked, setting, out _, out var baseDiagnostics))

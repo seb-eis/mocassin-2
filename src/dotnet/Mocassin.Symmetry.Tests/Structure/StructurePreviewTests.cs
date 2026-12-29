@@ -45,6 +45,19 @@ public sealed class StructurePreviewTests
         Assert.Equal(Math.Pow(4.19, 3), preview.CellVolumeAngstrom3, 9);
     }
 
+    [Theory]
+    [InlineData(143)]
+    [InlineData(162)]
+    public void StandardTrigonalPSettingsProduceAPreview(int spaceGroupNumber)
+    {
+        var structure = CreateTrigonalP(spaceGroupNumber);
+
+        var preview = service.TryCreatePreview(structure, 1, 1, 1, out var diagnostics);
+
+        Assert.NotNull(preview);
+        Assert.Empty(diagnostics);
+    }
+
     [Fact]
     public void PreviewEchoesRequestedCellCounts()
     {
@@ -284,6 +297,25 @@ public sealed class StructurePreviewTests
                 CreateSite("Ba", Fractional3.Zero),
                 CreateSite("Zr", new Fractional3(0.5, 0.5, 0.5)),
                 CreateSite("O", new Fractional3(0.5, 0.5, 0.0)),
+            ],
+        };
+
+    private static StructureModel CreateTrigonalP(int spaceGroupNumber) =>
+        StructureModel.Default with
+        {
+            Name = $"Trigonal P {spaceGroupNumber}",
+            SpaceGroup = new SpaceGroupRef(spaceGroupNumber, AxisSetting.None, OriginChoice.None),
+            Cell = new CellParameters(
+                new LengthAngstrom(5.0),
+                new LengthAngstrom(5.0),
+                new LengthAngstrom(7.0),
+                new AngleDegrees(90.0),
+                new AngleDegrees(90.0),
+                new AngleDegrees(120.0)),
+            Sites =
+            [
+                CreateSite("Ce", Fractional3.Zero),
+                CreateSite("O", new Fractional3(0.25, 0.25, 0.25)),
             ],
         };
 

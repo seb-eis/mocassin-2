@@ -178,6 +178,98 @@ public sealed class ProjectValidationServiceTests
         Assert.DoesNotContain(core, static diagnostic => diagnostic.Code == TransitionDiagnosticCodes.UnmatchedPathPosition);
     }
 
+    [Theory]
+    [InlineData(143)]
+    [InlineData(162)]
+    public void ComposedValidationAcceptsTrigonalPStructureAndTransitionPath(int spaceGroupNumber)
+    {
+        var baseProject = CreateProject();
+        var ceriumSet = baseProject.Model.ParticleSets.Single(static set => set.Name == "Cerium site");
+        var oxygenSet = baseProject.Model.ParticleSets.Single(static set => set.Name == "Oxygen site");
+        var structure = baseProject.Model.Structure with
+        {
+            Name = $"Trigonal P {spaceGroupNumber}",
+            SpaceGroup = new SpaceGroupRef(spaceGroupNumber, AxisSetting.None, OriginChoice.None),
+            Cell = new CellParameters(
+                new LengthAngstrom(5.0),
+                new LengthAngstrom(5.0),
+                new LengthAngstrom(7.0),
+                new AngleDegrees(90.0),
+                new AngleDegrees(90.0),
+                new AngleDegrees(120.0)),
+            Sites =
+            [
+                new CellSite(
+                    CellSiteId.Create(Guid.Parse("018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5e85")),
+                    "Ce",
+                    Fractional3.Zero,
+                    ceriumSet.Id,
+                    SiteStability.Stable),
+                new CellSite(
+                    CellSiteId.Create(Guid.Parse("018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5e86")),
+                    "O transition",
+                    new Fractional3(0.0, 0.0, 0.5),
+                    oxygenSet.Id,
+                    SiteStability.Unstable),
+            ],
+        };
+        var oxygen = baseProject.Model.Particles.Single(static particle => particle.Symbol == "O");
+        var vacancy = baseProject.Model.Particles.Single(static particle => particle.IsVacancy);
+        var stateChange = new StateChange(
+            StateChangeId.New(),
+            "O -> vacancy",
+            oxygen.Id,
+            vacancy.Id);
+        var stableGroup = new StateChangeGroup(
+            StateChangeGroupId.New(),
+            "O vacancy",
+            [stateChange.Id]);
+        var unstableChange = new StateChange(
+            StateChangeId.New(),
+            "O -> void",
+            oxygen.Id,
+            ParticleId.Void);
+        var unstableGroup = new StateChangeGroup(
+            StateChangeGroupId.New(),
+            "Unstable",
+            [unstableChange.Id]);
+        var chain = new TransitionChain(
+            TransitionChainId.New(),
+            "3-site migration",
+            TransitionPattern.Migration3,
+            [stableGroup.Id, unstableGroup.Id, stableGroup.Id],
+            [TransitionLinker.Dynamic, TransitionLinker.Dynamic],
+            GeneratesReverse: true);
+        var transition = new KineticTransition(
+            KineticTransitionId.New(),
+            "O migration",
+            chain.Id,
+            [
+                Fractional3.Zero,
+                new Fractional3(0.0, 0.0, 0.5),
+                new Fractional3(2.0, 0.0, 0.0),
+            ],
+            ReverseTransitionId: null);
+        var project = baseProject with
+        {
+            Model = baseProject.Model with
+            {
+                Structure = structure,
+                StateChanges = [stateChange, unstableChange],
+                StateChangeGroups = [stableGroup, unstableGroup],
+                Chains = [chain],
+                KineticTransitions = [transition],
+            },
+        };
+
+        var diagnostics = ProjectValidationService.Validate(project);
+
+        Assert.DoesNotContain(diagnostics, static diagnostic => diagnostic.Code == "STR003");
+        Assert.DoesNotContain(
+            diagnostics,
+            static diagnostic => diagnostic.Code.StartsWith("TRN", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void ChargedVacancyAndChargedDefaultProducePar004Warning()
     {

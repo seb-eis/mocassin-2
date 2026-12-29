@@ -193,7 +193,7 @@ internal static class CellParameterLocks
                 locks[CellFieldKind.Gamma] = CellParameterLock.Mirror(CellFieldKind.Alpha, equalAngleReason);
                 break;
 
-            case CrystalSystem.Trigonal when axis == AxisSetting.Hexagonal:
+            case CrystalSystem.Trigonal when axis is AxisSetting.Hexagonal or AxisSetting.None:
             case CrystalSystem.Hexagonal:
                 locks[CellFieldKind.B] = CellParameterLock.Mirror(CellFieldKind.A, equalLengthReason);
                 Fix(locks, CellFieldKind.Alpha, 90d, hexagonalReason);
@@ -208,7 +208,7 @@ internal static class CellParameterLocks
                 break;
 
             case CrystalSystem.Trigonal:
-                // A trigonal setting without an axis is invalid; CellGeometry reports it. No lock hides that.
+                // An unsupported trigonal axis is invalid; CellGeometry reports it. No lock hides that.
                 break;
 
             default:

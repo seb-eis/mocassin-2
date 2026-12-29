@@ -373,7 +373,7 @@ Nightly/release: the `StructurePreview*` benchmark.
 | Particle sets | Empty/void/unknown members rejected; `PAR011`/`PAR012`; duplicate ordered sets warn `PAR009` |
 | Structure name | Empty is `STR013`; default is `New Structure`; round-trips |
 | Base positions | 1000 sites accepted; 1001 rejected with `STR012` |
-| Crystal systems | Valid/invalid sets for all seven systems, both trigonal descriptions, unique-axis B/C; `uniqueAxisA` rejected |
+| Crystal systems | Valid/invalid sets for all seven systems, both trigonal descriptions (standard `none`/`hexagonal` and `rhombohedral`), unique-axis B/C; `uniqueAxisA` rejected; standard trigonal-P settings (e.g. 143 and 162) validate and preview without `STR003` |
 | Cell determinant | Near-degenerate/ill-conditioned cells rejected; valid cells have `det G > 0` and positive volume |
 | Cell vectors | Triclinic regression, hexagonal γ=120°, rhombohedral α=60°, right-handedness |
 | Site coordinates | Values within tolerance snap; outside $[0,1)$ beyond tolerance produce `STR004` and are not wrapped |
