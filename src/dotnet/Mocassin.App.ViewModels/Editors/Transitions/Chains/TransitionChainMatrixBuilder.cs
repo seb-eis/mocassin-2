@@ -11,7 +11,7 @@ namespace Mocassin.App.ViewModels.Editors.Transitions.Chains;
 
 /// <summary>
 /// Builds the read-only per-position matrices from one <see cref="TransitionPreview"/>. The builder never computes
-/// matrix values itself: it only lays out the preview's dense donor/acceptor matrices with
+/// matrix values itself: it only lays out the preview's dense effective donor/acceptor matrices with
 /// <see cref="TransitionPreview.ParticleOrder"/> on both axes.
 /// </summary>
 internal static class TransitionChainMatrixBuilder

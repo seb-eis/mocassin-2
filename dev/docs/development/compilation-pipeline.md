@@ -112,7 +112,9 @@ public interface IModelCompiler
   `EquivalentStartPositions`; a single-start direction keeps the empty list so its signature is unchanged. The
   direction stores no field scalar; the rule carries the Cartesian charge transport vector used by spec-15.
 - For each direction, enumerate state-change combinations:
-  - stable nodes: donor in S0, acceptor in S2;
+  - stable nodes: the start particle in S0 and the other side of the interchangeable pair in S2; a stable
+    `[D, A]` contributes both `D -> A` and `A -> D`, is not mirrored again when the chain explicitly authors both
+    directions, and is never mirrored when either side is void;
   - unstable nodes: void in S0/S2, transition species in S1;
   - stable nodes: void in S1;
   - MMC has no S1.

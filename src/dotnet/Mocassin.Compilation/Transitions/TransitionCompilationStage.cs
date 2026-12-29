@@ -607,8 +607,26 @@ internal sealed partial class TransitionCompilationStage : ICompilationStage
                         return false;
                     }
 
-                    if (!context.Particles!.TryGetIndex(stateChange.DonorParticleId, out var donor) ||
-                        !context.Particles.TryGetIndex(stateChange.AcceptorParticleId, out var acceptor))
+                    if (!context.Particles!.TryGetIndex(stateChange.DonorParticleId, out _) ||
+                        !context.Particles.TryGetIndex(stateChange.AcceptorParticleId, out _))
+                    {
+                        error = CompilationFailure.FromMessage(
+                            context,
+                            CompilationDiagnosticCodes.Conservation,
+                            "A state change references an uncompiled particle.");
+                        return false;
+                    }
+                }
+
+                // Stable pairs are interchangeable: the shared helper yields both directions unless the chain
+                // already authors the reverse direction as a separate state change.
+                foreach (var stableDirection in StateChangePairSemantics.GetStableDirections(
+                    context.Project,
+                    chain,
+                    group))
+                {
+                    if (!context.Particles!.TryGetIndex(stableDirection.StartParticleId, out var start) ||
+                        !context.Particles.TryGetIndex(stableDirection.EndParticleId, out var end))
                     {
                         error = CompilationFailure.FromMessage(
                             context,
@@ -617,7 +635,7 @@ internal sealed partial class TransitionCompilationStage : ICompilationStage
                         return false;
                     }
 
-                    nodeChoices.Add((donor, 0, acceptor));
+                    nodeChoices.Add((start, 0, end));
                 }
             }
             else

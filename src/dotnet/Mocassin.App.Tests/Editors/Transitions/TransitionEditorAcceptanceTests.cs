@@ -94,7 +94,7 @@ public sealed class TransitionEditorAcceptanceTests
         }
 
         Assert.Equal("96", kmc.Summary.ExpandedPathsText);
-        Assert.Equal("96", kmc.Summary.ExpectedRulesText);
+        Assert.Equal("384", kmc.Summary.ExpectedRulesText);
         Assert.Equal("OK", kmc.Summary.ValidationText);
         Assert.True(kmc.CanApply);
         Assert.Equal(EditApplyOutcome.Applied, kmc.Commit().Outcome);

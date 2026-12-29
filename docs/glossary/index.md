@@ -22,7 +22,7 @@
 | **P1** | The symmetry-expanded cell with every position listed explicitly. |
 | **Stable site** | A reference site that hosts particles and participates in the energy model. |
 | **Unstable site** | A transition-state position; defaults to void. |
-| **State change** | A donor/acceptor particle replacement on one position. |
+| **State change** | An interchangeable donor/acceptor particle pair on one position; a stable pair may apply in either direction. |
 | **Chain** | An ordered sequence of state-change groups with dynamic/static linkers. |
 
 ## Notation
