@@ -16,6 +16,8 @@ namespace Mocassin.Rendering.Backend.Vulkan;
 /// <param name="DeviceName">The UTF-8 device name reported by the driver.</param>
 /// <param name="Vendor">The hexadecimal vendor identifier.</param>
 /// <param name="DriverVersion">The formatted driver version.</param>
+/// <param name="DeviceId">The numeric device identifier reported by the driver.</param>
+/// <param name="DeviceType">The physical device type reported by the driver.</param>
 /// <param name="Score">The preference score used to choose among eligible devices.</param>
 internal sealed record VulkanDeviceSelection(
     PhysicalDevice Device,
@@ -26,6 +28,8 @@ internal sealed record VulkanDeviceSelection(
     string DeviceName,
     string Vendor,
     string DriverVersion,
+    uint DeviceId,
+    PhysicalDeviceType DeviceType,
     int Score)
 {
     /// <summary>
@@ -102,6 +106,8 @@ internal sealed record VulkanDeviceSelection(
                 ReadDeviceName(properties),
                 string.Create(CultureInfo.InvariantCulture, $"0x{properties.VendorID:X4}"),
                 FormatVersion(properties.DriverVersion),
+                properties.DeviceID,
+                properties.DeviceType,
                 score);
         }
 
@@ -137,7 +143,8 @@ internal sealed record VulkanDeviceSelection(
     }
 
     /// <summary>
-    /// Computes the preference score from the physical-device type, preferring discrete GPUs.
+    /// Computes the preference score from the physical-device type, preferring discrete GPUs and keeping physical
+    /// hardware ahead of CPU/software implementations such as Mesa llvmpipe.
     /// </summary>
     /// <param name="properties">The device properties.</param>
     /// <returns>The device-type score.</returns>

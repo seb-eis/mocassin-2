@@ -484,6 +484,8 @@ internal sealed partial class VulkanRenderBackend : IRenderBackend, IRenderBacke
             SupportsMsaa = false,
             SupportsFxaa = false,
             SupportsSsao = false,
+            DeviceType = activePool.DeviceType.ToString(),
+            DeviceId = activePool.DeviceId,
         };
 
     private void PostOnCurrentPool(Action<VulkanDevicePool> action, Action? onDisposed = null)

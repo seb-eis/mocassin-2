@@ -127,6 +127,7 @@ waiver after build/SPIR-V/lavapipe evidence.
 | Single full viewer | 10⁵ instanced spheres at 1280×800; 120 frames after warm-up; average FPS and p95 frame time; target ≥ 30 FPS on the reference integrated GPU; verify adaptive quality degradation and UI responsiveness. |
 | Picking | 10⁵-node CPU ray picking; p95 < 50 ms across repeated picks. |
 | Export/resize/DPI | Offscreen Vulkan image/staging readback at viewport and 4K, opaque and transparent PNG; resize and 100/150/200 % DPI without stale projection or clipped input; hidden/show and disposal. |
+| Diagnostics and phase breakdown | Confirm the selected adapter is the expected hardware device (not llvmpipe) from **Settings → Viewer → Open diagnostics** (`Renderer report:`), which records adapter, vendor, driver, device type, device id, viewport, statistics, and the `scene`/`record`/`submitWait`/`readback` phase timings. **Show render statistics** shows counts, viewport, total time, and (Vulkan-only) phase timings, but not adapter identity. Record these at small, default, and large viewports, and capture a cell-only scene (12 edges, merged by the Vulkan renderer into 1 draw / 12 instances) as well as the 10⁵-atom scene to separate fixed queue/fence cost from pixel-scale readback/present cost. |
 | Multiple instances | One full viewer plus two embedded previews (300×300, ≤ 2,000 atoms each) at ≥ 30 FPS full-viewer target; synthetic four-embedded-host window (300×300 each) recording device/queue/resource creation/disposal, frame times, GPU memory, repeated hide/show and 20 open/close cycles with no unbounded growth; per-preview ≤ 48 MB, full ≤ 500 MB, pool ≤ 800 MB; device-loss/fallback transition. |
 | Deferred record | Record platform evidence below; until then no doc/test may claim verified hardware FPS or platform behavior. |
 
@@ -174,6 +175,7 @@ Write one machine-readable `evidence.json` beside the PNG captures for each plat
     "deviceLossTransition": "recovered-or-fell-back",
     "deviceCountAfterCycles": 0
   },
+  "rendererReport": "Renderer report: mode=...; api=Vulkan; adapter=...; vendor=...; driver=...; deviceType=...; deviceId=...; viewport=...; stats=...; phases(ms) scene=... record=... submitWait=... readback=...",
   "images": [],
   "notes": "",
   "claimStatus": "deferred-unverified|verified-by-owner"

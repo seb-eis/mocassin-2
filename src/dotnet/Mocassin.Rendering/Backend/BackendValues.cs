@@ -91,6 +91,17 @@ public sealed record RenderBackendCapabilities(string ApiName, string Renderer, 
     /// <see langword="false"/>.
     /// </summary>
     public bool SupportsSsao { get; init; }
+
+    /// <summary>
+    /// Gets the selected adapter's device type, such as <c>IntegratedGpu</c>, <c>DiscreteGpu</c>, or <c>Cpu</c>,
+    /// when known. Distinguishes hardware Vulkan devices from CPU/software adapters in diagnostics.
+    /// </summary>
+    public string? DeviceType { get; init; }
+
+    /// <summary>
+    /// Gets the selected adapter's numeric device identifier, when known. Zero when the backend does not expose one.
+    /// </summary>
+    public uint DeviceId { get; init; }
 }
 
 /// <summary>
@@ -108,7 +119,38 @@ public sealed record RenderBackendLostEventArgs(string Reason, Exception? Except
 /// <param name="NodesCulled">The number of scene nodes skipped because they were hidden or not rendered.</param>
 /// <param name="UploadedBytes">The number of bytes uploaded to the backend for the frame.</param>
 /// <param name="LastFrameMilliseconds">The wall-clock time spent rendering the last frame, in milliseconds.</param>
-public sealed record RenderStatistics(int DrawCalls, int InstancesDrawn, int NodesCulled, long UploadedBytes, double LastFrameMilliseconds);
+public sealed record RenderStatistics(int DrawCalls, int InstancesDrawn, int NodesCulled, long UploadedBytes, double LastFrameMilliseconds)
+{
+    /// <summary>
+    /// Gets the rendered frame width in pixels. Zero when the backend does not report a viewport.
+    /// </summary>
+    public int FrameWidth { get; init; }
+
+    /// <summary>
+    /// Gets the rendered frame height in pixels. Zero when the backend does not report a viewport.
+    /// </summary>
+    public int FrameHeight { get; init; }
+
+    /// <summary>
+    /// Gets the time spent preparing cached scene resources for the last frame, in milliseconds.
+    /// </summary>
+    public double SceneMilliseconds { get; init; }
+
+    /// <summary>
+    /// Gets the time spent writing uniforms and recording commands for the last frame, in milliseconds.
+    /// </summary>
+    public double CommandRecordingMilliseconds { get; init; }
+
+    /// <summary>
+    /// Gets the time spent submitting the last frame and waiting for the device fence, in milliseconds.
+    /// </summary>
+    public double SubmitWaitMilliseconds { get; init; }
+
+    /// <summary>
+    /// Gets the time spent reading back, converting, and materializing the last frame image, in milliseconds.
+    /// </summary>
+    public double ReadbackMilliseconds { get; init; }
+}
 
 /// <summary>
 /// Event payload reporting a backend status transition or fallback activation.

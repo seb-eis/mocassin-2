@@ -10,6 +10,7 @@ using Mocassin.Rendering.Backend.Software;
 using Mocassin.Rendering.Backend.Vulkan;
 using Mocassin.Rendering.Cameras;
 using Mocassin.Rendering.Scenes;
+using Silk.NET.Vulkan;
 using RenderScene = Mocassin.Rendering.Scenes.Scene;
 
 namespace Mocassin.Rendering.Tests;
@@ -597,5 +598,163 @@ public sealed class VulkanBackendTests
 
         Assert.True(pool.IsDisposed);
         Assert.Throws<ObjectDisposedException>(() => pool.RunOnRenderThread(() => { }));
+    }
+
+    [Fact]
+    public void RgbaToBgraConversionSwapsRedAndBlueChannels()
+    {
+        var pixels = new byte[]
+        {
+            10, 20, 30, 40,
+            255, 0, 128, 255,
+            1, 2, 3, 4,
+        };
+        VulkanOffscreenRenderer.ConvertRgbaToBgra(pixels);
+        Assert.Equal(
+            new byte[]
+            {
+                30, 20, 10, 40,
+                128, 0, 255, 255,
+                3, 2, 1, 4,
+            },
+            pixels);
+    }
+
+    [Fact]
+    public void DeviceSelectionScorePrefersHardwareAdaptersOverSoftwareCpu()
+    {
+        var discrete = default(PhysicalDeviceProperties);
+        discrete.DeviceType = PhysicalDeviceType.DiscreteGpu;
+        var integrated = default(PhysicalDeviceProperties);
+        integrated.DeviceType = PhysicalDeviceType.IntegratedGpu;
+        var virtualGpu = default(PhysicalDeviceProperties);
+        virtualGpu.DeviceType = PhysicalDeviceType.VirtualGpu;
+        var cpu = default(PhysicalDeviceProperties);
+        cpu.DeviceType = PhysicalDeviceType.Cpu;
+        Assert.True(VulkanDeviceSelection.ComputeScore(discrete) > VulkanDeviceSelection.ComputeScore(integrated));
+        Assert.True(VulkanDeviceSelection.ComputeScore(integrated) > VulkanDeviceSelection.ComputeScore(virtualGpu));
+        Assert.True(VulkanDeviceSelection.ComputeScore(virtualGpu) > VulkanDeviceSelection.ComputeScore(cpu));
+        Assert.True(VulkanDeviceSelection.ComputeScore(cpu) > 0);
+    }
+
+    [VulkanFact]
+    public void CapabilitiesExposeSelectedAdapterIdentityAndPoolDescriptor()
+    {
+        var (service, _, lease) = CreateLease();
+        using (service)
+        using (lease)
+        {
+            var backend = Assert.IsType<VulkanRenderBackend>(lease.Backend);
+            var capabilities = backend.Capabilities;
+            Assert.Equal("Vulkan", capabilities.ApiName);
+            Assert.False(string.IsNullOrWhiteSpace(capabilities.Renderer));
+            Assert.False(string.IsNullOrWhiteSpace(capabilities.Vendor));
+            Assert.False(string.IsNullOrWhiteSpace(capabilities.Version));
+            Assert.False(string.IsNullOrWhiteSpace(capabilities.DeviceType));
+            Assert.True(capabilities.DeviceType is "DiscreteGpu" or "IntegratedGpu" or "VirtualGpu" or "Cpu" or "Other");
+            var descriptor = backend.DevicePoolDescriptor;
+            Assert.Equal(capabilities.Renderer, descriptor.DeviceName);
+            Assert.Equal(capabilities.Vendor, descriptor.Vendor);
+            Assert.Equal(capabilities.Version, descriptor.Version);
+            Assert.Equal(capabilities.DeviceId, descriptor.DeviceId);
+            Assert.Equal(capabilities.DeviceType, descriptor.DeviceType.ToString());
+        }
+    }
+
+    [VulkanFact]
+    public void AdjacentCompatibleBatchesMergeIntoOneInstancedDraw()
+    {
+        var mesh = MeshFactory.Create(MeshKind.LineSegment);
+        var material = new Material(new RenderColor(170, 180, 196), Opacity: 0.85f, Preset: MaterialPreset.Wireframe);
+        var nodes = new List<SceneNode>();
+        for (var index = 0; index < 12; index++)
+        {
+            var start = new Vector3(index % 3, (index / 3) % 2, index / 6) * 4f;
+            var end = start + new Vector3(1, 1, 1);
+            nodes.Add(SegmentNode($"edge:{index}", start, end, mesh, material));
+        }
+
+        nodes.Add(SegmentNode("edge:different", Vector3.Zero, Vector3.One, mesh, new Material(new RenderColor(240, 80, 60))));
+        var scene = new RenderScene
+        {
+            Nodes = [.. nodes],
+            Box = new RenderBox(Vector3.Zero, Vector3.One, true, Matrix4x4.Identity),
+            Lighting = Lighting.Default,
+        };
+        var camera = new Camera(new Vector3(8, 6, 8), new Vector3(3, 2, 1), Vector3.UnitY, ProjectionMode.Perspective);
+        var (service, _, lease) = CreateLease();
+        using (service)
+        using (lease)
+        {
+            var first = SubmitAndWait(lease.Backend, scene, camera, 640, 480);
+            Assert.Equal(RenderFrameStatus.Presented, first.Status);
+            Assert.Equal(2, lease.Backend.Statistics.DrawCalls);
+            Assert.Equal(13, lease.Backend.Statistics.InstancesDrawn);
+            var second = SubmitAndWait(lease.Backend, scene, camera, 640, 480);
+            Assert.Equal(RenderFrameStatus.Presented, second.Status);
+            Assert.Equal(2, lease.Backend.Statistics.DrawCalls);
+            Assert.Equal(13, lease.Backend.Statistics.InstancesDrawn);
+            Assert.Equal(192, lease.Backend.Statistics.UploadedBytes);
+        }
+    }
+
+    [VulkanFact]
+    public void LiveFrameReusesStagingAndAllocatesOnlyOneFrameBuffer()
+    {
+        using var pool = VulkanDevicePool.Create();
+        using var renderer = new VulkanOffscreenRenderer(pool);
+        var scene = Software2DRenderBackendTests.CreateScene();
+        var camera = new Camera(new Vector3(0, 0, 6), Vector3.Zero, Vector3.UnitY, ProjectionMode.Perspective);
+        var surface = new RenderSurface(320, 240, 1, platform, true);
+        var options = new RenderFrameOptions(false, true, new RenderColor(24, 27, 34), 1);
+        var first = renderer.Render(scene, camera, options, surface);
+        var firstPixel = first.Image.Pixels[0];
+        var firstStatistics = first.Statistics;
+        Assert.Equal(320, firstStatistics.FrameWidth);
+        Assert.Equal(240, firstStatistics.FrameHeight);
+        Assert.True(firstStatistics.LastFrameMilliseconds >= 0);
+
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        var second = renderer.Render(scene, camera, options with { Background = new RenderColor(200, 30, 30) }, surface);
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        var frameBytes = 320 * 240 * 4;
+        Assert.True(
+            allocated < frameBytes + (128 * 1024),
+            $"The second live frame allocated {allocated} bytes for a {frameBytes}-byte image; expected one frame buffer plus overhead.");
+        Assert.Equal(firstPixel, first.Image.Pixels[0]);
+        Assert.NotEqual(first.Image.Pixels[0], second.Image.Pixels[0]);
+    }
+
+    private static SceneNode SegmentNode(
+        string id,
+        Vector3 start,
+        Vector3 end,
+        Mesh mesh,
+        Material material)
+    {
+        var delta = end - start;
+        var length = Math.Max(delta.Length(), 1e-4f);
+        var direction = delta / length;
+        var rotation = Quaternion.Identity;
+        if (Math.Abs(direction.Y - 1f) > 1e-4f)
+        {
+            var axis = Vector3.Cross(Vector3.UnitY, direction);
+            var angle = MathF.Acos(Math.Clamp(Vector3.Dot(Vector3.UnitY, direction), -1f, 1f));
+            rotation = axis.LengthSquared() > 1e-8f
+                ? Quaternion.CreateFromAxisAngle(Vector3.Normalize(axis), angle)
+                : Quaternion.CreateFromAxisAngle(Vector3.UnitX, MathF.PI);
+        }
+
+        return new SceneNode
+        {
+            NodeId = id,
+            Kind = SceneNodeKind.Cell,
+            Transform = Transform.FromTranslationRotationScale((start + end) * 0.5f, rotation, new Vector3(0.025f, length, 0.025f)),
+            Mesh = mesh,
+            Material = material,
+            Category = "Cell",
+            IsPickable = false,
+            Bounds = new Bounds3(Vector3.Min(start, end), Vector3.Max(start, end)),
+        };
     }
 }

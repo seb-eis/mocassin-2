@@ -67,6 +67,7 @@ public sealed class Software2DRenderBackend : IRenderBackend
         SupportsMsaa = false,
         SupportsFxaa = false,
         SupportsSsao = false,
+        DeviceType = "Software2D",
     };
 
     /// <inheritdoc />

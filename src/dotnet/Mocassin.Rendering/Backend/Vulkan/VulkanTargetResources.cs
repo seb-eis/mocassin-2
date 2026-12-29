@@ -64,7 +64,8 @@ internal sealed unsafe class VulkanTargetResources : IDisposable
                 pool,
                 (ulong)width * (ulong)height * 4ul,
                 BufferUsageFlags.TransferDstBit,
-                MemoryPropertyFlags.HostVisibleBit | MemoryPropertyFlags.HostCoherentBit);
+                MemoryPropertyFlags.HostVisibleBit | MemoryPropertyFlags.HostCoherentBit,
+                MemoryPropertyFlags.HostCachedBit);
         }
         catch
         {

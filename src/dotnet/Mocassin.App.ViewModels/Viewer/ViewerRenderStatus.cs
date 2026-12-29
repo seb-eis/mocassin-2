@@ -27,6 +27,11 @@ internal sealed record ViewerRenderStatus(
     string HelpText)
 {
     /// <summary>
+    /// Gets the capabilities reported by the acquired backend, including the selected adapter and device type.
+    /// </summary>
+    public RenderBackendCapabilities? Capabilities { get; init; }
+
+    /// <summary>
     /// Gets the initial uninitialized state.
     /// </summary>
     public static ViewerRenderStatus Uninitialized { get; } = new(
