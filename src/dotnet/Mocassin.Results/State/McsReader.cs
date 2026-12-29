@@ -13,6 +13,13 @@ namespace Mocassin.Results.State;
 /// <summary>
 /// Safe, bounded reader for a version-1 MessagePack <c>.mcs</c> state document.
 /// </summary>
+/// <remarks>
+/// Malformed encodings, oversized declarations, format or version failures, and semantic validation failures fail
+/// closed as <see cref="McsReaderException"/> rather than escaping as unhandled exceptions. Pre-scan, decode,
+/// format, version, and size-cap failures use <c>RES001</c> (`Decode`, `Format`, `Version`, `SizeCap`); semantic
+/// validation and normalization failures, including overflowing lattice dimension products, null list elements,
+/// and out-of-range structural values, use <see cref="McsErrorKind.Validation"/> and <c>RES002</c>.
+/// </remarks>
 public sealed partial class McsReader : IDisposable
 {
     private static readonly MessagePackSerializerOptions serializerOptions =
@@ -104,14 +111,14 @@ public sealed partial class McsReader : IDisposable
                 path);
         }
 
-        McsMessagePackScan.Validate(
-            bytes,
-            options.MaxEncodedBytes,
-            options.MaxSingleArrayBytes,
-            options.MaxDepth);
         McsDocument document;
         try
         {
+            McsMessagePackScan.Validate(
+                bytes,
+                options.MaxEncodedBytes,
+                options.MaxSingleArrayBytes,
+                options.MaxDepth);
             document = MessagePackSerializer.Deserialize<McsDocument>(bytes, serializerOptions)
                 ?? throw new McsReaderException(
                     McsErrorKind.Decode,
@@ -123,8 +130,7 @@ public sealed partial class McsReader : IDisposable
         {
             throw;
         }
-        catch (Exception exception) when (
-            exception is MessagePackSerializationException or EndOfStreamException or InvalidOperationException)
+        catch (Exception exception) when (IsContainable(exception))
         {
             throw new McsReaderException(
                 McsErrorKind.Decode,
@@ -134,8 +140,25 @@ public sealed partial class McsReader : IDisposable
                 exception);
         }
 
-        ValidateDocument(document);
-        NormalizeOptionalFields(document);
+        try
+        {
+            ValidateDocument(document);
+            NormalizeOptionalFields(document);
+        }
+        catch (McsReaderException)
+        {
+            throw;
+        }
+        catch (Exception exception) when (IsContainable(exception))
+        {
+            throw new McsReaderException(
+                McsErrorKind.Validation,
+                ResultsDiagnosticCodes.StateValidation,
+                $"The .mcs document failed semantic validation: {exception.Message}",
+                path,
+                exception);
+        }
+
         return new McsReader(document);
     }
 
@@ -208,6 +231,31 @@ public sealed partial class McsReader : IDisposable
     private static long EffectiveCap(long maxEncodedBytes, int maxSingleArrayBytes) =>
         Math.Min(maxEncodedBytes, maxSingleArrayBytes);
 
+    private static bool IsContainable(Exception exception) =>
+        exception is not (OutOfMemoryException or StackOverflowException or AccessViolationException);
+
+    private static ulong ComputeEnvironmentCount(uint[] latticeSize, uint positionCount)
+    {
+        const ulong limit = int.MaxValue;
+        var product = 1UL;
+        foreach (var axis in latticeSize)
+        {
+            if (axis == 0 || product > limit / axis)
+            {
+                throw Invalid("metadata lattice A*B*C*positionCount exceeds the array limit.");
+            }
+
+            product *= axis;
+        }
+
+        if (positionCount == 0 || product > limit / positionCount)
+        {
+            throw Invalid("metadata lattice A*B*C*positionCount exceeds the array limit.");
+        }
+
+        return product * positionCount;
+    }
+
     private static void NormalizeOptionalFields(McsDocument document)
     {
         document.Counters ??= [];
@@ -273,10 +321,10 @@ public sealed partial class McsReader : IDisposable
                 vacancyFlags.Length == metadata.ParticleCount,
             "metadata particle arrays must match particleCount.");
         Require(charges.All(double.IsFinite), "metadata.particleCharges must be finite.");
+        Require(!ContainsNull(symbols), "metadata.particleSymbols must not contain null entries.");
 
         var latticeSize = metadata.LatticeSize ?? throw Invalid("metadata.latticeSize is missing.");
-        var environmentCount = checked((ulong)latticeSize[0] * latticeSize[1] * latticeSize[2] * metadata.PositionCount);
-        Require(environmentCount <= int.MaxValue, "metadata lattice A*B*C*positionCount exceeds the array limit.");
+        var environmentCount = ComputeEnvironmentCount(latticeSize, metadata.PositionCount);
         var lattice = document.Lattice ?? throw Invalid("lattice is missing.");
         Require(lattice.Length == (int)environmentCount, $"lattice length must be {environmentCount} bytes.");
         Require(lattice.All(value => value < metadata.ParticleCount),
@@ -285,7 +333,13 @@ public sealed partial class McsReader : IDisposable
         Require(counters.Count == metadata.ParticleCount, "counters must contain one entry per particle.");
         for (var index = 0; index < counters.Count; index++)
         {
-            Require(counters[index].ParticleIndex == (uint)index,
+            McsCycleCounter? counter = counters[index];
+            if (counter is null)
+            {
+                throw Invalid($"counters[{index}] must not be null.");
+            }
+
+            Require(counter.ParticleIndex == (uint)index,
                 $"counters[{index}].particleIndex must equal its array position.");
         }
 
@@ -346,8 +400,9 @@ public sealed partial class McsReader : IDisposable
                 staticTrackers.Count == counts.Static &&
                 mapping.Count == counts.Mobile,
             "KMC tracker arrays must match metadata.trackerCounts.");
-        Require(global.All(IsFinite) && mobile.All(IsFinite) && staticTrackers.All(IsFinite),
-            "KMC tracker vectors must be finite.");
+        ValidateTrackerVectors(global, "globalTrackers");
+        ValidateTrackerVectors(mobile, "mobileTrackers");
+        ValidateTrackerVectors(staticTrackers, "staticTrackers");
         ValidateMobileMapping(mapping, document.Lattice ?? throw Invalid("lattice is missing."), counts.Mobile);
         if (jumps.Count == 0)
         {
@@ -359,7 +414,12 @@ public sealed partial class McsReader : IDisposable
         var seen = new bool[checked((int)counts.Global)];
         for (var index = 0; index < jumps.Count; index++)
         {
-            var entry = jumps[index];
+            McsJumpStatistics? entry = jumps[index];
+            if (entry is null)
+            {
+                throw Invalid($"jumpStatistics[{index}] must not be null.");
+            }
+
             Require(entry.GlobalTrackerIndex < counts.Global && !seen[checked((int)entry.GlobalTrackerIndex)],
                 "jumpStatistics.globalTrackerIndex must be unique and in range.");
             seen[checked((int)entry.GlobalTrackerIndex)] = true;
@@ -403,8 +463,14 @@ public sealed partial class McsReader : IDisposable
         if (samples is not null)
         {
             ulong? previous = null;
-            foreach (var sample in samples)
+            for (var index = 0; index < samples.Count; index++)
             {
+                McsEnergySample? sample = samples[index];
+                if (sample is null)
+                {
+                    throw Invalid($"energySamples[{index}] must not be null.");
+                }
+
                 Require(sample.Mcs <= document.Metadata.McsCount, "energySamples.mcs must not exceed mcsCount.");
                 Require(previous is null || sample.Mcs > previous, "energySamples.mcs must be strictly increasing.");
                 previous = sample.Mcs;
@@ -443,8 +509,27 @@ public sealed partial class McsReader : IDisposable
         }
     }
 
-    private static void ValidateHistogram(McsHistogram histogram, string field)
+    private static void ValidateTrackerVectors(List<McsVector3> vectors, string field)
     {
+        for (var index = 0; index < vectors.Count; index++)
+        {
+            McsVector3? vector = vectors[index];
+            if (vector is null)
+            {
+                throw Invalid($"{field}[{index}] must not be null.");
+            }
+
+            Require(IsFinite(vector), "KMC tracker vectors must be finite.");
+        }
+    }
+
+    private static void ValidateHistogram(McsHistogram? histogram, string field)
+    {
+        if (histogram is null)
+        {
+            throw Invalid($"jumpStatistics.{field} must not be null.");
+        }
+
         Require(histogram.Bins is { Length: 1000 }, $"jumpStatistics.{field} must have 1000 bins.");
         Require(double.IsFinite(histogram.MinEv) && double.IsFinite(histogram.MaxEv),
             $"jumpStatistics.{field} bounds must be finite.");
@@ -468,6 +553,19 @@ public sealed partial class McsReader : IDisposable
 
     private static bool IsFinite(McsVector3 vector) =>
         double.IsFinite(vector.X) && double.IsFinite(vector.Y) && double.IsFinite(vector.Z);
+
+    private static bool ContainsNull(string[] values)
+    {
+        for (var index = 0; index < values.Length; index++)
+        {
+            if (values[index] is null)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     private static bool IsLowerHex64(string? value) =>
         value is { Length: 64 } && value.All(static character =>

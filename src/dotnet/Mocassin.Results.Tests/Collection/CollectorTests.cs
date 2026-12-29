@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+using Mocassin.Contracts.State;
 using Mocassin.Results.Collection;
 using Mocassin.Results.Diagnostics;
 using Mocassin.Results.Packages;
@@ -211,6 +212,102 @@ public sealed class CollectorTests
         Assert.Equal(ResultStatus.Completed, info.Status);
         Assert.Null(info.RunStateSha256);
         Assert.Null(info.RunStateLength);
+    }
+
+    [Fact]
+    public async Task HostileStatesBecomePerJobInvalidWithRes002InsteadOfAbortingCollection()
+    {
+        using var temp = new TemporaryDirectory();
+        var (built, model, jobs) = await SetupAsync(temp.Path, 3);
+        var root = Path.Combine(temp.Path, "jobs");
+        Directory.CreateDirectory(root);
+        var maxId = jobs.Max(static job => job.JobId);
+        await WriteJobAsync(root, jobs[0], model, maxId, 0, "completed", runState: true, stdout: "ok\n");
+
+        var hostile = new (JobInfo Job, Action<McsDocument> Configure)[]
+        {
+            (jobs[1], doc => doc.Metadata.LatticeSize = [uint.MaxValue, uint.MaxValue, uint.MaxValue]),
+            (jobs[2], doc => doc.Counters[0] = null!),
+        };
+        foreach (var (job, configure) in hostile)
+        {
+            var prefix = ResultsTestSupport.Prefix(job.JobId, maxId);
+            var directory = ResultsTestSupport.CreateJobFolder(root, job.JobId, maxId);
+            var state = ResultsTestSupport.SerializeDocument(
+                ResultsTestSupport.MakeKmcState(job, model, configure: configure));
+            await File.WriteAllBytesAsync(Path.Combine(directory, prefix + "-run.mcs"), state);
+            await ResultsTestSupport.WriteSolverJsonAsync(
+                directory,
+                prefix,
+                job.JobId,
+                0,
+                "completed",
+                prefix + "-run.mcs",
+                null,
+                new string('a', 64));
+        }
+
+        var resultsPath = Path.Combine(temp.Path, "hostile.msr");
+        var summary = await new ResultCollector().CollectAsync(new CollectRequest
+        {
+            PackagePath = built.Path,
+            Directory = root,
+            ResultsPath = resultsPath,
+        });
+
+        Assert.Equal(1, summary.Collected);
+        Assert.Equal(2, summary.Invalid);
+        Assert.Equal(5, summary.ExitCode);
+        Assert.Equal(CollectOutcome.Collected, summary.Jobs.Single(job => job.JobId == jobs[0].JobId).Outcome);
+        foreach (var (job, _) in hostile)
+        {
+            var outcome = summary.Jobs.Single(item => item.JobId == job.JobId);
+            Assert.Equal(CollectOutcome.Invalid, outcome.Outcome);
+            Assert.Contains($"Job {job.JobId}", outcome.Message, StringComparison.Ordinal);
+        }
+
+        Assert.Equal(2, summary.Diagnostics.Count(diagnostic => diagnostic.Code == "RES002"));
+    }
+
+    [Fact]
+    public async Task MalformedPreScanStateIsInvalidRes001InsteadOfAbortingCollection()
+    {
+        using var temp = new TemporaryDirectory();
+        var (built, model, jobs) = await SetupAsync(temp.Path, 2);
+        var root = Path.Combine(temp.Path, "jobs");
+        Directory.CreateDirectory(root);
+        var maxId = jobs.Max(static job => job.JobId);
+        await WriteJobAsync(root, jobs[0], model, maxId, 0, "completed", runState: true, stdout: "ok\n");
+        var malformed = new byte[] { 0x82, 0xA1, (byte)'a', 0xA1, (byte)'b' };
+        var prefix = ResultsTestSupport.Prefix(jobs[1].JobId, maxId);
+        var directory = ResultsTestSupport.CreateJobFolder(root, jobs[1].JobId, maxId);
+        await File.WriteAllBytesAsync(Path.Combine(directory, prefix + "-run.mcs"), malformed);
+        await ResultsTestSupport.WriteSolverJsonAsync(
+            directory,
+            prefix,
+            jobs[1].JobId,
+            0,
+            "completed",
+            prefix + "-run.mcs",
+            null,
+            new string('a', 64));
+
+        var resultsPath = Path.Combine(temp.Path, "malformed.msr");
+        var summary = await new ResultCollector().CollectAsync(new CollectRequest
+        {
+            PackagePath = built.Path,
+            Directory = root,
+            ResultsPath = resultsPath,
+        });
+
+        Assert.Equal(1, summary.Collected);
+        Assert.Equal(1, summary.Invalid);
+        Assert.Equal(5, summary.ExitCode);
+        Assert.Equal(CollectOutcome.Collected, summary.Jobs.Single(job => job.JobId == jobs[0].JobId).Outcome);
+        var invalid = summary.Jobs.Single(job => job.JobId == jobs[1].JobId);
+        Assert.Equal(CollectOutcome.Invalid, invalid.Outcome);
+        Assert.Contains($"Job {jobs[1].JobId}", invalid.Message, StringComparison.Ordinal);
+        Assert.Equal(1, summary.Diagnostics.Count(diagnostic => diagnostic.Code == "RES001"));
     }
 
     [Fact]

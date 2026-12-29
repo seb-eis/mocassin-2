@@ -24,7 +24,7 @@ public enum McsErrorKind
     /// <summary>Encoded or declared array size exceeds the configured cap.</summary>
     SizeCap,
 
-    /// <summary>Semantic validation failed.</summary>
+    /// <summary>Semantic validation or normalization failed, including null elements and bounded-range overflow.</summary>
     Validation,
 }
 
