@@ -6,7 +6,6 @@ using Mocassin.Compilation.Context;
 using Mocassin.Compilation.Structure;
 using Mocassin.Core.Geometry;
 using Mocassin.Symmetry.Energy;
-using Mocassin.Symmetry.Geometry;
 
 using Mocassin.Compilation.Diagnostics;
 
@@ -42,7 +41,6 @@ internal sealed class PairCompilationStage : ICompilationStage
         var siteIndexById = context.Structure.Sites
             .Select(static (site, index) => (site.Id, index))
             .ToDictionary(static entry => entry.Id, static entry => entry.index);
-        var periodic = new PeriodicGeometry(context.Cell, context.Encoder);
         var candidates = new List<PairCandidate>(previews.Length);
         foreach (var preview in previews)
         {
@@ -56,9 +54,6 @@ internal sealed class PairCompilationStage : ICompilationStage
                     $"A sampled pair references an unknown site ('{preview.SiteAId:D}', '{preview.SiteBId:D}').");
             }
 
-            var image = periodic.GetMinimumImage(
-                new Vector4I(0, 0, 0, preview.CenterP),
-                new Vector4I(0, 0, 0, preview.PartnerP));
             var bucket = checked((int)Math.Round(
                 preview.DistanceAngstrom / GeometryTolerances.PairDistanceBucket,
                 MidpointRounding.AwayFromZero));
@@ -66,7 +61,7 @@ internal sealed class PairCompilationStage : ICompilationStage
                 preview,
                 centerSiteIndex,
                 partnerSiteIndex,
-                image.Offset,
+                preview.RepresentativeOffset,
                 bucket));
         }
 

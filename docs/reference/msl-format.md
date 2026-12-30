@@ -114,7 +114,9 @@ exclude them from signatures and from the canonical summary.
   `position_count`, and the particle array. Byte-identical lattices insert one row and are shared by every job;
   a different particle array inserts a second row.
 - Jobs reference `model_id` and `lattice_id`. A package has exactly one model row in v1; the schema does not
-  forbid more, but the writer inserts one per build.
+  forbid more, but the writer inserts one per build and both the .NET verifier and Rust reader reject more than one
+  model row. Lattice signatures are re-encoded against the model referenced by their referencing job's `model_id`,
+  and the lattice `position_count` must equal that model's `position_count`.
 
 The lattice index order is a contract: `index = ((a·B + b)·C + c)·P + p`, where `B`, `C` are the requested
 supercell sizes and `P` the canonical position count per unit cell. Particle indices are compiled particle
@@ -253,10 +255,18 @@ verifier; `mocassin verify` remains the full structural check.
    declared-length-vs-remaining-bytes, duplicate known keys, and per-field count caps. Only then does it decode
    into typed structures.
 4. **Validate.** Every particle/position/site/environment/pair/cluster/collection/direction/rule/tracker index
-   and length; state-code node values; optional direction `node_displacements` length/finiteness; `tracker_order`
-   length and optional `mobile_tracker_order` path-node permutation; jump-count prefix sums; kind and flag
-   consistency; finite values; normalized field direction; lattice length and particle indices; the cluster
-   `code_expansions` structure and coverage when present.
+   and length; position base `vector4` encodings; `selection_particle_mask` and collection mask bits; direction
+   `position_id`/`collection_id`; path 2–10 four-component nodes with in-range P and matching node zero; movement
+   finite three-vectors, `path_vector`/`length` consistency, and optional `node_displacements` length/finiteness;
+   rule dense `rule_id`, six-bit state-code node values and unused bits, `state1 == 0` for MMC, and symbol/charge
+   conservation/admission; collection direction/rule ownership and shared path length; jump-count prefix sums and
+   per-bucket uniqueness; `tracker_order` length equal to the collection path; optional `mobile_tracker_order`
+   path-node permutation; tracker mapping bounds; cluster occupation-code slot/particle/order bounds and
+   `particle_table_mapping` order; pair offsets within `interaction_range`; simulation/job settings bounds,
+   `simulation_index`, kind/simulation compatibility, selection-optimizer bounds/order, extension order, and
+   flags; lattice size/length/particle and `position_count` against the referenced model; the cluster
+   `code_expansions` structure and coverage when present. The v1 reader also rejects a package with more than one
+   model row on open.
 5. **Signatures.** The reader re-encodes the six-field parameterization projection and the five-field lattice
    projection with the ADR 0010 fixed-width writer, the C# 12-decimal quantization expression, and the domain
    prefix. It compares both to the stored signatures. `model_signature` is an identity string and is not
@@ -284,10 +294,11 @@ rejected with an actionable message before unbounded allocation. See
 
 `PackageVerifier.VerifyAsync` runs ten ordered checks and reports `PKG001`–`PKG010` with the documented
 severities; see [Diagnostics](diagnostics.md). In summary: readable SQLite and `integrity_check`; identity and
-`schema_info`; references and job IDs; payload decode inside the bounds; model invariants; parameterization and
-lattice signature re-encoding; payload-derived column equality; kind/flag consistency; and the advisory size
-warning. A package is immutable after publication: verification never mutates it, and any later derived data
-belongs in `.msr`.
+`schema_info`; one-model-row v1 policy, references, and job IDs; payload decode inside the bounds; model and job
+payload bounds/semantic invariants aligned with the solver reader; parameterization and lattice signature
+re-encoding against the model referenced by each job, with `position_count` matching that model; payload-derived
+column equality; kind/flag consistency; and the advisory size warning. A package is immutable after publication:
+verification never mutates it, and any later derived data belongs in `.msr`.
 
 Publication is atomic (temp file beside the target, WAL during the build, checkpoint to `DELETE`, fsync file and
 Unix directory, then rename); see [Repository and file layout](file-layout.md).

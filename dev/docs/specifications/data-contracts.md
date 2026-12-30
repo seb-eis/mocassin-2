@@ -872,8 +872,9 @@ Rules:
 - The package format version, the model/job/lattice payload versions, and `CompiledModel.FormatVersion` are
   independent version domains. Version 1 writers write `1` for each; a change in any one of them is a change to
   that domain only.
-- Version 1 writes exactly one `models` row per package. The foreign key stays in the schema so a later version
-  can store several parameterizations of one compiled model.
+- Version 1 writes exactly one `models` row per package, and the .NET verifier and Rust reader reject a package
+  with more than one model row under the v1 policy. The foreign key stays in the schema so a later version can store
+  several parameterizations of one compiled model.
 - Derived solver values are not columns: the KMC engine derives attempt-frequency factors from the payload's absolute
   `jump_rules[].frequency_hz` and the job's `max_attempt_frequency_hz`.
 
@@ -1216,7 +1217,9 @@ The lattice payload is only the initial state: it has no doping summary, because
 dedupe across jobs and the job payload and `jobs.doping_info` column already record the applied doping
 provenance. The lattice signature projection (ADR 0010) binds the payload `format_version`, the referenced
 model's `model_signature`, `lattice_size`, `position_count`, and `lattice`; it excludes build metadata and the
-doping summary.
+doping summary. The verifier resolves that referenced model through each referencing job's `model_id` (never a
+first decoded model row) and requires `position_count` to equal the referenced model's `position_count` in addition
+to the signature, length, positive-size, and particle-index checks.
 
 The `lattice` array uses row-major cell order. With cell indices `a ∈ [0,A)`, `b ∈ [0,B)`, `c ∈ [0,C)` and
 canonical P1 position `P ∈ [0,position_count)`:

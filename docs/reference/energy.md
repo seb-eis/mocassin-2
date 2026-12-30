@@ -104,7 +104,9 @@ For every directed pair candidate:
 
 - `GeometryId` is a lowercase SHA-256 over the domain-separated canonical projection of
   `(centerSiteId, centerP, partnerSiteId, partnerP, offsetA, offsetB, offsetC, distanceBucketFm)`.
-  The P1 indices distinguish shells that share a site pair, cell offset, and distance bucket.
+  The P1 indices distinguish shells that share a site pair, cell offset, and distance bucket. The `offset` is the
+  sampled shell representative offset, which compiled pair geometries and previews preserve even when it differs
+  from the shortest minimum-image vector of the two base positions in a multi-image shell.
 - `EnergyId` is the shared energy-table identity. For an achiral pair it equals `GeometryId`. For a chiral
   pair it is the lexicographically smaller of the two directions' `GeometryId` values.
 - `ChiralPartnerGeometryId` is the inverse direction's `GeometryId` when a chiral partner exists.

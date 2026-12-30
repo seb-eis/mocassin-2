@@ -66,7 +66,8 @@ standard MessagePack payloads, and Zstd frames, with no native structs and no re
 - One model row per package in v1. The schema keeps `jobs.model_id` as a foreign key so a later version can store
   several parameterizations of one compiled model, but `WriteModelAsync` is called exactly once; a second call with a
   different signature is a contract error. This matches one selected parameterization per package and removes the
-  ambiguity of which model a job references.
+  ambiguity of which model a job references. The read-only verifier rejects a package with more than one model row
+  and the Rust reader rejects it on open, so v1 model linkage is unambiguous.
 
 ### 2. Writer API and publication pipeline
 
@@ -273,42 +274,63 @@ public interface IPackageVerifier
 The inspector and verifier are separate because `inspect` must work on a package that fails some checks (it reports
 what it can read and records errors), while `verify` runs the complete ordered check list.
 
-Checks, in order (each produces one check and zero or one diagnostic):
+Checks, in order (each produces one check and zero or more diagnostics):
 
 1. SQLite opens read-only (`Mode=ReadOnly`, `Cache=Private`, `query_only=ON`) and `PRAGMA integrity_check` returns
    `ok`; required tables, indices, and columns exist; no `results` table and no `-wal`/`-shm` sidecar.
 2. `application_id`, `user_version`, and `schema_info` agree with each other, with `format_version = 1`, and with the
    manifest constants; `project_id` is a GUID, `created_utc` parses, and the symmetry provenance rows are present.
-3. Every job references an existing model and lattice; `job_id` is unique, positive, and ascending; the
+3. The package has at most one model row (a v1 package with more than one model row is rejected); every job
+   references an existing model and lattice; `job_id` is unique, positive, and ascending; the
    `(collection_index, config_index, job_index)` triple is unique; names are non-empty.
 4. Every payload decodes within the explicit decompressed-size bound: model and job from options; a lattice is bounded
    by $4 \times a \times b \times c \times positionCount$ from its referencing job row and the referenced model
    payload's position count, always capped by `MaxLatticePayloadBytes`; an orphan lattice row (no referencing job), or
    one whose model payload did not decode, uses that cap as its fallback. Every payload's `format_version` matches the
    column.
-5. Model payload invariants: pair-table lengths are $particleCount^2$; cluster occupation/energy/mapping lengths
-   agree; `defect_background.Length == positionCount × particleCount`; environment pair entries have
-   `target_position < position_count`; cluster `byte_position < site_count`; a present `node_displacements` has
-   three finite values per entry and length equal to the direction's `path`; `tracker_order` is a non-empty array whose
-   non-sentinel values are below `global_tracker_count` and whose length is within the documented path-node bound (the
-   payload carries no independent node count for legacy packages, so the writer's
-   `length == collection path length` assertion is not fully re-provable without a direction); `mobile_tracker_order`,
-   when present, is a non-empty path-node permutation within the same bound (absence is accepted for packages written
-   before the additive member); jump-count/mapping and tracker-mapping lengths match the declared dimensions; pair
-   entries within one environment are unique by `(target_position, offset)`; every particle index is below
-   `particle_count`; no NaN/Inf in required numeric fields. Cluster code expansions, when present, are strictly
-   ascending and index valid canonical entries.
+5. Model and job payload invariants: the particle count is 1–64 with matching arrays, finite charges, zero void
+   charge, non-vacancy void, and non-empty symbols; `position_count > 0`, the position/environment arrays match it,
+   `site_count <= position_count`, `interaction_range` has four values with non-negative cell bounds, cell vectors
+   are a finite 3×3 matrix, and `static_trackers_per_cell == positionCount × (particleCount − 1)`; every particle,
+   position, site, environment, pair, cluster, collection, direction, rule, tracker, and mapping index is in range.
+   `vector4` is `[0,0,0,P]` at index `P`; `selection_particle_mask` and collection masks set no bit above
+   `particle_count`; pair offsets are within `interaction_range`, pair entries within one environment are unique by
+   `(target_position, offset)`, and cluster `byte_position < site_count`. Rule `state0`/`state1`/`state2` values are
+   below `particle_count` in every six-bit slot, use no bits above the collection path length, are admitted by the
+   collection-union mask, preserve the non-void symbol multiset and charge within `1e-9`, and have `state1 == 0`
+   for MMC. A direction has `position_id` and `collection_id` in range, a 2–10-node path with four-component nodes
+   whose P index is below `position_count` and whose node zero is `[0,0,0,position_id]`, a matching-length movement
+   list of finite three-vectors whose cell-vector sum equals finite `path_vector` and whose norm equals non-negative
+   finite `length`, and a present `node_displacements` matching the path with finite three-vectors. Collections
+   match their owned direction/rule lists and share one path length; `tracker_order` is non-empty, has one entry per
+   collection path node, and every non-sentinel value is below `global_tracker_count`; `mobile_tracker_order`, when
+   present, is a path-node permutation of the same length (absence is accepted for packages written before the
+   additive member). Jump-count/mapping and tracker-mapping lengths match the declared dimensions, prefix sums fit
+   32 bits, buckets contain no duplicate direction, and tracker mapping values are `-1` or in range. Pair-table
+   lengths are $particleCount^2$; cluster occupation/energy/mapping lengths agree and mapping/occupation codes obey
+   their ascending order, six-bit slot, and particle bounds; `defect_background.Length == positionCount ×
+   particleCount`; no NaN/Inf appears in required numeric fields; cluster code expansions, when present, are
+   strictly ascending, within the six-bit slot/particle bounds, and map valid canonical entries. Every simulation
+   has a valid kind, unique in-range collection ids whose kinds match, ascending in-range tracker lists (empty for
+   MMC), and validated default settings; every job has a valid kind, an in-range `simulation_index` whose
+   simulation kind matches, validated settings (finite positive temperature/target, normalized unit field direction
+   for a positive modulus, finite optional fields, MMC/KMC-only fields), sorted in-range selection optimizers, and
+   extensions sorted strictly ascending by id.
 6. The model's parameterization projection re-encodes to `models.signature` and the payload's `signature` from the
    stored absolute `frequency_hz` values — never from a factor × maximum. `model_signature` is a 64-hex identity
    string and is not re-encoded from the payload (the compiled projection signs inspection-only stable IDs).
-7. The lattice projection re-encodes to `lattices.signature` using the referenced model's `model_signature`;
-   `lattice.Length == a·b·c·position_count`; every particle index is below the model particle count.
+7. The lattice projection re-encodes to `lattices.signature` using the `model_signature` of the model referenced by
+   each referencing job's `model_id` (not a first model row); `lattice.position_count` equals that referenced
+   model's `position_count`; `lattice_size` is positive with `lattice.Length == a·b·c·position_count`; every
+   particle index is below the referenced model's particle count. An orphan lattice (no referencing job) uses the
+   sole decoded model in v1, or fails closed when no unique model exists.
 8. Payload-derived `jobs` columns equal their payload values: model/lattice IDs by signature, kind, temperature,
    electric field, target MCSP, write-out count, pre-run MCSP, time limit, min success rate, lattice dimensions,
-   `doping_info`, and `flags`. Authored/build metadata (collection/config names, the three indices, seed,
-   `created_utc`) has no payload counterpart and is checked for presence/format/uniqueness instead.
-9. `flags` has exactly one kind bit; `usePrerun` is set if and only if the job is KMC and `pre_run_mcsp > 0`;
-   `useDualDofCorrection` is clear for MMC; an MMC job has `pre_run_mcsp = 0`.
+   `doping_info`, and `flags`; the referenced model and lattice rows are the job's actual linkage. Authored/build
+   metadata (collection/config names, the three indices, seed, `created_utc`) has no payload counterpart and is
+   checked for presence/format/uniqueness instead.
+9. `flags` has no reserved bits (8–31), exactly one kind bit; `usePrerun` is set if and only if the job is KMC and
+   `pre_run_mcsp > 0`; `useDualDofCorrection` is clear for MMC; an MMC job has `pre_run_mcsp = 0`.
 10. Package size is compared with `AdvisorySizeBytes` (warning only).
 
 `PKG` codes (Contracts-owned descriptors; anchors in `../../../docs/reference/diagnostics.md`):
@@ -471,14 +493,13 @@ the release gate; macOS uses the same Unix path exercised on Ubuntu, so a macOS 
   signature from the particle array and referenced `model_signature`.
 - Every environment pair entry is one row per periodic image with its relative `offset`; a multi-image shell is fully
   present. The wrapped `cell + offset` target expansion is a reader-side acceptance test.
-- The writer asserts `tracker_order.Length` and `mobile_tracker_order.Length` equal the collection path-node count
-  (the state-code node count); the verifier proves the payload-checkable part (`tracker_order` non-empty,
-  non-sentinel values below `global_tracker_count`, length within the documented bound; present
-  `mobile_tracker_order` a path-node permutation within the same bound); the Rust reader loads `tracker_order` as
-  a variable `u8[]` with `0xFF` for non-mobile nodes
-  and `mobile_tracker_order` as an optional permutation. Identity transfer follows `mobile_tracker_order` (for
-  example interstitialcy5 forward `[2,1,4,3,0]` and explicit reverse `[4,1,0,3,2]`), not `tracker_order` or
-  solver-side particle-value guessing.
+- The writer and verifier require `tracker_order.Length` and `mobile_tracker_order.Length` to equal the
+  collection path-node count (the state-code node count); the verifier derives collection path lengths from the
+  directions and checks the non-sentinel tracker indices below `global_tracker_count`, the optional
+  `mobile_tracker_order` path-node permutation, and the state-code unused-bit and admission rules. The Rust reader
+  loads `tracker_order` as a variable `u8[]` with `0xFF` for non-mobile nodes and `mobile_tracker_order` as an
+  optional permutation. Identity transfer follows `mobile_tracker_order` (for example interstitialcy5 forward
+  `[2,1,4,3,0]` and explicit reverse `[4,1,0,3,2]`), not `tracker_order` or solver-side particle-value guessing.
 - `PKG001`–`PKG010` are documented with severities and anchors, composed into the catalogue, and the read-only reader
   references only Core and Contracts.
 - The checked-in `.msl` fixture's `package-summary-v1` golden matches a rebuild after normalizing `created_utc`,

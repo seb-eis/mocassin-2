@@ -197,7 +197,10 @@ public sealed class EnergyGeometrySampler : IEnergyGeometrySampler
                 candidate.Shell.DistanceAngstrom,
                 isChiral,
                 partnerId,
-                candidate.Shell.EquivalentImages));
+                candidate.Shell.EquivalentImages)
+            {
+                RepresentativeOffset = candidate.Shell.Representative,
+            });
         }
 
         pairs =

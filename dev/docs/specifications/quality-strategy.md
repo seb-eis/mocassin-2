@@ -475,7 +475,11 @@ solver with the same binary, platform, package, and seed.
   `4 × a × b × c × position_count` from its referencing job and model, capped by
   `PackageVerificationOptions.MaxLatticePayloadBytes`; an orphan lattice row uses that cap as its fallback, and a
   lattice bomb produces `PKG004` without an unbounded allocation (`fix-lattice-decode-guard`, amendment 1 §4).
-  `PKG` descriptors are Contracts-owned; the verifier's project has no `Mocassin.Packages` reference.
+  `PKG` descriptors are Contracts-owned; the verifier's project has no `Mocassin.Packages` reference. The
+  verifier rejects a v1 package with more than one model row, resolves each lattice against the model referenced
+  by its referencing job, and validates the same model/job payload index, state-code, mask, path, movement,
+  optimizer, simulation-index, kind, and settings bounds as the Rust reader; corrupt-payload tests cover each
+  class.
 - **Fixtures:** a checked-in `.msl` produced by the real writer plus its canonical summary (normalized build
   metadata) and extracted model payload; the regeneration command is recorded and `verify.sh contracts` checks
   the lattice projection vectors. The amendment's `tests/contracts/packages/amend-1-net10/` compatibility package
@@ -580,11 +584,16 @@ solver with the same binary, platform, package, and seed.
   element-budget violations, duplicate known keys, trailing bytes, and malformed `schema_info`. No unbounded
   allocation or panic is acceptable.
 - **Validation:** every particle/position/site/environment/pair/cluster/collection/direction/rule/tracker
-  index and length; state-code node values; `tracker_order` length against the collection path; optional
-  direction `node_displacements` length/finiteness; optional `mobile_tracker_order` length and path-node
-  permutation when present; jump-count prefix sums; kind/flag consistency; finite values; normalized field
-  direction; lattice length and particle indices; `models`/`lattices` `format_version` columns against their
-  payloads.
+  index and length; position base `vector4` encodings; selection/collection mask bits; direction
+  `position_id`/`collection_id`; path node shape/length/P bounds; movement/path-vector finiteness and movement
+  consistency; rule state-code six-bit values, unused bits, MMC `state1`, admission and symbol/charge conservation;
+  `tracker_order` length against the collection path; optional direction `node_displacements` length/finiteness;
+  optional `mobile_tracker_order` length and path-node permutation when present; jump-count prefix sums and bucket
+  uniqueness; cluster occupation-code and `particle_table_mapping` bounds/order; pair offset bounds; simulation
+  and job settings/range bounds, `simulation_index`, kind compatibility, selection-optimizer bounds/order, and
+  extension order; kind/flag consistency; finite values; normalized field direction; lattice length,
+  `position_count`, and particle indices against the job's referenced model; `models`/`lattices` `format_version`
+  columns against their payloads; and the v1 single-model-row policy.
 - **Scientific invariants:** each rule preserves the non-void particle-symbol multiset and charge within
   `1e-9`; `path_vector`/`length` match the cell-vector sum of `movement`; a present `node_displacements` has one
   finite three-vector per path node and is the direction-specific field geometry. Void is exempt from the

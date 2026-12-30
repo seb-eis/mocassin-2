@@ -37,15 +37,15 @@ fn the_populated_package_maps_both_simulation_kinds() {
     assert_eq!(kmc.model.counts.rule_count, 4);
     assert_eq!(
         kmc.model.signature,
-        "c06284ed87ee9174690d640e4c77f5d1d0cbd01ae7bdaab927f35d2675fbfc95"
+        "4440781664d8b66c95ff3c14ce8426adc10645bc96cd50103263cfde5210cfb0"
     );
     assert_eq!(
         kmc.model.model_signature,
-        "7e24a95c733629d91fe596840ab1060f02cb9b9837d4cfa784592dda4049f4a8"
+        "5f9402f143fd3074ce7af6c9d51056021392c074ac9d90bf4744f4e2c093dc5d"
     );
     assert_eq!(
         kmc.lattice.signature,
-        "c3c1095fc278313c3ed8c7ea27e7b89e03cc02a06ccbc40c96715e0d141c83d8"
+        "e4a5140312d0f97fe5addbb0847ce3e5341c26b7d5b7171ad79894e53c7efc6e"
     );
     assert_eq!(kmc.lattice.lattice_size, [2, 2, 2]);
     assert_eq!(kmc.lattice.len(), 24);

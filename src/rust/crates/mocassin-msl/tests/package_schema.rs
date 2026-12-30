@@ -238,3 +238,23 @@ fn a_job_referencing_a_missing_model_or_lattice_is_a_package_error() {
         assert!(!what.is_empty());
     }
 }
+
+#[test]
+fn multiple_model_rows_are_rejected_by_the_v1_policy() {
+    let (_temp, path) = mutated(
+        "multiple-models",
+        "
+        PRAGMA foreign_keys = OFF;
+        INSERT INTO models (model_id, signature, format_version, payload)
+        SELECT 2,
+               'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd',
+               format_version,
+               payload
+        FROM models WHERE model_id = 1;
+        ",
+    );
+    let error = open_error(&path);
+    assert!(matches!(error, PackageError::InvalidSchemaInfo(_)));
+    assert!(error.to_string().contains("model row"), "{error}");
+    assert_eq!(error.kind(), ErrorClass::Package);
+}
