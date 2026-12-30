@@ -57,6 +57,37 @@ public sealed class CrossDomainAndFeasibilityTests
     }
 
     [Fact]
+    public void Enm018UsesTheMinimumImageForLargeReferencePathCellOffsets()
+    {
+        var project = LoadFixture("project-simulations-populated.mocprj");
+        var transition = project.Model.KineticTransitions[0];
+        var second = transition.ReferencePath[1];
+        var shifted = transition with
+        {
+            ReferencePath =
+            [
+                transition.ReferencePath[0],
+                new Fractional3(second.A + 4.0, second.B, second.C),
+                transition.ReferencePath[2],
+            ],
+        };
+        var modified = project with
+        {
+            Model = project.Model with
+            {
+                KineticTransitions = [shifted],
+                StableEnvironment = new StableEnvironment(new LengthAngstrom(1.5), []),
+            },
+        };
+
+        var result = new ProjectValidationPipeline().Validate(modified);
+
+        Assert.DoesNotContain(
+            result.Diagnostics,
+            static item => item.Code == EnergyDiagnosticCodes.KmcPathOutsideEnvironment);
+    }
+
+    [Fact]
     public void Enm018IsSuppressedAfterAPathResolutionError()
     {
         var project = LoadFixture("project-simulations-populated.mocprj");

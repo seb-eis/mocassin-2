@@ -4,6 +4,7 @@ using Mocassin.Core.Geometry;
 using Mocassin.Core.Ids;
 using Mocassin.Core.Model;
 using Mocassin.Core.Model.Structure;
+using Mocassin.Core.Project;
 using Mocassin.Core.Symmetry;
 using Mocassin.Core.Units;
 using Mocassin.Symmetry.Structure;
@@ -98,6 +99,31 @@ public sealed class StructurePreviewTests
         Assert.NotNull(localService.TryCreatePreview(ceria with { Name = "Ceria copy" }, 1, 1, 1, out _));
 
         Assert.Equal(3, localService.Cache.Count);
+    }
+
+    [Fact]
+    public void CacheKeepsReferenceSiteMappingConsistentAfterSitesAreReordered()
+    {
+        var localService = new StructurePreviewService();
+        var ceria = CreateCeria();
+        var reordered = ceria with { Sites = [.. ceria.Sites.Reverse()] };
+        Assert.Equal(
+            ProjectHasher.ComputeStructure(ceria),
+            ProjectHasher.ComputeStructure(reordered));
+
+        var first = localService.TryCreatePreview(ceria, 1, 1, 1, out var firstDiagnostics);
+        var second = localService.TryCreatePreview(reordered, 1, 1, 1, out var secondDiagnostics);
+
+        Assert.NotNull(first);
+        Assert.NotNull(second);
+        Assert.Empty(firstDiagnostics);
+        Assert.Empty(secondDiagnostics);
+        Assert.Equal(2, localService.Cache.Count);
+        AssertOrbitsMapToOwningSites(first, ceria);
+        AssertOrbitsMapToOwningSites(second, reordered);
+        Assert.Equal(
+            first.PositionList.Select(static position => position.Fractional).ToArray(),
+            second.PositionList.Select(static position => position.Fractional).ToArray());
     }
 
     [Fact]
@@ -270,6 +296,20 @@ public sealed class StructurePreviewTests
         Assert.Equal("cellSite", diagnostic.Path?.Domain);
         Assert.Equal(secondId.Value, diagnostic.Path?.ObjectId);
         Assert.Contains(diagnostic.Related, path => path.ObjectId == firstId.Value);
+    }
+
+    private static void AssertOrbitsMapToOwningSites(StructurePreview preview, StructureModel structure)
+    {
+        Assert.Equal(structure.Sites.Length, preview.Orbits.Length);
+        foreach (var orbit in preview.Orbits)
+        {
+            Assert.InRange(orbit.ReferenceSiteIndex, 0, structure.Sites.Length - 1);
+            var owningSite = Assert.Single(structure.Sites, site => orbit.Positions.Contains(site.Fractional));
+            Assert.Equal(owningSite.Id, structure.Sites[orbit.ReferenceSiteIndex].Id);
+            Assert.All(
+                preview.PositionList.Where(position => orbit.PositionIndices.Contains(position.P)),
+                position => Assert.Equal(orbit.ReferenceSiteIndex, position.ReferenceSiteIndex));
+        }
     }
 
     private static StructureModel CreateCeria() =>

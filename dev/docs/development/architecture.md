@@ -115,7 +115,8 @@ identity, and operation inputs. `SymmetryContract.Version = "symmetry-1"` covers
 buckets, and codes. Compiled packages record the contract version, catalog data version, and catalog SHA-256
 through `SymmetryVersionInfo`; the project may carry advisory metadata that warns `PROJ034` on mismatch. The
 structure-preview cache is scoped to the preview service and keyed by the canonical structure hash, the
-requested cell counts, the catalog data version/SHA-256, and the contract version.
+authored reference-site order, the requested cell counts, the catalog data version/SHA-256, and the contract
+version.
 
 ## Compilation pipeline (spec-08)
 

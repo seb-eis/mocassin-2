@@ -273,13 +273,17 @@ public MinimumImageResult GetMinimumImage(Vector4I center, Vector4I target);
 public ImmutableArray<NeighborImage> RadialSearch(Vector4I center, double cutoffAngstrom);
 ```
 
-`GetMinimumImage` returns exactly one shortest image with its offset; `RadialSearch` returns every image within the
-cutoff, including multiple images of the same `P`. Neither wraps implicitly; callers always receive the offset.
+`GetMinimumImage` returns exactly one shortest image with its offset for arbitrary signed cell offsets; the
+encoded cell offsets are periodic and do not change the minimum distance. `RadialSearch` returns every image
+within the cutoff, including multiple images of the same `P`. Neither wraps implicitly; callers always receive
+the offset.
 
 **Bounding box.** With $d_a=V/|b\times c|$, $d_b=V/|c\times a|$, $d_c=V/|a\times b|$, enumerate
 $|c_A|\le\lceil r/d_a\rceil+1$ (likewise B, C); the extra cell covers the centre's position and boundary candidates.
-For minimum image use $R_{cover}\le 0.5(|a|+|b|+|c|)$, enumerate that box, choose the shortest image. Test against
-brute force for skewed triclinic cells; a reduced/Niggli basis is a later optimization.
+For minimum image use $R_{cover}\le 0.5(|a|+|b|+|c|)$, enumerate the zero-centred box (reducing any encoded
+cell-offset difference modulo the lattice instead of centring on it), and choose the shortest image. This keeps
+large positive/negative offsets and signed 32-bit extremes exact without overflow. Test against brute force for
+skewed triclinic cells and large offsets; a reduced/Niggli basis is a later optimization.
 
 **Distance buckets.** `PairDistanceBucket = 1 fm = 1e-5 Å`; $bucket=round(distance/1\,\text{fm})$ away-from-zero; pair
 and cluster reduction compare integer buckets; enumerate with a $cutoff+1\,\text{fm}$ margin and include
@@ -351,8 +355,9 @@ Property/group-law tests for orbit membership, associativity, inverses, and cata
 (`int.MaxValue` accepted, `int.MaxValue+1` rejected), generic-math equivalence; all seven cell systems, both trigonal
 descriptions (standard `none`/`hexagonal` and `rhombohedral`) plus a sweep over all 274 catalogue settings with a
 consistent cell, unique-axis B/C, volume, right-handedness, triclinic regression; pair/cluster brute-force oracles and
-6-bit code round-trips; minimum image, radial search, bounding box, multiplicities, buckets, and half-open box queries
-against brute force; grid invalid input, boundary trimming, conditioning; cache scope, parallel determinism, contract
+6-bit code round-trips; minimum image (including large positive/negative and 32-bit extreme offsets), radial search,
+bounding box, multiplicities, buckets, and half-open box queries against brute force; grid invalid input, boundary
+trimming, conditioning; cache scope, parallel determinism, contract
 version; thread safety; assembly boundary; catalogue checksum and drift; setting identity; grid conversion/closure/
 dedup/precision.
 
