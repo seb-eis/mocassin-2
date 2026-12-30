@@ -125,48 +125,29 @@ internal sealed class RenderWindowSession : IRenderWindowSession
         }
 
         IRenderBackend? backend = null;
-        try
+        var backendOwned = false;
+        var leaseAdded = false;
+        var pendingReserved = countsTowardGpu;
+        var cleanupCompleted = false;
+        IDisposable[]? statesToDispose = null;
+
+        void DisposeCapturedStates()
         {
-            backend = factory.Create(new BackendCreateContext(this, WindowId, Platform, budgetBytes));
-            backend.Initialize(surface);
-            backend.StatusChanged += OnBackendStatus;
-            backend.ContextLost += OnBackendContextLost;
-            var lease = new RenderBackendLease(this, backend, budgetBytes, countsTowardGpu);
-            var disposedBeforeAdd = false;
-            IDisposable[]? statesToDispose = null;
-            lock (sync)
-            {
-                if (countsTowardGpu)
-                {
-                    pendingGpuLeases--;
-                }
-
-                if (Volatile.Read(ref disposed) != 0)
-                {
-                    disposedBeforeAdd = true;
-                    statesToDispose = TakeStatesIfNoGpuOwnersLocked();
-                }
-                else
-                {
-                    leases.Add(lease.LeaseId, lease);
-                }
-            }
-
-            if (disposedBeforeAdd)
-            {
-                backend.StatusChanged -= OnBackendStatus;
-                backend.ContextLost -= OnBackendContextLost;
-                backend.Dispose();
-                DisposeStateSnapshot(statesToDispose);
-                return new RenderLeaseResult(false, null, "SessionDisposed", "The render window session is disposed.");
-            }
-
-            return new RenderLeaseResult(true, lease, "Acquired", null);
+            var snapshot = statesToDispose;
+            statesToDispose = null;
+            DisposeStateSnapshot(snapshot);
         }
-        catch (Exception exception) when (exception is not OutOfMemoryException)
+
+        void CleanupUnregisteredAcquisition()
         {
-            if (backend is not null)
+            if (cleanupCompleted)
             {
+                return;
+            }
+
+            if (backendOwned && backend is not null)
+            {
+                backendOwned = false;
                 try
                 {
                     backend.StatusChanged -= OnBackendStatus;
@@ -175,23 +156,81 @@ internal sealed class RenderWindowSession : IRenderWindowSession
                 }
                 catch
                 {
-                    // Dispose is best effort after a failed initialization.
+                    // Dispose is best effort after a failed initialization or disposal.
                 }
             }
 
-            IDisposable[]? statesToDispose = null;
-            if (countsTowardGpu)
+            lock (sync)
             {
-                lock (sync)
+                if (pendingReserved)
                 {
+                    pendingReserved = false;
                     pendingGpuLeases--;
-                    statesToDispose = TakeStatesIfNoGpuOwnersLocked();
+                }
+
+                if (countsTowardGpu && !leaseAdded)
+                {
+                    statesToDispose ??= TakeStatesIfNoGpuOwnersLocked();
                 }
             }
 
-            DisposeStateSnapshot(statesToDispose);
+            DisposeCapturedStates();
+            cleanupCompleted = true;
+        }
+
+        try
+        {
+            backend = factory.Create(new BackendCreateContext(this, WindowId, Platform, budgetBytes));
+            backendOwned = true;
+            backend.Initialize(surface);
+            backend.StatusChanged += OnBackendStatus;
+            backend.ContextLost += OnBackendContextLost;
+            var lease = new RenderBackendLease(this, backend, budgetBytes, countsTowardGpu);
+            var disposedBeforeAdd = false;
+            lock (sync)
+            {
+                if (pendingReserved)
+                {
+                    pendingReserved = false;
+                    pendingGpuLeases--;
+                }
+
+                if (Volatile.Read(ref disposed) != 0)
+                {
+                    disposedBeforeAdd = true;
+                }
+                else
+                {
+                    leases.Add(lease.LeaseId, lease);
+                    leaseAdded = true;
+                    backendOwned = false;
+                }
+            }
+
+            if (disposedBeforeAdd)
+            {
+                CleanupUnregisteredAcquisition();
+                return new RenderLeaseResult(false, null, "SessionDisposed", "The render window session is disposed.");
+            }
+
+            return new RenderLeaseResult(true, lease, "Acquired", null);
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            CleanupUnregisteredAcquisition();
             StatusChanged?.Invoke(this, new RenderBackendStatusChangedEventArgs(RenderBackendStatus.Failed, "BackendCreateFailed", exception.Message, true));
             return new RenderLeaseResult(false, null, "BackendCreateFailed", exception.Message);
+        }
+        finally
+        {
+            if (!leaseAdded)
+            {
+                CleanupUnregisteredAcquisition();
+            }
+            else
+            {
+                DisposeCapturedStates();
+            }
         }
     }
 

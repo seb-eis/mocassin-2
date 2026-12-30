@@ -224,7 +224,14 @@ public sealed class RenderWindowSessionTests
 
     private sealed class TestBackend : IRenderBackend
     {
-        public TestBackend(PoolState pool) => Pool = pool;
+        private readonly Exception? disposeException;
+
+        public TestBackend(PoolState pool, Exception? disposeException = null)
+        {
+            Pool = pool;
+            this.disposeException = disposeException;
+        }
+
         public PoolState Pool { get; }
         public int DisposedCount { get; private set; }
         public RenderBackendCapabilities Capabilities { get; } = new("Test", "Test", "Test", "1", 4096, 1000, true, true);
@@ -239,7 +246,14 @@ public sealed class RenderWindowSessionTests
             new(1, RenderFrameDisposition.Accepted);
         public Task<RenderFrameImage> CaptureAsync(RenderCaptureRequest request, CancellationToken cancellationToken = default) =>
             Task.FromException<RenderFrameImage>(new NotSupportedException());
-        public void Dispose() => DisposedCount++;
+        public void Dispose()
+        {
+            DisposedCount++;
+            if (disposeException is not null)
+            {
+                throw disposeException;
+            }
+        }
     }
 
     [Fact]
@@ -381,6 +395,160 @@ public sealed class RenderWindowSessionTests
         Assert.Equal(0, session.ActiveLeaseCount);
         session.Dispose();
         session.Dispose();
+    }
+
+    [Fact]
+    public void DisposedBeforeAddBackendDisposeFailureStillReleasesSharedState()
+    {
+        using var service = new RenderWindowSessionService();
+        var session = service.GetOrCreate(new RenderWindowDescriptor(windowId, RenderSurfacePlatform.Headless));
+        PoolState? pool = null;
+        var factory = new DelegateGpuFactory(context =>
+        {
+            var host = Assert.IsAssignableFrom<IBackendStateHost>(context);
+            session.Dispose();
+            host.GetOrCreateState("disposed-add.pool", () => pool = new PoolState());
+            return new TestBackend(pool!, new InvalidOperationException("Simulated dispose failure."));
+        });
+
+        var result = session.AcquireLease(factory, surface, 1024);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("SessionDisposed", result.ReasonCode);
+        Assert.NotNull(pool);
+        Assert.True(pool!.IsDisposed);
+        Assert.Equal(0, session.ActiveLeaseCount);
+        session.Dispose();
+    }
+
+    [Fact]
+    public void OutOfMemoryDuringGpuCreationReleasesPendingReservationAndSharedState()
+    {
+        using var service = new RenderWindowSessionService();
+        var session = service.GetOrCreate(new RenderWindowDescriptor(windowId, RenderSurfacePlatform.Headless));
+        PoolState? pool = null;
+        Exception excludedException = (Exception)Activator.CreateInstance(
+            typeof(OutOfMemoryException),
+            "Simulated out of memory.")!;
+        var factory = new DelegateGpuFactory(context =>
+        {
+            var host = Assert.IsAssignableFrom<IBackendStateHost>(context);
+            host.GetOrCreateState("oom-create.pool", () => pool = new PoolState());
+            throw excludedException;
+        });
+
+        Assert.Throws<OutOfMemoryException>(() => session.AcquireLease(factory, surface, 1024));
+        Assert.NotNull(pool);
+        Assert.True(pool!.IsDisposed);
+        Assert.Equal(0, session.ActiveLeaseCount);
+        Assert.Equal(0, session.EstimatedGpuBytes);
+
+        var followUpFactory = new TestBackendFactory();
+        var followUp = session.AcquireLease(followUpFactory, surface, 1024);
+        Assert.True(followUp.IsSuccess);
+        var followUpPool = followUpFactory.Pool;
+        Assert.NotNull(followUpPool);
+        Assert.False(followUpPool!.IsDisposed);
+        followUp.Lease!.Dispose();
+        Assert.True(followUpPool.IsDisposed);
+    }
+
+    [Fact]
+    public void CreationFailureAfterSharedStateCreationReleasesPendingReservationAndSharedState()
+    {
+        using var service = new RenderWindowSessionService();
+        var session = service.GetOrCreate(new RenderWindowDescriptor(windowId, RenderSurfacePlatform.Headless));
+        PoolState? pool = null;
+        var factory = new DelegateGpuFactory(context =>
+        {
+            var host = Assert.IsAssignableFrom<IBackendStateHost>(context);
+            host.GetOrCreateState("failed-create.pool", () => pool = new PoolState());
+            throw new InvalidOperationException("Simulated create failure.");
+        });
+
+        var result = session.AcquireLease(factory, surface, 1024);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("BackendCreateFailed", result.ReasonCode);
+        Assert.NotNull(pool);
+        Assert.True(pool!.IsDisposed);
+        Assert.Equal(0, session.ActiveLeaseCount);
+        Assert.Equal(0, session.EstimatedGpuBytes);
+    }
+
+    [Fact]
+    public async Task InFlightGpuAcquisitionKeepsSharedStateAliveUntilItRegisters()
+    {
+        using var service = new RenderWindowSessionService();
+        var session = service.GetOrCreate(new RenderWindowDescriptor(windowId, RenderSurfacePlatform.Headless));
+        var factory = new BlockingGpuFactory();
+        var first = session.AcquireLease(factory, surface, 1024).Lease!;
+        var pool = factory.Pool;
+        Assert.NotNull(pool);
+        Assert.False(pool!.IsDisposed);
+        using var entered = new ManualResetEventSlim(false);
+        using var proceed = new ManualResetEventSlim(false);
+        factory.Entered = entered;
+        factory.Proceed = proceed;
+        var inFlight = Task.Run(() => session.AcquireLease(factory, surface, 1024));
+        try
+        {
+            Assert.True(entered.Wait(TimeSpan.FromSeconds(5)), "The in-flight GPU acquisition did not start.");
+            first.Dispose();
+            Assert.False(pool.IsDisposed);
+            proceed.Set();
+            var second = await inFlight;
+            Assert.True(second.IsSuccess);
+            Assert.False(pool.IsDisposed);
+            second.Lease!.Dispose();
+            Assert.True(pool.IsDisposed);
+        }
+        finally
+        {
+            proceed.Set();
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            _ = await Task.WhenAny(inFlight, Task.Delay(Timeout.InfiniteTimeSpan, timeout.Token));
+            _ = inFlight.Exception;
+        }
+
+        Assert.Equal(0, session.ActiveLeaseCount);
+        Assert.Equal(0, session.EstimatedGpuBytes);
+    }
+
+    private sealed class DelegateGpuFactory : IRenderBackendFactory
+    {
+        private readonly Func<IRenderBackendCreateContext, IRenderBackend> create;
+
+        public DelegateGpuFactory(Func<IRenderBackendCreateContext, IRenderBackend> create) => this.create = create;
+        public string BackendId => "delegate-gpu";
+        public RenderBackendKind Kind => RenderBackendKind.Vulkan;
+        public int Priority => 50;
+        public RenderBackendProbe Probe(RenderEnvironment environment) => new(true, "Ready", null);
+        public IRenderBackend Create(IRenderBackendCreateContext context) => create(context);
+    }
+
+    private sealed class BlockingGpuFactory : IRenderBackendFactory
+    {
+        public ManualResetEventSlim? Entered { get; set; }
+        public ManualResetEventSlim? Proceed { get; set; }
+        public PoolState? Pool { get; private set; }
+        public string BackendId => "blocking-gpu";
+        public RenderBackendKind Kind => RenderBackendKind.Vulkan;
+        public int Priority => 50;
+        public RenderBackendProbe Probe(RenderEnvironment environment) => new(true, "Ready", null);
+        public IRenderBackend Create(IRenderBackendCreateContext context)
+        {
+            var host = (IBackendStateHost)context;
+            var pool = host.GetOrCreateState("blocking.pool", () =>
+            {
+                Pool = new PoolState();
+                return Pool;
+            });
+            Pool ??= pool;
+            Entered?.Set();
+            Proceed?.Wait(TimeSpan.FromSeconds(10));
+            return new TestBackend(pool);
+        }
     }
 
     private sealed class ThrowingFactory : IRenderBackendFactory
