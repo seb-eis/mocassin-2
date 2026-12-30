@@ -67,7 +67,8 @@ public interface IModelCompiler
   stability, allowed-particle mask, orbit membership, environments, interaction range, and tracker counts. Each P1
   position also carries its exact canonical fractional coordinate; the `.msl` writer emits it as the additive
   optional `fractional` member, which the solver uses to reconstruct translated equivalent path-node positions for
-  mobile classification (legacy packages without it classify from representative path positions).
+  mobile classification. A legacy cross-bucket package whose classification needs those translated nodes but lacks
+  `fractional`/`node_displacements` fails closed at solver initialization with a rebuild error.
 
 ### Environments and pairs
 

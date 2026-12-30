@@ -298,8 +298,11 @@ caps before allocation.
 `context/mobility.rs`: the original `GetMobilityType` branches are derived from active collections, directions,
 rule state codes, and path positions (KMC unstable-node S1 particle and all non-void particles at stable path
 nodes; MMC changed node-0 particle at starts and unchanged node-1 particle at ends), with optional `fractional` P1
-coordinates reconstructing translated equivalent path nodes. Passive path species are mobile; inert non-void
-species are immobile and excluded from `mobile_masks`, `mobile_count`, tracker ids, goals, and statistics.
+coordinates reconstructing translated equivalent path nodes; a legacy cross-bucket package whose classification
+branch needs those translated nodes but lacks `fractional`/`node_displacements` fails closed with exit 12 and a
+rebuild message, while legacy packages without cross-bucket dependencies still initialize. Passive path species
+are mobile; inert non-void species are immobile and excluded from `mobile_masks`, `mobile_count`, tracker ids,
+goals, and statistics.
 `lattice.mobile_masks` is part of the memory plan. `prerun = pre_run_mcsp × mobile_count`,
 `main = target_mcsp × mobile_count`, `total` rounded up to a multiple of 100, block = `total/100`; a zero total is
 a data error. `K_fix = exp(E_norm/kT)`, `K_auto = 1/RawMax`, `K_norm = K_fix × K_auto`,

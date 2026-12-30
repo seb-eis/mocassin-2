@@ -412,18 +412,20 @@ The solver follows the original physics for mobile-count classification and raw 
 path-centre cluster term), but several deliberate deviations remain recorded in the owning specifications rather
 than claimed as original-identical:
 
-- **SR-04 (spec-16 §12):** the KMC frequency pre-check denominator is `nu_max` (the job `max_attempt_frequency_hz`
-  when set, else the active-rule maximum), while the original derived the pre-check fraction from the
-  simulation-maximum frequency and used the job base frequency only in `dt`.
-- **SR-05 (spec-17 §9):** MMC accepts `Δ <= 0` without an acceptance draw and returns `Rejected` for same-position
-  or identical-particle candidates before rule lookup; the original drew unconditionally and looked up rules first.
-- **SR-06 (spec-17 §9):** MMC writes intermediate `run.mcs` states on `writeOutCount` targets rather than saving at
-  every block boundary, and activates `break_sample_interval_mcsp` with a sliding window plus zero-energy/zero-sum
-  guards (`AbortSequenceLength`/`AbortSampleInterval` were unused in the original).
-- **SR-08 (spec-15 §8):** `useFastExp` uses a range-reduced cubic-residual kernel rather than the original
-  `FastExp32RmsError`; the default libm path is unchanged.
-- **SR-09 (spec-14 D-13, spec-18):** the static tracker state layout is dense `P × (pc−1)` per cell rather than the
-  original sparse compiled mapping.
+- **KMC frequency pre-check denominator (spec-16 §12):** the solver uses `nu_max` (the job
+  `max_attempt_frequency_hz` when set, else the active-rule maximum), while the original derived the pre-check
+  fraction from the simulation-maximum frequency and used the job base frequency only in `dt`.
+- **MMC acceptance draw and candidate shortcut (spec-17 §9):** MMC accepts `Δ <= 0` without an acceptance draw and
+  returns `Rejected` for same-position or identical-particle candidates before rule lookup; the original drew
+  unconditionally and looked up rules first.
+- **MMC break-check and write-out cadence (spec-17 §9):** MMC writes intermediate `run.mcs` states on
+  `writeOutCount` targets rather than saving at every block boundary, and activates `break_sample_interval_mcsp`
+  with a sliding window plus zero-energy/zero-sum guards (`AbortSequenceLength`/`AbortSampleInterval` were unused in
+  the original).
+- **Fast exponential kernel (spec-15 §8):** `useFastExp` uses a range-reduced cubic-residual kernel rather than the
+  original `FastExp32RmsError`; the default libm path is unchanged.
+- **Dense static tracker layout (spec-14 D-13, spec-18):** the static tracker state layout is dense
+  `P × (pc−1)` per cell rather than the original sparse compiled mapping.
 
 
 ## Compile diagnostics

@@ -95,7 +95,7 @@ fn the_amend_1_net10_ceria_job_matches_the_same_acceptance_values() {
     assert_eq!(context.normalization.nu_max, 1.0e13);
     assert!((context.normalization.dt - 2.0 / (1.0e13 * 432.0)).abs() < 1e-20);
 
-    // Tracker counts: one mobile id per non-void environment, 16 static trackers per cell, 2 globals.
+    // Tracker counts: one mobile id per classified mobile environment, 16 static trackers per cell, 2 globals.
     assert_eq!(context.mobile_positions().len(), 432);
     assert_eq!(
         context.mobile_positions().len(),
@@ -179,7 +179,7 @@ fn a_job_without_mobile_particles_is_rejected() {
         *particle = ParticleId::new(0);
     }
     let error = SimulationContext::initialize(job, &ContextOptions::default(), None)
-        .expect_err("no non-void environment");
+        .expect_err("no mobile environment");
     assert!(matches!(error, ContextError::NoMobileParticles));
     assert_eq!(error.exit_code().code(), 12);
 }

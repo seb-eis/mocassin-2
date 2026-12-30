@@ -220,7 +220,9 @@ fn duplicate_state_codes_resolve_to_the_lowest_rule_id() {
 #[test]
 fn a_selectable_count_change_refreshes_dt_for_the_next_cycle_only() {
     let mut job = minimal_job(&[2, 0, 1]);
-    force_directions(&mut job, &[(0, 2, 0), (2, 1, 0), (2, 2, 0)]);
+    // Use the reverse direction at P2 so every mapped start is its representative start; forcing the forward
+    // direction into P2 would be a non-equivalent cross-bucket mapping without matching fractional geometry.
+    force_directions(&mut job, &[(0, 2, 0), (2, 1, 1), (2, 2, 1)]);
     set_raw_s1_kt(&mut job, 1e-9);
     set_seed(&mut job, seed_with_first_bounded_zero());
     let mut ctx = initialize(job);

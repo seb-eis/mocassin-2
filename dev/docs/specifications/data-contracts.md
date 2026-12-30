@@ -958,8 +958,10 @@ MessagePack map with snake_case keys. Top-level:
   version, table, or signature change): the writer always emits three finite values per position; readers ignore
   it when absent, all evaluations except coordination work on old packages, and coordination fails closed with
   `RES012`. The solver also consumes the optional coordinates to reconstruct translated equivalent path-node
-  positions for its active-simulation mobile classification; legacy packages classify from representative path
-  positions. `particle_ids` is the ascending list of **non-void** compiled particle
+  positions for its active-simulation mobile classification. If a legacy package has a cross-bucket mapping whose
+  classification branch needs translated positions but omits `fractional` (or `node_displacements`), context
+  initialization fails closed with exit-12 `InvalidInput` (`mobility classification`, rebuild required); legacy
+  packages with no cross-bucket classification dependency still initialize. `particle_ids` is the ascending list of **non-void** compiled particle
   indices set in `AllowedParticleMask`; the writer does not include void (`0`)
   (`StructureCompilationStage.BuildMask` rejects compiled index 0). Void is the empty occupation and is not
   evidence that the position is disallowed; consumers must not reject a state merely because void is absent

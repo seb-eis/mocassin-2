@@ -501,14 +501,14 @@ pub struct StateSinkError { pub message: String }
 
 ### 12. Recorded deviations from the original
 
-- **Frequency pre-check denominator (SR-04).** The original derives the pre-check `AttemptFrequencyFraction` from the
+- **Frequency pre-check denominator.** The original derives the pre-check `AttemptFrequencyFraction` from the
   simulation-maximum frequency and uses the job `BaseFrequency` only in `dt`; the new solver uses one `nu_max` (job
   cap when present, else the active-rule maximum) for both. A job cap distinct from the simulation maximum changes
   the pre-check skip probability. Default jobs without an override coincide.
-- **Fast exponential kernel (SR-08).** With `useFastExp`, the solver uses a range-reduced cubic-residual bit-trick
+- **Fast exponential kernel.** With `useFastExp`, the solver uses a range-reduced cubic-residual bit-trick
   kernel with libm outside `[-700, 700]` rather than the original `FastExp32RmsError`; acceptance probabilities and
   pre-run `RawMax` can differ for that flag. The default libm path is unchanged.
-- **Dense static tracker layout (SR-09).** The static tracker index space is dense `P × (pc − 1)` per cell rather
+- **Dense static tracker layout.** The static tracker index space is dense `P × (pc − 1)` per cell rather
   than the original sparse compiled static mapping with `StaticTrackerMappingTable`; virtual/static target consumers
   must read the new mapping (spec-18). Per-species mobile transport is unaffected.
 - **Existing corrections.** The rate abort is MCS/s rather than cycles/s, `writeOutCount` is given the main-run target

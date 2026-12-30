@@ -14,7 +14,9 @@
 //!   particle mobile at the node position; a path node whose `state0` is non-void and whose `state1`
 //!   is void makes every non-void particle mobile at the node position. `jump_mapping` supplies every
 //!   symmetry/translation-equivalent start position of an active direction, and the optional additive
-//!   `fractional` P1 coordinates reconstruct translated non-start nodes when present.
+//!   `fractional` P1 coordinates reconstruct translated non-start nodes. A legacy package that needs
+//!   translated positions for classification but lacks the required geometry fails closed with an
+//!   actionable rebuild error instead of silently omitting those positions.
 //! - MMC: a rule node-0 particle that changes in `state2` is mobile at every active direction start
 //!   position; an unchanged node-1 particle is mobile at the active direction end positions.
 //!
@@ -35,8 +37,9 @@ pub(crate) type MobilityMasks = Vec<u64>;
 ///
 /// # Errors
 ///
-/// Returns exit-12 input errors for a missing simulation/collection/rule/direction reference or a bad
-/// path position; cancellation is handled by the caller.
+/// Returns exit-12 input errors for a missing simulation/collection/rule/direction reference, a bad
+/// path position, or a legacy package whose cross-bucket classification needs absent `fractional`/
+/// `node_displacements` geometry; cancellation is handled by the caller.
 pub(crate) fn masks_for_job(job: &JobPackage) -> Result<MobilityMasks, ContextError> {
     let positions = job.model.counts.position_count;
     let particles = job.model.counts.particle_count;
@@ -226,6 +229,17 @@ pub(crate) fn build_masks(
                 .max()
                 .unwrap_or(0)
                 .min(mocassin_types::StateCode::MAX_NODES);
+            let mut node_used = vec![false; max_nodes];
+            for &rule_index in &rules {
+                let rule = &transitions.rules[rule_index];
+                for (node, used) in node_used.iter_mut().enumerate().skip(1) {
+                    let state0 = rule.state0.node(node);
+                    let state1 = rule.state1.node(node);
+                    let state2 = rule.state2.node(node);
+                    *used =
+                        (state0 == 0 && state2 == 0 && state1 != 0) || (state0 != 0 && state1 == 0);
+                }
+            }
             let mut node_bits: Vec<Vec<u64>> = vec![vec![0_u64; words]; max_nodes];
             if max_nodes > 0 {
                 node_bits[0] = starts_owned.clone();
@@ -244,14 +258,28 @@ pub(crate) fn build_masks(
                         "jump path position",
                     )?;
                     set_bit(&mut node_bits[node], position);
-                    let displacement = direction.node_displacements.get(node).copied();
-                    if let Some(displacement) = displacement {
-                        for &start in &cross {
-                            if let Some(translated) = translated_position(job, start, displacement)
-                            {
-                                set_bit(&mut node_bits[node], translated);
-                            }
-                        }
+                    if cross.is_empty() || !node_used.get(node).copied().unwrap_or(false) {
+                        continue;
+                    }
+                    let displacement =
+                        direction
+                            .node_displacements
+                            .get(node)
+                            .copied()
+                            .ok_or_else(|| {
+                                missing_translation_geometry(
+                                    direction_index,
+                                    node,
+                                    cross[0],
+                                    "direction.node_displacements is absent",
+                                )
+                            })?;
+                    for &start in &cross {
+                        let translated =
+                            translated_position(job, start, displacement).map_err(|reason| {
+                                missing_translation_geometry(direction_index, node, start, &reason)
+                            })?;
+                        set_bit(&mut node_bits[node], translated);
                     }
                 }
             }
@@ -270,6 +298,12 @@ pub(crate) fn build_masks(
                 }
             }
         } else {
+            let end_used = rules.iter().any(|&rule_index| {
+                let rule = &transitions.rules[rule_index];
+                let p1 = rule.state0.node(1);
+                let p2_node1 = rule.state2.node(1);
+                p1 != 0 && p1 == p2_node1
+            });
             let mut end_bits = vec![0_u64; words];
             for &direction_index in &directions {
                 let direction = &transitions.directions[direction_index as usize];
@@ -283,12 +317,28 @@ pub(crate) fn build_masks(
                 set_bit(&mut end_bits, end);
                 let mut cross = cross_pairs_for(&cross_pairs, direction_index);
                 cross.retain(|position| *position != representative_start);
-                if let Some(displacement) = direction.node_displacements.get(1).copied() {
-                    for &start in &cross {
-                        if let Some(translated) = translated_position(job, start, displacement) {
-                            set_bit(&mut end_bits, translated);
-                        }
-                    }
+                if cross.is_empty() || !end_used {
+                    continue;
+                }
+                let displacement =
+                    direction
+                        .node_displacements
+                        .get(1)
+                        .copied()
+                        .ok_or_else(|| {
+                            missing_translation_geometry(
+                                direction_index,
+                                1,
+                                cross[0],
+                                "direction.node_displacements is absent",
+                            )
+                        })?;
+                for &start in &cross {
+                    let translated =
+                        translated_position(job, start, displacement).map_err(|reason| {
+                            missing_translation_geometry(direction_index, 1, start, &reason)
+                        })?;
+                    set_bit(&mut end_bits, translated);
                 }
             }
             for &rule_index in &rules {
@@ -400,18 +450,38 @@ fn particle_bit(particle: u8, particles: u32) -> Result<u64, ContextError> {
     Ok(1_u64 << particle)
 }
 
-fn translated_position(job: &JobPackage, start: u32, displacement: [f64; 3]) -> Option<u32> {
+fn missing_translation_geometry(
+    direction: u32,
+    node: usize,
+    start: u32,
+    reason: &str,
+) -> ContextError {
+    ContextError::InvalidInput {
+        what: "mobility classification",
+        detail: format!(
+            "direction {direction} maps translation-equivalent start P{start} and needs translated path node {node}, but {reason}; rebuild the package with the current writer (mobility classification requires direction.node_displacements and structure.positions[].fractional)"
+        ),
+    }
+}
+
+fn translated_position(
+    job: &JobPackage,
+    start: u32,
+    displacement: [f64; 3],
+) -> Result<u32, String> {
     let start_fractional = job
         .model
         .structure
         .positions
-        .get(start as usize)?
-        .fractional?;
+        .get(start as usize)
+        .ok_or_else(|| format!("start P{start} is outside the structure"))?
+        .fractional
+        .ok_or_else(|| "structure.positions[].fractional is absent".to_owned())?;
     let mut target = [0.0_f64; 3];
     for axis in 0..3 {
         let value = start_fractional[axis] + displacement[axis];
         if !value.is_finite() {
-            return None;
+            return Err("the translated P1 coordinate is not finite".to_owned());
         }
         let mut wrapped = value.rem_euclid(1.0);
         if (wrapped - 1.0).abs() <= 1e-9 || wrapped.abs() <= 1e-9 {
@@ -421,15 +491,17 @@ fn translated_position(job: &JobPackage, start: u32, displacement: [f64; 3]) -> 
     }
     let mut found = None;
     for (index, position) in job.model.structure.positions.iter().enumerate() {
-        let fractional = position.fractional?;
+        let fractional = position
+            .fractional
+            .ok_or_else(|| "structure.positions[].fractional is incomplete".to_owned())?;
         if fractional_close(fractional, target) {
             if found.is_some() {
-                return None;
+                return Err("the translated P1 coordinate matches multiple positions".to_owned());
             }
             found = Some(index as u32);
         }
     }
-    found
+    found.ok_or_else(|| "no P1 position matches the translated coordinate".to_owned())
 }
 
 fn fractional_close(left: [f64; 3], right: [f64; 3]) -> bool {

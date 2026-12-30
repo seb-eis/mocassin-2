@@ -218,7 +218,7 @@ impl LatticeState {
             && self.mobile_masks.len() == dimensions.p() as usize
     }
 
-    /// Returns the summed allocator capacity of the three arenas.
+    /// Returns the summed allocator capacity of the lattice arenas, including `mobile_masks`.
     #[must_use]
     pub(crate) fn capacity_bytes(&self) -> u64 {
         let particles =

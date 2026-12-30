@@ -181,13 +181,13 @@ improvement or replacement; a feature marked `N` is optional or not required.
 | GPU acceleration | N | Not in original |
 
 Documented solver deviations from the original that affect parity comparisons beyond the historical energy/owner
-corrections: KMC frequency pre-check denominator uses `nu_max` including a job cap override (SR-04, spec-16 §12);
-MMC accepts `Δ <= 0` without a draw and short-circuits same-position/identical candidates before rule lookup, and
-activates `break_sample_interval_mcsp` with a sliding window and zero-energy/zero-sum guards (SR-05/SR-06, spec-17
-§9); MMC writes state on `writeOutCount` targets rather than every block (SR-06, spec-17 §9); the `useFastExp`
-kernel is not the original `FastExp32RmsError` (SR-08, spec-15 §8); and the static tracker layout is dense
-`P × (pc−1)` rather than the original sparse compiled mapping (SR-09, spec-14 D-13/spec-18). Mobile-count
-classification and `RawS1` cluster contributions now follow the original semantics (spec-14/spec-15).
+corrections: the KMC frequency pre-check denominator uses `nu_max` including a job cap override (spec-16 §12); MMC
+accepts `Δ <= 0` without a draw and short-circuits same-position/identical candidates before rule lookup, activates
+`break_sample_interval_mcsp` with a sliding window and zero-energy/zero-sum guards, and writes state on
+`writeOutCount` targets rather than every block (spec-17 §9); the `useFastExp` kernel is not the original
+`FastExp32RmsError` (spec-15 §8); and the static tracker layout is dense `P × (pc−1)` rather than the original
+sparse compiled mapping (spec-14 D-13/spec-18). Mobile-count classification and `RawS1` cluster contributions now
+follow the original semantics (spec-14/spec-15).
 
 ## 8. Results and analysis
 

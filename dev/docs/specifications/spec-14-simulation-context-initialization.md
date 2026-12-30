@@ -179,14 +179,18 @@ assoc); `max_cluster_state_bytes` 256 MiB (all cluster arrays except energy); `m
 - `MOBILE = particle != void && (position, particle)` is classified mobile by the active simulation's transitions.
   The classification is derived from the active collections, their directions/rules, path positions, and state codes,
   reproducing the original `KineticLocalJumpModel.GetMobilityType` and `MetropolisLocalJumpModel.GetMobilityType`
-  branches: KMC marks a path node whose S0/S2 are void and S1 is a particle for that S1 particle, and marks every
-  non-void particle at a stable path node (`Selectable` at node 0, `Mobile` later); MMC marks the node-0 particle that
-  changes in S2 at active start positions and an unchanged node-1 particle at active end positions. Passive species
-  on an active path are mobile but not selectable; an inert or unreferenced non-void particle is immobile and is
-  excluded from `mobile_count`, mobile trackers, goals, and statistics. `lattice.mobile_masks` stores one `u64`
-  particle mask per P1 position. When the additive optional `.msl` `structure.positions[].fractional` coordinates are
-  present, they reconstruct translated equivalent path-node positions for equivalent-start mappings; legacy packages
-  without them classify from the representative path positions.
+  branches: KMC marks a path node whose S0/S2 are void and S1 is a particle for that S1 particle, and for a path
+  node whose S0 is non-void and S1 is void marks every non-void particle at that node (`Selectable` at node 0,
+  `Mobile` later), matching the state-code conditions independently of `position.stable`; MMC marks the node-0
+  particle that changes in S2 at active start positions and an unchanged node-1 particle at active end positions.
+  Passive species on an active path are mobile but not selectable; an inert or unreferenced non-void particle is
+  immobile and is excluded from `mobile_count`, mobile trackers, goals, and statistics. `lattice.mobile_masks`
+  stores one `u64` particle mask per P1 position. When the additive optional `.msl`
+  `structure.positions[].fractional` coordinates are present, they reconstruct translated equivalent path-node
+  positions for equivalent-start mappings. If an active cross-bucket mapping needs translated positions for a
+  classification branch and the package omits `fractional` (or `node_displacements`), initialization fails closed
+  with exit-12 `InvalidInput` naming `mobility classification` and the rebuild action; legacy packages without
+  cross-bucket classification dependencies keep loading from representative starts.
 - The environment `selection_particle_mask` and the position `allowed_mask` are distinct: the former governs pool
   membership, the latter the engine's occupation check. A package where they disagree is accepted as authored; the
   reader bounded both.
@@ -672,8 +676,11 @@ Open question: the v1 payload drops the cluster member's relative offset, so a c
 cluster is rejected at initialization; the permanent fix is a future `.msl` revision persisting the offset or
 fractional P1 coordinates, and a build-time diagnostic in the compiler would surface the case earlier. Open question:
 the positional transport formula cannot be recomputed from v1; the engine owns the field term and must bound the stored
-vector's use. Open question: legacy packages without `fractional` P1 coordinates classify only from the representative path
-positions; translated equivalent starts rely on the additive coordinates emitted by the current writer.
+vector's use.
+
+Legacy packages without `fractional` P1 coordinates or cross-bucket classification dependencies keep loading; a
+legacy cross-bucket package that needs translated positions fails closed with a rebuild error until recompiled with
+the current writer.
 
 ## Risks
 

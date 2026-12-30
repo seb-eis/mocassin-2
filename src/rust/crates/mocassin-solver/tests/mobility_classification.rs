@@ -6,7 +6,7 @@ mod support;
 
 use std::sync::Arc;
 
-use mocassin_solver::context::ParticleId;
+use mocassin_solver::context::{ContextError, ContextOptions, ParticleId, SimulationContext};
 use mocassin_solver::kmc::{
     CycleOutcome, KmcEngine, KmcGoals, KmcOptions, StatePhase, StateSink, StateSnapshot,
 };
@@ -19,8 +19,9 @@ use mocassin_types::{
     ParticleTable, Position, RuleId, SimulationKind, SimulationModel, SimulationSettings,
     SolverJobFlags, StateCode, StructureModel, TrackerModels, TransitionModel,
 };
-use support::initialize;
+use support::kmc::centered_kmc_job;
 use support::state::TestDir;
+use support::{amend1_net10, amend2, initialize, pre_map};
 
 fn state_code(nodes: &[u8]) -> StateCode {
     let mut raw = 0_u64;
@@ -226,6 +227,133 @@ fn inert_of_path_job() -> JobPackage {
 fn passive_on_path_job() -> JobPackage {
     // P0=H is a passive species on a stable path node (no rule selects it), P2=O is selectable.
     toy_job(&[3, 0, 1, 0], 2, [2, 1, 0], &[1, 0, 2], &[2, 0, 1], 2, 1)
+}
+
+fn mmc_unchanged_end_job() -> JobPackage {
+    let mut job = toy_job(&[1, 2, 0, 0], 0, [0, 1, 2], &[1, 2, 0], &[2, 2, 0], 0, 1);
+    job.kind = SimulationKind::Mmc;
+    job.settings.flags = SolverJobFlags::MMC_SIMULATION;
+    job.settings.pre_run_mcsp = 0;
+    let model = Arc::make_mut(&mut job.model);
+    model.simulations[0].kind = SimulationKind::Mmc;
+    model.transitions.collections[0].kind = SimulationKind::Mmc;
+    model.transitions.rules[0].state1 = StateCode::new(0);
+    job
+}
+
+fn translated_kmc_job(with_fractional: bool) -> JobPackage {
+    let mut job = toy_job(&[1, 0, 0, 2], 0, [0, 2, 0], &[1, 0, 0], &[2, 0, 0], 0, 1);
+    let model = Arc::make_mut(&mut job.model);
+    model.transitions.rules[0].state1 = state_code(&[0, 2, 0]);
+    let fractionals = [
+        [0.0, 0.0, 0.0],
+        [0.5, 0.0, 0.0],
+        [0.25, 0.0, 0.0],
+        [0.75, 0.0, 0.0],
+    ];
+    for (position, fractional) in model.structure.positions.iter_mut().zip(fractionals) {
+        position.fractional = with_fractional.then_some(fractional);
+    }
+    model.transitions.directions[0].node_displacements = vec![[0.0; 3], [0.25, 0.0, 0.0], [0.0; 3]];
+    let particles = model.counts.particle_count as usize;
+    let mut jump_count = vec![0_u32; 4 * particles];
+    jump_count[particles + 1] = 1; // cross-bucket start P1 for particle 1
+    jump_count[1] = 1; // representative start P0 for particle 1
+    let mut jump_offsets = vec![0_u32; jump_count.len() + 1];
+    for (index, count) in jump_count.iter().copied().enumerate() {
+        jump_offsets[index + 1] = jump_offsets[index] + count;
+    }
+    model.transitions.jump_count = jump_count;
+    model.transitions.jump_offsets = jump_offsets;
+    model.transitions.jump_mapping = vec![0, 0];
+    job
+}
+
+#[test]
+fn kmc_transition_node_marks_only_the_s1_particle_at_an_unstable_position() {
+    let context = initialize(inert_of_path_job());
+    assert!(
+        context.lattice.is_mobile_particle(1, ParticleId::new(1)),
+        "the transition node's S1 particle is mobile"
+    );
+    assert!(
+        !context.lattice.is_mobile_particle(1, ParticleId::new(2)),
+        "the S1 branch must not mark unrelated particles"
+    );
+    assert!(!context.lattice.is_mobile_particle(1, ParticleId::new(3)));
+}
+
+#[test]
+fn mmc_unchanged_node_one_marks_the_end_particle_at_the_end_position() {
+    let context = initialize(mmc_unchanged_end_job());
+    assert!(
+        context.lattice.is_mobile_particle(0, ParticleId::new(1)),
+        "the changed node-0 particle is mobile at the start"
+    );
+    assert!(!context.lattice.is_mobile_particle(0, ParticleId::new(2)));
+    assert!(
+        context.lattice.is_mobile_particle(1, ParticleId::new(2)),
+        "the unchanged node-1 particle is mobile at the end position"
+    );
+    assert!(!context.lattice.is_mobile_particle(1, ParticleId::new(1)));
+    assert_eq!(context.lattice.mobile_count(), 2);
+}
+
+#[test]
+fn centered_fractional_translation_marks_the_translated_path_node() {
+    let context = initialize(translated_kmc_job(true));
+    assert!(
+        context.lattice.is_mobile_particle(2, ParticleId::new(2)),
+        "the representative path node carries the S1 particle"
+    );
+    assert!(
+        context.lattice.is_mobile_particle(3, ParticleId::new(2)),
+        "the cross-bucket start's translated path node carries the S1 particle"
+    );
+    assert!(
+        !context.lattice.is_mobile_particle(3, ParticleId::new(1)),
+        "the translated transition node must not acquire the all-particle stable mask"
+    );
+    assert_eq!(context.lattice.mobile_count(), 2);
+    assert_eq!(context.mobile_positions(), &[0, 3]);
+}
+
+#[test]
+fn legacy_cross_bucket_package_without_fractional_fails_closed() {
+    for job in [translated_kmc_job(false), {
+        let mut centered = centered_kmc_job();
+        for position in &mut Arc::make_mut(&mut centered.model).structure.positions {
+            position.fractional = None;
+        }
+        centered
+    }] {
+        let error = SimulationContext::initialize(job, &ContextOptions::default(), None)
+            .expect_err("a cross-bucket classification without fractional must fail closed");
+        assert!(
+            matches!(
+                &error,
+                ContextError::InvalidInput {
+                    what: "mobility classification",
+                    ..
+                }
+            ),
+            "{error:?}"
+        );
+        let text = error.to_string();
+        assert!(text.contains("fractional"), "{text}");
+        assert!(text.contains("rebuild"), "{text}");
+    }
+}
+
+#[test]
+fn legacy_fixtures_without_cross_bucket_classification_dependencies_still_initialize() {
+    for job in [amend1_net10(), amend2(), pre_map()] {
+        let context = initialize(job);
+        assert!(
+            context.lattice.mobile_count() > 0,
+            "the legacy fixture still classifies its mobile environments"
+        );
+    }
 }
 
 #[test]
