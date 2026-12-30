@@ -567,11 +567,12 @@ support; the validator rejects a field that belongs to the other kind (`SIM023`)
 - `kind` is `kmc` or `mmc`; it must agree with the transition array and the kind-specific settings.
 - `kineticTransitionIds` and `metropolisTransitionIds` preserve authored order and may not contain duplicate
   `(kind, id)` references.
-- `writeOutCount` is the number of intermediate **main-run** data-out calls (0 = final main state only; `N > 0` =
-  up to `N` evenly spaced intermediate main states plus the final state, with exactly `N` when the run has `N`
-  distinct targets). KMC `prerun.mcs` checkpoints follow the attempt-based pre-run chunks and are not controlled
-  by this count; only accepted cycles advance MCS, so their count is data-dependent and has no static upper
-  bound. Resume uses the latest written state.
+- `writeOutCount` is the number of intermediate **main-run** data-out calls for both KMC and MMC (0 = final main
+  state only; `N > 0` = up to `N` evenly spaced intermediate main states plus the final state, with exactly `N`
+  when the run has `N` distinct targets). KMC `prerun.mcs` checkpoints follow the attempt-based pre-run chunks and
+  are not controlled by this count; only accepted cycles advance MCS, so their count is data-dependent and has no
+  static upper bound. Resume uses the latest written state. The original MMC saved at every block boundary
+  independently of `WriteOutCount`; the target-based cadence is a recorded deviation (spec-17 §9).
 - `timeLimitSeconds` is the wall-clock limit; `null` means unlimited. The default is 31,536,000 s (P1Y).
 - `minSuccessRate` is in MCS/s; `null` or 0 disables the abort, and 0 canonicalizes to `null`. It is not a
   fraction.
@@ -956,7 +957,9 @@ MessagePack map with snake_case keys. Top-level:
   with base positions `[0,0,0,P]`. `fractional` is an additive optional member under ADR 0013 (no payload
   version, table, or signature change): the writer always emits three finite values per position; readers ignore
   it when absent, all evaluations except coordination work on old packages, and coordination fails closed with
-  `RES012`. `particle_ids` is the ascending list of **non-void** compiled particle
+  `RES012`. The solver also consumes the optional coordinates to reconstruct translated equivalent path-node
+  positions for its active-simulation mobile classification; legacy packages classify from representative path
+  positions. `particle_ids` is the ascending list of **non-void** compiled particle
   indices set in `AllowedParticleMask`; the writer does not include void (`0`)
   (`StructureCompilationStage.BuildMask` rejects compiled index 0). Void is the empty occupation and is not
   evidence that the position is disallowed; consumers must not reject a state merely because void is absent
@@ -995,7 +998,9 @@ MessagePack map with snake_case keys. Top-level:
   or ambiguous image is rejected.
 - `interaction_range` is the MMC local-update cube `[maxCellA, maxCellB, maxCellC, 0]`, derived from the
   maximum stable/unstable cutoff and the cell interplanar spacings plus one boundary cell.
-- `static_trackers_per_cell = position_count * (particle_count - 1)`; void (index 0) has no tracker.
+- `static_trackers_per_cell = position_count * (particle_count - 1)`; void (index 0) has no tracker. This dense
+  per-cell static index space is a v1 contract and a deliberate deviation from the original sparse compiled static
+  mapping with `StaticTrackerMappingTable` (spec-14 D-13); per-species mobile transport is unaffected.
 - `global_tracker_count` is the sum of per-collection non-void particle tracker counts. These are tracker
   **definitions**, not mutable values; the tracking layer owns the values.
 - The linear index is
@@ -1108,9 +1113,11 @@ MessagePack map with snake_case keys. Top-level:
   MMC, `state1` is `0` and is ignored.
 - the parameterization layer applies an absolute frequency per rule (defaulting missing entries to the compiled `1e13 Hz`).
   the package writer writes that absolute value as `frequency_hz`; it is the authoritative model value and is part of
-  the parameterization signature. the KMC engine derives any per-job normalization or pre-check factor from
-  `frequency_hz` and the job's `max_attempt_frequency_hz`; the factor is not persisted in the model payload
-  and is not part of the model signature. the compiler's internal default is not a second runtime source.
+  the parameterization signature. The KMC engine derives the per-job attempt-frequency denominator `nu_max` from
+  `frequency_hz`/`max_attempt_frequency_hz` and uses it for both `dt` and the frequency pre-check; the factor is not
+  persisted in the model payload and is not part of the model signature. This differs from the original pre-check
+  fraction (simulation maximum) when the job cap overrides it; recorded deviation (spec-16 §12). The compiler's
+  internal default is not a second runtime source.
 - `movement[i]` is the authoritative direction-specific fractional tracking displacement of path node `i`;
   `path_vector` is its Cartesian net displacement (converted with the cell geometry and summed), and `length`
   is its magnitude. `node_displacements[i] = x_i - x_0` is the direction-specific fractional P1 field geometry
@@ -1192,10 +1199,10 @@ Exact array lengths and invariants are validated by `mocassin-msl` before the so
 | `electric_field_vm` | f64 | |
 | `electric_field_direction` | `[f64;3]` | Normalized Cartesian unit vector, derived from the authored fractional direction with the compiled cell vectors (`fa·a + fb·b + fc·c`) and then normalized. A zero modulus stores the normalized authored direction when non-zero and `(1,0,0)` when the authored vector is also zero. The solver consumes this vector directly. |
 | `normalization_energy_ev` | f64? | `null` = no normalization; `0.0` canonicalizes to `null` |
-| `max_attempt_frequency_hz` | f64? | Job-level maximum used for normalization/pre-check factor derivation; `null` = maximum of the model's absolute `jump_rules.frequency_hz` values. It does not replace or rescale the persisted model frequencies. |
+| `max_attempt_frequency_hz` | f64? | Job-level attempt-frequency denominator `nu_max` used for `dt` and the KMC frequency pre-check; `null` = maximum of the model's absolute `jump_rules.frequency_hz` values over the active collections. It does not replace or rescale the persisted model frequencies. Using this cap for the pre-check as well as `dt` is a recorded deviation from the original simulation-maximum pre-check factor (spec-16 §12). |
 | `break_tolerance` | f64? | MMC only; 0 disables the break check |
 | `break_sample_length_mcsp` | u64? | MMC only |
-| `break_sample_interval_mcsp` | u64? | MMC only |
+| `break_sample_interval_mcsp` | u64? | MMC only; active interval between checks (`null`/0 = one check per window); the original ignored `AbortSampleInterval` (spec-17 §9) |
 | `result_sample_mcsp` | u64? | MMC only |
 | `flags` | u32 | `SolverJobFlags` word: bit 0 `noSaving`, bit 1 `noJumpLogging`, bit 2 `useFastExp`, bit 3 `deterministic`, bit 4 `useDualDofCorrection`, bit 5 `usePrerun`, bit 6 `kmcSimulation`, bit 7 `mmcSimulation`. the package writer composes it with `SolverJobFlagsMapper.Compose` from the authored flags, the job kind, the KMC pre-run, and the descriptor's dual-DOF intent. |
 | `selection_optimizers` | array | `{position_id:u32, particle_id:u8}`; `position_id` is the canonical P1 position index; entries are sorted by `(position_id, particle_id)` |
@@ -1431,12 +1438,13 @@ alignment scheme, or checksum trailer.
   cap (default 3.5 GiB) with an actionable error rather than producing a truncated file.
 - **MMC** omits KMC-only fields (`globalTrackers`, `mobileTrackers`, `staticTrackers`, `mobileMapping`,
   `jumpStatistics`). `prerun.mcs` uses the same schema with `metadata.phase = "prerun"`.
-- **Write points are engine-decided (spec-16).** KMC `prerun.mcs` checkpoints follow the attempt-based pre-run
-  chunks; their count is data-dependent because only accepted cycles advance MCS, and there is no static upper
-  bound. `run.mcs` intermediate writes are governed by `writeOutCount` (up to `N` over the main run; exactly `N`
-  when the run has `N` distinct targets) and the final main state is written unless `NoSaving`.
-  `writeOutCount = 0` means only the final main state. A resumed run uses the latest written state and derives its
-  next intermediate target from the restored cumulative MCS.
+- **Write points are engine-decided (spec-16/spec-17).** KMC `prerun.mcs` checkpoints follow the attempt-based
+  pre-run chunks; their count is data-dependent because only accepted cycles advance MCS, and there is no static
+  upper bound. `run.mcs` intermediate writes for both KMC and MMC are governed by `writeOutCount` (up to `N` over
+  the main run; exactly `N` when the run has `N` distinct targets) and the final main state is written unless
+  `NoSaving`. `writeOutCount = 0` means only the final main state. A resumed run uses the latest written state and
+  derives its next intermediate target from the restored cumulative MCS. The original MMC wrote state at every
+  block boundary independently of `WriteOutCount` (recorded deviation, spec-17 §9).
 - The metadata is intentionally self-contained for the Python reader: cell vectors, particle charges/symbols,
   temperature, and field are sufficient for basic displacement/diffusion/mobility/conductivity evaluations
   without opening the `.msl` or `.msr`.
@@ -1464,7 +1472,7 @@ alignment scheme, or checksum trailer.
 | `globalTrackers` | array of `[f64;3]` | KMC | Fractional displacement per global tracker |
 | `mobileTrackers` | array of `[f64;3]` | KMC | Fractional displacement per mobile particle |
 | `staticTrackers` | array of `[f64;3]` | KMC | Fractional displacement per static tracker |
-| `mobileMapping` | array of uint32 | KMC | Live mobile id-to-environment mapping (`id -> absolute environment`), not a sorted list; restores tracker identity on resume |
+| `mobileMapping` | array of uint32 | KMC | Live mobile id-to-environment mapping (`id -> absolute environment`), not a sorted list; values are a distinct non-void subset (one per classified mobile environment, not necessarily every non-void position); restores tracker identity on resume |
 | `jumpStatistics` | array of maps | KMC | Jump histograms per global tracker; see 4.4 |
 | `energySamples` | array of maps | no | MMC energy trace / KMC sample series |
 | `particlePositions` | array of uint32 | no | Optional diagnostic positions of mobile particles |
@@ -1531,7 +1539,7 @@ alignment scheme, or checksum trailer.
 | `particleIndex` | uint32 | Tracked particle |
 | `transitionIndex` | uint32 | Compiled transition index |
 | `acceptedCount` | uint64 | Accepted jumps for this tracker |
-| `edge` | histogram | Raw `Σ E_i(S1)` |
+| `edge` | histogram | Raw S1 contribution: `Σ` over path nodes `i ≥ 1` of site+pair energy at `S1_i` plus the current cluster term at the path-node centre with `S1_i` in its centre slot |
 | `positiveConfiguration` | histogram | Positive `ΔE_conf` |
 | `negativeConfiguration` | histogram | `|ΔE_conf|` for negative values |
 | `total` | histogram | Total barrier including field |
@@ -1566,9 +1574,11 @@ A reader must:
    `particleVacancyFlags` each have length `particleCount`; validate `electricFieldDirection` is normalized when
    the field modulus is non-zero.
 6. Validate `globalTrackers`, `mobileTrackers`, `staticTrackers`, and `mobileMapping` lengths against
-   `metadata.trackerCounts`; validate every mapping value is a valid lattice position and that `mobileMapping` is a
-   permutation of the non-void environments. It is restored as identity data, not re-derived in ascending order;
-   the spec-14 context cross-check uses the ascending environment set separately.
+   `metadata.trackerCounts`; validate every mapping value is a valid lattice environment and that `mobileMapping`
+   is a distinct subset of the non-void environments (no duplicates, never void; it need not contain every non-void
+   environment). It is restored as identity data, not re-derived in ascending order; the spec-14 context cross-check
+   uses the ascending classified mobile environment set separately and the KMC resume restores the sorted-set
+   equality against the job's classification.
 7. Validate `jumpStatistics.globalTrackerIndex` values are unique and in range; validate histogram
    `bins.Length`, `minEv < maxEv`, and finite numeric values. `globalTrackerIndex` identifies the entry; the array
    order is not significant, and consumers must key by the field rather than array position. The writer emits

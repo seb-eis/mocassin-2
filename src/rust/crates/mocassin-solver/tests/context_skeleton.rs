@@ -85,13 +85,15 @@ fn the_environment_flags_follow_the_documented_rules() {
         let id = EnvId::new(env);
         let particle = context.lattice.particle(id);
         let is_void = particle.get() == 0;
-        let position = &context.job.model.structure.positions[env as usize % positions];
+        let position_index = (env as usize % positions) as u32;
+        let position = &context.job.model.structure.positions[position_index as usize];
         let expected_stable = !is_void && position.stable;
+        let expected_mobile = context.lattice.is_mobile_particle(position_index, particle);
 
         assert_eq!(context.lattice.is_stable(id), expected_stable, "env {env}");
-        assert_eq!(context.lattice.is_mobile(id), !is_void, "env {env}");
+        assert_eq!(context.lattice.is_mobile(id), expected_mobile, "env {env}");
 
-        if is_void {
+        if !expected_mobile {
             assert_eq!(context.lattice.mobile_tracker_id(id), None, "env {env}");
         } else {
             assert_eq!(

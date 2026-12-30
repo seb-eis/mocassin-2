@@ -299,6 +299,8 @@ and the RNG draw/refill benchmark are nightly/manual evidence; the commands and 
 | Electric field | Drift velocity sign/magnitude for a single charge in a constant field |
 | Pair energy | Hand-computed delta for a two-particle swap |
 | Cluster energy | Hand-computed delta for a 3-body occupation change |
+| Raw S1 cluster term | Cluster-at-unstable-centre hand test reproduces the original environment-energy `RawS1`/barriers and edge histogram |
+| Mobile classification | Inert non-void species excluded from mobile count/trackers/goals/statistics; passive active-path species included |
 | Site energy | Barrier shift equals the configured site energy |
 | Charge/mass conservation | Sum over lattice unchanged after every accepted step |
 | Trackers | Displacement equals final minus initial position for a single particle |
@@ -339,6 +341,20 @@ Comparison method:
 
 Bit-exact trajectories are explicitly not required (see ADR 0005). Determinism is required only for the new
 solver with the same binary, platform, package, and seed.
+
+Parity comparisons cover the reference systems under configurations whose documented deviations do not change the
+compared quantity, or with the deviation evaluated explicitly rather than hidden in a tolerance. Recorded solver
+deviations are: the KMC frequency pre-check denominator uses `nu_max` including a job `max_attempt_frequency_hz`
+override, whereas the original derived the factor from the simulation-maximum frequency and used the job cap only
+in `dt` (spec-16 §12; override jobs need separate comparison); MMC accepts `Δ <= 0` without an RNG draw, short-
+circuits identical/same-position candidates before rule lookup, activates `break_sample_interval_mcsp` with a
+sliding window and zero-energy/zero-sum guards, and saves on `writeOutCount` targets rather than every block
+(spec-17 §9; use the documented outcome/checkpoint contract and do not compare draw-by-draw streams); `useFastExp`
+uses a range-reduced cubic-residual kernel rather than the original `FastExp32RmsError` (spec-15 §8; parity runs
+keep the flag off or compare that kernel explicitly); and the static tracker layout is dense `P × (pc−1)`
+(spec-18). Mobile-count classification and cluster-inclusive `RawS1` now follow the original semantics. A
+statistical-parity failure outside these documented deviations is a release blocker; one attributable to them is
+recorded and routed to the owning specification rather than waived silently.
 
 ### 9.7 Validation, diagnostics, and statistics
 
@@ -667,16 +683,19 @@ solver with the same binary, platform, package, and seed.
   receiver-major links (`sender_path_id`, `receiver_path_id`, `link_id` into the receiver's list), structural
   receiver filter, `L*(L-1) ≤ 90` derived bound, and link-carried cluster associations. The exact per-direction
   occupation check stays in the KMC engine.
-- **Goals and normalization:** `prerun = pre_run_mcsp × mobile_count`, `main = target_mcsp × mobile_count`,
-  `total` rounded up to 100, block = `total/100`, zero total is an error; the products/sum/round-up are checked
-  `u64` and an overflow is exit 12; `K_fix = exp(E_norm/kT)`,
-  `K_auto = 1/RawMax`, `K_norm = K_fix × K_auto`, `dt = dof × K_norm/(nu_max × selectable)`. `nu_max` is the job
-  cap or the maximum active rule frequency (the payload persists only the optional job cap); a zero/NaN `nu_max`
-  is exit 13 with the other non-finite factors.
+- **Mobility and goals:** `mobile_count` is the active-simulation mobility classification (spec-14): passive path
+  species included, inert non-void species excluded; `mobile_masks` is part of the memory plan and optional
+  `fractional` P1 coordinates reconstruct translated equivalent path nodes. `prerun = pre_run_mcsp × mobile_count`,
+  `main = target_mcsp × mobile_count`, `total` rounded up to 100, block = `total/100`, zero total is an error; the
+  products/sum/round-up are checked `u64` and an overflow is exit 12; `K_fix = exp(E_norm/kT)`, `K_auto = 1/RawMax`,
+  `K_norm = K_fix × K_auto`, `dt = dof × K_norm/(nu_max × selectable)`. `nu_max` is the job cap or the maximum active
+  rule frequency (the payload persists only the optional job cap) and is also the KMC frequency-pre-check
+  denominator (recorded deviation, spec-16 §12); a zero/NaN `nu_max` is exit 13 with the other non-finite
+  factors.
 - **Resume:** a plain `ResumeState` validated against the package/job with the `.mcs` parameterized
   `modelSignature` and `seedHash`; no lattice signature is required because the document has none; `RawMax`
-  preserved; the mobile mapping re-derived and compared; a completed phase returns a distinct outcome and is
-  never resumed silently.
+  preserved; the ascending mobile environment set re-derived and compared, with the live mobile identity mapping
+  restored by KMC; a completed phase returns a distinct outcome and is never resumed silently.
 - **Memory and limits:** a pre-allocation `MemoryPlan` sizes every derived array (including `K*C` cluster arrays
   for `K` slot-0-link instances and `P*D` jump status) with checked arithmetic, per-array caps, and a 1 GiB total
   cap; `MemoryReport` reports planned lengths (not allocator capacity) and equals the plan; capacity bytes are a
@@ -685,7 +704,7 @@ solver with the same binary, platform, package, and seed.
   state, invariant → exit 13; cancellation → exit 15.
 - **Tiers:** index/wrap (including hostile offsets), links/inverse, cluster instances/codes, energy vectors,
   delta orientation (asymmetric table), pools (two cells, reserved capacity), jump status, goals, bounds, resume,
-  the mobile assumption, `Send`/`!Sync`, and the allocation proof are PR-fast; the real
+  the inert/passive-path mobile-classification test, `Send`/`!Sync`, and the allocation proof are PR-fast; the real
   `msl-v1`/`amend-1-net10`/populated/centered/the cluster-code-expansion fixture/the pre-map fixture packages, the multi-centre
   cluster fixture, the 10×10×10 fixture, and the populated clone are PR-medium; the Criterion context benchmark and the 500k-position stress are
   nightly/manual.
@@ -709,7 +728,9 @@ solver with the same binary, platform, package, and seed.
   pre-run cycle: a forward raw value above 1.0 returns before either update; otherwise the forward value is
   applied and, when `b01 < b10`, the reverse `exp(-b10)` term is applied. `K_auto`/`K_norm` update after each
   pre-run chunk; `dt = dof*K_norm/(nu_max*selectable)` is captured at selection and refreshed after a pre-run
-  chunk or a selectable-count change; time uses a compensated sum.
+  chunk or a selectable-count change; time uses a compensated sum. `nu_max` also feeds the frequency pre-check
+  (recorded deviation from the original simulation-maximum fraction, spec-16 §12); the `useFastExp` kernel is the
+  spec-15 range-reduced approximation, not the original `FastExp32RmsError` (spec-15 §8).
 - **Pre-run/main:** chunks are `max(1, pre_run/100)` cycle attempts; reset zeroes per-particle counters, simulated time,
   trackers, and histograms, keeps cumulative `mcs`/`cycles` and the run-wide wall clock, and adds the pre-run
   overshoot once to `total`. `writeOutCount` is main-run only (`0` = final main state; `N > 0` = up to `N`
@@ -731,7 +752,8 @@ solver with the same binary, platform, package, and seed.
   `usePrerun`, and dual DOF each have a dedicated test.
 - **Tiers:** single-barrier residence time, 3-site conservation, selection, exact occupation, six outcomes,
   frequency pre-check, normalization, pre-run reset, abort/overshoot, `writeOutCount`, resume, same-seed
-  determinism, flags, and the allocation proof are PR-fast; the real `step-13-populated` and `msl-v1` short runs
+  determinism, flags, mobile classification, cluster-inclusive `raw_s1` barriers/histogram, and the allocation
+  proof are PR-fast; the real `step-13-populated` and `msl-v1` short runs
   are PR-medium; the Criterion `kmc` bench is nightly/manual.
 - **Performance:** engine construction allocates once; `run_cycle` allocates zero; a same-runner-class `rustKmc`
   entry records per-cycle medians with the 10% rule. The KMC throughput target against the original C solver is

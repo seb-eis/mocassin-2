@@ -81,7 +81,7 @@ impl<'a> ResumeAdapter<'a> {
             ));
         }
 
-        let mobile_count = mobile_count(state.lattice.as_ref())?;
+        let mobile_count = mobile_count(self.job, state.lattice.as_ref())?;
         let raw_goals = Goals::for_job(self.job, mobile_count).map_err(|error| {
             metadata_error(
                 "goal",
@@ -170,7 +170,7 @@ impl<'a> ResumeAdapter<'a> {
             },
             rng_state,
             state_flags: state.metadata.flags,
-            mobile_positions: Some(ascending_environments(state.lattice.as_ref())),
+            mobile_positions: Some(ascending_environments(self.job, state.lattice.as_ref())?),
         };
 
         let counts = state.metadata.tracker_counts;
@@ -283,7 +283,7 @@ impl<'a> ResumeAdapter<'a> {
                 ),
             ));
         }
-        let mobile_count = mobile_count(state.lattice.as_ref())?;
+        let mobile_count = mobile_count(self.job, state.lattice.as_ref())?;
         let goals = MmcGoals::for_mmc(state.metadata.target_mcsp, u64::from(mobile_count))
             .map_err(|error| metadata_error("goal", error.to_string()))?;
         let mmc_phase = classify_mmc_phase(&state.metadata, self.job, goals, completion_rule)?;
@@ -584,21 +584,56 @@ fn map_histogram(histogram: &McsHistogram) -> JumpHistogram {
     }
 }
 
-fn mobile_count(lattice: &[u8]) -> Result<u32, StateError> {
-    u32::try_from(lattice.iter().filter(|&&particle| particle != 0).count()).map_err(|_| {
-        metadata_error(
-            "trackerCounts",
-            "the non-void environment count does not fit u32",
-        )
-    })
+fn mobility_masks(job: &JobPackage) -> Result<Vec<u64>, StateError> {
+    crate::context::mobility::masks_for_job(job)
+        .map_err(|error| metadata_error("trackerCounts", error.to_string()))
 }
 
-fn ascending_environments(lattice: &[u8]) -> Vec<u32> {
-    lattice
+fn mobile_count(job: &JobPackage, lattice: &[u8]) -> Result<u32, StateError> {
+    let masks = mobility_masks(job)?;
+    let positions = job.model.counts.position_count as usize;
+    if positions == 0 {
+        return Ok(0);
+    }
+    let mut count = 0_u32;
+    for (environment, &particle) in lattice.iter().enumerate() {
+        let position = environment % positions;
+        if particle != 0
+            && usize::from(particle) < 64
+            && masks
+                .get(position)
+                .is_some_and(|mask| mask & (1_u64 << particle) != 0)
+        {
+            count = count.checked_add(1).ok_or_else(|| {
+                metadata_error(
+                    "trackerCounts",
+                    "the mobile environment count does not fit u32",
+                )
+            })?;
+        }
+    }
+    Ok(count)
+}
+
+fn ascending_environments(job: &JobPackage, lattice: &[u8]) -> Result<Vec<u32>, StateError> {
+    let masks = mobility_masks(job)?;
+    let positions = job.model.counts.position_count as usize;
+    if positions == 0 {
+        return Ok(Vec::new());
+    }
+    Ok(lattice
         .iter()
         .enumerate()
-        .filter_map(|(environment, &particle)| (particle != 0).then_some(environment as u32))
-        .collect()
+        .filter_map(|(environment, &particle)| {
+            let position = environment % positions;
+            let mobile = particle != 0
+                && usize::from(particle) < 64
+                && masks
+                    .get(position)
+                    .is_some_and(|mask| mask & (1_u64 << particle) != 0);
+            mobile.then_some(environment as u32)
+        })
+        .collect())
 }
 
 fn round_up_100(value: u64) -> Option<u64> {

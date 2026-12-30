@@ -74,7 +74,7 @@ pub enum StateError {
         found: usize,
     },
 
-    /// The live mobile mapping is not a permutation of the non-void environments.
+    /// The live mobile mapping is not a valid distinct set of non-void environments.
     #[error(".mcs mobileMapping is invalid: {detail}")]
     MobileMapping {
         /// The reason the mapping is invalid.

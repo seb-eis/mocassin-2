@@ -11,9 +11,10 @@ use mocassin_solver::context::{
 };
 use mocassin_types::{
     EnergyModel, EnvironmentModel, InitialLattice, JobPackage, JobSettings, JumpCollection,
-    JumpCollectionId, JumpDirection, JumpDirectionId, ModelCounts, PairLink, PairTable,
-    ParameterizedModel, ParticleId, ParticleTable, Position, SimulationKind, SimulationModel,
-    SimulationSettings, SolverJobFlags, StructureModel, TrackerModels, TransitionModel,
+    JumpCollectionId, JumpDirection, JumpDirectionId, JumpRule, ModelCounts, PairLink, PairTable,
+    ParameterizedModel, ParticleId, ParticleTable, Position, RuleId, SimulationKind,
+    SimulationModel, SimulationSettings, SolverJobFlags, StateCode, StructureModel, TrackerModels,
+    TransitionModel,
 };
 
 use support::{amend2, centered, initialize, populated_kmc, populated_mmc, with_model};
@@ -380,6 +381,18 @@ fn ten_node_job() -> JobPackage {
         node_displacements: Vec::new(),
     };
 
+    let rule = JumpRule {
+        rule_id: RuleId::new(0),
+        collection_id: JumpCollectionId::new(0),
+        state0: StateCode::new(1),
+        state1: StateCode::new(0),
+        state2: StateCode::new(1),
+        frequency_hz: 1.0e13,
+        static_correction: None,
+        tracker_order: vec![0xFF; 10],
+        mobile_tracker_order: Some((0..10).map(|node| node as u8).collect()),
+    };
+
     let mut jump_count = vec![0_u32; positions as usize * pc as usize];
     jump_count[1] = 1;
     let mut jump_offsets = vec![0_u32; jump_count.len() + 1];
@@ -407,6 +420,7 @@ fn ten_node_job() -> JobPackage {
                     site_index: 0,
                     stable: true,
                     allowed_mask: 0b10,
+                    fractional: None,
                 })
                 .collect(),
             site_count: 1,
@@ -428,11 +442,11 @@ fn ten_node_job() -> JobPackage {
                 kind: SimulationKind::Kmc,
                 transition_id: "ten-node".to_owned(),
                 mobile_particle_mask: 0b10,
-                rule_ids: Vec::new(),
+                rule_ids: vec![RuleId::new(0)],
                 direction_ids: vec![JumpDirectionId::new(0)],
             }],
             directions: vec![direction],
-            rules: Vec::new(),
+            rules: vec![rule],
             jump_count,
             jump_offsets,
             jump_mapping: vec![0],
@@ -474,7 +488,7 @@ fn ten_node_job() -> JobPackage {
             cluster_table_count: 0,
             collection_count: 1,
             direction_count: 1,
-            rule_count: 0,
+            rule_count: 1,
             simulation_count: 1,
             global_tracker_count: 0,
             static_trackers_per_cell: 0,

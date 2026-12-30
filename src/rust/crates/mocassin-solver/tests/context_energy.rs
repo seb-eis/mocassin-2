@@ -70,6 +70,7 @@ fn toy_job(with_cluster: bool) -> JobPackage {
                 site_index: 0,
                 stable: true,
                 allowed_mask: 0b10,
+                fractional: None,
             }],
             site_count: 1,
             environments: vec![EnvironmentModel {

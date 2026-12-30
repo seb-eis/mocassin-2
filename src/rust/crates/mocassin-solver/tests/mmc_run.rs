@@ -526,12 +526,12 @@ fn mmc_zero_tolerance_is_not_rejected_by_the_engine() {
 }
 
 #[test]
-fn mmc_target_uses_non_void_mobile_count_in_run() {
+fn mmc_target_uses_the_original_mobile_classification_in_run() {
     let job = without_clusters(mmc_one_cell(&[3, 0, 1]));
     let mut ctx = initialize(job);
     let engine = engine(&mut ctx);
     assert_eq!(engine.goals().target_mcsp, 100);
-    assert_eq!(engine.goals().target_mcs, 200);
+    assert_eq!(engine.goals().target_mcs, 100);
     assert_eq!(engine.selectable_count(), 1);
 }
 

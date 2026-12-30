@@ -102,3 +102,12 @@ Reference observables are compared with the original solver using confidence int
 distribution tests. Bit-exact trajectories are not required. Reference builds record the original commit,
 compiler, flags, package pins, seeds, and hashes; the original checkout is treated as a read-only oracle. The
 reference systems and tolerances are in [Quality strategy §9.6](../specifications/quality-strategy.md#96-statistical-parity-with-the-original).
+
+Parity comparisons must account for the documented solver deviations (quality strategy §9.6 and the owning
+specifications): the KMC `nu_max` frequency pre-check denominator differs from the original when the job cap
+overrides the simulation maximum (spec-16 §12); MMC's no-draw `Δ <= 0` acceptance, pre-rule identical/same-position
+shortcut, active sliding break interval/guards, and `writeOutCount` save cadence differ from the original (spec-17
+§9); the `useFastExp` kernel is not the original `FastExp32RmsError` (spec-15 §8); and the static tracker layout is
+dense rather than sparse (spec-18). Each parity run records these settings; parity tests do not compare draw-by-draw
+RNG streams or checkpoints that a recorded deviation intentionally changes, and a statistical difference outside the
+recorded deviations is a release blocker rather than a waiver.

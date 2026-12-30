@@ -64,7 +64,10 @@ public interface IModelCompiler
 - The canonical P1 order remains the spec-02 contract: expand, trim, exact-grid deduplicate, sort by
   fractional `(a,b,c)`, assign `P`.
 - The compiled structure records the cell vectors, P1 positions `[cellA, cellB, cellC, P]`, owning site index,
-  stability, allowed-particle mask, orbit membership, environments, interaction range, and tracker counts.
+  stability, allowed-particle mask, orbit membership, environments, interaction range, and tracker counts. Each P1
+  position also carries its exact canonical fractional coordinate; the `.msl` writer emits it as the additive
+  optional `fractional` member, which the solver uses to reconstruct translated equivalent path-node positions for
+  mobile classification (legacy packages without it classify from representative path positions).
 
 ### Environments and pairs
 
@@ -158,7 +161,8 @@ public interface IModelCompiler
   resolve the solver's uniform direction selection. Zero means blocked.
 - Tracker **definitions** and index mappings are compiled:
   - global: `(collection, particle)`, excluding void;
-  - static: `position * (particleCount - 1) + (particle - 1)`, excluding void;
+  - static: `position * (particleCount - 1) + (particle - 1)`, excluding void; this dense per-cell layout is the v1
+    contract and a deliberate deviation from the original sparse compiled static mapping (spec-14 D-13);
   - `tracker_order` per rule is the global tracker index at each path node or `0xFF` for a non-mobile node;
   - `mobile_tracker_order` per rule is the state-flow identity permutation derived from the actual S0->S2
     endpoint states: within each particle symbol, source and target path nodes are paired in ascending order,
@@ -168,8 +172,10 @@ public interface IModelCompiler
     rules are derived from their swapped endpoints. Interstitialcy5 forward/reverse produce `[2,1,4,3,0]`/
     `[4,1,0,3,2]`, vehicle5 produces `[1,0,2,4,3]`, and a polaron charge-state exchange produces `[1,0]`; a
     spectator whose particle value is unchanged still transfers identity.
-  Spec-18 owns mutable tracker values, mobile-tracker assignment, identity transfer, and `.mcs` output. MMC has no
-  trackers.
+  Spec-18 owns mutable tracker values, mobile-tracker assignment, identity transfer, and `.mcs` output. Mobile
+  tracker assignment follows the solver's active-simulation mobility classification (spec-14), not the union
+  `jump_count` table: `jump_count` conflates the original's `-1` immobile and `0` passive counts, so the compiler
+  persists the rule/path geometry and the solver derives the original-equivalent mobile set. MMC has no trackers.
 - MMC `interaction_range` is the `[maxCellA, maxCellB, maxCellC, 0]` local-update cube derived from the
   maximum cutoff and interplanar spacings.
 - `CompiledSolverIntent` carries `Kind`, `UsePrerun = Kmc && PreRunMcsp > 0`, and

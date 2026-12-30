@@ -500,13 +500,6 @@ public sealed partial class McsReader : IDisposable
             seen[environment] = true;
         }
 
-        for (var environment = 0; environment < lattice.Length; environment++)
-        {
-            if (lattice[environment] != 0)
-            {
-                Require(seen[environment], "mobileMapping is missing a non-void environment.");
-            }
-        }
     }
 
     private static void ValidateTrackerVectors(List<McsVector3> vectors, string field)

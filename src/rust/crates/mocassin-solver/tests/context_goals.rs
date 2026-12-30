@@ -55,15 +55,15 @@ fn the_populated_goals_and_block_match_the_hand_values() {
 fn the_msl_v1_ceria_job_matches_the_acceptance_values() {
     let context = initialize(ceria());
 
-    assert_eq!(context.lattice.mobile_count(), 648);
+    assert_eq!(context.lattice.mobile_count(), 432);
     assert_eq!(context.pools.selectable_jump_count, 432);
     assert_eq!(
         context.goals,
         mocassin_solver::context::Goals {
-            prerun: 162_000,
-            main: 97_200,
-            total: 259_200,
-            cycles_per_block: 2_592,
+            prerun: 108_000,
+            main: 64_800,
+            total: 172_800,
+            cycles_per_block: 1_728,
         }
     );
     assert_eq!(context.normalization.dof, 2);
@@ -79,24 +79,24 @@ fn the_amend_1_net10_ceria_job_matches_the_same_acceptance_values() {
     assert_eq!(context.dimensions.p(), 4);
     assert_eq!(context.dimensions.pc(), 5);
     assert_eq!(context.dimensions.environment_count(), 864);
-    assert_eq!(context.lattice.mobile_count(), 648);
+    assert_eq!(context.lattice.mobile_count(), 432);
     assert_eq!(context.pools.selectable_jump_count, 432);
     assert_eq!(
         context.goals,
         mocassin_solver::context::Goals {
-            prerun: 162_000,
-            main: 97_200,
-            total: 259_200,
-            cycles_per_block: 2_592,
+            prerun: 108_000,
+            main: 64_800,
+            total: 172_800,
+            cycles_per_block: 1_728,
         }
     );
-    assert_eq!(context.goals.cycles_per_block, 2_592);
+    assert_eq!(context.goals.cycles_per_block, 1_728);
     assert_eq!(context.normalization.dof, 2);
     assert_eq!(context.normalization.nu_max, 1.0e13);
     assert!((context.normalization.dt - 2.0 / (1.0e13 * 432.0)).abs() < 1e-20);
 
     // Tracker counts: one mobile id per non-void environment, 16 static trackers per cell, 2 globals.
-    assert_eq!(context.mobile_positions().len(), 648);
+    assert_eq!(context.mobile_positions().len(), 432);
     assert_eq!(
         context.mobile_positions().len(),
         context.lattice.mobile_count() as usize

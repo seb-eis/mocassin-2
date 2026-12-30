@@ -59,8 +59,10 @@ and a `settings` object:
 | `rngSeed` | `null` | at most 100 characters | — |
 | `executionFlags` | `[]` (`None`) | sorted authored flags | — |
 
-`targetMcsp` is the number of successful steps per mobile particle. `writeOutCount` is the number of
-intermediate data-out calls; `0` writes only the final state. `timeLimitSeconds` is the wall-clock limit;
+`targetMcsp` is the number of successful steps per mobile particle; mobile particles are those classified mobile
+by the active simulation's transition paths (passive path species count; inert non-void species do not).
+`writeOutCount` is the number of intermediate data-out calls for KMC and MMC; `0` writes only the final state.
+`timeLimitSeconds` is the wall-clock limit;
 `null` means no limit. `minSuccessRate` is in MCS/s, not a fraction; `0` and `null` both disable the abort and
 `0` canonicalizes to `null`. An empty `rngSeed` canonicalizes to `null` and derives the seed from the
 project/job seed (ADR 0005).
@@ -76,8 +78,9 @@ project/job seed (ADR 0005).
 | `maxAttemptFrequencyHz` | `null` (from rules) | `null` or positive finite | — |
 
 `preRunMcsp = 0` disables the relaxation pre-run. `normalizationEnergyEv` `0.0` is accepted and canonicalizes
-to `null`. A positive `maxAttemptFrequencyHz` rescales all frequencies while preserving ratios; it is the
-simulation-level default for job templates.
+to `null`. A positive `maxAttemptFrequencyHz` sets the job's attempt-frequency denominator used in the KMC time
+step and frequency pre-check; it does not rewrite the model's rule frequencies. When `null`, the maximum
+active-rule frequency is used. It is the simulation-level default for job templates.
 
 ## MMC settings
 
@@ -94,7 +97,8 @@ simulation-level default for job templates.
 
 - `noSaving` skips state and checkpoint writes;
 - `noJumpLogging` disables the KMC jump histogram;
-- `useFastExp` selects the documented fast exponential approximation;
+- `useFastExp` selects the solver's faster exponential approximation; it is not the original solver's
+  `FastExp32RmsError` kernel;
 - `deterministic` selects the canonical RNG-consumption path by disabling the KMC engine frequency pre-check and
   optional shortcuts.
 

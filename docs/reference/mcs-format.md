@@ -6,6 +6,12 @@ the global/mobile/static trackers, live mobile mapping, and jump statistics. `en
 `particlePositions` are also supported. MMC documents omit or empty KMC fields and have zero simulated time and
 unit normalization factors.
 
+`mobileMapping` is the live id-to-environment mapping for the classified mobile environments. Its values are a
+distinct subset of the non-void environments (it need not list every non-void position); readers validate unique,
+in-range, non-void environments matching `trackerCounts.mobile`, and resume checks the sorted set against the job's
+active-simulation mobility classification. Jump-statistics `edge` histograms record raw S1, which includes the
+current cluster term at path-node centres in addition to site+pair energy.
+
 The `.NET` `Mocassin.Results.State.McsReader` opens a state read-only through a bounded MessagePack pre-scan
 (default caps: 4 GiB total, CLR single-array limit for one array/bin, depth 8), rejects duplicate keys, trailing
 bytes, oversized declared arrays, and malformed or non-finite values before allocation, and validates all v1

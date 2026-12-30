@@ -28,9 +28,12 @@ solver CLI/HPC (spec-19), MMC (spec-17), and evaluation (spec-20).
   an environment and relative direction uniformly over selectable **directions**, not rate-weighted.
 - The path is the periodic-trimmed `JumpSequence`; the rule is the one whose `StateCode0` matches the path start
   state. No rule means the site is blocked.
-- At job initialization the original derives `FrequencyFactor = rule.frequency_hz / job.max_attempt_frequency_hz`;
-  when the job cap is `null` it uses the maximum absolute model frequency. If `FrequencyFactor < 1 - ε` and less
-  than a fresh uniform draw, the cycle is skipped without energy work.
+- At job initialization the original stores `AttemptFrequencyFraction = rule.frequency_hz / simulation.MaxAttemptFrequency`
+  from the database builder, where `MaxAttemptFrequency` is the maximum over the simulation's transition rules; the
+  job's separate `BaseFrequency`/`AttemptFrequencyModulus` (default: the same rule maximum, or a user override) is
+  used only in `dt`. If `FrequencyFactor < 1 - ε` and less than a fresh uniform draw, the cycle is skipped without
+  energy work. The new solver instead uses the job `nu_max` for both `dt` and the pre-check factor (recorded
+  deviation, §12).
 - Energies are S0/S1/S2 plus field terms. `P_raw = exp(-b01)` and `P_norm = P_raw * K_norm`.
 - Outcomes: end-unstable (`b10_noField ≤ 0`), start-unstable (`b01_noField ≤ 0`), accepted, rejected, blocked,
   skipped. Only start-unstable advances state without advancing time; end-unstable advances time without changing
@@ -211,7 +214,10 @@ pub struct KmcSummary {
 ### 4. Frequency pre-check
 
 - Build `frequency_factor = rule.frequency_hz / nu_max` once at job initialization. The denominator is the job's
-  configured cap or the maximum model frequency (`ctx.normalization.nu_max`).
+  configured cap or the maximum model frequency (`ctx.normalization.nu_max`). This deliberately differs from the
+  original when `max_attempt_frequency_hz` overrides the simulation maximum: the original pre-check fraction still
+  used the simulation maximum, while only `dt` used the job base frequency (recorded deviation, §12). When the cap is
+  `null` or equals the active-rule maximum, the factors coincide.
 - If the pre-check is enabled and `frequency_factor < 1 - 10^-12`, draw `u = rng.next_f64()`. If `u > factor`,
   increment the selected particle's skip, increment cycles, advance time, and return `Skipped` without energy
   work. The pre-check uses exactly one RNG draw and occurs before any energy computation.
@@ -254,8 +260,8 @@ pub struct KmcSummary {
 - **Attempt histograms.** Use the pre-state path particle's `tracker_order[i]` global tracker for every
   energy-evaluated outcome (accepted, rejected, start-unstable, end-unstable). A `0xFF` node records no histogram.
   Accepted and start-unstable also increment that tracker's accepted count. Values are in eV using `ctx.kt_ev()`:
-  edge = `TransitionEnergies::raw_s1()`, positive conformation = `max(0, s2-s0)`, negative conformation =
-  `max(0, s0-s2)`, total = `barrier_forward`. The default histograms are 1000 bins on $[0,5)$ eV with
+  edge = `TransitionEnergies::raw_s1()` (site+pair plus path-centre cluster terms, spec-15), positive conformation =
+  `max(0, s2-s0)`, negative conformation = `max(0, s0-s2)`, total = `barrier_forward`. The default histograms are 1000 bins on $[0,5)$ eV with
   `stepping_inverse = 200`; below-min values increment underflow, at-or-above-max values increment overflow.
 - **`NoJumpLogging`.** No histogram storage is allocated and no attempt/accepted histogram is recorded. Tracker
   values still update because they feed evaluation.
@@ -391,8 +397,8 @@ pub struct KmcResumeState {
 ```
 
 - Validate the origin/`resume` presence pairing, tracker lengths against the context index space, the live mobile
-  mapping as a permutation of the non-void environments, the phase/goal consistency, and the wall time (finite,
-  non-negative). Mismatches are `ResumeMismatch` (exit 12). The stored `prerun_goal` must equal the job-derived
+  mapping as a distinct subset of non-void environments whose sorted set equals the context's classified mobile
+  environment set, the phase/goal consistency, and the wall time (finite, non-negative). Mismatches are `ResumeMismatch` (exit 12). The stored `prerun_goal` must equal the job-derived
   pre-run target. For a `Run` resume, the stored `total_goal` must be at least `initial_total`; for a `Prerun`
   resume it is recomputed at the reset. A missing histogram set when jump logging is enabled is a mismatch; under
   `NoJumpLogging`, histograms are ignored. A restored histogram's `inverse_step` must equal
@@ -492,6 +498,21 @@ pub struct StateSinkError { pub message: String }
   both adapters to job-folder paths and owns `--no-state`, `--jump-log-max-ev`, signals, and logging. Step 16
   tests use recording, failing, and no-op sinks and never inspect `.mcs` bytes.
 - Counters live in the context; Step 16 increments them and Step 18 serializes them. Step 16 never writes bytes.
+
+### 12. Recorded deviations from the original
+
+- **Frequency pre-check denominator (SR-04).** The original derives the pre-check `AttemptFrequencyFraction` from the
+  simulation-maximum frequency and uses the job `BaseFrequency` only in `dt`; the new solver uses one `nu_max` (job
+  cap when present, else the active-rule maximum) for both. A job cap distinct from the simulation maximum changes
+  the pre-check skip probability. Default jobs without an override coincide.
+- **Fast exponential kernel (SR-08).** With `useFastExp`, the solver uses a range-reduced cubic-residual bit-trick
+  kernel with libm outside `[-700, 700]` rather than the original `FastExp32RmsError`; acceptance probabilities and
+  pre-run `RawMax` can differ for that flag. The default libm path is unchanged.
+- **Dense static tracker layout (SR-09).** The static tracker index space is dense `P × (pc − 1)` per cell rather
+  than the original sparse compiled static mapping with `StaticTrackerMappingTable`; virtual/static target consumers
+  must read the new mapping (spec-18). Per-species mobile transport is unaffected.
+- **Existing corrections.** The rate abort is MCS/s rather than cycles/s, `writeOutCount` is given the main-run target
+  meaning of §8, and `RawMax` preserves its monotone back-jump-safe rule as documented in ADR 0018.
 
 ## Interfaces and contracts
 

@@ -183,7 +183,7 @@ array once. Later steps consume it read-only or through the documented update he
 SimulationContext
 ├── job: JobPackage                 shared Arc<ParameterizedModel> + lattice + settings + seed
 ├── dimensions [A,B,C,P], pc        checked index/wrap helpers, EnvId vs PositionId
-├── lattice                         particles, flags (stable/mobile/tracker), mobile tracker ids
+├── lattice                         particles, flags (stable/mobile/tracker), mobile masks, mobile tracker ids
 ├── links                           owner-major per-P1 pair-link CSR + inverse routing index + cluster assoc
 ├── clusters                        instances, centre index, occupation codes/ids, per-centre energies
 ├── energy                          site table, site+pair owner vectors (kT), field scale
@@ -214,13 +214,17 @@ error.
 
 **Energy engine (spec-15).** Feature 1 exposes `EnergyEngine::new(&mut context)`,
 `EnergyEngine::transition_energies`, `TransitionEnergies` (including the no-field barrier accessors), and
-`acceptance_exponential(barrier, use_fast_exp)`. Feature 2 adds `EnergyEngine::apply_state_change`. Feature 3
+`acceptance_exponential(barrier, use_fast_exp)`. The `useFastExp` kernel is the range-reduced cubic-residual
+approximation with libm fallback outside `[-700, 700]`, deliberately not the original `FastExp32RmsError`
+(spec-15 §8); libm is the default. Feature 2 adds `EnergyEngine::apply_state_change`. Feature 3
 adds `EnergyEngine::exchange_energies` (returning `ExchangeEnergies { s0, s2 }`) and
 `EnergyEngine::apply_exchange`, both sharing the same fixed sequence. The supported composition is a short-lived
 engine per call; no struct may hold both the context and a second mutable engine borrow. Evaluation allocates
 nothing and mutates nothing. MMC exchange applies each side's cross-term independently (deviation D-7).
 
-S0 and raw S1 read the context vectors. The S2 correction walks **every** path node's own forward links —
+S0 and raw S1 read the context vectors; raw S1 also adds the current cluster term at each path-node centre
+(nodes `1..L-1`, node 0 excluded) with the S1 particle in the centre slot, matching the original environment energy
+(spec-15). The S2 correction walks **every** path node's own forward links —
 changed and spectator receivers alike — because the vectors sum every link. The partner-change test is only a
 zero-delta skip; there is no receiver-change or structural-stability filter. The jump-status table is not the
 source: it keeps one sorted receiver link per ordered path pair and filters receivers by structural stability.
@@ -290,15 +294,23 @@ not the initial particle, and the bound is `L*(L-1) ≤ 90` with an invariant er
 unchecked 56-entry buffer. The link count is determined by a counting pass and checked against the jump-status
 caps before allocation.
 
-**Goals, normalization, resume.** `mobile_count` is the number of non-void positions (passive species included);
-`prerun = pre_run_mcsp × mobile_count`, `main = target_mcsp × mobile_count`, `total` rounded up to a multiple of
-100, block = `total/100`; a zero total is a data error. `K_fix = exp(E_norm/kT)`, `K_auto = 1/RawMax`,
-`K_norm = K_fix × K_auto`, `dt = dof × K_norm/(nu_max × selectable)`, where `nu_max` is the job cap or the maximum
-active rule frequency (the payload persists only the optional job cap, not the original's derived build-time
-modulus; a zero/NaN `nu_max` is exit 13 with the other non-finite factors). Resume takes a plain `ResumeState`
-carrying the `.mcs` parameterized `modelSignature`, the `seedHash`,
-and the counters/time/state, validates it against the package/job, re-derives the mobile mapping, preserves
-`RawMax`, and returns a distinct outcome for a completed state. The `.mcs` has no lattice signature field, so
+**Goals, normalization, resume.** `mobile_count` is the active-simulation mobility classification from
+`context/mobility.rs`: the original `GetMobilityType` branches are derived from active collections, directions,
+rule state codes, and path positions (KMC unstable-node S1 particle and all non-void particles at stable path
+nodes; MMC changed node-0 particle at starts and unchanged node-1 particle at ends), with optional `fractional` P1
+coordinates reconstructing translated equivalent path nodes. Passive path species are mobile; inert non-void
+species are immobile and excluded from `mobile_masks`, `mobile_count`, tracker ids, goals, and statistics.
+`lattice.mobile_masks` is part of the memory plan. `prerun = pre_run_mcsp × mobile_count`,
+`main = target_mcsp × mobile_count`, `total` rounded up to a multiple of 100, block = `total/100`; a zero total is
+a data error. `K_fix = exp(E_norm/kT)`, `K_auto = 1/RawMax`, `K_norm = K_fix × K_auto`,
+`dt = dof × K_norm/(nu_max × selectable)`, where `nu_max` is the job cap or the maximum active rule frequency (the
+payload persists only the optional job cap, not the original's derived build-time modulus; a zero/NaN `nu_max` is
+exit 13 with the other non-finite factors). The same `nu_max` is the KMC frequency-pre-check denominator, unlike
+the original simulation-maximum pre-check fraction (recorded deviation, spec-16 §12). Resume takes a plain
+`ResumeState` carrying the `.mcs` parameterized `modelSignature`, the `seedHash`, and the counters/time/state,
+validates it against the package/job, re-derives the ascending mobile environment set for comparison (while KMC
+restores the live mobile identity mapping from its payload), preserves `RawMax`, and returns a distinct outcome for
+a completed state. The `.mcs` has no lattice signature field, so
 none is required. The `.mcs` decode is spec-18's.
 
 **Memory.** Before the first allocation, `MemoryPlan` computes every array's bytes with checked `u64` arithmetic
@@ -342,7 +354,10 @@ validation, cumulative wall time, restored samples/schedule, completed/equilibri
 deterministic-from-restored-state guarantee (pool member order is rebuilt ascending, not persisted). Spec 18A
 writes the neutral MMC document; `FileStateSource::load_mmc`/`ResumeAdapter::adapt_mmc` provide the read half.
 19D adds prefix constructors and `MmcCompletionRule` (`Normal`/`ExtensionOwned`) on the MMC source/adapter/engine;
-the CLI uses it only on a normal run with active `mmcfe` and a matching completed database.
+the CLI uses it only on a normal run with active `mmcfe` and a matching completed database. MMC shares the
+spec-15 fast-exp kernel; recorded deviations are the no-draw `Δ <= 0` acceptance, the same-position/identical
+pre-rule `Rejected` shortcut, the active sliding break-check interval with guards, the `writeOutCount` target save
+cadence instead of per-block saves, and the per-side one-directional exchange rule (spec-17 §9, spec-15 D-7).
 
 **State document (spec 18A/18B).** `mocassin-state` owns `McsState`, the camelCase map-form MessagePack schema,
 `rmp-serde` reader/writer, semantic validation, `McsBinding`, and the atomic writer (`StateWriter`: target-dir
@@ -357,14 +372,17 @@ sinks are library-only; spec 19 supplies job-folder paths and `NoSaving` wiring.
 `StateReader`, checks the file-name/phase agreement, and lets `ResumeAdapter` bind the document to the job and
 build the spec-14 `ResumeState` and spec-16 `KmcResumeState`. The adapter keys `jumpStatistics` by
 `globalTrackerIndex`, maps an empty array to `Some(Vec::new())`, sends the live `mobileMapping` only to the engine
-payload and the ascending environment set only to the context cross-check, and rejects a contradictory phase/goal/
-completion/RNG state. `load_mmc`/`adapt_mmc` read `run.mcs` only (prefixed when requested) into the spec-14
+payload and the ascending classified mobile environment set only to the context cross-check, and rejects a
+contradictory phase/goal/completion/RNG state. `mobileMapping` validation accepts a distinct non-void subset whose
+sorted set matches the job classification (not a complete permutation of all non-void positions). `load_mmc`/`adapt_mmc` read `run.mcs` only (prefixed when requested) into the spec-14
 `ResumeState` (`mobile_positions = None`) and the spec-17 `MmcResumeState`, validating target/goal, phase/reason,
 counters, lattice particle counts, samples (strictly increasing `mcs`), wall time, and RNG. The neutral
 `mocassin-state` validator also requires strictly increasing consecutive `energySamples` MCS values.
 
 **Derived statistics and shared dump (spec 18C).** `mocassin-solver::statistics` owns the pure KMC derivation and
-the shared human dump. `statistics::derive` partitions live mobile tracker identities by compiled particle id,
+the shared human dump. Static tracker indices use the dense v1 `P × (pc−1)` layout, deliberately different from the
+original sparse compiled static mapping (spec-14 D-13); mobile statistics count only classified mobile tracker
+identities. `statistics::derive` partitions live mobile tracker identities by compiled particle id,
 computes origin-based `R/R²/D_Tracer`, field mobility, conductivity, Nernst–Einstein, Haven, migration, and the
 carrier-only total from `SimulationContext`/`StatisticsCollector` using SI constants and guarded `Option<f64>`
 values (`None` renders `n/a`). `statistics::format` renders both KMC (`from_kmc_progress`, `from_kmc_final`,

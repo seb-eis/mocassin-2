@@ -5,6 +5,7 @@
 mod support;
 
 use std::mem::size_of;
+use std::sync::Arc;
 
 use mocassin_rng::Rng;
 use mocassin_solver::context::{
@@ -15,6 +16,7 @@ use mocassin_solver::energy::acceptance_exponential;
 use mocassin_solver::kmc::{CycleOutcome, KmcEngine, KmcError, KmcOptions};
 use mocassin_types::{ParticleId, SolverJobFlags};
 
+use support::energy::{cluster_only_job, state_code};
 use support::kmc::{
     RecordingTrace, acceptance_draw, all_members_match_lattice, centered_kmc_job, force_direction,
     force_directions, minimal_job, particle_counts, seed_with_draw_between,
@@ -241,8 +243,8 @@ fn a_selectable_count_change_refreshes_dt_for_the_next_cycle_only() {
 #[test]
 fn the_compensated_time_sum_matches_the_exact_total_and_beats_the_naive_sum() {
     let mut job = forced_job();
-    set_rule_state0(&mut job, 0, &[0, 0, 0]);
-    set_rule_state0(&mut job, 1, &[0, 0, 0]);
+    set_rule_state0(&mut job, 0, &[3, 0, 1]);
+    set_rule_state0(&mut job, 1, &[3, 0, 1]);
     set_cap(&mut job, 10.0);
     let mut ctx = initialize(job);
     let mut engine = KmcEngine::new(&mut ctx, KmcOptions::default()).expect("engine");
@@ -397,8 +399,8 @@ fn build_outcome_cases() -> Vec<(CycleOutcome, mocassin_types::JobPackage, bool,
     set_cap(&mut skipped, 1.0);
 
     let mut blocked = forced_job();
-    set_rule_state0(&mut blocked, 0, &[0, 0, 0]);
-    set_rule_state0(&mut blocked, 1, &[0, 0, 0]);
+    set_rule_state0(&mut blocked, 0, &[3, 0, 1]);
+    set_rule_state0(&mut blocked, 1, &[3, 0, 1]);
 
     let mut start_unstable = forced_job();
     set_conf_kt(&mut start_unstable, -2.0);
@@ -735,4 +737,67 @@ fn the_real_populated_and_ceria_packages_run_short_cycles() {
     assert_eq!(engine.context().counters.cycles, 5);
     assert!(engine.context().time_s().is_finite());
     assert!(engine.statistics().jump_statistics().is_none());
+}
+
+#[test]
+fn cluster_at_unstable_centre_contributes_to_raw_s1_barriers_and_edge_histogram() {
+    let mut job = cluster_only_job(&[2, 1, 1]);
+    let model = Arc::make_mut(&mut job.model);
+    // The populated cluster is centred at the unstable midpoint P1. Give the S1 particle2 site row
+    // 1 eV and every cluster code 1 eV so raw S1 must be (1 + 1) eV, not the site+pair-only 1 eV.
+    model.energy.defect_background[4 + 2] = 1.0;
+    model.energy.cluster_tables[0].energies.fill(1.0);
+    model.transitions.rules[0].state0 = state_code(&[2, 1, 1]);
+    model.transitions.rules[0].state1 = state_code(&[0, 2, 0]);
+    model.transitions.rules[0].state2 = state_code(&[1, 1, 2]);
+    force_direction(&mut job, 0, 0, 2);
+
+    let mut ctx = initialize(job);
+    let mut engine = KmcEngine::new(
+        &mut ctx,
+        KmcOptions {
+            frequency_precheck: false,
+            jump_logging: true,
+            ..KmcOptions::default()
+        },
+    )
+    .expect("engine");
+    let outcome = engine.run_cycle().expect("cycle");
+    assert_eq!(outcome.kind, CycleOutcome::Rejected);
+    let energies = outcome.energies.expect("energies evaluate");
+    let expected = 2.0 * engine.context().ev_to_kt();
+    assert!(
+        (energies.raw_s1() - expected).abs() <= 1e-12 * (1.0 + expected),
+        "raw_s1 {} expected {expected}, s0 {} s2 {} s1 {}",
+        energies.raw_s1(),
+        energies.s0,
+        energies.s2,
+        energies.s1
+    );
+    assert!((energies.barrier_forward - expected).abs() <= 1e-12 * (1.0 + expected));
+    assert!((energies.barrier_backward - expected).abs() <= 1e-12 * (1.0 + expected));
+
+    let statistics = engine.statistics().jump_statistics().expect("jump logging");
+    let entries: Vec<_> = statistics
+        .iter()
+        .filter(|entry| {
+            entry.edge.bins.iter().sum::<u64>() + entry.edge.underflow + entry.edge.overflow == 1
+        })
+        .collect();
+    assert_eq!(
+        entries.len(),
+        2,
+        "the rejected attempt logs one edge value in each of the rule's two global trackers"
+    );
+    for entry in entries {
+        assert_eq!(
+            entry.edge.bins[399..=400].iter().sum::<u64>(),
+            1,
+            "2 eV on the default [0, 5) eV histogram lands at bin 400"
+        );
+        assert_eq!(entry.accepted_count, 0);
+        let total =
+            entry.total.bins.iter().sum::<u64>() + entry.total.underflow + entry.total.overflow;
+        assert_eq!(total, 1, "the total barrier is also 2 eV");
+    }
 }

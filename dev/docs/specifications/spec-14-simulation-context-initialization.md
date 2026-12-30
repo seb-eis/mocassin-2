@@ -136,6 +136,7 @@ Array plan (products checked; `E = A·B·C·P`, `C = A·B·C`, `K` = slot-0 link
 | --- | ---: |
 | particles, flags | `E`, `E` |
 | mobile_tracker | `E·4` |
+| mobile_masks | `P·8` |
 | energy (site+pair), site | `E·pc·8`, `P·pc·8` |
 | owner/inverse offsets | `2·(P+1)·4` |
 | links | `N·28` |
@@ -175,12 +176,17 @@ assoc); `max_cluster_state_bytes` 256 MiB (all cluster arrays except energy); `m
   not re-verify the lattice signature.
 - `STABLE = position.stable && particle != void`. The original used only `particle != void`; the new rule also requires
   the compiled site stability. Recorded deviation, tested with a synthetic unstable position.
-- `MOBILE = particle != void && jump_count[...] >= 0`. Because `jump_count` is `u32`, the original's −1/0 split
-  collapses to zero; the distinction is not representable in v1 and not needed for the tracker rule. **Recorded
-  assumption:** every non-void environment is `MOBILE`, even when its particle is absent from every active KMC
-  collection's mobile mask; the context does not consult that mask (it only bounds the tracker id space, matching the
-  original's passive-inclusive behaviour). A test asserts such a particle still gets a mobile tracker and is counted in
-  `mobile_count`; statistical parity covers the assumption.
+- `MOBILE = particle != void && (position, particle)` is classified mobile by the active simulation's transitions.
+  The classification is derived from the active collections, their directions/rules, path positions, and state codes,
+  reproducing the original `KineticLocalJumpModel.GetMobilityType` and `MetropolisLocalJumpModel.GetMobilityType`
+  branches: KMC marks a path node whose S0/S2 are void and S1 is a particle for that S1 particle, and marks every
+  non-void particle at a stable path node (`Selectable` at node 0, `Mobile` later); MMC marks the node-0 particle that
+  changes in S2 at active start positions and an unchanged node-1 particle at active end positions. Passive species
+  on an active path are mobile but not selectable; an inert or unreferenced non-void particle is immobile and is
+  excluded from `mobile_count`, mobile trackers, goals, and statistics. `lattice.mobile_masks` stores one `u64`
+  particle mask per P1 position. When the additive optional `.msl` `structure.positions[].fractional` coordinates are
+  present, they reconstruct translated equivalent path-node positions for equivalent-start mappings; legacy packages
+  without them classify from the representative path positions.
 - The environment `selection_particle_mask` and the position `allowed_mask` are distinct: the former governs pool
   membership, the latter the engine's occupation check. A package where they disagree is accepted as authored; the
   reader bounded both.
@@ -454,9 +460,10 @@ a future correction; dynamic S2 is the engine default. The container carries onl
 
 ### 10. Goals, counters, tracker index, mobile mapping
 
-- `mobile_count = # MOBILE environments` (particle != void; passive species included, matching the original). For KMC
-  this is the goal multiplier: `prerun = pre_run_mcsp·mobile_count`, `main = target_mcsp·mobile_count`,
-  `total = prerun + main` rounded up to a multiple of 100, `cycles_per_block = total/100`.
+- `mobile_count = # MOBILE environments` under the active-simulation classification above (passive path species
+  included; inert non-void species excluded). For KMC this is the goal multiplier:
+  `prerun = pre_run_mcsp·mobile_count`, `main = target_mcsp·mobile_count`, `total = prerun + main` rounded up to a
+  multiple of 100, `cycles_per_block = total/100`.
 - `mobile_count == 0` for KMC is `NoMobileParticles` (exit 12): every abort condition would be degenerate.
 - `total == 0` (both MCSP zero) for KMC is `InvalidInput { what: "total goal" }` (exit 12). The round-up guarantees
   `total ≥ 100`, so no `max(1, …)` clamp is used.
@@ -467,8 +474,10 @@ a future correction; dynamic S2 is the engine default. The container carries onl
 - Counters: per particle `{skip, success, rejected, blocked, start_unstable, end_unstable}` (`u64`) plus `cycles` and
   `mcs`; all zeroed. Later engines increment; the state layer persists. No per-tracker counters here.
 - Tracker index (KMC only): `mobile_tracker[env]` = sequential id in ascending absolute-environment order for every
-  MOBILE environment; `mobile_positions[id]` = the environment (passive species included, original quirk). Static
-  tracker id = `cell·static_trackers_per_cell + position·(pc−1) + (particle−1)` for non-void; no array for values.
+  MOBILE environment; `mobile_positions[id]` = the environment (passive path species included; inert non-void
+  species excluded). Static tracker id = `cell·static_trackers_per_cell + position·(pc−1) + (particle−1)` for
+  non-void; no array for values. The dense static layout is a v1 contract and a deliberate change from the original
+  sparse compiled static-tracker mapping (deviation D-13).
   Global count and the global/static mappings are read-only; the state layer owns values and identity following via
   each rule's compiled `mobile_tracker_order` permutation (absent legacy member fails closed at KMC use).
 - `--threads`/`rayon` are unused: single-threaded initialization keeps the determinism proof trivial.
@@ -481,9 +490,10 @@ a future correction; dynamic S2 is the engine default. The container carries onl
   is exit 13.
 - `nu_max = max_attempt_frequency_hz.unwrap_or(max frequency over the active collections' rules)`. The payload persists
   only the optional job cap, not the original's derived build-time modulus; the fallback is the maximum active-rule
-  frequency, also the engine's frequency-precheck denominator. `nu_max > 0` and finite, else exit 13
-  (`NonFiniteFactor`): it feeds `dt`, so a zero/NaN maximum makes the step non-finite. Classified with the other
-  numerical factors, not as data.
+  frequency. Both `dt` and the KMC frequency-precheck denominator use this `nu_max`, unlike the original, which
+  derived the pre-check fraction from the simulation-maximum frequency and used the job base frequency only in `dt`
+  (deviation D-12). `nu_max > 0` and finite, else exit 13 (`NonFiniteFactor`): it feeds `dt`, so a zero/NaN maximum
+  makes the step non-finite. Classified with the other numerical factors, not as data.
 - `dof = 2` when the job's dual-DOF flag is set, else 1. `dt = dof·K_norm/(nu_max·selectable_jump_count)`; recomputed
   by the engine when `K_norm` or the selectable count changes; finite and > 0 (exit 13). MMC: unit factors, no time
   step, `time_s = 0`.
@@ -508,7 +518,7 @@ pub struct ResumeState {
     pub counters: ParticleCounters, pub cycles: u64, pub mcs: u64,
     pub simulated_time_s: f64, pub normalization: NormalizationState,
     pub rng_state: RngStateV1, pub state_flags: u64,
-    pub mobile_positions: Option<Vec<u32>>, // ascending non-void environment set cross-check
+    pub mobile_positions: Option<Vec<u32>>, // ascending mobile environment set cross-check
 }
 ```
 
@@ -522,10 +532,11 @@ pub struct ResumeState {
   particle array length/index, finite non-negative simulated time, finite positive `K_fix`/`K_auto`/`K_norm`,
   non-negative finite `RawMax`, per-particle counter length, and the re-derived ascending mobile environment
   set. A bad RNG blob is `RngState` (exit 13).
-- The optional `mobile_positions` cross-check is the **ascending set** of non-void environments, re-derived and
-  compared when present. It is deliberately not the live id-to-environment identity mapping: after a particle has
-  moved, the live mapping is a permutation that this context does not own. Spec-16 restores the live mapping and
-  tracker values from its own resume payload; the context cross-check proves the environment set is unchanged.
+- The optional `mobile_positions` cross-check is the **ascending set** of classified mobile environments, re-derived
+  from the resumed lattice and job transitions and compared when present. It is deliberately not the live
+  id-to-environment identity mapping: after a particle has moved, the live mapping is a permutation that this context
+  does not own. Spec-16 restores the live mapping and tracker values from its own resume payload; the context
+  cross-check proves the mobile environment set is unchanged.
 - Not validated here: state goals, flags, and abort reason. A pre-run finish legitimately adds its overshoot to
   the cumulative total goal, so goal equality would reject a valid pre-run state; `state_flags` is stored
   opaquely; abort reason belongs to the run orchestration. `mcs`/`cycles`/counters/time are restored verbatim;
@@ -570,10 +581,12 @@ per completed phase; no file output.
 | D-5 | Jump-status receiver filter is structural stability, not initial particle | A receiver void at init but occupied later must still receive deltas |
 | D-6 | Jump-status bound `L·(L−1)` with an invariant error | No silent overflow; `max_path_nodes = 10` |
 | D-7 | `IsStable` requires the compiled stability flag | Honours the compiled model; the original ignored it |
-| D-8 | Mobile mapping re-derived on resume and compared | Stronger than restoring it |
+| D-8 | Mobile environment set re-derived on resume and compared; live identity mapping restored by KMC | Stronger than trusting the stored set; preserves live identity |
 | D-9 | No mobile-only link optimisation, static S2, fast-exp, or parallel init | Deferred behind measurements |
 | D-10 | Rebuild each affected cluster code **once from its slots** on change | The original can hit an intermediate code absent from the table when several members change; rebuild-from-final is order-independent |
 | D-11 | Member slot resolved from the member site and the instance's unique pair image (fallback only for multi-centre); one instance per slot-0 link | The v1 payload drops the per-environment slot→pair map and stores the member link only for the representative placement; the complete tuple product, full-space-group invariance, and the expansion map make the transported instance exact |
+| D-12 | KMC frequency pre-check denominator uses `nu_max` (job cap when present) instead of the original simulation-maximum frequency | Keeps one job-wide attempt-frequency denominator for `dt` and pre-check; recorded deliberate deviation from the original `AttemptFrequencyFraction` split (spec-16 §4/§12) |
+| D-13 | Dense static tracker index space `P·(pc−1)` per cell instead of the original sparse compiled static mapping | v1 `.msl`/`.mcs` contract; same trackable positions, larger state (spec-18) |
 
 ## Interfaces and contracts
 
@@ -631,7 +644,7 @@ global allocator in its own test binary.
 | Bounds/cancel | Each limit and the plan reject before allocation; `plan == report`; cancellation returns `Cancelled` |
 | Resume | Exact restore; signature/seed/size/mapping mismatches rejected; `RawMax` preserved; `AlreadyCompleted` |
 | `Send`/`!Sync` | `compile_fail` doctest cannot assert `Sync`; positive `Send` assertion |
-| Mobile assumption | A non-void particle outside every mobile mask is MOBILE, tracked, and counted |
+| Mobile classification | An inert non-void particle outside every active transition is immobile, untracked, and excluded from goals/statistics; a passive species on an active path is mobile |
 | Allocation | Zero allocations in hot accessors and pool helpers |
 | Real packages | All fixtures initialize (or return the documented pre-map error) and satisfy the acceptance list |
 | 10×10×10 | Real fixture under 100 ms; populated clone measured for time/memory |
@@ -659,8 +672,8 @@ Open question: the v1 payload drops the cluster member's relative offset, so a c
 cluster is rejected at initialization; the permanent fix is a future `.msl` revision persisting the offset or
 fractional P1 coordinates, and a build-time diagnostic in the compiler would surface the case earlier. Open question:
 the positional transport formula cannot be recomputed from v1; the engine owns the field term and must bound the stored
-vector's use. Open question: the "every non-void environment is MOBILE" assumption preserves the original quirk and is
-covered by statistical parity.
+vector's use. Open question: legacy packages without `fractional` P1 coordinates classify only from the representative path
+positions; translated equivalent starts rely on the additive coordinates emitted by the current writer.
 
 ## Risks
 

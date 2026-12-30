@@ -266,6 +266,12 @@ fn core_entries(
             limits.max_context_bytes,
         )?,
         entry(
+            "lattice.mobile_masks",
+            u64::from(dimensions.p()),
+            8,
+            limits.max_context_bytes,
+        )?,
+        entry(
             "counters.per_particle",
             particles,
             size_of::<super::goals::ParticleCounters>() as u64,

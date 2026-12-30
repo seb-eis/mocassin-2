@@ -141,9 +141,9 @@ impl<'a> EnergyEngine<'a> {
 
         let mut raw_s1 = 0.0_f64;
         for node in 1..length {
-            raw_s1 += self
-                .ctx
-                .node_energy(path[node], ParticleId::new(s1_particles[node]));
+            let particle = ParticleId::new(s1_particles[node]);
+            raw_s1 +=
+                self.ctx.node_energy(path[node], particle) + self.cluster_s0(path[node], particle);
         }
 
         let mut s2 = 0.0_f64;
@@ -558,10 +558,13 @@ pub struct TransitionEnergies {
 }
 
 impl TransitionEnergies {
-    /// Returns the raw S1 site+pair contribution (node 0 excluded) used by the edge histogram.
+    /// Returns the raw S1 environment contribution (site+pair+cluster, node 0 excluded) used by the edge
+    /// histogram.
     ///
-    /// The full S1 is `s0 + raw_s1 + 0.5 * (s2 - s0)`; this accessor recovers the raw contribution without
-    /// re-deriving that formula in the KMC engine.
+    /// The original `RawS1Energy` reads each path node's full current environment energy at its `S1` particle,
+    /// which already includes every cluster centred on that node. The full S1 is
+    /// `s0 + raw_s1 + 0.5 * (s2 - s0)`; this accessor recovers the raw contribution without re-deriving that
+    /// formula in the KMC engine.
     #[must_use]
     pub fn raw_s1(&self) -> f64 {
         self.s1 - self.s0 - 0.5 * (self.s2 - self.s0)

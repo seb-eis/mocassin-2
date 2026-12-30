@@ -111,7 +111,7 @@ fn analytic_1d_random_walk_msd_and_diffusion() {
 #[test]
 fn analytic_3d_random_walk_msd_and_diffusion() {
     let fixture = StatisticsFixture {
-        job: job([2, 2, 0], [1, 1, 1], [0.0, 0.0, 2.0, 0.0], [false; 4]),
+        job: job([2, 0, 2], [1, 1, 1], [0.0, 0.0, 2.0, 0.0], [false; 4]),
         time_s: 1.0,
         counters: counters(&[0, 0, 2]),
         mobile: vec![[1.0, 0.0, 0.0], [0.0, 2.0, 1.0]],
@@ -182,14 +182,14 @@ fn conductivity_matches_nernst_einstein_identity() {
 fn per_species_and_total_conductivity_and_haven_match_hand_calculation() {
     let fixture = StatisticsFixture {
         job: job(
-            [2, 0, 1, 2, 3, 0],
+            [2, 0, 1, 2, 0, 3],
             [2, 1, 1],
             [0.0, -2.0, 2.0, 0.0],
             [false; 4],
         ),
         time_s: 2.0,
         counters: counters(&[0, 2, 4, 1]),
-        // ids 0,1,2,3 map to environments 0(species 2), 2(species 1), 3(species 2), 4(species 3).
+        // ids 0,1,2,3 map to environments 0(species 2), 2(species 1), 3(species 2), 5(species 3).
         mobile: vec![
             [1.0, 0.0, 0.0],
             [1.0, 0.0, 0.0],

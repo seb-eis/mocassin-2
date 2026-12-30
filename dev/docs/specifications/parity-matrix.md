@@ -156,29 +156,38 @@ improvement or replacement; a feature marked `N` is optional or not required.
 | --- | :---: | --- |
 | Package reader and solver foundation | Y | Read-only `.msl` reader, bounded decode, validated runtime model/job/lattice, canonical signature re-encode, `mocassin-sim --dry-run`; real `msl-v1`, `amend-1-net10`, populated/MMC, and C-centered packages. The populated fixture carries the per-node mask difference; the C-centered fixture carries the real cross-bucket equivalent-start mapping and a mask difference. No physics in the foundation. |
 | Deterministic RNG and seed derivation | Y | ChaCha12, SHA-256 job/lattice derivation, Lemire bounded draws, 64-byte `RngStateV1`, cross-language golden vectors; replaces the PCG32 defects |
-| Simulation context initialization | Y | Lattice/environment arenas, owner-major per-P1 link CSR with inverse routing index, one cluster instance per slot-0 link with the expansion-map lookup, site+pair owner vectors, per-centre cluster energy, exact initial lattice energy, supercell selection pools, receiver-major per-`(P1,direction)` jump status, tracker index space, goals/normalization/`dt`, and a resume hook. Runtime is built from the validated `JobPackage`; energy deltas, KMC/MMC cycles, trackers, and `.mcs` output belong to the later solver layers. |
-| MMC engine | Y | |
+| Simulation context initialization | Y | Lattice/environment arenas, active-simulation mobility classification (`mobile_masks`, passive path species included and inert non-void species excluded; optional `fractional` reconstructs translated equivalent path nodes), mobile-only tracker ids, owner-major per-P1 link CSR with inverse routing index, one cluster instance per slot-0 link with the expansion-map lookup, site+pair owner vectors, per-centre cluster energy, exact initial lattice energy, supercell selection pools, receiver-major per-`(P1,direction)` jump status, goals/normalization/`dt`, and a resume hook. Runtime is built from the validated `JobPackage`; energy deltas, KMC/MMC cycles, trackers, and `.mcs` output belong to the later solver layers. |
+| MMC engine | Y | Two-site exchange with detailed-balance and energy-conservation evidence; target-derived goals use the classified mobile count. Recorded deviations: `Δ <= 0` accepts without a draw and identical/same-position candidates short-circuit before rule lookup; active break interval, sliding window, and zero-energy/zero-sum guards; `writeOutCount` target save cadence instead of original per-block saves (spec-17 §9). |
 | KMC engine | Y | |
 | Rejection KMC selection | Y | Uniform over directions |
-| Pre-run/normalization | Y | Auto + fixed |
+| Pre-run/normalization | Y | Auto + fixed; original back-jump-safe `RawMax` rule. Recorded deviation: the frequency pre-check uses the same `nu_max` denominator as `dt` (job cap when set) rather than the original simulation-maximum pre-check fraction (spec-16 §12). |
 | Time-step calculation | Y | |
 | Electric field | Y | Signed field term and non-finite rejection; KMC acceptance and use in the KMC engine. |
-| Pair/cluster/site energy | Y | Read-only S0/raw-S1/S2 evaluation, owner-major spectator/duplicate-image deltas, cluster expansion/void rules, fail-closed static correction, fixed-order state application, owner-major commit deltas, member-side and centre-only cluster rebuilds, flag/mobile-id/pool maintenance, exact incremental lattice energy with `σ_O`, MMC exchange energies, and a zero-allocation proof. |
-| Fast exponential | Y | Opt-in bounded binary-exponent approximation with libm default; the KMC engine owns the acceptance comparison. |
+| Pair/cluster/site energy | Y | Read-only S0/raw-S1/S2 evaluation, raw S1 including the current path-centre cluster term (matching the original environment energy), owner-major spectator/duplicate-image deltas, cluster expansion/void rules, fail-closed static correction, fixed-order state application, owner-major commit deltas, member-side and centre-only cluster rebuilds, flag/mobile-id/pool maintenance, exact incremental lattice energy with `σ_O`, MMC exchange energies, and a zero-allocation proof. |
+| Fast exponential | Y | Opt-in range-reduced cubic-residual binary-exponent approximation with libm default; deliberately not the original `FastExp32RmsError` (recorded deviation, spec-15 §8); the engines own the acceptance comparison. |
 | MMC equilibrium break | Y | |
 | Abort conditions | Y | MCSP/time/rate/cancel |
-| Global/mobile/static trackers | Y | Global and static accumulation, live mobile id mapping, and the compiled state-flow mobile identity permutation (`mobile_tracker_order`, including spectator mechanisms, charge-state exchanges, and explicit reverse rules); `.mcs mobileMapping` and per-id displacements/positions |
+| Global/mobile/static trackers | Y | Global and static accumulation (dense `P × (pc−1)` static layout, recorded deviation from the original sparse static mapping, spec-14 D-13), mobile tracking assigned only to classified mobile environments, live mobile id mapping restricted to that subset (`.mcs mobileMapping`), and the compiled state-flow mobile identity permutation (`mobile_tracker_order`, including spectator mechanisms, charge-state exchanges, and explicit reverse rules); per-id displacements/positions |
 | Jump histograms | Y | Attempt + accepted |
 | Statistics/stdout | Y | Documented units |
 | State save/resume | Y | MessagePack |
 | `.mcs` compatibility (legacy) | N | ADR 0001 |
 | PCG32 bit-exact trajectories | N | ADR 0005 |
-| Statistical parity | Y | Reference systems |
+| Statistical parity | Y | Reference systems under the recorded deviations and configurations of quality strategy §9.6; deviations are documented rather than claimed as original-identical |
 | Extension ABI | Y | Versioned opt-in v1: canonical C header, six hooks, host callbacks/metadata/facts, explicit `--extension <path\|builtin:name>` selector and name-keyed `--extension-config` map, path/ABI/panic containment; KMC observe-only, MMC sanctioned acceptance-scale/completion controls (ADR 0014/0021) |
 | MMCFE | Y | Built-in `builtin:mmcfe` behind the extension seam; new `<p>-mmcfe.db` format, not legacy `mmcfelog.db`. Deliberate original deviations (ADR 0022): exact relax mean vs original 100k ring average; no acceptance RNG draw for `Δ_eff <= 0` (original drew unconditionally); `[0,1]` alpha range, positive cycles, explicit caps and exact `alphaMax` endpoint; stored left-edge `log_dos` with `-inf` empty bins |
 | HPC/SLURM/PBS | Y | |
 | MPI inside solver | N | Job-level parallelism |
 | GPU acceleration | N | Not in original |
+
+Documented solver deviations from the original that affect parity comparisons beyond the historical energy/owner
+corrections: KMC frequency pre-check denominator uses `nu_max` including a job cap override (SR-04, spec-16 §12);
+MMC accepts `Δ <= 0` without a draw and short-circuits same-position/identical candidates before rule lookup, and
+activates `break_sample_interval_mcsp` with a sliding window and zero-energy/zero-sum guards (SR-05/SR-06, spec-17
+§9); MMC writes state on `writeOutCount` targets rather than every block (SR-06, spec-17 §9); the `useFastExp`
+kernel is not the original `FastExp32RmsError` (SR-08, spec-15 §8); and the static tracker layout is dense
+`P × (pc−1)` rather than the original sparse compiled mapping (SR-09, spec-14 D-13/spec-18). Mobile-count
+classification and `RawS1` cluster contributions now follow the original semantics (spec-14/spec-15).
 
 ## 8. Results and analysis
 

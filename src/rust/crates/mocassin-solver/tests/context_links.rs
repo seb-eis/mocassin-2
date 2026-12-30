@@ -295,12 +295,12 @@ fn initialization_is_deterministic() {
 #[test]
 fn the_memory_report_covers_every_arena_and_matches_its_entries() {
     let cases = [
-        (populated_kmc(), 2672_u64),
-        (populated_mmc(), 1804),
-        (amend2(), 3928),
-        (pre_map(), 3928),
-        (centered(), 3300),
-        (ceria(), 67160),
+        (populated_kmc(), 2696_u64),
+        (populated_mmc(), 1828),
+        (amend2(), 3904),
+        (pre_map(), 3904),
+        (centered(), 3364),
+        (ceria(), 66328),
     ];
 
     for (job, total) in cases {
