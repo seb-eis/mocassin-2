@@ -20,6 +20,7 @@ public sealed class MobilityEvaluation : JobEvaluation<MobilityResult>
     {
         var tracked = EvaluationPhysics.BuildTracked(job);
         var state = EvaluationPhysics.RequirePrimaryState(job);
+        var global = EvaluationPhysics.BuildGlobalDisplacement(job, state, tracked);
         var field = state.Metadata.ElectricFieldVm;
         var time = state.Metadata.SimulatedTimeS;
         var temperature = state.Metadata.TemperatureK;
@@ -34,7 +35,7 @@ public sealed class MobilityEvaluation : JobEvaluation<MobilityResult>
                 // Vacancies are still computed for selected rows; compute all non-void species for total guards.
             }
 
-            all[particle] = ComputeSpecies(job, tracked, particle, volume, field, time, temperature, direction);
+            all[particle] = ComputeSpecies(job, tracked, global, particle, volume, field, time, temperature, direction);
         }
 
         var selected = EvaluationPhysics.SelectedSpecies(job, tracked, Options);
@@ -44,13 +45,14 @@ public sealed class MobilityEvaluation : JobEvaluation<MobilityResult>
             species.Add(all[particle]);
         }
 
-        var total = ComputeTotal(job, tracked, all, volume, field, time, temperature, direction);
+        var total = ComputeTotal(job, tracked, global, all, volume, field, time, temperature, direction);
         return new MobilityResult(job.Info.JobId, species.ToImmutable(), total);
     }
 
     private static MobilityEntry ComputeSpecies(
         JobContext job,
         TrackedEnsembleData tracked,
+        GlobalDisplacementData global,
         int particle,
         double? volume,
         double field,
@@ -61,7 +63,7 @@ public sealed class MobilityEvaluation : JobEvaluation<MobilityResult>
         var model = job.Model;
         var count = tracked.Counts[particle];
         var density = EvaluationPhysics.Density(count, volume);
-        var mean = count > 0 ? EvaluationPhysics.SafeMultiply(tracked.Sums[particle], count) : null;
+        var mean = count > 0 ? EvaluationPhysics.SafeMultiply(global.Sums[particle], count) : null;
         var carrier = EvaluationPhysics.IsCarrier(model, particle);
         var charge = model.ParticleCharges[particle];
         var mobility = carrier
@@ -94,6 +96,7 @@ public sealed class MobilityEvaluation : JobEvaluation<MobilityResult>
     private static MobilityEntry ComputeTotal(
         JobContext job,
         TrackedEnsembleData tracked,
+        GlobalDisplacementData global,
         Dictionary<int, MobilityEntry> species,
         double? volume,
         double field,
@@ -104,7 +107,7 @@ public sealed class MobilityEvaluation : JobEvaluation<MobilityResult>
         var model = job.Model;
         var count = tracked.TotalCount;
         var density = EvaluationPhysics.Density(count, volume);
-        var mean = count > 0 ? EvaluationPhysics.SafeMultiply(tracked.TotalSum, count) : null;
+        var mean = count > 0 ? EvaluationPhysics.SafeMultiply(global.TotalSum, count) : null;
         var mobility = EvaluationPhysics.MobilityFromMean(mean, direction, field, time, count);
         var carriers = new List<MobilityEntry>();
         for (var particle = 1; particle < model.ParticleCount; particle++)
