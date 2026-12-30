@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 using FsCheck.Xunit;
+using Mocassin.Contracts.Packages;
 using Mocassin.Contracts.State;
 using Mocassin.Results.Evaluation;
 using Mocassin.Results.Packages;
@@ -31,6 +32,9 @@ public sealed class TransportTests
             {
                 var carrier = Carrier(model, static charge => charge != 0);
                 EvaluationStateBuilder.SetSingleParticle(doc, model, info, carrier, new Vector3D(0.5, 0, 0), 10);
+                EvaluationStateBuilder.SetGlobalTrackers(
+                    doc,
+                    [(EvaluationStateBuilder.GlobalTrackerIndex(model, carrier), new Vector3D(0.5, 0, 0))]);
             },
             temperatureK: temperature,
             electricFieldVm: field,
@@ -94,10 +98,19 @@ public sealed class TransportTests
                         (positive, new Vector3D(0.4, 0, 0), 4),
                         (negative, new Vector3D(-0.2, 0, 0), 6),
                     ]);
+                EvaluationStateBuilder.SetGlobalTrackers(
+                    doc,
+                    [
+                        (EvaluationStateBuilder.GlobalTrackerIndex(model, positive), new Vector3D(0.4, 0, 0)),
+                        (EvaluationStateBuilder.GlobalTrackerIndex(model, negative), new Vector3D(-0.2, 0, 0)),
+                    ]);
             },
             temperatureK: 1000.0,
             electricFieldVm: 1000.0,
-            simulatedTimeS: 2.0);
+            simulatedTimeS: 2.0,
+            configureModel: payload => EvaluationModelBuilder.AddGlobalTrackerCollections(
+                payload,
+                [FindPositiveParticle(payload)]));
         if (positive < 0 || negative < 0)
         {
             return;
@@ -328,6 +341,9 @@ public sealed class TransportTests
                         (carrier, new Vector3D(0.2, 0, 0), 1),
                         (carrier, new Vector3D(-0.2, 0, 0), 2),
                     ]);
+                EvaluationStateBuilder.SetGlobalTrackers(
+                    doc,
+                    [(EvaluationStateBuilder.GlobalTrackerIndex(model, carrier), new Vector3D(0, 0, 0))]);
             },
             electricFieldVm: 1000.0,
             simulatedTimeS: 2.0);
@@ -342,6 +358,19 @@ public sealed class TransportTests
     private static int Carrier(Mocassin.Results.Context.ParameterizedModel model, Func<double, bool> predicate) =>
         Enumerable.Range(1, model.ParticleCount - 1)
             .First(index => !model.ParticleVacancyFlags[index] && predicate(model.ParticleCharges[index]));
+
+    private static int FindPositiveParticle(ModelPayload payload)
+    {
+        for (var index = 1; index < payload.Particle.Charges.Length; index++)
+        {
+            if (!payload.Particle.IsVacancy[index] && payload.Particle.Charges[index] > 0)
+            {
+                return index;
+            }
+        }
+
+        throw new InvalidOperationException("The model has no positive non-vacancy particle.");
+    }
 
     private static void AssertTotal(
         MobilityEntry total,

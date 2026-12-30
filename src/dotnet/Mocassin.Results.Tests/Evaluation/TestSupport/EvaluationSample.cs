@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+using Mocassin.Contracts.Packages;
 using Mocassin.Contracts.State;
 using Mocassin.Results.Context;
 using Mocassin.Results.Packages;
@@ -42,9 +43,18 @@ internal sealed class EvaluationSample : IAsyncDisposable
         bool state = true,
         double temperatureK = 1000.0,
         double electricFieldVm = 1000.0,
-        double simulatedTimeS = 2.0)
+        double simulatedTimeS = 2.0,
+        Func<ModelPayload, ModelPayload>? configureModel = null)
     {
         var built = await PackageTestSupport.BuildAsync(directory, 1);
+        if (configureModel is not null)
+        {
+            var payload = PackageTestSupport.DecodeModel(await PackageTestSupport.ReadModelPayloadAsync(built.Path));
+            await PackageTestSupport.WriteModelPayloadAsync(
+                built.Path,
+                PackageTestSupport.Encode(configureModel(payload)));
+        }
+
         var contextPath = Path.Combine(directory, "context.msr");
         var (model, jobs) = await ResultsTestSupport.ReadPackageContextAsync(built.Path, contextPath);
         var info = jobs[0];

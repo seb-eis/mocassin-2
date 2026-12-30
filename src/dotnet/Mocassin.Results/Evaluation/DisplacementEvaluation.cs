@@ -19,6 +19,8 @@ public sealed class DisplacementEvaluation : JobEvaluation<DisplacementResult>
     protected override DisplacementResult Evaluate(JobContext job)
     {
         var tracked = EvaluationPhysics.BuildTracked(job);
+        var state = EvaluationPhysics.RequirePrimaryState(job);
+        var global = EvaluationPhysics.BuildGlobalDisplacement(job, state, tracked);
         var selected = EvaluationPhysics.SelectedSpecies(job, tracked, Options);
         var species = ImmutableArray.CreateBuilder<EnsembleDisplacementEntry>(selected.Count);
         foreach (var particle in selected)
@@ -28,8 +30,8 @@ public sealed class DisplacementEvaluation : JobEvaluation<DisplacementResult>
                 EvaluationPhysics.SpeciesEnsemble(particle),
                 particle,
                 tracked.Counts[particle],
-                tracked.Sums[particle],
-                tracked.RadialSums[particle]));
+                global.Sums[particle],
+                global.RadialSums[particle]));
         }
 
         var total = CreateEntry(
@@ -37,8 +39,8 @@ public sealed class DisplacementEvaluation : JobEvaluation<DisplacementResult>
             "total",
             null,
             tracked.TotalCount,
-            tracked.TotalSum,
-            tracked.TotalRadialSum);
+            global.TotalSum,
+            global.TotalRadialSum);
         return new DisplacementResult(job.Info.JobId, species.ToImmutable(), total);
     }
 
