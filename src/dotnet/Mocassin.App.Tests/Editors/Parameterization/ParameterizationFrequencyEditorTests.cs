@@ -42,7 +42,7 @@ public sealed class ParameterizationFrequencyEditorTests
             Assert.False(string.IsNullOrWhiteSpace(row.StatusText));
             Assert.NotNull(row.FlagsText);
         });
-        Assert.Contains(editor.Rows, row => row.FlagsText == "—" || row.FlagsText.Contains("inverse", StringComparison.Ordinal) || row.FlagsText.Contains("merged", StringComparison.Ordinal));
+        Assert.Contains(editor.Rows, row => row.FlagsText == "—" || row.FlagsText.Contains("inverse", StringComparison.Ordinal) || row.FlagsText.Contains("shared", StringComparison.Ordinal));
         _ = entry;
         _ = workspace;
         _ = template;

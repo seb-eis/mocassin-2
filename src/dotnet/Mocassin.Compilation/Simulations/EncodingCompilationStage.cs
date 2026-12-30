@@ -176,7 +176,7 @@ internal sealed class EncodingCompilationStage : ICompilationStage
         Dictionary<(int CollectionIndex, int ParticleIndex), int> trackerIndex,
         int particleCount)
     {
-        var nodes = rule.Movement.Length;
+        var nodes = model.GetCollectionNodeCount(rule.CollectionIndex);
         var order = ImmutableArray.CreateBuilder<byte>(nodes);
         if (model.Collections[rule.CollectionIndex].Kind == SimulationKind.Mmc)
         {
@@ -211,39 +211,45 @@ internal sealed class EncodingCompilationStage : ICompilationStage
             buckets[index] = [];
         }
 
+        var startParticlesByCollection = new List<int>[model.Collections.Length];
+        for (var index = 0; index < startParticlesByCollection.Length; index++)
+        {
+            startParticlesByCollection[index] = [];
+        }
+
         foreach (var rule in rules)
         {
-            foreach (var directionIndex in rule.DirectionIndices)
+            var particles = startParticlesByCollection[rule.CollectionIndex];
+            var first = (int)(rule.State0 & 63);
+            if (first != 0 && !particles.Contains(first))
             {
-                var direction = model.Directions[directionIndex];
-                var starts = direction.EquivalentStartPositions.IsDefaultOrEmpty
-                    ? [direction.PositionId]
-                    : direction.EquivalentStartPositions;
-                foreach (var start in starts)
+                particles.Add(first);
+            }
+
+            if (model.Collections[rule.CollectionIndex].Kind == SimulationKind.Mmc)
+            {
+                var second = (int)((rule.State0 >> 6) & 63);
+                if (second != 0 && second != first && !particles.Contains(second))
                 {
-                    var particle = (int)(rule.State0 & 63);
-                    if (particle == 0)
-                    {
-                        continue;
-                    }
+                    particles.Add(second);
+                }
+            }
+        }
 
+        foreach (var direction in model.Directions)
+        {
+            var starts = direction.EquivalentStartPositions.IsDefaultOrEmpty
+                ? [direction.PositionId]
+                : direction.EquivalentStartPositions;
+            var particles = startParticlesByCollection[direction.CollectionIndex];
+            foreach (var start in starts)
+            {
+                foreach (var particle in particles)
+                {
                     var key = (start * particleCount) + particle;
-                    if (!buckets[key].Contains(directionIndex))
+                    if (!buckets[key].Contains(direction.Index))
                     {
-                        buckets[key].Add(directionIndex);
-                    }
-
-                    if (model.Collections[rule.CollectionIndex].Kind == SimulationKind.Mmc)
-                    {
-                        var second = (int)((rule.State0 >> 6) & 63);
-                        if (second != 0 && second != particle)
-                        {
-                            var secondKey = (start * particleCount) + second;
-                            if (!buckets[secondKey].Contains(directionIndex))
-                            {
-                                buckets[secondKey].Add(directionIndex);
-                            }
-                        }
+                        buckets[key].Add(direction.Index);
                     }
                 }
             }

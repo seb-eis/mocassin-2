@@ -4,8 +4,8 @@ This directory documents the current real-writer/real-solver results fixture:
 
 | Path | SHA-256 | Notes |
 | --- | --- | --- |
-| `tests/contracts/package-v1.msl` | `86a6ee555b43436d0907d12cfdeaa291c0903588ec4bd5856b26335870cae1fe` | `.msl` v1 built by the real .NET writer from `package-v1-source.mocprj` (4 jobs) |
-| `tests/contracts/package-v1.msr` | `9037ee654f2f7ec45369be317b1bf43d7e004436d346a19adb594919d03d901b` | `.msr` written by the real collector with `--dir tests/contracts/job-folder` |
+| `tests/contracts/package-v1.msl` | `3d2571313ae769e6dc27d9c585be55a867255686c7579e9c81cddba3fc4e33d7` | `.msl` v1 built by the real .NET writer from `package-v1-source.mocprj` (4 jobs) |
+| `tests/contracts/package-v1.msr` | `269f3f335a1e571979ce55f31f13f17f6334ac657e83d41126d0c13210d66b4a` | `.msr` written by the real collector with `--dir tests/contracts/job-folder` |
 | `tests/contracts/package-v1.sha256` | — | `sha256sum` line for `package-v1.msl` |
 | `tests/contracts/job-folder/0000-0999/` | see solver output hashes in the provenance below | ADR 0019 sharded solver output for jobs 1–4 |
 
@@ -48,10 +48,10 @@ The solver writes ADR 0019 shard `0000-0999/` files for prefix width 4. Jobs 3 a
 
 ## Observed state hashes
 
-- `0001-run.mcs`: `9dedb33005af8decd6257095e2e8ebf5d823fb53b8f1d3accf93abb716b69e6e`
-- `0002-run.mcs`: `1cf62d3c275fd612a7517d529709a47d16cb389209442b036ab7cf30753a7e57`
-- `0003-mmcfe.db`: `49059117be51c41a4f01697fc0b359ddc35f3a77f214b03deb3ba04c8a62adf2`
-- `0004-mmcfe.db`: `8599ea228f7cb25bfa8b6b9e05282e494d36d040284aca402814bbb08e96a83a`
+- `0001-run.mcs`: `78b1e5286db4b1ecfe3e50f6cf8cd3635792f4b9b3a32e3fe956c7a540723955`
+- `0002-run.mcs`: `87510e97491fa893135f8f5b267791c2c29fe1496e4677c9cd716dc626fb56c2`
+- `0003-mmcfe.db`: `620189ad0b806e1e7c161d4fe3cf487969b063efb1e31657f550a45257d23996`
+- `0004-mmcfe.db`: `fb9b373f40b1afe26503d11fe0588435e036b80195fe362a6b03c544e16a67c6`
 
 Package bytes, solver logs, timestamps, and `.msr` bytes are observations of the real toolchain; regenerate with
 the commands above and record any changed hashes in the commit message.

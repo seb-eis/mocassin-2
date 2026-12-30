@@ -2,7 +2,7 @@
 
 //! Read-only KMC transition-energy evaluation.
 
-use mocassin_types::{JumpDirectionId, JumpRule, ParticleId, PositionId};
+use mocassin_types::{JumpDirection, JumpDirectionId, JumpRule, ParticleId, PositionId};
 
 use super::commit;
 use super::path::{MAX_PATH_NODES, resolve_rule_path};
@@ -186,7 +186,18 @@ impl<'a> EnergyEngine<'a> {
         }
         s2 += s2_clusters;
 
-        let field_term = self.field_term(rule)?;
+        let direction_data = self
+            .ctx
+            .job
+            .model
+            .transitions
+            .directions
+            .get(direction.get() as usize)
+            .ok_or_else(|| ContextError::InvalidInput {
+                what: "jump direction",
+                detail: format!("direction {} is outside the model", direction.get()),
+            })?;
+        let field_term = self.field_term(direction_data, s0_particles, s2_particles)?;
         let conf = s2 - s0;
         let s1 = s0 + raw_s1 + 0.5 * conf;
         let barrier_forward = (s1 - s0) + field_term;
@@ -469,18 +480,59 @@ impl<'a> EnergyEngine<'a> {
         Ok(total)
     }
 
-    fn field_term(&self, rule: &JumpRule) -> Result<f64, ContextError> {
+    fn field_term(
+        &self,
+        direction: &JumpDirection,
+        state0: &[u8],
+        state2: &[u8],
+    ) -> Result<f64, ContextError> {
         let scale = self.ctx.field_scale();
         if scale == 0.0 {
             return Ok(0.0);
         }
-        let direction = self.ctx.field_direction();
-        let transport = rule.charge_transport_vector;
+        if direction.node_displacements.len() != state0.len() {
+            return Err(ContextError::InvalidInput {
+                what: "jump direction field geometry",
+                detail: "the direction node-displacement field geometry is absent or malformed; rebuild the package".to_owned(),
+            });
+        }
+        let field = self.ctx.field_direction();
+        let charges = &self.ctx.job.model.particle.charges;
+        let mut transport_fractional = [0.0_f64; 3];
+        for node in 0..state0.len() {
+            let charge0 = *charges.get(usize::from(state0[node])).ok_or_else(|| {
+                ContextError::InvalidInput {
+                    what: "particle charge",
+                    detail: format!("particle {} is outside the particle table", state0[node]),
+                }
+            })?;
+            let charge2 = *charges.get(usize::from(state2[node])).ok_or_else(|| {
+                ContextError::InvalidInput {
+                    what: "particle charge",
+                    detail: format!("particle {} is outside the particle table", state2[node]),
+                }
+            })?;
+            let delta = charge2 - charge0;
+            if delta == 0.0 {
+                continue;
+            }
+            let displacement = direction.node_displacements[node];
+            for axis in 0..3 {
+                transport_fractional[axis] += delta * displacement[axis];
+            }
+        }
+        let cell = self.ctx.cell_vectors();
+        let mut transport_cartesian = [0.0_f64; 3];
+        for axis in 0..3 {
+            transport_cartesian[axis] = transport_fractional[0] * cell[0][axis]
+                + transport_fractional[1] * cell[1][axis]
+                + transport_fractional[2] * cell[2][axis];
+        }
         let term = -0.5
             * scale
-            * (transport[0] * direction[0]
-                + transport[1] * direction[1]
-                + transport[2] * direction[2]);
+            * (transport_cartesian[0] * field[0]
+                + transport_cartesian[1] * field[1]
+                + transport_cartesian[2] * field[2]);
         if !term.is_finite() {
             return Err(ContextError::NonFiniteFactor { what: "field term" });
         }
@@ -501,7 +553,7 @@ pub struct TransitionEnergies {
     pub barrier_forward: f64,
     /// `b10 = (s1 - s2) - field_term`.
     pub barrier_backward: f64,
-    /// `-0.5 * field_scale * (charge_transport_vector · field_direction)`.
+    /// `-0.5 * field_scale * (cartesian(direction node_displacements × rule endpoint charge change) · field_direction)`.
     pub field_term: f64,
 }
 

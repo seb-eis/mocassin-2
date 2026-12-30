@@ -61,11 +61,11 @@ fn every_msl_v1_job_maps_and_verifies_both_signatures() {
         assert_eq!(job.kind, SimulationKind::Kmc);
         assert_eq!(
             job.model.signature,
-            "1845b70e82320d75f768b33d1a9a46a8ae6170c33ad96013317f89fe9189a74b"
+            "c1a1478980bcb99beecb0bdc8287568e34c0ae03a9ee41cfa2dcf3c62a3ae63a"
         );
         assert_eq!(
             job.model.model_signature,
-            "92cf375eb1cc9bf6efaac33430fa3d44660ad8a7b355d3976441ce7c1d683e60"
+            "c0e5538128ae85efca9851c7290002ddb887e8999352f1827817fd630598eff4"
         );
         assert_eq!(job.model.format_version, 1);
         assert_eq!(job.model.particle.charges.len(), 5);
@@ -79,7 +79,7 @@ fn every_msl_v1_job_maps_and_verifies_both_signatures() {
         assert_eq!(job.model.counts.cluster_table_count, 0);
         assert_eq!(job.model.counts.collection_count, 1);
         assert_eq!(job.model.counts.direction_count, 2);
-        assert_eq!(job.model.counts.rule_count, 4);
+        assert_eq!(job.model.counts.rule_count, 2);
         assert_eq!(job.model.counts.simulation_count, 1);
         assert_eq!(job.model.counts.global_tracker_count, 2);
         assert_eq!(job.model.counts.static_trackers_per_cell, 16);
@@ -126,13 +126,13 @@ fn the_lattice_signature_matches_the_stored_row() {
     let job = package.load_job(1).expect("job 1 maps");
     assert_eq!(
         job.lattice.signature,
-        "880b6eac79e9e920b6ea448c15f21b06be772f4bad774f12ea45c07420d25845"
+        "92ac373c8974b446974aa76bbcc214a696441d465b3ac977bb558181b4603a0c"
     );
 
     let job_three = package.load_job(3).expect("job 3 maps");
     assert_eq!(
         job_three.lattice.signature,
-        "ed688990f40a444649ec6883cdb7ad0510e62beaa3a93b1d378bb4f12ab20784"
+        "e6b34d120dea6a3addf16981bbc17b56b38e87a18af607557376ed4309bee1f3"
     );
 }
 

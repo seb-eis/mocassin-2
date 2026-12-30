@@ -18,7 +18,7 @@ context-initialization performance/acceptance fixture for the Rust solver.
 The package has one model, one lattice, and one job (`1` KMC), `format_version = 1`, `application_id = MOCS`,
 `user_version = 1`, no `results` table, and no `-wal`/`-shm` sidecar. The model is the msl-v1 ceria primary
 model: 5 particles (`∅`, `Ce`, `O`, `Vc`, `H`), 4 P1 positions, 4 reference sites, **no pair or cluster tables**,
-one KMC collection, 4 rules. The lattice is 10×10×10 with **4,000** particles (P1 position count 4).
+one KMC collection, 2 abstract rules. The lattice is 10×10×10 with **4,000** particles (P1 position count 4).
 
 - **Model signature:** `1845b70e82320d75f768b33d1a9a46a8ae6170c33ad96013317f89fe9189a74b`
 - **Model identity:** `92cf375eb1cc9bf6efaac33430fa3d44660ad8a7b355d3976441ce7c1d683e60`

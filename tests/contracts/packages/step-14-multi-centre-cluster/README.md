@@ -19,7 +19,7 @@ the Step 14 feature-6 acceptance fixture for the one-instance-per-slot-0-link cl
 The package has one model, one lattice, and one job (`1` MMC), `format_version = 1`, `application_id = MOCS`,
 `user_version = 1`, no `results` table, and no `-wal`/`-shm` sidecar. The model has 4 particles (`∅`, `O`,
 `Vc`, `H`), **12 P1 positions**, **3 reference sites** (A, B, C), 12 pair tables, **one cluster table**, one MMC
-collection, 4 directions, and 8 rules. The lattice is 2×2×2 with 96 particles.
+collection, 4 directions, and 2 abstract rules. The lattice is 2×2×2 with 96 particles.
 
 - **Model signature:** `5dd55dca332a5491a50c4cac6d9bc48d0af1d1e932eb8955f3323a7d73b2b0e6`
 - **Model identity:** `34147482298bf158797539cfa662e175382f740a6f897b720ee3d1f0e3222130`

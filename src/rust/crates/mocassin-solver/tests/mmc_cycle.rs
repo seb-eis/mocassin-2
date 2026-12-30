@@ -11,12 +11,12 @@ use mocassin_solver::mmc::{
 };
 use mocassin_types::{SelectionOptimizer, StateCode};
 
-use support::initialize;
 use support::mmc::{
     force_direction, initialize_resumed, mmc_one_cell, set_site_energy, with_zero_background,
     without_clusters,
 };
 use support::with_model;
+use support::{centered, initialize};
 
 fn new_engine(ctx: &mut mocassin_solver::context::SimulationContext) -> MmcEngine<'_> {
     MmcEngine::new(ctx, MmcOptions::default()).expect("the MMC engine constructs")
@@ -127,7 +127,7 @@ fn mmc_rule_lookup_is_by_state_code0_and_blocks_an_unknown_pair() {
 #[test]
 fn mmc_swap_only_rule_state2_is_enforced() {
     let job = with_model(mmc_one_cell(&[2, 0, 1]), |model| {
-        model.transitions.rules[4].state2 = StateCode::new(0);
+        model.transitions.rules[2].state2 = StateCode::new(0);
     });
     let mut ctx = initialize(job);
     let error = MmcEngine::new(&mut ctx, MmcOptions::default()).expect_err("the rule is rejected");
@@ -160,7 +160,7 @@ fn mmc_non_two_node_direction_is_rejected() {
 #[test]
 fn mmc_nonzero_state1_is_rejected() {
     let job = with_model(mmc_one_cell(&[2, 0, 1]), |model| {
-        model.transitions.rules[4].state1 = StateCode::new(64);
+        model.transitions.rules[2].state1 = StateCode::new(64);
     });
     let mut ctx = initialize(job);
     let error = MmcEngine::new(&mut ctx, MmcOptions::default()).expect_err("the rule is rejected");
@@ -341,4 +341,36 @@ fn mmc_target_uses_non_void_mobile_count() {
     assert_eq!(engine.goals().target_mcsp, 100);
     assert_eq!(engine.goals().target_mcs, 200);
     assert_eq!(engine.selectable_count(), 1);
+}
+
+#[test]
+fn centered_mmc_directions_share_two_abstract_rules_and_resolve_by_state0() {
+    let job = centered();
+    assert_eq!(job.model.transitions.directions.len(), 4);
+    assert_eq!(job.model.transitions.rules.len(), 2);
+    assert_eq!(job.model.transitions.collections.len(), 1);
+    // Both rules belong to the MMC collection and every direction geometry is shared by the collection;
+    // the engine must resolve a rule by (collection, StateCode0) instead of pairing a rule to one direction.
+    for rule in &job.model.transitions.rules {
+        assert_eq!(rule.collection_id.get(), 0);
+        let state0 = rule.state0.node(0);
+        let state1 = rule.state0.node(1);
+        assert_ne!(state0, state1);
+        assert_eq!(rule.state2.node(0), state1);
+        assert_eq!(rule.state2.node(1), state0);
+    }
+    let mut job = centered();
+    let positions = job.model.counts.position_count as usize;
+    for cell in 0..(job.lattice.particles.len() / positions) {
+        job.lattice.particles[cell * positions] = ParticleId::new(2);
+        job.lattice.particles[cell * positions + 1] = ParticleId::new(1);
+    }
+    force_direction(&mut job, 0, 0, 2);
+    let mut ctx = initialize(job);
+    let mut engine = new_engine(&mut ctx);
+    let outcome = engine.run_cycle().expect("the centered MMC cycle runs");
+    assert_eq!(outcome.kind, MmcCycleOutcome::Accepted);
+    assert_eq!(outcome.rule, Some(mocassin_types::RuleId::new(0)));
+    assert!(outcome.delta_energy_ev.is_some());
+    assert_eq!(engine.context().counters.cycles, 1);
 }

@@ -9,16 +9,16 @@ verifier tests read. The pre-amendment `net10.0` compatibility fixture remains i
 
 | File | SHA-256 | Notes |
 | --- | --- | --- |
-| `ceria-temperature-sweep.msl` | `4da1f6cc6c8fdee019dfc19b39c7be69f0d973ceeca2c228ce9d0abd10facca1` | immutable SQLite package, 98,304 bytes (current writer; additive `fractional` on positions and `mobile_tracker_order` on rules) |
+| `ceria-temperature-sweep.msl` | `d234ffd770aedf6ae447c8fbfa9462905ed0f894e2f087a59769457ea9be5f91` | immutable SQLite package, 98,304 bytes (current writer; additive `fractional` on positions, abstract rule/direction split, and `node_displacements` on directions) |
 | `ceria-temperature-sweep.sha256` | — | `sha256sum` line for the package |
-| `package-summary-v1.json` | `1bc3a85ead9287c00d4b953c34419cd6fc838581b5768daee3de01aba16a7234` | canonical inspector projection (data contracts §3.5) |
+| `package-summary-v1.json` | `55c5e0695b7b5f3dfaf1d4b48ddff62f1f296da851b4402a194c174d96985feb` | canonical inspector projection (data contracts §3.5) |
 | `payloads/model-1.bin`, `payloads/lattice-*.bin`, `payloads/job-*.bin` | recorded in `payloads/index.json` | raw MessagePack payloads extracted from the package |
 | `payloads/index.json` | — | kind, id, compressed/raw size and SHA-256 for every payload |
 
 The package has one model row, six distinct lattice rows, six job rows, `format_version = 1`,
 `application_id = MOCS`, `user_version = 1`, `created_utc = 2026-11-15T12:00:00Z`, no `results` table, and no
 `-wal`/`-shm` sidecar. The model signature is
-`92cf375eb1cc9bf6efaac33430fa3d44660ad8a7b355d3976441ce7c1d683e60`.
+`c0e5538128ae85efca9851c7290002ddb887e8999352f1827817fd630598eff4`.
 
 `schema_info.app_version` and `generator` record the **entry assembly** that produced the package. When the
 fixture is regenerated from the test project they read `18.12.0` / `mocassin .NET 18.12.0` (the test host's
@@ -34,11 +34,12 @@ size, and payload byte hashes, so the golden is stable across hosts and runtime 
 - **Request:** `PackageBuildRequest(<path>, 018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d9c00, "all", 2026-11-15T12:00:00Z)`.
 - **Toolchain:** .NET SDK `11.0.100`, runtime `11.0.0`, `Microsoft.NET.Test.Sdk 18.12.0`, in-box
   `System.IO.Compression` Zstandard; no third-party codec.
-- **Logical equality:** the canonical summary is `DeepEquals` to the pre-amendment `amend-1-net10` summary. The
-  `.msl` bytes differ from that fixture only in `app_version`/`generator` and the additive optional
-  `structure.positions[].fractional` and `transitions.jump_rules[].mobile_tracker_order` members (ADR 0013
-  additive v1 change; no payload version, table, or signature change). The pre-change `amend-1-net10` fixture
-  remains byte-fixed with neither optional member.
+- **Compatibility:** `amend-1-net10` remains a byte-fixed legacy package that opens read-only with its original
+  summary and stored rule vectors. The current `msl-v1` package was regenerated for the rule/direction split:
+  abstract rules carry no `charge_transport_vector`, directions carry `node_displacements`, and the model
+  signature/counts differ from the pre-split fixture. Existing payload `format_version = 1` is unchanged and old
+  packages remain readable; nonzero-field evaluation of a legacy package without `node_displacements` fails
+  closed until rebuilt.
 
 ## Regeneration
 

@@ -119,7 +119,10 @@ public sealed class PackagePayloadDtoTests
                 ImmutableArray.Create(ImmutableArray.Create(0.0, 0.0, 0.0)),
                 ImmutableArray.Create(0.0, 0.0, 1.0),
                 1.0,
-                false)),
+                false)
+            {
+                NodeDisplacements = ImmutableArray.Create(ImmutableArray.Create(0.0, 0.0, 1.0)),
+            }),
             ImmutableArray.Create(new JumpRulePayload(
                 0,
                 0,
@@ -127,7 +130,6 @@ public sealed class PackagePayloadDtoTests
                 0UL,
                 2UL,
                 1.0e13,
-                ImmutableArray.Create(0.0, 0.0, 1.0),
                 null,
                 ImmutableArray.Create<byte>(0, 0xFF))),
             ImmutableArray.Create(1u),
@@ -188,6 +190,7 @@ public sealed class PackagePayloadDtoTests
         Assert.Equal(2UL, payload.Energy.ClusterTables[0].OccupationCodes[1]);
         Assert.Equal(0.25, payload.Energy.DefectBackground[1]);
         Assert.Equal("direction", payload.Transitions.JumpDirections[0].ObjectId);
+        Assert.Equal(1.0, payload.Transitions.JumpDirections[0].NodeDisplacements!.Value[0][2]);
         Assert.Equal((byte)0xFF, payload.Transitions.JumpRules[0].TrackerOrder[1]);
         Assert.Equal(1.0e13, payload.Transitions.JumpRules[0].FrequencyHz);
         Assert.Equal(7u, payload.Simulations[0].DefaultSettings.WriteOutCount);

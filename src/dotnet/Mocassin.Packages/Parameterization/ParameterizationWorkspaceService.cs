@@ -637,7 +637,7 @@ public sealed partial class ParameterizationWorkspaceService
         for (var index = offset; index < offset + count; index++)
         {
             var rule = model.Transitions.Rules[collection.RuleIndices[index]];
-            var nodeCount = rule.Movement.IsDefault ? 0 : rule.Movement.Length;
+            var nodeCount = model.Transitions.GetCollectionNodeCount(rule.CollectionIndex);
             var nodes = ImmutableArray.CreateBuilder<ParameterizationRuleNode>(nodeCount);
             for (var node = 0; node < nodeCount; node++)
             {
@@ -652,10 +652,12 @@ public sealed partial class ParameterizationWorkspaceService
 
             ruleEntries.TryGetValue(rule.RuleGeometryId, out var entry);
             var effective = entry?.Frequency.Value ?? rule.FrequencyHz;
+            var directionCount = collection.DirectionIndices.IsDefault ? 0 : collection.DirectionIndices.Length;
+            var representativeDirection = directionCount > 0 ? collection.DirectionIndices[0] : -1;
             slots.Add(new ParameterizationRuleSlot(
                 rule.RuleGeometryId,
-                rule.DirectionIndex,
-                Math.Max(0, (rule.DirectionIndices.IsDefault ? 0 : rule.DirectionIndices.Length) - 1),
+                representativeDirection,
+                Math.Max(0, directionCount - 1),
                 rule.IsInverse,
                 nodes.ToImmutable(),
                 rule.FrequencyHz,
@@ -663,7 +665,7 @@ public sealed partial class ParameterizationWorkspaceService
                 entry?.Frequency.Value,
                 entry is not null,
                 entry is not null && entry.Frequency.Value != rule.FrequencyHz,
-                ComputeRuleCopyKey(model.Transitions, rule)));
+                ComputeRuleCopyKey(rule)));
         }
 
         return new ParameterizationRuleSlotPage(offset, total, slots.ToImmutable());

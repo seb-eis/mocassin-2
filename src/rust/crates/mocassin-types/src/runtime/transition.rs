@@ -52,7 +52,7 @@ pub struct JumpDirection {
     pub collection_id: JumpCollectionId,
     /// The per-node relative encodings `[cellA, cellB, cellC, P]`; node zero is the start.
     pub path: Vec<[i32; 4]>,
-    /// The per-node fractional movement vectors.
+    /// The per-node fractional tracking movement geometry; field evaluation uses `node_displacements`.
     pub movement: Vec<[f64; 3]>,
     /// The Cartesian net path vector in ångström.
     pub path_vector: [f64; 3],
@@ -60,6 +60,9 @@ pub struct JumpDirection {
     pub length: f64,
     /// Whether the direction is an automatically generated inverse.
     pub is_inverse: bool,
+    /// Per-node fractional P1 coordinate displacements from the start node (`x_i - x_0`); empty for a legacy
+    /// package that omits the member.
+    pub node_displacements: Vec<[f64; 3]>,
 }
 
 /// One compiled jump rule.
@@ -77,8 +80,6 @@ pub struct JumpRule {
     pub state2: StateCode,
     /// The absolute applied attempt frequency in hertz.
     pub frequency_hz: f64,
-    /// The particle-identity charge transport vector in e·Å.
-    pub charge_transport_vector: [f64; 3],
     /// The optional static S2 correction; `None` in v1.
     pub static_correction: Option<[f64; 3]>,
     /// One entry per path node: the global tracker index, or `0xFF`.

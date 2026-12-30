@@ -223,7 +223,7 @@
     {
       "id": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d5e81",
       "name": "Ceria KMC parameters",
-      "modelSignature": "812a7a77a8b78993cf8c475061fbf071fea27082569f154737ed12eb3d64a314",
+      "modelSignature": "25d085c83179fb4e1a8e898888d6a6eb31f8d0d34278c519b627c1f1d5891bac",
       "createdUtc": "2026-11-14T12:00:00.0000000Z",
       "stablePairSets": [],
       "unstablePairSets": [],
@@ -241,20 +241,12 @@
           "transitionId": "018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d8f51",
           "rules": [
             {
-              "ruleGeometryId": "7cb01290d55ee4eff14bfe7271b7a95c7b04e29ee30be4b9fb78145e4c5a6b3e",
+              "ruleGeometryId": "59a228036d997e92af2d3c15cac2bf188f547ed5e3dbb6b241b5fa965f813e1a",
               "frequencyHz": 10000000000000
             },
             {
-              "ruleGeometryId": "c091d2bf25c4cea8df62065a36a01ffd8e4ed6df7f71cba376bd3ebb205a93a7",
+              "ruleGeometryId": "2b7a890eaf533ea3ac26b4e1f402a6bb59d6fad80eb39e1a2dca560ff6e97ba0",
               "frequencyHz": 20000000000000
-            },
-            {
-              "ruleGeometryId": "d0318c13fbb96ef96ebab0f72755b0fa5de47be828ea640550d850f91d16cf06",
-              "frequencyHz": 20000000000000
-            },
-            {
-              "ruleGeometryId": "fd4015d495748ad290aeeb0c61d19f821999cf61501648376bee5e05d64bf5a6",
-              "frequencyHz": 10000000000000
             }
           ]
         }

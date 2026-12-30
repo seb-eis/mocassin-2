@@ -33,9 +33,13 @@ public sealed record CompiledJumpCollection(
 /// <param name="CollectionIndex">The owning collection index.</param>
 /// <param name="PositionId">The representative start P1 index.</param>
 /// <param name="Path">The relative node encodings; node <c>0</c> is <c>(0, 0, 0, PositionId)</c>.</param>
-/// <param name="Movement">The representative per-node fractional movement.</param>
-/// <param name="PathVector">The representative Cartesian path vector in ångström.</param>
-/// <param name="PathLength">The representative Cartesian path length in ångström.</param>
+/// <param name="Movement">
+/// The per-node fractional tracking movement geometry: <c>movement[i]</c> is the displacement of the particle
+/// occupying path node <c>i</c> under the direction movement mapping. It is the direction-specific tracking
+/// sequence; field evaluation uses <see cref="NodeDisplacements"/> with the rule's endpoint charge changes.
+/// </param>
+/// <param name="PathVector">The Cartesian net path vector in ångström.</param>
+/// <param name="PathLength">The Cartesian path length in ångström.</param>
 /// <param name="IsInverse">Whether the direction is an automatically generated inverse.</param>
 /// <param name="EquivalentStartPositions">Every symmetry-equivalent start P1 index.</param>
 public sealed record CompiledJumpDirection(
@@ -48,39 +52,37 @@ public sealed record CompiledJumpDirection(
     Cartesian3 PathVector,
     double PathLength,
     bool IsInverse,
-    ImmutableArray<int> EquivalentStartPositions);
+    ImmutableArray<int> EquivalentStartPositions)
+{
+    /// <summary>
+    /// Gets the per-node fractional P1 coordinate displacement from the start node. The solver uses this
+    /// direction-specific field geometry with the rule's start/end state charges to derive the charge transport
+    /// vector for arbitrary field directions and for every rule sharing the direction.
+    /// </summary>
+    public ImmutableArray<Fractional3> NodeDisplacements { get; init; }
+}
 
 /// <summary>
-/// One compiled jump rule.
+/// One abstract compiled jump rule. Rules own the state triplet, attempt frequency, and tracker identities; jump
+/// geometry, movement, and field geometry live on the materialized jump directions.
 /// </summary>
 /// <param name="Index">The dense persisted rule index.</param>
-/// <param name="RuleGeometryId">The stable rule identity.</param>
+/// <param name="RuleGeometryId">The stable abstract rule identity.</param>
 /// <param name="CollectionIndex">The owning collection index.</param>
-/// <param name="DirectionIndex">The representative direction index.</param>
-/// <param name="DirectionIndices">Every merged direction index with the same outcome.</param>
 /// <param name="State0">The state-0 code, six bits per node.</param>
 /// <param name="State1">The state-1 code, six bits per node.</param>
 /// <param name="State2">The state-2 code, six bits per node.</param>
-/// <param name="Movement">The per-node fractional movement.</param>
-/// <param name="ChargeTransportVector">
-/// The node-wise endpoint-moment difference in e·Å:
-/// <c>Σ_node (q(state2[node]) − q(state0[node])) · x(node)</c>.
-/// </param>
 /// <param name="StaticCorrection">The optional static S2 correction; <see langword="null"/> in v1.</param>
 /// <param name="TrackerOrder">The per-node global tracker index, or <c>0xFF</c> for a non-mobile node.</param>
-/// <param name="IsInverse">Whether the rule was generated as an automatic inverse.</param>
+/// <param name="IsInverse">Whether the rule was introduced only by the automatic inverse orientation.</param>
 /// <param name="FrequencyHz">The default attempt frequency in hertz.</param>
 public sealed record CompiledJumpRule(
     int Index,
     string RuleGeometryId,
     int CollectionIndex,
-    int DirectionIndex,
-    ImmutableArray<int> DirectionIndices,
     ulong State0,
     ulong State1,
     ulong State2,
-    ImmutableArray<Fractional3> Movement,
-    Cartesian3 ChargeTransportVector,
     Cartesian3? StaticCorrection,
     ImmutableArray<byte> TrackerOrder,
     bool IsInverse,
@@ -161,6 +163,24 @@ public sealed record CompiledTransitionModel(
     /// Gets the number of compiled rules.
     /// </summary>
     public int RuleCount => Rules.Length;
+
+    /// <summary>
+    /// Gets the path-node count shared by every direction of one collection.
+    /// </summary>
+    /// <param name="collectionIndex">The collection index.</param>
+    /// <returns>The path-node count, or <c>0</c> when the collection has no direction.</returns>
+    public int GetCollectionNodeCount(int collectionIndex)
+    {
+        foreach (var direction in Directions)
+        {
+            if (direction.CollectionIndex == collectionIndex)
+            {
+                return direction.Path.Length;
+            }
+        }
+
+        return 0;
+    }
 
     /// <summary>
     /// Gets the number of automatically generated inverse rules.

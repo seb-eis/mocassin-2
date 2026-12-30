@@ -234,15 +234,22 @@ internal static class PackageVerificationChecks
             {
                 errors.Add("A jump direction has inconsistent path or movement data.");
             }
+
+            if (direction.NodeDisplacements is { } displacements &&
+                (displacements.Length != direction.Path.Length ||
+                 displacements.Any(static item =>
+                     item.Length != 3 || !item.All(double.IsFinite))))
+            {
+                errors.Add("A jump direction has inconsistent node-displacement field geometry.");
+            }
         }
 
         foreach (var rule in payload.Transitions.JumpRules)
         {
             if (rule.CollectionId >= payload.Transitions.JumpCollections.Length ||
-                !double.IsFinite(rule.FrequencyHz) ||
-                rule.ChargeTransportVector.Length != 3)
+                !double.IsFinite(rule.FrequencyHz))
             {
-                errors.Add("A jump rule has invalid state, frequency, or charge-transport data.");
+                errors.Add("A jump rule has an invalid collection or frequency.");
             }
 
             if (rule.StaticCorrection is { Length: not 3 })

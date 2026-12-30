@@ -60,23 +60,29 @@ internal static class TransitionPayloadMapper
                 [.. direction.Movement.Select(static movement => ImmutableArray.Create(movement.A, movement.B, movement.C))],
                 [direction.PathVector.X, direction.PathVector.Y, direction.PathVector.Z],
                 direction.PathLength,
-                direction.IsInverse);
+                direction.IsInverse)
+            {
+                NodeDisplacements = direction.NodeDisplacements.IsDefault
+                    ? null
+                    : [.. direction.NodeDisplacements.Select(static value =>
+                        ImmutableArray.Create(value.A, value.B, value.C))],
+            };
         }
 
         var rules = new JumpRulePayload[transitions.Rules.Length];
         for (var index = 0; index < rules.Length; index++)
         {
             var rule = transitions.Rules[index];
-            if (rule.DirectionIndex < 0 || rule.DirectionIndex >= directions.Length)
+            var pathLength = transitions.GetCollectionNodeCount(rule.CollectionIndex);
+            if (pathLength <= 0)
             {
-                throw new InvalidOperationException($"Rule {rule.Index} references a direction out of range.");
+                throw new InvalidOperationException($"Rule {rule.Index} belongs to a collection without directions.");
             }
 
-            var representativePathLength = directions[rule.DirectionIndex].Path.Length;
-            if (rule.TrackerOrder.IsDefault || rule.TrackerOrder.Length != representativePathLength)
+            if (rule.TrackerOrder.IsDefault || rule.TrackerOrder.Length != pathLength)
             {
                 throw new InvalidOperationException(
-                    $"Rule {rule.Index} tracker order has length {rule.TrackerOrder.Length}, expected {representativePathLength}.");
+                    $"Rule {rule.Index} tracker order has length {rule.TrackerOrder.Length}, expected {pathLength}.");
             }
 
             foreach (var tracker in rule.TrackerOrder)
@@ -88,16 +94,16 @@ internal static class TransitionPayloadMapper
                 }
             }
 
-            if (rule.MobileTrackerOrder.IsDefault || rule.MobileTrackerOrder.Length != representativePathLength)
+            if (rule.MobileTrackerOrder.IsDefault || rule.MobileTrackerOrder.Length != pathLength)
             {
                 throw new InvalidOperationException(
-                    $"Rule {rule.Index} mobile tracker order has length {rule.MobileTrackerOrder.Length}, expected {representativePathLength}.");
+                    $"Rule {rule.Index} mobile tracker order has length {rule.MobileTrackerOrder.Length}, expected {pathLength}.");
             }
 
-            var seenMobileDestinations = new bool[representativePathLength];
+            var seenMobileDestinations = new bool[pathLength];
             foreach (var destination in rule.MobileTrackerOrder)
             {
-                if (destination >= representativePathLength || seenMobileDestinations[destination])
+                if (destination >= pathLength || seenMobileDestinations[destination])
                 {
                     throw new InvalidOperationException(
                         $"Rule {rule.Index} mobile tracker order is not a permutation of its path nodes.");
@@ -113,7 +119,6 @@ internal static class TransitionPayloadMapper
                 rule.State1,
                 rule.State2,
                 values.TransitionRuleFrequencies[index],
-                [rule.ChargeTransportVector.X, rule.ChargeTransportVector.Y, rule.ChargeTransportVector.Z],
                 rule.StaticCorrection is { } correction
                     ? ImmutableArray.Create(correction.X, correction.Y, correction.Z)
                     : null,

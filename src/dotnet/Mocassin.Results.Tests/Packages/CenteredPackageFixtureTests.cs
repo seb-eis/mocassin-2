@@ -53,7 +53,7 @@ public sealed class CenteredPackageFixtureTests
         Assert.Equal(4u, model.GetProperty("pairTableCount").GetUInt32());
         Assert.Equal(0u, model.GetProperty("clusterTableCount").GetUInt32());
         Assert.Equal(1u, model.GetProperty("collectionCount").GetUInt32());
-        Assert.Equal(8u, model.GetProperty("ruleCount").GetUInt32());
+        Assert.Equal(2u, model.GetProperty("ruleCount").GetUInt32());
 
         var jobs = golden.RootElement.GetProperty("jobs").EnumerateArray().ToArray();
         Assert.Single(jobs);

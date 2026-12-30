@@ -52,7 +52,7 @@ public sealed class Step14CeriaFixtureTests
         Assert.Equal(0u, model.GetProperty("pairTableCount").GetUInt32());
         Assert.Equal(0u, model.GetProperty("clusterTableCount").GetUInt32());
         Assert.Equal(1u, model.GetProperty("collectionCount").GetUInt32());
-        Assert.Equal(4u, model.GetProperty("ruleCount").GetUInt32());
+        Assert.Equal(2u, model.GetProperty("ruleCount").GetUInt32());
 
         var lattice = golden.RootElement.GetProperty("lattices")[0];
         Assert.Equal(10u, lattice.GetProperty("latticeSize")[0].GetUInt32());

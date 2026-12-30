@@ -9,37 +9,37 @@
       "signature": "model",
       "domainPrefix": "mocassin/model-signature/v1",
       "projectionType": "ModelSignatureV1",
-      "signatureHex": "812a7a77a8b78993cf8c475061fbf071fea27082569f154737ed12eb3d64a314",
-      "inspectionJsonSha256": "7756c006e586093d335452bce529af30f5d041f4a08975ce1fee4d25b481b378",
+      "signatureHex": "25d085c83179fb4e1a8e898888d6a6eb31f8d0d34278c519b627c1f1d5891bac",
+      "inspectionJsonSha256": "c8d9c2f3ce19dacad36b145b672eb5ee39236854938233dac32c884a459ea988",
       "description": "samples/simulations/ceria-kmc.mocprj with a KMC simulation referencing the first kinetic transition",
-      "projectionSha256": "0ed799ab5447befca61a4fdf147c511eda2977e7e5461a3db1e2ee9dac51e784"
+      "projectionSha256": "e51527d8a4ffaded9bd446780afc6a3d54ca1adcb092892b4b6526e9678bbf04"
     },
     {
       "id": "model-vehicle5",
       "signature": "model",
       "domainPrefix": "mocassin/model-signature/v1",
       "projectionType": "ModelSignatureV1",
-      "signatureHex": "56b5d908194a5a006ba62daa21105edf48b42b529a755e6e694fe35a786eee69",
+      "signatureHex": "60d55e7b1cff33e64235be08f8f5b943fe155754be253b8211981f267dd10d3d",
       "description": "samples/transitions/vehicle5.mocprj with a KMC simulation referencing the corrected forward vehicle transition",
-      "projectionSha256": "b3548c7894134058f00e0670832f8009beb489ebcde90710bf46cda9628b7dbc"
+      "projectionSha256": "852823f5ec1008b7d9f022c9ca6aa3c2c3ae86c3ccfaa98cdbfab6ad6926ed2d"
     },
     {
       "id": "model-interstitialcy5",
       "signature": "model",
       "domainPrefix": "mocassin/model-signature/v1",
       "projectionType": "ModelSignatureV1",
-      "signatureHex": "e2b8255b09f136519f8febff410721029592bdcac0ee220e2d59dd887c82c798",
+      "signatureHex": "aa43b3c27556f4bdc3eb3f18e6b3f3608775e8ac916042c04998db8c382d07d6",
       "description": "samples/transitions/interstitialcy5.mocprj with a KMC simulation referencing the forward interstitialcy transition",
-      "projectionSha256": "c9d3981abe3fe0409cf1ec6ca86a707df18f0a7823fb95b2abb20291abb71ab7"
+      "projectionSha256": "930f987dc2a599538c72e345922ad078897e46925f1901df7eae770d3203703d"
     },
     {
       "id": "model-ceria-mmc",
       "signature": "model",
       "domainPrefix": "mocassin/model-signature/v1",
       "projectionType": "ModelSignatureV1",
-      "signatureHex": "bf7fea8429d97cb35ccd3bd1424a1c97c073b98cca2feb458525ffef0e4bb214",
+      "signatureHex": "f33110768ab312e5f794caba48af7d674276d7983dfe91b33c039944beba8841",
       "description": "model-ceria-mmc",
-      "projectionSha256": "2b0b7388a030edaf0518440e898e74f879dac98cb0a53c1fcbecdd44b84b0000"
+      "projectionSha256": "f07c8650165846171795b34db7840dfdc1401110a683285df7e3e2a0e2519673"
     },
     {
       "id": "model-barium-zirconate",
@@ -65,9 +65,9 @@
       "signature": "parameterization",
       "domainPrefix": "mocassin/parameterization-signature/v1",
       "projectionType": "ParameterizationSignatureV1",
-      "signatureHex": "da9d7167a0dadf67b97709f92a552ff2b18b16b9c376e9acc2fc95448e14c43a",
-      "projectionSha256": "fa0165111932d3f70d983c27bc7ac870a97e0424e23be84c9194ab323c32b20f",
-      "modelSignature": "812a7a77a8b78993cf8c475061fbf071fea27082569f154737ed12eb3d64a314",
+      "signatureHex": "6987eb8c278b9ba5f1c0141967248ec26024a99ec64ad7fc990914034069755e",
+      "projectionSha256": "3ff7663f9863a8e40be42e123edb11b4a653fdc0feeecb48fbb385ee891b486a",
+      "modelSignature": "25d085c83179fb4e1a8e898888d6a6eb31f8d0d34278c519b627c1f1d5891bac",
       "description": "Implicit default apply over the compiled ceria KMC sample; parameterization-ceria-kmc.json"
     },
     {

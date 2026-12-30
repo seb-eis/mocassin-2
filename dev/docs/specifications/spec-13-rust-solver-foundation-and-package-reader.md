@@ -83,8 +83,8 @@ Field names and types are owned by Contracts and the generated payload schema; R
 | Pair / cluster table | `object_id`, `energies` / `object_id`, `occupation_codes`, `energies`, `particle_table_mapping` |
 | Transitions | `jump_collections`, `jump_directions`, `jump_rules`, `jump_count`, `jump_mapping`, `static_tracker_mapping`, `global_tracker_mapping` |
 | Collection | `kind`, `transition_id`, `mobile_particle_mask`, `rule_ids`, `direction_ids` |
-| Direction | `object_id`, `position_id`, `collection_id`, `path`, `movement`, `path_vector`, `length`, `is_inverse` |
-| Rule | `rule_id`, `collection_id`, `state0`, `state1`, `state2`, `frequency_hz`, `charge_transport_vector`, `static_correction`, `tracker_order`, optional `mobile_tracker_order` |
+| Direction | `object_id`, `position_id`, `collection_id`, `path`, `movement`, `path_vector`, `length`, `is_inverse`, optional `node_displacements` |
+| Rule | `rule_id`, `collection_id`, `state0`, `state1`, `state2`, `frequency_hz`, `static_correction`, `tracker_order`, optional `mobile_tracker_order` |
 | Simulation | `id`, `kind`, `jump_collection_ids`, `default_settings`, `tracker_models` |
 | Settings | `temperature_k`, `target_mcsp`, `write_out_count`, `pre_run_mcsp`, `time_limit_s`, `min_success_rate`, `electric_field_vm`, `electric_field_direction`, `normalization_energy_ev`, `max_attempt_frequency_hz`, `break_tolerance`, `break_sample_length_mcsp`, `break_sample_interval_mcsp`, `result_sample_mcsp`, `flags` |
 | Tracker models | `global_tracker_indices`, `static_tracker_indices` |
@@ -138,13 +138,13 @@ pub struct JumpDirection {
     pub object_id: String, pub position_id: PositionId, pub collection_id: JumpCollectionId,
     pub path: Vec<[i32;4]>, pub movement: Vec<[f64;3]>, pub path_vector: [f64;3],
     pub length: f64, pub is_inverse: bool,
+    pub node_displacements: Vec<[f64;3]>, // x_i - x_0, fractional P1; empty for legacy packages
 }
 pub struct JumpRule {
     pub rule_id: RuleId, pub collection_id: JumpCollectionId,
     pub state0: StateCode, pub state1: StateCode, pub state2: StateCode,
-    pub frequency_hz: f64, pub charge_transport_vector: [f64;3],
-    pub static_correction: Option<[f64;3]>, pub tracker_order: Vec<u8>,
-    pub mobile_tracker_order: Option<Vec<u8>>,
+    pub frequency_hz: f64, pub static_correction: Option<[f64;3]>,
+    pub tracker_order: Vec<u8>, pub mobile_tracker_order: Option<Vec<u8>>,
 }
 pub struct SimulationModel {
     pub id: String, pub kind: SimulationKind, pub jump_collection_ids: Vec<u32>,
@@ -262,9 +262,9 @@ known keys; skip unknown keys with the same rules; record `ScanFacts` (format ve
 collection/direction/rule/simulation counts, path lengths, tracker counts, top-level array lengths); cross-check facts
 that must agree (particle arrays vs count; positions/environments vs position count; pair energies vs particle count
 squared; background vs position×particle; jump count and static mapping vs position×particle; global mapping vs
-collection×particle; direction path vs movement; rule tracker order vs collection path length; optional rule mobile
-tracker order vs collection path length when present; simulation kind vs collections); reject trailing bytes and a
-non-map top level or missing required key.
+collection×particle; direction path vs movement; optional direction node displacements vs path length when present;
+rule tracker order vs collection path length; optional rule mobile tracker order vs collection path length when
+present; simulation kind vs collections); reject trailing bytes and a non-map top level or missing required key.
 
 Only after the scan passes does `rmp_serde::from_slice` decode into DTOs. Serde's cautious growth plus the scan budget
 bound the decode; a second typed pass validates indices and semantics. The scan is the primary fuzz target and must
@@ -293,10 +293,13 @@ zero; `particle_table_mapping` ascending, in range, length equal to the table's 
 direction's collection is in range, its `position_id` below the position count, `object_id` 64-hex. Each direction has
 `path.len() == movement.len()`, `2 ≤ len ≤ max_path_nodes`, node 0 at its representative position, every node P in
 range, finite movement/path vector, `length ≥ 0` and equal to `|path_vector|` within
-`1e-9·max(1,|path_vector|)`. Directions in one collection share path length. Rule `rule_id == index`, collection in
-range, state node slots below the count with bits above `6·path_len` zero (MMC `state1 == 0`, ignored), `frequency_hz`
-finite and ≥ 0 (zero = disabled), transport vector finite, static correction none or finite, `tracker_order.len()`
-equal to the collection path length with non-sentinel values below `global_tracker_count` and sentinel `0xFF`. The
+`1e-9·max(1,|path_vector|)`. The optional `node_displacements` is accepted absent (or explicit `nil`, matching the .NET
+nullable DTO; legacy packages) and, when present, must have the path length and three finite values per node; an
+explicitly present empty or wrong-length array is rejected. Directions in one collection share path length. Rule
+`rule_id == index`, collection in range, state node slots below the count with bits above `6·path_len` zero (MMC
+`state1 == 0`, ignored), `frequency_hz` finite and ≥ 0 (zero = disabled), static correction none or finite,
+`tracker_order.len()` equal to the collection path length with non-sentinel values below `global_tracker_count` and
+sentinel `0xFF`. The
 optional `mobile_tracker_order`, when present, has length equal to the collection path length, values below that
 length, and is a permutation of `0..path_length-1`; an absent member is a legacy package that remains readable and
 inspectable but is rejected with an actionable rebuild error when KMC tracking needs the permutation.
@@ -320,8 +323,9 @@ invariants that need no project geometry:
 - **Charge conservation.** `|Σq(state0) − Σq(state2)| ≤ 1e-9`, omitting void.
 - **Movement/path vector.** `path_vector` equals `Σ_i(movement_i.a·a + movement_i.b·b + movement_i.c·c)` using the
   cell vectors, and `length` equals its norm, both within `1e-9·max(1,|path_vector|)`.
-- **Transport vector.** Finite, and zero (norm `≤ 1e-9`) when no node changes charge. The full positional formula
-  belongs to the energy engine: the v1 payload carries no fractional P1 coordinates, so it cannot be recomputed here.
+- **Field geometry.** Optional direction `node_displacements` has one three-value entry per path node with finite
+  values; the energy engine derives the direction/rule transport from it and the rule's endpoint charges. A legacy
+  package omitting the member is readable but fails closed on nonzero-field evaluation.
 - **Ordering.** A direction's `path[0]` is `[0,0,0,position_id]`; a rule's collection owns a direction with the same
   path length; `tracker_order` length matches it; a present `mobile_tracker_order` has that length and is a
   path-node permutation.
@@ -547,8 +551,8 @@ payload version changes here.
 
 The dry run exits 0 with counts/signatures equal to the canonical summary; the earlier-toolchain compatibility package also opens; the
 populated package validates and re-encodes both signatures. Each rule preserves the non-void symbol multiset and charge
-within `1e-9`; path vector and length match movement; a no-charge-change rule has a zero transport vector; void is
-exempt from occupation and every non-void particle is in the collection-union mask. A direction mapped into another
+within `1e-9`; path vector and length match movement; direction `node_displacements` when present aligns with the path;
+void is exempt from occupation and every non-void particle is in the collection-union mask. A direction mapped into another
 start bucket is accepted (no `position_id == position` requirement). A 512 MiB writer-valid payload fits the element
 budget; per-field caps are enforced and a raised compiler rule cap needs raised limits. Format-version columns match
 payloads; job settings are not compared with simulation defaults. The solver exit-code rows match the canonical table.
@@ -566,12 +570,12 @@ boundary is the CLI exit-code test running the built binary.
 
 | Test | Assertion |
 | --- | --- |
-| Reader acceptance/compatibility | `msl-v1` opens read-only and the dry-run summary equals the canonical summary; the earlier-toolchain compatibility package yields the same logical summary |
+| Reader acceptance/compatibility | `msl-v1` opens read-only and the dry-run summary equals the canonical summary; the earlier-toolchain compatibility package maps and verifies with its original legacy summary |
 | Populated/MMC | Non-empty tables, an MMC job, per-node mask difference, both signatures re-encode; the centred package has cross-bucket starts and masks |
 | Schema/decode | Wrong ids/versions, missing table/column, malformed schema info; every raw payload decodes; unknown keys ignored; minimum-width ints, array lattice, null optionals |
 | Bounds/validation | Truncation, oversized declared size, decompression bomb, depth/element violations fail without OOM; every invalid index/length/NaN/kind/flag/tracker returns the documented error |
 | Occupation/equivalence | Void exempt; collection-union mask; mapped direction accepted without position equality |
-| Conservation/movement | Symbol multiset and charge within `1e-9`; path vector/length vs movement; zero transport when no charge changes; mutations rejected |
+| Conservation/movement | Symbol multiset and charge within `1e-9`; path vector/length vs movement; optional direction `node_displacements` length and finiteness validated (absent/nil legacy accepted, present empty/wrong length rejected); mutations rejected |
 | Signatures | Both projections re-encode; `.bin` vectors round-trip byte-identically; mutated values rejected |
 | RNG | Seed vectors match job expansion; draw/state goldens; bounded uniformity; fork separation; 64-byte round-trip at 0/15/16/17/1000 |
 | CLI | Dry-run golden; exits 0/10/11/12/13/14/15/16 with 5 reserved; parse-error remap; help/version; `--stdout` conflict; no files written |
@@ -595,11 +599,10 @@ Depends on spec-11 (schema, payload set, versions, fixtures), spec-10 (seed tupl
 model), the energy engine (field term and transport trust boundary), and the state layer (RNG state, seed hash).
 Depends on `../adr/0005-statistical-parity-and-rng.md` and `../adr/0010-canonical-messagepack-signatures.md`.
 
-Open question: the exact per-direction occupation check and the full positional transport formula cannot be
-recomputed from the v1 payload (no representative-direction marker; no fractional P1 coordinates); they are assigned
-to the context and energy engine respectively, with the residual risk recorded. A future `.msl` can add the missing
-data or sign the vector. Open question: a writer-valid package above a solver-only allocation cap needs raised limits;
-the caps are an envelope.
+Resolved by the rule/direction split: direction `node_displacements` supplies the positional field geometry and
+the rule supplies endpoint charges, so the energy engine recomputes the per-direction transport formula exactly; a
+legacy package omitting the direction member fails closed for nonzero fields. Open question: a writer-valid package
+above a solver-only allocation cap needs raised limits; the caps are an envelope.
 
 ## Risks
 

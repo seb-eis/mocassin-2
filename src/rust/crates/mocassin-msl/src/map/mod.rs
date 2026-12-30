@@ -3,9 +3,9 @@
 //! The decoded payload → validated runtime mapping.
 //!
 //! Every index, length, finite value, kind, flag, and tracker value is checked in the submodules; the
-//! scientific invariants (occupation union, mass/charge conservation, movement/path vector, transport vector)
-//! are checked by [`crate::validate::validate_scientific`]. A failure is a structured [`PackageError`], never a
-//! panic.
+//! scientific invariants (occupation union, mass/charge conservation, movement/path vector, and optional
+//! direction node-displacement field geometry) are checked by the mapper and
+//! [`crate::validate::validate_scientific`]. A failure is a structured [`PackageError`], never a panic.
 
 mod job;
 mod model;

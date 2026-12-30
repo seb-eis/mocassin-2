@@ -6,6 +6,8 @@ using System.Security.Cryptography;
 using System.Text;
 using Mocassin.Compilation.Context;
 using Mocassin.Core.Geometry;
+using Mocassin.Core.Model.Structure;
+using Mocassin.Core.Model.Transitions;
 using Mocassin.Symmetry.Geometry;
 
 namespace Mocassin.Compilation.Transitions;
@@ -16,7 +18,7 @@ namespace Mocassin.Compilation.Transitions;
 internal static class TransitionRuleHelpers
 {
     internal const string DirectionDomain = "mocassin/jump-direction/v1";
-    internal const string RuleDomain = "mocassin/rule-geometry-id/v1";
+    internal const string RuleDomain = "mocassin/rule-geometry-id/v2";
     internal const double ChargeTolerance = 1e-9;
 
     internal static bool MassConserved(CompilationContext context, int[] state0, int[] state2)
@@ -51,46 +53,20 @@ internal static class TransitionRuleHelpers
         return Math.Abs(left - right) <= ChargeTolerance;
     }
 
-    internal static (Fractional3[] Movement, Cartesian3 ChargeTransportVector, ImmutableArray<byte> MobileTrackerOrder)? ComputeTransport(
+    /// <summary>
+    /// Computes the per-node mobile identity permutation from the rule's S0-&gt;S2 endpoint state flow.
+    /// </summary>
+    internal static ImmutableArray<byte> ComputeMobileTrackerOrder(
         CompilationContext context,
-        DirectionDraft direction,
         int[] state0,
         int[] state2)
     {
-        var movement = new Fractional3[direction.Absolute.Length];
         var mobileOrder = new byte[state0.Length];
         for (var node = 0; node < mobileOrder.Length; node++)
         {
             mobileOrder[node] = (byte)node;
         }
 
-        // The field contribution is the difference of the charge-weighted endpoint moments:
-        //   sum(q(S2) * x(S2)) - sum(q(S0) * x(S0))
-        // over the fixed path nodes. It is independent of how equal particles are paired and
-        // therefore also covers charge-state changes such as A- -> A and S1-only carriers.
-        var vector = new Cartesian3(0.0, 0.0, 0.0);
-        for (var node = 0; node < state0.Length; node++)
-        {
-            var charge0 = Charge(context, state0[node]);
-            var charge2 = Charge(context, state2[node]);
-            if (charge0 == charge2)
-            {
-                continue;
-            }
-
-            var position = context.Cell!.ToCartesian(context.Encoder!.Decode(direction.Absolute[node]));
-            var deltaCharge = charge2 - charge0;
-            vector = new Cartesian3(
-                vector.X + (deltaCharge * position.X),
-                vector.Y + (deltaCharge * position.Y),
-                vector.Z + (deltaCharge * position.Z));
-        }
-
-        // Movement follows the actual rule's S0->S2 species flow in path order. Different charge states of one
-        // symbol are paired together, so a chemically unchanged spectator site still moves physically and an
-        // explicitly authored reverse transition gets its inverse flow. Mobile identity follows the same flow,
-        // except that when the endpoint multisets of individual particle states match, equal particle ids are
-        // paired first in path order so distinct charge states exchanging sites keep their identities.
         var symbols = context.Particles!.Particles
             .Skip(1)
             .Select(static particle => particle.Symbol)
@@ -110,24 +86,7 @@ internal static class TransitionRuleHelpers
                 .ToArray();
             if (from.Length != to.Length)
             {
-                return null;
-            }
-
-            for (var index = 0; index < from.Length; index++)
-            {
-                var sourceNode = from[index];
-                var targetNode = to[index];
-                if (sourceNode == targetNode)
-                {
-                    continue;
-                }
-
-                var source = context.Encoder!.Decode(direction.Absolute[sourceNode]);
-                var target = context.Encoder.Decode(direction.Absolute[targetNode]);
-                movement[sourceNode] = new Fractional3(
-                    target.A - source.A,
-                    target.B - source.B,
-                    target.C - source.C);
+                return default;
             }
 
             var particleIds = from
@@ -177,7 +136,7 @@ internal static class TransitionRuleHelpers
             .ToArray();
         if (fromVoid.Length != toVoid.Length)
         {
-            return null;
+            return default;
         }
 
         for (var index = 0; index < fromVoid.Length; index++)
@@ -185,7 +144,264 @@ internal static class TransitionRuleHelpers
             mobileOrder[fromVoid[index]] = (byte)toVoid[index];
         }
 
-        return (movement, vector, [.. mobileOrder]);
+        return [.. mobileOrder];
+    }
+
+    /// <summary>
+    /// Computes the rule-independent node movement mapping for one transition chain and path stability sequence.
+    /// </summary>
+    /// <remarks>
+    /// The mapping is the authored chain's state-flow permutation when that prototype conserves the species
+    /// multiset; otherwise it falls back to the original connector/stability abstract movement mapping. The
+    /// returned array maps each path node to the destination node whose displacement belongs to that node's
+    /// movement vector. Void nodes map to themselves.
+    /// </remarks>
+    internal static int[] ComputeMovementPattern(
+        CompilationContext context,
+        TransitionChain chain,
+        SiteStability[] stability)
+    {
+        var prototype = TryCreatePrototypeMovementPattern(context, chain, stability);
+        if (prototype is not null)
+        {
+            return prototype;
+        }
+
+        var abstractPattern = CreateAbstractMovementPattern(chain, stability);
+        if (abstractPattern is not null)
+        {
+            return abstractPattern;
+        }
+
+        var identity = new int[stability.Length];
+        for (var index = 0; index < identity.Length; index++)
+        {
+            identity[index] = index;
+        }
+
+        return identity;
+    }
+
+    private static int[]? TryCreatePrototypeMovementPattern(
+        CompilationContext context,
+        TransitionChain chain,
+        SiteStability[] stability)
+    {
+        var groupIds = chain.GroupIds.IsDefault ? [] : chain.GroupIds;
+        if (groupIds.Length != stability.Length)
+        {
+            return null;
+        }
+
+        var state0 = new int[stability.Length];
+        var state2 = new int[stability.Length];
+        for (var node = 0; node < stability.Length; node++)
+        {
+            var group = context.Project.Find(groupIds[node]);
+            if (group is null || group.StateChangeIds.IsDefaultOrEmpty)
+            {
+                return null;
+            }
+
+            if (stability[node] == SiteStability.Unstable)
+            {
+                state0[node] = 0;
+                state2[node] = 0;
+                continue;
+            }
+
+            StateChange? first = null;
+            foreach (var stateChangeId in group.StateChangeIds)
+            {
+                first = context.Project.Find(stateChangeId);
+                if (first is not null)
+                {
+                    break;
+                }
+            }
+
+            if (first is null
+                || !context.Particles!.TryGetIndex(first.DonorParticleId, out var donor)
+                || !context.Particles.TryGetIndex(first.AcceptorParticleId, out var acceptor))
+            {
+                return null;
+            }
+
+            state0[node] = donor;
+            state2[node] = acceptor;
+        }
+
+        return TryBuildSymbolFlowPattern(context, state0, state2);
+    }
+
+    private static int[]? TryBuildSymbolFlowPattern(CompilationContext context, int[] state0, int[] state2)
+    {
+        var length = state0.Length;
+        if (state2.Length != length)
+        {
+            return null;
+        }
+
+        var target = new int[length];
+        for (var index = 0; index < length; index++)
+        {
+            target[index] = index;
+        }
+
+        var symbols = context.Particles!.Particles
+            .Skip(1)
+            .Select(static particle => particle.Symbol)
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+        foreach (var symbol in symbols)
+        {
+            var from = state0
+                .Select((value, index) => (value, index))
+                .Where(entry => string.Equals(Symbol(context, entry.value), symbol, StringComparison.Ordinal))
+                .Select(static entry => entry.index)
+                .ToArray();
+            var to = state2
+                .Select((value, index) => (value, index))
+                .Where(entry => string.Equals(Symbol(context, entry.value), symbol, StringComparison.Ordinal))
+                .Select(static entry => entry.index)
+                .ToArray();
+            if (from.Length != to.Length)
+            {
+                return null;
+            }
+
+            for (var index = 0; index < from.Length; index++)
+            {
+                target[from[index]] = to[index];
+            }
+        }
+
+        return target;
+    }
+
+    private static int[]? CreateAbstractMovementPattern(TransitionChain chain, SiteStability[] stability)
+    {
+        var length = stability.Length;
+        var connectors = chain.Linkers.IsDefault ? [] : chain.Linkers;
+        if (length < 2 || connectors.Length != length - 1)
+        {
+            return null;
+        }
+
+        var moves = new List<int>(length);
+        var cursor = 0;
+        while (cursor < connectors.Length)
+        {
+            var sum = 0;
+            while (true)
+            {
+                if (cursor >= connectors.Length)
+                {
+                    cursor++;
+                    break;
+                }
+
+                var connector = connectors[cursor++];
+                if (connector != TransitionLinker.Dynamic)
+                {
+                    break;
+                }
+
+                sum++;
+                moves.Add(1);
+            }
+
+            moves.Add(-sum);
+        }
+
+        if (moves.Count != length)
+        {
+            return null;
+        }
+
+        for (var node = 1; node < length; node++)
+        {
+            if (stability[node] != SiteStability.Unstable || connectors[node - 1] != TransitionLinker.Dynamic)
+            {
+                continue;
+            }
+
+            moves[node - 1]++;
+            moves[node] = 0;
+        }
+
+        var target = new int[length];
+        var seen = new bool[length];
+        for (var node = 0; node < length; node++)
+        {
+            var destination = node + moves[node];
+            if (destination < 0 || destination >= length || seen[destination])
+            {
+                return null;
+            }
+
+            target[node] = destination;
+            seen[destination] = true;
+        }
+
+        return target;
+    }
+
+    /// <summary>
+    /// Materializes one direction's per-node fractional movement sequence from its absolute path encodings and
+    /// the collection movement pattern.
+    /// </summary>
+    internal static Fractional3[] ComputeDirectionMovement(
+        CompilationContext context,
+        int[] pattern,
+        Vector4I[] absolute)
+    {
+        var length = absolute.Length;
+        var movement = new Fractional3[length];
+        var encoder = context.Encoder!;
+        for (var node = 0; node < length; node++)
+        {
+            var destination = pattern[node];
+            if (destination == node || destination < 0 || destination >= length)
+            {
+                movement[node] = Fractional3.Zero;
+                continue;
+            }
+
+            var source = encoder.Decode(absolute[node]);
+            var target = encoder.Decode(absolute[destination]);
+            movement[node] = new Fractional3(
+                target.A - source.A,
+                target.B - source.B,
+                target.C - source.C);
+        }
+
+        return movement;
+    }
+
+
+    /// <summary>
+    /// Materializes the direction-specific fractional field geometry: each path node's P1 coordinate relative
+    /// to the start node.
+    /// </summary>
+    internal static Fractional3[] ComputeNodeDisplacements(
+        CompilationContext context,
+        Vector4I[] absolute)
+    {
+        var length = absolute.Length;
+        var result = new Fractional3[length];
+        var encoder = context.Encoder!;
+        var start = encoder.Decode(absolute[0]);
+        for (var node = 0; node < length; node++)
+        {
+            var position = encoder.Decode(absolute[node]);
+            result[node] = new Fractional3(
+                position.A - start.A,
+                position.B - start.B,
+                position.C - start.C);
+        }
+
+        return result;
     }
 
     internal static double Charge(CompilationContext context, int particle) =>
@@ -221,37 +437,33 @@ internal static class TransitionRuleHelpers
         return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(builder.ToString())));
     }
 
-    internal static string ComputeRuleGeometryId(RuleOutcome outcome, DirectionDraft direction)
+    internal static string ComputeRuleGeometryId(
+        TransitionRef transition,
+        TransitionChain chain,
+        ulong state0,
+        ulong state1,
+        ulong state2)
     {
         var builder = new StringBuilder(RuleDomain)
             .Append('|')
-            .Append(direction.Transition.Kind.ToString())
+            .Append(transition.Kind.ToString())
             .Append('|')
-            .Append(direction.Transition.Id.ToString("D", CultureInfo.InvariantCulture))
+            .Append(transition.Id.ToString("D", CultureInfo.InvariantCulture))
             .Append('|')
-            .Append(direction.Chain.Pattern.ToString())
+            .Append(chain.Pattern.ToString())
             .Append('|')
-            .Append(direction.Key)
+            .Append(state0.ToString(CultureInfo.InvariantCulture))
             .Append('|')
-            .Append(outcome.State0.ToString(CultureInfo.InvariantCulture))
+            .Append(state1.ToString(CultureInfo.InvariantCulture))
             .Append('|')
-            .Append(outcome.State1.ToString(CultureInfo.InvariantCulture))
-            .Append('|')
-            .Append(outcome.State2.ToString(CultureInfo.InvariantCulture));
+            .Append(state2.ToString(CultureInfo.InvariantCulture));
         return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(builder.ToString())));
     }
 
-    internal static string ComputeRuleGeometryId(RuleDraft rule, DirectionDraft direction) =>
-        ComputeRuleGeometryId(
-            new RuleOutcome(
-                rule.State0,
-                rule.State1,
-                rule.State2,
-                rule.Movement,
-                rule.ChargeTransportVector,
-                rule.MobileTrackerOrder,
-                rule.IsInverse),
-            direction);
+    internal static string ComputeRuleGeometryId(
+        TransitionWork work,
+        RuleOutcome outcome) =>
+        ComputeRuleGeometryId(work.Transition, work.Chain, outcome.State0, outcome.State1, outcome.State2);
 
     internal static void AppendPath(StringBuilder builder, Vector4I[] relative)
     {
@@ -312,5 +524,4 @@ internal static class TransitionRuleHelpers
 
         return left.StartP.CompareTo(right.StartP);
     }
-
 }

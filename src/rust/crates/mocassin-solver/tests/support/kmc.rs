@@ -148,9 +148,76 @@ pub fn set_cap(job: &mut JobPackage, cap: f64) {
     job.settings.max_attempt_frequency_hz = Some(cap);
 }
 
-/// Sets one rule's compiled charge-transport vector.
+/// Sets the direction field geometry so the selected rule's endpoint charge changes produce `transport`.
 pub fn set_rule_transport(job: &mut JobPackage, rule: usize, transport: [f64; 3]) {
-    Arc::make_mut(&mut job.model).transitions.rules[rule].charge_transport_vector = transport;
+    let model = Arc::make_mut(&mut job.model);
+    let rule_data = model.transitions.rules[rule].clone();
+    let collection = rule_data.collection_id.get() as usize;
+    let direction_ids = model.transitions.collections[collection]
+        .direction_ids
+        .clone();
+    let cell = model.structure.cell_vectors_ang;
+    let determinant = cell[0][0] * (cell[1][1] * cell[2][2] - cell[1][2] * cell[2][1])
+        - cell[0][1] * (cell[1][0] * cell[2][2] - cell[1][2] * cell[2][0])
+        + cell[0][2] * (cell[1][0] * cell[2][1] - cell[1][1] * cell[2][0]);
+    assert!(determinant.abs() > 1e-12, "cell must be invertible");
+    let inverse = [
+        [
+            (cell[1][1] * cell[2][2] - cell[1][2] * cell[2][1]) / determinant,
+            (cell[0][2] * cell[2][1] - cell[0][1] * cell[2][2]) / determinant,
+            (cell[0][1] * cell[1][2] - cell[0][2] * cell[1][1]) / determinant,
+        ],
+        [
+            (cell[1][2] * cell[2][0] - cell[1][0] * cell[2][2]) / determinant,
+            (cell[0][0] * cell[2][2] - cell[0][2] * cell[2][0]) / determinant,
+            (cell[0][2] * cell[1][0] - cell[0][0] * cell[1][2]) / determinant,
+        ],
+        [
+            (cell[1][0] * cell[2][1] - cell[1][1] * cell[2][0]) / determinant,
+            (cell[0][1] * cell[2][0] - cell[0][0] * cell[2][1]) / determinant,
+            (cell[0][0] * cell[1][1] - cell[0][1] * cell[1][0]) / determinant,
+        ],
+    ];
+    let state0 = rule_data.state0;
+    let state2 = rule_data.state2;
+    let node_count = model.transitions.directions[direction_ids[0].get() as usize]
+        .path
+        .len();
+    let mut changed_node = None;
+    let mut delta_charge = 0.0;
+    for node in 0..node_count {
+        let start = state0.node(node) as usize;
+        let end = state2.node(node) as usize;
+        let delta = model.particle.charges[end] - model.particle.charges[start];
+        if delta != 0.0 {
+            changed_node = Some(node);
+            delta_charge = delta;
+            break;
+        }
+    }
+    let changed_node = changed_node.expect("rule needs a node with nonzero charge change");
+    let fractional = [
+        (inverse[0][0] * transport[0]
+            + inverse[0][1] * transport[1]
+            + inverse[0][2] * transport[2])
+            / delta_charge,
+        (inverse[1][0] * transport[0]
+            + inverse[1][1] * transport[1]
+            + inverse[1][2] * transport[2])
+            / delta_charge,
+        (inverse[2][0] * transport[0]
+            + inverse[2][1] * transport[1]
+            + inverse[2][2] * transport[2])
+            / delta_charge,
+    ];
+    for direction_id in direction_ids {
+        let direction = &mut model.transitions.directions[direction_id.get() as usize];
+        if direction.node_displacements.len() != direction.path.len() {
+            direction.node_displacements = vec![[0.0; 3]; direction.path.len()];
+        }
+        direction.node_displacements.fill([0.0; 3]);
+        direction.node_displacements[changed_node] = fractional;
+    }
 }
 
 /// Replaces the composed job flags.

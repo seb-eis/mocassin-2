@@ -560,7 +560,7 @@ missing array loads as empty.
 | --- | --- | --- |
 | Pair energy | `energyId` | The shared compiled pair identity; the lexicographically smaller directed geometry for a reciprocal chiral pair. |
 | Group energy | `clusterEnergyId` + canonical `occupationParticleIds` tuple | The compiled cluster identity and the canonical occupation in site order. |
-| Rule frequency | `ruleGeometryId` inside `(transitionKind, transitionId)` | The compiled rule geometry identity. |
+| Rule frequency | `ruleGeometryId` inside `(transitionKind, transitionId)` | The compiled abstract rule identity (`rule-geometry-id/v2` over transition kind/id, pattern, and state triplet; shared by symmetry-expanded directions). |
 | Site energy | `(siteId, particleId)` | The authored reference site and particle. |
 
 Dense compiled indices are never template identities. An unknown or malformed key is `PRM014`; a key that no

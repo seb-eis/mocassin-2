@@ -84,9 +84,10 @@ The transitions-only sample has no simulations, so the compiler preview explains
 transition and produces no rules. To exercise the real compile, open or copy
 `samples/simulations/ceria-kmc.mocprj`, select **KMC transitions → O migration**, and press **Run preview** in the
 summary panel. That simulations sample uses a different reference path: its summary is one expanded path and four
-expected rules before conservation filtering. The compiler returns one KMC collection with four rules, two of them
-automatic inverses. The unreferenced Metropolis transition in that sample is reported with `CMP009`; the
-project-wide mass, charge, and invalid-state counters are labelled as project-wide.
+expected rules before conservation filtering. The compiler returns one KMC collection with two abstract rules and
+two materialized directions (one forward orientation and one automatic-inverse orientation); the interchangeable
+stable pair does not duplicate rules into `CMP004`. The unreferenced Metropolis transition in that sample is
+reported with `CMP009`; the project-wide mass, charge, and invalid-state counters are labelled as project-wide.
 
 ## 8. Optional MMC check
 

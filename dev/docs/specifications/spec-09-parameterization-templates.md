@@ -130,8 +130,11 @@ public sealed record RuleFrequencyEntry(
 - `GroupEnergySet` identity is `ClusterEnergyId` plus the canonical `OccupationParticleIds` tuple.
 - `TransitionRuleSet` identity is `(TransitionKind, TransitionId)`, carried together because kinds may share a GUID.
 - `RuleFrequencyEntry` identity is `RuleGeometryId`; the dense `.msl` `rule_id` is never a template identity.
-  Auto-generated inverse rules are individually addressable; MMC rules are not parameterizable and a Metropolis set is
-  ignored with `PRM011`.
+  The compiled identity is abstract: one rule per `(collection, state0)` over transition kind/id, pattern, and
+  the state triplet (`mocassin/rule-geometry-id/v2`). Rotational/symmetry-expanded directions sharing that rule
+  share its frequency; auto-generated inverse outcomes with a distinct state triplet are individually
+  addressable and merge into the existing forward entry when identical. MMC rules are not parameterizable and a
+  Metropolis set is ignored with `PRM011`.
 - `SiteEnergyValue` identity is `(SiteId, ParticleId)` — per reference site, not per P1 position. Site energies are
   template-owned complete values, not overrides over a model background (ADR 0020); there is no model site-energy
   default.

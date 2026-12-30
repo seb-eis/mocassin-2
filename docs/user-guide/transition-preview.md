@@ -27,8 +27,10 @@ The run is off the UI thread, shows progress, and has a named **Cancel** action.
 diagnostics with code, message, and model path and does not change the project. The preview is advisory; the
 build remains authoritative.
 
-The panel shows collection kind, direction and rule counts, decoded S0/S1/S2 particle triplets (void as `∅`),
-movement, charge-transport vectors, rule id, and whether the rule is an automatic inverse.
+The panel shows collection kind, direction and rule counts, decoded abstract S0/S1/S2 rule triplets (void as `∅`),
+rule id, and inverse provenance. Movement and charge-transport geometry are direction-owned; the preview notes
+that field evaluation combines a direction's node displacements with the rule's endpoint charges rather than
+storing a field vector on the rule.
 
 ## Cache and stale state
 

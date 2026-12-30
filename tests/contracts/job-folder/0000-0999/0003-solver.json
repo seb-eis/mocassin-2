@@ -4,7 +4,7 @@
   "jobId": 3,
   "exitCode": 0,
   "abortReason": "completed",
-  "wallTimeS": 0.000422044,
+  "wallTimeS": 0.000386525,
   "simulatedTimeS": 0.0,
   "state": {
     "run": null,
@@ -18,5 +18,5 @@
     "rejected": 6,
     "blocked": 0
   },
-  "createdUtc": "2026-12-29T22:46:23Z"
+  "createdUtc": "2026-12-30T15:22:22Z"
 }

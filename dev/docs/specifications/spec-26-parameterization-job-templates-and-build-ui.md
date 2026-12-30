@@ -57,7 +57,8 @@ editors that author the underlying model (specs 24–25), solver execution (spec
     create-template host introduced in the contract slice (ADR 0020).
 - **Transition rule frequencies:**
   - grouped by transition;
-  - columns: rule id, S0/S1/S2, direction, frequency in Hz, flags, dependent count;
+  - columns: rule id, S0/S1/S2, representative direction (display only), frequency in Hz, flags (inverse/shared),
+    dependent count (additional materialized directions sharing this abstract rule);
   - filters for transition, unset, non-default;
   - bulk fill (all $10^{13}$, scale by factor, copy transition set);
   - distribution summary (min/median/max) and a histogram.

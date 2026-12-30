@@ -256,6 +256,7 @@ fn test_direction(object_id: &str, start: usize, target: usize) -> JumpDirection
         path_vector: [0.0; 3],
         length: 0.0,
         is_inverse: false,
+        node_displacements: Vec::new(),
     }
 }
 
@@ -269,7 +270,6 @@ fn test_rule(id: u32, node0: u8, node1: u8) -> JumpRule {
         state1: StateCode::new(0),
         state2: StateCode::new(state2),
         frequency_hz: 1.0,
-        charge_transport_vector: [0.0; 3],
         static_correction: None,
         tracker_order: vec![0xFF; 2],
         mobile_tracker_order: Some(vec![1, 0]),

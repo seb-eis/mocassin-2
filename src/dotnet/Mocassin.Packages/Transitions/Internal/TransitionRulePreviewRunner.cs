@@ -48,7 +48,7 @@ internal static class TransitionRulePreviewRunner
                 collection.RuleIndices.IsDefault ? 0 : collection.RuleIndices.Length))
             .ToImmutableArray();
         var rules = model.Transitions.Rules
-            .Select(rule => MapRule(rule, model.Particles))
+            .Select(rule => MapRule(rule, model))
             .ToImmutableArray();
         return new TransitionRulePreview(
             result.Report.ModelSignature,
@@ -60,9 +60,9 @@ internal static class TransitionRulePreviewRunner
             model.Transitions.RejectedByInvalidState);
     }
 
-    private static TransitionRulePreviewRule MapRule(CompiledJumpRule rule, CompiledParticleTable particles)
+    private static TransitionRulePreviewRule MapRule(CompiledJumpRule rule, CompiledModel model)
     {
-        var nodeCount = rule.Movement.IsDefault ? 0 : rule.Movement.Length;
+        var nodeCount = model.Transitions.GetCollectionNodeCount(rule.CollectionIndex);
         var state0 = Decode(rule.State0, nodeCount);
         var state1 = Decode(rule.State1, nodeCount);
         var state2 = Decode(rule.State2, nodeCount);
@@ -70,20 +70,16 @@ internal static class TransitionRulePreviewRunner
         for (var node = 0; node < nodeCount; node++)
         {
             nodes.Add(new TransitionRulePreviewNode(
-                ResolveParticle(particles, state0[node]),
-                ResolveParticle(particles, state1[node]),
-                ResolveParticle(particles, state2[node])));
+                ResolveParticle(model.Particles, state0[node]),
+                ResolveParticle(model.Particles, state1[node]),
+                ResolveParticle(model.Particles, state2[node])));
         }
 
         return new TransitionRulePreviewRule(
             rule.Index,
             rule.RuleGeometryId,
             rule.CollectionIndex,
-            rule.DirectionIndex,
-            rule.DirectionIndices.IsDefault ? [] : rule.DirectionIndices,
             nodes.ToImmutable(),
-            rule.Movement.IsDefault ? [] : rule.Movement,
-            rule.ChargeTransportVector,
             rule.IsInverse);
     }
 

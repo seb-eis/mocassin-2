@@ -42,7 +42,10 @@ public sealed record CompilationCounts
     public int ForwardRules { get; init; }
     /// <summary>Gets the number of automatic inverse rules.</summary>
     public int InverseRules { get; init; }
-    /// <summary>Gets the number of extra merged direction instances.</summary>
+    /// <summary>
+    /// Gets the number of additional materialized direction instances sharing each abstract rule
+    /// (<c>Σ_rules (directions in rule collection − 1)</c>).
+    /// </summary>
     public int DependentRules { get; init; }
     /// <summary>Gets the rules rejected by mass conservation.</summary>
     public int RejectedByMass { get; init; }
@@ -94,7 +97,8 @@ public sealed record CompilationCounts
             Rules = model.Transitions.RuleCount,
             ForwardRules = model.Transitions.Rules.Count(static rule => !rule.IsInverse),
             InverseRules = model.Transitions.InverseRuleCount,
-            DependentRules = model.Transitions.Rules.Sum(static rule => Math.Max(0, rule.DirectionIndices.Length - 1)),
+            DependentRules = model.Transitions.Rules.Sum(rule =>
+                Math.Max(0, model.Transitions.Collections[rule.CollectionIndex].DirectionIndices.Length - 1)),
             RejectedByMass = model.Transitions.RejectedByMass,
             RejectedByCharge = model.Transitions.RejectedByCharge,
             RejectedByInvalidState = model.Transitions.RejectedByInvalidState,

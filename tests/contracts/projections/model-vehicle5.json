@@ -2,6 +2,6 @@
   "fixtureFormat": "canonical-projection-v1",
   "id": "model-vehicle5",
   "descriptor": "model-v1",
-  "signatureHex": "56b5d908194a5a006ba62daa21105edf48b42b529a755e6e694fe35a786eee69",
-  "projectionSha256": "b3548c7894134058f00e0670832f8009beb489ebcde90710bf46cda9628b7dbc"
+  "signatureHex": "60d55e7b1cff33e64235be08f8f5b943fe155754be253b8211981f267dd10d3d",
+  "projectionSha256": "852823f5ec1008b7d9f022c9ca6aa3c2c3ae86c3ccfaa98cdbfab6ad6926ed2d"
 }

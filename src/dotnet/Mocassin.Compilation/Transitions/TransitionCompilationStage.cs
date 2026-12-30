@@ -77,11 +77,11 @@ internal sealed partial class TransitionCompilationStage : ICompilationStage
             .Where(static operation => operation.Linear == Int3x3.Identity)
             .ToImmutableArray();
         var drafts = new List<DirectionDraft>();
-        var inverseByForward = new Dictionary<string, string>(StringComparer.Ordinal);
+        var workStability = new Dictionary<int, SiteStability[]>();
         foreach (var work in works)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (!TryBuildDirections(context, resolver, work, drafts, inverseByForward, pureTranslations, out var diagnostics))
+            if (!TryBuildDirections(context, resolver, work, drafts, pureTranslations, out var stability, out var diagnostics))
             {
                 return CompilationFailure.FromSource(
                     context,
@@ -89,6 +89,8 @@ internal sealed partial class TransitionCompilationStage : ICompilationStage
                     "A transition path cannot be expanded into compiled directions.",
                     diagnostics);
             }
+
+            workStability[work.CollectionIndex] = stability;
         }
 
         drafts.Sort(CompareDrafts);
@@ -97,34 +99,18 @@ internal sealed partial class TransitionCompilationStage : ICompilationStage
             drafts[index].Index = index;
         }
 
-        var ruleStore = new Dictionary<(int Collection, int StartP, ulong State0), RuleDraft>();
+        var ruleStore = new Dictionary<(int Collection, ulong State0), RuleDraft>();
         var rejectionCounts = new int[3];
-        foreach (var direction in drafts.Where(static direction => !direction.IsInverse))
+        foreach (var work in works)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (!TryGenerateForwardRules(context, direction, ruleStore, rejectionCounts, out var error))
+            if (!TryGenerateForwardRules(context, work, workStability[work.CollectionIndex], ruleStore, rejectionCounts, out var error))
             {
                 return error!;
             }
-        }
 
-        var inverseDrafts = drafts.Where(static direction => direction.IsInverse).ToArray();
-        foreach (var inverse in inverseDrafts)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            var forwardKey = inverse.ForwardKey;
-            if (forwardKey is null || !inverseByForward.ContainsKey(forwardKey))
-            {
-                continue;
-            }
-
-            var forward = drafts.FirstOrDefault(direction => string.Equals(direction.Key, forwardKey, StringComparison.Ordinal));
-            if (forward is null)
-            {
-                continue;
-            }
-
-            if (!TryGenerateInverseRules(context, forward, inverse, ruleStore, rejectionCounts, out var error))
+            if (work.Chain.GeneratesReverse
+                && !TryGenerateInverseRules(context, work, workStability[work.CollectionIndex], ruleStore, rejectionCounts, out error))
             {
                 return error!;
             }
@@ -151,7 +137,7 @@ internal sealed partial class TransitionCompilationStage : ICompilationStage
             .ThenBy(static rule => rule.State0)
             .ThenBy(static rule => rule.State1)
             .ThenBy(static rule => rule.State2)
-            .ThenBy(static rule => rule.RepresentativeDirection.Index)
+            .ThenBy(static rule => rule.ProvisionalRuleId, StringComparer.Ordinal)
             .ToArray();
         var rules = ImmutableArray.CreateBuilder<CompiledJumpRule>(rulesByCollection.Length);
         for (var index = 0; index < rulesByCollection.Length; index++)
@@ -162,19 +148,13 @@ internal sealed partial class TransitionCompilationStage : ICompilationStage
                 cancellationToken.ThrowIfCancellationRequested();
             }
 
-            var representative = draft.RepresentativeDirection;
-            var ruleGeometryId = ComputeRuleGeometryId(draft, representative);
             rules.Add(new CompiledJumpRule(
                 index,
-                ruleGeometryId,
+                draft.ProvisionalRuleId,
                 draft.CollectionIndex,
-                representative.Index,
-                [.. draft.DirectionIndices.Order()],
                 draft.State0,
                 draft.State1,
                 draft.State2,
-                [.. draft.Movement],
-                draft.ChargeTransportVector,
                 StaticCorrection: null,
                 [],
                 draft.IsInverse,
@@ -184,17 +164,10 @@ internal sealed partial class TransitionCompilationStage : ICompilationStage
             });
         }
 
-        var directionMovements = rules
-            .GroupBy(static rule => rule.DirectionIndex)
-            .ToDictionary(
-                static group => group.Key,
-                static group => group.First().Movement);
         var directions = ImmutableArray.CreateBuilder<CompiledJumpDirection>(drafts.Count);
         foreach (var draft in drafts)
         {
-            var movement = directionMovements.TryGetValue(draft.Index, out var value)
-                ? value
-                : [.. Enumerable.Repeat(Fractional3.Zero, draft.Absolute.Length)];
+            ImmutableArray<Fractional3> movement = [.. draft.Movement];
             var pathVector = SumMovement(context.Cell, movement);
             directions.Add(new CompiledJumpDirection(
                 draft.Index,
@@ -206,7 +179,10 @@ internal sealed partial class TransitionCompilationStage : ICompilationStage
                 pathVector,
                 pathVector.Length,
                 draft.IsInverse,
-                [.. draft.EquivalentStarts.Order()]));
+                [.. draft.EquivalentStarts.Order()])
+            {
+                NodeDisplacements = [.. draft.NodeDisplacements],
+            });
         }
 
         var collections = ImmutableArray.CreateBuilder<CompiledJumpCollection>(works.Length);
@@ -217,8 +193,9 @@ internal sealed partial class TransitionCompilationStage : ICompilationStage
                 .Where(direction => direction.CollectionIndex == work.CollectionIndex)
                 .Select(static direction => direction.Index)
                 .ToArray();
+            var nodeCount = workStability[work.CollectionIndex].Length;
             var mask = collectionRules
-                .SelectMany(static rule => DecodeState(rule.State0, rule.Movement.Length))
+                .SelectMany(rule => DecodeState(rule.State0, nodeCount))
                 .Where(static particle => particle != 0)
                 .Aggregate(0UL, static (current, particle) => current | (1UL << particle));
             collections.Add(new CompiledJumpCollection(
@@ -373,14 +350,15 @@ internal sealed partial class TransitionCompilationStage : ICompilationStage
         TransitionPathResolver resolver,
         TransitionWork work,
         List<DirectionDraft> drafts,
-        Dictionary<string, string> inverseByForward,
         ImmutableArray<SymmetryOperation> pureTranslations,
+        out SiteStability[] stability,
         out ImmutableArray<Diagnostic> diagnostics)
     {
         var bag = new DiagnosticBag();
         var setting = context.Setting!;
         var encoder = resolver.Encoder;
         var forwardPaths = new List<TransitionEquivalentStarts.RawForwardPath>();
+        stability = [];
         if (work.IsKinetic)
         {
             var transition = context.Project.Find(new KineticTransitionId(work.Transition.Id))!;
@@ -391,6 +369,8 @@ internal sealed partial class TransitionCompilationStage : ICompilationStage
                 return false;
             }
 
+            stability = referencePositions.Select(static position => position.Stability).ToArray();
+            var movementPattern = ComputeMovementPattern(context, work.Chain, stability);
             foreach (var operation in setting.Operations)
             {
                 var transformed = referencePositions
@@ -402,7 +382,7 @@ internal sealed partial class TransitionCompilationStage : ICompilationStage
                     continue;
                 }
 
-                AddForwardDraft(context, drafts, forwardPaths, work, resolved, pureTranslations);
+                AddForwardDraft(context, drafts, forwardPaths, work, resolved, pureTranslations, movementPattern);
             }
         }
         else
@@ -421,6 +401,8 @@ internal sealed partial class TransitionCompilationStage : ICompilationStage
                 return false;
             }
 
+            stability = [SiteStability.Stable, SiteStability.Stable];
+            var movementPattern = ComputeMovementPattern(context, work.Chain, stability);
             foreach (var operation in setting.Operations)
             {
                 var resolvedB = (ResolvedPathPosition?)null;
@@ -435,7 +417,7 @@ internal sealed partial class TransitionCompilationStage : ICompilationStage
                     continue;
                 }
 
-                AddForwardDraft(context, drafts, forwardPaths, work, [resolvedA, resolvedB], pureTranslations);
+                AddForwardDraft(context, drafts, forwardPaths, work, [resolvedA, resolvedB], pureTranslations, movementPattern);
             }
         }
 
@@ -443,23 +425,20 @@ internal sealed partial class TransitionCompilationStage : ICompilationStage
         {
             // Generate the reverse for every raw forward path, not only for each merged direction, so that
             // translation-equivalent reverse starts are collected on the reverse direction as well.
+            var movementPattern = ComputeMovementPattern(context, work.Chain, stability);
             foreach (var forward in forwardPaths)
             {
                 var reverseAbsolute = forward.Absolute.Reverse().ToArray();
                 var reverseStability = forward.Stability.Reverse().ToArray();
-                var reverse = AddDraft(
+                AddDraft(
                     context,
                     drafts,
                     work,
                     reverseAbsolute,
                     reverseStability,
-                    IsInverse: true,
-                    forward.Representative.Key,
-                    pureTranslations);
-                if (reverse is not null)
-                {
-                    inverseByForward[forward.Representative.Key] = reverse.Key;
-                }
+                    isInverse: true,
+                    pureTranslations,
+                    movementPattern);
             }
         }
 
@@ -473,7 +452,8 @@ internal sealed partial class TransitionCompilationStage : ICompilationStage
         List<TransitionEquivalentStarts.RawForwardPath> forwardPaths,
         TransitionWork work,
         ImmutableArray<ResolvedPathPosition> resolved,
-        ImmutableArray<SymmetryOperation> pureTranslations)
+        ImmutableArray<SymmetryOperation> pureTranslations,
+        int[] movementPattern)
     {
         if (resolved.IsDefaultOrEmpty)
         {
@@ -488,12 +468,12 @@ internal sealed partial class TransitionCompilationStage : ICompilationStage
             work,
             absolute,
             stability,
-            IsInverse: false,
-            forwardKey: null,
-            pureTranslations);
+            isInverse: false,
+            pureTranslations,
+            movementPattern);
         if (draft is not null)
         {
-            forwardPaths.Add(new TransitionEquivalentStarts.RawForwardPath(draft, absolute, stability));
+            forwardPaths.Add(new TransitionEquivalentStarts.RawForwardPath(absolute, stability));
         }
     }
 
@@ -503,9 +483,9 @@ internal sealed partial class TransitionCompilationStage : ICompilationStage
         TransitionWork work,
         Vector4I[] absolute,
         SiteStability[] stability,
-        bool IsInverse,
-        string? forwardKey,
-        ImmutableArray<SymmetryOperation> pureTranslations)
+        bool isInverse,
+        ImmutableArray<SymmetryOperation> pureTranslations,
+        int[] movementPattern)
     {
         if (absolute.Length == 0)
         {
@@ -515,7 +495,6 @@ internal sealed partial class TransitionCompilationStage : ICompilationStage
         var start = absolute[0];
         var existing = all.FirstOrDefault(draft =>
             draft.CollectionIndex == work.CollectionIndex &&
-            draft.IsInverse == IsInverse &&
             TransitionEquivalentStarts.IsEquivalent(context, draft, absolute, pureTranslations));
         if (existing is not null)
         {
@@ -542,34 +521,36 @@ internal sealed partial class TransitionCompilationStage : ICompilationStage
                 encoding.C - start.C,
                 encoding.P))
             .ToArray();
-        var key = DirectionKey(work.CollectionIndex, relative, IsInverse);
+        var key = DirectionKey(work.CollectionIndex, relative, isInverse);
         var draft = new DirectionDraft(
             work.CollectionIndex,
             work.Transition,
             work.Chain,
             work.IsKinetic,
-            IsInverse,
+            isInverse,
             absolute,
             relative,
             start.P,
             stability,
-            key,
-            forwardKey);
+            ComputeDirectionMovement(context, movementPattern, absolute),
+            ComputeNodeDisplacements(context, absolute),
+            key);
         all.Add(draft);
         return draft;
     }
 
     private static bool TryGenerateForwardRules(
         CompilationContext context,
-        DirectionDraft direction,
-        Dictionary<(int Collection, int StartP, ulong State0), RuleDraft> rules,
+        TransitionWork work,
+        SiteStability[] stability,
+        Dictionary<(int Collection, ulong State0), RuleDraft> rules,
         int[] rejectionCounts,
         out CompilationStageOutcome? error)
     {
         error = null;
-        var chain = direction.Chain;
+        var chain = work.Chain;
         var groups = chain.GroupIds.IsDefault ? [] : chain.GroupIds;
-        if (groups.Length != direction.Absolute.Length)
+        if (groups.Length != stability.Length)
         {
             error = CompilationFailure.FromMessage(
                 context,
@@ -593,7 +574,7 @@ internal sealed partial class TransitionCompilationStage : ICompilationStage
 
             var nodeChoices = new List<(int S0, int S1, int S2)>();
             var stateChanges = group.StateChangeIds.IsDefault ? [] : group.StateChangeIds;
-            if (direction.Stability[node] == SiteStability.Stable)
+            if (stability[node] == SiteStability.Stable)
             {
                 foreach (var stateChangeId in stateChanges)
                 {
@@ -673,8 +654,8 @@ internal sealed partial class TransitionCompilationStage : ICompilationStage
         var state0 = new int[groups.Length];
         var state1 = new int[groups.Length];
         var state2 = new int[groups.Length];
-        var allowVoidDonor = direction.Transition.IsKinetic
-            && context.Project.Find(new KineticTransitionId(direction.Transition.Id))?.ReverseTransitionId is not null;
+        var allowVoidDonor = work.IsKinetic
+            && context.Project.Find(new KineticTransitionId(work.Transition.Id))?.ReverseTransitionId is not null;
         CompilationStageOutcome? failure = null;
         var generated = 0;
         Enumerate(0);
@@ -695,7 +676,7 @@ internal sealed partial class TransitionCompilationStage : ICompilationStage
 
                 var outcome = Evaluate(
                     context,
-                    direction,
+                    stability,
                     state0,
                     state1,
                     state2,
@@ -706,8 +687,7 @@ internal sealed partial class TransitionCompilationStage : ICompilationStage
                     return;
                 }
 
-                AddRule(context, direction, outcome, rules, out var ambiguity);
-                if (ambiguity is not null)
+                if (!AddRule(context, work, outcome, rules, out var ambiguity))
                 {
                     failure ??= ambiguity;
                 }
@@ -734,27 +714,28 @@ internal sealed partial class TransitionCompilationStage : ICompilationStage
 
     private static bool TryGenerateInverseRules(
         CompilationContext context,
-        DirectionDraft forward,
-        DirectionDraft inverse,
-        Dictionary<(int Collection, int StartP, ulong State0), RuleDraft> rules,
+        TransitionWork work,
+        SiteStability[] stability,
+        Dictionary<(int Collection, ulong State0), RuleDraft> rules,
         int[] rejectionCounts,
         out CompilationStageOutcome? error)
     {
         error = null;
+        var inverseStability = stability.Reverse().ToArray();
         var forwardRules = rules.Values
-            .Where(rule => rule.DirectionIndices.Contains(forward.Index))
+            .Where(rule => rule.CollectionIndex == work.CollectionIndex)
             .ToArray();
         foreach (var rule in forwardRules)
         {
-            var state0 = DecodeState(rule.State2, inverse.Absolute.Length);
-            var state1 = DecodeState(rule.State1, inverse.Absolute.Length);
-            var state2 = DecodeState(rule.State0, inverse.Absolute.Length);
+            var state0 = DecodeState(rule.State2, inverseStability.Length);
+            var state1 = DecodeState(rule.State1, inverseStability.Length);
+            var state2 = DecodeState(rule.State0, inverseStability.Length);
             var outcome = Evaluate(
                 context,
-                inverse,
-                [.. state0],
-                [.. state1],
-                [.. state2],
+                inverseStability,
+                state0,
+                state1,
+                state2,
                 allowVoidDonor: false,
                 rejectionCounts);
             if (outcome is null)
@@ -763,8 +744,7 @@ internal sealed partial class TransitionCompilationStage : ICompilationStage
             }
 
             outcome = outcome with { IsInverse = true };
-            AddRule(context, inverse, outcome, rules, out var ambiguity);
-            if (ambiguity is not null)
+            if (!AddRule(context, work, outcome, rules, out var ambiguity))
             {
                 error = ambiguity;
                 return false;
