@@ -173,6 +173,40 @@ public sealed class ModelStatisticsServiceTests
     }
 
     [Fact]
+    public void StatisticsStayCorrectWhenSitesAreReorderedOnASharedPreviewService()
+    {
+        var project = LoadCeria();
+        var service = new ModelStatisticsService(
+            new StructurePreviewService(),
+            new EnergyPreviewService(),
+            new TransitionPreviewService());
+        var ordered = service.TryCreate(project, options, out var orderedDiagnostics);
+        var reorderedProject = project with
+        {
+            Model = project.Model with
+            {
+                Structure = project.Model.Structure with
+                {
+                    Sites = [.. project.Model.Structure.Sites.Reverse()],
+                },
+            },
+        };
+
+        var reordered = service.TryCreate(reorderedProject, options, out var reorderedDiagnostics);
+
+        Assert.Empty(orderedDiagnostics);
+        Assert.Empty(reorderedDiagnostics);
+        Assert.NotNull(ordered);
+        Assert.NotNull(reordered);
+        Assert.True(ordered.StablePositionCount > 0);
+        Assert.True(ordered.UnstablePositionCount > 0);
+        Assert.Equal(ordered.P1PositionCount, reordered.P1PositionCount);
+        Assert.Equal(ordered.StablePositionCount, reordered.StablePositionCount);
+        Assert.Equal(ordered.UnstablePositionCount, reordered.UnstablePositionCount);
+        Assert.Equal(ordered, reordered);
+    }
+
+    [Fact]
     public void StatisticsPartitionPositionsByStability()
     {
         var project = LoadCeria();

@@ -2,6 +2,8 @@
 
 using System.Collections.Immutable;
 using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
 using Mocassin.Core.Diagnostics;
 using Mocassin.Core.Model.Structure;
 using Mocassin.Core.Project;
@@ -18,7 +20,8 @@ namespace Mocassin.Symmetry.Structure;
 /// </summary>
 /// <remarks>
 /// The preview cache is scoped to the service, bounded, and thread-safe. Its key includes the canonical
-/// structure hash, the requested supercell counts, and the catalog/contract versions.
+/// structure hash, the authored reference-site order, the requested supercell counts, and the catalog/contract
+/// versions so <c>ReferenceSiteIndex</c> always indexes the caller's <c>StructureModel.Sites</c> array.
 /// </remarks>
 public sealed class StructurePreviewService : IStructurePreviewService
 {
@@ -114,7 +117,8 @@ public sealed class StructurePreviewService : IStructurePreviewService
         if (sites.All(static site => site.Fractional.IsFinite))
         {
             var structureHash = ProjectHasher.ComputeStructure(structureModel);
-            cacheKey = CreateCacheKey(structureHash, cellCountA, cellCountB, cellCountC);
+            var referenceOrderHash = ComputeReferenceOrderHash(sites);
+            cacheKey = CreateCacheKey(structureHash, referenceOrderHash, cellCountA, cellCountB, cellCountC);
             if (cache.TryGet<PreviewCacheEntry>(cacheKey, out var cached) && cached is not null)
             {
                 diagnostics = cached.Diagnostics;
@@ -199,12 +203,39 @@ public sealed class StructurePreviewService : IStructurePreviewService
 
     private string CreateCacheKey(
         string structureHash,
+        string referenceOrderHash,
         int cellCountA,
         int cellCountB,
         int cellCountC) =>
         string.Create(
             CultureInfo.InvariantCulture,
-            $"preview|{versions.SpaceGroupDataVersion}|{versions.SpaceGroupDataSha256}|{versions.SymmetryContractVersion}|{structureHash}|{cellCountA}|{cellCountB}|{cellCountC}");
+            $"preview|{versions.SpaceGroupDataVersion}|{versions.SpaceGroupDataSha256}|{versions.SymmetryContractVersion}|{structureHash}|{referenceOrderHash}|{cellCountA}|{cellCountB}|{cellCountC}");
+
+    private static string ComputeReferenceOrderHash(ImmutableArray<CellSite> sites)
+    {
+        var builder = new StringBuilder();
+        foreach (var site in sites)
+        {
+            builder.Append(site.Id.Value.ToString("D", CultureInfo.InvariantCulture))
+                .Append('|')
+                .Append(site.Name.Length.ToString(CultureInfo.InvariantCulture))
+                .Append(':')
+                .Append(site.Name)
+                .Append('|')
+                .Append(site.Fractional.A.ToString("R", CultureInfo.InvariantCulture))
+                .Append(',')
+                .Append(site.Fractional.B.ToString("R", CultureInfo.InvariantCulture))
+                .Append(',')
+                .Append(site.Fractional.C.ToString("R", CultureInfo.InvariantCulture))
+                .Append('|')
+                .Append(site.ParticleSetId.Value.ToString("D", CultureInfo.InvariantCulture))
+                .Append('|')
+                .Append(((int)site.Stability).ToString(CultureInfo.InvariantCulture))
+                .Append(';');
+        }
+
+        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(builder.ToString())));
+    }
 
     private sealed record PreviewCacheEntry(
         StructurePreview Preview,

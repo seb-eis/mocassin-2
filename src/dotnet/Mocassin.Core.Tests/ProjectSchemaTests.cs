@@ -102,6 +102,46 @@ public sealed class ProjectSchemaTests
     }
 
     [Fact]
+    public void ProjectFormatEnergyExampleMatchesThreeModelSections()
+    {
+        var markdown = File.ReadAllText(RepositoryPaths.Combine("docs", "reference", "project-format.md"));
+        var start = markdown.IndexOf("## Energy", StringComparison.Ordinal);
+        Assert.True(start >= 0);
+        var next = markdown.IndexOf("\n## ", start + 1, StringComparison.Ordinal);
+        var section = next < 0 ? markdown[start..] : markdown[start..next];
+
+        Assert.DoesNotContain("four flat energy sections", section, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("site energies` arrays are", section, StringComparison.OrdinalIgnoreCase);
+        var jsonStart = section.IndexOf("```json", StringComparison.Ordinal);
+        Assert.True(jsonStart >= 0);
+        var contentStart = section.IndexOf('\n', jsonStart) + 1;
+        var fenceEnd = section.IndexOf("```", contentStart, StringComparison.Ordinal);
+        Assert.True(fenceEnd > contentStart);
+        var energy = JsonNode.Parse(section[contentStart..fenceEnd])!.AsObject();
+
+        Assert.Equal(
+            ["clusters", "stableEnvironment", "unstableEnvironments"],
+            energy.Select(static property => property.Key).Order(StringComparer.Ordinal).ToArray());
+        Assert.False(energy.ContainsKey("siteEnergies"));
+
+        var root = JsonNode.Parse(
+            File.ReadAllText(RepositoryPaths.Combine("tests", "contracts", "project-energy-populated.mocprj")))!
+            .AsObject();
+        var model = root["model"]!.AsObject();
+        model.Remove("stableEnvironment");
+        model.Remove("unstableEnvironments");
+        model.Remove("clusters");
+        foreach (var property in energy)
+        {
+            model[property.Key] = property.Value?.DeepClone();
+        }
+
+        using var document = JsonDocument.Parse(root.ToJsonString());
+        var result = projectSchema.Evaluate(document.RootElement);
+        Assert.True(result.IsValid, result.ToString());
+    }
+
+    [Fact]
     public void GeneratedSchemaRejectsModelSiteEnergiesAndAcceptsTemplateSiteEnergies()
     {
         var root = JsonNode.Parse(

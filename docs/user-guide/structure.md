@@ -242,7 +242,8 @@ case-insensitively and must not be empty (`STR015`).
 
 The preview rejects a requested `A*B*C*P` product above the signed 32-bit linear-index cap with `STR014`.
 More than 10,000 P1 positions emits the `STR009` warning, not an error. The preview is cached by the canonical
-structure hash, the requested cell counts, and the catalog/contract versions. It is not the compiled model;
+structure hash, the authored reference-site order, the requested cell counts, and the catalog/contract versions.
+It is not the compiled model;
 the [compilation pipeline](https://github.com/seb-eis/mocassin-2/blob/main/dev/docs/development/compilation-pipeline.md) produces the authoritative compiled
 structure.
 

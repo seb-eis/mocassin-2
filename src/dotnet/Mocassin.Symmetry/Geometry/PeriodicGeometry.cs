@@ -42,6 +42,11 @@ public sealed class PeriodicGeometry
     /// <summary>
     /// Gets exactly one shortest periodic image of a target position.
     /// </summary>
+    /// <remarks>
+    /// Input cell offsets are periodic, so the shortest image depends only on the base positions. The
+    /// covering-radius search box is centered on zero and handles arbitrary signed 32-bit cell offsets without
+    /// overflow.
+    /// </remarks>
     /// <param name="center">The center encoding.</param>
     /// <param name="target">The target encoding.</param>
     /// <returns>The shortest image, with its relative offset.</returns>
@@ -53,10 +58,6 @@ public sealed class PeriodicGeometry
         var coveringRadius = 0.5 * (Cell.A.Length + Cell.B.Length + Cell.C.Length);
         GetBoxSize(coveringRadius, out var maxA, out var maxB, out var maxC);
 
-        var deltaA = checked(target.A - center.A);
-        var deltaB = checked(target.B - center.B);
-        var deltaC = checked(target.C - center.C);
-
         MinimumImageResult best = default;
         var hasBest = false;
 
@@ -66,13 +67,10 @@ public sealed class PeriodicGeometry
             {
                 for (var c = -maxC; c <= maxC; c++)
                 {
-                    var offsetA = checked(deltaA + a);
-                    var offsetB = checked(deltaB + b);
-                    var offsetC = checked(deltaC + c);
-                    var distance = Distance(centerPosition, targetPosition, offsetA, offsetB, offsetC);
+                    var distance = Distance(centerPosition, targetPosition, a, b, c);
                     var bucket = ToBucket(distance);
                     var candidate = new MinimumImageResult(
-                        new Vector4I(offsetA, offsetB, offsetC, target.P),
+                        new Vector4I(a, b, c, target.P),
                         distance,
                         bucket);
 
