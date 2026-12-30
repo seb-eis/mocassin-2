@@ -36,6 +36,12 @@ public sealed class DisplacementDiffusionTests
                     carrier,
                     new Vector3D(0.5, 0.25, -0.1),
                     10);
+                EvaluationStateBuilder.SetGlobalTrackers(
+                    doc,
+                    [
+                        (EvaluationStateBuilder.GlobalTrackerIndex(model, carrier),
+                            new Vector3D(0.5, 0.25, -0.1)),
+                    ]);
             },
             simulatedTimeS: time);
         var particleIndex = CoordinatesOf(sample, new Vector3D(0.5, 0.25, -0.1));
@@ -97,6 +103,9 @@ public sealed class DisplacementDiffusionTests
                         (carrier, new Vector3D(0.2, 0, 0), 4),
                         (carrier, new Vector3D(-0.2, 0, 0), 6),
                     ]);
+                EvaluationStateBuilder.SetGlobalTrackers(
+                    doc,
+                    [(EvaluationStateBuilder.GlobalTrackerIndex(model, carrier), new Vector3D(0, 0, 0))]);
             },
             simulatedTimeS: time);
         var carrierIndex = EvaluationStateBuilder.FindParticle(
@@ -108,8 +117,20 @@ public sealed class DisplacementDiffusionTests
         Assert.Equal(2, species.N_s);
         Assert.Equal(0, species.SumM!.Value.X, 12);
         Assert.Equal(0, species.MeanM!.Value.X, 12);
-        Assert.Equal(2 * d.Magnitude, species.RadialSumM!.Value, 12);
-        Assert.Equal(d.Magnitude, species.MeanRadialM!.Value, 12);
+        Assert.Equal(0, species.RadialSumM!.Value, 12);
+        Assert.Equal(0, species.MeanRadialM!.Value, 12);
+
+        var squared = Assert.Single(await new SquaredDisplacementEvaluation(sample.Package, JobQuery.All).RunAsync());
+        var squaredSpecies = squared.Species.Single(entry => entry.ParticleIndex == carrierIndex);
+        Assert.Equal(2, squaredSpecies.N_s);
+        Assert.Equal(2 * d.X * d.X, squaredSpecies.SquaredSumM2!.Value.X, 15);
+        Assert.Equal(2 * d.Magnitude * d.Magnitude, squaredSpecies.RadialSquaredSumM2!.Value, 15);
+        Assert.Equal(d.Magnitude * d.Magnitude, squaredSpecies.MeanRadialSquaredM2!.Value, 15);
+        var diffusionResult = Assert.Single(await new DiffusionEvaluation(sample.Package, JobQuery.All).RunAsync());
+        var diffusionSpecies = diffusionResult.Species.Single(entry => entry.ParticleIndex == carrierIndex);
+        Assert.Equal(2, diffusionSpecies.N_s);
+        Assert.Equal(d.Magnitude * d.Magnitude, diffusionSpecies.MsdTotal!.Value, 15);
+        Assert.Equal(d.Magnitude * d.Magnitude / (6 * time), diffusionSpecies.DTracer!.Value, 15);
 
         using var zeroTimeTemp = new TemporaryDirectory();
         await using var zeroTime = await EvaluationSample.CreateAsync(

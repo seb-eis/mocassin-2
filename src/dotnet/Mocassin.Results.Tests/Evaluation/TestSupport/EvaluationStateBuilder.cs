@@ -106,6 +106,52 @@ internal static class EvaluationStateBuilder
         SetParticles(document, model, info, [(particle, displacement, mcs)]);
     }
 
+    public static void SetGlobalTrackers(
+        McsDocument document,
+        IReadOnlyList<(int TrackerIndex, Vector3D Displacement)> trackers)
+    {
+        var count = trackers.Count == 0 ? 0 : trackers.Max(static tracker => tracker.TrackerIndex) + 1;
+        var values = new McsVector3[count];
+        for (var index = 0; index < values.Length; index++)
+        {
+            values[index] = new McsVector3(0, 0, 0);
+        }
+
+        foreach (var (trackerIndex, displacement) in trackers)
+        {
+            if (trackerIndex < 0 || trackerIndex >= count)
+            {
+                throw new ArgumentOutOfRangeException(nameof(trackers));
+            }
+
+            values[trackerIndex] = new McsVector3(displacement.X, displacement.Y, displacement.Z);
+        }
+
+        document.GlobalTrackers = [.. values];
+        document.Metadata.TrackerCounts.Global = (uint)count;
+        document.JumpStatistics = [];
+    }
+
+    public static int[] GlobalTrackerIndexes(ParameterizedModel model, int particle)
+    {
+        var result = new List<int>();
+        var mapping = model.Transitions.GlobalTrackerMapping;
+        var particleCount = model.ParticleCount;
+        for (var collection = 0; collection < model.Transitions.JumpCollections.Length; collection++)
+        {
+            var index = mapping[collection * particleCount + particle];
+            if (index >= 0)
+            {
+                result.Add(index);
+            }
+        }
+
+        return [.. result];
+    }
+
+    public static int GlobalTrackerIndex(ParameterizedModel model, int particle) =>
+        GlobalTrackerIndexes(model, particle).First();
+
     public static McsHistogram Histogram(
         double minEv,
         double maxEv,

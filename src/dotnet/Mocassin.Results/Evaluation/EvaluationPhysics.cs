@@ -36,6 +36,17 @@ internal sealed class TrackedEnsembleData
 }
 
 /// <summary>
+/// Global-tracker displacement accumulators for each particle species.
+/// </summary>
+internal sealed class GlobalDisplacementData
+{
+    public required Vector3D[] Sums { get; init; }
+    public required double[] RadialSums { get; init; }
+    public required Vector3D TotalSum { get; init; }
+    public required double TotalRadialSum { get; init; }
+}
+
+/// <summary>
 /// Shared constants, tracked-ensemble construction, and guarded scalar physics for evaluations.
 /// </summary>
 internal static class EvaluationPhysics
@@ -168,6 +179,86 @@ internal static class EvaluationPhysics
             TotalRadialSquaredSum = totalRadialSquaredSum,
             TotalMcs = totalMcs,
         };
+    }
+
+    public static GlobalDisplacementData BuildGlobalDisplacement(
+        JobContext job,
+        McsReader state,
+        TrackedEnsembleData tracked)
+    {
+        var model = job.Model;
+        var particleCount = model.ParticleCount;
+        var sums = new Vector3D[particleCount];
+        var radialSums = new double[particleCount];
+        var totalSum = new Vector3D();
+        var totalRadialSum = 0.0;
+        var trackers = state.GlobalTrackers;
+        var trackerParticles = ResolveGlobalTrackerParticles(model, trackers.Count);
+        for (var index = 0; index < trackers.Count; index++)
+        {
+            var particle = trackerParticles[index];
+            if (particle <= 0 || particle >= particleCount)
+            {
+                continue;
+            }
+
+            var vector = trackers[index];
+            var cartesian = job.Geometry.ToCartesianMeters(new Fractional3(vector.X, vector.Y, vector.Z));
+            if (!cartesian.IsFinite)
+            {
+                continue;
+            }
+
+            sums[particle] += cartesian;
+            var length = cartesian.Magnitude;
+            radialSums[particle] += length;
+            if (tracked.Counts[particle] > 0 && IsCarrier(model, particle))
+            {
+                totalSum += cartesian;
+                totalRadialSum += length;
+            }
+        }
+
+        return new GlobalDisplacementData
+        {
+            Sums = sums,
+            RadialSums = radialSums,
+            TotalSum = totalSum,
+            TotalRadialSum = totalRadialSum,
+        };
+    }
+
+    private static int[] ResolveGlobalTrackerParticles(ParameterizedModel model, int trackerCount)
+    {
+        var particles = new int[trackerCount];
+        Array.Fill(particles, -1);
+        var transitions = model.Transitions;
+        var mapping = transitions.GlobalTrackerMapping;
+        var particleCount = model.ParticleCount;
+        for (var collection = 0; collection < transitions.JumpCollections.Length; collection++)
+        {
+            var offset = checked(collection * particleCount);
+            if (offset < 0 || offset + particleCount > mapping.Length)
+            {
+                continue;
+            }
+
+            for (var particle = 1; particle < particleCount; particle++)
+            {
+                var index = mapping[offset + particle];
+                if (index < 0 || index >= trackerCount)
+                {
+                    continue;
+                }
+
+                if (particles[index] < 0)
+                {
+                    particles[index] = particle;
+                }
+            }
+        }
+
+        return particles;
     }
 
     public static List<int> SelectedSpecies(
