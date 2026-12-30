@@ -7,7 +7,7 @@ using Mocassin.Results.Packages;
 using Mocassin.Results.Packages.Internal;
 using Mocassin.Results.Tests.Packages.TestSupport;
 
-namespace Mocassin.Results.Tests.Packages;
+namespace Mocassin.Results.Tests.Packages.Verification;
 
 /// <summary>
 /// Covers the model and job payload bounds and semantic checks used by the verifier.

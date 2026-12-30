@@ -8,7 +8,7 @@ using Mocassin.Results.Packages;
 using Mocassin.Results.Packages.Internal;
 using Mocassin.Results.Tests.Packages.TestSupport;
 
-namespace Mocassin.Results.Tests.Packages;
+namespace Mocassin.Results.Tests.Packages.Verification;
 
 /// <summary>
 /// Covers v1 model-row policy, lattice-to-referenced-model checks, and job reference identity.
