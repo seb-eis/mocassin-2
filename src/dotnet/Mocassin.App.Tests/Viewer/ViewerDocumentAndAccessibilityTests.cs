@@ -181,7 +181,10 @@ public sealed class ViewerDocumentAndAccessibilityTests
         document.OccupancyJobIndex = 99;
         await document.ApplyOccupancyCommand.ExecuteAsync(null);
         Assert.True(document.Viewer.Result!.UsesDefaultOccupancy);
-        Assert.Null(document.Viewer.Result.Lattice);
+        Assert.NotNull(document.Viewer.Result.Lattice);
+        Assert.Equal(ViewerOccupancyKind.Default, document.Viewer.Result.Lattice!.Kind);
+        Assert.True(document.Viewer.Result.Lattice.PositionCount > 0);
+        Assert.Equal(document.Viewer.Result.Lattice.PositionCount, document.Viewer.Result.Lattice.Particles.Length);
         Assert.NotEmpty(document.Viewer.Result.Warnings);
         Assert.Contains(document.Viewer.Result.Warnings, warning => warning.Contains("default occupancy", StringComparison.OrdinalIgnoreCase));
         document.Dispose();

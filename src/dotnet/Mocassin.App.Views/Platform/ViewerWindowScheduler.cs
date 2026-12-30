@@ -10,8 +10,9 @@ namespace Mocassin.App.Views.Platform;
 /// </summary>
 /// <remarks>
 /// At most four visible GPU hosts are admitted per window; full viewers reserve a 500 MB lease budget and embedded
-/// previews 48 MB. Admission and release are lock-protected, and acquisition falls back to the software backend
-/// when the preferred renderer is unavailable, over the host cap, or fails to lease.
+/// previews 48 MB. Software hosts are admitted independently and do not consume GPU slots or GPU pool budget.
+/// Admission and release are lock-protected, and acquisition falls back to the software backend when the preferred
+/// renderer is unavailable, over the GPU host cap, or fails to lease.
 /// </remarks>
 internal sealed class ViewerWindowScheduler
 {
@@ -100,57 +101,57 @@ internal sealed class ViewerWindowScheduler
         if (selection is not null)
         {
             result = windowSession.AcquireLease(selection.Factory, surface, budget);
-        }
-
-        if (selection is null || !result!.IsSuccess || result.Lease is null)
-        {
-            var software = context.Factories
-                .Where(static factory => factory.Kind == RenderBackendKind.Software2D)
-                .ToList();
-            if (software.Count > 0)
+            if (result.IsSuccess && result.Lease is not null)
             {
-                var fallbackFactory = software[0];
-                var fallbackSelection = new RenderBackendSelection(
-                    fallbackFactory,
-                    fallbackFactory.BackendId,
-                    fallbackFactory.Kind,
-                    overCap ? "VisibleGpuHostCapReached" : result!.ReasonCode ?? "BackendLeaseFailed",
-                    platform == RenderSurfacePlatform.MacOS
-                        ? "2D projection (software renderer)"
-                        : "2D projection (software fallback)",
-                    overCap
-                        ? "The per-window visible GPU host cap was reached; this host uses the software fallback."
-                        : result!.Message ?? "The preferred renderer could not be acquired; the software fallback is active.",
-                    platform != RenderSurfacePlatform.MacOS,
-                    platform == RenderSurfacePlatform.MacOS);
-                result = windowSession.AcquireLease(fallbackFactory, surface, budget);
-                if (result.IsSuccess && result.Lease is not null)
+                var countsTowardGpu = selection.Kind != RenderBackendKind.Software2D;
+                lock (sync)
                 {
-                    lock (sync)
+                    if (countsTowardGpu)
                     {
-                        if (overCap)
-                        {
-                            visibleSoftwareHosts++;
-                        }
-                        else
-                        {
-                            visibleHosts++;
-                        }
+                        visibleHosts++;
                     }
-
-                    return new AcquiredRenderLease(result.Lease, fallbackSelection, !overCap);
+                    else
+                    {
+                        visibleSoftwareHosts++;
+                    }
                 }
+
+                return new AcquiredRenderLease(result.Lease, selection, countsTowardGpu);
             }
-
-            throw new InvalidOperationException(result?.Message ?? "The render backend lease could not be acquired.");
         }
 
-        lock (sync)
+        var software = context.Factories
+            .Where(static factory => factory.Kind == RenderBackendKind.Software2D)
+            .ToList();
+        if (software.Count > 0)
         {
-            visibleHosts++;
+            var fallbackFactory = software[0];
+            var fallbackSelection = new RenderBackendSelection(
+                fallbackFactory,
+                fallbackFactory.BackendId,
+                fallbackFactory.Kind,
+                overCap ? "VisibleGpuHostCapReached" : result?.ReasonCode ?? "BackendLeaseFailed",
+                platform == RenderSurfacePlatform.MacOS
+                    ? "2D projection (software renderer)"
+                    : "2D projection (software fallback)",
+                overCap
+                    ? "The per-window visible GPU host cap was reached; this host uses the software fallback."
+                    : result?.Message ?? "The preferred renderer could not be acquired; the software fallback is active.",
+                platform != RenderSurfacePlatform.MacOS,
+                platform == RenderSurfacePlatform.MacOS);
+            result = windowSession.AcquireLease(fallbackFactory, surface, budget);
+            if (result.IsSuccess && result.Lease is not null)
+            {
+                lock (sync)
+                {
+                    visibleSoftwareHosts++;
+                }
+
+                return new AcquiredRenderLease(result.Lease, fallbackSelection, false);
+            }
         }
 
-        return new AcquiredRenderLease(result.Lease, selection!);
+        throw new InvalidOperationException(result?.Message ?? "The render backend lease could not be acquired.");
     }
 
     /// <summary>
@@ -161,7 +162,7 @@ internal sealed class ViewerWindowScheduler
     /// <param name="isPreview">Whether the host is a compact embedded preview using the preview budget.</param>
     /// <returns>The acquired software lease and fallback selection.</returns>
     /// <exception cref="InvalidOperationException">
-    /// No software factory is registered, the GPU host cap is reached, or the lease cannot be acquired.
+    /// No software factory is registered or the lease cannot be acquired.
     /// </exception>
     public AcquiredRenderLease AcquireSoftwareFallback(
         WindowRenderContext context,
@@ -174,14 +175,6 @@ internal sealed class ViewerWindowScheduler
         var fallbackFactory = factories.FirstOrDefault(
             static factory => factory.Kind == RenderBackendKind.Software2D)
             ?? throw new InvalidOperationException("No software render backend factory is registered.");
-        lock (sync)
-        {
-            if (visibleHosts >= MaximumVisibleHosts)
-            {
-                throw new InvalidOperationException("At most four visible GPU viewer hosts are admitted per window.");
-            }
-        }
-
         var windowSession = context.SessionService.GetOrCreate(
             new RenderWindowDescriptor(context.WindowId, platform));
         var result = windowSession.AcquireLease(fallbackFactory, surface, budget);
@@ -204,10 +197,10 @@ internal sealed class ViewerWindowScheduler
             isPlatformDefault);
         lock (sync)
         {
-            visibleHosts++;
+            visibleSoftwareHosts++;
         }
 
-        return new AcquiredRenderLease(result.Lease, selection);
+        return new AcquiredRenderLease(result.Lease, selection, false);
     }
 
     /// <summary>

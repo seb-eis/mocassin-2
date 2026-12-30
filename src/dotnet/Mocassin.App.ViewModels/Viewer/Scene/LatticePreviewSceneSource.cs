@@ -12,7 +12,7 @@ namespace Mocassin.App.ViewModels.Viewer.Scene;
 /// </summary>
 /// <param name="Project">The immutable project snapshot.</param>
 /// <param name="Snapshot">The compiled model snapshot, or null when compilation failed.</param>
-/// <param name="Lattice">The requested preview lattice, or null when generation failed.</param>
+/// <param name="Lattice">The resolved preview lattice, the default building-block snapshot on fallback, or null when model compilation failed.</param>
 /// <param name="Diagnostics">Diagnostics from the snapshot generation.</param>
 /// <param name="UsesDefaultOccupancy">Whether a requested preview occupancy failed and default geometry is shown.</param>
 /// <param name="Warnings">Non-gating warnings from the snapshot generation.</param>

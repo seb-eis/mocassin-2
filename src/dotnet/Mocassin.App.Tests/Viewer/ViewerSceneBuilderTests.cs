@@ -144,6 +144,70 @@ public sealed class ViewerSceneBuilderTests
     }
 
     [Fact]
+    public async Task FailedJobLatticeFallbackRendersDefaultOccupancyParticleTagsColorsAndEnergyIndices()
+    {
+        var entry = await ProjectFixtures.LoadCeriaAsync();
+        var template = entry.Project.Parameterizations.Single();
+        var presentation = ViewerScenePresentation.Embedded with
+        {
+            ShowTransitions = false,
+            ShowPairs = false,
+            ShowClusters = false,
+            Overlay = new ViewerEnergyOverlayOptions(true, template.Id.Value, template.Name),
+        };
+        var service = ViewerTestSupport.CreateSceneService();
+        var baseline = await service.GetSceneAsync(ViewerTestSupport.ProjectRequest(entry, presentation));
+        var fallback = await service.GetSceneAsync(ViewerTestSupport.ProjectRequest(
+            entry,
+            presentation,
+            occupancy: new ViewerOccupancyRequest.JobLattice(JobTemplateId.New(), 0, 0, 0)));
+
+        Assert.True(fallback.UsesDefaultOccupancy);
+        Assert.NotNull(fallback.Lattice);
+        Assert.Equal(ViewerOccupancyKind.Default, fallback.Lattice!.Kind);
+        var snapshot = new ViewerModelService().Create(new ViewerModelRequest(
+            entry.Project,
+            template.Id.Value,
+            new ViewerOccupancyRequest.JobLattice(JobTemplateId.New(), 0, 0, 0))).Snapshot;
+        Assert.NotNull(snapshot);
+
+        var baselineAtoms = AtomInstances(baseline.Scene!);
+        var fallbackAtoms = AtomInstances(fallback.Scene!);
+        Assert.Equal(36, baselineAtoms.Length);
+        Assert.Equal(baselineAtoms, fallbackAtoms);
+
+        var compiledParticleKeys = snapshot!.Particles
+            .Select(static particle => particle.Id.Value.ToString("D"))
+            .ToHashSet(StringComparer.Ordinal);
+        var siteKeys = snapshot.Sites
+            .Select(static site => site.Id.Value.ToString("D"))
+            .ToHashSet(StringComparer.Ordinal);
+        var stablePs = snapshot.Positions
+            .Where(static position => position.Stability == SiteStability.Stable)
+            .Select(static position => position.P)
+            .ToHashSet();
+        var stableFallback = fallbackAtoms
+            .Where(instance => instance.Tag.Location is { } location && stablePs.Contains(location.PositionP))
+            .ToArray();
+        Assert.NotEmpty(stableFallback);
+        Assert.All(stableFallback, instance =>
+        {
+            Assert.Contains(instance.Tag.StableId!, compiledParticleKeys);
+            Assert.DoesNotContain(instance.Tag.StableId!, siteKeys);
+        });
+        Assert.Contains("occupancy:Default", fallbackAtoms[0].Tag.Detail, StringComparison.Ordinal);
+    }
+
+    private static (SceneTag Tag, RenderColor Color)[] AtomInstances(Scene scene) =>
+        scene.Nodes.Where(static node => node.Category == "Atom")
+            .SelectMany(static node => node.Instances!.Instances)
+            .Select(static instance => (
+                instance.Tag!,
+                Color: instance.Color ?? new RenderColor(0, 0, 0)))
+            .OrderBy(static item => item.Item1.Location?.LinearIndex ?? -1)
+            .ToArray();
+
+    [Fact]
     public async Task SiteEnergyOverlayChangesAtomColorsUsingCompiledParticleValues()
     {
         var entry = await ProjectFixtures.LoadCeriaAsync();
