@@ -198,6 +198,8 @@ context consumes `JobPackage` unchanged.
 8. Do **not** run `integrity_check` or mirror the .NET verifier's checks; the solver verifies only what it reads:
    identity, schema, references, decode, invariants, signatures, and column/payload consistency.
 9. Never expose a writable connection or write a database; a `0444` package opens normally with no `-wal`/`-shm`.
+10. Reject more than one `models` row on open under the v1 single-model policy (`InvalidSchemaInfo`, package error);
+    the .NET verifier reports `PKG006`. Absent model/lattice rows remain the job-load dangling-reference error.
 
 v1 is the first format; current+previous-major support starts at the first release. A future major is rejected with an
 actionable `SchemaVersion { found, supported }`.

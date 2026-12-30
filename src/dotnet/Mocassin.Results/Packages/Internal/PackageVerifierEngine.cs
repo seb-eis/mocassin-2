@@ -313,7 +313,18 @@ internal static class PackageVerifierEngine
             return;
         }
 
-        var modelsById = read.Models.ToDictionary(static model => model.ModelId);
+        var modelsById = new Dictionary<long, List<PackageModelRecord>>();
+        foreach (var model in read.Models)
+        {
+            if (!modelsById.TryGetValue(model.ModelId, out var records))
+            {
+                records = [];
+                modelsById.Add(model.ModelId, records);
+            }
+
+            records.Add(model);
+        }
+
         var jobsByLattice = read.Jobs
             .GroupBy(static job => job.LatticeId)
             .ToDictionary(static group => group.Key, static group => group.ToArray());
@@ -330,8 +341,20 @@ internal static class PackageVerifierEngine
             {
                 foreach (var job in referencingJobs)
                 {
-                    if (modelsById.TryGetValue(job.ModelId, out var model) &&
-                        model.Decoded is { } modelPayload &&
+                    if (!modelsById.TryGetValue(job.ModelId, out var modelRecords))
+                    {
+                        continue;
+                    }
+
+                    if (modelRecords.Count != 1)
+                    {
+                        issues.Add(
+                            $"lattice {lattice.Signature} (job {job.JobId}): referenced model row {job.ModelId} is duplicated.");
+                        continue;
+                    }
+
+                    var model = modelRecords[0];
+                    if (model.Decoded is { } modelPayload &&
                         !targets.ContainsKey(model.ModelId))
                     {
                         targets.Add(model.ModelId, (job.JobId, modelPayload));

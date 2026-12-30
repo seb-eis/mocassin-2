@@ -2,6 +2,7 @@
 
 using System.Collections.Immutable;
 using MessagePack;
+using Microsoft.Data.Sqlite;
 using Mocassin.Contracts.Packages;
 using Mocassin.Results.Packages;
 using Mocassin.Results.Packages.Internal;
@@ -134,6 +135,26 @@ public sealed class PayloadValidationTests
     }
 
     [Fact]
+    public void RuleStateAdmissionAndSymbolConservationAreChecked()
+    {
+        var payload = Model();
+        var rule = payload.Transitions.JumpRules[0];
+
+        var notAdmitted = rule with { State0 = (rule.State0 & ~0x3FUL) | 3UL };
+        Assert.Contains(
+            ValidateModel(WithRule(payload, notAdmitted)),
+            static error => error.Contains("not admitted", StringComparison.Ordinal));
+
+        var nonConserving = rule with
+        {
+            State2 = (rule.State2 & ~(0x3FUL << 12)) | (1UL << 12),
+        };
+        Assert.Contains(
+            ValidateModel(WithRule(payload, nonConserving)),
+            static error => error.Contains("symbols", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void SelectionMaskAndPositionVector4AreChecked()
     {
         var payload = Model();
@@ -248,6 +269,174 @@ public sealed class PayloadValidationTests
             static error => error.Contains("sorted", StringComparison.Ordinal));
     }
 
+    [Fact]
+    public void LatticeDimensionsRejectOverflowAndSignedLimit()
+    {
+        var lattice = Lattice();
+
+        var overflowing = lattice with
+        {
+            LatticeSize = ImmutableArray.Create(2_147_483_648u, 2_147_483_648u, 2_147_483_648u),
+            Lattice = ImmutableArray<byte>.Empty,
+        };
+        var overflowErrors = new List<string>();
+        PackageVerificationChecks.ValidateLattice(
+            overflowing,
+            particleCount: 5,
+            lattice.PositionCount,
+            overflowErrors);
+        Assert.Contains(
+            overflowErrors,
+            static error => error.Contains("overflow", StringComparison.OrdinalIgnoreCase));
+
+        var tooLarge = lattice with
+        {
+            LatticeSize = ImmutableArray.Create(1u << 15, 1u << 15, 1u << 15),
+            Lattice = ImmutableArray<byte>.Empty,
+        };
+        var limitErrors = new List<string>();
+        PackageVerificationChecks.ValidateLattice(
+            tooLarge,
+            particleCount: 5,
+            lattice.PositionCount,
+            limitErrors);
+        Assert.Contains(
+            limitErrors,
+            static error => error.Contains("signed 32-bit", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ClusterBytePositionBoundIsTenSlots()
+    {
+        var payload = MultiCentreClusterModel();
+        var baseErrors = new List<string>();
+        PackageVerificationChecks.ValidateModel(payload, baseErrors);
+        Assert.Empty(baseErrors);
+
+        var environmentIndex = Enumerable.Range(0, payload.Structure.Environments.Length)
+            .First(index => !payload.Structure.Environments[index].Clusters.IsDefaultOrEmpty);
+        var environment = payload.Structure.Environments[environmentIndex];
+        var mutatedLink = environment.Clusters[0] with { BytePosition = 10 };
+        var mutatedEnvironment = environment with
+        {
+            Clusters = environment.Clusters.SetItem(0, mutatedLink),
+        };
+        var mutated = payload with
+        {
+            Structure = payload.Structure with
+            {
+                SiteCount = payload.Structure.PositionCount,
+                Environments = payload.Structure.Environments.SetItem(environmentIndex, mutatedEnvironment),
+            },
+        };
+
+        Assert.Contains(
+            ValidateModel(mutated),
+            static error => error.Contains("cluster link out of range", StringComparison.Ordinal));
+
+        var boundaryEnvironment = environment with
+        {
+            Clusters = environment.Clusters.SetItem(0, environment.Clusters[0] with { BytePosition = 9 }),
+        };
+        var boundary = payload with
+        {
+            Structure = payload.Structure with
+            {
+                SiteCount = payload.Structure.PositionCount,
+                Environments = payload.Structure.Environments.SetItem(environmentIndex, boundaryEnvironment),
+            },
+        };
+        Assert.Empty(ValidateModel(boundary));
+    }
+
+    [Fact]
+    public void JobSettingsBoundsAreChecked()
+    {
+        var model = Model();
+        var job = Job();
+        var cases = new (JobPayload Payload, string Expected)[]
+        {
+            (job with { TemperatureK = 0.0 }, "temperature_k"),
+            (job with { TargetMcsp = 0 }, "target_mcsp"),
+            (
+                job with
+                {
+                    ElectricFieldVm = 1.0,
+                    ElectricFieldDirection = ImmutableArray.Create(2.0, 0.0, 0.0),
+                },
+                "unit vector"
+            ),
+            (job with { Kind = "kmc", BreakTolerance = 0.5 }, "MMC-only"),
+            (job with { Kind = "kmc", BreakSampleLengthMcsp = 1 }, "MMC-only"),
+            (job with { Kind = "mmc", PreRunMcsp = 1 }, "pre_run_mcsp"),
+        };
+        foreach (var (payload, expected) in cases)
+        {
+            Assert.Contains(
+                ValidateJob(payload, model),
+                error => error.Contains(expected, StringComparison.Ordinal));
+        }
+
+        var simulation = model.Simulations[0];
+        var mutatedSimulation = simulation with
+        {
+            DefaultSettings = simulation.DefaultSettings with { TemperatureK = 0.0 },
+        };
+        Assert.Contains(
+            ValidateModel(model with
+            {
+                Simulations = model.Simulations.SetItem(0, mutatedSimulation),
+            }),
+            static error => error.Contains("temperature_k", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void CollectionMaskPairOffsetAndTrackerLengthAreChecked()
+    {
+        var payload = AmendModel();
+        var collection = payload.Transitions.JumpCollections[0] with
+        {
+            MobileParticleMask = payload.Transitions.JumpCollections[0].MobileParticleMask |
+                                 (1UL << (int)payload.Particle.Count),
+        };
+        Assert.Contains(
+            ValidateModel(payload with
+            {
+                Transitions = payload.Transitions with
+                {
+                    JumpCollections = payload.Transitions.JumpCollections.SetItem(0, collection),
+                },
+            }),
+            static error => error.Contains("mobile_particle_mask", StringComparison.Ordinal));
+
+        var environmentIndex = Enumerable.Range(0, payload.Structure.Environments.Length)
+            .First(index => !payload.Structure.Environments[index].Pairs.IsDefaultOrEmpty);
+        var environment = payload.Structure.Environments[environmentIndex];
+        var pair = environment.Pairs[0] with
+        {
+            Offset = environment.Pairs[0].Offset.SetItem(
+                0,
+                payload.Structure.InteractionRange[0] + 2),
+        };
+        Assert.Contains(
+            ValidateModel(payload with
+            {
+                Structure = payload.Structure with
+                {
+                    Environments = payload.Structure.Environments.SetItem(
+                        environmentIndex,
+                        environment with { Pairs = environment.Pairs.SetItem(0, pair) }),
+                },
+            }),
+            static error => error.Contains("interaction_range", StringComparison.Ordinal));
+
+        var rule = payload.Transitions.JumpRules[0];
+        var shortened = rule with { TrackerOrder = rule.TrackerOrder.RemoveAt(0) };
+        Assert.Contains(
+            ValidateModel(WithRule(payload, shortened)),
+            static error => error.Contains("tracker_order", StringComparison.Ordinal));
+    }
+
     private static ModelPayload Model() =>
         MessagePackSerializer.Deserialize<ModelPayload>(File.ReadAllBytes(
             RepositoryPaths.Combine("tests", "contracts", "packages", "msl-v1", "payloads", "model-1.bin")));
@@ -263,6 +452,20 @@ public sealed class PayloadValidationTests
                 "contracts",
                 "packages",
                 "step-11-amend-2",
+                "payloads",
+                "model-1.bin")));
+
+    private static LatticePayload Lattice() =>
+        MessagePackSerializer.Deserialize<LatticePayload>(File.ReadAllBytes(
+            RepositoryPaths.Combine("tests", "contracts", "packages", "msl-v1", "payloads", "lattice-1.bin")));
+
+    private static ModelPayload MultiCentreClusterModel() =>
+        MessagePackSerializer.Deserialize<ModelPayload>(File.ReadAllBytes(
+            RepositoryPaths.Combine(
+                "tests",
+                "contracts",
+                "packages",
+                "step-14-multi-centre-cluster",
                 "payloads",
                 "model-1.bin")));
 
@@ -446,6 +649,79 @@ public sealed class VerifierCorruptPayloadClassTests
         Assert.Contains(
             report.Diagnostics,
             static diagnostic => diagnostic.Message.Contains("optimizer", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task AOverflowingLatticeDimensionIsPkg005()
+    {
+        using var temp = new TemporaryDirectory();
+        var built = await PackageTestSupport.BuildAsync(temp.Path, jobCount: 1);
+        var lattice = PackageTestSupport.DecodePayload<LatticePayload>(
+            await PackageTestSupport.ReadLatticePayloadAsync(built.Path));
+        var mutated = lattice with
+        {
+            LatticeSize = ImmutableArray.Create(2_147_483_648u, 2_147_483_648u, 2_147_483_648u),
+            Lattice = ImmutableArray<byte>.Empty,
+        };
+        var signature = LatticeSignatureV1.Compute(built.Applied.ModelSignature, mutated);
+        await using (var connection = await PackageTestSupport.OpenReadWriteAsync(built.Path))
+        {
+            await using (var update = connection.CreateCommand())
+            {
+                update.CommandText = """
+                    UPDATE lattices
+                    SET payload = $payload, signature = $signature
+                    WHERE lattice_id = (SELECT MIN(lattice_id) FROM lattices);
+                    """;
+                update.Parameters.Add("$payload", SqliteType.Blob).Value = PackageTestSupport.Encode(mutated);
+                update.Parameters.Add("$signature", SqliteType.Text).Value = signature;
+                await update.ExecuteNonQueryAsync();
+            }
+
+            await using (var updateJobs = connection.CreateCommand())
+            {
+                updateJobs.CommandText = """
+                    UPDATE jobs SET lattice_a = $a, lattice_b = $b, lattice_c = $c WHERE job_id = 1;
+                    """;
+                updateJobs.Parameters.Add("$a", SqliteType.Integer).Value = unchecked((int)2_147_483_648u);
+                updateJobs.Parameters.Add("$b", SqliteType.Integer).Value = unchecked((int)2_147_483_648u);
+                updateJobs.Parameters.Add("$c", SqliteType.Integer).Value = unchecked((int)2_147_483_648u);
+                await updateJobs.ExecuteNonQueryAsync();
+            }
+        }
+
+        var report = await VerifyAsync(built.Path);
+
+        Assert.False(report.IsValid);
+        Assert.Contains(
+            report.Diagnostics,
+            static diagnostic => diagnostic.Code == "PKG005" &&
+                                 diagnostic.Message.Contains("overflow", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task ACorruptJobTemperatureSettingIsPkg010()
+    {
+        using var temp = new TemporaryDirectory();
+        var built = await PackageTestSupport.BuildAsync(temp.Path, jobCount: 1);
+        var payload = PackageTestSupport.DecodePayload<JobPayload>(
+            await PackageTestSupport.ReadJobPayloadAsync(built.Path));
+        var mutated = payload with { TemperatureK = 0.0 };
+        await PackageTestSupport.WriteJobPayloadAsync(built.Path, 1, PackageTestSupport.Encode(mutated));
+        await using (var connection = await PackageTestSupport.OpenReadWriteAsync(built.Path))
+        {
+            await using var update = connection.CreateCommand();
+            update.CommandText = "UPDATE jobs SET temperature_k = 0.0 WHERE job_id = 1;";
+            await update.ExecuteNonQueryAsync();
+        }
+
+        var report = await VerifyAsync(built.Path);
+
+        Assert.False(report.IsValid);
+        Assert.Contains(
+            report.Diagnostics,
+            static diagnostic => diagnostic.Code == "PKG010" &&
+                                 diagnostic.Message.Contains("temperature_k", StringComparison.Ordinal));
     }
 
     private static Task<PackageVerificationReport> VerifyAsync(string path) =>

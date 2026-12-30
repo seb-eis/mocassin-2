@@ -985,7 +985,8 @@ MessagePack map with snake_case keys. Top-level:
     consumers must not synthesise one, and must not apply the changing environment's table to the other side.
     This is the runtime rule the simulation context implements (owner-major CSR plus an inverse routing index) and the energy engine consumes.
 - A cluster link is `{cluster_id:u32, byte_position:u8}` used for incremental occupation-code updates.
-  `byte_position` is **the environment's own site slot** in that cluster (slot `0` is the centre); it mirrors
+  `byte_position` is **the environment's own site slot** in that cluster (slot `0` is the centre) and must be below
+  `10` (the ten-slot six-bit occupation-code bound, not `site_count`); it mirrors
   the compiled `CompiledClusterLink(ClusterTableIndex, SiteSlot)`. It is not the slot of the pair target and not
   a local link index. The member's **relative cell offset is not persisted**: the writer stores only the
   canonical `P` index and the slot. A solver therefore cannot reconstruct a cluster image in general; it must
@@ -1001,8 +1002,8 @@ MessagePack map with snake_case keys. Top-level:
   **definitions**, not mutable values; the tracking layer owns the values.
 - The linear index is
   `P + cellC*Pcount + cellB*Pcount*Ccount + cellA*Pcount*Ccount*Bcount`.
-- The index is a signed 32-bit integer. The total `Acount*Bcount*Ccount*Pcount` is validated in 64-bit and
-  must not exceed `2,147,483,647`; larger lattices are rejected before allocation.
+- The index is a signed 32-bit integer. The total `Acount*Bcount*Ccount*Pcount` is validated in checked 64-bit
+  arithmetic; an overflow or a value above `2,147,483,647` rejects the lattice before allocation.
 - Negative cell offsets are relative-path coordinates and are not linearized directly.
 
 `energy` fields:

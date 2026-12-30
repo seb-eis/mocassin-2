@@ -198,7 +198,7 @@ internal static class PackageVerificationChecks
 
             foreach (var cluster in environment.Clusters)
             {
-                if (cluster.BytePosition >= payload.Structure.SiteCount ||
+                if (cluster.BytePosition >= 10 ||
                     cluster.ClusterId >= payload.Energy.ClusterTables.Length)
                 {
                     errors.Add($"Environment {index} has a cluster link out of range.");
@@ -651,8 +651,19 @@ internal static class PackageVerificationChecks
             errors.Add("lattice position_count does not match the referenced model position_count.");
         }
 
-        var product = (ulong)payload.LatticeSize[0] * payload.LatticeSize[1] * payload.LatticeSize[2] *
-                      payload.PositionCount;
+        ulong product;
+        try
+        {
+            product = checked((ulong)payload.LatticeSize[0] * payload.LatticeSize[1]);
+            product = checked(product * payload.LatticeSize[2]);
+            product = checked(product * payload.PositionCount);
+        }
+        catch (OverflowException)
+        {
+            errors.Add("The linearized lattice length overflows 64-bit arithmetic.");
+            return;
+        }
+
         if (product > int.MaxValue)
         {
             errors.Add("The linearized lattice length exceeds the signed 32-bit index limit.");

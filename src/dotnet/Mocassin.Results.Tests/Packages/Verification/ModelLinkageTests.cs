@@ -140,6 +140,38 @@ public sealed class ModelLinkageTests
     }
 
     [Fact]
+    public async Task DuplicateModelIdRowsReturnValidationDiagnosticInsteadOfThrowing()
+    {
+        using var temp = new TemporaryDirectory();
+        var built = await PackageTestSupport.BuildAsync(temp.Path, jobCount: 1);
+        await MutateAsync(
+            built.Path,
+            $"""
+            PRAGMA foreign_keys = OFF;
+            CREATE TABLE models_backup AS SELECT * FROM models;
+            DROP TABLE models;
+            CREATE TABLE models (
+                model_id INTEGER,
+                signature TEXT NOT NULL UNIQUE,
+                format_version INTEGER NOT NULL,
+                payload BLOB NOT NULL
+            );
+            INSERT INTO models (model_id, signature, format_version, payload)
+            SELECT model_id, signature, format_version, payload FROM models_backup;
+            INSERT INTO models (model_id, signature, format_version, payload)
+            SELECT model_id, '{new string('c', 64)}', format_version, payload FROM models_backup;
+            DROP TABLE models_backup;
+            """);
+
+        var report = await VerifyAsync(built.Path);
+
+        Assert.False(report.IsValid);
+        Assert.Contains(
+            report.Diagnostics,
+            static diagnostic => diagnostic.Message.Contains("duplicated", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
     public async Task MissingJobModelOrLatticeReferenceIsPkg006()
     {
         using var temp = new TemporaryDirectory();
@@ -169,21 +201,34 @@ public sealed class ModelLinkageTests
         {
             Kind = oppositeKind,
             PreRunMcsp = oppositeKind == "mmc" ? 0UL : payload.PreRunMcsp,
-            Flags = mutatedFlags(payload.Flags, oppositeKind),
+            Flags = MutatedFlags(payload.Flags, oppositeKind),
         };
         await PackageTestSupport.WriteJobPayloadAsync(built.Path, 1, PackageTestSupport.Encode(mutated));
-        await MutateAsync(built.Path, $"UPDATE jobs SET kind = '{oppositeKind}' WHERE job_id = 1;");
+        await using (var connection = await PackageTestSupport.OpenReadWriteAsync(built.Path))
+        {
+            await using var update = connection.CreateCommand();
+            update.CommandText = """
+                UPDATE jobs
+                SET kind = $kind, pre_run_mcsp = $pre_run, flags = $flags
+                WHERE job_id = 1;
+                """;
+            update.Parameters.Add("$kind", SqliteType.Text).Value = mutated.Kind;
+            update.Parameters.Add("$pre_run", SqliteType.Integer).Value = (long)mutated.PreRunMcsp;
+            update.Parameters.Add("$flags", SqliteType.Integer).Value = (long)mutated.Flags;
+            await update.ExecuteNonQueryAsync();
+        }
 
         var report = await VerifyAsync(built.Path);
 
         Assert.False(report.IsValid);
+        Assert.DoesNotContain(report.Diagnostics, static diagnostic => diagnostic.Code == "PKG007");
         Assert.Contains(
             report.Diagnostics,
             static diagnostic => diagnostic.Code == "PKG010" &&
                                  diagnostic.Message.Contains("referenced simulation", StringComparison.Ordinal));
     }
 
-    private static uint mutatedFlags(uint flags, string kind)
+    private static uint MutatedFlags(uint flags, string kind)
     {
         var authored = flags & 0x0Fu;
         if (kind == "mmc")

@@ -478,8 +478,8 @@ solver with the same binary, platform, package, and seed.
   `PKG` descriptors are Contracts-owned; the verifier's project has no `Mocassin.Packages` reference. The
   verifier rejects a v1 package with more than one model row, resolves each lattice against the model referenced
   by its referencing job, and validates the same model/job payload index, state-code, mask, path, movement,
-  optimizer, simulation-index, kind, and settings bounds as the Rust reader; corrupt-payload tests cover each
-  class.
+  optimizer, simulation-index, kind, and settings bounds as the Rust reader; corrupt-payload tests cover the
+  bound, state-code/admission/conservation, settings, lattice-overflow, cluster-slot, and model-linkage classes.
 - **Fixtures:** a checked-in `.msl` produced by the real writer plus its canonical summary (normalized build
   metadata) and extracted model payload; the regeneration command is recorded and `verify.sh contracts` checks
   the lattice projection vectors. The amendment's `tests/contracts/packages/amend-1-net10/` compatibility package

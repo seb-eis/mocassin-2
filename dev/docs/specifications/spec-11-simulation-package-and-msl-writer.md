@@ -295,7 +295,8 @@ Checks, in order (each produces one check and zero or more diagnostics):
    position, site, environment, pair, cluster, collection, direction, rule, tracker, and mapping index is in range.
    `vector4` is `[0,0,0,P]` at index `P`; `selection_particle_mask` and collection masks set no bit above
    `particle_count`; pair offsets are within `interaction_range`, pair entries within one environment are unique by
-   `(target_position, offset)`, and cluster `byte_position < site_count`. Rule `state0`/`state1`/`state2` values are
+   `(target_position, offset)`, and cluster `byte_position < 10` (the ten-slot six-bit occupation-code bound, not
+   `site_count`). Rule `state0`/`state1`/`state2` values are
    below `particle_count` in every six-bit slot, use no bits above the collection path length, are admitted by the
    collection-union mask, preserve the non-void symbol multiset and charge within `1e-9`, and have `state1 == 0`
    for MMC. A direction has `position_id` and `collection_id` in range, a 2–10-node path with four-component nodes
@@ -321,7 +322,8 @@ Checks, in order (each produces one check and zero or more diagnostics):
    string and is not re-encoded from the payload (the compiled projection signs inspection-only stable IDs).
 7. The lattice projection re-encodes to `lattices.signature` using the `model_signature` of the model referenced by
    each referencing job's `model_id` (not a first model row); `lattice.position_count` equals that referenced
-   model's `position_count`; `lattice_size` is positive with `lattice.Length == a·b·c·position_count`; every
+   model's `position_count`; `lattice_size` is positive with the product `a·b·c·position_count` computed in checked
+   64-bit arithmetic and rejected on overflow or above `2,147,483,647`; `lattice.Length` equals that product; every
    particle index is below the referenced model's particle count. An orphan lattice (no referencing job) uses the
    sole decoded model in v1, or fails closed when no unique model exists.
 8. Payload-derived `jobs` columns equal their payload values: model/lattice IDs by signature, kind, temperature,
