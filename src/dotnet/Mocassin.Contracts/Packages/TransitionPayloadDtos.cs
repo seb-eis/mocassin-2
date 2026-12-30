@@ -115,8 +115,9 @@ public sealed record JumpRulePayload(
     [property: Key("tracker_order")] ImmutableArray<byte> TrackerOrder)
 {
     /// <summary>
-    /// The optional per-node mobile-tracker identity permutation derived from the original movement connector
-    /// pairs; entry <c>i</c> is the destination node for the pre-state identity at node <c>i</c>.
+    /// The optional per-node mobile-tracker identity permutation derived from the rule's actual <c>S0 -&gt; S2</c>
+    /// endpoint state flow, including explicit reverse orientation; entry <c>i</c> is the destination node for
+    /// the pre-state identity at node <c>i</c>.
     /// </summary>
     /// <remarks>
     /// The writer always emits a permutation of <c>0..path_length-1</c>. A package written before this additive

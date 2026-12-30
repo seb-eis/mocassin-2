@@ -87,7 +87,8 @@ pub struct JumpRulePayload {
     pub static_correction: Option<[f64; 3]>,
     /// One entry per path node: the global tracker index, or `0xFF` for a non-mobile node.
     pub tracker_order: Vec<u8>,
-    /// The optional per-node mobile-tracker identity permutation derived from the movement connector pairs.
+    /// The optional per-node mobile-tracker identity permutation derived from the rule's actual `S0 -> S2`
+    /// endpoint state flow, including explicit reverse orientation.
     ///
     /// Entry `i` is the destination path node for the pre-state mobile identity at node `i`. An absent member
     /// marks a package written before this additive field; it remains readable but KMC tracking fails closed
