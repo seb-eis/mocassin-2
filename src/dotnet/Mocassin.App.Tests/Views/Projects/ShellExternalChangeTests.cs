@@ -9,7 +9,7 @@ using Mocassin.Core.Project;
 using Mocassin.Packages.Projects;
 using Mocassin.Packages.Projects.Templates;
 
-namespace Mocassin.App.Tests.Views;
+namespace Mocassin.App.Tests.Views.Projects;
 
 /// <summary>
 /// Verifies external-change checks on activation and before Save, including confirmation settings and deleted files.

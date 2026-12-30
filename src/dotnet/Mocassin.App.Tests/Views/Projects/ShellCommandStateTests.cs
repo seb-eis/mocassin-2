@@ -3,7 +3,7 @@
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.Packages.Projects.Templates;
 
-namespace Mocassin.App.Tests.Views;
+namespace Mocassin.App.Tests.Views.Projects;
 
 /// <summary>
 /// Verifies the shell project command enablement follows the active session's read-only and lock state.

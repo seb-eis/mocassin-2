@@ -8,7 +8,7 @@ using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Shell;
 using Mocassin.App.Views.Shell;
 
-namespace Mocassin.App.Tests.Views;
+namespace Mocassin.App.Tests.Views.Shell;
 
 /// <summary>
 /// Headless tests for the rendered top-level shell menu bar and its contributed command items.
