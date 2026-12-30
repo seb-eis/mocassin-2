@@ -15,7 +15,7 @@ namespace Mocassin.App.ViewModels.Viewer.Scene;
 /// <param name="Diagnostics">Build diagnostics in stable order.</param>
 /// <param name="Warnings">Non-gating warnings and fallback explanations.</param>
 /// <param name="SummaryText">The accessible textual scene summary.</param>
-/// <param name="Lattice">The occupancy lattice echoed by the build, if any.</param>
+/// <param name="Lattice">The occupancy lattice echoed by the build, including the materialized default building-block snapshot on fallback, if any.</param>
 /// <param name="Energy">Applied parameterization values, if any.</param>
 /// <param name="UsesDefaultOccupancy">Whether a requested occupancy failed and default occupancy was substituted.</param>
 /// <param name="CacheKey">The deterministic cache key.</param>

@@ -78,7 +78,8 @@ public abstract record ViewerOccupancyRequest
 /// </summary>
 /// <param name="Snapshot">The compiled model snapshot, or null when model compilation failed.</param>
 /// <param name="Energy">Applied parameterization values, or null when the selected template failed.</param>
-/// <param name="Lattice">The requested occupancy lattice, or null when generation failed.</param>
+/// <param name="Lattice">The requested occupancy lattice, the derived default building-block lattice when a non-default
+/// occupancy fell back, or null when model compilation failed.</param>
 /// <param name="Diagnostics">All model, template, compiler, and lattice diagnostics in stable sorted order.</param>
 /// <param name="Warnings">Non-gating warnings and fallback explanations in distinct order.</param>
 /// <param name="IsModelCompiled">Whether model compilation succeeded.</param>
@@ -87,7 +88,8 @@ public abstract record ViewerOccupancyRequest
 /// <remarks>
 /// A failed model compilation leaves <paramref name="Snapshot"/> and the occupancy/energy projections null but
 /// still returns the sorted diagnostics. Parameterization or occupancy failures preserve the compiled model
-/// snapshot with warnings and fallback flags.
+/// snapshot with warnings and fallback flags; an occupancy fallback materializes and returns the derived default
+/// building-block lattice snapshot so scene particle keys, colors, and energy lookups match the fallback occupancy.
 /// </remarks>
 public sealed record ViewerModelResult(
     ViewerModelSnapshot? Snapshot,

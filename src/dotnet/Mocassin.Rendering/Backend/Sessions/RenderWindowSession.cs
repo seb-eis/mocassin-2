@@ -5,18 +5,20 @@
 namespace Mocassin.Rendering.Backend.Sessions;
 
 /// <summary>
-/// Per-window session that shares disposable device state across leases, enforces the four-lease and 800 MB
-/// budgets, and performs one shared device-pool recovery attempt after context loss.
+/// Per-window session that shares disposable device state across leases, enforces the four-GPU-lease and 800 MB
+/// GPU-pool budgets, admits software leases independently, and performs one shared device-pool recovery attempt
+/// after context loss.
 /// </summary>
 /// <remarks>
-/// All lease, budget, and shared-state mutations are serialized by an internal lock. A backend context loss
-/// disposes shared states and asks every lease to recreate its device resources once; a second loss or a failed
-/// recreation marks the backend unrecoverable so the host switches to software fallback.
+/// All lease, budget, and shared-state mutations are serialized by an internal lock. The four-lease cap and
+/// 800 MB pool budget apply only to GPU leases; software leases neither consume GPU slots nor charge the GPU pool.
+/// A backend context loss disposes shared states and asks every lease to recreate its device resources once; a
+/// second loss or a failed recreation marks the backend unrecoverable so the host switches to software fallback.
 /// </remarks>
 internal sealed class RenderWindowSession : IRenderWindowSession
 {
     private const long maxPoolBytes = 800L * 1024 * 1024;
-    private const int maxLeases = 4;
+    private const int maxGpuLeases = 4;
     private readonly object sync = new();
     private readonly Dictionary<Guid, RenderBackendLease> leases = [];
     private readonly Dictionary<string, IDisposable> states = new(StringComparer.Ordinal);
@@ -58,7 +60,9 @@ internal sealed class RenderWindowSession : IRenderWindowSession
         {
             lock (sync)
             {
-                return leases.Values.Sum(lease => (long)lease.BudgetBytes);
+                return leases.Values
+                    .Where(static lease => lease.CountsTowardGpuLimit)
+                    .Sum(static lease => (long)lease.BudgetBytes);
             }
         }
     }
@@ -86,17 +90,34 @@ internal sealed class RenderWindowSession : IRenderWindowSession
             return new RenderLeaseResult(false, null, "InvalidBudget", "The render lease budget must be positive.");
         }
 
+        var countsTowardGpu = factory.Kind != RenderBackendKind.Software2D;
         lock (sync)
         {
-            if (leases.Count >= maxLeases)
+            if (countsTowardGpu)
             {
-                return new RenderLeaseResult(false, null, "LeaseLimitExceeded", "At most four visible GPU leases are allowed per window.");
-            }
-        }
+                var gpuLeaseCount = 0;
+                long gpuBytes = 0;
+                foreach (var active in leases.Values)
+                {
+                    if (!active.CountsTowardGpuLimit)
+                    {
+                        continue;
+                    }
 
-        if (EstimatedGpuBytes + budgetBytes > maxPoolBytes)
-        {
-            return new RenderLeaseResult(false, null, "PoolBudgetExceeded", "The per-window GPU budget would be exceeded.");
+                    gpuLeaseCount++;
+                    gpuBytes += active.BudgetBytes;
+                }
+
+                if (gpuLeaseCount >= maxGpuLeases)
+                {
+                    return new RenderLeaseResult(false, null, "LeaseLimitExceeded", "At most four visible GPU leases are allowed per window.");
+                }
+
+                if (gpuBytes + budgetBytes > maxPoolBytes)
+                {
+                    return new RenderLeaseResult(false, null, "PoolBudgetExceeded", "The per-window GPU budget would be exceeded.");
+                }
+            }
         }
 
         IRenderBackend? backend = null;
@@ -106,7 +127,7 @@ internal sealed class RenderWindowSession : IRenderWindowSession
             backend.Initialize(surface);
             backend.StatusChanged += OnBackendStatus;
             backend.ContextLost += OnBackendContextLost;
-            var lease = new RenderBackendLease(this, backend, budgetBytes);
+            var lease = new RenderBackendLease(this, backend, budgetBytes, countsTowardGpu);
             lock (sync)
             {
                 if (Volatile.Read(ref disposed) != 0)

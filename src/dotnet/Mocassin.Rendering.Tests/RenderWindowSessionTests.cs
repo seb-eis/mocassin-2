@@ -177,7 +177,7 @@ public sealed class RenderWindowSessionTests
     private sealed class TestBackendFactory : IRenderBackendFactory
     {
         public string BackendId { get; set; } = "test";
-        public RenderBackendKind Kind { get; set; } = RenderBackendKind.Software2D;
+        public RenderBackendKind Kind { get; set; } = RenderBackendKind.Vulkan;
         public int Priority { get; set; } = 10;
         public PoolState? Pool { get; private set; }
 
@@ -265,6 +265,66 @@ public sealed class RenderWindowSessionTests
         Assert.False(failed.IsSuccess);
         Assert.Equal("BackendCreateFailed", failed.ReasonCode);
         Assert.True(throwing.Backend?.IsDisposed);
+    }
+
+    [Fact]
+    public void SoftwareLeasesBypassGpuLeaseCapAndPoolBudgetWithoutGpuAccounting()
+    {
+        using var service = new RenderWindowSessionService();
+        var session = service.GetOrCreate(new RenderWindowDescriptor(windowId, RenderSurfacePlatform.Headless));
+        var gpuFactory = new TestBackendFactory();
+        var softwareFactory = new SoftwareFactory();
+        const int gpuBudget = 200 * 1024 * 1024;
+        const int softwareBudget = 500 * 1024 * 1024;
+        var gpuLeases = Enumerable.Range(0, 4)
+            .Select(_ => session.AcquireLease(gpuFactory, surface, gpuBudget))
+            .ToArray();
+        Assert.All(gpuLeases, static lease => Assert.True(lease.IsSuccess));
+        Assert.Equal(4 * (long)gpuBudget, session.EstimatedGpuBytes);
+        var fifthGpu = session.AcquireLease(gpuFactory, surface, 1024);
+        Assert.False(fifthGpu.IsSuccess);
+        Assert.Equal("LeaseLimitExceeded", fifthGpu.ReasonCode);
+
+        var software = session.AcquireLease(softwareFactory, surface, softwareBudget);
+        Assert.True(software.IsSuccess);
+        Assert.Equal(5, session.ActiveLeaseCount);
+        Assert.Equal(4 * (long)gpuBudget, session.EstimatedGpuBytes);
+
+        software.Lease!.Dispose();
+        Assert.Equal(4, session.ActiveLeaseCount);
+        Assert.Equal(4 * (long)gpuBudget, session.EstimatedGpuBytes);
+        foreach (var lease in gpuLeases)
+        {
+            lease.Lease!.Dispose();
+        }
+
+        Assert.Equal(0, session.ActiveLeaseCount);
+        Assert.Equal(0, session.EstimatedGpuBytes);
+    }
+
+    [Fact]
+    public void FiveOrMoreSoftwareOnlyLeasesAreAdmittedAndReleasedIndependently()
+    {
+        using var service = new RenderWindowSessionService();
+        var session = service.GetOrCreate(new RenderWindowDescriptor(windowId, RenderSurfacePlatform.Headless));
+        var softwareFactory = new SoftwareFactory();
+        const int budget = 500 * 1024 * 1024;
+        var leases = Enumerable.Range(0, 6)
+            .Select(_ => session.AcquireLease(softwareFactory, surface, budget))
+            .ToArray();
+        Assert.All(leases, static lease => Assert.True(lease.IsSuccess));
+        Assert.Equal(6, session.ActiveLeaseCount);
+        Assert.Equal(0, session.EstimatedGpuBytes);
+        leases[0].Lease!.Dispose();
+        Assert.Equal(5, session.ActiveLeaseCount);
+        Assert.Equal(0, session.EstimatedGpuBytes);
+        foreach (var lease in leases.Skip(1))
+        {
+            lease.Lease!.Dispose();
+        }
+
+        Assert.Equal(0, session.ActiveLeaseCount);
+        Assert.Equal(0, session.EstimatedGpuBytes);
     }
 
     private sealed class ThrowingFactory : IRenderBackendFactory

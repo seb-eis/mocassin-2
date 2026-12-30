@@ -151,9 +151,47 @@ public sealed class ViewerModelServiceTests
             project,
             null,
             new ViewerOccupancyRequest.JobLattice(template.Id, 99, 0, 0)));
-        Assert.Null(invalid.Lattice);
+        Assert.NotNull(invalid.Lattice);
+        Assert.Equal(ViewerOccupancyKind.Default, invalid.Lattice!.Kind);
         Assert.True(invalid.UsesDefaultOccupancy);
         Assert.NotNull(invalid.Snapshot);
+    }
+
+    [Fact]
+    public void FailedNonDefaultOccupancyReturnsDefaultBuildingBlockLatticeMatchingDefaultRequest()
+    {
+        var project = ParameterizationTestSupport.LoadProject(ParameterizationTestSupport.Ceria);
+        var baseline = service.Create(new ViewerModelRequest(
+            project,
+            null,
+            new ViewerOccupancyRequest.Default()));
+        Assert.NotNull(baseline.Lattice);
+
+        var failedJob = service.Create(new ViewerModelRequest(
+            project,
+            null,
+            new ViewerOccupancyRequest.JobLattice(JobTemplateId.New(), 0, 0, 0)));
+        var failedPreview = service.Create(new ViewerModelRequest(
+            project,
+            null,
+            new ViewerOccupancyRequest.PreviewLattice(
+                new LatticeRequest(0, 0, 0),
+                ImmutableArray<DopingValue>.Empty)));
+
+        foreach (var result in new[] { failedJob, failedPreview })
+        {
+            Assert.True(result.IsModelCompiled);
+            Assert.NotNull(result.Snapshot);
+            Assert.True(result.UsesDefaultOccupancy);
+            Assert.NotNull(result.Lattice);
+            Assert.Equal(ViewerOccupancyKind.Default, result.Lattice!.Kind);
+            Assert.Equal(1, result.Lattice.SizeA);
+            Assert.Equal(1, result.Lattice.SizeB);
+            Assert.Equal(1, result.Lattice.SizeC);
+            Assert.Equal(baseline.Lattice!.PositionCount, result.Lattice.PositionCount);
+            Assert.Equal(baseline.Lattice.Particles.ToArray(), result.Lattice.Particles.ToArray());
+            Assert.Contains(result.Warnings, warning => warning.Contains("default occupancy", StringComparison.OrdinalIgnoreCase));
+        }
     }
 
     [Fact]

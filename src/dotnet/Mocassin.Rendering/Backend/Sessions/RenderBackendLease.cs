@@ -17,13 +17,19 @@ internal sealed class RenderBackendLease : IRenderBackendLease
     /// <param name="session">The session that tracks this lease.</param>
     /// <param name="backend">The backend owned by the lease.</param>
     /// <param name="budgetBytes">The GPU budget reserved by the lease.</param>
-    public RenderBackendLease(RenderWindowSession session, IRenderBackend backend, int budgetBytes)
+    /// <param name="countsTowardGpuLimit">Whether the lease consumes a visible GPU slot and shared GPU pool budget.</param>
+    public RenderBackendLease(
+        RenderWindowSession session,
+        IRenderBackend backend,
+        int budgetBytes,
+        bool countsTowardGpuLimit = true)
     {
         this.session = session;
         Backend = backend;
         LeaseId = Guid.NewGuid();
         WindowId = session.WindowId;
         BudgetBytes = budgetBytes;
+        CountsTowardGpuLimit = countsTowardGpuLimit;
     }
 
     /// <inheritdoc />
@@ -39,6 +45,11 @@ internal sealed class RenderBackendLease : IRenderBackendLease
     /// Gets the GPU budget in bytes reserved by this lease.
     /// </summary>
     internal int BudgetBytes { get; }
+
+    /// <summary>
+    /// Gets a value indicating whether this lease consumes a GPU admission slot and shared GPU pool budget.
+    /// </summary>
+    internal bool CountsTowardGpuLimit { get; }
 
     /// <inheritdoc />
     public bool IsDisposed => Volatile.Read(ref disposed) != 0;

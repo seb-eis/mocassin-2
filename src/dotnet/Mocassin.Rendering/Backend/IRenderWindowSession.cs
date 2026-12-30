@@ -9,9 +9,10 @@ namespace Mocassin.Rendering.Backend;
 /// </summary>
 /// <remarks>
 /// Every viewer host in one window acquires and disposes an <see cref="IRenderBackendLease"/> through this session.
-/// Up to four visible GPU leases are admitted per window within the shared-pool memory budget. A context loss
-/// triggers at most one shared device recreation; a second loss marks the backend unrecoverable so the host can
-/// switch to the software fallback. Disposing the session disposes all active leases and shared state.
+/// Up to four visible GPU leases are admitted per window within the shared-pool memory budget. Software leases are
+/// admitted independently: they do not consume GPU slots or the shared GPU pool budget. A context loss triggers at
+/// most one shared device recreation; a second loss marks the backend unrecoverable so the host can switch to the
+/// software fallback. Disposing the session disposes all active leases and shared state.
 /// </remarks>
 public interface IRenderWindowSession : IDisposable
 {
@@ -26,12 +27,12 @@ public interface IRenderWindowSession : IDisposable
     public RenderSurfacePlatform Platform { get; }
 
     /// <summary>
-    /// Gets the number of leases currently held by this session.
+    /// Gets the number of leases (GPU and software) currently held by this session.
     /// </summary>
     public int ActiveLeaseCount { get; }
 
     /// <summary>
-    /// Gets the total GPU budget in bytes currently reserved by active leases.
+    /// Gets the total GPU budget in bytes currently reserved by active GPU leases; software leases are excluded.
     /// </summary>
     public long EstimatedGpuBytes { get; }
 

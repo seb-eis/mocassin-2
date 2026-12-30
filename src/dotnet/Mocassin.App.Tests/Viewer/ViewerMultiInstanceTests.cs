@@ -7,6 +7,10 @@ using Avalonia.Controls;
 using Mocassin.App.Views.Platform;
 using Mocassin.App.Views.Viewer;
 using Mocassin.Rendering.Backend;
+using Mocassin.Rendering.Backend.Frames;
+using Mocassin.Rendering.Backend.Sessions;
+using Mocassin.Rendering.Backend.Software;
+using Mocassin.Rendering.Cameras;
 
 namespace Mocassin.App.Tests.Viewer;
 
@@ -108,4 +112,227 @@ public sealed class ViewerMultiInstanceTests
                 }
             });
 
+    [Fact]
+    public void FourGpuHostsAllowFifthSoftwareFallbackAndReleaseRestoresGpuSlot()
+    {
+        var context = CreateAdmissionContext(
+            RenderSurfacePlatform.Windows,
+            new FakeGpuFactory(),
+            new Software2DRenderBackendFactory());
+        var surface = new RenderSurface(64, 48, 1, RenderSurfacePlatform.Windows, true);
+        var session = context.SessionService.GetOrCreate(
+            new RenderWindowDescriptor(context.WindowId, context.Platform));
+        var gpuLeases = new List<AcquiredRenderLease>();
+        try
+        {
+            for (var index = 0; index < ViewerWindowScheduler.MaximumVisibleHosts; index++)
+            {
+                var acquired = context.Scheduler.Acquire(context, surface, isPreview: true);
+                gpuLeases.Add(acquired);
+                Assert.Equal(RenderBackendKind.Vulkan, acquired.Selection.Kind);
+                Assert.True(acquired.CountsTowardGpuLimit);
+                Assert.Equal(index + 1, context.Scheduler.VisibleGpuHostCount);
+                Assert.Equal(index + 1, context.Scheduler.VisibleHostCount);
+            }
+
+            Assert.Equal(4, session.ActiveLeaseCount);
+            Assert.Equal(4L * ViewerWindowScheduler.PreviewBudgetBytes, session.EstimatedGpuBytes);
+
+            var fallback = context.Scheduler.Acquire(context, surface, isPreview: true);
+            Assert.Equal(RenderBackendKind.Software2D, fallback.Selection.Kind);
+            Assert.False(fallback.CountsTowardGpuLimit);
+            Assert.Equal("VisibleGpuHostCapReached", fallback.Selection.ReasonCode);
+            Assert.True(fallback.Selection.IsFallback);
+            Assert.Equal(4, context.Scheduler.VisibleGpuHostCount);
+            Assert.Equal(5, context.Scheduler.VisibleHostCount);
+            Assert.Equal(5, session.ActiveLeaseCount);
+            Assert.Equal(4L * ViewerWindowScheduler.PreviewBudgetBytes, session.EstimatedGpuBytes);
+
+            ReleaseAdmission(context, fallback);
+            Assert.Equal(4, context.Scheduler.VisibleGpuHostCount);
+            Assert.Equal(4, context.Scheduler.VisibleHostCount);
+            Assert.Equal(4, session.ActiveLeaseCount);
+
+            ReleaseAdmission(context, gpuLeases[0]);
+            Assert.Equal(3, context.Scheduler.VisibleGpuHostCount);
+            Assert.Equal(3, context.Scheduler.VisibleHostCount);
+            Assert.Equal(3, session.ActiveLeaseCount);
+            Assert.Equal(3L * ViewerWindowScheduler.PreviewBudgetBytes, session.EstimatedGpuBytes);
+
+            var replacement = context.Scheduler.Acquire(context, surface, isPreview: true);
+            Assert.Equal(RenderBackendKind.Vulkan, replacement.Selection.Kind);
+            Assert.True(replacement.CountsTowardGpuLimit);
+            Assert.Equal(4, context.Scheduler.VisibleGpuHostCount);
+            Assert.Equal(4, context.Scheduler.VisibleHostCount);
+            Assert.Equal(4, session.ActiveLeaseCount);
+
+            foreach (var lease in gpuLeases.Skip(1))
+            {
+                ReleaseAdmission(context, lease);
+            }
+
+            ReleaseAdmission(context, replacement);
+            Assert.Equal(0, context.Scheduler.VisibleHostCount);
+            Assert.Equal(0, context.Scheduler.VisibleGpuHostCount);
+            Assert.Equal(0, session.ActiveLeaseCount);
+            Assert.Equal(0, session.EstimatedGpuBytes);
+        }
+        finally
+        {
+            context.SessionService.Dispose();
+        }
+    }
+
+    [Fact]
+    public void FiveOrMoreSoftwareOnlyHostsAreAdmittedAndReleasedIndependently()
+    {
+        var context = CreateAdmissionContext(RenderSurfacePlatform.Headless, new Software2DRenderBackendFactory());
+        var surface = new RenderSurface(64, 48, 1, RenderSurfacePlatform.Headless, true);
+        var session = context.SessionService.GetOrCreate(
+            new RenderWindowDescriptor(context.WindowId, context.Platform));
+        var leases = new List<AcquiredRenderLease>();
+        try
+        {
+            for (var index = 0; index < 6; index++)
+            {
+                var acquired = context.Scheduler.Acquire(context, surface, isPreview: true);
+                leases.Add(acquired);
+                Assert.Equal(RenderBackendKind.Software2D, acquired.Selection.Kind);
+                Assert.False(acquired.CountsTowardGpuLimit);
+                Assert.Equal(0, context.Scheduler.VisibleGpuHostCount);
+                Assert.Equal(index + 1, context.Scheduler.VisibleHostCount);
+                Assert.Equal(index + 1, session.ActiveLeaseCount);
+                Assert.Equal(0, session.EstimatedGpuBytes);
+            }
+
+            ReleaseAdmission(context, leases[0]);
+            Assert.Equal(0, context.Scheduler.VisibleGpuHostCount);
+            Assert.Equal(5, context.Scheduler.VisibleHostCount);
+            Assert.Equal(5, session.ActiveLeaseCount);
+
+            var replacement = context.Scheduler.Acquire(context, surface, isPreview: true);
+            Assert.Equal(RenderBackendKind.Software2D, replacement.Selection.Kind);
+            Assert.False(replacement.CountsTowardGpuLimit);
+            Assert.Equal(6, context.Scheduler.VisibleHostCount);
+            Assert.Equal(6, session.ActiveLeaseCount);
+
+            foreach (var lease in leases.Skip(1))
+            {
+                ReleaseAdmission(context, lease);
+            }
+
+            ReleaseAdmission(context, replacement);
+            Assert.Equal(0, context.Scheduler.VisibleHostCount);
+            Assert.Equal(0, context.Scheduler.VisibleGpuHostCount);
+            Assert.Equal(0, session.ActiveLeaseCount);
+            Assert.Equal(0, session.EstimatedGpuBytes);
+        }
+        finally
+        {
+            context.SessionService.Dispose();
+        }
+    }
+
+    [Fact]
+    public void SoftwareRecoveryFallbackIsAdmittedWithFourGpuHostsAndReleasesSoftwareSlot()
+    {
+        var context = CreateAdmissionContext(
+            RenderSurfacePlatform.Windows,
+            new FakeGpuFactory(),
+            new Software2DRenderBackendFactory());
+        var surface = new RenderSurface(64, 48, 1, RenderSurfacePlatform.Windows, true);
+        var session = context.SessionService.GetOrCreate(
+            new RenderWindowDescriptor(context.WindowId, context.Platform));
+        var gpuLeases = new List<AcquiredRenderLease>();
+        try
+        {
+            for (var index = 0; index < ViewerWindowScheduler.MaximumVisibleHosts; index++)
+            {
+                gpuLeases.Add(context.Scheduler.Acquire(context, surface, isPreview: true));
+            }
+
+            var fallback = context.Scheduler.AcquireSoftwareFallback(context, surface, isPreview: true);
+            Assert.Equal(RenderBackendKind.Software2D, fallback.Selection.Kind);
+            Assert.False(fallback.CountsTowardGpuLimit);
+            Assert.Equal("BackendRecoveredToSoftwareFallback", fallback.Selection.ReasonCode);
+            Assert.Equal(4, context.Scheduler.VisibleGpuHostCount);
+            Assert.Equal(5, context.Scheduler.VisibleHostCount);
+            Assert.Equal(5, session.ActiveLeaseCount);
+            Assert.Equal(4L * ViewerWindowScheduler.PreviewBudgetBytes, session.EstimatedGpuBytes);
+
+            ReleaseAdmission(context, fallback);
+            Assert.Equal(4, context.Scheduler.VisibleGpuHostCount);
+            Assert.Equal(4, context.Scheduler.VisibleHostCount);
+            Assert.Equal(4, session.ActiveLeaseCount);
+            Assert.Equal(4L * ViewerWindowScheduler.PreviewBudgetBytes, session.EstimatedGpuBytes);
+
+            ReleaseAdmission(context, gpuLeases[0]);
+            Assert.Equal(3, context.Scheduler.VisibleGpuHostCount);
+            Assert.Equal(3, context.Scheduler.VisibleHostCount);
+            Assert.Equal(3, session.ActiveLeaseCount);
+            Assert.Equal(3L * ViewerWindowScheduler.PreviewBudgetBytes, session.EstimatedGpuBytes);
+            foreach (var lease in gpuLeases.Skip(1))
+            {
+                ReleaseAdmission(context, lease);
+            }
+
+            Assert.Equal(0, context.Scheduler.VisibleHostCount);
+            Assert.Equal(0, session.ActiveLeaseCount);
+        }
+        finally
+        {
+            context.SessionService.Dispose();
+        }
+    }
+
+    private static WindowRenderContext CreateAdmissionContext(
+        RenderSurfacePlatform platform,
+        params IRenderBackendFactory[] factories)
+    {
+        var environment = new RenderEnvironment(platform);
+        var selection = RenderBackendPolicy.Select(
+            new RenderBackendSelectionRequest(platform, factories, environment));
+        var sessionService = new RenderWindowSessionService();
+        var windowId = new RenderWindowId(Guid.NewGuid());
+        return new WindowRenderContext(
+            windowId,
+            platform,
+            factories,
+            selection,
+            sessionService,
+            new ViewerWindowScheduler(factories, platform, environment));
+    }
+
+    private static void ReleaseAdmission(WindowRenderContext context, AcquiredRenderLease acquired)
+    {
+        acquired.Lease.Dispose();
+        context.Scheduler.Release(acquired.CountsTowardGpuLimit);
+    }
+
+    private sealed class FakeGpuFactory : IRenderBackendFactory
+    {
+        public string BackendId => "fake-gpu";
+        public RenderBackendKind Kind => RenderBackendKind.Vulkan;
+        public int Priority => 100;
+        public RenderBackendProbe Probe(RenderEnvironment environment) => new(true, "FakeAvailable", "fake");
+        public IRenderBackend Create(IRenderBackendCreateContext context) => new FakeGpuBackend();
+    }
+
+    private sealed class FakeGpuBackend : IRenderBackend
+    {
+        public RenderBackendCapabilities Capabilities { get; } =
+            new("Vulkan", "Fake", "Fake", "1", 4096, 1000, true, true);
+        public RenderBackendStatus Status { get; private set; } = RenderBackendStatus.Uninitialized;
+        public RenderStatistics Statistics { get; } = new(0, 0, 0, 0, 0);
+        public event EventHandler<RenderFrameCompletedEventArgs>? FrameCompleted { add { } remove { } }
+        public event EventHandler<RenderBackendStatusChangedEventArgs>? StatusChanged { add { } remove { } }
+        public event EventHandler<RenderBackendLostEventArgs>? ContextLost { add { } remove { } }
+        public void Initialize(RenderSurface surface) => Status = RenderBackendStatus.Ready;
+        public void Resize(RenderSurface surface) { }
+        public RenderFrameSubmission SubmitFrame(Scene scene, Camera camera, RenderFrameOptions options) =>
+            new(1, RenderFrameDisposition.Accepted);
+        public Task<RenderFrameImage> CaptureAsync(RenderCaptureRequest request, CancellationToken cancellationToken = default) =>
+            Task.FromException<RenderFrameImage>(new NotSupportedException());
+        public void Dispose() { }
+    }
 }

@@ -34,9 +34,10 @@ public sealed class ViewerModelService
     /// <param name="request">The immutable project snapshot, optional parameterization template id, and occupancy source.</param>
     /// <param name="cancellationToken">The cancellation token observed during validation, compilation, and generation.</param>
     /// <returns>
-    /// The snapshot result containing the compiled model, optional energy overlay, optional occupancy lattice, sorted
+    /// The snapshot result containing the compiled model, optional energy overlay, occupancy lattice, sorted
     /// diagnostics, non-gating warnings, and fallback flags. A requested occupancy that cannot be generated reports
-    /// <see cref="ViewerModelResult.UsesDefaultOccupancy"/> and applies the default building block.
+    /// <see cref="ViewerModelResult.UsesDefaultOccupancy"/>, applies the default building block, and returns its
+    /// materialized default lattice snapshot.
     /// </returns>
     /// <exception cref="ArgumentNullException">
     /// <paramref name="request"/>, its project, or its occupancy source is <see langword="null"/>.
@@ -116,6 +117,7 @@ public sealed class ViewerModelService
         if (usesDefault)
         {
             warnings.Add("The requested occupancy could not be generated; the default building block applies.");
+            lattice = DefaultLattice(project, compiled, snapshot);
         }
 
         return new ViewerModelResult(
