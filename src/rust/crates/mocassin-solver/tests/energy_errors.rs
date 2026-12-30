@@ -68,7 +68,7 @@ fn a_non_finite_field_term_is_a_numerical_failure() {
 }
 
 #[test]
-fn zero_field_has_a_zero_term_even_for_a_hand_mutated_movement_vector() {
+fn zero_field_has_a_zero_term_even_for_a_hand_mutated_node_displacement() {
     let mut job = field_job();
     job.settings.electric_field_vm = 0.0;
     Arc::make_mut(&mut job.model).transitions.directions[0].node_displacements[2] =
@@ -79,6 +79,57 @@ fn zero_field_has_a_zero_term_even_for_a_hand_mutated_movement_vector() {
         .transition_energies(EnvId::new(0), JumpDirectionId::new(0), &rule)
         .expect("zero field contributes no field term");
     assert_eq!(energies.field_term, 0.0);
+}
+
+#[test]
+fn missing_node_displacements_fails_closed_in_a_nonzero_field() {
+    let mut job = field_job();
+    Arc::make_mut(&mut job.model).transitions.directions[0]
+        .node_displacements
+        .clear();
+    let mut ctx = context(job);
+    let rule = ctx.job.model.transitions.rules[0].clone();
+
+    let error = EnergyEngine::new(&mut ctx)
+        .transition_energies(EnvId::new(0), JumpDirectionId::new(0), &rule)
+        .expect_err("missing field geometry must fail closed");
+    assert!(matches!(
+        error,
+        ContextError::InvalidInput {
+            what: "jump direction field geometry",
+            ..
+        }
+    ));
+    assert_eq!(error.exit_code().code(), 12);
+    assert!(error.to_string().contains("rebuild the package"));
+}
+
+#[test]
+fn a_real_legacy_package_without_node_displacements_fails_closed_in_a_nonzero_field() {
+    let job = support::amend1_net10();
+    assert_ne!(job.settings.electric_field_vm, 0.0);
+    assert!(
+        job.model
+            .transitions
+            .directions
+            .iter()
+            .all(|direction| direction.node_displacements.is_empty())
+    );
+    let mut ctx = context(job);
+    let rule = ctx.job.model.transitions.rules[0].clone();
+
+    let error = EnergyEngine::new(&mut ctx)
+        .transition_energies(EnvId::new(0), JumpDirectionId::new(0), &rule)
+        .expect_err("real legacy bytes must fail closed on a nonzero field");
+    assert!(matches!(
+        error,
+        ContextError::InvalidInput {
+            what: "jump direction field geometry",
+            ..
+        }
+    ));
+    assert_eq!(error.exit_code().code(), 12);
+    assert!(error.to_string().contains("rebuild the package"));
 }
 
 #[test]

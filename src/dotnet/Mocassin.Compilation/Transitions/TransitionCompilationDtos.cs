@@ -22,8 +22,7 @@ internal sealed class DirectionDraft
         SiteStability[] stability,
         Fractional3[] movement,
         Fractional3[] nodeDisplacements,
-        string key,
-        string? forwardKey)
+        string key)
     {
         CollectionIndex = collectionIndex;
         Transition = transition;
@@ -37,7 +36,6 @@ internal sealed class DirectionDraft
         Movement = movement;
         NodeDisplacements = nodeDisplacements;
         Key = key;
-        ForwardKey = forwardKey;
     }
 
     public int CollectionIndex { get; }
@@ -69,8 +67,6 @@ internal sealed class DirectionDraft
     public Fractional3[] NodeDisplacements { get; }
 
     public string Key { get; }
-
-    public string? ForwardKey { get; }
 
     public int Index { get; set; }
 

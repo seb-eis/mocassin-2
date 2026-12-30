@@ -118,11 +118,35 @@ fn a_path_vector_that_does_not_match_the_movement_is_rejected() {
 }
 
 #[test]
+fn a_present_empty_node_displacements_is_rejected() {
+    let error = rejected(|payload| {
+        payload.transitions.jump_directions[0].node_displacements = Some(Vec::new());
+    });
+    assert!(error.to_string().contains("node_displacements"), "{error}");
+}
+
+#[test]
 fn a_node_displacement_length_mismatch_is_rejected() {
     let error = rejected(|payload| {
         payload.transitions.jump_directions[0].node_displacements = Some(vec![[0.0; 3]; 2]);
     });
     assert!(error.to_string().contains("node_displacements"), "{error}");
+}
+
+#[test]
+fn a_legacy_package_without_node_displacements_still_maps() {
+    let mut payload = model_dto();
+    for direction in &mut payload.transitions.jump_directions {
+        direction.node_displacements = None;
+    }
+    let model = map_ok(&payload);
+    assert!(
+        model
+            .transitions
+            .directions
+            .iter()
+            .all(|direction| direction.node_displacements.is_empty())
+    );
 }
 
 #[test]

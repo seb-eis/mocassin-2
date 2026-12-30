@@ -52,7 +52,7 @@ pub struct JumpDirection {
     pub collection_id: JumpCollectionId,
     /// The per-node relative encodings `[cellA, cellB, cellC, P]`; node zero is the start.
     pub path: Vec<[i32; 4]>,
-    /// The per-node fractional movement geometry and electric-field projection sequence.
+    /// The per-node fractional tracking movement geometry; field evaluation uses `node_displacements`.
     pub movement: Vec<[f64; 3]>,
     /// The Cartesian net path vector in ångström.
     pub path_vector: [f64; 3],

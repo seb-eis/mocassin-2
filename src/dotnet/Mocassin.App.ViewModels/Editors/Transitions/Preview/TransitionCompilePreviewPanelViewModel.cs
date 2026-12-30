@@ -20,7 +20,7 @@ namespace Mocassin.App.ViewModels.Editors.Transitions.Preview;
 internal sealed record TransitionCompileCollectionRowViewModel(string Text);
 
 /// <summary>
-/// One displayed compiler rule with decoded node, movement, and charge-transport text.
+/// One displayed abstract compiler rule with decoded nodes and direction-owned movement/field notes.
 /// </summary>
 internal sealed record TransitionCompileRuleRowViewModel(
     string RuleGeometryId,

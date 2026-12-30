@@ -10,7 +10,6 @@ using Mocassin.Compilation.Structure;
 using Mocassin.Compilation.Transitions;
 using Mocassin.Core.Diagnostics;
 using Mocassin.Core.Editing;
-using Mocassin.Core.Geometry;
 using Mocassin.Core.Ids;
 using Mocassin.Core.Model;
 using Mocassin.Core.Model.Structure;
@@ -614,11 +613,6 @@ public sealed partial class ParameterizationWorkspaceService
             $"{rule.State0:x16},{rule.State1:x16},{rule.State2:x16}"));
         return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(builder.ToString())));
     }
-
-    private static void AppendPoint(StringBuilder builder, Fractional3 point) =>
-        builder.Append(string.Create(
-            CultureInfo.InvariantCulture,
-            $"{point.A:R},{point.B:R},{point.C:R};"));
 
     private static bool Contains(ulong mask, int particleIndex) =>
         particleIndex > 0 && (mask & (1UL << particleIndex)) != 0;

@@ -181,7 +181,7 @@ codes. They are distinct from package-read errors (exit 11) and from a run-time 
 | 12 | `MissingOccupationCode` | A raw cluster tuple reached during initialization or transition evaluation is absent from a **present** expansion map | The package is internally inconsistent; rebuild it |
 | 12 | `ExpansionMapAbsent` | A non-canonical non-void raw tuple reached during initialization or transition evaluation has no `code_expansions` map | Rebuild the package with the current writer; never guess a neighbouring code |
 | 12 | `ResumeMismatch` | The `.mcs` state signature/seed hash/job/dimensions/counters/mobile mapping does not match | Resume the matching job/package, or start fresh |
-| 13 | `NonFiniteFactor` | `kT`, `K_fix`, `K_norm`, `nu_max`, `dt`, the field factor, or the computed transition field term is zero/NaN/infinite | Check the temperature, normalization energy, attempt-frequency cap, field settings, and package transport vector |
+| 13 | `NonFiniteFactor` | `kT`, `K_fix`, `K_norm`, `nu_max`, `dt`, the field factor, or the computed transition field term is zero/NaN/infinite | Check the temperature, normalization energy, attempt-frequency cap, field settings, and package direction node-displacement field geometry |
 | 13 | `RngState` | The 64-byte `RngStateV1` blob cannot be restored | Resume from a valid `.mcs`, or start fresh |
 | 13 | `Invariant` | A CSR, pool, tracker, jump-status, computed transition-energy, pair-delta, or incremental `ΔU` invariant failed | An internal/solver bug or numerically unusable table; report it with the package and job |
 | 15 | `Cancelled` | The caller's cancellation flag was set during initialization | Retry without cancellation, or handle the cancellation as the caller intended |

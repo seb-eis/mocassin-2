@@ -187,11 +187,12 @@ fn assert_matches_brute_force(
         let charges = &ctx.job.model.particle.charges;
         let mut fractional = [0.0_f64; 3];
         for node in 0..length {
-            let particle = rule.state0.node(node) as usize;
-            let charge = charges[particle];
-            let movement = direction.movement[node];
+            let start = rule.state0.node(node) as usize;
+            let end = rule.state2.node(node) as usize;
+            let delta_charge = charges[end] - charges[start];
+            let displacement = direction.node_displacements[node];
             for axis in 0..3 {
-                fractional[axis] += charge * movement[axis];
+                fractional[axis] += delta_charge * displacement[axis];
             }
         }
         let cell = ctx.cell_vectors();

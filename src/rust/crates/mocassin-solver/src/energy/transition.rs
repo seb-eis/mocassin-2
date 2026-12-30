@@ -553,7 +553,7 @@ pub struct TransitionEnergies {
     pub barrier_forward: f64,
     /// `b10 = (s1 - s2) - field_term`.
     pub barrier_backward: f64,
-    /// `-0.5 * field_scale * (cartesian(direction movement × rule state0 charges) · field_direction)`.
+    /// `-0.5 * field_scale * (cartesian(direction node_displacements × rule endpoint charge change) · field_direction)`.
     pub field_term: f64,
 }
 

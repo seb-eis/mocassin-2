@@ -148,7 +148,7 @@ pub fn set_cap(job: &mut JobPackage, cap: f64) {
     job.settings.max_attempt_frequency_hz = Some(cap);
 }
 
-/// Sets the direction field geometry so the selected rule's start-state charges produce `transport`.
+/// Sets the direction field geometry so the selected rule's endpoint charge changes produce `transport`.
 pub fn set_rule_transport(job: &mut JobPackage, rule: usize, transport: [f64; 3]) {
     let model = Arc::make_mut(&mut job.model);
     let rule_data = model.transitions.rules[rule].clone();

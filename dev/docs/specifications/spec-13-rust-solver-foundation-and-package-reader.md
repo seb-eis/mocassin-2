@@ -293,8 +293,9 @@ zero; `particle_table_mapping` ascending, in range, length equal to the table's 
 direction's collection is in range, its `position_id` below the position count, `object_id` 64-hex. Each direction has
 `path.len() == movement.len()`, `2 ≤ len ≤ max_path_nodes`, node 0 at its representative position, every node P in
 range, finite movement/path vector, `length ≥ 0` and equal to `|path_vector|` within
-`1e-9·max(1,|path_vector|)`. The optional `node_displacements` is accepted absent (legacy package) and, when present,
-must have the path length and three finite values per node. Directions in one collection share path length. Rule
+`1e-9·max(1,|path_vector|)`. The optional `node_displacements` is accepted absent (or explicit `nil`, matching the .NET
+nullable DTO; legacy packages) and, when present, must have the path length and three finite values per node; an
+explicitly present empty or wrong-length array is rejected. Directions in one collection share path length. Rule
 `rule_id == index`, collection in range, state node slots below the count with bits above `6·path_len` zero (MMC
 `state1 == 0`, ignored), `frequency_hz` finite and ≥ 0 (zero = disabled), static correction none or finite,
 `tracker_order.len()` equal to the collection path length with non-sentinel values below `global_tracker_count` and
@@ -569,12 +570,12 @@ boundary is the CLI exit-code test running the built binary.
 
 | Test | Assertion |
 | --- | --- |
-| Reader acceptance/compatibility | `msl-v1` opens read-only and the dry-run summary equals the canonical summary; the earlier-toolchain compatibility package yields the same logical summary |
+| Reader acceptance/compatibility | `msl-v1` opens read-only and the dry-run summary equals the canonical summary; the earlier-toolchain compatibility package maps and verifies with its original legacy summary |
 | Populated/MMC | Non-empty tables, an MMC job, per-node mask difference, both signatures re-encode; the centred package has cross-bucket starts and masks |
 | Schema/decode | Wrong ids/versions, missing table/column, malformed schema info; every raw payload decodes; unknown keys ignored; minimum-width ints, array lattice, null optionals |
 | Bounds/validation | Truncation, oversized declared size, decompression bomb, depth/element violations fail without OOM; every invalid index/length/NaN/kind/flag/tracker returns the documented error |
 | Occupation/equivalence | Void exempt; collection-union mask; mapped direction accepted without position equality |
-| Conservation/movement | Symbol multiset and charge within `1e-9`; path vector/length vs movement; zero transport when no charge changes; mutations rejected |
+| Conservation/movement | Symbol multiset and charge within `1e-9`; path vector/length vs movement; optional direction `node_displacements` length and finiteness validated (absent/nil legacy accepted, present empty/wrong length rejected); mutations rejected |
 | Signatures | Both projections re-encode; `.bin` vectors round-trip byte-identically; mutated values rejected |
 | RNG | Seed vectors match job expansion; draw/state goldens; bounded uniformity; fork separation; 64-byte round-trip at 0/15/16/17/1000 |
 | CLI | Dry-run golden; exits 0/10/11/12/13/14/15/16 with 5 reserved; parse-error remap; help/version; `--stdout` conflict; no files written |

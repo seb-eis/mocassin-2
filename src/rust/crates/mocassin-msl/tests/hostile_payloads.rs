@@ -28,6 +28,57 @@ fn a_duplicate_known_key_is_rejected() {
     assert!(error.to_string().contains("duplicate key"));
 }
 
+fn model_with_direction_mutation(
+    mutate: impl FnOnce(&mut mocassin_types::payload::JumpDirectionPayload),
+) -> Vec<u8> {
+    let raw = fs::read(raw_payload("model-1.bin")).expect("read model payload");
+    let mut model = decode_model_payload(&raw, &ReaderLimits::default()).expect("decode fixture");
+    mutate(&mut model.transitions.jump_directions[0]);
+    rmp_serde::to_vec_named(&model).expect("re-encode model payload")
+}
+
+#[test]
+fn a_present_empty_node_displacements_is_rejected_at_scan() {
+    let bytes = model_with_direction_mutation(|direction| {
+        direction.node_displacements = Some(Vec::new());
+    });
+    let error = decode_model_payload(&bytes, &ReaderLimits::default())
+        .expect_err("the scan must reject a present empty member");
+    expect_package_error(&error);
+    assert!(error.to_string().contains("node_displacements"), "{error}");
+}
+
+#[test]
+fn a_node_displacements_length_mismatch_is_rejected_at_scan() {
+    let bytes = model_with_direction_mutation(|direction| {
+        direction.node_displacements = Some(vec![[0.0; 3]; 2]);
+    });
+    let error = decode_model_payload(&bytes, &ReaderLimits::default())
+        .expect_err("the scan must reject a path-length mismatch");
+    expect_package_error(&error);
+    assert!(error.to_string().contains("node_displacements"), "{error}");
+}
+
+#[test]
+fn explicit_nil_node_displacements_is_accepted_like_absence() {
+    let bytes = model_with_direction_mutation(|direction| {
+        direction.node_displacements = None;
+    });
+    assert!(
+        bytes
+            .windows(b"node_displacements".len())
+            .any(|window| window == b"node_displacements"),
+        "the serialized member must be an explicit nil, not an omitted key"
+    );
+    let decoded = decode_model_payload(&bytes, &ReaderLimits::default())
+        .expect("explicit nil matches the absent legacy member");
+    assert!(
+        decoded.transitions.jump_directions[0]
+            .node_displacements
+            .is_none()
+    );
+}
+
 #[test]
 fn a_mobile_tracker_order_with_the_wrong_path_length_is_rejected_at_scan() {
     let raw = fs::read(raw_payload("model-1.bin")).expect("read model payload");

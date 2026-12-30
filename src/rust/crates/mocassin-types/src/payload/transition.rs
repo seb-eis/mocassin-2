@@ -55,8 +55,8 @@ pub struct JumpDirectionPayload {
     pub collection_id: u32,
     /// The per-node relative encodings `[cellA, cellB, cellC, P]`; node zero is the start.
     pub path: Vec<[i32; 4]>,
-    /// The per-node fractional movement geometry. Entry `i` is the displacement of the particle occupying path
-    /// node `i` and is the direction-specific electric-field projection geometry.
+    /// The per-node fractional tracking movement geometry. Entry `i` is the displacement of the particle
+    /// occupying path node `i`; electric-field evaluation uses `node_displacements` instead.
     pub movement: Vec<[f64; 3]>,
     /// The Cartesian net path vector in ångström.
     pub path_vector: [f64; 3],
@@ -66,8 +66,8 @@ pub struct JumpDirectionPayload {
     pub is_inverse: bool,
     /// Optional additive per-node fractional P1 coordinate displacement from the start node (`x_i - x_0`).
     ///
-    /// New packages always emit it with length equal to `path`; legacy packages omit it and field evaluation
-    /// fails closed until rebuilt.
+    /// New packages always emit it with length equal to `path`; legacy packages omit it (or write `nil`) and
+    /// nonzero-field evaluation fails closed until rebuilt. A present empty or wrong-length array is rejected.
     #[serde(default)]
     pub node_displacements: Option<Vec<[f64; 3]>>,
 }

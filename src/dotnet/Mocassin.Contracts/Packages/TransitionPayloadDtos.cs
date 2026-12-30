@@ -64,9 +64,9 @@ public sealed record JumpCollectionPayload(
 /// The per-node relative encodings <c>[cellA, cellB, cellC, P]</c>; node zero is the start.
 /// </param>
 /// <param name="Movement">
-/// The per-node fractional movement geometry. Entry <c>i</c> is the displacement of the particle occupying path
-/// node <c>i</c> and is the direction-specific electric-field projection geometry used with the selected rule's
-/// start-state charges.
+/// The per-node fractional tracking movement geometry. Entry <c>i</c> is the displacement of the particle
+/// occupying path node <c>i</c>; electric-field evaluation uses <see cref="NodeDisplacements"/> with the
+/// selected rule's endpoint charge changes.
 /// </param>
 /// <param name="PathVector">The Cartesian net path vector in ångström.</param>
 /// <param name="Length">The magnitude of <see cref="PathVector"/> in ångström.</param>
@@ -98,10 +98,11 @@ public sealed record JumpDirectionPayload(
 /// </summary>
 /// <remarks>
 /// A rule owns only the abstract state triplet, attempt frequency, tracker orders, and static correction. The
-/// direction owns the path, movement sequence, and electric-field geometry; the solver derives the charge
-/// transport vector from the selected direction's movement sequence and the rule's start-state particle charges.
-/// <see cref="FrequencyHz"/> is the absolute Step 09 applied value and the authoritative model frequency. Step 16
-/// derives per-job normalization or pre-check factors from it; no factor is persisted here.
+/// direction owns the path, tracking movement sequence, and electric-field geometry; the solver derives the
+/// charge transport vector from the selected direction's <c>node_displacements</c> and the rule's endpoint charge
+/// changes <c>q(S2) - q(S0)</c>. <see cref="FrequencyHz"/> is the absolute Step 09 applied value and the
+/// authoritative model frequency. Step 16 derives per-job normalization or pre-check factors from it; no factor
+/// is persisted here.
 /// </remarks>
 /// <param name="RuleId">The dense persisted rule index.</param>
 /// <param name="CollectionId">The owning collection index.</param>

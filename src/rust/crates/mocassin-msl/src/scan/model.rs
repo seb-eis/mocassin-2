@@ -619,6 +619,7 @@ fn scan_direction(
     let mut collection = 0_u32;
     let mut path_length = 0_u64;
     let mut movement_length = 0_u64;
+    let mut node_displacement_length: Option<u64> = None;
 
     scan_map_optional(
         cursor,
@@ -670,6 +671,10 @@ fn scan_direction(
             "path_vector" => scan_fixed_value_array(cursor, 3),
             "length" | "is_inverse" => cursor.skip_value(),
             "node_displacements" => {
+                if cursor.read_nil_marker()? {
+                    node_displacement_length = None;
+                    return Ok(());
+                }
                 let length = cursor.read_array_len()?;
                 check_cap(
                     cursor,
@@ -681,6 +686,7 @@ fn scan_direction(
                     scan_fixed_value_array(cursor, 3)?;
                 }
                 cursor.leave();
+                node_displacement_length = Some(length);
                 Ok(())
             }
             _ => unreachable!(),
@@ -690,6 +696,9 @@ fn scan_direction(
     facts.direction_collections.push(collection);
     facts.direction_path_lengths.push(path_length);
     facts.direction_movement_lengths.push(movement_length);
+    facts
+        .direction_node_displacement_lengths
+        .push(node_displacement_length);
     Ok(())
 }
 

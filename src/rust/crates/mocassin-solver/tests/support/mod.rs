@@ -62,7 +62,7 @@ pub fn ceria() -> JobPackage {
     fixture_job("msl-v1", "ceria-temperature-sweep.msl", 1)
 }
 
-/// The pre-amendment `net10.0` compatibility copy of the ceria fixture (logically identical to [`ceria`]).
+/// The pre-amendment `net10.0` compatibility copy of the ceria fixture with legacy rule payload metadata.
 pub fn amend1_net10() -> JobPackage {
     fixture_job("amend-1-net10", "ceria-temperature-sweep.msl", 1)
 }

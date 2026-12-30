@@ -437,7 +437,6 @@ internal sealed partial class TransitionCompilationStage : ICompilationStage
                     reverseAbsolute,
                     reverseStability,
                     isInverse: true,
-                    forward.Representative.Key,
                     pureTranslations,
                     movementPattern);
             }
@@ -470,12 +469,11 @@ internal sealed partial class TransitionCompilationStage : ICompilationStage
             absolute,
             stability,
             isInverse: false,
-            forwardKey: null,
             pureTranslations,
             movementPattern);
         if (draft is not null)
         {
-            forwardPaths.Add(new TransitionEquivalentStarts.RawForwardPath(draft, absolute, stability));
+            forwardPaths.Add(new TransitionEquivalentStarts.RawForwardPath(absolute, stability));
         }
     }
 
@@ -486,7 +484,6 @@ internal sealed partial class TransitionCompilationStage : ICompilationStage
         Vector4I[] absolute,
         SiteStability[] stability,
         bool isInverse,
-        string? forwardKey,
         ImmutableArray<SymmetryOperation> pureTranslations,
         int[] movementPattern)
     {
@@ -537,8 +534,7 @@ internal sealed partial class TransitionCompilationStage : ICompilationStage
             stability,
             ComputeDirectionMovement(context, movementPattern, absolute),
             ComputeNodeDisplacements(context, absolute),
-            key,
-            forwardKey);
+            key);
         all.Add(draft);
         return draft;
     }

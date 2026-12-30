@@ -126,8 +126,8 @@ public interface IModelCompiler
   accepted state-change combination; inverse rules are installed only for `GeneratesReverse` chains
   (`Metropolis2`, `Migration3`) and never for an authored explicit reverse transition. Rules key and deduplicate
   by `(collection, state0)` and the full abstract outcome
-  `(state0, state1, state2, trackerOrder, mobileTrackerOrder)`; movement and field geometry are deliberately not
-  part of the key. A shared `state0` with a differing outcome is `CMP004`. Symmetry-expanded rotational or
+  `(state0, state1, state2, mobileTrackerOrder)`; movement, field geometry, and tracker order (derived later)
+  are deliberately not part of the key. A shared `state0` with a differing outcome is `CMP004`. Symmetry-expanded rotational or
   translation-equivalent directions sharing a start and `state0` all reference the same abstract rule; extra
   direction instances are reported as dependent counts rather than duplicate rules.
 - Rule lookup is guaranteed unambiguous: within one collection, a `state0` maps to at most one abstract rule.

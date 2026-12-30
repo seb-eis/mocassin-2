@@ -141,22 +141,25 @@ pub(super) fn map_transitions(
                 detail: "the length must be non-negative".to_owned(),
             });
         }
-        let node_displacements = direction.node_displacements.clone().unwrap_or_default();
-        if !node_displacements.is_empty() {
-            if node_displacements.len() != direction.path.len() {
-                return Err(PackageError::LengthMismatch {
-                    what: "transitions.jump_directions.node_displacements",
-                    expected: direction.path.len() as u64,
-                    found: node_displacements.len() as u64,
-                });
+        let node_displacements = match &direction.node_displacements {
+            Some(values) => {
+                if values.len() != direction.path.len() {
+                    return Err(PackageError::LengthMismatch {
+                        what: "transitions.jump_directions.node_displacements",
+                        expected: direction.path.len() as u64,
+                        found: values.len() as u64,
+                    });
+                }
+                for displacement in values {
+                    require_finite3(
+                        "transitions.jump_directions.node_displacements",
+                        *displacement,
+                    )?;
+                }
+                values.clone()
             }
-            for displacement in &node_displacements {
-                require_finite3(
-                    "transitions.jump_directions.node_displacements",
-                    *displacement,
-                )?;
-            }
-        }
+            None => Vec::new(),
+        };
 
         directions.push(JumpDirection {
             object_id: direction.object_id.clone(),

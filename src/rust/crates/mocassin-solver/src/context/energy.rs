@@ -6,7 +6,7 @@
 //! converts back only at output boundaries (Step 14 design §7.1). The factor is computed once per job:
 //!
 //! - `kT_eV = k_B_eV · T` and `ev_to_kt = 1 / kT_eV`;
-//! - `field_scale = |E| · 1e-10 / kT_eV` in the units Step 15 multiplies by the direction movement/rule charge transport;
+//! - `field_scale = |E| · 1e-10 / kT_eV` in the units Step 15 multiplies by the direction `node_displacements` and rule endpoint charge change;
 //! - `field_direction` is the job's normalized field direction.
 //!
 //! The site table is a unit-cell table `[position][particle]` in kT. The per-environment vector is the site
