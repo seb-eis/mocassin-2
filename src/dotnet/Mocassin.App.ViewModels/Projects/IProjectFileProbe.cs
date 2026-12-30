@@ -52,6 +52,20 @@ internal interface IProjectFileProbe
     public bool TryCreateDirectory(string directory, out string? error);
 
     /// <summary>
+    /// Gets the current file metadata stamp without hashing the content.
+    /// </summary>
+    /// <param name="path">The path.</param>
+    /// <returns>The metadata stamp, or a missing stamp.</returns>
+    public ProjectFileStamp GetMetadataStamp(string path);
+
+    /// <summary>
+    /// Gets the lowercase SHA-256 content hash of the file, or <see langword="null"/> when unavailable.
+    /// </summary>
+    /// <param name="path">The path.</param>
+    /// <returns>The content hash, or <see langword="null"/>.</returns>
+    public string? GetContentHash(string path);
+
+    /// <summary>
     /// Gets the current file stamp.
     /// </summary>
     /// <param name="path">The path.</param>

@@ -215,7 +215,9 @@ selection optimizers, and summary. Configuration detail edits name, lattice A/B/
 **Estimated energy-table memory (advisory)** from `ModelStatistics`), overrides, dopings (priority-ordered,
 requested vs applied counts, charge/neutrality), and the shared lattice/doping preview. Base settings and
 overrides are staged forms with Apply/Revert: blank means inherit and an inherited-value hint shows the effective
-source; explicit numeric `0` and an explicit `Flags.None` override are preserved. Extensions are read-only and
+source; explicit numeric `0` and an explicit `Flags.None` override are preserved. Unchecking **Fixed normalization
+energy** clears the energy text and commits inherit (`null`), matching the simulation editor even if a value was
+previously entered. Extensions are read-only and
 preserved verbatim (including explicit empty lists and invalid/null entries), with inline `JOB018` diagnostics and
 a staged **Clear extensions** repair that nulls that layer's extensions on Apply; invalid extension layers are
 rejected and never committed. An empty instruction means inherit and cannot override a non-null inherited

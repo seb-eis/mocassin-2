@@ -198,6 +198,62 @@ public sealed class JobTemplateFormTests
     }
 
     [Fact]
+    public async Task UncheckingFixedNormalizationClearsAndCommitsInheritForCollectionAndConfigPreview()
+    {
+        var entry = await JobTemplateTestSupport.LoadJobSampleAsync();
+        using var editor = JobTemplateTestSupport.Editor(entry);
+        var template = entry.Project.JobTemplates[0];
+        var collection = template.Collections!.Value[0];
+        var config = collection.Configs!.Value[0];
+
+        Assert.True(editor.SelectNode(JobTemplateNodeRef.Collection(collection.Id)));
+        var collectionDetail = Assert.IsType<JobTemplateCollectionDetailViewModel>(editor.Detail);
+        collectionDetail.Settings.UseFixedNormalization = true;
+        collectionDetail.Settings.NormalizationEnergyText = "1.25";
+        collectionDetail.ApplyActionCommand.Execute(null);
+        var committedCollection = entry.Project.JobTemplates[0].Collections!.Value[0];
+        Assert.Equal(1.25, committedCollection.BaseSettings!.NormalizationEnergyEv);
+
+        Assert.True(editor.SelectNode(JobTemplateNodeRef.Collection(collection.Id)));
+        collectionDetail = Assert.IsType<JobTemplateCollectionDetailViewModel>(editor.Detail);
+        collectionDetail.Settings.UseFixedNormalization = false;
+        Assert.Equal(string.Empty, collectionDetail.Settings.NormalizationEnergyText);
+        collectionDetail.Settings.NormalizationEnergyText = "9";
+        collectionDetail.ApplyActionCommand.Execute(null);
+        committedCollection = entry.Project.JobTemplates[0].Collections!.Value[0];
+        Assert.Null(committedCollection.BaseSettings!.NormalizationEnergyEv);
+        Assert.Null(
+            editor.Source.ResolveSettingsHints(editor.ProjectSnapshot, committedCollection, null)
+                .Effective.NormalizationEnergyEv);
+
+        Assert.True(editor.SelectNode(JobTemplateNodeRef.Config(config.Id)));
+        var configDetail = Assert.IsType<JobTemplateConfigDetailViewModel>(editor.Detail);
+        configDetail.Settings.UseFixedNormalization = true;
+        configDetail.Settings.NormalizationEnergyText = "2";
+        configDetail.ApplyActionCommand.Execute(null);
+        var committedConfig = entry.Project.JobTemplates[0].Collections!.Value[0].Configs!.Value[0];
+        Assert.Equal(2, committedConfig.Overrides!.NormalizationEnergyEv);
+
+        Assert.True(editor.SelectNode(JobTemplateNodeRef.Config(config.Id)));
+        configDetail = Assert.IsType<JobTemplateConfigDetailViewModel>(editor.Detail);
+        configDetail.Settings.UseFixedNormalization = false;
+        Assert.Equal(string.Empty, configDetail.Settings.NormalizationEnergyText);
+        configDetail.ApplyActionCommand.Execute(null);
+        committedCollection = entry.Project.JobTemplates[0].Collections!.Value[0];
+        committedConfig = committedCollection.Configs!.Value[0];
+        Assert.Null(committedConfig.Overrides?.NormalizationEnergyEv);
+        Assert.Null(
+            editor.Source.ResolveSettingsHints(editor.ProjectSnapshot, committedCollection, committedConfig)
+                .Effective.NormalizationEnergyEv);
+
+        await editor.CompileAsync();
+        Assert.NotNull(editor.Compilation);
+        configDetail = Assert.IsType<JobTemplateConfigDetailViewModel>(editor.Detail);
+        configDetail.RefreshPreview();
+        Assert.Contains("Preview ready", configDetail.PreviewStatus, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task FlagsOverrideToggleDistinguishesInheritFromExplicitNoneRoundTrip()
     {
         var entry = await JobTemplateTestSupport.LoadJobSampleAsync();

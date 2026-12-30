@@ -50,12 +50,13 @@ offer appears after an unclean exit. See [Projects and lifecycle](../user-guide/
 
 ## Locks and read-only mode
 
-A project opened by another session is shown read-only with the lock path in the Overview document. Save is
-unavailable; Save As remains available and acquires a new lock. Stale locks are reclaimed by the shared store
-after its configured timeout.
+A project opened by another session is shown read-only with the lock path in the Overview document. Save
+(including `Ctrl+S`) is disabled; Save As remains available and acquires a new lock. Stale locks are reclaimed by
+the shared store after its configured timeout.
 
-If the file changes on disk, Save refuses to overwrite it. Reload replaces the in-memory document; Save As writes
-a new file.
+If the file changes on disk, activating the project or saving prompts Reload or Keep (or reloads automatically
+when external-change confirmation is disabled in Settings). Reload replaces the in-memory document; Keep leaves it
+untouched and never overwrites. If the file is deleted, choose Save As or Close.
 
 ## Settings and appearance
 

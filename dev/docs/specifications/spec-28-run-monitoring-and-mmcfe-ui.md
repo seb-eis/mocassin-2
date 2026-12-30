@@ -157,6 +157,13 @@ public sealed record RunRequest(
 - Process cleanup on app exit; orphan detection on the next start.
 - No UI-thread blocking on process or I/O; use async and `Dispatcher.UIThread` only for view updates.
 
+## Implementation status
+
+Not implemented. Specs 19D and 20 implement the solver built-in `mmcfe` extension, the `mmcfe.db` format, and CLI
+collection/evaluation, but the run queue, live monitoring, analysis dashboard, MMCFE GUI workflow, and
+lattice-recycle tool are deferred. The [parity matrix](parity-matrix.md) marks the GUI MMCFE UI and lattice-recycle
+entries `N` with this deferral.
+
 ## Interfaces and contracts
 
 - `RunQueueService` accepts `RunRequest` values and emits `RunEvent` values; process launch, cancellation, resume,

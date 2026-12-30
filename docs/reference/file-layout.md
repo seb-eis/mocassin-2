@@ -170,7 +170,7 @@ there is no schema bump.
 | `reduceMotion` | boolean | `false` | Disables non-essential transitions |
 | `culture` | string | `"en"` | BCP-47 tag for number/date formatting; UI text remains invariant English |
 | `logging.level` | string enum | `"information"` | `trace` / `debug` / `information` / `warning` / `error` / `fatal` |
-| `ui.confirmOnExternalChange` | boolean | `true` | Confirm before reloading an externally modified project |
+| `ui.confirmOnExternalChange` | boolean | `true` | Confirm before reloading an externally modified project (false reloads automatically) |
 | `ui.showWelcomeOnStart` | boolean | `true` | Open the welcome document on a fresh start |
 | `paths.lastOpenDirectory` | string or null | `null` | Last accepted open-picker directory |
 | `paths.lastSaveDirectory` | string or null | `null` | Last accepted save-picker directory |
