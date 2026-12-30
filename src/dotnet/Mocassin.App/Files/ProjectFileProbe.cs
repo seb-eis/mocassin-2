@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+using System.Security.Cryptography;
 using Mocassin.App.ViewModels.Projects;
 using Mocassin.Packages.Projects.Templates;
 
@@ -53,7 +54,7 @@ internal sealed class ProjectFileProbe : IProjectFileProbe
     }
 
     /// <inheritdoc />
-    public ProjectFileStamp GetStamp(string path)
+    public ProjectFileStamp GetMetadataStamp(string path)
     {
         if (!File.Exists(path))
         {
@@ -63,15 +64,45 @@ internal sealed class ProjectFileProbe : IProjectFileProbe
         try
         {
             var info = new FileInfo(path);
-            return new ProjectFileStamp(info.Length, info.LastWriteTimeUtc);
+            return new ProjectFileStamp(info.Length, info.LastWriteTimeUtc, null);
         }
-        catch (IOException)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             return ProjectFileStamp.Missing;
         }
-        catch (UnauthorizedAccessException)
+    }
+
+    /// <inheritdoc />
+    public string? GetContentHash(string path)
+    {
+        if (!File.Exists(path))
         {
-            return ProjectFileStamp.Missing;
+            return null;
         }
+
+        try
+        {
+            using var stream = new FileStream(
+                path,
+                FileMode.Open,
+                FileAccess.Read,
+                FileShare.ReadWrite | FileShare.Delete);
+            return Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();
+        }
+        catch (Exception exception) when (exception is IOException
+                                              or UnauthorizedAccessException
+                                              or CryptographicException)
+        {
+            return null;
+        }
+    }
+
+    /// <inheritdoc />
+    public ProjectFileStamp GetStamp(string path)
+    {
+        var metadata = GetMetadataStamp(path);
+        return metadata.Exists
+            ? metadata with { DocumentHash = GetContentHash(path) }
+            : metadata;
     }
 }

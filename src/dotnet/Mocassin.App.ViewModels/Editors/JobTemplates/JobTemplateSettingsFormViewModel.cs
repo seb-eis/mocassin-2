@@ -160,7 +160,27 @@ internal sealed class JobTemplateSettingsFormViewModel : ObservableObject
     public bool FlagUseFastExp { get => flagUseFastExp; set => Set(ref flagUseFastExp, value, nameof(FlagUseFastExp)); }
     public bool FlagDeterministic { get => flagDeterministic; set => Set(ref flagDeterministic, value, nameof(FlagDeterministic)); }
     public string PreRunMcspText { get => preRunMcspText; set => Set(ref preRunMcspText, value, nameof(PreRunMcspText)); }
-    public bool UseFixedNormalization { get => useFixedNormalization; set => Set(ref useFixedNormalization, value, nameof(UseFixedNormalization)); }
+    public bool UseFixedNormalization
+    {
+        get => useFixedNormalization;
+        set
+        {
+            if (!SetProperty(ref useFixedNormalization, value))
+            {
+                return;
+            }
+
+            if (!value && !string.IsNullOrEmpty(normalizationEnergyText))
+            {
+                normalizationEnergyText = string.Empty;
+                OnPropertyChanged(nameof(NormalizationEnergyText));
+            }
+
+            OnPropertyChanged(nameof(SelectedDirectionPreset));
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
     public string NormalizationEnergyText { get => normalizationEnergyText; set => Set(ref normalizationEnergyText, value, nameof(NormalizationEnergyText)); }
     public string MaxAttemptFrequencyText { get => maxAttemptFrequencyText; set => Set(ref maxAttemptFrequencyText, value, nameof(MaxAttemptFrequencyText)); }
     public string ElectricFieldModulusText { get => electricFieldModulusText; set => Set(ref electricFieldModulusText, value, nameof(ElectricFieldModulusText)); }
@@ -293,10 +313,10 @@ internal sealed class JobTemplateSettingsFormViewModel : ObservableObject
                     hasAny = true;
                 }
 
-                if (UseFixedNormalization || !string.IsNullOrWhiteSpace(NormalizationEnergyText))
+                if (UseFixedNormalization)
                 {
                     normalization = ParseOptionalDoubleValue(NormalizationEnergyText, "Normalization energy", ref hasAny);
-                    if (UseFixedNormalization && normalization is null)
+                    if (normalization is null)
                     {
                         throw new FormatException("Enter a normalization energy or choose Automatic.");
                     }

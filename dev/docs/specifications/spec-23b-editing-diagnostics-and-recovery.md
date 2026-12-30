@@ -212,8 +212,8 @@ raised while `SaveAsync`, `ReloadAsync`, or `RecoverAsync` holds it, so cleanup 
   session is never dirty and never prompts.
 - Reload while dirty prompts "Reload and discard changes?"; confirming calls `ReloadAsync(session,
   discardChanges: true)` so the sidecar/recovery snapshot is deleted before reload, then replaces the document and
-  clears stacks. "Keep" leaves the in-memory document; Save then refuses because the file changed externally, and
-  Save As is the recovery path.
+  clears stacks. "Keep" leaves the in-memory document; saving then prompts Reload/Keep again or refuses to
+  overwrite because the file changed externally, and Save As is the recovery path.
 
 ### 5. Autosave
 

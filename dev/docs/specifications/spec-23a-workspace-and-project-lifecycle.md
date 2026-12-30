@@ -192,16 +192,20 @@ Services never prompt; typed results cover success, load failures mapped from `P
   duplicates a session. Save calls `ProjectStore.SaveAsync`, then no-arg `MarkSaved()`, stores the returned value
   for the file stamp and displayed timestamp, and refreshes the stamp. Save As acquires the new lock before releasing
   the old; a target open in another session is refused, but an existing file may be replaced after picker
-  confirmation. Reload re-reads, replaces the document, refreshes stamp/diagnostics, and recomputes load validation.
+  confirmation. Saving As to the session's current path reuses its owned lock and behaves as a normal Save.
+  Reload re-reads, replaces the document, refreshes stamp/diagnostics, and recomputes load validation.
   Close releases the lock and closes documents; read-only close never touches another session's files.
 - Recent files: at most 10 `{path, lastOpenedUtc}`, de-duplicated by full path (case-insensitive on Windows/macOS,
   ordinal on Linux); missing entries are disabled with "Remove from list". Locks: on failure open read-only with
   banner, disable Save, allow Save As and Close; stale-lock reclaim uses the store default of 10 minutes; UI shows
   lock path and acquisition time.
-- External change: `ProjectFileStamp` records `{length, lastWriteUtc, documentHash}`; re-check on activation and
-  before Save using length/time as a cheap filter. Changed → offer Reload or Keep (Keep means reload and discard the
-  in-memory view here); deleted → Save As or Close. Never overwrite silently; no file watcher. Window close releases
-  locks; `--project` failures do not block startup and are reported in the console and a toast.
+- External change: `ProjectFileStamp` records `{length, lastWriteUtc, documentHash}` (SHA-256 of the file bytes);
+  re-check on activation and before Save using length/time as a cheap filter, then compare the content hash.
+  Modified → offer Reload or Keep (Reload re-reads the file and discards the in-memory view; Keep leaves the
+  in-memory view untouched and Save never overwrites); deleted → Save As or Close. When
+  `ui.confirmOnExternalChange` is false, a modified file reloads automatically without a prompt, while a deleted
+  file still offers Save As or Close. Never overwrite silently; no file watcher. Window close releases locks;
+  `--project` failures do not block startup and are reported in the console and a toast.
 
 ### 6. Settings, theming, density, and accessibility
 
@@ -306,7 +310,7 @@ adds the `build` block additively with no schema bump.
 | `highContrast`, `reduceMotion` | boolean | false | App-owned contrast dictionary; disable non-essential motion |
 | `culture` | string | `en` | BCP-47 number/date formatting; UI text stays invariant English |
 | `logging.level` | enum | `information` | `trace`/`debug`/`information`/`warning`/`error`/`fatal` |
-| `ui.confirmOnExternalChange`, `ui.showWelcomeOnStart` | boolean | true | Prompt before external reload; open welcome on fresh start |
+| `ui.confirmOnExternalChange`, `ui.showWelcomeOnStart` | boolean | true | Prompt before reloading an externally modified project (false reloads automatically); open welcome on fresh start |
 | `paths.lastOpenDirectory`, `lastSaveDirectory`, `lastFolderDirectory` | string/null | null | Last accepted picker directories |
 | `recentFiles` | array | [] | At most 10 `{path, lastOpenedUtc}`, de-duplicated, newest first |
 | `layout.leftFraction`/`rightFraction`/`consoleFraction`/`editorFraction` | number | 0.20/0.22/0.32/0.42 | Side panels 0.08–0.45, console 0.08–0.60, editor 0.25–0.70; invalid falls back with warning |
@@ -486,7 +490,8 @@ editing the shell.
 - Settings round-trip, validate, migrate, ignore unknown fields, reject a future major without overwriting, survive
   failed/oversized writes, and persist last directories.
 - Every primary action is keyboard-reachable; the palette lists shell commands with platform gestures;
-  Model/Build/Run menus do not appear.
+  the shell renders only File, Edit, View, and Help until later specifications contribute menu items
+  (24A/26 add the Model and Build menus; Run appears only when spec 28 contributes items).
 - Accessibility names/roles are present and the accessibility-tree assertions pass.
 - No unhandled exception kills the process silently; crash dialog and log entry are verified.
 - Documentation covers installation, quickstart, first project, lifecycle, UI architecture, file layout, and
@@ -503,7 +508,7 @@ store for non-persistence tests. No fake project, JSON, or store.
 | --- | --- | --- |
 | Startup/architecture | fast | Services resolve; shell renders headless; duplicate domain registration fails; store has `ValidateOnLoad == false`; direct references and I/O tokens obey the rules with a positive control |
 | Lifecycle | fast | New from both templates reopens; save/close/open is content-identical; save-as migrates lock; an open path activates; New refuses existing target |
-| Reload/locks | fast | Changed file prompts reload; deleted file offers save-as/close; no silent overwrite; second session read-only with banner; stale lock reclaimed |
+| Reload/locks | fast | Changed file on activation or before Save prompts Reload/Keep (content-hash detection included); deleted file offers save-as/close; no silent overwrite; second session read-only with banner and disabled Save; stale lock reclaimed |
 | Recent/settings | fast | Order/de-duplication/missing entries/persistence; every settings key round-trips and defaults; invalid values fall back; future major rejected; 4 MiB cap; failed write preserves file |
 | Rules/navigation/palette | fast | GUI/CLI agree on name/path decisions; open/reuse/activate/close/back-forward; unknown-domain notice; every command has its gesture and `CanExecute` parity |
 | Dialogs/accessibility | fast/medium | Overlay focus restore; names/roles on primary controls; no colour-only status; tab order matches visual order |

@@ -32,6 +32,7 @@ internal sealed partial class ShellViewModel : ObservableObject
     private readonly SessionSettings startupSessionSnapshot;
     private readonly IConsoleService consoleService;
     private ProjectEditCoordinator? subscribedEditor;
+    private ProjectSession? subscribedSession;
     private bool startupRestoreStarted;
     private readonly AsyncRelayCommand backCommand;
     private readonly AsyncRelayCommand forwardCommand;
@@ -157,11 +158,21 @@ internal sealed partial class ShellViewModel : ObservableObject
 
         editCommands = new ShellEditCommands(sessions);
         lifecycle = new ShellLifecycleCoordinator(sessions, settings, dialogs, failures, probe, lifetime);
-        projectOperations = new ShellProjectOperations(sessions, dialogs, failures, Navigation, Documents, lifecycle);
+        projectOperations = new ShellProjectOperations(
+            sessions,
+            settings,
+            storage,
+            dialogs,
+            failures,
+            Navigation,
+            Documents,
+            lifecycle);
         backCommand = new AsyncRelayCommand(() => Navigation.GoBackAsync(), () => Navigation.CanGoBack);
         forwardCommand = new AsyncRelayCommand(() => Navigation.GoForwardAsync(), () => Navigation.CanGoForward);
         closeActiveCommand = new AsyncRelayCommand(CloseActiveAsync, () => Documents.ActiveDocument is not null);
-        saveProjectCommand = new AsyncRelayCommand(SaveProjectAsync, () => sessions.ActiveSession is not null);
+        saveProjectCommand = new AsyncRelayCommand(
+            SaveProjectAsync,
+            () => sessions.ActiveSession is { IsReadOnly: false, FileLock: not null });
         saveAsProjectCommand = new AsyncRelayCommand(SaveAsProjectAsync, () => sessions.ActiveSession is not null);
         closeProjectCommand = new AsyncRelayCommand(projectOperations.CloseActiveAsync, () => sessions.ActiveSession is not null);
         reloadProjectCommand = new AsyncRelayCommand(projectOperations.ReloadActiveAsync, () => sessions.ActiveSession is not null);
@@ -210,6 +221,7 @@ internal sealed partial class ShellViewModel : ObservableObject
         }
 
         AttachActiveEditor();
+        AttachActiveSession();
         UpdateActiveDocument();
         UpdateActiveProject();
     }
@@ -303,6 +315,13 @@ internal sealed partial class ShellViewModel : ObservableObject
     /// Gets the text shown when the documents region is empty.
     /// </summary>
     public string EmptyDocumentText { get; } = "No document is open.";
+
+    private Task externalChangeTask = Task.CompletedTask;
+
+    /// <summary>
+    /// Gets the latest activation external-change check task, for deterministic tests.
+    /// </summary>
+    internal Task PendingExternalChangeTask => externalChangeTask;
 
     /// <summary>
     /// Exits the application.
@@ -398,9 +417,71 @@ internal sealed partial class ShellViewModel : ObservableObject
     private void OnActiveProjectChanged(object? sender, EventArgs e)
     {
         AttachActiveEditor();
+        AttachActiveSession();
         UpdateActiveDocument();
         UpdateActiveProject();
         editCommands.Attach(sessions.ActiveSession);
+        NotifyProjectCommandStates();
+        QueueActivationExternalChangeCheck(sessions.ActiveSession);
+    }
+
+    private void QueueActivationExternalChangeCheck(ProjectSession? session)
+    {
+        var previous = externalChangeTask;
+        var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        externalChangeTask = completion.Task;
+        var operation = ContinueActivationExternalChangeAsync(previous, session);
+        _ = operation.ContinueWith(
+            completed =>
+            {
+                if (completed.IsFaulted)
+                {
+                    completion.SetException(completed.Exception!.InnerExceptions);
+                }
+                else if (completed.IsCanceled)
+                {
+                    completion.SetCanceled();
+                }
+                else
+                {
+                    completion.SetResult(true);
+                }
+            },
+            CancellationToken.None,
+            TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default);
+    }
+
+    private async Task ContinueActivationExternalChangeAsync(Task previous, ProjectSession? session)
+    {
+        await previous.ConfigureAwait(true);
+        await projectOperations.HandleActivationExternalChangeAsync(session).ConfigureAwait(true);
+    }
+
+    private void AttachActiveSession()
+    {
+        var session = sessions.ActiveSession;
+        if (ReferenceEquals(subscribedSession, session))
+        {
+            return;
+        }
+
+        if (subscribedSession is not null)
+        {
+            subscribedSession.StateChanged -= OnActiveSessionStateChanged;
+        }
+
+        subscribedSession = session;
+        if (subscribedSession is not null)
+        {
+            subscribedSession.StateChanged += OnActiveSessionStateChanged;
+        }
+    }
+
+    private void OnActiveSessionStateChanged(object? sender, EventArgs e) => NotifyProjectCommandStates();
+
+    private void NotifyProjectCommandStates()
+    {
         saveProjectCommand.NotifyCanExecuteChanged();
         saveAsProjectCommand.NotifyCanExecuteChanged();
         closeProjectCommand.NotifyCanExecuteChanged();
@@ -518,16 +599,28 @@ internal sealed partial class ShellViewModel : ObservableObject
 
     internal async Task OpenProjectPathAsync(string path)
     {
-        await projectOperations.OpenAsync(path);
+        var result = await projectOperations.OpenAsync(path).ConfigureAwait(true);
         UpdateActiveProject();
+        if (result.IsSuccess && result.Session is { } session)
+        {
+            QueueActivationExternalChangeCheck(session);
+        }
     }
 
     private async Task SaveProjectAsync()
     {
-        if (sessions.ActiveSession is { } session)
+        if (sessions.ActiveSession is not { } session)
         {
-            await projectOperations.ApplyResultAsync(await sessions.SaveAsync(session), CancellationToken.None);
+            return;
         }
+
+        if (!await projectOperations.ConfirmBeforeSaveAsync(session).ConfigureAwait(true))
+        {
+            return;
+        }
+
+        await projectOperations.ApplyResultAsync(await sessions.SaveAsync(session), CancellationToken.None)
+            .ConfigureAwait(true);
     }
 
     private async Task SaveAsProjectAsync()

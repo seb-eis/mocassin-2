@@ -29,7 +29,8 @@ sidecar next to a user project and the settings document are user state.
 - font scale `0.85`–`1.5`;
 - high contrast and reduce motion;
 - the minimum log level;
-- external-change confirmation and welcome-on-start;
+- external-change confirmation (when on, a modified file prompts Reload/Keep; when off it reloads automatically)
+  and welcome-on-start;
 - **Enable autosave** and the interval in minutes (1–60);
 - the recent-file list (clear all);
 - **Open config folder** and **Clear logs and cache**.

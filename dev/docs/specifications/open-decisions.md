@@ -32,6 +32,8 @@ These items are intentionally out of the first parity release and remain marked 
 | Static S2 corrections | post-v1 `.msl` revision | The v1 payload writes `static_correction = null` for every rule, so dynamic S2 is the only v1 mode; a present value fails closed. Landing the optimization needs a compiler-side computation, a defined payload projection version, and dynamic-vs-static equivalence tests. |
 | Fractional P1 positions / signed transport vector | next `.msl` revision | The v1 payload carries no fractional P1 coordinates, so `rule.charge_transport_vector` cannot be recomputed from the structure; the solver validates it finite and zero when no node changes charge, then consumes it verbatim in the field term. |
 | Remote deploy | post-1.0 | Local plus HPC scripts first. |
+| MMCFE GUI workflow | spec 28 (post-1.0) | The solver built-in `builtin:mmcfe` and CLI evaluation exist (specs 19D/20), but the GUI configuration/import/plot workflow is deferred; [parity matrix](parity-matrix.md) marks it `N`. |
+| Lattice recycle tool | spec 28 (post-1.0) | The GUI recycle workflow is deferred with spec 28; [parity matrix](parity-matrix.md) marks it `N`. |
 | Unified docs search across narrative and APIs | post-1.0 | Each generated API keeps its own search. |
 | PDF / offline documentation | post-1.0 | Current-version site first. |
 

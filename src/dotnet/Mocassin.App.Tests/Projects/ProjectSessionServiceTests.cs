@@ -188,6 +188,36 @@ public sealed class ProjectSessionServiceTests
     }
 
     [Fact]
+    public async Task SaveAsToTheCurrentPathReusesTheOwnedLockAndSavesNormally()
+    {
+        var context = CreateContext(out _);
+        using var temp = new TempWorkspace();
+        var created = await context.Service.CreateAsync(ProjectTemplateKind.Blank, "SamePath", temp.Path);
+        var session = created.Session!;
+        var edit = session.EditCoordinator.Apply(
+            "Rename",
+            project => project with { Metadata = project.Metadata with { Name = "RenamedSamePath" } });
+        Assert.Equal(EditApplyOutcome.Applied, edit.Outcome);
+        var path = session.Path;
+        var lockPath = ProjectStore.GetLockPath(path);
+
+        var saved = await context.Service.SaveAsAsync(session, path);
+
+        Assert.True(saved.IsSuccess, saved.Message);
+        Assert.Equal(ProjectSessionOutcome.Saved, saved.Outcome);
+        Assert.Equal(path, session.Path);
+        Assert.NotNull(session.FileLock);
+        Assert.Equal(lockPath, session.LockPath);
+        Assert.True(File.Exists(lockPath));
+        Assert.False(session.Document.IsDirty);
+        var reloaded = await context.Service.ReloadAsync(session, discardChanges: true);
+        Assert.True(reloaded.IsSuccess, reloaded.Message);
+        Assert.Equal("RenamedSamePath", session.Name);
+        await context.Service.CloseAsync(session);
+        Assert.False(File.Exists(lockPath));
+    }
+
+    [Fact]
     public async Task AStaleLockIsReclaimedByTheNextSession()
     {
         var settings = new SettingsService(new InMemorySettingsStore(), AppSettingsLoadResult.Missing());
@@ -259,6 +289,31 @@ public sealed class ProjectSessionServiceTests
         Assert.Equal(200, session.Document.MaxUndoDepth);
         Assert.False(session.EditCoordinator.CanUndo);
         Assert.Equal(ProjectExternalChange.Unchanged, context.Service.CheckExternalChange(session));
+        await context.Service.CloseAsync(session);
+    }
+
+    [Fact]
+    public async Task SameLengthAndTimestampExternalEditIsDetectedByContentHash()
+    {
+        var context = CreateContext(out _);
+        using var temp = new TempWorkspace();
+        var created = await context.Service.CreateAsync(ProjectTemplateKind.Blank, "Hash", temp.Path);
+        var session = created.Session!;
+        var originalStamp = session.Stamp;
+        Assert.False(string.IsNullOrWhiteSpace(originalStamp.DocumentHash));
+        var originalBytes = await File.ReadAllBytesAsync(session.Path);
+        var changed = session.Project with { Metadata = session.Project.Metadata with { Name = "Hasj" } };
+        var changedBytes = ProjectJson.SerializeToUtf8Bytes(changed, indented: true);
+        Assert.Equal(originalBytes.Length, changedBytes.Length);
+        await File.WriteAllBytesAsync(session.Path, changedBytes);
+        File.SetLastWriteTimeUtc(session.Path, originalStamp.LastWriteUtc.UtcDateTime);
+
+        var fresh = new ProjectFileProbe().GetStamp(session.Path);
+
+        Assert.Equal(originalStamp.Length, fresh.Length);
+        Assert.Equal(originalStamp.LastWriteUtc, fresh.LastWriteUtc);
+        Assert.NotEqual(originalStamp.DocumentHash, fresh.DocumentHash);
+        Assert.Equal(ProjectExternalChange.Modified, context.Service.CheckExternalChange(session));
         await context.Service.CloseAsync(session);
     }
 

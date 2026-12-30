@@ -693,7 +693,9 @@ deferred `recovery/` candidate can expire).
 restore offer. A window close is two-phase: it first collects a decision for every dirty project and aborts
 before saving or closing anything if any prompt returns Cancel; only then does it apply saves and close the
 sessions. Cancel therefore closes no project and deletes no sidecar. `ShellProjectOperations` owns
-open/close/reload result handling, recovery prompts, and navigation. A clean window close closes sessions,
+open/close/reload result handling, recovery prompts, external-change decisions, and navigation; it re-checks the
+length/time/content-hash stamp on activation and before Save, offering Reload/Keep or Save As/Close and honoring
+`ui.confirmOnExternalChange`. A clean window close closes sessions,
 writes the `session` settings block, and sets `cleanExit = true`; a cancel leaves it false. The restore offer
 reads the session block captured before a `--project` startup open, so that open cannot manufacture an
 "unexpected exit" prompt or replace the list being offered. The crash path captures dirty sessions on the UI
