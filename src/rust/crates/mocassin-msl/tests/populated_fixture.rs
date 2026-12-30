@@ -30,29 +30,29 @@ fn the_populated_package_maps_both_simulation_kinds() {
     assert_eq!(kmc.kind, SimulationKind::Kmc);
     assert_eq!(kmc.model.counts.particle_count, 4);
     assert_eq!(kmc.model.counts.position_count, 3);
-    assert_eq!(kmc.model.counts.pair_table_count, 6);
+    assert_eq!(kmc.model.counts.pair_table_count, 4);
     assert_eq!(kmc.model.counts.cluster_table_count, 1);
     assert_eq!(kmc.model.counts.collection_count, 2);
     assert_eq!(kmc.model.counts.direction_count, 4);
     assert_eq!(kmc.model.counts.rule_count, 4);
     assert_eq!(
         kmc.model.signature,
-        "4440781664d8b66c95ff3c14ce8426adc10645bc96cd50103263cfde5210cfb0"
+        "ace7af294fc7606d911a3667d7d3f309080d339cd56e56b21de2cad6480d4c0f"
     );
     assert_eq!(
         kmc.model.model_signature,
-        "5f9402f143fd3074ce7af6c9d51056021392c074ac9d90bf4744f4e2c093dc5d"
+        "9c163bea0157f14fba32fdf97fe7aa8d5d875f8b84e2584a3e4e1aad48e53c84"
     );
     assert_eq!(
         kmc.lattice.signature,
-        "e4a5140312d0f97fe5addbb0847ce3e5341c26b7d5b7171ad79894e53c7efc6e"
+        "7cf2b1a1fb122d6f733d5c75e995c067c1a196afa8d017755c7369568e127f5e"
     );
     assert_eq!(kmc.lattice.lattice_size, [2, 2, 2]);
     assert_eq!(kmc.lattice.len(), 24);
     assert_eq!(kmc.settings.target_mcsp, 100);
     assert_eq!(kmc.settings.temperature_k, 773.0);
 
-    assert_eq!(kmc.model.energy.pair_tables.len(), 6);
+    assert_eq!(kmc.model.energy.pair_tables.len(), 4);
     assert!(
         kmc.model
             .energy
@@ -151,7 +151,7 @@ fn the_populated_raw_payloads_decode() {
     .expect("the populated model payload decodes");
     assert_eq!(model.particle.count, 4);
     assert_eq!(model.structure.position_count, 3);
-    assert_eq!(model.energy.pair_tables.len(), 6);
+    assert_eq!(model.energy.pair_tables.len(), 4);
     assert_eq!(model.energy.cluster_tables.len(), 1);
     assert!(
         model
