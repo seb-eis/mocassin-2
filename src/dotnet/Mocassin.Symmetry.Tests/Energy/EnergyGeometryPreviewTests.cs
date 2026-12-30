@@ -180,10 +180,19 @@ public sealed class EnergyGeometryPreviewTests
         Assert.NotNull(unstable);
         Assert.Equal(ClusterGeometryPointStatus.Unstable, unstable.Points[0].Status);
 
+        var tightModel = project.Model with
+        {
+            StableEnvironment = (project.Model.StableEnvironment ?? StableEnvironment.Default) with
+            {
+                Cutoff = new LengthAngstrom(2.0),
+            },
+        };
+        var stablePartner = project.Structure.Sites.First(site =>
+            site.Stability == SiteStability.Stable && site.Id != stableCenter.Id);
         var outOfRange = service.TryPreviewOffsets(
-            project.Model,
+            tightModel,
             stableCenter.Id,
-            [new Fractional3(5d, 0d, 0d)],
+            [stablePartner.Fractional - stableCenter.Fractional],
             out _);
         Assert.NotNull(outOfRange);
         Assert.Equal(ClusterGeometryPointStatus.OutOfRange, outOfRange.Points[0].Status);
@@ -233,6 +242,33 @@ public sealed class EnergyGeometryPreviewTests
         Assert.Equal(2, diagonal.Points.Length);
         Assert.All(diagonal.Points, static point => Assert.Equal(ClusterGeometryPointStatus.Resolved, point.Status));
         Assert.DoesNotContain(diagonalDiagnostics, static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+    }
+
+    [Fact]
+    public void LargePeriodicClusterOffsetsUseTheMinimumImageDistance()
+    {
+        var project = ProjectJson.Deserialize(
+            File.ReadAllBytes(RepositoryPaths.Combine("samples", "ceria", "ceria.mocprj")));
+        var center = project.Structure.Sites.Single(static site => site.Name == "Ce");
+        var model = project.Model with
+        {
+            StableEnvironment = new StableEnvironment(new LengthAngstrom(1.0), []),
+        };
+
+        var preview = new EnergyGeometryPreviewService().TryPreviewOffsets(
+            model,
+            center.Id,
+            [new Fractional3(4, 0, 0), new Fractional3(-4, 0, 0)],
+            out var diagnostics);
+
+        Assert.NotNull(preview);
+        Assert.All(preview.Points, static point =>
+        {
+            Assert.Equal(ClusterGeometryPointStatus.Resolved, point.Status);
+            Assert.NotNull(point.DistanceAngstrom);
+            Assert.Equal(0.0, point.DistanceAngstrom!.Value, 9);
+        });
+        Assert.DoesNotContain(diagnostics, static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
     }
 
     [Fact]

@@ -188,9 +188,13 @@ or supercell dimensions.
   self-describing.
 - `structureHash` is `ProjectHasher.ComputeStructure(structure)`: SHA-256 over the canonical structure projection
   (name, space group, cell, sites, dummies) with the same ID sorting as the project hash.
-- It is cached by `(structureHash, A, B, C, catalogDataVersion, catalogDataSha256, symmetryContractVersion)` and
-  invalidated when any component changes. `StructurePreviewService` accepts an optional `SymmetryVersionInfo` for
-  tests. The cache is service-scoped, bounded, and thread-safe.
+- It is cached by `(structureHash, referenceSiteOrderHash, A, B, C, catalogDataVersion,
+  catalogDataSha256, symmetryContractVersion)` and invalidated when any component changes.
+  `referenceSiteOrderHash` is a SHA-256 over the authored-order reference sites because
+  `ExpandedSite`/`SiteOrbitInfo.ReferenceSiteIndex` indexes the input `StructureModel.Sites` array; equivalent
+  structures with reordered sites share `structureHash` but must not return each other's index mapping.
+  `StructurePreviewService` accepts an optional `SymmetryVersionInfo` for tests. The cache is service-scoped,
+  bounded, and thread-safe.
 - The preview service never throws for invalid user data. `TryCreatePreview` returns diagnostics for an invalid
   space-group reference, cell, non-finite coordinate, or index-cap overflow; an invalid structure produces no
   partial preview. Index-cap overflow is `STR014`, checked with `UnitCellVectorEncoder.IsLatticeSizeSupported`
@@ -339,7 +343,9 @@ public sealed record OrbitOverlap(
   `OrbitOverlap` result; no message parsing.
 - Crystal-system constraints are enforced without silently overwriting user input.
 - The structure preview is deterministic and cached by
-  `(structureHash, A, B, C, catalogDataVersion, catalogDataSha256, symmetryContractVersion)`.
+  `(structureHash, referenceSiteOrderHash, A, B, C, catalogDataVersion, catalogDataSha256,
+  symmetryContractVersion)`, and reordering sites on a shared service keeps each preview's
+  `ReferenceSiteIndex` mapped to the correct site name/stability and statistics.
 - The ceria/BZO preview benchmark case and baseline are recorded with a mean under 100 ms target on the benchmark
   runner class, run in nightly/release.
 - A preview request whose $A \cdot B \cdot C \cdot P$ exceeds `int.MaxValue` returns `STR014` and no preview.
@@ -380,7 +386,7 @@ Nightly/release: the `StructurePreview*` benchmark.
 | Site overlap | Same orbit, special positions, near-boundary cases, exact grid equality, `OrbitOverlap` pairs and paths |
 | Site/dummy names and sets | `STR005`, `STR006`, `STR010`, `STR015` |
 | Preview | Orbit sizes and Cartesian positions match hand calculations; preview echoes `(A,B,C)` |
-| Preview cache | Different `(A,B,C)` or catalogue/contract versions do not share a cache; invalid input returns diagnostics and no partial preview |
+| Preview cache | Different `(A,B,C)`, catalogue/contract versions, or authored site order do not share a cache; reordered equivalent sites map `ReferenceSiteIndex` to the correct site name/stability and statistics; invalid input returns diagnostics and no partial preview |
 | Determinism | Same structure and cell counts yield identical canonical P-list/orbit/cell data |
 | P order | Preview positions are in canonical P order; shuffling input does not change P |
 | Index cap | A supercell product above `int.MaxValue` returns `STR014` and no preview |
@@ -411,7 +417,7 @@ Nightly/release: the `StructurePreview*` benchmark.
 | --- | --- |
 | JSON shape drifts from the contract | Flat `ModelDefinition`, explicit converters, `[JsonIgnore]`, contract fixtures |
 | Existing v1 files stop loading | `ModelDefinition.Empty` defaults and tests for `"model": {}` and existing fixtures |
-| Site overlap detection is expensive for large cells | Exact grid orbit dedup and early exit; cache keyed by structure hash and cell counts |
+| Site overlap detection is expensive for large cells | Exact grid orbit dedup and early exit; cache keyed by structure hash, authored site order, and cell counts |
 | Crystal-system coupling confuses users | UI locks dependent fields and explains constraints; API rejects inconsistent values |
 | Particle symbol semantics are implicit | Document and warn; show mass-conservation groups in the editor |
 | Preview diverges from compiled model | Compile from the same symmetry engine and compare in compilation tests |

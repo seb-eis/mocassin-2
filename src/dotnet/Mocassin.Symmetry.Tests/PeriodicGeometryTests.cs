@@ -38,6 +38,56 @@ public sealed class PeriodicGeometryTests
         Assert.Equal(new Vector4I(-1, 0, 0, 1), actual.Offset);
     }
 
+    [Theory]
+    [InlineData(4, 0, 0, 0)]
+    [InlineData(-4, 0, 0, 0)]
+    [InlineData(4, 0, 0, 1)]
+    [InlineData(100, -200, 300, 1)]
+    [InlineData(-100, 200, -300, 0)]
+    public void MinimumImageReducesLargeCellOffsetsBeforeSearching(int cellA, int cellB, int cellC, int p)
+    {
+        var geometry = CreateCubicPair();
+        var center = new Vector4I(0, 0, 0, 0);
+        var target = new Vector4I(cellA, cellB, cellC, p);
+
+        var actual = geometry.GetMinimumImage(center, target);
+        var expected = BruteForceMinimumImageOverOffsets(geometry, center, target, -4, 4);
+
+        Assert.Equal(expected.Offset, actual.Offset);
+        Assert.Equal(expected.DistanceBucketFm, actual.DistanceBucketFm);
+        Assert.Equal(expected.DistanceAngstrom, actual.DistanceAngstrom, 12);
+    }
+
+    [Fact]
+    public void MinimumImageMatchesBruteForceForLargeOffsetsInASkewedCell()
+    {
+        var geometry = CreateTriclinic();
+        var center = new Vector4I(0, 0, 0, 0);
+        var target = new Vector4I(4, -100, 7, 1);
+
+        var actual = geometry.GetMinimumImage(center, target);
+        var expected = BruteForceMinimumImageOverOffsets(geometry, center, target, -8, 8);
+
+        Assert.Equal(expected.Offset, actual.Offset);
+        Assert.Equal(expected.DistanceBucketFm, actual.DistanceBucketFm);
+        Assert.Equal(expected.DistanceAngstrom, actual.DistanceAngstrom, 12);
+    }
+
+    [Fact]
+    public void MinimumImageHandlesExtremeCellOffsetsWithoutOverflow()
+    {
+        var geometry = CreateCubicPair();
+        var baseline = geometry.GetMinimumImage(new Vector4I(0, 0, 0, 0), new Vector4I(0, 0, 0, 1));
+
+        var actual = geometry.GetMinimumImage(
+            new Vector4I(int.MinValue, int.MaxValue, int.MinValue, 0),
+            new Vector4I(int.MaxValue, int.MinValue, int.MaxValue, 1));
+
+        Assert.Equal(baseline.Offset, actual.Offset);
+        Assert.Equal(baseline.DistanceBucketFm, actual.DistanceBucketFm);
+        Assert.Equal(baseline.DistanceAngstrom, actual.DistanceAngstrom, 12);
+    }
+
     [Fact]
     public void RadialSearchMatchesBruteForceAndExcludesSelf()
     {
@@ -259,6 +309,42 @@ public sealed class PeriodicGeometryTests
                     var distance = geometry.Cell.GetDistance(
                         centerPosition,
                         new Fractional3(targetPosition.A + offset.A, targetPosition.B + offset.B, targetPosition.C + offset.C));
+                    var candidate = new MinimumImageResult(offset, distance, PeriodicGeometry.ToBucket(distance));
+                    if (!hasBest || candidate.DistanceBucketFm < best.DistanceBucketFm
+                        || (candidate.DistanceBucketFm == best.DistanceBucketFm && IsSmallerOffset(candidate.Offset, best.Offset)))
+                    {
+                        best = candidate;
+                        hasBest = true;
+                    }
+                }
+            }
+        }
+
+        return best;
+    }
+
+    private static MinimumImageResult BruteForceMinimumImageOverOffsets(
+        PeriodicGeometry geometry,
+        Vector4I center,
+        Vector4I target,
+        int min,
+        int max)
+    {
+        var centerPosition = geometry.Encoder.GetPosition(center.P);
+        var targetPosition = geometry.Encoder.GetPosition(target.P);
+        MinimumImageResult best = default;
+        var hasBest = false;
+
+        for (var a = min; a <= max; a++)
+        {
+            for (var b = min; b <= max; b++)
+            {
+                for (var c = min; c <= max; c++)
+                {
+                    var offset = new Vector4I(a, b, c, target.P);
+                    var distance = geometry.Cell.GetDistance(
+                        centerPosition,
+                        new Fractional3(targetPosition.A + a, targetPosition.B + b, targetPosition.C + c));
                     var candidate = new MinimumImageResult(offset, distance, PeriodicGeometry.ToBucket(distance));
                     if (!hasBest || candidate.DistanceBucketFm < best.DistanceBucketFm
                         || (candidate.DistanceBucketFm == best.DistanceBucketFm && IsSmallerOffset(candidate.Offset, best.Offset)))
