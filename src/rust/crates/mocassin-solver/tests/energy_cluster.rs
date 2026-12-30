@@ -34,9 +34,10 @@ fn a_three_body_cluster_delta_is_built_once_from_the_final_two_member_state() {
 
     assert_close(energies.s0, 8.0 * scale);
     assert_close(energies.s2, 2.0 * scale);
-    assert_close(energies.s1, 5.0 * scale);
-    assert_close(energies.barrier_forward, -3.0 * scale);
-    assert_close(energies.barrier_backward, 3.0 * scale);
+    assert_close(energies.raw_s1(), 8.0 * scale);
+    assert_close(energies.s1, 13.0 * scale);
+    assert_close(energies.barrier_forward, 5.0 * scale);
+    assert_close(energies.barrier_backward, 11.0 * scale);
 }
 
 #[test]
@@ -59,11 +60,14 @@ fn a_cluster_centre_change_with_unchanged_members_uses_the_final_centre_row() {
 
     assert_close(energies.s0, 3.0 * scale);
     assert_close(energies.s2, 7.0 * scale);
-    assert_close(energies.s1, 5.0 * scale);
+    assert_close(energies.raw_s1(), 3.0 * scale);
+    assert_close(energies.s1, 8.0 * scale);
+    assert_close(energies.barrier_forward, 5.0 * scale);
+    assert_close(energies.barrier_backward, 1.0 * scale);
 }
 
 #[test]
-fn raw_s1_reads_the_site_pair_vector_without_folding_in_the_centre_cluster() {
+fn raw_s1_includes_the_centre_cluster_contribution() {
     let mut job = cluster_only_job(&[2, 1, 1]);
     let scale = 1.0 / (K_B_EV * job.settings.temperature_k);
     let model = Arc::make_mut(&mut job.model);
@@ -83,10 +87,14 @@ fn raw_s1_reads_the_site_pair_vector_without_folding_in_the_centre_cluster() {
 
     let expected_s0 = scale + initial_cluster;
     let expected_s2 = scale + initial_cluster;
-    let expected_s1 = expected_s0 + 9.0 * scale;
+    let raw_s1 = 9.0 * scale + initial_cluster;
+    let expected_s1 = expected_s0 + raw_s1;
     assert_close(energies.s0, expected_s0);
     assert_close(energies.s2, expected_s2);
+    assert_close(energies.raw_s1(), raw_s1);
     assert_close(energies.s1, expected_s1);
+    assert_close(energies.barrier_forward, raw_s1);
+    assert_close(energies.barrier_backward, raw_s1);
 }
 
 #[test]

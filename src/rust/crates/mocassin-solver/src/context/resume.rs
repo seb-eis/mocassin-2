@@ -5,7 +5,7 @@
 //! Step 14 performs no file I/O and does not depend on `mocassin-state`: Step 18B decodes a `.mcs` document
 //! into [`ResumeState`] and passes it through `ContextOptions::resume`; Step 19 wires the run path. The state is validated against the
 //! package/job (parameterized model signature, seed hash, job id, kind, dimensions, particle table) and the
-//! mobile mapping is re-derived from the resumed lattice and compared when the document carries one.
+//! mobile environment set is re-derived from the resumed lattice and compared when the document carries one.
 //!
 //! The `.mcs` stores one counter entry per particle (data contract §4.4), so `counters` is a per-particle vector;
 //! the context's `cycles`/`mcs` accumulators are separate fields.
@@ -132,7 +132,8 @@ pub(crate) fn validate(
     }
 
     if let Some(stored) = &resume.mobile_positions {
-        let expected = expected_mobile_positions(dimensions, &resume.particles);
+        let masks = super::mobility::masks_for_job(job)?;
+        let expected = super::mobility::mobile_environments(&masks, dimensions, &resume.particles);
         if *stored != expected {
             return Err(mismatch("mobile mapping"));
         }
@@ -141,26 +142,12 @@ pub(crate) fn validate(
     Ok(())
 }
 
-/// Returns the mobile mapping for a particle array: every non-void environment in ascending order.
-#[must_use]
-pub(crate) fn expected_mobile_positions(
+/// Returns the number of mobile environments for a particle array under the job's classification.
+pub(crate) fn mobile_count(
+    job: &JobPackage,
     dimensions: &Dimensions,
     particles: &[ParticleId],
-) -> Vec<u32> {
-    let mut positions = Vec::new();
-    for environment in 0..dimensions.environment_count() {
-        if particles[environment as usize].get() != 0 {
-            positions.push(environment);
-        }
-    }
-    positions
-}
-
-/// Returns the number of non-void (mobile) environments.
-#[must_use]
-pub(crate) fn mobile_count(particles: &[ParticleId]) -> u32 {
-    particles
-        .iter()
-        .filter(|particle| particle.get() != 0)
-        .count() as u32
+) -> Result<u32, ContextError> {
+    let masks = super::mobility::masks_for_job(job)?;
+    Ok(super::mobility::mobile_count(&masks, dimensions, particles))
 }

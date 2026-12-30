@@ -3,7 +3,7 @@
 //! The live tracker values and jump histograms owned by the KMC engine.
 //!
 //! The tracker keys come from the Step 14 context index space: `global` is indexed by the compiled global
-//! tracker id, `mobile` by the non-void environment id, and `static_` by the `cell · static-per-cell` id. The
+//! tracker id, `mobile` by the classified mobile tracker id, and `static_` by the `cell · static-per-cell` id. The
 //! jump histograms are per global tracker and are updated by the cycle; `NoJumpLogging` allocates no histogram
 //! storage and records nothing, while the tracker values still update because they feed evaluation.
 

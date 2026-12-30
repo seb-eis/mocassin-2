@@ -63,6 +63,17 @@ public sealed class McsReaderTests
     }
 
     [Fact]
+    public void AcceptsMobileMappingSubsetOfNonVoidEnvironments()
+    {
+        var document = DecodeFixture();
+        document.Lattice = [2, 1, 1];
+        var bytes = MessagePackSerializer.Serialize(document, options);
+        using var reader = McsReader.FromBytes(bytes);
+        Assert.Equal(2, reader.MobileMapping.Count);
+        Assert.Equal(new uint[] { 0, 2 }, reader.MobileMapping);
+    }
+
+    [Fact]
     public void UnknownKeysAreIgnored()
     {
         var bytes = File.ReadAllBytes(RepositoryPaths.Combine("tests", "contracts", "state-v1.mcs"));

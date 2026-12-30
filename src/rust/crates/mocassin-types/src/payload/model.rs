@@ -88,6 +88,11 @@ pub struct PositionPayload {
     pub stable: bool,
     /// The ascending compiled particle indices in the allowed-particle mask.
     pub particle_ids: Vec<u8>,
+    /// The optional canonical P1 fractional coordinates `[fa, fb, fc]`.
+    ///
+    /// The current writer emits this additive v1 member for every position; legacy packages omit it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fractional: Option<Vec<f64>>,
 }
 
 /// The interaction environment of one compiled environment index.

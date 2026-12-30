@@ -55,7 +55,7 @@ fn the_plan_sizes_the_lattice_and_counter_arrays() {
         .expect("the ceria plan fits");
 
     let entries = plan.entries();
-    assert_eq!(entries.len(), 5);
+    assert_eq!(entries.len(), 6);
     assert_eq!(entries[0].what, "lattice.particles");
     assert_eq!(entries[0].elements, 864);
     assert_eq!(entries[0].bytes, 864);
@@ -63,15 +63,17 @@ fn the_plan_sizes_the_lattice_and_counter_arrays() {
     assert_eq!(entries[1].bytes, 864);
     assert_eq!(entries[2].what, "lattice.mobile_tracker");
     assert_eq!(entries[2].bytes, 864 * 4);
-    assert_eq!(entries[3].what, "counters.per_particle");
-    assert_eq!(entries[3].elements, 5);
+    assert_eq!(entries[3].what, "lattice.mobile_masks");
+    assert_eq!(entries[3].bytes, 4 * 8);
+    assert_eq!(entries[4].what, "counters.per_particle");
+    assert_eq!(entries[4].elements, 5);
     assert_eq!(
-        entries[3].bytes,
+        entries[4].bytes,
         5 * size_of::<crate::context::goals::ParticleCounters>() as u64
     );
-    assert_eq!(entries[4].what, "counters.scalars");
-    assert_eq!(entries[4].bytes, 16);
-    assert_eq!(plan.total_bytes(), 864 + 864 + 3456 + 240 + 16);
+    assert_eq!(entries[5].what, "counters.scalars");
+    assert_eq!(entries[5].bytes, 16);
+    assert_eq!(plan.total_bytes(), 864 + 864 + 3456 + 32 + 240 + 16);
 }
 
 #[test]
@@ -132,7 +134,7 @@ fn a_tightened_particle_cap_rejects() {
 
 #[test]
 fn the_total_cap_is_the_binding_limit() {
-    for cap in [0, 100, 5439] {
+    for cap in [0, 100, 5471] {
         let limits = ContextLimits {
             max_context_bytes: cap,
             ..ContextLimits::default()
@@ -143,14 +145,14 @@ fn the_total_cap_is_the_binding_limit() {
             error,
             ContextError::LimitExceeded {
                 what: "max_context_bytes",
-                value: 5440,
+                value: 5472,
                 limit,
             } if limit == cap
         ));
     }
 
     let limits = ContextLimits {
-        max_context_bytes: 5440,
+        max_context_bytes: 5472,
         ..ContextLimits::default()
     };
     assert!(MemoryPlan::for_core_dimensions(&ceria(), &limits).is_ok());

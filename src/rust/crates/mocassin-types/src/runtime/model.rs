@@ -71,7 +71,7 @@ pub struct StructureModel {
 }
 
 /// One canonical P1 position.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Position {
     /// The encoded position `[cellA, cellB, cellC, P]`; base positions are `[0, 0, 0, P]`.
     pub vector4: [i32; 4],
@@ -81,6 +81,10 @@ pub struct Position {
     pub stable: bool,
     /// The allowed-particle mask reconstructed from the payload's ascending particle ids.
     pub allowed_mask: u64,
+    /// The optional canonical P1 fractional coordinates `[fa, fb, fc]`.
+    ///
+    /// The current writer emits this additive v1 member; legacy packages omit it.
+    pub fractional: Option<[f64; 3]>,
 }
 
 /// The interaction environment of one position.

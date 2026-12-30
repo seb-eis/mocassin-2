@@ -146,8 +146,8 @@ fn validate_mobile_mapping(
     }
     let mut sorted = resume.mobile_positions.clone();
     sorted.sort_unstable();
-    // The context's id -> environment vector is ascending before the engine replaces it. The set comparison
-    // runs before uniqueness; a full-length non-void list equal to the set is necessarily unique.
+    // The context's id -> environment vector is the ascending classified mobile environment set before the
+    // engine replaces it. Compare the sorted value set against it, then reject duplicates.
     if sorted != ctx.trackers.mobile_positions {
         return Err(mismatch("mobile mapping"));
     }

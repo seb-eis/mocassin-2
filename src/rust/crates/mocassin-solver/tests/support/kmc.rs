@@ -643,7 +643,7 @@ pub fn mobile_trackers(statistics: &StatisticsCollector) -> Vec<[f64; 3]> {
     statistics.mobile().to_vec()
 }
 
-/// Test helper: the number of non-void environments in a context.
+/// Test helper: the classified mobile environment count of a context.
 #[must_use]
 pub fn mobile_count(context: &SimulationContext) -> u32 {
     context.lattice.mobile_count()

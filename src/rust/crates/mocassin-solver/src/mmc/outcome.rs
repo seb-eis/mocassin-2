@@ -104,7 +104,7 @@ pub struct MmcGoals {
 }
 
 impl MmcGoals {
-    /// Computes the MMC goals from the job target MCSP and the lattice mobile (non-void) count.
+    /// Computes the MMC goals from the job target MCSP and the classified mobile environment count.
     ///
     /// # Errors
     ///
@@ -113,7 +113,7 @@ impl MmcGoals {
         if mobile_count == 0 {
             return Err(ContextError::InvalidInput {
                 what: "MMC mobile count",
-                detail: "the MMC job has no non-void environment".to_owned(),
+                detail: "the MMC job has no mobile environment".to_owned(),
             });
         }
         if target_mcsp == 0 {

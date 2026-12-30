@@ -323,6 +323,7 @@ fn toy_job(
             site_index: index as u32,
             stable: true,
             allowed_mask: 0b110,
+            fractional: None,
         })
         .collect();
     let has_pairs = pairs.iter().any(|links| !links.is_empty());

@@ -120,7 +120,8 @@ For a resolved path \(p_0,\ldots,p_{L-1}\) and rule states \(S0,S1,S2\), the sol
 $$
 \begin{aligned}
 s_0 &= \sum_i E[p_i][S0_i] + \sum_c C[c][S0_c], \\
-\mathrm{raw}\,s_1 &= \sum_{i=1}^{L-1} E[p_i][S1_i], \\
+\mathrm{raw}\,s_1 &= \sum_{i=1}^{L-1} \Bigl( E[p_i][S1_i]
+  + \sum_{c\,\text{centred at}\,p_i} C_{S0}[c][S1_i] \Bigr), \\
 \mathrm{conf} &= s_2 - s_0, \\
 s_1 &= s_0 + \mathrm{raw}\,s_1 + \tfrac12\mathrm{conf}, \\
 \mathrm{transport} &= \sum_i \bigl(q(S2_i)-q(S0_i)\bigr)\,
@@ -137,9 +138,10 @@ the endpoint charge changes \(\Delta q_i\); charge conservation makes the relati
 \(\sum_i \Delta q_i x_i\). One abstract rule shared by different rotational directions therefore gets a
 direction-specific field term for any field axis, and legacy packages without `node_displacements` fail closed
 only for nonzero fields. \(E\) is the site+pair owner vector and \(C\) is the separate cluster term at each
-path centre. Raw S1 reads
-only \(E\): node 0 contributes zero, and cluster terms enter S1 through \(s_0\) and the midpoint correction.
-All internal values are in \(kT\); a direct model-table read is multiplied by `ev_to_kt` exactly once.
+path centre. Raw S1 reads \(E\) at the `S1` particle and, at each path node \(i \ge 1\) whose environment
+owns a cluster, adds the current cluster term with the `S1` particle in the centre slot; node 0 contributes zero.
+This matches the original environment energy vector, where the cluster term was folded in. All internal values
+are in \(kT\); a direct model-table read is multiplied by `ev_to_kt` exactly once.
 
 S2 is a read-only direct sum, not a backup/apply/restore. For **every** path node, including an unchanged
 spectator receiver, the evaluator walks that node's own forward links. A link whose partner is another path
@@ -156,7 +158,9 @@ package, fails closed. A present v1 `static_correction` also fails closed becaus
 undefined; every v1 rule uses the dynamic path.
 
 The acceptance kernel returns \(\exp(-b_{01})\). Libm is the default; the job's `useFastExp` flag opts into
-the bounded binary-exponent approximation.
+the solver's range-reduced cubic-residual binary-exponent approximation (libm fallback outside `[-700, 700]`).
+That kernel is deliberately not the original `FastExp32RmsError`, so `useFastExp` jobs are not numerically
+identical to the original approximation.
 
 ## State application and the incremental lattice energy
 

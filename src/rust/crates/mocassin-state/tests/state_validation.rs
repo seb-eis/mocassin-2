@@ -228,7 +228,7 @@ fn particle_charges_must_be_finite() {
 }
 
 #[test]
-fn mobile_mapping_must_be_a_live_permutation_of_non_void_environments() {
+fn mobile_mapping_is_a_distinct_subset_of_non_void_environments() {
     let mut duplicate = state();
     duplicate.metadata.tracker_counts.mobile = 2;
     duplicate.mobile_trackers = Some(vec![[0.0; 3]; 2]);
@@ -252,14 +252,15 @@ fn mobile_mapping_must_be_a_live_permutation_of_non_void_environments() {
         Err(StateError::MobileMapping { .. })
     ));
 
-    let mut missing = state();
-    missing.metadata.tracker_counts.mobile = 0;
-    missing.mobile_trackers = Some(Vec::new());
-    missing.mobile_mapping = Some(Vec::new());
-    assert!(matches!(
-        read_bytes(&missing),
-        Err(StateError::MobileMapping { .. })
-    ));
+    let mut subset = state();
+    subset.lattice = ByteBuf::from(vec![1_u8, 2_u8]);
+    subset.metadata.tracker_counts.mobile = 1;
+    subset.mobile_trackers = Some(vec![[0.0; 3]]);
+    subset.mobile_mapping = Some(vec![0]);
+    assert!(
+        read_bytes(&subset).is_ok(),
+        "a mobile subset of the non-void environments is valid"
+    );
 }
 
 #[test]

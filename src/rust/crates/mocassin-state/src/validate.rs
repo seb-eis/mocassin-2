@@ -613,13 +613,6 @@ fn validate_mobile_mapping(
         }
         seen[index] = true;
     }
-    for (environment, particle) in lattice.iter().copied().enumerate() {
-        if particle != 0 && !seen[environment] {
-            return Err(StateError::MobileMapping {
-                detail: format!("non-void environment {environment} is missing"),
-            });
-        }
-    }
     Ok(())
 }
 

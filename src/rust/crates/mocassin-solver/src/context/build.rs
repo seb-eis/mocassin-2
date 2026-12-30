@@ -40,7 +40,7 @@ pub(crate) fn validate_with(
     if let Some(resume) = &options.resume {
         resume::validate(&job, &dimensions, resume)?;
         if resume.phase == ResumePhase::Completed {
-            let mobile_count = resume::mobile_count(&resume.particles);
+            let mobile_count = resume::mobile_count(&job, &dimensions, &resume.particles)?;
             let goals = Goals::for_job(&job, mobile_count)?;
             return Ok(super::ValidationOutcome::AlreadyCompleted {
                 mcs: resume.mcs,
@@ -78,7 +78,7 @@ pub(crate) fn initialize_with(
     if let Some(resume) = &options.resume {
         resume::validate(&job, &dimensions, resume)?;
         if resume.phase == ResumePhase::Completed {
-            let mobile_count = resume::mobile_count(&resume.particles);
+            let mobile_count = resume::mobile_count(&job, &dimensions, &resume.particles)?;
             let goals = Goals::for_job(&job, mobile_count)?;
             tracing::info!(
                 phase = InitPhase::ValidateInputs.as_str(),

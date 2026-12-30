@@ -39,6 +39,8 @@ const STRUCTURE_KEYS: &[&str] = &[
 
 const POSITION_KEYS: &[&str] = &["vector4", "site_index", "stable", "particle_ids"];
 
+const POSITION_OPTIONAL_KEYS: &[&str] = &["fractional"];
+
 const ENVIRONMENT_KEYS: &[&str] = &[
     "selection_particle_mask",
     "pairs",
@@ -263,19 +265,24 @@ fn scan_structure(
 }
 
 fn scan_position(cursor: &mut Cursor<'_>) -> Result<(), PackageError> {
-    scan_map(cursor, POSITION_KEYS, |cursor, key| match key {
-        "vector4" => scan_fixed_value_array(cursor, 4),
-        "site_index" => {
-            let _ = cursor.read_u32()?;
-            Ok(())
-        }
-        "stable" => cursor.skip_value(),
-        "particle_ids" => {
-            let _ = skip_array(cursor)?;
-            Ok(())
-        }
-        _ => unreachable!(),
-    })
+    scan_map_optional(
+        cursor,
+        POSITION_KEYS,
+        POSITION_OPTIONAL_KEYS,
+        |cursor, key| match key {
+            "vector4" => scan_fixed_value_array(cursor, 4),
+            "site_index" => {
+                let _ = cursor.read_u32()?;
+                Ok(())
+            }
+            "stable" => cursor.skip_value(),
+            "particle_ids" | "fractional" => {
+                let _ = skip_array(cursor)?;
+                Ok(())
+            }
+            _ => unreachable!(),
+        },
+    )
 }
 
 fn scan_environment(
