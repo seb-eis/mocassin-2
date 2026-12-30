@@ -238,7 +238,7 @@ fn every_per_field_count_cap_is_enforced() {
         (
             "jump rules",
             ReaderLimits {
-                max_rules: 7,
+                max_rules: 3,
                 ..defaults
             },
         ),
@@ -303,7 +303,7 @@ fn every_per_field_count_cap_is_enforced() {
     }
 
     let raised = ReaderLimits {
-        max_rules: 8,
+        max_rules: 4,
         max_directions: 4,
         max_collections: 2,
         max_pair_tables: 6,

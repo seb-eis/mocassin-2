@@ -287,8 +287,9 @@ KMC-transition, and MMC-transition documents. The descriptor lists are disjoint:
   compiler preview is an explicit, cancellable run through the additive `Mocassin.Packages.Transitions`
   `TransitionRulePreviewService`; the app's per-document `TransitionCompilePreviewController` caches one preview per
   immutable `Project` reference, filters collections/rules by the selected `TransitionRef`, and marks the cache
-  stale on edit/undo/redo/replace but not on save. The panel shows decoded S0/S1/S2 nodes (void as ∅), movement,
-  charge-transport vectors, inverse flags, project-wide rejection counters, `CMP009` only when emitted, and the
+  stale on edit/undo/redo/replace but not on save. The panel shows decoded S0/S1/S2 abstract rule nodes (void as
+  ∅), notes that movement and charge-transport geometry are direction-owned (processed with the rule's endpoint
+  charges), inverse provenance, project-wide rejection counters, `CMP009` only when emitted, and the
   no-simulation/no-collection explanations. The run is off the UI thread and a failure leaves the project unchanged.
 - **Complete.** 24B's transition editors, summary, compiler preview, acceptance tutorial, and release checks are
   implemented. Later model-editor work belongs to spec 25.

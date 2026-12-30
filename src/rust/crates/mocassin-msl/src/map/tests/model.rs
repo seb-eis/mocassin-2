@@ -9,7 +9,7 @@ fn the_fixture_model_maps() {
     let model = map_ok(&model_dto());
     assert_eq!(model.counts.particle_count, 5);
     assert_eq!(model.counts.position_count, 4);
-    assert_eq!(model.counts.rule_count, 4);
+    assert_eq!(model.counts.rule_count, 2);
     assert_eq!(model.transitions.jump_offsets[6], 0);
     assert_eq!(model.transitions.jump_offsets[7], 1);
     assert_eq!(model.transitions.jump_offsets[20], 4);
@@ -110,24 +110,31 @@ fn a_non_conserved_charge_is_rejected() {
 }
 
 #[test]
-fn a_nonzero_transport_vector_without_a_charge_change_is_rejected() {
-    let error = rejected(|payload| {
-        let rule = &mut payload.transitions.jump_rules[0];
-        rule.state2 = rule.state0;
-        rule.charge_transport_vector = [5.0, 0.0, 0.0];
-    });
-    assert!(
-        error.to_string().contains("zero transport vector"),
-        "{error}"
-    );
-}
-
-#[test]
 fn a_path_vector_that_does_not_match_the_movement_is_rejected() {
     let error = rejected(|payload| {
         payload.transitions.jump_directions[0].movement[0] = [1.0, 0.0, 0.0];
     });
     assert!(error.to_string().contains("movement"), "{error}");
+}
+
+#[test]
+fn a_node_displacement_length_mismatch_is_rejected() {
+    let error = rejected(|payload| {
+        payload.transitions.jump_directions[0].node_displacements = Some(vec![[0.0; 3]; 2]);
+    });
+    assert!(error.to_string().contains("node_displacements"), "{error}");
+}
+
+#[test]
+fn a_non_finite_node_displacement_is_rejected() {
+    let error = rejected(|payload| {
+        let displacements = payload.transitions.jump_directions[0]
+            .node_displacements
+            .as_mut()
+            .expect("the fixture has node displacements");
+        displacements[1] = [f64::NAN, 0.0, 0.0];
+    });
+    assert!(error.to_string().contains("node_displacements"), "{error}");
 }
 
 #[test]
@@ -160,6 +167,7 @@ fn directions_in_one_collection_must_share_a_path_length() {
     let error = rejected(|payload| {
         payload.transitions.jump_directions[1].path.truncate(2);
         payload.transitions.jump_directions[1].movement.truncate(2);
+        payload.transitions.jump_directions[1].node_displacements = Some(vec![[0.0; 3]; 2]);
     });
     assert!(error.to_string().contains("same path length"), "{error}");
 }
@@ -300,14 +308,6 @@ fn a_negative_frequency_is_rejected() {
         payload.transitions.jump_rules[0].frequency_hz = -1.0;
     });
     assert!(error.to_string().contains("frequency"), "{error}");
-}
-
-#[test]
-fn a_non_finite_transport_vector_is_rejected() {
-    let error = rejected(|payload| {
-        payload.transitions.jump_rules[0].charge_transport_vector = [f64::NAN, 0.0, 0.0];
-    });
-    assert!(error.to_string().contains("finite"), "{error}");
 }
 
 #[test]

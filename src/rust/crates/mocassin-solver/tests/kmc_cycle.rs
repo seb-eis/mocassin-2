@@ -196,7 +196,7 @@ fn duplicate_state_codes_resolve_to_the_lowest_rule_id() {
     let mut engine = KmcEngine::new(&mut ctx, KmcOptions::default()).expect("engine");
     let outcome = engine.run_cycle().expect("cycle");
     assert_eq!(outcome.kind, CycleOutcome::EndUnstable);
-    assert_eq!(outcome.rule, Some(mocassin_types::RuleId::new(2)));
+    assert_eq!(outcome.rule, Some(mocassin_types::RuleId::new(1)));
 }
 
 #[test]

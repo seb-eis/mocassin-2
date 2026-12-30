@@ -4,22 +4,33 @@
 
 mod support;
 
+use std::sync::Arc;
+
 use mocassin_solver::context::{ContextError, EnvId};
 use mocassin_solver::energy::EnergyEngine;
 use mocassin_types::{JumpDirectionId, PairLink, PositionId};
 
 use support::energy::{assert_close, context, pair_only_job, site_only_job, state_code};
 
-#[test]
-fn a_positive_charge_displacement_along_the_field_lowers_the_forward_barrier() {
+fn field_job() -> mocassin_types::JobPackage {
     let mut job = site_only_job(&[2, 0, 1]);
     job.settings.electric_field_vm = 1.0e7;
     job.settings.electric_field_direction = [1.0, 0.0, 0.0];
-    let model = std::sync::Arc::make_mut(&mut job.model);
-    model.particle.charges[1] = 1.0;
-    let mut ctx = context(job);
-    let mut rule = ctx.job.model.transitions.rules[0].clone();
-    rule.charge_transport_vector = [5.0, 0.0, 0.0];
+    let model = Arc::make_mut(&mut job.model);
+    model.particle.charges[1] = 0.0;
+    model.particle.charges[2] = 1.0;
+    model.transitions.rules[0].state0 = state_code(&[2, 0, 1]);
+    model.transitions.rules[0].state2 = state_code(&[1, 0, 2]);
+    model.structure.cell_vectors_ang = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
+    model.transitions.directions[0].movement = vec![[0.0; 3], [0.0; 3], [5.0, 0.0, 0.0]];
+    model.transitions.directions[0].node_displacements = vec![[0.0; 3], [0.0; 3], [5.0, 0.0, 0.0]];
+    job
+}
+
+#[test]
+fn a_positive_charge_displacement_along_the_field_lowers_the_forward_barrier() {
+    let mut ctx = context(field_job());
+    let rule = ctx.job.model.transitions.rules[0].clone();
     let expected_field = -0.5 * ctx.field_scale() * 5.0;
 
     let energies = EnergyEngine::new(&mut ctx)
@@ -40,15 +51,15 @@ fn a_positive_charge_displacement_along_the_field_lowers_the_forward_barrier() {
 
 #[test]
 fn a_non_finite_field_term_is_a_numerical_failure() {
-    let mut job = site_only_job(&[2, 0, 1]);
-    job.settings.electric_field_vm = 1.0e7;
+    let mut job = field_job();
+    Arc::make_mut(&mut job.model).transitions.directions[0].node_displacements[2] =
+        [f64::NAN, 0.0, 0.0];
     let mut ctx = context(job);
-    let mut rule = ctx.job.model.transitions.rules[0].clone();
-    rule.charge_transport_vector = [f64::NAN, 0.0, 0.0];
+    let rule = ctx.job.model.transitions.rules[0].clone();
 
     let error = EnergyEngine::new(&mut ctx)
         .transition_energies(EnvId::new(0), JumpDirectionId::new(0), &rule)
-        .expect_err("a NaN transport dot product is not finite");
+        .expect_err("a NaN transport product is not finite");
     assert!(matches!(
         error,
         ContextError::NonFiniteFactor { what: "field term" }
@@ -57,10 +68,13 @@ fn a_non_finite_field_term_is_a_numerical_failure() {
 }
 
 #[test]
-fn zero_field_has_a_zero_term_even_for_a_hand_mutated_transport_vector() {
-    let mut ctx = context(site_only_job(&[2, 0, 1]));
-    let mut rule = ctx.job.model.transitions.rules[0].clone();
-    rule.charge_transport_vector = [f64::NAN, 0.0, 0.0];
+fn zero_field_has_a_zero_term_even_for_a_hand_mutated_movement_vector() {
+    let mut job = field_job();
+    job.settings.electric_field_vm = 0.0;
+    Arc::make_mut(&mut job.model).transitions.directions[0].node_displacements[2] =
+        [f64::NAN, 0.0, 0.0];
+    let mut ctx = context(job);
+    let rule = ctx.job.model.transitions.rules[0].clone();
     let energies = EnergyEngine::new(&mut ctx)
         .transition_energies(EnvId::new(0), JumpDirectionId::new(0), &rule)
         .expect("zero field contributes no field term");
@@ -83,7 +97,7 @@ fn a_present_static_correction_fails_closed_instead_of_guessing_s2() {
 #[test]
 fn a_computed_non_finite_pair_delta_is_an_invariant_failure() {
     let mut job = pair_only_job(&[2, 1, 1]);
-    let model = std::sync::Arc::make_mut(&mut job.model);
+    let model = Arc::make_mut(&mut job.model);
     model.structure.environments[1].pairs = vec![PairLink {
         target_position: PositionId::new(0),
         offset: [0, 0, 0],
@@ -95,7 +109,7 @@ fn a_computed_non_finite_pair_delta_is_an_invariant_failure() {
 
     let mut ctx = context(job);
     // Failure-inject the model table after the finite context vectors were built.
-    let model = std::sync::Arc::make_mut(&mut ctx.job.model);
+    let model = Arc::make_mut(&mut ctx.job.model);
     model.energy.pair_tables[0].energies[4 + 2] = f64::MAX;
     model.energy.pair_tables[0].energies[4 + 1] = -f64::MAX;
     let rule = ctx.job.model.transitions.rules[0].clone();

@@ -3,9 +3,9 @@
 //! The per-collection `StateCode0 -> rule` index and the precomputed frequency factors.
 //!
 //! The index is a sorted flat table keyed by `(collection, state0)`. Lookup is `O(log R)`. The compiler is
-//! expected to reject an ambiguous `state0` in newly written packages. Two checked-in Step 13 fixtures still
-//! carry shadowed duplicate rules (identical `state0`, different charge vectors); the original engine performs a
-//! linear search and takes the first matching rule, so this index keeps the lowest rule id for a duplicate key
+//! expected to reject an ambiguous `state0` in newly written packages. Legacy pre-amendment fixtures still carry
+//! shadowed duplicate rules; the original engine performs a linear search and takes the first matching rule, so
+//! this index keeps the lowest rule id for a duplicate key
 //! instead of failing. That keeps the real-package slice-1 acceptance runnable without changing the selection
 //! result for correctly compiled packages.
 

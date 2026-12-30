@@ -115,7 +115,7 @@ is canonical.
 | 3 | Environments | stable/unstable environments, pair-image candidates, applied filters | energy hash, structure hash, catalogue, contract | `CMP003`; forwarded `ENM` |
 | 4 | Pairs | directed geometries, shared energy IDs, chiral links, pair links | energy hash, structure hash, catalogue, contract | `CMP003` |
 | 5 | Clusters | point groups, canonical tuples/codes, tables, links | energy, structure, cluster IDs, allowed occupations | `CMP003`, `CMP006` |
-| 6 | Rules | collections, directions, state codes, forward/inverse/dependent rules | active-transition-set hash, transition closure hashes, structure hash, particle order, catalogue, contract | `CMP004`–`CMP008` |
+| 6 | Rules | collections, materialized directions, abstract state-triplet rules, forward/inverse/dependent counts | active-transition-set hash, transition closure hashes, structure hash, particle order, catalogue, contract | `CMP004`–`CMP008` |
 | 7 | Encoding | jump collections/directions/rules, count/mapping tables, tracker definitions, derived intent | canonical model hash (`ProjectHasher.Compute`, covering structure/particles/energy geometry/rules/simulations/runtime settings) + structure hash; no parameterization/document hash | `CMP006`, `CMP009`, `CMP010` |
 | 8 | Indexing | dense indices, stable IDs, lookup maps, runtime-default snapshot | structure, particle, energy, table, rule, simulation hashes | `CMP006`, `CMP011` |
 | 9 | Signing | `ModelSignature` | canonical projection bytes (runtime settings excluded) | `CMP011` |
@@ -174,11 +174,20 @@ For each kinetic/Metropolis transition referenced by at least one simulation:
 
 1. Resolve the path (kinetic) or two sites (Metropolis); errors are `CMP007` with the source `TRN` diagnostic.
 2. Build relative encodings `relative[i] = (encoding[i] − encoding[0])`; node 0 is `(0,0,0,P0)`.
-3. Expand under every setting operation, re-resolve to canonical `(P, offset)`, deduplicate exact relative encodings,
-   and reduce by the centre stabilizer $G_0$. The representative is the lexicographically smallest sequence.
-4. Emit one direction per reduced orbit; map it to every equivalent start through `jump_count`/`jump_mapping`.
-5. `movement[i]` is the fractional displacement from S0 to S2 (tracking); the compiler converts each to Cartesian,
-   sums into `pathVector`, and stores both. Directions are deterministic and field-independent.
+3. Expand under every setting operation, re-resolve to canonical `(P, offset)`, and merge only paths whose
+   fractional displacement sequences match and whose starts differ by a pure lattice translation of the setting
+   (a centering operation whose linear part is the identity). Rotational and mirror images remain distinct
+   materialized directions. The representative is the lexicographically smallest sequence.
+4. Emit one materialized direction per orbit; record every merged start in `EquivalentStartPositions` and map the
+   direction into every matching `jump_count`/`jump_mapping` bucket. Single-start directions keep the empty
+   equivalent-start list so existing signatures are unchanged.
+5. A direction owns its geometry: `movement[i]` is the fractional tracking displacement of the particle occupying
+   path node `i`, `pathVector`/`length` are its Cartesian net vector/magnitude, and `node_displacements[i] = x_i −
+   x_0` is the fractional P1 field geometry relative to the start node. `movement` is materialized from the
+   collection movement pattern computed once from the authored chain/stability sequence (the chain's prototype
+   species flow when it conserves the symbol multiset, otherwise the abstract connector/stability mapping) applied
+   to the direction's absolute path nodes. Directions are deterministic and field-independent; they carry no
+   field scalar.
 6. `mobile_tracker_order` is the per-rule mobile identity permutation derived from the rule's actual S0->S2
    endpoint state flow in path order: within each particle symbol, source and target occurrences are paired in
    ascending path-node order, and when the endpoint multisets of individual particle ids match, occurrences of the
@@ -190,12 +199,6 @@ For each kinetic/Metropolis transition referenced by at least one simulation:
    reverse yield `[1,0,2,4,3]`, and a polaron charge-state exchange yields `[1,0]`. It is independent of the
    global-tracker `tracker_order` and follows physical identity through spectator nodes.
 
-A centred space group does not emit one direction per centring image: two paths merge only when their displacement
-sequences match and their starts differ by a setting operation whose linear part is the identity (a
-centering/lattice translation). Rotational/mirror images stay distinct. Merged directions record every start in
-`EquivalentStartPositions` and map into every matching `jump_mapping` bucket; single-start directions keep the empty
-list so existing signatures are unchanged.
-
 **State triplets and conservation.** Stable nodes choose one effective directed state-change option (S0 start, S2
 end). A stable `[D, A]` pair is interchangeable: it contributes both `D → A` and `A → D`. When the chain already
 references both directions as separate state changes, each position keeps its authored direction and is not mirrored
@@ -206,30 +209,44 @@ forward/reverse fixtures produce no duplicate rules or `CMP004`. Unstable nodes 
 conservation: total S0 charge equals S2 within 1e-9. Rejected combinations are counted by reason and never emitted; a
 transition with no valid rule emits `CMP005` and fails.
 
-**Forward/inverse/dependent rules.** Emit one forward rule per accepted `(collection, direction, state0..2)`. Emit an
-inverse rule only when `GeneratesReverse` is true, unless the reverse is an authored explicit transition (which
-generates its own rules). A dependent rule is a symmetry-equivalent start sharing the canonical state triplet, needed
-because the solver selects by position; deduplicate by full outcome. Deduplication key:
-`(collectionIndex, state0, state1, state2, movement, chargeTransportVector, trackerOrder, mobileTrackerOrder)`; a shared `state0` with a
-differing outcome is `CMP004`, identical outcomes merge into one rule referenced by both directions. `rule_id` is a
-dense `u32`; `RuleGeometryId` is a domain-separated SHA-256 over transition, pattern, representative direction, and the
-three states. Every rule defaults to `FrequencyHz = 1e13`; parameterization replaces it and the package writer stores
-the absolute `frequency_hz`. Derived association/dissociation/vehicle flags are inspection-only.
+**Abstract rules and materialized directions.** Rule generation is per collection and independent of direction
+geometry. An abstract rule owns the state triplet `(S0, S1, S2)`, frequency, global `tracker_order`, and
+`mobile_tracker_order`; it never carries `movement`, path geometry, or a Cartesian field vector. The unique key is
+`(collectionIndex, state0)`; a shared `state0` with a differing outcome (state triplet or mobile identity flow) is
+`CMP004`, while identical outcomes merge into one rule shared by every compatible direction. Rule generation
+expands the accepted state-change choices for the chain once per transition; `GeneratesReverse` adds the reversed
+state triplets unless the reverse is an authored explicit transition that generates its own rules. A rule receives
+`IsInverse = true` only when the automatic inverse orientation first introduces that abstract outcome; when an
+inverse expansion coincides with a forward rule or direction, the deduplicated rule/direction keeps its forward
+provenance. `Direction.IsInverse` records orientation provenance independently of the rule. Symmetry-expanded
+rotational or orbital directions that share a start and `state0` therefore all resolve to the same abstract rule.
+`rule_id` is a dense `u32`; `RuleGeometryId` is a domain-separated SHA-256 over transition kind/id, pattern, and
+the three states (`mocassin/rule-geometry-id/v2`), with no direction-specific input. Every rule defaults to
+`FrequencyHz = 1e13`; parameterization replaces it and the package writer stores the absolute `frequency_hz`.
+Derived association/dissociation/vehicle flags are inspection-only. Extra direction instances sharing one abstract
+rule are counted as dependents for reporting (`sum over rules of collection direction count − 1`); they are never
+materialized as duplicate rules.
 
-**Charge-transport convention.** Supply a per-rule vector, not a scalar:
+**Charge-transport convention.** The rule supplies node-wise endpoint charge changes and the selected direction
+supplies the path geometry:
 
 $$\begin{aligned}
 \Delta q_i &= q(S2[i]) - q(S0[i]) &&(\text{void has charge }0)\\
-x_i &= \mathrm{ToCartesian}(\text{absolute path node }i) &&(\text{Å})\\
-\text{transport} &= \sum_i \Delta q_i x_i &&(e\cdot\text{Å})\\
-\text{pathVector} &= \sum_i \mathrm{ToCartesian}(\text{movement}_i) &&(\text{display/tracking only})\\
+d_i &= x_i - x_0 = \mathrm{node\_displacements}_i &&(\text{fractional P1, node 0 is }0)\\
+\text{transport}(\text{direction}, \text{rule}) &= \sum_i \Delta q_i\,\mathrm{ToCartesian}(d_i) &&(e\cdot\text{Å})\\
+\text{pathVector} &= \sum_i \mathrm{ToCartesian}(\text{movement}_i) &&(\text{direction display/tracking only})\\
 \text{field} &= -\tfrac{1}{2}(|E|/kT)(\text{transport}\cdot\hat{e})
 \end{aligned}$$
 
-Unchanged-charge nodes contribute nothing; void contributes no charge. A single charge moving by $\Delta x$ gives
-$q\Delta x$; a vacancy hop has the correct sign; an identical-ion exchange is zero; a distinct-charge exchange is
-non-zero; a charge change at a fixed site contributes through the endpoint moments. The dot product is exact for
-non-collinear mechanisms. `pathVector` is never used for the field.
+Because closed transitions conserve charge ($\sum_i \Delta q_i = 0$), using $x_i - x_0$ is identical to the
+absolute-origin endpoint moment $\sum_i \Delta q_i x_i$ and is translation-invariant. Unchanged-charge nodes
+contribute nothing; void contributes no charge. A single charge moving by $\Delta x$ gives $q\Delta x$; a
+vacancy hop has the correct sign; an identical-ion exchange is zero; a distinct-charge exchange is non-zero; a
+charge change at a fixed site contributes through the endpoint moments. One rule shared by different rotational
+directions yields a different transport vector per direction, and arbitrary field directions are handled by the
+dot product. `pathVector` is never used for the field. A package written before `node_displacements` existed
+remains readable, but nonzero-field evaluation fails closed with a rebuild diagnostic instead of trusting a
+stored vector.
 
 ### 6. Simulation encoding and derived intent
 
@@ -237,12 +254,13 @@ non-collinear mechanisms. `pathVector` is never used for the field.
   transition ID, mobile particle mask, rule IDs, and direction IDs. One MMC collection per Metropolis transition;
   partner cell selected uniformly by the MMC engine; no field, pre-run, S1, or trackers.
 - Directions carry `object_id` (stable SHA-256), representative `position_id`, `collection_id`, relative path,
-  fractional movement, Cartesian path vector/length, and inverse flag. Negative offsets are normalized by the solver.
-- Rules carry dense `rule_id`, stable `rule_geometry_id`, collection, the three states, default frequency, transport
-  vector, null static correction, global `tracker_order` code, mobile identity `mobile_tracker_order` permutation,
-  and flags. State codes use 6 bits per node, node 0 least significant; `tracker_order` uses `0xFF` for non-mobile
-  nodes; `mobile_tracker_order` is a path-node identity permutation derived from the rule's S0->S2 endpoint state
-  flow.
+  fractional movement, Cartesian path vector/length, fractional `node_displacements` field geometry, inverse flag,
+  and equivalent-start provenance in inspection. Negative offsets are normalized by the solver.
+- Rules carry dense `rule_id`, stable `rule_geometry_id`, collection, the three states, default frequency, null
+  static correction, global `tracker_order` code, mobile identity `mobile_tracker_order` permutation, and
+  inverse provenance. State codes use 6 bits per node, node 0 least significant; `tracker_order` uses `0xFF` for
+  non-mobile nodes; `mobile_tracker_order` is a path-node identity permutation derived from the rule's S0->S2
+  endpoint state flow. Rules carry no movement or field vector.
 - `jumpCount[position][particle]` is the number of selectable directions; `jumpMapping` lists direction indices in
   relative-slot order; a direction appears only when at least one rule can start from that particle. Zero means
   blocked.
@@ -277,7 +295,9 @@ public sealed record CompiledModel(
   statistics, derived flags, compiler version, index→stable-ID mapping.
 - Data-contract clarifications: top-level `model_signature` is the compiled signature while `signature` is the
   parameterization signature; `frequency_hz` is the absolute parameterized value (per-job factors are solver-derived);
-  direction movement/path vector/length are authoritative and the rule stores a Cartesian transport vector;
+  direction movement/path vector/length and `node_displacements` are authoritative, while the rule stores the
+  state triplet and charge-independent chemistry and the solver derives the per-direction transport vector at
+  runtime;
   `tracker_models` are definitions; `interaction_range` is the MMC update cube and environments carry links/update
   particle ids.
 
@@ -287,13 +307,13 @@ public sealed record CompiledModel(
   `PairTableIndex`: canonical shell order then centre/partner; one table per `EnergyId`. `ClusterTableIndex`:
   ascending cluster ID then geometry hash then code. `TransitionIndex`: kinetic then Metropolis ascending ID.
   `JumpCollectionIndex`: transition order. `JumpDirectionIndex`: collection then canonical relative path.
-  `RuleIndex`: collection then the three states and representative direction. `GlobalTrackerIndex`:
+  `RuleIndex`: collection then the three states. `GlobalTrackerIndex`:
   `(collection, particle)` ascending, no void. `StaticTrackerIndex`: `position·(particleCount−1)+(particle−1)`.
 - All indices are dense from 0 with no gaps/reuse; lookup maps freeze after signing; dense indices are valid only
   inside one compiled package and are recorded with the signature.
 - Stable IDs: pair `GeometryId`/`EnergyId`; cluster energy ID
   `SHA-256("mocassin/cluster-energy-id/v1" || clusterId || centerSiteId || geometry hash)`; rule `RuleGeometryId`
-  `SHA-256("mocassin/rule-geometry-id/v1" || transitionId || pattern || representative direction || state0 || state1 ||
+  `SHA-256("mocassin/rule-geometry-id/v2" || transitionKind || transitionId || pattern || state0 || state1 ||
   state2)`. Stable IDs are never table indices.
 - Signatures:
 
@@ -425,8 +445,9 @@ explicit spectator self state change at its interior stable centre compiles and 
 centred-group project merges only proven lattice-translation starts, keeps rotational variants distinct, maps into
 every matching bucket, and leaves single-start signatures unchanged. Rule generation enforces the stability/void
 pattern and conservation with reported rejection counts. Charge transport gives $q\Delta x$ for a single charge, the
-correct vacancy sign, zero for identical-ion exchange, and non-zero for distinct-charge or non-collinear paths. Rule
-ambiguity is `CMP004`. Every direction/rule is reachable through the jump tables and uniquely selectable per
+correct vacancy sign, zero for identical-ion exchange, and non-zero for distinct-charge or non-collinear paths. Rotational/symmetry-expanded
+directions sharing a start and `state0` map to one abstract rule; `CMP004` remains only for genuinely differing
+abstract outcomes. Every direction/rule is reachable through the jump tables and uniquely selectable per
 `(position, particle, slot)`. Trackers are emitted for KMC, absent for MMC. The model signature is stable, excludes
 runtime/parameterization values, and changes exactly with geometry/rules/encoding. Recompilation yields byte-identical
 JSON/signature on Ubuntu, with Windows/macOS manual gates. Stage caches reuse unaffected stages and never change
@@ -442,9 +463,10 @@ model and leaves the project unchanged. Every `CMP` code has a descriptor, docs 
 | Clusters | Canonical tuples/codes match exhaustive oracles; expansion maps complete; rows, code order, mapping, and zero defaults exact |
 | Rules | S0/S1/S2, stability roles, conservation, rejection counts, forward/inverse/dependent counts; ambiguity fails with both identities |
 | Pair symmetry | Single authored stable pair matches the explicit forward/reverse signature and rules; explicit pairs produce no duplicates or `CMP004`; void and self pairs do not mirror; same-symbol charge pairs mirror by particle ID |
-| Charge transport | Single charge → $q\Delta x$; vacancy sign; identical-ion zero; distinct-charge and non-collinear non-zero |
+| Charge transport | Single charge → $q\Delta x$; vacancy sign; identical-ion zero; distinct-charge and non-collinear non-zero; rotational directions sharing one rule get direction-specific field terms for arbitrary field axes |
 | Vehicle/interstitialcy | Unidirectional only; explicit reverse kept; KMC dual-DOF default; spectator self change accepted at an interior stable centre |
 | Centred groups | Translation-equivalent starts merged, rotational variants distinct, cross-bucket mapping, single-start payload pinned |
+| Rule/direction split | SG225 ceria compiles to 2 abstract rules and 12 directions with no `CMP004`; orthorhombic rotational directions share a start and `state0` with direction-specific field geometry; direction fields survive package/Rust solver round-trips |
 | Intent/MMC | KMC default true, MMC false; two-site exchanges with no S1/field/pre-run/trackers |
 | Encoding/trackers | Jump count/mapping/tracker tables dense and reachable; 3-site migration stays symmetric, interstitialcy5 forward/explicit-reverse carry `[2,1,4,3,0]`/`[4,1,0,3,2]`, vehicle5 carries `[1,0,2,4,3]`, and polaron exchange carries `[1,0]`; `tracker_order` remains the global tracker index |
 | Signature | Known vectors; runtime and parameterization changes do not alter the model signature |
@@ -462,10 +484,10 @@ Constrains spec-09 (`CompiledModel`, signatures), spec-10 (compiled indices), sp
 (orchestration). Depends on `../adr/0002-rust-solver-boundary.md`, `../adr/0010-canonical-messagepack-signatures.md`,
 and `../adr/0012-transport-and-msd-definitions.md`.
 
-Open question: general rotational orbit reduction beyond the translation-equivalent-start merge and full
-`DependentRules` emission is a parity item for the release gate; the current model is correct for supported
-mechanisms and the residual is tracked. Open question: the package verifier's cluster byte-position bound is a
-package-writer concern, not a compiler defect.
+Resolved by the transition rule/direction split: rotational/symmetry-expanded directions are full materialized
+directions resolved to abstract `(collection, state0)` rules, and dependent direction instances are counted in
+`CompilationCounts.DependentRules` without emitting duplicate rules. Open question: the package verifier's cluster
+byte-position bound is a package-writer concern, not a compiler defect.
 
 ## Risks
 

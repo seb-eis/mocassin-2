@@ -172,8 +172,8 @@ public sealed record ParameterizationRuleNode(
 /// One transition-rule frequency editor row.
 /// </summary>
 /// <param name="RuleGeometryId">The stable rule geometry identity.</param>
-/// <param name="DirectionIndex">The representative direction index.</param>
-/// <param name="DependentCount">The number of additional merged directions represented by the rule.</param>
+/// <param name="DirectionIndex">A representative direction index of the owning collection (display only).</param>
+/// <param name="DependentCount">The number of additional symmetry directions sharing the abstract rule.</param>
 /// <param name="IsInverse">Whether the rule was generated as an automatic inverse.</param>
 /// <param name="Nodes">The decoded S0/S1/S2 nodes in path order.</param>
 /// <param name="CompiledFrequencyHz">The compiled default frequency.</param>

@@ -16,7 +16,7 @@ has no diagnostic code. No GUI-specific codes are added.
 | [`CMP001`](#cmp001) | error | Model compilation pipeline | A required compilation precondition failed | Correct the referenced model object or the compiler input, then compile again. |
 | [`CMP002`](#cmp002) | error | Model compilation pipeline | The structure cannot be encoded or P1-expanded for compilation | Correct the structure, space group, cell, or site coordinates and revalidate. |
 | [`CMP003`](#cmp003) | error | Model compilation pipeline | Pair or cluster geometry cannot be resolved during compilation | Correct the environment, cluster, or site geometry and revalidate. |
-| [`CMP004`](#cmp004) | error | Model compilation pipeline | Two rules in one collection share a start state but differ in outcome | Split or correct the overlapping transition rules so one start state has one outcome. |
+| [`CMP004`](#cmp004) | error | Model compilation pipeline | Two abstract rules in one collection share a start state but differ in outcome | Split or correct the overlapping transition rules so one start state has one abstract outcome. |
 | [`CMP005`](#cmp005) | error | Model compilation pipeline | A transition produces no valid rules after conservation filtering | Check the state changes, particle symbols, and total charge for mass and charge conservation. |
 | [`CMP006`](#cmp006) | error | Model compilation pipeline | A configured compilation limit is exceeded | Reduce the model size or raise the documented compiler limit knowingly. |
 | [`CMP007`](#cmp007) | error | Model compilation pipeline | A transition path cannot be expanded into compiled directions | Place every path point on a canonical P1 position and revalidate the transition. |
@@ -248,7 +248,7 @@ has no diagnostic code. No GUI-specific codes are added.
 
 ### CMP004
 
-**Two rules in one collection share a start state but differ in outcome.** Split or correct the overlapping transition rules so one start state has one outcome.
+**Two abstract rules in one collection share a start state but differ in outcome.** Split or correct the overlapping transition rules so one start state has one abstract outcome. Rotational or symmetry-expanded directions sharing a start and `state0` share one rule and do not trigger `CMP004`.
 
 ### CMP005
 

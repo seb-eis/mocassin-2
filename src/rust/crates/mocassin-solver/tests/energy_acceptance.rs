@@ -183,9 +183,26 @@ fn assert_matches_brute_force(
     let expected_field = if ctx.field_scale() == 0.0 {
         0.0
     } else {
-        let d = ctx.field_direction();
-        let t = rule.charge_transport_vector;
-        -0.5 * ctx.field_scale() * (t[0] * d[0] + t[1] * d[1] + t[2] * d[2])
+        let field = ctx.field_direction();
+        let charges = &ctx.job.model.particle.charges;
+        let mut fractional = [0.0_f64; 3];
+        for node in 0..length {
+            let particle = rule.state0.node(node) as usize;
+            let charge = charges[particle];
+            let movement = direction.movement[node];
+            for axis in 0..3 {
+                fractional[axis] += charge * movement[axis];
+            }
+        }
+        let cell = ctx.cell_vectors();
+        let mut cartesian = [0.0_f64; 3];
+        for axis in 0..3 {
+            cartesian[axis] = fractional[0] * cell[0][axis]
+                + fractional[1] * cell[1][axis]
+                + fractional[2] * cell[2][axis];
+        }
+        -0.5 * ctx.field_scale()
+            * (cartesian[0] * field[0] + cartesian[1] * field[1] + cartesian[2] * field[2])
     };
 
     let actual = EnergyEngine::new(ctx)

@@ -194,13 +194,17 @@ public sealed class CompilationDiagnosticEmissionTests
         var stages = StageTestSupport.EncodingStages().Append(new IndexingCompilationStage()).ToArray();
         var (context, diagnostics) = StageTestSupport.Run(project, stages);
         Assert.Empty(diagnostics.Where(static item => item.Severity == DiagnosticSeverity.Error));
-        var rule = context.Transitions!.Rules[0] with
+        var direction = context.Transitions!.Directions[0] with
         {
-            ChargeTransportVector = new Cartesian3(double.NaN, 0.0, 0.0),
+            NodeDisplacements = context.Transitions.Directions[0].NodeDisplacements
+                .SetItem(0, new Fractional3(double.NaN, 0.0, 0.0)),
         };
         var mutated = context with
         {
-            Transitions = context.Transitions with { Rules = context.Transitions.Rules.SetItem(0, rule) },
+            Transitions = context.Transitions with
+            {
+                Directions = context.Transitions.Directions.SetItem(0, direction),
+            },
         };
 
         var outcome = new SigningCompilationStage().Execute(mutated, CancellationToken.None);

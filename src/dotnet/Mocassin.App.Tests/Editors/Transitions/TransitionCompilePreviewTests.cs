@@ -13,7 +13,6 @@ using Mocassin.App.Views.Editors.Transitions.Preview;
 using Mocassin.App.ViewModels.Shell;
 using Mocassin.Core.Diagnostics;
 using Mocassin.Core.Editing;
-using Mocassin.Core.Geometry;
 using Mocassin.Core.Ids;
 using Mocassin.Core.Model.Simulations;
 using Mocassin.Core.Model.Transitions;
@@ -436,21 +435,13 @@ public sealed class TransitionCompilePreviewTests
                 0,
                 "rule-0",
                 0,
-                0,
-                [0],
                 [new TransitionRulePreviewNode(ParticleId.Void, ParticleId.Void, ParticleId.Void)],
-                [new Fractional3(0.1, 0.2, 0.3)],
-                new Cartesian3(1, 2, 3),
                 true),
             new TransitionRulePreviewRule(
                 1,
                 "rule-1",
                 1,
-                0,
-                [0],
                 [new TransitionRulePreviewNode(ParticleId.Void, ParticleId.Void, ParticleId.Void)],
-                [new Fractional3(0.2, 0.3, 0.4)],
-                new Cartesian3(4, 5, 6),
                 true));
         var diagnostics = includeCmp009 && other is not null
             ? ImmutableArray.Create(new Diagnostic(

@@ -1680,28 +1680,20 @@ Mocassin.Packages.Transitions.TransitionRulePreviewNode.State2Particle.get -> Mo
 Mocassin.Packages.Transitions.TransitionRulePreviewNode.State2Particle.init -> void
 Mocassin.Packages.Transitions.TransitionRulePreviewNode.TransitionRulePreviewNode(Mocassin.Core.Ids.ParticleId State0Particle, Mocassin.Core.Ids.ParticleId State1Particle, Mocassin.Core.Ids.ParticleId State2Particle) -> void
 Mocassin.Packages.Transitions.TransitionRulePreviewRule
+Mocassin.Packages.Transitions.TransitionRulePreviewRule.TransitionRulePreviewRule(int Index, string! RuleGeometryId, int CollectionIndex, System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Transitions.TransitionRulePreviewNode!> Nodes, bool IsInverse) -> void
+Mocassin.Packages.Transitions.TransitionRulePreviewRule.Deconstruct(out int Index, out string! RuleGeometryId, out int CollectionIndex, out System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Transitions.TransitionRulePreviewNode!> Nodes, out bool IsInverse) -> void
 Mocassin.Packages.Transitions.TransitionRulePreviewRule.<Clone>$() -> Mocassin.Packages.Transitions.TransitionRulePreviewRule!
-Mocassin.Packages.Transitions.TransitionRulePreviewRule.ChargeTransportVector.get -> Mocassin.Core.Geometry.Cartesian3
-Mocassin.Packages.Transitions.TransitionRulePreviewRule.ChargeTransportVector.init -> void
 Mocassin.Packages.Transitions.TransitionRulePreviewRule.CollectionIndex.get -> int
 Mocassin.Packages.Transitions.TransitionRulePreviewRule.CollectionIndex.init -> void
-Mocassin.Packages.Transitions.TransitionRulePreviewRule.Deconstruct(out int Index, out string! RuleGeometryId, out int CollectionIndex, out int DirectionIndex, out System.Collections.Immutable.ImmutableArray<int> DirectionIndices, out System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Transitions.TransitionRulePreviewNode!> Nodes, out System.Collections.Immutable.ImmutableArray<Mocassin.Core.Geometry.Fractional3> Movement, out Mocassin.Core.Geometry.Cartesian3 ChargeTransportVector, out bool IsInverse) -> void
-Mocassin.Packages.Transitions.TransitionRulePreviewRule.DirectionIndex.get -> int
-Mocassin.Packages.Transitions.TransitionRulePreviewRule.DirectionIndex.init -> void
-Mocassin.Packages.Transitions.TransitionRulePreviewRule.DirectionIndices.get -> System.Collections.Immutable.ImmutableArray<int>
-Mocassin.Packages.Transitions.TransitionRulePreviewRule.DirectionIndices.init -> void
 Mocassin.Packages.Transitions.TransitionRulePreviewRule.Equals(Mocassin.Packages.Transitions.TransitionRulePreviewRule? other) -> bool
 Mocassin.Packages.Transitions.TransitionRulePreviewRule.Index.get -> int
 Mocassin.Packages.Transitions.TransitionRulePreviewRule.Index.init -> void
 Mocassin.Packages.Transitions.TransitionRulePreviewRule.IsInverse.get -> bool
 Mocassin.Packages.Transitions.TransitionRulePreviewRule.IsInverse.init -> void
-Mocassin.Packages.Transitions.TransitionRulePreviewRule.Movement.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Geometry.Fractional3>
-Mocassin.Packages.Transitions.TransitionRulePreviewRule.Movement.init -> void
 Mocassin.Packages.Transitions.TransitionRulePreviewRule.Nodes.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Transitions.TransitionRulePreviewNode!>
 Mocassin.Packages.Transitions.TransitionRulePreviewRule.Nodes.init -> void
 Mocassin.Packages.Transitions.TransitionRulePreviewRule.RuleGeometryId.get -> string!
 Mocassin.Packages.Transitions.TransitionRulePreviewRule.RuleGeometryId.init -> void
-Mocassin.Packages.Transitions.TransitionRulePreviewRule.TransitionRulePreviewRule(int Index, string! RuleGeometryId, int CollectionIndex, int DirectionIndex, System.Collections.Immutable.ImmutableArray<int> DirectionIndices, System.Collections.Immutable.ImmutableArray<Mocassin.Packages.Transitions.TransitionRulePreviewNode!> Nodes, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Geometry.Fractional3> Movement, Mocassin.Core.Geometry.Cartesian3 ChargeTransportVector, bool IsInverse) -> void
 Mocassin.Packages.Transitions.TransitionRulePreviewService
 Mocassin.Packages.Transitions.TransitionRulePreviewService.Create(Mocassin.Core.Project.Project! project, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Mocassin.Packages.Transitions.TransitionRulePreview!
 Mocassin.Packages.Transitions.TransitionRulePreviewService.TransitionRulePreviewService() -> void

@@ -100,11 +100,11 @@ jobs row
    zero charge and `is_vacancy == false` (the spec-08 writer marks the synthetic void particle as not an
    authored vacancy); a `true` flag at index 0 is rejected. Each rule must preserve the non-void particle-symbol
    multiset and charge within `1e-9`; `path_vector`/`length` must match the per-node movements and the cell
-   vectors; a no-charge-change rule must have a zero transport vector. The full positional
-   `charge_transport_vector` formula cannot be recomputed from the v1 payload because it has no fractional P1
-   coordinates. Spec-15 consumes the reader-validated finite vector verbatim and rejects a non-finite computed
-   field term; a future `.msl` revision must carry the positional data or a signed transport vector (see
-   [the simulation package format](../../../docs/reference/msl-format.md) and the spec-13 design).
+   vectors; optional direction `node_displacements` must match the path length and be finite. Abstract rules
+   carry no movement or Cartesian field vector. Spec-15 derives each direction/rule charge transport from
+   `node_displacements` and the rule's `q(S2) - q(S0)` charges, and rejects a non-finite computed field term;
+   legacy packages without `node_displacements` remain readable but fail closed on a nonzero field. See
+   [the simulation package format](../../../docs/reference/msl-format.md) and the spec-13 design.
 5. **Signatures.** The six-field parameterization projection and the five-field lattice projection are
    re-encoded with the fixed-width canonical writer and compared with the stored signatures. The compiled-model
    signature is an identity string and is not re-encoded.

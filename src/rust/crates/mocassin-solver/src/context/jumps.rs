@@ -592,6 +592,7 @@ mod tests {
             path_vector: [0.0; 3],
             length: 0.0,
             is_inverse: false,
+            node_displacements: Vec::new(),
         };
         let selected = dimensions.cell_env(0, 1);
         assert_eq!(

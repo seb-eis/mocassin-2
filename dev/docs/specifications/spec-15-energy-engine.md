@@ -77,7 +77,7 @@ pub struct TransitionEnergies {
     pub s2: f64,
     pub barrier_forward: f64,       // b01 = (s1 - s0) + field_term, with field
     pub barrier_backward: f64,      // b10 = (s1 - s2) - field_term, with field
-    pub field_term: f64,            // -0.5 * field_scale * (rule.charge_transport_vector · ê)
+    pub field_term: f64,            // -0.5 * field_scale * (direction_transport(rule, direction) · ê)
 }
 
 impl TransitionEnergies {
@@ -147,7 +147,8 @@ s_0 &= \sum_i E[p_i][S0_i] + \sum_c C[c][S0_c]\\
 s_2 &= \text{the S2-state energies, computed read-only}\\
 \mathrm{conf} &= s_2 - s_0\\
 s_1 &= s_0 + \mathrm{raw}\,s_1 + \tfrac{1}{2}\,\mathrm{conf}\\
-\mathrm{field} &= -\tfrac{1}{2}\,\texttt{field\_scale}\,(\texttt{rule.charge\_transport\_vector}\cdot\hat{e})\\
+\mathrm{transport}_{\text{dir},\text{rule}} &= \sum_i \bigl(q(S2_i)-q(S0_i)\bigr)\,\mathrm{ToCartesian}(\texttt{direction.node\_displacements}_i)\\
+\mathrm{field} &= -\tfrac{1}{2}\,\texttt{field\_scale}\,(\mathrm{transport}_{\text{dir},\text{rule}}\cdot\hat{e})\\
 b_{01} &= (s_1 - s_0) + \mathrm{field}\\
 b_{10} &= (s_1 - s_2) - \mathrm{field}
 \end{aligned}$$
@@ -182,24 +183,27 @@ b_{10} &= (s_1 - s_2) - \mathrm{field}
   contribution is zero (the empty cluster). The engine must **not** call `cluster_lookup` for such a tuple; it uses the
   absent code/zero energy row for the current state and contributes zero for the S2 override tuple. Non-canonical
   **non-void** fail-closed behaviour is unchanged.
-- **Field input** is the per-rule Cartesian **charge transport vector** compiled in spec-08:
-  $\text{rule.charge\_transport\_vector} = \sum_{node}(q(S2,node)-q(S0,node))\,x(\text{path node})$ in e·Å — the
-  node-wise endpoint-moment difference, not a particle-identity pairing; a node with unchanged charge contributes
-  nothing and void carries no charge; it also covers a particle that changes charge at a fixed site.
+- **Field input** is derived per direction/rule pairing from spec-08's split representation:
+  direction `node_displacements[i] = x_i − x_0` (fractional P1), rule states `S0`/`S2`, and particle charges:
+  $\mathrm{transport} = \sum_i (q(S2_i)-q(S0_i))\,\mathrm{ToCartesian}(\texttt{node\_displacements}_i)$ in e·Å.
+  Charge conservation makes this the node-wise endpoint-moment difference $\sum_i (q(S2_i)-q(S0_i))x_i$; it is not
+  a particle-identity pairing. A node with unchanged charge contributes nothing and void carries no charge; a
+  particle that changes charge at a fixed site contributes through the endpoint moments. The same abstract rule
+  shared by several rotational/symmetry directions therefore gets the correct direction-specific vector.
   - $\hat{e}$ is the context's normalized field direction; `field_scale = |E|·1e-10/kT_eV` is precomputed by the
     context; use them rather than re-deriving the constant, so the unit chain lives in one place.
   - $\text{field} = -\tfrac{1}{2}\cdot\texttt{field\_scale}\cdot(\text{transport}\cdot\hat{e})$, a frozen convention.
     For a single charge $q$ moving by $\Delta x$ it reduces to $-\tfrac{1}{2}qE\cdot\Delta x/kT$; a vacancy hop carries
     the correct sign because the ion moves once and the void has no charge. An identical-ion exchange has zero net
     charge transport; a distinct-charge exchange does not. A positive charge moving along the field lowers $b_{01}$.
-  - **Trust boundary.** The transport vector comes from the untrusted package and is not covered by the
-    parameterization signature. The reader validated it finite and zero when no node changes charge; the full
-    positional formula cannot be recomputed because the v1 payload carries no fractional P1 coordinates. This layer
-    consumes it verbatim, rejects a non-finite field term (`NonFiniteFactor`, exit 13), and must not recompute a
-    different vector from the movements. The residual risk and the future `.msl` revision (fractional P1 positions or
-    a signed transport vector) are recorded as an open question.
-  - `direction.path_vector` is display/tracking only and is not used to derive the field. Zero field yields a zero
-    field term.
+  - **Trust boundary.** The geometry and charges come from the untrusted package and are covered by the model
+    signature, not the parameterization signature. A current package carries `node_displacements`; the reader
+    validates its length/finiteness and particle-index bounds. A legacy package omitting `node_displacements` is
+    readable, but nonzero field evaluation fails closed (exit 12 with a rebuild diagnostic) rather than guessing
+    from movement or trusting a removed stored vector. A non-finite computed field term is `NonFiniteFactor`
+    (exit 13).
+  - `direction.movement` and `direction.path_vector` are tracking/display geometry only and are not used to derive
+    the field. Zero field yields a zero field term.
 - For MMC, S1 and the field are unused.
 
 ### 3. The S2 evaluation (read-only, dynamic)
@@ -424,8 +428,8 @@ Small hand-computed systems:
   borrow and the engine.
 - S0/S1/S2 formulas, the 0.5 midpoint rule, the field convention, and the cluster-at-centre rule are frozen scientific
   conventions.
-- The transport vector is consumed verbatim; the positional recomputation is impossible from the v1 payload, so the
-  engine rejects a non-finite field term and must not rebuild the vector.
+- The transport vector is recomputed per direction/rule from `node_displacements` and endpoint charges; the engine
+  rejects a missing legacy geometry on a nonzero field (exit 12) and a non-finite result (exit 13).
 - The affected set on commit is the deduplicated union of the member-side and centre-side cluster routes.
 - `ΔU` uses the 0.5 pair weight exactly once and the stability weight on every unchanged-owner delta.
 - Cluster resolution uses only the context's expansion-map lookup; no solver-side symmetry.
@@ -440,8 +444,9 @@ Small hand-computed systems:
   the forward/backward barriers.
 - On a package with an asymmetric pair table and a one-directional link, the transition energies equal a brute-force
   recomputation that uses the owner's table and row, and differ from the transposed/sender-major value.
-- Field terms have the correct sign and magnitude for a known charge displacement; a non-finite field term is rejected
-  (exit 13).
+- Field terms have the correct sign and magnitude for a known charge displacement; two directions sharing one rule
+  get their own field terms for arbitrary field axes; a legacy package without `node_displacements` fails closed on
+  a nonzero field; a non-finite field term is rejected (exit 13).
 - Cluster codes: the cluster-code-expansion fixture's eight raw assignments (including the two non-canonical tuples) evaluate
   through the context lookup with no solver-side symmetry; a void centre or member contributes the zero row with no
   lookup; a run-time non-canonical non-void tuple fails closed with the context error.
@@ -524,9 +529,9 @@ Absolute timings are compared only within the recorded runner class.
   (`lattice_energy_ev`, tracker state), and statistical parity.
 - Depends on [`../adr/0005-statistical-parity-and-rng.md`](../adr/0005-statistical-parity-and-rng.md) and
   [`../adr/0012-transport-and-msd-definitions.md`](../adr/0012-transport-and-msd-definitions.md).
-- Open question: the v1 payload cannot recompute the positional charge-transport formula, so the field term trusts the
-  stored vector. The engine rejects a non-finite result but cannot independently verify the sign beyond the
-  zero-charge-change case. A future `.msl` revision could carry fractional P1 positions or a signed vector.
+- Resolved by the rule/direction split: field geometry lives on the direction (`node_displacements`) and charges
+  live on the rule's states, so the positional charge-transport formula is recomputed exactly. Legacy packages
+  without the direction member fail closed only for nonzero fields.
 - Open question: `Some` static S2 correction is undefined in v1 and fails closed. Implementing it needs a defined
   payload projection and a model-projection version.
 - Open question: the one-directionally linked MMC exchange follows the exact per-side owner-major rule (deviation

@@ -26,7 +26,7 @@ public sealed class FractionalPositionPayloadTests
             Assert.All(position.Fractional.Value, static value => Assert.True(double.IsFinite(value)));
         });
         Assert.Equal(
-            "92cf375eb1cc9bf6efaac33430fa3d44660ad8a7b355d3976441ce7c1d683e60",
+            "c0e5538128ae85efca9851c7290002ddb887e8999352f1827817fd630598eff4",
             decoded.ModelSignature);
     }
 

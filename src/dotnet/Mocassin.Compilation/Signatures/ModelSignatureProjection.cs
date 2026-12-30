@@ -247,7 +247,7 @@ public static class ModelSignatureProjection
         writer.WriteArrayHeader(model.Directions.Length);
         foreach (var direction in model.Directions)
         {
-            writer.WriteArrayHeader(7);
+            writer.WriteArrayHeader(8);
             writer.WriteString(direction.ObjectId);
             writer.WriteUInt64((ulong)direction.CollectionIndex);
             writer.WriteUInt64((ulong)direction.PositionId);
@@ -258,6 +258,7 @@ public static class ModelSignatureProjection
             }
 
             WriteMovement(ref writer, direction.Movement);
+            WriteMovement(ref writer, direction.NodeDisplacements);
             writer.WriteBool(direction.IsInverse);
             WriteIndices(ref writer, direction.EquivalentStartPositions);
         }
@@ -265,15 +266,12 @@ public static class ModelSignatureProjection
         writer.WriteArrayHeader(model.Rules.Length);
         foreach (var rule in model.Rules)
         {
-            writer.WriteArrayHeader(10);
+            writer.WriteArrayHeader(7);
             writer.WriteString(rule.RuleGeometryId);
             writer.WriteUInt64((ulong)rule.CollectionIndex);
-            WriteIndices(ref writer, rule.DirectionIndices);
             writer.WriteUInt64(rule.State0);
             writer.WriteUInt64(rule.State1);
             writer.WriteUInt64(rule.State2);
-            WriteMovement(ref writer, rule.Movement);
-            WritePoint(ref writer, rule.ChargeTransportVector);
             writer.WriteArrayHeader(rule.TrackerOrder.Length);
             foreach (var tracker in rule.TrackerOrder)
             {

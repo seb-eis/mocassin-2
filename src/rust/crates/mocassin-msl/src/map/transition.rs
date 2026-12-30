@@ -141,6 +141,22 @@ pub(super) fn map_transitions(
                 detail: "the length must be non-negative".to_owned(),
             });
         }
+        let node_displacements = direction.node_displacements.clone().unwrap_or_default();
+        if !node_displacements.is_empty() {
+            if node_displacements.len() != direction.path.len() {
+                return Err(PackageError::LengthMismatch {
+                    what: "transitions.jump_directions.node_displacements",
+                    expected: direction.path.len() as u64,
+                    found: node_displacements.len() as u64,
+                });
+            }
+            for displacement in &node_displacements {
+                require_finite3(
+                    "transitions.jump_directions.node_displacements",
+                    *displacement,
+                )?;
+            }
+        }
 
         directions.push(JumpDirection {
             object_id: direction.object_id.clone(),
@@ -151,6 +167,7 @@ pub(super) fn map_transitions(
             path_vector: direction.path_vector,
             length: direction.length,
             is_inverse: direction.is_inverse,
+            node_displacements,
         });
     }
 
@@ -192,10 +209,6 @@ pub(super) fn map_transitions(
                 detail: "a frequency must be non-negative".to_owned(),
             });
         }
-        require_finite3(
-            "transitions.jump_rules.charge_transport_vector",
-            rule.charge_transport_vector,
-        )?;
         if let Some(correction) = rule.static_correction {
             require_finite3("transitions.jump_rules.static_correction", correction)?;
         }
@@ -221,7 +234,6 @@ pub(super) fn map_transitions(
             state1: StateCode::new(rule.state1),
             state2: StateCode::new(rule.state2),
             frequency_hz: rule.frequency_hz,
-            charge_transport_vector: rule.charge_transport_vector,
             static_correction: rule.static_correction,
             tracker_order: rule.tracker_order.clone(),
             mobile_tracker_order: rule.mobile_tracker_order.clone(),

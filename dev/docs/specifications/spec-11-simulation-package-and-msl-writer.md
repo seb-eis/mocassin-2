@@ -159,16 +159,21 @@ custom framing). Readers ignore unknown keys within the current major and reject
     values in compiled occupation order; `energy.defect_background` = applied site energies (dense
     `[position][particle]`, void at column 0). Compiled defaults are never encoded.
   - `transitions.jump_collections` = `{kind, transition_id, mobile_particle_mask, rule_ids, direction_ids}`;
-    `jump_directions` = `{object_id, position_id, collection_id, path, movement, path_vector, length, is_inverse}`;
+    `jump_directions` = `{object_id, position_id, collection_id, path, movement, path_vector, length, is_inverse,
+    node_displacements?}`;
     `jump_rules` = `{rule_id, collection_id, state0, state1, state2, frequency_hz = applied absolute frequency,
-    charge_transport_vector, static_correction = nil, tracker_order, mobile_tracker_order}`. `tracker_order` is a
-    variable-length `u8[]` copied from the compiled rule: one entry per path node, each a global tracker index or
-    `0xFF`. `mobile_tracker_order` is the optional additive per-node mobile identity permutation derived from the
-    rule's S0->S2 endpoint state flow; the current writer always emits it, while packages written before the member
+    static_correction = nil, tracker_order, mobile_tracker_order}`. Directions own the materialized geometry:
+    `node_displacements[i] = x_i - x_0` is the fractional P1 field geometry the solver combines with the rule's
+    `q(S2_i) - q(S0_i)`; the writer always emits it with the path length, while older packages omit it and remain
+    readable (nonzero-field evaluation fails closed until rebuilt). Rules own only the abstract chemistry: the
+    three state codes, absolute frequency, null static correction, and tracker identities; they carry no
+    movement, path vector, or Cartesian charge-transport vector. `tracker_order` is a variable-length `u8[]`
+    copied from the compiled rule: one entry per path node, each a global tracker index or `0xFF`.
+    `mobile_tracker_order` is the optional additive per-node mobile identity permutation derived from the rule's
+    S0->S2 endpoint state flow; the current writer always emits it, while packages written before the member
     existed omit it and remain readable (KMC identity tracking fails closed on absence). The writer asserts both
-    arrays have the representative direction's `path` length (the state-code node count), every non-sentinel
-    `tracker_order` value is below `global_tracker_count`, and `mobile_tracker_order` is a permutation of the path
-    nodes.
+    arrays have the collection path length (the state-code node count), every non-sentinel `tracker_order` value is
+    below `global_tracker_count`, and `mobile_tracker_order` is a permutation of the path nodes.
   - `jump_count` is the compiled `[position][particle]` count table; `jump_mapping` is the flat concatenation of the
     mappings in `[position][particle][relative]` order, so the reader derives offsets from prefix sums of
     `jump_count`. A test pins the compiled offsets against those prefix sums.
@@ -283,10 +288,11 @@ Checks, in order (each produces one check and zero or one diagnostic):
    column.
 5. Model payload invariants: pair-table lengths are $particleCount^2$; cluster occupation/energy/mapping lengths
    agree; `defect_background.Length == positionCount × particleCount`; environment pair entries have
-   `target_position < position_count`; cluster `byte_position < site_count`; `tracker_order` is a non-empty array whose
+   `target_position < position_count`; cluster `byte_position < site_count`; a present `node_displacements` has
+   three finite values per entry and length equal to the direction's `path`; `tracker_order` is a non-empty array whose
    non-sentinel values are below `global_tracker_count` and whose length is within the documented path-node bound (the
-   payload carries no independent node count or representative marker, so the writer's
-   `length == representative path length` assertion is not re-provable by the verifier); `mobile_tracker_order`,
+   payload carries no independent node count for legacy packages, so the writer's
+   `length == collection path length` assertion is not fully re-provable without a direction); `mobile_tracker_order`,
    when present, is a non-empty path-node permutation within the same bound (absence is accepted for packages written
    before the additive member); jump-count/mapping and tracker-mapping lengths match the declared dimensions; pair
    entries within one environment are unique by `(target_position, offset)`; every particle index is below
@@ -376,6 +382,13 @@ same change as the code that needs it, with regenerated artifacts and fixtures:
     is not a new model-signature input, and leaves payload `format_version = 1`. Current packages always emit it;
     older packages omit it and remain readable, but KMC tracking fails closed with a rebuild error rather than
     guessing the identity transfer.
+16. The transition rule/direction split removes `charge_transport_vector` from `jump_rules`, adds the optional
+    direction member `node_displacements` (`[[f64;3]]`, fractional P1 `x_i - x_0`), and makes the compiled rule
+    identity abstract (`rule-geometry-id/v2` over transition kind/id, pattern, and state triplet, with no direction
+    geometry). Existing packages that still carry `charge_transport_vector` remain readable and ignore the removed
+    key; packages that omit `node_displacements` remain readable, but nonzero-field evaluation fails closed with a
+    rebuild diagnostic instead of consulting a stored vector. The model signature projection changes (direction
+    geometry and abstract rule fields) and its fixtures/signature vectors are regenerated in the same change.
 
 Fixture consequences: regenerate generated contract artifacts, add lattice projection `.bin` vectors and metadata,
 extend the signature-vector list, and run the lattice projection checker in the contract gate. No previous-major

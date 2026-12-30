@@ -6,7 +6,7 @@
 //! converts back only at output boundaries (Step 14 design §7.1). The factor is computed once per job:
 //!
 //! - `kT_eV = k_B_eV · T` and `ev_to_kt = 1 / kT_eV`;
-//! - `field_scale = |E| · 1e-10 / kT_eV` in the units Step 15 multiplies by the rule's `charge_transport_vector`;
+//! - `field_scale = |E| · 1e-10 / kT_eV` in the units Step 15 multiplies by the direction movement/rule charge transport;
 //! - `field_direction` is the job's normalized field direction.
 //!
 //! The site table is a unit-cell table `[position][particle]` in kT. The per-environment vector is the site
@@ -43,7 +43,7 @@ pub struct EnergyRuntime {
     pub ev_to_kt: f64,
     /// The thermal energy `k_B_eV · T` in electronvolts.
     pub kt_ev: f64,
-    /// `|E| · 1e-10 / kT_eV`; Step 15 multiplies it by the rule's charge transport vector.
+    /// `|E| · 1e-10 / kT_eV`; Step 15 multiplies it by the direction-derived charge transport vector.
     pub field_scale: f64,
     /// The normalized electric-field direction from the job settings.
     pub field_direction: [f64; 3],

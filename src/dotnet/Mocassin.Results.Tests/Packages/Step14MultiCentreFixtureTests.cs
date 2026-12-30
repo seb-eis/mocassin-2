@@ -53,7 +53,7 @@ public sealed class Step14MultiCentreFixtureTests
         Assert.Equal(12u, model.GetProperty("pairTableCount").GetUInt32());
         Assert.Equal(1u, model.GetProperty("clusterTableCount").GetUInt32());
         Assert.Equal(1u, model.GetProperty("collectionCount").GetUInt32());
-        Assert.Equal(8u, model.GetProperty("ruleCount").GetUInt32());
+        Assert.Equal(2u, model.GetProperty("ruleCount").GetUInt32());
 
         var lattice = golden.RootElement.GetProperty("lattices")[0];
         Assert.Equal(2u, lattice.GetProperty("latticeSize")[0].GetUInt32());

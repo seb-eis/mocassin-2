@@ -371,21 +371,13 @@ internal sealed partial class TransitionCompilePreviewPanelViewModel : Observabl
             " | ",
             rule.Nodes.Select(node =>
                 $"{ParticleName(node.State0Particle)}/{ParticleName(node.State1Particle)}/{ParticleName(node.State2Particle)}"));
-        var movementText = string.Join(
-            ", ",
-            rule.Movement.Select(point => string.Create(
-                CultureInfo.InvariantCulture,
-                $"({point.A:0.###}, {point.B:0.###}, {point.C:0.###})")));
-        var chargeText = string.Create(
-            CultureInfo.InvariantCulture,
-            $"({rule.ChargeTransportVector.X:0.###}, {rule.ChargeTransportVector.Y:0.###}, {rule.ChargeTransportVector.Z:0.###}) e·Å");
         return new TransitionCompileRuleRowViewModel(
             rule.RuleGeometryId,
-            $"{rule.RuleGeometryId} · collection {rule.CollectionIndex} · direction {rule.DirectionIndex}" +
+            $"{rule.RuleGeometryId} · collection {rule.CollectionIndex}" +
             (rule.IsInverse ? " · inverse" : string.Empty),
             nodeText,
-            $"Movement: {movementText}",
-            $"Charge transport: {chargeText}");
+            "Movement: direction-owned tracking geometry",
+            "Charge transport: direction node displacements × rule endpoint charges");
     }
 
     private string ParticleName(ParticleId id)

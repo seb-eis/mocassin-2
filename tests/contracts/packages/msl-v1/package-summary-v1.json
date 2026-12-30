@@ -11,8 +11,8 @@
   },
   "models": [
     {
-      "signature": "1845b70e82320d75f768b33d1a9a46a8ae6170c33ad96013317f89fe9189a74b",
-      "modelSignature": "92cf375eb1cc9bf6efaac33430fa3d44660ad8a7b355d3976441ce7c1d683e60",
+      "signature": "c1a1478980bcb99beecb0bdc8287568e34c0ae03a9ee41cfa2dcf3c62a3ae63a",
+      "modelSignature": "c0e5538128ae85efca9851c7290002ddb887e8999352f1827817fd630598eff4",
       "payloadFormatVersion": 1,
       "particleCount": 5,
       "positionCount": 4,
@@ -21,12 +21,12 @@
       "pairTableCount": 0,
       "clusterTableCount": 0,
       "collectionCount": 1,
-      "ruleCount": 4
+      "ruleCount": 2
     }
   ],
   "lattices": [
     {
-      "signature": "126400b5ab33bf3f19c8804bb09643fed9c1f5bb70b72ee60d0907a8d5d93fdc",
+      "signature": "37e977ba5cbe5ad9179b233f90abc680088d13c016cd81226db3f02c7028758c",
       "latticeSize": [
         8,
         8,
@@ -36,7 +36,7 @@
       "latticeLength": 2048
     },
     {
-      "signature": "2f0bb53551ed4abf0a358b3375dddcda27ac645d1522bd30094811123b2c33d3",
+      "signature": "92ac373c8974b446974aa76bbcc214a696441d465b3ac977bb558181b4603a0c",
       "latticeSize": [
         6,
         6,
@@ -46,7 +46,7 @@
       "latticeLength": 864
     },
     {
-      "signature": "5235318fd379fe2f0977e8061869ad7e266ae42bcca35d60da4e4fedd98ab84a",
+      "signature": "c7309595a1ffb96af250ff452be857116bb003353c4970d80df9d908fc13d177",
       "latticeSize": [
         6,
         6,
@@ -56,17 +56,7 @@
       "latticeLength": 864
     },
     {
-      "signature": "880b6eac79e9e920b6ea448c15f21b06be772f4bad774f12ea45c07420d25845",
-      "latticeSize": [
-        6,
-        6,
-        6
-      ],
-      "positionCount": 4,
-      "latticeLength": 864
-    },
-    {
-      "signature": "ed688990f40a444649ec6883cdb7ad0510e62beaa3a93b1d378bb4f12ab20784",
+      "signature": "e6b34d120dea6a3addf16981bbc17b56b38e87a18af607557376ed4309bee1f3",
       "latticeSize": [
         8,
         8,
@@ -76,7 +66,17 @@
       "latticeLength": 2048
     },
     {
-      "signature": "f860010a48c96d688c6a881a313a3d92d99cc57040e91bf6742ee43d1b00cf4d",
+      "signature": "ece4e838e6264143bf04b4421efc89059a13031ea766888a89f9bebeb2a72049",
+      "latticeSize": [
+        6,
+        6,
+        6
+      ],
+      "positionCount": 4,
+      "latticeLength": 864
+    },
+    {
+      "signature": "ee9a18fde655351681e62cac197c1f925088aca19fab464802e7fa59c0a1ef75",
       "latticeSize": [
         8,
         8,
@@ -89,8 +89,8 @@
   "jobs": [
     {
       "jobId": 1,
-      "modelSignature": "92cf375eb1cc9bf6efaac33430fa3d44660ad8a7b355d3976441ce7c1d683e60",
-      "latticeSignature": "880b6eac79e9e920b6ea448c15f21b06be772f4bad774f12ea45c07420d25845",
+      "modelSignature": "c0e5538128ae85efca9851c7290002ddb887e8999352f1827817fd630598eff4",
+      "latticeSignature": "92ac373c8974b446974aa76bbcc214a696441d465b3ac977bb558181b4603a0c",
       "kind": "kmc",
       "collectionName": "T773",
       "configName": "x001",
@@ -115,8 +115,8 @@
     },
     {
       "jobId": 2,
-      "modelSignature": "92cf375eb1cc9bf6efaac33430fa3d44660ad8a7b355d3976441ce7c1d683e60",
-      "latticeSignature": "2f0bb53551ed4abf0a358b3375dddcda27ac645d1522bd30094811123b2c33d3",
+      "modelSignature": "c0e5538128ae85efca9851c7290002ddb887e8999352f1827817fd630598eff4",
+      "latticeSignature": "c7309595a1ffb96af250ff452be857116bb003353c4970d80df9d908fc13d177",
       "kind": "kmc",
       "collectionName": "T773",
       "configName": "x001",
@@ -141,8 +141,8 @@
     },
     {
       "jobId": 3,
-      "modelSignature": "92cf375eb1cc9bf6efaac33430fa3d44660ad8a7b355d3976441ce7c1d683e60",
-      "latticeSignature": "ed688990f40a444649ec6883cdb7ad0510e62beaa3a93b1d378bb4f12ab20784",
+      "modelSignature": "c0e5538128ae85efca9851c7290002ddb887e8999352f1827817fd630598eff4",
+      "latticeSignature": "e6b34d120dea6a3addf16981bbc17b56b38e87a18af607557376ed4309bee1f3",
       "kind": "kmc",
       "collectionName": "T773",
       "configName": "x002",
@@ -167,8 +167,8 @@
     },
     {
       "jobId": 4,
-      "modelSignature": "92cf375eb1cc9bf6efaac33430fa3d44660ad8a7b355d3976441ce7c1d683e60",
-      "latticeSignature": "126400b5ab33bf3f19c8804bb09643fed9c1f5bb70b72ee60d0907a8d5d93fdc",
+      "modelSignature": "c0e5538128ae85efca9851c7290002ddb887e8999352f1827817fd630598eff4",
+      "latticeSignature": "ee9a18fde655351681e62cac197c1f925088aca19fab464802e7fa59c0a1ef75",
       "kind": "kmc",
       "collectionName": "T773",
       "configName": "x002",
@@ -193,8 +193,8 @@
     },
     {
       "jobId": 5,
-      "modelSignature": "92cf375eb1cc9bf6efaac33430fa3d44660ad8a7b355d3976441ce7c1d683e60",
-      "latticeSignature": "5235318fd379fe2f0977e8061869ad7e266ae42bcca35d60da4e4fedd98ab84a",
+      "modelSignature": "c0e5538128ae85efca9851c7290002ddb887e8999352f1827817fd630598eff4",
+      "latticeSignature": "ece4e838e6264143bf04b4421efc89059a13031ea766888a89f9bebeb2a72049",
       "kind": "kmc",
       "collectionName": "T973",
       "configName": "x001",
@@ -219,8 +219,8 @@
     },
     {
       "jobId": 6,
-      "modelSignature": "92cf375eb1cc9bf6efaac33430fa3d44660ad8a7b355d3976441ce7c1d683e60",
-      "latticeSignature": "f860010a48c96d688c6a881a313a3d92d99cc57040e91bf6742ee43d1b00cf4d",
+      "modelSignature": "c0e5538128ae85efca9851c7290002ddb887e8999352f1827817fd630598eff4",
+      "latticeSignature": "37e977ba5cbe5ad9179b233f90abc680088d13c016cd81226db3f02c7028758c",
       "kind": "kmc",
       "collectionName": "T973",
       "configName": "x002",

@@ -494,26 +494,6 @@ pub(crate) fn validate_scientific(model: &ParameterizedModel) -> Result<(), Pack
                 "the state0/state2 charges are not conserved within 1e-9",
             ));
         }
-
-        let mut any_charge_change = false;
-        for node in 0..path_length {
-            let start = u32::from(rule.state0.node(node)) as usize;
-            let end = u32::from(rule.state2.node(node)) as usize;
-            if model.particle.charges[start] != model.particle.charges[end] {
-                any_charge_change = true;
-                break;
-            }
-        }
-        require_finite3(
-            "transitions.jump_rules.charge_transport_vector",
-            rule.charge_transport_vector,
-        )?;
-        if !any_charge_change && norm(rule.charge_transport_vector) > 1e-9 {
-            return Err(invalid(
-                "transitions.jump_rules.charge_transport_vector",
-                "a rule without a charge change must have a zero transport vector",
-            ));
-        }
     }
 
     // Movement, path vector, and length.

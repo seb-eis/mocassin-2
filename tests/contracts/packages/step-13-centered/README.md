@@ -19,7 +19,7 @@ This directory holds a real-writer `.msl` v1 package with **translation-equivale
 The package has one model, one lattice, and one job (`1` MMC), `format_version = 1`,
 `application_id = MOCS`, `user_version = 1`, no `results` table, and no `-wal`/`-shm` sidecar. The model has
 4 particles (`∅`, `O`, `Vc`, `H`), 8 P1 positions, 2 reference sites, 4 pair tables, no cluster table, one
-collection, 4 directions, and 8 rules; the lattice is 2×2×2 with 64 particles.
+collection, 4 directions, and 2 abstract rules; the lattice is 2×2×2 with 64 particles.
 
 - **Model signature:** `0740daff9ba08ff94148ce9ec4e908e0ccfe724da654d5499d27a1d56cc39e60`
 - **Model identity:** `d160d1d37d4071e0109bae71fc9a2ff4e0e03a4e48c8e39fdabf2bada5ac4e49`

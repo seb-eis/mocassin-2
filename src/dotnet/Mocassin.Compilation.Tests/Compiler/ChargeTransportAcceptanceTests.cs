@@ -29,7 +29,8 @@ public sealed class ChargeTransportAcceptanceTests
         Assert.True(result.IsSuccess, string.Join(Environment.NewLine, result.Diagnostics.Select(static item => item.ToString())));
         Assert.Contains(
             result.Model!.Transitions.Rules,
-            static item => item.ChargeTransportVector.X != 0.0);
+            rule => result.Model.Transitions.Directions.Any(direction =>
+                StageTestSupport.TransportVector(result.Model, rule, direction).X != 0.0));
     }
 
     [Fact]
@@ -42,7 +43,11 @@ public sealed class ChargeTransportAcceptanceTests
         Assert.True(result.IsSuccess, string.Join(Environment.NewLine, result.Diagnostics.Select(static item => item.ToString())));
         Assert.Contains(
             result.Model!.Transitions.Rules,
-            static item => item.ChargeTransportVector.X != 0.0 && item.ChargeTransportVector.Y != 0.0);
+            rule => result.Model.Transitions.Directions.Any(direction =>
+            {
+                var transport = StageTestSupport.TransportVector(result.Model, rule, direction);
+                return transport.X != 0.0 && transport.Y != 0.0;
+            }));
     }
 
     private static Project CreateMetropolisProject()

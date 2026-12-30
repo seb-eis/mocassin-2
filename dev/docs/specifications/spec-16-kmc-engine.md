@@ -146,7 +146,7 @@ pub struct KmcSummary {
   `tracker_order` length/range, a missing or non-permutation `mobile_tracker_order` on a KMC rule, or a non-KMC context
   with exit 12. A duplicate `(collection, StateCode0)` keeps the
   lowest rule id, matching the original linear search; the compiler's `CMP004` prevents ambiguity in newly written
-  packages, while the checked-in Step 13 fixtures still carry shadowed duplicate rules.
+  packages, while legacy pre-amendment fixtures still carry shadowed duplicate rules.
 - `KmcSummary.mcs` and `cycles` are cumulative across the pre-run and main run; `simulated_time_s` is the
   post-reset simulated time, while `wall_time_s` includes the pre-run. `KmcGoals.total` is the effective
   cumulative completion target.
@@ -556,7 +556,7 @@ allocator.
 | KMC property | Accepted sequences preserve mass/charge and never yield negative time |
 | Residence time | Matches $1/(\nu \exp(-\Delta E/kT))$ within 1% after normalization |
 | Selection | Uniform over directions; pool updates are correct; stale member repair |
-| Occupation precheck | Exact rule/direction check; void exempt; own-direction-only rule accepted; mismatch exits 12 |
+| Occupation precheck | Exact selected-direction occupation resolves the `(collection, state0)` rule; void exempt; direction/rule geometry split cases accepted; mismatch exits 12 |
 | Outcomes | Forced barriers/state codes produce each of the six outcomes with the documented counters/time |
 | Frequency pre-check | One draw and skip; `deterministic` removes it |
 | Normalization | `K_auto`, `K_fix`, combined behavior, and the back-jump-safe `RawMax`; a negative-forward cycle leaves `RawMax` unchanged, a positive-forward reverse case applies the reverse term |

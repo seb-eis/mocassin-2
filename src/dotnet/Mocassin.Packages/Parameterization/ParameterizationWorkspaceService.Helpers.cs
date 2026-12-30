@@ -605,38 +605,13 @@ public sealed partial class ParameterizationWorkspaceService
         ];
     }
 
-    private static string ComputeRuleCopyKey(CompiledTransitionModel transitions, CompiledJumpRule rule)
+    private static string ComputeRuleCopyKey(CompiledJumpRule rule)
     {
-        var direction = transitions.Directions[rule.DirectionIndex];
         var builder = new StringBuilder();
-        builder.Append("mocassin/rule-copy-key/v1\u001f");
-        builder.Append(rule.IsInverse ? "1" : "0");
-        builder.Append('\u001f');
-        foreach (var movement in rule.Movement.IsDefault ? [] : rule.Movement)
-        {
-            AppendPoint(builder, movement);
-            builder.Append(';');
-        }
-
-        builder.Append('\u001f');
-        foreach (var movement in direction.Movement.IsDefault ? [] : direction.Movement)
-        {
-            AppendPoint(builder, movement);
-            builder.Append(';');
-        }
-
-        builder.Append('\u001f');
-        foreach (var point in direction.Path.IsDefault ? [] : direction.Path)
-        {
-            builder.Append(string.Create(
-                CultureInfo.InvariantCulture,
-                $"{point.A},{point.B},{point.C},{point.P};"));
-        }
-
-        builder.Append('\u001f');
+        builder.Append("mocassin/rule-copy-key/v2\u001f");
         builder.Append(string.Create(
             CultureInfo.InvariantCulture,
-            $"{(long)rule.State0:x16},{(long)rule.State1:x16},{(long)rule.State2:x16}"));
+            $"{rule.State0:x16},{rule.State1:x16},{rule.State2:x16}"));
         return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(builder.ToString())));
     }
 

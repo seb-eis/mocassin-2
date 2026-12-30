@@ -187,6 +187,7 @@ Also:
 - Ceria KMC/MMC pass parity at 773 K and 1073 K within tolerances.
 - Barium zirconate hydration/transport passes parity.
 - Vehicle and interstitialcy mechanisms produce the expected rule sets and statistics.
+- The rule/direction split is verified against the parity matrix: SG225 ceria and orthorhombic rotational directions compile to abstract `(collection, state0)` rules with direction-specific movement/field behavior and no spurious `CMP004`.
 - Analytic tests pass exactly or within tolerance.
 - Performance is within 20 % of C per core on the reference hardware.
 - $10^4$-job builds and $10^3$-job evaluations meet budgets.

@@ -377,6 +377,7 @@ fn ten_node_job() -> JobPackage {
         path_vector: [0.0; 3],
         length: 0.0,
         is_inverse: false,
+        node_displacements: Vec::new(),
     };
 
     let mut jump_count = vec![0_u32; positions as usize * pc as usize];

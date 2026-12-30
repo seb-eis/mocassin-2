@@ -584,8 +584,10 @@ Mocassin.Compilation.Transitions.CompiledJumpDirection.IsInverse.get -> bool
 Mocassin.Compilation.Transitions.CompiledJumpDirection.IsInverse.init -> void
 Mocassin.Compilation.Transitions.CompiledJumpDirection.Movement.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Geometry.Fractional3>
 Mocassin.Compilation.Transitions.CompiledJumpDirection.Movement.init -> void
+Mocassin.Compilation.Transitions.CompiledJumpDirection.NodeDisplacements.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Geometry.Fractional3>
 Mocassin.Compilation.Transitions.CompiledJumpDirection.ObjectId.get -> string!
 Mocassin.Compilation.Transitions.CompiledJumpDirection.ObjectId.init -> void
+Mocassin.Compilation.Transitions.CompiledJumpDirection.NodeDisplacements.init -> void
 Mocassin.Compilation.Transitions.CompiledJumpDirection.Path.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Geometry.Vector4I>
 Mocassin.Compilation.Transitions.CompiledJumpDirection.Path.init -> void
 Mocassin.Compilation.Transitions.CompiledJumpDirection.PathLength.get -> double
@@ -596,16 +598,8 @@ Mocassin.Compilation.Transitions.CompiledJumpDirection.PositionId.get -> int
 Mocassin.Compilation.Transitions.CompiledJumpDirection.PositionId.init -> void
 Mocassin.Compilation.Transitions.CompiledJumpRule
 Mocassin.Compilation.Transitions.CompiledJumpRule.<Clone>$() -> Mocassin.Compilation.Transitions.CompiledJumpRule!
-Mocassin.Compilation.Transitions.CompiledJumpRule.ChargeTransportVector.get -> Mocassin.Core.Geometry.Cartesian3
-Mocassin.Compilation.Transitions.CompiledJumpRule.ChargeTransportVector.init -> void
 Mocassin.Compilation.Transitions.CompiledJumpRule.CollectionIndex.get -> int
 Mocassin.Compilation.Transitions.CompiledJumpRule.CollectionIndex.init -> void
-Mocassin.Compilation.Transitions.CompiledJumpRule.CompiledJumpRule(int Index, string! RuleGeometryId, int CollectionIndex, int DirectionIndex, System.Collections.Immutable.ImmutableArray<int> DirectionIndices, ulong State0, ulong State1, ulong State2, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Geometry.Fractional3> Movement, Mocassin.Core.Geometry.Cartesian3 ChargeTransportVector, Mocassin.Core.Geometry.Cartesian3? StaticCorrection, System.Collections.Immutable.ImmutableArray<byte> TrackerOrder, bool IsInverse, double FrequencyHz) -> void
-Mocassin.Compilation.Transitions.CompiledJumpRule.Deconstruct(out int Index, out string! RuleGeometryId, out int CollectionIndex, out int DirectionIndex, out System.Collections.Immutable.ImmutableArray<int> DirectionIndices, out ulong State0, out ulong State1, out ulong State2, out System.Collections.Immutable.ImmutableArray<Mocassin.Core.Geometry.Fractional3> Movement, out Mocassin.Core.Geometry.Cartesian3 ChargeTransportVector, out Mocassin.Core.Geometry.Cartesian3? StaticCorrection, out System.Collections.Immutable.ImmutableArray<byte> TrackerOrder, out bool IsInverse, out double FrequencyHz) -> void
-Mocassin.Compilation.Transitions.CompiledJumpRule.DirectionIndex.get -> int
-Mocassin.Compilation.Transitions.CompiledJumpRule.DirectionIndex.init -> void
-Mocassin.Compilation.Transitions.CompiledJumpRule.DirectionIndices.get -> System.Collections.Immutable.ImmutableArray<int>
-Mocassin.Compilation.Transitions.CompiledJumpRule.DirectionIndices.init -> void
 Mocassin.Compilation.Transitions.CompiledJumpRule.Equals(Mocassin.Compilation.Transitions.CompiledJumpRule? other) -> bool
 Mocassin.Compilation.Transitions.CompiledJumpRule.FrequencyHz.get -> double
 Mocassin.Compilation.Transitions.CompiledJumpRule.FrequencyHz.init -> void
@@ -615,8 +609,6 @@ Mocassin.Compilation.Transitions.CompiledJumpRule.IsInverse.get -> bool
 Mocassin.Compilation.Transitions.CompiledJumpRule.IsInverse.init -> void
 Mocassin.Compilation.Transitions.CompiledJumpRule.MobileTrackerOrder.get -> System.Collections.Immutable.ImmutableArray<byte>
 Mocassin.Compilation.Transitions.CompiledJumpRule.MobileTrackerOrder.init -> void
-Mocassin.Compilation.Transitions.CompiledJumpRule.Movement.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Geometry.Fractional3>
-Mocassin.Compilation.Transitions.CompiledJumpRule.Movement.init -> void
 Mocassin.Compilation.Transitions.CompiledJumpRule.RuleGeometryId.get -> string!
 Mocassin.Compilation.Transitions.CompiledJumpRule.RuleGeometryId.init -> void
 Mocassin.Compilation.Transitions.CompiledJumpRule.State0.get -> ulong
@@ -875,3 +867,6 @@ Mocassin.Compilation.Signatures.CanonicalProjectionWriter.WriteNil() -> void
 Mocassin.Compilation.Signatures.CanonicalProjectionWriter.WriteString(string! value) -> void
 Mocassin.Compilation.Signatures.CanonicalProjectionWriter.WriteUInt64(ulong value) -> void
 static Mocassin.Compilation.Signatures.CanonicalProjectionWriter.Quantize(double value) -> double
+Mocassin.Compilation.Transitions.CompiledJumpRule.CompiledJumpRule(int Index, string! RuleGeometryId, int CollectionIndex, ulong State0, ulong State1, ulong State2, Mocassin.Core.Geometry.Cartesian3? StaticCorrection, System.Collections.Immutable.ImmutableArray<byte> TrackerOrder, bool IsInverse, double FrequencyHz) -> void
+Mocassin.Compilation.Transitions.CompiledJumpRule.Deconstruct(out int Index, out string! RuleGeometryId, out int CollectionIndex, out ulong State0, out ulong State1, out ulong State2, out Mocassin.Core.Geometry.Cartesian3? StaticCorrection, out System.Collections.Immutable.ImmutableArray<byte> TrackerOrder, out bool IsInverse, out double FrequencyHz) -> void
+Mocassin.Compilation.Transitions.CompiledTransitionModel.GetCollectionNodeCount(int collectionIndex) -> int

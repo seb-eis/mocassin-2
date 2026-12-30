@@ -34,7 +34,7 @@ public sealed class SimulationEncodingTests
         Assert.Equal(transitions.JumpCounts.Length, transitions.JumpOffsets.Length);
         Assert.All(transitions.Rules, rule =>
         {
-            Assert.Equal(rule.Movement.Length, rule.TrackerOrder.Length);
+            Assert.Equal(transitions.GetCollectionNodeCount(rule.CollectionIndex), rule.TrackerOrder.Length);
             Assert.Contains(rule.TrackerOrder, static value => value == 0xFF);
         });
         for (var index = 0; index < transitions.JumpCounts.Length; index++)
