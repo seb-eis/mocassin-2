@@ -13,11 +13,12 @@ statistics; the statistics dump; the versioned MessagePack `.mcs` writer and rea
 and the reader-side completion of KMC resume. Out of scope: the KMC/MMC engines (spec-16/17), collecting into
 `.msr` (spec-20), and plotting (spec-21).
 
-**Boundary with spec-16.** Spec-16 owns the **live** tracker values, jump-histogram recording, accepted counts,
-and the engine's write decision points. It implements the data contract in this page through its
-`StatisticsCollector` and emits borrowed `StateSnapshot` values. Spec-18 owns the `.mcs` schema, MessagePack
-writer/reader, atomic I/O, state hash, derived statistics, and the full resume validation. The state crate does not
-depend on `mocassin-solver`; the `FileStateSink` adapter that converts the snapshot lives in `mocassin-solver`.
+**Boundary with spec-16 and spec-17.** Spec-16 owns the **live** tracker values, jump-histogram recording,
+accepted counts, and the KMC engine's write decision points; spec-17 owns the MMC engine's write decision points.
+Spec-16 implements the data contract in this page through its `StatisticsCollector` and emits borrowed
+`StateSnapshot` values. Spec-18 owns the `.mcs` schema, MessagePack writer/reader, atomic I/O, state hash, derived
+statistics, and the full resume validation. The state crate does not depend on `mocassin-solver`; the
+`FileStateSink` adapter that converts the snapshot lives in `mocassin-solver`.
 
 **Implementation status.** 18A (the neutral document, codec, validation, atomic writer, and file sinks), 18B
 (the solver-side `FileStateSource`/`ResumeAdapter`, `run.mcs` precedence, KMC resume continuation, and the
@@ -34,8 +35,9 @@ with `<p>-mmcfe.db`, including the additive MMC progress statistics snapshot, ac
 
 - Trackers are fractional vector accumulators:
   - **global** per `(jump collection, particle)`; every mobile path node adds its movement;
-  - **mobile** one per mobile environment (passive path species included; inert/non-void species outside every
-    active transition excluded); the original transferred identity through `JumpRule.TrackerOrderCode`, a per-node
+  - **mobile** one per mobile environment (all non-void particles at KMC stable-path nodes and passive path species
+    included; particles matched by no active branch excluded); the original transferred identity through
+    `JumpRule.TrackerOrderCode`, a per-node
     permutation derived from the chain's dynamic connector movement pairs (not by matching particle values at
     changed nodes); the clean-break compiler derives the equivalent `mobile_tracker_order` from the rule's actual
     S0->S2 endpoint flow so explicit reverse transitions get their inverse orientation;
@@ -279,16 +281,20 @@ particlePositions: [ u32 ]        // optional diagnostics
   total plus pre-run overshoot); `mcsCount` is cumulative. For a pre-run state `totalGoal` is the initial rounded
   total, and the engine adds the overshoot at the reset. It is not the pre-run-plus-main sum.
 - `mobileMapping[id]` is the **live** mobile id-to-environment mapping, not a sorted environment list. Its values
-  are a distinct subset of the non-void environments (one per classified mobile environment), not necessarily every
-  non-void position; it restores tracker identity on resume. The sorted value set must equal the job's classified
-  mobile environment set.
+  are a distinct non-void subset with length `trackerCounts.mobile`, not necessarily every non-void position; it
+  restores tracker identity on resume. Tracker identities follow their particles through non-void path destinations
+  (including a destination whose branch is immobile, as in a stable void-donor reverse rule); only a void destination
+  drops the id, and `HAS_MOBILE_TRACKER` follows live id ownership. The neutral reader validates only the distinct
+  non-void subset/length contract; the KMC resume path checks that the sorted live value set equals the resumed
+  context's classified mobile environment set.
 - `metadata.phase` is the string form of the spec-16 `StatePhase`: `Prerun -> "prerun"`, `Main -> "run"`.
 - The lattice is a MessagePack `bin`; numeric arrays use native MessagePack types.
 - MMC omits all KMC-only fields. `prerun.mcs` uses the same schema with `metadata.phase = "prerun"`.
 - Write points are decided by spec-16 (KMC) and spec-17 (MMC): KMC `prerun.mcs` checkpoints at pre-run
   normalisation chunks; `run.mcs` intermediate writes for both KMC and MMC governed by `writeOutCount`; and one final
-  main write unless `NoSaving`. Spec-16's `writeOutCount` is the number of main-run intermediate states (up to `N`;
-  exactly `N` when the run has `N` distinct targets); `0` means only the final main state. A `prerun.mcs` checkpoint
+  main write unless `NoSaving`. The shared `writeOutCount` semantics are the number of main-run intermediate states
+  (up to `N`; exactly `N` when the run has `N` distinct targets); `0` means only the final main state. A `prerun.mcs`
+  checkpoint
   is a phase file, not a main-run intermediate, and is not controlled by that count. The original MMC saved at each
   block boundary independently of `WriteOutCount`; the target-based cadence is a recorded deviation (spec-17 §9).
 - There is no custom header, section table, alignment, or CRC. `format` and `formatVersion` are ordinary map
@@ -355,13 +361,15 @@ particlePositions: [ u32 ]        // optional diagnostics
 - KMC-only fields are absent in MMC states and read as empty; consumers must not infer them.
 - The writer is atomic and fails closed on size-cap or I/O errors. The reader rejects unknown major versions and
   ignores unknown fields.
-- `mobileMapping` is the live id-to-environment mapping over the classified mobile subset; the solver-side
-  `FileStateSource` passes it to the spec-16 resume payload and uses the ascending mobile environment set only for
-  the spec-14 cross-check.
+- `mobileMapping` is the live id-to-environment mapping over live non-void tracked environments (normally the
+  classified mobile subset; the KMC resume check compares its sorted set against classification); the solver-side
+  `FileStateSource` passes it to the spec-16 resume payload and uses the ascending classified mobile environment set
+  only for the spec-14 cross-check.
 - The neutral reader is `mocassin-state`; the resume adapters are `mocassin-solver`. The dependency direction is
   tested and never reversed.
 - The collector, not the solver, computes and stores the state hash.
-- The write points and the `writeOutCount` semantics are spec-16's; this page never invents a save cadence.
+- KMC write points are spec-16's and MMC write points are spec-17's; the `writeOutCount` semantics are shared and
+  this page never invents a save cadence.
 
 ## Acceptance criteria
 
@@ -371,8 +379,9 @@ particlePositions: [ u32 ]        // optional diagnostics
 - Static trackers reproduce per-position flow for a simple lattice.
 - Mobile trackers follow particle identity across a 3-site migration and the compiled state-flow permutations
   for spectator and explicit-reverse mechanisms (interstitialcy5 forward/reverse and vehicle5), covering `.mcs
-  mobileMapping` and per-identity displacements/positions. An inert non-void species is immobile, has no mobile
-  tracker, and is absent from `mobileMapping`; a passive species on an active path is mobile and tracked.
+  mobileMapping` and per-identity displacements/positions. An inert non-void species matched by no active branch is
+  immobile, has no mobile tracker, and is absent from `mobileMapping`; the KMC stable-path branch instead marks
+  every non-void particle at that path node mobile, and a passive species on an active path is mobile and tracked.
 - Histograms bin values correctly, including underflow and overflow.
 - MessagePack state files round-trip through the reader and pass semantic validation.
 - KMC resume restores lattice, cumulative counters, live trackers, histograms, RNG state,
@@ -419,8 +428,9 @@ particlePositions: [ u32 ]        // optional diagnostics
 
 ## Dependencies
 
-- Depends on spec-16 for the live tracker/histogram updates, write points, outcomes, and counters; spec-16 consumes
-  the data contract and resume payload defined here. Depends on spec-17 for MMC outcomes/counters.
+- Depends on spec-16 for the live tracker/histogram updates, KMC write points, outcomes, and counters (spec-16
+  consumes the data contract and resume payload defined here) and on spec-17 for MMC outcomes/counters and MMC write
+  points; `writeOutCount` semantics are shared.
 - Defines the state contract consumed by spec-19 (solver CLI), spec-20 (reader/evaluation), spec-22 (Python
   reader), and spec-29 (fuzzing).
 - Uses [`data-contracts.md`](data-contracts.md) for the MessagePack schema and

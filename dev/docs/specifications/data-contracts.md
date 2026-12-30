@@ -943,7 +943,7 @@ MessagePack map with snake_case keys. Top-level:
 | Key | Type | Meaning |
 | --- | --- | --- |
 | `cell_vectors_ang` | `[[f64;3];3]` | Cartesian a/b/c vectors in Å |
-| `positions` | array | `{vector4:[i32;4], site_index:u32, stable:bool, particle_ids:u8[], fractional?:[f64;3]}` in ascending `P` order; `vector4` is `[cellA, cellB, cellC, P]`, with base positions `[0,0,0,P]`; `fractional` is the additive optional canonical P1 coordinate (`[fa,fb,fc]`, finite length 3) emitted by the current writer for every position and absent from pre-change packages |
+| `positions` | array | `{vector4:[i32;4], site_index:u32, stable:bool, particle_ids:u8[], fractional?:[f64;3]}` in ascending `P` order; `vector4` is `[cellA, cellB, cellC, P]`, with base positions `[0,0,0,P]`; `fractional` is the additive optional canonical P1 coordinate (`[fa,fb,fc]`, finite length 3 with each value in `[0, 1)`; explicit `nil` equals absence) emitted by the current writer for every position and absent from pre-change packages |
 | `position_count` | u32 | Length of `positions` |
 | `site_count` | u32 | Number of user reference sites |
 | `environments` | array | Per position: `selection_particle_mask:u64`, `pairs:[{target_position:u32, offset:[i32;3], energy_id:u32}]`, `clusters:[{cluster_id:u32, byte_position:u8}]`, `update_particle_ids:u8[]` |
@@ -956,13 +956,16 @@ MessagePack map with snake_case keys. Top-level:
   so the index is stable for a given structure. It is not the P index.
 - `positions` are in ascending `P` order. `vector4` is the full encoded position `[cellA, cellB, cellC, P]`
   with base positions `[0,0,0,P]`. `fractional` is an additive optional member under ADR 0013 (no payload
-  version, table, or signature change): the writer always emits three finite values per position; readers ignore
-  it when absent, all evaluations except coordination work on old packages, and coordination fails closed with
-  `RES012`. The solver also consumes the optional coordinates to reconstruct translated equivalent path-node
-  positions for its active-simulation mobile classification. If a legacy package has a cross-bucket mapping whose
-  classification branch needs translated positions but omits `fractional` (or `node_displacements`), context
-  initialization fails closed with exit-12 `InvalidInput` (`mobility classification`, rebuild required); legacy
-  packages with no cross-bucket classification dependency still initialize. `particle_ids` is the ascending list of **non-void** compiled particle
+  version, table, or signature change): the writer always emits three canonical finite values in `[0, 1)` per
+  position; the Rust scan accepts explicit `nil` as absence, requires an explicit array length of three before
+  decode, and mapping rejects non-finite or out-of-range values; readers ignore it when absent, all evaluations
+  except coordination work on old packages, and coordination fails closed with `RES012`. The solver also consumes
+  the optional coordinates to reconstruct translated equivalent path-node positions for its active-simulation
+  mobile classification, jump-status path resolution, and MMC target selection. If an active cross-bucket mapping
+  omits `fractional` (or `node_displacements`), or its finite `node_displacements` is inconsistent with the
+  representative direction path, context initialization fails closed with exit-12 `InvalidInput` (`mobility
+  classification`, rebuild required); legacy packages with no cross-bucket mapping still initialize.
+  `particle_ids` is the ascending list of **non-void** compiled particle
   indices set in `AllowedParticleMask`; the writer does not include void (`0`)
   (`StructureCompilationStage.BuildMask` rejects compiled index 0). Void is the empty occupation and is not
   evidence that the position is disallowed; consumers must not reject a state merely because void is absent
@@ -1478,7 +1481,7 @@ alignment scheme, or checksum trailer.
 | `globalTrackers` | array of `[f64;3]` | KMC | Fractional displacement per global tracker |
 | `mobileTrackers` | array of `[f64;3]` | KMC | Fractional displacement per mobile particle |
 | `staticTrackers` | array of `[f64;3]` | KMC | Fractional displacement per static tracker |
-| `mobileMapping` | array of uint32 | KMC | Live mobile id-to-environment mapping (`id -> absolute environment`), not a sorted list; values are a distinct non-void subset (one per classified mobile environment, not necessarily every non-void position); restores tracker identity on resume |
+| `mobileMapping` | array of uint32 | KMC | Live mobile id-to-environment mapping (`id -> absolute environment`), not a sorted list; values are a distinct non-void subset of length `trackerCounts.mobile` (not necessarily every non-void position); restores tracker identity on resume |
 | `jumpStatistics` | array of maps | KMC | Jump histograms per global tracker; see 4.4 |
 | `energySamples` | array of maps | no | MMC energy trace / KMC sample series |
 | `particlePositions` | array of uint32 | no | Optional diagnostic positions of mobile particles |

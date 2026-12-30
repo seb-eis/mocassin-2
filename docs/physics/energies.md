@@ -168,7 +168,9 @@ When a caller accepts a transition, `apply_state_change` commits the rule's fina
 resolved path. The write order is fixed: affected cluster tuples are resolved before the first mutation;
 particles and derived flags follow; the mobile tracker ids follow the rule's compiled
 `mobile_tracker_order` state-flow identity permutation (a spectator whose particle value is unchanged still
-transfers identity when the state-flow pairing maps it onward, and a void destination has none); each changed environment leaves its old
+transfers identity when the state-flow pairing maps it onward; a non-void destination keeps the assigned identity
+even when its branch is classified immobile, as in a stable void-donor reverse rule, while a void destination has
+none); each changed environment leaves its old
 selection pool and joins its new one; every owner in the inverse link index receives the owner-major pair delta
 for all particles; and each affected cluster is rebuilt once from the final state. The affected cluster set is
 the union of the member-side `ClusterAssoc` route and the centre-side

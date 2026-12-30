@@ -11,6 +11,7 @@ use mocassin_solver::mmc::{
 };
 use mocassin_types::{SelectionOptimizer, StateCode};
 
+use support::energy::clear_energies;
 use support::mmc::{
     force_direction, initialize_resumed, mmc_one_cell, set_site_energy, with_zero_background,
     without_clusters,
@@ -377,4 +378,31 @@ fn centered_mmc_directions_share_two_abstract_rules_and_resolve_by_state0() {
     assert_eq!(outcome.rule, Some(mocassin_types::RuleId::new(0)));
     assert!(outcome.delta_energy_ev.is_some());
     assert_eq!(engine.context().counters.cycles, 1);
+}
+
+#[test]
+fn centered_mmc_cross_bucket_start_targets_the_translated_end_position() {
+    let mut job = with_model(centered(), clear_energies);
+    let positions = job.model.counts.position_count as usize;
+    let cells = job.lattice.particles.len() / positions;
+    for cell in 0..cells {
+        let base = cell * positions;
+        job.lattice.particles[base..base + positions].fill(ParticleId::new(0));
+        job.lattice.particles[base + 2] = ParticleId::new(2);
+        job.lattice.particles[base + 3] = ParticleId::new(1);
+    }
+    force_direction(&mut job, 3, 2, 2);
+    let mut ctx = initialize(job);
+    let mut engine = new_engine(&mut ctx);
+    let outcome = engine.run_cycle().expect("the cross-bucket MMC cycle runs");
+    assert_eq!(outcome.kind, MmcCycleOutcome::Accepted);
+    assert_eq!(outcome.selected.particle0, ParticleId::new(2));
+    assert_eq!(outcome.selected.particle1, ParticleId::new(1));
+    let dimensions = engine.context().dimensions;
+    assert_eq!(dimensions.position_of(outcome.selected.p0), 2);
+    assert_eq!(
+        dimensions.position_of(outcome.selected.p1),
+        3,
+        "the cross-bucket start P2 targets the translated end P3, not representative P7"
+    );
 }

@@ -17,11 +17,16 @@
 //! - `STABLE` = the compiled site is stable **and** the particle is not void. The original used
 //!   `particle != void` only; the compiled stability flag is also honoured (deviation D-7).
 //! - `MOBILE` = the particle is not void and belongs to the original-equivalent mobility classification
-//!   derived from the active transition rule paths (`Mobile` or `Selectable`). An inert non-void species
-//!   outside every active transition path is immobile; passive path species remain mobile but are not
-//!   selectable. This replaces the early every-non-void assumption.
-//! - Mobile tracker ids are assigned sequentially in ascending absolute-environment order to mobile
-//!   environments only; the original included passive species on transition paths.
+//!   derived from the active transition rule paths (`Mobile` or `Selectable`). The branches are state-code based:
+//!   a KMC stable-path node (`S0` non-void, `S1` void) marks every non-void particle at that path node mobile, so
+//!   an otherwise inert species sitting on such a node is mobile; a particle not matched by any active branch
+//!   (for example an inert species at an unreferenced position) is immobile. Passive path species remain mobile
+//!   but are not selectable. This replaces the early every-non-void assumption, while retaining the original's
+//!   inclusion of passive species on transition paths.
+//! - Mobile tracker ids are assigned sequentially in ascending absolute-environment order to the classified
+//!   mobile environments. After initialization, the ids follow their particle identities through the compiled
+//!   state-flow permutation; `HAS_MOBILE_TRACKER` records id ownership (including an immobile non-void
+//!   destination reached by a stable void-donor reverse rule), while `MOBILE` records the classification.
 
 use mocassin_types::{JobPackage, ParticleId, SimulationKind};
 
@@ -70,7 +75,8 @@ impl LatticeState {
         let positions = dimensions.p() as usize;
         let particle_count = dimensions.pc() as usize;
 
-        let mobile_masks = super::mobility::build_masks(job, dimensions.p(), dimensions.pc())?;
+        let mobile_masks =
+            super::mobility::build_masks(job, dimensions.p(), dimensions.pc(), cancel)?;
         let mut particles_out = Vec::with_capacity(environments);
         let mut flags = vec![0_u8; environments];
         let mut mobile_tracker = vec![NO_MOBILE_TRACKER; environments];
@@ -150,10 +156,19 @@ impl LatticeState {
         self.mobile_count
     }
 
+    /// Returns the mobile-particle masks per canonical P1 position.
+    #[must_use]
+    pub(crate) fn mobile_masks(&self) -> &[u64] {
+        &self.mobile_masks
+    }
+
     /// Returns whether one `(position, particle)` pair is classified mobile.
+    ///
+    /// A particle index at or above 64 is outside the 64-bit mask space and returns `false` without shifting.
     #[must_use]
     pub fn is_mobile_particle(&self, position: u32, particle: ParticleId) -> bool {
         particle.get() != VOID_PARTICLE
+            && usize::from(particle.get()) < 64
             && self
                 .mobile_masks
                 .get(position as usize)
@@ -181,6 +196,15 @@ impl LatticeState {
     /// Replaces one environment's identity-only tracker id.
     pub(crate) fn set_mobile_tracker(&mut self, env: EnvId, id: u32) {
         self.mobile_tracker[env.index()] = id;
+    }
+
+    /// Updates the `HAS_MOBILE_TRACKER` bit after the live id permutation.
+    pub(crate) fn set_has_mobile_tracker(&mut self, env: EnvId, present: bool) {
+        if present {
+            self.flags[env.index()] |= HAS_MOBILE_TRACKER;
+        } else {
+            self.flags[env.index()] &= !HAS_MOBILE_TRACKER;
+        }
     }
 
     /// Returns the raw flags of one environment.
@@ -229,7 +253,10 @@ impl LatticeState {
         particles + flags + tracker + masks
     }
 
-    /// Checks the tracker id space (every id is assigned exactly once in ascending order).
+    /// Checks the freshly built tracker id space (every id is assigned exactly once in ascending order).
+    ///
+    /// After transitions the ids permute with their particles, so only the initial build satisfies the
+    /// ascending-order form; this check runs in the initialization invariant sweep.
     #[must_use]
     pub(crate) fn has_valid_trackers(&self) -> bool {
         let mut next = 0_u32;

@@ -23,7 +23,8 @@ use mocassin_types::{JobPackage, SimulationKind};
 use support::initialize;
 use support::kmc::{ManualClock, NoopProgress, reversible_pair_job};
 use support::mmc::{
-    NoopMmcProgress, RecordingMmcProgress, set_break_settings, set_target_mcsp, three_site,
+    NoopMmcProgress, NoopMmcStateSink, RecordingMmcProgress, one_way_swap_job, set_break_settings,
+    set_target_mcsp, three_site,
 };
 use support::state::{TestDir, read};
 
@@ -698,6 +699,74 @@ fn mmc_errors_name_the_path_and_field_without_the_rng_blob() {
     assert!(text.contains("run.mcs"));
     assert!(text.contains("modelSignature"));
     assert!(!text.contains("MCR1"));
+}
+
+#[test]
+fn one_way_mmc_swap_then_resume_keeps_initial_lattice_goals_and_break_window() {
+    let mut job = valid_signature(one_way_swap_job(&[1, 2, 1, 2], [2, 1, 1], 60, 7));
+    set_break_settings(&mut job, Some(1.0), Some(1), Some(1));
+    let initial_goals = MmcGoals::for_mmc(60, 2).expect("initial-lattice goals");
+    assert_eq!(initial_goals.target_mcs, 200);
+
+    let directory = TestDir::new("mmc-one-way-swap-resume");
+    let mut context = initialize(job.clone());
+    assert_eq!(context.lattice.mobile_count(), 2);
+    let cancel = AtomicBool::new(false);
+    let clock = ManualClock::default();
+    let mut sink = MmcFileStateSink::new(directory.path());
+    let mut progress = RecordingMmcProgress::new();
+    progress.cancel = Some(&cancel);
+    progress.cancel_on = Some(1);
+    let summary = {
+        let mut engine = MmcEngine::new(&mut context, MmcOptions::default()).expect("engine");
+        engine
+            .run(&cancel, &mut progress, &mut sink, &clock)
+            .expect("interrupted run")
+    };
+    assert_eq!(summary.abort, MmcAbort::Cancelled);
+    let state = read(&directory.path().join("run.mcs"));
+    assert!(
+        state.metadata.mcs_count >= 1,
+        "at least one accepted one-way swap must precede the checkpoint"
+    );
+    let remaining_a = (0..2).filter(|cell| state.lattice[cell * 2] == 1).count();
+    assert!(
+        remaining_a < 2,
+        "the saved lattice must have a swapped P0 that is no longer classified mobile"
+    );
+
+    let loaded = FileStateSource::new(directory.path())
+        .load_mmc(&job)
+        .expect("the one-way swap checkpoint adapts from the initial-lattice classification");
+    assert_eq!(loaded.mmc.goals, initial_goals);
+    assert_eq!(loaded.mmc.goals.target_mcs, 200);
+
+    let mut resumed = resume_context(&job, loaded.resume).expect("the checkpoint resumes");
+    let mut engine = MmcEngine::new(
+        &mut resumed,
+        MmcOptions {
+            resume: Some(loaded.mmc),
+            ..MmcOptions::default()
+        },
+    )
+    .expect("the resumed engine uses the fixed initial-lattice goals and break window");
+    assert_eq!(engine.goals(), initial_goals);
+
+    let cancel_resumed = AtomicBool::new(false);
+    let mut progress_resumed = RecordingMmcProgress::new();
+    progress_resumed.cancel = Some(&cancel_resumed);
+    progress_resumed.cancel_on = Some(1);
+    let mut sink_resumed = NoopMmcStateSink;
+    let resumed_summary = engine
+        .run(
+            &cancel_resumed,
+            &mut progress_resumed,
+            &mut sink_resumed,
+            &clock,
+        )
+        .expect("the resumed block runs");
+    assert_eq!(resumed_summary.abort, MmcAbort::Cancelled);
+    assert_eq!(resumed_summary.target_mcs, 200);
 }
 
 #[test]

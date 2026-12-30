@@ -300,7 +300,7 @@ and the RNG draw/refill benchmark are nightly/manual evidence; the commands and 
 | Pair energy | Hand-computed delta for a two-particle swap |
 | Cluster energy | Hand-computed delta for a 3-body occupation change |
 | Raw S1 cluster term | Cluster-at-unstable-centre hand test reproduces the original environment-energy `RawS1`/barriers and edge histogram |
-| Mobile classification | Inert non-void species excluded from mobile count/trackers/goals/statistics; passive active-path species included |
+| Mobile classification | Particles matched by no active transition branch excluded from mobile count/trackers/goals/statistics; passive active-path species included; KMC stable-path nodes mark every non-void particle there mobile |
 | Site energy | Barrier shift equals the configured site energy |
 | Charge/mass conservation | Sum over lattice unchanged after every accepted step |
 | Trackers | Displacement equals final minus initial position for a single particle |
@@ -693,7 +693,8 @@ recorded and routed to the owning specification rather than waived silently.
   receiver filter, `L*(L-1) ≤ 90` derived bound, and link-carried cluster associations. The exact per-direction
   occupation check stays in the KMC engine.
 - **Mobility and goals:** `mobile_count` is the active-simulation mobility classification (spec-14): passive path
-  species included, inert non-void species excluded; `mobile_masks` is part of the memory plan and optional
+  species and all non-void particles at KMC stable-path nodes included, particles matched by no active branch
+  excluded; `mobile_masks` is part of the memory plan and optional
   `fractional` P1 coordinates reconstruct translated equivalent path nodes. `prerun = pre_run_mcsp × mobile_count`,
   `main = target_mcsp × mobile_count`, `total` rounded up to 100, block = `total/100`, zero total is an error; the
   products/sum/round-up are checked `u64` and an overflow is exit 12; `K_fix = exp(E_norm/kT)`, `K_auto = 1/RawMax`,

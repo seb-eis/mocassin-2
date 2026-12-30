@@ -76,7 +76,7 @@ Field names and types are owned by Contracts and the generated payload schema; R
 | Model | `format_version`, `signature`, `model_signature`, `symmetry_contract_version`, `space_group_data_version`, `space_group_data_sha256`, `particle`, `structure`, `energy`, `transitions`, `simulations` |
 | Particle | `charges`, `symbols`, `is_vacancy`, `count` |
 | Structure | `cell_vectors_ang`, `positions`, `position_count`, `site_count`, `environments`, `interaction_range`, `static_trackers_per_cell`, `global_tracker_count` |
-| Position | `vector4`, `site_index`, `stable`, `particle_ids` |
+| Position | `vector4`, `site_index`, `stable`, `particle_ids`, optional `fractional` |
 | Environment | `selection_particle_mask`, `pairs`, `clusters`, `update_particle_ids` |
 | Pair link / cluster link | `target_position`, `offset`, `energy_id` / `cluster_id`, `byte_position` |
 | Energy | `pair_tables`, `cluster_tables`, `defect_background` |
@@ -120,6 +120,10 @@ pub struct Position {
     pub vector4: [i32;4], pub site_index: u32, pub stable: bool, pub allowed_mask: u64,
     pub fractional: Option<[f64;3]>, // additive canonical P1 coordinates; absent in legacy packages
 }
+```
+`Position` derives `Debug`, `Clone`, and `PartialEq` (not `Eq`, because `fractional` holds `f64` values); the
+additive optional member therefore drops the earlier `Eq` impl on the public Rust type.
+```rust
 pub struct EnvironmentModel {
     pub selection_particle_mask: u64, pub pairs: Vec<PairLink>,
     pub clusters: Vec<ClusterLink>, pub update_particle_ids: Vec<u8>,
@@ -280,8 +284,10 @@ match `schema_info`. `1 ≤ particle_count ≤ 64`; index 0 is void; `charges/sy
 charges finite; symbols non-empty UTF-8; for void `charges[0] == 0` and `is_vacancy[0] == false` (the compiler marks the
 void particle non-vacant; `true` at index 0 is rejected). `position_count == positions.len() == environments.len()`;
 Position `i` has `vector4 == [0,0,0,i]`, `site_index < site_count`, and strictly ascending `particle_ids` below the
-count (reconstruct `allowed_mask`, reject duplicates and bits above 63). Optional `fractional` is absent or a
-finite three-value array (an explicit length mismatch or non-finite value is rejected). `site_count ≤ position_count`;
+count (reconstruct `allowed_mask`, reject duplicates and bits above 63). Optional `fractional` is absent (or an
+explicit `nil`, matching the nullable .NET DTO) or a finite three-value array with every coordinate canonical in
+`[0, 1)`; the scan rejects an explicit array whose length is not three before decode, and an explicit length
+mismatch, non-finite value, or out-of-range coordinate is rejected at mapping. `site_count ≤ position_count`;
 `interaction_range[0..3] ≥ 0`; `static_trackers_per_cell == position_count·(particle_count−1)`; `global_tracker_count ≤
 max_positions`; `selection_particle_mask` has no bits at or above the count. Each pair link has
 `target_position < position_count`, `|offset[i]| ≤ interaction_range[i]+1`, and `pair_id < pair_table_count`; each
@@ -555,7 +561,7 @@ payload version changes here.
 
 The dry run exits 0 with counts/signatures equal to the canonical summary; the earlier-toolchain compatibility package also opens; the
 populated package validates and re-encodes both signatures. Each rule preserves the non-void symbol multiset and charge
-within `1e-9`; path vector and length match movement; direction `node_displacements` when present aligns with the path;
+within `1e-9`; path vector and length match movement; direction `node_displacements` when present has path length and finite values, and the solver validates its translation geometry against cross-bucket path nodes;
 void is exempt from occupation and every non-void particle is in the collection-union mask. A direction mapped into another
 start bucket is accepted (no `position_id == position` requirement). A 512 MiB writer-valid payload fits the element
 budget; per-field caps are enforced and a raised compiler rule cap needs raised limits. Format-version columns match

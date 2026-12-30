@@ -71,6 +71,8 @@ pub struct StructureModel {
 }
 
 /// One canonical P1 position.
+///
+/// Derives `PartialEq` only (not `Eq`) because the optional `fractional` coordinates hold `f64` values.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Position {
     /// The encoded position `[cellA, cellB, cellC, P]`; base positions are `[0, 0, 0, P]`.

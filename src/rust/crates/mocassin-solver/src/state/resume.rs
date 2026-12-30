@@ -55,7 +55,8 @@ impl<'a> ResumeAdapter<'a> {
     ///
     /// The document is re-validated against the job even when it was already decoded by the neutral reader, so
     /// this function is safe to call directly. The engine remains the authority for the payload-vs-context checks
-    /// (tracker lengths, the live-mapping permutation, and the histogram range/step).
+    /// (tracker lengths, the distinct mobile-mapping subset whose sorted value set equals the classified
+    /// mobile environment set, and the histogram range/step).
     ///
     /// # Errors
     ///
@@ -283,7 +284,13 @@ impl<'a> ResumeAdapter<'a> {
                 ),
             ));
         }
-        let mobile_count = mobile_count(self.job, state.lattice.as_ref())?;
+        let mobile_count =
+            crate::context::mobility::initial_mobile_count(self.job).map_err(|error| {
+                metadata_error(
+                    "goal",
+                    format!("the job's initial MMC mobile count is not usable: {error}"),
+                )
+            })?;
         let goals = MmcGoals::for_mmc(state.metadata.target_mcsp, u64::from(mobile_count))
             .map_err(|error| metadata_error("goal", error.to_string()))?;
         let mmc_phase = classify_mmc_phase(&state.metadata, self.job, goals, completion_rule)?;

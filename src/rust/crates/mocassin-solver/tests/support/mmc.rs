@@ -162,6 +162,51 @@ pub fn two_site_one_orientation(particles: [u8; 2], temperature_k: f64, seed: u8
     )
 }
 
+/// Builds a one-directional/asymmetric two-site MMC swap between particles A=1 and B=2.
+///
+/// Only the `P0 -> P1` direction and the `[A, B] -> [B, A]` rule exist; both `(P0, A)` and `(P0, B)` buckets
+/// map to that direction so selection remains non-empty after a swap. Classification marks only `A` at `P0`,
+/// so an accepted swap reduces the resumed-lattice mobile count while the initial-lattice count stays fixed.
+#[must_use]
+pub fn one_way_swap_job(
+    particles: &[u8],
+    lattice_size: [u32; 3],
+    target_mcsp: u64,
+    seed: u8,
+) -> JobPackage {
+    let positions = 2_usize;
+    let particles_count = 3_u32;
+    let pc = particles_count as usize;
+    let directions = vec![test_direction("one-way-d01", 0, 1)];
+    let direction_ids = vec![JumpDirectionId::new(0)];
+    let rules = vec![test_rule(0, 1, 2)];
+    let mut counts = vec![0_u32; positions * pc];
+    counts[1] = 1; // (P0, A)
+    counts[2] = 1; // (P0, B)
+    let (jump_count, jump_offsets, jump_mapping) = jump_tables(&counts, &directions);
+    let pairs = vec![Vec::new(), Vec::new()];
+    let mut job = toy_job(
+        positions,
+        particles_count,
+        directions,
+        direction_ids,
+        rules,
+        counts,
+        jump_count,
+        jump_offsets,
+        jump_mapping,
+        pairs,
+        Vec::new(),
+        vec![0.0; positions * pc],
+        particles.to_vec(),
+        lattice_size,
+        1000.0,
+        seed,
+    );
+    job.settings.target_mcsp = target_mcsp;
+    job
+}
+
 /// Builds a three-site toy with either the full ordered-pair direction set or the 0-1-2 chain.
 #[must_use]
 pub fn three_site(

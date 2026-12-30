@@ -6,7 +6,9 @@ mod support;
 
 use std::sync::Arc;
 
-use mocassin_solver::context::{ContextError, ContextOptions, ParticleId, SimulationContext};
+use mocassin_solver::context::{
+    ContextError, ContextOptions, EnvId, ParticleId, SimulationContext,
+};
 use mocassin_solver::kmc::{
     CycleOutcome, KmcEngine, KmcGoals, KmcOptions, StatePhase, StateSink, StateSnapshot,
 };
@@ -241,6 +243,39 @@ fn mmc_unchanged_end_job() -> JobPackage {
     job
 }
 
+fn translated_mmc_end_job(with_fractional: bool, with_displacements: bool) -> JobPackage {
+    let mut job = mmc_unchanged_end_job();
+    let model = Arc::make_mut(&mut job.model);
+    let fractionals = [
+        [0.0, 0.0, 0.0],
+        [0.25, 0.0, 0.0],
+        [0.5, 0.0, 0.0],
+        [0.75, 0.0, 0.0],
+    ];
+    for (position, fractional) in model.structure.positions.iter_mut().zip(fractionals) {
+        position.fractional = with_fractional.then_some(fractional);
+    }
+    if with_displacements {
+        model.transitions.directions[0].node_displacements =
+            vec![[0.0, 0.0, 0.0], [0.25, 0.0, 0.0], [0.5, 0.0, 0.0]];
+    } else {
+        model.transitions.directions[0].node_displacements.clear();
+    }
+    let particles = model.counts.particle_count as usize;
+    let positions = model.counts.position_count as usize;
+    let mut jump_count = vec![0_u32; positions * particles];
+    jump_count[3 * particles + 1] = 1; // cross-bucket start P3 for particle 1
+    jump_count[1] = 1; // representative start P0 for particle 1
+    let mut jump_offsets = vec![0_u32; jump_count.len() + 1];
+    for (index, count) in jump_count.iter().copied().enumerate() {
+        jump_offsets[index + 1] = jump_offsets[index] + count;
+    }
+    model.transitions.jump_count = jump_count;
+    model.transitions.jump_offsets = jump_offsets;
+    model.transitions.jump_mapping = vec![0, 0];
+    job
+}
+
 fn translated_kmc_job(with_fractional: bool) -> JobPackage {
     let mut job = toy_job(&[1, 0, 0, 2], 0, [0, 2, 0], &[1, 0, 0], &[2, 0, 0], 0, 1);
     let model = Arc::make_mut(&mut job.model);
@@ -355,6 +390,69 @@ fn fail_closed_reports_each_translation_geometry_failure() {
     Arc::make_mut(&mut unmatched.model).transitions.directions[0].node_displacements[1] =
         [0.125, 0.0, 0.0];
     assert_mobility_failure(unmatched, &["no P1 position matches"]);
+}
+
+#[test]
+fn inconsistent_finite_node_displacements_fail_closed_even_when_they_match_a_position() {
+    for displacement in [[0.0, 0.0, 0.0], [0.5, 0.0, 0.0]] {
+        let mut job = translated_kmc_job(true);
+        Arc::make_mut(&mut job.model).transitions.directions[0].node_displacements[1] =
+            displacement;
+        assert_mobility_failure(job, &["node_displacements", "inconsistent"]);
+    }
+}
+
+#[test]
+fn mmc_cross_bucket_unchanged_end_translation_marks_the_translated_end_node() {
+    let context = initialize(translated_mmc_end_job(true, true));
+    assert!(
+        context.lattice.is_mobile_particle(0, ParticleId::new(2)),
+        "the cross-bucket start P3 translates the unchanged end P1 onto P0"
+    );
+    assert!(
+        context.lattice.is_mobile_particle(1, ParticleId::new(2)),
+        "the representative end P1 stays mobile"
+    );
+    assert!(context.lattice.is_mobile_particle(0, ParticleId::new(1)));
+    assert!(!context.lattice.is_mobile_particle(1, ParticleId::new(1)));
+    assert_eq!(context.lattice.mobile_count(), 2);
+}
+
+#[test]
+fn mmc_cross_bucket_end_translation_geometry_failures_are_closed() {
+    assert_mobility_failure(translated_mmc_end_job(false, true), &["fractional"]);
+    assert_mobility_failure(translated_mmc_end_job(true, false), &["node_displacements"]);
+}
+
+#[test]
+fn kmc_multi_node_cross_bucket_path_resolution_translates_every_node() {
+    let context = initialize(translated_kmc_job(true));
+    let direction = &context.job.model.transitions.directions[0];
+    let selected = context.dimensions.cell_env(0, 1);
+    let mut path = [EnvId::new(0); 10];
+    assert_eq!(context.resolve_path(selected, direction, &mut path), 3);
+    assert_eq!(
+        &path[..3],
+        &[
+            context.dimensions.cell_env(0, 1),
+            context.dimensions.cell_env(0, 3),
+            context.dimensions.cell_env(0, 1),
+        ]
+    );
+
+    let representative = context.dimensions.cell_env(0, 0);
+    assert_eq!(
+        context.resolve_path(representative, direction, &mut path),
+        3
+    );
+    assert_eq!(
+        &path[..3],
+        &[
+            context.dimensions.cell_env(0, 0),
+            context.dimensions.cell_env(0, 2),
+            context.dimensions.cell_env(0, 0),
+        ]
+    );
 }
 
 #[test]
@@ -560,4 +658,37 @@ fn passive_path_species_is_mobile_and_tracked_but_not_selectable() {
     assert_eq!(member.len(), 1);
     assert_eq!(member[0].env, mocassin_solver::context::EnvId::new(2));
     assert_eq!(member[0].particle, ParticleId::new(1));
+}
+
+#[test]
+fn inert_species_at_a_stable_path_node_is_mobile_by_the_state_code_branch() {
+    let job = passive_on_path_job();
+    assert!(
+        job.model.transitions.rules.iter().all(|rule| {
+            (0..3).all(|node| {
+                rule.state0.node(node) != 3
+                    && rule.state1.node(node) != 3
+                    && rule.state2.node(node) != 3
+            })
+        }),
+        "H particle 3 is inert: it appears in no rule state code"
+    );
+    let context = initialize(job);
+    assert!(
+        context.lattice.is_mobile_particle(0, ParticleId::new(3)),
+        "the stable-path state-code branch marks every non-void particle at P0 mobile"
+    );
+    assert_eq!(context.lattice.mobile_count(), 2);
+    assert_eq!(context.mobile_positions(), &[0, 2]);
+}
+
+#[test]
+fn is_mobile_particle_rejects_out_of_range_particle_indices_without_shifting() {
+    let context = initialize(inert_of_path_job());
+    assert!(!context.lattice.is_mobile_particle(0, ParticleId::new(64)));
+    assert!(
+        !context
+            .lattice
+            .is_mobile_particle(0, ParticleId::new(u8::MAX))
+    );
 }

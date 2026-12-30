@@ -27,8 +27,10 @@
 
 use mocassin_types::{JobPackage, SimulationKind};
 
+use super::CancelProbe;
 use super::dimensions::Dimensions;
 use super::error::ContextError;
+use super::translation;
 
 /// Mobile particle mask for every canonical P1 position.
 pub(crate) type MobilityMasks = Vec<u64>;
@@ -38,8 +40,8 @@ pub(crate) type MobilityMasks = Vec<u64>;
 /// # Errors
 ///
 /// Returns exit-12 input errors for a missing simulation/collection/rule/direction reference, a bad
-/// path position, or a legacy package whose cross-bucket classification needs absent `fractional`/
-/// `node_displacements` geometry; cancellation is handled by the caller.
+/// path position, or a package whose cross-bucket translation geometry is absent, inconsistent, or ambiguous.
+/// The scan polls the supplied cancellation probe; the no-cancellation callers pass an unset probe.
 pub(crate) fn masks_for_job(job: &JobPackage) -> Result<MobilityMasks, ContextError> {
     let positions = job.model.counts.position_count;
     let particles = job.model.counts.particle_count;
@@ -52,7 +54,8 @@ pub(crate) fn masks_for_job(job: &JobPackage) -> Result<MobilityMasks, ContextEr
             ),
         });
     }
-    build_masks(job, positions, particles)
+    let cancel = CancelProbe::new(None);
+    build_masks(job, positions, particles, &cancel)
 }
 
 /// Builds the position masks from the active simulation and model.
@@ -60,6 +63,7 @@ pub(crate) fn build_masks(
     job: &JobPackage,
     positions: u32,
     particles: u32,
+    cancel: &CancelProbe<'_>,
 ) -> Result<MobilityMasks, ContextError> {
     let position_count = positions as usize;
     let particle_count = particles as usize;
@@ -113,6 +117,9 @@ pub(crate) fn build_masks(
         });
     }
     for key in 0..keys {
+        if key % super::CANCEL_STRIDE == 0 {
+            cancel.check()?;
+        }
         let position = (key / particle_count) as u32;
         let count = transitions.jump_count[key] as usize;
         let offset = transitions.jump_offsets[key] as usize;
@@ -173,11 +180,17 @@ pub(crate) fn build_masks(
         if !active_collection[collection_index] {
             continue;
         }
+        if collection_index % super::CANCEL_STRIDE == 0 {
+            cancel.check()?;
+        }
         let starts = start_bits[collection_index]
             .as_ref()
             .expect("active collections have start bits");
         let mut directions = Vec::with_capacity(collection.direction_ids.len());
-        for direction_id in &collection.direction_ids {
+        for (direction_ordinal, direction_id) in collection.direction_ids.iter().enumerate() {
+            if direction_ordinal % super::CANCEL_STRIDE == 0 {
+                cancel.check()?;
+            }
             let index = direction_id.get() as usize;
             let direction =
                 transitions
@@ -199,7 +212,10 @@ pub(crate) fn build_masks(
             directions.push(index as u32);
         }
         let mut rules = Vec::with_capacity(collection.rule_ids.len());
-        for rule_id in &collection.rule_ids {
+        for (rule_ordinal, rule_id) in collection.rule_ids.iter().enumerate() {
+            if rule_ordinal % super::CANCEL_STRIDE == 0 {
+                cancel.check()?;
+            }
             let index = rule_id.get() as usize;
             if transitions.rules.get(index).is_none() {
                 return Err(ContextError::InvalidInput {
@@ -211,6 +227,32 @@ pub(crate) fn build_masks(
         }
         if directions.is_empty() || rules.is_empty() {
             continue;
+        }
+
+        // Validate every translated path node of every active cross-bucket mapping before classification uses
+        // any displacement. This fails closed on absent/foreign geometry before a partial mask can escape.
+        for &direction_index in &directions {
+            let direction = &transitions.directions[direction_index as usize];
+            let cross = cross_pairs_for(&cross_pairs, direction_index);
+            if cross.is_empty() {
+                continue;
+            }
+            let positions_model = &job.model.structure.positions;
+            for (start_ordinal, &start) in cross.iter().enumerate() {
+                if start_ordinal % super::CANCEL_STRIDE == 0 {
+                    cancel.check()?;
+                }
+                translation::validate_cross_start(positions_model, direction, start).map_err(
+                    |(node, reason)| {
+                        missing_translation_geometry(direction_index, node, start, &reason)
+                    },
+                )?;
+            }
+            translation::validate_representative_path(positions_model, direction).map_err(
+                |(node, reason)| {
+                    missing_translation_geometry(direction_index, node, cross[0], &reason)
+                },
+            )?;
         }
 
         // Representative start positions are valid even if a synthetic payload's jump table omits them.
@@ -275,11 +317,15 @@ pub(crate) fn build_masks(
                                 )
                             })?;
                     for &start in &cross {
-                        let translated =
-                            translated_position(job, start, displacement).map_err(|reason| {
-                                missing_translation_geometry(direction_index, node, start, &reason)
-                            })?;
-                        set_bit(&mut node_bits[node], translated);
+                        let translated = translation::translated_node(
+                            &job.model.structure.positions,
+                            start,
+                            displacement,
+                        )
+                        .map_err(|reason| {
+                            missing_translation_geometry(direction_index, node, start, &reason)
+                        })?;
+                        set_bit(&mut node_bits[node], translated.position);
                     }
                 }
             }
@@ -334,11 +380,15 @@ pub(crate) fn build_masks(
                             )
                         })?;
                 for &start in &cross {
-                    let translated =
-                        translated_position(job, start, displacement).map_err(|reason| {
-                            missing_translation_geometry(direction_index, 1, start, &reason)
-                        })?;
-                    set_bit(&mut end_bits, translated);
+                    let translated = translation::translated_node(
+                        &job.model.structure.positions,
+                        start,
+                        displacement,
+                    )
+                    .map_err(|reason| {
+                        missing_translation_geometry(direction_index, 1, start, &reason)
+                    })?;
+                    set_bit(&mut end_bits, translated.position);
                 }
             }
             for &rule_index in &rules {
@@ -369,7 +419,30 @@ pub(crate) fn mobile_count(
     dimensions: &Dimensions,
     particles: &[mocassin_types::ParticleId],
 ) -> u32 {
-    let position_count = dimensions.p() as usize;
+    count_mobile(masks, dimensions.p() as usize, particles)
+}
+
+/// Computes the initial-lattice mobile environment count of one job.
+///
+/// This is the original `NumberOfMobiles`: MMC goals, sampling intervals, and the break-check window are fixed
+/// from the job's initial lattice classification, not recomputed from a swapped or resumed lattice.
+pub(crate) fn initial_mobile_count(job: &JobPackage) -> Result<u32, ContextError> {
+    let masks = masks_for_job(job)?;
+    Ok(count_mobile(
+        &masks,
+        job.model.counts.position_count as usize,
+        &job.lattice.particles,
+    ))
+}
+
+fn count_mobile(
+    masks: &[u64],
+    position_count: usize,
+    particles: &[mocassin_types::ParticleId],
+) -> u32 {
+    if position_count == 0 {
+        return 0;
+    }
     let mut count = 0_u32;
     for (environment, particle) in particles.iter().enumerate() {
         let position = environment % position_count;
@@ -462,53 +535,6 @@ fn missing_translation_geometry(
             "direction {direction} maps translation-equivalent start P{start} and needs translated path node {node}, but {reason}; rebuild the package with the current writer (mobility classification requires direction.node_displacements and structure.positions[].fractional)"
         ),
     }
-}
-
-fn translated_position(
-    job: &JobPackage,
-    start: u32,
-    displacement: [f64; 3],
-) -> Result<u32, String> {
-    let start_fractional = job
-        .model
-        .structure
-        .positions
-        .get(start as usize)
-        .ok_or_else(|| format!("start P{start} is outside the structure"))?
-        .fractional
-        .ok_or_else(|| "structure.positions[].fractional is absent".to_owned())?;
-    let mut target = [0.0_f64; 3];
-    for axis in 0..3 {
-        let value = start_fractional[axis] + displacement[axis];
-        if !value.is_finite() {
-            return Err("the translated P1 coordinate is not finite".to_owned());
-        }
-        let mut wrapped = value.rem_euclid(1.0);
-        if (wrapped - 1.0).abs() <= 1e-9 || wrapped.abs() <= 1e-9 {
-            wrapped = 0.0;
-        }
-        target[axis] = wrapped;
-    }
-    let mut found = None;
-    for (index, position) in job.model.structure.positions.iter().enumerate() {
-        let fractional = position
-            .fractional
-            .ok_or_else(|| "structure.positions[].fractional is incomplete".to_owned())?;
-        if fractional_close(fractional, target) {
-            if found.is_some() {
-                return Err("the translated P1 coordinate matches multiple positions".to_owned());
-            }
-            found = Some(index as u32);
-        }
-    }
-    found.ok_or_else(|| "no P1 position matches the translated coordinate".to_owned())
-}
-
-fn fractional_close(left: [f64; 3], right: [f64; 3]) -> bool {
-    left.iter().zip(right).all(|(left, right)| {
-        let diff = (left - right).abs();
-        diff.min((1.0 - diff).abs()) <= 1e-6
-    })
 }
 
 fn set_bit(bits: &mut [u64], position: u32) {

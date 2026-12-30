@@ -143,7 +143,8 @@ internal static class PackageVerificationChecks
             }
 
             if (position.Fractional is { } fractional &&
-                (fractional.Length != 3 || fractional.Any(static value => !double.IsFinite(value))))
+                (fractional.Length != 3 ||
+                 fractional.Any(static value => !double.IsFinite(value) || value < 0.0 || value >= 1.0)))
             {
                 errors.Add($"Position {index} has invalid fractional coordinates.");
             }

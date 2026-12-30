@@ -11,7 +11,7 @@ mod support;
 
 use std::sync::Arc;
 
-use mocassin_solver::context::{EnvId, SimulationContext};
+use mocassin_solver::context::{EnvId, HAS_MOBILE_TRACKER, SimulationContext};
 use mocassin_solver::energy::EnergyEngine;
 use mocassin_solver::kmc::{
     CycleOutcome, KmcEngine, KmcGoals, KmcOptions, StatePhase, StateSnapshot,
@@ -495,6 +495,56 @@ fn symmetric_three_site_migration_keeps_its_endpoint_swap() {
     );
     assert_eq!(result.mobile_displacements[0], [0.2, 0.0, 0.0]);
     assert_eq!(result.mobile_displacements[1], [-0.2, 0.0, 0.0]);
+}
+
+#[test]
+fn a_stable_void_donor_move_keeps_the_tracker_identity_at_the_immobile_non_void_destination() {
+    // Path P0 -> P1: the stable-path branch marks P0 mobile (S0 non-void, S1 void), while P1 is a
+    // stable void-donor node (S0 void, S1 void, S2 particle) and is classified immobile. The identity
+    // follows the particle to P1 as in the original, keeping the id space, inverse mapping, and
+    // HAS_MOBILE_TRACKER bit consistent after the cycle.
+    let mut job = mechanism_job(
+        2,
+        &[true, true],
+        2,
+        &["void", "A"],
+        &[0.0, 0.0],
+        &[1, 0],
+        &[1, 0],
+        &[0, 0],
+        &[0, 1],
+        &[[0.2, 0.0, 0.0], [0.0; 3]],
+        &[1, 0],
+    );
+    Arc::make_mut(&mut job.model).energy.defect_background[2] = 1.0e-9;
+    let result = run_one_accepted_cycle(job);
+
+    let context = &result.context;
+    assert_eq!(
+        context.lattice.particles(),
+        &[ParticleId::new(0), ParticleId::new(1)]
+    );
+    assert!(!context.lattice.is_mobile(EnvId::new(1)));
+    assert_eq!(context.lattice.mobile_tracker_id(EnvId::new(0)), None);
+    assert_eq!(context.lattice.mobile_tracker_id(EnvId::new(1)), Some(0));
+    assert_eq!(result.mobile_positions, vec![1]);
+    assert_eq!(result.mcs_mobile_mapping.as_deref(), Some([1].as_slice()));
+    assert_eq!(context.lattice.mobile_count(), 1);
+
+    let mut owned = 0_u32;
+    for environment in 0..2_u32 {
+        let env = EnvId::new(environment);
+        let has_id = context.lattice.mobile_tracker_id(env).is_some();
+        assert_eq!(
+            context.lattice.flags_at(env) & HAS_MOBILE_TRACKER != 0,
+            has_id,
+            "HAS_MOBILE_TRACKER must match live id ownership at env {environment}"
+        );
+        if has_id {
+            owned += 1;
+        }
+    }
+    assert_eq!(owned, context.lattice.mobile_count());
 }
 
 #[test]

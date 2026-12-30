@@ -125,13 +125,15 @@ indices, not IDs.
 ## Payload contents
 
 The compiled structure positions carry an additive optional `fractional: [fa, fb, fc]` member under ADR 0013:
-the current writer emits finite three-value arrays for every P1 position, it does not change payload/package
+the current writer emits canonical finite three-value arrays with each coordinate in `[0, 1)` for every P1
+position; the Rust reader accepts explicit `nil` like absence, rejects a present array with length other than
+three at scan time, and rejects non-finite or non-canonical values at mapping; it does not change payload/package
 version, tables, or signatures, and old readers ignore it. Pre-change packages without it remain readable;
 coordination evaluation fails closed with `RES012` until the package is rebuilt. The solver also uses the
-coordinates to reconstruct translated equivalent path-node positions for mobile classification; a legacy
-cross-bucket package whose classification needs those translated nodes but lacks the coordinates fails closed at
-solver initialization with a rebuild-required error, while legacy packages without that dependency remain
-loadable.
+coordinates to reconstruct translated equivalent path-node positions for mobile classification, jump-status path
+resolution, and MMC target selection; an active cross-bucket mapping whose translation geometry is absent,
+ambiguous, or inconsistent with the direction path fails closed at solver initialization with a rebuild-required
+error, while legacy packages without cross-bucket mappings remain loadable.
 
 The full field list is in `contracts/generated/schema/package-payloads-v1.schema.json`; the groups are:
 

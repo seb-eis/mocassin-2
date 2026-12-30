@@ -92,7 +92,7 @@ impl JumpHistogram {
 /// The four histograms and accepted count of one global tracker.
 #[derive(Clone, Debug, PartialEq)]
 pub struct JumpStatistics {
-    /// Raw S1 site+pair contribution.
+    /// Raw S1 contribution: site+pair vectors plus every path-node centre cluster term (node 0 excluded).
     pub edge: JumpHistogram,
     /// Positive `S2 - S0` conformation term.
     pub positive_conf: JumpHistogram,

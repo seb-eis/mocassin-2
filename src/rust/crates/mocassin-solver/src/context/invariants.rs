@@ -52,6 +52,11 @@ pub(crate) fn check(context: &SimulationContext) -> Result<(), ContextError> {
     )?;
     check_planned_length(
         context,
+        "lattice.mobile_masks",
+        context.lattice.mobile_masks().len(),
+    )?;
+    check_planned_length(
+        context,
         "counters.per_particle",
         context.counters.per_particle.len(),
     )?;
