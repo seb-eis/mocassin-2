@@ -642,7 +642,7 @@ model: signature=<64hex> model_signature=<64hex> particles=5 positions=4 sites=4
 lattice: signature=<64hex> size=6x6x6 length=864
 job: id=1 kind=kmc simulation_index=0
 settings: temperature_k=773 target_mcsp=150 write_out_count=100 pre_run_mcsp=250 time_limit_s=31536000 min_success_rate=null electric_field_vm=10000000 flags=0x72
-transitions: collections=1 directions=2 rules=4
+transitions: collections=1 directions=2 rules=2
 trackers: global=2 static_per_cell=16
 rng: algorithm=chacha12-v1 seed_hash=<64hex>
 validation: ok

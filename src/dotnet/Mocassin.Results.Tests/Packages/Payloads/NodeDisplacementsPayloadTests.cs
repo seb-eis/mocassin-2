@@ -73,6 +73,45 @@ public sealed class NodeDisplacementsPayloadTests
             static error => error.Contains("node-displacement", StringComparison.Ordinal));
     }
 
+    [Fact]
+    public void AComponentCountOtherThanThreeProducesAStructuralError()
+    {
+        var payload = DecodeFixture();
+        var pathLength = payload.Transitions.JumpDirections[0].Path.Length;
+        var displacements = Enumerable
+            .Repeat(ImmutableArray.Create(0.0, 0.0, 0.0), pathLength)
+            .ToImmutableArray()
+            .SetItem(0, ImmutableArray.Create(0.0, 0.0));
+        var errors = new List<string>();
+
+        PackageVerificationChecks.ValidateModel(WithNodeDisplacements(payload, displacements), errors);
+
+        Assert.Contains(
+            errors,
+            static error => error.Contains("node-displacement", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void ANonFiniteComponentProducesAStructuralError(double invalid)
+    {
+        var payload = DecodeFixture();
+        var pathLength = payload.Transitions.JumpDirections[0].Path.Length;
+        var displacements = Enumerable
+            .Repeat(ImmutableArray.Create(0.0, 0.0, 0.0), pathLength)
+            .ToImmutableArray()
+            .SetItem(0, ImmutableArray.Create(invalid, 0.0, 0.0));
+        var errors = new List<string>();
+
+        PackageVerificationChecks.ValidateModel(WithNodeDisplacements(payload, displacements), errors);
+
+        Assert.Contains(
+            errors,
+            static error => error.Contains("node-displacement", StringComparison.Ordinal));
+    }
+
     private static ModelPayload DecodeFixture() =>
         MessagePackSerializer.Deserialize<ModelPayload>(File.ReadAllBytes(
             RepositoryPaths.Combine("tests", "contracts", "packages", "msl-v1", "payloads", "model-1.bin")));

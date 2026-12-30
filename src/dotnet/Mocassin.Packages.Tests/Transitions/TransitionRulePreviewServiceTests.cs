@@ -28,11 +28,13 @@ public sealed class TransitionRulePreviewServiceTests
             preview.Collections,
             candidate => candidate.Transition == TransitionRef.From(kinetic.Id));
         Assert.Equal(Core.Model.Simulations.SimulationKind.Kmc, collection.Kind);
-        Assert.True(collection.DirectionCount > 0);
+        Assert.Equal(2, collection.DirectionCount);
         var rules = preview.Rules.Where(rule => rule.CollectionIndex == collection.Index).ToArray();
-        Assert.NotEmpty(rules);
+        Assert.Equal(2, rules.Length);
         Assert.Equal(collection.RuleCount, rules.Length);
-        Assert.Equal(collection.RuleCount, rules.Length);
+        // This sample authors both stable directions explicitly, so every rule comes from forward
+        // enumeration and none is attributed to the automatic inverse orientation.
+        Assert.DoesNotContain(rules, static rule => rule.IsInverse);
         Assert.DoesNotContain(preview.Diagnostics, static diagnostic => diagnostic.Code == "CMP004");
         Assert.All(
             rules,

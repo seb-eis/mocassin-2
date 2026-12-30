@@ -113,7 +113,8 @@ public interface IModelCompiler
   single-start direction keeps the empty list so its signature is unchanged. The direction stores no field scalar
   and an abstract rule stores no geometry or Cartesian field vector; spec-15 derives the field term from the
   selected direction's `node_displacements` and the selected rule's endpoint charge changes.
-- For each direction, enumerate state-change combinations:
+- For each compiled transition collection, enumerate the state-change combinations over its path nodes once;
+  the rule set does not depend on direction geometry:
   - stable nodes: the start particle in S0 and the other side of the interchangeable pair in S2; a stable
     `[D, A]` contributes both `D -> A` and `A -> D`, is not mirrored again when the chain explicitly authors both
     directions, and is never mirrored when either side is void;

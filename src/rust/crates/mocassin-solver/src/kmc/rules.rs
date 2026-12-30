@@ -119,7 +119,8 @@ impl RuleIndex {
 
         entries.sort_unstable_by_key(|entry| (entry.collection, entry.state0, entry.rule));
         // Keep the lowest rule id for a duplicate key, matching the original linear search. The compiler's
-        // `CMP004` prevents ambiguity in newly written packages; the Step 13 fixtures predate that check.
+        // `CMP004` prevents ambiguity in newly written packages; legacy pre-amendment fixtures predate
+        // that check.
         entries.dedup_by_key(|entry| (entry.collection, entry.state0));
 
         Ok(Self {

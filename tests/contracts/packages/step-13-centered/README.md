@@ -8,10 +8,10 @@ This directory holds a real-writer `.msl` v1 package with **translation-equivale
 
 | File | Size | Notes |
 | --- | ---: | --- |
-| `step-13-centered.msl` | 98,304 bytes | immutable SQLite package; SHA-256 `a59f9f3a18c3bb6bdca945769faf6bbd4e7dc3f72627c2567b429fc5a351c4a5` |
+| `step-13-centered.msl` | 98,304 bytes | immutable SQLite package; SHA-256 `24c8ba4e6dcd7f10e9f00b9c261ab83c9185533761a95a55ce401f49307db65e` |
 | `step-13-centered.sha256` | — | `sha256sum` line for the package |
 | `package-summary-v1.json` | 1,956 bytes | canonical inspector projection (data contracts §3.5) |
-| `payloads/model-1.bin` | 6,899 bytes | raw model MessagePack |
+| `payloads/model-1.bin` | 5,977 bytes | raw model MessagePack |
 | `payloads/lattice-1.bin` | 125 bytes | raw lattice MessagePack |
 | `payloads/job-1.bin` | 450 bytes | raw MMC job MessagePack |
 | `payloads/index.json` | 1,217 bytes | kind, id, compressed/raw size and SHA-256 for every payload |
@@ -21,9 +21,9 @@ The package has one model, one lattice, and one job (`1` MMC), `format_version =
 4 particles (`∅`, `O`, `Vc`, `H`), 8 P1 positions, 2 reference sites, 4 pair tables, no cluster table, one
 collection, 4 directions, and 2 abstract rules; the lattice is 2×2×2 with 64 particles.
 
-- **Model signature:** `0740daff9ba08ff94148ce9ec4e908e0ccfe724da654d5499d27a1d56cc39e60`
-- **Model identity:** `d160d1d37d4071e0109bae71fc9a2ff4e0e03a4e48c8e39fdabf2bada5ac4e49`
-- **Lattice signature:** `9be91a8e78e64ad257c54243a290ff846426ec86afe68f3c4500545f56146dfb`
+- **Model signature:** `57a5d066ea660420c7d78d6764d495db4e44195d11e0f9d69a5a979b046d9b57`
+- **Model identity:** `db6120527ff127429b23dc076e141a2c013a59a5316d1e1137af3c27e42c5310`
+- **Lattice signature:** `0d4701d7f242fdb36348681c72066f0fe02ac2d84c3fc836857e375ed8306f29`
 
 ## Provenance
 

@@ -471,10 +471,11 @@ the release gate; macOS uses the same Unix path exercised on Ubuntu, so a macOS 
   signature from the particle array and referenced `model_signature`.
 - Every environment pair entry is one row per periodic image with its relative `offset`; a multi-image shell is fully
   present. The wrapped `cell + offset` target expansion is a reader-side acceptance test.
-- The writer asserts `tracker_order.Length` and `mobile_tracker_order.Length` equal the representative direction's
-  path-node count; the verifier proves the payload-checkable part (`tracker_order` non-empty, non-sentinel values below
-  `global_tracker_count`, length within the documented bound; present `mobile_tracker_order` a path-node permutation
-  within the same bound); the Rust reader loads `tracker_order` as a variable `u8[]` with `0xFF` for non-mobile nodes
+- The writer asserts `tracker_order.Length` and `mobile_tracker_order.Length` equal the collection path-node count
+  (the state-code node count); the verifier proves the payload-checkable part (`tracker_order` non-empty,
+  non-sentinel values below `global_tracker_count`, length within the documented bound; present
+  `mobile_tracker_order` a path-node permutation within the same bound); the Rust reader loads `tracker_order` as
+  a variable `u8[]` with `0xFF` for non-mobile nodes
   and `mobile_tracker_order` as an optional permutation. Identity transfer follows `mobile_tracker_order` (for
   example interstitialcy5 forward `[2,1,4,3,0]` and explicit reverse `[4,1,0,3,2]`), not `tracker_order` or
   solver-side particle-value guessing.

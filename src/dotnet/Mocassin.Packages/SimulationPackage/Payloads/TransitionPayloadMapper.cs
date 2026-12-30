@@ -24,7 +24,10 @@ internal static class TransitionPayloadMapper
     /// <param name="values">The applied parameterization values.</param>
     /// <param name="particleCount">The compiled particle count including void.</param>
     /// <returns>The transition payload.</returns>
-    /// <exception cref="InvalidOperationException">The compiled model and applied values disagree.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// The compiled model and applied values disagree, or a direction has missing, mismatched, or non-finite
+    /// node-displacement field geometry.
+    /// </exception>
     public static TransitionPayload Map(
         CompiledTransitionModel transitions,
         ParameterizationValues values,
@@ -52,6 +55,31 @@ internal static class TransitionPayloadMapper
         for (var index = 0; index < directions.Length; index++)
         {
             var direction = transitions.Directions[index];
+            var nodeDisplacements = direction.NodeDisplacements;
+            if (nodeDisplacements.IsDefault)
+            {
+                throw new InvalidOperationException(
+                    $"Direction {index} has no node-displacement field geometry.");
+            }
+
+            if (nodeDisplacements.Length != direction.Path.Length)
+            {
+                throw new InvalidOperationException(
+                    $"Direction {index} node-displacement field geometry has length " +
+                    $"{nodeDisplacements.Length}, expected {direction.Path.Length}.");
+            }
+
+            foreach (var displacement in nodeDisplacements)
+            {
+                if (!double.IsFinite(displacement.A) ||
+                    !double.IsFinite(displacement.B) ||
+                    !double.IsFinite(displacement.C))
+                {
+                    throw new InvalidOperationException(
+                        $"Direction {index} has non-finite node-displacement field geometry.");
+                }
+            }
+
             directions[index] = new JumpDirectionPayload(
                 direction.ObjectId,
                 (uint)direction.PositionId,
@@ -62,10 +90,11 @@ internal static class TransitionPayloadMapper
                 direction.PathLength,
                 direction.IsInverse)
             {
-                NodeDisplacements = direction.NodeDisplacements.IsDefault
-                    ? null
-                    : [.. direction.NodeDisplacements.Select(static value =>
-                        ImmutableArray.Create(value.A, value.B, value.C))],
+                NodeDisplacements =
+                [
+                    .. nodeDisplacements.Select(static value =>
+                        ImmutableArray.Create(value.A, value.B, value.C)),
+                ],
             };
         }
 

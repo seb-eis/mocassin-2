@@ -9,6 +9,7 @@ use mocassin_solver::energy::EnergyEngine;
 use mocassin_types::{JumpDirectionId, PairLink, PositionId};
 
 use support::energy::{assert_close, context, pair_only_job, site_only_job, state_code};
+use support::kmc::set_rule_transport;
 
 #[test]
 fn a_three_site_migration_matches_the_hand_computed_s0_raw_s1_and_s2() {
@@ -184,6 +185,37 @@ fn duplicate_periodic_image_links_to_one_changed_sender_all_contribute() {
     assert_close(energies.s1, 7.5 * scale);
     assert_close(energies.barrier_forward, 4.5 * scale);
     assert_close(energies.barrier_backward, -4.5 * scale);
+}
+
+#[test]
+fn set_rule_transport_uses_the_transposed_inverse_for_a_non_orthogonal_cell() {
+    let mut job = site_only_job(&[2, 0, 1]);
+    let cell = [[2.0, 0.0, 0.0], [1.0, 3.0, 0.0], [0.5, -0.7, 4.0]];
+    {
+        let model = std::sync::Arc::make_mut(&mut job.model);
+        model.structure.cell_vectors_ang = cell;
+        model.particle.charges = vec![0.0, -2.0, 1.0, 0.0];
+        model.transitions.rules[0].state0 = state_code(&[2, 0, 1]);
+        model.transitions.rules[0].state2 = state_code(&[1, 0, 2]);
+    }
+    job.settings.electric_field_vm = 1.0e7;
+    job.settings.electric_field_direction = [0.6, -0.8, 0.0];
+    let requested_transport = [1.25, -0.75, 2.1];
+    set_rule_transport(&mut job, 0, requested_transport);
+
+    let mut ctx = context(job);
+    let rule = ctx.job.model.transitions.rules[0].clone();
+    let energies = EnergyEngine::new(&mut ctx)
+        .transition_energies(EnvId::new(0), JumpDirectionId::new(0), &rule)
+        .expect("the non-orthogonal cell field term evaluates");
+    let field = ctx.field_direction();
+    let expected = -0.5
+        * ctx.field_scale()
+        * (requested_transport[0] * field[0]
+            + requested_transport[1] * field[1]
+            + requested_transport[2] * field[2]);
+
+    assert_close(energies.field_term, expected);
 }
 
 #[test]

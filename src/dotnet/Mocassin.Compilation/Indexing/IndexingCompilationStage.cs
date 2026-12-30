@@ -70,7 +70,7 @@ internal sealed class IndexingCompilationStage : ICompilationStage
     {
         if (!double.IsFinite(value))
         {
-            throw new InvalidOperationException("The compiled model contains a non-finite transport value.");
+            throw new InvalidOperationException("The compiled model contains a non-finite geometry value.");
         }
 
         var rounded = Math.Round(value, 12, MidpointRounding.AwayFromZero);

@@ -186,7 +186,7 @@ public sealed class CompilationDiagnosticEmissionTests
     }
 
     [Fact]
-    public async Task NonFiniteTransportEmitsCmp011DuringSigning()
+    public async Task NonFiniteGeometryEmitsCmp011DuringSigning()
     {
         var project = StageTestSupport.WithFirstSimulationTransition(
             await StageTestSupport.LoadProjectAsync("samples/simulations/ceria-kmc.mocprj"),

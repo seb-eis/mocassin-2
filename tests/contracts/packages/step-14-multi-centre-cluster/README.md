@@ -8,22 +8,22 @@ the Step 14 feature-6 acceptance fixture for the one-instance-per-slot-0-link cl
 
 | File | Size | Notes |
 | --- | ---: | --- |
-| `step-14-multi-centre-cluster.msl` | 98,304 bytes | immutable SQLite package; SHA-256 `28f558d9360e9633ae63355e73d8463d8c03e83440c50443261585219bd05d43` |
+| `step-14-multi-centre-cluster.msl` | 98,304 bytes | immutable SQLite package; SHA-256 `fc8ee3e07fd70658ff500b9faf7a93cabc85e1a5d53bd9d2e9c5d8edca844350` |
 | `step-14-multi-centre-cluster.sha256` | — | `sha256sum` line for the package |
 | `package-summary-v1.json` | 1,960 bytes | canonical inspector projection (data contracts §3.5) |
-| `payloads/model-1.bin` | 10,743 bytes | raw model MessagePack |
+| `payloads/model-1.bin` | 9,821 bytes | raw model MessagePack |
 | `payloads/lattice-1.bin` | 157 bytes | raw lattice MessagePack |
 | `payloads/job-1.bin` | 450 bytes | raw MMC job MessagePack |
-| `payloads/index.json` | 1,242 bytes | kind, id, compressed/raw size and SHA-256 for every payload |
+| `payloads/index.json` | 1,241 bytes | kind, id, compressed/raw size and SHA-256 for every payload |
 
 The package has one model, one lattice, and one job (`1` MMC), `format_version = 1`, `application_id = MOCS`,
 `user_version = 1`, no `results` table, and no `-wal`/`-shm` sidecar. The model has 4 particles (`∅`, `O`,
 `Vc`, `H`), **12 P1 positions**, **3 reference sites** (A, B, C), 12 pair tables, **one cluster table**, one MMC
 collection, 4 directions, and 2 abstract rules. The lattice is 2×2×2 with 96 particles.
 
-- **Model signature:** `5dd55dca332a5491a50c4cac6d9bc48d0af1d1e932eb8955f3323a7d73b2b0e6`
-- **Model identity:** `34147482298bf158797539cfa662e175382f740a6f897b720ee3d1f0e3222130`
-- **Lattice signature:** `608d61edf5d2fbf85e03c73926e694c7c49f4e56426fd8f6f846b7ad99bb146f`
+- **Model signature:** `79a2e4231281e80ae7722b3e7f838c0aeb36671ca5d749a02eab423866f8624e`
+- **Model identity:** `c754431ac9225bb3f2618a3529ec5914fca5a24b3bf1ac1f0faff5dcc46892f3`
+- **Lattice signature:** `89610dd98305965b25f7b508e4e304ba0c505f958d717dde9ce96a0489f3b006`
 - **Job:** 1 MMC, 1000 K, target 100 MCSP, seed
   `426cfebf844ead7ff1261cffd3ef1b73f02def76095bc6a170b1764499ecbe18`
 

@@ -194,7 +194,7 @@ pub struct KmcSummary {
   `StateCode0 -> rule` index. The index is built once at engine construction and is a sorted flat
   `(collection, StateCode0) -> rule` table; lookup is `O(log R)`, not a scan. The compiler rejects ambiguous
   `StateCode0` in newly written packages. The engine keeps the lowest rule id for a duplicate key (the original
-  linear search); the checked-in Step 13 fixtures predate the compiler check and still contain shadowed
+  linear search); legacy pre-amendment fixtures predate the compiler check and still contain shadowed
   duplicates.
 - No matching rule means `SiteBlocked`. There is no energy work, no exact check, and no frequency draw.
 - **Exact occupation pre-check.** After the rule is found and before the frequency pre-check, resolve the rule's
