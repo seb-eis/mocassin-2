@@ -425,8 +425,9 @@ solver with the same binary, platform, package, and seed.
   (`CompiledModel`, `ParameterizationValues`); pair/cluster energies and the defect background are the applied
   the parameterization layer values, never the compiler's zero defaults; every environment pair entry carries its compiled
   representative `offset` and `target_position`; `tracker_order` is variable-length with one entry per path
-  node and `mobile_tracker_order` carries the original movement connector-pair identity permutation (example
-  interstitialcy5 `[2,1,4,3,0]`); the job payload equals the resolved `JobDescriptor` plus the generated lattice;
+  node and `mobile_tracker_order` carries the state-flow identity permutation (examples interstitialcy5 forward
+  `[2,1,4,3,0]` and explicit reverse `[4,1,0,3,2]`); the job payload equals the resolved `JobDescriptor` plus the
+  generated lattice;
   the lattice byte array equals `GeneratedLattice.Particles` in the documented row-major order.
 - **Cross-step payload conformance:** the simulation context's link expansion (`cell + offset` wrapped, `target_position`)
   reproduces the compiled minimum-image links, and the energy engine's `(target, pair_id)` deltas consume them; the tracking layer

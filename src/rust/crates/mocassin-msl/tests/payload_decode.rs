@@ -9,7 +9,27 @@ use std::fs;
 use mocassin_msl::{decode_job_payload, decode_lattice_payload, decode_model_payload};
 use mocassin_types::ReaderLimits;
 
-use support::{msgpack, payloads::lattice, raw_payload};
+use support::{fixture_dir, msgpack, payloads::lattice, raw_payload};
+
+#[test]
+fn the_legacy_raw_model_payload_decodes_without_mobile_tracker_order() {
+    let raw = fs::read(
+        fixture_dir("amend-2-pre-map")
+            .join("payloads")
+            .join("model-1.bin"),
+    )
+    .expect("read the byte-fixed legacy model payload");
+    let model = decode_model_payload(&raw, &ReaderLimits::default())
+        .expect("the legacy raw model payload decodes");
+    assert!(!model.transitions.jump_rules.is_empty());
+    assert!(
+        model
+            .transitions
+            .jump_rules
+            .iter()
+            .all(|rule| rule.mobile_tracker_order.is_none())
+    );
+}
 
 #[test]
 fn the_raw_model_and_job_payloads_decode() {

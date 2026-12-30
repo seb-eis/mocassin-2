@@ -163,6 +163,13 @@ fn the_amended_net10_package_maps_and_yields_the_same_signatures() {
     assert_eq!(job.settings.target_mcsp, 150);
     assert_eq!(job.lattice.lattice_size, [6, 6, 6]);
     assert_eq!(job.lattice.len(), 864);
+    assert!(
+        job.model
+            .transitions
+            .rules
+            .iter()
+            .all(|rule| rule.mobile_tracker_order.is_none())
+    );
 
     let job_three = package.load_job(3).expect("job 3 maps");
     assert_eq!(

@@ -4,9 +4,9 @@
 //!
 //! Step 14 froze the derived flags and assigned every non-void environment a sequential mobile tracker id.
 //! State application keeps the flags in step with the particle (never a full-array scan) and permutes the ids
-//! through the rule's compiled `mobile_tracker_order`, which reproduces the original movement connector-pair
-//! identity transfer. Tracker values belong to Step 18; this module only maintains the context's id space and
-//! its inverse mapping.
+//! through the rule's compiled `mobile_tracker_order`, the state-flow identity permutation that matches the
+//! original movement mapping on canonical forward mechanisms including spectators. Tracker values belong to
+//! Step 18; this module only maintains the context's id space and its inverse mapping.
 
 use mocassin_types::JobPackage;
 
@@ -94,11 +94,12 @@ pub(crate) fn require_mobile_tracker_order(
     Ok(order)
 }
 
-/// Permutes the mobile tracker ids through the compiled movement connector-pair permutation.
+/// Permutes the mobile tracker ids through the compiled state-flow identity permutation.
 ///
 /// Entry `i` of `order` is the destination path node that receives path node `i`'s pre-state identity. This
-/// reproduces the original `TrackerOrderCode` movement exactly, including spectators whose particle value is
-/// unchanged across the step. A void destination always has no id.
+/// follows the rule's S0->S2 identity flow (matching the original `TrackerOrderCode` movement on canonical
+/// forward mechanisms), including spectators whose particle value is unchanged across the step. A void
+/// destination always has no id.
 pub(crate) fn permute_mobile_trackers(
     lattice: &mut LatticeState,
     path: &[EnvId],

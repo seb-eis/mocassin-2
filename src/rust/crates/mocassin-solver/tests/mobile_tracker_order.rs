@@ -4,8 +4,8 @@
 //!
 //! These tests use small, real `JobPackage` values constructed in-process (the same shape as the toy MMC
 //! fixtures) so they cover the public context, energy-commit, KMC-engine, and `.mcs` mapping seams without a
-//! package-writer round trip. The expected permutations are the original `TrackerOrderCode` values derived
-//! from the chain's movement pairs (see `TransitionTrackingRoutines.c` and `TransitionModelBuilder.cs`).
+//! package-writer round trip. The expected permutations follow the rule's actual S0->S2 state flow in path
+//! order (matching the compiler's state-flow pairing), including explicit reverse transitions.
 
 mod support;
 
@@ -354,9 +354,67 @@ fn interstitialcy5_transfers_spectator_identity_along_the_original_movement_pair
 }
 
 #[test]
+fn explicit_reverse_interstitialcy5_transfers_identities_in_reverse_flow() {
+    // Reverse flow S0=[Vac,0,O,0,O] -> S2=[O,0,O,0,Vac] pairs O path-order 2->0, 4->2 and Vac 0->4:
+    // permutation [4,1,0,3,2] with movement [0.4, 0, -0.2, 0, -0.2].
+    let job = mechanism_job(
+        5,
+        &[true, false, true, false, true],
+        3,
+        &["void", "O", "Vc"],
+        &[0.0, -2.0, 0.0],
+        &[2, 0, 1, 0, 1],
+        &[2, 0, 1, 0, 1],
+        &[0, 1, 0, 1, 0],
+        &[1, 0, 1, 0, 2],
+        &[
+            [0.4, 0.0, 0.0],
+            [0.0; 3],
+            [-0.2, 0.0, 0.0],
+            [0.0; 3],
+            [-0.2, 0.0, 0.0],
+        ],
+        &[4, 1, 0, 3, 2],
+    );
+    let result = run_one_accepted_cycle(job);
+
+    // Initial mobile ids: env 0 (Vac) -> id 0, env 2 (O) -> id 1, env 4 (O) -> id 2.
+    assert_eq!(result.mobile_positions, vec![4, 0, 2]);
+    assert_eq!(
+        result.mcs_mobile_mapping.as_deref(),
+        Some([4, 0, 2].as_slice())
+    );
+    assert_eq!(
+        result
+            .context
+            .lattice
+            .particles()
+            .iter()
+            .map(|particle| particle.get())
+            .collect::<Vec<_>>(),
+        vec![1, 0, 1, 0, 2]
+    );
+    assert_eq!(result.mobile_displacements[0], [0.4, 0.0, 0.0]);
+    assert_eq!(result.mobile_displacements[1], [-0.2, 0.0, 0.0]);
+    assert_eq!(result.mobile_displacements[2], [-0.2, 0.0, 0.0]);
+    assert_eq!(
+        result.context.lattice.mobile_tracker_id(EnvId::new(4)),
+        Some(0)
+    );
+    assert_eq!(
+        result.context.lattice.mobile_tracker_id(EnvId::new(0)),
+        Some(1)
+    );
+    assert_eq!(
+        result.context.lattice.mobile_tracker_id(EnvId::new(2)),
+        Some(2)
+    );
+}
+
+#[test]
 fn vehicle5_transfers_identities_along_the_original_movement_pairs() {
     // Movement pairs (0, 1), (3, 4) give [1, 0, 2, 4, 3]. Both vacancy species share particle index 3, so
-    // particle-value matching alone could not distinguish them; the connector permutation does.
+    // path-order symbol pairing distinguishes the two vacancy occurrences and transfers both identities.
     let job = mechanism_job(
         5,
         &[true, true, false, true, true],
@@ -477,6 +535,83 @@ fn a_legacy_rule_without_mobile_tracker_order_fails_closed_at_kmc_use() {
             && build_error.to_string().contains("rebuild"),
         "{build_error}"
     );
+}
+
+#[test]
+fn the_byte_fixed_legacy_package_fails_closed_at_kmc_use() {
+    let job = support::pre_map();
+    assert!(!job.model.transitions.rules.is_empty());
+    assert!(
+        job.model
+            .transitions
+            .rules
+            .iter()
+            .all(|rule| rule.mobile_tracker_order.is_none())
+    );
+    let mut context = support::initialize(job);
+    let build_error = KmcEngine::new(&mut context, KmcOptions::default())
+        .err()
+        .expect("the legacy package must not start KMC identity tracking");
+    assert!(
+        build_error.to_string().contains("mobile_tracker_order")
+            && build_error.to_string().contains("rebuild"),
+        "{build_error}"
+    );
+}
+
+#[test]
+fn malformed_mobile_tracker_orders_fail_closed_before_mutation() {
+    let cases: [(Option<Vec<u8>>, &str); 5] = [
+        (None, "rebuild"),
+        (Some(Vec::new()), "entries"),
+        (Some(vec![2, 1, 4, 3]), "entries"),
+        (Some(vec![2, 1, 2, 3, 0]), "permutation"),
+        (Some(vec![2, 1, 5, 3, 0]), "outside"),
+    ];
+    for (order, expected) in cases {
+        let mut job = mechanism_job(
+            5,
+            &[true, false, true, false, true],
+            3,
+            &["void", "O", "Vc"],
+            &[0.0, -2.0, 0.0],
+            &[1, 0, 1, 0, 2],
+            &[1, 0, 1, 0, 2],
+            &[0, 1, 0, 1, 0],
+            &[2, 0, 1, 0, 1],
+            &[
+                [0.2, 0.0, 0.0],
+                [0.0; 3],
+                [0.2, 0.0, 0.0],
+                [0.0; 3],
+                [-0.4, 0.0, 0.0],
+            ],
+            &[2, 1, 4, 3, 0],
+        );
+        Arc::make_mut(&mut job.model).transitions.rules[0].mobile_tracker_order = order;
+        let mut context = support::initialize(job);
+        let rule = context.job.model.transitions.rules[0].clone();
+        let particles_before = context.lattice.particles().to_vec();
+
+        let apply_error = EnergyEngine::new(&mut context)
+            .apply_state_change(EnvId::new(0), JumpDirectionId::new(0), &rule)
+            .expect_err("a malformed mobile order must fail state application");
+        assert!(
+            apply_error.to_string().contains("mobile_tracker_order")
+                && apply_error.to_string().contains(expected),
+            "{expected}: {apply_error}"
+        );
+        assert_eq!(context.lattice.particles(), particles_before.as_slice());
+
+        let engine_error = KmcEngine::new(&mut context, KmcOptions::default())
+            .err()
+            .expect("the engine must reject a malformed mobile order");
+        assert!(
+            engine_error.to_string().contains("mobile_tracker_order")
+                && engine_error.to_string().contains(expected),
+            "{expected}: {engine_error}"
+        );
+    }
 }
 
 #[test]

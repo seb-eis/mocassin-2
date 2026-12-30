@@ -131,7 +131,7 @@ The full field list is in `contracts/generated/schema/package-payloads-v1.schema
 
 | Payload | Contents |
 | --- | --- |
-| Model | `format_version`, `signature` (parameterization), `model_signature` (compiled identity), particles, structure (positions, sites, cell vectors, environments with **one pair entry per periodic image** and its relative integer `offset`), energy (pair/cluster tables with the optional cluster `code_expansions` map, site energies, defect background), transitions (jump collections, rules with variable-length `tracker_order` and `0xFF` sentinels and the optional `mobile_tracker_order` movement connector-pair permutation), simulations |
+| Model | `format_version`, `signature` (parameterization), `model_signature` (compiled identity), particles, structure (positions, sites, cell vectors, environments with **one pair entry per periodic image** and its relative integer `offset`), energy (pair/cluster tables with the optional cluster `code_expansions` map, site energies, defect background), transitions (jump collections, rules with variable-length `tracker_order` and `0xFF` sentinels and the optional `mobile_tracker_order` state-flow identity permutation), simulations |
 | Lattice | `format_version`, `lattice_size` (`[a,b,c]`), `position_count`, and the particle array (`a·b·c·position_count` bytes, row-major per the index rule; a MessagePack array of `u8` in v1, not `bin`) |
 | Job | `format_version`, simulation index, kind, resolved settings (temperature, field modulus and Cartesian unit direction, MCSP targets, sampling, attempt frequency, normalization energy, tolerances, time limits), the composed `flags` word, compiled selection optimizers, canonical extension JSON, and `doping_info` |
 

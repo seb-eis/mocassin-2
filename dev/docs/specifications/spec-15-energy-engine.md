@@ -340,8 +340,8 @@ fixed, documented, and never hash-iteration-dependent:
 2. **Particles and flags.** Set the particle for each path node with $S0_i \ne S2_i$, then derive the node's flags
    entry once per change (crate-internal helper; `STABLE`/`MOBILE` per the context rules — never a full-array scan).
 3. **Mobile tracker ids.** Permute the context's `mobile_tracker` entries through the rule's compiled
-   `mobile_tracker_order`: entry `i` moves the pre-state identity of path node `i` to its destination node, matching
-   the original movement connector-pair transfer including spectators whose particle value is unchanged. The rule's
+   `mobile_tracker_order`: entry `i` moves the pre-state identity of path node `i` to its destination node,
+   including spectators whose particle value is unchanged. The rule's
    `tracker_order` is the independent global-tracker order and is not used here. An absent legacy
    `mobile_tracker_order` fails closed with an actionable rebuild error before any mutation. The state layer owns
    tracker values and its live inverse mapping.

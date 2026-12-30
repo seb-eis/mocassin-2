@@ -36,7 +36,9 @@ with `<p>-mmcfe.db`, including the additive MMC progress statistics snapshot, ac
   - **global** per `(jump collection, particle)`; every mobile path node adds its movement;
   - **mobile** one per potentially mobile particle (including passive species); the original transferred identity
     through `JumpRule.TrackerOrderCode`, a per-node permutation derived from the chain's dynamic connector
-    movement pairs (not by matching particle values at changed nodes);
+    movement pairs (not by matching particle values at changed nodes); the clean-break compiler derives the
+    equivalent `mobile_tracker_order` from the rule's actual S0->S2 endpoint flow so explicit reverse transitions
+    get their inverse orientation;
   - **static** per `(cell, position, particle)`; every path node adds movement for its current particle.
 - Jump statistics use four histograms per global tracker: raw $\sum E_i(S1)$, positive conformation
   $\Delta E_{conf}$, negative conformation $|\Delta E_{conf}|$, and total barrier including field.
@@ -79,16 +81,18 @@ pub struct TrackerState {
   - the committed state change applies the rule's `mobile_tracker_order[i]` permutation afterwards, so movement
     is accumulated at the departure point and the identity's accumulator follows it.
 - A rule carries two independent per-node arrays, both length `path_length`:
-  - `mobile_tracker_order[i]` is the compiled **mobile identity permutation** derived from the original chain
-    movement connector pairs: entry `i` is the destination path node that receives the pre-state identity of
-    node `i`. Dynamic connectors are paired in chain order while skipping unstable-position groups; the result
-    is built by swapping the destination entries at each pair and is reversed for an automatically generated
-    inverse direction. For example, the interstitialcy5 forward pairs `(0,2),(2,4)` give
-    `[2,1,4,3,0]`, so old node 0's identity moves to node 2, node 2's (spectator) identity moves to node 4, and
-    node 4's identity moves to node 0; vehicle5 pairs `(0,1),(3,4)` give `[1,0,2,4,3]`. A node whose particle is
-    unchanged is not kept in place artificially; its identity transfers when the connector permutation maps it
-    elsewhere. The compiled source is `CompiledJumpRule.MobileTrackerOrder` and the payload member is
-    `mobile_tracker_order` (optional for legacy packages: absent state is readable but KMC state application
+  - `mobile_tracker_order[i]` is the compiled **mobile identity permutation**: entry `i` is the destination path
+    node that receives the pre-state identity of node `i`. The compiler derives it from the rule's actual S0->S2
+    endpoint state flow in path order: occurrences of each particle symbol are paired in ascending path-node
+    order, and when the endpoint multisets of individual particle ids match, occurrences of the same particle id
+    are paired first so distinct charge states exchanging sites keep their identities; structural-void nodes pair
+    in path order. For example, interstitialcy5 forward yields `[2,1,4,3,0]` (old node 0 -> 2, node 2 spectator
+    -> 4, node 4 -> 0), its explicit reverse yields `[4,1,0,3,2]`, vehicle5 yields `[1,0,2,4,3]`, and a polaron
+    charge-state exchange yields `[1,0]`. A node whose particle is unchanged is not kept in place artificially;
+    its identity transfers when the state-flow permutation maps it elsewhere. Explicit reverse transitions derive
+    their reversed orientation directly from their S0/S2 endpoints, and auto-generated inverse rules are derived
+    from swapped endpoints. The compiled source is `CompiledJumpRule.MobileTrackerOrder` and the payload member
+    is `mobile_tracker_order` (optional for legacy packages: absent state is readable but KMC state application
     fails closed with an actionable rebuild error rather than guessing from particle values).
   - `tracker_order[i]` is the compiled **global** tracker index for the pre-state particle at path node `i`,
     or `0xFF` for a node without a global tracker. It is not a mobile-id permutation index.
@@ -356,9 +360,9 @@ particlePositions: [ u32 ]        // optional diagnostics
 - Per-species and total transport values use the tracked ensemble count, not total particles.
 - Global trackers separate transition contributions correctly.
 - Static trackers reproduce per-position flow for a simple lattice.
-- Mobile trackers follow particle identity across a 3-site migration and the original connector-pair
-  permutations for spectator mechanisms (interstitialcy5 and vehicle5), covering `.mcs mobileMapping` and
-  per-identity displacements/positions.
+- Mobile trackers follow particle identity across a 3-site migration and the compiled state-flow permutations
+  for spectator and explicit-reverse mechanisms (interstitialcy5 forward/reverse and vehicle5), covering `.mcs
+  mobileMapping` and per-identity displacements/positions.
 - Histograms bin values correctly, including underflow and overflow.
 - MessagePack state files round-trip through the reader and pass semantic validation.
 - KMC resume restores lattice, cumulative counters, live trackers, histograms, RNG state,
@@ -386,7 +390,7 @@ particlePositions: [ u32 ]        // optional diagnostics
 | Tracker property | Random accepted transitions preserve displacement/MSD and particle identities |
 | State acceptance | Real KMC/MMC runs write `.mcs` files that .NET and Python readers parse identically |
 | Trackers | Known displacement sums for global, mobile, and static trackers |
-| Order code | Global indices match the compiled per-node `tracker_order`; mobile identity follows the compiled connector-pair `mobile_tracker_order` permutation, including spectators |
+| Order code | Global indices match the compiled per-node `tracker_order`; mobile identity follows the compiled state-flow `mobile_tracker_order` permutation, including spectators, charge-state exchanges, and explicit reverse rules |
 | MSD/D | Analytic 1D/3D random walk |
 | Conductivity | Nernst–Einstein consistency |
 | Histograms | Bin edges, underflow, overflow, attempts versus accepted |
@@ -424,5 +428,5 @@ particlePositions: [ u32 ]        // optional diagnostics
 | State format bugs | Golden fixtures, `.msr` SHA-256, fuzz reader |
 | Large state files | Fail-closed size cap and external compression path |
 | Resume mismatch | Signature, seed hash, dimension, and live-mapping checks |
-| Mobile-tracker drift | Departure-point accumulation, compiled connector-pair identity permutation, live id mapping in the resume payload, spectator/identity tests |
+| Mobile-tracker drift | Departure-point accumulation, compiled state-flow identity permutation, live id mapping in the resume payload, spectator/explicit-reverse/identity tests |
 | 16/18 duplication | One live owner (16) and one wire owner (18); the sink trait is the seam |

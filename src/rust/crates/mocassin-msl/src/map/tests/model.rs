@@ -215,7 +215,7 @@ fn the_fixture_maps_the_compiled_mobile_tracker_order() {
             .iter()
             .all(|rule| rule.mobile_tracker_order.is_some())
     );
-    // Every ceria rule is the symmetric three-site migration whose movement pair (0, 2) swaps the endpoints.
+    // Every ceria rule is the symmetric three-site migration whose state-flow pair (0, 2) swaps the endpoints.
     assert!(
         model
             .transitions

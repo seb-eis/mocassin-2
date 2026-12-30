@@ -1123,9 +1123,10 @@ MessagePack map with snake_case keys. Top-level:
   a fixed eight-entry array. The compiled source is `CompiledJumpRule.TrackerOrder`, whose length the model
   signature also projects. Tracker mappings are definitions; the tracking layer owns the values and updates.
 - `mobile_tracker_order` is the optional additive per-node **mobile identity permutation** derived from the
-  original movement connector pairs (entry `i` is the destination path node that receives the pre-state identity
-  of node `i`; interstitialcy5 forward `(0,2),(2,4)` gives `[2,1,4,3,0]` and vehicle5 `(0,1),(3,4)` gives
-  `[1,0,2,4,3]`). It is separate from the global-tracker `tracker_order`, is not part of the model signature, and
+  rule's actual S0->S2 endpoint state flow in path order (entry `i` is the destination path node that receives
+  the pre-state identity of node `i`; interstitialcy5 forward gives `[2,1,4,3,0]`, its explicit reverse gives
+  `[4,1,0,3,2]`, vehicle5 gives `[1,0,2,4,3]`, and polaron charge-state exchange gives `[1,0]`). It is separate
+  from the global-tracker `tracker_order`, is not part of the model signature, and
   has `path_length` entries forming a permutation of `0..path_length-1`. The current writer always emits it;
   absence marks a package written before the member and remains readable, while KMC tracking fails closed with an
   actionable rebuild error rather than guessing an identity transfer. This within-v1 additive member follows ADR

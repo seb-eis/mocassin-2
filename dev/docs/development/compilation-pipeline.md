@@ -154,11 +154,14 @@ public interface IModelCompiler
   - global: `(collection, particle)`, excluding void;
   - static: `position * (particleCount - 1) + (particle - 1)`, excluding void;
   - `tracker_order` per rule is the global tracker index at each path node or `0xFF` for a non-mobile node;
-  - `mobile_tracker_order` per rule is the original movement connector-pair identity permutation: dynamic
-    connectors pair each node with the next non-unstable position (skipping unstable-position groups), the pairs
-    swap destination entries in order, and an auto-generated inverse uses the reversed pair list. Interstitialcy5
-    forward pairs `(0,2),(2,4)` therefore produce `[2,1,4,3,0]` and vehicle5 `(0,1),(3,4)` produce `[1,0,2,4,3]`;
-    a spectator whose particle value is unchanged still transfers identity.
+  - `mobile_tracker_order` per rule is the state-flow identity permutation derived from the actual S0->S2
+    endpoint states: within each particle symbol, source and target path nodes are paired in ascending order,
+    exact particle ids are paired first in path order when their endpoint multisets match, and structural-void
+    nodes pair in path order. Entry `i` is the destination that receives node `i`'s pre-state identity.
+    Explicit reverse transitions therefore get the inverse orientation directly, and auto-generated inverse
+    rules are derived from their swapped endpoints. Interstitialcy5 forward/reverse produce `[2,1,4,3,0]`/
+    `[4,1,0,3,2]`, vehicle5 produces `[1,0,2,4,3]`, and a polaron charge-state exchange produces `[1,0]`; a
+    spectator whose particle value is unchanged still transfers identity.
   Spec-18 owns mutable tracker values, mobile-tracker assignment, identity transfer, and `.mcs` output. MMC has no
   trackers.
 - MMC `interaction_range` is the `[maxCellA, maxCellB, maxCellC, 0]` local-update cube derived from the

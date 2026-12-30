@@ -26,6 +26,20 @@ public sealed class MobileTrackerOrderPayloadTests
     }
 
     [Fact]
+    public void AByteFixedLegacyPayloadWithoutTheMemberDecodesAndVerifies()
+    {
+        var path = RepositoryPaths.Combine(
+            "tests", "contracts", "packages", "amend-2-pre-map", "payloads", "model-1.bin");
+        var legacy = MessagePackSerializer.Deserialize<ModelPayload>(File.ReadAllBytes(path));
+        var errors = new List<string>();
+
+        Assert.NotEmpty(legacy.Transitions.JumpRules);
+        Assert.All(legacy.Transitions.JumpRules, rule => Assert.Null(rule.MobileTrackerOrder));
+        PackageVerificationChecks.ValidateModel(legacy, errors);
+        Assert.Empty(errors);
+    }
+
+    [Fact]
     public void APresentPermutationRemainsValid()
     {
         var payload = DecodeFixture();

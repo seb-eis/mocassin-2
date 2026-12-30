@@ -675,7 +675,6 @@ internal sealed partial class TransitionCompilationStage : ICompilationStage
         var state2 = new int[groups.Length];
         var allowVoidDonor = direction.Transition.IsKinetic
             && context.Project.Find(new KineticTransitionId(direction.Transition.Id))?.ReverseTransitionId is not null;
-        var mobileTrackerOrder = ComputeMobileTrackerOrder(context, direction);
         CompilationStageOutcome? failure = null;
         var generated = 0;
         Enumerate(0);
@@ -700,7 +699,6 @@ internal sealed partial class TransitionCompilationStage : ICompilationStage
                     state0,
                     state1,
                     state2,
-                    mobileTrackerOrder,
                     allowVoidDonor,
                     rejectionCounts);
                 if (outcome is null)
@@ -746,7 +744,6 @@ internal sealed partial class TransitionCompilationStage : ICompilationStage
         var forwardRules = rules.Values
             .Where(rule => rule.DirectionIndices.Contains(forward.Index))
             .ToArray();
-        var mobileTrackerOrder = ComputeMobileTrackerOrder(context, inverse);
         foreach (var rule in forwardRules)
         {
             var state0 = DecodeState(rule.State2, inverse.Absolute.Length);
@@ -758,7 +755,6 @@ internal sealed partial class TransitionCompilationStage : ICompilationStage
                 [.. state0],
                 [.. state1],
                 [.. state2],
-                mobileTrackerOrder,
                 allowVoidDonor: false,
                 rejectionCounts);
             if (outcome is null)

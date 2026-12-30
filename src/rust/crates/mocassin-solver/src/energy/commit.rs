@@ -401,7 +401,7 @@ pub(crate) fn apply_state_change(
         derive_environment(&ctx.job, &ctx.dimensions, &mut ctx.lattice, environment);
     }
 
-    // Step 3: mobile identities follow the compiled movement connector-pair permutation.
+    // Step 3: mobile identities follow the compiled state-flow identity permutation.
     permute_mobile_trackers(&mut ctx.lattice, path, mobile_order, &s2[..length]);
 
     // Step 4: each changed environment leaves its old pool and joins its new one.

@@ -164,7 +164,7 @@ custom framing). Readers ignore unknown keys within the current major and reject
     charge_transport_vector, static_correction = nil, tracker_order, mobile_tracker_order}`. `tracker_order` is a
     variable-length `u8[]` copied from the compiled rule: one entry per path node, each a global tracker index or
     `0xFF`. `mobile_tracker_order` is the optional additive per-node mobile identity permutation derived from the
-    original movement connector pairs; the current writer always emits it, while packages written before the member
+    rule's S0->S2 endpoint state flow; the current writer always emits it, while packages written before the member
     existed omit it and remain readable (KMC identity tracking fails closed on absence). The writer asserts both
     arrays have the representative direction's `path` length (the state-code node count), every non-sentinel
     `tracker_order` value is below `global_tracker_count`, and `mobile_tracker_order` is a permutation of the path
@@ -370,11 +370,12 @@ same change as the code that needs it, with regenerated artifacts and fixtures:
 14. Package-reference edges record their licence results from the dependency check. Under the .NET 11 toolchain the
     payload codec is the in-box Zstandard API, so no third-party compression dependency remains; the
     `Microsoft.Data.Sqlite` edge remains (MIT), and its transitive `SQLitePCLRaw` packages are Apache-2.0.
-15. `mobile_tracker_order` is an additive optional `u8[]` member on `jump_rules`, carrying the original movement
-    connector-pair identity permutation separately from the global `tracker_order`. It is derived from the compiled
-    chain linkers and unstable-position groups, is not a new model-signature input, and leaves payload
-    `format_version = 1`. Current packages always emit it; older packages omit it and remain readable, but KMC
-    tracking fails closed with a rebuild error rather than guessing the identity transfer.
+15. `mobile_tracker_order` is an additive optional `u8[]` member on `jump_rules`, carrying the compiled mobile
+    identity permutation separately from the global `tracker_order`. It is derived from the rule's actual S0->S2
+    endpoint state flow in path order (including explicit reverse orientation and charge-state particle exchange),
+    is not a new model-signature input, and leaves payload `format_version = 1`. Current packages always emit it;
+    older packages omit it and remain readable, but KMC tracking fails closed with a rebuild error rather than
+    guessing the identity transfer.
 
 Fixture consequences: regenerate generated contract artifacts, add lattice projection `.bin` vectors and metadata,
 extend the signature-vector list, and run the lattice projection checker in the contract gate. No previous-major
@@ -462,7 +463,8 @@ the release gate; macOS uses the same Unix path exercised on Ubuntu, so a macOS 
   `global_tracker_count`, length within the documented bound; present `mobile_tracker_order` a path-node permutation
   within the same bound); the Rust reader loads `tracker_order` as a variable `u8[]` with `0xFF` for non-mobile nodes
   and `mobile_tracker_order` as an optional permutation. Identity transfer follows `mobile_tracker_order` (for
-  example interstitialcy5 `[2,1,4,3,0]`), not `tracker_order` and not particle-value matching.
+  example interstitialcy5 forward `[2,1,4,3,0]` and explicit reverse `[4,1,0,3,2]`), not `tracker_order` or
+  solver-side particle-value guessing.
 - `PKG001`–`PKG010` are documented with severities and anchors, composed into the catalogue, and the read-only reader
   references only Core and Contracts.
 - The checked-in `.msl` fixture's `package-summary-v1` golden matches a rebuild after normalizing `created_utc`,

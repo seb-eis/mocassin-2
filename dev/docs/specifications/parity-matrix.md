@@ -166,7 +166,7 @@ improvement or replacement; a feature marked `N` is optional or not required.
 | Fast exponential | Y | Opt-in bounded binary-exponent approximation with libm default; the KMC engine owns the acceptance comparison. |
 | MMC equilibrium break | Y | |
 | Abort conditions | Y | MCSP/time/rate/cancel |
-| Global/mobile/static trackers | Y | Global and static accumulation, live mobile id mapping, and the original movement connector-pair mobile identity permutation (`mobile_tracker_order`, including spectator mechanisms); `.mcs mobileMapping` and per-id displacements/positions |
+| Global/mobile/static trackers | Y | Global and static accumulation, live mobile id mapping, and the compiled state-flow mobile identity permutation (`mobile_tracker_order`, including spectator mechanisms, charge-state exchanges, and explicit reverse rules); `.mcs mobileMapping` and per-id displacements/positions |
 | Jump histograms | Y | Attempt + accepted |
 | Statistics/stdout | Y | Documented units |
 | State save/resume | Y | MessagePack |

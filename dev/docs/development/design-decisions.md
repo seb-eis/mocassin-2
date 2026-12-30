@@ -396,8 +396,8 @@ JSON never stores derived bits.
 
 Spec-08 emits tracker **definitions and index mappings**: global `(collection, particle)`, static
 `(position, particle)`, per-rule `tracker_order` as the global tracker index, and per-rule `mobile_tracker_order`
-as the original movement connector-pair identity permutation (covering spectators; absent legacy packages fail
-closed at KMC use). Spec-18 owns mutable tracker values, mobile-tracker assignment at initialization,
+as the state-flow mobile identity permutation derived from the rule's S0->S2 endpoint flow (covering spectators,
+charge-state exchanges, and explicit reverse rules; absent legacy packages fail closed at KMC use). Spec-18 owns mutable tracker values, mobile-tracker assignment at initialization,
 accumulation, and `.mcs` output. MMC has no trackers.
 
 ## Compile diagnostics

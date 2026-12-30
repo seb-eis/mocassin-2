@@ -92,7 +92,7 @@ public sealed record CompiledJumpRule(
     public const double DefaultFrequencyHz = 1.0e13;
 
     /// <summary>
-    /// The per-node mobile-tracker identity transfer derived from the original movement connector pairs.
+    /// The per-node mobile-tracker identity transfer derived from the rule's S0->S2 endpoint state flow.
     /// </summary>
     /// <remarks>
     /// Entry <c>i</c> is the destination path node that receives the pre-state mobile identity of path node

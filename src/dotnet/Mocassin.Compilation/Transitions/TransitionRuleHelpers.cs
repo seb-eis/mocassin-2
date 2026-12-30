@@ -6,8 +6,6 @@ using System.Security.Cryptography;
 using System.Text;
 using Mocassin.Compilation.Context;
 using Mocassin.Core.Geometry;
-using Mocassin.Core.Ids;
-using Mocassin.Core.Model.Transitions;
 using Mocassin.Symmetry.Geometry;
 
 namespace Mocassin.Compilation.Transitions;
@@ -53,13 +51,19 @@ internal static class TransitionRuleHelpers
         return Math.Abs(left - right) <= ChargeTolerance;
     }
 
-    internal static (Fractional3[] Movement, Cartesian3 ChargeTransportVector)? ComputeTransport(
+    internal static (Fractional3[] Movement, Cartesian3 ChargeTransportVector, ImmutableArray<byte> MobileTrackerOrder)? ComputeTransport(
         CompilationContext context,
         DirectionDraft direction,
         int[] state0,
         int[] state2)
     {
         var movement = new Fractional3[direction.Absolute.Length];
+        var mobileOrder = new byte[state0.Length];
+        for (var node = 0; node < mobileOrder.Length; node++)
+        {
+            mobileOrder[node] = (byte)node;
+        }
+
         // The field contribution is the difference of the charge-weighted endpoint moments:
         //   sum(q(S2) * x(S2)) - sum(q(S0) * x(S0))
         // over the fixed path nodes. It is independent of how equal particles are paired and
@@ -82,8 +86,11 @@ internal static class TransitionRuleHelpers
                 vector.Z + (deltaCharge * position.Z));
         }
 
-        // Movement follows species flow in path order. Different charge states of one symbol are
-        // paired together, so a chemically unchanged spectator site still moves physically.
+        // Movement follows the actual rule's S0->S2 species flow in path order. Different charge states of one
+        // symbol are paired together, so a chemically unchanged spectator site still moves physically and an
+        // explicitly authored reverse transition gets its inverse flow. Mobile identity follows the same flow,
+        // except that when the endpoint multisets of individual particle states match, equal particle ids are
+        // paired first in path order so distinct charge states exchanging sites keep their identities.
         var symbols = context.Particles!.Particles
             .Skip(1)
             .Select(static particle => particle.Symbol)
@@ -103,7 +110,7 @@ internal static class TransitionRuleHelpers
                 .ToArray();
             if (from.Length != to.Length)
             {
-                continue;
+                return null;
             }
 
             for (var index = 0; index < from.Length; index++)
@@ -122,9 +129,63 @@ internal static class TransitionRuleHelpers
                     target.B - source.B,
                     target.C - source.C);
             }
+
+            var particleIds = from
+                .Select(node => state0[node])
+                .Distinct()
+                .ToArray();
+            var exactParticleFlow = particleIds.Length == to.Select(node => state2[node]).Distinct().Count();
+            if (exactParticleFlow)
+            {
+                foreach (var particleId in particleIds)
+                {
+                    var sources = from.Where(node => state0[node] == particleId).ToArray();
+                    var targets = to.Where(node => state2[node] == particleId).ToArray();
+                    if (sources.Length != targets.Length)
+                    {
+                        exactParticleFlow = false;
+                        break;
+                    }
+
+                    for (var index = 0; index < sources.Length; index++)
+                    {
+                        mobileOrder[sources[index]] = (byte)targets[index];
+                    }
+                }
+            }
+
+            if (exactParticleFlow)
+            {
+                continue;
+            }
+
+            for (var index = 0; index < from.Length; index++)
+            {
+                mobileOrder[from[index]] = (byte)to[index];
+            }
         }
 
-        return (movement, vector);
+        var fromVoid = state0
+            .Select((value, node) => (value, node))
+            .Where(static entry => entry.value == 0)
+            .Select(static entry => entry.node)
+            .ToArray();
+        var toVoid = state2
+            .Select((value, node) => (value, node))
+            .Where(static entry => entry.value == 0)
+            .Select(static entry => entry.node)
+            .ToArray();
+        if (fromVoid.Length != toVoid.Length)
+        {
+            return null;
+        }
+
+        for (var index = 0; index < fromVoid.Length; index++)
+        {
+            mobileOrder[fromVoid[index]] = (byte)toVoid[index];
+        }
+
+        return (movement, vector, [.. mobileOrder]);
     }
 
     internal static double Charge(CompilationContext context, int particle) =>
@@ -191,95 +252,6 @@ internal static class TransitionRuleHelpers
                 rule.MobileTrackerOrder,
                 rule.IsInverse),
             direction);
-
-    /// <summary>
-    /// Computes the mobile-tracker identity transfer from the chain's dynamic connectors, matching the original
-    /// <c>TrackerOrderCode</c> movement-pair permutation.
-    /// </summary>
-    /// <param name="context">The compilation context with the authored state-change groups.</param>
-    /// <param name="direction">The compiled direction whose chain linkers and sense select the permutation.</param>
-    /// <returns>
-    /// A permutation where entry <c>i</c> is the destination path node that receives the pre-state identity of
-    /// path node <c>i</c>. Auto-generated inverse directions use the reversed movement-pair list.
-    /// </returns>
-    internal static ImmutableArray<byte> ComputeMobileTrackerOrder(
-        CompilationContext context,
-        DirectionDraft direction)
-    {
-        var length = direction.Absolute.Length;
-        var chain = direction.Chain;
-        var groupIds = chain.GroupIds.IsDefault ? [] : chain.GroupIds;
-        var linkers = chain.Linkers.IsDefault ? [] : chain.Linkers;
-        var order = new byte[length];
-        for (var node = 0; node < length; node++)
-        {
-            order[node] = (byte)node;
-        }
-
-        if (groupIds.Length != length || linkers.Length + 1 != length)
-        {
-            throw new InvalidOperationException(
-                "The transition chain group and linker counts do not match the compiled path length.");
-        }
-
-        var pairs = new List<(int Left, int Right)>();
-        for (var index = 0; index < linkers.Length; index++)
-        {
-            if (linkers[index] != TransitionLinker.Dynamic)
-            {
-                continue;
-            }
-
-            var source = index;
-            while (index + 1 < groupIds.Length && IsUnstablePositionGroup(context, groupIds[index + 1]))
-            {
-                index++;
-            }
-
-            if (index + 1 >= groupIds.Length)
-            {
-                break;
-            }
-
-            pairs.Add((source, index + 1));
-        }
-
-        if (direction.IsInverse)
-        {
-            pairs.Reverse();
-        }
-
-        // The original CreateEndIndexingDeltas swaps the result entries at the connector-pair endpoints in
-        // order; the final order code is that result directly (the delta subtraction is cancelled on encoding).
-        foreach (var (left, right) in pairs)
-        {
-            (order[left], order[right]) = (order[right], order[left]);
-        }
-
-        return [.. order];
-    }
-
-    private static bool IsUnstablePositionGroup(
-        CompilationContext context,
-        StateChangeGroupId groupId)
-    {
-        var group = context.Project.Find(groupId);
-        if (group is null || group.StateChangeIds.IsDefaultOrEmpty)
-        {
-            return false;
-        }
-
-        foreach (var stateChangeId in group.StateChangeIds)
-        {
-            var stateChange = context.Project.Find(stateChangeId);
-            if (stateChange is not null && stateChange.AcceptorParticleId == ParticleId.Void)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
 
     internal static void AppendPath(StringBuilder builder, Vector4I[] relative)
     {

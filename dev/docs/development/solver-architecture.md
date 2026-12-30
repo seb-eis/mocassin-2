@@ -232,7 +232,7 @@ non-finite field term is exit 13, and other computed non-finite energies are inv
 
 `apply_state_change` commits in the frozen order: resolve the affected final tuples before the first mutation;
 write particles and refresh each changed environment's flags; permute the mobile tracker ids through the rule's
-compiled `mobile_tracker_order` connector-pair permutation; update pool
+compiled `mobile_tracker_order` state-flow identity permutation; update pool
 membership; distribute the owner-major pair deltas to every `incoming` owner (owners outside the path included);
 rebuild each affected cluster; and add the exact `ΔU`. The affected set is the union of the member-side
 `ClusterAssoc` route from `incoming(V)` and `centres(position(V)) × cell(V)` for every changed environment
@@ -244,9 +244,10 @@ value (round-2 F-11). The incremental total applies the 0.5 pair factor once and
 owner's pair delta by that owner's `STABLE` flag, because the total sums pair rows over stable environments only
 (spec-15 §5; F-2). A changed row's after-value is read after the owner pass, so it already contains the
 intra-path pair changes. Flags follow the spec-14 rules (`STABLE`/`MOBILE`/`HAS_MOBILE_TRACKER`, never a
-full-array scan). Tracker ids follow the rule's compiled `mobile_tracker_order` connector-pair permutation:
+full-array scan). Tracker ids follow the rule's compiled `mobile_tracker_order` state-flow identity permutation:
 entry `i` moves path node `i`'s pre-state identity to its destination node, so a spectator whose particle value
-is unchanged still transfers identity when its movement pair maps it elsewhere; a void destination holds no id.
+is unchanged still transfers identity when its state-flow pairing maps it elsewhere; a void destination holds no
+id.
 The rule's `tracker_order` is the independent global-tracker index and is not the permutation source; an absent
 legacy `mobile_tracker_order` fails closed before mutation with an actionable rebuild error. Counters,
 histograms, tracker values, and time are never touched. The MMC exchange shares the kernel and applies each

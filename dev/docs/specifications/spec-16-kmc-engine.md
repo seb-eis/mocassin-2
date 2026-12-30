@@ -250,7 +250,7 @@ pub struct KmcSummary {
   tracker id of the pre-state environment. The global tracker is `rule.tracker_order[i]` when it is not `0xFF`.
   This is the departure-point accumulation; the committed state change moves the mobile ids afterwards through
   `rule.mobile_tracker_order`. `tracker_order[i]` is a per-node **global** tracker index; `mobile_tracker_order`
-  is the independent compiled movement connector-pair permutation (including spectators).
+  is the independent compiled state-flow identity permutation (including spectators and explicit reverse rules).
 - **Attempt histograms.** Use the pre-state path particle's `tracker_order[i]` global tracker for every
   energy-evaluated outcome (accepted, rejected, start-unstable, end-unstable). A `0xFF` node records no histogram.
   Accepted and start-unstable also increment that tracker's accepted count. Values are in eV using `ctx.kt_ev()`:
