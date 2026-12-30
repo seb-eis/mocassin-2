@@ -218,11 +218,15 @@ must never be generated from a hand-edited package.
 - Optional payload members may be added within a major version when every existing field keeps its meaning,
   absence has a defined safe behaviour, readers ignore unknown fields, and no canonical signature projection
   changes (ADR 0013 addendum). A new required field or a changed meaning is a major change with a
-  previous-major reader. The cluster `code_expansions` and direction `node_displacements` members follow this
-  rule. Abstract rules carry no movement or Cartesian field vector; a direction's `node_displacements[i] = x_i -
-  x_0` is combined with the selected rule's endpoint charge changes at evaluation. A package written before
-  `node_displacements` existed remains readable, but nonzero-field evaluation fails closed with a rebuild error
-  rather than consulting a stored vector.
+  previous-major reader. The optional cluster `code_expansions` member is additive under this rule. The
+  direction `node_displacements` member was added with the transition rule/direction split during pre-release
+  v1 finalization: it changed the model signature projection by adding direction geometry and removing
+  rule-owned geometry/field fields (`charge_transport_vector` and rule movement/direction indices), so it is
+  covered by the pre-release exception above, not by this additive-member rule. Abstract rules carry no movement
+  or Cartesian field vector; a direction's `node_displacements[i] = x_i - x_0` is combined with the selected
+  rule's endpoint charge changes at evaluation. A package written before `node_displacements` existed remains
+  readable, but nonzero-field evaluation fails closed with a rebuild error rather than consulting a stored
+  vector.
 - The first released major starts ADR 0013's current + previous-major read policy. `.mcs` is current-major only;
   `.msl` readers accept the current and the immediately previous major once a release exists.
 - A codec or runtime change does not bump the format: frames are standard Zstd and the logical payloads,

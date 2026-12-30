@@ -175,6 +175,7 @@ codes. They are distinct from package-read errors (exit 11) and from a run-time 
 | 12 | `InvalidInput` (`static S2 correction`) | A hand-mutated or future package carries `static_correction = Some(...)`; non-null v1 semantics are undefined | Rebuild with the current v1 writer, which emits `None`; the engine never guesses or silently falls back |
 | 12 | `InvalidInput` (`state application`) | `apply_state_change` was called on an MMC context | Use the KMC engine on a KMC job, or the MMC exchange entry point on an MMC job |
 | 12 | `InvalidInput` (`transition state code`) | The rule's `state0` no longer matches the path's current occupation (a stale or mismatched rule) | Re-resolve the rule for the selected direction and the current state before applying it |
+| 12 | `InvalidInput` (`jump direction field geometry`) | A legacy package lacks `node_displacements` (or carries malformed geometry) and the job has a nonzero electric field | Rebuild the package with the current writer; a zero-field job still evaluates the legacy package |
 | 12 | `NoMobileParticles` | A KMC job has no non-void environment | Add a mobile particle to the start lattice or change the mechanism |
 | 12 | `NoSelectableJumps` | A KMC job has no selectable direction after the selection mask/optimizers | Check the selection masks, jump counts, and KMC selection optimizers |
 | 12 | `ClusterGeometry` | A cluster member image is absent, ambiguous, or the slot set is inconsistent | The v1 cluster-link limitation (OD-1); rebuild the model/package as documented in the format reference |

@@ -21,7 +21,7 @@ use support::kmc::{
     seed_with_first_bounded_zero, set_cap, set_conf_kt, set_flags, set_raw_s1_kt,
     set_rule_frequency, set_rule_state0, set_rule_state1, set_seed, set_site_kt, total_charge,
 };
-use support::{ceria, initialize, populated_kmc};
+use support::{ceria, initialize, populated_kmc, with_model};
 
 fn forced_job() -> mocassin_types::JobPackage {
     let mut job = minimal_job(&[2, 0, 1]);
@@ -183,20 +183,36 @@ fn the_centered_fixture_rule_is_valid_only_along_its_own_direction() {
 fn duplicate_state_codes_resolve_to_the_lowest_rule_id() {
     let mut job = forced_job();
     set_raw_s1_kt(&mut job, -1.0);
+    let job = with_model(job, |model| {
+        let collection = model.transitions.rules[0].collection_id;
+        let duplicate_state0 = model.transitions.rules[0].state0;
+        let duplicate = model
+            .transitions
+            .rules
+            .iter_mut()
+            .skip(1)
+            .find(|rule| rule.collection_id == collection)
+            .expect("the KMC collection needs a second rule to collide with");
+        duplicate.state0 = duplicate_state0;
+    });
+    let collection = job.model.transitions.rules[0].collection_id;
+    let duplicate_state0 = job.model.transitions.rules[0].state0;
+    assert_eq!(
+        job.model
+            .transitions
+            .rules
+            .iter()
+            .filter(|rule| rule.collection_id == collection && rule.state0 == duplicate_state0)
+            .count(),
+        2,
+        "the synthetic job must carry two rules with the same state0 key"
+    );
+
     let mut ctx = initialize(job);
     let mut engine = KmcEngine::new(&mut ctx, KmcOptions::default()).expect("engine");
     let outcome = engine.run_cycle().expect("cycle");
     assert_eq!(outcome.kind, CycleOutcome::EndUnstable);
     assert_eq!(outcome.rule, Some(mocassin_types::RuleId::new(0)));
-
-    let mut job = minimal_job(&[1, 0, 2]);
-    force_direction(&mut job, 0, 0, 1);
-    set_raw_s1_kt(&mut job, -1.0);
-    let mut ctx = initialize(job);
-    let mut engine = KmcEngine::new(&mut ctx, KmcOptions::default()).expect("engine");
-    let outcome = engine.run_cycle().expect("cycle");
-    assert_eq!(outcome.kind, CycleOutcome::EndUnstable);
-    assert_eq!(outcome.rule, Some(mocassin_types::RuleId::new(1)));
 }
 
 #[test]

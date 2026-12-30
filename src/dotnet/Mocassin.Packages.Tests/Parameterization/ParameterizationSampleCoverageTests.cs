@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 
 using Mocassin.Compilation.Compiler;
+using Mocassin.Contracts.Parameterization;
+using Mocassin.Core.Diagnostics;
 using Mocassin.Packages.Parameterization;
 
 namespace Mocassin.Packages.Tests.Parameterization;
@@ -69,5 +71,32 @@ public sealed class ParameterizationSampleCoverageTests
             Assert.Equal(representative.PartnerSiteId, set.PartnerSiteId);
             Assert.Equal(representative.DistanceBucketFm, set.DistanceBucketFm);
         }
+    }
+
+    [Fact]
+    public void Sg225SampleEmbeddedTemplateCompilesAndAppliesCleanly()
+    {
+        var project = ParameterizationTestSupport.LoadProject("samples/ceria/ceria-sg225.mocprj");
+        var compilation = new ModelCompiler().Compile(project);
+        Assert.True(
+            compilation.IsSuccess,
+            string.Join(Environment.NewLine, compilation.Diagnostics.Select(static item => item.ToString())));
+        var model = compilation.Model!;
+        var template = Assert.Single(project.Parameterizations);
+
+        Assert.Equal(model.ModelSignature, template.ModelSignature);
+        var result = new ParameterizationService().Apply(project, model, template);
+
+        Assert.True(
+            result.IsSuccess,
+            string.Join(Environment.NewLine, result.Diagnostics.Select(static item => item.ToString())));
+        Assert.DoesNotContain(
+            result.Diagnostics,
+            static diagnostic => diagnostic.Code == ParameterizationDiagnosticCodes.ModelSignatureMismatch);
+        Assert.NotNull(result.Model);
+        Assert.Equal(model.ModelSignature, result.Model!.ModelSignature);
+        Assert.Equal(
+            result.Model.Signature,
+            ParameterizationSignatureV1.Compute(model.ModelSignature, result.Model.Values));
     }
 }

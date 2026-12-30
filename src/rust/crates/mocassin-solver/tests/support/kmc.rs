@@ -196,17 +196,19 @@ pub fn set_rule_transport(job: &mut JobPackage, rule: usize, transport: [f64; 3]
         }
     }
     let changed_node = changed_node.expect("rule needs a node with nonzero charge change");
+    // Production uses the cell-row convention cartesian[axis] = sum_k fractional[k] * cell[k][axis], so
+    // fractional = (cell^-1)^T * transport / delta_charge.
     let fractional = [
         (inverse[0][0] * transport[0]
-            + inverse[0][1] * transport[1]
-            + inverse[0][2] * transport[2])
+            + inverse[1][0] * transport[1]
+            + inverse[2][0] * transport[2])
             / delta_charge,
-        (inverse[1][0] * transport[0]
+        (inverse[0][1] * transport[0]
             + inverse[1][1] * transport[1]
-            + inverse[1][2] * transport[2])
+            + inverse[2][1] * transport[2])
             / delta_charge,
-        (inverse[2][0] * transport[0]
-            + inverse[2][1] * transport[1]
+        (inverse[0][2] * transport[0]
+            + inverse[1][2] * transport[1]
             + inverse[2][2] * transport[2])
             / delta_charge,
     ];
