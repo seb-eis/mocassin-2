@@ -46,7 +46,8 @@ the implemented 17B contract (extended by the 19D hook/order rules above); the 1
 - Accepted cycles append $\Delta E$ to the abort buffer, increment MCS, update both positions and all links, and
   update pools. MMC never advances simulated time.
 - Break check: `CurrentSum` is the sum of accepted $\Delta E$ in the sample window in eV; abort when
-  `|LatticeEnergy * AbortTolerance| >= |CurrentSum|`. `AbortSequenceLength` and `AbortSampleInterval` were unused.
+  `|LatticeEnergy * AbortTolerance| >= |CurrentSum|`. `AbortSequenceLength` and `AbortSampleInterval` were unused;
+  the original evaluated its reset-on-fill sample buffer differently from the new sliding window (see §9).
 - Counters per start particle: skip, MCS, rejection, site blocking, unstable start, unstable end.
 - Known quirks: no pre-run, no time, subtle abort-buffer semantics, and no energy trace in the state by default.
 
@@ -120,7 +121,8 @@ impl MmcEngine<'_> {
   `direction.path[1].P` (the original `JumpSequence[0].D`); the target's cell offset is ignored. Every active
   MMC direction must have exactly two path nodes, or construction fails with exit 12.
 - If `p0 == p1` or the two particles are identical, the exchange is a rejected no-op before rule lookup; no state
-  changes are applied.
+  changes are applied. This is a deliberate deviation from the original, which looked up the rule first and either
+  counted `SiteBlocked` (no rule) or evaluated the matching rule normally (see §9).
 - Build the two-site `StateCode0` from current particles. Rule lookup is by `(direction.collection_id, StateCode0)`;
   duplicate keys keep the lowest rule id; `state1` must be zero and `state2` must equal the swap. No rule means
   `SiteBlocked`.
@@ -145,7 +147,8 @@ scalar; with several, `r0·d0` is the sum over each direction's collection.
 - `Δ = S2 - S0`; `delta_ev = Δ · kT_eV`. Reject a non-finite `s0`, `s2`, or `Δ` with exit 13.
 - Accept when `Δ <= 0` without a draw. Otherwise draw one `rng.next_f64()` and accept when
   `acceptance_exponential(Δ, use_fast_exp) >= U[0,1)`. `useFastExp` is the shared spec-15 kernel; it is off by
-  default.
+  default. Omitting the draw for `Δ <= 0` is a deliberate deviation from the original, which always drew one uniform
+  for every rule-evaluated cycle (see §9).
 - There is no electric field, no normalization, and no S1; MMC never advances simulated time.
 - Metropolis criterion: $P_{accept} = \min(1, \exp(-(E_{new} - E_{old})))$.
 - The engine samples **configurations**. A symmetric proposal yields the Boltzmann distribution over
@@ -190,7 +193,8 @@ lookup.
 - Maintain a fixed ring buffer of the last `L` accepted $\Delta E$ values. A check sums the buffer oldest-to-newest;
   `threshold = |lattice_energy_ev × tolerance|`; equilibrium when `threshold >= |sum|`.
 - Preserve the original inequality and document the sign convention. The window is sliding: with `I = L` the
-  windows are effectively non-overlapping.
+  windows are effectively non-overlapping. Activating `break_sample_interval_mcsp` is a deliberate deviation: the
+  original ignored `AbortSampleInterval` and evaluated its fixed reset-on-fill buffer (see §9).
 - **Zero-energy guard:** if `|lattice_energy_ev|` is below the configured floor (default $10^{-12}$ eV), skip the
   check for that window; this is the first documented deviation.
 - **Zero-sum guard (O-4):** if the accepted-delta sum is exactly zero (`sum == 0.0`), skip the check; this is the
@@ -207,11 +211,17 @@ lookup.
 
 **17B contract; implemented.**
 
-- Goal: `target_mcsp * mobile_count` accepted swaps, rounded up to a multiple of 100.
+- Goal: `target_mcsp * mobile_count` accepted swaps, rounded up to a multiple of 100; `mobile_count` uses the
+  spec-14 active-simulation mobility classification.
 - `cycles_per_block = max(1, total_goal / 100)`.
-- Each block runs cycles, saves state unless `NoSaving`, prints statistics, checks aborts, and reports progress.
-  `NoSaving` suppresses writes only; it does not disable reading/resuming an existing `<p>-run.mcs` (only the
-  CLI `--no-state` starts fresh with no reads).
+- Goal uses `mobile_count` from the spec-14 active-transition mobility classification (passive path species included;
+  inert non-void species excluded), matching the original `NumberOfMobiles`.
+- Each block runs cycles, writes an intermediate `run.mcs` only when a `writeOutCount` target is reached (or an
+  extension `request_state_save` is pending) and `NoSaving` is clear, prints statistics, checks aborts, and reports
+  progress. The final terminal state is written unless `NoSaving`/`AlreadyCompleted`. `writeOutCount = 0` writes
+  only the final state. This target-based main-run cadence is a deliberate deviation from the original's
+  block-boundary save independent of `WriteOutCount` (see §9). `NoSaving` suppresses writes only; it does not
+  disable reading/resuming an existing `<p>-run.mcs` (only the CLI `--no-state` starts fresh with no reads).
 - Aborts:
   - MCSP target → completed;
   - time limit → timeout;
@@ -242,11 +252,35 @@ completion hooks.
 - Draw order per 17A cycle:
   1. `next_bounded(selectable_count)` for member/direction selection;
   2. `next_bounded(cell_count)` for the offset cell;
-  3. optional `next_f64` for acceptance, only when $\Delta > 0$.
-- No other RNG calls. Pool iteration, pool-member order, rule lookup, and link order are deterministic.
+  3. optional `next_f64` for acceptance, only when $\Delta > 0$ (or the extension acceptance scale is positive).
+- No other RNG calls. Pool iteration, pool-member order, rule lookup, and link order are deterministic. The
+  conditional acceptance draw is a recorded deviation from the original unconditional draw (§9).
 - The same seed produces the same trajectory and counters.
 - `run_cycle` is allocation-free on its success path; it never calls `tracing`. Guard warnings are emitted by the
   17B `run` boundary. A stale-pool repair retries the member/direction draw; it is an invariant path.
+
+### 9. Recorded deviations from the original
+
+- **Conditional acceptance draw.** The original always consumes one uniform random for every rule-evaluated MMC
+  cycle, including `Δ <= 0`; the new engine accepts `Δ <= 0` without drawing (and the 19D extension scale path
+  likewise accepts `Δ_eff <= 0` without a draw). The Boltzmann stationary distribution for ordinary exchange rules is
+  unchanged, but the RNG stream and draw counts differ; tests and parity comparisons must not assume original
+  draw-by-draw equality.
+- **Same-position / identical-particle shortcut.** The original looks up the rule before any equality shortcut and
+  then evaluates/draws or counts `SiteBlocked`; the new engine returns `Rejected` immediately without a lookup. This
+  changes the `rejected` vs `blocked` counters and suppresses a valid identical-particle exchange rule; the existing
+  boundary tests cover the new outcome contract.
+- **Break-check window, interval, and guards.** The original ignored `AbortSampleInterval`/`AbortSequenceLength`
+  metadata and used a reset-on-fill sample buffer; the new check uses a sliding fixed window, activates
+  `break_sample_interval_mcsp`, and adds the zero-lattice-energy and exact-zero-sum guards. These change the abort
+  boundary and logged warnings; the guard tests in `tests/mmc_break_check.rs` cover them.
+- **Write-out cadence.** The original saved state at every outer MMC block unless `NoSaving`; the new run writes
+  intermediate `run.mcs` states only at `writeOutCount` targets (plus the final state). No trajectory or energy
+  changes, but checkpoint count and restart points differ.
+- **Fast exponential kernel.** When `useFastExp` is set, MMC shares the spec-15 range-reduced cubic-residual kernel
+  rather than the original `FastExp32RmsError`; acceptance probabilities differ for that flag (spec-15 §8).
+- **One-directionally linked exchange.** MMC applies each direction's own owner-major delta (spec-15 D-7) instead of
+  the original's both-or-nothing local update; the exact per-side rule is tested and documented in spec-15.
 
 ## Interfaces and contracts
 
@@ -336,7 +370,7 @@ completion hooks.
 | Detailed balance (17A) | Forward and reverse transition equations agree |
 | Degeneracy (17A) | Macrostate ratio `(g_new/g_old)` is observed, not weighted |
 | Ground state (17A) | Low-temperature convergence to the known three-site ground state |
-| Boundaries (17A) | Same position, identical particles, zero delta, rule lookup/blocked, swap-only and non-two-node/nonzero-state1 errors |
+| Boundaries (17A) | Same position, identical particles, zero delta (no draw / pre-rule shortcut), rule lookup/blocked, swap-only and non-two-node/nonzero-state1 errors |
 | Determinism/allocation (17A) | Same seed trajectory; zero allocations in `run_cycle` |
 | Energy conservation (17A) | Incremental lattice energy equals full recomputation |
 | Break check (17B, implemented) | Stops at tolerance; zero-energy and zero-sum guards prevent immediate abort; no false positive on a flat landscape |

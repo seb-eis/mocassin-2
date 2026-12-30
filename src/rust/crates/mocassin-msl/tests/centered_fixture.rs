@@ -69,6 +69,41 @@ fn the_centered_package_maps_and_exposes_equivalent_starts() {
 }
 
 #[test]
+fn the_centered_package_maps_the_optional_fractional_coordinates() {
+    let package = Package::open_readonly(package_path(), ReaderLimits::default())
+        .expect("the centered fixture opens");
+    let job = package.load_job(1).expect("the centered job maps");
+    for position in &job.model.structure.positions {
+        assert!(
+            position.fractional.is_some(),
+            "the current writer emits fractional for every position"
+        );
+    }
+    let fractional = job.model.structure.positions[0]
+        .fractional
+        .expect("P0 fractional");
+    assert!((fractional[0] - 0.1).abs() < 1e-12);
+    assert!((fractional[1] - 0.2).abs() < 1e-12);
+    assert!((fractional[2] - 0.3).abs() < 1e-12);
+
+    let legacy = Package::open_readonly(
+        support::fixture_file("amend-1-net10", "ceria-temperature-sweep.msl"),
+        ReaderLimits::default(),
+    )
+    .expect("the legacy fixture opens");
+    let legacy_job = legacy.load_job(1).expect("the legacy job maps");
+    assert!(
+        legacy_job
+            .model
+            .structure
+            .positions
+            .iter()
+            .all(|position| position.fractional.is_none()),
+        "pre-change packages omit fractional"
+    );
+}
+
+#[test]
 fn the_centered_package_has_a_per_node_mask_difference() {
     let package = Package::open_readonly(package_path(), ReaderLimits::default())
         .expect("the centered fixture opens");

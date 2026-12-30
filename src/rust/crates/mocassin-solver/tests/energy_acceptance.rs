@@ -88,10 +88,11 @@ fn direct_node_energy(
     value
 }
 
-fn direct_cluster_energy(
+fn direct_cluster_energy_for_row(
     ctx: &mocassin_solver::context::SimulationContext,
     centre: EnvId,
     particles: &[ParticleId],
+    row_particle: Option<ParticleId>,
 ) -> Result<f64, ContextError> {
     let position = PositionId::new(ctx.dimensions.position_of(centre));
     let cell = ctx.dimensions.cell_of(centre);
@@ -122,10 +123,11 @@ fn direct_cluster_energy(
             };
             raw |= u64::from(particles[member.index()].get()) << (6 * slot as u32);
         }
+        let centre_particle = row_particle.unwrap_or(ParticleId::new((raw & 0x3F) as u8));
+        raw = (raw & !0x3F) | u64::from(centre_particle.get());
         if (0..data.slot_count).any(|slot| (raw >> (u32::from(slot) * 6)) & 0x3F == 0) {
             continue;
         }
-        let centre_particle = ParticleId::new((raw & 0x3F) as u8);
         if ctx.cluster_row(instance, centre_particle).is_none() {
             continue;
         }
@@ -134,6 +136,14 @@ fn direct_cluster_energy(
         total += table.energies[canonical as usize] * ctx.ev_to_kt();
     }
     Ok(total)
+}
+
+fn direct_cluster_energy(
+    ctx: &mocassin_solver::context::SimulationContext,
+    centre: EnvId,
+    particles: &[ParticleId],
+) -> Result<f64, ContextError> {
+    direct_cluster_energy_for_row(ctx, centre, particles, None)
 }
 
 fn brute_force_path_energy(
@@ -157,12 +167,18 @@ fn brute_force_raw_s1(
     ctx: &mocassin_solver::context::SimulationContext,
     path: &[EnvId],
     state: StateCode,
-) -> f64 {
+) -> Result<f64, ContextError> {
     let mut total = 0.0_f64;
     for (node, &env) in path.iter().enumerate().skip(1) {
         total += direct_node_energy(ctx, env, state.node(node), ctx.lattice.particles());
+        total += direct_cluster_energy_for_row(
+            ctx,
+            env,
+            ctx.lattice.particles(),
+            Some(ParticleId::new(state.node(node))),
+        )?;
     }
-    total
+    Ok(total)
 }
 
 fn assert_matches_brute_force(
@@ -177,7 +193,7 @@ fn assert_matches_brute_force(
     assert!(length > 0);
     let path = &path[..length];
     let expected_s0 = brute_force_path_energy(ctx, path, rule.state0).expect("S0 recomputes");
-    let expected_raw_s1 = brute_force_raw_s1(ctx, path, rule.state1);
+    let expected_raw_s1 = brute_force_raw_s1(ctx, path, rule.state1).expect("raw S1 recomputes");
     let expected_s2 = brute_force_path_energy(ctx, path, rule.state2).expect("S2 recomputes");
     let expected_s1 = expected_s0 + expected_raw_s1 + 0.5 * (expected_s2 - expected_s0);
     let expected_field = if ctx.field_scale() == 0.0 {

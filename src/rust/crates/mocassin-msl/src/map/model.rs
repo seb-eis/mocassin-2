@@ -498,11 +498,29 @@ fn map_structure(
             mask |= 1_u64 << *particle;
         }
 
+        let fractional = match &position.fractional {
+            Some(values) => {
+                if values.len() != 3 {
+                    return Err(PackageError::LengthMismatch {
+                        what: "structure.positions.fractional",
+                        expected: 3,
+                        found: values.len() as u64,
+                    });
+                }
+                for value in values {
+                    require_finite("structure.positions.fractional", *value)?;
+                }
+                Some([values[0], values[1], values[2]])
+            }
+            None => None,
+        };
+
         positions.push(Position {
             vector4: position.vector4,
             site_index: position.site_index,
             stable: position.stable,
             allowed_mask: mask,
+            fractional,
         });
     }
 

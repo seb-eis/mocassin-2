@@ -145,8 +145,13 @@ custom framing). Readers ignore unknown keys within the current major and reject
   - `particle.charges/symbols/is_vacancy/count` come from the compiled particle table in dense index order, void at
     index 0.
   - `structure.cell_vectors_ang` is `[a, b, c]` in ångström, so fractional → Cartesian is $f_a a + f_b b + f_c c$.
-    `positions` are ascending P with `vector4 = [cellA, cellB, cellC, P]`, `site_index`, `stable`, and `particle_ids`
-    = the ascending compiled indices set in the allowed-particle mask. `environments` carry
+    `positions` are ascending P with `vector4 = [cellA, cellB, cellC, P]`, `site_index`, `stable`, `particle_ids`
+    = the ascending compiled indices set in the allowed-particle mask, and the additive optional `fractional`
+    canonical P1 coordinates `[fa, fb, fc]` (the current writer always emits finite three-value arrays; pre-change
+    packages omit it and remain readable; no version/signature change). A legacy package that maps a direction into
+    translation-equivalent starts whose mobile classification needs translated non-start positions fails closed at
+    solver initialization with a rebuild-required error unless it is rebuilt with the current writer; legacy
+    packages without cross-bucket classification dependencies still load. `environments` carry
     `selection_particle_mask`, `pairs`, `clusters`, and `update_particle_ids`:
     - a pair entry is `{target_position, offset, energy_id}`, **one entry per periodic image**, mapped one-to-one from
       a compiled pair link: `target_position = TargetP`, `offset = [Offset.A, Offset.B, Offset.C]`,
@@ -154,8 +159,9 @@ custom framing). Readers ignore unknown keys within the current major and reject
       included), so the existing four-field link projection signs every runtime image and the writer needs no extra
       expansion. Offsets are unique within an environment; `distance_bucket_fm` is not persisted.
     - a cluster entry is `{cluster_id, byte_position}` (`byte_position = SiteSlot`).
-    - `static_trackers_per_cell = position_count × (particle_count − 1)`;
-      `global_tracker_count = global tracker array length`.
+    - `static_trackers_per_cell = position_count × (particle_count − 1)` (dense per-cell v1 layout, a recorded
+      deviation from the original sparse compiled static mapping); `global_tracker_count = global tracker array
+      length`.
   - `energy.pair_tables[i].energies` = applied pair table $i$; one table exists per shared reference-site
     `EnergyId` (all P1 multiplicity copies and stable directions share it; stable tables are symmetric under particle
     exchange, reciprocal chiral partners share one table, unstable–stable tables are ordered);

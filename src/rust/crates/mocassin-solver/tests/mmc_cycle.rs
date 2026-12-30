@@ -334,12 +334,16 @@ fn mmc_fresh_context_rejects_a_resume_payload() {
 }
 
 #[test]
-fn mmc_target_uses_non_void_mobile_count() {
-    // H at position 0 is non-void but has no MMC direction; O at position 2 is selectable.
+fn mmc_target_uses_the_original_mobile_classification() {
+    // H at position 0 is non-void but absent from the MMC rules and is immobile; O at position 2 is mobile.
     let mut ctx = initialize(without_clusters(mmc_one_cell(&[3, 0, 1])));
+    assert_eq!(ctx.lattice.mobile_count(), 1);
+    assert!(!ctx.lattice.is_mobile(EnvId::new(0)));
+    assert_eq!(ctx.lattice.mobile_tracker_id(EnvId::new(0)), None);
+    assert!(ctx.lattice.is_mobile(EnvId::new(2)));
     let engine = new_engine(&mut ctx);
     assert_eq!(engine.goals().target_mcsp, 100);
-    assert_eq!(engine.goals().target_mcs, 200);
+    assert_eq!(engine.goals().target_mcs, 100);
     assert_eq!(engine.selectable_count(), 1);
 }
 

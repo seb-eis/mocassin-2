@@ -59,6 +59,7 @@ fn mechanism_job(
             site_index: index as u32,
             stable: stable[index],
             allowed_mask: particle_count_mask,
+            fractional: None,
         })
         .collect();
     let environments: Vec<EnvironmentModel> = (0..positions)

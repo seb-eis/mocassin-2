@@ -16,12 +16,12 @@
 //!
 //! - `STABLE` = the compiled site is stable **and** the particle is not void. The original used
 //!   `particle != void` only; the compiled stability flag is also honoured (deviation D-7).
-//! - `MOBILE` = the particle is not void and the P1 `(position, particle)` has a non-negative jump count.
-//!   `jump_count` is `u32` in the validated model, so `-1` and `0` collapse to zero and every non-void
-//!   environment is mobile, including a passive species outside every KMC mobile mask (review F-26). The
-//!   mobile mask only bounds the tracker id space, matching the original's passive-inclusive behaviour.
-//! - Mobile tracker ids are assigned sequentially in ascending absolute-environment order; passive species get
-//!   one (the preserved original quirk).
+//! - `MOBILE` = the particle is not void and belongs to the original-equivalent mobility classification
+//!   derived from the active transition rule paths (`Mobile` or `Selectable`). An inert non-void species
+//!   outside every active transition path is immobile; passive path species remain mobile but are not
+//!   selectable. This replaces the early every-non-void assumption.
+//! - Mobile tracker ids are assigned sequentially in ascending absolute-environment order to mobile
+//!   environments only; the original included passive species on transition paths.
 
 use mocassin_types::{JobPackage, ParticleId, SimulationKind};
 
@@ -49,6 +49,7 @@ pub struct LatticeState {
     particles: Vec<ParticleId>,
     flags: Vec<u8>,
     mobile_tracker: Vec<u32>,
+    mobile_masks: Vec<u64>,
     mobile_count: u32,
 }
 
@@ -69,6 +70,7 @@ impl LatticeState {
         let positions = dimensions.p() as usize;
         let particle_count = dimensions.pc() as usize;
 
+        let mobile_masks = super::mobility::build_masks(job, dimensions.p(), dimensions.pc())?;
         let mut particles_out = Vec::with_capacity(environments);
         let mut flags = vec![0_u8; environments];
         let mut mobile_tracker = vec![NO_MOBILE_TRACKER; environments];
@@ -98,7 +100,11 @@ impl LatticeState {
                 env_flags |= STABLE;
             }
 
-            if !is_void {
+            let mobile = !is_void
+                && mobile_masks
+                    .get(position)
+                    .is_some_and(|mask| mask & (1_u64 << particle.get()) != 0);
+            if mobile {
                 env_flags |= MOBILE;
                 mobile_tracker[env] = mobile_count;
                 mobile_count = mobile_count.checked_add(1).ok_or(ContextError::Invariant {
@@ -115,6 +121,7 @@ impl LatticeState {
             particles: particles_out,
             flags,
             mobile_tracker,
+            mobile_masks,
             mobile_count,
         })
     }
@@ -137,10 +144,20 @@ impl LatticeState {
         &self.mobile_tracker
     }
 
-    /// Returns the number of environments with a mobile tracker id.
+    /// Returns the number of environments classified mobile.
     #[must_use]
     pub const fn mobile_count(&self) -> u32 {
         self.mobile_count
+    }
+
+    /// Returns whether one `(position, particle)` pair is classified mobile.
+    #[must_use]
+    pub fn is_mobile_particle(&self, position: u32, particle: ParticleId) -> bool {
+        particle.get() != VOID_PARTICLE
+            && self
+                .mobile_masks
+                .get(position as usize)
+                .is_some_and(|mask| mask & (1_u64 << particle.get()) != 0)
     }
 
     /// Returns the particle of one environment.
@@ -198,16 +215,18 @@ impl LatticeState {
         self.particles.len() == expected
             && self.flags.len() == expected
             && self.mobile_tracker.len() == expected
+            && self.mobile_masks.len() == dimensions.p() as usize
     }
 
-    /// Returns the summed allocator capacity of the three arenas.
+    /// Returns the summed allocator capacity of the lattice arenas, including `mobile_masks`.
     #[must_use]
     pub(crate) fn capacity_bytes(&self) -> u64 {
         let particles =
             self.particles.capacity() as u64 * core::mem::size_of::<ParticleId>() as u64;
         let flags = self.flags.capacity() as u64;
         let tracker = self.mobile_tracker.capacity() as u64 * core::mem::size_of::<u32>() as u64;
-        particles + flags + tracker
+        let masks = self.mobile_masks.capacity() as u64 * core::mem::size_of::<u64>() as u64;
+        particles + flags + tracker + masks
     }
 
     /// Checks the tracker id space (every id is assigned exactly once in ascending order).

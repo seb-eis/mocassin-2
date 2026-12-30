@@ -34,14 +34,15 @@ with `<p>-mmcfe.db`, including the additive MMC progress statistics snapshot, ac
 
 - Trackers are fractional vector accumulators:
   - **global** per `(jump collection, particle)`; every mobile path node adds its movement;
-  - **mobile** one per potentially mobile particle (including passive species); the original transferred identity
-    through `JumpRule.TrackerOrderCode`, a per-node permutation derived from the chain's dynamic connector
-    movement pairs (not by matching particle values at changed nodes); the clean-break compiler derives the
-    equivalent `mobile_tracker_order` from the rule's actual S0->S2 endpoint flow so explicit reverse transitions
-    get their inverse orientation;
+  - **mobile** one per mobile environment (passive path species included; inert/non-void species outside every
+    active transition excluded); the original transferred identity through `JumpRule.TrackerOrderCode`, a per-node
+    permutation derived from the chain's dynamic connector movement pairs (not by matching particle values at
+    changed nodes); the clean-break compiler derives the equivalent `mobile_tracker_order` from the rule's actual
+    S0->S2 endpoint flow so explicit reverse transitions get their inverse orientation;
   - **static** per `(cell, position, particle)`; every path node adds movement for its current particle.
-- Jump statistics use four histograms per global tracker: raw $\sum E_i(S1)$, positive conformation
-  $\Delta E_{conf}$, negative conformation $|\Delta E_{conf}|$, and total barrier including field.
+- Jump statistics use four histograms per global tracker: raw $\sum E_i(S1)$ (including the original
+  environment cluster term at each path-node centre), positive conformation $\Delta E_{conf}$, negative
+  conformation $|\Delta E_{conf}|$, and total barrier including field.
 - Histograms have 1000 bins, default $[0,5)$ eV, under/overflow counters, and
   `stepping_inverse = 1000/(max-min)`.
 - The original logs rejected and end-unstable cycles; accepted and start-unstable data is added through the
@@ -68,10 +69,13 @@ pub struct TrackerState {
 
 - All displacements are fractional vectors; conversion to Cartesian happens at output.
 - Global tracker index is the compiled `(collection, particle)` mapping.
-- Static tracker index is `cell_index * static_per_cell + static_mapping[position][particle]`.
-- Mobile tracker index is assigned at initialization to each potentially mobile position; the live
-  id-to-environment mapping updates when a tracked particle moves. Spec-16 owns the live values; spec-18 owns their
-  serialization and the resume hand-off.
+- Static tracker index is `cell_index * static_per_cell + static_mapping[position][particle]`. The v1 index space is
+  dense `P × (pc − 1)` per cell (`static_mapping` is the dense compiled table); this deliberately differs from the
+  original sparse compiled static-tracker mapping with a `StaticTrackerMappingTable` (recorded deviation, spec-14
+  D-13). The dense layout is larger in `.mcs` but does not change per-species mobile transport.
+- Mobile tracker index is assigned at initialization to each classified mobile environment (spec-14 active-
+  simulation mobility classification); the live id-to-environment mapping updates when a tracked particle moves.
+  Spec-16 owns the live values; spec-18 owns their serialization and the resume hand-off.
 - Trackers accumulate on accepted and start-unstable transitions (state advances), never on rejected, blocked, or
   skipped cycles.
 - For each accepted/start-unstable path node `i`, use the **pre-state** particle and the direction's movement:
@@ -274,16 +278,19 @@ particlePositions: [ u32 ]        // optional diagnostics
   is the pre-run target and `metadata.totalGoal` is the effective **cumulative** completion target (initial rounded
   total plus pre-run overshoot); `mcsCount` is cumulative. For a pre-run state `totalGoal` is the initial rounded
   total, and the engine adds the overshoot at the reset. It is not the pre-run-plus-main sum.
-- `mobileMapping[id]` is the **live** mobile id-to-environment mapping, not a sorted environment list. It is what
-  restores tracker identity on resume.
+- `mobileMapping[id]` is the **live** mobile id-to-environment mapping, not a sorted environment list. Its values
+  are a distinct subset of the non-void environments (one per classified mobile environment), not necessarily every
+  non-void position; it restores tracker identity on resume. The sorted value set must equal the job's classified
+  mobile environment set.
 - `metadata.phase` is the string form of the spec-16 `StatePhase`: `Prerun -> "prerun"`, `Main -> "run"`.
 - The lattice is a MessagePack `bin`; numeric arrays use native MessagePack types.
 - MMC omits all KMC-only fields. `prerun.mcs` uses the same schema with `metadata.phase = "prerun"`.
-- Write points are decided by spec-16: `prerun.mcs` checkpoints at pre-run normalisation chunks; `run.mcs`
-  intermediate writes governed by `writeOutCount`; and one final main write unless `NoSaving`. Spec-16's
-  `writeOutCount` is the number of main-run intermediate states (up to `N`; exactly `N` when the run has `N`
-  distinct targets); `0` means only the final main state. A `prerun.mcs` checkpoint is a phase file, not a
-  main-run intermediate, and is not controlled by that count.
+- Write points are decided by spec-16 (KMC) and spec-17 (MMC): KMC `prerun.mcs` checkpoints at pre-run
+  normalisation chunks; `run.mcs` intermediate writes for both KMC and MMC governed by `writeOutCount`; and one final
+  main write unless `NoSaving`. Spec-16's `writeOutCount` is the number of main-run intermediate states (up to `N`;
+  exactly `N` when the run has `N` distinct targets); `0` means only the final main state. A `prerun.mcs` checkpoint
+  is a phase file, not a main-run intermediate, and is not controlled by that count. The original MMC saved at each
+  block boundary independently of `WriteOutCount`; the target-based cadence is a recorded deviation (spec-17 §9).
 - There is no custom header, section table, alignment, or CRC. `format` and `formatVersion` are ordinary map
   fields.
 - The document is expected below 4 GiB. The writer checks encoded size against a configurable cap (default
@@ -309,8 +316,9 @@ particlePositions: [ u32 ]        // optional diagnostics
   `mocassin-solver` depends on `mocassin-state`. Step 19 wires the source into the CLI/HPC run path; 18C owns the
   derived statistics and output.
 - Deserialize with `rmp_serde::from_read` or `MessagePackSerializer.Deserialize<McsState>`.
-- Validate `format`, `formatVersion`, metadata, lattice length, particle indices, tracker counts, mobile mapping,
-  histogram bin counts, finite numeric values, strictly increasing consecutive `energySamples` MCS values (a
+- Validate `format`, `formatVersion`, metadata, lattice length, particle indices, tracker counts, mobile mapping
+  (distinct non-void subset whose length matches `trackerCounts.mobile`), histogram bin counts, finite numeric
+  values, strictly increasing consecutive `energySamples` MCS values (a
   first sample at 0 is allowed; duplicates and decreasing values are rejected), and the presence of
   `metadata.wallTimeS`. An old state that omits `wallTimeS` is rejected fail-closed under ADR 0013 unless the
   owner separately approves a documented compatibility default; it is never defaulted silently.
@@ -320,8 +328,8 @@ particlePositions: [ u32 ]        // optional diagnostics
 - The `FileStateSource` builds the spec-14 `ResumeState` (lattice, counters, cumulative cycles/MCS, time,
   normalization, RNG, flags) and the spec-16 `KmcResumeState` (phase, cumulative pre-run/total goals, live mobile
   mapping, tracker values, histograms). Set the context `mobile_positions` cross-check to the **ascending set** of
-  non-void environments; pass the live `mobileMapping` to `KmcResumeState.mobile_positions`. The KMC engine
-  restores identity; the context does not re-derive it. The stored `mcsCount` and `totalGoal` are cumulative.
+  classified mobile environments; pass the live `mobileMapping` to `KmcResumeState.mobile_positions`. The KMC
+  engine restores identity; the context does not re-derive it. The stored `mcsCount` and `totalGoal` are cumulative.
 - Prefer `run.mcs` over `prerun.mcs` when both exist; a complete `run.mcs` is `AlreadyCompleted`.
 - Expose the neutral `StateReader` reusable by .NET reader tests.
 
@@ -347,8 +355,9 @@ particlePositions: [ u32 ]        // optional diagnostics
 - KMC-only fields are absent in MMC states and read as empty; consumers must not infer them.
 - The writer is atomic and fails closed on size-cap or I/O errors. The reader rejects unknown major versions and
   ignores unknown fields.
-- `mobileMapping` is the live id-to-environment mapping; the solver-side `FileStateSource` passes it to the spec-16
-  resume payload and uses the ascending environment set only for the spec-14 cross-check.
+- `mobileMapping` is the live id-to-environment mapping over the classified mobile subset; the solver-side
+  `FileStateSource` passes it to the spec-16 resume payload and uses the ascending mobile environment set only for
+  the spec-14 cross-check.
 - The neutral reader is `mocassin-state`; the resume adapters are `mocassin-solver`. The dependency direction is
   tested and never reversed.
 - The collector, not the solver, computes and stores the state hash.
@@ -362,7 +371,8 @@ particlePositions: [ u32 ]        // optional diagnostics
 - Static trackers reproduce per-position flow for a simple lattice.
 - Mobile trackers follow particle identity across a 3-site migration and the compiled state-flow permutations
   for spectator and explicit-reverse mechanisms (interstitialcy5 forward/reverse and vehicle5), covering `.mcs
-  mobileMapping` and per-identity displacements/positions.
+  mobileMapping` and per-identity displacements/positions. An inert non-void species is immobile, has no mobile
+  tracker, and is absent from `mobileMapping`; a passive species on an active path is mobile and tracked.
 - Histograms bin values correctly, including underflow and overflow.
 - MessagePack state files round-trip through the reader and pass semantic validation.
 - KMC resume restores lattice, cumulative counters, live trackers, histograms, RNG state,
@@ -429,4 +439,6 @@ particlePositions: [ u32 ]        // optional diagnostics
 | Large state files | Fail-closed size cap and external compression path |
 | Resume mismatch | Signature, seed hash, dimension, and live-mapping checks |
 | Mobile-tracker drift | Departure-point accumulation, compiled state-flow identity permutation, live id mapping in the resume payload, spectator/explicit-reverse/identity tests |
+| Mobile classification drift | Active-simulation mobility masks derived from transition branches, inert and passive-path classification tests, subset `mobileMapping` validation in both readers |
+| Dense static tracker layout | Recorded v1 deviation from the original sparse mapping; dense mapping and `.mcs` round-trip tests |
 | 16/18 duplication | One live owner (16) and one wire owner (18); the sink trait is the seam |

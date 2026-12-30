@@ -74,7 +74,7 @@ fn summary() -> KmcSummary {
 fn carrier_fixture() -> (SimulationContext, DerivedStatistics) {
     derive_with_context(StatisticsFixture {
         job: job(
-            [2, 0, 1, 2, 3, 0],
+            [2, 0, 1, 2, 0, 3],
             [2, 1, 1],
             [0.0, -2.0, 2.0, 0.0],
             [false; 4],

@@ -43,7 +43,10 @@ Out of scope:
 - Initial environment energy: site/defect background; pair tables `[center_particle][partner_particle]`; cluster
   tables `[mapped_row][occupation_code]` with the cluster term folded into the centre environment's energy function.
 - KMC transition (`SetKmcStartTransitionBaseAndFieldEnergyStatesOnContext`):
-  - `S0 = Σ_i E[path_i][S0_i]`; `RawS1 = Σ_{i≥1} E[path_i][S1_i]` (node 0 contributes zero);
+  - `S0 = Σ_i E_env[path_i][S0_i]`; `RawS1 = Σ_{i≥1} E_env[path_i][S1_i]` (node 0 contributes zero), where the
+    original per-environment energy vector `E_env` already includes the cluster contribution centred on that path
+    environment. The new solver therefore includes the current cluster term at each path-node centre with its S1
+    particle in `raw_s1`, matching the original environment-energy read.
   - dynamic `S2` was computed by backing up touched energy entries, applying the state change and jump-link deltas,
     reading the final-state path energies, and restoring; a per-rule **scalar** static correction (`NaN` = dynamic)
     replaced the delta pass when every affected link carried no cluster and the delta was state-independent;
@@ -81,7 +84,7 @@ pub struct TransitionEnergies {
 }
 
 impl TransitionEnergies {
-    /// The raw S1 contribution (site+pair only, node 0 excluded) used by the edge histogram.
+    /// The raw S1 contribution (site+pair plus path-centre cluster term, node 0 excluded) used by the edge histogram.
     pub fn raw_s1(&self) -> f64 {
         self.s1 - self.s0 - 0.5 * (self.s2 - self.s0)
     }
@@ -143,7 +146,8 @@ codes `S0, S1, S2`:
 
 $$\begin{aligned}
 s_0 &= \sum_i E[p_i][S0_i] + \sum_c C[c][S0_c]\\
-\mathrm{raw}\,s_1 &= \sum_{i=1}^{L-1} E[p_i][S1_i] \qquad (p_0\text{ contributes zero})\\
+\mathrm{raw}\,s_1 &= \sum_{i=1}^{L-1}\Bigl(E[p_i][S1_i] + \sum_{c\text{ centred at }p_i} C_{S0}[c][S1_i]\Bigr)
+  \qquad (p_0\text{ contributes zero})\\
 s_2 &= \text{the S2-state energies, computed read-only}\\
 \mathrm{conf} &= s_2 - s_0\\
 s_1 &= s_0 + \mathrm{raw}\,s_1 + \tfrac{1}{2}\,\mathrm{conf}\\
@@ -154,10 +158,11 @@ b_{10} &= (s_1 - s_2) - \mathrm{field}
 \end{aligned}$$
 
 - The S0/S2 sums, the 0.5 pair convention, and the cluster-at-centre rule are frozen plan content. The **S1 midpoint
-  rule** has its first normative home here; it restates the original's default
-  (`S1 = S0 + RawS1 + 0.5·conf`). `s_1` is the full S1; `barrier_forward = b_01` and `barrier_backward = b_10` (with
-  field). `raw_s1()` recovers the raw S1 site+pair contribution for the spec-16 edge histogram without re-deriving
-  the formula in the engine. The **no-field classification variants** $b_{01}^{noField} = s_1 - s_0$ and
+  rule** has its first normative home here; it matches the original's default
+  (`S1 = S0 + RawS1 + 0.5·conf`) with the original's cluster-inclusive environment energy. `s_1` is the full S1;
+  `barrier_forward = b_01` and `barrier_backward = b_10` (with field). `raw_s1()` recovers the raw S1 contribution
+  (site+pair plus each path-centre's current cluster term at the S1 particle) for the spec-16 edge histogram without
+  re-deriving the formula in the engine. The **no-field classification variants** $b_{01}^{noField} = s_1 - s_0$ and
   $b_{10}^{noField} = s_1 - s_2$ are what the engines compare against zero for start/end-unstable; they are derivable
   from the exposed values and exposed as named accessors so the two layers cannot disagree.
 - `E[env][p]` is the **site+pair** owner vector built by the context (in kT); `C[c][p]` is the separate per-centre
@@ -165,9 +170,12 @@ b_{10} &= (s_1 - s_2) - \mathrm{field}
   is not a path node is not read during evaluation but is updated when the state is committed. There is no double
   count: `E` does not contain the cluster term.
 - **Why current-state reads are the S0-state reads:** the caller looked the rule up by the path's current particles
-  (`StateCode0`), so the current occupation is `S0`. `raw s_1` reads the same current vectors at the `S1_i` particles —
-  the surroundings are unchanged in the hypothetical transition state — and reads the **site+pair vector only**: the
-  cluster terms enter S1 through `s_0` and `conf`.
+  (`StateCode0`), so the current occupation is `S0`. `raw s_1` reads the same current surroundings at the `S1_i`
+  particles — the surroundings are unchanged in the hypothetical transition state — and adds each path-centre
+  cluster term with the centre's S1 particle in slot 0. The cluster term is thus included in `raw_s1` at every path
+  node `i ≥ 1` whose environment owns a cluster; node 0 still contributes zero. This matches the original
+  environment vector `E_env` and changes the S1/barrier and edge histogram when a cluster centre sits on a path
+  node with an S1 particle.
 - **Units discipline.** Every internal sum is in kT. The context's vectors, cluster energy rows, `field_scale`, and
   initial total are already kT; the model's pair/cluster tables stay in eV, so every direct model-table read made by
   this layer — a pair delta or a raw-tuple cluster energy — is multiplied by `ev_to_kt()` exactly once, at the read.
@@ -391,10 +399,12 @@ fixed, documented, and never hash-iteration-dependent:
 - No fast-math/FMA contraction that changes results across platforms. If the compiler emits FMA, use explicit
   operations or document the statistical equivalence.
 - **Acceptance-exponential kernel.** One public free function computes the acceptance exponential: libm `exp` by
-  default; the documented IEEE-754 bit-trick approximation when the job's `use_fast_exp` flag (bit 2 of the
-  solver-job flags) is set. Tests bound the approximation's relative error (≤ 3.5 %) and verify it is off by default.
-  The engines own the draw, the `K_norm` multiplication, and the `>= U[0,1)` comparison convention; this layer
-  supplies only the kernel and its bound.
+  default; when the job's `use_fast_exp` flag (bit 2 of the solver-job flags) is set, a range-reduced binary-exponent
+  kernel with cubic residual `1 + x·(1 + x·(0.5 + x/6))` (libm fallback outside `[-700, 700]`), bounded to ≤ 3.5 %
+  relative error. This is deliberately **not** the original's Schraudolph `FastExp32RmsError` linear-in-mantissa
+  bit trick; recorded deviation from the original for `useFastExp` jobs (the default libm path is unchanged). Tests
+  bound the approximation's relative error and verify it is off by default. The engines own the draw, the `K_norm`
+  multiplication, and the `>= U[0,1)` comparison convention; this layer supplies only the kernel and its bound.
 
 ### 9. Energy validation
 
@@ -413,7 +423,7 @@ Small hand-computed systems:
 - a cluster centre or member that is void (the zero-row rule, no lookup);
 - site-energy offsets shifting a barrier;
 - a three-site migration with known S0/S1/S2, and its reversal (forward/backward barriers swap);
-- a cluster-centred path node with $S1_i \ne S0_i$ (the raw-S1 site+pair-only rule);
+- a cluster-centred path node with $S1_i \ne S0_i$ (the raw-S1 cluster-inclusive rule);
 - an **unstable unchanged owner** of a link to a changed environment — its `ΔU` pair delta is weighted by
   $\sigma_O = 0$ and the incremental total equals the full recomputation;
 - field sign: a positive charge moving along the field lowers the forward barrier;
@@ -496,12 +506,12 @@ the real models.
 | Void member | A void centre or member slot contributes the zero row with no lookup; a non-void non-canonical tuple still fails closed |
 | Applied state | Every owner of a changed environment is updated, including owners outside the path; flags, tracker ids, and pool membership match the committed particles |
 | Site energy | Barrier shift equals the configured site energy |
-| S1 | Raw S1 (site+pair only, node 0 zero) + 0.5 conformation; the cluster-centred path-node case reproduces the frozen formula |
+| S1 | Raw S1 (site+pair plus path-centre cluster term, node 0 zero) + 0.5 conformation; a cluster-at-unstable-centre hand test reproduces the original environment-energy `RawS1`/barriers and edge histogram |
 | Field | Sign/magnitude for a known charge displacement; non-finite rejected (exit 13) |
 | Static correction | `None` (every v1 rule) is dynamic; a hand-mutated `Some` rule fails closed (exit 12) |
 | Lattice energy | Incremental versus full on a multi-cell lattice; an unstable unchanged owner's delta is weighted by `σ_O = 0` |
 | MMC exchange | Linked, unlinked, and one-directionally linked two-site deltas equal brute force; the two-state detailed-balance ratio holds under a minimal in-test Metropolis driver |
-| Fast exp | Error bound (≤ 3.5 %) and off-by-default |
+| Fast exp | Error bound (≤ 3.5 %) and off-by-default; documented deviation from the original `FastExp32RmsError` |
 | Non-finite | A computed non-finite energy/`ΔU` is an `Invariant` error; nothing propagates into comparisons |
 | Allocation | Zero allocations in evaluation and commit after construction (own test binary) |
 | Benchmark | Criterion `energy` medians on the populated fixtures; evidence and same-class baseline entry |

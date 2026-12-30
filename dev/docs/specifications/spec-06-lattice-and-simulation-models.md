@@ -209,11 +209,12 @@ public enum ExecutionFlags { None = 0, NoSaving = 1, NoJumpLogging = 2, UseFastE
 - `TransitionIds` is an authored-order array; duplicates of the same `(kind, id)` are rejected (`SIM022`). A simulation
   may reference transitions also used by other simulations.
 - `TargetMcsp` is the number of successful steps per mobile particle for the main run.
-- `WriteOutCount` is the number of intermediate **main-run** data-out calls; 0 writes only the final main state.
-  `N > 0` writes up to `N` evenly spaced intermediate main states plus the final state (exactly `N` when the run
-  has `N` distinct targets). KMC pre-run checkpoints are written at the normalisation chunks and are not
-  controlled by this count (spec-16 §7/§8). It is the original `ISimulation.WriteOutCount` / UI "simulation block
-  count", given a precise main-run meaning.
+- `WriteOutCount` is the number of intermediate **main-run** data-out calls for KMC and MMC; 0 writes only the final
+  main state. `N > 0` writes up to `N` evenly spaced intermediate main states plus the final state (exactly `N`
+  when the run has `N` distinct targets). KMC pre-run checkpoints are written at the normalisation chunks and are
+  not controlled by this count (spec-16 §7/§8). It is the original `ISimulation.WriteOutCount` / UI "simulation
+  block count", given a precise main-run meaning; for MMC the original saved at every block boundary independently
+  of this count (recorded deviation, spec-17 §9).
 - `TimeLimitSeconds` is the wall-clock run limit; null means no limit; the default is P1Y (31,536,000 s).
 - `MinSuccessRate` is the lower abort rate in MCS/s (the solver defines the abort); null or 0 disables it, and 0
   canonicalizes to null so equivalent settings hash identically. It is deliberately not a fraction.
@@ -227,10 +228,12 @@ public enum ExecutionFlags { None = 0, NoSaving = 1, NoJumpLogging = 2, UseFastE
     is invalid (`SIM007`).
   - `NormalizationEnergyEv` null means no normalization (the original default 0); `0.0` is accepted and canonicalizes
     to null; a positive value enables fixed normalization.
-  - `MaxAttemptFrequencyHz` null means use the maximum from the transition rules; a positive value is the job's maximum
-    attempt frequency. The model's absolute rule frequencies are not rescaled: the solver derives a per-job
-    normalization/pre-check factor from `frequency_hz` and this value. This is a simulation-level default for the KMC
-    job configuration (the original job `BaseFrequency`).
+  - `MaxAttemptFrequencyHz` null means use the maximum from the transition rules; a positive value is the job's
+    attempt-frequency denominator `nu_max`. The model's absolute rule frequencies are not rescaled: the solver
+    derives the per-job `dt` denominator and the KMC frequency pre-check factor from `frequency_hz` and this value.
+    This is a simulation-level default for the KMC job configuration (the original job `BaseFrequency`); using it for
+    the pre-check as well as `dt` is a recorded deviation from the original simulation-maximum pre-check factor
+    (spec-16 §12).
 - MMC:
   - `BreakTolerance` 0 disables the equilibrium break check.
   - Sample lengths/intervals and the result sample are MCSP counts.
@@ -238,7 +241,8 @@ public enum ExecutionFlags { None = 0, NoSaving = 1, NoJumpLogging = 2, UseFastE
   names, while the `.msl` job payload uses the `u32` bitmask.
   - `NoSaving` skips `.mcs` state/checkpoint writes.
   - `NoJumpLogging` disables the KMC jump histogram.
-  - `UseFastExp` selects the documented fast exponential approximation instead of libm `exp`.
+  - `UseFastExp` selects the solver's range-reduced cubic-residual approximation instead of libm `exp`; this is a
+    recorded deviation from the original `FastExp32RmsError` (spec-15 §8).
   - `Deterministic` selects the canonical RNG-consumption path by disabling the solver's frequency pre-check and any
     optional shortcut that skips or reorders RNG draws. Baseline reproducibility is already guaranteed by ADR 0005;
     this flag changes the trajectory by disabling the pre-check, not the long-time distribution. The default `None`

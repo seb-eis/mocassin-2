@@ -127,7 +127,11 @@ indices, not IDs.
 The compiled structure positions carry an additive optional `fractional: [fa, fb, fc]` member under ADR 0013:
 the current writer emits finite three-value arrays for every P1 position, it does not change payload/package
 version, tables, or signatures, and old readers ignore it. Pre-change packages without it remain readable;
-coordination evaluation fails closed with `RES012` until the package is rebuilt.
+coordination evaluation fails closed with `RES012` until the package is rebuilt. The solver also uses the
+coordinates to reconstruct translated equivalent path-node positions for mobile classification; a legacy
+cross-bucket package whose classification needs those translated nodes but lacks the coordinates fails closed at
+solver initialization with a rebuild-required error, while legacy packages without that dependency remain
+loadable.
 
 The full field list is in `contracts/generated/schema/package-payloads-v1.schema.json`; the groups are:
 

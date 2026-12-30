@@ -118,6 +118,7 @@ pub struct StructureModel {
 }
 pub struct Position {
     pub vector4: [i32;4], pub site_index: u32, pub stable: bool, pub allowed_mask: u64,
+    pub fractional: Option<[f64;3]>, // additive canonical P1 coordinates; absent in legacy packages
 }
 pub struct EnvironmentModel {
     pub selection_particle_mask: u64, pub pairs: Vec<PairLink>,
@@ -279,7 +280,8 @@ match `schema_info`. `1 ≤ particle_count ≤ 64`; index 0 is void; `charges/sy
 charges finite; symbols non-empty UTF-8; for void `charges[0] == 0` and `is_vacancy[0] == false` (the compiler marks the
 void particle non-vacant; `true` at index 0 is rejected). `position_count == positions.len() == environments.len()`;
 Position `i` has `vector4 == [0,0,0,i]`, `site_index < site_count`, and strictly ascending `particle_ids` below the
-count (reconstruct `allowed_mask`, reject duplicates and bits above 63). `site_count ≤ position_count`;
+count (reconstruct `allowed_mask`, reject duplicates and bits above 63). Optional `fractional` is absent or a
+finite three-value array (an explicit length mismatch or non-finite value is rejected). `site_count ≤ position_count`;
 `interaction_range[0..3] ≥ 0`; `static_trackers_per_cell == position_count·(particle_count−1)`; `global_tracker_count ≤
 max_positions`; `selection_particle_mask` has no bits at or above the count. Each pair link has
 `target_position < position_count`, `|offset[i]| ≤ interaction_range[i]+1`, and `pair_id < pair_table_count`; each

@@ -460,6 +460,27 @@ fn position_particle_ids_must_be_ascending_and_in_range() {
 }
 
 #[test]
+fn position_fractional_is_optional_and_validated() {
+    let mut payload = model_dto();
+    payload.structure.positions[0].fractional = Some(vec![0.1, 0.2, 0.3]);
+    let model = map_ok(&payload);
+    assert_eq!(
+        model.structure.positions[0].fractional,
+        Some([0.1, 0.2, 0.3])
+    );
+
+    let error = rejected(|payload| {
+        payload.structure.positions[0].fractional = Some(vec![0.1, 0.2]);
+    });
+    assert!(error.to_string().contains("fractional"), "{error}");
+
+    let error = rejected(|payload| {
+        payload.structure.positions[0].fractional = Some(vec![0.1, f64::NAN, 0.3]);
+    });
+    assert!(error.to_string().contains("fractional"), "{error}");
+}
+
+#[test]
 fn a_static_tracker_count_mismatch_is_rejected() {
     let error = rejected(|payload| {
         payload.structure.static_trackers_per_cell = 15;

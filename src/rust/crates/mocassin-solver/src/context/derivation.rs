@@ -2,11 +2,12 @@
 
 //! Per-environment derived-state refresh for committed particle changes.
 //!
-//! Step 14 froze the derived flags and assigned every non-void environment a sequential mobile tracker id.
-//! State application keeps the flags in step with the particle (never a full-array scan) and permutes the ids
-//! through the rule's compiled `mobile_tracker_order`, the state-flow identity permutation that matches the
-//! original movement mapping on canonical forward mechanisms including spectators. Tracker values belong to
-//! Step 18; this module only maintains the context's id space and its inverse mapping.
+//! Step 14 derives the mobile classification from the active transition rules and assigns a sequential
+//! mobile tracker id to every mobile environment. State application keeps the flags in step with the particle
+//! (never a full-array scan) and permutes the ids through the rule's compiled `mobile_tracker_order`, the
+//! state-flow identity permutation that matches the original movement mapping on canonical forward mechanisms
+//! including spectators. Tracker values belong to Step 18; this module only maintains the context's id space
+//! and its inverse mapping.
 
 use mocassin_types::JobPackage;
 
@@ -21,8 +22,9 @@ const MAX_NODES: usize = MAX_PATH_NODES as usize;
 /// Refreshes one changed environment's flags from the committed particle.
 ///
 /// The flags follow the Step 14 rules exactly: `STABLE` needs a stable compiled site and a non-void particle,
-/// `MOBILE` and `HAS_MOBILE_TRACKER` need a non-void particle. The tracker id is owned by the permutation pass
-/// and is not rewritten here, so deriving the flags before the permutation cannot preserve a stale id.
+/// while `MOBILE` and `HAS_MOBILE_TRACKER` follow the original-equivalent `(position, particle)` mobility
+/// classification. The tracker id is owned by the permutation pass and is not rewritten here, so deriving the
+/// flags before the permutation cannot preserve a stale id.
 pub(crate) fn derive_environment(
     job: &JobPackage,
     dimensions: &Dimensions,
@@ -33,12 +35,13 @@ pub(crate) fn derive_environment(
     let position = dimensions.position_of(env);
     let is_void = particle.get() == 0;
     let stable = !is_void && job.model.structure.positions[position as usize].stable;
+    let mobile = lattice.is_mobile_particle(position, particle);
 
     let mut flags = 0_u8;
     if stable {
         flags |= STABLE;
     }
-    if !is_void {
+    if mobile {
         flags |= MOBILE | HAS_MOBILE_TRACKER;
     }
     lattice.set_flags(env, flags);
@@ -126,19 +129,22 @@ pub(crate) fn permute_mobile_trackers(
         }
     }
     for node in 0..length {
-        let id = if final_particles[node] == 0 {
-            NO_MOBILE_TRACKER
-        } else {
+        let dest = path[node];
+        let dest_mobile = final_particles[node] != 0 && lattice.flags_at(dest) & MOBILE != 0;
+        let id = if dest_mobile {
             assigned[node]
+        } else {
+            NO_MOBILE_TRACKER
         };
-        lattice.set_mobile_tracker(path[node], id);
+        lattice.set_mobile_tracker(dest, id);
     }
 }
 
 /// Keeps the historical particle-value permutation for MMC exchanges, which have no tracker identity contract.
 ///
-/// MMC states omit `mobileMapping` and mobile tracker values, but the lattice arena still carries one id per
-/// non-void environment for its structural invariants. KMC state application never calls this fallback.
+/// MMC states omit `mobileMapping` and mobile tracker values, but the lattice arena still carries the mobile-id
+/// field for its structural invariants. KMC state application never calls this fallback; ids are retained only for
+/// destinations classified mobile.
 pub(crate) fn permute_mobile_trackers_for_exchange(
     lattice: &mut LatticeState,
     path: &[EnvId],
@@ -199,12 +205,14 @@ pub(crate) fn permute_mobile_trackers_for_exchange(
     }
 
     for node in 0..length {
-        let id = if final_particles[node] == 0 {
-            NO_MOBILE_TRACKER
-        } else {
+        let dest = path[node];
+        let dest_mobile = final_particles[node] != 0 && lattice.flags_at(dest) & MOBILE != 0;
+        let id = if dest_mobile {
             assigned[node]
+        } else {
+            NO_MOBILE_TRACKER
         };
-        lattice.set_mobile_tracker(path[node], id);
+        lattice.set_mobile_tracker(dest, id);
     }
 }
 
