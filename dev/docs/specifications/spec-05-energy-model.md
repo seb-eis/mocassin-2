@@ -370,7 +370,11 @@ public sealed record EnergyCostPreview(
 public sealed record PairInteractionPreview(
     string GeometryId, string EnergyId,
     CellSiteId SiteAId, int CenterP, CellSiteId SiteBId, int PartnerP,
-    double DistanceAngstrom, bool IsChiral, string? ChiralPartnerGeometryId);
+    double DistanceAngstrom, bool IsChiral, string? ChiralPartnerGeometryId,
+    ImmutableArray<Vector4I> EquivalentImages = default)
+{
+    public Vector4I RepresentativeOffset { get; init; }
+}
 
 public interface IEnergyGeometrySampler
 {
@@ -398,7 +402,8 @@ public interface IEnergyPreviewService
   `TryCreatePreview`/`TrySamplePairs` return `null`/`false` with diagnostics on invalid user data and never throw.
 - `IEnergyGeometrySampler` is shared by the preview service and the compiler. It samples pair images, applies filters,
   and builds unique pair geometries without allocating energy tables. `TrySamplePairs` returns `false` with an empty
-  pair array and diagnostics on invalid input.
+  pair array and diagnostics on invalid input. It populates `RepresentativeOffset` from the sampled shell
+  representative and `EquivalentImages` with every periodic image in the shell, including that representative.
 - `EnergyPreviewService` caches by the energy hash, structure hash, full canonical model hash (so particle and set
   edits invalidate), requested $(A, B, C)$, catalogue version, and symmetry contract version.
 - Derived pair interactions use `GeometryId`, the shared `EnergyId`, and `ChiralPartnerGeometryId`; preview is

@@ -32,4 +32,12 @@ public sealed record PairInteractionPreview(
     double DistanceAngstrom,
     bool IsChiral,
     string? ChiralPartnerGeometryId,
-    ImmutableArray<Vector4I> EquivalentImages = default);
+    ImmutableArray<Vector4I> EquivalentImages = default)
+{
+    /// <summary>
+    /// Gets the sampled shell representative image encoding, including its relative cell offset and partner
+    /// position. This is the exact offset that <see cref="GeometryId"/> hashes and that compiled pair geometry
+    /// and previews describe; the minimum image of the base positions need not match it for multi-image shells.
+    /// </summary>
+    public Vector4I RepresentativeOffset { get; init; }
+}

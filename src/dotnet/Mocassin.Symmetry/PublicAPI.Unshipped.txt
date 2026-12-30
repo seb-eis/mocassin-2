@@ -569,6 +569,8 @@ Mocassin.Symmetry.Transitions.TransitionPathResolver.TryResolvePath(System.Colle
 Mocassin.Symmetry.Energy.PairInteractionPreview.EquivalentImages.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Geometry.Vector4I>
 Mocassin.Symmetry.Energy.PairInteractionPreview.EquivalentImages.init -> void
 Mocassin.Symmetry.Energy.PairInteractionPreview.Deconstruct(out string! GeometryId, out string! EnergyId, out Mocassin.Core.Ids.CellSiteId SiteAId, out int CenterP, out Mocassin.Core.Ids.CellSiteId SiteBId, out int PartnerP, out double DistanceAngstrom, out bool IsChiral, out string? ChiralPartnerGeometryId, out System.Collections.Immutable.ImmutableArray<Mocassin.Core.Geometry.Vector4I> EquivalentImages) -> void
+Mocassin.Symmetry.Energy.PairInteractionPreview.RepresentativeOffset.get -> Mocassin.Core.Geometry.Vector4I
+Mocassin.Symmetry.Energy.PairInteractionPreview.RepresentativeOffset.init -> void
 Mocassin.Symmetry.Energy.PairInteractionPreview.PairInteractionPreview(string! GeometryId, string! EnergyId, Mocassin.Core.Ids.CellSiteId SiteAId, int CenterP, Mocassin.Core.Ids.CellSiteId SiteBId, int PartnerP, double DistanceAngstrom, bool IsChiral, string? ChiralPartnerGeometryId, System.Collections.Immutable.ImmutableArray<Mocassin.Core.Geometry.Vector4I> EquivalentImages = default(System.Collections.Immutable.ImmutableArray<Mocassin.Core.Geometry.Vector4I>)) -> void
 Mocassin.Symmetry.Energy.EnergyGeometryPreviewService
 Mocassin.Symmetry.Energy.EnergyGeometryPreviewService.EnergyGeometryPreviewService(Mocassin.Symmetry.SpaceGroups.SpaceGroupCatalog? catalog = null) -> void

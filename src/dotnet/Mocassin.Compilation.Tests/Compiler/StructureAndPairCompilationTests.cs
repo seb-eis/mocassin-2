@@ -212,3 +212,69 @@ public sealed class ClusterCompilationTests
         Assert.Contains(diagnostics, static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
     }
 }
+
+/// <summary>
+/// Covers compiled pair geometry offsets for multi-image and multi-shell P4mm pair sampling.
+/// </summary>
+[Trait("Tier", "PR-medium")]
+public sealed class PairGeometryRepresentativeOffsetTests
+{
+    [Fact]
+    public async Task P4mmMultiImageCompiledOffsetsMatchSampledShellRepresentatives()
+    {
+        var loaded = await StageTestSupport.LoadProjectAsync("tests/contracts/project-chiral-p4mm.mocprj");
+        var project = loaded with
+        {
+            Model = loaded.Model with
+            {
+                StableEnvironment = loaded.Model.StableEnvironment! with
+                {
+                    Cutoff = new Mocassin.Core.Units.LengthAngstrom(9.0),
+                },
+            },
+        };
+        var previews = new Mocassin.Symmetry.Energy.EnergyPreviewService()
+            .TryCreatePairPreview(project.Model, 1, 1, 1, out var previewDiagnostics);
+        Assert.NotNull(previews);
+        Assert.Empty(previewDiagnostics.Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error));
+        var previewArray = previews.GetValueOrDefault();
+        Assert.Contains(previewArray, static preview => preview.EquivalentImages.Length > 1);
+        Assert.Contains(
+            previewArray.GroupBy(static preview => (preview.SiteAId, preview.SiteBId, preview.PartnerP)),
+            static group => group.Count() > 1);
+
+        var first = new ModelCompiler().Compile(project);
+        var second = new ModelCompiler().Compile(project);
+        Assert.True(first.IsSuccess, string.Join(Environment.NewLine, first.Diagnostics.Select(static item => item.ToString())));
+        Assert.True(second.IsSuccess, string.Join(Environment.NewLine, second.Diagnostics.Select(static item => item.ToString())));
+        Assert.Equal(
+            first.Model!.Energy.PairGeometries.Select(static geometry => geometry.ToString()),
+            second.Model!.Energy.PairGeometries.Select(static geometry => geometry.ToString()));
+        Assert.Equal(first.Model.ModelSignature, second.Model.ModelSignature);
+
+        var previewByGeometryId = previewArray.ToDictionary(static preview => preview.GeometryId, StringComparer.Ordinal);
+        var geometries = first.Model.Energy.PairGeometries;
+        Assert.Equal(previewArray.Length, geometries.Length);
+        Assert.All(geometries, geometry =>
+        {
+            Assert.True(previewByGeometryId.TryGetValue(geometry.GeometryId, out var preview));
+            var representative = preview!.EquivalentImages.IsDefaultOrEmpty
+                ? new Mocassin.Core.Geometry.Vector4I(0, 0, 0, preview.PartnerP)
+                : preview.EquivalentImages[0];
+            Assert.Equal(representative, preview.RepresentativeOffset);
+            Assert.Equal(preview.RepresentativeOffset, geometry.Offset);
+            Assert.Equal(preview.PartnerP, geometry.PartnerP);
+            var expectedBucket = checked((int)Math.Round(
+                preview.DistanceAngstrom / Mocassin.Core.Geometry.GeometryTolerances.PairDistanceBucket,
+                MidpointRounding.AwayFromZero));
+            Assert.Equal(expectedBucket, geometry.DistanceBucketFm);
+            var projection =
+                $"mocassin/energy-geometry/v1|{geometry.CenterSiteId:D}|{geometry.CenterP}|" +
+                $"{geometry.PartnerSiteId:D}|{geometry.Offset.P}|{geometry.Offset.A}|{geometry.Offset.B}|{geometry.Offset.C}|" +
+                $"{geometry.DistanceBucketFm}";
+            var expectedGeometryId = Convert.ToHexStringLower(
+                System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(projection)));
+            Assert.Equal(expectedGeometryId, geometry.GeometryId);
+        });
+    }
+}

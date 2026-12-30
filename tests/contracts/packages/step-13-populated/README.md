@@ -7,7 +7,7 @@ kinds. It is the populated/MMC acceptance fixture for the Rust reader and mappin
 
 | File | Size | Notes |
 | --- | ---: | --- |
-| `step-13-populated.msl` | 98,304 bytes | immutable SQLite package; SHA-256 `9380e302b688c48148c2551a726f50f325d5d7f1dfd74416a28296640253d542` |
+| `step-13-populated.msl` | 98,304 bytes | immutable SQLite package; SHA-256 `ed1a216d8106bf23b7fa3017e9c66b78685e0f1f6ce30902be7707f7d2724335` |
 | `step-13-populated.sha256` | — | `sha256sum` line for the package |
 | `package-summary-v1.json` | 2,710 bytes | canonical inspector projection (data contracts §3.5) |
 | `payloads/model-1.bin` | 6,735 bytes | raw model MessagePack with direction `node_displacements`; the singleton cluster table carries `code_expansions: nil` |
@@ -24,13 +24,15 @@ the lattice is 2×2×2 with 24 particles. The extended O2 particle set `{O, Vc, 
 `{O, Vc}`) does not admit `H`, while the reverse direction (O2, `{O, Vc, H}`) does; the MMC collection has
 the same difference at nodes 0 and 1.
 
-- **Model signature:** `c06284ed87ee9174690d640e4c77f5d1d0cbd01ae7bdaab927f35d2675fbfc95`
-- **Model identity:** `7e24a95c733629d91fe596840ab1060f02cb9b9837d4cfa784592dda4049f4a8`
-- **Lattice signature:** `c3c1095fc278313c3ed8c7ea27e7b89e03cc02a06ccbc40c96715e0d141c83d8`
+- **Model signature:** `4440781664d8b66c95ff3c14ce8426adc10645bc96cd50103263cfde5210cfb0`
+- **Model identity:** `5f9402f143fd3074ce7af6c9d51056021392c074ac9d90bf4744f4e2c093dc5d`
+- **Lattice signature:** `e4a5140312d0f97fe5addbb0847ce3e5341c26b7d5b7171ad79894e53c7efc6e`
 
 The cluster table has twelve singleton orbits, so the amendment-2 writer emits `code_expansions: nil`. The
-fixture was regenerated for the transition rule/direction split: the model now has 4 abstract rules, directions
-carry `node_displacements`, and the canonical summary/model/lattice signatures differ from the pre-split fixture.
+fixture was regenerated for the transition rule/direction split and the pair-geometry representative-offset
+correction: the model has 4 abstract rules, directions carry `node_displacements`, multi-image pair shells record
+their sampled shell representative offset, and the canonical summary/model/lattice signatures differ from the
+pre-correction fixture.
 
 ## Provenance
 

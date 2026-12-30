@@ -109,6 +109,23 @@ internal static class PackageTestSupport
         return destination.AsSpan(0, written).ToArray();
     }
 
+    /// <summary>Decodes a compressed payload frame.</summary>
+    public static T DecodePayload<T>(byte[] payload)
+    {
+        if (!ZstandardDecoder.TryGetMaxDecompressedLength(payload, out long bound))
+        {
+            throw new InvalidDataException("The test-support payload is not a valid Zstd frame.");
+        }
+
+        var destination = new byte[(int)bound];
+        if (!ZstandardDecoder.TryDecompress(payload, destination, out int written))
+        {
+            throw new InvalidDataException("The test-support payload cannot be decompressed.");
+        }
+
+        return MessagePackSerializer.Deserialize<T>(destination.AsMemory(0, written));
+    }
+
     /// <summary>Decodes a model payload for a controlled mutation.</summary>
     public static ModelPayload DecodeModel(byte[] payload)
     {
@@ -124,6 +141,49 @@ internal static class PackageTestSupport
         }
 
         return MessagePackSerializer.Deserialize<ModelPayload>(destination.AsMemory(0, written));
+    }
+
+    /// <summary>Reads the first job payload from a package.</summary>
+    public static async Task<byte[]> ReadJobPayloadAsync(string path)
+    {
+        await using var connection = new SqliteConnection(
+            new SqliteConnectionStringBuilder
+            {
+                DataSource = path,
+                Mode = SqliteOpenMode.ReadOnly,
+                Pooling = false,
+            }.ToString());
+        await connection.OpenAsync();
+        await using var command = connection.CreateCommand();
+        command.CommandText = "SELECT payload FROM jobs ORDER BY job_id LIMIT 1;";
+        return (byte[])(await command.ExecuteScalarAsync())!;
+    }
+
+    /// <summary>Replaces one job payload with a controlled frame.</summary>
+    public static async Task WriteJobPayloadAsync(string path, long jobId, byte[] payload)
+    {
+        await using var connection = await OpenReadWriteAsync(path);
+        await using var command = connection.CreateCommand();
+        command.CommandText = "UPDATE jobs SET payload = $payload WHERE job_id = $id;";
+        command.Parameters.Add("$payload", SqliteType.Blob).Value = payload;
+        command.Parameters.Add("$id", SqliteType.Integer).Value = jobId;
+        await command.ExecuteNonQueryAsync();
+    }
+
+    /// <summary>Reads the first lattice payload from a package.</summary>
+    public static async Task<byte[]> ReadLatticePayloadAsync(string path)
+    {
+        await using var connection = new SqliteConnection(
+            new SqliteConnectionStringBuilder
+            {
+                DataSource = path,
+                Mode = SqliteOpenMode.ReadOnly,
+                Pooling = false,
+            }.ToString());
+        await connection.OpenAsync();
+        await using var command = connection.CreateCommand();
+        command.CommandText = "SELECT payload FROM lattices ORDER BY lattice_id LIMIT 1;";
+        return (byte[])(await command.ExecuteScalarAsync())!;
     }
 
     /// <summary>Replaces one lattice payload with a controlled frame.</summary>

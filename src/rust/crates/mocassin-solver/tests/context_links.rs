@@ -132,9 +132,9 @@ fn duplicate_images_are_kept_and_sorted_by_table_then_partner_then_offset() {
     let p2 = context.link_range(PositionId::new(2));
     assert_eq!(p2.len(), 2);
     assert_eq!(p2[0].pair_id, 2);
-    assert_eq!(p2[0].offset, [1, 0, 0]);
+    assert_eq!(p2[0].offset, [0, 0, 0]);
     assert_eq!(p2[1].pair_id, 3);
-    assert_eq!(p2[1].offset, [0, 0, 0]);
+    assert_eq!(p2[1].offset, [1, 0, 0]);
 
     let p0 = context.link_range(PositionId::new(0));
     assert_eq!(p0.len(), 2);

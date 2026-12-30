@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-using System.Collections.Immutable;
 using System.Numerics;
 using Mocassin.Contracts.Packages;
 using Mocassin.Contracts.Parameterization;
@@ -14,6 +13,9 @@ internal static class PackageVerificationChecks
 {
     /// <summary>The maximum path-node count representable by the six-bit state codes.</summary>
     public const int MaxTrackerNodes = 10;
+
+    /// <summary>The maximum particle count representable by six-bit state codes and masks.</summary>
+    internal const int MaxParticles = 64;
 
     /// <summary>Rebuilds the applied parameterization values from a model payload.</summary>
     public static ParameterizationValues ValuesFrom(ModelPayload payload) =>
@@ -38,6 +40,12 @@ internal static class PackageVerificationChecks
             return;
         }
 
+        if (particleCount > MaxParticles)
+        {
+            errors.Add("The model particle count exceeds the 64-particle six-bit limit.");
+            return;
+        }
+
         if (payload.Particle.Charges.Length != particleCount ||
             payload.Particle.Symbols.Length != particleCount ||
             payload.Particle.IsVacancy.Length != particleCount)
@@ -45,13 +53,42 @@ internal static class PackageVerificationChecks
             errors.Add("The particle arrays do not match the declared particle count.");
         }
 
-        var positionCount = checked((int)payload.Structure.PositionCount);
-        if (payload.Structure.Positions.Length != positionCount)
+        foreach (var charge in payload.Particle.Charges)
+        {
+            if (!double.IsFinite(charge))
+            {
+                errors.Add("The particle charges contain NaN or Inf.");
+                break;
+            }
+        }
+
+        if (payload.Particle.Charges.Length > 0 && payload.Particle.Charges[0] != 0.0)
+        {
+            errors.Add("The void particle must carry zero charge.");
+        }
+
+        if (payload.Particle.IsVacancy.Length > 0 && payload.Particle.IsVacancy[0])
+        {
+            errors.Add("The void particle must not be marked as an authored vacancy.");
+        }
+
+        if (payload.Particle.Symbols.Any(static symbol => string.IsNullOrEmpty(symbol)))
+        {
+            errors.Add("A particle symbol is empty.");
+        }
+
+        var positionCount = payload.Structure.PositionCount;
+        if (positionCount == 0)
+        {
+            errors.Add("The model has no canonical P1 positions.");
+        }
+
+        if (payload.Structure.Positions.Length != (long)positionCount)
         {
             errors.Add("The position array length does not match position_count.");
         }
 
-        if (payload.Structure.Environments.Length != positionCount)
+        if (payload.Structure.Environments.Length != (long)positionCount)
         {
             errors.Add("The environments array length does not match position_count.");
         }
@@ -61,10 +98,28 @@ internal static class PackageVerificationChecks
             errors.Add("site_count exceeds position_count.");
         }
 
+        var cellVectorsValid = PackageValidationRules.ValidateCellVectors(payload.Structure.CellVectorsAng, errors);
+        var interactionRangeValid = payload.Structure.InteractionRange.Length == 4;
+        if (!interactionRangeValid)
+        {
+            errors.Add("interaction_range must contain four values.");
+        }
+        else if (payload.Structure.InteractionRange.Take(3).Any(static value => value < 0))
+        {
+            errors.Add("interaction_range cell bounds must be non-negative.");
+            interactionRangeValid = false;
+        }
+
+        var allowedParticleMask = PackageValidationRules.AllowedParticleMask(particleCount);
+        var positionAllowedMasks = new ulong[payload.Structure.Positions.Length];
         for (var index = 0; index < payload.Structure.Positions.Length; index++)
         {
             var position = payload.Structure.Positions[index];
-            if (position.Vector4.Length != 4 || position.Vector4[3] != index)
+            if (position.Vector4.Length != 4 ||
+                position.Vector4[0] != 0 ||
+                position.Vector4[1] != 0 ||
+                position.Vector4[2] != 0 ||
+                position.Vector4[3] != index)
             {
                 errors.Add($"Position {index} has an invalid vector4 encoding.");
             }
@@ -74,15 +129,39 @@ internal static class PackageVerificationChecks
                 errors.Add($"Position {index} references a site out of range.");
             }
 
-            if (!IsStrictlyAscending(position.ParticleIds) ||
+            if (!PackageValidationRules.IsStrictlyAscending(position.ParticleIds) ||
                 position.ParticleIds.Any(particle => particle >= particleCount))
             {
                 errors.Add($"Position {index} has invalid particle_ids.");
             }
+            else
+            {
+                foreach (var particle in position.ParticleIds)
+                {
+                    positionAllowedMasks[index] |= 1UL << particle;
+                }
+            }
+
+            if (position.Fractional is { } fractional &&
+                (fractional.Length != 3 || fractional.Any(static value => !double.IsFinite(value))))
+            {
+                errors.Add($"Position {index} has invalid fractional coordinates.");
+            }
+        }
+
+        if ((ulong)payload.Structure.StaticTrackersPerCell !=
+            (ulong)(long)positionCount * (ulong)(particleCount - 1))
+        {
+            errors.Add("static_trackers_per_cell does not match position_count × (particle_count − 1).");
         }
 
         foreach (var (environment, index) in payload.Structure.Environments.Select((value, index) => (value, index)))
         {
+            if ((environment.SelectionParticleMask & ~allowedParticleMask) != 0)
+            {
+                errors.Add($"Environment {index} selection_particle_mask has bits above the particle count.");
+            }
+
             var pairKeys = new HashSet<(uint Target, int A, int B, int C)>();
             foreach (var pair in environment.Pairs)
             {
@@ -92,6 +171,19 @@ internal static class PackageVerificationChecks
                 {
                     errors.Add($"Environment {index} has a pair link out of range.");
                     continue;
+                }
+
+                if (interactionRangeValid)
+                {
+                    for (var axis = 0; axis < 3; axis++)
+                    {
+                        var bound = Math.Abs((long)payload.Structure.InteractionRange[axis]) + 1;
+                        if (Math.Abs((long)pair.Offset[axis]) > bound)
+                        {
+                            errors.Add($"Environment {index} has a pair offset outside interaction_range.");
+                            break;
+                        }
+                    }
                 }
 
                 if (!pairKeys.Add((
@@ -106,32 +198,27 @@ internal static class PackageVerificationChecks
 
             foreach (var cluster in environment.Clusters)
             {
-                if (cluster.BytePosition >= payload.Structure.SiteCount ||
+                if (cluster.BytePosition >= 10 ||
                     cluster.ClusterId >= payload.Energy.ClusterTables.Length)
                 {
                     errors.Add($"Environment {index} has a cluster link out of range.");
                 }
             }
 
-            if (!IsStrictlyAscending(environment.UpdateParticleIds) ||
+            if (!PackageValidationRules.IsStrictlyAscending(environment.UpdateParticleIds) ||
                 environment.UpdateParticleIds.Any(particle => particle >= particleCount))
             {
                 errors.Add($"Environment {index} has invalid update_particle_ids.");
             }
         }
 
-        if (payload.Structure.InteractionRange.Length != 4)
-        {
-            errors.Add("interaction_range must contain four values.");
-        }
-
-        if (payload.Structure.StaticTrackersPerCell != (uint)(positionCount * (particleCount - 1)))
-        {
-            errors.Add("static_trackers_per_cell does not match position_count × (particle_count − 1).");
-        }
-
         foreach (var table in payload.Energy.PairTables)
         {
+            if (!IsHex64(table.ObjectId))
+            {
+                errors.Add("A pair table object_id is not a 64-hex identity string.");
+            }
+
             if (table.Energies.Length != particleCount * particleCount)
             {
                 errors.Add("A pair table length does not match particle_count².");
@@ -145,6 +232,21 @@ internal static class PackageVerificationChecks
 
         foreach (var table in payload.Energy.ClusterTables)
         {
+            if (!IsHex64(table.ObjectId))
+            {
+                errors.Add("A cluster table object_id is not a 64-hex identity string.");
+            }
+
+            if (!PackageValidationRules.IsStrictlyAscending(table.OccupationCodes))
+            {
+                errors.Add("A cluster table occupation_codes sequence is not strictly ascending.");
+            }
+
+            if (!PackageValidationRules.ValidateOccupationCodes(table.OccupationCodes, particleCount, errors))
+            {
+                errors.Add("A cluster table occupation code is outside the declared particle range or slot bound.");
+            }
+
             if (table.OccupationCodes.Length != table.Energies.Length)
             {
                 errors.Add("A cluster table's occupation and energy lengths disagree.");
@@ -155,6 +257,11 @@ internal static class PackageVerificationChecks
                 errors.Add("A cluster table contains NaN or Inf.");
             }
 
+            if (!PackageValidationRules.IsStrictlyAscending(table.ParticleTableMapping))
+            {
+                errors.Add("A cluster particle_table_mapping is not strictly ascending.");
+            }
+
             if (table.ParticleTableMapping.Any(particle => particle >= particleCount))
             {
                 errors.Add("A cluster particle-table mapping is out of range.");
@@ -162,11 +269,11 @@ internal static class PackageVerificationChecks
 
             if (table.CodeExpansions is { } expansions)
             {
-                ValidateCodeExpansions(table, expansions, particleCount, errors);
+                PackageValidationRules.ValidateCodeExpansions(table, expansions, particleCount, errors);
             }
         }
 
-        if (payload.Energy.DefectBackground.Length != positionCount * particleCount)
+        if (payload.Energy.DefectBackground.Length != checked((long)positionCount * particleCount))
         {
             errors.Add("defect_background length does not match position_count × particle_count.");
         }
@@ -176,7 +283,7 @@ internal static class PackageVerificationChecks
             errors.Add("defect_background contains NaN or Inf.");
         }
 
-        var selectionCells = positionCount * particleCount;
+        var selectionCells = checked((long)positionCount * particleCount);
         if (payload.Transitions.JumpCount.Length != selectionCells ||
             payload.Transitions.StaticTrackerMapping.Length != selectionCells)
         {
@@ -187,6 +294,11 @@ internal static class PackageVerificationChecks
         foreach (var count in payload.Transitions.JumpCount)
         {
             mappingLength += count;
+            if (mappingLength > uint.MaxValue)
+            {
+                errors.Add("The jump_count prefix sum exceeds the 32-bit offset space.");
+                break;
+            }
         }
 
         if (mappingLength != (ulong)payload.Transitions.JumpMapping.Length)
@@ -194,9 +306,34 @@ internal static class PackageVerificationChecks
             errors.Add("jump_mapping length does not equal the sum of jump_count.");
         }
 
-        if (payload.Transitions.JumpMapping.Any(direction => direction >= payload.Transitions.JumpDirections.Length))
+        if (payload.Transitions.JumpMapping.Any(direction =>
+                direction >= payload.Transitions.JumpDirections.Length))
         {
             errors.Add("jump_mapping references a direction out of range.");
+        }
+        else
+        {
+            var offset = 0;
+            foreach (var count in payload.Transitions.JumpCount)
+            {
+                var end = offset + checked((int)count);
+                if (end > payload.Transitions.JumpMapping.Length)
+                {
+                    break;
+                }
+
+                if (payload.Transitions.JumpMapping
+                    .Skip(offset)
+                    .Take(checked((int)count))
+                    .Distinct()
+                    .Count() != (int)count)
+                {
+                    errors.Add("jump_mapping contains a direction twice in one bucket.");
+                    break;
+                }
+
+                offset = end;
+            }
         }
 
         if (payload.Transitions.StaticTrackerMapping.Any(tracker =>
@@ -206,7 +343,7 @@ internal static class PackageVerificationChecks
         }
 
         if (payload.Transitions.GlobalTrackerMapping.Length !=
-            payload.Transitions.JumpCollections.Length * particleCount)
+            (long)payload.Transitions.JumpCollections.Length * particleCount)
         {
             errors.Add("global_tracker_mapping length does not match collection_count × particle_count.");
         }
@@ -219,20 +356,110 @@ internal static class PackageVerificationChecks
 
         foreach (var collection in payload.Transitions.JumpCollections)
         {
+            if (collection.Kind is not ("kmc" or "mmc"))
+            {
+                errors.Add("A jump collection kind is not kmc or mmc.");
+            }
+
+            if ((collection.MobileParticleMask & ~allowedParticleMask) != 0)
+            {
+                errors.Add("A jump collection mobile_particle_mask has bits above the particle count.");
+            }
+
             if (collection.RuleIds.Any(rule => rule >= payload.Transitions.JumpRules.Length) ||
-                collection.DirectionIds.Any(direction => direction >= payload.Transitions.JumpDirections.Length))
+                collection.DirectionIds.Any(direction =>
+                    direction >= payload.Transitions.JumpDirections.Length))
             {
                 errors.Add("A jump collection references a rule or direction out of range.");
+            }
+
+            if (collection.RuleIds.Distinct().Count() != collection.RuleIds.Length)
+            {
+                errors.Add("A jump collection contains a duplicate rule id.");
+            }
+
+            if (collection.DirectionIds.Distinct().Count() != collection.DirectionIds.Length)
+            {
+                errors.Add("A jump collection contains a duplicate direction id.");
             }
         }
 
         foreach (var direction in payload.Transitions.JumpDirections)
         {
-            if (direction.Path.Length != direction.Movement.Length ||
-                direction.PathVector.Length != 3 ||
-                !double.IsFinite(direction.Length))
+            if (!IsHex64(direction.ObjectId))
+            {
+                errors.Add("A jump direction object_id is not a 64-hex identity string.");
+            }
+
+            if (direction.PositionId >= positionCount)
+            {
+                errors.Add("A jump direction position_id is out of range.");
+            }
+
+            if (direction.CollectionId >= payload.Transitions.JumpCollections.Length)
+            {
+                errors.Add("A jump direction collection_id is out of range.");
+            }
+
+            if (direction.Path.Length != direction.Movement.Length)
             {
                 errors.Add("A jump direction has inconsistent path or movement data.");
+            }
+
+            if (direction.Path.Length < 2 || direction.Path.Length > MaxTrackerNodes)
+            {
+                errors.Add("A jump direction path must have 2 to 10 nodes.");
+            }
+
+            foreach (var node in direction.Path)
+            {
+                if (node.Length != 4 ||
+                    node[3] < 0 ||
+                    (uint)node[3] >= positionCount)
+                {
+                    errors.Add("A jump direction path node is malformed or references a position out of range.");
+                    break;
+                }
+            }
+
+            if (direction.Path.Length > 0 &&
+                direction.Path[0].Length == 4 &&
+                (direction.Path[0][0] != 0 ||
+                 direction.Path[0][1] != 0 ||
+                 direction.Path[0][2] != 0 ||
+                 direction.Path[0][3] != (long)direction.PositionId))
+            {
+                errors.Add("A jump direction path node zero does not match its representative position.");
+            }
+
+            foreach (var movement in direction.Movement)
+            {
+                if (movement.Length != 3 || !movement.All(double.IsFinite))
+                {
+                    errors.Add("A jump direction movement vector is not a finite three-vector.");
+                    break;
+                }
+            }
+
+            if (direction.PathVector.Length != 3 || !direction.PathVector.All(double.IsFinite))
+            {
+                errors.Add("A jump direction path_vector is not a finite three-vector.");
+            }
+
+            if (!double.IsFinite(direction.Length))
+            {
+                errors.Add("A jump direction length is not finite.");
+            }
+            else if (direction.Length < 0.0)
+            {
+                errors.Add("A jump direction length is negative.");
+            }
+
+            if (cellVectorsValid &&
+                direction.Path.Length == direction.Movement.Length &&
+                direction.Movement.All(static movement => movement.Length == 3 && movement.All(double.IsFinite)))
+            {
+                PackageValidationRules.ValidateDirectionGeometry(direction, payload.Structure.CellVectorsAng, errors);
             }
 
             if (direction.NodeDisplacements is { } displacements &&
@@ -244,60 +471,167 @@ internal static class PackageVerificationChecks
             }
         }
 
-        foreach (var rule in payload.Transitions.JumpRules)
+        PackageValidationRules.ValidateCollectionsAndRules(payload, particleCount, positionAllowedMasks, errors);
+
+        foreach (var simulation in payload.Simulations)
         {
-            if (rule.CollectionId >= payload.Transitions.JumpCollections.Length ||
-                !double.IsFinite(rule.FrequencyHz))
+            if (simulation.Kind is not ("kmc" or "mmc"))
             {
-                errors.Add("A jump rule has an invalid collection or frequency.");
+                errors.Add("A simulation kind is not kmc or mmc.");
             }
 
-            if (rule.StaticCorrection is { Length: not 3 })
+            if (simulation.JumpCollectionIds.Any(collection =>
+                    collection >= payload.Transitions.JumpCollections.Length))
             {
-                errors.Add("A jump rule static correction is not a three-vector.");
+                errors.Add("A simulation has an index or field direction out of range.");
             }
-
-            if (rule.TrackerOrder.IsDefaultOrEmpty || rule.TrackerOrder.Length > MaxTrackerNodes)
+            else
             {
-                errors.Add("A jump rule tracker_order is empty or exceeds the documented node bound.");
-            }
-            else if (rule.TrackerOrder.Any(tracker => tracker != 0xFF && tracker >= payload.Structure.GlobalTrackerCount))
-            {
-                errors.Add("A jump rule tracker_order references a tracker out of range.");
-            }
-
-            if (rule.MobileTrackerOrder is { } mobileTrackerOrder)
-            {
-                var validPermutation = !mobileTrackerOrder.IsDefaultOrEmpty &&
-                                       mobileTrackerOrder.Length <= MaxTrackerNodes &&
-                                       mobileTrackerOrder.All(destination => destination < mobileTrackerOrder.Length) &&
-                                       mobileTrackerOrder.Distinct().Count() == mobileTrackerOrder.Length;
-                if (!validPermutation)
+                if (simulation.JumpCollectionIds.Distinct().Count() != simulation.JumpCollectionIds.Length)
                 {
-                    errors.Add("A jump rule mobile_tracker_order is not a path-node permutation.");
+                    errors.Add("A simulation contains a duplicate jump_collection_id.");
+                }
+
+                if (simulation.JumpCollectionIds.Any(collection =>
+                        payload.Transitions.JumpCollections[(int)collection].Kind != simulation.Kind))
+                {
+                    errors.Add("A simulation references a collection with a different simulation kind.");
+                }
+            }
+
+            if (simulation.TrackerModels.GlobalTrackerIndices.Any(tracker =>
+                    tracker >= payload.Structure.GlobalTrackerCount) ||
+                simulation.TrackerModels.StaticTrackerIndices.Any(tracker =>
+                    tracker >= payload.Structure.StaticTrackersPerCell))
+            {
+                errors.Add("A simulation has an index or field direction out of range.");
+            }
+            else
+            {
+                if (!PackageValidationRules.IsStrictlyAscending(simulation.TrackerModels.GlobalTrackerIndices) ||
+                    !PackageValidationRules.IsStrictlyAscending(simulation.TrackerModels.StaticTrackerIndices))
+                {
+                    errors.Add("A simulation tracker index list is not strictly ascending.");
+                }
+
+                if (simulation.Kind == "mmc" &&
+                    (!simulation.TrackerModels.GlobalTrackerIndices.IsDefaultOrEmpty ||
+                     !simulation.TrackerModels.StaticTrackerIndices.IsDefaultOrEmpty))
+                {
+                    errors.Add("An MMC simulation must have empty tracker index lists.");
+                }
+            }
+
+            PackageValidationRules.ValidateSettings(
+                simulation.Kind,
+                simulation.DefaultSettings.TemperatureK,
+                simulation.DefaultSettings.TargetMcsp,
+                simulation.DefaultSettings.PreRunMcsp,
+                simulation.DefaultSettings.TimeLimitS,
+                simulation.DefaultSettings.MinSuccessRate,
+                simulation.DefaultSettings.ElectricFieldVm,
+                simulation.DefaultSettings.ElectricFieldDirection,
+                simulation.DefaultSettings.NormalizationEnergyEv,
+                simulation.DefaultSettings.MaxAttemptFrequencyHz,
+                simulation.DefaultSettings.BreakTolerance,
+                simulation.DefaultSettings.BreakSampleLengthMcsp,
+                simulation.DefaultSettings.BreakSampleIntervalMcsp,
+                simulation.DefaultSettings.ResultSampleMcsp,
+                authoredFlags: simulation.DefaultSettings.Flags,
+                errors);
+        }
+    }
+
+    /// <summary>Validates a job payload against the model payload it references.</summary>
+    public static void ValidateJob(JobPayload payload, ModelPayload model, List<string> errors)
+    {
+        if (payload.Kind is not ("kmc" or "mmc"))
+        {
+            errors.Add("The job kind is not kmc or mmc.");
+        }
+
+        if (payload.SimulationIndex >= (uint)model.Simulations.Length)
+        {
+            errors.Add("The job simulation_index is out of range.");
+        }
+        else
+        {
+            var simulation = model.Simulations[(int)payload.SimulationIndex];
+            if (simulation.Kind != payload.Kind)
+            {
+                errors.Add("The job kind does not match the referenced simulation kind.");
+            }
+        }
+
+        PackageValidationRules.ValidateSettings(
+            payload.Kind,
+            payload.TemperatureK,
+            payload.TargetMcsp,
+            payload.PreRunMcsp,
+            payload.TimeLimitS,
+            payload.MinSuccessRate,
+            payload.ElectricFieldVm,
+            payload.ElectricFieldDirection,
+            payload.NormalizationEnergyEv,
+            payload.MaxAttemptFrequencyHz,
+            payload.BreakTolerance,
+            payload.BreakSampleLengthMcsp,
+            payload.BreakSampleIntervalMcsp,
+            payload.ResultSampleMcsp,
+            authoredFlags: null,
+            errors);
+
+        var positionCount = model.Structure.PositionCount;
+        var particleCount = model.Particle.Count;
+        for (var index = 0; index < payload.SelectionOptimizers.Length; index++)
+        {
+            var optimizer = payload.SelectionOptimizers[index];
+            if (optimizer.PositionId >= positionCount)
+            {
+                errors.Add("A job selection optimizer position_id is out of range.");
+            }
+
+            if (optimizer.ParticleId >= particleCount)
+            {
+                errors.Add("A job selection optimizer particle_id is out of range.");
+            }
+
+            if (index > 0)
+            {
+                var previousOptimizer = payload.SelectionOptimizers[index - 1];
+                if (previousOptimizer.PositionId > optimizer.PositionId ||
+                    (previousOptimizer.PositionId == optimizer.PositionId &&
+                     previousOptimizer.ParticleId > optimizer.ParticleId))
+                {
+                    errors.Add("The job selection optimizers are not sorted by (position_id, particle_id).");
                 }
             }
         }
 
-        foreach (var simulation in payload.Simulations)
+        for (var index = 1; index < payload.Extensions.Length; index++)
         {
-            if (simulation.JumpCollectionIds.Any(collection =>
-                    collection >= payload.Transitions.JumpCollections.Length) ||
-                simulation.TrackerModels.GlobalTrackerIndices.Any(tracker =>
-                    tracker >= payload.Structure.GlobalTrackerCount) ||
-                simulation.TrackerModels.StaticTrackerIndices.Any(tracker =>
-                    tracker >= payload.Structure.StaticTrackersPerCell) ||
-                simulation.DefaultSettings.ElectricFieldDirection.Length != 3)
+            if (string.CompareOrdinal(
+                    payload.Extensions[index - 1].Id,
+                    payload.Extensions[index].Id) >= 0)
             {
-                errors.Add("A simulation has an index or field direction out of range.");
+                errors.Add("The job extensions are not sorted strictly ascending by id.");
+                break;
             }
         }
     }
 
-    /// <summary>Validates a lattice payload against its referenced model.</summary>
+    /// <summary>Validates a lattice payload's particle count without a referenced position count.</summary>
     public static void ValidateLattice(
         LatticePayload payload,
         int particleCount,
+        List<string> errors) =>
+        ValidateLattice(payload, checked((uint)particleCount), payload.PositionCount, errors);
+
+    /// <summary>Validates a lattice payload against its referenced model.</summary>
+    public static void ValidateLattice(
+        LatticePayload payload,
+        uint particleCount,
+        uint positionCount,
         List<string> errors)
     {
         if (payload.LatticeSize.IsDefault || payload.LatticeSize.Length != 3)
@@ -306,7 +640,30 @@ internal static class PackageVerificationChecks
             return;
         }
 
-        var product = (ulong)payload.LatticeSize[0] * payload.LatticeSize[1] * payload.LatticeSize[2] * payload.PositionCount;
+        if (payload.LatticeSize.Any(static size => size == 0))
+        {
+            errors.Add("The lattice size must be positive.");
+            return;
+        }
+
+        if (payload.PositionCount != positionCount)
+        {
+            errors.Add("lattice position_count does not match the referenced model position_count.");
+        }
+
+        ulong product;
+        try
+        {
+            product = checked((ulong)payload.LatticeSize[0] * payload.LatticeSize[1]);
+            product = checked(product * payload.LatticeSize[2]);
+            product = checked(product * payload.PositionCount);
+        }
+        catch (OverflowException)
+        {
+            errors.Add("The linearized lattice length overflows 64-bit arithmetic.");
+            return;
+        }
+
         if (product > int.MaxValue)
         {
             errors.Add("The linearized lattice length exceeds the signed 32-bit index limit.");
@@ -327,6 +684,11 @@ internal static class PackageVerificationChecks
     /// <summary>Validates the solver flag word and its kind-conditional rules.</summary>
     public static void ValidateFlags(JobPayload payload, List<string> errors)
     {
+        if ((payload.Flags & ~0xFFu) != 0)
+        {
+            errors.Add("flags sets reserved bits.");
+        }
+
         var kindBits = payload.Flags & 0xC0u;
         if (BitOperations.PopCount(kindBits) != 1)
         {
@@ -350,104 +712,6 @@ internal static class PackageVerificationChecks
         if (mmc && (usePreRun || payload.PreRunMcsp != 0 || useDualDof))
         {
             errors.Add("An MMC job has a pre-run or dual-DOF bit set.");
-        }
-    }
-
-    private static bool IsStrictlyAscending(ImmutableArray<byte> values)
-    {
-        for (var index = 1; index < values.Length; index++)
-        {
-            if (values[index] <= values[index - 1])
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    private static bool IsStrictlyAscending(ImmutableArray<ulong> values)
-    {
-        for (var index = 1; index < values.Length; index++)
-        {
-            if (values[index] <= values[index - 1])
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    private static void ValidateCodeExpansions(
-        ClusterTablePayload table,
-        CodeExpansionPayload expansions,
-        int particleCount,
-        List<string> errors)
-    {
-        if (expansions.ExpandedCodes.IsDefault || expansions.CanonicalIndices.IsDefault)
-        {
-            errors.Add("A cluster code_expansions member has a missing array.");
-            return;
-        }
-
-        var codes = expansions.ExpandedCodes;
-        var indices = expansions.CanonicalIndices;
-        if (codes.Length != indices.Length)
-        {
-            errors.Add("A cluster code_expansions member has unequal expanded_codes and canonical_indices lengths.");
-        }
-
-        var ascending = IsStrictlyAscending(codes);
-        if (!ascending)
-        {
-            errors.Add("A cluster code_expansions expanded_codes sequence is not strictly ascending.");
-        }
-
-        if (indices.Any(index => index >= table.OccupationCodes.Length))
-        {
-            errors.Add("A cluster code_expansions canonical index is out of range.");
-        }
-
-        foreach (var code in codes)
-        {
-            if (code >> 60 != 0)
-            {
-                errors.Add("A cluster code_expansions code has bits above the ten six-bit slots.");
-                break;
-            }
-
-            var outsideRange = false;
-            for (var slot = 0; slot < 10; slot++)
-            {
-                if ((int)((code >> (6 * slot)) & 0x3F) >= particleCount)
-                {
-                    outsideRange = true;
-                    break;
-                }
-            }
-
-            if (outsideRange)
-            {
-                errors.Add("A cluster code_expansions code has a particle outside the declared particle count.");
-                break;
-            }
-        }
-
-        if (!ascending)
-        {
-            return;
-        }
-
-        for (var index = 0; index < table.OccupationCodes.Length; index++)
-        {
-            var canonical = table.OccupationCodes[index];
-            var position = codes.AsSpan().BinarySearch(canonical);
-            if (position < 0 || position >= indices.Length || indices[position] != (uint)index)
-            {
-                errors.Add("A cluster code_expansions member is missing a canonical self-entry.");
-                break;
-            }
         }
     }
 }

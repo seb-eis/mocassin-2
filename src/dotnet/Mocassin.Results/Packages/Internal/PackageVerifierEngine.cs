@@ -99,6 +99,11 @@ internal static class PackageVerifierEngine
         var jobIds = new HashSet<long>();
         var triples = new HashSet<(long, long, long)>();
         var issues = new List<string>();
+        if (read.Models.Length > 1)
+        {
+            issues.Add($"A v1 package must contain exactly one model row; found {read.Models.Length}.");
+        }
+
         long previousJobId = 0;
         foreach (var job in read.Jobs)
         {
@@ -198,6 +203,7 @@ internal static class PackageVerifierEngine
         ImmutableArray<Diagnostic>.Builder diagnostics)
     {
         var issues = new List<string>();
+        var modelsById = new Dictionary<long, ModelPayload>();
         foreach (var model in read.Models)
         {
             if (model.Decoded is not { } payload)
@@ -205,6 +211,7 @@ internal static class PackageVerifierEngine
                 continue;
             }
 
+            modelsById[model.ModelId] = payload;
             try
             {
                 var errors = new List<string>();
@@ -217,12 +224,32 @@ internal static class PackageVerifierEngine
             }
         }
 
+        foreach (var job in read.Jobs)
+        {
+            if (job.Decoded is not { } payload ||
+                !modelsById.TryGetValue(job.ModelId, out var modelPayload))
+            {
+                continue;
+            }
+
+            try
+            {
+                var errors = new List<string>();
+                PackageVerificationChecks.ValidateJob(payload, modelPayload, errors);
+                issues.AddRange(errors.Select(error => $"job {job.JobId}: {error}"));
+            }
+            catch (Exception exception) when (exception is InvalidOperationException or ArgumentException or OverflowException)
+            {
+                issues.Add($"job {job.JobId}: payload validation failed: {exception.Message}");
+            }
+        }
+
         AddCheck(
             checks,
             diagnostics,
             PackageDiagnosticCodes.OutOfBounds,
             issues,
-            "Model payload table, index, tracker, and numeric bounds are valid.");
+            "Model and job payload table, index, state, tracker, and numeric bounds are valid.");
     }
 
     private static void CheckModelSignatures(
@@ -273,8 +300,8 @@ internal static class PackageVerifierEngine
         ImmutableArray<Diagnostic>.Builder diagnostics)
     {
         var issues = new List<string>();
-        var model = read.Models.FirstOrDefault(static item => item.Decoded is not null);
-        if (model?.Decoded is not { } modelPayload)
+        var decodedModels = read.Models.Where(static item => item.Decoded is not null).ToArray();
+        if (decodedModels.Length == 0)
         {
             issues.Add("No decoded model is available to verify the lattice projection.");
             AddCheck(
@@ -286,6 +313,21 @@ internal static class PackageVerifierEngine
             return;
         }
 
+        var modelsById = new Dictionary<long, List<PackageModelRecord>>();
+        foreach (var model in read.Models)
+        {
+            if (!modelsById.TryGetValue(model.ModelId, out var records))
+            {
+                records = [];
+                modelsById.Add(model.ModelId, records);
+            }
+
+            records.Add(model);
+        }
+
+        var jobsByLattice = read.Jobs
+            .GroupBy(static job => job.LatticeId)
+            .ToDictionary(static group => group.Key, static group => group.ToArray());
         foreach (var lattice in read.Lattices)
         {
             if (lattice.Decoded is not { } payload)
@@ -293,20 +335,76 @@ internal static class PackageVerifierEngine
                 continue;
             }
 
-            try
+            var targets = new Dictionary<long, (long JobId, ModelPayload Model)>();
+            if (jobsByLattice.TryGetValue(lattice.LatticeId, out var referencingJobs) &&
+                referencingJobs.Length > 0)
             {
-                var errors = new List<string>();
-                PackageVerificationChecks.ValidateLattice(payload, (int)modelPayload.Particle.Count, errors);
-                issues.AddRange(errors.Select(error => $"lattice {lattice.Signature}: {error}"));
-                var reencoded = LatticeSignatureV1.Compute(modelPayload.ModelSignature, payload);
-                if (!string.Equals(reencoded, lattice.Signature, StringComparison.Ordinal))
+                foreach (var job in referencingJobs)
                 {
-                    issues.Add($"lattice {lattice.Signature}: the lattice projection does not match the stored signature.");
+                    if (!modelsById.TryGetValue(job.ModelId, out var modelRecords))
+                    {
+                        continue;
+                    }
+
+                    if (modelRecords.Count != 1)
+                    {
+                        issues.Add(
+                            $"lattice {lattice.Signature} (job {job.JobId}): referenced model row {job.ModelId} is duplicated.");
+                        continue;
+                    }
+
+                    var model = modelRecords[0];
+                    if (model.Decoded is { } modelPayload &&
+                        !targets.ContainsKey(model.ModelId))
+                    {
+                        targets.Add(model.ModelId, (job.JobId, modelPayload));
+                    }
+                }
+
+                if (targets.Count > 1)
+                {
+                    issues.Add(
+                        $"lattice {lattice.Signature}: jobs reference it with different model identities.");
                 }
             }
-            catch (Exception exception) when (exception is InvalidOperationException or ArgumentException or OverflowException)
+            else if (decodedModels.Length == 1)
             {
-                issues.Add($"lattice {lattice.Signature}: payload validation failed: {exception.Message}");
+                targets.Add(decodedModels[0].ModelId, (-1, decodedModels[0].Decoded!));
+            }
+            else
+            {
+                issues.Add(
+                    $"lattice {lattice.Signature}: an orphan lattice has no unique model for its projection.");
+            }
+
+            if (targets.Count == 0)
+            {
+                issues.Add($"lattice {lattice.Signature}: no decoded referenced model is available.");
+                continue;
+            }
+
+            foreach (var (jobId, modelPayload) in targets.Values)
+            {
+                var context = jobId >= 0 ? $"lattice {lattice.Signature} (job {jobId})" : $"lattice {lattice.Signature}";
+                try
+                {
+                    var errors = new List<string>();
+                    PackageVerificationChecks.ValidateLattice(
+                        payload,
+                        modelPayload.Particle.Count,
+                        modelPayload.Structure.PositionCount,
+                        errors);
+                    issues.AddRange(errors.Select(error => $"{context}: {error}"));
+                    var reencoded = LatticeSignatureV1.Compute(modelPayload.ModelSignature, payload);
+                    if (!string.Equals(reencoded, lattice.Signature, StringComparison.Ordinal))
+                    {
+                        issues.Add($"{context}: the lattice projection does not match the stored signature.");
+                    }
+                }
+                catch (Exception exception) when (exception is InvalidOperationException or ArgumentException or OverflowException)
+                {
+                    issues.Add($"{context}: payload validation failed: {exception.Message}");
+                }
             }
         }
 
