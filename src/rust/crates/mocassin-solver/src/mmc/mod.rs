@@ -3,7 +3,8 @@
 //! The Metropolis Monte Carlo engine.
 //!
 //! 17A provides the cycle: an engine-owned MMC selection pool, the active-MMC `StateCode0` rule index, the
-//! two-site `p0`/`p1` path from `direction.path[1].P`, the shared `EnergyEngine::exchange_energies` evaluation,
+//! two-site `p0`/`p1` path from `direction.path[1].P` for a representative start or the translated
+//! `node_displacements[1]` position for a cross-bucket start, the shared `EnergyEngine::exchange_energies` evaluation,
 //! Metropolis acceptance, `EnergyEngine::apply_exchange`, and the per-particle/global counters. 17B adds the
 //! run loop, break check, energy samples, statistics, progress, and the in-memory state snapshot. 17C adds the
 //! solver-side resume payload, validation, and restore; the persistent neutral `.mcs` document is spec 18A/18B.

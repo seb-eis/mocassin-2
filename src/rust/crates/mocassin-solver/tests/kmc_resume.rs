@@ -1222,7 +1222,7 @@ fn resume_rejects_mobile_mapping_corruption() {
 }
 
 #[test]
-fn resume_rejects_a_live_mapping_set_mismatch() {
+fn resume_rejects_duplicate_live_mobile_mapping() {
     let job = support::populated_kmc();
     let fresh = initialize(job.clone());
     let mut resume_state = resume_state_from_context(&fresh, ResumePhase::Run);

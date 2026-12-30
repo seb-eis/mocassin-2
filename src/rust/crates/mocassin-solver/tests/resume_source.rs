@@ -359,9 +359,10 @@ fn adapter_maps_every_resume_state_field() {
         state.metadata.rng_state.as_ref()
     );
     assert_eq!(loaded.resume.state_flags, state.metadata.flags);
-    let mut expected_ascending = run.context.mobile_positions().to_vec();
-    expected_ascending.sort_unstable();
-    assert_eq!(loaded.resume.mobile_positions, Some(expected_ascending));
+    let initial = initialize(job.clone());
+    let mut expected_initial = initial.mobile_positions().to_vec();
+    expected_initial.sort_unstable();
+    assert_eq!(loaded.resume.mobile_positions, Some(expected_initial));
 
     assert_eq!(
         loaded.kmc.prerun_goal, run.summary.goals.pre_run,
@@ -390,16 +391,17 @@ fn adapter_maps_the_live_mobile_mapping_and_the_ascending_context_cross_check() 
     let run = run_interrupted(job.clone(), &mut sink, 21);
     let live = run.context.mobile_positions().to_vec();
     let state = read_state(&directory.path().join("run.mcs"));
-    let mut ascending_set = live.clone();
-    ascending_set.sort_unstable();
+    let initial = initialize(job.clone());
+    let mut initial_set = initial.mobile_positions().to_vec();
+    initial_set.sort_unstable();
     assert_ne!(
-        live, ascending_set,
+        live, initial_set,
         "the interrupted state must carry a non-ascending live identity"
     );
 
     let payload = adapt(&job, &state);
     assert_eq!(payload.kmc.mobile_positions, live);
-    assert_eq!(payload.resume.mobile_positions, Some(ascending_set));
+    assert_eq!(payload.resume.mobile_positions, Some(initial_set));
 
     let mut wrong = payload.resume.clone();
     wrong.mobile_positions = Some(payload.kmc.mobile_positions.clone());

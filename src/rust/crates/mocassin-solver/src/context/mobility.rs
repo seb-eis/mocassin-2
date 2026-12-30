@@ -413,22 +413,27 @@ pub(crate) fn build_masks(
     Ok(masks)
 }
 
-/// Computes the mobile environment count for one particle array in ascending environment order.
-pub(crate) fn mobile_count(
-    masks: &[u64],
-    dimensions: &Dimensions,
-    particles: &[mocassin_types::ParticleId],
-) -> u32 {
-    count_mobile(masks, dimensions.p() as usize, particles)
-}
-
 /// Computes the initial-lattice mobile environment count of one job.
 ///
-/// This is the original `NumberOfMobiles`: MMC goals, sampling intervals, and the break-check window are fixed
-/// from the job's initial lattice classification, not recomputed from a swapped or resumed lattice.
+/// This is the original `NumberOfMobiles`: KMC/MMC goals, sampling intervals, the break-check window, and the
+/// tracker index space are fixed from the job's initial lattice classification, not recomputed from a swapped or
+/// resumed lattice.
 pub(crate) fn initial_mobile_count(job: &JobPackage) -> Result<u32, ContextError> {
     let masks = masks_for_job(job)?;
     Ok(count_mobile(
+        &masks,
+        job.model.counts.position_count as usize,
+        &job.lattice.particles,
+    ))
+}
+
+/// Returns the ascending initial-lattice classified mobile environments of one job.
+///
+/// This is the deterministic initial `mobile_count` environment set; KMC resume validates the stored ascending
+/// cross-check against it, while the live id-to-environment mapping is restored separately.
+pub(crate) fn initial_mobile_environments(job: &JobPackage) -> Result<Vec<u32>, ContextError> {
+    let masks = masks_for_job(job)?;
+    Ok(environments_for(
         &masks,
         job.model.counts.position_count as usize,
         &job.lattice.particles,
@@ -459,13 +464,32 @@ fn count_mobile(
     count
 }
 
+/// Computes the mobile environment count for one particle array under the job's classification.
+pub(crate) fn mobile_count_for_particles(
+    masks: &[u64],
+    dimensions: &Dimensions,
+    particles: &[mocassin_types::ParticleId],
+) -> u32 {
+    count_mobile(masks, dimensions.p() as usize, particles)
+}
+
 /// Returns the ascending environments that carry a mobile particle.
 pub(crate) fn mobile_environments(
     masks: &[u64],
     dimensions: &Dimensions,
     particles: &[mocassin_types::ParticleId],
 ) -> Vec<u32> {
-    let position_count = dimensions.p() as usize;
+    environments_for(masks, dimensions.p() as usize, particles)
+}
+
+fn environments_for(
+    masks: &[u64],
+    position_count: usize,
+    particles: &[mocassin_types::ParticleId],
+) -> Vec<u32> {
+    if position_count == 0 {
+        return Vec::new();
+    }
     particles
         .iter()
         .enumerate()

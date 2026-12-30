@@ -474,9 +474,10 @@ a future correction; dynamic S2 is the engine default. The container carries onl
 
 ### 10. Goals, counters, tracker index, mobile mapping
 
-- `mobile_count = # MOBILE environments` under the active-simulation classification above (all non-void particles
-  at KMC stable-path nodes and passive path species included; particles matched by no active branch excluded). For
-  KMC this is the goal multiplier:
+- `mobile_count = # MOBILE environments` in the **job's initial lattice** under the active-simulation
+  classification above (all non-void particles at KMC stable-path nodes and passive path species included;
+  particles matched by no active branch excluded). This is the fixed original `NumberOfMobiles`; it is not
+  recomputed from a swapped or resumed lattice. For KMC this is the goal multiplier:
   `prerun = pre_run_mcsp·mobile_count`, `main = target_mcsp·mobile_count`, `total = prerun + main` rounded up to a
   multiple of 100, `cycles_per_block = total/100`.
 - `mobile_count == 0` for KMC is `NoMobileParticles` (exit 12): every abort condition would be degenerate.
@@ -486,13 +487,17 @@ a future correction; dynamic S2 is the engine default. The container carries onl
   products, sum, and round-up use checked arithmetic. Overflow is `InvalidInput { what: "goal overflow" }` (exit 12),
   with no wrapping or saturating clamp.
 - MMC has no pre-run/total goal, block size, or time; goals are zeroed. The MMC engine derives its target, sample
-  interval, and break-check window from `mobile_count` of the job's **initial** lattice (the fixed original
-  `NumberOfMobiles`), not from a swapped or resumed lattice classification.
+  interval, and break-check window from the same initial-lattice `mobile_count` (the fixed original
+  `NumberOfMobiles`), not from a swapped or resumed lattice classification; KMC goals and tracker space likewise
+  stay on the initial-lattice count across resume.
 - Counters: per particle `{skip, success, rejected, blocked, start_unstable, end_unstable}` (`u64`) plus `cycles` and
   `mcs`; all zeroed. Later engines increment; the state layer persists. No per-tracker counters here.
 - Tracker index (KMC only): `mobile_tracker[env]` = sequential id in ascending absolute-environment order for every
-  MOBILE environment; `mobile_positions[id]` = the environment (all non-void particles at KMC stable-path nodes and
-  passive path species included; particles matched by no active branch excluded). Static tracker id =
+  classified mobile environment of the **job's initial lattice**; `mobile_positions[id]` = the environment (all
+  non-void particles at KMC stable-path nodes and passive path species included; particles matched by no branch
+  excluded). On a resumed context this deterministic initial tracker space is the placeholder until the KMC engine
+  restores the live `mobileMapping` from its resume payload; live identities can follow particles to non-void
+  destinations whose current branch is immobile. Static tracker id =
   `cell·static_trackers_per_cell + position·(pc−1) + (particle−1)` for
   non-void; no array for values. The dense static layout is a v1 contract and a deliberate change from the original
   sparse compiled static-tracker mapping (deviation D-13).
@@ -536,7 +541,7 @@ pub struct ResumeState {
     pub counters: ParticleCounters, pub cycles: u64, pub mcs: u64,
     pub simulated_time_s: f64, pub normalization: NormalizationState,
     pub rng_state: RngStateV1, pub state_flags: u64,
-    pub mobile_positions: Option<Vec<u32>>, // ascending mobile environment set cross-check
+    pub mobile_positions: Option<Vec<u32>>, // ascending initial-lattice mobile environment set cross-check
 }
 ```
 
@@ -548,13 +553,15 @@ pub struct ResumeState {
   The state layer must not invent a lattice signature; a future field is a state-format decision.
 - Validation (exit 12 unless noted): signature, seed hash, job id, kind, lattice size, position/particle counts,
   particle array length/index, finite non-negative simulated time, finite positive `K_fix`/`K_auto`/`K_norm`,
-  non-negative finite `RawMax`, per-particle counter length, and the re-derived ascending mobile environment
-  set. A bad RNG blob is `RngState` (exit 13).
-- The optional `mobile_positions` cross-check is the **ascending set** of classified mobile environments, re-derived
-  from the resumed lattice and job transitions and compared when present. It is deliberately not the live
-  id-to-environment identity mapping: after a particle has moved, the live mapping is a permutation that this context
-  does not own. Spec-16 restores the live mapping and tracker values from its own resume payload; the context
-  cross-check proves the mobile environment set is unchanged.
+  non-negative finite `RawMax`, per-particle counter length, and the KMC initial-lattice classified mobile
+  environment set when a `mobile_positions` cross-check is present. A bad RNG blob is `RngState` (exit 13).
+- The optional `mobile_positions` cross-check is the **ascending initial-lattice classified mobile environment
+  set**, derived deterministically from `job.lattice.particles` and the job transitions and compared when present.
+  It is deliberately not the live id-to-environment identity mapping: tracker identities follow their particles
+  through the compiled permutation and can occupy a non-void destination whose branch is immobile, so the live
+  mapping may differ from the initial classified set. Spec-16 restores the live mapping and tracker values from
+  its own resume payload while the fixed initial count/space supplies KMC goals and the tracker index space; the
+  context cross-check proves the fixed initial classification set is unchanged.
 - Not validated here: state goals, flags, and abort reason. A pre-run finish legitimately adds its overshoot to
   the cumulative total goal, so goal equality would reject a valid pre-run state; `state_flags` is stored
   opaquely; abort reason belongs to the run orchestration. `mcs`/`cycles`/counters/time are restored verbatim;
@@ -599,7 +606,7 @@ per completed phase; no file output.
 | D-5 | Jump-status receiver filter is structural stability, not initial particle | A receiver void at init but occupied later must still receive deltas |
 | D-6 | Jump-status bound `L·(L−1)` with an invariant error | No silent overflow; `max_path_nodes = 10` |
 | D-7 | `IsStable` requires the compiled stability flag | Honours the compiled model; the original ignored it |
-| D-8 | Mobile environment set re-derived on resume and compared; live identity mapping restored by KMC | Stronger than trusting the stored set; preserves live identity |
+| D-8 | KMC `mobile_positions` cross-check compared against the job's initial-lattice classified environment set (fixed `NumberOfMobiles`); live identity mapping restored by KMC | Keeps goals/tracker space fixed across one-way moves into immobile non-void destinations while preserving live identity |
 | D-9 | No mobile-only link optimisation, static S2, fast-exp, or parallel init | Deferred behind measurements |
 | D-10 | Rebuild each affected cluster code **once from its slots** on change | The original can hit an intermediate code absent from the table when several members change; rebuild-from-final is order-independent |
 | D-11 | Member slot resolved from the member site and the instance's unique pair image (fallback only for multi-centre); one instance per slot-0 link | The v1 payload drops the per-environment slot→pair map and stores the member link only for the representative placement; the complete tuple product, full-space-group invariance, and the expansion map make the transported instance exact |

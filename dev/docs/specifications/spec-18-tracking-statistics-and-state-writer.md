@@ -75,9 +75,10 @@ pub struct TrackerState {
   dense `P × (pc − 1)` per cell (`static_mapping` is the dense compiled table); this deliberately differs from the
   original sparse compiled static-tracker mapping with a `StaticTrackerMappingTable` (recorded deviation, spec-14
   D-13). The dense layout is larger in `.mcs` but does not change per-species mobile transport.
-- Mobile tracker index is assigned at initialization to each classified mobile environment (spec-14 active-
-  simulation mobility classification); the live id-to-environment mapping updates when a tracked particle moves.
-  Spec-16 owns the live values; spec-18 owns their serialization and the resume hand-off.
+- Mobile tracker index is assigned from the job's initial-lattice classified mobile environments (spec-14 active-
+  simulation mobility classification, fixed `NumberOfMobiles`); the live id-to-environment mapping updates when a
+  tracked particle moves, including into a non-void immobile destination. Spec-16 owns the live values; spec-18
+  owns their serialization and the resume hand-off.
 - Trackers accumulate on accepted and start-unstable transitions (state advances), never on rejected, blocked, or
   skipped cycles.
 - For each accepted/start-unstable path node `i`, use the **pre-state** particle and the direction's movement:
@@ -284,9 +285,10 @@ particlePositions: [ u32 ]        // optional diagnostics
   are a distinct non-void subset with length `trackerCounts.mobile`, not necessarily every non-void position; it
   restores tracker identity on resume. Tracker identities follow their particles through non-void path destinations
   (including a destination whose branch is immobile, as in a stable void-donor reverse rule); only a void destination
-  drops the id, and `HAS_MOBILE_TRACKER` follows live id ownership. The neutral reader validates only the distinct
-  non-void subset/length contract; the KMC resume path checks that the sorted live value set equals the resumed
-  context's classified mobile environment set.
+  drops the id, and `HAS_MOBILE_TRACKER` follows live id ownership. The neutral reader and the KMC engine validate
+  the distinct non-void subset/length contract; the KMC resume check does not require the live sorted set to equal
+  the resumed-lattice classification, while the context cross-check compares the ascending initial-lattice
+  classified environment set (`trackerCounts.mobile` is the fixed original `NumberOfMobiles`).
 - `metadata.phase` is the string form of the spec-16 `StatePhase`: `Prerun -> "prerun"`, `Main -> "run"`.
 - The lattice is a MessagePack `bin`; numeric arrays use native MessagePack types.
 - MMC omits all KMC-only fields. `prerun.mcs` uses the same schema with `metadata.phase = "prerun"`.
@@ -333,9 +335,11 @@ particlePositions: [ u32 ]        // optional diagnostics
 - Load the full document into memory for resume; the documented workload is bounded below 4 GiB.
 - The `FileStateSource` builds the spec-14 `ResumeState` (lattice, counters, cumulative cycles/MCS, time,
   normalization, RNG, flags) and the spec-16 `KmcResumeState` (phase, cumulative pre-run/total goals, live mobile
-  mapping, tracker values, histograms). Set the context `mobile_positions` cross-check to the **ascending set** of
-  classified mobile environments; pass the live `mobileMapping` to `KmcResumeState.mobile_positions`. The KMC
-  engine restores identity; the context does not re-derive it. The stored `mcsCount` and `totalGoal` are cumulative.
+  mapping, tracker values, histograms). Set the context `mobile_positions` cross-check to the **ascending
+  initial-lattice classified mobile environment set**; pass the live `mobileMapping` to
+  `KmcResumeState.mobile_positions`. The KMC engine restores identity without requiring the live set to equal the
+  resumed-lattice classification; the context does not re-derive it. The stored `mcsCount` and `totalGoal` are
+  cumulative.
 - Prefer `run.mcs` over `prerun.mcs` when both exist; a complete `run.mcs` is `AlreadyCompleted`.
 - Expose the neutral `StateReader` reusable by .NET reader tests.
 
@@ -362,9 +366,9 @@ particlePositions: [ u32 ]        // optional diagnostics
 - The writer is atomic and fails closed on size-cap or I/O errors. The reader rejects unknown major versions and
   ignores unknown fields.
 - `mobileMapping` is the live id-to-environment mapping over live non-void tracked environments (normally the
-  classified mobile subset; the KMC resume check compares its sorted set against classification); the solver-side
-  `FileStateSource` passes it to the spec-16 resume payload and uses the ascending classified mobile environment set
-  only for the spec-14 cross-check.
+  classified mobile subset, but tracker-follows-particle can place an identity on a non-void immobile destination);
+  the solver-side `FileStateSource` passes it to the spec-16 resume payload and uses the ascending initial-lattice
+  classified mobile environment set only for the spec-14 cross-check.
 - The neutral reader is `mocassin-state`; the resume adapters are `mocassin-solver`. The dependency direction is
   tested and never reversed.
 - The collector, not the solver, computes and stores the state hash.
@@ -386,10 +390,12 @@ particlePositions: [ u32 ]        // optional diagnostics
 - MessagePack state files round-trip through the reader and pass semantic validation.
 - KMC resume restores lattice, cumulative counters, live trackers, histograms, RNG state,
   `K_fix`/`K_norm`/`RawMax`, cumulative goals, and time, and continues identically; the live mobile mapping is not
-  replaced by an ascending re-derivation. The main `mcsCount`/`totalGoal` are cumulative, so a pre-run plus main
-  run counts the overshoot once. MMC resume restores lattice, counters, cycles/MCS, RNG state, flags, cumulative
-  wall time, goals, and energy samples and is deterministic from the restored state, not uninterrupted-equivalent
-  (selection-pool member order is rebuilt; spec 17 17C).
+  replaced by an ascending re-derivation, and initial-lattice goals/tracker space stay fixed even when a tracker
+  identity followed a particle into an immobile non-void destination. The main `mcsCount`/`totalGoal` are
+  cumulative, so a pre-run plus main run counts the overshoot once. MMC resume restores lattice, counters,
+  cycles/MCS, RNG state, flags, cumulative wall time, initial-lattice goals, and energy samples and is
+  deterministic from the restored state, not uninterrupted-equivalent (selection-pool member order is rebuilt;
+  spec 17 17C).
 - The reader (`mocassin-state`) and the solver-side `FileStateSource` hand spec-16 the live
   mapping/tracker/histogram payload and the spec-14 state separately; the state crate has no solver dependency.
 - `metadata.phase` maps `Prerun -> "prerun"` and `Main -> "run"`.

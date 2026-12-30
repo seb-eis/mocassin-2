@@ -102,8 +102,8 @@ public sealed class McsReader : IDisposable
 - Validate `format == "mocassin.mcs"`, `formatVersion == 1`, metadata (cell vectors, particle
   charges/symbols/vacancy flags, temperature, field, RNG, units, abort reason), lattice length and particle
   indices, counters, tracker counts, mobile mapping as a distinct non-void subset whose length equals
-  `trackerCounts.mobile` (not necessarily every non-void position; the reader does not require equality with the
-  classified mobile environment set, which is a solver resume check), 1000-bin histograms,
+  `trackerCounts.mobile` (not necessarily every non-void position; the reader does not require equality with any
+  lattice classification; the solver compares the separate initial-lattice cross-check), 1000-bin histograms,
   energy samples, particle positions, and all finite numeric rules in `data-contracts` §4.5. Compute the
   `A*B*C*positionCount` lattice bound with overflow-safe bounded arithmetic, and reject null (MessagePack nil)
   counter entries, tracker vectors, jump-statistics entries/histograms, energy samples, and particle symbols as

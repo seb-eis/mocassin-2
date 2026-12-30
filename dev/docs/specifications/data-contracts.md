@@ -1481,7 +1481,7 @@ alignment scheme, or checksum trailer.
 | `globalTrackers` | array of `[f64;3]` | KMC | Fractional displacement per global tracker |
 | `mobileTrackers` | array of `[f64;3]` | KMC | Fractional displacement per mobile particle |
 | `staticTrackers` | array of `[f64;3]` | KMC | Fractional displacement per static tracker |
-| `mobileMapping` | array of uint32 | KMC | Live mobile id-to-environment mapping (`id -> absolute environment`), not a sorted list; values are a distinct non-void subset of length `trackerCounts.mobile` (not necessarily every non-void position); restores tracker identity on resume |
+| `mobileMapping` | array of uint32 | KMC | Live mobile id-to-environment mapping (`id -> absolute environment`), not a sorted list; values are a distinct non-void subset of length `trackerCounts.mobile` (the fixed initial `NumberOfMobiles`, not necessarily every non-void position); restores tracker identity on resume, including non-void immobile destinations |
 | `jumpStatistics` | array of maps | KMC | Jump histograms per global tracker; see 4.4 |
 | `energySamples` | array of maps | no | MMC energy trace / KMC sample series |
 | `particlePositions` | array of uint32 | no | Optional diagnostic positions of mobile particles |
@@ -1585,9 +1585,10 @@ A reader must:
 6. Validate `globalTrackers`, `mobileTrackers`, `staticTrackers`, and `mobileMapping` lengths against
    `metadata.trackerCounts`; validate every mapping value is a valid lattice environment and that `mobileMapping`
    is a distinct subset of the non-void environments (no duplicates, never void; it need not contain every non-void
-   environment). It is restored as identity data, not re-derived in ascending order; the spec-14 context cross-check
-   uses the ascending classified mobile environment set separately and the KMC resume restores the sorted-set
-   equality against the job's classification.
+   environment). It is restored as identity data, not re-derived in ascending order; the KMC live mapping may
+   include a non-void immobile destination reached by tracker-follows-particle. The spec-14 context cross-check
+   separately uses the ascending initial-lattice classified mobile environment set (the fixed original
+   `NumberOfMobiles`), and KMC resume validates only the distinct non-void subset of `trackerCounts.mobile`.
 7. Validate `jumpStatistics.globalTrackerIndex` values are unique and in range; validate histogram
    `bins.Length`, `minEv < maxEv`, and finite numeric values. `globalTrackerIndex` identifies the entry; the array
    order is not significant, and consumers must key by the field rather than array position. The writer emits

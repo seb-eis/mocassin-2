@@ -201,6 +201,9 @@ fn zero_global_tracker_job() -> JobPackage {
 fn a_real_interrupted_run_resumes_from_run_mcs_and_continues_identically() {
     let directory = TestDir::new("resume-continuation-core");
     let job = prerun_job();
+    let initial = initialize(job.clone());
+    let mut initial_set = initial.mobile_positions().to_vec();
+    initial_set.sort_unstable();
     let mut sink = FileStateSink::new(directory.path());
     let cancel = AtomicBool::new(false);
     let clock = ManualClock::default();
@@ -222,7 +225,7 @@ fn a_real_interrupted_run_resumes_from_run_mcs_and_continues_identically() {
         .expect("the interrupted run loads");
     assert_eq!(loaded.resume.phase, ResumePhase::Run);
     assert_eq!(loaded.kmc.mobile_positions, live);
-    assert_eq!(loaded.resume.mobile_positions, Some(ascending_live));
+    assert_eq!(loaded.resume.mobile_positions, Some(initial_set));
 
     let mut context = resumed_context(&job, &loaded);
     let mut sink = FileStateSink::new(directory.path());

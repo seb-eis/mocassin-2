@@ -54,9 +54,10 @@ impl<'a> ResumeAdapter<'a> {
     /// Builds the spec-14 and spec-16 resume values from a decoded document.
     ///
     /// The document is re-validated against the job even when it was already decoded by the neutral reader, so
-    /// this function is safe to call directly. The engine remains the authority for the payload-vs-context checks
-    /// (tracker lengths, the distinct mobile-mapping subset whose sorted value set equals the classified
-    /// mobile environment set, and the histogram range/step).
+    /// this function is safe to call directly. KMC goals and the context `mobile_positions` cross-check derive
+    /// from the job's initial-lattice classification; the live `mobileMapping` is restored as identity data.
+    /// The engine remains the authority for the payload-vs-context checks (tracker lengths, the distinct non-void
+    /// live mapping subset, and the histogram range/step).
     ///
     /// # Errors
     ///
@@ -82,7 +83,7 @@ impl<'a> ResumeAdapter<'a> {
             ));
         }
 
-        let mobile_count = mobile_count(self.job, state.lattice.as_ref())?;
+        let mobile_count = initial_mobile_count(self.job)?;
         let raw_goals = Goals::for_job(self.job, mobile_count).map_err(|error| {
             metadata_error(
                 "goal",
@@ -171,7 +172,7 @@ impl<'a> ResumeAdapter<'a> {
             },
             rng_state,
             state_flags: state.metadata.flags,
-            mobile_positions: Some(ascending_environments(self.job, state.lattice.as_ref())?),
+            mobile_positions: Some(initial_mobile_environments(self.job)?),
         };
 
         let counts = state.metadata.tracker_counts;
@@ -591,56 +592,14 @@ fn map_histogram(histogram: &McsHistogram) -> JumpHistogram {
     }
 }
 
-fn mobility_masks(job: &JobPackage) -> Result<Vec<u64>, StateError> {
-    crate::context::mobility::masks_for_job(job)
+fn initial_mobile_count(job: &JobPackage) -> Result<u32, StateError> {
+    crate::context::mobility::initial_mobile_count(job)
         .map_err(|error| metadata_error("trackerCounts", error.to_string()))
 }
 
-fn mobile_count(job: &JobPackage, lattice: &[u8]) -> Result<u32, StateError> {
-    let masks = mobility_masks(job)?;
-    let positions = job.model.counts.position_count as usize;
-    if positions == 0 {
-        return Ok(0);
-    }
-    let mut count = 0_u32;
-    for (environment, &particle) in lattice.iter().enumerate() {
-        let position = environment % positions;
-        if particle != 0
-            && usize::from(particle) < 64
-            && masks
-                .get(position)
-                .is_some_and(|mask| mask & (1_u64 << particle) != 0)
-        {
-            count = count.checked_add(1).ok_or_else(|| {
-                metadata_error(
-                    "trackerCounts",
-                    "the mobile environment count does not fit u32",
-                )
-            })?;
-        }
-    }
-    Ok(count)
-}
-
-fn ascending_environments(job: &JobPackage, lattice: &[u8]) -> Result<Vec<u32>, StateError> {
-    let masks = mobility_masks(job)?;
-    let positions = job.model.counts.position_count as usize;
-    if positions == 0 {
-        return Ok(Vec::new());
-    }
-    Ok(lattice
-        .iter()
-        .enumerate()
-        .filter_map(|(environment, &particle)| {
-            let position = environment % positions;
-            let mobile = particle != 0
-                && usize::from(particle) < 64
-                && masks
-                    .get(position)
-                    .is_some_and(|mask| mask & (1_u64 << particle) != 0);
-            mobile.then_some(environment as u32)
-        })
-        .collect())
+fn initial_mobile_environments(job: &JobPackage) -> Result<Vec<u32>, StateError> {
+    crate::context::mobility::initial_mobile_environments(job)
+        .map_err(|error| metadata_error("trackerCounts", error.to_string()))
 }
 
 fn round_up_100(value: u64) -> Option<u64> {

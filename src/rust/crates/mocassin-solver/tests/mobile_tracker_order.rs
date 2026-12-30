@@ -11,11 +11,14 @@ mod support;
 
 use std::sync::Arc;
 
-use mocassin_solver::context::{EnvId, HAS_MOBILE_TRACKER, SimulationContext};
+use mocassin_solver::context::{
+    ContextOptions, EnvId, HAS_MOBILE_TRACKER, InitOutcome, SimulationContext,
+};
 use mocassin_solver::energy::EnergyEngine;
 use mocassin_solver::kmc::{
-    CycleOutcome, KmcEngine, KmcGoals, KmcOptions, StatePhase, StateSnapshot,
+    CycleOutcome, KmcEngine, KmcGoals, KmcOptions, StatePhase, StateSink, StateSnapshot,
 };
+use mocassin_solver::state::{FileStateSink, FileStateSource};
 use mocassin_types::{
     EnergyModel, EnvironmentModel, InitialLattice, JobPackage, JobSettings, JumpCollection,
     JumpCollectionId, JumpDirection, JumpDirectionId, JumpRule, ModelCounts, ParameterizedModel,
@@ -246,6 +249,68 @@ fn mechanism_job(
         instruction: None,
         doping_info: String::new(),
     }
+}
+
+/// Adds a second active collection with a selectable `P1 -> P0` direction that marks no mobile environment.
+///
+/// The stable void-donor forward move leaves `[void, A]` with the tracker identity at immobile P1; this extra
+/// selectable slot keeps the checkpoint's resumed selection non-empty without reclassifying P1 as mobile.
+fn void_donor_resume_job() -> JobPackage {
+    let mut job = mechanism_job(
+        2,
+        &[true, true],
+        2,
+        &["void", "A"],
+        &[0.0, 0.0],
+        &[1, 0],
+        &[1, 0],
+        &[0, 0],
+        &[0, 1],
+        &[[0.2, 0.0, 0.0], [0.0; 3]],
+        &[1, 0],
+    );
+    Arc::make_mut(&mut job.model).energy.defect_background[2] = 1.0e-9;
+    let model = Arc::make_mut(&mut job.model);
+    model.transitions.directions.push(JumpDirection {
+        object_id: "void-donor-return".to_owned(),
+        position_id: 1,
+        collection_id: JumpCollectionId::new(1),
+        path: vec![[0, 0, 0, 1], [0, 0, 0, 0]],
+        movement: vec![[0.0; 3]; 2],
+        path_vector: [0.0; 3],
+        length: 0.0,
+        is_inverse: false,
+        node_displacements: Vec::new(),
+    });
+    model.transitions.rules.push(JumpRule {
+        rule_id: RuleId::new(1),
+        collection_id: JumpCollectionId::new(1),
+        state0: state_code(&[1, 0]),
+        state1: state_code(&[1, 0]),
+        state2: state_code(&[0, 1]),
+        frequency_hz: 1.0,
+        static_correction: None,
+        tracker_order: vec![0xFF; 2],
+        mobile_tracker_order: Some(vec![1, 0]),
+    });
+    model.transitions.collections.push(JumpCollection {
+        kind: SimulationKind::Kmc,
+        transition_id: "void-donor-extra".to_owned(),
+        mobile_particle_mask: 0b10,
+        rule_ids: vec![RuleId::new(1)],
+        direction_ids: vec![JumpDirectionId::new(1)],
+    });
+    model.counts.collection_count = 2;
+    model.counts.direction_count = 2;
+    model.counts.rule_count = 2;
+    model.simulations[0].jump_collection_ids.push(1);
+    model.transitions.jump_count = vec![0, 1, 0, 1];
+    model.transitions.jump_offsets = vec![0, 0, 1, 1, 2];
+    model.transitions.jump_mapping = vec![0, 1];
+    model.transitions.global_tracker_mapping =
+        vec![-1; model.counts.collection_count as usize * model.counts.particle_count as usize];
+    model.signature = "a".repeat(64);
+    job
 }
 
 struct StepResult {
@@ -545,6 +610,106 @@ fn a_stable_void_donor_move_keeps_the_tracker_identity_at_the_immobile_non_void_
         }
     }
     assert_eq!(owned, context.lattice.mobile_count());
+}
+
+#[test]
+fn a_void_donor_void_destination_checkpoint_resumes_with_initial_goals_and_live_mapping() {
+    let job = void_donor_resume_job();
+    let fresh = support::initialize(job.clone());
+    let initial_goals = fresh.goals;
+    assert_eq!(fresh.lattice.mobile_count(), 1);
+    assert_eq!(fresh.mobile_positions(), &[0]);
+    drop(fresh);
+
+    let mut context = support::initialize(job.clone());
+    let mut engine = KmcEngine::new(
+        &mut context,
+        KmcOptions {
+            frequency_precheck: false,
+            jump_logging: false,
+            ..KmcOptions::default()
+        },
+    )
+    .expect("the one-way KMC engine constructs");
+    let outcome = engine.run_cycle().expect("one accepted void-donor cycle");
+    assert_eq!(outcome.kind, CycleOutcome::Accepted);
+    assert_eq!(engine.context().lattice.particles()[0].get(), 0);
+    assert_eq!(engine.context().lattice.particles()[1].get(), 1);
+    assert!(!engine.context().lattice.is_mobile(EnvId::new(1)));
+    assert_eq!(engine.context().mobile_positions(), &[1]);
+    let goals = engine.goals();
+
+    let directory = support::state::TestDir::new("void-donor-void-destination-resume");
+    let snapshot = StateSnapshot {
+        phase: StatePhase::Main,
+        abort_reason: "cancelled",
+        is_final: false,
+        wall_time_s: 0.0,
+        goals,
+        context: engine.context(),
+        statistics: engine.statistics(),
+    };
+    let mut sink = FileStateSink::new(directory.path());
+    sink.write(snapshot).expect("the checkpoint writes");
+    drop(engine);
+
+    let loaded = FileStateSource::new(directory.path())
+        .load_kmc(&job)
+        .expect("the checkpoint adapts");
+    assert_eq!(loaded.kmc.mobile_positions, vec![1]);
+    assert_eq!(loaded.resume.mobile_positions, Some(vec![0]));
+
+    let mut resumed = match SimulationContext::initialize(
+        job,
+        &ContextOptions {
+            resume: Some(loaded.resume),
+            ..ContextOptions::default()
+        },
+        None,
+    )
+    .expect("the checkpoint context resumes")
+    {
+        InitOutcome::Ready(context) => *context,
+        InitOutcome::AlreadyCompleted { .. } => panic!("a cancelled checkpoint is not completed"),
+    };
+    assert_eq!(resumed.lattice.mobile_count(), 1);
+    assert_eq!(resumed.goals, initial_goals);
+
+    let resumed_engine = KmcEngine::new(
+        &mut resumed,
+        KmcOptions {
+            frequency_precheck: false,
+            jump_logging: false,
+            resume: Some(loaded.kmc),
+            ..KmcOptions::default()
+        },
+    )
+    .expect("the checkpoint engine resumes");
+    assert_eq!(resumed_engine.goals().total, goals.total);
+    assert_eq!(resumed_engine.context().mobile_positions(), &[1]);
+    assert_eq!(resumed_engine.context().lattice.mobile_count(), 1);
+    assert_eq!(
+        resumed_engine
+            .context()
+            .lattice
+            .mobile_tracker_id(EnvId::new(0)),
+        None
+    );
+    assert_eq!(
+        resumed_engine
+            .context()
+            .lattice
+            .mobile_tracker_id(EnvId::new(1)),
+        Some(0)
+    );
+    assert_eq!(
+        resumed_engine.context().lattice.flags_at(EnvId::new(0)) & HAS_MOBILE_TRACKER,
+        0
+    );
+    assert_eq!(
+        resumed_engine.context().lattice.flags_at(EnvId::new(1)) & HAS_MOBILE_TRACKER,
+        HAS_MOBILE_TRACKER
+    );
 }
 
 #[test]

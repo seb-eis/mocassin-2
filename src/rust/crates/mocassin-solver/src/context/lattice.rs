@@ -24,9 +24,12 @@
 //!   but are not selectable. This replaces the early every-non-void assumption, while retaining the original's
 //!   inclusion of passive species on transition paths.
 //! - Mobile tracker ids are assigned sequentially in ascending absolute-environment order to the classified
-//!   mobile environments. After initialization, the ids follow their particle identities through the compiled
-//!   state-flow permutation; `HAS_MOBILE_TRACKER` records id ownership (including an immobile non-void
-//!   destination reached by a stable void-donor reverse rule), while `MOBILE` records the classification.
+//!   mobile environments. KMC uses the job's initial-lattice classification for the fixed `NumberOfMobiles`
+//!   index space (a resumed context holds deterministic placeholder ids until the engine restores the live
+//!   mapping); MMC uses the current classification for its arena invariants. After initialization, the ids follow
+//!   their particle identities through the compiled state-flow permutation; `HAS_MOBILE_TRACKER` records live id
+//!   ownership (including an immobile non-void destination reached by a stable void-donor reverse rule), while
+//!   `MOBILE` records the classification.
 
 use mocassin_types::{JobPackage, ParticleId, SimulationKind};
 
@@ -112,15 +115,39 @@ impl LatticeState {
                     .is_some_and(|mask| mask & (1_u64 << particle.get()) != 0);
             if mobile {
                 env_flags |= MOBILE;
-                mobile_tracker[env] = mobile_count;
-                mobile_count = mobile_count.checked_add(1).ok_or(ContextError::Invariant {
-                    what: "mobile tracker id overflow",
-                })?;
-                env_flags |= HAS_MOBILE_TRACKER;
             }
 
             flags[env] = env_flags;
             particles_out.push(particle);
+        }
+
+        // KMC fixes `NumberOfMobiles` and its tracker index space from the job's initial lattice; the live
+        // mapping restored from the resume payload replaces the deterministic placeholder ids below. MMC has no
+        // tracker index space and keeps its current-classification ids for the arena invariants.
+        let tracker_particles: &[ParticleId] = if job.kind == SimulationKind::Kmc {
+            &job.lattice.particles
+        } else {
+            particles
+        };
+        for env in 0..environments {
+            if env % super::CANCEL_STRIDE == 0 {
+                cancel.check()?;
+            }
+            let Some(particle) = tracker_particles.get(env).copied() else {
+                continue;
+            };
+            let position = env % positions;
+            let mobile = particle.get() != VOID_PARTICLE
+                && mobile_masks
+                    .get(position)
+                    .is_some_and(|mask| mask & (1_u64 << particle.get()) != 0);
+            if mobile {
+                mobile_tracker[env] = mobile_count;
+                mobile_count = mobile_count.checked_add(1).ok_or(ContextError::Invariant {
+                    what: "mobile tracker id overflow",
+                })?;
+                flags[env] |= HAS_MOBILE_TRACKER;
+            }
         }
 
         Ok(Self {

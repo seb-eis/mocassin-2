@@ -6,7 +6,9 @@ mod support;
 
 use std::fs;
 
-use mocassin_msl::{decode_lattice_payload, decode_model_payload, decompress_payload};
+use mocassin_msl::{
+    PackageError, decode_lattice_payload, decode_model_payload, decompress_payload,
+};
 use mocassin_types::{ErrorClass, ReaderLimits};
 
 use support::{msgpack, payloads, raw_payload};
@@ -74,25 +76,43 @@ fn explicit_nil_fractional_is_accepted_like_absence() {
 }
 
 #[test]
-fn a_fractional_array_with_the_wrong_length_is_rejected_at_scan() {
-    let bytes = model_with_first_fractional(Some(vec![0.1, 0.2]));
-    let error = decode_model_payload(&bytes, &ReaderLimits::default())
-        .expect_err("the scan must reject a non-three-value fractional array");
-    expect_package_error(&error);
-    assert!(error.to_string().contains("fractional"), "{error}");
+fn declared_present_fractional_arrays_except_three_values_are_rejected_at_scan() {
+    for values in [Vec::new(), vec![0.1, 0.2], vec![0.1, 0.2, 0.3, 0.4]] {
+        let expected_found = values.len();
+        let bytes = model_with_first_fractional(Some(values));
+        let error = decode_model_payload(&bytes, &ReaderLimits::default())
+            .expect_err("the scan must reject a non-three-value fractional array before decode");
+        expect_package_error(&error);
+        match error {
+            PackageError::Scan { section, detail } => {
+                assert_eq!(section, "model");
+                assert!(
+                    detail.contains("fractional") && detail.contains("must have 3 values"),
+                    "{detail}"
+                );
+                assert!(
+                    detail.contains(&format!("found {expected_found}")),
+                    "{detail}"
+                );
+            }
+            other => panic!("expected a scan error, found {other:?}"),
+        }
+    }
 }
 
 #[test]
-fn an_oversized_fractional_array_is_rejected_at_scan_before_allocation() {
+fn an_oversized_fractional_array_is_rejected_by_the_bounded_scan() {
     let bytes = model_with_first_fractional(Some(vec![0.1, 0.2, 0.3]));
     let patched = replace_first_fractional_value(&bytes, &[0xdd, 0x00, 0x10, 0x00, 0x00]);
     let error = decode_model_payload(&patched, &ReaderLimits::default())
         .expect_err("an oversized fractional array must fail the bounded scan");
     expect_package_error(&error);
-    assert!(
-        error.to_string().contains("declared length") || error.to_string().contains("fractional"),
-        "{error}"
-    );
+    match error {
+        PackageError::Scan { detail, .. } => {
+            assert!(detail.contains("declared length"), "{detail}");
+        }
+        other => panic!("expected a scan error, found {other:?}"),
+    }
 }
 
 #[test]

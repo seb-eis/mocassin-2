@@ -167,7 +167,7 @@ improvement or replacement; a feature marked `N` is optional or not required.
 | Fast exponential | Y | Opt-in range-reduced cubic-residual binary-exponent approximation with libm default; deliberately not the original `FastExp32RmsError` (recorded deviation, spec-15 §8); the engines own the acceptance comparison. |
 | MMC equilibrium break | Y | |
 | Abort conditions | Y | MCSP/time/rate/cancel |
-| Global/mobile/static trackers | Y | Global and static accumulation (dense `P × (pc−1)` static layout, recorded deviation from the original sparse static mapping, spec-14 D-13), mobile tracking assigned only to classified mobile environments, live mobile id mapping restricted to that subset (`.mcs mobileMapping`), and the compiled state-flow mobile identity permutation (`mobile_tracker_order`, including spectator mechanisms, charge-state exchanges, and explicit reverse rules); per-id displacements/positions |
+| Global/mobile/static trackers | Y | Global and static accumulation (dense `P × (pc−1)` static layout, recorded deviation from the original sparse static mapping, spec-14 D-13), mobile tracking assigned from the initial-lattice classified mobile environment set, live mobile id mapping following particle identity through non-void path destinations including immobile ones (`.mcs mobileMapping`), and the compiled state-flow mobile identity permutation (`mobile_tracker_order`, including spectator mechanisms, charge-state exchanges, and explicit reverse rules); per-id displacements/positions |
 | Jump histograms | Y | Attempt + accepted |
 | Statistics/stdout | Y | Documented units |
 | State save/resume | Y | MessagePack |
