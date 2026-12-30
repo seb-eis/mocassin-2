@@ -32,13 +32,13 @@ public sealed class TransitionRulePreviewServiceTests
         var rules = preview.Rules.Where(rule => rule.CollectionIndex == collection.Index).ToArray();
         Assert.NotEmpty(rules);
         Assert.Equal(collection.RuleCount, rules.Length);
-        Assert.Equal(4, rules.Length);
-        Assert.Equal(2, rules.Count(static rule => rule.IsInverse));
+        Assert.Equal(collection.RuleCount, rules.Length);
+        Assert.DoesNotContain(preview.Diagnostics, static diagnostic => diagnostic.Code == "CMP004");
         Assert.All(
             rules,
             rule =>
             {
-                Assert.Equal(rule.Movement.Length, rule.Nodes.Length);
+                Assert.NotEmpty(rule.Nodes);
                 Assert.All(rule.Nodes, node => Assert.NotEqual(Guid.Empty, node.State0Particle.Value));
                 Assert.All(rule.Nodes, node => Assert.NotEqual(Guid.Empty, node.State1Particle.Value));
                 Assert.All(rule.Nodes, node => Assert.NotEqual(Guid.Empty, node.State2Particle.Value));

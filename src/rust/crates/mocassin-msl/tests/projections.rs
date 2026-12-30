@@ -158,7 +158,6 @@ fn parameterized_model(value: &Value) -> (ParameterizedModel, String) {
             state1: StateCode::new(0),
             state2: StateCode::new(0),
             frequency_hz,
-            charge_transport_vector: [0.0; 3],
             static_correction: None,
             tracker_order: Vec::new(),
             mobile_tracker_order: None,

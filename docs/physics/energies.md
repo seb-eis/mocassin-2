@@ -123,14 +123,21 @@ s_0 &= \sum_i E[p_i][S0_i] + \sum_c C[c][S0_c], \\
 \mathrm{raw}\,s_1 &= \sum_{i=1}^{L-1} E[p_i][S1_i], \\
 \mathrm{conf} &= s_2 - s_0, \\
 s_1 &= s_0 + \mathrm{raw}\,s_1 + \tfrac12\mathrm{conf}, \\
+\mathrm{transport} &= \sum_i \bigl(q(S2_i)-q(S0_i)\bigr)\,
+  \mathrm{ToCartesian}(\texttt{node\_displacements}_i), \\
 \mathrm{field} &= -\tfrac12\,\texttt{field\_scale}\,
-  (\texttt{charge\_transport\_vector}\cdot\hat e), \\
+  (\mathrm{transport}\cdot\hat e), \\
 b_{01} &= (s_1-s_0)+\mathrm{field}, \qquad
 b_{10} &= (s_1-s_2)-\mathrm{field}.
 \end{aligned}
 $$
 
-\(E\) is the site+pair owner vector and \(C\) is the separate cluster term at each path centre. Raw S1 reads
+`node_displacements` is the selected direction's fractional P1 geometry \(x_i - x_0\), and the rule supplies
+the endpoint charge changes \(\Delta q_i\); charge conservation makes the relative-origin sum equal to
+\(\sum_i \Delta q_i x_i\). One abstract rule shared by different rotational directions therefore gets a
+direction-specific field term for any field axis, and legacy packages without `node_displacements` fail closed
+only for nonzero fields. \(E\) is the site+pair owner vector and \(C\) is the separate cluster term at each
+path centre. Raw S1 reads
 only \(E\): node 0 contributes zero, and cluster terms enter S1 through \(s_0\) and the midpoint correction.
 All internal values are in \(kT\); a direct model-table read is multiplied by `ev_to_kt` exactly once.
 

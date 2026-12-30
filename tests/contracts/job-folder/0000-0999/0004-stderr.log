@@ -1,23 +1,23 @@
-2026-12-29T22:46:23.951577Z  INFO job loaded job_id=4 kind="mmc" model_signature=1b1b7b09394c24368b3ab67e8137c74a6b986a5ed275dca2965772eeca345cd1 seed_hash=5fe1f65243a43178f968e5a20d40b9e8c1a05d20727391e407ad1ceee9105b49 shard=tests/contracts/job-folder/0000-0999 prefix=0004
-2026-12-29T22:46:23.951616Z  INFO extension loaded extension=mmcfe version=0.1.0 path=builtin:mmcfe config_source="job"
-2026-12-29T22:46:23.951662Z  INFO context phase completed phase="memory plan" bytes=40228
-2026-12-29T22:46:23.951669Z  INFO context phase completed phase="input validation" environments=864 particles=5
-2026-12-29T22:46:23.951678Z  INFO context phase completed phase="lattice" mobile=648
-2026-12-29T22:46:23.951686Z  INFO context phase completed phase="links" links=0 inverse=0
-2026-12-29T22:46:23.951690Z  INFO context phase completed phase="clusters" instances=0 slots=0
-2026-12-29T22:46:23.951713Z  INFO context phase completed phase="site vectors" site=20 vectors=4320
-2026-12-29T22:46:23.951719Z  INFO context phase completed phase="cluster vectors" rows=0
-2026-12-29T22:46:23.951723Z  INFO context phase completed phase="initial energy" energy_ev=0.0
-2026-12-29T22:46:23.951727Z  INFO context phase completed phase="selection pools" pools=0 members=0 selectable=0
-2026-12-29T22:46:23.951730Z  INFO context phase completed phase="jump status" statuses=0 links=0
-2026-12-29T22:46:23.951734Z  INFO context phase completed phase="goals and counters" mobile=648 total=0 dt=0.0
-2026-12-29T22:46:23.951739Z  INFO context phase completed phase="rng and time" time_s=0.0
-2026-12-29T22:46:23.951749Z  INFO context phase completed phase="invariant sweep"
-2026-12-29T22:46:23.952568Z  INFO MMCFE schedule initialized at alphaIndex=0 alpha=0 phase=relax phaseCycles=0 cycles=0 accepted=0 bins=4 etaS=0.000 extension="mmcfe" job_id=4 kind="mmc" model_signature=1b1b7b09394c24368b3ab67e8137c74a6b986a5ed275dca2965772eeca345cd1
-2026-12-29T22:46:23.952585Z  INFO MMCFE histogram prepared alphaIndex=0 alpha=0 phase=log meanEv=0.000000 centerEv=0.000000 minEv=-10.000000 maxEv=10.000000 bins=4 completed=1 total=6 etaS=0.000 extension="mmcfe" job_id=4 kind="mmc" model_signature=1b1b7b09394c24368b3ab67e8137c74a6b986a5ed275dca2965772eeca345cd1
-2026-12-29T22:46:23.952773Z  INFO MMCFE alpha complete alphaIndex=0 alpha=0 phase=relax cycles=2 accepted=0 bins=4 underflow=0 overflow=0 energyEv=0.000000 mcs=0 completed=3 total=6 etaS=0.000 extension="mmcfe" job_id=4 kind="mmc" model_signature=1b1b7b09394c24368b3ab67e8137c74a6b986a5ed275dca2965772eeca345cd1
-2026-12-29T22:46:23.952785Z  INFO MMCFE histogram prepared alphaIndex=1 alpha=1 phase=log meanEv=0.000000 centerEv=0.000000 minEv=-10.000000 maxEv=10.000000 bins=4 completed=4 total=6 etaS=0.000 extension="mmcfe" job_id=4 kind="mmc" model_signature=1b1b7b09394c24368b3ab67e8137c74a6b986a5ed275dca2965772eeca345cd1
-2026-12-29T22:46:23.952951Z  INFO MMCFE alpha complete alphaIndex=1 alpha=1 phase=log cycles=2 accepted=0 bins=4 underflow=0 overflow=0 energyEv=0.000000 mcs=0 completed=6 total=6 etaS=0.000 extension="mmcfe" job_id=4 kind="mmc" model_signature=1b1b7b09394c24368b3ab67e8137c74a6b986a5ed275dca2965772eeca345cd1
-2026-12-29T22:46:23.952960Z  INFO MMCFE schedule complete extension="mmcfe" job_id=4 kind="mmc" model_signature=1b1b7b09394c24368b3ab67e8137c74a6b986a5ed275dca2965772eeca345cd1
-2026-12-29T22:46:23.952964Z  INFO MMCFE finalized alphaIndex=1 phase=log phaseCycles=2 accepted=0 bins=4 done=true extension="mmcfe" job_id=4 kind="mmc" model_signature=1b1b7b09394c24368b3ab67e8137c74a6b986a5ed275dca2965772eeca345cd1
-2026-12-29T22:46:23.952968Z  INFO MMC finished stage="summary" abort="completed" cycles=6 mcs=0 wall_time_s=0.000398159
+2026-12-30T15:22:22.382293Z  INFO job loaded job_id=4 kind="mmc" model_signature=7bc577ee69f81139a6cd7044e36bda0db1ba9a00b82592e1e35b25fdd0e7945f seed_hash=5fe1f65243a43178f968e5a20d40b9e8c1a05d20727391e407ad1ceee9105b49 shard=tests/contracts/job-folder/0000-0999 prefix=0004
+2026-12-30T15:22:22.382332Z  INFO extension loaded extension=mmcfe version=0.1.0 path=builtin:mmcfe config_source="job"
+2026-12-30T15:22:22.382367Z  INFO context phase completed phase="memory plan" bytes=40228
+2026-12-30T15:22:22.382374Z  INFO context phase completed phase="input validation" environments=864 particles=5
+2026-12-30T15:22:22.382382Z  INFO context phase completed phase="lattice" mobile=648
+2026-12-30T15:22:22.382386Z  INFO context phase completed phase="links" links=0 inverse=0
+2026-12-30T15:22:22.382390Z  INFO context phase completed phase="clusters" instances=0 slots=0
+2026-12-30T15:22:22.382412Z  INFO context phase completed phase="site vectors" site=20 vectors=4320
+2026-12-30T15:22:22.382416Z  INFO context phase completed phase="cluster vectors" rows=0
+2026-12-30T15:22:22.382420Z  INFO context phase completed phase="initial energy" energy_ev=0.0
+2026-12-30T15:22:22.382424Z  INFO context phase completed phase="selection pools" pools=0 members=0 selectable=0
+2026-12-30T15:22:22.382427Z  INFO context phase completed phase="jump status" statuses=0 links=0
+2026-12-30T15:22:22.382431Z  INFO context phase completed phase="goals and counters" mobile=648 total=0 dt=0.0
+2026-12-30T15:22:22.382436Z  INFO context phase completed phase="rng and time" time_s=0.0
+2026-12-30T15:22:22.382442Z  INFO context phase completed phase="invariant sweep"
+2026-12-30T15:22:22.383162Z  INFO MMCFE schedule initialized at alphaIndex=0 alpha=0 phase=relax phaseCycles=0 cycles=0 accepted=0 bins=4 etaS=0.000 extension="mmcfe" job_id=4 kind="mmc" model_signature=7bc577ee69f81139a6cd7044e36bda0db1ba9a00b82592e1e35b25fdd0e7945f
+2026-12-30T15:22:22.383173Z  INFO MMCFE histogram prepared alphaIndex=0 alpha=0 phase=log meanEv=0.000000 centerEv=0.000000 minEv=-10.000000 maxEv=10.000000 bins=4 completed=1 total=6 etaS=0.000 extension="mmcfe" job_id=4 kind="mmc" model_signature=7bc577ee69f81139a6cd7044e36bda0db1ba9a00b82592e1e35b25fdd0e7945f
+2026-12-30T15:22:22.383338Z  INFO MMCFE alpha complete alphaIndex=0 alpha=0 phase=relax cycles=2 accepted=0 bins=4 underflow=0 overflow=0 energyEv=0.000000 mcs=0 completed=3 total=6 etaS=0.000 extension="mmcfe" job_id=4 kind="mmc" model_signature=7bc577ee69f81139a6cd7044e36bda0db1ba9a00b82592e1e35b25fdd0e7945f
+2026-12-30T15:22:22.383347Z  INFO MMCFE histogram prepared alphaIndex=1 alpha=1 phase=log meanEv=0.000000 centerEv=0.000000 minEv=-10.000000 maxEv=10.000000 bins=4 completed=4 total=6 etaS=0.000 extension="mmcfe" job_id=4 kind="mmc" model_signature=7bc577ee69f81139a6cd7044e36bda0db1ba9a00b82592e1e35b25fdd0e7945f
+2026-12-30T15:22:22.383491Z  INFO MMCFE alpha complete alphaIndex=1 alpha=1 phase=log cycles=2 accepted=0 bins=4 underflow=0 overflow=0 energyEv=0.000000 mcs=0 completed=6 total=6 etaS=0.000 extension="mmcfe" job_id=4 kind="mmc" model_signature=7bc577ee69f81139a6cd7044e36bda0db1ba9a00b82592e1e35b25fdd0e7945f
+2026-12-30T15:22:22.383496Z  INFO MMCFE schedule complete extension="mmcfe" job_id=4 kind="mmc" model_signature=7bc577ee69f81139a6cd7044e36bda0db1ba9a00b82592e1e35b25fdd0e7945f
+2026-12-30T15:22:22.383501Z  INFO MMCFE finalized alphaIndex=1 phase=log phaseCycles=2 accepted=0 bins=4 done=true extension="mmcfe" job_id=4 kind="mmc" model_signature=7bc577ee69f81139a6cd7044e36bda0db1ba9a00b82592e1e35b25fdd0e7945f
+2026-12-30T15:22:22.383505Z  INFO MMC finished stage="summary" abort="completed" cycles=6 mcs=0 wall_time_s=0.000340629

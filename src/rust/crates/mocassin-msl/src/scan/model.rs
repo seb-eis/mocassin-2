@@ -101,10 +101,11 @@ const RULE_KEYS: &[&str] = &[
     "state1",
     "state2",
     "frequency_hz",
-    "charge_transport_vector",
     "static_correction",
     "tracker_order",
 ];
+
+const DIRECTION_OPTIONAL_KEYS: &[&str] = &["node_displacements"];
 
 const RULE_OPTIONAL_KEYS: &[&str] = &["mobile_tracker_order"];
 
@@ -618,58 +619,86 @@ fn scan_direction(
     let mut collection = 0_u32;
     let mut path_length = 0_u64;
     let mut movement_length = 0_u64;
+    let mut node_displacement_length: Option<u64> = None;
 
-    scan_map(cursor, DIRECTION_KEYS, |cursor, key| match key {
-        "object_id" => {
-            let _ = cursor.read_str()?;
-            Ok(())
-        }
-        "position_id" => {
-            let _ = cursor.read_u32()?;
-            Ok(())
-        }
-        "collection_id" => {
-            collection = cursor.read_u32()?;
-            Ok(())
-        }
-        "path" => {
-            let length = cursor.read_array_len()?;
-            check_cap(
-                cursor,
-                "path nodes",
-                length,
-                u64::from(limits.max_path_nodes),
-            )?;
-            for _ in 0..length {
-                scan_fixed_value_array(cursor, 4)?;
+    scan_map_optional(
+        cursor,
+        DIRECTION_KEYS,
+        DIRECTION_OPTIONAL_KEYS,
+        |cursor, key| match key {
+            "object_id" => {
+                let _ = cursor.read_str()?;
+                Ok(())
             }
-            cursor.leave();
-            path_length = length;
-            Ok(())
-        }
-        "movement" => {
-            let length = cursor.read_array_len()?;
-            check_cap(
-                cursor,
-                "movement nodes",
-                length,
-                u64::from(limits.max_path_nodes),
-            )?;
-            for _ in 0..length {
-                scan_fixed_value_array(cursor, 3)?;
+            "position_id" => {
+                let _ = cursor.read_u32()?;
+                Ok(())
             }
-            cursor.leave();
-            movement_length = length;
-            Ok(())
-        }
-        "path_vector" => scan_fixed_value_array(cursor, 3),
-        "length" | "is_inverse" => cursor.skip_value(),
-        _ => unreachable!(),
-    })?;
+            "collection_id" => {
+                collection = cursor.read_u32()?;
+                Ok(())
+            }
+            "path" => {
+                let length = cursor.read_array_len()?;
+                check_cap(
+                    cursor,
+                    "path nodes",
+                    length,
+                    u64::from(limits.max_path_nodes),
+                )?;
+                for _ in 0..length {
+                    scan_fixed_value_array(cursor, 4)?;
+                }
+                cursor.leave();
+                path_length = length;
+                Ok(())
+            }
+            "movement" => {
+                let length = cursor.read_array_len()?;
+                check_cap(
+                    cursor,
+                    "movement nodes",
+                    length,
+                    u64::from(limits.max_path_nodes),
+                )?;
+                for _ in 0..length {
+                    scan_fixed_value_array(cursor, 3)?;
+                }
+                cursor.leave();
+                movement_length = length;
+                Ok(())
+            }
+            "path_vector" => scan_fixed_value_array(cursor, 3),
+            "length" | "is_inverse" => cursor.skip_value(),
+            "node_displacements" => {
+                if cursor.read_nil_marker()? {
+                    node_displacement_length = None;
+                    return Ok(());
+                }
+                let length = cursor.read_array_len()?;
+                check_cap(
+                    cursor,
+                    "node displacement entries",
+                    length,
+                    u64::from(limits.max_path_nodes),
+                )?;
+                for _ in 0..length {
+                    scan_fixed_value_array(cursor, 3)?;
+                }
+                cursor.leave();
+                node_displacement_length = Some(length);
+                Ok(())
+            }
+            _ => unreachable!(),
+        },
+    )?;
 
     facts.direction_collections.push(collection);
     facts.direction_path_lengths.push(path_length);
     facts.direction_movement_lengths.push(movement_length);
+    facts
+        .direction_node_displacement_lengths
+        .push(node_displacement_length);
     Ok(())
 }
 
@@ -700,7 +729,6 @@ fn scan_rule(
                 Ok(())
             }
             "frequency_hz" => cursor.skip_value(),
-            "charge_transport_vector" => scan_fixed_value_array(cursor, 3),
             "static_correction" => cursor.skip_value(),
             "tracker_order" => {
                 let length = skip_array(cursor)?;

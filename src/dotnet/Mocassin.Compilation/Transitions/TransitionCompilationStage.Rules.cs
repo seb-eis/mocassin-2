@@ -13,7 +13,7 @@ internal sealed partial class TransitionCompilationStage
 {
     private static RuleOutcome? Evaluate(
         CompilationContext context,
-        DirectionDraft direction,
+        SiteStability[] stability,
         int[] state0,
         int[] state1,
         int[] state2,
@@ -22,7 +22,7 @@ internal sealed partial class TransitionCompilationStage
     {
         for (var node = 0; node < state0.Length; node++)
         {
-            if (direction.Stability[node] == SiteStability.Stable
+            if (stability[node] == SiteStability.Stable
                 && state0[node] == 0
                 && !allowVoidDonor)
             {
@@ -43,8 +43,8 @@ internal sealed partial class TransitionCompilationStage
             return null;
         }
 
-        var transport = ComputeTransport(context, direction, state0, state2);
-        if (transport is null)
+        var mobileOrder = ComputeMobileTrackerOrder(context, state0, state2);
+        if (mobileOrder.IsDefault)
         {
             rejectionCounts[0]++;
             return null;
@@ -54,17 +54,15 @@ internal sealed partial class TransitionCompilationStage
             EncodeState(state0),
             EncodeState(state1),
             EncodeState(state2),
-            [.. transport.Value.Movement],
-            transport.Value.ChargeTransportVector,
-            transport.Value.MobileTrackerOrder,
+            mobileOrder,
             IsInverse: false);
     }
 
-    private static void AddRule(
+    private static bool AddRule(
         CompilationContext context,
-        DirectionDraft direction,
+        TransitionWork work,
         RuleOutcome outcome,
-        Dictionary<(int Collection, int StartP, ulong State0), RuleDraft> rules,
+        Dictionary<(int Collection, ulong State0), RuleDraft> rules,
         out CompilationStageOutcome? ambiguity)
     {
         ambiguity = null;
@@ -74,52 +72,39 @@ internal sealed partial class TransitionCompilationStage
                 context,
                 CompilationDiagnosticCodes.CompileLimit,
                 $"Rule generation exceeded the hard limit {context.Options.MaxRuleCount}.");
-            return;
+            return false;
         }
 
-        var key = (direction.CollectionIndex, direction.StartP, outcome.State0);
+        var ruleGeometryId = ComputeRuleGeometryId(work, outcome);
+        var key = (work.CollectionIndex, outcome.State0);
         if (rules.TryGetValue(key, out var existing))
         {
             if (existing.OutcomeKey == outcome.OutcomeKey)
             {
-                if (!existing.DirectionIndices.Contains(direction.Index))
-                {
-                    existing.DirectionIndices.Add(direction.Index);
-                }
-
-                if (direction.Index < existing.RepresentativeDirection.Index)
-                {
-                    existing.RepresentativeDirection = direction;
-                }
-
-                return;
+                return true;
             }
 
             ambiguity = CompilationFailure.FromMessage(
                 context,
                 CompilationDiagnosticCodes.RuleAmbiguity,
-                $"Two rules in collection {direction.CollectionIndex} share state0 {outcome.State0} with different outcomes " +
-                $"('{existing.ProvisionalRuleId}' and '{ComputeRuleGeometryId(outcome, direction)}').",
+                $"Two rules in collection {work.CollectionIndex} share state0 {outcome.State0} with different outcomes " +
+                $"('{existing.ProvisionalRuleId}' and '{ruleGeometryId}').",
                 new ModelPath(
-                    direction.Transition.IsKinetic ? "kineticTransition" : "metropolisTransition",
-                    direction.Transition.Id,
+                    work.IsKinetic ? "kineticTransition" : "metropolisTransition",
+                    work.Transition.Id,
                     "state0"));
-            return;
+            return false;
         }
 
         rules.Add(key, new RuleDraft(
-            direction.CollectionIndex,
+            work.CollectionIndex,
             outcome.State0,
             outcome.State1,
             outcome.State2,
             outcome.OutcomeKey,
-            direction,
-            direction,
-            [direction.Index],
-            outcome.Movement,
-            outcome.ChargeTransportVector,
             outcome.MobileTrackerOrder,
             outcome.IsInverse,
-            ComputeRuleGeometryId(outcome, direction)));
+            ruleGeometryId));
+        return true;
     }
 }

@@ -25,14 +25,14 @@ internal sealed class IndexingCompilationStage : ICompilationStage
             throw new InvalidOperationException("The indexing stage requires all compiled content stages.");
         }
 
-        var rules = context.Transitions.Rules
-            .Select(rule => rule with
-            {
-                ChargeTransportVector = Quantize(rule.ChargeTransportVector),
-            })
-            .ToImmutableArray();
+        var rules = context.Transitions.Rules;
         var directions = context.Transitions.Directions
-            .Select(direction => direction with { PathVector = Quantize(direction.PathVector) })
+            .Select(direction => direction with
+            {
+                Movement = QuantizeMovement(direction.Movement),
+                NodeDisplacements = QuantizeMovement(direction.NodeDisplacements),
+                PathVector = Quantize(direction.PathVector),
+            })
             .ToImmutableArray();
         var transitions = context.Transitions with { Rules = rules, Directions = directions };
         var maps = new CompiledIndexMaps(
@@ -49,6 +49,22 @@ internal sealed class IndexingCompilationStage : ICompilationStage
         Quantize(value.X),
         Quantize(value.Y),
         Quantize(value.Z));
+
+    private static ImmutableArray<Fractional3> QuantizeMovement(ImmutableArray<Fractional3> movement)
+    {
+        if (movement.IsDefault)
+        {
+            return movement;
+        }
+
+        return
+        [
+            .. movement.Select(static value => new Fractional3(
+                Quantize(value.A),
+                Quantize(value.B),
+                Quantize(value.C))),
+        ];
+    }
 
     private static double Quantize(double value)
     {

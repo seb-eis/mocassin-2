@@ -341,7 +341,8 @@ member image in general, so it derives geometry from the payload and fails close
 - `ev_to_kt = 1/(k_B_eV·T)` with `k_B_eV = 8.617333262e-5` eV/K; tables and background are multiplied once. The context
   stores kT; eV appears only at output boundaries. `T > 0` and factors finite, else `NonFiniteFactor` (exit 13).
 - `field_scale = |E|·1e-10/kT_eV` in `1/(e·Å)` and the normalized direction from the job settings. The chain is
-  `|E| [V/m]·1e-10 [m/Å] = |E|·1e-10 [eV/(e·Å)]`; multiplying by the rule's transport vector `[e·Å]` and dividing by
+  `|E| [V/m]·1e-10 [m/Å] = |E|·1e-10 [eV/(e·Å)]`; multiplying by the per-direction transport vector `[e·Å]` derived
+  from the selected direction's `node_displacements` and the selected rule's endpoint charges and dividing by
   `kT [eV]` gives the dimensionless field term. The engine uses `field_scale` and does not re-derive it.
 - `site: Vec<f64>` length `P·pc`, from `defect_background` in kT (a unit-cell table, no per-cell copy). The owner's
   vector is built from its own forward links with the owner's particle as the row:
@@ -486,12 +487,13 @@ a future correction; dynamic S2 is the engine default. The container carries onl
 - `dof = 2` when the job's dual-DOF flag is set, else 1. `dt = dof·K_norm/(nu_max·selectable_jump_count)`; recomputed
   by the engine when `K_norm` or the selectable count changes; finite and > 0 (exit 13). MMC: unit factors, no time
   step, `time_s = 0`.
-- **Transport input.** The reader validated the stored transport vector finite and zero when no node changes charge,
-  but could not recompute the positional formula (no fractional P1 coordinates). This layer supplies `field_scale`, the
-  normalized direction, cell vectors, movements, path vector/length, relative encodings, the transport vector
-  verbatim, and per-node charges/states. The energy engine computes
-  `field = −0.5·field_scale·(transport·ê)`, rejects a non-finite result, and must not rebuild the vector from
-  movements. The residual risk and a future `.msl` revision are open questions.
+- **Transport input.** The reader validated any present direction `node_displacements` finite; older packages omit
+  the member. This layer supplies `field_scale`, the normalized direction, cell vectors, movements, path
+  vector/length, relative encodings, direction `node_displacements`, and per-node charges/states. The energy engine
+  computes `transport = Σ_i (q(S2_i) − q(S0_i))·ToCartesian(node_displacements_i)` and
+  `field = −0.5·field_scale·(transport·ê)` from the selected direction and rule, rejects a non-finite result, and
+  never uses `movement` or `path_vector` for the field. A legacy package with absent `node_displacements` fails
+  closed with a rebuild error only when the field is nonzero; zero field yields a zero term.
 
 ### 12. Resume
 
@@ -583,8 +585,9 @@ per completed phase; no file output.
 - Energy is stored in kT; the total is site once, pair 0.5, cluster at centre per cell.
 - Pools are supercell-addressed and capacity-reserved; jump status is receiver-major and translation-compact.
 - Resume binds on parameterized signature, seed hash, job id, dimensions; `RawMax` is preserved.
-- The transport input contract supplies `field_scale`, vectors, movements, and the stored transport vector; the
-  positional recomputation belongs to the energy engine.
+- The transport input contract supplies `field_scale`, vectors, movements, and direction `node_displacements`; the
+  per-direction charge-transport recomputation belongs to the energy engine using the selected rule's endpoint
+  charges.
 
 ## Acceptance criteria
 

@@ -12,5 +12,7 @@ energies on the stable oxygen site demonstrate the site-energy shape. The projec
 energy validation without errors or warnings.
 
 The file is produced by the real project writer and is mirrored as
-`tests/contracts/project-ceria.mocprj`. Do not copy the original user-guide project or its database content;
-author the new project against the MIT-licensed schema.
+`tests/contracts/project-ceria.mocprj`. `ceria-sg225.mocprj` is the Fm-3m ceria user-guide fixture used to
+pin rotational direction expansion onto shared abstract rules; it is kept as an exact copy of the fixture
+content and is covered by the compilation direction-split tests. Do not copy the original user-guide project
+or its database content; author the new project against the MIT-licensed schema.

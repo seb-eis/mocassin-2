@@ -41,10 +41,10 @@ public sealed class StateChangePairSymmetryTests
         Assert.Equal(explicitResult.Model.Transitions.RuleCount, singleResult.Model.Transitions.RuleCount);
         Assert.Equal(explicitResult.Model.Transitions.InverseRuleCount, singleResult.Model.Transitions.InverseRuleCount);
         Assert.True(singleResult.Model.Transitions.RuleCount > 0);
+        Assert.Equal(2, singleResult.Model.Transitions.RuleCount);
         if (!sameSite)
         {
-            Assert.Equal(4, singleResult.Model.Transitions.RuleCount);
-            Assert.Equal(2, singleResult.Model.Transitions.InverseRuleCount);
+            Assert.Contains(singleResult.Model.Transitions.Directions, static direction => direction.IsInverse);
         }
 
         Assert.Equal(
@@ -69,12 +69,9 @@ public sealed class StateChangePairSymmetryTests
             string.Join(Environment.NewLine, explicitResult.Diagnostics.Select(static item => item.ToString())));
         Assert.Equal(explicitResult.Model!.ModelSignature, singleResult.Model!.ModelSignature);
         var rules = singleResult.Model.Transitions.Rules;
-        Assert.Equal(4, rules.Length);
-        Assert.Equal(2, singleResult.Model.Transitions.InverseRuleCount);
-        var forward = rules.Where(static rule => !rule.IsInverse).ToArray();
-        Assert.Equal(2, forward.Length);
-        Assert.NotEqual(forward[0].State0, forward[1].State0);
-        Assert.Equal(4, rules.Select(static rule => rule.RuleGeometryId).Distinct().Count());
+        Assert.Equal(2, rules.Length);
+        Assert.NotEqual(rules[0].State0, rules[1].State0);
+        Assert.Equal(2, rules.Select(static rule => rule.RuleGeometryId).Distinct().Count());
         Assert.All(rules, rule =>
         {
             Assert.Equal(0UL, (rule.State0 >> 6) & 63UL);
@@ -95,12 +92,11 @@ public sealed class StateChangePairSymmetryTests
             string.Join(Environment.NewLine, result.Diagnostics.Select(static item => item.ToString())));
         Assert.DoesNotContain(result.Diagnostics, static item => item.Code == "CMP004");
         var transitions = result.Model!.Transitions;
-        Assert.Equal(4, transitions.RuleCount);
-        Assert.Equal(2, transitions.InverseRuleCount);
-        Assert.Equal(4, transitions.Rules.Select(static rule => rule.RuleGeometryId).Distinct().Count());
-        Assert.All(
-            transitions.Rules,
-            rule => Assert.Equal(rule.DirectionIndices.Length, rule.DirectionIndices.Distinct().Count()));
+        Assert.Equal(2, transitions.RuleCount);
+        Assert.Equal(2, transitions.Rules.Select(static rule => rule.RuleGeometryId).Distinct().Count());
+        Assert.Equal(
+            transitions.Rules.Length,
+            transitions.Rules.Select(static rule => (rule.CollectionIndex, rule.State0)).Distinct().Count());
     }
 
     [Fact]
@@ -119,16 +115,17 @@ public sealed class StateChangePairSymmetryTests
             explicitResult.IsSuccess,
             string.Join(Environment.NewLine, explicitResult.Diagnostics.Select(static item => item.ToString())));
         Assert.Equal(explicitResult.Model!.ModelSignature, singleResult.Model!.ModelSignature);
-        Assert.Equal(4, singleResult.Model.Transitions.RuleCount);
-        Assert.Equal(2, singleResult.Model.Transitions.InverseRuleCount);
+        Assert.Equal(2, singleResult.Model.Transitions.RuleCount);
         Assert.Equal(
             singleResult.Model.Transitions.RuleCount,
             singleResult.Model.Transitions.Rules.Select(static rule => rule.RuleGeometryId).Distinct().Count());
         Assert.Contains(
             singleResult.Model.Transitions.Rules,
-            static rule => rule.ChargeTransportVector.X != 0.0
-                || rule.ChargeTransportVector.Y != 0.0
-                || rule.ChargeTransportVector.Z != 0.0);
+            rule => singleResult.Model.Transitions.Directions.Any(direction =>
+            {
+                var transport = StageTestSupport.TransportVector(singleResult.Model, rule, direction);
+                return transport.X != 0.0 || transport.Y != 0.0 || transport.Z != 0.0;
+            }));
     }
 
     [Fact]

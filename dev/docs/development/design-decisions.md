@@ -574,13 +574,17 @@ assets. The assets are embedded resources, so `new` needs no template directory,
 
 ## Charge-transport field convention
 
-The compiler stores a per-rule Cartesian charge transport vector as the difference of the charge-weighted
-endpoint moments over the path nodes, `Σ_nodes (q(S2) - q(S0)) * x(node)`. For balanced particle counts this
-is the particle-identity sum `Σ_i q_i * Δx_i`; the moment form also covers charge-state changes. Spec-15
-computes the field energy from its dot product with the normalized field direction. This is exact for
-non-collinear multi-site mechanisms and gives the correct single-charge and vacancy signs; the direction's
-`path_vector` is display/tracking only. A scalar field factor would lose the sign or cancel for symmetric
-exchanges.
+Abstract transition rules own chemistry (state triplet, frequency, tracker identities); materialized directions
+own geometry (path, movement, `node_displacements`, inverse flag). The compiler stores no Cartesian field vector
+on a rule. At evaluation the solver derives the direction/rule transport as the node-wise endpoint moment
+`Σ_nodes (q(S2,node) - q(S0,node)) * ToCartesian(node_displacements[node])`, which equals
+`Σ_nodes (q(S2,node) - q(S0,node)) * x(node)` by charge conservation; for balanced particle counts this is the
+particle-identity sum `Σ_i q_i * Δx_i`. Spec-15 computes the field energy from its dot product with the
+normalized field direction. This is exact for non-collinear multi-site mechanisms and gives the correct
+single-charge and vacancy signs; rotational/symmetry-expanded directions sharing one abstract rule retain
+direction-specific field behavior, and `movement`/`path_vector` remain tracking/display geometry only. A scalar
+field factor would lose the sign or cancel for symmetric exchanges. Old packages lacking `node_displacements`
+remain readable and fail closed only for nonzero field evaluation.
 
 ## Diagnostics over exceptions for user data
 

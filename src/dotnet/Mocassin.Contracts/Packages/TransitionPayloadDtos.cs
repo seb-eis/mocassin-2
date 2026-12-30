@@ -63,7 +63,11 @@ public sealed record JumpCollectionPayload(
 /// <param name="Path">
 /// The per-node relative encodings <c>[cellA, cellB, cellC, P]</c>; node zero is the start.
 /// </param>
-/// <param name="Movement">The per-node fractional movement vectors.</param>
+/// <param name="Movement">
+/// The per-node fractional tracking movement geometry. Entry <c>i</c> is the displacement of the particle
+/// occupying path node <c>i</c>; electric-field evaluation uses <see cref="NodeDisplacements"/> with the
+/// selected rule's endpoint charge changes.
+/// </param>
 /// <param name="PathVector">The Cartesian net path vector in ångström.</param>
 /// <param name="Length">The magnitude of <see cref="PathVector"/> in ångström.</param>
 /// <param name="IsInverse">Whether the direction is an automatically generated inverse.</param>
@@ -76,14 +80,29 @@ public sealed record JumpDirectionPayload(
     [property: Key("movement")] ImmutableArray<ImmutableArray<double>> Movement,
     [property: Key("path_vector")] ImmutableArray<double> PathVector,
     [property: Key("length")] double Length,
-    [property: Key("is_inverse")] bool IsInverse);
+    [property: Key("is_inverse")] bool IsInverse)
+{
+    /// <summary>
+    /// The per-node fractional P1 coordinate displacement from the start node, <c>x_i - x_0</c>. The solver
+    /// multiplies these direction-specific offsets by the selected rule's endpoint charge change
+    /// <c>q(S2_i) - q(S0_i)</c> and converts the sum to Cartesian coordinates to obtain the charge transport
+    /// vector for any field direction. The current writer always emits it (length equal to <see cref="Path"/>);
+    /// older packages omit it and field evaluation fails closed until rebuilt.
+    /// </summary>
+    [Key("node_displacements")]
+    public ImmutableArray<ImmutableArray<double>>? NodeDisplacements { get; init; }
+}
 
 /// <summary>
 /// One compiled jump rule.
 /// </summary>
 /// <remarks>
-/// <see cref="FrequencyHz"/> is the absolute Step 09 applied value and the authoritative model frequency. Step 16
-/// derives per-job normalization or pre-check factors from it; no factor is persisted here.
+/// A rule owns only the abstract state triplet, attempt frequency, tracker orders, and static correction. The
+/// direction owns the path, tracking movement sequence, and electric-field geometry; the solver derives the
+/// charge transport vector from the selected direction's <c>node_displacements</c> and the rule's endpoint charge
+/// changes <c>q(S2) - q(S0)</c>. <see cref="FrequencyHz"/> is the absolute Step 09 applied value and the
+/// authoritative model frequency. Step 16 derives per-job normalization or pre-check factors from it; no factor
+/// is persisted here.
 /// </remarks>
 /// <param name="RuleId">The dense persisted rule index.</param>
 /// <param name="CollectionId">The owning collection index.</param>
@@ -91,12 +110,6 @@ public sealed record JumpDirectionPayload(
 /// <param name="State1">The state-1 code; zero and ignored for MMC.</param>
 /// <param name="State2">The state-2 code.</param>
 /// <param name="FrequencyHz">The absolute applied attempt frequency in hertz.</param>
-/// <param name="ChargeTransportVector">
-/// The node-wise endpoint-moment difference
-/// <c>Σ_node (q(state2[node]) − q(state0[node])) · x(path_node)</c> in e·Å, where <c>x</c> is the Cartesian
-/// position of the decoded path node. It is independent of how equal particles are paired and is not derived
-/// from <c>Movement</c>.
-/// </param>
 /// <param name="StaticCorrection">The optional static S2 correction; <see langword="null"/> in v1.</param>
 /// <param name="TrackerOrder">
 /// One entry per path node: the global tracker index, or <c>0xFF</c> for a non-mobile node. Variable-length, not
@@ -110,7 +123,6 @@ public sealed record JumpRulePayload(
     [property: Key("state1")] ulong State1,
     [property: Key("state2")] ulong State2,
     [property: Key("frequency_hz")] double FrequencyHz,
-    [property: Key("charge_transport_vector")] ImmutableArray<double> ChargeTransportVector,
     [property: Key("static_correction")] ImmutableArray<double>? StaticCorrection,
     [property: Key("tracker_order")] ImmutableArray<byte> TrackerOrder)
 {

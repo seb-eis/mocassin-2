@@ -20,7 +20,9 @@ group, a rule contains:
 The transition model `StateChangeMatrices` expose the effective directed donor/acceptor sets per position. A
 stable `[D, A]` pair is interchangeable and contributes both `D -> A` and `A -> D` unless the chain explicitly
 authors both directions; an unstable `[D, void]` pair contributes only `[D, void]`. The compiler turns them into
-compiled rules and checks mass and charge conservation.
+abstract rules keyed by `(collection, state0)` and checks mass and charge conservation. Materialized directions
+carry path geometry, tracking movement, and field geometry; several symmetry-expanded directions can share one
+abstract rule.
 
 ## Shared transition model
 
@@ -54,5 +56,5 @@ See [KMC](kmc.md) for paths, stability, and reverse links.
 
 The transition model defines and validates the authored transitions and their preview. The energy model adds
 energies, the simulation model adds simulations and attempt frequencies, and the compiler turns the definitions
-into rules, generates automatic reverse rules for two- and three-site mechanisms, and performs conservation
-filtering.
+into abstract rules plus materialized directions, generates automatic inverse orientations for two- and three-site
+mechanisms, and performs conservation filtering.

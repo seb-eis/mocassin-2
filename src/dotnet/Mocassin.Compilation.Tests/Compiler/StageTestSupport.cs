@@ -68,6 +68,40 @@ internal static class StageTestSupport
         return (context, diagnostics.ToImmutable());
     }
 
+
+    /// <summary>
+    /// Computes the charge-transport vector of one rule on one direction from the directed field geometry and
+    /// the rule endpoint state charges.
+    /// </summary>
+    public static Core.Geometry.Cartesian3 TransportVector(
+        CompiledModel model,
+        CompiledJumpRule rule,
+        CompiledJumpDirection direction)
+    {
+        var nodeCount = direction.NodeDisplacements.Length;
+        var fractional = new Core.Geometry.Fractional3(0.0, 0.0, 0.0);
+        for (var node = 0; node < nodeCount; node++)
+        {
+            var s0 = (int)((rule.State0 >> (6 * node)) & 63);
+            var s2 = (int)((rule.State2 >> (6 * node)) & 63);
+            var delta = model.Particles.Particles[s2].ChargeElementary
+                - model.Particles.Particles[s0].ChargeElementary;
+            var displacement = direction.NodeDisplacements[node];
+            fractional = new Core.Geometry.Fractional3(
+                fractional.A + (delta * displacement.A),
+                fractional.B + (delta * displacement.B),
+                fractional.C + (delta * displacement.C));
+        }
+
+        var a = model.Structure.CellVectors[0];
+        var b = model.Structure.CellVectors[1];
+        var c = model.Structure.CellVectors[2];
+        return new Core.Geometry.Cartesian3(
+            (fractional.A * a.X) + (fractional.B * b.X) + (fractional.C * c.X),
+            (fractional.A * a.Y) + (fractional.B * b.Y) + (fractional.C * c.Y),
+            (fractional.A * a.Z) + (fractional.B * b.Z) + (fractional.C * c.Z));
+    }
+
     /// <summary>
     /// Creates the structure-and-pair stage prefix.
     /// </summary>

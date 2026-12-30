@@ -7,7 +7,7 @@ by the real .NET 11 package writer from `19a-cli-source.mocprj` and is never han
 
 | File | SHA-256 | Notes |
 | --- | --- | --- |
-| `19a-cli.msl` | `59a1a5ac88912d0c2ecf830d3578538a8fb396302d81af921d3aeb35bed717d3` | immutable SQLite package, 98,304 bytes, format version 1 |
+| `19a-cli.msl` | `8cd6f9c9a26f38874679c1f1fe7c58086ba7df98986ada2285821d61619da44a` | immutable SQLite package, 98,304 bytes, format version 1 |
 | `19a-cli.sha256` | — | `sha256sum` line for the package |
 | `19a-cli-source.mocprj` | — | source project: `samples/jobs/ceria-temperature-sweep.mocprj` plus one sparse parameterization |
 
@@ -15,7 +15,7 @@ by the real .NET 11 package writer from `19a-cli-source.mocprj` and is never han
 
 - **Source project:** `19a-cli-source.mocprj` is the ceria temperature-sweep sample with one explicit
   parameterization at compiled-model signature
-  `92cf375eb1cc9bf6efaac33430fa3d44660ad8a7b355d3976441ce7c1d683e60`. The template has no pair/group/rule
+  `c0e5538128ae85efca9851c7290002ddb887e8999352f1827817fd630598eff4`. The template has no pair/group/rule
   entries (defaults apply) and one site-energy override: site
   `018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d8f16` (`U1`), particle `018f4c9a-7f6b-7c3a-9d2e-1a2b3c4d8f10` (`O2-`),
   `0.1 eV`. The small positive edge energy makes the KMC path accept/reject instead of classifying every attempt

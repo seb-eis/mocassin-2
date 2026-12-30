@@ -3,7 +3,6 @@
 using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
 using Mocassin.Core.Diagnostics;
-using Mocassin.Core.Geometry;
 using Mocassin.Core.Ids;
 using Mocassin.Core.Model.Simulations;
 using Mocassin.Core.Model.Transitions;
@@ -49,26 +48,19 @@ public sealed record TransitionRulePreviewCollection(
     int RuleCount);
 
 /// <summary>
-/// One compiled jump rule with decoded particle state triplets.
+/// One abstract compiled jump rule with decoded particle state triplets. Directions own the path geometry,
+/// movement sequence, and field geometry.
 /// </summary>
 /// <param name="Index">The dense rule index.</param>
 /// <param name="RuleGeometryId">The stable rule identity.</param>
 /// <param name="CollectionIndex">The owning collection index.</param>
-/// <param name="DirectionIndex">The representative direction index.</param>
-/// <param name="DirectionIndices">Every merged direction index with the same outcome.</param>
 /// <param name="Nodes">The decoded S0/S1/S2 particle nodes.</param>
-/// <param name="Movement">The per-node fractional movement.</param>
-/// <param name="ChargeTransportVector">The node-wise endpoint-moment difference in e·Å.</param>
-/// <param name="IsInverse">Whether the rule was generated as an automatic inverse.</param>
+/// <param name="IsInverse">Whether the rule was introduced only by the automatic inverse orientation.</param>
 public sealed record TransitionRulePreviewRule(
     int Index,
     string RuleGeometryId,
     int CollectionIndex,
-    int DirectionIndex,
-    ImmutableArray<int> DirectionIndices,
     ImmutableArray<TransitionRulePreviewNode> Nodes,
-    ImmutableArray<Fractional3> Movement,
-    Cartesian3 ChargeTransportVector,
     bool IsInverse);
 
 /// <summary>

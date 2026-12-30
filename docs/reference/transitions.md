@@ -123,6 +123,20 @@ Definition-level codes come from `Mocassin.Core.Model.Transitions.TransitionMode
 site codes come from `Mocassin.Symmetry.Transitions.TransitionPathValidator`. The diagnostics page with help
 anchors is consolidated in [Diagnostics](diagnostics.md).
 
+## Compiled rule and direction split
+
+The compiler separates authored chemistry from materialized geometry. An **abstract rule** is unique per
+`(collection, state0)` and owns only the `S0/S1/S2` state triplet, attempt frequency, and tracker orders. A
+**materialized direction** owns the P1 path, tracking `movement`, Cartesian `path_vector`/`length`, inverse
+provenance, and fractional `node_displacements` (`x_i - x_0`) used for the electric field. Rotational or
+symmetry-expanded directions that share a start position and `state0` therefore share one rule while keeping
+their own geometry; `CMP004` remains only for genuinely differing abstract outcomes.
+
+The solver selects a direction, resolves the rule by `(collection, state0)`, and derives the per-direction field
+term from the direction's `node_displacements` and the rule's node charge changes `q(S2) - q(S0)`. A
+translation-equivalent start is stored on the direction's equivalent-start mapping instead of creating a
+duplicate rule.
+
 ## Preview contract
 
 `TransitionPreview` is derived data and is never persisted. Its `StateChangeMatrices` are one dense row-major

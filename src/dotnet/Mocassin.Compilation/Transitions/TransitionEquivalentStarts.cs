@@ -79,11 +79,9 @@ internal static class TransitionEquivalentStarts
     /// <summary>
     /// One raw forward expansion kept for reverse-direction generation.
     /// </summary>
-    /// <param name="Representative">The merged direction that owns the expansion.</param>
     /// <param name="Absolute">The expanded absolute encodings in path order.</param>
     /// <param name="Stability">The per-node stability sequence.</param>
     internal readonly record struct RawForwardPath(
-        DirectionDraft Representative,
         Vector4I[] Absolute,
         SiteStability[] Stability);
 }

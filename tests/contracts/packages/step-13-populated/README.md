@@ -18,7 +18,7 @@ kinds. It is the populated/MMC acceptance fixture for the Rust reader and mappin
 
 The package has one model, one lattice, and two jobs (`1` KMC, `2` MMC), `format_version = 1`,
 `application_id = MOCS`, `user_version = 1`, no `results` table, and no `-wal`/`-shm` sidecar. The model has
-4 particles (`∅`, `O`, `Vc`, `H`), 3 P1 positions, 6 pair tables, 1 cluster table, 2 collections, and 8 rules;
+4 particles (`∅`, `O`, `Vc`, `H`), 3 P1 positions, 6 pair tables, 1 cluster table, 2 collections, and 4 abstract rules;
 the lattice is 2×2×2 with 24 particles. The extended O2 particle set `{O, Vc, H}` gives the package a
 **non-trivial per-node mask difference**: at node 0 of the KMC collection the forward direction (O1,
 `{O, Vc}`) does not admit `H`, while the reverse direction (O2, `{O, Vc, H}`) does; the MMC collection has

@@ -249,10 +249,13 @@ and the RNG draw/refill benchmark are nightly/manual evidence; the commands and 
   - every stable pair interaction has a table entry and every environment link points to a valid table;
   - every cluster permutation maps to a canonical occupation code and a valid table row;
   - P1 counts match brute-force expansion, and pair/cluster counts match the energy model preview services;
-  - within one collection, `state0` maps to at most one rule; ambiguity is `CMP004`;
+  - within one collection, `state0` maps to at most one abstract rule; rotational/symmetry-expanded directions
+    sharing a start and `state0` share that rule, and only genuinely differing outcomes are `CMP004`;
+  - directions own movement and `node_displacements` field geometry; abstract rules own no movement or field vector;
   - `jump_count`/`jump_mapping` are dense, consistent, and list only selectable directions;
-  - charge transport vectors give `qΔx` for a single charge, the correct vacancy sign, zero for an
-    identical-ion exchange, and non-zero for a distinct-charge exchange or a non-collinear multi-site path;
+  - the direction/rule charge-transport derivation gives `qΔx` for a single charge, the correct vacancy sign, zero
+    for an identical-ion exchange, non-zero for a distinct-charge exchange or a non-collinear multi-site path, and
+    distinct field terms for rotational directions sharing one rule under arbitrary field axes;
   - `UseDualDofCorrection` defaults on for every KMC simulation, `UsePrerun` follows `PreRunMcsp > 0`, MMC
     clears both, and the package writer maps the intent correctly.
 - Determinism: compiling the same model twice yields byte-identical `CompiledModelJson` and the same
@@ -578,16 +581,17 @@ solver with the same binary, platform, package, and seed.
   allocation or panic is acceptable.
 - **Validation:** every particle/position/site/environment/pair/cluster/collection/direction/rule/tracker
   index and length; state-code node values; `tracker_order` length against the collection path; optional
-  `mobile_tracker_order` length and path-node permutation when present; jump-count prefix sums; kind/flag
-  consistency; finite values; normalized field direction; lattice length and particle indices;
-  `models`/`lattices` `format_version` columns against their payloads.
+  direction `node_displacements` length/finiteness; optional `mobile_tracker_order` length and path-node
+  permutation when present; jump-count prefix sums; kind/flag consistency; finite values; normalized field
+  direction; lattice length and particle indices; `models`/`lattices` `format_version` columns against their
+  payloads.
 - **Scientific invariants:** each rule preserves the non-void particle-symbol multiset and charge within
-  `1e-9`; `path_vector`/`length` match the cell-vector sum of `movement`; a no-charge-change rule has a zero
-  transport vector. Void is exempt from the occupation check; a non-void state particle must be in the
-  collection-union mask, and the real `msl-v1` rules must pass. The exact per-direction occupation check and the
-  full positional `charge_transport_vector` formula are recorded the KMC engine/15 assignments because the v1 payload
-  has no representative-direction marker or fractional P1 coordinates; the trust boundary and residual risk are
-  documented in the solver foundation design.
+  `1e-9`; `path_vector`/`length` match the cell-vector sum of `movement`; a present `node_displacements` has one
+  finite three-vector per path node and is the direction-specific field geometry. Void is exempt from the
+  occupation check; a non-void state particle must be in the collection-union mask, and the real `msl-v1` rules
+  must pass. A legacy package omitting `node_displacements` remains readable, but nonzero-field evaluation fails
+  closed with a rebuild error; the exact per-direction occupation check and positional charge-transport formula
+  live in the solver energy engine (spec-15) and are covered by shared-rule/multi-node tests.
 - **Equivalent starts:** a direction mapped into another symmetry-equivalent start bucket is accepted; the
   reader does not require `direction.position_id == position`.
 - **Element budget:** 512M model elements covers a writer-valid 512 MiB payload; the 1M-rule/16M-link caps are

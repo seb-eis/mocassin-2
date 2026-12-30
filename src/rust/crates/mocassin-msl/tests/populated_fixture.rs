@@ -34,18 +34,18 @@ fn the_populated_package_maps_both_simulation_kinds() {
     assert_eq!(kmc.model.counts.cluster_table_count, 1);
     assert_eq!(kmc.model.counts.collection_count, 2);
     assert_eq!(kmc.model.counts.direction_count, 4);
-    assert_eq!(kmc.model.counts.rule_count, 8);
+    assert_eq!(kmc.model.counts.rule_count, 4);
     assert_eq!(
         kmc.model.signature,
-        "abbd7062c53dd66a42009c52ffd7169e75645d78dac3c4cf7d5f94f7bddb2e79"
+        "c06284ed87ee9174690d640e4c77f5d1d0cbd01ae7bdaab927f35d2675fbfc95"
     );
     assert_eq!(
         kmc.model.model_signature,
-        "f0dd41980d90e803a00f726e588f2895852d15f9fa7f658965b5c91495b94ba0"
+        "7e24a95c733629d91fe596840ab1060f02cb9b9837d4cfa784592dda4049f4a8"
     );
     assert_eq!(
         kmc.lattice.signature,
-        "eee85b1aa92041b00cba7362acf930627a75becf077eb8dc9c4d90a7f3993475"
+        "c3c1095fc278313c3ed8c7ea27e7b89e03cc02a06ccbc40c96715e0d141c83d8"
     );
     assert_eq!(kmc.lattice.lattice_size, [2, 2, 2]);
     assert_eq!(kmc.lattice.len(), 24);
@@ -162,7 +162,7 @@ fn the_populated_raw_payloads_decode() {
     );
     assert_eq!(model.transitions.jump_collections.len(), 2);
     assert_eq!(model.transitions.jump_directions.len(), 4);
-    assert_eq!(model.transitions.jump_rules.len(), 8);
+    assert_eq!(model.transitions.jump_rules.len(), 4);
     assert_eq!(model.simulations.len(), 2);
     assert_eq!(model.particle.symbols, ["∅", "O", "Vc", "H"]);
 

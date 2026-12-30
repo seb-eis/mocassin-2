@@ -49,7 +49,7 @@ fn the_raw_model_and_job_payloads_decode() {
     assert!(model.energy.cluster_tables.is_empty());
     assert_eq!(model.transitions.jump_collections.len(), 1);
     assert_eq!(model.transitions.jump_directions.len(), 2);
-    assert_eq!(model.transitions.jump_rules.len(), 4);
+    assert_eq!(model.transitions.jump_rules.len(), 2);
     assert_eq!(model.simulations.len(), 1);
 
     let targets = [150_u64, 150, 200, 200, 200, 200];

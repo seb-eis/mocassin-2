@@ -185,3 +185,33 @@ fn duplicate_periodic_image_links_to_one_changed_sender_all_contribute() {
     assert_close(energies.barrier_forward, 4.5 * scale);
     assert_close(energies.barrier_backward, -4.5 * scale);
 }
+
+#[test]
+fn one_direction_with_two_abstract_rules_gets_rule_specific_field_terms() {
+    let mut job = site_only_job(&[2, 0, 1]);
+    let model = std::sync::Arc::make_mut(&mut job.model);
+    model.structure.cell_vectors_ang = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
+    model.particle.charges = vec![0.0, -2.0, 1.0, 0.0];
+    model.transitions.directions[0].node_displacements =
+        vec![[0.0, 0.0, 0.0], [0.1, 0.0, 0.0], [0.5, 0.0, 0.0]];
+    job.settings.electric_field_vm = 1.0e7;
+    job.settings.electric_field_direction = [1.0, 0.0, 0.0];
+
+    let mut ctx = context(job);
+    let scale = ctx.field_scale();
+    let rule0 = ctx.job.model.transitions.rules[0].clone();
+    let rule1 = ctx.job.model.transitions.rules[1].clone();
+    let direction = JumpDirectionId::new(0);
+    let first = EnergyEngine::new(&mut ctx)
+        .transition_energies(EnvId::new(0), direction, &rule0)
+        .expect("the first rule evaluates on the shared direction");
+    let second = EnergyEngine::new(&mut ctx)
+        .transition_energies(EnvId::new(0), direction, &rule1)
+        .expect("the second rule evaluates on the shared direction");
+
+    // Rule 0 changes charges [2,0,1] -> [1,0,2] with q=[0,-2,1,0]: endpoint node 2 carries
+    // delta q = 3 at x = 0.5 A, so transport = +1.5 e*A and field = -0.5*scale*1.5.
+    // Rule 1 reverses that state transition on the same direction geometry and gets the opposite term.
+    assert_close(first.field_term, -0.75 * scale);
+    assert_close(second.field_term, 0.75 * scale);
+}

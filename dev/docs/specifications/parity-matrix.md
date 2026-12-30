@@ -64,9 +64,9 @@ improvement or replacement; a feature marked `N` is optional or not required.
 | Charge transfer/polaron hop | Y | Homogeneous charge-state groups and sample; conservation and rules in the compiler. |
 | Reverse rule generation (2/3-site) | Y | Auto-inverse for `Metropolis2`/`Migration3`; `CeriaKineticMigrationCompilesForwardAndInverseRules` and `MetropolisExchangeCompilesForwardAndInverseRulesWithoutState1`; explicit reverse stays separate |
 | No reverse for complex mechanisms | Y | `CorrectedVehicleCompilesUnidirectionalRules`, `CorrectedInterstitialcyCompilesWithASpectatorCentre`, and `ExplicitReverseCompilationTests`; `GeneratesReverse` validated in the transition model. |
-| Dependent/hidden rules | Y | Explicit deduplication and dependent/hidden counts exist; translation-equivalent starts merge into one direction with cross-bucket `jump_mapping`. General rotational orbit reduction and `DependentRules` emission remain release-gate work for the parity specification. |
+| Dependent/hidden rules | Y | Abstract rules are unique per `(collection, state0)` and shared by every compatible materialized direction; rotational/symmetry-expanded directions share the rule while retaining direction geometry, translation-equivalent starts merge into one direction with cross-bucket `jump_mapping`, and extra direction instances are counted in `DependentRules` without duplicate rules. Covered by the SG225 ceria, orthorhombic Pmmm, and centered-start regressions. |
 | Reference path editing/preview | Y | Preview API; editor UI in the transition editors. |
-| Ambiguity detection | Y | Compile-time `CMP004` with both identities |
+| Ambiguity detection | Y | Compile-time `CMP004` only for genuinely differing abstract `(collection, state0)` outcomes, with both identities; rotational direction geometry never triggers ambiguity |
 | Transition rule count preview | N | The validation statistics are advisory; the compiler is authoritative; the transition editor adds a rule-count preview. |
 
 ## 4. Energy and lattice
@@ -100,9 +100,10 @@ improvement or replacement; a feature marked `N` is optional or not required.
 | Auto-sampled pair tables | Y | Shares the energy-model sampling/reduction kernel; canonical shell order. |
 | Chiral pair linking in compiled tables | Y | Shared `EnergyId`; one table/value per chiral pair |
 | Cluster tables and occupation codes | Y | Point-group canonicalization; 6-bit codes; the `.msl` cluster table carries the optional `code_expansions` raw-tuple resolution map (the cluster-code expansion map), so the solver resolves a non-canonical tuple without a second symmetry pass; fail-closed absence for pre-map packages |
-| Forward/inverse/dependent rules | Y | Forward and inverse rules are covered by tests. Translation-equivalent starts in a centered group now merge into one direction with multiple `EquivalentStartPositions` and cross-bucket `jump_mapping`. General rotational orbit reduction and `DependentRules` emission remain open for the parity specification release gate. |
+| Forward/inverse/dependent rules | Y | Forward and inverse abstract rules are covered by tests; symmetry-expanded directions (SG225 ceria, orthorhombic Pmmm, centered translation) share abstract `(collection, state0)` rules, keep direction-specific movement/field geometry, and report dependent direction counts. |
+| Abstract rule / materialized direction split | Y | A rule owns the state triplet, frequency, and tracker identities; a direction owns path, movement, `node_displacements`, and field geometry. The package and Rust solver resolve a selected direction and `(collection, state0)` rule without first-rule guessing or a shared arbitrary field vector. |
 | Mass/charge conservation filtering | Y | Rejected counts reported; charge-transfer symbols balanced |
-| Rule ambiguity detection | Y | Compile-time `CMP004`; original failed at runtime |
+| Rule ambiguity detection | Y | Compile-time `CMP004` for genuinely differing abstract outcomes; original failed at runtime |
 | Unreferenced transition warning | N | `CMP009` |
 | Simulation encoding / tracker definitions | Y | Collections, directions, mappings, and intent; the tracking layer owns state. |
 | Compiled-model signature | Y | Geometry/rules signature distinct from parameterization signature |
@@ -294,9 +295,10 @@ improvement or replacement; a feature marked `N` is optional or not required.
 | `PcgRandom32` seed swap/NextBytes/NextDouble bugs | New ChaCha12 RNG + tests |
 | Randomized `string.GetHashCode` model hash | SHA-256 canonical model hash |
 | Whole-cache invalidation after one edit | Content-hash stage caches + invalidation tests |
-| O(R²) inverse/dependent rule pairing | Hash-map rule lookup + deduplication |
+| O(R²) inverse/dependent rule pairing | Hash-map `(collection, state0)` rule lookup + abstract deduplication |
+| Per-direction geometry colliding or sharing a wrong field vector | Abstract rules contain no geometry; directions carry movement and `node_displacements`, and the solver projects charges per direction |
 | Ambiguous end-state/rule selection at runtime | Compile-time `CMP004` ambiguity error |
-| Uncounted hidden/dependent rules | Explicit forward/inverse/dependent counts |
+| Uncounted hidden/dependent rules | Explicit abstract rule and dependent direction counts; rotational directions share one rule |
 | Non-deterministic/shared lattice RNG | Per-job domain-separated seeds |
 | Unstable lattice positions left uninitialized | Explicit void initialization |
 | Optimizer mask inverted/double-applied | Correct single application + tests |

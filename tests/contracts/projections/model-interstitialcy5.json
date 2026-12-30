@@ -2,6 +2,6 @@
   "fixtureFormat": "canonical-projection-v1",
   "id": "model-interstitialcy5",
   "descriptor": "model-v1",
-  "signatureHex": "e2b8255b09f136519f8febff410721029592bdcac0ee220e2d59dd887c82c798",
-  "projectionSha256": "c9d3981abe3fe0409cf1ec6ca86a707df18f0a7823fb95b2abb20291abb71ab7"
+  "signatureHex": "aa43b3c27556f4bdc3eb3f18e6b3f3608775e8ac916042c04998db8c382d07d6",
+  "projectionSha256": "930f987dc2a599538c72e345922ad078897e46925f1901df7eae770d3203703d"
 }

@@ -22,6 +22,7 @@ use mocassin_types::{
     ParticleId, ParticleTable, Position, RuleId, SimulationKind, SimulationModel,
     SimulationSettings, SolverJobFlags, StateCode, StructureModel, TrackerModels, TransitionModel,
 };
+use support::kmc::{RecordingTrace, force_direction, seed_with_draw_between};
 
 fn state_code(nodes: &[u8]) -> StateCode {
     let mut raw = 0_u64;
@@ -91,6 +92,7 @@ fn mechanism_job(
         path_vector: [0.0; 3],
         length: 0.0,
         is_inverse: false,
+        node_displacements: Vec::new(),
     };
     let rule = JumpRule {
         rule_id: RuleId::new(0),
@@ -99,7 +101,6 @@ fn mechanism_job(
         state1: state_code(state1),
         state2: state_code(state2),
         frequency_hz: 1.0,
-        charge_transport_vector: [0.0; 3],
         static_correction: None,
         tracker_order: vec![0xFF; positions],
         mobile_tracker_order: Some(mobile_order.to_vec()),
@@ -646,4 +647,121 @@ fn apply_state_change_uses_the_rule_mobile_permutation_not_the_global_tracker_or
     assert_eq!(context.lattice.mobile_tracker_id(EnvId::new(0)), Some(2));
     assert_eq!(context.lattice.mobile_tracker_id(EnvId::new(2)), Some(0));
     assert_eq!(context.lattice.mobile_tracker_id(EnvId::new(4)), Some(1));
+}
+
+#[test]
+fn two_directions_share_one_rule_with_direction_specific_field_and_spectator_movement() {
+    let mut job = mechanism_job(
+        5,
+        &[true, false, true, false, true],
+        3,
+        &["void", "O", "Vc"],
+        &[0.0, -2.0, 0.0],
+        &[1, 0, 1, 0, 2],
+        &[1, 0, 1, 0, 2],
+        &[0, 1, 0, 1, 0],
+        &[2, 0, 1, 0, 1],
+        &[
+            [0.2, 0.0, 0.0],
+            [0.0; 3],
+            [0.2, 0.0, 0.0],
+            [0.0; 3],
+            [-0.4, 0.0, 0.0],
+        ],
+        &[2, 1, 4, 3, 0],
+    );
+    let model = Arc::make_mut(&mut job.model);
+    model.structure.cell_vectors_ang = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
+    model.transitions.directions[0].node_displacements = vec![
+        [0.0, 0.0, 0.0],
+        [0.2, 0.0, 0.0],
+        [0.4, 0.0, 0.0],
+        [0.6, 0.0, 0.0],
+        [0.8, 0.0, 0.0],
+    ];
+    let mut second = model.transitions.directions[0].clone();
+    second.object_id = "mechanism-direction-y".to_owned();
+    second.movement = vec![
+        [0.0, 0.2, 0.0],
+        [0.0; 3],
+        [0.0, 0.3, 0.0],
+        [0.0; 3],
+        [0.0, -0.5, 0.0],
+    ];
+    second.node_displacements = vec![
+        [0.0, 0.0, 0.0],
+        [0.0, 0.2, 0.0],
+        [0.0, 0.4, 0.0],
+        [0.0, 0.6, 0.0],
+        [0.0, 0.8, 0.0],
+    ];
+    model.transitions.directions.push(second);
+    model.transitions.collections[0]
+        .direction_ids
+        .push(JumpDirectionId::new(1));
+    model.counts.direction_count = 2;
+
+    // Field term: endpoint charge change (+2 at node 0 and -2 at node 4) projected on the direction
+    // node-displacement geometry. With a 1 Å cubic cell and +x field, direction 0 gives -0.5*scale*(-1.6)
+    // and direction 1 is perpendicular (zero), even though both select the same abstract rule.
+    job.settings.electric_field_vm = 1.0e7;
+    job.settings.electric_field_direction = [1.0, 0.0, 0.0];
+    job.seed = seed_with_draw_between(0.0, 0.5);
+    let mut ctx = support::initialize(job.clone());
+    let rule = ctx.job.model.transitions.rules[0].clone();
+    let scale = ctx.field_scale();
+    let first = EnergyEngine::new(&mut ctx)
+        .transition_energies(EnvId::new(0), JumpDirectionId::new(0), &rule)
+        .expect("direction 0 evaluates");
+    let second = EnergyEngine::new(&mut ctx)
+        .transition_energies(EnvId::new(0), JumpDirectionId::new(1), &rule)
+        .expect("direction 1 evaluates");
+    assert!((first.field_term - (0.8 * scale)).abs() <= 1e-12 * (1.0 + scale));
+    assert_eq!(second.field_term, 0.0);
+
+    // Rotate the field to +y: the same shared rule now has a nonzero term only along direction 1.
+    let mut y_job = job.clone();
+    y_job.settings.electric_field_direction = [0.0, 1.0, 0.0];
+    let mut y_ctx = support::initialize(y_job);
+    let y_rule = y_ctx.job.model.transitions.rules[0].clone();
+    let y_scale = y_ctx.field_scale();
+    let y_first = EnergyEngine::new(&mut y_ctx)
+        .transition_energies(EnvId::new(0), JumpDirectionId::new(0), &y_rule)
+        .expect("direction 0 evaluates under y field");
+    let y_second = EnergyEngine::new(&mut y_ctx)
+        .transition_energies(EnvId::new(0), JumpDirectionId::new(1), &y_rule)
+        .expect("direction 1 evaluates under y field");
+    assert_eq!(y_first.field_term, 0.0);
+    assert!((y_second.field_term - (0.8 * y_scale)).abs() <= 1e-12 * (1.0 + y_scale));
+
+    // KMC cycles: both directions resolve the same rule 0, carry their own field term, and record the
+    // spectator node's direction movement (node 2) in the mobile tracker displacement.
+    for (direction, expected_field_factor, expected_spectator) in [
+        (0_u32, 0.8_f64, [0.2_f64, 0.0, 0.0]),
+        (1_u32, 0.0_f64, [0.0, 0.3, 0.0]),
+    ] {
+        let mut run_job = job.clone();
+        force_direction(&mut run_job, direction, 0, 1);
+        let mut context = support::initialize(run_job);
+        let expected_field = expected_field_factor * context.field_scale();
+        let mut trace = RecordingTrace::default();
+        let mut engine = KmcEngine::new(
+            &mut context,
+            KmcOptions {
+                trace: Some(&mut trace),
+                ..KmcOptions::default()
+            },
+        )
+        .expect("engine");
+        let outcome = engine.run_cycle().expect("cycle");
+        let mobile = engine.statistics().mobile().to_vec();
+        drop(engine);
+        assert_eq!(outcome.kind, CycleOutcome::Accepted);
+        assert_eq!(outcome.rule, Some(RuleId::new(0)));
+        let energies = trace.entries[0].energies.expect("cycle energies");
+        assert!(
+            (energies.field_term - expected_field).abs() <= 1e-12 * (1.0 + expected_field.abs())
+        );
+        assert_eq!(mobile[1], expected_spectator);
+    }
 }

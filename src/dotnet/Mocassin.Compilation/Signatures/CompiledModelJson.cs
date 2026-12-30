@@ -175,6 +175,8 @@ public static class CompiledModelJson
                     position = direction.PositionId,
                     path = direction.Path.Select(static encoding => new[] { encoding.A, encoding.B, encoding.C, encoding.P }),
                     movement = direction.Movement.Select(static value => new[] { value.A, value.B, value.C }),
+                    nodeDisplacements = direction.NodeDisplacements.Select(
+                        static value => new[] { value.A, value.B, value.C }),
                     pathVector = new[] { direction.PathVector.X, direction.PathVector.Y, direction.PathVector.Z },
                     pathLength = direction.PathLength,
                     isInverse = direction.IsInverse,
@@ -185,17 +187,9 @@ public static class CompiledModelJson
                     index = rule.Index,
                     ruleGeometryId = rule.RuleGeometryId,
                     collection = rule.CollectionIndex,
-                    directions = rule.DirectionIndices,
                     state0 = rule.State0,
                     state1 = rule.State1,
                     state2 = rule.State2,
-                    movement = rule.Movement.Select(static value => new[] { value.A, value.B, value.C }),
-                    chargeTransportVector = new[]
-                    {
-                        rule.ChargeTransportVector.X,
-                        rule.ChargeTransportVector.Y,
-                        rule.ChargeTransportVector.Z,
-                    },
                     staticCorrection = rule.StaticCorrection is null
                         ? null
                         : new[]

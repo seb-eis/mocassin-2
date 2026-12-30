@@ -107,10 +107,12 @@ public interface IModelCompiler
   the identity. Rotational or mirror images stay distinct directions because they change the relative path in
   the P1 frame. The representative is a deterministic catalog-order expansion; every merged start is recorded
   in `EquivalentStartPositions`.
-- A direction stores the representative start P, relative path encodings, per-node fractional movement, the
-  Cartesian path vector/length, and an inverse flag. It records every translation-equivalent start in
-  `EquivalentStartPositions`; a single-start direction keeps the empty list so its signature is unchanged. The
-  direction stores no field scalar; the rule carries the Cartesian charge transport vector used by spec-15.
+- A direction stores the representative start P, relative path encodings, per-node fractional tracking
+  movement, the Cartesian path vector/length, the per-node fractional field geometry `node_displacements = x_i -
+  x_0`, and an inverse flag. It records every translation-equivalent start in `EquivalentStartPositions`; a
+  single-start direction keeps the empty list so its signature is unchanged. The direction stores no field scalar
+  and an abstract rule stores no geometry or Cartesian field vector; spec-15 derives the field term from the
+  selected direction's `node_displacements` and the selected rule's endpoint charge changes.
 - For each direction, enumerate state-change combinations:
   - stable nodes: the start particle in S0 and the other side of the interchangeable pair in S2; a stable
     `[D, A]` contributes both `D -> A` and `A -> D`, is not mirrored again when the chain explicitly authors both
@@ -120,26 +122,29 @@ public interface IModelCompiler
   - MMC has no S1.
 - Reject combinations that fail mass or total-charge conservation. Charge-transfer mechanisms must preserve
   the carrier-symbol multiset across the full path. Report rejected counts by reason.
-- Forward rules are emitted for every accepted combination. Inverse rules are emitted only for
-  `GeneratesReverse` chains (`Metropolis2`, `Migration3`) and never for an authored explicit reverse
-  transition. Translation-equivalent starts are represented on the same direction and do not create duplicate
-  rule instances. Dependent rules are the remaining symmetry-equivalent instances required at other start
-  positions; they are deduplicated by the full rule outcome
-  `(state0, state1, state2, movement, chargeTransportVector, trackerOrder, mobileTrackerOrder)`, and two
-  directions may share one rule only when every outcome field is identical. General rotational orbit reduction
-  and dependent-rule emission remain the spec-29 parity item.
-- Rule lookup is guaranteed unambiguous: within one collection, a `state0` maps to at most one rule. A
-  collision with a different outcome is `CMP004`.
-- Rule IDs in the payload are dense `u32`; stable rule geometry IDs are domain-separated SHA-256 strings used
-  by templates and inspection, not table indices.
+- Abstract rules are generated per collection independent of direction geometry. Forward rules cover every
+  accepted state-change combination; inverse rules are installed only for `GeneratesReverse` chains
+  (`Metropolis2`, `Migration3`) and never for an authored explicit reverse transition. Rules key and deduplicate
+  by `(collection, state0)` and the full abstract outcome
+  `(state0, state1, state2, mobileTrackerOrder)`; movement, field geometry, and tracker order (derived later)
+  are deliberately not part of the key. A shared `state0` with a differing outcome is `CMP004`. Symmetry-expanded rotational or
+  translation-equivalent directions sharing a start and `state0` all reference the same abstract rule; extra
+  direction instances are reported as dependent counts rather than duplicate rules.
+- Rule lookup is guaranteed unambiguous: within one collection, a `state0` maps to at most one abstract rule.
+  A collision with a different outcome is `CMP004`.
+- Rule IDs in the payload are dense `u32`; stable rule geometry IDs are domain-separated SHA-256 strings
+  (`mocassin/rule-geometry-id/v2` over transition kind/id, pattern, and state triplet) used by templates and
+  inspection, not table indices; direction geometry is not an input.
 - Default attempt frequency is `1e13 Hz`; spec-09 supplies parameterized values. Static S2 corrections are
   deferred; v1 stores `null`/NaN and uses the dynamic S2 path.
-- The compiler computes the charge transport vector from the charge-weighted endpoint moments over the path
-  nodes: `Σ_nodes (q(S2,node) - q(S0,node)) * x(node)`. For balanced particle counts this equals the
-  particle-identity sum `Σ_p q_p * (x_p(S2) - x_p(S0))`; the moment form also covers charge-state changes.
-  Spec-15 computes `field = -0.5*(|E|/kT)*(chargeTransportVector·ê)`, which is exact for non-collinear paths
-  and gives the correct single-charge/vacancy/exchange signs. The direction's `pathVector` is display/tracking
-  only.
+- The solver derives each direction/rule charge transport vector at evaluation from the direction's fractional
+  `node_displacements` (`x_i - x_0`) and the rule's endpoint charge changes:
+  `Σ_nodes (q(S2,node) - q(S0,node)) * ToCartesian(node_displacements[node])`, which equals
+  `Σ_nodes (q(S2,node) - q(S0,node)) * x(node)` by charge conservation. For balanced particle counts this equals
+  the particle-identity sum `Σ_p q_p * (x_p(S2) - x_p(S0))`; the moment form also covers charge-state changes.
+  Spec-15 computes `field = -0.5*(|E|/kT)*(transport·ê)`, which is exact for non-collinear paths and gives the
+  correct single-charge/vacancy/exchange signs and direction-specific fields for one rule shared by rotational
+  directions. The direction's `movement`/`pathVector` remain tracking/display geometry only.
 - Movement follows the physical species flow in path order. Identical species (including different charge
   states of one symbol) are paired in path order, so an interior stable spectator site can remain chemically
   unchanged while its particle still moves physically.

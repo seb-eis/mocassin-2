@@ -37,12 +37,12 @@ rejected.
 
 ## Reverse links
 
-`metropolis2` and `migration3` generate an automatic inverse rule during compilation. Complex mechanisms
+`metropolis2` and `migration3` generate an automatic inverse orientation during compilation. Complex mechanisms
 (`interstitialcy5`, `interstitialcy7`, `vehicle5`, `vehicle6`, `custom`) do not; the author must link an
 explicit reverse transition with `reverseTransitionId`. A missing link warns `TRN018`, and an invalid link is
 `TRN027`.
 
-The reverse link is an authoring relationship, not an inverse rule generated inside the forward transition.
+The reverse link is an authoring relationship, not an inverse orientation generated inside the forward transition.
 The compiler reads the flag but the validator guarantees it agrees with the pattern.
 
 ## Preview

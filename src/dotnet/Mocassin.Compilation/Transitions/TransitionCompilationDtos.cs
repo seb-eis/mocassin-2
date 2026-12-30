@@ -20,8 +20,9 @@ internal sealed class DirectionDraft
         Vector4I[] relative,
         int startP,
         SiteStability[] stability,
-        string key,
-        string? forwardKey)
+        Fractional3[] movement,
+        Fractional3[] nodeDisplacements,
+        string key)
     {
         CollectionIndex = collectionIndex;
         Transition = transition;
@@ -32,8 +33,9 @@ internal sealed class DirectionDraft
         Relative = relative;
         StartP = startP;
         Stability = stability;
+        Movement = movement;
+        NodeDisplacements = nodeDisplacements;
         Key = key;
-        ForwardKey = forwardKey;
     }
 
     public int CollectionIndex { get; }
@@ -54,9 +56,17 @@ internal sealed class DirectionDraft
 
     public SiteStability[] Stability { get; }
 
-    public string Key { get; }
+    /// <summary>
+    /// Gets the direction-level fractional movement sequence in path order.
+    /// </summary>
+    public Fractional3[] Movement { get; }
 
-    public string? ForwardKey { get; }
+    /// <summary>
+    /// Gets the per-node fractional P1 coordinate displacement from the start node.
+    /// </summary>
+    public Fractional3[] NodeDisplacements { get; }
+
+    public string Key { get; }
 
     public int Index { get; set; }
 
@@ -73,21 +83,12 @@ internal sealed record RuleOutcome(
     ulong State0,
     ulong State1,
     ulong State2,
-    ImmutableArray<Fractional3> Movement,
-    Cartesian3 ChargeTransportVector,
     ImmutableArray<byte> MobileTrackerOrder,
     bool IsInverse)
 {
     public string OutcomeKey => string.Create(
         CultureInfo.InvariantCulture,
-        $"{State0}|{State1}|{State2}|{MovementKey(Movement)}|{ChargeTransportVector.X:R},{ChargeTransportVector.Y:R},{ChargeTransportVector.Z:R}|{string.Join(',', MobileTrackerOrder)}");
-
-    private static string MovementKey(ImmutableArray<Fractional3> movement) =>
-        string.Join(
-            ';',
-            movement.Select(static value => string.Create(
-                CultureInfo.InvariantCulture,
-                $"{value.A:R},{value.B:R},{value.C:R}")));
+        $"{State0}|{State1}|{State2}|{string.Join(',', MobileTrackerOrder)}");
 }
 
 internal sealed class RuleDraft(
@@ -96,11 +97,6 @@ internal sealed class RuleDraft(
     ulong state1,
     ulong state2,
     string outcomeKey,
-    DirectionDraft representativeDirection,
-    DirectionDraft firstDirection,
-    List<int> directionIndices,
-    ImmutableArray<Fractional3> movement,
-    Cartesian3 chargeTransportVector,
     ImmutableArray<byte> mobileTrackerOrder,
     bool isInverse,
     string provisionalRuleId)
@@ -114,16 +110,6 @@ internal sealed class RuleDraft(
     public ulong State2 { get; } = state2;
 
     public string OutcomeKey { get; } = outcomeKey;
-
-    public DirectionDraft RepresentativeDirection { get; set; } = representativeDirection;
-
-    public DirectionDraft FirstDirection { get; } = firstDirection;
-
-    public List<int> DirectionIndices { get; } = directionIndices;
-
-    public ImmutableArray<Fractional3> Movement { get; } = movement;
-
-    public Cartesian3 ChargeTransportVector { get; } = chargeTransportVector;
 
     public ImmutableArray<byte> MobileTrackerOrder { get; } = mobileTrackerOrder;
 

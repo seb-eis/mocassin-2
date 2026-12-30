@@ -277,7 +277,7 @@ internal sealed partial class TransitionFrequencyEditorViewModel
             ? string.Join(", ", new[]
             {
                 slot.IsInverse ? "inverse" : string.Empty,
-                slot.DependentCount > 0 ? "merged" : string.Empty,
+                slot.DependentCount > 0 ? "shared" : string.Empty,
             }.Where(static text => text.Length > 0))
             : "—";
         return new TransitionRuleRowViewModel(

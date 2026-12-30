@@ -11,8 +11,8 @@
   },
   "models": [
     {
-      "signature": "5dd55dca332a5491a50c4cac6d9bc48d0af1d1e932eb8955f3323a7d73b2b0e6",
-      "modelSignature": "34147482298bf158797539cfa662e175382f740a6f897b720ee3d1f0e3222130",
+      "signature": "79a2e4231281e80ae7722b3e7f838c0aeb36671ca5d749a02eab423866f8624e",
+      "modelSignature": "c754431ac9225bb3f2618a3529ec5914fca5a24b3bf1ac1f0faff5dcc46892f3",
       "payloadFormatVersion": 1,
       "particleCount": 4,
       "positionCount": 12,
@@ -21,12 +21,12 @@
       "pairTableCount": 12,
       "clusterTableCount": 1,
       "collectionCount": 1,
-      "ruleCount": 8
+      "ruleCount": 2
     }
   ],
   "lattices": [
     {
-      "signature": "608d61edf5d2fbf85e03c73926e694c7c49f4e56426fd8f6f846b7ad99bb146f",
+      "signature": "89610dd98305965b25f7b508e4e304ba0c505f958d717dde9ce96a0489f3b006",
       "latticeSize": [
         2,
         2,
@@ -39,8 +39,8 @@
   "jobs": [
     {
       "jobId": 1,
-      "modelSignature": "34147482298bf158797539cfa662e175382f740a6f897b720ee3d1f0e3222130",
-      "latticeSignature": "608d61edf5d2fbf85e03c73926e694c7c49f4e56426fd8f6f846b7ad99bb146f",
+      "modelSignature": "c754431ac9225bb3f2618a3529ec5914fca5a24b3bf1ac1f0faff5dcc46892f3",
+      "latticeSignature": "89610dd98305965b25f7b508e4e304ba0c505f958d717dde9ce96a0489f3b006",
       "kind": "mmc",
       "collectionName": "C1000",
       "configName": "x001",

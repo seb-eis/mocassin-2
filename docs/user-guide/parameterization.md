@@ -158,8 +158,9 @@ rejects duplicate identifiers, and adds the templates through one all-or-nothing
   and explicit-column CSV
   `clusterEnergyId,clusterId,centerSiteId,occupationParticleIds,energyEv` replace only the group family in one undo
   entry each.
-- **Transition rule frequencies** group kinetic rules by transition and page 50 rows at a time with rule id, S0/S1/S2
-  paths, direction, flags, dependent count, frequency, and status. Expressions use the shared numeric grammar; values
+- **Transition rule frequencies** group abstract kinetic rules by transition and page 50 rows at a time with rule
+  id, S0/S1/S2 paths, representative direction (display only), flags (inverse/shared), dependent count
+  (additional materialized directions sharing the rule), frequency, and status. Expressions use the shared numeric grammar; values
   must be finite, positive, and quantizable (`PRM005`). Bulk fill (`1e13 Hz`), scale by factor, clear, and copy a
   source transition set by unique semantic key are one undo entry each. The distribution card shows kinetic
   effective min/median/max and fixed-decade histogram buckets with accessible text alternatives.

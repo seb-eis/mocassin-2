@@ -30,18 +30,18 @@ fn the_centered_package_maps_and_exposes_equivalent_starts() {
     assert_eq!(job.model.counts.cluster_table_count, 0);
     assert_eq!(job.model.counts.collection_count, 1);
     assert_eq!(job.model.counts.direction_count, 4);
-    assert_eq!(job.model.counts.rule_count, 8);
+    assert_eq!(job.model.counts.rule_count, 2);
     assert_eq!(
         job.model.signature,
-        "0740daff9ba08ff94148ce9ec4e908e0ccfe724da654d5499d27a1d56cc39e60"
+        "57a5d066ea660420c7d78d6764d495db4e44195d11e0f9d69a5a979b046d9b57"
     );
     assert_eq!(
         job.model.model_signature,
-        "d160d1d37d4071e0109bae71fc9a2ff4e0e03a4e48c8e39fdabf2bada5ac4e49"
+        "db6120527ff127429b23dc076e141a2c013a59a5316d1e1137af3c27e42c5310"
     );
     assert_eq!(
         job.lattice.signature,
-        "9be91a8e78e64ad257c54243a290ff846426ec86afe68f3c4500545f56146dfb"
+        "0d4701d7f242fdb36348681c72066f0fe02ac2d84c3fc836857e375ed8306f29"
     );
     assert_eq!(job.lattice.lattice_size, [2, 2, 2]);
     assert_eq!(job.lattice.len(), 64);
@@ -124,5 +124,5 @@ fn the_centered_raw_model_payload_decodes() {
     assert_eq!(model.energy.cluster_tables.len(), 0);
     assert_eq!(model.transitions.jump_collections.len(), 1);
     assert_eq!(model.transitions.jump_directions.len(), 4);
-    assert_eq!(model.transitions.jump_rules.len(), 8);
+    assert_eq!(model.transitions.jump_rules.len(), 2);
 }

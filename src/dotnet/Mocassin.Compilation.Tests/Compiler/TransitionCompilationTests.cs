@@ -27,13 +27,15 @@ public sealed class TransitionCompilationTests
         Assert.Equal(Core.Model.Simulations.SimulationKind.Kmc, collection.Kind);
         Assert.NotEmpty(collection.DirectionIndices);
         Assert.NotEmpty(collection.RuleIndices);
-        Assert.True(transitions.InverseRuleCount > 0);
+        Assert.Equal(2, transitions.DirectionCount);
+        Assert.Contains(transitions.Directions, static direction => direction.IsInverse);
+        Assert.Equal(2, transitions.RuleCount);
+        Assert.Equal(2, transitions.Rules.Select(static rule => rule.State0).Distinct().Count());
         Assert.All(transitions.Rules, rule =>
         {
-            Assert.Equal(3, rule.Movement.Length);
+            Assert.Equal(3, transitions.GetCollectionNodeCount(rule.CollectionIndex));
             Assert.Equal(CompiledJumpRule.DefaultFrequencyHz, rule.FrequencyHz);
             Assert.Null(rule.StaticCorrection);
-            Assert.Equal(3, rule.Movement.Length);
             Assert.Equal(0UL, (rule.State1 >> 0) & 63UL);
             Assert.Equal(0UL, (rule.State1 >> 12) & 63UL);
             Assert.NotEqual(0UL, (rule.State1 >> 6) & 63UL);
@@ -52,13 +54,13 @@ public sealed class TransitionCompilationTests
         Assert.Empty(diagnostics.Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error));
         var transitions = Assert.IsType<CompiledTransitionModel>(context.Transitions);
         Assert.Equal(Core.Model.Simulations.SimulationKind.Mmc, transitions.Collections[0].Kind);
-        Assert.True(transitions.InverseRuleCount > 0);
+        Assert.Contains(transitions.Directions, static direction => direction.IsInverse);
         Assert.All(transitions.Rules, rule => Assert.Equal(0UL, rule.State1));
-        Assert.All(transitions.Rules, rule => Assert.Equal(2, rule.Movement.Length));
+        Assert.All(transitions.Rules, rule => Assert.Equal(2, transitions.GetCollectionNodeCount(rule.CollectionIndex)));
     }
 
     [Fact]
-    public async Task EveryRuleReferencesADirectionInTheSameCollection()
+    public async Task EveryCollectionHasUniqueState0RulesAndMatchingDirectionArrays()
     {
         var project = StageTestSupport.WithFirstSimulationTransition(
             await StageTestSupport.LoadProjectAsync("samples/simulations/ceria-kmc.mocprj"),
@@ -68,13 +70,17 @@ public sealed class TransitionCompilationTests
 
         Assert.Empty(diagnostics.Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error));
         var transitions = Assert.IsType<CompiledTransitionModel>(context.Transitions);
-        Assert.All(transitions.Rules, rule =>
+        Assert.Equal(
+            transitions.Rules.Length,
+            transitions.Rules.Select(static rule => (rule.CollectionIndex, rule.State0)).Distinct().Count());
+        Assert.All(transitions.Collections, collection =>
         {
-            Assert.All(rule.DirectionIndices, index =>
-            {
-                Assert.InRange(index, 0, transitions.DirectionCount - 1);
-                Assert.Equal(rule.CollectionIndex, transitions.Directions[index].CollectionIndex);
-            });
+            Assert.All(
+                collection.DirectionIndices,
+                index => Assert.Equal(collection.Index, transitions.Directions[index].CollectionIndex));
+            Assert.All(
+                collection.RuleIndices,
+                index => Assert.Equal(collection.Index, transitions.Rules[index].CollectionIndex));
         });
     }
 }
@@ -111,12 +117,14 @@ public sealed class ComplexMechanismTests
         Assert.True(result.IsSuccess, string.Join(Environment.NewLine, result.Diagnostics.Select(static item => item.ToString())));
         Assert.NotEmpty(result.Model!.Transitions.Rules);
         Assert.Equal(0, result.Model.Transitions.InverseRuleCount);
-        Assert.Equal("e2b8255b09f136519f8febff410721029592bdcac0ee220e2d59dd887c82c798", result.Model.ModelSignature);
-        var rule = Assert.Single(result.Model.Transitions.Rules.Where(static rule => !rule.IsInverse));
-        Assert.Equal(-4.0, rule.ChargeTransportVector.X, 12);
-        Assert.Equal(0.0, rule.ChargeTransportVector.Y, 12);
-        Assert.Equal(0.0, rule.ChargeTransportVector.Z, 12);
-        Assert.Equal(0.2, rule.Movement[2].A, 12);
+        Assert.Equal("aa43b3c27556f4bdc3eb3f18e6b3f3608775e8ac916042c04998db8c382d07d6", result.Model.ModelSignature);
+        var rule = Assert.Single(result.Model.Transitions.Rules);
+        var direction = Assert.Single(result.Model.Transitions.Directions);
+        Assert.Equal(0.2, direction.Movement[2].A, 12);
+        var transport = StageTestSupport.TransportVector(result.Model, rule, direction);
+        Assert.Equal(-4.0, transport.X, 12);
+        Assert.Equal(0.0, transport.Y, 12);
+        Assert.Equal(0.0, transport.Z, 12);
     }
 }
 
@@ -136,14 +144,19 @@ public sealed class VehicleChargeTransportTests
         var result = new ModelCompiler().Compile(project);
 
         Assert.True(result.IsSuccess);
-        var rule = Assert.Single(result.Model!.Transitions.Rules.Where(static rule => !rule.IsInverse));
-        Assert.Equal(0.0, rule.ChargeTransportVector.X);
-        Assert.Equal(0.0, rule.ChargeTransportVector.Y);
-        Assert.Equal(0.0, rule.ChargeTransportVector.Z);
-        Assert.Equal(0.2, rule.Movement[0].A, 12);
-        Assert.Equal(0.2, rule.Movement[3].A, 12);
-        Assert.Equal(-0.2, rule.Movement[1].A, 12);
-        Assert.Equal(-0.2, rule.Movement[4].A, 12);
+        var rule = Assert.Single(result.Model!.Transitions.Rules);
+        var movement = Assert.Single(result.Model.Transitions.Directions).Movement;
+        var transport = StageTestSupport.TransportVector(
+            result.Model,
+            rule,
+            Assert.Single(result.Model.Transitions.Directions));
+        Assert.Equal(0.0, transport.X);
+        Assert.Equal(0.0, transport.Y);
+        Assert.Equal(0.0, transport.Z);
+        Assert.Equal(0.2, movement[0].A, 12);
+        Assert.Equal(0.2, movement[3].A, 12);
+        Assert.Equal(-0.2, movement[1].A, 12);
+        Assert.Equal(-0.2, movement[4].A, 12);
         Assert.Equal<byte>([1, 0, 2, 4, 3], [.. rule.MobileTrackerOrder]);
     }
 }
@@ -164,10 +177,11 @@ public sealed class SpectatorMovementTests
         var result = new ModelCompiler().Compile(project);
 
         Assert.True(result.IsSuccess);
-        var rule = Assert.Single(result.Model!.Transitions.Rules.Where(static rule => !rule.IsInverse));
-        Assert.Equal(0.2, rule.Movement[0].A, 12);
-        Assert.Equal(0.2, rule.Movement[2].A, 12);
-        Assert.Equal(-0.4, rule.Movement[4].A, 12);
+        var rule = Assert.Single(result.Model!.Transitions.Rules);
+        var movement = Assert.Single(result.Model.Transitions.Directions).Movement;
+        Assert.Equal(0.2, movement[0].A, 12);
+        Assert.Equal(0.2, movement[2].A, 12);
+        Assert.Equal(-0.4, movement[4].A, 12);
         Assert.NotEqual((byte)0xFF, rule.TrackerOrder[2]);
         Assert.Equal(rule.TrackerOrder[0], rule.TrackerOrder[2]);
         // Movement pairs (0,2), (2,4): old 0 -> new 2, old 2 -> new 4, old 4 -> new 0.
@@ -198,7 +212,7 @@ public sealed class EquivalentStartCompilationTests
         // so the compiler emits two forward and two inverse directions instead of one per image.
         Assert.Equal(4, transitions.DirectionCount);
         Assert.Equal(2, transitions.Directions.Count(static direction => !direction.IsInverse));
-        Assert.Equal(8, transitions.RuleCount);
+        Assert.Equal(2, transitions.RuleCount);
 
         foreach (var direction in transitions.Directions)
         {
@@ -309,18 +323,18 @@ public sealed class MobileTrackerOrderCompilationTests
     [Fact]
     public async Task ExplicitReverseInterstitialcyUsesTheReverseFlowPermutation()
     {
-        var (forwardRule, reverseRule) = await AssertExplicitReverseOrders(
+        var (forward, reverse) = await AssertExplicitReverseOrders(
             "samples/transitions/interstitialcy5.mocprj",
             "Interstitialcy forward",
             "Interstitialcy reverse",
             [2, 1, 4, 3, 0],
             [4, 1, 0, 3, 2]);
-        Assert.Equal(0.2, forwardRule.Movement[0].A, 12);
-        Assert.Equal(0.2, forwardRule.Movement[2].A, 12);
-        Assert.Equal(-0.4, forwardRule.Movement[4].A, 12);
-        Assert.Equal(0.4, reverseRule.Movement[0].A, 12);
-        Assert.Equal(-0.2, reverseRule.Movement[2].A, 12);
-        Assert.Equal(-0.2, reverseRule.Movement[4].A, 12);
+        Assert.Equal(0.2, forward.Direction.Movement[0].A, 12);
+        Assert.Equal(0.2, forward.Direction.Movement[2].A, 12);
+        Assert.Equal(-0.4, forward.Direction.Movement[4].A, 12);
+        Assert.Equal(0.4, reverse.Direction.Movement[0].A, 12);
+        Assert.Equal(-0.2, reverse.Direction.Movement[2].A, 12);
+        Assert.Equal(-0.2, reverse.Direction.Movement[4].A, 12);
     }
 
     [Fact]
@@ -361,13 +375,20 @@ public sealed class MobileTrackerOrderCompilationTests
         {
             // Ce3+ and Ce4+ share symbol Ce but exchange sites, so the exact particle ids swap identities.
             Assert.Equal<byte>([1, 0], [.. rule.MobileTrackerOrder]);
+        });
+        Assert.All(result.Model.Transitions.Directions, static direction =>
+        {
             Assert.All(
-                rule.Movement,
+                direction.Movement,
                 static movement => Assert.Equal(new Core.Geometry.Fractional3(0.0, 0.0, 0.0), movement));
+            Assert.Equal(2, direction.NodeDisplacements.Length);
+            Assert.NotEqual(
+                Core.Geometry.Fractional3.Zero,
+                direction.NodeDisplacements[1]);
         });
     }
 
-    private static async Task<(CompiledJumpRule Forward, CompiledJumpRule Reverse)> AssertExplicitReverseOrders(
+    private static async Task<(CompiledRuleDirection Forward, CompiledRuleDirection Reverse)> AssertExplicitReverseOrders(
         string sample,
         string forwardName,
         string reverseName,
@@ -395,18 +416,28 @@ public sealed class MobileTrackerOrderCompilationTests
         Assert.True(result.IsSuccess, string.Join(Environment.NewLine, result.Diagnostics.Select(static item => item.ToString())));
         var transitions = result.Model!.Transitions;
         Assert.Equal(2, transitions.CollectionCount);
-        var forwardRule = AssertCollectionOrder(transitions, forward.Id.Value, expectedForward);
-        var reverseRule = AssertCollectionOrder(transitions, reverse.Id.Value, expectedReverse);
-        return (forwardRule, reverseRule);
+        var forwardRule = AssertCollectionOrder(transitions, forward.Id.Value, expectedForward, out var forwardDirection);
+        var reverseRule = AssertCollectionOrder(transitions, reverse.Id.Value, expectedReverse, out var reverseDirection);
+        return (
+            new CompiledRuleDirection(forwardRule, forwardDirection),
+            new CompiledRuleDirection(reverseRule, reverseDirection));
     }
+
+    private readonly record struct CompiledRuleDirection(
+        CompiledJumpRule Rule,
+        CompiledJumpDirection Direction);
 
     private static CompiledJumpRule AssertCollectionOrder(
         CompiledTransitionModel transitions,
         Guid transitionId,
-        ImmutableArray<byte> expected)
+        ImmutableArray<byte> expected,
+        out CompiledJumpDirection direction)
     {
         var collection = transitions.Collections.Single(candidate => candidate.Transition.Id == transitionId);
         var rule = Assert.Single(transitions.Rules.Where(candidate => candidate.CollectionIndex == collection.Index));
+        var directions = transitions.Directions.Where(candidate => candidate.CollectionIndex == collection.Index).ToArray();
+        Assert.NotEmpty(directions);
+        direction = directions[0];
         Assert.Equal<byte>([.. expected], [.. rule.MobileTrackerOrder]);
         return rule;
     }

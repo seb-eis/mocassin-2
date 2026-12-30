@@ -130,13 +130,13 @@ public sealed class ModelPayloadEncodingTests
         {
             var rule = compiled.Transitions.Rules[index];
             var payloadRule = payload.Transitions.JumpRules[index];
-            var representative = compiled.Transitions.Directions[rule.DirectionIndex];
-            Assert.Equal(representative.Path.Length, payloadRule.TrackerOrder.Length);
+            var nodeCount = compiled.Transitions.GetCollectionNodeCount(rule.CollectionIndex);
+            Assert.Equal(nodeCount, payloadRule.TrackerOrder.Length);
             Assert.Equal(rule.TrackerOrder, payloadRule.TrackerOrder);
             Assert.Equal(rule.MobileTrackerOrder, payloadRule.MobileTrackerOrder);
-            Assert.Equal(representative.Path.Length, payloadRule.MobileTrackerOrder!.Value.Length);
+            Assert.Equal(nodeCount, payloadRule.MobileTrackerOrder!.Value.Length);
             Assert.Equal(
-                Enumerable.Range(0, representative.Path.Length).Select(static value => (byte)value),
+                Enumerable.Range(0, nodeCount).Select(static value => (byte)value),
                 payloadRule.MobileTrackerOrder!.Value.Order());
             Assert.All(
                 payloadRule.TrackerOrder,

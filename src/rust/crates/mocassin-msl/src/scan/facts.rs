@@ -40,6 +40,7 @@ pub(crate) struct ScanFacts {
     pub direction_collections: Vec<u32>,
     pub direction_path_lengths: Vec<u64>,
     pub direction_movement_lengths: Vec<u64>,
+    pub direction_node_displacement_lengths: Vec<Option<u64>>,
     pub rule_count: Option<u64>,
     pub rule_collections: Vec<u32>,
     pub rule_tracker_lengths: Vec<u64>,
@@ -186,10 +187,11 @@ pub(crate) fn validate_model(facts: &ScanFacts) -> Result<(), PackageError> {
         ));
     }
 
-    for (index, (path, movement)) in facts
+    for (index, ((path, movement), node_displacements)) in facts
         .direction_path_lengths
         .iter()
         .zip(&facts.direction_movement_lengths)
+        .zip(&facts.direction_node_displacement_lengths)
         .enumerate()
     {
         if path != movement {
@@ -197,6 +199,16 @@ pub(crate) fn validate_model(facts: &ScanFacts) -> Result<(), PackageError> {
                 section: SECTION,
                 detail: format!(
                     "transitions.jump_directions[{index}].path has {path} nodes but movement has {movement}"
+                ),
+            });
+        }
+        if let Some(length) = node_displacements
+            && length != path
+        {
+            return Err(PackageError::Scan {
+                section: SECTION,
+                detail: format!(
+                    "transitions.jump_directions[{index}].node_displacements has {length} entries but path has {path} nodes"
                 ),
             });
         }

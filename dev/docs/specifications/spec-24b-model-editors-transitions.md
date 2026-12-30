@@ -264,8 +264,8 @@ conservation from matrices alone; the compiler's project-wide counters are autho
 
 - Runs the **real** compiler over the current project snapshot through the additive `Mocassin.Packages` service
   (§9), then filters returned collections/rules by the selected transition's `TransitionRef`. It shows collection
-  kind, direction and rule counts, per-rule state triplets as decoded particle ids (S0/S1/S2 per node, void shown
-  as ∅), movement, charge-transport vector, rule id, and whether the rule is an automatic inverse.
+  kind, direction and rule counts, per-rule abstract state triplets as decoded particle ids (S0/S1/S2 per node,
+  void shown as ∅), direction-owned movement/field-geometry notes, rule id, and inverse provenance.
 - **The service compiles the whole project once.** The KMC/MMC editor owns a
   `TransitionCompilePreviewController`; it depends on an app-internal `ITransitionRulePreviewSource` whose
   production adapter calls the concrete Packages service. The source seam exists so the cache test can count calls;
@@ -345,11 +345,7 @@ public sealed record TransitionRulePreviewRule(
     int Index,
     string RuleGeometryId,
     int CollectionIndex,
-    int DirectionIndex,
-    ImmutableArray<int> DirectionIndices,
     ImmutableArray<TransitionRulePreviewNode> Nodes,
-    ImmutableArray<Fractional3> Movement,
-    Cartesian3 ChargeTransportVector,
     bool IsInverse);
 
 public sealed record TransitionRulePreviewNode(
@@ -468,7 +464,7 @@ public sealed record TransitionRulePreviewNode(
 | `ChainMatrixPreviewTests` | One matrix per position; rows/columns equal `ParticleOrder` (void last); values equal `StateChangeMatrices`; multi-bound chain offers a picker; no bound transition shows the explanatory state; matrix control has table role and name |
 | `KmcPathEditorTests` | Add/insert/remove/derive/refresh; expression entry after periodic-image edits; point layout fields ~80 % with stability/site directly right; no Use-site/auto-fill/search controls; stability glyphs and words; expanded count equals `ExpandedPaths.Length`; `TRN010`–`TRN014`, `TRN020`, `TRN022`, `TRN026`, `TRN028` appear; form checks mark exact controls; validator diagnostic focuses `referencePath` and names the index; synchronous gate refuses a path only the symmetry validator rejects |
 | `MmcEditorTests` | Two-site chain restriction (`TRN015`), site validation (`TRN016`), legal same-site exchange with no notice, warning, or error and still applied, exchange matrix matches preview, `TRN012`/`TRN027`, synchronous gate |
-| `CompilePreviewTests` | On a ceria KMC sample (one referenced kinetic transition, one unreferenced Metropolis transition) shows 1 collection, 4 rules, 2 inverse rules, decoded triplets, movement/charge vector, and `CMP009` explanation; on a transitions-only sample reports "no rules, no simulation references" without claiming `CMP009`; a counting source proves one compile per snapshot, stale after change, then one more; project-wide counters labelled; cancellation leaves the document unchanged; invalid snapshot returns validation diagnostics with null signature |
+| `CompilePreviewTests` | On a ceria KMC sample (one referenced kinetic transition, one unreferenced Metropolis transition) shows the collection and abstract rules with decoded triplets, direction-owned movement/charge-transport notes, and `CMP009` explanation; on a transitions-only sample reports "no rules, no simulation references" without claiming `CMP009`; a counting source proves one compile per snapshot, stale after change, then one more; project-wide counters labelled; cancellation leaves the document unchanged; invalid snapshot returns validation diagnostics with null signature |
 | `TransitionRulePreviewServiceTests` | Real compiler counts/inverse flags; rejection counters equal compiled-model counters; deterministic; writes nothing; pre-cancelled token throws; public surface mentions no Compilation type |
 | `TransitionLimitTests` | The 101st kinetic-or-Metropolis transition is refused with the `TRN019` message, no project change, no undo entry |
 | `TransitionTableSurfaceTests` | A generated display-only state-change/group list realizes bounded containers, all rows present, last row selectable; 1,000-reference-site breadth remains a 24A case |

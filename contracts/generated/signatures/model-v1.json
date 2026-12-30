@@ -6,7 +6,7 @@
   "hash": "sha256",
   "projectionType": "ModelSignatureV1",
   "status": "final",
-  "notes": "Final Step 08 compiled-model projection: domain-separated canonical projection over provenance, particles, structure/P1, pair/cluster geometry and table shapes, transition rules/encoding, and simulation encodings. Runtime settings and energy/frequency values are excluded.",
+  "notes": "Final Step 08 compiled-model projection: domain-separated canonical projection over provenance, particles, structure/P1, pair/cluster geometry and table shapes, abstract transition rules, direction geometry (including node displacement field geometry), and simulation encodings. Runtime settings and energy/frequency values are excluded.",
   "fields": [
     {
       "name": "formatVersion",
@@ -643,6 +643,19 @@
               }
             },
             {
+              "name": "nodeDisplacements",
+              "type": "array",
+              "required": true,
+              "items": "array",
+              "itemItems": {
+                "type": "array",
+                "itemItems": {
+                  "type": "float64"
+                },
+                "items": "array"
+              }
+            },
+            {
               "name": "isInverse",
               "type": "bool",
               "required": true
@@ -672,12 +685,6 @@
               "required": true
             },
             {
-              "name": "directionIndices",
-              "type": "array",
-              "required": true,
-              "items": "uint64"
-            },
-            {
               "name": "state0",
               "type": "uint64",
               "required": true
@@ -691,25 +698,6 @@
               "name": "state2",
               "type": "uint64",
               "required": true
-            },
-            {
-              "name": "movement",
-              "type": "array",
-              "required": true,
-              "items": "array",
-              "itemItems": {
-                "type": "array",
-                "itemItems": {
-                  "type": "float64"
-                },
-                "items": "array"
-              }
-            },
-            {
-              "name": "chargeTransportVector",
-              "type": "array",
-              "required": true,
-              "items": "float64"
             },
             {
               "name": "trackerOrder",

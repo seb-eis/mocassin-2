@@ -1090,8 +1090,8 @@ MessagePack map with snake_case keys. Top-level:
 | Key | Type | Meaning |
 | --- | --- | --- |
 | `jump_collections` | array | `{kind, transition_id, mobile_particle_mask:u64, rule_ids:[u32], direction_ids:[u32]}` |
-| `jump_directions` | array | `{object_id, position_id, collection_id, path:[i32;4], movement:[[f64;3]], path_vector:[f64;3], length, is_inverse}` |
-| `jump_rules` | array | `{rule_id, collection_id, state0:u64, state1:u64, state2:u64, frequency_hz:f64, charge_transport_vector:[f64;3], static_correction, tracker_order:u8[], mobile_tracker_order?:u8[]}` |
+| `jump_directions` | array | `{object_id, position_id, collection_id, path:[i32;4], movement:[[f64;3]], path_vector:[f64;3], length, is_inverse, node_displacements?:[[f64;3]]}` |
+| `jump_rules` | array | `{rule_id, collection_id, state0:u64, state1:u64, state2:u64, frequency_hz:f64, static_correction, tracker_order:u8[], mobile_tracker_order?:u8[]}` |
 | `jump_count` | array | `[position][particle] -> u32` |
 | `jump_mapping` | array | Flat `u32` concatenation in `[position][particle][relative]` order; offsets are the prefix sums of `jump_count` |
 | `static_tracker_mapping` | array | Dense `[position][particle] -> i32` tracker offset, `-1` when none |
@@ -1100,8 +1100,10 @@ MessagePack map with snake_case keys. Top-level:
 - A collection is identified by its dense array index and its authored `transition_id`; it has no separate
   stable `object_id`. A direction's `object_id` is the compiled `CompiledJumpDirection.ObjectId`.
 
-- `rule_id` is a dense `u32` assigned by canonical collection order, then `(state0, state1, state2)` and the
-  representative direction; stable rule geometry IDs are inspection-only and are not persisted.
+- `rule_id` is a dense `u32` assigned by canonical collection order, then `(state0, state1, state2)`; stable
+  rule geometry IDs are inspection-only and are not persisted. An abstract rule owns only the state triplet,
+  frequency, and tracker identities; it has no direction index, movement sequence, or field vector. One abstract
+  rule may be shared by many materialized directions (rotational/symmetry-expanded or equivalent-start images).
 - `state0`/`state1`/`state2` use 6 bits per path node, node 0 least significant, unused high bits zero. For
   MMC, `state1` is `0` and is ignored.
 - the parameterization layer applies an absolute frequency per rule (defaulting missing entries to the compiled `1e13 Hz`).
@@ -1109,18 +1111,22 @@ MessagePack map with snake_case keys. Top-level:
   the parameterization signature. the KMC engine derives any per-job normalization or pre-check factor from
   `frequency_hz` and the job's `max_attempt_frequency_hz`; the factor is not persisted in the model payload
   and is not part of the model signature. the compiler's internal default is not a second runtime source.
-- `movement` is the authoritative fractional displacement per path node. `path_vector` is the Cartesian net
-  displacement, obtained by converting each movement with the cell geometry and summing; `length` is its
-  magnitude. `charge_transport_vector` is the node-wise endpoint-moment difference
-  `Σ_node (q(S2,node) - q(S0,node)) * x(path node)` in e·Å and is the exact field input; a node whose charge is
-  unchanged contributes nothing, and void carries no charge. This is not the particle-identity pairing formula:
-  it also covers a particle that changes charge at a fixed site (for example A⁻ → A). the energy engine computes
-  `field = -0.5*(|E|/kT)*(charge_transport_vector·ê)`. A direction has no stored field scalar.
+- `movement[i]` is the authoritative direction-specific fractional tracking displacement of path node `i`;
+  `path_vector` is its Cartesian net displacement (converted with the cell geometry and summed), and `length`
+  is its magnitude. `node_displacements[i] = x_i - x_0` is the direction-specific fractional P1 field geometry
+  relative to the start node. The energy engine combines it with the selected rule's node-wise endpoint charge
+  change: `transport = Σ_node (q(S2,node) - q(S0,node)) * ToCartesian(node_displacements[node])` in e·Å, then
+  `field = -0.5*(|E|/kT)*(transport·ê)`. Charge conservation makes the relative-coordinate sum equal to the
+  absolute-origin moment `Σ (q(S2)-q(S0)) * x`; a node whose charge is unchanged contributes nothing, void
+  carries no charge, and a particle that changes charge at a fixed site contributes through the endpoint
+  moments. This is not the particle-identity pairing formula. Directions carry no stored field scalar and
+  rules carry no stored Cartesian vector; a package written before `node_displacements` existed remains
+  readable, but nonzero-field evaluation fails closed with a rebuild error instead of guessing.
   `static_correction` is `null`/NaN in v1 (dynamic S2).
 - `tracker_order[i]` is the compiled **global tracker index** that follows the mobile particle at path node `i`,
-  or the sentinel `0xFF` for a non-mobile node. Its length is exactly the rule's path-node count (the
-  representative direction's `path` length and the state-code node count); it is a variable-length `u8[]`, not
-  a fixed eight-entry array. The compiled source is `CompiledJumpRule.TrackerOrder`, whose length the model
+  or the sentinel `0xFF` for a non-mobile node. Its length is exactly the collection path-node count (the
+  state-code node count, also the length of every direction `path` in that collection); it is a variable-length
+  `u8[]`, not a fixed eight-entry array. The compiled source is `CompiledJumpRule.TrackerOrder`, whose length the model
   signature also projects. Tracker mappings are definitions; the tracking layer owns the values and updates.
 - `mobile_tracker_order` is the optional additive per-node **mobile identity permutation** derived from the
   rule's actual S0->S2 endpoint state flow in path order (entry `i` is the destination path node that receives
@@ -1131,10 +1137,11 @@ MessagePack map with snake_case keys. Top-level:
   absence marks a package written before the member and remains readable, while KMC tracking fails closed with an
   actionable rebuild error rather than guessing an identity transfer. This within-v1 additive member follows ADR
   0013's optional-member rule.
-- Within one collection, `state0` maps to at most one rule; the compiler rejects ambiguity in newly written
-  packages. The Step 16 engine keeps the lowest rule id for a legacy duplicate key, matching the original linear
-  search and the checked-in Step 13 fixtures. A direction is listed in `jump_mapping` only when at least one rule
-  can start from that `(position, particle)`.
+- Within one collection, `state0` maps to at most one abstract rule; the compiler emits `CMP004` only when two
+  candidate rules share `state0` with genuinely different outcomes, never because two directions have different
+  geometry. The solver resolves a selected direction/occupation by `(collection, state0)`. A legacy package with
+  duplicate `(collection, state0)` keys keeps the lowest rule id, matching the original linear search. A direction
+  is listed in `jump_mapping` only when at least one rule can start from that `(position, particle)`.
 - A direction is mapped into every symmetry-equivalent start bucket, not only its representative
   `direction.position_id`. `EquivalentStartPositions` is not persisted, so a reader must not require
   `direction.position_id == bucket_position`; it validates range, collection, and uniqueness, and the simulation context
