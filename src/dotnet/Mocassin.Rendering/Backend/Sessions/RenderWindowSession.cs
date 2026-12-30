@@ -12,6 +12,7 @@ namespace Mocassin.Rendering.Backend.Sessions;
 /// <remarks>
 /// All lease, budget, and shared-state mutations are serialized by an internal lock. The four-lease cap and
 /// 800 MB pool budget apply only to GPU leases; software leases neither consume GPU slots nor charge the GPU pool.
+/// Shared device state is released when the last GPU-counting lease is released, even while software leases remain.
 /// A backend context loss disposes shared states and asks every lease to recreate its device resources once; a
 /// second loss or a failed recreation marks the backend unrecoverable so the host switches to software fallback.
 /// </remarks>
@@ -24,6 +25,7 @@ internal sealed class RenderWindowSession : IRenderWindowSession
     private readonly Dictionary<string, IDisposable> states = new(StringComparer.Ordinal);
     private int disposed;
     private int recoveryAttempted;
+    private int pendingGpuLeases;
 
     /// <summary>
     /// Initializes a render-window session from its descriptor.
@@ -117,6 +119,8 @@ internal sealed class RenderWindowSession : IRenderWindowSession
                 {
                     return new RenderLeaseResult(false, null, "PoolBudgetExceeded", "The per-window GPU budget would be exceeded.");
                 }
+
+                pendingGpuLeases++;
             }
         }
 
@@ -128,17 +132,33 @@ internal sealed class RenderWindowSession : IRenderWindowSession
             backend.StatusChanged += OnBackendStatus;
             backend.ContextLost += OnBackendContextLost;
             var lease = new RenderBackendLease(this, backend, budgetBytes, countsTowardGpu);
+            var disposedBeforeAdd = false;
+            IDisposable[]? statesToDispose = null;
             lock (sync)
             {
-                if (Volatile.Read(ref disposed) != 0)
+                if (countsTowardGpu)
                 {
-                    backend.StatusChanged -= OnBackendStatus;
-                    backend.ContextLost -= OnBackendContextLost;
-                    backend.Dispose();
-                    return new RenderLeaseResult(false, null, "SessionDisposed", "The render window session is disposed.");
+                    pendingGpuLeases--;
                 }
 
-                leases.Add(lease.LeaseId, lease);
+                if (Volatile.Read(ref disposed) != 0)
+                {
+                    disposedBeforeAdd = true;
+                    statesToDispose = TakeStatesIfNoGpuOwnersLocked();
+                }
+                else
+                {
+                    leases.Add(lease.LeaseId, lease);
+                }
+            }
+
+            if (disposedBeforeAdd)
+            {
+                backend.StatusChanged -= OnBackendStatus;
+                backend.ContextLost -= OnBackendContextLost;
+                backend.Dispose();
+                DisposeStateSnapshot(statesToDispose);
+                return new RenderLeaseResult(false, null, "SessionDisposed", "The render window session is disposed.");
             }
 
             return new RenderLeaseResult(true, lease, "Acquired", null);
@@ -159,6 +179,17 @@ internal sealed class RenderWindowSession : IRenderWindowSession
                 }
             }
 
+            IDisposable[]? statesToDispose = null;
+            if (countsTowardGpu)
+            {
+                lock (sync)
+                {
+                    pendingGpuLeases--;
+                    statesToDispose = TakeStatesIfNoGpuOwnersLocked();
+                }
+            }
+
+            DisposeStateSnapshot(statesToDispose);
             StatusChanged?.Invoke(this, new RenderBackendStatusChangedEventArgs(RenderBackendStatus.Failed, "BackendCreateFailed", exception.Message, true));
             return new RenderLeaseResult(false, null, "BackendCreateFailed", exception.Message);
         }
@@ -170,7 +201,10 @@ internal sealed class RenderWindowSession : IRenderWindowSession
     /// <typeparam name="T">The disposable state type.</typeparam>
     /// <param name="key">The stable state key within the session.</param>
     /// <param name="factory">The factory invoked when no compatible state is stored under the key.</param>
-    /// <returns>The shared state instance, owned by the session until the last lease is released or the session is disposed.</returns>
+    /// <returns>
+    /// The shared state instance, owned by the session until the last GPU-counting lease is released or the session
+    /// is disposed.
+    /// </returns>
     public T GetOrCreateState<T>(string key, Func<T> factory) where T : class, IDisposable
     {
         lock (sync)
@@ -187,12 +221,13 @@ internal sealed class RenderWindowSession : IRenderWindowSession
     }
 
     /// <summary>
-    /// Removes one disposed lease from the session and disposes shared state when the last lease is released.
+    /// Removes one disposed lease from the session and disposes shared state when the last GPU-counting lease is
+    /// released, even if software leases remain.
     /// </summary>
     /// <param name="lease">The lease being released.</param>
     internal void Release(RenderBackendLease lease)
     {
-        bool disposeStates;
+        IDisposable[]? statesToDispose;
         lock (sync)
         {
             if (!leases.Remove(lease.LeaseId))
@@ -202,13 +237,10 @@ internal sealed class RenderWindowSession : IRenderWindowSession
 
             lease.Backend.StatusChanged -= OnBackendStatus;
             lease.Backend.ContextLost -= OnBackendContextLost;
-            disposeStates = leases.Count == 0;
+            statesToDispose = TakeStatesIfNoGpuOwnersLocked();
         }
 
-        if (disposeStates)
-        {
-            DisposeStates();
-        }
+        DisposeStateSnapshot(statesToDispose);
     }
 
     /// <summary>
@@ -243,6 +275,32 @@ internal sealed class RenderWindowSession : IRenderWindowSession
         {
             snapshot = [.. states.Values];
             states.Clear();
+        }
+
+        DisposeStateSnapshot(snapshot);
+    }
+
+    private bool HasGpuLeaseOwnersLocked() =>
+        pendingGpuLeases > 0 ||
+        leases.Values.Any(static lease => lease.CountsTowardGpuLimit);
+
+    private IDisposable[]? TakeStatesIfNoGpuOwnersLocked()
+    {
+        if (HasGpuLeaseOwnersLocked() || states.Count == 0)
+        {
+            return null;
+        }
+
+        var snapshot = states.Values.ToArray();
+        states.Clear();
+        return snapshot;
+    }
+
+    private static void DisposeStateSnapshot(IDisposable[]? snapshot)
+    {
+        if (snapshot is null)
+        {
+            return;
         }
 
         foreach (var state in snapshot)

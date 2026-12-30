@@ -327,6 +327,62 @@ public sealed class RenderWindowSessionTests
         Assert.Equal(0, session.EstimatedGpuBytes);
     }
 
+    [Fact]
+    public void ReleasingLastGpuLeaseDisposesSharedStateWhileSoftwareLeaseRemainsUsable()
+    {
+        using var service = new RenderWindowSessionService();
+        var session = service.GetOrCreate(new RenderWindowDescriptor(windowId, RenderSurfacePlatform.Headless));
+        var gpuFactory = new TestBackendFactory();
+        var softwareFactory = new SoftwareFactory();
+        var gpuLease = session.AcquireLease(gpuFactory, surface, 1024).Lease!;
+        var softwareResult = session.AcquireLease(softwareFactory, surface, 500 * 1024 * 1024);
+        Assert.True(softwareResult.IsSuccess);
+        var softwareLease = softwareResult.Lease!;
+        var softwareBackend = Assert.IsType<SoftwareBackend>(softwareLease.Backend);
+        var pool = gpuFactory.Pool;
+        Assert.NotNull(pool);
+        Assert.False(pool!.IsDisposed);
+        Assert.Equal(1024, session.EstimatedGpuBytes);
+
+        gpuLease.Dispose();
+        Assert.True(pool.IsDisposed);
+        Assert.Equal(1, session.ActiveLeaseCount);
+        Assert.Equal(0, session.EstimatedGpuBytes);
+        Assert.False(softwareLease.IsDisposed);
+        Assert.False(softwareBackend.IsDisposed);
+        Assert.Equal(RenderBackendStatus.Ready, softwareBackend.Status);
+        var scene = new RenderScene
+        {
+            Nodes = [],
+            Box = new Mocassin.Rendering.Scenes.RenderBox(
+                System.Numerics.Vector3.Zero,
+                System.Numerics.Vector3.One,
+                false,
+                System.Numerics.Matrix4x4.Identity),
+            Lighting = Mocassin.Rendering.Scenes.Lighting.Default,
+        };
+        var submission = softwareBackend.SubmitFrame(
+            scene,
+            Camera.Default,
+            new RenderFrameOptions(false, true, null, 1));
+        Assert.Equal(RenderFrameDisposition.Accepted, submission.Disposition);
+
+        var nextGpu = session.AcquireLease(gpuFactory, surface, 1024);
+        Assert.True(nextGpu.IsSuccess);
+        Assert.NotSame(pool, gpuFactory.Pool);
+        Assert.False(gpuFactory.Pool!.IsDisposed);
+        nextGpu.Lease!.Dispose();
+        Assert.True(gpuFactory.Pool.IsDisposed);
+        Assert.Equal(1, session.ActiveLeaseCount);
+        Assert.False(softwareBackend.IsDisposed);
+
+        softwareLease.Dispose();
+        Assert.True(softwareBackend.IsDisposed);
+        Assert.Equal(0, session.ActiveLeaseCount);
+        session.Dispose();
+        session.Dispose();
+    }
+
     private sealed class ThrowingFactory : IRenderBackendFactory
     {
         public ThrowingBackend? Backend { get; private set; }
@@ -469,8 +525,9 @@ public sealed class RenderWindowSessionTests
 
     private sealed class SoftwareBackend : IRenderBackend
     {
+        public bool IsDisposed { get; private set; }
         public RenderBackendCapabilities Capabilities { get; } = new("Software2D", "Test", "Test", "1", 4096, 1000, true, true);
-        public RenderBackendStatus Status => RenderBackendStatus.Ready;
+        public RenderBackendStatus Status => IsDisposed ? RenderBackendStatus.Failed : RenderBackendStatus.Ready;
         public RenderStatistics Statistics { get; } = new(0, 0, 0, 0, 0);
         public event EventHandler<RenderFrameCompletedEventArgs>? FrameCompleted { add { } remove { } }
         public event EventHandler<RenderBackendStatusChangedEventArgs>? StatusChanged { add { } remove { } }
@@ -480,7 +537,7 @@ public sealed class RenderWindowSessionTests
         public RenderFrameSubmission SubmitFrame(RenderScene scene, Camera camera, RenderFrameOptions options) => new(0, RenderFrameDisposition.Accepted);
         public Task<RenderFrameImage> CaptureAsync(RenderCaptureRequest request, CancellationToken cancellationToken = default) =>
             Task.FromException<RenderFrameImage>(new NotSupportedException());
-        public void Dispose() { }
+        public void Dispose() => IsDisposed = true;
     }
 
     [Fact]
