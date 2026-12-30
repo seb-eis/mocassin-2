@@ -247,7 +247,7 @@ public sealed class ShellNotificationTests
     }
 
     [Fact]
-    public async Task SaveFailureWritesConsoleAndErrorToast()
+    public async Task SaveWithInvalidExternalChangePromptsAndReloadFailureWritesConsoleAndErrorToast()
     {
         using var host = new ShellTestHost();
         var created = await host.Sessions.CreateAsync(
@@ -265,12 +265,15 @@ public sealed class ShellNotificationTests
 
         await command.ExecuteAsync(null);
 
+        var prompt = Assert.Single(host.Dialogs.ChoiceRequests);
+        Assert.Equal(["reload", "keep"], prompt.Choices.Select(choice => choice.Id));
         var notification = Assert.Single(host.Notifications.Notifications);
         Assert.Equal(NotificationSeverity.Error, notification.Severity);
-        Assert.Contains("changed externally", notification.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Project file", notification.Message, StringComparison.Ordinal);
         Assert.Contains(
             host.Shell.Console.ActiveChannel!.VisibleEntries,
             entry => entry.Message == notification.Message);
+        Assert.True(session.IsDirty);
     }
 
     [Fact]

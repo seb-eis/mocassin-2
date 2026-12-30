@@ -115,6 +115,11 @@ internal sealed class ProjectSession
     public DateTimeOffset? LastWrittenUtc { get; internal set; }
 
     /// <summary>
+    /// Raised when the session's writable state changes.
+    /// </summary>
+    public event EventHandler? StateChanged;
+
+    /// <summary>
     /// Gets a value indicating whether the session is read-only.
     /// </summary>
     public bool IsReadOnly
@@ -129,6 +134,7 @@ internal sealed class ProjectSession
 
             isReadOnly = value;
             EditCoordinator.SetCanEdit(!value);
+            StateChanged?.Invoke(this, EventArgs.Empty);
         }
     }
 

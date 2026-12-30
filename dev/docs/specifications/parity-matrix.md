@@ -240,8 +240,8 @@ improvement or replacement; a feature marked `N` is optional or not required.
 | 3D advanced effects (SSAO/shadows) | N | Quality subset first |
 | Run monitoring | N | |
 | Analysis dashboard/charts | N | |
-| MMCFE UI | Y | |
-| Lattice recycle tool | Y | |
+| MMCFE UI | N | Deferred with [spec 28](spec-28-run-monitoring-and-mmcfe-ui.md); the built-in `builtin:mmcfe` solver extension, `mmcfe.db`, and CLI collection/evaluation (specs 19D/20) are implemented, but the GUI MMCFE configuration/import/plot workflow is not. |
+| Lattice recycle tool | N | Deferred with [spec 28](spec-28-run-monitoring-and-mmcfe-ui.md); no GUI lattice-recycle tool is implemented. |
 | Remote deploy | N | Local deploy and generated SLURM/PBS helpers are implemented (26C); remote SSH/SFTP upload/submit remains deferred |
 | Accessibility/high contrast | N | Automation-name sweep, automation-role and deterministic Tab-order tests, light/dark/high-contrast baselines, and an automated Xvfb real-window capture; manual screen-reader checks remain release evidence |
 | Numeric expression input | Y | Shared nested-only expression grammar for fractional and cell fields; trigonometric functions are not in v1 |

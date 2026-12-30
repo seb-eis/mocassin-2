@@ -26,11 +26,13 @@ A `.mocprj.lock` file owned by another session makes the project read-only. The 
 path. Close the other session; the shared store reclaims a stale lock after its timeout. Save As acquires a new
 lock and remains available from a read-only session.
 
-## Save refuses because the file changed
+## Save prompts because the file changed
 
-The project changed on disk after it was opened. Choose **File → Reload Project** to replace the in-memory
-document, or **Save Project As…** to write a new file. the workspace never overwrites an externally modified file
-silently.
+The project changed on disk after it was opened. Activating the project or saving offers **Reload** (replace the
+in-memory document from disk and discard the in-memory view) or **Keep** (leave the in-memory view untouched);
+**Save** never overwrites an externally modified file. If external-change confirmation is disabled in Settings, a
+modified file reloads automatically. A deleted file offers **Save As…** or **Close**. Use **Save Project As…** to
+write a new file when keeping the in-memory view.
 
 ## The project path is missing at startup
 
