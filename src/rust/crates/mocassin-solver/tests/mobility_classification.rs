@@ -269,6 +269,94 @@ fn translated_kmc_job(with_fractional: bool) -> JobPackage {
     job
 }
 
+fn assert_mobility_failure(job: JobPackage, expected: &[&str]) {
+    let error = SimulationContext::initialize(job, &ContextOptions::default(), None)
+        .expect_err("the job must fail closed with a mobility classification error");
+    assert!(
+        matches!(
+            &error,
+            ContextError::InvalidInput {
+                what: "mobility classification",
+                ..
+            }
+        ),
+        "{error:?}"
+    );
+    let text = error.to_string();
+    assert!(text.contains("rebuild"), "{text}");
+    for needle in expected {
+        assert!(text.contains(needle), "expected `{needle}` in `{text}`");
+    }
+}
+
+fn heterogeneous_rule_kmc_job(with_fractional: bool) -> JobPackage {
+    let mut job = translated_kmc_job(with_fractional);
+    let model = Arc::make_mut(&mut job.model);
+    let mut second = model.transitions.rules[0].clone();
+    second.rule_id = RuleId::new(1);
+    second.state1 = StateCode::new(0);
+    model.transitions.rules.push(second);
+    model.transitions.collections[0]
+        .rule_ids
+        .push(RuleId::new(1));
+    model.counts.rule_count = 2;
+    job
+}
+
+#[test]
+fn multi_rule_collection_accumulates_node_use_across_rules() {
+    let context = initialize(heterogeneous_rule_kmc_job(true));
+    assert!(
+        context.lattice.is_mobile_particle(3, ParticleId::new(2)),
+        "the earlier rule's translated node classification survives a later rule that does not use node 1"
+    );
+    assert_eq!(context.lattice.mobile_count(), 2);
+    assert_eq!(context.mobile_positions(), &[0, 3]);
+
+    assert_mobility_failure(heterogeneous_rule_kmc_job(false), &["fractional"]);
+}
+
+#[test]
+fn fail_closed_reports_each_translation_geometry_failure() {
+    let mut missing_displacements = translated_kmc_job(true);
+    Arc::make_mut(&mut missing_displacements.model)
+        .transitions
+        .directions[0]
+        .node_displacements
+        .clear();
+    assert_mobility_failure(missing_displacements, &["node_displacements"]);
+
+    let mut incomplete_fractional = translated_kmc_job(true);
+    Arc::make_mut(&mut incomplete_fractional.model)
+        .structure
+        .positions[0]
+        .fractional = None;
+    assert_mobility_failure(incomplete_fractional, &["incomplete"]);
+
+    let mut non_finite_displacement = translated_kmc_job(true);
+    Arc::make_mut(&mut non_finite_displacement.model)
+        .transitions
+        .directions[0]
+        .node_displacements[1] = [f64::NAN, 0.0, 0.0];
+    assert_mobility_failure(non_finite_displacement, &["not finite"]);
+
+    let mut non_finite_fractional = translated_kmc_job(true);
+    Arc::make_mut(&mut non_finite_fractional.model)
+        .structure
+        .positions[1]
+        .fractional = Some([f64::INFINITY, 0.0, 0.0]);
+    assert_mobility_failure(non_finite_fractional, &["not finite"]);
+
+    let mut ambiguous = translated_kmc_job(true);
+    Arc::make_mut(&mut ambiguous.model).structure.positions[2].fractional = Some([0.75, 0.0, 0.0]);
+    assert_mobility_failure(ambiguous, &["multiple"]);
+
+    let mut unmatched = translated_kmc_job(true);
+    Arc::make_mut(&mut unmatched.model).transitions.directions[0].node_displacements[1] =
+        [0.125, 0.0, 0.0];
+    assert_mobility_failure(unmatched, &["no P1 position matches"]);
+}
+
 #[test]
 fn kmc_transition_node_marks_only_the_s1_particle_at_an_unstable_position() {
     let context = initialize(inert_of_path_job());

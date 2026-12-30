@@ -236,7 +236,7 @@ pub(crate) fn build_masks(
                     let state0 = rule.state0.node(node);
                     let state1 = rule.state1.node(node);
                     let state2 = rule.state2.node(node);
-                    *used =
+                    *used |=
                         (state0 == 0 && state2 == 0 && state1 != 0) || (state0 != 0 && state1 == 0);
                 }
             }
