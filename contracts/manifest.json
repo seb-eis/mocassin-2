@@ -3743,9 +3743,9 @@
           "signature": "parameterization",
           "domainPrefix": "mocassin/parameterization-signature/v1",
           "projectionType": "ParameterizationSignatureV1",
-          "signatureHex": "51263129e0faf8fe9e58ceba0d05cbb1d241a436e012551a4bf1ef032260f1e8",
-          "projectionSha256": "6b1f068be210b20bad9267efe2f509976deaf75cae119773d87dfe7d8acea254",
-          "modelSignature": "ca44ca89b6a0238b20d5c8ce9ee7556b8acd3547f4adf2c631963d3ee30afc92",
+          "signatureHex": "0f38c032557ed1d8ac120ebb4bd363031d7b0066b158565d881456417b4cce49",
+          "projectionSha256": "b23a53c14e2c848fec6e5a48577578ddfd3c5f17becb7534b23965c938f30067",
+          "modelSignature": "3960ed9499ee1ee3e21bbca235ad87071f5a79990f5df815649d79e927e0c613",
           "description": "Real apply of the checked-in P1 chiral template over the generated P1 link-change fixture; parameterization-chiral-p1.json"
         },
         {

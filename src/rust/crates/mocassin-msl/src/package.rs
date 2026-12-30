@@ -238,6 +238,7 @@ impl Package {
 
         let schema = read_schema_info(&connection)?;
         require_schema(&connection)?;
+        require_single_model(&connection)?;
 
         Ok(Self {
             connection,
@@ -754,6 +755,16 @@ fn require_schema(connection: &Connection) -> Result<(), PackageError> {
     ] {
         require_table(connection, table)?;
         require_columns(connection, table, columns)?;
+    }
+    Ok(())
+}
+
+fn require_single_model(connection: &Connection) -> Result<(), PackageError> {
+    let count: i64 = connection.query_row("SELECT COUNT(*) FROM models", [], |row| row.get(0))?;
+    if count > 1 {
+        return Err(PackageError::InvalidSchemaInfo(format!(
+            "a v1 package must contain at most one model row; found {count}"
+        )));
     }
     Ok(())
 }

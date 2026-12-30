@@ -149,8 +149,11 @@ is canonical.
   content hashes, not table order.
 - Pair geometries carry `GeometryId` (SHA-256 over centre/partner site and P, offset, distance bucket), `EnergyId`
   (shared table identity; equals `GeometryId` for achiral/unstable–stable, else the smaller chiral ID), and
-  `ChiralPartnerGeometryId` (reciprocal links only). Chiral directions share one table. Unstable–stable pairs are
-  asymmetric and compiled per unstable environment.
+  `ChiralPartnerGeometryId` (reciprocal links only). Each geometry's `Offset` is the sampled shell representative
+  offset (exposed by `PairInteractionPreview.RepresentativeOffset`), never a fresh minimum image of the two base
+  positions, so it agrees with the `GeometryId` projection, distance bucket, and runtime link images for
+  multi-image shells. Chiral directions share one table. Unstable–stable pairs are asymmetric and compiled per
+  unstable environment.
 - The pair table is $n_{particles}^2$, row-major `[centerParticle][partnerParticle]` in eV; unrealisable combinations
   are zero and the environment mask is authoritative. One link per periodic image is emitted (the compiler expands
   `PairShell.EquivalentImages`), so the four-field link projection signs every image; multi-image shells change the

@@ -77,7 +77,10 @@ public interface IModelCompiler
   radial search, `1 fm` buckets, the `cutoff + 1 fm` margin, filters, `G0` reduction, and chiral linking.
 - The compiler allocates pair tables, maps directed geometries to shared `EnergyId` values, and re-sorts the
   tables into canonical shell order `(distanceBucket, targetP, cellA, cellB, cellC)`, then center/partner site
-  index. Table order is not derived from the preview's display order.
+  index. Table order is not derived from the preview's display order. Each compiled geometry keeps the sampled
+  shell representative offset from the preview (`PairInteractionPreview.RepresentativeOffset`); it does not
+  recompute a minimum image from the base positions, because a multi-image shell can have a representative offset
+  that differs from that minimum image and must still match its `GeometryId` and distance bucket.
 - Pair tables are `n_particles × n_particles` row-major in eV. Invalid particle combinations are zero; the
   position's allowed-particle mask is authoritative.
 - Spec-08 does not call the preview service at runtime. A test cross-checks compiled pair-image, unique-table,
