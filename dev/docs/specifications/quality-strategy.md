@@ -226,7 +226,9 @@ and the RNG draw/refill benchmark are nightly/manual evidence; the commands and 
 - Orbit counts: `|G0·S| = |G0|/|Gseq|` for ordered sequences and `|G0·{S}| = |G0|/|Gset|` for unordered sets.
 - Pair reduction: reduced shells equal brute-force `G0` orbits; reference-site shell grouping maps every
   space-group-equivalent P1 copy/direction to one `EnergyId` and preserves `EquivalentImages`; chiral linking
-  matches an independent path-orbit check and self-inverse orbits stay achiral.
+  matches an independent path-orbit check and self-inverse orbits stay achiral. Single-candidate self-inverse
+  same-site groups (Pm-3m multiplicity-1) compile and parameterize without contract failure, and mixed-candidate
+  groups are order-independent under site-order permutation.
 - Cluster reduction: the canonical tuple is independent of input order; the expansion map covers every
   equivalent tuple exactly once; 6-bit codes round-trip for 63 particles and 9 sites.
 - Periodic geometry: `GetMinimumImage` equals brute force for skewed triclinic cells; `RadialSearch` matches
@@ -406,8 +408,9 @@ recorded and routed to the owning specification rather than waived silently.
   `samples/barium-zirconate/barium-zirconate.mocprj` itself gains a template preserving its former model
   site-energy values, so it is no longer the implicit-default fixture.
 - **Symmetric and chiral:** every stable table (chiral or achiral) has one symmetric particle table and one value
-  per shared reference-site `EnergyId`; reciprocal chiral partners (P1/P4mm/Step 11 fixtures) keep their reciprocal
-  links, while self-inverse shells (for example barium-zirconate H–H) stay achiral. A generated P1/P4mm fixture
+  per shared reference-site `EnergyId`; reciprocal chiral partners (P1/P4mm fixtures and the direct Step 11
+  chiral-link assertion) keep their reciprocal links, while self-inverse shells (for example barium-zirconate H–H
+  and Pm-3m multiplicity-1 same-site) stay achiral. A generated P1/P4mm fixture
   covers breaking the chiral link and asserts the old value is dropped, not reused; reversed stable orientations
   normalize and conflicting mirrored entries are `PRM014`.
 - **Site energies:** the applied `[position][particle]` table equals the selected template's `siteEnergies`

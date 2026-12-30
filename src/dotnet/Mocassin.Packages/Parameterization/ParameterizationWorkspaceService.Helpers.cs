@@ -456,7 +456,7 @@ public sealed partial class ParameterizationWorkspaceService
     private static string OccupationKey(IEnumerable<ParticleId> occupation) =>
         string.Join('/', occupation.Select(static id => id.Value.ToString("D", CultureInfo.InvariantCulture)));
 
-    private static int CountChiralConflicts(ParameterizationTemplate template)
+    private static int CountMirroredConflicts(ParameterizationTemplate template)
     {
         var conflicts = 0;
         foreach (var set in template.StablePairSets)

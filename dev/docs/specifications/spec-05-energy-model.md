@@ -194,6 +194,9 @@ Chirality is a property of the shared reference-site shell, not of an arbitrary 
   direction, the pair is symmetric and has no chiral partner;
 - a one-way orbit match is not a chiral pair and stays achiral; all directed geometries in one shared table have the
   same `IsChiral` value;
+- group chirality is the order-independent intersection over every candidate in the shared shell: a group with
+  fewer than two directed geometries, any locally achiral member, or (for distinct sites) a missing direction stays
+  achiral; every member of a chiral group has a reciprocal partner in the same table;
 - unstable-stable pairs are asymmetric by nature and never chiral.
 
 This is an orbit relationship, not physical chirality; in P1 every directed pair is its own orbit. Reciprocal chiral

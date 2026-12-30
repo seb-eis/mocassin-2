@@ -55,7 +55,7 @@ internal static class ParameterizationReportFormatter
             builder.AppendLine(string.Create(CultureInfo.InvariantCulture, $"- Set values: {summary.SetValueCount}"));
             builder.AppendLine(string.Create(CultureInfo.InvariantCulture, $"- Unset values: {summary.UnsetValueCount}"));
             builder.AppendLine(string.Create(CultureInfo.InvariantCulture, $"- Non-default values: {summary.NonDefaultValueCount}"));
-            builder.AppendLine(string.Create(CultureInfo.InvariantCulture, $"- Chiral-linkage conflicts: {report.ChiralLinkageConflictCount}"));
+            builder.AppendLine(string.Create(CultureInfo.InvariantCulture, $"- Mirrored pair conflicts: {report.ChiralLinkageConflictCount}"));
             builder.AppendLine(string.Create(
                 CultureInfo.InvariantCulture,
                 $"- Frequency range (all compiled rules): {FormatFrequency(summary.EffectiveFrequencyMinimumHz)} / "

@@ -252,10 +252,10 @@ internal sealed partial class ParameterizationWorkspaceEditorViewModel
 
         var report = (Detail as ParameterizationTemplateDetailViewModel)?.CurrentReport;
         details.Add(report is null
-            ? "Chiral linkage: —"
+            ? "Chiral/symmetric linkage: —"
             : string.Create(
                 CultureInfo.InvariantCulture,
-                $"Chiral linkage: {report.ChiralPairTableCount} chiral pair table(s), {report.ChiralLinkageConflictCount} conflict(s)"));
+                $"Chiral/symmetric linkage: {report.ChiralPairTableCount} chiral pair table(s), {report.ChiralLinkageConflictCount} mirrored conflict(s)"));
         if (Detail is ParameterizationTemplateDetailViewModel detail)
         {
             details.AddRange(detail.GetInspectorLines());

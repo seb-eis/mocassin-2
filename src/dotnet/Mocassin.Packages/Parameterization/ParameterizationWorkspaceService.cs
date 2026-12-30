@@ -236,7 +236,7 @@ public sealed partial class ParameterizationWorkspaceService
             }
         }
 
-        var chiralConflicts = CountChiralConflicts(template);
+        var mirroredConflicts = CountMirroredConflicts(template);
         if (compilation.Model is null)
         {
             return new ParameterizationWorkspaceReport(
@@ -246,7 +246,7 @@ public sealed partial class ParameterizationWorkspaceService
                 zeroGroup,
                 zeroSite,
                 CountChiralTables(template),
-                chiralConflicts,
+                mirroredConflicts,
                 EmptyFrequencyDistribution());
         }
 
@@ -258,7 +258,7 @@ public sealed partial class ParameterizationWorkspaceService
             zeroGroup,
             zeroSite,
             summary.ChiralPairTableCount,
-            chiralConflicts,
+            mirroredConflicts,
             BuildFrequencyDistribution(compilation.Model, template));
     }
 

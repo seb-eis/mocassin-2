@@ -67,7 +67,8 @@ editors that author the underlying model (specs 24–25), solver execution (spec
 
 **Completeness/quality panel**
 
-- Counts of sets/rules, unset values, zero energies, frequency range, symmetric/chiral-linkage status, and signature status.
+- Counts of sets/rules, unset values, zero energies, frequency range, symmetric/chiral-linkage status and mirrored
+  pair conflicts, and signature status.
 - Actions: fill unset with defaults, export report, show problems.
 
 **Rebase dialog**

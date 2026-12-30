@@ -41,6 +41,7 @@ public sealed class ParameterizationCompletenessPanelTests
         Assert.Contains($"Pair {panel.Report.ExplicitZeroPairCount}", panel.ExplicitZeroText, StringComparison.Ordinal);
         Assert.Contains($"site {panel.Report.ExplicitZeroSiteCount}", panel.ExplicitZeroText, StringComparison.Ordinal);
         Assert.Contains("chiral pair table", panel.ChiralLinkageText, StringComparison.Ordinal);
+        Assert.Contains("mirrored conflict", panel.ChiralLinkageText, StringComparison.Ordinal);
         Assert.DoesNotContain("—", panel.ChiralLinkageText, StringComparison.Ordinal);
         Assert.Equal("Current", panel.SignatureStatusText);
         Assert.True(panel.IsCompiled);
@@ -164,6 +165,7 @@ public sealed class ParameterizationCompletenessPanelTests
         Assert.Contains("Diff summary:", first, StringComparison.Ordinal);
         Assert.Contains("matched", first, StringComparison.Ordinal);
         Assert.Contains("## Completeness", first, StringComparison.Ordinal);
+        Assert.Contains("- Mirrored pair conflicts:", first, StringComparison.Ordinal);
         Assert.Contains("## Kinetic frequency distribution", first, StringComparison.Ordinal);
         Assert.Contains("- Histogram ", first, StringComparison.Ordinal);
         Assert.Contains("## Diagnostics", first, StringComparison.Ordinal);

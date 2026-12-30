@@ -109,12 +109,12 @@ internal sealed partial class CompletenessPanelViewModel : ObservableObject
             $"{FormatFrequency(summary.EffectiveFrequencyMinimumHz)} / {FormatFrequency(summary.EffectiveFrequencyMedianHz)} / {FormatFrequency(summary.EffectiveFrequencyMaximumHz)}")
         : "—";
 
-    /// <summary>Gets the chiral-linkage status text.</summary>
+    /// <summary>Gets the chiral/symmetric-linkage status text.</summary>
     public string ChiralLinkageText => report is null
         ? "—"
         : string.Create(
             CultureInfo.InvariantCulture,
-            $"{report.ChiralPairTableCount} chiral pair table(s), {report.ChiralLinkageConflictCount} conflict(s)");
+            $"{report.ChiralPairTableCount} chiral pair table(s), {report.ChiralLinkageConflictCount} mirrored conflict(s)");
 
     /// <summary>Gets the signature status text.</summary>
     public string SignatureStatusText => detail.SignatureStatusText;

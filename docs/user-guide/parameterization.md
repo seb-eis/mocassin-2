@@ -169,7 +169,7 @@ rejects duplicate identifiers, and adds the templates through one all-or-nothing
   source transition set by unique semantic key are one undo entry each. The distribution card shows kinetic
   effective min/median/max and fixed-decade histogram buckets with accessible text alternatives.
 - **Completeness and quality** shows host-computed counts (sets/rules, required/set/unset/non-default, explicit zeros,
-  effective energy/frequency ranges, symmetric/chiral linkage, signature status), **Fill unset with defaults** (one undo;
+  effective energy/frequency ranges, symmetric/chiral linkage and mirrored pair conflicts, signature status), **Fill unset with defaults** (one undo;
   refuses stale/read-only/compile-needed/warning entries/limits/over-cap candidates with `PRM013`),
   **Export report** (deterministic Markdown, allowed read-only), **Show problems**, and **Open Problems**. The
   quality list merges structural template diagnostics (`PRM004`, `PRM005`, `PRM013`, `PRM014`, null elements),

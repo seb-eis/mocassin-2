@@ -343,64 +343,61 @@ public sealed class EnergyGeometrySampler : IEnergyGeometrySampler
             }
         }
 
-        var minimumByKey = new Dictionary<string, string>(StringComparer.Ordinal);
-        var groupChiral = new Dictionary<string, bool>(StringComparer.Ordinal);
-        var hasForward = new HashSet<string>(StringComparer.Ordinal);
-        var hasReverse = new HashSet<string>(StringComparer.Ordinal);
+        var aggregates = new Dictionary<string, GroupAggregate>(StringComparer.Ordinal);
         for (var index = 0; index < candidates.Count; index++)
         {
             var key = keys[index];
-            if (!minimumByKey.TryGetValue(key, out var minimum) ||
-                string.CompareOrdinal(geometryIds[index], minimum) < 0)
-            {
-                minimumByKey[key] = geometryIds[index];
-            }
-
-            groupChiral[key] = !groupChiral.TryGetValue(key, out var current) || (current && localChiral[index]);
             var candidate = candidates[index];
-            if (candidate.Center.Id == candidate.Partner.Id)
+            var distinctSites = candidate.Center.Id != candidate.Partner.Id;
+            var isForward = distinctSites &&
+                            candidate.Center.Id.Value.CompareTo(candidate.Partner.Id.Value) < 0;
+            var isReverse = distinctSites && !isForward;
+            if (!aggregates.TryGetValue(key, out var aggregate))
             {
-                continue;
-            }
-
-            if (candidate.Center.Id.Value.CompareTo(candidate.Partner.Id.Value) < 0)
-            {
-                hasForward.Add(key);
+                aggregate = new GroupAggregate(
+                    geometryIds[index],
+                    localChiral[index],
+                    0,
+                    distinctSites,
+                    false,
+                    false);
             }
             else
             {
-                hasReverse.Add(key);
+                aggregate = aggregate with
+                {
+                    MinimumGeometryId = string.CompareOrdinal(geometryIds[index], aggregate.MinimumGeometryId) < 0
+                        ? geometryIds[index]
+                        : aggregate.MinimumGeometryId,
+                    AllLocalChiral = aggregate.AllLocalChiral && localChiral[index],
+                    DistinctSites = aggregate.DistinctSites || distinctSites,
+                };
             }
+
+            aggregates[key] = aggregate with
+            {
+                CandidateCount = aggregate.CandidateCount + 1,
+                HasForward = aggregate.HasForward || isForward,
+                HasReverse = aggregate.HasReverse || isReverse,
+            };
         }
 
-        foreach (var key in groupChiral.Keys.ToArray())
+        var groupChiral = new Dictionary<string, bool>(StringComparer.Ordinal);
+        foreach (var (key, aggregate) in aggregates)
         {
-            var candidate = candidates[FirstCandidateForKey(keys, key)];
-            var distinctSites = candidate.Center.Id != candidate.Partner.Id;
-            groupChiral[key] = groupChiral[key] &&
-                (!distinctSites || (hasForward.Contains(key) && hasReverse.Contains(key)));
+            groupChiral[key] = aggregate.AllLocalChiral &&
+                               aggregate.CandidateCount >= 2 &&
+                               (!aggregate.DistinctSites ||
+                                (aggregate.HasForward && aggregate.HasReverse));
         }
 
         var energyIds = new string[candidates.Count];
         for (var index = 0; index < candidates.Count; index++)
         {
-            energyIds[index] = minimumByKey[keys[index]];
+            energyIds[index] = aggregates[keys[index]].MinimumGeometryId;
         }
 
         return new PairEnergyGrouping(energyIds, keys, groupChiral);
-    }
-
-    private static int FirstCandidateForKey(string[] keys, string key)
-    {
-        for (var index = 0; index < keys.Length; index++)
-        {
-            if (string.Equals(keys[index], key, StringComparison.Ordinal))
-            {
-                return index;
-            }
-        }
-
-        return -1;
     }
 
     private static bool IsUsableCutoff(Core.Units.LengthAngstrom cutoff) =>
@@ -433,6 +430,14 @@ public sealed class EnergyGeometrySampler : IEnergyGeometrySampler
         string[] EnergyIds,
         string[] GroupKeys,
         Dictionary<string, bool> GroupChiral);
+
+    private sealed record GroupAggregate(
+        string MinimumGeometryId,
+        bool AllLocalChiral,
+        int CandidateCount,
+        bool DistinctSites,
+        bool HasForward,
+        bool HasReverse);
 
     private readonly record struct DirectedKey(
         CellSiteId CenterSiteId,
