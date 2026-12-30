@@ -24,7 +24,7 @@ codes and exit codes.
 project acquires its `.lock` file. If another session owns the lock, the project opens read-only:
 
 - the project can be inspected and save-as'd;
-- Save is unavailable and the metadata form is disabled;
+- Save (including `Ctrl+S`) is disabled and the metadata form is disabled;
 - an edit attempt is refused with the app-level “This project is open read-only; changes cannot be saved.”
   message and emits no diagnostic code;
 - the lock path is shown in the Overview document.
@@ -46,23 +46,27 @@ recovery candidate is pending. A save with a deferred sidecar candidate preserve
 Discard.
 
 **Save As** writes to a new path and migrates the lock: the new lock is acquired before the old lock is released.
-A target owned by another open session is refused. Unlike New, Save As may replace an existing file after the
-operating-system picker's overwrite confirmation. The old path's sidecar is removed after a successful move.
+Choosing the currently open path behaves as a normal Save and reuses the session's own lock. A target owned by
+another open session is refused. Unlike New, Save As may replace an existing file after the operating-system
+picker's overwrite confirmation. The old path's sidecar is removed after a successful move.
 
 ## Reload and external changes
 
-The session records a cheap file stamp (length and last-write time). The shell checks it on activation and before
-Save:
+The session records a cheap file stamp (length, last-write time, and a SHA-256 content hash). The shell checks it
+on activation and before Save, using length/time as a cheap filter and the content hash for same-size,
+same-timestamp edits:
 
 | Change | Behaviour |
 | --- | --- |
 | Unchanged | Save proceeds. |
-| Modified by another program | Save refuses to overwrite; Reload or Save As is required. |
-| Deleted | Save refuses; Save As is required. |
+| Modified by another program | Prompt Reload or Keep (unless external-change confirmation is disabled). Reload re-reads the file and discards the in-memory view; Keep leaves the in-memory view untouched and Save never overwrites. |
+| Deleted | Prompt Save As or Close; Save never overwrites. |
 
-Reload re-reads the file and replaces the project document. No file-system watcher is used. Reloading a dirty
-project prompts “Reload and discard changes?” with Reload/Keep; Keep leaves the in-memory document untouched and
-Save As remains the recovery path.
+With `ui.confirmOnExternalChange` enabled (the default), a modified file on activation or before Save offers
+Reload or Keep. With it disabled, a modified file reloads automatically without a prompt; a deleted file still
+offers Save As or Close. Reload re-reads the file and replaces the project document. No file-system watcher is
+used. The manual **Reload Project** command prompts “Reload and discard changes?” with Reload/Keep for a dirty
+project; Keep leaves the in-memory document untouched and Save As remains the recovery path.
 
 ## Recents and last directories
 

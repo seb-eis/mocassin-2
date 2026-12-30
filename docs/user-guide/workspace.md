@@ -78,11 +78,14 @@ Framework-neutral gestures use a `Primary` modifier that maps to `Ctrl` on Windo
 view layer translates the same descriptor into Avalonia key bindings, so menus, the palette, and the cheat sheet
 show the same gesture.
 
-The shell registers File, Edit, View, and Help menus, with Exit last in the File menu. The Edit menu contains
-Undo (`Ctrl+Z`) and Redo (`Ctrl+Y`), which follow the active project and are disabled for a read-only project or
-an empty stack. `Model`, `Build`, and `Run` menus appear only when a later release contributes items. Saving keeps
-the active document and focus and clears the dirty `*` marker from every open project tab; failures are written to
-the Console and shown as a transient notification alongside any dialog.
+The menu bar renders File, Edit, View, Model, Build, and Help in that order, with Exit last in the File menu and
+Run reserved until spec 28 contributes items; a menu is omitted while it has no contributed commands. File holds
+project actions, Edit contains Undo (`Ctrl+Z`) and Redo (`Ctrl+Y`) following the active project (disabled for a
+read-only project or an empty stack), View holds panels/settings/palette, Model opens every model editor and the
+3D viewer, Build holds Build Package (`F5`), Cancel Build (`Shift+F5`), and Pick Build Template (`Ctrl+Shift+B`),
+and Help holds the keyboard shortcuts. Saving keeps the active document and focus and clears the dirty `*` marker
+from every open project tab; failures are written to the Console and shown as a transient notification alongside
+any dialog.
 
 ## Console tabs
 

@@ -267,6 +267,12 @@ internal sealed class ProjectSessionService : IProjectSessionService
             return Failure(ProjectSessionOutcome.Locked, "Another open session already owns that project path.");
         }
 
+        if (string.Equals(fullPath, probe.GetFullPath(session.Path), probe.PathComparison))
+        {
+            // Saving over the currently open path is a normal save of the session that already owns that lock.
+            return await SaveAsync(session, cancellationToken);
+        }
+
         var directory = probe.GetDirectoryName(fullPath);
         if (string.IsNullOrWhiteSpace(directory))
         {
@@ -656,13 +662,30 @@ internal sealed class ProjectSessionService : IProjectSessionService
     public ProjectExternalChange CheckExternalChange(ProjectSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
-        var stamp = probe.GetStamp(session.Path);
-        if (!stamp.Exists)
+        if (!session.Stamp.Exists)
+        {
+            return ProjectExternalChange.Unchanged;
+        }
+
+        var metadata = probe.GetMetadataStamp(session.Path);
+        if (!metadata.Exists)
         {
             return ProjectExternalChange.Deleted;
         }
 
-        return stamp == session.Stamp
+        if (metadata.Length != session.Stamp.Length || metadata.LastWriteUtc != session.Stamp.LastWriteUtc)
+        {
+            return ProjectExternalChange.Modified;
+        }
+
+        if (session.Stamp.DocumentHash is not { Length: > 0 } expected)
+        {
+            return ProjectExternalChange.Unchanged;
+        }
+
+        var actual = probe.GetContentHash(session.Path);
+        return actual is { Length: > 0 }
+            && string.Equals(actual, expected, StringComparison.Ordinal)
             ? ProjectExternalChange.Unchanged
             : ProjectExternalChange.Modified;
     }

@@ -93,7 +93,8 @@ a real desktop:
 4. Create a ceria project; switch projects and confirm the last document is restored.
 5. `Ctrl+S`, `Ctrl+Shift+S`, `Ctrl+R`, and Close; confirm the lock and last-saved values.
 6. Open a second instance of the same project; confirm the read-only banner and disabled Save.
-7. Change the file externally; confirm Save refuses and Reload recovers.
+7. Change the file externally; confirm activating or saving offers Reload/Keep and never overwrites; Reload
+   recovers.
 8. Open Settings; change theme, density, font scale, high contrast, and reduce motion; confirm the
    change is visible and survives a restart.
 9. Confirm a rejected future-major settings file is preserved and reported in the settings banner.
