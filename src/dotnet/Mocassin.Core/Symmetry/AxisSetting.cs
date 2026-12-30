@@ -18,7 +18,8 @@ namespace Mocassin.Core.Symmetry;
 public enum AxisSetting
 {
     /// <summary>
-    /// No unique-axis or alternative-axis setting applies.
+    /// No unique-axis or alternative-axis setting applies. Standard trigonal-P settings use this value with
+    /// hexagonal-axis cell geometry.
     /// </summary>
     None = 0,
 
