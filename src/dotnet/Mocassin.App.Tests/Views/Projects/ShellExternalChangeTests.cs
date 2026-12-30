@@ -122,6 +122,58 @@ public sealed class ShellExternalChangeTests
     }
 
     [Fact]
+    public async Task SamePathSaveAsPromptsForExternalChangeBeforeDelegatingToNormalSave()
+    {
+        var storage = new FakeStorageService();
+        using var host = new ShellTestHost(storage: storage);
+        var session = await CreateProjectAsync(host, "SamePathSaveAs");
+        await host.Shell.PendingExternalChangeTask;
+        Rename(session, "RenamedInMemory");
+        await WriteExternalNameAsync(session, "ExternalDisk");
+        storage.SaveProjectPath = session.Path;
+        host.Dialogs.ChoiceHandler = _ => new DialogResult(DialogResultKind.ChoiceSelected, ChoiceId: "keep");
+
+        var saveAs = Assert.IsAssignableFrom<IAsyncRelayCommand>(
+            host.Shell.Commands.Find("project.saveAs")!.Command);
+        await saveAs.ExecuteAsync(null);
+
+        var request = Assert.Single(host.Dialogs.ChoiceRequests);
+        Assert.Equal(["reload", "keep"], request.Choices.Select(choice => choice.Id));
+        Assert.Equal("RenamedInMemory", session.Name);
+        Assert.True(session.IsDirty);
+        var loaded = await host.ProjectStore.LoadAsync(session.Path);
+        Assert.Equal("ExternalDisk", loaded.Project!.Metadata.Name);
+        Assert.Empty(host.Notifications.Notifications);
+        host.Dialogs.ChoiceHandler = _ => new DialogResult(DialogResultKind.ChoiceSelected, ChoiceId: "discard");
+        await host.Shell.RequestCloseAsync();
+    }
+
+    [Fact]
+    public async Task OpeningAnAlreadyOpenNonActiveModifiedProjectPromptsOnlyOnce()
+    {
+        using var host = new ShellTestHost();
+        var first = await CreateProjectAsync(host, "First");
+        var second = await CreateProjectAsync(host, "Second");
+        await host.Shell.PendingExternalChangeTask;
+        Rename(first, "RenamedInMemory");
+        await WriteExternalNameAsync(first, "ExternalDisk");
+        host.Dialogs.ChoiceHandler = _ => new DialogResult(DialogResultKind.ChoiceSelected, ChoiceId: "keep");
+
+        await host.Shell.OpenProjectPathAsync(first.Path);
+        await host.Shell.PendingExternalChangeTask;
+
+        var request = Assert.Single(host.Dialogs.ChoiceRequests);
+        Assert.Equal(["reload", "keep"], request.Choices.Select(choice => choice.Id));
+        Assert.Equal(second.Id, host.Sessions.Sessions.Single(candidate => candidate.Id != first.Id).Id);
+        Assert.Equal("RenamedInMemory", first.Name);
+        Assert.True(first.IsDirty);
+        var loaded = await host.ProjectStore.LoadAsync(first.Path);
+        Assert.Equal("ExternalDisk", loaded.Project!.Metadata.Name);
+        host.Dialogs.ChoiceHandler = _ => new DialogResult(DialogResultKind.ChoiceSelected, ChoiceId: "discard");
+        await host.Shell.RequestCloseAsync();
+    }
+
+    [Fact]
     public async Task DeletingAnExternallyModifiedProjectOffersSaveAsOrCloseAndSaveAsMigratesTheLock()
     {
         var storage = new FakeStorageService();

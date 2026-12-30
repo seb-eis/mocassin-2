@@ -65,7 +65,7 @@ produces diagnostics, not a crash. A package with any error-severity `PKG` code 
 
 ## Desktop build, deploy, and history
 
-The **Build** workspace (**Build → Build**, `model.open.buildTemplate`, or `F5` for the active project) is one
+The **Build** workspace (**Model → Build**, `model.open.buildTemplate`, or `F5` for the active project) is one
 project-scoped master-detail document with three sections: **Build template**, **Build**, and **Deploy and
 history**. The same shared `IBuildPipeline`, selection/path resolvers, preview builder, compiler, parameterization,
 expander, writer, inspector, verifier, and package reader are used as the CLI; the GUI builds the current in-memory

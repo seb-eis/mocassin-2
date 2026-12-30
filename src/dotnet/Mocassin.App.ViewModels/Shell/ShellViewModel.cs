@@ -162,6 +162,7 @@ internal sealed partial class ShellViewModel : ObservableObject
             sessions,
             settings,
             storage,
+            probe,
             dialogs,
             failures,
             Navigation,
@@ -599,9 +600,12 @@ internal sealed partial class ShellViewModel : ObservableObject
 
     internal async Task OpenProjectPathAsync(string path)
     {
+        var previousSession = sessions.ActiveSession;
         var result = await projectOperations.OpenAsync(path).ConfigureAwait(true);
         UpdateActiveProject();
-        if (result.IsSuccess && result.Session is { } session)
+        if (result.IsSuccess
+            && result.Session is { } session
+            && ReferenceEquals(previousSession, session))
         {
             QueueActivationExternalChangeCheck(session);
         }
@@ -633,7 +637,7 @@ internal sealed partial class ShellViewModel : ObservableObject
         var path = await storage.PickSaveProjectAsync(session.Name + ".mocprj");
         if (!string.IsNullOrWhiteSpace(path))
         {
-            await projectOperations.ApplyResultAsync(await sessions.SaveAsAsync(session, path), CancellationToken.None);
+            await projectOperations.SaveAsAsync(session, path, CancellationToken.None).ConfigureAwait(true);
         }
     }
 

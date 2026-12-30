@@ -18,6 +18,7 @@ internal sealed class ShellProjectOperations
     private readonly IProjectSessionService sessions;
     private readonly ISettingsService settings;
     private readonly IStorageService storage;
+    private readonly IProjectFileProbe probe;
     private readonly IDialogService dialogs;
     private readonly ShellFailureReporter failures;
     private readonly INavigationService navigation;
@@ -32,6 +33,7 @@ internal sealed class ShellProjectOperations
     /// <param name="sessions">The project sessions.</param>
     /// <param name="settings">The application settings.</param>
     /// <param name="storage">The project file picker service.</param>
+    /// <param name="probe">The project file path probe.</param>
     /// <param name="dialogs">The dialog service.</param>
     /// <param name="failures">The shared failure reporter.</param>
     /// <param name="navigation">The navigation service.</param>
@@ -41,6 +43,7 @@ internal sealed class ShellProjectOperations
         IProjectSessionService sessions,
         ISettingsService settings,
         IStorageService storage,
+        IProjectFileProbe probe,
         IDialogService dialogs,
         ShellFailureReporter failures,
         INavigationService navigation,
@@ -50,6 +53,7 @@ internal sealed class ShellProjectOperations
         this.sessions = sessions ?? throw new ArgumentNullException(nameof(sessions));
         this.settings = settings ?? throw new ArgumentNullException(nameof(settings));
         this.storage = storage ?? throw new ArgumentNullException(nameof(storage));
+        this.probe = probe ?? throw new ArgumentNullException(nameof(probe));
         this.dialogs = dialogs ?? throw new ArgumentNullException(nameof(dialogs));
         this.failures = failures ?? throw new ArgumentNullException(nameof(failures));
         this.navigation = navigation ?? throw new ArgumentNullException(nameof(navigation));
@@ -299,10 +303,47 @@ internal sealed class ShellProjectOperations
             return;
         }
 
+        await SaveAsCoreAsync(session, path, cancellationToken).ConfigureAwait(true);
+    }
+
+    private async Task SaveAsCoreAsync(
+        ProjectSession session,
+        string path,
+        CancellationToken cancellationToken)
+    {
         await ApplyResultAsync(
             await sessions.SaveAsAsync(session, path, cancellationToken).ConfigureAwait(true),
             cancellationToken).ConfigureAwait(true);
     }
+
+    /// <summary>
+    /// Saves the session to the chosen path. A target equal to the session's current path behaves as a normal
+    /// Save and runs the external-change check/prompt before delegating.
+    /// </summary>
+    /// <param name="session">The session to save.</param>
+    /// <param name="path">The chosen target path.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>A task that completes after the operation.</returns>
+    public async Task SaveAsAsync(
+        ProjectSession session,
+        string path,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        if (IsCurrentPath(session, path)
+            && !await ConfirmBeforeSaveAsync(session, cancellationToken).ConfigureAwait(true))
+        {
+            return;
+        }
+
+        await SaveAsCoreAsync(session, path, cancellationToken).ConfigureAwait(true);
+    }
+
+    private bool IsCurrentPath(ProjectSession session, string path) =>
+        string.Equals(
+            probe.GetFullPath(path),
+            probe.GetFullPath(session.Path),
+            probe.PathComparison);
 
     /// <summary>
     /// Reloads the active project after the discard confirmation.

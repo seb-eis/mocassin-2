@@ -470,7 +470,8 @@ editing the shell.
 - Project lifecycle outcomes are typed and services never prompt. The store never validates on load; exactly one load
   validation pass produces the retained result.
 - Locks are per project file; a failed lock opens read-only without blocking Save As.
-- External change is checked by length/time before Save; no silent overwrite.
+- External change is checked on activation and before Save using length/time then the content hash; no silent
+  overwrite.
 - Dialogs/pickers are interfaces; the in-shell overlay and Avalonia storage provider are the only production
   implementations.
 - The I/O token test and direct-reference test enforce dependency boundaries as tripwires.
