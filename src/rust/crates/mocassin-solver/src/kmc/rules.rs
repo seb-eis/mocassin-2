@@ -11,6 +11,7 @@
 
 use mocassin_types::{JumpCollectionId, ParameterizedModel, RuleId, SimulationKind, StateCode};
 
+use crate::context::derivation::require_mobile_tracker_order;
 use crate::context::{ContextError, SimulationContext};
 use crate::energy::MAX_PATH_NODES;
 
@@ -76,6 +77,24 @@ impl RuleIndex {
                 rule.tracker_order.as_slice(),
                 global_trackers,
             )?;
+            if collection.kind == SimulationKind::Kmc {
+                let path_length = collection
+                    .direction_ids
+                    .iter()
+                    .find_map(|direction| {
+                        model
+                            .transitions
+                            .directions
+                            .get(direction.get() as usize)
+                            .map(|direction| direction.path.len())
+                    })
+                    .unwrap_or(0);
+                require_mobile_tracker_order(
+                    rule.mobile_tracker_order.as_deref(),
+                    path_length,
+                    index as u32,
+                )?;
+            }
 
             let factor = rule.frequency_hz / nu_max;
             if !factor.is_finite() || factor < 0.0 {

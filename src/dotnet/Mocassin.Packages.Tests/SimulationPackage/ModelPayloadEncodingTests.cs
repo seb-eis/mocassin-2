@@ -133,6 +133,11 @@ public sealed class ModelPayloadEncodingTests
             var representative = compiled.Transitions.Directions[rule.DirectionIndex];
             Assert.Equal(representative.Path.Length, payloadRule.TrackerOrder.Length);
             Assert.Equal(rule.TrackerOrder, payloadRule.TrackerOrder);
+            Assert.Equal(rule.MobileTrackerOrder, payloadRule.MobileTrackerOrder);
+            Assert.Equal(representative.Path.Length, payloadRule.MobileTrackerOrder!.Value.Length);
+            Assert.Equal(
+                Enumerable.Range(0, representative.Path.Length).Select(static value => (byte)value),
+                payloadRule.MobileTrackerOrder!.Value.Order());
             Assert.All(
                 payloadRule.TrackerOrder,
                 tracker => Assert.True(tracker == 0xFF || tracker < compiled.Transitions.GlobalTrackers.Length));

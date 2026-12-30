@@ -131,7 +131,7 @@ The full field list is in `contracts/generated/schema/package-payloads-v1.schema
 
 | Payload | Contents |
 | --- | --- |
-| Model | `format_version`, `signature` (parameterization), `model_signature` (compiled identity), particles, structure (positions, sites, cell vectors, environments with **one pair entry per periodic image** and its relative integer `offset`), energy (pair/cluster tables with the optional cluster `code_expansions` map, site energies, defect background), transitions (jump collections, rules with variable-length `tracker_order` and `0xFF` sentinels), simulations |
+| Model | `format_version`, `signature` (parameterization), `model_signature` (compiled identity), particles, structure (positions, sites, cell vectors, environments with **one pair entry per periodic image** and its relative integer `offset`), energy (pair/cluster tables with the optional cluster `code_expansions` map, site energies, defect background), transitions (jump collections, rules with variable-length `tracker_order` and `0xFF` sentinels and the optional `mobile_tracker_order` state-flow identity permutation), simulations |
 | Lattice | `format_version`, `lattice_size` (`[a,b,c]`), `position_count`, and the particle array (`a·b·c·position_count` bytes, row-major per the index rule; a MessagePack array of `u8` in v1, not `bin`) |
 | Job | `format_version`, simulation index, kind, resolved settings (temperature, field modulus and Cartesian unit direction, MCSP targets, sampling, attempt frequency, normalization energy, tolerances, time limits), the composed `flags` word, compiled selection optimizers, canonical extension JSON, and `doping_info` |
 
@@ -245,7 +245,8 @@ verifier; `mocassin verify` remains the full structural check.
    declared-length-vs-remaining-bytes, duplicate known keys, and per-field count caps. Only then does it decode
    into typed structures.
 4. **Validate.** Every particle/position/site/environment/pair/cluster/collection/direction/rule/tracker index
-   and length; state-code node values; `tracker_order` length; jump-count prefix sums; kind and flag
+   and length; state-code node values; `tracker_order` length and optional `mobile_tracker_order` path-node
+   permutation; jump-count prefix sums; kind and flag
    consistency; finite values; normalized field direction; lattice length and particle indices; the cluster
    `code_expansions` structure and coverage when present.
 5. **Signatures.** The reader re-encodes the six-field parameterization projection and the five-field lattice

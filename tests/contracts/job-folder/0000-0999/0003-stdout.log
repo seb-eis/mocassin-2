@@ -7,7 +7,7 @@ Time => Program running            : P00DT00H00M00S
 Time => Completion ETA             : n/a
 Time => Simulated                  : n/a
 Time => Per cycle                  : n/a
-Rate => Cycle                      : +1.646632636259e+004
+Rate => Cycle                      : +1.421652718674e+004
 Rate => Mcs                        : +0.000000000000e+000
 Rate => Acceptance                 : +0.000e+000%
 Energy => Lattice                  : +0.000000000000e+000
@@ -104,5 +104,5 @@ Particle => 4 Conductivity => Field direction: n/a
 Particle => 4 Diffusion => D_Sigma (R^3): n/a
 Particle => 4 Haven => Ratio       : n/a
 Particle => 4 Migration => Average rate: n/a
-Final => Summary                   : ERR_CODE=0 STATE_FLAGS=0 ABORT_REASON=completed WALL_TIME_S=+3.643800000000e-004 SIMULATED_TIME_S=n/a STATE_RUN=null STATE_PRERUN=null
+Final => Summary                   : ERR_CODE=0 STATE_FLAGS=0 ABORT_REASON=completed WALL_TIME_S=+4.220440000000e-004 SIMULATED_TIME_S=n/a STATE_RUN=null STATE_PRERUN=null
 <END_STATISTICS_DUMP>

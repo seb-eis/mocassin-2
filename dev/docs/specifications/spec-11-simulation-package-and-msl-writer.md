@@ -161,10 +161,14 @@ custom framing). Readers ignore unknown keys within the current major and reject
   - `transitions.jump_collections` = `{kind, transition_id, mobile_particle_mask, rule_ids, direction_ids}`;
     `jump_directions` = `{object_id, position_id, collection_id, path, movement, path_vector, length, is_inverse}`;
     `jump_rules` = `{rule_id, collection_id, state0, state1, state2, frequency_hz = applied absolute frequency,
-    charge_transport_vector, static_correction = nil, tracker_order}`. `tracker_order` is a variable-length `u8[]`
-    copied from the compiled rule: one entry per path node, each a global tracker index or `0xFF`. The writer asserts
-    its length equals the representative direction's `path` length (the state-code node count) and that every
-    non-sentinel value is below `global_tracker_count`.
+    charge_transport_vector, static_correction = nil, tracker_order, mobile_tracker_order}`. `tracker_order` is a
+    variable-length `u8[]` copied from the compiled rule: one entry per path node, each a global tracker index or
+    `0xFF`. `mobile_tracker_order` is the optional additive per-node mobile identity permutation derived from the
+    rule's S0->S2 endpoint state flow; the current writer always emits it, while packages written before the member
+    existed omit it and remain readable (KMC identity tracking fails closed on absence). The writer asserts both
+    arrays have the representative direction's `path` length (the state-code node count), every non-sentinel
+    `tracker_order` value is below `global_tracker_count`, and `mobile_tracker_order` is a permutation of the path
+    nodes.
   - `jump_count` is the compiled `[position][particle]` count table; `jump_mapping` is the flat concatenation of the
     mappings in `[position][particle][relative]` order, so the reader derives offsets from prefix sums of
     `jump_count`. A test pins the compiled offsets against those prefix sums.
@@ -282,10 +286,12 @@ Checks, in order (each produces one check and zero or one diagnostic):
    `target_position < position_count`; cluster `byte_position < site_count`; `tracker_order` is a non-empty array whose
    non-sentinel values are below `global_tracker_count` and whose length is within the documented path-node bound (the
    payload carries no independent node count or representative marker, so the writer's
-   `length == representative path length` assertion is not re-provable by the verifier); jump-count/mapping and
-   tracker-mapping lengths match the declared dimensions; pair entries within one environment are unique by
-   `(target_position, offset)`; every particle index is below `particle_count`; no NaN/Inf in required numeric fields.
-   Cluster code expansions, when present, are strictly ascending and index valid canonical entries.
+   `length == representative path length` assertion is not re-provable by the verifier); `mobile_tracker_order`,
+   when present, is a non-empty path-node permutation within the same bound (absence is accepted for packages written
+   before the additive member); jump-count/mapping and tracker-mapping lengths match the declared dimensions; pair
+   entries within one environment are unique by `(target_position, offset)`; every particle index is below
+   `particle_count`; no NaN/Inf in required numeric fields. Cluster code expansions, when present, are strictly
+   ascending and index valid canonical entries.
 6. The model's parameterization projection re-encodes to `models.signature` and the payload's `signature` from the
    stored absolute `frequency_hz` values — never from a factor × maximum. `model_signature` is a 64-hex identity
    string and is not re-encoded from the payload (the compiled projection signs inspection-only stable IDs).
@@ -364,6 +370,12 @@ same change as the code that needs it, with regenerated artifacts and fixtures:
 14. Package-reference edges record their licence results from the dependency check. Under the .NET 11 toolchain the
     payload codec is the in-box Zstandard API, so no third-party compression dependency remains; the
     `Microsoft.Data.Sqlite` edge remains (MIT), and its transitive `SQLitePCLRaw` packages are Apache-2.0.
+15. `mobile_tracker_order` is an additive optional `u8[]` member on `jump_rules`, carrying the compiled mobile
+    identity permutation separately from the global `tracker_order`. It is derived from the rule's actual S0->S2
+    endpoint state flow in path order (including explicit reverse orientation and charge-state particle exchange),
+    is not a new model-signature input, and leaves payload `format_version = 1`. Current packages always emit it;
+    older packages omit it and remain readable, but KMC tracking fails closed with a rebuild error rather than
+    guessing the identity transfer.
 
 Fixture consequences: regenerate generated contract artifacts, add lattice projection `.bin` vectors and metadata,
 extend the signature-vector list, and run the lattice projection checker in the contract gate. No previous-major
@@ -403,7 +415,8 @@ the release gate; macOS uses the same Unix path exercised on Ubuntu, so a macOS 
   reader.
 - The checked-in `.msl` fixture and the payload contract are consumed by the Rust reader; the cross-language read is
   demonstrated there, not here. The link expansion and pair deltas are the acceptance test for the persisted pair
-  `offset`; the mobile-tracker permutation is the acceptance test for the variable-length `tracker_order`.
+  `offset`; the mobile-tracker identity permutation is the acceptance test for the separate
+  `mobile_tracker_order` field while the variable-length `tracker_order` remains the global tracker index.
 
 ### 9. Code layout and naming
 
@@ -445,10 +458,13 @@ the release gate; macOS uses the same Unix path exercised on Ubuntu, so a macOS 
   signature from the particle array and referenced `model_signature`.
 - Every environment pair entry is one row per periodic image with its relative `offset`; a multi-image shell is fully
   present. The wrapped `cell + offset` target expansion is a reader-side acceptance test.
-- The writer asserts `tracker_order.Length` equals the representative direction's path-node count; the verifier proves
-  the payload-checkable part (non-empty, non-sentinel values below `global_tracker_count`, length within the documented
-  bound); the Rust reader loads it as a variable `u8[]` with `0xFF` for non-mobile nodes, and the mobile-tracker
-  permutation follows the same indices.
+- The writer asserts `tracker_order.Length` and `mobile_tracker_order.Length` equal the representative direction's
+  path-node count; the verifier proves the payload-checkable part (`tracker_order` non-empty, non-sentinel values below
+  `global_tracker_count`, length within the documented bound; present `mobile_tracker_order` a path-node permutation
+  within the same bound); the Rust reader loads `tracker_order` as a variable `u8[]` with `0xFF` for non-mobile nodes
+  and `mobile_tracker_order` as an optional permutation. Identity transfer follows `mobile_tracker_order` (for
+  example interstitialcy5 forward `[2,1,4,3,0]` and explicit reverse `[4,1,0,3,2]`), not `tracker_order` or
+  solver-side particle-value guessing.
 - `PKG001`–`PKG010` are documented with severities and anchors, composed into the catalogue, and the read-only reader
   references only Core and Contracts.
 - The checked-in `.msl` fixture's `package-summary-v1` golden matches a rebuild after normalizing `created_utc`,
@@ -524,7 +540,8 @@ doubles. Temporary directories and injected I/O failures are the only boundary d
 | Determinism across SQLite/Zstd versions | Hash logical projections, not pages or compressed bytes; golden tests compare canonical summaries |
 | Extension config loses authored number tokens | Store canonical JSON text, not a numeric map |
 | Pair image identity is lost | One compiled link per periodic image; the payload maps it one-to-one; the signature covers every image |
-| Variable-length arrays drift across languages | `tracker_order` length is specified and validated as the node count; the golden payload fixture is read cross-language |
+| Variable-length arrays drift across languages | `tracker_order` and `mobile_tracker_order` lengths are specified and validated as the node count; the golden payload fixture is read cross-language |
+| Legacy package lacks `mobile_tracker_order` | The optional member is readable but KMC tracking fails closed with an actionable rebuild error; current-writer fixtures carry it |
 | Cluster code map diverges | Optional `code_expansions` produced from the compiler's computed expansions, verified and covered by fixtures |
 | Pre-release package-shape basis disputed | The manifest/ADR records the pre-release finalization; the first released `.msl` starts the version-bump discipline |
 | Verifier becomes an unbounded parser | Explicit decompressed-size caps, untrusted-data handling, count/limit checks before allocation |

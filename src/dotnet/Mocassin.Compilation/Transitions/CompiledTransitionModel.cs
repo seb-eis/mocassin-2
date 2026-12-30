@@ -90,6 +90,16 @@ public sealed record CompiledJumpRule(
     /// The default attempt frequency used until Step 09 applies parameterized values.
     /// </summary>
     public const double DefaultFrequencyHz = 1.0e13;
+
+    /// <summary>
+    /// The per-node mobile-tracker identity transfer derived from the rule's S0->S2 endpoint state flow.
+    /// </summary>
+    /// <remarks>
+    /// Entry <c>i</c> is the destination path node that receives the pre-state mobile identity of path node
+    /// <c>i</c>. It is a permutation of <c>0..path_length-1</c> and is independent of the global-tracker
+    /// <see cref="TrackerOrder"/> field.
+    /// </remarks>
+    public ImmutableArray<byte> MobileTrackerOrder { get; init; }
 }
 
 /// <summary>

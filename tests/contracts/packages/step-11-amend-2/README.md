@@ -7,11 +7,11 @@ the acceptance fixture for the optional `code_expansions` member (`step-11-amend
 
 | File | Size | Notes |
 | --- | ---: | --- |
-| `step-11-amend-2.msl` | 98,304 bytes | immutable SQLite package; SHA-256 `b8a9f47d9d93a2cf21d1a559471a838ca238dd0f8ebb3c46091d8b00010c6a51` |
+| `step-11-amend-2.msl` | 98,304 bytes | immutable SQLite package; SHA-256 `ee6815a71b5a2dad3cd619c8a8e5ddbb2b35b2ca294a459cce806f8f2e5d0262` |
 | `step-11-amend-2.sha256` | — | `sha256sum` line for the package |
 | `package-summary-v1.json` | 1,959 bytes | canonical inspector projection (data contracts §3.5) |
 | `cluster-expansions-v1.json` | 771 bytes | expected table-0 map; 8 raw codes and 6 canonical codes |
-| `payloads/model-1.bin` | 6,090 bytes | raw model MessagePack with `code_expansions` |
+| `payloads/model-1.bin` | 6,385 bytes | raw model MessagePack with `code_expansions` and `mobile_tracker_order` |
 | `payloads/lattice-1.bin` | 101 bytes | raw lattice MessagePack |
 | `payloads/job-1.bin` | 446 bytes | raw KMC job MessagePack |
 | `payloads/index.json` | 1,215 bytes | kind, id, compressed/raw size and SHA-256 for every payload |
@@ -55,7 +55,8 @@ every occupation code.
 - **Job count:** one KMC job; one lattice; one model row.
 - **Toolchain:** .NET SDK 11.0.100 / runtime 11.0.0, in-box Zstandard, default compression level 3.
 - **Logical equality:** `package-summary-v1.json` and both model/lattice signatures are byte-for-byte equal to
-  the pre-map `amend-2-pre-map` fixture; only the model payload gains `code_expansions`.
+  the pre-map `amend-2-pre-map` fixture; the model payload carries the additive `code_expansions` and
+  `mobile_tracker_order` members.
 
 ## Regeneration
 

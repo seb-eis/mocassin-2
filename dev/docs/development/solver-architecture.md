@@ -154,7 +154,9 @@ The reader produces the types spec-14 consumes:
   converts the site table, environment vectors, and cluster rows to kT once and exposes `ev_to_kt`; spec-15
   scales each remaining model-table read (a pair delta or a raw-tuple cluster energy) exactly once per read.
 - Transitions keep collections, directions, rules, `jump_count`, the derived prefix-sum `jump_offsets`,
-  `jump_mapping`, and the tracker mappings. `tracker_order` is variable-length with a `0xFF` sentinel.
+  `jump_mapping`, and the tracker mappings. `tracker_order` is variable-length with a `0xFF` sentinel;
+  `mobile_tracker_order` is the optional path-node identity permutation (absent legacy packages fail closed at
+  KMC use).
 - `DirectionPool` was the spec-13 placeholder (`direction_count`, P1 `(PositionId, ParticleId)` members, and a
   `slot_of` map). Its `PositionId` is contractually the P1 index, so it could not represent the supercell pool
   member; spec-14 feature 4 retired it and replaced it with `context::pools::SelectionPools` (`PoolMember { env:
@@ -229,7 +231,8 @@ tuples use the zero row without a lookup. A present v1 `static_correction` fails
 non-finite field term is exit 13, and other computed non-finite energies are invariant failures.
 
 `apply_state_change` commits in the frozen order: resolve the affected final tuples before the first mutation;
-write particles and refresh each changed environment's flags; permute the mobile tracker ids; update pool
+write particles and refresh each changed environment's flags; permute the mobile tracker ids through the rule's
+compiled `mobile_tracker_order` state-flow identity permutation; update pool
 membership; distribute the owner-major pair deltas to every `incoming` owner (owners outside the path included);
 rebuild each affected cluster; and add the exact `ΔU`. The affected set is the union of the member-side
 `ClusterAssoc` route from `incoming(V)` and `centres(position(V)) × cell(V)` for every changed environment
@@ -241,11 +244,14 @@ value (round-2 F-11). The incremental total applies the 0.5 pair factor once and
 owner's pair delta by that owner's `STABLE` flag, because the total sums pair rows over stable environments only
 (spec-15 §5; F-2). A changed row's after-value is read after the owner pass, so it already contains the
 intra-path pair changes. Flags follow the spec-14 rules (`STABLE`/`MOBILE`/`HAS_MOBILE_TRACKER`, never a
-full-array scan). Tracker ids are a permutation of the changed path nodes: a node whose particle does not change
-keeps its identity, a changed node takes the id of a source with the same particle, and a void destination holds
-no id; the rule's `tracker_order` is not the permutation source. Counters, histograms, tracker values, and time
-are never touched. The MMC exchange shares the kernel and applies each direction's own cross-term, recorded as
-deviation D-7.
+full-array scan). Tracker ids follow the rule's compiled `mobile_tracker_order` state-flow identity permutation:
+entry `i` moves path node `i`'s pre-state identity to its destination node, so a spectator whose particle value
+is unchanged still transfers identity when its state-flow pairing maps it elsewhere; a void destination holds no
+id.
+The rule's `tracker_order` is the independent global-tracker index and is not the permutation source; an absent
+legacy `mobile_tracker_order` fails closed before mutation with an actionable rebuild error. Counters,
+histograms, tracker values, and time are never touched. The MMC exchange shares the kernel and applies each
+direction's own cross-term, recorded as deviation D-7; MMC has no tracker identity contract.
 
 **Implementation evidence (feature 4).** `tests/allocation.rs` now also proves zero allocations after
 construction for `transition_energies`, `exchange_energies`, `apply_state_change`, and `apply_exchange` on

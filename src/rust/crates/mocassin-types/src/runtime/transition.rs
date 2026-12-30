@@ -83,4 +83,9 @@ pub struct JumpRule {
     pub static_correction: Option<[f64; 3]>,
     /// One entry per path node: the global tracker index, or `0xFF`.
     pub tracker_order: Vec<u8>,
+    /// The per-node mobile identity transfer, or `None` for a legacy package that predates the member.
+    ///
+    /// Entry `i` is the destination path node that receives the pre-state mobile identity at node `i`. KMC
+    /// state application requires a valid permutation; the `.mcs` mobile mapping is derived from it.
+    pub mobile_tracker_order: Option<Vec<u8>>,
 }

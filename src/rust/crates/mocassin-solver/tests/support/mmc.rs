@@ -272,6 +272,7 @@ fn test_rule(id: u32, node0: u8, node1: u8) -> JumpRule {
         charge_transport_vector: [0.0; 3],
         static_correction: None,
         tracker_order: vec![0xFF; 2],
+        mobile_tracker_order: Some(vec![1, 0]),
     }
 }
 

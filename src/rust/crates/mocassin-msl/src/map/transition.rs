@@ -205,6 +205,14 @@ pub(super) fn map_transitions(
                 detail: "the tracker order exceeds the path-node limit".to_owned(),
             });
         }
+        if let Some(order) = &rule.mobile_tracker_order
+            && order.len() > limits.max_path_nodes as usize
+        {
+            return Err(PackageError::InvalidValue {
+                what: "transitions.jump_rules.mobile_tracker_order",
+                detail: "the mobile tracker order exceeds the path-node limit".to_owned(),
+            });
+        }
 
         rules.push(JumpRule {
             rule_id: RuleId::new(rule.rule_id),
@@ -216,6 +224,7 @@ pub(super) fn map_transitions(
             charge_transport_vector: rule.charge_transport_vector,
             static_correction: rule.static_correction,
             tracker_order: rule.tracker_order.clone(),
+            mobile_tracker_order: rule.mobile_tracker_order.clone(),
         });
     }
 

@@ -178,7 +178,10 @@ internal sealed partial class TransitionCompilationStage : ICompilationStage
                 StaticCorrection: null,
                 [],
                 draft.IsInverse,
-                CompiledJumpRule.DefaultFrequencyHz));
+                CompiledJumpRule.DefaultFrequencyHz)
+            {
+                MobileTrackerOrder = draft.MobileTrackerOrder,
+            });
         }
 
         var directionMovements = rules
@@ -690,7 +693,14 @@ internal sealed partial class TransitionCompilationStage : ICompilationStage
                     return;
                 }
 
-                var outcome = Evaluate(context, direction, state0, state1, state2, allowVoidDonor, rejectionCounts);
+                var outcome = Evaluate(
+                    context,
+                    direction,
+                    state0,
+                    state1,
+                    state2,
+                    allowVoidDonor,
+                    rejectionCounts);
                 if (outcome is null)
                 {
                     return;

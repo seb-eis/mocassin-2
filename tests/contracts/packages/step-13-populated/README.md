@@ -7,10 +7,10 @@ kinds. It is the populated/MMC acceptance fixture for the Rust reader and mappin
 
 | File | Size | Notes |
 | --- | ---: | --- |
-| `step-13-populated.msl` | 98,304 bytes | immutable SQLite package; SHA-256 `7a9cb8085733a9975c891d43da39f7b9946d3c222f13fd3f3efe2c12dde92fbf` |
+| `step-13-populated.msl` | 98,304 bytes | immutable SQLite package; SHA-256 `2e6df37b5ebc7359c7b30f019a386b3902c87c75cd92bd96dc991b2ec57c49a6` |
 | `step-13-populated.sha256` | — | `sha256sum` line for the package |
 | `package-summary-v1.json` | 2,710 bytes | canonical inspector projection (data contracts §3.5); unchanged by amendment 2 |
-| `payloads/model-1.bin` | 7,026 bytes | raw model MessagePack; the singleton cluster table carries `code_expansions: nil` |
+| `payloads/model-1.bin` | 7,339 bytes | raw model MessagePack; the singleton cluster table carries `code_expansions: nil` |
 | `payloads/lattice-1.bin` | 85 bytes | raw lattice MessagePack (both jobs share it) |
 | `payloads/job-1.bin` | 446 bytes | raw KMC job MessagePack |
 | `payloads/job-2.bin` | 447 bytes | raw MMC job MessagePack |

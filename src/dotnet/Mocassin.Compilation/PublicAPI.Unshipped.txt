@@ -613,6 +613,8 @@ Mocassin.Compilation.Transitions.CompiledJumpRule.Index.get -> int
 Mocassin.Compilation.Transitions.CompiledJumpRule.Index.init -> void
 Mocassin.Compilation.Transitions.CompiledJumpRule.IsInverse.get -> bool
 Mocassin.Compilation.Transitions.CompiledJumpRule.IsInverse.init -> void
+Mocassin.Compilation.Transitions.CompiledJumpRule.MobileTrackerOrder.get -> System.Collections.Immutable.ImmutableArray<byte>
+Mocassin.Compilation.Transitions.CompiledJumpRule.MobileTrackerOrder.init -> void
 Mocassin.Compilation.Transitions.CompiledJumpRule.Movement.get -> System.Collections.Immutable.ImmutableArray<Mocassin.Core.Geometry.Fractional3>
 Mocassin.Compilation.Transitions.CompiledJumpRule.Movement.init -> void
 Mocassin.Compilation.Transitions.CompiledJumpRule.RuleGeometryId.get -> string!

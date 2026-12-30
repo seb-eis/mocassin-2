@@ -56,6 +56,7 @@ internal sealed partial class TransitionCompilationStage
             EncodeState(state2),
             [.. transport.Value.Movement],
             transport.Value.ChargeTransportVector,
+            transport.Value.MobileTrackerOrder,
             IsInverse: false);
     }
 
@@ -117,6 +118,7 @@ internal sealed partial class TransitionCompilationStage
             [direction.Index],
             outcome.Movement,
             outcome.ChargeTransportVector,
+            outcome.MobileTrackerOrder,
             outcome.IsInverse,
             ComputeRuleGeometryId(outcome, direction)));
     }

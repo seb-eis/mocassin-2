@@ -112,4 +112,18 @@ public sealed record JumpRulePayload(
     [property: Key("frequency_hz")] double FrequencyHz,
     [property: Key("charge_transport_vector")] ImmutableArray<double> ChargeTransportVector,
     [property: Key("static_correction")] ImmutableArray<double>? StaticCorrection,
-    [property: Key("tracker_order")] ImmutableArray<byte> TrackerOrder);
+    [property: Key("tracker_order")] ImmutableArray<byte> TrackerOrder)
+{
+    /// <summary>
+    /// The optional per-node mobile-tracker identity permutation derived from the rule's actual <c>S0 -&gt; S2</c>
+    /// endpoint state flow, including explicit reverse orientation; entry <c>i</c> is the destination node for
+    /// the pre-state identity at node <c>i</c>.
+    /// </summary>
+    /// <remarks>
+    /// The writer always emits a permutation of <c>0..path_length-1</c>. A package written before this additive
+    /// member existed omits it and remains readable and inspectable, but KMC identity tracking fails closed with
+    /// an actionable rebuild error rather than guessing a permutation.
+    /// </remarks>
+    [Key("mobile_tracker_order")]
+    public ImmutableArray<byte>? MobileTrackerOrder { get; init; }
+}

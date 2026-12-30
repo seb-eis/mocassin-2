@@ -36,6 +36,7 @@ fn property_job() -> mocassin_types::JobPackage {
     model.transitions.rules[0].state0 = state_code(&[2, 1, 1]);
     model.transitions.rules[0].state1 = state_code(&[0, 1, 0]);
     model.transitions.rules[0].state2 = state_code(&[1, 1, 2]);
+    model.transitions.rules[0].mobile_tracker_order = Some(vec![2, 1, 0]);
     job
 }
 
@@ -43,6 +44,13 @@ fn reverse(rule: &JumpRule) -> JumpRule {
     let mut reverse = rule.clone();
     reverse.state0 = rule.state2;
     reverse.state2 = rule.state0;
+    reverse.mobile_tracker_order = rule.mobile_tracker_order.as_ref().map(|order| {
+        let mut inverse = vec![0_u8; order.len()];
+        for (source, &destination) in order.iter().enumerate() {
+            inverse[destination as usize] = source as u8;
+        }
+        inverse
+    });
     reverse
 }
 
@@ -112,6 +120,7 @@ fn an_unstable_unchanged_owner_has_zero_lattice_energy_weight() {
     model.transitions.rules[0].state0 = state_code(&[2, 1, 1]);
     model.transitions.rules[0].state1 = state_code(&[0, 1, 0]);
     model.transitions.rules[0].state2 = state_code(&[1, 1, 2]);
+    model.transitions.rules[0].mobile_tracker_order = Some(vec![2, 1, 0]);
 
     let mut ctx = context(job);
     let before = ctx.lattice_energy_ev;

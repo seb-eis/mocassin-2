@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 
+using System.Collections.Immutable;
 using Mocassin.Compilation.Transitions;
+using Mocassin.Core.Model.Transitions;
 
 namespace Mocassin.Compilation.Tests.Compiler;
 
@@ -142,6 +144,7 @@ public sealed class VehicleChargeTransportTests
         Assert.Equal(0.2, rule.Movement[3].A, 12);
         Assert.Equal(-0.2, rule.Movement[1].A, 12);
         Assert.Equal(-0.2, rule.Movement[4].A, 12);
+        Assert.Equal<byte>([1, 0, 2, 4, 3], [.. rule.MobileTrackerOrder]);
     }
 }
 
@@ -167,6 +170,8 @@ public sealed class SpectatorMovementTests
         Assert.Equal(-0.4, rule.Movement[4].A, 12);
         Assert.NotEqual((byte)0xFF, rule.TrackerOrder[2]);
         Assert.Equal(rule.TrackerOrder[0], rule.TrackerOrder[2]);
+        // Movement pairs (0,2), (2,4): old 0 -> new 2, old 2 -> new 4, old 4 -> new 0.
+        Assert.Equal<byte>([2, 1, 4, 3, 0], [.. rule.MobileTrackerOrder]);
     }
 }
 
@@ -292,5 +297,117 @@ public sealed class ExplicitReverseCompilationTests
         Assert.Equal(0, result.Model.Transitions.InverseRuleCount);
         Assert.All(result.Model.Transitions.Collections, collection => Assert.NotEmpty(collection.DirectionIndices));
         Assert.All(result.Model.Transitions.Collections, collection => Assert.NotEmpty(collection.RuleIndices));
+    }
+}
+
+/// <summary>
+/// Pins the compiled mobile-tracker identity permutation against the actual rule state flow.
+/// </summary>
+[Trait("Tier", "PR-fast")]
+public sealed class MobileTrackerOrderCompilationTests
+{
+    [Fact]
+    public async Task ExplicitReverseInterstitialcyUsesTheReverseFlowPermutation()
+    {
+        var (forwardRule, reverseRule) = await AssertExplicitReverseOrders(
+            "samples/transitions/interstitialcy5.mocprj",
+            "Interstitialcy forward",
+            "Interstitialcy reverse",
+            [2, 1, 4, 3, 0],
+            [4, 1, 0, 3, 2]);
+        Assert.Equal(0.2, forwardRule.Movement[0].A, 12);
+        Assert.Equal(0.2, forwardRule.Movement[2].A, 12);
+        Assert.Equal(-0.4, forwardRule.Movement[4].A, 12);
+        Assert.Equal(0.4, reverseRule.Movement[0].A, 12);
+        Assert.Equal(-0.2, reverseRule.Movement[2].A, 12);
+        Assert.Equal(-0.2, reverseRule.Movement[4].A, 12);
+    }
+
+    [Fact]
+    public async Task ExplicitReverseVehicleUsesItsSelfInverseFlowPermutation()
+    {
+        await AssertExplicitReverseOrders(
+            "samples/transitions/vehicle5.mocprj",
+            "Vehicle forward",
+            "Vehicle reverse",
+            [1, 0, 2, 4, 3],
+            [1, 0, 2, 4, 3]);
+    }
+
+    [Fact]
+    public async Task CustomChainWithSpectatorUsesTheStateFlowPermutationInBothDirections()
+    {
+        await AssertExplicitReverseOrders(
+            "samples/transitions/interstitialcy5.mocprj",
+            "Interstitialcy forward",
+            "Interstitialcy reverse",
+            [2, 1, 4, 3, 0],
+            [4, 1, 0, 3, 2],
+            asCustomChain: true);
+    }
+
+    [Fact]
+    public async Task PolaronChargeStateExchangeHasZeroMovementAndSwapsParticleIdentities()
+    {
+        var project = StageTestSupport.WithFirstSimulationTransition(
+            await StageTestSupport.LoadProjectAsync("samples/transitions/polaron-hop.mocprj"),
+            kinetic: false);
+
+        var result = new ModelCompiler().Compile(project);
+
+        Assert.True(result.IsSuccess, string.Join(Environment.NewLine, result.Diagnostics.Select(static item => item.ToString())));
+        Assert.NotEmpty(result.Model!.Transitions.Rules);
+        Assert.All(result.Model.Transitions.Rules, static rule =>
+        {
+            // Ce3+ and Ce4+ share symbol Ce but exchange sites, so the exact particle ids swap identities.
+            Assert.Equal<byte>([1, 0], [.. rule.MobileTrackerOrder]);
+            Assert.All(
+                rule.Movement,
+                static movement => Assert.Equal(new Core.Geometry.Fractional3(0.0, 0.0, 0.0), movement));
+        });
+    }
+
+    private static async Task<(CompiledJumpRule Forward, CompiledJumpRule Reverse)> AssertExplicitReverseOrders(
+        string sample,
+        string forwardName,
+        string reverseName,
+        ImmutableArray<byte> expectedForward,
+        ImmutableArray<byte> expectedReverse,
+        bool asCustomChain = false)
+    {
+        var project = await StageTestSupport.LoadProjectAsync(sample);
+        if (asCustomChain)
+        {
+            var chains = project.Model.Chains
+                .Select(static chain => chain with { Pattern = TransitionPattern.Custom })
+                .ToImmutableArray();
+            project = project with { Model = project.Model with { Chains = chains } };
+        }
+
+        var forward = project.Model.KineticTransitions.Single(transition => transition.Name == forwardName);
+        var reverse = project.Model.KineticTransitions.Single(transition => transition.Name == reverseName);
+        project = StageTestSupport.WithSimulationTransitions(
+            project,
+            TransitionRef.From(forward.Id),
+            TransitionRef.From(reverse.Id));
+
+        var result = new ModelCompiler().Compile(project);
+        Assert.True(result.IsSuccess, string.Join(Environment.NewLine, result.Diagnostics.Select(static item => item.ToString())));
+        var transitions = result.Model!.Transitions;
+        Assert.Equal(2, transitions.CollectionCount);
+        var forwardRule = AssertCollectionOrder(transitions, forward.Id.Value, expectedForward);
+        var reverseRule = AssertCollectionOrder(transitions, reverse.Id.Value, expectedReverse);
+        return (forwardRule, reverseRule);
+    }
+
+    private static CompiledJumpRule AssertCollectionOrder(
+        CompiledTransitionModel transitions,
+        Guid transitionId,
+        ImmutableArray<byte> expected)
+    {
+        var collection = transitions.Collections.Single(candidate => candidate.Transition.Id == transitionId);
+        var rule = Assert.Single(transitions.Rules.Where(candidate => candidate.CollectionIndex == collection.Index));
+        Assert.Equal<byte>([.. expected], [.. rule.MobileTrackerOrder]);
+        return rule;
     }
 }

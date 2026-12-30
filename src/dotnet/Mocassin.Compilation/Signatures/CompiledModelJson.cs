@@ -205,6 +205,7 @@ public static class CompiledModelJson
                             rule.StaticCorrection.Value.Z,
                         },
                     trackerOrder = rule.TrackerOrder,
+                    mobileTrackerOrder = rule.MobileTrackerOrder,
                     isInverse = rule.IsInverse,
                     frequencyHz = rule.FrequencyHz,
                 }),

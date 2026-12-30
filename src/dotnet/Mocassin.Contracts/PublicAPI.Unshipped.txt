@@ -204,6 +204,8 @@ Mocassin.Contracts.Packages.JumpRulePayload.Equals(Mocassin.Contracts.Packages.J
 Mocassin.Contracts.Packages.JumpRulePayload.FrequencyHz.get -> double
 Mocassin.Contracts.Packages.JumpRulePayload.FrequencyHz.init -> void
 Mocassin.Contracts.Packages.JumpRulePayload.JumpRulePayload(uint RuleId, uint CollectionId, ulong State0, ulong State1, ulong State2, double FrequencyHz, System.Collections.Immutable.ImmutableArray<double> ChargeTransportVector, System.Collections.Immutable.ImmutableArray<double>? StaticCorrection, System.Collections.Immutable.ImmutableArray<byte> TrackerOrder) -> void
+Mocassin.Contracts.Packages.JumpRulePayload.MobileTrackerOrder.get -> System.Collections.Immutable.ImmutableArray<byte>?
+Mocassin.Contracts.Packages.JumpRulePayload.MobileTrackerOrder.init -> void
 Mocassin.Contracts.Packages.JumpRulePayload.RuleId.get -> uint
 Mocassin.Contracts.Packages.JumpRulePayload.RuleId.init -> void
 Mocassin.Contracts.Packages.JumpRulePayload.State0.get -> ulong

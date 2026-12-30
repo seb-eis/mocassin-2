@@ -161,6 +161,7 @@ fn parameterized_model(value: &Value) -> (ParameterizedModel, String) {
             charge_transport_vector: [0.0; 3],
             static_correction: None,
             tracker_order: Vec::new(),
+            mobile_tracker_order: None,
         })
         .collect();
 

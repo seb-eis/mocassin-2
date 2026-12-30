@@ -468,7 +468,8 @@ a future correction; dynamic S2 is the engine default. The container carries onl
 - Tracker index (KMC only): `mobile_tracker[env]` = sequential id in ascending absolute-environment order for every
   MOBILE environment; `mobile_positions[id]` = the environment (passive species included, original quirk). Static
   tracker id = `cell·static_trackers_per_cell + position·(pc−1) + (particle−1)` for non-void; no array for values.
-  Global count and the global/static mappings are read-only; the state layer owns values and tracker-order following.
+  Global count and the global/static mappings are read-only; the state layer owns values and identity following via
+  each rule's compiled `mobile_tracker_order` permutation (absent legacy member fails closed at KMC use).
 - `--threads`/`rayon` are unused: single-threaded initialization keeps the determinism proof trivial.
 
 ### 11. Normalization, time step, transport input

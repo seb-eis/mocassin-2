@@ -179,6 +179,16 @@ For each kinetic/Metropolis transition referenced by at least one simulation:
 4. Emit one direction per reduced orbit; map it to every equivalent start through `jump_count`/`jump_mapping`.
 5. `movement[i]` is the fractional displacement from S0 to S2 (tracking); the compiler converts each to Cartesian,
    sums into `pathVector`, and stores both. Directions are deterministic and field-independent.
+6. `mobile_tracker_order` is the per-rule mobile identity permutation derived from the rule's actual S0->S2
+   endpoint state flow in path order: within each particle symbol, source and target occurrences are paired in
+   ascending path-node order, and when the endpoint multisets of individual particle ids match, occurrences of the
+   same particle id are paired first (so distinct charge states exchanging sites keep their identities);
+   structural-void nodes pair in path order. Entry `i` is the destination node that receives the pre-state
+   identity of node `i`. Explicit reverse transitions therefore get the inverse orientation from their reversed
+   states, and an automatically generated inverse rule is derived from its swapped S0/S2 endpoints. For example,
+   interstitialcy5 forward yields `[2,1,4,3,0]`, its explicit reverse yields `[4,1,0,3,2]`, vehicle5 forward and
+   reverse yield `[1,0,2,4,3]`, and a polaron charge-state exchange yields `[1,0]`. It is independent of the
+   global-tracker `tracker_order` and follows physical identity through spectator nodes.
 
 A centred space group does not emit one direction per centring image: two paths merge only when their displacement
 sequences match and their starts differ by a setting operation whose linear part is the identity (a
@@ -200,7 +210,7 @@ transition with no valid rule emits `CMP005` and fails.
 inverse rule only when `GeneratesReverse` is true, unless the reverse is an authored explicit transition (which
 generates its own rules). A dependent rule is a symmetry-equivalent start sharing the canonical state triplet, needed
 because the solver selects by position; deduplicate by full outcome. Deduplication key:
-`(collectionIndex, state0, state1, state2, movement, chargeTransportVector, trackerOrder)`; a shared `state0` with a
+`(collectionIndex, state0, state1, state2, movement, chargeTransportVector, trackerOrder, mobileTrackerOrder)`; a shared `state0` with a
 differing outcome is `CMP004`, identical outcomes merge into one rule referenced by both directions. `rule_id` is a
 dense `u32`; `RuleGeometryId` is a domain-separated SHA-256 over transition, pattern, representative direction, and the
 three states. Every rule defaults to `FrequencyHz = 1e13`; parameterization replaces it and the package writer stores
@@ -229,8 +239,10 @@ non-collinear mechanisms. `pathVector` is never used for the field.
 - Directions carry `object_id` (stable SHA-256), representative `position_id`, `collection_id`, relative path,
   fractional movement, Cartesian path vector/length, and inverse flag. Negative offsets are normalized by the solver.
 - Rules carry dense `rule_id`, stable `rule_geometry_id`, collection, the three states, default frequency, transport
-  vector, null static correction, tracker-order code, and flags. State codes use 6 bits per node, node 0 least
-  significant; `tracker_order` uses `0xFF` for non-mobile nodes.
+  vector, null static correction, global `tracker_order` code, mobile identity `mobile_tracker_order` permutation,
+  and flags. State codes use 6 bits per node, node 0 least significant; `tracker_order` uses `0xFF` for non-mobile
+  nodes; `mobile_tracker_order` is a path-node identity permutation derived from the rule's S0->S2 endpoint state
+  flow.
 - `jumpCount[position][particle]` is the number of selectable directions; `jumpMapping` lists direction indices in
   relative-slot order; a direction appears only when at least one rule can start from that particle. Zero means
   blocked.
@@ -303,7 +315,10 @@ projection})\\
 ```
 
   The existing `signatures.model` (`model-v1`) entry is finalised with a golden vector; no second compiled-model entry
-  is added. The encoder is hand-coded in Compilation because it cannot reference Contracts.
+  is added. The encoder is hand-coded in Compilation because it cannot reference Contracts. `mobile_tracker_order`
+  is emitted on compiled rules and in the payload but is not a new signature input: it is derived from the rule's
+  actual S0->S2 endpoint state flow and the existing projection continues to bind the rule's global `tracker_order`
+  and all state/path/movement fields.
 - A model-signature change invalidates templates; a parameterization-only change changes the package model signature
   but not the compiled signature. Adding/removing a simulation or changing its active-transition set changes the
   compiled encoding and signature; runtime-only setting changes do not.
@@ -431,7 +446,7 @@ model and leaves the project unchanged. Every `CMP` code has a descriptor, docs 
 | Vehicle/interstitialcy | Unidirectional only; explicit reverse kept; KMC dual-DOF default; spectator self change accepted at an interior stable centre |
 | Centred groups | Translation-equivalent starts merged, rotational variants distinct, cross-bucket mapping, single-start payload pinned |
 | Intent/MMC | KMC default true, MMC false; two-site exchanges with no S1/field/pre-run/trackers |
-| Encoding/trackers | Jump count/mapping/tracker tables dense and reachable; 3-site `tracker_order` follows particle identity |
+| Encoding/trackers | Jump count/mapping/tracker tables dense and reachable; 3-site migration stays symmetric, interstitialcy5 forward/explicit-reverse carry `[2,1,4,3,0]`/`[4,1,0,3,2]`, vehicle5 carries `[1,0,2,4,3]`, and polaron exchange carries `[1,0]`; `tracker_order` remains the global tracker index |
 | Signature | Known vectors; runtime and parameterization changes do not alter the model signature |
 | Determinism | Byte-identical JSON/signature across runs; Ubuntu automatic, Windows/macOS manual golden |
 | Cache | Recording cache proves the invalidation graph after a one-domain edit, including that a template site-energy edit reuses the structure/rules/encoding/signing keys and leaves the compiled model byte-identical |

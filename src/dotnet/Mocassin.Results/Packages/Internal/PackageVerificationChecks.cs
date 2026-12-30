@@ -258,6 +258,18 @@ internal static class PackageVerificationChecks
             {
                 errors.Add("A jump rule tracker_order references a tracker out of range.");
             }
+
+            if (rule.MobileTrackerOrder is { } mobileTrackerOrder)
+            {
+                var validPermutation = !mobileTrackerOrder.IsDefaultOrEmpty &&
+                                       mobileTrackerOrder.Length <= MaxTrackerNodes &&
+                                       mobileTrackerOrder.All(destination => destination < mobileTrackerOrder.Length) &&
+                                       mobileTrackerOrder.Distinct().Count() == mobileTrackerOrder.Length;
+                if (!validPermutation)
+                {
+                    errors.Add("A jump rule mobile_tracker_order is not a path-node permutation.");
+                }
+            }
         }
 
         foreach (var simulation in payload.Simulations)

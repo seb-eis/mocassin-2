@@ -9,7 +9,7 @@ verifier tests read. The pre-amendment `net10.0` compatibility fixture remains i
 
 | File | SHA-256 | Notes |
 | --- | --- | --- |
-| `ceria-temperature-sweep.msl` | `29b1ca8bfceadaa451f2f9f593d40104b54258f4bcb8d70b32a391450cdbd645` | immutable SQLite package, 98,304 bytes (current writer; additive `fractional` on positions) |
+| `ceria-temperature-sweep.msl` | `4da1f6cc6c8fdee019dfc19b39c7be69f0d973ceeca2c228ce9d0abd10facca1` | immutable SQLite package, 98,304 bytes (current writer; additive `fractional` on positions and `mobile_tracker_order` on rules) |
 | `ceria-temperature-sweep.sha256` | — | `sha256sum` line for the package |
 | `package-summary-v1.json` | `1bc3a85ead9287c00d4b953c34419cd6fc838581b5768daee3de01aba16a7234` | canonical inspector projection (data contracts §3.5) |
 | `payloads/model-1.bin`, `payloads/lattice-*.bin`, `payloads/job-*.bin` | recorded in `payloads/index.json` | raw MessagePack payloads extracted from the package |
@@ -36,8 +36,9 @@ size, and payload byte hashes, so the golden is stable across hosts and runtime 
   `System.IO.Compression` Zstandard; no third-party codec.
 - **Logical equality:** the canonical summary is `DeepEquals` to the pre-amendment `amend-1-net10` summary. The
   `.msl` bytes differ from that fixture only in `app_version`/`generator` and the additive optional
-  `structure.positions[].fractional` member (ADR 0013 additive v1 change; no payload version, table, or signature
-  change). The pre-change `amend-1-net10` fixture remains byte-fixed with no `fractional` member.
+  `structure.positions[].fractional` and `transitions.jump_rules[].mobile_tracker_order` members (ADR 0013
+  additive v1 change; no payload version, table, or signature change). The pre-change `amend-1-net10` fixture
+  remains byte-fixed with neither optional member.
 
 ## Regeneration
 
