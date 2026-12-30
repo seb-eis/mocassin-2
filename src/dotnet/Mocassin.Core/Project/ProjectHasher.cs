@@ -38,8 +38,8 @@ public static class ProjectHasher
     /// <returns>A lowercase hexadecimal SHA-256 digest.</returns>
     /// <remarks>
     /// The projection covers the structure name, space group, cell parameters, sites, and dummy positions.
-    /// Non-semantic site and dummy arrays are sorted by ID. This is the structure-preview cache key, not a
-    /// model or document identity.
+    /// Non-semantic site and dummy arrays are sorted by ID. This is the content component of the
+    /// structure-preview cache key (which also records authored site order), not a model or document identity.
     /// </remarks>
     public static string ComputeStructure(StructureModel structure)
     {

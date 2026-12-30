@@ -226,8 +226,11 @@ is separate from the model and document hashes.
 
 ## Energy
 
-The model has four flat energy sections. Missing sections load as the default/empty energy model, and the
-default stable environment plus empty collections are omitted on write so pre-energy hashes stay stable.
+The model has three flat energy-geometry sections. Site energies are not model data: they are
+parameterization-template values persisted under `parameterizations[].siteEnergies` (see
+[Parameterization template values](#parameterization-template-values)). Missing model sections load as the
+default/empty energy model, and the default stable environment plus empty collections are omitted on write so
+pre-energy hashes stay stable.
 
 ```json
 {
@@ -247,16 +250,12 @@ default stable environment plus empty collections are omitted on write so pre-en
       "centerSiteId": "…",
       "offsetVectors": [[-0.25, 0.0, 0.0], [0.25, 0.0, 0.0]]
     }
-  ],
-  "siteEnergies": [
-    { "siteId": "…", "entries": [{ "particleId": "…", "energyEv": -0.5 }] }
   ]
 }
 ```
 
 - A missing `stableEnvironment` loads a `1.0 Å` cutoff with no filters. The default environment is omitted on
-  write when it equals the default; empty `unstableEnvironments`, `clusters`, and `siteEnergies` arrays are
-  also omitted.
+  write when it equals the default; empty `unstableEnvironments` and `clusters` arrays are also omitted.
 - `cutoff` and filter radii are in ångström. Every environment cutoff must be positive and finite; the
   sampling-count guards report the actual sampled positions.
 - Filters remove distances in the inclusive `[start, end]` range with the `1e-5 Å` tolerance. Stable filters
@@ -265,10 +264,11 @@ default stable environment plus empty collections are omitted on write so pre-en
 - `offsetVectors` is semantic and never re-sorted. It contains the surrounding positions only: 2–8 offsets
   (3–9 positions including the centre). Duplicate and centre-equivalence checks compare the raw offsets/full raw
   geometry with the model fractional tolerance; periodic images are distinct.
-- `unstableEnvironments` sort by `siteId`, `clusters` by `id`, `siteEnergies` by `siteId`, filters by
-  `(start, end, siteAId, siteBId)`, and site-energy entries by `particleId`.
-- Site energies are sparse; a missing entry is `0 eV`. A `(siteId, particleId)` pair may appear once and the
-  value must be finite and within `-100..100 eV`.
+- `unstableEnvironments` sort by `siteId`, `clusters` by `id`, and filters by
+  `(start, end, siteAId, siteBId)`.
+- The model has no `siteEnergies` property; the reader rejects it as an unknown model field. Site-energy values
+  are sparse template entries keyed by `(siteId, particleId)` with a `0 eV` default; see the template section
+  below for their ordering and validation.
 - The project `schemaVersion` stays `1`: the sections are additive under the pre-release v1 format and the
   manifest/schema/fixtures are regenerated with the schema.
 - Pair interactions, cost previews, `GeometryId`, and `EnergyId` are derived data and are never written to the
@@ -655,8 +655,9 @@ identity used as the basis for the compiled-model signature. It is not the compi
 compiler. `ProjectHasher.ComputeDocument(project)` hashes the complete canonical project document, including
 metadata and view settings, and is what `ProjectDocument` uses for dirty tracking. The particle/structure layer adds the public
 `ProjectHasher.ComputeStructure(structure)` for the canonical **structure section** (name, space group, cell,
-sites, dummies); it is the structure-preview cache key, not a model or document identity. All use SHA-256 and
-return lowercase hexadecimal.
+sites, dummies); it is the content component of the structure-preview cache key, not a model or document
+identity. The preview cache key also distinguishes the authored reference-site order so `ReferenceSiteIndex`
+maps to the caller's `structure.sites` array. All use SHA-256 and return lowercase hexadecimal.
 
 ## Migrations
 

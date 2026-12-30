@@ -92,9 +92,10 @@ validate the cell, expand P1 positions, compute Cartesian positions and cell vol
 information and the requested cell counts. Overlap detection uses the exact grid and returns structured
 `OrbitOverlap` records with `CellSiteId` paths.
 
-The preview cache is scoped to the service and keyed by the canonical structure hash, cell counts, catalog data
-version/SHA-256, and symmetry contract version. The preview is not the compiled model and has no persisted
-byte format; the compilation pipeline produces the authoritative structure.
+The preview cache is scoped to the service and keyed by the canonical structure hash, the authored
+reference-site order, cell counts, catalog data version/SHA-256, and symmetry contract version. The preview is
+not the compiled model and has no persisted byte format; the compilation pipeline produces the authoritative
+structure.
 
 ## Canonical JSON and hashes
 
@@ -111,10 +112,11 @@ Five SHA-256 hashes are exposed:
 - `ProjectHasher.ComputeDocument` hashes the complete canonical document and is used by `ProjectDocument` for
   dirty tracking;
 - `ProjectHasher.ComputeStructure` hashes the canonical **structure section** (name, space group, cell, sites,
-  dummies) and is used as the structure-preview cache key. It is a public API because the Symmetry preview
-  service calls it;
+  dummies) and is the content component of the structure-preview cache key; the preview key also distinguishes
+  authored site order. It is a public API because the Symmetry preview service calls it;
 - `ProjectHasher.ComputeEnergy` hashes the canonical **energy section** (stable and unstable environments,
-  clusters, site energies) and is the energy half of the spec-08 compilation cache key;
+  clusters) and is the energy half of the spec-08 compilation cache key; template-owned site energies do not
+  enter it;
 - `ProjectHasher.ComputeTransition` hashes one transition closure (the transition, its chain, referenced
   groups/state changes, and the full particle order) and is the transition-preview cache key.
 

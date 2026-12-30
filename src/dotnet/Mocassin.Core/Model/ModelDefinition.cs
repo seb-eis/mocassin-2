@@ -18,9 +18,10 @@ namespace Mocassin.Core.Model;
 /// The model is flat on disk: <c>model.particles</c>, <c>model.particleSets</c>, <c>model.structure</c>, the
 /// transition sections <c>stateChanges</c>, <c>stateChangeGroups</c>, <c>chains</c>,
 /// <c>kineticTransitions</c>, and <c>metropolisTransitions</c>, the energy sections
-/// <c>stableEnvironment</c>, <c>unstableEnvironments</c>, <c>clusters</c>, and <c>siteEnergies</c>, the
-/// lattice sections <c>occupationExchanges</c> and <c>dopings</c>, and the simulation section
-/// <c>simulations</c>. <see cref="ParticleModel"/> is an in-memory grouping only and is not a persisted member.
+/// <c>stableEnvironment</c>, <c>unstableEnvironments</c>, and <c>clusters</c>, the lattice sections
+/// <c>occupationExchanges</c> and <c>dopings</c>, and the simulation section <c>simulations</c>. Site
+/// energies are parameterization-template values (<c>parameterizations[].siteEnergies</c>) and are not a model
+/// section. <see cref="ParticleModel"/> is an in-memory grouping only and is not a persisted member.
 /// </remarks>
 [JsonConverter(typeof(ModelDefinitionJsonConverter))]
 public sealed record ModelDefinition
