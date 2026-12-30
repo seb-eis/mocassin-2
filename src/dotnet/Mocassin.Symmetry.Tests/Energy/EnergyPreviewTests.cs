@@ -141,8 +141,42 @@ public sealed class EnergyPreviewTests
         {
             Assert.False(pair.IsChiral);
             Assert.Null(pair.ChiralPartnerGeometryId);
-            Assert.Equal(pair.GeometryId, pair.EnergyId);
         });
+    }
+
+    [Fact]
+    public void CeriaReferenceSitePairsShareOneStableAndOneUnstableTableAcrossP1Copies()
+    {
+        var project = ProjectJson.Deserialize(
+            File.ReadAllBytes(RepositoryPaths.Combine("samples", "ceria", "ceria.mocprj")));
+        var stabilityBySite = project.Structure.Sites.ToDictionary(
+            static site => site.Id,
+            static site => site.Stability);
+
+        var pairs = service.TryCreatePairPreview(project.Model, 1, 1, 1, out var diagnostics);
+
+        Assert.NotNull(pairs);
+        Assert.DoesNotContain(diagnostics, static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+        var previews = pairs.GetValueOrDefault();
+        var stable = previews.Where(pair => stabilityBySite[pair.SiteAId] == SiteStability.Stable).ToArray();
+        var unstable = previews.Where(pair => stabilityBySite[pair.SiteAId] == SiteStability.Unstable).ToArray();
+
+        var cerium = project.Structure.Sites.Single(static site => site.Name == "Ce");
+        var oxygen = project.Structure.Sites.Single(static site => site.Name == "O");
+        Assert.Equal(12, stable.Length);
+        Assert.Equal(12, stable.Select(static pair => pair.CenterP).Distinct().Count());
+        Assert.Equal(4, stable.Count(pair => pair.SiteAId == cerium.Id && pair.SiteBId == oxygen.Id));
+        Assert.Equal(8, stable.Count(pair => pair.SiteAId == oxygen.Id && pair.SiteBId == cerium.Id));
+        Assert.Single(stable.Select(static pair => pair.EnergyId).Distinct(StringComparer.Ordinal));
+        Assert.All(stable, static pair => Assert.True(pair.EquivalentImages.Length > 1));
+
+        Assert.Equal(24, unstable.Length);
+        Assert.Single(unstable.Select(static pair => pair.EnergyId).Distinct(StringComparer.Ordinal));
+        Assert.All(unstable, static pair => Assert.True(pair.EquivalentImages.Length > 1));
+
+        var cost = service.TryCreatePreview(project.Model, 1, 1, 1, out _);
+        Assert.NotNull(cost);
+        Assert.Equal(2, cost.UniquePairInteractionCount);
     }
 
     [Fact]
@@ -255,7 +289,7 @@ public sealed class EnergyPreviewTests
     }
 
     [Fact]
-    public void BariumZirconateHighSymmetryPairsAreReciprocal()
+    public void BariumZirconateReferenceSitePairsAreAchiralAndReduced()
     {
         var project = ProjectJson.Deserialize(
             File.ReadAllBytes(RepositoryPaths.Combine(
@@ -268,18 +302,16 @@ public sealed class EnergyPreviewTests
         Assert.NotNull(pairs);
         Assert.DoesNotContain(diagnostics, static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
         var previews = pairs.GetValueOrDefault();
-        var byGeometryId = previews.ToDictionary(static pair => pair.GeometryId, StringComparer.Ordinal);
-        var chiral = previews.Where(static pair => pair.IsChiral).ToArray();
-        Assert.Equal(24, chiral.Length);
-        Assert.All(
-            chiral,
-            pair =>
-            {
-                Assert.NotNull(pair.ChiralPartnerGeometryId);
-                Assert.True(byGeometryId.TryGetValue(pair.ChiralPartnerGeometryId!, out var partner));
-                Assert.Equal(pair.GeometryId, partner.ChiralPartnerGeometryId);
-                Assert.Equal(pair.EnergyId, partner.EnergyId);
-            });
+        Assert.Equal(51, previews.Length);
+        Assert.Equal(4, previews.Select(static pair => pair.EnergyId).Distinct(StringComparer.Ordinal).Count());
+        Assert.All(previews, static pair =>
+        {
+            Assert.False(pair.IsChiral);
+            Assert.Null(pair.ChiralPartnerGeometryId);
+        });
+        Assert.Contains(
+            previews.GroupBy(static pair => pair.EnergyId, StringComparer.Ordinal),
+            static group => group.Count() > 1);
     }
 
     [Fact]

@@ -2,7 +2,7 @@
   "fixtureFormat": "canonical-projection-v1",
   "id": "lattice-ceria-1x1x1",
   "descriptor": "lattice-v1",
-  "modelSignature": "a9e0a45aec33294202b59fdb17c82335121d292ca96f579c479b85898cd0d113",
-  "signatureHex": "55f9e07623e85abc466e619221d7e2cc9fdadb68138c9c180c276a048f07c153",
-  "projectionSha256": "75c4fffc3ca001c0210176861521b4159b3b542236f5f95d96e056e2d3dcee72"
+  "modelSignature": "ebce09366dd8b2a9235189ee36ce1bc388c757e054803667637b172d0b532fc1",
+  "signatureHex": "3b9c335e61357fefb33dc3eb21b30a555676f939f9176b230b3733f28674cb79",
+  "projectionSha256": "b5e58e51e6d6393153ebd5ffe9c32a74e5c9c717990958c64ac157293b68bdc6"
 }

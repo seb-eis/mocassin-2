@@ -116,7 +116,7 @@ cargo bench --manifest-path src/rust/Cargo.toml -p mocassin-solver --bench conte
 It measures `SimulationContext::initialize` for the real-writer
 `tests/contracts/packages/step-14-ceria-10x10x10/step-14-ceria-10x10x10.msl` package (table-free
 ceria, 4,000 environments) and for the `step-13-populated` model cloned onto a hand-built 10×10×10 lattice
-(3,000 environments, six pair tables and one cluster table). Setup/cloning is outside the measured region.
+(3,000 environments, four reference-site pair tables and one cluster table). Setup/cloning is outside the measured region.
 Measured on the local container class (AMD Ryzen 7 7840U, Debian GNU/Linux 13, Rust 1.99.1, Criterion 0.8.2,
 release, single-threaded):
 

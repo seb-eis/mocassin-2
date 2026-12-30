@@ -8,27 +8,29 @@ This directory holds a real-writer `.msl` v1 package with **translation-equivale
 
 | File | Size | Notes |
 | --- | ---: | --- |
-| `step-13-centered.msl` | 98,304 bytes | immutable SQLite package; SHA-256 `24c8ba4e6dcd7f10e9f00b9c261ab83c9185533761a95a55ce401f49307db65e` |
+| `step-13-centered.msl` | 98,304 bytes | immutable SQLite package; SHA-256 `44c599830364c9b571017c5051e682343b422a8658203810ca58eccc34d8f073` |
 | `step-13-centered.sha256` | — | `sha256sum` line for the package |
 | `package-summary-v1.json` | 1,956 bytes | canonical inspector projection (data contracts §3.5) |
-| `payloads/model-1.bin` | 5,977 bytes | raw model MessagePack |
+| `payloads/model-1.bin` | 5,278 bytes | raw model MessagePack |
 | `payloads/lattice-1.bin` | 125 bytes | raw lattice MessagePack |
 | `payloads/job-1.bin` | 450 bytes | raw MMC job MessagePack |
 | `payloads/index.json` | 1,217 bytes | kind, id, compressed/raw size and SHA-256 for every payload |
 
 The package has one model, one lattice, and one job (`1` MMC), `format_version = 1`,
 `application_id = MOCS`, `user_version = 1`, no `results` table, and no `-wal`/`-shm` sidecar. The model has
-4 particles (`∅`, `O`, `Vc`, `H`), 8 P1 positions, 2 reference sites, 4 pair tables, no cluster table, one
+4 particles (`∅`, `O`, `Vc`, `H`), 8 P1 positions, 2 reference sites, 1 pair table, no cluster table, one
 collection, 4 directions, and 2 abstract rules; the lattice is 2×2×2 with 64 particles.
 
-- **Model signature:** `57a5d066ea660420c7d78d6764d495db4e44195d11e0f9d69a5a979b046d9b57`
-- **Model identity:** `db6120527ff127429b23dc076e141a2c013a59a5316d1e1137af3c27e42c5310`
-- **Lattice signature:** `0d4701d7f242fdb36348681c72066f0fe02ac2d84c3fc836857e375ed8306f29`
+- **Model signature:** `1110eb8138ea4d3e8fcac6dcd9b144a80b9cffa8abc76f99356d8503335d0c9f`
+- **Model identity:** `9510fd38d98ad38639c5b6453dcc7d0e34499c30d53f986711e5df93ee361090`
+- **Lattice signature:** `a013946f710edbc35dc6a815ec62a6d294dcd644965ea61bbd64e186633abe81`
 
 ## Provenance
 
 - **Source project:** `samples/step-13-centered/step-13-centered.mocprj`, derived from the Step 08
   `samples/simulations/centered-exchange.mocprj` (space group 5, C-centered, two sites, one MMC exchange).
+  Reference-site pair reduction shares one table across the symmetry-equivalent P1 pair shells (1 pair table
+  instead of 4).
 - **Derivation:** site B uses the extended `{O, Vc, H}` particle set while site A keeps `{O, Vc}`; the added
   particle creates the per-node mask difference without changing the C-centered geometry.
 - **Build path:** `ProjectJson` → `ModelCompiler` → `ParameterizationService` → `JobTemplateExpander` →

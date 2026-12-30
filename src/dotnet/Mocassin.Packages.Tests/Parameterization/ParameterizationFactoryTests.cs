@@ -90,21 +90,41 @@ public sealed class ParameterizationFactoryTests
     }
 
     [Fact]
-    public async Task BariumZirconateCreatesOneSharedHeaderPerChiralPair()
+    public async Task BariumZirconateReducesReferenceSitePairTables()
     {
         var (project, model) = await ParameterizationTestSupport.LoadAndCompileAsync(
             ParameterizationTestSupport.BariumZirconate);
-        var chiralGeometries = model.Energy.PairGeometries.Where(static geometry => geometry.IsChiral).ToArray();
-        Assert.Equal(24, chiralGeometries.Length);
+        Assert.Equal(4, model.Energy.PairTables.Length);
+        Assert.Equal(51, model.Energy.PairGeometries.Length);
+        Assert.DoesNotContain(model.Energy.PairGeometries, static geometry => geometry.IsChiral);
 
         var factory = new ParameterizationFactory(new FixedTimeProvider(created));
         var result = factory.Create(project, model, new ParameterizationTemplateOptions { Name = "Barium zirconate" });
 
         var sets = result.Template.StablePairSets.AddRange(result.Template.UnstablePairSets);
+        Assert.Equal(4, sets.Length);
+        Assert.Equal(4, sets.Select(static set => set.EnergyId).Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(0, result.Summary.ChiralPairTableCount);
+        Assert.All(sets, static set => Assert.Empty(set.Entries));
+        Assert.False(result.Summary.HasExplicitValues);
+    }
+
+    [Fact]
+    public async Task ChiralFixtureCreatesOneSharedHeaderPerChiralPair()
+    {
+        var (project, model) = await ParameterizationTestSupport.LoadAndCompileAsync(
+            "tests/contracts/project-chiral-p1.mocprj");
+        var chiralGeometries = model.Energy.PairGeometries.Where(static geometry => geometry.IsChiral).ToArray();
+        Assert.Equal(8, chiralGeometries.Length);
+
+        var factory = new ParameterizationFactory(new FixedTimeProvider(created));
+        var result = factory.Create(project, model, new ParameterizationTemplateOptions { Name = "Chiral" });
+
+        var sets = result.Template.StablePairSets.AddRange(result.Template.UnstablePairSets);
         var chiralSets = sets.Where(static set => set.IsChiral).ToArray();
-        Assert.Equal(12, chiralSets.Length);
-        Assert.Equal(12, chiralSets.Select(static set => set.EnergyId).Distinct(StringComparer.Ordinal).Count());
-        Assert.Equal(12, result.Summary.ChiralPairTableCount);
+        Assert.Equal(4, chiralSets.Length);
+        Assert.Equal(4, chiralSets.Select(static set => set.EnergyId).Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(4, result.Summary.ChiralPairTableCount);
 
         foreach (var set in chiralSets)
         {

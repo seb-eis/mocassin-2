@@ -90,8 +90,8 @@ internal sealed class ParameterizationEntryWalker
     public void Run()
     {
         ApplySiteEnergies();
-        ApplyPairSets(template.StablePairSets, "stablePairSets");
-        ApplyPairSets(template.UnstablePairSets, "unstablePairSets");
+        ApplyPairSets(template.StablePairSets, "stablePairSets", symmetric: true);
+        ApplyPairSets(template.UnstablePairSets, "unstablePairSets", symmetric: false);
         ApplyGroupSets();
         var overriddenRules = ApplyRuleFrequencies();
         ValidateCompiledRuleFrequencies(overriddenRules);
@@ -136,7 +136,7 @@ internal sealed class ParameterizationEntryWalker
         }
     }
 
-    private void ApplyPairSets(ImmutableArray<PairEnergySet> sets, string property)
+    private void ApplyPairSets(ImmutableArray<PairEnergySet> sets, string property, bool symmetric)
     {
         if (sets.IsDefault)
         {
@@ -156,7 +156,8 @@ internal sealed class ParameterizationEntryWalker
                 descriptor.CenterSiteId != set.CenterSiteId ||
                 descriptor.PartnerSiteId != set.PartnerSiteId ||
                 descriptor.DistanceBucketFm != set.DistanceBucketFm ||
-                descriptor.IsChiral != set.IsChiral)
+                descriptor.IsChiral != set.IsChiral ||
+                descriptor.IsSymmetric != symmetric)
             {
                 AddUnknownReference(
                     $"{property}/{set.EnergyId}",
@@ -189,7 +190,7 @@ internal sealed class ParameterizationEntryWalker
 
                 var ordered = Contains(descriptor.CenterMask, center) &&
                               Contains(descriptor.PartnerMask, partner);
-                var mirrored = descriptor.IsChiral &&
+                var mirrored = descriptor.IsSymmetric &&
                                Contains(descriptor.CenterMask, partner) &&
                                Contains(descriptor.PartnerMask, center);
                 if (!ordered && !mirrored)
@@ -210,7 +211,7 @@ internal sealed class ParameterizationEntryWalker
                 }
 
                 values[(center * table.ParticleCount) + partner] = value;
-                if (descriptor.IsChiral)
+                if (descriptor.IsSymmetric)
                 {
                     values[(partner * table.ParticleCount) + center] = value;
                 }

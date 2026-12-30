@@ -90,12 +90,12 @@ in the new architecture. It is a navigation aid, not a line-by-line port list.
 | Stable environment cutoff | Energy model | — |
 | Hollow-sphere filters | Energy model / GUI | Symmetric, validated |
 | Unstable environments per site | Energy model / GUI | — |
-| Auto-sampled pair interactions | Compiler | Stable geometry IDs, chiral linking |
+| Auto-sampled pair interactions | Compiler | Reference-site shell reduction with shared `EnergyId` across P1 multiplicity, stable particle-exchange symmetry, chiral linking |
 | Group interactions (up to 9 positions) | Energy model / compiler | Center + 8 offsets |
 | Site/defect energies | Parameterization template / GUI | Moved out of the model by ADR 0020; original GUI edited model values |
 | Pair/cluster energy tables | Compiler / package writer | Dense arrays in compiled package |
 | Permutation/cost limits | Energy model / validation | Preview and warnings |
-| Chiral pair linking | Energy / compiler / parameterization | Single energy table |
+| Chiral pair linking | Energy / compiler / parameterization | Single shared energy table; reciprocal chiral links preserved, self-inverse shells achiral |
 
 ### Lattice and simulations
 

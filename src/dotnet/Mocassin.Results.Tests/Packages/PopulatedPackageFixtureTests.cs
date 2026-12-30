@@ -48,7 +48,7 @@ public sealed class PopulatedPackageFixtureTests
             Path.Combine(FixtureDirectory, TestSupport.PopulatedPackageFixtureBuilder.SummaryFileName)));
         var model = golden.RootElement.GetProperty("models")[0];
         Assert.Equal(4, model.GetProperty("particleCount").GetInt32());
-        Assert.Equal(6, model.GetProperty("pairTableCount").GetInt32());
+        Assert.Equal(4, model.GetProperty("pairTableCount").GetInt32());
         Assert.Equal(1, model.GetProperty("clusterTableCount").GetInt32());
 
         var jobs = golden.RootElement.GetProperty("jobs").EnumerateArray().ToArray();

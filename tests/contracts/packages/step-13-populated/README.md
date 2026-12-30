@@ -7,10 +7,10 @@ kinds. It is the populated/MMC acceptance fixture for the Rust reader and mappin
 
 | File | Size | Notes |
 | --- | ---: | --- |
-| `step-13-populated.msl` | 98,304 bytes | immutable SQLite package; SHA-256 `ed1a216d8106bf23b7fa3017e9c66b78685e0f1f6ce30902be7707f7d2724335` |
+| `step-13-populated.msl` | 98,304 bytes | immutable SQLite package; SHA-256 `1c5080bafa8326d8c21c8c43b772bbd58421a727d9abe28f6f25d71efef77e61` |
 | `step-13-populated.sha256` | — | `sha256sum` line for the package |
 | `package-summary-v1.json` | 2,710 bytes | canonical inspector projection (data contracts §3.5) |
-| `payloads/model-1.bin` | 6,735 bytes | raw model MessagePack with direction `node_displacements`; the singleton cluster table carries `code_expansions: nil` |
+| `payloads/model-1.bin` | 6,269 bytes | raw model MessagePack with direction `node_displacements`; the singleton cluster table carries `code_expansions: nil` |
 | `payloads/lattice-1.bin` | 85 bytes | raw lattice MessagePack (both jobs share it) |
 | `payloads/job-1.bin` | 446 bytes | raw KMC job MessagePack |
 | `payloads/job-2.bin` | 447 bytes | raw MMC job MessagePack |
@@ -18,21 +18,22 @@ kinds. It is the populated/MMC acceptance fixture for the Rust reader and mappin
 
 The package has one model, one lattice, and two jobs (`1` KMC, `2` MMC), `format_version = 1`,
 `application_id = MOCS`, `user_version = 1`, no `results` table, and no `-wal`/`-shm` sidecar. The model has
-4 particles (`∅`, `O`, `Vc`, `H`), 3 P1 positions, 6 pair tables, 1 cluster table, 2 collections, and 4 abstract rules;
+4 particles (`∅`, `O`, `Vc`, `H`), 3 P1 positions, 4 pair tables, 1 cluster table, 2 collections, and 4 abstract rules;
 the lattice is 2×2×2 with 24 particles. The extended O2 particle set `{O, Vc, H}` gives the package a
 **non-trivial per-node mask difference**: at node 0 of the KMC collection the forward direction (O1,
 `{O, Vc}`) does not admit `H`, while the reverse direction (O2, `{O, Vc, H}`) does; the MMC collection has
 the same difference at nodes 0 and 1.
 
-- **Model signature:** `4440781664d8b66c95ff3c14ce8426adc10645bc96cd50103263cfde5210cfb0`
-- **Model identity:** `5f9402f143fd3074ce7af6c9d51056021392c074ac9d90bf4744f4e2c093dc5d`
-- **Lattice signature:** `e4a5140312d0f97fe5addbb0847ce3e5341c26b7d5b7171ad79894e53c7efc6e`
+- **Model signature:** `ace7af294fc7606d911a3667d7d3f309080d339cd56e56b21de2cad6480d4c0f`
+- **Model identity:** `9c163bea0157f14fba32fdf97fe7aa8d5d875f8b84e2584a3e4e1aad48e53c84`
+- **Lattice signature:** `7cf2b1a1fb122d6f733d5c75e995c067c1a196afa8d017755c7369568e127f5e`
 
 The cluster table has twelve singleton orbits, so the amendment-2 writer emits `code_expansions: nil`. The
-fixture was regenerated for the transition rule/direction split and the pair-geometry representative-offset
-correction: the model has 4 abstract rules, directions carry `node_displacements`, multi-image pair shells record
-their sampled shell representative offset, and the canonical summary/model/lattice signatures differ from the
-pre-correction fixture.
+fixture was regenerated for the transition rule/direction split, the pair-geometry representative-offset
+correction, and reference-site pair reduction: the model has 4 abstract rules, directions carry
+`node_displacements`, multi-image pair shells record their sampled shell representative offset, symmetry-equivalent
+P1 pair shells share one reference-site table (4 pair tables instead of 6), and the canonical summary/model/lattice
+signatures differ from the pre-correction fixture.
 
 ## Provenance
 

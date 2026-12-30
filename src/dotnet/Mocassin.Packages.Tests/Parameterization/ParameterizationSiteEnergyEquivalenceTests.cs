@@ -20,8 +20,8 @@ public sealed class ParameterizationSiteEnergyEquivalenceTests
 
         var applied = new ParameterizationService().Apply(project, model, template).Model!;
 
-        Assert.Equal("a9e0a45aec33294202b59fdb17c82335121d292ca96f579c479b85898cd0d113", applied.ModelSignature);
-        Assert.Equal("987b0f3d98e00c42217f1a1e92c55d14feb4231fd0c3daf2846dc042d776e4d1", applied.Signature);
+        Assert.Equal("ebce09366dd8b2a9235189ee36ce1bc388c757e054803667637b172d0b532fc1", applied.ModelSignature);
+        Assert.Equal("e65e4ee50a8c99db432bfb91a39fc2dd212e44cc7f012f1078e005706172a73d", applied.Signature);
         Assert.Equal(
             Dense(144, (38, -0.5), (46, -0.5), (62, -0.5), (70, -0.5), (110, -0.5), (118, -0.5), (134, -0.5), (142, -0.5)),
             applied.Values.SiteEnergies.ToArray());
@@ -36,8 +36,8 @@ public sealed class ParameterizationSiteEnergyEquivalenceTests
 
         var applied = new ParameterizationService().Apply(project, model, template).Model!;
 
-        Assert.Equal("5e62f9dd602110edc5007ad8eb384b0b25047a9205dfe3a5af9797e0f4e38b62", applied.ModelSignature);
-        Assert.Equal("0887573d4c51f127c06745749868898874decbbfb844ceed182a73fe5ea75564", applied.Signature);
+        Assert.Equal("065c10dc5e7529d1ddc3c5ce7e8e2a4950ffbf58bda9b16c3eae66d6929e3b54", applied.ModelSignature);
+        Assert.Equal("a9503c05d167106d7fbd176fa6f61ec135ffc1484feef7bce0721b99e1f0d096", applied.Signature);
         Assert.Equal(
             Dense(
                 119,
@@ -58,7 +58,7 @@ public sealed class ParameterizationSiteEnergyEquivalenceTests
         Assert.Contains(ceriaTemplate.SiteEnergies, static entry => entry.Energy.Value == 0.1);
         Assert.Contains(ceriaTemplate.SiteEnergies, static entry => entry.Energy.Value == 0.0);
         Assert.Equal(
-            "8f86a7f92b55e0d045a381576f6f19016391815b93c0867040d82d0f65f0dbff",
+            "fc2e61b1496cc3af802a32151be70302793b420764664da7a43c691bbee502cb",
             ceriaApplied.Signature);
         AssertGoldenAppliedSiteEnergies(
             "parameterization-ceria.json",
@@ -75,7 +75,7 @@ public sealed class ParameterizationSiteEnergyEquivalenceTests
         Assert.Equal(2, bariumTemplate.SiteEnergies.Count(static entry => entry.Energy.Value == 0.2));
         Assert.Equal(2, bariumTemplate.SiteEnergies.Count(static entry => entry.Energy.Value == 0.0));
         Assert.Equal(
-            "828a54944a9873e5b00b09db8f368240e4c7d7729088476bd4d481a5da46e07f",
+            "32bc119769b76498405fc1a6e5143636a0eb862716cd64bc667a450104550d9d",
             bariumApplied.Signature);
         AssertGoldenAppliedSiteEnergies(
             "parameterization-barium-zirconate.json",

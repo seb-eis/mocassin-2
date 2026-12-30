@@ -18,7 +18,7 @@ namespace Mocassin.Packages.Parameterization;
 /// <param name="ExplicitRuleFrequencyCount">The number of rule frequencies explicitly present in the template and inside the required slot space.</param>
 /// <param name="SiteEnergySlotCount">The number of admissible reference-site/particle site-energy slots.</param>
 /// <param name="SiteEnergyCount">The number of site-energy entries present in the template.</param>
-/// <param name="ChiralPairTableCount">The number of reciprocal chiral pair tables; each contributes one shared value per particle pair.</param>
+/// <param name="ChiralPairTableCount">The number of reciprocal chiral pair tables; each contributes one shared value per particle pair. Stable achiral tables are symmetric under particle exchange too.</param>
 /// <param name="RequiredSlotCount">The number of required pair, group, and kinetic-rule values.</param>
 /// <param name="SetValueCount">The number of explicit pair, group, and kinetic-rule values inside the required slot space.</param>
 /// <param name="UnsetValueCount">The number of required slots that have no explicit value.</param>

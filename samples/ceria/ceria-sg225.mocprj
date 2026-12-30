@@ -11,14 +11,14 @@
     "particles": [
       {
         "id": "01a2bf14-4728-7031-b1bc-962a0ec8b415",
-        "name": "Ce4\u002B",
+        "name": "Ce4+",
         "symbol": "Ce",
         "charge": 4,
         "isVacancy": false
       },
       {
         "id": "01a2bf14-4a4a-77e1-96a3-148227850b61",
-        "name": "Y3\u002B",
+        "name": "Y3+",
         "symbol": "Y",
         "charge": 3,
         "isVacancy": false
@@ -41,7 +41,7 @@
     "particleSets": [
       {
         "id": "01a2bf15-91a7-7008-9dc0-d54966a6d81c",
-        "name": "Ce4\u002B/Y3\u002B",
+        "name": "Ce4+/Y3+",
         "particleIds": [
           "01a2bf14-4728-7031-b1bc-962a0ec8b415",
           "01a2bf14-4a4a-77e1-96a3-148227850b61"
@@ -118,19 +118,19 @@
     "stateChanges": [
       {
         "id": "01a2bf1b-aa4f-79dd-b208-4c2499b6fce5",
-        "name": "Ce4\u002B\u003C-\u003EY3\u002B",
+        "name": "Ce4+<->Y3+",
         "donorParticleId": "01a2bf14-4728-7031-b1bc-962a0ec8b415",
         "acceptorParticleId": "01a2bf14-4a4a-77e1-96a3-148227850b61"
       },
       {
         "id": "01a2bf1c-00de-70eb-b753-7d2fcf2a3fb2",
-        "name": "O2-\u003C-\u003EVc",
+        "name": "O2-<->Vc",
         "donorParticleId": "01a2bf14-4cec-70c6-9929-eebbc8d13f7b",
         "acceptorParticleId": "01a2bf15-3d8e-7dc2-8698-b740b9d6db95"
       },
       {
         "id": "01a2bf1c-dfc5-7e21-9c15-673a141feb2a",
-        "name": "O2-\u003C-\u003EVoid",
+        "name": "O2-<->Void",
         "donorParticleId": "01a2bf14-4cec-70c6-9929-eebbc8d13f7b",
         "acceptorParticleId": "00000000-0000-0000-0000-000000000001"
       }
@@ -138,21 +138,21 @@
     "stateChangeGroups": [
       {
         "id": "01a2bf1d-4a9e-725f-940a-fb12f0f9b7a0",
-        "name": "Ce\u003C-\u003EY",
+        "name": "Ce<->Y",
         "stateChangeIds": [
           "01a2bf1b-aa4f-79dd-b208-4c2499b6fce5"
         ]
       },
       {
         "id": "01a2bf1d-cc66-7267-8c03-cc9f9dc30a88",
-        "name": "O\u003C-\u003EVc",
+        "name": "O<->Vc",
         "stateChangeIds": [
           "01a2bf1c-00de-70eb-b753-7d2fcf2a3fb2"
         ]
       },
       {
         "id": "01a2bf1e-0632-7c7a-a588-65c0271e668b",
-        "name": "O\u003C-\u003EVoid",
+        "name": "O<->Void",
         "stateChangeIds": [
           "01a2bf1c-dfc5-7e21-9c15-673a141feb2a"
         ]
@@ -161,7 +161,7 @@
     "chains": [
       {
         "id": "01a2bf1e-7f20-7a3f-bdc5-cf480841ca23",
-        "name": "O-\u003EO[U]-\u003EO",
+        "name": "O->O[U]->O",
         "pattern": "migration3",
         "groupIds": [
           "01a2bf1d-cc66-7267-8c03-cc9f9dc30a88",
@@ -176,7 +176,7 @@
       },
       {
         "id": "01a2bf1f-f4ee-718c-822b-9c70363cb33f",
-        "name": "Ce-\u003EY",
+        "name": "Ce->Y",
         "pattern": "metropolis2",
         "groupIds": [
           "01a2bf1d-4a9e-725f-940a-fb12f0f9b7a0",
@@ -189,7 +189,7 @@
       },
       {
         "id": "01a2bf1f-f822-78c9-9242-9fd212ec6806",
-        "name": "O-\u003EVc",
+        "name": "O->Vc",
         "pattern": "metropolis2",
         "groupIds": [
           "01a2bf1d-cc66-7267-8c03-cc9f9dc30a88",
@@ -204,7 +204,7 @@
     "kineticTransitions": [
       {
         "id": "01a2bf22-ddca-7c2b-a01e-ba99ef3aa9f2",
-        "name": "Jump: O-\u003EVc 1NN",
+        "name": "Jump: O->Vc 1NN",
         "chainId": "01a2bf1e-7f20-7a3f-bdc5-cf480841ca23",
         "referencePath": [
           [
@@ -228,14 +228,14 @@
     "metropolisTransitions": [
       {
         "id": "01a2bf26-a7fa-7c8a-8661-6b25f50c4093",
-        "name": "Swap: Ce\u003C-\u003EY",
+        "name": "Swap: Ce<->Y",
         "chainId": "01a2bf1f-f4ee-718c-822b-9c70363cb33f",
         "siteAId": "01a2bf18-527e-7314-a82f-a0dc1c6ab1c9",
         "siteBId": "01a2bf18-527e-7314-a82f-a0dc1c6ab1c9"
       },
       {
         "id": "01a2bf26-edb6-7d57-a29d-04669839ab68",
-        "name": "Swap: O\u003C-\u003EVc",
+        "name": "Swap: O<->Vc",
         "chainId": "01a2bf1f-f822-78c9-9242-9fd212ec6806",
         "siteAId": "01a2bf19-340e-773d-81ed-aee44232f768",
         "siteBId": "01a2bf19-340e-773d-81ed-aee44232f768"
@@ -281,14 +281,14 @@
     "occupationExchanges": [
       {
         "id": "01a2bf2c-7c44-7afc-b914-7c9bd140f01a",
-        "name": "Ce4\u002B -\u003E Y3\u002B",
+        "name": "Ce4+ -> Y3+",
         "siteId": "01a2bf18-527e-7314-a82f-a0dc1c6ab1c9",
         "sourceParticleId": "01a2bf14-4728-7031-b1bc-962a0ec8b415",
         "targetParticleId": "01a2bf14-4a4a-77e1-96a3-148227850b61"
       },
       {
         "id": "01a2bf2c-afb6-7bac-8522-ae9c78acff8f",
-        "name": "O2- -\u003E Vc",
+        "name": "O2- -> Vc",
         "siteId": "01a2bf19-340e-773d-81ed-aee44232f768",
         "sourceParticleId": "01a2bf14-4cec-70c6-9929-eebbc8d13f7b",
         "targetParticleId": "01a2bf15-3d8e-7dc2-8698-b740b9d6db95"
@@ -297,7 +297,7 @@
     "dopings": [
       {
         "id": "01a2bf2d-3690-7a1e-a9bb-d8aa4d422277",
-        "name": "Ce4\u002B -\u003E Y3\u002B",
+        "name": "Ce4+ -> Y3+",
         "priority": 0,
         "primaryExchangeId": "01a2bf2c-7c44-7afc-b914-7c9bd140f01a",
         "dependentExchangeId": "01a2bf2c-afb6-7bac-8522-ae9c78acff8f",
@@ -339,7 +339,7 @@
     {
       "id": "01a2bf2e-f87f-7f51-8b18-1cbd775f77ec",
       "name": "PT0",
-      "modelSignature": "ce5a0027f12709d9ec42ee14b8f2bbfdc2b30a5ab4c6175cd6d2c991aaa8fdd3",
+      "modelSignature": "7bc7e22c975fd11a5cd83cb610adf4edfdee9f6ad8d1912c859ef116ab3b61a5",
       "createdUtc": "2026-12-29T00:24:16.2559570Z",
       "stablePairSets": [
         {
@@ -375,14 +375,6 @@
           "entries": []
         },
         {
-          "energyId": "071143261bc758bf9f1d3e7e81268e51b6311f745de3abd6eeb1dfce6640fd40",
-          "centerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "partnerSiteId": "01a2bf18-527e-7314-a82f-a0dc1c6ab1c9",
-          "distanceBucketFm": 448574,
-          "isChiral": false,
-          "entries": []
-        },
-        {
           "energyId": "08b4f204889a12598e1ceb413ae9e18927e77fec37df57f017fbf9152c28b302",
           "centerSiteId": "01a2bf18-527e-7314-a82f-a0dc1c6ab1c9",
           "partnerSiteId": "01a2bf18-527e-7314-a82f-a0dc1c6ab1c9",
@@ -399,426 +391,10 @@
           "entries": []
         },
         {
-          "energyId": "0f6caa730f27b12150c8c214f247c61f2d60f44e5d0d4f6d134ec3ab3c4c1a91",
-          "centerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "partnerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "distanceBucketFm": 468520,
-          "isChiral": false,
-          "entries": []
-        },
-        {
           "energyId": "112022fa79fe1c045850c9db16064c21460c4d75d446ffa4aa0f34fc113735f0",
           "centerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
           "partnerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
           "distanceBucketFm": 468520,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "1308339e54e4040f44a541fd17f6ddcab8eab934901de71c474d918e6e828266",
-          "centerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "partnerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "distanceBucketFm": 468520,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "22ffb01fa0d6c850c47a65071b75e105f241c597e5c45f73156b6cb2a8064f26",
-          "centerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "partnerSiteId": "01a2bf18-527e-7314-a82f-a0dc1c6ab1c9",
-          "distanceBucketFm": 448574,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "25e8c03fef08a8a10ab78722cf87ea3c477d4cb9841890629c147e6bab20e0ae",
-          "centerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "partnerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "distanceBucketFm": 468520,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "28118e141997d1ff859823bbaa1e3f9de92f27bea5e551a68f51dd027cd059fe",
-          "centerSiteId": "01a2bf18-527e-7314-a82f-a0dc1c6ab1c9",
-          "partnerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "distanceBucketFm": 448574,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "28f4b09d890ea47c57d5fbfa238e36294f258bb7ef1f29331e3fcb158d839fe2",
-          "centerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "partnerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "distanceBucketFm": 270500,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "2956efc153c710c1fb77107351b3c9cac299e0b4a036acd4105ab00616708be1",
-          "centerSiteId": "01a2bf18-527e-7314-a82f-a0dc1c6ab1c9",
-          "partnerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "distanceBucketFm": 234260,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "34c50e629b799f87531c19f8b1bcc09517bad23e5bdbe9f7c149a48b2e9d728c",
-          "centerSiteId": "01a2bf18-527e-7314-a82f-a0dc1c6ab1c9",
-          "partnerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "distanceBucketFm": 234260,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "380de888a6c47864ce7133c5178f93d7cc7265126fca9ef7e9e68d7c166cf347",
-          "centerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "partnerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "distanceBucketFm": 468520,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "3dbc27b3a747c6533dc48d03fc1cea90bca3713e46c8757a0d4500e6cb0ae236",
-          "centerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "partnerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "distanceBucketFm": 468520,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "3e7435070cf65c5c819bc2b6dc414f63520e78be6bbfac4d8340971440f93fc5",
-          "centerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "partnerSiteId": "01a2bf18-527e-7314-a82f-a0dc1c6ab1c9",
-          "distanceBucketFm": 448574,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "3ebf63e4903c2fc8e9cfe0f522f0b3e32175753f8e2cf18aed6efcde7c6ecbaf",
-          "centerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "partnerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "distanceBucketFm": 468520,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "44c396b5cbb14b1ba902149ba5ff7109c02e3c737d8990b7ba6ae2957882b16e",
-          "centerSiteId": "01a2bf18-527e-7314-a82f-a0dc1c6ab1c9",
-          "partnerSiteId": "01a2bf18-527e-7314-a82f-a0dc1c6ab1c9",
-          "distanceBucketFm": 382545,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "44ccf54eee3b90a10fedbfdd3f9f5e80b1dccf68e3e21c489c825f0188bb6169",
-          "centerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "partnerSiteId": "01a2bf18-527e-7314-a82f-a0dc1c6ab1c9",
-          "distanceBucketFm": 234260,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "45bdcef87112f086ad76b01c37f357fbf6cf936cbaec81e855c445cf4b7790a2",
-          "centerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "partnerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "distanceBucketFm": 270500,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "4e9d258a4fb79932fe24b22953d8657df3c178374535d0e99156fe6322c16e75",
-          "centerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "partnerSiteId": "01a2bf18-527e-7314-a82f-a0dc1c6ab1c9",
-          "distanceBucketFm": 448574,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "5847df89da9eb7a05e74ec05fb9cdae388ae980cc75bc7fe9bb2d4e504fef4c7",
-          "centerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "partnerSiteId": "01a2bf18-527e-7314-a82f-a0dc1c6ab1c9",
-          "distanceBucketFm": 234260,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "59cf3129b387c548ad72fc6ef2f4a93524692a4bb22c214a00a83af67d4422de",
-          "centerSiteId": "01a2bf18-527e-7314-a82f-a0dc1c6ab1c9",
-          "partnerSiteId": "01a2bf18-527e-7314-a82f-a0dc1c6ab1c9",
-          "distanceBucketFm": 382545,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "5f736469616a2a09962b22b6aaf8240ccd37686d42d3c76da0fe66ce69526604",
-          "centerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "partnerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "distanceBucketFm": 468520,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "6dfe839f0a06a284b58b07f085dd470937b1c3d51adca621e39901a27916decd",
-          "centerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "partnerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "distanceBucketFm": 468520,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "73413eba1bc98c8bc439e9aecd23a48473525dae98d92e82411e25b16cd023d6",
-          "centerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "partnerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "distanceBucketFm": 468520,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "78016ac913f0c3466b0ad9b8c26d9402d3daee0e4b4ddb1a00b9c3930ef4b8b3",
-          "centerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "partnerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "distanceBucketFm": 382545,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "78465700e14b57231baa2317dc08b92adc6cd06f0f745f8fbff50edca4dbd7b4",
-          "centerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "partnerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "distanceBucketFm": 468520,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "7cf5ff74eff698ffcdafea32988aa2807861c25de0682495723cc7f505f7856c",
-          "centerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "partnerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "distanceBucketFm": 468520,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "7e157a76f127eb8eb568537332abbe561a4799f7c56165892b910b098755f05e",
-          "centerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "partnerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "distanceBucketFm": 270500,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "82e1731c6f6a229fa5246af65761068974b14ae696c425d8b1e2c7bc73b87cda",
-          "centerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "partnerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "distanceBucketFm": 382545,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "8ba9d53f1680a57c245e2b7094e4b940e0e3b0bf3a425e919497250acf5ff81f",
-          "centerSiteId": "01a2bf18-527e-7314-a82f-a0dc1c6ab1c9",
-          "partnerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "distanceBucketFm": 448574,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "8cfc7b1833474a9840873aa56fdbb54c726a62403b6f2933ee4ffe7f8c4cee0a",
-          "centerSiteId": "01a2bf18-527e-7314-a82f-a0dc1c6ab1c9",
-          "partnerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "distanceBucketFm": 234260,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "94f8ed0bc50129067e7655662a462ea970860d0ace512f361a6d4de16fac6472",
-          "centerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "partnerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "distanceBucketFm": 468520,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "9d29ba81d91604d114f5d827d20719f02a58a4bc1ea5418550526a33a3da81ea",
-          "centerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "partnerSiteId": "01a2bf18-527e-7314-a82f-a0dc1c6ab1c9",
-          "distanceBucketFm": 448574,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "a427621b81121e4b68f865e000f88b58b8c67595a616ae08f6d391f7688caa63",
-          "centerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "partnerSiteId": "01a2bf18-527e-7314-a82f-a0dc1c6ab1c9",
-          "distanceBucketFm": 448574,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "a755db104aede0ebe358ade3bda1359e95dad990df2ccc33a294581c98a797f5",
-          "centerSiteId": "01a2bf18-527e-7314-a82f-a0dc1c6ab1c9",
-          "partnerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "distanceBucketFm": 234260,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "acd5bb846e6b0c1897e2e28e69fcfaa826d9ffdac78366cc66f5ff98d045a822",
-          "centerSiteId": "01a2bf18-527e-7314-a82f-a0dc1c6ab1c9",
-          "partnerSiteId": "01a2bf18-527e-7314-a82f-a0dc1c6ab1c9",
-          "distanceBucketFm": 382545,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "b04845453aad8fbb477474133831f6eb177cda5c0a27f522bdf8a90efdea6031",
-          "centerSiteId": "01a2bf18-527e-7314-a82f-a0dc1c6ab1c9",
-          "partnerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "distanceBucketFm": 448574,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "b067bc9288b3c3b3e169c5ff99ff34b3559b5aca07f58dbd5d197c8dedd17d03",
-          "centerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "partnerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "distanceBucketFm": 270500,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "b1ea505ba744bce69385f46c6512b5932ac6d0ec707b5f5c6dedaeb1686612bd",
-          "centerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "partnerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "distanceBucketFm": 382545,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "b348506554dbca1da4fb9c96c8d099718fc2b7e4dd7fcdd01b6aed6abceafccb",
-          "centerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "partnerSiteId": "01a2bf18-527e-7314-a82f-a0dc1c6ab1c9",
-          "distanceBucketFm": 234260,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "b40fbb068063118394c168cfb6d21a0698b1a9e81e2802ea086696747103a4e4",
-          "centerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "partnerSiteId": "01a2bf18-527e-7314-a82f-a0dc1c6ab1c9",
-          "distanceBucketFm": 234260,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "c3a2354d76f57f7c6f2bf365b962068b8d58e3cdfe8371cd6538cacdb474756d",
-          "centerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "partnerSiteId": "01a2bf18-527e-7314-a82f-a0dc1c6ab1c9",
-          "distanceBucketFm": 234260,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "c7b56cfec809a9c71779c10d0419f873ea5bfeb4a80fa9ffc512ba6a8cff564b",
-          "centerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "partnerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "distanceBucketFm": 382545,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "d57d7839337aaeaa86b7dff7ad8cba3e8efe72f1b8c87c506f17cc3ee8ad5287",
-          "centerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "partnerSiteId": "01a2bf18-527e-7314-a82f-a0dc1c6ab1c9",
-          "distanceBucketFm": 448574,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "d5d37a678b90036b6d835eed2794c2fc5b93aee57e0b56952bf6b9a20fa09dda",
-          "centerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "partnerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "distanceBucketFm": 382545,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "d5de0599068556cd8bebfb5d54ab85fe93b4fc715fe5e9c2050f15bb3fd3cc39",
-          "centerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "partnerSiteId": "01a2bf18-527e-7314-a82f-a0dc1c6ab1c9",
-          "distanceBucketFm": 234260,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "e12a05a533415d9f41a082af06b1376e71bf5661d7b36a55306d09b788efc0aa",
-          "centerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "partnerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "distanceBucketFm": 382545,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "e7539daff145f9d9f34f09a7701cd7b5979d35137901b6a3999dcf2fbd745e57",
-          "centerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "partnerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "distanceBucketFm": 270500,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "f033d679c8f00651ba15712bbee30be64a71fa2e0a345eed30bccf041aaba9ba",
-          "centerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "partnerSiteId": "01a2bf18-527e-7314-a82f-a0dc1c6ab1c9",
-          "distanceBucketFm": 448574,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "f1caa9c16ab7a2ea39084c4bcbfa33d8e88722ace5387653150e77ccaaf81a3d",
-          "centerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "partnerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "distanceBucketFm": 468520,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "f3b003b3930424785df2edc70e2b4a39f9388d233480c056b88db2454ad37179",
-          "centerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "partnerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "distanceBucketFm": 382545,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "f983bb2ceea536a1c08b588eed5e9b32afc643955604b71b147fd051111f13fc",
-          "centerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "partnerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "distanceBucketFm": 270500,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "fb4a2b44cdff9b9e5d0a1a9929e3341d2287eaf448654eaf19507d08414906f8",
-          "centerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "partnerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "distanceBucketFm": 468520,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "fb60de165a4226d0562f43b4cadb62659f10d7b3188c57015d605bb4729545f4",
-          "centerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "partnerSiteId": "01a2bf18-527e-7314-a82f-a0dc1c6ab1c9",
-          "distanceBucketFm": 234260,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "ffc7df2b9668e3d72a4b790510450ce11fcdf786f8f59ff56e550afa3585c0ff",
-          "centerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "partnerSiteId": "01a2bf19-340e-773d-81ed-aee44232f768",
-          "distanceBucketFm": 270500,
           "isChiral": false,
           "entries": []
         }
@@ -826,190 +402,6 @@
       "unstablePairSets": [
         {
           "energyId": "1b91b100e813cd17a5cf87a461242af634b52144044b35263fa419b621f7c054",
-          "centerSiteId": "01a2bf1a-995b-7e62-9024-36aec13c5915",
-          "partnerSiteId": "01a2bf18-527e-7314-a82f-a0dc1c6ab1c9",
-          "distanceBucketFm": 191272,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "1c4e4048d5b69f7dd5b364ff537f930932126fd979a0eded130c301fa467e717",
-          "centerSiteId": "01a2bf1a-995b-7e62-9024-36aec13c5915",
-          "partnerSiteId": "01a2bf18-527e-7314-a82f-a0dc1c6ab1c9",
-          "distanceBucketFm": 191272,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "2946128176b977a0f9d983d96323d7b8ec0bf69eaf5fb52f700d54e9d35e87a3",
-          "centerSiteId": "01a2bf1a-995b-7e62-9024-36aec13c5915",
-          "partnerSiteId": "01a2bf18-527e-7314-a82f-a0dc1c6ab1c9",
-          "distanceBucketFm": 191272,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "29543c61348bc17ebec3ffbd14913b9c1a479ce8d198878ed8e1a3531f52dc7b",
-          "centerSiteId": "01a2bf1a-995b-7e62-9024-36aec13c5915",
-          "partnerSiteId": "01a2bf18-527e-7314-a82f-a0dc1c6ab1c9",
-          "distanceBucketFm": 191272,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "2ed6261addebc443b0a8979fc816f8b3a4d6cc0ac251976ae2ab5f7d63d64886",
-          "centerSiteId": "01a2bf1a-995b-7e62-9024-36aec13c5915",
-          "partnerSiteId": "01a2bf18-527e-7314-a82f-a0dc1c6ab1c9",
-          "distanceBucketFm": 191272,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "4d25b9c5e6e3b495b3c10f4ad9b62ec245974a11c44797b7300f3922fac2d3af",
-          "centerSiteId": "01a2bf1a-995b-7e62-9024-36aec13c5915",
-          "partnerSiteId": "01a2bf18-527e-7314-a82f-a0dc1c6ab1c9",
-          "distanceBucketFm": 191272,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "5354a386f81005d69e3e8a37ea9243c3d97b2b3d98601c6c59a106ecd53ab9bc",
-          "centerSiteId": "01a2bf1a-995b-7e62-9024-36aec13c5915",
-          "partnerSiteId": "01a2bf18-527e-7314-a82f-a0dc1c6ab1c9",
-          "distanceBucketFm": 191272,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "5806570364e33640855b0815c20609f1188d28284554bf84066b9d94e87e1147",
-          "centerSiteId": "01a2bf1a-995b-7e62-9024-36aec13c5915",
-          "partnerSiteId": "01a2bf18-527e-7314-a82f-a0dc1c6ab1c9",
-          "distanceBucketFm": 191272,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "5ab3ff73518d9722727db64fc00bcd9f9e8f5271637490f39fcdd53cffbae1e1",
-          "centerSiteId": "01a2bf1a-995b-7e62-9024-36aec13c5915",
-          "partnerSiteId": "01a2bf18-527e-7314-a82f-a0dc1c6ab1c9",
-          "distanceBucketFm": 191272,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "5b0fbe7fa00a3d8ee6f00449f71dc75d62ba9e389ac2405a10abebd5481eee15",
-          "centerSiteId": "01a2bf1a-995b-7e62-9024-36aec13c5915",
-          "partnerSiteId": "01a2bf18-527e-7314-a82f-a0dc1c6ab1c9",
-          "distanceBucketFm": 191272,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "6d5b931f7e1c8ef6559c14279256eec28dc1e65f2de1c87e76eabc7785cdf0b0",
-          "centerSiteId": "01a2bf1a-995b-7e62-9024-36aec13c5915",
-          "partnerSiteId": "01a2bf18-527e-7314-a82f-a0dc1c6ab1c9",
-          "distanceBucketFm": 191272,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "6f8b4a8dfc47454dfd02ba4310b65bc6e217fbffd9cf90194eacef8ca34570b8",
-          "centerSiteId": "01a2bf1a-995b-7e62-9024-36aec13c5915",
-          "partnerSiteId": "01a2bf18-527e-7314-a82f-a0dc1c6ab1c9",
-          "distanceBucketFm": 191272,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "77fc044ca395f8f75c231acf25ccd8bdd6d3eae66d4a340a3e6f5c6b1148e7da",
-          "centerSiteId": "01a2bf1a-995b-7e62-9024-36aec13c5915",
-          "partnerSiteId": "01a2bf18-527e-7314-a82f-a0dc1c6ab1c9",
-          "distanceBucketFm": 191272,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "7fa239d9c6d7b4d98b82336216275d4ffb2f5882c058afc3a85c528fda0d2121",
-          "centerSiteId": "01a2bf1a-995b-7e62-9024-36aec13c5915",
-          "partnerSiteId": "01a2bf18-527e-7314-a82f-a0dc1c6ab1c9",
-          "distanceBucketFm": 191272,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "84783bc3234e87d8b56d42921676c2aa94ffc01e314db4cde51111ddf586d462",
-          "centerSiteId": "01a2bf1a-995b-7e62-9024-36aec13c5915",
-          "partnerSiteId": "01a2bf18-527e-7314-a82f-a0dc1c6ab1c9",
-          "distanceBucketFm": 191272,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "87e6b4ec1699e851f9dfbd3dadb475ac277282095e84eed134ed6a7fbb9ee6e7",
-          "centerSiteId": "01a2bf1a-995b-7e62-9024-36aec13c5915",
-          "partnerSiteId": "01a2bf18-527e-7314-a82f-a0dc1c6ab1c9",
-          "distanceBucketFm": 191272,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "8c02eea5f4a3bec43af5c480d7e9e0953e14473abed8dc3e6bec7f6545669e3c",
-          "centerSiteId": "01a2bf1a-995b-7e62-9024-36aec13c5915",
-          "partnerSiteId": "01a2bf18-527e-7314-a82f-a0dc1c6ab1c9",
-          "distanceBucketFm": 191272,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "8c3bac7c1231919288aa39024d62725db516826687979e0aefafcf1b9dbfc4e6",
-          "centerSiteId": "01a2bf1a-995b-7e62-9024-36aec13c5915",
-          "partnerSiteId": "01a2bf18-527e-7314-a82f-a0dc1c6ab1c9",
-          "distanceBucketFm": 191272,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "96ec0294d13cefae2be87dc16d2d54cc9ccf4f8856f37e688a9e3e0f6554ff3c",
-          "centerSiteId": "01a2bf1a-995b-7e62-9024-36aec13c5915",
-          "partnerSiteId": "01a2bf18-527e-7314-a82f-a0dc1c6ab1c9",
-          "distanceBucketFm": 191272,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "ac1ecd5bd507f64448928c8d8c3cbcceed6a4dc5e6a54a7253c8c2d90e82cf8a",
-          "centerSiteId": "01a2bf1a-995b-7e62-9024-36aec13c5915",
-          "partnerSiteId": "01a2bf18-527e-7314-a82f-a0dc1c6ab1c9",
-          "distanceBucketFm": 191272,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "bbbb156c5ce53d7cadef13b7363c60423b262e952662a708ef35429afbfd6d57",
-          "centerSiteId": "01a2bf1a-995b-7e62-9024-36aec13c5915",
-          "partnerSiteId": "01a2bf18-527e-7314-a82f-a0dc1c6ab1c9",
-          "distanceBucketFm": 191272,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "c2f3cf4e5929088d99b43cbca3b9e948bf91a47ca1d063c62556e845963ff965",
-          "centerSiteId": "01a2bf1a-995b-7e62-9024-36aec13c5915",
-          "partnerSiteId": "01a2bf18-527e-7314-a82f-a0dc1c6ab1c9",
-          "distanceBucketFm": 191272,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "f86322d11f9c87659c41954ee4243b4f6e1dd3092d48996b6ffdac0658e1bac5",
-          "centerSiteId": "01a2bf1a-995b-7e62-9024-36aec13c5915",
-          "partnerSiteId": "01a2bf18-527e-7314-a82f-a0dc1c6ab1c9",
-          "distanceBucketFm": 191272,
-          "isChiral": false,
-          "entries": []
-        },
-        {
-          "energyId": "fe4b1ff8882a2ff9caef5dcdd61b2b105ecb3bf54b5d7d4ff1063409b2976260",
           "centerSiteId": "01a2bf1a-995b-7e62-9024-36aec13c5915",
           "partnerSiteId": "01a2bf18-527e-7314-a82f-a0dc1c6ab1c9",
           "distanceBucketFm": 191272,

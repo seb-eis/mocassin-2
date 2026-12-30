@@ -79,7 +79,7 @@ public sealed class ParameterizationSummaryTests
     }
 
     [Fact]
-    public async Task BariumZirconateCountsSharedChiralSlots()
+    public async Task BariumZirconateCountsReferenceSiteReducedAchiralTables()
     {
         var (project, model) = await ParameterizationTestSupport.LoadAndCompileAsync(
             ParameterizationTestSupport.BariumZirconate);
@@ -87,14 +87,32 @@ public sealed class ParameterizationSummaryTests
         var summary = ParameterizationFactory.Describe(project, model);
 
         var pair = PairFacts(model);
-        Assert.Equal(12, pair.Chiral);
-        Assert.Equal(12, summary.ChiralPairTableCount);
+        Assert.Equal(0, pair.Chiral);
+        Assert.Equal(4, pair.Stable);
+        Assert.Equal(0, pair.Unstable);
+        Assert.Equal(0, summary.ChiralPairTableCount);
         Assert.Equal(pair.Slots, summary.PairSlotCount);
         Assert.Equal(pair.Slots, summary.RequiredSlotCount);
         Assert.Equal(7, summary.SiteEnergySlotCount);
         Assert.Equal(0.0, summary.EffectiveEnergyMinimumEv!.Value);
         Assert.Equal(0.0, summary.EffectiveEnergyMaximumEv!.Value);
         Assert.False(summary.HasExplicitValues);
+    }
+
+    [Fact]
+    public async Task ChiralFixtureCountsSharedChiralSlots()
+    {
+        var (project, model) = await ParameterizationTestSupport.LoadAndCompileAsync(
+            "tests/contracts/project-chiral-p1.mocprj");
+        var template = ParameterizationTestSupport.CreateTemplate(project, model);
+
+        var summary = ParameterizationFactory.Describe(project, model, template);
+
+        var pair = PairFacts(model);
+        Assert.Equal(4, pair.Chiral);
+        Assert.Equal(4, summary.ChiralPairTableCount);
+        Assert.Equal(pair.Slots, summary.PairSlotCount);
+        Assert.Equal(pair.Slots, summary.RequiredSlotCount);
     }
 
     [Fact]
@@ -222,6 +240,10 @@ public sealed class ParameterizationSummaryTests
             if (geometry.IsChiral)
             {
                 chiral++;
+            }
+
+            if (stability == SiteStability.Stable)
+            {
                 slots += ParameterizationTestSupport.ChiralSlotCount(centerMask, partnerMask);
             }
             else

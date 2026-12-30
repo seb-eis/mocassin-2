@@ -136,12 +136,12 @@ public sealed partial class ParameterizationWorkspaceService
             {
                 var centerId = particles[centerIndex].Id;
                 var partnerId = particles[partnerIndex].Id;
-                if (descriptor.IsChiral && partnerId.Value.CompareTo(centerId.Value) < 0)
+                if (descriptor.IsSymmetric && partnerId.Value.CompareTo(centerId.Value) < 0)
                 {
                     (centerId, partnerId) = (partnerId, centerId);
                 }
 
-                var entry = FindPairEntry(existing, centerId, partnerId, descriptor.IsChiral);
+                var entry = FindPairEntry(existing, centerId, partnerId, descriptor.IsSymmetric);
                 entries.Add(new PairEnergyEntry(centerId, partnerId, new EnergyEv(entry?.Energy.Value ?? 0.0)));
             }
 
@@ -308,7 +308,7 @@ public sealed partial class ParameterizationWorkspaceService
         PairEnergySet? set,
         ParticleId center,
         ParticleId partner,
-        bool isChiral)
+        bool symmetric)
     {
         if (set?.Entries is not { IsDefaultOrEmpty: false } entries)
         {
@@ -327,7 +327,7 @@ public sealed partial class ParameterizationWorkspaceService
                 return entry;
             }
 
-            if (isChiral && entry.CenterParticleId == partner && entry.PartnerParticleId == center)
+            if (symmetric && entry.CenterParticleId == partner && entry.PartnerParticleId == center)
             {
                 return entry;
             }
@@ -371,7 +371,7 @@ public sealed partial class ParameterizationWorkspaceService
         }
 
         var ordered = Contains(descriptor.CenterMask, center) && Contains(descriptor.PartnerMask, partner);
-        var mirrored = descriptor.IsChiral &&
+        var mirrored = descriptor.IsSymmetric &&
                        Contains(descriptor.CenterMask, partner) && Contains(descriptor.PartnerMask, center);
         return ordered || mirrored;
     }
@@ -396,7 +396,7 @@ public sealed partial class ParameterizationWorkspaceService
         PairTableDescriptor descriptor,
         int particleCount)
     {
-        if (!descriptor.IsChiral)
+        if (!descriptor.IsSymmetric)
         {
             for (var center = 1; center < particleCount; center++)
             {
@@ -459,9 +459,9 @@ public sealed partial class ParameterizationWorkspaceService
     private static int CountChiralConflicts(ParameterizationTemplate template)
     {
         var conflicts = 0;
-        foreach (var set in template.StablePairSets.Concat(template.UnstablePairSets))
+        foreach (var set in template.StablePairSets)
         {
-            if (set is null || !set.IsChiral || set.Entries is not { IsDefaultOrEmpty: false } entries)
+            if (set is null || set.Entries is not { IsDefaultOrEmpty: false } entries)
             {
                 continue;
             }

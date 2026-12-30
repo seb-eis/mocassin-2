@@ -508,12 +508,12 @@ public sealed partial class ParameterizationWorkspaceService
         {
             var centerId = particles[centerIndex].Id;
             var partnerId = particles[partnerIndex].Id;
-            if (descriptor.IsChiral && partnerId.Value.CompareTo(centerId.Value) < 0)
+            if (descriptor.IsSymmetric && partnerId.Value.CompareTo(centerId.Value) < 0)
             {
                 (centerId, partnerId) = (partnerId, centerId);
             }
 
-            var entry = FindPairEntry(set, centerId, partnerId, descriptor.IsChiral);
+            var entry = FindPairEntry(set, centerId, partnerId, descriptor.IsSymmetric);
             slots.Add(new ParameterizationPairSlot(
                 centerId,
                 partnerId,

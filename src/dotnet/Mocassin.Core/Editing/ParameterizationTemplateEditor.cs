@@ -70,9 +70,9 @@ public static class ParameterizationTemplateEditor
             return MissingPairSet(template, energyId);
         }
 
-        var (center, partner) = NormalizePairOrientation(set, centerParticleId, partnerParticleId);
+        var (center, partner) = NormalizePairOrientation(isStable, centerParticleId, partnerParticleId);
         var entries = set.Entries.IsDefault ? ImmutableArray<PairEnergyEntry>.Empty : set.Entries;
-        var entryIndex = FindPairEntryIndex(entries, center, partner, set.IsChiral);
+        var entryIndex = FindPairEntryIndex(entries, center, partner, isStable);
         var replacement = new PairEnergyEntry(center, partner, energy);
         entries = entryIndex >= 0
             ? ReplaceAt(entries, entryIndex, replacement)
@@ -107,9 +107,9 @@ public static class ParameterizationTemplateEditor
             return MissingPairSet(template, energyId);
         }
 
-        var (center, partner) = NormalizePairOrientation(set, centerParticleId, partnerParticleId);
+        var (center, partner) = NormalizePairOrientation(isStable, centerParticleId, partnerParticleId);
         var entries = set.Entries.IsDefault ? ImmutableArray<PairEnergyEntry>.Empty : set.Entries;
-        var entryIndex = FindPairEntryIndex(entries, center, partner, set.IsChiral);
+        var entryIndex = FindPairEntryIndex(entries, center, partner, isStable);
         return entryIndex < 0
             ? Result(template)
             : Result(ReplacePairSet(
@@ -493,10 +493,10 @@ public static class ParameterizationTemplateEditor
     }
 
     private static (ParticleId Center, ParticleId Partner) NormalizePairOrientation(
-        PairEnergySet set,
+        bool symmetric,
         ParticleId center,
         ParticleId partner) =>
-        set.IsChiral && partner.Value.CompareTo(center.Value) < 0
+        symmetric && partner.Value.CompareTo(center.Value) < 0
             ? (partner, center)
             : (center, partner);
 
@@ -504,7 +504,7 @@ public static class ParameterizationTemplateEditor
         ImmutableArray<PairEnergyEntry> entries,
         ParticleId center,
         ParticleId partner,
-        bool isChiral)
+        bool symmetric)
     {
         if (entries.IsDefault)
         {
@@ -521,7 +521,7 @@ public static class ParameterizationTemplateEditor
                 return index;
             }
 
-            if (isChiral &&
+            if (symmetric &&
                 entry is not null &&
                 entry.CenterParticleId == partner &&
                 entry.PartnerParticleId == center)

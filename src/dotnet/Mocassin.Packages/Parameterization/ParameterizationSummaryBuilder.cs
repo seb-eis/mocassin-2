@@ -352,7 +352,7 @@ internal static class ParameterizationSummaryBuilder
                 }
 
                 var ordered = Contains(descriptor.CenterMask, center) && Contains(descriptor.PartnerMask, partner);
-                var mirrored = descriptor.IsChiral &&
+                var mirrored = descriptor.IsSymmetric &&
                                Contains(descriptor.CenterMask, partner) &&
                                Contains(descriptor.PartnerMask, center);
                 if (!ordered && !mirrored)

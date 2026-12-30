@@ -76,7 +76,7 @@ public sealed class ParameterizationApplyTests
         var completeness = Assert.Single(
             result.Diagnostics,
             static diagnostic => diagnostic.Code == ParameterizationDiagnosticCodes.RequiredValuesUnset);
-        Assert.Contains("89 of 126 required values unset", completeness.Message, StringComparison.Ordinal);
+        Assert.Contains("9 of 12 required values unset", completeness.Message, StringComparison.Ordinal);
         Assert.DoesNotContain(
             result.Diagnostics,
             static diagnostic => diagnostic.Code == ParameterizationDiagnosticCodes.NoExplicitValues);
@@ -120,8 +120,26 @@ public sealed class ParameterizationApplyTests
     [Fact]
     public async Task ChiralEntryIsStoredSymmetricallyRegardlessOfAuthoredDirection()
     {
-        var (project, model) = await ParameterizationTestSupport.LoadAndCompileAsync(
-            ParameterizationTestSupport.BariumZirconate);
+        var project = ParameterizationTestSupport.LoadProject("tests/contracts/project-chiral-p4mm.mocprj");
+        var extraParticle = new Mocassin.Core.Model.Particles.Particle(
+            ParticleId.New(),
+            "P1",
+            "P1",
+            new ChargeElementary(0.0),
+            false);
+        var particleSet = project.Model.ParticleSets.Single();
+        project = project with
+        {
+            Model = project.Model with
+            {
+                Particles = [.. project.Model.Particles, extraParticle],
+                ParticleSets =
+                [
+                    particleSet with { ParticleIds = [.. particleSet.ParticleIds, extraParticle.Id] },
+                ],
+            },
+        };
+        var model = ParameterizationTestSupport.Compile(project);
         var template = new ParameterizationFactory(new FixedTimeProvider(DateTimeOffset.UnixEpoch))
             .Create(project, model, new ParameterizationTemplateOptions { Name = "Chiral" })
             .Template;
@@ -150,6 +168,54 @@ public sealed class ParameterizationApplyTests
         var particleCount = model.Energy.PairTables[descriptor.TableIndex].ParticleCount;
         Assert.Equal(0.22, table[(center * particleCount) + partner]);
         Assert.Equal(0.22, table[(partner * particleCount) + center]);
+    }
+
+    [Fact]
+    public async Task StableAchiralEntryIsStoredSymmetricallyRegardlessOfAuthoredDirection()
+    {
+        var (project, model) = await ParameterizationTestSupport.LoadAndCompileAsync(
+            ParameterizationTestSupport.Ceria);
+        var template = new ParameterizationFactory(new FixedTimeProvider(DateTimeOffset.UnixEpoch))
+            .Create(project, model, new ParameterizationTemplateOptions { Name = "Stable" })
+            .Template;
+        var stableTable = model.Energy.PairTables.Single(table =>
+            model.Energy.PairGeometries.Any(geometry =>
+                geometry.PairTableIndex == table.Index &&
+                model.Structure.Sites[geometry.CenterSiteIndex].Stability ==
+                    Mocassin.Core.Model.Structure.SiteStability.Stable));
+        var geometry = ParameterizationTestSupport.Representative(model, stableTable);
+        var centerMask = ParameterizationTestSupport.SiteMask(model, geometry.CenterSiteIndex);
+        var partnerMask = ParameterizationTestSupport.SiteMask(model, geometry.PartnerSiteIndex);
+        var centerParticle = model.Particles.Particles[FirstSetBit(centerMask)].Id;
+        var partnerParticle = model.Particles.Particles[FirstSetBit(partnerMask)].Id;
+        var reversed = template with
+        {
+            StablePairSets =
+            [
+                .. template.StablePairSets.Select(set => set.EnergyId == stableTable.EnergyId
+                    ? set with
+                    {
+                        Entries =
+                        [
+                            new PairEnergyEntry(
+                                partnerParticle,
+                                centerParticle,
+                                new EnergyEv(0.33)),
+                        ],
+                    }
+                    : set),
+            ],
+        };
+
+        var result = new ParameterizationService().Apply(project, model, reversed);
+
+        Assert.True(result.IsSuccess);
+        var values = result.Model!.Values.PairTables[stableTable.Index];
+        var centerIndex = model.Particles.IndexById[centerParticle];
+        var partnerIndex = model.Particles.IndexById[partnerParticle];
+        var particleCount = stableTable.ParticleCount;
+        Assert.Equal(0.33, values[(centerIndex * particleCount) + partnerIndex]);
+        Assert.Equal(0.33, values[(partnerIndex * particleCount) + centerIndex]);
     }
 
     [Fact]
@@ -372,9 +438,9 @@ public sealed class ParameterizationApplyTests
             service.Describe(project, model));
     }
 
-    private const string ceriaTemplateSignature = "8f86a7f92b55e0d045a381576f6f19016391815b93c0867040d82d0f65f0dbff";
+    private const string ceriaTemplateSignature = "fc2e61b1496cc3af802a32151be70302793b420764664da7a43c691bbee502cb";
 
-    private const string bariumZirconateTemplateSignature = "828a54944a9873e5b00b09db8f368240e4c7d7729088476bd4d481a5da46e07f";
+    private const string bariumZirconateTemplateSignature = "32bc119769b76498405fc1a6e5143636a0eb862716cd64bc667a450104550d9d";
 
     private static double ApplyPairValue(
         Mocassin.Core.Project.Project project,
@@ -404,20 +470,34 @@ public sealed class ParameterizationApplyTests
         CompiledModel model,
         ParameterizationTemplate template)
     {
-        foreach (var set in template.StablePairSets.AddRange(template.UnstablePairSets))
+        foreach (var set in template.StablePairSets)
         {
-            var tableIndex = model.Energy.PairTables.Single(candidate => candidate.EnergyId == set.EnergyId).Index;
-            var table = applied.Values.PairTables[tableIndex];
-            var particleCount = model.Energy.PairTables[tableIndex].ParticleCount;
-            foreach (var entry in set.Entries)
+            AssertPairSetEntries(applied, model, set, symmetric: true);
+        }
+
+        foreach (var set in template.UnstablePairSets)
+        {
+            AssertPairSetEntries(applied, model, set, symmetric: false);
+        }
+    }
+
+    private static void AssertPairSetEntries(
+        ParameterizedModel applied,
+        CompiledModel model,
+        PairEnergySet set,
+        bool symmetric)
+    {
+        var tableIndex = model.Energy.PairTables.Single(candidate => candidate.EnergyId == set.EnergyId).Index;
+        var table = applied.Values.PairTables[tableIndex];
+        var particleCount = model.Energy.PairTables[tableIndex].ParticleCount;
+        foreach (var entry in set.Entries)
+        {
+            var center = model.Particles.IndexById[entry.CenterParticleId];
+            var partner = model.Particles.IndexById[entry.PartnerParticleId];
+            Assert.Equal(entry.Energy.Value, table[(center * particleCount) + partner]);
+            if (symmetric)
             {
-                var center = model.Particles.IndexById[entry.CenterParticleId];
-                var partner = model.Particles.IndexById[entry.PartnerParticleId];
-                Assert.Equal(entry.Energy.Value, table[(center * particleCount) + partner]);
-                if (set.IsChiral)
-                {
-                    Assert.Equal(entry.Energy.Value, table[(partner * particleCount) + center]);
-                }
+                Assert.Equal(entry.Energy.Value, table[(partner * particleCount) + center]);
             }
         }
     }

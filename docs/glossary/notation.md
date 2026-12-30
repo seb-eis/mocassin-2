@@ -93,7 +93,9 @@ Legacy names from the original implementation map as follows:
 - `SelfProjectionOrders` = the induced site permutations in `P`.
 
 A **chiral partner** is the representative of the inverse orbit when the inverse direction is not in the same
-`G0` orbit. This is an orbit relationship, not physical chirality; in P1 every directed pair is its own orbit.
+`G0` orbit and the reciprocal relation is one-to-one. This is an orbit relationship, not physical chirality; in P1
+every directed pair is its own orbit. At the energy layer, space-group-equivalent P1 shells share one reference-site
+pair interaction set; a self-inverse shell is achiral, and stable pair tables are symmetric under particle exchange.
 
 ## Periodic geometry
 

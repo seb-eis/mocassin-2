@@ -144,16 +144,18 @@ is canonical.
 - Environments: one stable plus the effective unstable environments; each carries its selectable particle mask, pair
   links, cluster links, and update particle ids.
 - Pair sampling calls the sampler with cell counts 1×1×1 (the model is per unit cell; counts affect only the cache
-  key). The sampler already applies cutoff, filters, 1 fm buckets, $G_0$ reduction, and chiral linking; the compiler
-  re-sorts tables by `(distanceBucket, targetP, cellA, cellB, cellC)` then centre/partner index. Geometry IDs are
-  content hashes, not table order.
+  key). The sampler applies cutoff, filters, 1 fm buckets, reference-site-level symmetry reduction (one interaction
+  set per reference-site pair shell across all P1 copies and, for stable pairs, both directions), and chiral
+  linking; the compiler re-sorts tables by `(distanceBucket, targetP, cellA, cellB, cellC)` then centre/partner
+  index. Geometry IDs are content hashes, not table order.
 - Pair geometries carry `GeometryId` (SHA-256 over centre/partner site and P, offset, distance bucket), `EnergyId`
-  (shared table identity; equals `GeometryId` for achiral/unstable–stable, else the smaller chiral ID), and
-  `ChiralPartnerGeometryId` (reciprocal links only). Each geometry's `Offset` is the sampled shell representative
-  offset (exposed by `PairInteractionPreview.RepresentativeOffset`), never a fresh minimum image of the two base
-  positions, so it agrees with the `GeometryId` projection, distance bucket, and runtime link images for
-  multi-image shells. Chiral directions share one table. Unstable–stable pairs are asymmetric and compiled per
-  unstable environment.
+  (shared table identity: the lexicographically smallest `GeometryId` among all directed geometries in the
+  reference-site shell, including P1 copies and both directions/chiral partner), and `ChiralPartnerGeometryId`
+  (reciprocal chiral links only). Each geometry's `Offset` is the sampled shell representative offset (exposed by
+  `PairInteractionPreview.RepresentativeOffset`), never a fresh minimum image of the two base positions, so it
+  agrees with the `GeometryId` projection, distance bucket, and runtime link images for multi-image shells.
+  Stable tables (chiral or achiral) are symmetric under particle exchange `(p,q)↔(q,p)`; reciprocal chiral
+  partners share one table; unstable–stable pairs are asymmetric, ordered, and compiled per unstable environment.
 - The pair table is $n_{particles}^2$, row-major `[centerParticle][partnerParticle]` in eV; unrealisable combinations
   are zero and the environment mask is authoritative. One link per periodic image is emitted (the compiler expands
   `PairShell.EquivalentImages`), so the four-field link projection signs every image; multi-image shells change the
@@ -307,7 +309,8 @@ public sealed record CompiledModel(
 ### 8. Indexing, stable IDs, signatures, determinism
 
 - `ParticleIndex`: 0 void then ascending ID. `PositionIndex`: canonical P1. `SiteIndex`: ascending site ID.
-  `PairTableIndex`: canonical shell order then centre/partner; one table per `EnergyId`. `ClusterTableIndex`:
+  `PairTableIndex`: canonical reference-site shell order then centre/partner; one table per `EnergyId` (the
+  reference-site pair shell shared by all P1 multiplicity copies). `ClusterTableIndex`:
   ascending cluster ID then geometry hash then code. `TransitionIndex`: kinetic then Metropolis ascending ID.
   `JumpCollectionIndex`: transition order. `JumpDirectionIndex`: collection then canonical relative path.
   `RuleIndex`: collection then the three states. `GlobalTrackerIndex`:
@@ -437,7 +440,10 @@ the compiler, writes the inspection if requested, and maps failures to the build
 
 ## Acceptance criteria
 
-Ceria compiles to the expected P1 positions, pair sets/tables, cluster sets, and oxygen migration rules. A 2-site MMC
+Ceria compiles to the expected P1 positions, one stable Ce–O pair table across 12 P1 directed shells and one
+unstable pair table across 24 P1 copies, the cluster set, and the oxygen migration rules; Barium zirconate compiles
+to four reference-site pair tables (all achiral/self-inverse) and the P1/P4mm/Step 11 chiral fixtures keep their
+reciprocal chiral links. A 2-site MMC
 model compiles forward and inverse rules. A 3-site migration compiles forward/inverse rules including a chiral case and
 keeps the KMC dual-DOF default. A single authored stable `[D,A]` pair compiles to the same signature, rule count, and
 both directed occupancy outcomes as an equivalent explicit `[D,A]` plus `[A,D]` fixture. An explicit forward/reverse
@@ -462,7 +468,7 @@ model and leaves the project unchanged. Every `CMP` code has a descriptor, docs 
 | Test | Assertion |
 | --- | --- |
 | P1/particle mapping | Compiled positions match the encoder; 0=void then authored-ascending indices map explicitly; preview matrix order never leaks into state codes |
-| Pairs | Counts, distances, multiplicities, chiral links, table order match brute force; equivalent images share buckets; boundary images included with the 1 fm margin; counts equal the energy cost/pair preview |
+| Pairs | Counts, distances, multiplicities, chiral links, table order match brute force; reference-site shells share one `EnergyId` across P1 copies/directions; stable tables are symmetric under particle exchange; equivalent images share buckets; boundary images included with the 1 fm margin; representative offsets match previews; counts equal the energy cost/pair preview |
 | Clusters | Canonical tuples/codes match exhaustive oracles; expansion maps complete; rows, code order, mapping, and zero defaults exact |
 | Rules | S0/S1/S2, stability roles, conservation, rejection counts, forward/inverse/dependent counts; ambiguity fails with both identities |
 | Pair symmetry | Single authored stable pair matches the explicit forward/reverse signature and rules; explicit pairs produce no duplicates or `CMP004`; void and self pairs do not mirror; same-symbol charge pairs mirror by particle ID |
@@ -499,7 +505,8 @@ byte-position bound is a package-writer concern, not a compiler defect.
 | Rule combinatorics explode | Early conservation pruning, hard limits, cancellation, per-transition counts |
 | Ambiguous `state0` lookup | Compile-time uniqueness check with both identities |
 | Reduction diverges from preview | Shared sampler kernel and explicit count cross-check tests |
-| Chiral handling | Reciprocal-orbit rule, shared `EnergyId`, explicit tests |
+| Chiral handling | Reciprocal-orbit rule, shared `EnergyId`, explicit tests; self-inverse reference-site shells stay achiral |
+| Per-P1 table fragmentation | Reference-site-level shell grouping shares one table across P1 multiplicity; ceria/BZO parity and exchange-symmetry tests |
 | Signature boundary mixes geometry and values | Separate model and parameterization signatures with proof tests |
 | Cache invalidation bugs | Content-hash keys, per-compilation default, recording-cache tests, no static cache |
 | Charge-transport convention | Endpoint-moment vector with single-charge, vacancy, exchange, and non-collinear tests |

@@ -133,7 +133,8 @@ internal static class ParameterizationValueCsv
                 slotCache[cacheKey] = allowed;
             }
 
-            var canonical = chiral && partnerParticle < centerParticle
+            var symmetric = kind.Value == ParameterizationValueKind.StablePair;
+            var canonical = symmetric && partnerParticle < centerParticle
                 ? (Center: partnerParticle, Partner: centerParticle)
                 : (Center: centerParticle, Partner: partnerParticle);
             if (!allowed.Contains((canonical.Center, canonical.Partner)))

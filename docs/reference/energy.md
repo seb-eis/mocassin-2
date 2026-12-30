@@ -98,7 +98,17 @@ siteId,siteName,<particle name 1>,<particle name 2>,...
   all-or-nothing and leaves other templates, pair/group sets, and rule frequencies untouched. Export is
   disabled while the invalid card is non-empty.
 
-## Identities
+## Identities and reference-site reduction
+
+Pair sampling is reduced at the **reference-site** level, matching the original one-interaction-per-reference-site-
+shell model. For each stable pair of reference sites, target images are reduced under the reference-site stabilizer
+and canonicalized to one canonical P1 centre per reference site; every space-group-equivalent P1 copy shares one
+reference-site interaction set. Stable pairs also merge both directions and reciprocal chiral partners into one set.
+Unstable–stable pairs are sampled around the unstable reference site and keep every P1 copy of that centre in one
+ordered set. Each directed P1 shell remains a preview/compiled geometry with its own `centerP`, `partnerP`,
+`RepresentativeOffset`, and `EquivalentImages`, so P1 multiplicity and per-image runtime links are preserved. Ceria
+therefore has one stable Ce–O table shared by 12 directed P1 shells (4 Ce→O and 8 O→Ce) and one unstable table shared
+by 24 P1 copies; barium zirconate has four achiral reference-site tables.
 
 For every directed pair candidate:
 
@@ -107,13 +117,19 @@ For every directed pair candidate:
   The P1 indices distinguish shells that share a site pair, cell offset, and distance bucket. The `offset` is the
   sampled shell representative offset, which compiled pair geometries and previews preserve even when it differs
   from the shortest minimum-image vector of the two base positions in a multi-image shell.
-- `EnergyId` is the shared energy-table identity. For an achiral pair it equals `GeometryId`. For a chiral
-  pair it is the lexicographically smaller of the two directions' `GeometryId` values.
-- `ChiralPartnerGeometryId` is the inverse direction's `GeometryId` when a chiral partner exists.
-- Chirality is a symmetric pair property: the inverse must be outside both directed centres' stabilizer
-  orbits. If either centre maps the inverse onto the forward direction, the pair is achiral and each direction
-  keeps `EnergyId == GeometryId`. Only reciprocal orbit-inverse matches are linked; a one-way match is left
-  achiral.
+- `EnergyId` is the shared reference-site pair-table identity: the lexicographically smallest `GeometryId` among all
+  directed geometries in the reference-site shell. That includes all P1 copies, and for stable pairs both directions
+  and the reciprocal chiral partner. Every geometry in the set maps to one compiled table and one template value.
+- `ChiralPartnerGeometryId` is the reciprocal direction's `GeometryId` when a chiral partner exists.
+- Chirality is a property of the shared reference-site shell: a same-site shell is chiral when its canonical forward
+  and inverse reference-site orbit keys differ (a self-inverse orbit is achiral); a distinct-site shell is chiral
+  when both directed shells' local inverse directions are outside both centres' stabilizer orbits and the reciprocal
+  relation is one-to-one. If either centre maps the inverse onto the forward direction, or a one-way orbit match
+  occurs, the pair is achiral. All geometries in one table share `IsChiral`; reciprocal chiral partners share one
+  table and value.
+
+Stable pair tables are symmetric under particle exchange `(p,q) ↔ (q,p)` in one table; the template stores the
+smaller particle-ID orientation. Unstable–stable tables are ordered and asymmetric.
 
 The compiler uses `EnergyId` as the compiled `object_id`; parameterization stores one value per `EnergyId` (see
 [parameterization template values](project-format.md#parameterization-template-values)).

@@ -247,7 +247,10 @@ orbit assigned. The shell records representative, distance, and equivalent offse
 not in the same $G_0$ orbit the shell is chiral, and the inverse orbit's representative is its chiral partner. This is
 an orbit relationship, not physical chirality; in P1 every directed pair is its own chiral orbit, so both directions
 are represented. Cache by `(catalogDataVersion, settingKey, centerP, cutoffBucket, cellParametersHash)`; the pair-shell
-order is the canonical pair-table order.
+order is the canonical pair-table order. The energy sampler canonicalizes these center shells to one canonical P1
+centre per reference site and reduces target images under that reference-site stabilizer, so space-group-equivalent P1
+center shells share one reference-site pair interaction set while the directed P1 shells remain as multiplicity/image
+metadata. A self-inverse reference-site orbit (forward and inverse canonical orbit keys equal) is achiral.
 
 **Cluster reduction.** Build $G_0$, $G_{set}$, $G_{seq}$, $P$; enumerate allowed occupation tuples from the per-site
 particle sets, pruning empty/duplicate occupations; compute each tuple's orbit under $P$ and choose the

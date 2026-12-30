@@ -287,15 +287,15 @@ public sealed class ProjectSchemaTests
         Assert.True(ceriaTemplate.GetProperty("groupSets").GetArrayLength() > 0);
         Assert.True(ceriaTemplate.GetProperty("siteEnergies").GetArrayLength() > 0);
 
-        var barium = JsonDocument.Parse(
+        var chiral = JsonDocument.Parse(
             File.ReadAllText(RepositoryPaths.Combine(
-                "samples",
-                "parameterizations",
-                "barium-zirconate-parameters.mocprj")));
-        var bariumSets = barium.RootElement.GetProperty("parameterizations")[0].GetProperty("stablePairSets");
-        Assert.True(bariumSets.GetArrayLength() > 0);
+                "tests",
+                "contracts",
+                "project-chiral-p1.mocprj")));
+        var chiralSets = chiral.RootElement.GetProperty("parameterizations")[0].GetProperty("stablePairSets");
+        Assert.True(chiralSets.GetArrayLength() > 0);
         Assert.Contains(
-            bariumSets.EnumerateArray(),
+            chiralSets.EnumerateArray(),
             static set => set.GetProperty("isChiral").GetBoolean());
 
         var kmc = JsonDocument.Parse(

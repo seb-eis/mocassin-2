@@ -449,7 +449,7 @@ public sealed class ParameterizationCompletenessPanelTests
             Assert.Contains(detail.Completeness.Problems, problem => problem.Code == ParameterizationDiagnosticCodes.NoExplicitValues);
         }
 
-        var uniformEntry = await ParameterizationTestSupport.LoadCeriaParametersAsync();
+        var uniformEntry = await ProjectFixtures.LoadAsync("samples", "ceria", "ceria-sg225.mocprj");
         using (var uniformWorkspace = ParameterizationTestSupport.Create(uniformEntry))
         {
             await ParameterizationTestSupport.CompileAsync(uniformWorkspace);
@@ -475,13 +475,7 @@ public sealed class ParameterizationCompletenessPanelTests
                         Entries = [.. set.Entries.Select(entryValue => entryValue with { Energy = new EnergyEv(0.5) })],
                     }),
                 ],
-                GroupSets =
-                [
-                    .. filled.Template.GroupSets.Select(set => set with
-                    {
-                        Entries = [.. set.Entries.Select(entryValue => entryValue with { Energy = new EnergyEv(0.5) })],
-                    }),
-                ],
+                GroupSets = [.. filled.Template.GroupSets.Select(static set => set with { Entries = [] })],
             };
             var applied = uniformWorkspace.CommitTemplateExact(uniform with { Id = original.Id }, "Uniform values");
             Assert.Equal(EditApplyOutcome.Applied, applied.Outcome);

@@ -109,8 +109,8 @@ internal static class ParameterizationTemplateValidator
 
         long totalEntries = 0;
         var pairIds = new HashSet<string>(StringComparer.Ordinal);
-        ValidatePairSets(template, template.StablePairSets, "stablePairSets", pairIds, ref totalEntries, bag);
-        ValidatePairSets(template, template.UnstablePairSets, "unstablePairSets", pairIds, ref totalEntries, bag);
+        ValidatePairSets(template, template.StablePairSets, "stablePairSets", symmetric: true, pairIds, ref totalEntries, bag);
+        ValidatePairSets(template, template.UnstablePairSets, "unstablePairSets", symmetric: false, pairIds, ref totalEntries, bag);
         ValidateGroupSets(template, ref totalEntries, bag);
         ValidateSiteEnergies(template, ref totalEntries, bag);
         ValidateTransitionRuleSets(template, ref totalEntries, bag);
@@ -133,6 +133,7 @@ internal static class ParameterizationTemplateValidator
         ParameterizationTemplate template,
         ImmutableArray<PairEnergySet> sets,
         string property,
+        bool symmetric,
         HashSet<string> seenIds,
         ref long totalEntries,
         DiagnosticBag bag)
@@ -213,14 +214,14 @@ internal static class ParameterizationTemplateValidator
 
                 ValidateEnergy(entry.Energy, templateId, entryPath, bag);
 
-                if (set.IsChiral)
+                if (symmetric)
                 {
                     var mirror = (Center: key.Partner, Partner: key.Center);
                     if (values.TryGetValue(mirror, out var mirrorValue) && mirrorValue != entry.Energy.Value)
                     {
                         bag.Add(Error(
                             ParameterizationDiagnosticCodes.InvalidKey,
-                            "A chiral pair has independent mirrored values; the template stores one shared value.",
+                            "A symmetric pair has independent mirrored values; the template stores one shared value.",
                             templateId,
                             entryPath));
                     }

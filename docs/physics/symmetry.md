@@ -171,7 +171,11 @@ Periodic images within a cutoff are grouped into distance shells:
 - candidates sorted by `(distanceBucket, targetP, cellA, cellB, cellC)`;
 - the first unassigned candidate is the shell representative;
 - applying `G0` marks every candidate in the same bucket and orbit as equivalent;
-- the inverse direction is linked as a chiral partner when it is not in the same `G0` orbit.
+- the inverse direction is linked as a chiral partner when it is not in the same `G0` orbit;
+- the energy sampler canonicalizes center shells to one reference-site origin and merges space-group-equivalent P1
+  copies, stable directions, and reciprocal chiral partners into one reference-site pair interaction set while
+  keeping the directed P1 shells and their equivalent images as multiplicity metadata. A self-inverse reference-site
+  orbit is achiral.
 
 Chiral here means an orbit relationship, not physical chirality. In P1 every directed pair is its own orbit.
 Chiral partners are matched within the same distance bucket so that distinct lattice images are not confused

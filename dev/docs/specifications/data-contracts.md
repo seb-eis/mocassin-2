@@ -660,15 +660,16 @@ target the same compiled model.
   compiled pair table, cluster table, and kinetic transition collection but no value entries; site energies are
   headerless sparse entries and `ParameterizationService.Describe` enumerates the individual required slots
   (site energies are not required slots).
-- **Pair identity** is `energyId`, the energy model/08 shared pair energy identity. It equals `GeometryId` for an
-  achiral or unstable–stable pair and is the lexicographically smaller `GeometryId` for a reciprocal chiral
-  pair. Each direction keeps its own `GeometryId` for display, but a template stores one value per
-  `EnergyId`; independent A→B/B→A values are unrepresentable. `centerSiteId`, `partnerSiteId`,
-  `distanceBucketFm`, and `isChiral` are display/rebase descriptors, not identity; for a chiral table they
-  come from the direction whose `GeometryId` equals the shared `EnergyId`. A descriptor mismatch for the same
-  ID is `PRM002` and the compiled model wins. A chiral table is symmetric under particle exchange: setting
-  `(X, Y, E)` also sets `(Y, X, E)`, the template stores the smaller particle-ID orientation, and a mirrored
-  duplicate with a different value is `PRM014`. Achiral and unstable–stable tables are ordered.
+- **Pair identity** is `energyId`, the energy model/08 shared reference-site pair energy identity: the
+  lexicographically smallest `GeometryId` among all directed geometries in the reference-site shell, including every
+  P1 multiplicity copy and, for stable pairs, both directions and the reciprocal chiral partner. Each direction
+  keeps its own `GeometryId` for display, but a template stores one value per `EnergyId`; independent A→B/B→A
+  values are unrepresentable. `centerSiteId`, `partnerSiteId`, `distanceBucketFm`, and `isChiral` are display/rebase
+  descriptors, not identity; they come from the representative geometry whose `GeometryId` equals the shared
+  `EnergyId`. A descriptor mismatch for the same ID is `PRM002` and the compiled model wins. Every stable pair table
+  is symmetric under particle exchange: setting `(X, Y, E)` also sets `(Y, X, E)`, the template stores the smaller
+  particle-ID orientation, and a mirrored duplicate with a different value is `PRM014`. Reciprocal chiral pairs share
+  one table and keep their reciprocal partner links; unstable–stable tables are ordered.
 - **Group identity** is `clusterEnergyId`, the compiler stable cluster energy ID, plus the canonical
   `occupationParticleIds` tuple in site order (center first). The tuple uses authored particle IDs, not
   compiled indices. `clusterId` and `centerSiteId` are display descriptors.
@@ -1014,17 +1015,20 @@ MessagePack map with snake_case keys. Top-level:
 | `cluster_tables` | array | `{object_id, occupation_codes:[u64], code_expansions, energies:[f64], particle_table_mapping:[u8]}`; `code_expansions` is described below |
 | `defect_background` | array | `[position][particle]` site energy in eV, row-major; the parameterization layer resolves the selected template's `siteEnergies` entries onto owned positions (zero default) and quantizes it |
 
-- Pair tables are in canonical shell order: `(distanceBucket, targetP, cellA, cellB, cellC)`, then site
-  indices. The stable geometry ID is a content hash used for parameterization matching, not table order; its
-  projection includes the center and partner P1 position indices (`centerP`, `partnerP`) as well as the site
-  IDs, periodic offset, and distance bucket. The compiled structure environments carry each shell's geometry
-  ID, shared energy ID, center/partner P1 indices, distance bucket, representative offset, equivalent-offset
-  count, and optional chiral partner geometry ID.
+- Pair tables are in canonical reference-site shell order: `(distanceBucket, targetP, cellA, cellB, cellC)`, then
+  site indices. One table exists per shared `EnergyId` (reference-site pair shell). The stable geometry ID is a
+  content hash used for parameterization matching, not table order; its projection includes the center and partner
+  P1 position indices (`centerP`, `partnerP`) as well as the site IDs, periodic offset, and distance bucket. The
+  compiled structure environments carry each shell's geometry ID, shared energy ID, center/partner P1 indices,
+  distance bucket, representative offset, equivalent-offset count, and optional chiral partner geometry ID.
 - Pair `object_id` is the shared `EnergyId`; the table is `n_particles × n_particles` row-major
-  `[centerParticle][partnerParticle]`. Entries for particle combinations the site pair cannot realize are
-  zero; the position's `selection_particle_mask` is authoritative.
-- Chiral partners share one `object_id` (the shared `EnergyId`) and one energy table. Each direction keeps its
-  own `GeometryId` and records the inverse direction's `ChiralPartnerGeometryId`.
+  `[centerParticle][partnerParticle]`. Stable tables (chiral or achiral) are symmetric under particle exchange and
+  are shared by every P1 multiplicity copy and both directions; unstable–stable tables are ordered. Entries for
+  particle combinations the site pair cannot realize are zero; the position's `selection_particle_mask` is
+  authoritative.
+- Reciprocal chiral partners share one `object_id` (the shared `EnergyId`) and one energy table. Each direction keeps
+  its own `GeometryId` and records the reciprocal direction's `ChiralPartnerGeometryId`; self-inverse reference-site
+  shells are achiral.
 - Cluster occupation codes use 6 bits per site, site 0 in the least significant bits, up to 9 sites; unused
   high bits are zero. Codes are canonical under the induced site-permutation group. **Slot 0 is the centre
   particle**: every code encodes the full occupation tuple including the centre, so the energy table is 1-D over

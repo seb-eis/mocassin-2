@@ -49,18 +49,18 @@
         "signature": "model",
         "domainPrefix": "mocassin/model-signature/v1",
         "projectionType": "ModelSignatureV1",
-        "signatureHex": "5e62f9dd602110edc5007ad8eb384b0b25047a9205dfe3a5af9797e0f4e38b62",
+        "signatureHex": "065c10dc5e7529d1ddc3c5ce7e8e2a4950ffbf58bda9b16c3eae66d6929e3b54",
         "description": "model-barium-zirconate",
-        "projectionSha256": "aac09be8e416c6e176a03d8e34234e118367a8416c88d58242a8f3283eaadbcc"
+        "projectionSha256": "061d092a3512b5b5f3d5dc2ab24f61f0bc76f16779190ea5df21e4b0f302ab2f"
       },
       {
         "id": "parameterization-barium-zirconate",
         "signature": "parameterization",
         "domainPrefix": "mocassin/parameterization-signature/v1",
         "projectionType": "ParameterizationSignatureV1",
-        "signatureHex": "828a54944a9873e5b00b09db8f368240e4c7d7729088476bd4d481a5da46e07f",
-        "projectionSha256": "0e959303182a5e80598950ff361913d2b19b67cc130d7a5ab2658b1d60a2cdde",
-        "modelSignature": "5e62f9dd602110edc5007ad8eb384b0b25047a9205dfe3a5af9797e0f4e38b62",
+        "signatureHex": "32bc119769b76498405fc1a6e5143636a0eb862716cd64bc667a450104550d9d",
+        "projectionSha256": "6934544c8638b73424e6e5d150d592e3e66345c5b9a5c4e1b6448beda01a145d",
+        "modelSignature": "065c10dc5e7529d1ddc3c5ce7e8e2a4950ffbf58bda9b16c3eae66d6929e3b54",
         "description": "Real apply of the checked-in barium-zirconate template over the compiled sample; parameterization-barium-zirconate.json"
       },
       {
@@ -78,9 +78,9 @@
         "signature": "parameterization",
         "domainPrefix": "mocassin/parameterization-signature/v1",
         "projectionType": "ParameterizationSignatureV1",
-        "signatureHex": "8f86a7f92b55e0d045a381576f6f19016391815b93c0867040d82d0f65f0dbff",
-        "projectionSha256": "e8ac06febc0977cffba505569581524ffb65c64415502b9b58bddb12c9a4a3ae",
-        "modelSignature": "a9e0a45aec33294202b59fdb17c82335121d292ca96f579c479b85898cd0d113",
+        "signatureHex": "fc2e61b1496cc3af802a32151be70302793b420764664da7a43c691bbee502cb",
+        "projectionSha256": "3a7575b8d25083f1b4e84ab059aeb0df6cba5aa4cf5f4c9d5504e8482c594a38",
+        "modelSignature": "ebce09366dd8b2a9235189ee36ce1bc388c757e054803667637b172d0b532fc1",
         "description": "Real apply of the checked-in ceria template over the compiled sample; parameterization-ceria.json"
       },
       {
@@ -98,9 +98,9 @@
         "signature": "lattice",
         "domainPrefix": "mocassin/lattice-signature/v1",
         "projectionType": "LatticeSignatureV1",
-        "signatureHex": "55f9e07623e85abc466e619221d7e2cc9fdadb68138c9c180c276a048f07c153",
-        "projectionSha256": "75c4fffc3ca001c0210176861521b4159b3b542236f5f95d96e056e2d3dcee72",
-        "modelSignature": "a9e0a45aec33294202b59fdb17c82335121d292ca96f579c479b85898cd0d113",
+        "signatureHex": "3b9c335e61357fefb33dc3eb21b30a555676f939f9176b230b3733f28674cb79",
+        "projectionSha256": "b5e58e51e6d6393153ebd5ffe9c32a74e5c9c717990958c64ac157293b68bdc6",
+        "modelSignature": "ebce09366dd8b2a9235189ee36ce1bc388c757e054803667637b172d0b532fc1",
         "description": "Real ceria supercell from the real compiler and supercell generator; lattice-ceria-1x1x1.json"
       },
       {
@@ -108,9 +108,9 @@
         "signature": "lattice",
         "domainPrefix": "mocassin/lattice-signature/v1",
         "projectionType": "LatticeSignatureV1",
-        "signatureHex": "d8bd1660b6f4f3bd75c543e0471f0aabdfaf38707b6ec85a890efdc0dd45dd9c",
-        "projectionSha256": "5719bbc816d08a2c565dabc13f9549c851288ce46f3885e00a25fffc88d59295",
-        "modelSignature": "a9e0a45aec33294202b59fdb17c82335121d292ca96f579c479b85898cd0d113",
+        "signatureHex": "6e2f00aa876e641fd2d31be41b7edffc3930edd3dbe24b0898354da26640b381",
+        "projectionSha256": "a9030438593a07812c5b88cf0189d247addf2eb16e005a5fd6a594fc9b0dd0ed",
+        "modelSignature": "ebce09366dd8b2a9235189ee36ce1bc388c757e054803667637b172d0b532fc1",
         "description": "Real ceria supercell from the real compiler and supercell generator; lattice-ceria-2x2x2.json"
       }
     ]

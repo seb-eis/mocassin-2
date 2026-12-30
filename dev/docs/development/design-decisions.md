@@ -232,9 +232,10 @@ unparameterized and `PRM003`/`PRM006` can report it. This is deliberately differ
 default-filled sets: it distinguishes "reviewed and left at default" from "not reviewed" and keeps large
 templates small.
 
-Identities are content identities, never dense indices: `EnergyId`, `ClusterEnergyId` plus the canonical
-occupation tuple, `RuleGeometryId` inside `(transitionKind, transitionId)`, and `(siteId, particleId)` for site
-energies. A model-signature change invalidates the template before ID matching; diff/rebase is explicit and
+Identities are content identities, never dense indices: `EnergyId` (the smallest member `GeometryId` of one
+reference-site pair shell shared across P1 multiplicity and stable directions), `ClusterEnergyId` plus the
+canonical occupation tuple, `RuleGeometryId` inside `(transitionKind, transitionId)`, and `(siteId, particleId)`
+for site energies. Stable pair tables are symmetric under particle exchange; unstable–stable tables stay ordered. A model-signature change invalidates the template before ID matching; diff/rebase is explicit and
 reported, and values are never silently reused across changed geometry.
 
 ### Diff and rebase are reported, never implicit
@@ -258,9 +259,10 @@ so the shared value is dropped rather than reused across the break. The service 
 saves the result; spec-26 will show the report before the user commits the rebound template.
 
 The checked-in golden fixtures are generated through the real compiler and apply path, not a synthetic value
-pattern. `ParameterizationGoldenFixtureTests` pins the ceria, ceria-KMC, barium-zirconate, and P1 chiral
-applied values and projections; `ParameterizationChiralFixtureTests` regenerates the P1/P4mm link-change
-projects and proves the drop/no-copy rule. Intentional regeneration uses `MOCASSIN_UPDATE_GOLDENS=1`, then the
+pattern. `ParameterizationGoldenFixtureTests` pins the ceria (one stable + one unstable reference-site pair
+set), ceria-KMC, barium-zirconate (four achiral reference-site pair sets), and P1 chiral applied values and
+projections; `ParameterizationChiralFixtureTests` regenerates the P1/P4mm link-change projects and proves the
+drop/no-copy rule. Intentional regeneration uses `MOCASSIN_UPDATE_GOLDENS=1`, then the
 manifest signature vectors and `tools/contracts/generate.py`; `verify.sh contracts` rejects stale fixtures.
 
 

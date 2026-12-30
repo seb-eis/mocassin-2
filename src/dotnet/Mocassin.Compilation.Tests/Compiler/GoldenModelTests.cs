@@ -50,8 +50,8 @@ public sealed class GoldenSampleTests
     }
 
     [Theory]
-    [InlineData("samples/ceria/ceria.mocprj", false, "a9e0a45aec33294202b59fdb17c82335121d292ca96f579c479b85898cd0d113")]
-    [InlineData("samples/barium-zirconate/barium-zirconate.mocprj", false, "5e62f9dd602110edc5007ad8eb384b0b25047a9205dfe3a5af9797e0f4e38b62")]
+    [InlineData("samples/ceria/ceria.mocprj", false, "ebce09366dd8b2a9235189ee36ce1bc388c757e054803667637b172d0b532fc1")]
+    [InlineData("samples/barium-zirconate/barium-zirconate.mocprj", false, "065c10dc5e7529d1ddc3c5ce7e8e2a4950ffbf58bda9b16c3eae66d6929e3b54")]
     [InlineData("samples/simulations/ceria-mmc.mocprj", true, "f33110768ab312e5f794caba48af7d674276d7983dfe91b33c039944beba8841")]
     public async Task SampleCompilesToAStableSignature(string sample, bool addSimulation, string expectedSignature)
     {

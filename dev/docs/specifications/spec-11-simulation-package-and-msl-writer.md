@@ -156,9 +156,12 @@ custom framing). Readers ignore unknown keys within the current major and reject
     - a cluster entry is `{cluster_id, byte_position}` (`byte_position = SiteSlot`).
     - `static_trackers_per_cell = position_count × (particle_count − 1)`;
       `global_tracker_count = global tracker array length`.
-  - `energy.pair_tables[i].energies` = applied pair table $i$; `energy.cluster_tables[i].energies` = applied group
-    values in compiled occupation order; `energy.defect_background` = applied site energies (dense
-    `[position][particle]`, void at column 0). Compiled defaults are never encoded.
+  - `energy.pair_tables[i].energies` = applied pair table $i$; one table exists per shared reference-site
+    `EnergyId` (all P1 multiplicity copies and stable directions share it; stable tables are symmetric under particle
+    exchange, reciprocal chiral partners share one table, unstable–stable tables are ordered);
+    `energy.cluster_tables[i].energies` = applied group values in compiled occupation order;
+    `energy.defect_background` = applied site energies (dense `[position][particle]`, void at column 0). Compiled
+    defaults are never encoded.
   - `transitions.jump_collections` = `{kind, transition_id, mobile_particle_mask, rule_ids, direction_ids}`;
     `jump_directions` = `{object_id, position_id, collection_id, path, movement, path_vector, length, is_inverse,
     node_displacements?}`;
@@ -494,7 +497,8 @@ the release gate; macOS uses the same Unix path exercised on Ubuntu, so a macOS 
 - `verify` re-encodes the parameterization signature from the payload's absolute `frequency_hz` values and the lattice
   signature from the particle array and referenced `model_signature`.
 - Every environment pair entry is one row per periodic image with its relative `offset`; a multi-image shell is fully
-  present. The wrapped `cell + offset` target expansion is a reader-side acceptance test.
+  present, and equivalent P1 shells/directions reference one shared pair table per reference-site `EnergyId`. The
+  wrapped `cell + offset` target expansion is a reader-side acceptance test.
 - The writer and verifier require `tracker_order.Length` and `mobile_tracker_order.Length` to equal the
   collection path-node count (the state-code node count); the verifier derives collection path lengths from the
   directions and checks the non-sentinel tracker indices below `global_tracker_count`, the optional

@@ -206,25 +206,28 @@ public sealed class ParameterizationTemplateExchangeTests
     }
 
     [Fact]
-    public async Task ExportCanonicalizesOrderChiralFoldingAndSignedZero()
+    public async Task ExportCanonicalizesOrderSymmetricFoldingAndSignedZero()
     {
         var project = await ParameterizationTestSupport.LoadProjectAsync(ParameterizationTestSupport.CeriaParameters);
         var template = Assert.Single(project.Parameterizations);
         var site = project.Model.Structure.Sites[0];
-        var particles = project.Model.Particles.Where(candidate => candidate.Id != ParticleId.Void).Take(2).ToArray();
+        var particles = project.Model.Particles.Where(candidate => candidate.Id != ParticleId.Void).ToArray();
         var pairSet = template.StablePairSets.First(set => !set.IsChiral);
         var entries = pairSet.Entries.IsDefault ? [] : pairSet.Entries;
         var first = entries.First();
-        var second = entries.Skip(1).FirstOrDefault() ?? first with
+        var second = first with { PartnerParticleId = particles.Single(static particle => particle.IsVacancy).Id };
+        var mirroredFirst = first with
         {
-            CenterParticleId = particles[1].Id,
-            PartnerParticleId = particles[0].Id,
+            CenterParticleId = first.PartnerParticleId,
+            PartnerParticleId = first.CenterParticleId,
+            Energy = new EnergyEv(0.5),
         };
         var reordered = pairSet with
         {
             Entries =
             [
                 second with { Energy = new EnergyEv(-0.0) },
+                mirroredFirst,
                 first with { Energy = new EnergyEv(0.5) },
             ],
         };

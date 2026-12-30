@@ -50,7 +50,7 @@ public sealed class CenteredPackageFixtureTests
         Assert.Equal(4u, model.GetProperty("particleCount").GetUInt32());
         Assert.Equal(8u, model.GetProperty("positionCount").GetUInt32());
         Assert.Equal(2u, model.GetProperty("siteCount").GetUInt32());
-        Assert.Equal(4u, model.GetProperty("pairTableCount").GetUInt32());
+        Assert.Equal(1u, model.GetProperty("pairTableCount").GetUInt32());
         Assert.Equal(0u, model.GetProperty("clusterTableCount").GetUInt32());
         Assert.Equal(1u, model.GetProperty("collectionCount").GetUInt32());
         Assert.Equal(2u, model.GetProperty("ruleCount").GetUInt32());

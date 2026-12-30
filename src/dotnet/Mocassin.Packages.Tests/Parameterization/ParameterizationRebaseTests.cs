@@ -180,11 +180,52 @@ public sealed class ParameterizationRebaseTests
     }
 
     [Fact]
-    public async Task NearestGeometryRejectsAmbiguousPairMatchesWithoutCopying()
+    public async Task NearestGeometryRebaseIsUniqueForCeriaReferenceSitePairs()
     {
         var (project, model) = await ParameterizationTestSupport.LoadAndCompileAsync(
             ParameterizationTestSupport.CeriaParameters);
         var template = Assert.Single(project.Parameterizations);
+        var changedProject = ParameterizationTestSupport.ChangeCellParameters(project, 0.05);
+        var changedModel = ParameterizationTestSupport.Compile(changedProject);
+        var service = new ParameterizationService();
+        var diff = service.Diff(changedProject, changedModel, template);
+        var removedPairCount = diff.Removed.Count(
+            static entry => entry.Key.Kind is ParameterizationValueKind.StablePair or ParameterizationValueKind.UnstablePair);
+        Assert.Equal(2, removedPairCount);
+
+        var rebase = service.Rebase(
+            changedProject,
+            changedModel,
+            template,
+            new ParameterizationRebaseOptions
+            {
+                Strategy = ParameterizationRebaseStrategy.NearestGeometry,
+                NearestDistanceToleranceFm = 100000,
+            });
+
+        var report = rebase.Report;
+        Assert.Equal(0, report.AmbiguousMatches);
+        Assert.Equal(removedPairCount, report.DescriptorMatches);
+        Assert.Equal(removedPairCount, report.DescriptorMatchDetails.Length);
+        Assert.Equal(diff.Matched.Length + removedPairCount, report.CopiedValues);
+        Assert.Equal(diff.Added.Length - removedPairCount, report.DefaultedValues);
+        Assert.Equal(diff.Removed.Length - removedPairCount, report.DroppedValues);
+        Assert.All(
+            report.DescriptorMatchDetails,
+            detail => Assert.Contains(detail.RemovedKey, diff.Removed.Select(static entry => entry.Key)));
+        Assert.All(
+            report.DescriptorMatchDetails,
+            detail => Assert.Contains(detail.AddedKey, diff.Added.Select(static entry => entry.Key)));
+    }
+
+    [Fact]
+    public async Task NearestGeometryRejectsAmbiguousPairMatchesWithoutCopying()
+    {
+        var (project, model) = await ParameterizationTestSupport.LoadAndCompileAsync(
+            ParameterizationTestSupport.BariumZirconate);
+        var template = ParameterizationTestSupport.WithAllExplicitValues(
+            ParameterizationTestSupport.CreateTemplate(project, model),
+            model);
         var changedProject = ParameterizationTestSupport.ChangeCellParameters(project, 0.05);
         var changedModel = ParameterizationTestSupport.Compile(changedProject);
         var service = new ParameterizationService();
@@ -204,26 +245,21 @@ public sealed class ParameterizationRebaseTests
             });
 
         var report = rebase.Report;
-        Assert.Equal(0, report.DescriptorMatches);
-        Assert.Empty(report.DescriptorMatchDetails);
-        Assert.Equal(removedPairCount, report.AmbiguousMatches);
-        Assert.Equal(diff.Matched.Length, report.CopiedValues);
-        Assert.Equal(diff.Added.Length, report.DefaultedValues);
-        Assert.Equal(diff.Removed.Length, report.DroppedValues);
-        var removedPairIds = diff.Removed
-            .Where(static entry => entry.Key.Kind is ParameterizationValueKind.StablePair or ParameterizationValueKind.UnstablePair)
-            .Select(static entry => entry.Key.SetId!)
-            .ToHashSet(StringComparer.Ordinal);
-        Assert.DoesNotContain(
-            rebase.Template.StablePairSets.AddRange(rebase.Template.UnstablePairSets),
-            set => removedPairIds.Contains(set.EnergyId));
+        Assert.True(report.AmbiguousMatches > 0);
+        Assert.Equal(report.DescriptorMatches, report.DescriptorMatchDetails.Length);
+        Assert.Equal(diff.Matched.Length + report.DescriptorMatches, report.CopiedValues);
+        Assert.Equal(diff.Added.Length - report.DescriptorMatches, report.DefaultedValues);
+        Assert.Equal(diff.Removed.Length - report.DescriptorMatches, report.DroppedValues);
+        Assert.All(
+            rebase.Template.StablePairSets.Where(static set => set.CenterSiteId == set.PartnerSiteId),
+            static set => Assert.Empty(set.Entries));
     }
 
     [Fact]
     public async Task NearestGeometryNeverCopiesChiralValuesAcrossAChangedModel()
     {
         var (project, model) = await ParameterizationTestSupport.LoadAndCompileAsync(
-            ParameterizationTestSupport.BariumZirconate);
+            "tests/contracts/project-chiral-p4mm.mocprj");
         var template = ParameterizationTestSupport.WithAllExplicitValues(
             ParameterizationTestSupport.CreateTemplate(project, model),
             model);
@@ -231,10 +267,9 @@ public sealed class ParameterizationRebaseTests
             .AddRange(template.UnstablePairSets)
             .Where(static set => set.IsChiral)
             .ToArray();
-        Assert.Equal(24, model.Energy.PairGeometries.Count(static geometry => geometry.IsChiral));
-        Assert.NotEmpty(chiralSets);
-        Assert.All(chiralSets, static set => Assert.NotEmpty(set.Entries));
-        Assert.Equal(chiralSets.Length, chiralSets.Select(static set => set.EnergyId).Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(2, model.Energy.PairGeometries.Count(static geometry => geometry.IsChiral));
+        Assert.Single(chiralSets);
+        Assert.NotEmpty(chiralSets[0].Entries);
 
         var changedProject = ParameterizationTestSupport.ChangeCellParameters(project, 0.05);
         var changedModel = ParameterizationTestSupport.Compile(changedProject);
@@ -255,7 +290,6 @@ public sealed class ParameterizationRebaseTests
 
         Assert.Equal(0, rebase.Report.DescriptorMatches);
         Assert.Empty(rebase.Report.DescriptorMatchDetails);
-        Assert.True(rebase.Report.AmbiguousMatches > 0);
         Assert.All(
             rebase.Template.StablePairSets.AddRange(rebase.Template.UnstablePairSets).Where(static set => set.IsChiral),
             static set => Assert.Empty(set.Entries));

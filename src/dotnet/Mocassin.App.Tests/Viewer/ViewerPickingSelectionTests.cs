@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 using System.Numerics;
+using Mocassin.App.Tests.Editors.Parameterization;
 using Mocassin.App.Tests.TestSupport;
 using Mocassin.App.ViewModels.Viewer;
 using Mocassin.App.ViewModels.Viewer.Scene;
@@ -152,7 +153,7 @@ public sealed class ViewerPickingSelectionTests
     [Fact]
     public async Task PicksChiralPartnerMarkerResolvesPartnerGeometryAndSharedEnergyRow()
     {
-        var entry = await ProjectFixtures.LoadAsync("samples", "parameterizations", "barium-zirconate-parameters.mocprj");
+        var entry = await ParameterizationTestSupport.LoadChiralParametersAsync();
         var request = ViewerTestSupport.ProjectRequest(entry, ViewerScenePresentation.Embedded with
         {
             ShowCell = false,

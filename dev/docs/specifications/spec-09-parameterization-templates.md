@@ -124,9 +124,10 @@ public sealed record RuleFrequencyEntry(
     string RuleGeometryId, [property: JsonPropertyName("frequencyHz")] FrequencyHz Frequency);
 ```
 
-- `PairEnergySet` descriptor is display/rebase metadata; identity is `EnergyId`. For a reciprocal chiral table the
-  descriptor comes from the direction whose `GeometryId` equals the shared `EnergyId`; the inverse is the same set.
-  Achiral/unstable–stable tables agree on the descriptor.
+- `PairEnergySet` descriptor is display/rebase metadata; identity is `EnergyId`. The descriptor comes from the
+  representative geometry whose `GeometryId` equals the shared `EnergyId`; stable tables may contain both
+  site-pair directions and P1 multiplicity copies, and the inverse chiral direction is the same set.
+  Unstable–stable tables agree on the directed descriptor.
 - `GroupEnergySet` identity is `ClusterEnergyId` plus the canonical `OccupationParticleIds` tuple.
 - `TransitionRuleSet` identity is `(TransitionKind, TransitionId)`, carried together because kinds may share a GUID.
 - `RuleFrequencyEntry` identity is `RuleGeometryId`; the dense `.msl` `rule_id` is never a template identity.
@@ -160,7 +161,7 @@ rule in rule order (MMC = the compiled default), so the writer and signature hav
 
 | Value | Identity | Derived from |
 | --- | --- | --- |
-| Pair value | `EnergyId` | Shared pair identity; equals `GeometryId` for achiral/unstable–stable; the smaller `GeometryId` for reciprocal chiral |
+| Pair value | `EnergyId` | Shared reference-site pair identity: the smallest `GeometryId` among the shell's P1 multiplicity, directions, and reciprocal chiral partner |
 | Group value | `ClusterEnergyId` + canonical tuple | Cluster energy ID; tuple in site order as `ParticleId`s |
 | Rule frequency | `RuleGeometryId` | Rule geometry ID |
 | Site energy | `(SiteId, ParticleId)` | Authored reference site/particle |
@@ -174,13 +175,15 @@ rule in rule order (MMC = the compiled default), so the writer and signature hav
 - When an ID changes, the old entry is `Removed`, the new slot `Added`, and the value defaults. Values are never
   silently reused across changed geometry; the only cross-ID copying is explicit `NearestGeometry`, and every match is
   reported.
-- **Chiral geometry.** A reciprocal chiral pair shares one `EnergyId`, one table, and one value. No API/JSON/editor
-  field can express independent A→B/B→A values. The table must be symmetric under particle exchange because the solver
-  applies it from both directions; the template stores the smaller `(ParticleId, ParticleId)` orientation. A same-value
-  mirrored duplicate folds at write time; a conflicting duplicate is `PRM014`. If the link changes or breaks the shared
-  ID changes, the old value is removed, and new slots default. `PRM007` is retired and never registered.
-- Unstable–stable pairs stay in `UnstablePairSets`, use `GeometryId == EnergyId`, have no chiral partner, and are
-  parameterized once.
+- **Stable symmetry and chiral links.** Every stable pair table (chiral or achiral) is symmetric under particle
+  exchange `(p,q) ↔ (q,p)` and stores one value per `EnergyId`; the template stores the smaller
+  `(ParticleId, ParticleId)` orientation. No API/JSON/editor field can express independent mirrored values. A
+  reciprocal chiral pair shares one `EnergyId`, one table, and one value, and its geometries keep the reciprocal
+  `ChiralPartnerGeometryId`; self-inverse reference-site shells are achiral. A same-value mirrored duplicate folds at
+  write time; a conflicting duplicate is `PRM014`. If a chiral link changes or breaks, the shared ID changes, the old
+  value is removed, and new slots default. `PRM007` is retired and never registered.
+- Unstable–stable pairs stay in `UnstablePairSets`, are ordered/asymmetric, use `GeometryId`-based shared reference-site
+  identity (the smallest `GeometryId` across P1 multiplicity), have no chiral partner, and are parameterized once.
 
 #### Canonical ordering and JSON
 
@@ -261,13 +264,13 @@ creation time (or supplied value), records `model.ModelSignature`, and creates s
 headers are kinetic only and no site-energy entries are written. It warns on a duplicate name (`PRM010`) but does
 not mutate the project.
 
-It partitions pair tables by the centre site's stability, using the representative geometry for a chiral descriptor.
-It validates compiled-model invariants with `InvalidOperationException` (compiler-owned data): every pair table has
-**at least one** geometry; all geometries share the centre stability; achiral geometries agree on the display
-descriptor; a chiral table has exactly one representative whose `GeometryId == EnergyId` plus a valid reciprocal
-partner link; table lengths are $n^2$; occupation/rule arrays are consistent. Real vehicle/interstitialcy tables have
-swapped reciprocal sites, so descriptor agreement is validated only for achiral tables. A new template applies the
-same effective values as an unparameterized build: zero pair/cluster energies, 1e13 Hz, and zero site energies.
+It partitions pair tables by the centre site's stability, using the representative geometry whose `GeometryId`
+equals `EnergyId` for the display descriptor. It validates compiled-model invariants with `InvalidOperationException`
+(compiler-owned data): every pair table has **at least one** geometry; all geometries share the centre stability;
+stable tables share one unordered site pair and distance bucket (allowing swapped directions), while unstable–stable
+tables share the directed site pair; a chiral table has a valid reciprocal partner link and its geometries all carry
+`IsChiral`; table lengths are $n^2$; occupation/rule arrays are consistent. A new template applies the same effective
+values as an unparameterized build: zero pair/cluster energies, 1e13 Hz, and zero site energies.
 
 ### 5. Applying a template
 
@@ -570,8 +573,9 @@ MMC rule-set count; and `HasExplicitValues` (explicit defaults count).
 | Invalid energy/frequency | `PRM004`/`PRM005` error | range/positivity |
 | Resource limit | `PRM013` error | count/string/byte limit |
 
-Required pair slots are $|centerMask|\times|partnerMask|$ for achiral/unstable–stable; for chiral they are distinct
-unordered particle pairs deduplicated when masks overlap. Group slots are the canonical occupation count; kinetic rule
+Required pair slots are distinct unordered particle pairs for every stable table (chiral or achiral), deduplicated
+when masks overlap; unstable–stable tables require $|centerMask|\times|partnerMask|$ ordered pairs. Group slots are the
+canonical occupation count; kinetic rule
 slots are the kinetic rule count; site energies are not required slots. Explicit site entries count as explicit
 values for `HasExplicitValues`/`PRM006`. The editor can filter unset/non-zero/chiral/template-edited/changed; this
 layer supplies the data.
@@ -606,8 +610,9 @@ layer supplies the data.
   site-energy section, and the implicit default applies all-zero site energies (ADR 0020).
 - Sparse entries: absence means default; an explicit default is a real entry.
 - Identities are the content hashes from the energy and compilation layers; dense indices are never identities.
-- Chiral pairs share one `EnergyId`, one table, one value; mirrored same-value duplicates fold, conflicting ones are
-  `PRM014`.
+- Stable pairs (chiral or achiral) share one `EnergyId`/table/value per reference-site shell and are symmetric under
+  particle exchange; mirrored same-value duplicates fold, conflicting ones are `PRM014`; unstable–stable stays ordered.
+  Reciprocal chiral pairs remain distinguishable and keep their partner links.
 - The parameterization signature is a six-field, values-only, fixed-order MessagePack projection with a domain prefix.
 - `PRM` codes are stable API; `PRM007` is retired.
 - Structural checks live in Core, compiled-bound checks in the service, build orchestration owns the build adapter.
@@ -615,12 +620,15 @@ layer supplies the data.
 
 ## Acceptance criteria
 
-Creating a template from the ceria compiled model produces exactly the expected sets/rules (headers equal compiled
-tables/collections by ID; kinetic rule counts equal compiled kinetic rules). Applying it to the same model succeeds and
-yields the same values; an empty template gives zero pair/group/site values and compiled default frequencies. A changed
-model produces a signature mismatch with a useful diff (`PRM001`, null model, changed/removed/added IDs). Rebase
-copies unchanged values, defaults new ones, and reports removed ones without silent reuse. Chiral partners share one
-`EnergyId` and value; independent A→B/B→A values are unrepresentable; the shared table is symmetric. Template site
+Creating a template from the ceria compiled model produces exactly the expected reference-site sets/rules: one stable
+Ce–O set shared across 12 P1 directed geometries and one unstable set shared across 24 P1 copies (headers equal
+compiled tables/collections by ID; kinetic rule counts equal compiled kinetic rules). Applying it to the same model
+succeeds and yields the same values; an empty template gives zero pair/group/site values and compiled default
+frequencies. A changed model produces a signature mismatch with a useful diff (`PRM001`, null model,
+changed/removed/added IDs). Rebase copies unchanged values, defaults new ones, and reports removed ones without
+silent reuse; `NearestGeometry` on ceria is unique and non-ambiguous. Stable pair tables are symmetric under particle
+exchange for every stable set; reciprocal chiral partners share one `EnergyId` and value, independent A→B/B→A values
+are unrepresentable, and self-inverse shells stay achiral. Template site
 energies apply to every owned P1 position; clearing returns to `0 eV`; stale/forbidden targets warn (`PRM008`) and
 leave other values unchanged; the implicit default applies zero site energies. Missing/zero values produce warnings,
 not silent success. Template JSON is canonical and
@@ -635,11 +643,12 @@ clock and, where needed, a deliberately corrupt values object.
 
 | Test | Assertion |
 | --- | --- |
-| Factory | Headers/IDs and summary counts match the compiled model; tables partition by centre stability; chiral descriptor from the representative geometry |
+| Factory | Headers/IDs and summary counts match the compiled model; reference-site tables partition by centre stability; descriptor from the `GeometryId == EnergyId` representative |
 | Apply | Values map to the correct tables; sparse defaults and template site energies exact; quantization and signed zero |
 | Signature | Mismatch rejected (`PRM001`); golden projection/signature matches; culture independence; values-only relationship |
-| Rebase | Keep/nearest/reset and report; no silent reuse; ambiguous nearest copies nothing; groups/rules/site energies exact-only |
-| Chiral | Shared `EnergyId` and value; symmetric table; no independent-value path; link-change fixture drops and defaults |
+| Rebase | Keep/nearest/reset and report; no silent reuse; ambiguous nearest copies nothing; ceria nearest is unique; groups/rules/site energies exact-only |
+| Exchange symmetry | Stable tables mirror `(p,q)/(q,p)` for all stable sets; reversed entries apply one shared value; conflicting mirrored entries `PRM014`; unstable–stable ordered |
+| Chiral | Shared `EnergyId` and value; reciprocal links preserved (P1/P4mm/Step 11); symmetric table; no independent-value path; link-change fixture drops and defaults; self-inverse shells achiral |
 | Site energies | Applied to every owned P1 position, clear returns to zero, implicit default all-zero, invalid/stale target `PRM008`, duplicate key `PRM014`, range `PRM004` |
 | Legacy equivalence | Moved ceria/barium-zirconate values reproduce the pre-change dense background and parameterization signature |
 | Clean break | Old `model.siteEnergies`/`siteEnergyOverrides` rejected; updated fixtures/samples round-trip |
