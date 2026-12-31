@@ -352,6 +352,11 @@ public sealed class ParameterizationCompletenessPanelTests
                 try
                 {
                     var blocks = view.GetVisualDescendants().OfType<TextBlock>().ToArray();
+                    Assert.Contains(blocks, block => block.Text == "Chiral/symmetric linkage");
+                    Assert.Contains(blocks, block =>
+                        AutomationProperties.GetName(block) ==
+                            "Chiral/symmetric linkage and mirrored pair conflicts status" &&
+                        block.Text == panel.ChiralLinkageText);
                     var problem = panel.Problems.First(candidate =>
                         candidate.Code == ParameterizationDiagnosticCodes.InvalidEnergy);
                     Assert.Contains(blocks, block =>
