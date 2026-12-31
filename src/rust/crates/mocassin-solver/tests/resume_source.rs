@@ -144,14 +144,6 @@ fn run_interrupted(job: JobPackage, sink: &mut dyn StateSink, cancel_on: usize) 
     }
 }
 
-fn ascending(lattice: &[u8]) -> Vec<u32> {
-    lattice
-        .iter()
-        .enumerate()
-        .filter_map(|(environment, &particle)| (particle != 0).then_some(environment as u32))
-        .collect()
-}
-
 fn read_state(path: &Path) -> McsState {
     read(path)
 }
@@ -367,10 +359,10 @@ fn adapter_maps_every_resume_state_field() {
         state.metadata.rng_state.as_ref()
     );
     assert_eq!(loaded.resume.state_flags, state.metadata.flags);
-    assert_eq!(
-        loaded.resume.mobile_positions,
-        Some(ascending(state.lattice.as_ref()))
-    );
+    let initial = initialize(job.clone());
+    let mut expected_initial = initial.mobile_positions().to_vec();
+    expected_initial.sort_unstable();
+    assert_eq!(loaded.resume.mobile_positions, Some(expected_initial));
 
     assert_eq!(
         loaded.kmc.prerun_goal, run.summary.goals.pre_run,
@@ -399,15 +391,17 @@ fn adapter_maps_the_live_mobile_mapping_and_the_ascending_context_cross_check() 
     let run = run_interrupted(job.clone(), &mut sink, 21);
     let live = run.context.mobile_positions().to_vec();
     let state = read_state(&directory.path().join("run.mcs"));
-    let ascending_set = ascending(state.lattice.as_ref());
+    let initial = initialize(job.clone());
+    let mut initial_set = initial.mobile_positions().to_vec();
+    initial_set.sort_unstable();
     assert_ne!(
-        live, ascending_set,
+        live, initial_set,
         "the interrupted state must carry a non-ascending live identity"
     );
 
     let payload = adapt(&job, &state);
     assert_eq!(payload.kmc.mobile_positions, live);
-    assert_eq!(payload.resume.mobile_positions, Some(ascending_set));
+    assert_eq!(payload.resume.mobile_positions, Some(initial_set));
 
     let mut wrong = payload.resume.clone();
     wrong.mobile_positions = Some(payload.kmc.mobile_positions.clone());
@@ -894,7 +888,7 @@ fn adapter_rejects_a_phase_reason_mismatch() {
 }
 
 #[test]
-fn adapter_rejects_a_mobile_mapping_that_is_not_a_permutation() {
+fn adapter_rejects_a_duplicate_or_out_of_range_mobile_mapping() {
     let directory = TestDir::new("resume-mobile-mapping");
     let job = job();
     let mut sink = FileStateSink::new(directory.path());

@@ -15,7 +15,7 @@ use mocassin_solver::kmc::{
     JumpHistogram, JumpStatistics, KmcAbort, KmcEngine, KmcError, KmcGoals, KmcOptions, KmcPhase,
     KmcResumeState, LiveTrackerValues, StatePhase,
 };
-use mocassin_types::{JobPackage, ParticleId, SolverJobFlags};
+use mocassin_types::{JobPackage, SolverJobFlags};
 
 use support::initialize;
 use support::kmc::{
@@ -48,13 +48,10 @@ fn approx(actual: f64, expected: f64, tolerance: f64) {
     );
 }
 
-fn ascending_positions(particles: &[ParticleId]) -> Vec<u32> {
-    particles
-        .iter()
-        .enumerate()
-        .filter(|(_, particle)| particle.get() != 0)
-        .map(|(environment, _)| environment as u32)
-        .collect()
+fn ascending_mobile_positions(ctx: &SimulationContext) -> Vec<u32> {
+    let mut positions = ctx.mobile_positions().to_vec();
+    positions.sort_unstable();
+    positions
 }
 
 fn resume_state_from_context(ctx: &SimulationContext, phase: ResumePhase) -> ResumeState {
@@ -80,7 +77,7 @@ fn resume_state_from_context(ctx: &SimulationContext, phase: ResumePhase) -> Res
         },
         rng_state: ctx.rng.export_state(),
         state_flags: ctx.state_flags,
-        mobile_positions: Some(ascending_positions(ctx.lattice.particles())),
+        mobile_positions: Some(ascending_mobile_positions(ctx)),
     }
 }
 
@@ -850,9 +847,10 @@ fn resume_preserves_cumulative_counters_time_normalization_rng_and_identity() {
             ),
         )
     };
+    let mut ascending_live = interrupted.5.clone();
+    ascending_live.sort_unstable();
     assert_ne!(
-        interrupted.5,
-        ascending_positions(resume_state.particles.as_slice()),
+        interrupted.5, ascending_live,
         "the interrupted state must carry a non-ascending live mobile identity"
     );
 
@@ -1224,7 +1222,7 @@ fn resume_rejects_mobile_mapping_corruption() {
 }
 
 #[test]
-fn resume_rejects_a_live_mapping_set_mismatch() {
+fn resume_rejects_duplicate_live_mobile_mapping() {
     let job = support::populated_kmc();
     let fresh = initialize(job.clone());
     let mut resume_state = resume_state_from_context(&fresh, ResumePhase::Run);

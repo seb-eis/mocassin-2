@@ -15,7 +15,7 @@
 
 use mocassin_types::{
     JobPackage, JumpCollectionId, JumpDirection, JumpDirectionId, JumpLink, JumpRule, ParticleId,
-    PositionId, RuleId,
+    Position, PositionId, RuleId,
 };
 
 use super::CancelProbe;
@@ -23,6 +23,7 @@ use super::dimensions::{Dimensions, EnvId};
 use super::error::ContextError;
 use super::limits::{ContextLimits, MemoryEntry, MemoryPlan};
 use super::links::LinkArena;
+use super::translation;
 
 /// The jump-status offsets and links grouped by ascending status index.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -278,11 +279,19 @@ impl JumpRuntime {
 }
 
 /// Resolves the path node of a direction at the selected start environment.
+///
+/// The representative start position, and any status whose direction is not mapped into the selected bucket,
+/// keeps the stored relative path encoding unchanged. A direction mapped into another translation-equivalent
+/// start bucket reconstructs the node from the selected position's canonical fractional coordinate plus the
+/// direction's `node_displacements`, including the integer cell offset, so a cross-bucket start resolves to its
+/// translated partner rather than the representative path position.
 pub(crate) fn resolve_node(
     dimensions: &Dimensions,
+    positions: &[Position],
     selected: EnvId,
     direction: &JumpDirection,
     node: u8,
+    translate_cross: bool,
 ) -> Option<EnvId> {
     let index = usize::from(node);
     if index >= direction.path.len() {
@@ -291,15 +300,93 @@ pub(crate) fn resolve_node(
     if index == 0 {
         return Some(selected);
     }
-    let encoding = direction.path[index];
-    let position = u32::try_from(encoding[3])
-        .ok()
-        .filter(|position| (*position as usize) < dimensions.p() as usize)?;
+    let selected_position = dimensions.position_of(selected);
+    let translated = if translate_cross {
+        translation::node_geometry(positions, selected_position, direction, index)
+            .ok()
+            .flatten()?
+    } else {
+        let encoding = direction.path[index];
+        let position = u32::try_from(encoding[3])
+            .ok()
+            .filter(|position| (*position as usize) < dimensions.p() as usize)?;
+        translation::TranslatedNode {
+            position,
+            cell: [encoding[0], encoding[1], encoding[2]],
+        }
+    };
+    if translated.position >= dimensions.p() {
+        return None;
+    }
     Some(dimensions.wrapped_env(
         dimensions.cell_of(selected),
-        [encoding[0], encoding[1], encoding[2]],
-        position,
+        translated.cell,
+        translated.position,
     ))
+}
+
+/// Returns whether a direction is listed at the selected P1 start position in the payload jump mapping.
+fn direction_mapped_at_position(job: &JobPackage, direction_index: u32, position: u32) -> bool {
+    let particles = job.model.counts.particle_count as usize;
+    let transitions = &job.model.transitions;
+    for particle in 0..particles {
+        let key = position as usize * particles + particle;
+        let Some(&count) = transitions.jump_count.get(key) else {
+            continue;
+        };
+        let Some(&offset) = transitions.jump_offsets.get(key) else {
+            continue;
+        };
+        let Some(end) = offset.checked_add(count) else {
+            continue;
+        };
+        let Some(mapping) = transitions.jump_mapping.get(offset as usize..end as usize) else {
+            continue;
+        };
+        if mapping.contains(&direction_index) {
+            return true;
+        }
+    }
+    false
+}
+
+/// Finds the compiled index of a direction, preferring a mapped match at `position` for a structural clone.
+fn direction_index_for(job: &JobPackage, direction: &JumpDirection, position: u32) -> Option<u32> {
+    let directions = &job.model.transitions.directions;
+    if let Some(index) = directions
+        .iter()
+        .position(|candidate| std::ptr::eq(candidate, direction))
+    {
+        return u32::try_from(index).ok();
+    }
+    let mut fallback = None;
+    for (index, candidate) in directions.iter().enumerate() {
+        if candidate != direction {
+            continue;
+        }
+        let Ok(index_u32) = u32::try_from(index) else {
+            continue;
+        };
+        if direction_mapped_at_position(job, index_u32, position) {
+            return Some(index_u32);
+        }
+        fallback.get_or_insert(index_u32);
+    }
+    fallback
+}
+
+/// Returns whether the selected environment's bucket is a translated cross-bucket start of `direction`.
+fn is_cross_start(job: &JobPackage, direction: &JumpDirection, selected_position: u32) -> bool {
+    let Some(start) = direction.path.first() else {
+        return false;
+    };
+    if start[3] < 0 || selected_position == start[3] as u32 {
+        return false;
+    }
+    let Some(index) = direction_index_for(job, direction, selected_position) else {
+        return false;
+    };
+    direction_mapped_at_position(job, index, selected_position)
 }
 
 /// The fixed path-node scratch bound of the jump-status build.
@@ -311,9 +398,12 @@ pub(crate) const MAX_PATH_NODES: u8 = 10;
 
 fn path_nodes(
     dimensions: &Dimensions,
+    job: &JobPackage,
     selected: EnvId,
     direction: &JumpDirection,
 ) -> [Option<EnvId>; MAX_PATH_NODES as usize] {
+    let selected_position = dimensions.position_of(selected);
+    let translate_cross = is_cross_start(job, direction, selected_position);
     let mut nodes = [None; MAX_PATH_NODES as usize];
     for (node, _) in direction
         .path
@@ -321,7 +411,14 @@ fn path_nodes(
         .enumerate()
         .take(MAX_PATH_NODES as usize)
     {
-        nodes[node] = resolve_node(dimensions, selected, direction, node as u8);
+        nodes[node] = resolve_node(
+            dimensions,
+            &job.model.structure.positions,
+            selected,
+            direction,
+            node as u8,
+            translate_cross,
+        );
     }
     nodes
 }
@@ -334,7 +431,7 @@ fn count_status_links(
     position: u32,
 ) -> usize {
     let selected = dimensions.cell_env(0, position);
-    let nodes = path_nodes(dimensions, selected, direction);
+    let nodes = path_nodes(dimensions, job, selected, direction);
     let length = direction.path.len();
     let mut count = 0_usize;
 
@@ -373,7 +470,7 @@ fn fill_status_links(
     output: &mut Vec<JumpLink>,
 ) {
     let selected = dimensions.cell_env(0, position);
-    let nodes = path_nodes(dimensions, selected, direction);
+    let nodes = path_nodes(dimensions, job, selected, direction);
     let length = direction.path.len();
 
     for sender in 0..length {
@@ -517,8 +614,17 @@ impl super::SimulationContext {
         if output.len() < length {
             return 0;
         }
+        let selected_position = self.dimensions.position_of(selected);
+        let translate_cross = is_cross_start(&self.job, direction, selected_position);
         for (node, slot) in output.iter_mut().enumerate().take(length) {
-            let Some(env) = resolve_node(&self.dimensions, selected, direction, node as u8) else {
+            let Some(env) = resolve_node(
+                &self.dimensions,
+                &self.job.model.structure.positions,
+                selected,
+                direction,
+                node as u8,
+                translate_cross,
+            ) else {
                 return 0;
             };
             *slot = env;
@@ -534,7 +640,16 @@ impl super::SimulationContext {
         direction: &JumpDirection,
         node: u8,
     ) -> Option<EnvId> {
-        resolve_node(&self.dimensions, selected, direction, node)
+        let selected_position = self.dimensions.position_of(selected);
+        let translate_cross = is_cross_start(&self.job, direction, selected_position);
+        resolve_node(
+            &self.dimensions,
+            &self.job.model.structure.positions,
+            selected,
+            direction,
+            node,
+            translate_cross,
+        )
     }
 
     /// Returns the state-code path length of a direction.
@@ -583,11 +698,20 @@ mod tests {
     #[test]
     fn path_resolution_replaces_node_zero_and_wraps_relative_cells() {
         let dimensions = Dimensions::new([2, 2, 2], 2, 2).expect("dimensions");
+        let positions: Vec<mocassin_types::Position> = (0..2)
+            .map(|index| mocassin_types::Position {
+                vector4: [0, 0, 0, index],
+                site_index: 0,
+                stable: true,
+                allowed_mask: 0b10,
+                fractional: None,
+            })
+            .collect();
         let direction = JumpDirection {
             object_id: "test".to_owned(),
-            position_id: 0,
+            position_id: 1,
             collection_id: mocassin_types::JumpCollectionId::new(0),
-            path: vec![[0, 0, 0, 0], [1, 0, 0, 1], [0, -1, 0, 0]],
+            path: vec![[0, 0, 0, 1], [1, 0, 0, 1], [0, -1, 0, 0]],
             movement: vec![[0.0; 3]; 3],
             path_vector: [0.0; 3],
             length: 0.0,
@@ -596,18 +720,21 @@ mod tests {
         };
         let selected = dimensions.cell_env(0, 1);
         assert_eq!(
-            resolve_node(&dimensions, selected, &direction, 0),
+            resolve_node(&dimensions, &positions, selected, &direction, 0, false),
             Some(selected)
         );
         assert_eq!(
-            resolve_node(&dimensions, selected, &direction, 1),
+            resolve_node(&dimensions, &positions, selected, &direction, 1, false),
             Some(dimensions.cell_env(4, 1))
         );
         assert_eq!(
-            resolve_node(&dimensions, selected, &direction, 2),
+            resolve_node(&dimensions, &positions, selected, &direction, 2, false),
             Some(dimensions.cell_env(2, 0))
         );
-        assert_eq!(resolve_node(&dimensions, selected, &direction, 3), None);
+        assert_eq!(
+            resolve_node(&dimensions, &positions, selected, &direction, 3, false),
+            None
+        );
         assert_eq!(path_len(&direction), 3);
     }
 }

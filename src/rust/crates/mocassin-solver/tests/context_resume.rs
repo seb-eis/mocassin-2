@@ -121,36 +121,29 @@ fn a_resume_restores_the_state_exactly() {
 }
 
 #[test]
-fn the_resumed_lattice_drives_the_energy_pools_goals_and_tracker_index() {
+fn the_resumed_lattice_drives_energy_and_pools_while_kmc_goals_and_tracker_space_stay_initial() {
     let fresh = initialize(populated_kmc());
+    let initial_mobile = fresh.mobile_positions().to_vec();
+    let initial_goals = fresh.goals;
     let mut resume = fresh_resume(&fresh);
     resume.particles[0] = ParticleId::new(0);
-    resume.mobile_positions = Some(
-        resume
-            .particles
-            .iter()
-            .enumerate()
-            .filter(|(_, particle)| particle.get() != 0)
-            .map(|(environment, _)| environment as u32)
-            .collect(),
-    );
 
     let restored = initialize_with_resume(fresh.job.clone(), resume.clone());
 
     assert_eq!(restored.lattice.particles(), resume.particles.as_slice());
-    assert_eq!(restored.lattice.mobile_count(), 15);
-    assert_eq!(restored.mobile_positions().len(), 15);
+    assert_eq!(
+        restored.lattice.mobile_count(),
+        initial_mobile.len() as u32,
+        "KMC NumberOfMobiles is fixed from the initial lattice"
+    );
+    assert_eq!(
+        restored.mobile_positions(),
+        initial_mobile.as_slice(),
+        "the context tracker space is the initial-lattice classified set; the engine restores the live mapping"
+    );
     assert_eq!(restored.pools.member_count(), 15);
     assert_eq!(restored.pools.selectable_jump_count, 15);
-    assert_eq!(
-        restored.goals,
-        mocassin_solver::context::Goals {
-            prerun: 750,
-            main: 1500,
-            total: 2300,
-            cycles_per_block: 23,
-        }
-    );
+    assert_eq!(restored.goals, initial_goals);
     assert!(
         (restored.lattice_energy_ev - restored.recompute_lattice_energy_kt() * restored.kt_ev())
             .abs()
@@ -164,7 +157,7 @@ fn the_resumed_lattice_drives_the_energy_pools_goals_and_tracker_index() {
             .find(|entry| entry.what == "trackers.mobile_positions")
             .expect("tracker entry")
             .elements,
-        15
+        initial_mobile.len() as u64
     );
     assert_eq!(restored.job.lattice.particles[0], ParticleId::new(1));
 }

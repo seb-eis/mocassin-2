@@ -183,14 +183,20 @@ assoc); `max_cluster_state_bytes` 256 MiB (all cluster arrays except energy); `m
   node whose S0 is non-void and S1 is void marks every non-void particle at that node (`Selectable` at node 0,
   `Mobile` later), matching the state-code conditions independently of `position.stable`; MMC marks the node-0
   particle that changes in S2 at active start positions and an unchanged node-1 particle at active end positions.
-  Passive species on an active path are mobile but not selectable; an inert or unreferenced non-void particle is
-  immobile and is excluded from `mobile_count`, mobile trackers, goals, and statistics. `lattice.mobile_masks`
-  stores one `u64` particle mask per P1 position. When the additive optional `.msl`
-  `structure.positions[].fractional` coordinates are present, they reconstruct translated equivalent path-node
-  positions for equivalent-start mappings. If an active cross-bucket mapping needs translated positions for a
-  classification branch and the package omits `fractional` (or `node_displacements`), initialization fails closed
-  with exit-12 `InvalidInput` naming `mobility classification` and the rebuild action; legacy packages without
-  cross-bucket classification dependencies keep loading from representative starts.
+  The branch conditions are position/particle state-code based, not species based: passive species on an active
+  path are mobile but not selectable, and an inert non-void particle matched by no active branch (for example an
+  unreferenced or transition-only site) is immobile and excluded from `mobile_count`, mobile trackers, goals, and
+  statistics. The KMC stable-path branch marks every non-void particle at such a path node mobile, so an otherwise
+  inert species occupying that node is mobile. `lattice.mobile_masks` stores one `u64` particle mask per P1
+  position. When the additive optional `.msl` `structure.positions[].fractional` coordinates are present, they
+  reconstruct translated equivalent path-node positions for equivalent-start mappings. If an active cross-bucket
+  mapping lacks `fractional` or `node_displacements`, or its finite `node_displacements` is inconsistent with the
+  direction's representative path geometry, initialization fails closed with exit-12 `InvalidInput` naming
+  `mobility classification` and the rebuild action; legacy packages without cross-bucket mappings keep loading
+  from representative starts. Later state changes keep live mobile-id ownership (`mobile_positions` and
+  `HAS_MOBILE_TRACKER`) consistent when an identity follows its particle into a non-void destination whose
+  branch is classified immobile (for example a stable void-donor reverse rule); only a void destination holds no
+  id.
 - The environment `selection_particle_mask` and the position `allowed_mask` are distinct: the former governs pool
   membership, the latter the engine's occupation check. A package where they disagree is accepted as authored; the
   reader bounded both.
@@ -425,9 +431,13 @@ pub struct PoolMember { pub env: EnvId, pub particle: ParticleId }
 
 **Identity/path.** A status is `(P1 position, direction)` indexed `direction·P + position` (one entry per `P·D`), the
 translation-compact equivalent of the original's `[cell][direction]` array. `resolve_node(selected, direction, node)`:
-node 0 = selected; for `i ≥ 1`, `trim(cell(selected) + path[i].cell)·P + path[i].P`, where `trim` wraps into
-`[0,A)×[0,B)×[0,C)`. Node 0's stored P is replaced by the selected position, so a direction mapped into another
-symmetry-equivalent start bucket is applied at the selected bucket. The helper is bounds-checked and allocation-free.
+node 0 = selected; at the representative start (`selected.P == path[0].P`), and at a status whose direction is not
+mapped into the selected bucket, for `i ≥ 1`, `trim(cell(selected) + path[i].cell)·P + path[i].P`, where `trim` wraps
+into `[0,A)×[0,B)×[0,C)`. For a cross-bucket start mapped into a translation-equivalent start bucket, node `i` is
+reconstructed from `fractional(selected.P) + node_displacements[i]`, splitting the result into the integer cell offset
+and the matched canonical P1 position (using the same geometry as the mobility classification). The helper is
+bounds-checked and allocation-free; a cross-bucket mapping with absent, ambiguous, or path-inconsistent geometry
+fails closed at initialization.
 
 **Receiver owns the link and table.** A jump link exists because a receiver path node owns a pair link whose partner is
 the sender path node that changes particle; the receiver's vector changes and the table row is the receiver's particle.
@@ -464,8 +474,10 @@ a future correction; dynamic S2 is the engine default. The container carries onl
 
 ### 10. Goals, counters, tracker index, mobile mapping
 
-- `mobile_count = # MOBILE environments` under the active-simulation classification above (passive path species
-  included; inert non-void species excluded). For KMC this is the goal multiplier:
+- `mobile_count = # MOBILE environments` in the **job's initial lattice** under the active-simulation
+  classification above (all non-void particles at KMC stable-path nodes and passive path species included;
+  particles matched by no active branch excluded). This is the fixed original `NumberOfMobiles`; it is not
+  recomputed from a swapped or resumed lattice. For KMC this is the goal multiplier:
   `prerun = pre_run_mcsp·mobile_count`, `main = target_mcsp·mobile_count`, `total = prerun + main` rounded up to a
   multiple of 100, `cycles_per_block = total/100`.
 - `mobile_count == 0` for KMC is `NoMobileParticles` (exit 12): every abort condition would be degenerate.
@@ -474,12 +486,19 @@ a future correction; dynamic S2 is the engine default. The container carries onl
 - **Checked goal arithmetic.** `target_mcsp`/`pre_run_mcsp` are untrusted `u64` not range-bounded by the reader; the
   products, sum, and round-up use checked arithmetic. Overflow is `InvalidInput { what: "goal overflow" }` (exit 12),
   with no wrapping or saturating clamp.
-- MMC has no pre-run/total goal, block size, or time; goals are zeroed.
+- MMC has no pre-run/total goal, block size, or time; goals are zeroed. The MMC engine derives its target, sample
+  interval, and break-check window from the same initial-lattice `mobile_count` (the fixed original
+  `NumberOfMobiles`), not from a swapped or resumed lattice classification; KMC goals and tracker space likewise
+  stay on the initial-lattice count across resume.
 - Counters: per particle `{skip, success, rejected, blocked, start_unstable, end_unstable}` (`u64`) plus `cycles` and
   `mcs`; all zeroed. Later engines increment; the state layer persists. No per-tracker counters here.
 - Tracker index (KMC only): `mobile_tracker[env]` = sequential id in ascending absolute-environment order for every
-  MOBILE environment; `mobile_positions[id]` = the environment (passive path species included; inert non-void
-  species excluded). Static tracker id = `cell·static_trackers_per_cell + position·(pc−1) + (particle−1)` for
+  classified mobile environment of the **job's initial lattice**; `mobile_positions[id]` = the environment (all
+  non-void particles at KMC stable-path nodes and passive path species included; particles matched by no branch
+  excluded). On a resumed context this deterministic initial tracker space is the placeholder until the KMC engine
+  restores the live `mobileMapping` from its resume payload; live identities can follow particles to non-void
+  destinations whose current branch is immobile. Static tracker id =
+  `cell·static_trackers_per_cell + position·(pc−1) + (particle−1)` for
   non-void; no array for values. The dense static layout is a v1 contract and a deliberate change from the original
   sparse compiled static-tracker mapping (deviation D-13).
   Global count and the global/static mappings are read-only; the state layer owns values and identity following via
@@ -522,7 +541,7 @@ pub struct ResumeState {
     pub counters: ParticleCounters, pub cycles: u64, pub mcs: u64,
     pub simulated_time_s: f64, pub normalization: NormalizationState,
     pub rng_state: RngStateV1, pub state_flags: u64,
-    pub mobile_positions: Option<Vec<u32>>, // ascending mobile environment set cross-check
+    pub mobile_positions: Option<Vec<u32>>, // ascending initial-lattice mobile environment set cross-check
 }
 ```
 
@@ -534,13 +553,15 @@ pub struct ResumeState {
   The state layer must not invent a lattice signature; a future field is a state-format decision.
 - Validation (exit 12 unless noted): signature, seed hash, job id, kind, lattice size, position/particle counts,
   particle array length/index, finite non-negative simulated time, finite positive `K_fix`/`K_auto`/`K_norm`,
-  non-negative finite `RawMax`, per-particle counter length, and the re-derived ascending mobile environment
-  set. A bad RNG blob is `RngState` (exit 13).
-- The optional `mobile_positions` cross-check is the **ascending set** of classified mobile environments, re-derived
-  from the resumed lattice and job transitions and compared when present. It is deliberately not the live
-  id-to-environment identity mapping: after a particle has moved, the live mapping is a permutation that this context
-  does not own. Spec-16 restores the live mapping and tracker values from its own resume payload; the context
-  cross-check proves the mobile environment set is unchanged.
+  non-negative finite `RawMax`, per-particle counter length, and the KMC initial-lattice classified mobile
+  environment set when a `mobile_positions` cross-check is present. A bad RNG blob is `RngState` (exit 13).
+- The optional `mobile_positions` cross-check is the **ascending initial-lattice classified mobile environment
+  set**, derived deterministically from `job.lattice.particles` and the job transitions and compared when present.
+  It is deliberately not the live id-to-environment identity mapping: tracker identities follow their particles
+  through the compiled permutation and can occupy a non-void destination whose branch is immobile, so the live
+  mapping may differ from the initial classified set. Spec-16 restores the live mapping and tracker values from
+  its own resume payload while the fixed initial count/space supplies KMC goals and the tracker index space; the
+  context cross-check proves the fixed initial classification set is unchanged.
 - Not validated here: state goals, flags, and abort reason. A pre-run finish legitimately adds its overshoot to
   the cumulative total goal, so goal equality would reject a valid pre-run state; `state_flags` is stored
   opaquely; abort reason belongs to the run orchestration. `mcs`/`cycles`/counters/time are restored verbatim;
@@ -585,7 +606,7 @@ per completed phase; no file output.
 | D-5 | Jump-status receiver filter is structural stability, not initial particle | A receiver void at init but occupied later must still receive deltas |
 | D-6 | Jump-status bound `L·(L−1)` with an invariant error | No silent overflow; `max_path_nodes = 10` |
 | D-7 | `IsStable` requires the compiled stability flag | Honours the compiled model; the original ignored it |
-| D-8 | Mobile environment set re-derived on resume and compared; live identity mapping restored by KMC | Stronger than trusting the stored set; preserves live identity |
+| D-8 | KMC `mobile_positions` cross-check compared against the job's initial-lattice classified environment set (fixed `NumberOfMobiles`); live identity mapping restored by KMC | Keeps goals/tracker space fixed across one-way moves into immobile non-void destinations while preserving live identity |
 | D-9 | No mobile-only link optimisation, static S2, fast-exp, or parallel init | Deferred behind measurements |
 | D-10 | Rebuild each affected cluster code **once from its slots** on change | The original can hit an intermediate code absent from the table when several members change; rebuild-from-final is order-independent |
 | D-11 | Member slot resolved from the member site and the instance's unique pair image (fallback only for multi-centre); one instance per slot-0 link | The v1 payload drops the per-environment slot→pair map and stores the member link only for the representative placement; the complete tuple product, full-space-group invariance, and the expansion map make the transported instance exact |
@@ -611,7 +632,8 @@ per completed phase; no file output.
 The KMC fixtures initialize a context with asserted mobile count, selectable count, pre-run/main/total goals, block
 size, `dt`, and tracker counts, and the compatibility fixture is logically equal. The populated fixture's KMC and MMC
 jobs initialize; link and inverse sets equal brute force for every cell; cluster vectors equal direct lookups; MMC has
-no pools/jump status/time. The centred fixture resolves cross-bucket paths at the selected bucket with unchanged masks.
+no pools/jump status/time. The centred fixture resolves cross-bucket paths at the selected bucket with translated
+path-node positions (P2 resolves its P3 partner, not the representative P7) and unchanged masks.
 The multi-centre fixture yields **one instance per slot-0 link** (four for the centred model), each with its own
 slots/code/centre energy matching a brute-force rebuild. The two-member fixture resolves all eight raw assignments; the
 pre-map fixture returns `ExpansionMapAbsent` for non-canonical tuples; a present map missing a tuple returns
@@ -648,7 +670,7 @@ global allocator in its own test binary.
 | Bounds/cancel | Each limit and the plan reject before allocation; `plan == report`; cancellation returns `Cancelled` |
 | Resume | Exact restore; signature/seed/size/mapping mismatches rejected; `RawMax` preserved; `AlreadyCompleted` |
 | `Send`/`!Sync` | `compile_fail` doctest cannot assert `Sync`; positive `Send` assertion |
-| Mobile classification | An inert non-void particle outside every active transition is immobile, untracked, and excluded from goals/statistics; a passive species on an active path is mobile |
+| Mobile classification | A particle matched by no active transition branch is immobile, untracked, and excluded from goals/statistics; a passive species on an active path is mobile; a non-void species at a KMC stable-path node is mobile by the state-code branch |
 | Allocation | Zero allocations in hot accessors and pool helpers |
 | Real packages | All fixtures initialize (or return the documented pre-map error) and satisfy the acceptance list |
 | 10×10×10 | Real fixture under 100 ms; populated clone measured for time/memory |

@@ -478,6 +478,13 @@ fn position_fractional_is_optional_and_validated() {
         payload.structure.positions[0].fractional = Some(vec![0.1, f64::NAN, 0.3]);
     });
     assert!(error.to_string().contains("fractional"), "{error}");
+
+    for value in [-0.1, 1.0, 1.5] {
+        let error = rejected(|payload| {
+            payload.structure.positions[0].fractional = Some(vec![value, 0.2, 0.3]);
+        });
+        assert!(error.to_string().contains("fractional"), "{value}: {error}");
+    }
 }
 
 #[test]

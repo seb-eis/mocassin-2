@@ -256,15 +256,26 @@ fn resolve_node_replaces_the_selected_bucket_and_wraps_relative_cells() {
 
     let centered = initialize(centered());
     let cross_bucket = &centered.job.model.transitions.directions[3];
-    let selected = centered.dimensions.cell_env(0, 2);
+    let representative = centered.dimensions.cell_env(0, 6);
     assert_eq!(cross_bucket.position_id, 6);
+    assert_eq!(
+        centered.resolve_node(representative, cross_bucket, 0),
+        Some(representative)
+    );
+    assert_eq!(
+        centered.resolve_node(representative, cross_bucket, 1),
+        Some(centered.dimensions.cell_env(0, 7)),
+        "the representative start keeps its encoded partner"
+    );
+    let selected = centered.dimensions.cell_env(0, 2);
     assert_eq!(
         centered.resolve_node(selected, cross_bucket, 0),
         Some(selected)
     );
     assert_eq!(
         centered.resolve_node(selected, cross_bucket, 1),
-        Some(centered.dimensions.cell_env(0, 7))
+        Some(centered.dimensions.cell_env(0, 3)),
+        "the cross-bucket start P2 resolves its translated partner P3, not representative P7"
     );
 }
 

@@ -41,8 +41,9 @@ deduplication is never used to order positions.
 
 KMC tracking records global per-transition/particle displacements, mobile per-particle displacements, and
 static per-cell/position/particle quantities. Mobile tracking covers particles in environments classified mobile
-by the active simulation's transition paths (passive path species included; inert non-void species excluded), and
-the mobile count used by KMC/MMC goals uses the same classification. Fractional displacements are converted to
+by the active simulation's state-code transition branches: passive path species are included, the KMC stable-path
+branch marks every non-void particle at that node mobile, and particles matched by no active branch are excluded.
+The mobile count used by KMC/MMC goals uses the same classification. Fractional displacements are converted to
 Cartesian output only at the reporting boundary. Transport definitions use tracked-ensemble counts and
 per-species contributions.
 

@@ -117,9 +117,11 @@ impl MmcEngine<'_> {
   `set_selectable` form after an accepted swap.
 - Draw a uniform selectable `(environment, active MMC direction)` slot, then a uniform offset cell
   `rng.next_bounded(cell_count)`.
-- `p0` is the selected environment. `p1` is the environment at the uniform offset cell and
-  `direction.path[1].P` (the original `JumpSequence[0].D`); the target's cell offset is ignored. Every active
-  MMC direction must have exactly two path nodes, or construction fails with exit 12.
+- `p0` is the selected environment. `p1` is the environment at the uniform offset cell and the direction's
+  target P1 position: `direction.path[1].P` for the representative start, or the translated
+  `node_displacements[1]` position for a cross-bucket start (the original `JumpSequence[0].D`); the target's cell
+  offset is ignored. Every active MMC direction must have exactly two path nodes, or construction fails with
+  exit 12; cross-bucket translation geometry is validated at context initialization.
 - If `p0 == p1` or the two particles are identical, the exchange is a rejected no-op before rule lookup; no state
   changes are applied. This is a deliberate deviation from the original, which looked up the rule first and either
   counted `SiteBlocked` (no rule) or evaluated the matching rule normally (see §9).
@@ -188,7 +190,8 @@ lookup.
   - `break_tolerance` (relative energy tolerance; `None`/0 disables);
   - `break_sample_length_mcsp`: sample window `L = break_sample_length_mcsp × mobile_count` accepted swaps;
   - `break_sample_interval_mcsp`: `I = break_sample_interval_mcsp × mobile_count` accepted swaps between checks;
-    `None`/0 means one check per window;
+    `None`/0 means one check per window; `mobile_count` is the fixed job-initial-lattice classification count of
+    §6 (not recomputed from a resumed/swapped lattice);
   - `result_sample_mcsp`: energy-sample interval.
 - Maintain a fixed ring buffer of the last `L` accepted $\Delta E$ values. A check sums the buffer oldest-to-newest;
   `threshold = |lattice_energy_ev × tolerance|`; equilibrium when `threshold >= |sum|`.
@@ -211,11 +214,14 @@ lookup.
 
 **17B contract; implemented.**
 
-- Goal: `target_mcsp * mobile_count` accepted swaps, rounded up to a multiple of 100; `mobile_count` uses the
-  spec-14 active-simulation mobility classification.
+- Goal: `target_mcsp * mobile_count` accepted swaps, rounded up to a multiple of 100; `mobile_count` is the
+  job's **initial-lattice** count from the spec-14 active-simulation mobility classification, matching the original
+  fixed `NumberOfMobiles`. It is not recomputed from a swapped or resumed lattice, so MMC goals, sampling intervals,
+  and the break-check window remain unchanged across resume even when a valid one-directional/asymmetric swap changes
+  the resumed-lattice classification; `.mcs totalGoal` stays 0 for MMC.
 - `cycles_per_block = max(1, total_goal / 100)`.
-- Goal uses `mobile_count` from the spec-14 active-transition mobility classification (passive path species included;
-  inert non-void species excluded), matching the original `NumberOfMobiles`.
+- The classification branches are state-code based: passive path species are included, a KMC stable-path branch marks
+  every non-void particle at that node mobile, and particles matched by no active branch are excluded.
 - Each block runs cycles, writes an intermediate `run.mcs` only when a `writeOutCount` target is reached (or an
   extension `request_state_save` is pending) and `NoSaving` is clear, prints statistics, checks aborts, and reports
   progress. The final terminal state is written unless `NoSaving`/`AlreadyCompleted`. `writeOutCount = 0` writes
@@ -252,7 +258,7 @@ completion hooks.
 - Draw order per 17A cycle:
   1. `next_bounded(selectable_count)` for member/direction selection;
   2. `next_bounded(cell_count)` for the offset cell;
-  3. optional `next_f64` for acceptance, only when $\Delta > 0$ (or the extension acceptance scale is positive).
+  3. optional `next_f64` for acceptance, only when $\Delta_{\mathrm{eff}} = \text{scale}\cdot\Delta > 0$ (equivalently $\Delta > 0$ with a positive extension acceptance scale).
 - No other RNG calls. Pool iteration, pool-member order, rule lookup, and link order are deterministic. The
   conditional acceptance draw is a recorded deviation from the original unconditional draw (§9).
 - The same seed produces the same trajectory and counters.
@@ -299,7 +305,8 @@ completion hooks.
   values (a first sample may be 0).
 - Completed MMC resume returns `AlreadyCompleted` (exit 18, no write); an equilibrium-terminal resume returns
   `EquilibriumReached` (exit 0, distinct reason, no write); in-progress/aborted resumes continue with cumulative
-  wall time, derived goals, restored counters/samples, and a fresh empty break check.
+  wall time, initial-lattice-derived goals and break window, restored counters/samples, and a fresh empty break
+  check.
 - MMC resume is deterministic **from the restored state** (same checkpoint/job/seed/options/clock gives identical
   continuation), not uninterrupted-equivalent: selection-pool member order is history-dependent and is rebuilt in
   fresh ascending-environment order because the `.mcs` does not persist it. Break-check window/equilibrium/warning
@@ -342,7 +349,9 @@ completion hooks.
 17C (implemented):
 - MMC state files contain lattice and counters only, with no time or KMC trackers.
 - A mid-run MMC `run.mcs` resumes deterministically from the restored state; repeated resumes from one checkpoint
-  produce identical outcomes, and the guarantee does not claim uninterrupted-equivalent selection order.
+  produce identical outcomes, and the guarantee does not claim uninterrupted-equivalent selection order. A
+  schema-valid one-directional/asymmetric swap that changes the resumed-lattice mobile classification still
+  resumes with goals/break window from the initial-lattice count.
 - Completed states return `AlreadyCompleted` (exit 18, no write); equilibrium states return
   `EquilibriumReached` (exit 0, no write); `cancelled`/`timeLimit`/`rateLimit`/`error` states continue.
 - Real `error` checkpoints whose sample boundary was crossed without a sample resume with the next target above

@@ -126,14 +126,6 @@ fn counter_total(counters: &[mocassin_solver::context::ParticleCounters]) -> u64
         .sum()
 }
 
-fn ascending(lattice: &[u8]) -> Vec<u32> {
-    lattice
-        .iter()
-        .enumerate()
-        .filter_map(|(environment, &particle)| (particle != 0).then_some(environment as u32))
-        .collect()
-}
-
 fn resumed_context(
     job: &JobPackage,
     loaded: &mocassin_solver::state::LoadedResume,
@@ -209,6 +201,9 @@ fn zero_global_tracker_job() -> JobPackage {
 fn a_real_interrupted_run_resumes_from_run_mcs_and_continues_identically() {
     let directory = TestDir::new("resume-continuation-core");
     let job = prerun_job();
+    let initial = initialize(job.clone());
+    let mut initial_set = initial.mobile_positions().to_vec();
+    initial_set.sort_unstable();
     let mut sink = FileStateSink::new(directory.path());
     let cancel = AtomicBool::new(false);
     let clock = ManualClock::default();
@@ -220,8 +215,9 @@ fn a_real_interrupted_run_resumes_from_run_mcs_and_continues_identically() {
     assert_eq!(interrupted.abort, KmcAbort::Cancelled);
     assert_eq!(interrupted.phase, KmcPhase::Main);
     let live = interrupted_context.mobile_positions().to_vec();
-    let state = read(&directory.path().join("run.mcs"));
-    assert_ne!(live, ascending(state.lattice.as_ref()));
+    let mut ascending_live = live.clone();
+    ascending_live.sort_unstable();
+    assert_ne!(live, ascending_live);
 
     let reference = reference(job.clone());
     let loaded = FileStateSource::new(directory.path())
@@ -229,10 +225,7 @@ fn a_real_interrupted_run_resumes_from_run_mcs_and_continues_identically() {
         .expect("the interrupted run loads");
     assert_eq!(loaded.resume.phase, ResumePhase::Run);
     assert_eq!(loaded.kmc.mobile_positions, live);
-    assert_eq!(
-        loaded.resume.mobile_positions,
-        Some(ascending(state.lattice.as_ref()))
-    );
+    assert_eq!(loaded.resume.mobile_positions, Some(initial_set));
 
     let mut context = resumed_context(&job, &loaded);
     let mut sink = FileStateSink::new(directory.path());
@@ -277,8 +270,9 @@ fn a_resumed_run_restores_the_live_mobile_identity_and_trackers() {
     let (_interrupted, interrupted_context, interrupted_stats) =
         run_engine(job.clone(), &mut sink, &cancel, &mut progress, &clock);
     let live = interrupted_context.mobile_positions().to_vec();
-    let state = read(&directory.path().join("run.mcs"));
-    assert_ne!(live, ascending(state.lattice.as_ref()));
+    let mut ascending_live = live.clone();
+    ascending_live.sort_unstable();
+    assert_ne!(live, ascending_live);
 
     let loaded = FileStateSource::new(directory.path())
         .load_kmc(&job)

@@ -276,8 +276,22 @@ fn scan_position(cursor: &mut Cursor<'_>) -> Result<(), PackageError> {
                 Ok(())
             }
             "stable" => cursor.skip_value(),
-            "particle_ids" | "fractional" => {
+            "particle_ids" => {
                 let _ = skip_array(cursor)?;
+                Ok(())
+            }
+            "fractional" => {
+                if cursor.read_nil_marker()? {
+                    return Ok(());
+                }
+                let length = cursor.read_array_len()?;
+                if length != 3 {
+                    return Err(cursor.scan_error(format!(
+                        "structure.positions.fractional must have 3 values, found {length}"
+                    )));
+                }
+                cursor.skip_n(length)?;
+                cursor.leave();
                 Ok(())
             }
             _ => unreachable!(),

@@ -182,6 +182,55 @@ fn the_centered_fixture_rule_is_valid_only_along_its_own_direction() {
 }
 
 #[test]
+fn centered_kmc_cross_bucket_start_translates_path_nodes_and_commits_the_swap() {
+    let mut job = centered_kmc_job();
+    let positions = job.model.counts.position_count as usize;
+    let cells = job.lattice.particles.len() / positions;
+    for cell in 0..cells {
+        let base = cell * positions;
+        job.lattice.particles[base..base + positions].fill(ParticleId::new(0));
+        job.lattice.particles[base + 2] = ParticleId::new(2);
+        job.lattice.particles[base + 3] = ParticleId::new(1);
+    }
+    force_direction(&mut job, 3, 2, 2);
+    set_site_kt(&mut job, 3, 0, 1e-9);
+
+    let mut ctx = initialize(job);
+    let mut engine = KmcEngine::new(&mut ctx, KmcOptions::default()).expect("engine");
+    let mut accepted = None;
+    for _ in 0..100 {
+        let outcome = engine.run_cycle().expect("cycle");
+        if outcome.kind == CycleOutcome::Accepted {
+            accepted = Some(outcome);
+            break;
+        }
+        assert_eq!(outcome.kind, CycleOutcome::SiteBlocked);
+    }
+    let outcome = accepted.expect("the translated cross-bucket rule is accepted");
+    assert_eq!(outcome.rule, Some(mocassin_types::RuleId::new(0)));
+    assert_eq!(outcome.selected.position.get(), 2);
+    let selected = outcome.selected.env;
+    let cell = engine.context().dimensions.cell_of(selected);
+    let partner = engine.context().dimensions.cell_env(cell, 3);
+    assert_eq!(
+        engine.context().lattice.particle(selected),
+        ParticleId::new(1)
+    );
+    assert_eq!(
+        engine.context().lattice.particle(partner),
+        ParticleId::new(2)
+    );
+    assert_eq!(
+        engine
+            .context()
+            .lattice
+            .particle(engine.context().dimensions.cell_env(cell, 7)),
+        ParticleId::new(0),
+        "the representative P7 partner must be untouched"
+    );
+}
+
+#[test]
 fn duplicate_state_codes_resolve_to_the_lowest_rule_id() {
     let mut job = forced_job();
     set_raw_s1_kt(&mut job, -1.0);

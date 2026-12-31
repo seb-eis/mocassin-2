@@ -22,9 +22,9 @@ const MAX_NODES: usize = MAX_PATH_NODES as usize;
 /// Refreshes one changed environment's flags from the committed particle.
 ///
 /// The flags follow the Step 14 rules exactly: `STABLE` needs a stable compiled site and a non-void particle,
-/// while `MOBILE` and `HAS_MOBILE_TRACKER` follow the original-equivalent `(position, particle)` mobility
-/// classification. The tracker id is owned by the permutation pass and is not rewritten here, so deriving the
-/// flags before the permutation cannot preserve a stale id.
+/// while `MOBILE` follows the original-equivalent `(position, particle)` mobility classification. The tracker id
+/// and `HAS_MOBILE_TRACKER` ownership are finalized by the permutation pass and are not rewritten here, so
+/// deriving the flags before the permutation cannot preserve a stale id.
 pub(crate) fn derive_environment(
     job: &JobPackage,
     dimensions: &Dimensions,
@@ -101,8 +101,10 @@ pub(crate) fn require_mobile_tracker_order(
 ///
 /// Entry `i` of `order` is the destination path node that receives path node `i`'s pre-state identity. This
 /// follows the rule's S0->S2 identity flow (matching the original `TrackerOrderCode` movement on canonical
-/// forward mechanisms), including spectators whose particle value is unchanged across the step. A void
-/// destination always has no id.
+/// forward mechanisms), including spectators whose particle value is unchanged across the step. A non-void
+/// destination keeps the assigned identity even when its `(position, particle)` branch is classified immobile
+/// (the original tracker-follows-particle behaviour, reachable with a stable void-donor reverse rule); only a
+/// void destination holds no id. `HAS_MOBILE_TRACKER` is written to match live id ownership on every path node.
 pub(crate) fn permute_mobile_trackers(
     lattice: &mut LatticeState,
     path: &[EnvId],
@@ -130,13 +132,13 @@ pub(crate) fn permute_mobile_trackers(
     }
     for node in 0..length {
         let dest = path[node];
-        let dest_mobile = final_particles[node] != 0 && lattice.flags_at(dest) & MOBILE != 0;
-        let id = if dest_mobile {
+        let id = if final_particles[node] != 0 {
             assigned[node]
         } else {
             NO_MOBILE_TRACKER
         };
         lattice.set_mobile_tracker(dest, id);
+        lattice.set_has_mobile_tracker(dest, id != NO_MOBILE_TRACKER);
     }
 }
 
@@ -206,13 +208,13 @@ pub(crate) fn permute_mobile_trackers_for_exchange(
 
     for node in 0..length {
         let dest = path[node];
-        let dest_mobile = final_particles[node] != 0 && lattice.flags_at(dest) & MOBILE != 0;
-        let id = if dest_mobile {
+        let id = if final_particles[node] != 0 {
             assigned[node]
         } else {
             NO_MOBILE_TRACKER
         };
         lattice.set_mobile_tracker(dest, id);
+        lattice.set_has_mobile_tracker(dest, id != NO_MOBILE_TRACKER);
     }
 }
 
