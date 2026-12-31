@@ -40,7 +40,8 @@ Out of scope:
 - Limits: positions per stable environment warn 500 / max 5000; per unstable environment warn 100 / max 1000; group
   permutation count warn 500 / max 5000; pair/group energy −100..100 eV; group size 2..8.
 - Known issue: pair interactions between distinct sublattices can require asymmetric `A-B` versus `B-A` values, but the
-  original forces them to be symmetry-equivalent. The new model makes chirality explicit.
+  original forces them to be symmetry-equivalent. The new model makes chirality explicit while restoring the
+  original reference-site shell reduction, P1 multiplicity, and stable particle-exchange symmetry.
 - Known issue: the solver's total lattice energy was half the sum of position energies, valid only for pair
   interactions; cluster contributions need a consistent counting convention. The solver must document and test its
   convention (spec-15).
@@ -170,19 +171,36 @@ only the site/particle semantics that define the valid slots; the values are sto
 
 ### 5. Pair interactions (derived, not authored)
 
-Pair interactions are discovered by the compiler:
+Pair interactions are discovered by the compiler with **reference-site-level symmetry reduction**:
 
-- sample all stable-stable pairs within the stable cutoff;
-- sample all unstable-stable pairs for each unstable environment;
-- apply filters;
-- reduce by the centre stabilizer $G_0$;
-- detect chiral pairs.
+- stable-stable pairs are sampled once per unordered pair of stable reference sites. For a distinct pair the
+  canonical origin is the lower reference-site ID and the inverse direction is merged into the same shell; for a
+  same-site pair the forward and inverse reference-site orbits are merged as one reciprocal chiral shell pair.
+  Target images are reduced under the origin reference-site stabilizer, and the result is canonicalized to one
+  canonical P1 centre per reference site, so every space-group-equivalent P1 copy shares one reference-site pair
+  interaction set;
+- unstable-stable pairs are sampled once per unstable reference site and remain directed around that centre; their
+  P1 copies share one reference-site interaction set but never merge the reverse direction;
+- filters are applied symmetrically for stable pairs and one-directionally for unstable pairs;
+- directed P1 shells remain the runtime geometry/multiplicity units: each preview entry keeps its `centerP`,
+  `partnerP`, `RepresentativeOffset`, and `EquivalentImages`, and compiled links are expanded per image.
 
-Chirality: the inverse direction is outside both directed centres' $G_0$ orbits. If either centre's stabilizer maps
-the inverse onto the forward direction, the pair is symmetric and has no chiral partner. A link is recorded only when
-the orbit-inverse relation is reciprocal; a one-way orbit match (two forward directions sharing one inverse orbit) is
-not a chiral pair and stays achiral, so one shared `EnergyId` never has conflicting partner directions. This is an
-orbit relationship, not physical chirality; in P1 every directed pair is its own orbit.
+Chirality is a property of the shared reference-site shell, not of an arbitrary P1 representative:
+
+- a same-site stable shell is chiral when its canonical forward and inverse reference-site orbit keys differ; a
+  self-inverse orbit (forward and inverse keys equal) is achiral;
+- a distinct-site stable shell is chiral when both directed shell orbits are locally chiral (the inverse direction is
+  outside both centres' $G_0$ orbits) and reciprocal; if either centre's stabilizer maps the inverse onto the forward
+  direction, the pair is symmetric and has no chiral partner;
+- a one-way orbit match is not a chiral pair and stays achiral; all directed geometries in one shared table have the
+  same `IsChiral` value;
+- group chirality is the order-independent intersection over every candidate in the shared shell: a group with
+  fewer than two directed geometries, any locally achiral member, or (for distinct sites) a missing direction stays
+  achiral; every member of a chiral group has a reciprocal partner in the same table;
+- unstable-stable pairs are asymmetric by nature and never chiral.
+
+This is an orbit relationship, not physical chirality; in P1 every directed pair is its own orbit. Reciprocal chiral
+partners share one `EnergyId` and one energy table, so independent A→B/B→A values remain unrepresentable.
 
 Every directed pair candidate gets two stable identifiers:
 
@@ -192,18 +210,21 @@ Every directed pair candidate gets two stable identifiers:
   reference site can expand to several P1 positions. Omitting them would let two distinct shells with the same site
   pair, cell offset, and distance bucket collide and silently merge parameterization values. The ID identifies one
   directed geometry and survives recompilation while the geometry is unchanged.
-- `EnergyId` is the shared energy-table identity. For an achiral pair it equals `GeometryId`. For a chiral pair it is
-  the lexicographically smaller of the two directions' `GeometryId` values, so both directions map to exactly one
-  energy table and one parameterization set. The compiled model records each direction's `GeometryId`, its shared
-  `EnergyId`, and the inverse direction's `ChiralPartnerGeometryId`.
+- `EnergyId` is the shared energy-table identity: the lexicographically smallest `GeometryId` among all directed
+  geometries in the reference-site pair shell. That includes every symmetry-equivalent P1 copy; for stable pairs it
+  also includes both directions and reciprocal chiral partners, and for unstable-stable pairs it includes every P1
+  copy of the unstable centre. Every geometry in the set maps to exactly one compiled table and parameterization
+  set. The compiled model records each direction's `GeometryId`, its shared `EnergyId`, and, for a chiral shell, the
+  reciprocal partner's `ChiralPartnerGeometryId`.
 
-`EnergyId` is the pair-set identity used by the compiler and by parameterization templates; one value is stored per
-chiral pair, so independent A→B/B→A values are unrepresentable.
+Stable pair tables are symmetric under particle exchange `(p, q) ↔ (q, p)` in one shared table; the template stores
+the smaller particle-ID orientation. Unstable-stable tables are ordered and asymmetric. `EnergyId` is the pair-set
+identity used by the compiler and by parameterization templates; one value is stored per reference-site pair shell.
 
-Unstable-stable pairs are asymmetric by nature: `GeometryId == EnergyId` and no chiral partner.
-
-The model exposes a preview with counts, distances, `GeometryId`, `EnergyId`, and the chiral partner geometry ID; the
-compiled interaction sets are produced by the compiler.
+The model exposes a preview with one entry per directed P1 shell with counts, distances, `GeometryId`, `EnergyId`,
+`RepresentativeOffset`, `EquivalentImages`, and the chiral partner geometry ID; entries sharing an `EnergyId` are
+P1 multiplicity copies of one reference-site interaction. The compiled interaction sets are produced by the
+compiler.
 
 ### 6. Cost preview
 
@@ -401,9 +422,10 @@ public interface IEnergyPreviewService
 - `IEnergyPreviewService` and `IEnergyGeometrySampler` live in `Mocassin.Symmetry`; Core never references Symmetry.
   `TryCreatePreview`/`TrySamplePairs` return `null`/`false` with diagnostics on invalid user data and never throw.
 - `IEnergyGeometrySampler` is shared by the preview service and the compiler. It samples pair images, applies filters,
-  and builds unique pair geometries without allocating energy tables. `TrySamplePairs` returns `false` with an empty
-  pair array and diagnostics on invalid input. It populates `RepresentativeOffset` from the sampled shell
-  representative and `EquivalentImages` with every periodic image in the shell, including that representative.
+  performs reference-site-level symmetry reduction, and builds unique directed pair geometries without allocating
+  energy tables. `TrySamplePairs` returns `false` with an empty pair array and diagnostics on invalid input. It
+  populates `RepresentativeOffset` from the sampled shell representative and `EquivalentImages` with every periodic
+  image in the shell, including that representative; equivalent P1 shells share `EnergyId`.
 - `EnergyPreviewService` caches by the energy hash, structure hash, full canonical model hash (so particle and set
   edits invalidate), requested $(A, B, C)$, catalogue version, and symmetry contract version.
 - Derived pair interactions use `GeometryId`, the shared `EnergyId`, and `ChiralPartnerGeometryId`; preview is
@@ -417,8 +439,11 @@ public interface IEnergyPreviewService
 - Missing/empty energy geometry data is omitted and preserves pre-existing model/document hashes.
 - `ComputeEnergy` is the energy-geometry hash (environments/clusters) used as part of the compilation cache key;
   template site-energy edits do not change it.
-- `GeometryId` includes `centerP`/`partnerP`; `EnergyId` is the shared pair-table identity; `ChiralPartnerGeometryId`
-  exists only for a reciprocal chiral link.
+- `GeometryId` includes `centerP`/`partnerP`; `EnergyId` is the shared reference-site pair-table identity
+  (minimum `GeometryId` across the shell's P1 multiplicity, directions, and reciprocal chiral partner);
+  `ChiralPartnerGeometryId` exists only for a reciprocal chiral link.
+- Stable pair tables are symmetric under particle exchange; unstable-stable tables are ordered. Reference-site
+  reduction keeps all P1 multiplicity/image metadata (`RepresentativeOffset`, `EquivalentImages`, compiled links).
 - `ENM018` is a cross-domain constant defined here and emitted in spec-07.
 
 ## Acceptance criteria
@@ -438,8 +463,13 @@ public interface IEnergyPreviewService
   centre-particle factor and `long` overflow-safe limits.
 - `GeometryId` includes `centerP`/`partnerP`, so distinct P1 shells with the same site pair, offset, and distance
   bucket do not collide.
-- Chiral pair partners are detected, share one `EnergyId`, and expose `ChiralPartnerGeometryId`; independent A→B/B→A
-  energy values are unrepresentable.
+- Ceria compiles to one stable Ce–O pair table shared by its 4 Ce→O and 8 O→Ce P1 directed shells and one unstable
+  table shared by its 24 P1 copies; all `EquivalentImages` and representative offsets remain intact. Barium zirconate
+  reduces to four reference-site pair tables (one H–O and three self-inverse H–H shells), none chiral.
+- Stable pair tables are symmetric under particle exchange: one shared value per unordered particle pair, with
+  mirrored template entries normalized/folded and conflicting duplicates rejected as `PRM014`.
+- Reciprocal chiral pair partners are preserved (P1/P4mm/Step 11 fixtures), share one `EnergyId`, and expose
+  `ChiralPartnerGeometryId`; independent A→B/B→A energy values are unrepresentable.
 - The energy sections round-trip through the project JSON context; the default `stableEnvironment` loads the 1.0 Å/
   no-filter default; empty sections are omitted; semantic arrays preserve order; old `model.siteEnergies` is
   rejected.
@@ -471,7 +501,9 @@ cost-preview benchmark, large-cell stress, and overflow/limit tests.
 | Schema | Generated schema accepts the energy sections and rejects unknown fields; empty/populated fixtures | PR-fast |
 | Pair preview | Counts and distances match brute-force sampling for random cells | PR-medium |
 | Geometry identity | Multi-P1-site pairs with the same site pair, offset, and distance bucket but different `centerP`/`partnerP` produce distinct `GeometryId` values | PR-medium |
-| Chiral pairs | Known chiral/achiral geometries; shared `EnergyId`; `ChiralPartnerGeometryId`; no independent values | PR-medium |
+| Reference-site reduction | Ceria has one stable Ce–O table across 12 P1 directed shells and one unstable table across 24 P1 copies; equivalent P1 links use the same table and preserve `EquivalentImages`/representative offsets; `NearestGeometry` rebase is unique for ceria | PR-medium |
+| Exchange symmetry | Stable pair tables mirror `(p,q)` and `(q,p)`; reversed template orientation applies one shared value; conflicting mirrored entries are `PRM014`; unstable–stable stays ordered | PR-medium |
+| Chiral pairs | Known chiral/achiral geometries (P1/P4mm/Step 11); shared `EnergyId`; `ChiralPartnerGeometryId`; no independent values; self-inverse shells stay achiral | PR-medium |
 | Permutations | Centre factor included; `long` values; Burnside unique count matches brute force; $63^9$ does not overflow | PR-medium/nightly |
 | Cost limits | Warning/hard thresholds for stable, unstable, cluster permutations, and clusters per position | PR-medium |
 | Preview diagnostics | `TryCreatePreview` returns `null` plus diagnostics on invalid data and never throws | PR-medium |
@@ -484,8 +516,8 @@ cost-preview benchmark, large-cell stress, and overflow/limit tests.
 - Depends on spec-03 (sites, particle sets, encoder) and spec-02 (P1 order, pair/cluster reduction primitives).
 - Constrains spec-06 (lattice/simulations do not read energy fields), spec-07 (`ENM018` emission and the diagnostic
   catalogue), spec-08 (shared sampler, `ComputeEnergy`, `GeometryId`/`EnergyId`), spec-09 (pair-set identity is
-  `EnergyId`; one value per chiral pair; site energies are template-owned by ADR 0020), and spec-15 (compiled
-  tables).
+  `EnergyId`; one value per reference-site pair shell; stable exchange symmetry; site energies are template-owned by
+  ADR 0020), and spec-15 (compiled tables).
 - Open question: the total-lattice-energy convention for clusters is a solver concern (spec-15); this model only
   defines contribution ownership at the centre.
 - Open question: the exact memory estimate coefficients are guardrail constants and may be tuned when the compiler
@@ -497,7 +529,8 @@ cost-preview benchmark, large-cell stress, and overflow/limit tests.
 | --- | --- |
 | Energy data dropped by canonical save or missing from the model hash | Extend `CanonicalizeModel`, add `ComputeEnergy`, test save/load/hash |
 | Core validation cannot implement catalogue/cell rules | Split Core and Symmetry validators; compose and test |
-| Chiral identity diverges between preview, compiler, and templates | One shared `EnergyId` canonicalization consumed downstream |
+| Chiral identity or reference-site reduction diverges between preview, compiler, and templates | One shared `EnergyId`/shell-grouping implementation consumed downstream; ceria/BZO parity and chiral fixtures pinned |
+| Per-P1 tables fragment a reference-site interaction | Reference-site grouping assigns one `EnergyId` to all P1 copies and directions; tests assert table/geometry counts and exchange symmetry |
 | Cost preview overflows or undercounts permutations | `long` counts, explicit centre factor, Burnside unique count, $63^9$ tests |
 | Preview and compiler sampling diverge | One sampler kernel used by both; explicit preview/compiler count cross-check |
 | Cluster explosion | Hard limits, preview, UI warnings before compilation |

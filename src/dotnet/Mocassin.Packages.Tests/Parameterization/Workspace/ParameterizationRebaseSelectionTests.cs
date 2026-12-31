@@ -142,8 +142,10 @@ public sealed class ParameterizationRebaseSelectionTests
     public async Task AmbiguousNearestCandidatesNeverCopyAndAreCounted()
     {
         var (project, model) = await ParameterizationTestSupport.LoadAndCompileAsync(
-            ParameterizationTestSupport.CeriaParameters);
-        var template = Assert.Single(project.Parameterizations);
+            ParameterizationTestSupport.BariumZirconate);
+        var template = ParameterizationTestSupport.WithAllExplicitValues(
+            ParameterizationTestSupport.CreateTemplate(project, model),
+            model);
         var changedProject = ParameterizationTestSupport.ChangeCellParameters(project, 0.05);
         var changedModel = ParameterizationTestSupport.Compile(changedProject);
         var service = new ParameterizationService();
@@ -162,12 +164,14 @@ public sealed class ParameterizationRebaseSelectionTests
                 NearestDistanceToleranceFm = 100000,
             });
 
-        Assert.Equal(0, rebase.Report.DescriptorMatches);
-        Assert.Empty(rebase.Report.DescriptorMatchDetails);
-        Assert.Equal(removedPairs, rebase.Report.AmbiguousMatches);
-        Assert.Equal(diff.Matched.Length, rebase.Report.CopiedValues);
-        Assert.Equal(diff.Added.Length, rebase.Report.DefaultedValues);
-        Assert.Equal(diff.Removed.Length, rebase.Report.DroppedValues);
+        Assert.True(rebase.Report.AmbiguousMatches > 0);
+        Assert.Equal(rebase.Report.DescriptorMatches, rebase.Report.DescriptorMatchDetails.Length);
+        Assert.Equal(diff.Matched.Length + rebase.Report.DescriptorMatches, rebase.Report.CopiedValues);
+        Assert.Equal(diff.Added.Length - rebase.Report.DescriptorMatches, rebase.Report.DefaultedValues);
+        Assert.Equal(diff.Removed.Length - rebase.Report.DescriptorMatches, rebase.Report.DroppedValues);
+        Assert.All(
+            rebase.Template.StablePairSets.Where(static set => set.CenterSiteId == set.PartnerSiteId),
+            static set => Assert.Empty(set.Entries));
     }
 
     private static async Task<(

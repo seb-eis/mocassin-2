@@ -43,7 +43,9 @@ editors that author the underlying model (specs 24–25), solver execution (spec
 - **Stable/unstable pair energies:**
   - grouped by center/partner site and distance;
   - table of particle permutations with energy in eV;
-  - chiral partner indicator and linked editing;
+  - stable pair tables are symmetric under particle exchange and edited once through the shared `EnergyId`;
+    reciprocal chiral partners keep their explicit indicator/link and shared value; unstable–stable tables are
+    ordered;
   - filters for unset, non-zero, site, and distance;
   - bulk fill (set all to 0, copy row/column, paste block).
 - **Group energies:**
@@ -65,7 +67,8 @@ editors that author the underlying model (specs 24–25), solver execution (spec
 
 **Completeness/quality panel**
 
-- Counts of sets/rules, unset values, zero energies, frequency range, chiral-linkage status, and signature status.
+- Counts of sets/rules, unset values, zero energies, frequency range, symmetric/chiral-linkage status and mirrored
+  pair conflicts, and signature status.
 - Actions: fill unset with defaults, export report, show problems.
 
 **Rebase dialog**
@@ -172,7 +175,8 @@ editors that author the underlying model (specs 24–25), solver execution (spec
 
 - A parameterization can be created from the ceria model, edited (including template site energies), and applied.
 - Stale signatures are visible and rebase produces a report.
-- Chiral pair values are edited once through the shared `EnergyId`; independent-value conflicts cannot occur.
+- Stable pair values (chiral or achiral) are edited once through the shared `EnergyId`; mirrored values share one
+  normalized entry, conflicting duplicates are reported, and reciprocal chiral links remain explicit.
 - Bulk fill/import/export work and validate.
 - A KMC job template with a doping sweep previews correct job counts and charge balance.
 - Building from the GUI produces the same model/lattice/job payload hashes as the CLI for the same inputs (SQLite
@@ -189,7 +193,7 @@ editors that author the underlying model (specs 24–25), solver execution (spec
 | Template create | Sets/rules match the compiled model |
 | Signature | Current, stale, and incompatible states |
 | Rebase | Diff/report and strategy application |
-| Energy editors | Edit, filter, bulk, chiral linkage; site energies edit the template and clear to zero |
+| Energy editors | Edit, filter, bulk, stable symmetric/chiral linkage; site energies edit the template and clear to zero |
 | Frequencies | Edit, scale, distribution |
 | Job templates | Collections/configs/overrides/optimizers |
 | Doping preview | Requested versus applied and charge balance |
@@ -234,7 +238,7 @@ the build template in the 26C Build workspace.
 
 The workspace hosts the site-energy section (replacing the standalone `parameterization.siteEnergies` document,
 descriptor, factory, picker, and create-template host), stable/unstable pair editors, group-energy editor, and
-kinetic transition-rule frequency editor with filtering, bulk operations, chiral shared-`EnergyId` editing,
+kinetic transition-rule frequency editor with filtering, bulk operations, stable symmetric/chiral shared-`EnergyId` editing,
 explicit-column CSV exchange, paging, and distribution/histogram. The completeness/quality panel, Markdown report
 export, fill-unset-with-defaults, merged Problems/navigation, rebase dialog with keep-matching/nearest/reset
 strategies and per-item nearest confirmation, JSON `.mocprj` fragment exchange, injected effective

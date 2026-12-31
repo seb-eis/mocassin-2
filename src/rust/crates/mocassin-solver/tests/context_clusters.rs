@@ -509,7 +509,7 @@ fn a_multi_centre_member_image_must_exist_and_be_unique() {
         model.structure.environments[4].pairs.push(PairLink {
             target_position: PositionId::new(6),
             offset: [0, 0, 0],
-            pair_id: 2,
+            pair_id: 0,
         });
     });
     expect_geometry_error(ambiguous, 1, 4);

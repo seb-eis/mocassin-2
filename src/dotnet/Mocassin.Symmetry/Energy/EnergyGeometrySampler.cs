@@ -102,6 +102,7 @@ public sealed class EnergyGeometrySampler : IEnergyGeometrySampler
         }
 
         var geometryIds = candidates.Select(ComputeGeometryId).ToArray();
+        var grouping = ComputeEnergyGroups(context, candidates, geometryIds);
         var byDirectedImage = new Dictionary<DirectedKey, List<int>>();
         for (var index = 0; index < candidates.Count; index++)
         {
@@ -167,24 +168,27 @@ public sealed class EnergyGeometrySampler : IEnergyGeometrySampler
         {
             var candidate = candidates[index];
             var geometryId = geometryIds[index];
-            var energyId = geometryId;
+            var energyId = grouping.EnergyIds[index];
             string? partnerId = null;
-            var isChiral = false;
-            if (candidate.AllowsChirality &&
-                candidate.Shell.IsChiral &&
-                partnerIndices[index] is { } partnerIndex &&
-                candidates[partnerIndex].AllowsChirality &&
-                candidates[partnerIndex].Shell.IsChiral)
+            var isChiral = grouping.GroupChiral[grouping.GroupKeys[index]];
+            if (isChiral)
             {
-                // Chirality is a property of the unordered pair: both directed centre orbits must see the
-                // inverse as distinct. If either centre maps the inverse onto the forward direction, the pair
-                // is symmetric and the two directions share no chiral link.
-                var partnerGeometryId = geometryIds[partnerIndex];
-                isChiral = true;
-                partnerId = partnerGeometryId;
-                energyId = string.CompareOrdinal(geometryId, partnerGeometryId) <= 0
-                    ? geometryId
-                    : partnerGeometryId;
+                // Chirality is a property of the shared reference-site shell: every directed geometry in a
+                // chiral table points at a reciprocal geometry in the same table.
+                var partnerIndex = partnerIndices[index] is { } reciprocal &&
+                    grouping.GroupKeys[reciprocal] == grouping.GroupKeys[index] &&
+                    reciprocal != index
+                    ? reciprocal
+                    : Enumerable.Range(0, candidates.Count)
+                        .Where(candidateIndex =>
+                            candidateIndex != index &&
+                            grouping.GroupKeys[candidateIndex] == grouping.GroupKeys[index])
+                        .OrderBy(candidateIndex => geometryIds[candidateIndex], StringComparer.Ordinal)
+                        .FirstOrDefault(-1);
+                if (partnerIndex >= 0)
+                {
+                    partnerId = geometryIds[partnerIndex];
+                }
             }
 
             previews.Add(new PairInteractionPreview(
@@ -311,6 +315,91 @@ public sealed class EnergyGeometrySampler : IEnergyGeometrySampler
         return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(projection)));
     }
 
+    private static PairEnergyGrouping ComputeEnergyGroups(
+        EnergyGeometryContext context,
+        IReadOnlyList<PairCandidate> candidates,
+        string[] geometryIds)
+    {
+        var grouper = new ReferenceSitePairGrouper(context);
+        var keys = new string[candidates.Count];
+        var localChiral = new bool[candidates.Count];
+        for (var index = 0; index < candidates.Count; index++)
+        {
+            var candidate = candidates[index];
+            if (grouper.TryComputeKey(
+                    candidate.Center,
+                    candidate.Partner,
+                    candidate.CenterP,
+                    candidate.Shell,
+                    out var key,
+                    out var isChiral))
+            {
+                keys[index] = key;
+                localChiral[index] = candidate.AllowsChirality && isChiral;
+            }
+            else
+            {
+                keys[index] = $"unresolved|{geometryIds[index]}";
+            }
+        }
+
+        var aggregates = new Dictionary<string, GroupAggregate>(StringComparer.Ordinal);
+        for (var index = 0; index < candidates.Count; index++)
+        {
+            var key = keys[index];
+            var candidate = candidates[index];
+            var distinctSites = candidate.Center.Id != candidate.Partner.Id;
+            var isForward = distinctSites &&
+                            candidate.Center.Id.Value.CompareTo(candidate.Partner.Id.Value) < 0;
+            var isReverse = distinctSites && !isForward;
+            if (!aggregates.TryGetValue(key, out var aggregate))
+            {
+                aggregate = new GroupAggregate(
+                    geometryIds[index],
+                    localChiral[index],
+                    0,
+                    distinctSites,
+                    false,
+                    false);
+            }
+            else
+            {
+                aggregate = aggregate with
+                {
+                    MinimumGeometryId = string.CompareOrdinal(geometryIds[index], aggregate.MinimumGeometryId) < 0
+                        ? geometryIds[index]
+                        : aggregate.MinimumGeometryId,
+                    AllLocalChiral = aggregate.AllLocalChiral && localChiral[index],
+                    DistinctSites = aggregate.DistinctSites || distinctSites,
+                };
+            }
+
+            aggregates[key] = aggregate with
+            {
+                CandidateCount = aggregate.CandidateCount + 1,
+                HasForward = aggregate.HasForward || isForward,
+                HasReverse = aggregate.HasReverse || isReverse,
+            };
+        }
+
+        var groupChiral = new Dictionary<string, bool>(StringComparer.Ordinal);
+        foreach (var (key, aggregate) in aggregates)
+        {
+            groupChiral[key] = aggregate.AllLocalChiral &&
+                               aggregate.CandidateCount >= 2 &&
+                               (!aggregate.DistinctSites ||
+                                (aggregate.HasForward && aggregate.HasReverse));
+        }
+
+        var energyIds = new string[candidates.Count];
+        for (var index = 0; index < candidates.Count; index++)
+        {
+            energyIds[index] = aggregates[keys[index]].MinimumGeometryId;
+        }
+
+        return new PairEnergyGrouping(energyIds, keys, groupChiral);
+    }
+
     private static bool IsUsableCutoff(Core.Units.LengthAngstrom cutoff) =>
         double.IsFinite(cutoff.Value) && cutoff.Value > 0.0;
 
@@ -336,6 +425,19 @@ public sealed class EnergyGeometrySampler : IEnergyGeometrySampler
         int ShellIndex,
         PairShell Shell,
         bool AllowsChirality);
+
+    private sealed record PairEnergyGrouping(
+        string[] EnergyIds,
+        string[] GroupKeys,
+        Dictionary<string, bool> GroupChiral);
+
+    private sealed record GroupAggregate(
+        string MinimumGeometryId,
+        bool AllLocalChiral,
+        int CandidateCount,
+        bool DistinctSites,
+        bool HasForward,
+        bool HasReverse);
 
     private readonly record struct DirectedKey(
         CellSiteId CenterSiteId,

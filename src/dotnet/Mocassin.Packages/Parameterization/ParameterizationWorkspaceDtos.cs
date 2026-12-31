@@ -258,7 +258,7 @@ public sealed record ParameterizationFrequencyDistribution(
 /// <param name="ExplicitZeroGroupCount">The number of explicit zero group entries.</param>
 /// <param name="ExplicitZeroSiteCount">The number of explicit zero site-energy entries.</param>
 /// <param name="ChiralPairTableCount">The number of chiral pair tables.</param>
-/// <param name="ChiralLinkageConflictCount">The number of conflicting mirrored chiral pairs.</param>
+/// <param name="ChiralLinkageConflictCount">The number of conflicting mirrored pairs in stable (symmetric or chiral) tables.</param>
 /// <param name="FrequencyDistribution">The kinetic frequency distribution.</param>
 public sealed record ParameterizationWorkspaceReport(
     ParameterizationSummary? Summary,

@@ -101,7 +101,6 @@ public sealed class ParameterizationTemplateTests
         Assert.Equal(
             [
                 ParameterizationTestModels.ParticleA.Value.ToString("D"),
-                ParameterizationTestModels.ParticleB.Value.ToString("D"),
             ],
             template.GetProperty("stablePairSets")[0]
                 .GetProperty("entries")
@@ -245,7 +244,7 @@ public sealed class ParameterizationTemplateTests
         Assert.Contains(
             ProjectValidator.Validate(ParameterizationTestModels.CreateProject(conflicting)),
             static diagnostic => diagnostic.Code == ParameterizationDiagnosticCodes.InvalidKey &&
-                diagnostic.Message.Contains("chiral", StringComparison.Ordinal));
+                diagnostic.Message.Contains("symmetric", StringComparison.Ordinal));
 
         var reloaded = ProjectJson.Deserialize(
             ProjectCanonicalizer.ToCanonicalUtf8(ParameterizationTestModels.CreateProject(conflicting)));
@@ -394,7 +393,7 @@ public sealed class ParameterizationTemplateTests
         Assert.Equal(2, template.SiteEnergies.Length);
         Assert.Equal(2, template.TransitionRuleSets.Length);
         Assert.Equal(
-            new EnergyEv(-0.5),
+            new EnergyEv(0.25),
             template.StablePairSets.Single(static set =>
                 set.EnergyId == ParameterizationTestModels.PairEnergyIdA).Entries[0].Energy);
         Assert.Equal(
@@ -459,7 +458,7 @@ public sealed class ParameterizationTemplateTests
             var german = ProjectCanonicalizer.ToCanonicalJson(project);
 
             Assert.Equal(invariant, german);
-            Assert.Contains("\"energyEv\":-0.5", german, StringComparison.Ordinal);
+            Assert.Contains("\"energyEv\":0.25", german, StringComparison.Ordinal);
         }
         finally
         {

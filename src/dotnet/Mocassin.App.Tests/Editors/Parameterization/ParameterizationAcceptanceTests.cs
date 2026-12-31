@@ -111,9 +111,9 @@ public sealed class ParameterizationAcceptanceTests
     }
 
     [Fact]
-    public async Task CeriaChiralPairIsEditedOnceThroughTheSharedEnergyId()
+    public async Task ChiralPairIsEditedOnceThroughTheSharedEnergyId()
     {
-        var entry = await ProjectFixtures.LoadAsync("samples", "parameterizations", "barium-zirconate-parameters.mocprj");
+        var entry = await ParameterizationTestSupport.LoadChiralParametersAsync();
         using var workspace = ParameterizationTestSupport.Create(entry);
         await ParameterizationTestSupport.CompileAsync(workspace);
         var template = Assert.Single(entry.Project.Parameterizations);

@@ -138,8 +138,8 @@ fn duplicate_images_are_kept_and_sorted_by_table_then_partner_then_offset() {
 
     let p0 = context.link_range(PositionId::new(0));
     assert_eq!(p0.len(), 2);
-    assert_eq!(p0[0].pair_id, 4);
-    assert_eq!(p0[1].pair_id, 5);
+    assert_eq!(p0[0].pair_id, 2);
+    assert_eq!(p0[1].pair_id, 3);
 
     assert_eq!(
         context.incoming(context.dimensions.cell_env(0, 0)).len(),
@@ -209,8 +209,8 @@ fn hostile_offsets_wrap_without_a_panic() {
         let link = model.structure.environments[0]
             .pairs
             .iter_mut()
-            .find(|pair| pair.pair_id == 5)
-            .expect("P0 has a table-5 link");
+            .find(|pair| pair.pair_id == 3)
+            .expect("P0 has a table-3 link");
         link.offset = offset;
     });
     let context = initialize(job);
@@ -218,7 +218,7 @@ fn hostile_offsets_wrap_without_a_panic() {
     let local = context
         .link_range(PositionId::new(0))
         .iter()
-        .position(|link| link.pair_id == 5)
+        .position(|link| link.pair_id == 3)
         .expect("the hostile link is built");
     let link = &context.link_range(PositionId::new(0))[local];
     assert_eq!(link.offset, offset);

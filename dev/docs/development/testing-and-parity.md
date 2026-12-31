@@ -82,10 +82,14 @@ PR-fast tests must not depend on nightly-only assets.
 
 - The compiler is tested against real projects and the real symmetry, transition, energy, and simulation
   services: no mocks for symmetry, energy sampling, transition paths, or compiled tables.
-- Golden compiled models for ceria, barium zirconate, and vehicle/interstitialcy record P1 counts, pair and
-  cluster tables, rule state triplets, tracker mappings, intent, and signatures.
-- Brute-force oracles cover P1 expansion, pair shells/multiplicities, cluster canonicalization, and rule
-  conservation. Compiled pair/cluster counts are cross-checked against the energy preview service.
+- Golden compiled models for ceria, barium zirconate, and vehicle/interstitialcy record P1 counts, reference-site
+  pair tables (ceria: one stable Ce–O table across 12 directed P1 shells and one unstable table across 24 P1
+  copies; barium zirconate: four achiral tables), cluster tables, rule state triplets, tracker mappings, intent,
+  and signatures.
+- Brute-force oracles cover P1 expansion, pair shells/multiplicities, reference-site shell grouping, chiral
+  linking/self-inverse achiral shells, cluster canonicalization, and rule conservation. Compiled pair/cluster
+  counts are cross-checked against the energy preview service, and stable tables are asserted symmetric under
+  particle exchange.
 - Property tests assert dense indices, unique `state0` per collection, reachable directions/rules, tracker
   mapping consistency, and mass/charge conservation.
 - Determinism tests compile twice and compare canonical JSON and signatures; Ubuntu is automatic, Windows and

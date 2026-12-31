@@ -74,15 +74,18 @@ public interface IModelCompiler
 
 - One stable environment plus effective unstable environments (authored or inherited stable cutoff).
 - Pair sampling uses `IEnergyGeometrySampler`/`EnergyGeometrySampler` with unit-cell counts. That kernel owns
-  radial search, `1 fm` buckets, the `cutoff + 1 fm` margin, filters, `G0` reduction, and chiral linking.
+  radial search, `1 fm` buckets, the `cutoff + 1 fm` margin, filters, `G0` reduction, reference-site-level shell
+  grouping (one interaction set across equivalent P1 copies and stable directions), and chiral linking; stable
+  tables are symmetric under particle exchange and preserve the directed P1 shells as multiplicity/image metadata.
 - The compiler allocates pair tables, maps directed geometries to shared `EnergyId` values, and re-sorts the
   tables into canonical shell order `(distanceBucket, targetP, cellA, cellB, cellC)`, then center/partner site
   index. Table order is not derived from the preview's display order. Each compiled geometry keeps the sampled
   shell representative offset from the preview (`PairInteractionPreview.RepresentativeOffset`); it does not
   recompute a minimum image from the base positions, because a multi-image shell can have a representative offset
   that differs from that minimum image and must still match its `GeometryId` and distance bucket.
-- Pair tables are `n_particles × n_particles` row-major in eV. Invalid particle combinations are zero; the
-  position's allowed-particle mask is authoritative.
+- Pair tables are `n_particles × n_particles` row-major in eV, one per shared reference-site `EnergyId`
+  (`EnergyId` is the smallest member `GeometryId`). Invalid particle combinations are zero; the position's
+  allowed-particle mask is authoritative.
 - Spec-08 does not call the preview service at runtime. A test cross-checks compiled pair-image, unique-table,
   cluster, and permutation counts against `EnergyCostPreview`/`TryCreatePairPreview`. This closes the spec-05
   consistency follow-up without adding a second implementation.
@@ -345,7 +348,8 @@ the persisted DTO.
 The checked-in golden templates are applied through the real `ModelCompiler` and `ParameterizationService.Apply`
 by `ParameterizationGoldenFixtureTests`. That test writes and checks:
 
-- `tests/contracts/parameterizations/*.json` — the full applied pair/group/site/rule values and signature;
+- `tests/contracts/parameterizations/*.json` — the full applied reference-site pair/group/site/rule values and
+  signature (ceria: one stable + one unstable pair set; barium zirconate: four achiral pair sets);
 - `tests/contracts/projections/parameterization/*.bin/.json` — the canonical projection bytes and metadata.
 
 `ParameterizationChiralFixtureTests` generates and checks the P1/P4mm link-change projects and proves that a

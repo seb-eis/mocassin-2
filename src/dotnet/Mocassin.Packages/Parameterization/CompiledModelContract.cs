@@ -38,7 +38,14 @@ internal sealed record PairTableDescriptor(
     bool IsChiral,
     ulong CenterMask,
     ulong PartnerMask,
-    int RequiredSlotCount);
+    int RequiredSlotCount)
+{
+    /// <summary>
+    /// Gets whether the table is symmetric under particle exchange. Stable pair tables are always symmetric;
+    /// unstable-stable tables are ordered.
+    /// </summary>
+    public bool IsSymmetric => Stability == SiteStability.Stable;
+}
 
 /// <summary>
 /// Validates the compiled-model invariants the parameterization factory depends on and derives pair-table
@@ -88,7 +95,7 @@ internal static class CompiledModelContract
             var stability = sites[representative.CenterSiteIndex].Stability;
             var centerMask = SiteMask(model.Structure, representative.CenterSiteIndex);
             var partnerMask = SiteMask(model.Structure, representative.PartnerSiteIndex);
-            var required = representative.IsChiral
+            var required = stability == SiteStability.Stable
                 ? CountUnorderedSlots(centerMask, partnerMask)
                 : checked(PopCount(centerMask) * PopCount(partnerMask));
             descriptors.Add(new PairTableDescriptor(
@@ -261,12 +268,26 @@ internal static class CompiledModelContract
                     throw Invalid($"Pair table {table.Index} mixes chiral and achiral geometries.");
                 }
 
-                if (!representative.IsChiral &&
-                    (geometry.CenterSiteId != representative.CenterSiteId ||
-                     geometry.PartnerSiteId != representative.PartnerSiteId ||
-                     geometry.DistanceBucketFm != representative.DistanceBucketFm))
+                if (geometry.DistanceBucketFm != representative.DistanceBucketFm)
                 {
-                    throw Invalid($"Pair table {table.Index} has conflicting display descriptors.");
+                    throw Invalid($"Pair table {table.Index} mixes distance buckets.");
+                }
+
+                if (stability == SiteStability.Stable)
+                {
+                    var sameOrder = geometry.CenterSiteId == representative.CenterSiteId &&
+                                    geometry.PartnerSiteId == representative.PartnerSiteId;
+                    var swapped = geometry.CenterSiteId == representative.PartnerSiteId &&
+                                  geometry.PartnerSiteId == representative.CenterSiteId;
+                    if (!sameOrder && !swapped)
+                    {
+                        throw Invalid($"Pair table {table.Index} mixes different reference-site pairs.");
+                    }
+                }
+                else if (geometry.CenterSiteId != representative.CenterSiteId ||
+                         geometry.PartnerSiteId != representative.PartnerSiteId)
+                {
+                    throw Invalid($"Pair table {table.Index} mixes different directed site pairs.");
                 }
             }
 

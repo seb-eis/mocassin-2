@@ -149,17 +149,37 @@ public sealed class ParameterizationWorkspaceServiceTests
     }
 
     [Fact]
-    public async Task PairSlotsAreOrderedForAchiralAndUnorderedForChiralTables()
+    public async Task PairSlotsAreCanonicalForStableSymmetricAndChiralTables()
     {
-        var (project, _) = await ParameterizationTestSupport.LoadAndCompileAsync(ParameterizationTestSupport.BariumZirconateParameters);
-        var template = Assert.Single(project.Parameterizations);
         var service = new ParameterizationWorkspaceService();
-        var compiled = service.Compile(project);
-        var pairs = service.DescribePairSets(project, compiled, template).Where(entry => entry.IsChiral).ToArray();
-        Assert.NotEmpty(pairs);
-        foreach (var entry in pairs)
+        var (chiralProject, _) = await ParameterizationTestSupport.LoadAndCompileAsync(
+            "tests/contracts/project-chiral-p4mm.mocprj");
+        var chiralCompiled = service.Compile(chiralProject);
+        var chiralTemplate = service.CreateTemplate(
+            chiralProject,
+            new ParameterizationTemplateOptions { Name = "Chiral" }).Template!;
+        var chiralPairs = service.DescribePairSets(chiralProject, chiralCompiled, chiralTemplate)
+            .Where(entry => entry.IsChiral)
+            .ToArray();
+        Assert.NotEmpty(chiralPairs);
+        foreach (var entry in chiralPairs)
         {
-            var slots = service.GetPairSetSlots(project, compiled, template, entry.Kind, entry.EnergyId);
+            var slots = service.GetPairSetSlots(chiralProject, chiralCompiled, chiralTemplate, entry.Kind, entry.EnergyId);
+            Assert.Equal(entry.RequiredSlotCount, slots.RequiredSlots.Length);
+            Assert.All(slots.RequiredSlots, slot => Assert.True(slot.CenterParticleId.Value.CompareTo(slot.PartnerParticleId.Value) <= 0));
+        }
+
+        var (stableProject, _) = await ParameterizationTestSupport.LoadAndCompileAsync(
+            ParameterizationTestSupport.CeriaParameters);
+        var stableTemplate = Assert.Single(stableProject.Parameterizations);
+        var stableCompiled = service.Compile(stableProject);
+        var stablePairs = service.DescribePairSets(stableProject, stableCompiled, stableTemplate)
+            .Where(entry => entry.Kind == ParameterizationValueKind.StablePair)
+            .ToArray();
+        Assert.NotEmpty(stablePairs);
+        foreach (var entry in stablePairs)
+        {
+            var slots = service.GetPairSetSlots(stableProject, stableCompiled, stableTemplate, entry.Kind, entry.EnergyId);
             Assert.Equal(entry.RequiredSlotCount, slots.RequiredSlots.Length);
             Assert.All(slots.RequiredSlots, slot => Assert.True(slot.CenterParticleId.Value.CompareTo(slot.PartnerParticleId.Value) <= 0));
         }
@@ -337,6 +357,36 @@ public sealed class ParameterizationWorkspaceServiceTests
         var chiralReport = service.Inspect(chiralProject, chiralCompiled, conflicting);
         Assert.True(chiralReport.ChiralPairTableCount > 0);
         Assert.True(chiralReport.ChiralLinkageConflictCount > 0);
+
+        var (ceriaProject, _) = await ParameterizationTestSupport.LoadAndCompileAsync(
+            ParameterizationTestSupport.CeriaParameters);
+        var ceriaCompiled = service.Compile(ceriaProject);
+        var ceriaTemplate = Assert.Single(ceriaProject.Parameterizations);
+        var stable = service.DescribePairSets(ceriaProject, ceriaCompiled, ceriaTemplate)
+            .First(static entry => entry.Kind == ParameterizationValueKind.StablePair);
+        var stableSlot = service.GetPairSetSlots(
+            ceriaProject,
+            ceriaCompiled,
+            ceriaTemplate,
+            stable.Kind,
+            stable.EnergyId).RequiredSlots.First(static slot => slot.CenterParticleId != slot.PartnerParticleId);
+        var stableConflict = ceriaTemplate.StablePairSets.Single(set => set.EnergyId == stable.EnergyId) with
+        {
+            Entries =
+            [
+                new PairEnergyEntry(stableSlot.CenterParticleId, stableSlot.PartnerParticleId, new EnergyEv(0.1)),
+                new PairEnergyEntry(stableSlot.PartnerParticleId, stableSlot.CenterParticleId, new EnergyEv(0.2)),
+            ],
+        };
+        var stableConflicting = ceriaTemplate with
+        {
+            StablePairSets = ceriaTemplate.StablePairSets
+                .Select(set => set.EnergyId == stable.EnergyId ? stableConflict : set)
+                .ToImmutableArray(),
+        };
+        var stableReport = service.Inspect(ceriaProject, ceriaCompiled, stableConflicting);
+        Assert.Equal(0, stableReport.ChiralPairTableCount);
+        Assert.True(stableReport.ChiralLinkageConflictCount > 0);
     }
 
     [Fact]

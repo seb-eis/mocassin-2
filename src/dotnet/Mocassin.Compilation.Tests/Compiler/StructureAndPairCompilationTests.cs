@@ -58,6 +58,63 @@ public sealed class StructureAndPairCompilationTests
     }
 
     [Fact]
+    public async Task CeriaReferenceSiteReductionSharesOneStableCeOPairTableAcrossP1Copies()
+    {
+        var project = await StageTestSupport.LoadProjectAsync("samples/ceria/ceria.mocprj");
+
+        var (context, diagnostics) = StageTestSupport.Run(project, StageTestSupport.StructureAndPairStages());
+
+        Assert.Empty(diagnostics.Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error));
+        var structure = Assert.IsType<CompiledStructureModel>(context.Structure);
+        var energy = Assert.IsType<Mocassin.Compilation.Energy.CompiledEnergyModel>(context.Energy);
+        Assert.Equal(2, energy.PairTables.Length);
+
+        var stable = energy.PairGeometries
+            .Where(geometry => structure.Sites[geometry.CenterSiteIndex].Stability == Core.Model.Structure.SiteStability.Stable)
+            .ToArray();
+        var unstable = energy.PairGeometries
+            .Where(geometry => structure.Sites[geometry.CenterSiteIndex].Stability == Core.Model.Structure.SiteStability.Unstable)
+            .ToArray();
+        Assert.Equal(12, stable.Length);
+        Assert.Equal(12, stable.Select(static geometry => geometry.CenterP).Distinct().Count());
+        Assert.Single(stable.Select(static geometry => geometry.EnergyId).Distinct(StringComparer.Ordinal));
+        Assert.Single(stable.Select(static geometry => geometry.PairTableIndex).Distinct());
+        Assert.Contains(
+            stable,
+            geometry => geometry.CenterSiteId == project.Structure.Sites.Single(site => site.Name == "Ce").Id &&
+                        geometry.PartnerSiteId == project.Structure.Sites.Single(site => site.Name == "O").Id);
+        Assert.Contains(
+            stable,
+            geometry => geometry.CenterSiteId == project.Structure.Sites.Single(site => site.Name == "O").Id &&
+                        geometry.PartnerSiteId == project.Structure.Sites.Single(site => site.Name == "Ce").Id);
+
+        Assert.Equal(24, unstable.Length);
+        Assert.Single(unstable.Select(static geometry => geometry.EnergyId).Distinct(StringComparer.Ordinal));
+        Assert.Single(unstable.Select(static geometry => geometry.PairTableIndex).Distinct());
+
+        var stableTable = energy.PairTables[stable[0].PairTableIndex];
+        var unstableTable = energy.PairTables[unstable[0].PairTableIndex];
+        var stablePositions = structure.Sites
+            .Where(site => site.Stability == Core.Model.Structure.SiteStability.Stable)
+            .SelectMany(site => site.PositionIndices)
+            .ToHashSet();
+        Assert.All(
+            structure.Positions.Where(position => stablePositions.Contains(position.P)),
+            position =>
+            {
+                Assert.NotEmpty(position.PairLinks);
+                Assert.All(position.PairLinks, link => Assert.Equal(stableTable.Index, link.PairTableIndex));
+            });
+        Assert.All(
+            structure.Positions.Where(position => !stablePositions.Contains(position.P)),
+            position =>
+            {
+                Assert.NotEmpty(position.PairLinks);
+                Assert.All(position.PairLinks, link => Assert.Equal(unstableTable.Index, link.PairTableIndex));
+            });
+    }
+
+    [Fact]
     public async Task PairTablesAreSharedPerEnergyIdentityAndCanonical()
     {
         var project = await StageTestSupport.LoadProjectAsync("samples/ceria/ceria.mocprj");

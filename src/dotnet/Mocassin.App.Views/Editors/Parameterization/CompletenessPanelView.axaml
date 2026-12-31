@@ -42,9 +42,9 @@
         <TextBlock Grid.Row="3" Text="All compiled rules frequency min / median / max" TextWrapping="Wrap" />
         <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding FrequencyRangeText}" TextWrapping="Wrap"
                    automation:AutomationProperties.Name="All compiled rules frequency range" />
-        <TextBlock Grid.Row="4" Text="Chiral linkage" TextWrapping="Wrap" />
+        <TextBlock Grid.Row="4" Text="Chiral/symmetric linkage" TextWrapping="Wrap" />
         <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding ChiralLinkageText}" TextWrapping="Wrap"
-                   automation:AutomationProperties.Name="Chiral linkage status" />
+                   automation:AutomationProperties.Name="Chiral/symmetric linkage and mirrored pair conflicts status" />
         <TextBlock Grid.Row="5" Text="Signature status" TextWrapping="Wrap" />
         <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding SignatureStatusText}" TextWrapping="Wrap"
                    automation:AutomationProperties.Name="Completeness signature status" />

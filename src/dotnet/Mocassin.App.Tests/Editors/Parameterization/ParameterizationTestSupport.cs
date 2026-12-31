@@ -9,12 +9,15 @@ using Mocassin.App.ViewModels.Editors.Lattice.Preview;
 using Mocassin.App.ViewModels.Editors.Parameterization;
 using Mocassin.App.ViewModels.Projects;
 using Mocassin.App.ViewModels.Shell;
+using Mocassin.Compilation.Compiler;
 using Mocassin.Core.Diagnostics;
 using Mocassin.Core.Editing;
 using Mocassin.Core.Ids;
 using Mocassin.Core.Model;
+using Mocassin.Core.Model.Particles;
 using Mocassin.Core.Model.Transitions;
 using Mocassin.Core.Project;
+using Mocassin.Core.Units;
 using Mocassin.Packages.Parameterization;
 using Mocassin.Packages.Projects;
 
@@ -33,6 +36,45 @@ internal static class ParameterizationTestSupport
 
     public static Task<ProjectWorkspaceEntry> LoadCeriaKmcAsync() =>
         ProjectFixtures.LoadAsync("samples", "simulations", "ceria-kmc.mocprj");
+
+    public static async Task<ProjectWorkspaceEntry> LoadChiralParametersAsync()
+    {
+        var loaded = await ProjectFixtures.LoadAsync("tests", "contracts", "project-chiral-p4mm.mocprj");
+        var extraParticle = new Particle(
+            ParticleId.New(),
+            "P1",
+            "P1",
+            new ChargeElementary(0.0),
+            false);
+        var particleSet = loaded.Project.Model.ParticleSets.Single();
+        var project = loaded.Project with
+        {
+            Model = loaded.Project.Model with
+            {
+                Particles = [.. loaded.Project.Model.Particles, extraParticle],
+                ParticleSets =
+                [
+                    particleSet with { ParticleIds = [.. particleSet.ParticleIds, extraParticle.Id] },
+                ],
+            },
+        };
+        var compilation = new ModelCompiler().Compile(project);
+        if (!compilation.IsSuccess)
+        {
+            throw new InvalidOperationException(
+                string.Join(Environment.NewLine, compilation.Diagnostics.Select(static item => item.ToString())));
+        }
+
+        var template = new ParameterizationFactory().Create(
+            project,
+            compilation.Model!,
+            new ParameterizationTemplateOptions
+            {
+                Name = "Chiral parameters",
+                CreatedUtc = DateTimeOffset.UnixEpoch,
+            }).Template;
+        return Standalone(project with { Parameterizations = [template] });
+    }
 
     public static Task<ProjectWorkspaceEntry> LoadBuildTemplateFixtureAsync() =>
         ProjectFixtures.LoadAsync("tests", "contracts", "project-parameterization-warning.mocprj");

@@ -263,13 +263,21 @@ internal static class ParameterizationTestSupport
         var stable = template.StablePairSets
             .Select(set => set with
             {
-                Entries = BuildPairEntries(model, set, siteIndex[set.CenterSiteId], siteIndex[set.PartnerSiteId]),
+                Entries = BuildPairEntries(
+                    model,
+                    siteIndex[set.CenterSiteId],
+                    siteIndex[set.PartnerSiteId],
+                    symmetric: true),
             })
             .ToImmutableArray();
         var unstable = template.UnstablePairSets
             .Select(set => set with
             {
-                Entries = BuildPairEntries(model, set, siteIndex[set.CenterSiteId], siteIndex[set.PartnerSiteId]),
+                Entries = BuildPairEntries(
+                    model,
+                    siteIndex[set.CenterSiteId],
+                    siteIndex[set.PartnerSiteId],
+                    symmetric: false),
             })
             .ToImmutableArray();
         var groups = template.GroupSets
@@ -334,13 +342,14 @@ internal static class ParameterizationTestSupport
 
     private static ImmutableArray<PairEnergyEntry> BuildPairEntries(
         CompiledModel model,
-        PairEnergySet set,
         int centerSiteIndex,
-        int partnerSiteIndex)
+        int partnerSiteIndex,
+        bool symmetric)
     {
         var centerMask = SiteMask(model, centerSiteIndex);
         var partnerMask = SiteMask(model, partnerSiteIndex);
         var entries = ImmutableArray.CreateBuilder<PairEnergyEntry>();
+        var seen = new HashSet<(int Center, int Partner)>();
         for (var center = 1; center < model.Particles.Count; center++)
         {
             if ((centerMask & (1UL << center)) == 0)
@@ -355,14 +364,19 @@ internal static class ParameterizationTestSupport
                     continue;
                 }
 
-                if (set.IsChiral && center > partner)
+                if (symmetric)
                 {
-                    var mirrored = (partnerMask & (1UL << center)) != 0 &&
-                                   (centerMask & (1UL << partner)) != 0;
-                    if (mirrored)
+                    var pair = center <= partner ? (center, partner) : (partner, center);
+                    if (!seen.Add(pair))
                     {
                         continue;
                     }
+
+                    entries.Add(new PairEnergyEntry(
+                        model.Particles.Particles[pair.Item1].Id,
+                        model.Particles.Particles[pair.Item2].Id,
+                        new EnergyEv(0.0)));
+                    continue;
                 }
 
                 entries.Add(new PairEnergyEntry(

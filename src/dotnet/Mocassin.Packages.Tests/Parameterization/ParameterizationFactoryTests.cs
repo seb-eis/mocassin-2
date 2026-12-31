@@ -1,10 +1,19 @@
 // SPDX-License-Identifier: MIT
 
 using System.Globalization;
+using Mocassin.Compilation.Compiler;
 using Mocassin.Compilation.Transitions;
 using Mocassin.Core.Diagnostics;
+using Mocassin.Core.Geometry;
 using Mocassin.Core.Ids;
+using Mocassin.Core.Model;
+using Mocassin.Core.Model.Energy;
+using Mocassin.Core.Model.Particles;
+using Mocassin.Core.Model.Structure;
 using Mocassin.Core.Model.Transitions;
+using Mocassin.Core.Project;
+using Mocassin.Core.Symmetry;
+using Mocassin.Core.Units;
 using Mocassin.Packages.Parameterization;
 
 namespace Mocassin.Packages.Tests.Parameterization;
@@ -90,21 +99,41 @@ public sealed class ParameterizationFactoryTests
     }
 
     [Fact]
-    public async Task BariumZirconateCreatesOneSharedHeaderPerChiralPair()
+    public async Task BariumZirconateReducesReferenceSitePairTables()
     {
         var (project, model) = await ParameterizationTestSupport.LoadAndCompileAsync(
             ParameterizationTestSupport.BariumZirconate);
-        var chiralGeometries = model.Energy.PairGeometries.Where(static geometry => geometry.IsChiral).ToArray();
-        Assert.Equal(24, chiralGeometries.Length);
+        Assert.Equal(4, model.Energy.PairTables.Length);
+        Assert.Equal(51, model.Energy.PairGeometries.Length);
+        Assert.DoesNotContain(model.Energy.PairGeometries, static geometry => geometry.IsChiral);
 
         var factory = new ParameterizationFactory(new FixedTimeProvider(created));
         var result = factory.Create(project, model, new ParameterizationTemplateOptions { Name = "Barium zirconate" });
 
         var sets = result.Template.StablePairSets.AddRange(result.Template.UnstablePairSets);
+        Assert.Equal(4, sets.Length);
+        Assert.Equal(4, sets.Select(static set => set.EnergyId).Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(0, result.Summary.ChiralPairTableCount);
+        Assert.All(sets, static set => Assert.Empty(set.Entries));
+        Assert.False(result.Summary.HasExplicitValues);
+    }
+
+    [Fact]
+    public async Task ChiralFixtureCreatesOneSharedHeaderPerChiralPair()
+    {
+        var (project, model) = await ParameterizationTestSupport.LoadAndCompileAsync(
+            "tests/contracts/project-chiral-p1.mocprj");
+        var chiralGeometries = model.Energy.PairGeometries.Where(static geometry => geometry.IsChiral).ToArray();
+        Assert.Equal(8, chiralGeometries.Length);
+
+        var factory = new ParameterizationFactory(new FixedTimeProvider(created));
+        var result = factory.Create(project, model, new ParameterizationTemplateOptions { Name = "Chiral" });
+
+        var sets = result.Template.StablePairSets.AddRange(result.Template.UnstablePairSets);
         var chiralSets = sets.Where(static set => set.IsChiral).ToArray();
-        Assert.Equal(12, chiralSets.Length);
-        Assert.Equal(12, chiralSets.Select(static set => set.EnergyId).Distinct(StringComparer.Ordinal).Count());
-        Assert.Equal(12, result.Summary.ChiralPairTableCount);
+        Assert.Equal(4, chiralSets.Length);
+        Assert.Equal(4, chiralSets.Select(static set => set.EnergyId).Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(4, result.Summary.ChiralPairTableCount);
 
         foreach (var set in chiralSets)
         {
@@ -121,6 +150,101 @@ public sealed class ParameterizationFactoryTests
         }
 
         Assert.False(result.Summary.HasExplicitValues);
+    }
+
+    [Fact]
+    public void Pm3mMultiplicityOneSameSiteShellCompilesAndParameterizesWithoutContractError()
+    {
+        var project = CreatePm3mSingleSiteProject();
+        var compilation = new ModelCompiler().Compile(project);
+        Assert.True(
+            compilation.IsSuccess,
+            string.Join(Environment.NewLine, compilation.Diagnostics.Select(static item => item.ToString())));
+        var model = compilation.Model!;
+        var table = Assert.Single(model.Energy.PairTables);
+        var geometry = Assert.Single(model.Energy.PairGeometries);
+        Assert.Equal(table.Index, geometry.PairTableIndex);
+        Assert.False(geometry.IsChiral);
+        Assert.Null(geometry.ChiralPartnerGeometryId);
+
+        var factory = new ParameterizationFactory(new FixedTimeProvider(created));
+        var createdResult = factory.Create(project, model, new ParameterizationTemplateOptions { Name = "Pm3m" });
+        Assert.Empty(createdResult.Diagnostics);
+        var set = Assert.Single(createdResult.Template.StablePairSets);
+        Assert.False(set.IsChiral);
+        Assert.Equal(table.EnergyId, set.EnergyId);
+        var summary = ParameterizationFactory.Describe(project, model, createdResult.Template);
+        Assert.Equal(1, summary.StablePairTableCount);
+        Assert.Equal(0, summary.ChiralPairTableCount);
+
+        var service = new ParameterizationService();
+        var apply = service.Apply(project, model, createdResult.Template);
+        Assert.True(
+            apply.IsSuccess,
+            string.Join(Environment.NewLine, apply.Diagnostics.Select(static item => item.ToString())));
+        Assert.DoesNotContain(
+            service.Validate(project, model, createdResult.Template),
+            static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+        Assert.NotNull(service.Diff(project, model, createdResult.Template));
+
+        var workspace = new ParameterizationWorkspaceService();
+        var workspaceCompilation = workspace.Compile(project);
+        Assert.True(
+            workspaceCompilation.IsSuccess,
+            string.Join(Environment.NewLine, workspaceCompilation.Diagnostics.Select(static item => item.ToString())));
+        var workspaceCreated = workspace.CreateTemplate(
+            project,
+            new ParameterizationTemplateOptions { Name = "Pm3m workspace" });
+        Assert.NotNull(workspaceCreated.Template);
+        Assert.DoesNotContain(
+            workspaceCreated.Diagnostics,
+            static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+        var report = workspace.Inspect(project, workspaceCompilation, workspaceCreated.Template!);
+        Assert.NotNull(report.Summary);
+        Assert.Equal(0, report.ChiralPairTableCount);
+        Assert.Equal(0, report.ChiralLinkageConflictCount);
+    }
+
+    [Fact]
+    public async Task Step11SamplePreservesReciprocalChiralLinks()
+    {
+        var (project, model) = await ParameterizationTestSupport.LoadAndCompileAsync(
+            "samples/step-11-cluster-expansion/step-11-cluster-expansion.mocprj");
+        Assert.Equal(3, model.Energy.PairTables.Length);
+        var chiralTables = model.Energy.PairTables
+            .Where(table => model.Energy.PairGeometries.Any(
+                geometry => geometry.PairTableIndex == table.Index && geometry.IsChiral))
+            .ToArray();
+        Assert.Equal(2, chiralTables.Length);
+
+        foreach (var table in chiralTables)
+        {
+            var geometries = model.Energy.PairGeometries
+                .Where(geometry => geometry.PairTableIndex == table.Index)
+                .ToArray();
+            Assert.True(geometries.Length >= 2);
+            foreach (var geometry in geometries)
+            {
+                Assert.True(geometry.IsChiral);
+                Assert.Equal(table.EnergyId, geometry.EnergyId);
+                Assert.NotNull(geometry.ChiralPartnerGeometryId);
+                var partner = Assert.Single(
+                    geometries,
+                    candidate => string.Equals(
+                        candidate.GeometryId,
+                        geometry.ChiralPartnerGeometryId,
+                        StringComparison.Ordinal));
+                Assert.Equal(geometry.GeometryId, partner.ChiralPartnerGeometryId);
+                Assert.Equal(table.EnergyId, partner.EnergyId);
+            }
+        }
+
+        var template = new ParameterizationFactory(new FixedTimeProvider(created))
+            .Create(project, model, new ParameterizationTemplateOptions { Name = "Step 11 chiral" })
+            .Template;
+        var sets = template.StablePairSets.AddRange(template.UnstablePairSets);
+        Assert.Equal(model.Energy.PairTableCount, sets.Length);
+        Assert.Equal(chiralTables.Length, sets.Count(static set => set.IsChiral));
     }
 
     [Fact]
@@ -241,5 +365,50 @@ public sealed class ParameterizationFactoryTests
             .Create(project, model, ParameterizationTemplateOptions.Default);
 
         Assert.Equal(before, Mocassin.Core.Project.ProjectCanonicalizer.ToCanonicalJson(project));
+    }
+
+    private static Project CreatePm3mSingleSiteProject()
+    {
+        var particleId = ParticleId.Create(Guid.Parse("018f4c9a-7f6b-7c3a-9d2e-6a2b3c4d8f20"));
+        var particleSetId = ParticleSetId.Create(Guid.Parse("018f4c9a-7f6b-7c3a-9d2e-6a2b3c4d8f30"));
+        var siteId = CellSiteId.Create(Guid.Parse("018f4c9a-7f6b-7c3a-9d2e-6a2b3c4d8f10"));
+        var particle = new Particle(particleId, "P0", "P0", new ChargeElementary(0.0), false);
+        var particleSet = new ParticleSet(particleSetId, "Set", [particle.Id]);
+        var model = new ModelDefinition
+        {
+            Particles = [particle],
+            ParticleSets = [particleSet],
+            Structure = new StructureModel(
+                "Pm-3m single-site metal",
+                new SpaceGroupRef(221, AxisSetting.None, OriginChoice.None),
+                new CellParameters(
+                    new LengthAngstrom(4.0),
+                    new LengthAngstrom(4.0),
+                    new LengthAngstrom(4.0),
+                    new AngleDegrees(90.0),
+                    new AngleDegrees(90.0),
+                    new AngleDegrees(90.0)),
+                [
+                    new CellSite(siteId, "M", new Fractional3(0.0, 0.0, 0.0), particleSet.Id, SiteStability.Stable),
+                ],
+                []),
+            StableEnvironment = new StableEnvironment(new LengthAngstrom(4.5), []),
+        };
+
+        return new Project(
+            "https://mocassin.dev/schemas/project-v1.json",
+            1,
+            new ProjectMetadata(
+                Guid.Parse("018f4c9a-7f6b-7c3a-9d2e-6a2b3c4d8f40"),
+                new string('c', 64),
+                "Pm-3m single-site metal",
+                "Pm-3m multiplicity-1 same-site shell fixture.",
+                created,
+                created),
+            model,
+            [],
+            [],
+            [],
+            ViewSettings.Default);
     }
 }

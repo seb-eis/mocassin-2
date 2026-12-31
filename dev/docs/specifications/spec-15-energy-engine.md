@@ -489,7 +489,7 @@ Small hand-computed systems:
 ## Test strategy
 
 Fixtures: the existing real-writer packages are consumed unchanged — `msl-v1` (site-only ceria; its rules have no
-pair/cluster tables), the populated fixture (three P1 positions, six pair tables, one cluster table, KMC + MMC),
+pair/cluster tables), the populated fixture (three P1 positions, four reference-site pair tables, one cluster table, KMC + MMC),
 the centred fixture (cross-bucket directions), the cluster-code-expansion fixture (two-member cluster), and the
 multi-centre fixture (four instances). No new committed package: hand-built rule/lattice variants are
 constructed in-process exactly as the context tests do, and the three-site/hand-computed systems are toy contexts on

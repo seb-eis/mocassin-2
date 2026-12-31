@@ -7,11 +7,11 @@ the acceptance fixture for the optional `code_expansions` member (`step-11-amend
 
 | File | Size | Notes |
 | --- | ---: | --- |
-| `step-11-amend-2.msl` | 98,304 bytes | immutable SQLite package; SHA-256 `388f296336c971385e1fffaa60b28390f9a51081f26939161f04407c27a6832e` |
+| `step-11-amend-2.msl` | 98,304 bytes | immutable SQLite package; SHA-256 `ba008e73dd150140e30afadd016cf2b23c8c93fa6b0834fe1d6ec5e8d964c71c` |
 | `step-11-amend-2.sha256` | — | `sha256sum` line for the package |
 | `package-summary-v1.json` | 1,959 bytes | canonical inspector projection (data contracts §3.5) |
 | `cluster-expansions-v1.json` | 771 bytes | expected table-0 map; 8 raw codes and 6 canonical codes |
-| `payloads/model-1.bin` | 6,313 bytes | raw model MessagePack with `code_expansions`, `mobile_tracker_order`, and direction `node_displacements` |
+| `payloads/model-1.bin` | 5,847 bytes | raw model MessagePack with `code_expansions`, `mobile_tracker_order`, and direction `node_displacements` |
 | `payloads/lattice-1.bin` | 101 bytes | raw lattice MessagePack |
 | `payloads/job-1.bin` | 446 bytes | raw KMC job MessagePack |
 | `payloads/index.json` | 1,215 bytes | kind, id, compressed/raw size and SHA-256 for every payload |
@@ -21,9 +21,9 @@ The package has one model, one lattice, and one KMC job, `format_version = 1`, `
 compiled particle order is `0 = void, 1 = Ce, 2 = O, 3 = Vc`; the model has 5 P1 positions, one cluster table,
 one collection, and 2 abstract rules.
 
-- **Model signature:** `25ed95673f1e95cbf131b55afc069ced55673f8c96521433078da6d52f87906d`
-- **Model identity:** `acbd3f4cc9db40e0cd4708d466be80d905ef69369ae914664c102f5da9027256`
-- **Lattice signature:** `20c62fc1afb1aad0cd027c7dbec064c699ad7b15afc4d32888a6b54fa4edb2de`
+- **Model signature:** `33c2bbf3af9a8b6ccd492e858f23166553aa9ac88cd9d40f3b1b410fb691559e`
+- **Model identity:** `e2cb9c28f2bf1f89088e02b8184bd5ebe48f7ebb019df9943f59fb4542bfff2a`
+- **Lattice signature:** `4788380c8338b4d2669236338805246a217ff0ec1627b44de6469091d6691d29`
 
 ## Expected expansion map
 

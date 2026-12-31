@@ -13,8 +13,9 @@ build, deploy, and history arrived in spec 26C; a build template can be edited o
 
 A template stores stable compiled identities, compact display descriptors, and sparse values:
 
-- **Stable and unstable pair sets**, keyed by the shared pair `energyId`. A reciprocal chiral pair shares one
-  `energyId` and one value; independent A→B and B→A values do not exist.
+- **Stable and unstable pair sets**, keyed by the shared reference-site pair `energyId`. Every stable pair table is
+  symmetric under particle exchange `(p,q) ↔ (q,p)` and stores one shared value; reciprocal chiral partners share one
+  `energyId`/table/value, while unstable–stable tables are ordered. Independent mirrored values do not exist.
 - **Group sets**, keyed by `clusterEnergyId` plus the canonical particle occupation tuple.
 - **Site energies**, keyed by `(siteId, particleId)`.
 - **Kinetic transition rule sets**, keyed by `(transitionKind, transitionId)` and `ruleGeometryId`.
@@ -85,16 +86,18 @@ target the same compiled model; a duplicate name is only a warning. Commit a tem
 
 Two populated project fixtures are checked in as worked examples:
 
-- `samples/parameterizations/ceria-parameters.mocprj` — the ceria pair, cluster, and site-energy values.
-- `samples/parameterizations/barium-zirconate-parameters.mocprj` — the barium-zirconate values, including the
-  reciprocal chiral tables (one shared value per `energyId`).
+- `samples/parameterizations/ceria-parameters.mocprj` — the ceria values with one stable Ce–O reference-site pair
+  set shared across 12 P1 directed shells and one unstable set shared across 24 P1 copies, plus the cluster and
+  site-energy values.
+- `samples/parameterizations/barium-zirconate-parameters.mocprj` — the barium-zirconate values with four achiral
+  reference-site pair sets (one H–O and three self-inverse H–H shells).
 
 Both are ordinary projects: open one, compile its model, and apply its single template. Their applied values
 and parameterization signatures are pinned by the golden fixtures under `tests/contracts/parameterizations/`
 and `tests/contracts/projections/parameterization/`, which are regenerated through the real compiler and
 apply path (`MOCASSIN_UPDATE_GOLDENS=1`). The generated P1/P4mm link-change fixtures
-(`tests/contracts/project-chiral-p1.mocprj` and `project-chiral-p4mm.mocprj`) cover the changed-chiral-link
-case.
+(`tests/contracts/project-chiral-p1.mocprj` and `project-chiral-p4mm.mocprj`) cover reciprocal chiral links and
+the changed-chiral-link case; Step 11's distinct-site chiral tables provide an additional real-model case.
 
 ## Graphical parameterization workspace (26A)
 
@@ -149,8 +152,9 @@ rejects duplicate identifiers, and adds the templates through one all-or-nothing
   editing/export until repaired, and offers the explicit **Remove invalid entries** repair (when the template is not
   build-referenced). There is no model site-energy background and no reset-to-model action.
 - **Stable pair energies** and **Unstable pair energies** list compiled pair tables filtered by site, distance, unset,
-  or non-zero. The shared matrix shows required slots only; chiral mirror cells share one normalized entry and show
-  the reciprocal partner descriptor. Bulk set-all-zero writes explicit zeros, clear/row/column remove sparse entries,
+  or non-zero. The shared matrix shows required slots only; stable mirror cells share one normalized entry and show
+  the symmetric descriptor, and reciprocal chiral tables also show the partner descriptor; unstable–stable tables
+  remain ordered. Bulk set-all-zero writes explicit zeros, clear/row/column remove sparse entries,
   copy/paste uses headerless TSV with atomic validation, and explicit-column CSV uses
   `kind,energyId,centerSiteId,partnerSiteId,distanceBucketFm,isChiral,centerParticleId,partnerParticleId,energyEv`.
 - **Group energies** list compiled cluster tables filtered by centre site, unset, or non-zero. Canonical occupations
@@ -165,7 +169,7 @@ rejects duplicate identifiers, and adds the templates through one all-or-nothing
   source transition set by unique semantic key are one undo entry each. The distribution card shows kinetic
   effective min/median/max and fixed-decade histogram buckets with accessible text alternatives.
 - **Completeness and quality** shows host-computed counts (sets/rules, required/set/unset/non-default, explicit zeros,
-  effective energy/frequency ranges, chiral linkage, signature status), **Fill unset with defaults** (one undo;
+  effective energy/frequency ranges, symmetric/chiral linkage and mirrored pair conflicts, signature status), **Fill unset with defaults** (one undo;
   refuses stale/read-only/compile-needed/warning entries/limits/over-cap candidates with `PRM013`),
   **Export report** (deterministic Markdown, allowed read-only), **Show problems**, and **Open Problems**. The
   quality list merges structural template diagnostics (`PRM004`, `PRM005`, `PRM013`, `PRM014`, null elements),
@@ -235,8 +239,9 @@ var renamed = ParameterizationTemplateEditor.Rename(template, "Ceria parameters 
 
 - A `Clear*` operation removes the entry; it does not write the default value. The effective value then comes
   from the model defaults described above.
-- `SetPairEnergy` normalizes a chiral entry to the lexicographically smaller particle orientation and stores one
-  shared value. Writing the mirrored orientation updates the same entry.
+- `SetPairEnergy` normalizes every stable entry to the lexicographically smaller particle orientation and stores one
+  shared value. Writing the mirrored orientation updates the same entry; reciprocal chiral links share the same
+  table, while unstable–stable entries stay ordered.
 - `SetGroupEnergy` identifies the entry by the canonical occupation tuple in site order.
 - `ParameterizationTemplateEditor.ClearValues` removes every explicit value, including site-energy entries,
   while keeping the identity, name, model signature, and set headers.
@@ -270,9 +275,9 @@ count.
 
 Required pair slots follow the compiled table:
 
-- an achiral or unstable–stable table requires `|centre mask| × |partner mask|` ordered values;
-- a chiral table requires the distinct unordered particle pairs, because the solver applies the shared table
-  in both directions.
+- every stable table (chiral or achiral) requires the distinct unordered particle pairs, because the solver applies
+  the symmetric shared table in both directions;
+- an unstable–stable table requires `|centre mask| × |partner mask|` ordered values.
 
 The summary is deterministic and culture-independent. It is a read-only view; it never applies, saves, or
 mutates a template or project.
@@ -402,7 +407,8 @@ the returned template through the project editor.
 
 - it matches pair values only — groups, kinetic rules, and site energies require exact IDs;
 - a candidate must use the same particle pair; the strategy never copies a value between different particles;
-- more than one candidate is ambiguous, is reported, and copies nothing;
+- more than one candidate is ambiguous, is reported, and copies nothing; reference-site reduction makes ceria's
+  stable and unstable pair sets unique, so a cell change no longer produces ambiguous ceria matches;
 - chiral entries are exact-ID only. A changed chiral link or a changed chiral geometry drops the old shared
   value and defaults the new slots, because the template stores no reciprocal-link identity that could prove
   the link is unchanged.

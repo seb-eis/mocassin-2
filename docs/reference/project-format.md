@@ -547,8 +547,10 @@ missing array loads as empty.
   default, and a missing site-energy entry means `0 eV`; an explicit `0` site-energy entry is a real entry
   ("reviewed and left zero"). Site energies are template-owned; there is no model site-energy background. An
   explicit `0` or default frequency is a real entry.
-- Pair and cluster identities are 64-character lowercase hexadecimal content hashes. A chiral pair table stores
-  one shared value per `energyId`; independent A→B and B→A values are not representable.
+- Pair and cluster identities are 64-character lowercase hexadecimal content hashes. Every stable pair table
+  (chiral or achiral) stores one shared symmetric value per `energyId` and mirrors particle exchange; a reciprocal
+  chiral pair shares that one table/value. Unstable–stable tables are ordered. Independent A→B and B→A values are
+  not representable.
 - The writer sorts sets and entries by their stable keys, formats numbers invariantly, and normalizes `-0.0` to
   `0.0`. Record-level edits cannot bypass this canonicalization.
 - Structural limits and malformed keys are reported by the `PRM` diagnostics; see
@@ -558,7 +560,7 @@ missing array loads as empty.
 
 | Value | Identity | Source |
 | --- | --- | --- |
-| Pair energy | `energyId` | The shared compiled pair identity; the lexicographically smaller directed geometry for a reciprocal chiral pair. |
+| Pair energy | `energyId` | The shared reference-site pair identity: the lexicographically smallest directed geometry across the shell's P1 multiplicity, directions, and reciprocal chiral partner. |
 | Group energy | `clusterEnergyId` + canonical `occupationParticleIds` tuple | The compiled cluster identity and the canonical occupation in site order. |
 | Rule frequency | `ruleGeometryId` inside `(transitionKind, transitionId)` | The compiled abstract rule identity (`rule-geometry-id/v2` over transition kind/id, pattern, and state triplet; shared by symmetry-expanded directions). |
 | Site energy | `(siteId, particleId)` | The authored reference site and particle. |
@@ -607,9 +609,10 @@ The template extends the pre-release stub additively, so `schemaVersion` stays `
 `.mocprj`, any semantic template change bumps `schemaVersion` and adds a pure migration in
 `ProjectMigrations`. Unknown properties are rejected by the project reader; never reinterpret an existing field.
 
-The checked-in golden templates are `samples/parameterizations/ceria-parameters.mocprj` and
-`samples/parameterizations/barium-zirconate-parameters.mocprj`. Their applied values and signatures are pinned
-by `tests/contracts/parameterizations/` and `tests/contracts/projections/parameterization/`.
+The checked-in golden templates are `samples/parameterizations/ceria-parameters.mocprj` (one stable and one
+unstable reference-site pair set) and `samples/parameterizations/barium-zirconate-parameters.mocprj` (four achiral
+reference-site pair sets). Their applied values and signatures are pinned by `tests/contracts/parameterizations/`
+and `tests/contracts/projections/parameterization/`; the P1/P4mm chiral fixtures pin reciprocal chiral links.
 
 ## View settings
 

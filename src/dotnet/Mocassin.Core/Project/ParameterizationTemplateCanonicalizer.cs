@@ -8,14 +8,14 @@ using Mocassin.Core.Units;
 namespace Mocassin.Core.Project;
 
 /// <summary>
-/// Applies the canonical template order, the shared-chiral orientation fold, and signed-zero normalization
+/// Applies the canonical template order, the shared-stable orientation fold, and signed-zero normalization
 /// used by the project serializer.
 /// </summary>
 /// <remarks>
 /// This is the authoritative write-time guarantee. Records are immutable but expose <c>init</c> properties, so
 /// editor code can naturally produce out-of-order arrays through <c>with</c>; the serializer always normalizes
-/// them before writing or hashing. Mirrored chiral entries with the same value collapse onto the smaller
-/// particle-pair orientation; conflicting values are kept so the validator reports them. Null nested elements
+/// them before writing or hashing. Mirrored stable-pair entries (chiral or achiral) with the same value collapse
+/// onto the smaller particle-pair orientation; conflicting values are kept so the validator reports them. Null nested elements
 /// are invalid user data and are removed rather than crashing the serializer;
 /// <see cref="ParameterizationTemplateValidator"/> reports them.
 /// </remarks>
@@ -33,15 +33,17 @@ internal static class ParameterizationTemplateCanonicalizer
         {
             Name = template.Name ?? string.Empty,
             ModelSignature = template.ModelSignature ?? string.Empty,
-            StablePairSets = NormalizePairSets(template.StablePairSets),
-            UnstablePairSets = NormalizePairSets(template.UnstablePairSets),
+            StablePairSets = NormalizePairSets(template.StablePairSets, symmetric: true),
+            UnstablePairSets = NormalizePairSets(template.UnstablePairSets, symmetric: false),
             GroupSets = NormalizeGroupSets(template.GroupSets),
             SiteEnergies = NormalizeSiteEnergies(template.SiteEnergies),
             TransitionRuleSets = NormalizeTransitionRuleSets(template.TransitionRuleSets),
         };
     }
 
-    private static ImmutableArray<PairEnergySet> NormalizePairSets(ImmutableArray<PairEnergySet> sets)
+    private static ImmutableArray<PairEnergySet> NormalizePairSets(
+        ImmutableArray<PairEnergySet> sets,
+        bool symmetric)
     {
         if (sets.IsDefault)
         {
@@ -53,17 +55,17 @@ internal static class ParameterizationTemplateCanonicalizer
             .. sets
                 .Where(static set => set is not null)
                 .OrderBy(static set => set.EnergyId ?? string.Empty, StringComparer.Ordinal)
-                .Select(static set => set with
+                .Select(set => set with
                 {
                     EnergyId = set.EnergyId ?? string.Empty,
-                    Entries = NormalizePairEntries(set.Entries, set.IsChiral),
+                    Entries = NormalizePairEntries(set.Entries, symmetric),
                 }),
         ];
     }
 
     private static ImmutableArray<PairEnergyEntry> NormalizePairEntries(
         ImmutableArray<PairEnergyEntry> entries,
-        bool isChiral)
+        bool symmetric)
     {
         if (entries.IsDefault)
         {
@@ -74,15 +76,15 @@ internal static class ParameterizationTemplateCanonicalizer
             .Where(static entry => entry is not null)
             .Select(static entry => entry with { Energy = Normalize(entry.Energy) })
             .ToArray();
-        if (!isChiral)
+        if (!symmetric)
         {
             return SortedPairEntries(normalized);
         }
 
-        // A chiral pair has one shared value. Fold mirrored duplicates with the same value onto the smaller
-        // (ParticleId, ParticleId) orientation so the canonical document depends only on semantic content.
-        // Conflicting values are deliberately kept so ParameterizationTemplateValidator can report PRM014;
-        // the canonicalizer never chooses between them.
+        // A symmetric stable pair has one shared value under particle exchange. Fold mirrored duplicates with
+        // the same value onto the smaller (ParticleId, ParticleId) orientation so the canonical document
+        // depends only on semantic content. Conflicting values are deliberately kept so
+        // ParameterizationTemplateValidator can report PRM014; the canonicalizer never chooses between them.
         var canonical = new List<PairEnergyEntry>(normalized.Length);
         foreach (var group in normalized.GroupBy(static entry => PairOrientation(entry)))
         {

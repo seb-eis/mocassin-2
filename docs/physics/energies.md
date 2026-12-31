@@ -23,8 +23,11 @@ the environment site to its partner.
 
 ## Pair contributions
 
-Pair sampling applies the centre stabilizer \(G_0\) to group symmetry-equivalent images. Each directed
-geometry has a stable `GeometryId`; the shared energy-table identity is the `EnergyId`.
+Pair sampling reduces target images at the reference-site level: space-group-equivalent P1 centre shells and both
+stable directions share one reference-site interaction set, while each directed P1 shell keeps its geometry and
+`EquivalentImages` multiplicity metadata. Each directed geometry has a stable `GeometryId`; the shared energy-table
+identity is the `EnergyId` (the smallest `GeometryId` in the reference-site shell). Stable pair tables are symmetric
+under particle exchange `(p,q) ↔ (q,p)`; unstable–stable tables are ordered.
 
 The pair contribution for a sampled pair is the table value for its particle pair. The 0.5 factor and the
 total-lattice-energy convention are defined in [Total lattice energy](#total-lattice-energy-solver-runtime)
@@ -57,15 +60,16 @@ combinations stay zero. There is no model site-energy background or override lay
 ## Chirality and shared energy tables
 
 Two directed pair geometries can be chiral partners when the inverse direction remains a distinct orbit from
-both directed centres. If either centre's stabilizer maps the inverse onto the forward direction, the pair is
-symmetric and has no chiral partner. A chiral link is reciprocal: if two forward directions share one inverse
-orbit, the relation is not one-to-one and those directions stay achiral. The compiled model keeps both
-`GeometryId` values for display and migration, but both directions share one `EnergyId` and one energy table.
-Independent `A → B` and `B → A` parameter values are therefore not representable. This deliberately makes the
-orbit relationship explicit instead of silently forcing symmetry.
+both directed centres and the relation is reciprocal. If either centre's stabilizer maps the inverse onto the
+forward direction, or two forward directions share one inverse orbit, the pair is symmetric and has no chiral
+partner. Chirality is decided for the shared reference-site shell: a self-inverse same-site shell is achiral, while
+genuine reciprocal chiral partners (for example P1/P4mm distinct-site pairs) keep their `ChiralPartnerGeometryId`
+links and share one `EnergyId` and one energy table. Independent `A → B` and `B → A` parameter values are therefore
+not representable.
 
-In a P1 model every directed pair is its own orbit; the shared identity still applies where an inverse
-geometry exists. Unstable–stable pairs are asymmetric by nature and do not have a chiral partner.
+All stable pair tables are symmetric under particle exchange `(p,q) ↔ (q,p)`; the template stores one normalized
+value. In a P1 model every directed pair is its own orbit; the shared identity still applies where an inverse
+geometry exists. Unstable–stable pairs are asymmetric and ordered, and do not have a chiral partner.
 
 ## Total lattice energy (solver runtime)
 

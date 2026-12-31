@@ -59,7 +59,9 @@ internal sealed record PairSetRowViewModel(
         $"{Entry.DistanceBucketFm / 100000.0:0.#####} Å ({Entry.DistanceBucketFm} fm)");
 
     /// <summary>Gets the chiral label.</summary>
-    public string ChiralText => Entry.IsChiral ? "Chiral (shared)" : "Achiral";
+    public string ChiralText => Entry.IsChiral
+        ? "Chiral (shared)"
+        : Entry.Kind == ParameterizationValueKind.StablePair ? "Symmetric (shared)" : "Achiral";
 
     /// <summary>Gets the explicit/required slot text.</summary>
     public string SlotText => string.Create(
@@ -74,7 +76,7 @@ internal sealed record PairSetRowViewModel(
 
 /// <summary>
 /// The stable/unstable pair-energy editor section: grouped set list, filters, particle-permutation matrix,
-/// chiral linked editing, bulk operations, and CSV exchange.
+/// stable symmetric/chiral linked editing, bulk operations, and CSV exchange.
 /// </summary>
 internal sealed partial class PairEnergyEditorViewModel : ObservableObject, IMatrixEditHandler
 {
@@ -203,7 +205,9 @@ internal sealed partial class PairEnergyEditorViewModel : ObservableObject, IMat
 
     /// <summary>Gets the chiral partner summary for the selected set.</summary>
     public string SelectedChiralPartnerText => selectedEntry is null || !selectedEntry.IsChiral
-        ? string.Empty
+        ? selectedEntry?.Kind == ParameterizationValueKind.StablePair
+            ? "Stable pair: the table is symmetric under particle exchange."
+            : string.Empty
         : "Chiral shared pair: both directions share one EnergyId and value."
             + (selectedEntry.ChiralPartners.IsDefaultOrEmpty
                 ? string.Empty
@@ -348,11 +352,12 @@ internal sealed partial class PairEnergyEditorViewModel : ObservableObject, IMat
         bool focus)
     {
         _ = focus;
-        var key = Key(centerParticleId, partnerParticleId, selectedEntry?.IsChiral == true);
+        var symmetric = selectedEntry?.Kind == ParameterizationValueKind.StablePair;
+        var key = Key(centerParticleId, partnerParticleId, symmetric);
         var slotFound = selectedEntry is not null && slotsByKey.ContainsKey(key);
         if (!slotFound)
         {
-            if (selectedEntry?.IsChiral == true && slotsByKey.ContainsKey(Key(partnerParticleId, centerParticleId, true)))
+            if (symmetric && slotsByKey.ContainsKey(Key(partnerParticleId, centerParticleId, true)))
             {
                 (centerParticleId, partnerParticleId) = (partnerParticleId, centerParticleId);
                 key = Key(centerParticleId, partnerParticleId, true);
@@ -454,9 +459,10 @@ internal sealed partial class PairEnergyEditorViewModel : ObservableObject, IMat
             columnParticles = [.. slots.PartnerParticles.OrderBy(ParticleName, StringComparer.OrdinalIgnoreCase).ThenBy(static id => id.Value)];
         }
 
+        var symmetric = selectedEntry.Kind == ParameterizationValueKind.StablePair;
         foreach (var slot in slots.RequiredSlots)
         {
-            var key = Key(slot.CenterParticleId, slot.PartnerParticleId, selectedEntry.IsChiral);
+            var key = Key(slot.CenterParticleId, slot.PartnerParticleId, symmetric);
             slotsByKey[key] = slot;
         }
 
@@ -466,7 +472,7 @@ internal sealed partial class PairEnergyEditorViewModel : ObservableObject, IMat
             var cells = ImmutableArray.CreateBuilder<MatrixCellViewModel>();
             foreach (var columnParticle in columnParticles)
             {
-                var key = Key(rowParticle, columnParticle, selectedEntry.IsChiral);
+                var key = Key(rowParticle, columnParticle, symmetric);
                 slotsByKey.TryGetValue(key, out var slot);
                 var required = slot is not null;
                 var value = slot?.TemplateValue ?? 0.0;
@@ -500,20 +506,24 @@ internal sealed partial class PairEnergyEditorViewModel : ObservableObject, IMat
         }
 
         Matrix.Set(
-            selectedEntry.IsChiral ? "Chiral pair energies — linked shared EnergyId" : "Pair energies",
+            selectedEntry.IsChiral
+                ? "Chiral pair energies — linked shared EnergyId"
+                : symmetric ? "Stable pair energies — symmetric under particle exchange" : "Pair energies",
             string.Create(CultureInfo.InvariantCulture, $"Pair energy matrix, {rowParticles.Length} rows, {columnParticles.Length} columns"),
             "Centre \\ Partner",
             columnParticles.Select(ParticleName),
             rows,
             selectedEntry.IsChiral
                 ? "Mirror cells are linked through the shared EnergyId; editing either orientation updates one value. Values are eV."
-                : "Rows are centre particles; columns are partner particles. Values are eV; blank clears to the sparse default 0 eV.",
+                : symmetric
+                    ? "Stable pair tables are symmetric under particle exchange; editing either orientation updates one shared value. Values are eV."
+                    : "Rows are centre particles; columns are partner particles. Values are eV; blank clears to the sparse default 0 eV.",
             columnParticles.Select(particle => $"Particle {ParticleName(particle)}"));
     }
 
-    private static (Guid Center, Guid Partner) Key(ParticleId center, ParticleId partner, bool chiral)
+    private static (Guid Center, Guid Partner) Key(ParticleId center, ParticleId partner, bool symmetric)
     {
-        if (chiral && partner.Value.CompareTo(center.Value) < 0)
+        if (symmetric && partner.Value.CompareTo(center.Value) < 0)
         {
             return (partner.Value, center.Value);
         }
@@ -531,7 +541,8 @@ internal sealed partial class PairEnergyEditorViewModel : ObservableObject, IMat
             return false;
         }
 
-        var key = Key(rowParticles[address.Row], columnParticles[address.Column], selectedEntry.IsChiral);
+        var symmetric = selectedEntry.Kind == ParameterizationValueKind.StablePair;
+        var key = Key(rowParticles[address.Row], columnParticles[address.Column], symmetric);
         return slotsByKey.TryGetValue(key, out slot!);
     }
 

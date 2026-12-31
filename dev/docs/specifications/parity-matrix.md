@@ -76,8 +76,9 @@ improvement or replacement; a feature marked `N` is optional or not required.
 | Stable environment cutoff | Y | Model, validation, preview, and samples; editor UI in the energy/lattice editors. |
 | Hollow-sphere filters | Y | Model, validation, and samples; editor UI in the energy/lattice editors. |
 | Per-unstable-site environments | Y | Model, validation, and samples; editor UI in the energy/lattice editors. |
-| Auto-sampled pair interactions | Y | Shared sampling kernel and preview; compiled tables in the compiler. |
-| Chiral pair linking | Y | Shell chiral linking in the symmetry layer; shared `EnergyId` preview in the energy model; compiled tables in the compiler; one shared value and no direction-specific field in parameterization. |
+| Auto-sampled pair interactions | Y | Shared sampling kernel and preview; reference-site-level symmetry reduction matches the original one-interaction-per-reference-site-shell model (ceria: one stable Ce–O interaction across 12 P1 directed shells and one unstable interaction across 24 P1 copies) while preserving P1 multiplicity/image metadata. |
+| Stable particle-exchange symmetry | Y | Every stable pair table is symmetric under `(p,q)↔(q,p)` with one shared value; mirrored template entries fold/normalize and conflicting duplicates are `PRM014`; unstable–stable tables stay ordered. |
+| Chiral pair linking | Y | Reference-site shell chiral linking; reciprocal chiral pairs share one `EnergyId` and value (P1/P4mm/Step 11 fixtures), self-inverse shells stay achiral; no direction-specific field in parameterization. |
 | Group/cluster interactions (up to 9 positions) | Y | Model, geometry validation, cost preview, and samples; canonical tables in the compiler. |
 | Site/defect energies | Y | Model, validation, editing, and samples; editor UI in the energy/lattice editors. |
 | Cost/permutation limits | Y | Limits, diagnostics, preview, consolidated statistics, and docs |
@@ -97,8 +98,8 @@ improvement or replacement; a feature marked `N` is optional or not required.
 | --- | :---: | --- |
 | Pure compiled model API | Y | Synchronous `IModelCompiler` with diagnostics, counts, signatures, cancellation |
 | P1-extended dense compiled model | Y | Canonical P indices, dense particle/site/table indices, stable IDs |
-| Auto-sampled pair tables | Y | Shares the energy-model sampling/reduction kernel; canonical shell order. |
-| Chiral pair linking in compiled tables | Y | Shared `EnergyId`; one table/value per chiral pair |
+| Auto-sampled pair tables | Y | Shares the energy-model sampling/reduction kernel; one table per reference-site pair shell across P1 multiplicity/directions; canonical shell order; ceria/BZO parity counts pinned. |
+| Chiral pair linking in compiled tables | Y | Shared `EnergyId`; one table/value per reciprocal chiral pair; self-inverse reference-site shells achiral |
 | Cluster tables and occupation codes | Y | Point-group canonicalization; 6-bit codes; the `.msl` cluster table carries the optional `code_expansions` raw-tuple resolution map (the cluster-code expansion map), so the solver resolves a non-canonical tuple without a second symmetry pass; fail-closed absence for pre-map packages |
 | Forward/inverse/dependent rules | Y | Forward and inverse abstract rules are covered by tests; symmetry-expanded directions (SG225 ceria, orthorhombic Pmmm, centered translation) share abstract `(collection, state0)` rules, keep direction-specific movement/field geometry, and report dependent direction counts. |
 | Abstract rule / materialized direction split | Y | A rule owns the state triplet, frequency, and tracker identities; a direction owns path, movement, `node_displacements`, and field geometry. The package and Rust solver resolve a selected direction and `(collection, state0)` rule without first-rule guessing or a shared arbitrary field vector. |
@@ -124,14 +125,14 @@ improvement or replacement; a feature marked `N` is optional or not required.
 | Parameterization template creation | Y | Sparse values, set headers, required-slot summary; library API and the 26A **Parameterization templates** workspace Add action |
 | Pair/group energy editing | Y | Compiled-bound apply/validation and pure editor operations; the 26A workspace pair/group editors provide grouped catalog/filter, matrix/occupation editing, bulk, and explicit-column CSV. |
 | Attempt frequency editing | Y | Absolute `frequency_hz` values and pure editor operation; the 26A workspace frequency editor provides transition/rule filtering, bulk fill/scale/copy, distribution/histogram, and CSV; the KMC engine derives the per-job factor. |
-| Chiral linked editing | Y | Shared `EnergyId`, one value per chiral pair, independent values unrepresentable; the 26A workspace pair editors share one normalized entry and show the partner descriptor. |
+| Symmetric and chiral linked editing | Y | Shared `EnergyId`, one value per stable pair shell, independent mirrored values unrepresentable; the 26A workspace pair editors share one normalized entry and show the partner/symmetric descriptor; reciprocal chiral links remain explicit. |
 | Stable model signature | Y | Compiled geometry/rules/encoding signature; values-only parameterization signature. |
 | Parameterization signature | Y | Finalized `signatures.parameterization`; golden applied values and projection vectors |
 | Template defaults/completeness | N | Sparse defaults, `PRM003`/`PRM006` completeness warnings; 26A adds the workspace completeness/quality panel, fill defaults, report export, and merged diagnostics |
 | Template rebase/migration | Y | Diff + explicit report; no silent reuse; 26A adds the modal rebase dialog with keep-matching/nearest/reset strategies, tolerance, per-item nearest confirmation, snapshot guard, and retained `PRM009` |
 | Site energies in template | N | Template-owned complete `siteEnergies` (ADR 0020); no model background/reset-to-model; the original could not edit site energies through a template; 26A hosts the explicit-marker matrix/CSV in the workspace |
 | `PRM` diagnostics | N | Structural Core checks + compiled-bound Packages checks; docs-drift checked |
-| Checked-in golden templates | N | Ceria and barium-zirconate templates; applied values and signatures regenerated through the real compiler/apply path |
+| Checked-in golden templates | N | Ceria (one stable + one unstable reference-site pair set) and barium-zirconate (four achiral reference-site pair sets) templates; applied values/signatures and the P1 chiral link-change fixture regenerate through the real compiler/apply path |
 | `mocassin parameterize` CLI | N | `compile` and `build --parameterization` select, validate, apply, and rebase templates; no separate command |
 | Job collections/configs | Y | Typed Core records, project JSON/manifest, authored-order expansion, and structural `JOB` validation |
 | Base + config overrides | Y | Correct simulation → collection → config inheritance, kind checks, and extension replacement; editor UI in the build UI. |

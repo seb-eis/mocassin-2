@@ -241,7 +241,7 @@ internal static class ParameterizationDiffBuilder
                 var (first, second) = CanonicalPair(
                     particleIds[center],
                     particleIds[partner],
-                    descriptor.IsChiral);
+                    descriptor.IsSymmetric);
                 var key = new ParameterizationValueKey(
                     kind,
                     descriptor.EnergyId,
@@ -326,7 +326,7 @@ internal static class ParameterizationDiffBuilder
         PairTableDescriptor descriptor,
         int particleCount)
     {
-        if (!descriptor.IsChiral)
+        if (!descriptor.IsSymmetric)
         {
             for (var center = 1; center < particleCount; center++)
             {
@@ -410,6 +410,7 @@ internal static class ParameterizationDiffBuilder
                     ? null
                     : string.Create(CultureInfo.InvariantCulture, $"{info.CenterSiteId:D}/{info.PartnerSiteId:D}");
                 var entriesArray = set.Entries.IsDefault ? ImmutableArray<PairEnergyEntry>.Empty : set.Entries;
+                var symmetric = kind == ParameterizationValueKind.StablePair;
                 foreach (var entry in entriesArray)
                 {
                     if (entry is null)
@@ -420,7 +421,7 @@ internal static class ParameterizationDiffBuilder
                     var (first, second) = CanonicalPair(
                         entry.CenterParticleId,
                         entry.PartnerParticleId,
-                        set.IsChiral);
+                        symmetric);
                     var key = new ParameterizationValueKey(
                         kind,
                         set.EnergyId,
@@ -658,8 +659,8 @@ internal static class ParameterizationDiffBuilder
     private static (ParticleId First, ParticleId Second) CanonicalPair(
         ParticleId center,
         ParticleId partner,
-        bool isChiral) =>
-        isChiral && partner.Value.CompareTo(center.Value) < 0 ? (partner, center) : (center, partner);
+        bool symmetric) =>
+        symmetric && partner.Value.CompareTo(center.Value) < 0 ? (partner, center) : (center, partner);
 
     private static string PairEntryKey(ParticleId center, ParticleId partner) =>
         string.Create(CultureInfo.InvariantCulture, $"{center.Value:D}/{partner.Value:D}");

@@ -24,8 +24,8 @@ public sealed class ParameterizationPersistenceTests
 
             var template = loaded.Project!.Parameterizations.Single();
             Assert.Equal("Ceria parameters", template.Name);
-            Assert.Equal(12, template.StablePairSets.Length);
-            Assert.Equal(24, template.UnstablePairSets.Length);
+            Assert.Single(template.StablePairSets);
+            Assert.Single(template.UnstablePairSets);
             Assert.Single(template.GroupSets);
             Assert.Equal(2, template.SiteEnergies.Length);
             Assert.Contains(
@@ -53,7 +53,7 @@ public sealed class ParameterizationPersistenceTests
     }
 
     [Fact]
-    public async Task CheckedInBariumTemplateUsesOneSharedChiralValuePerSet()
+    public async Task CheckedInBariumTemplateUsesOneSharedValuePerReducedSet()
     {
         var store = new ProjectStore();
         var loaded = await store.LoadAsync(
@@ -64,10 +64,10 @@ public sealed class ParameterizationPersistenceTests
         Assert.True(loaded.IsSuccess, Describe(loaded.Diagnostics));
 
         var template = loaded.Project!.Parameterizations.Single();
-        var chiralSets = template.StablePairSets.Where(static set => set.IsChiral).ToArray();
-        Assert.Equal(12, chiralSets.Length);
+        Assert.Equal(4, template.StablePairSets.Length);
+        Assert.DoesNotContain(template.StablePairSets, static set => set.IsChiral);
         Assert.All(
-            chiralSets,
+            template.StablePairSets,
             static set => Assert.All(
                 set.Entries,
                 static entry => Assert.True(entry.CenterParticleId.Value.CompareTo(entry.PartnerParticleId.Value) <= 0)));

@@ -153,15 +153,23 @@ public sealed class ParameterizationValidationTests
         {
             StablePairSets = [.. filled.StablePairSets.Select(static set => WithUniformEntries(set, 1.0))],
             UnstablePairSets = [.. filled.UnstablePairSets.Select(static set => WithUniformEntries(set, 1.0))],
+            GroupSets = [.. filled.GroupSets.Select(static set => set with { Entries = [] })],
         };
 
-        var diagnostics = new ParameterizationService().Validate(project, model, uniform);
+        var diagnostics = new ParameterizationService().Validate(
+            project,
+            model,
+            uniform,
+            new ParameterizationOptions
+            {
+                Quality = new ParameterizationQualityOptions { IdenticalValueMinimumCount = 5 },
+            });
 
         var uniformDiagnostic = Assert.Single(
             diagnostics,
             static item => item.Code == ParameterizationDiagnosticCodes.UniformValues);
         Assert.Equal(DiagnosticSeverity.Warning, uniformDiagnostic.Severity);
-        Assert.Contains("95", uniformDiagnostic.Message, StringComparison.Ordinal);
+        Assert.Contains("6", uniformDiagnostic.Message, StringComparison.Ordinal);
     }
 
     [Fact]

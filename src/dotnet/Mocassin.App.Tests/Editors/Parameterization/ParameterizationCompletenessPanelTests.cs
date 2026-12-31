@@ -41,6 +41,7 @@ public sealed class ParameterizationCompletenessPanelTests
         Assert.Contains($"Pair {panel.Report.ExplicitZeroPairCount}", panel.ExplicitZeroText, StringComparison.Ordinal);
         Assert.Contains($"site {panel.Report.ExplicitZeroSiteCount}", panel.ExplicitZeroText, StringComparison.Ordinal);
         Assert.Contains("chiral pair table", panel.ChiralLinkageText, StringComparison.Ordinal);
+        Assert.Contains("mirrored conflict", panel.ChiralLinkageText, StringComparison.Ordinal);
         Assert.DoesNotContain("—", panel.ChiralLinkageText, StringComparison.Ordinal);
         Assert.Equal("Current", panel.SignatureStatusText);
         Assert.True(panel.IsCompiled);
@@ -164,6 +165,7 @@ public sealed class ParameterizationCompletenessPanelTests
         Assert.Contains("Diff summary:", first, StringComparison.Ordinal);
         Assert.Contains("matched", first, StringComparison.Ordinal);
         Assert.Contains("## Completeness", first, StringComparison.Ordinal);
+        Assert.Contains("- Mirrored pair conflicts:", first, StringComparison.Ordinal);
         Assert.Contains("## Kinetic frequency distribution", first, StringComparison.Ordinal);
         Assert.Contains("- Histogram ", first, StringComparison.Ordinal);
         Assert.Contains("## Diagnostics", first, StringComparison.Ordinal);
@@ -350,6 +352,11 @@ public sealed class ParameterizationCompletenessPanelTests
                 try
                 {
                     var blocks = view.GetVisualDescendants().OfType<TextBlock>().ToArray();
+                    Assert.Contains(blocks, block => block.Text == "Chiral/symmetric linkage");
+                    Assert.Contains(blocks, block =>
+                        AutomationProperties.GetName(block) ==
+                            "Chiral/symmetric linkage and mirrored pair conflicts status" &&
+                        block.Text == panel.ChiralLinkageText);
                     var problem = panel.Problems.First(candidate =>
                         candidate.Code == ParameterizationDiagnosticCodes.InvalidEnergy);
                     Assert.Contains(blocks, block =>
@@ -449,7 +456,7 @@ public sealed class ParameterizationCompletenessPanelTests
             Assert.Contains(detail.Completeness.Problems, problem => problem.Code == ParameterizationDiagnosticCodes.NoExplicitValues);
         }
 
-        var uniformEntry = await ParameterizationTestSupport.LoadCeriaParametersAsync();
+        var uniformEntry = await ProjectFixtures.LoadAsync("samples", "ceria", "ceria-sg225.mocprj");
         using (var uniformWorkspace = ParameterizationTestSupport.Create(uniformEntry))
         {
             await ParameterizationTestSupport.CompileAsync(uniformWorkspace);
@@ -475,13 +482,7 @@ public sealed class ParameterizationCompletenessPanelTests
                         Entries = [.. set.Entries.Select(entryValue => entryValue with { Energy = new EnergyEv(0.5) })],
                     }),
                 ],
-                GroupSets =
-                [
-                    .. filled.Template.GroupSets.Select(set => set with
-                    {
-                        Entries = [.. set.Entries.Select(entryValue => entryValue with { Energy = new EnergyEv(0.5) })],
-                    }),
-                ],
+                GroupSets = [.. filled.Template.GroupSets.Select(static set => set with { Entries = [] })],
             };
             var applied = uniformWorkspace.CommitTemplateExact(uniform with { Id = original.Id }, "Uniform values");
             Assert.Equal(EditApplyOutcome.Applied, applied.Outcome);

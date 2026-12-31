@@ -236,7 +236,7 @@ public sealed partial class ParameterizationWorkspaceService
             }
         }
 
-        var chiralConflicts = CountChiralConflicts(template);
+        var mirroredConflicts = CountMirroredConflicts(template);
         if (compilation.Model is null)
         {
             return new ParameterizationWorkspaceReport(
@@ -246,7 +246,7 @@ public sealed partial class ParameterizationWorkspaceService
                 zeroGroup,
                 zeroSite,
                 CountChiralTables(template),
-                chiralConflicts,
+                mirroredConflicts,
                 EmptyFrequencyDistribution());
         }
 
@@ -258,7 +258,7 @@ public sealed partial class ParameterizationWorkspaceService
             zeroGroup,
             zeroSite,
             summary.ChiralPairTableCount,
-            chiralConflicts,
+            mirroredConflicts,
             BuildFrequencyDistribution(compilation.Model, template));
     }
 
@@ -508,12 +508,12 @@ public sealed partial class ParameterizationWorkspaceService
         {
             var centerId = particles[centerIndex].Id;
             var partnerId = particles[partnerIndex].Id;
-            if (descriptor.IsChiral && partnerId.Value.CompareTo(centerId.Value) < 0)
+            if (descriptor.IsSymmetric && partnerId.Value.CompareTo(centerId.Value) < 0)
             {
                 (centerId, partnerId) = (partnerId, centerId);
             }
 
-            var entry = FindPairEntry(set, centerId, partnerId, descriptor.IsChiral);
+            var entry = FindPairEntry(set, centerId, partnerId, descriptor.IsSymmetric);
             slots.Add(new ParameterizationPairSlot(
                 centerId,
                 partnerId,

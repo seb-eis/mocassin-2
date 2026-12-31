@@ -91,7 +91,7 @@ public sealed class ParameterizationPairEnergyEditorTests
     [Fact]
     public async Task ChiralMirrorCellsShareOneEntryAndShowPartnerDescriptor()
     {
-        var entry = await ProjectFixtures.LoadAsync("samples", "parameterizations", "barium-zirconate-parameters.mocprj");
+        var entry = await ParameterizationTestSupport.LoadChiralParametersAsync();
         using var workspace = ParameterizationTestSupport.Create(entry);
         await ParameterizationTestSupport.CompileAsync(workspace);
         var template = Assert.Single(entry.Project.Parameterizations);
@@ -137,9 +137,9 @@ public sealed class ParameterizationPairEnergyEditorTests
     }
 
     [Fact]
-    public async Task InvalidChiralConflictIsReportedAndBlocksEditing()
+    public async Task InvalidSymmetricConflictIsReportedAndBlocksEditing()
     {
-        var entry = await ProjectFixtures.LoadAsync("samples", "parameterizations", "barium-zirconate-parameters.mocprj");
+        var entry = await ParameterizationTestSupport.LoadChiralParametersAsync();
         var template = Assert.Single(entry.Project.Parameterizations);
         var chiralIndex = -1;
         for (var index = 0; index < template.StablePairSets.Length; index++)
@@ -153,13 +153,15 @@ public sealed class ParameterizationPairEnergyEditorTests
 
         Assert.True(chiralIndex >= 0);
         var chiral = template.StablePairSets[chiralIndex];
-        var first = chiral.Entries.First();
+        var particles = entry.Project.Particles
+            .Where(candidate => candidate.Id != Mocassin.Core.Ids.ParticleId.Void)
+            .ToArray();
         var conflicting = chiral with
         {
             Entries =
             [
-                first with { Energy = new EnergyEv(0.11) },
-                new PairEnergyEntry(first.PartnerParticleId, first.CenterParticleId, new EnergyEv(0.22)),
+                new PairEnergyEntry(particles[0].Id, particles[1].Id, new EnergyEv(0.11)),
+                new PairEnergyEntry(particles[1].Id, particles[0].Id, new EnergyEv(0.22)),
             ],
         };
         var sets = template.StablePairSets.ToBuilder();
@@ -276,48 +278,36 @@ public sealed class ParameterizationPairEnergyEditorTests
     }
 
     [Fact]
-    public async Task PairCsvRejectsReversedAchiralOrientationAndNormalizesChiralOrientation()
+    public async Task PairCsvNormalizesStableAndChiralOrientations()
     {
         var ceria = await ParameterizationTestSupport.LoadCeriaParametersAsync();
         using (var workspace = ParameterizationTestSupport.Create(ceria))
         {
             await ParameterizationTestSupport.CompileAsync(workspace);
             var template = Assert.Single(ceria.Project.Parameterizations);
-            var descriptor = default(ParameterizationPairSetCatalogEntry);
-            ParameterizationPairSlot? reversedSlot = null;
-            foreach (var candidate in workspace.Source.DescribePairSets(ceria.Project, workspace.Compilation!, template)
-                         .Where(static entry => !entry.IsChiral && entry.RequiredSlotCount > 0))
-            {
-                var slots = workspace.Source.GetPairSetSlots(
+            var descriptor = workspace.Source.DescribePairSets(ceria.Project, workspace.Compilation!, template)
+                .First(static entry =>
+                    entry.Kind == ParameterizationValueKind.StablePair &&
+                    !entry.IsChiral &&
+                    entry.RequiredSlotCount > 0);
+            var slot = workspace.Source.GetPairSetSlots(
                     ceria.Project,
                     workspace.Compilation!,
                     template,
-                    candidate.Kind,
-                    candidate.EnergyId).RequiredSlots;
-                var required = slots.Select(slot => (slot.CenterParticleId.Value, slot.PartnerParticleId.Value)).ToHashSet();
-                var found = slots.FirstOrDefault(slot =>
-                    !required.Contains((slot.PartnerParticleId.Value, slot.CenterParticleId.Value)));
-                if (found is not null)
-                {
-                    descriptor = candidate;
-                    reversedSlot = found;
-                    break;
-                }
-            }
-
-            Assert.NotNull(reversedSlot);
-            Assert.NotNull(descriptor);
+                    descriptor.Kind,
+                    descriptor.EnergyId).RequiredSlots
+                .First(static candidate => candidate.CenterParticleId != candidate.PartnerParticleId);
             var header = "kind,energyId,centerSiteId,partnerSiteId,distanceBucketFm,isChiral,centerParticleId,partnerParticleId,energyEv";
             var row = string.Join(
                 ',',
                 "stable",
-                descriptor!.EnergyId,
+                descriptor.EnergyId,
                 descriptor.CenterSiteId.Value.ToString("D", CultureInfo.InvariantCulture),
                 descriptor.PartnerSiteId.Value.ToString("D", CultureInfo.InvariantCulture),
                 descriptor.DistanceBucketFm.ToString(CultureInfo.InvariantCulture),
                 "false",
-                reversedSlot!.PartnerParticleId.Value.ToString("D", CultureInfo.InvariantCulture),
-                reversedSlot.CenterParticleId.Value.ToString("D", CultureInfo.InvariantCulture),
+                slot.PartnerParticleId.Value.ToString("D", CultureInfo.InvariantCulture),
+                slot.CenterParticleId.Value.ToString("D", CultureInfo.InvariantCulture),
                 "0.2");
             var parsed = ParameterizationValueCsv.ParsePairs(
                 header + "\n" + row + "\n",
@@ -325,19 +315,25 @@ public sealed class ParameterizationPairEnergyEditorTests
                 workspace.Compilation!,
                 template,
                 workspace.Source);
-            Assert.False(parsed.IsSuccess);
-            Assert.Contains("not a required slot", parsed.Error ?? string.Empty, StringComparison.Ordinal);
+            Assert.True(parsed.IsSuccess, parsed.Error);
+            var updated = parsed.Apply(template);
+            var set = updated.StablePairSets.Single(candidate => candidate.EnergyId == descriptor.EnergyId);
+            var entry = Assert.Single(set.Entries.Where(candidate =>
+                (candidate.CenterParticleId == slot.CenterParticleId && candidate.PartnerParticleId == slot.PartnerParticleId) ||
+                (candidate.CenterParticleId == slot.PartnerParticleId && candidate.PartnerParticleId == slot.CenterParticleId)));
+            Assert.True(entry.CenterParticleId.Value.CompareTo(entry.PartnerParticleId.Value) <= 0);
+            Assert.Equal(0.2, entry.Energy.Value, 10);
         }
 
-        var barium = await ProjectFixtures.LoadAsync("samples", "parameterizations", "barium-zirconate-parameters.mocprj");
-        using (var workspace = ParameterizationTestSupport.Create(barium))
+        var chiralEntry = await ParameterizationTestSupport.LoadChiralParametersAsync();
+        using (var workspace = ParameterizationTestSupport.Create(chiralEntry))
         {
             await ParameterizationTestSupport.CompileAsync(workspace);
-            var template = Assert.Single(barium.Project.Parameterizations);
-            var descriptor = workspace.Source.DescribePairSets(barium.Project, workspace.Compilation!, template)
+            var template = Assert.Single(chiralEntry.Project.Parameterizations);
+            var descriptor = workspace.Source.DescribePairSets(chiralEntry.Project, workspace.Compilation!, template)
                 .First(static entry => entry.IsChiral && entry.RequiredSlotCount > 0);
             var slot = workspace.Source.GetPairSetSlots(
-                    barium.Project,
+                    chiralEntry.Project,
                     workspace.Compilation!,
                     template,
                     descriptor.Kind,
@@ -358,7 +354,7 @@ public sealed class ParameterizationPairEnergyEditorTests
                 "0.27");
             var parsed = ParameterizationValueCsv.ParsePairs(
                 header + "\n" + row + "\n",
-                barium.Project,
+                chiralEntry.Project,
                 workspace.Compilation!,
                 template,
                 workspace.Source);

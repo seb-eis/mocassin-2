@@ -84,8 +84,9 @@ table persisted as `energy.defect_background`.
 | Cluster raw permutations | 500 | 5000 |
 | Clusters per centre site | 4 | 10 |
 
-The preview also reports the stable P1 position count, pair-image count, unique pair energy tables
-(distinct `EnergyId` values), per-cluster permutation counts, and estimated energy-table memory.
+The preview also reports the stable P1 position count, pair-image count, unique reference-site pair energy tables
+(distinct `EnergyId` values shared across P1 multiplicity and stable directions), per-cluster permutation counts, and
+estimated energy-table memory.
 
 See the [ceria sample](https://github.com/seb-eis/mocassin-2/blob/main/samples/ceria/README.md) for a stable
 environment plus an oxygen migration-edge cluster. The complete diagnostic catalog and consolidated

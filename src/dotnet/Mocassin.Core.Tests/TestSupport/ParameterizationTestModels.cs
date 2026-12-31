@@ -64,8 +64,8 @@ internal static class ParameterizationTestModels
                     PairEnergyIdA,
                     chiral: false,
                     [
+                        Entry(ParticleA, ParticleB, 0.25),
                         Entry(ParticleB, ParticleA, 0.25),
-                        Entry(ParticleA, ParticleB, -0.5),
                     ]),
                 CreatePairSet(PairEnergyIdC, chiral: true, [Entry(ParticleA, ParticleB, 0.3)]),
             ],

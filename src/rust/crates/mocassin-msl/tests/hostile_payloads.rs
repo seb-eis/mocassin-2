@@ -388,7 +388,7 @@ fn every_per_field_count_cap_is_enforced() {
         (
             "pair tables",
             ReaderLimits {
-                max_pair_tables: 5,
+                max_pair_tables: 3,
                 ..defaults
             },
         ),
@@ -435,7 +435,7 @@ fn every_per_field_count_cap_is_enforced() {
         max_rules: 4,
         max_directions: 4,
         max_collections: 2,
-        max_pair_tables: 6,
+        max_pair_tables: 4,
         max_cluster_tables: 1,
         max_pair_links: 6,
         max_pair_links_per_position: 2,

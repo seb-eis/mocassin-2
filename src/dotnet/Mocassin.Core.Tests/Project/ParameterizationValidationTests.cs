@@ -135,7 +135,7 @@ public sealed class ParameterizationValidationTests
     }
 
     [Fact]
-    public void ValidatorRejectsConflictingMirroredChiralValues()
+    public void ValidatorRejectsConflictingMirroredSymmetricValues()
     {
         var template = ParameterizationTestModels.CreateEmptyTemplate() with
         {
@@ -160,7 +160,36 @@ public sealed class ParameterizationValidationTests
         Assert.Contains(
             Validate(template),
             static diagnostic => diagnostic.Code == ParameterizationDiagnosticCodes.InvalidKey &&
-                diagnostic.Message.Contains("chiral", StringComparison.Ordinal));
+                diagnostic.Message.Contains("symmetric", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ValidatorRejectsConflictingMirroredAchiralStableValues()
+    {
+        var template = ParameterizationTestModels.CreateEmptyTemplate() with
+        {
+            StablePairSets =
+            [
+                ParameterizationTestModels.CreatePairSet(
+                    ParameterizationTestModels.PairEnergyIdA,
+                    chiral: false,
+                    [
+                        ParameterizationTestModels.Entry(
+                            ParameterizationTestModels.ParticleA,
+                            ParameterizationTestModels.ParticleB,
+                            0.1),
+                        ParameterizationTestModels.Entry(
+                            ParameterizationTestModels.ParticleB,
+                            ParameterizationTestModels.ParticleA,
+                            0.2),
+                    ]),
+            ],
+        };
+
+        Assert.Contains(
+            Validate(template),
+            static diagnostic => diagnostic.Code == ParameterizationDiagnosticCodes.InvalidKey &&
+                diagnostic.Message.Contains("symmetric", StringComparison.Ordinal));
     }
 
     [Fact]

@@ -42,7 +42,7 @@ pub fn populated_mmc() -> JobPackage {
     fixture_job("step-13-populated", "step-13-populated.msl", 2)
 }
 
-/// The C-centered fixture (8 P1 positions, 4 pair tables, no cluster).
+/// The C-centered fixture (8 P1 positions, 1 pair table, no cluster).
 pub fn centered() -> JobPackage {
     fixture_job("step-13-centered", "step-13-centered.msl", 1)
 }
