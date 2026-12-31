@@ -62,7 +62,13 @@ pub struct LatticeState {
 }
 
 impl LatticeState {
-    /// Derives the environment states from the validated initial lattice.
+    /// Derives the environment state arenas from the supplied validated particle array.
+    ///
+    /// `particles` and the `STABLE`/`MOBILE` flags always reflect the supplied current particles (the job's
+    /// initial array fresh, or the resumed array on resume). The tracker id space and `mobile_count` come from the
+    /// job's initial-lattice classification for KMC (the fixed original `NumberOfMobiles`; a resumed KMC context
+    /// carries deterministic placeholder ids until the engine restores the live mapping), and from the supplied
+    /// current particles for MMC.
     ///
     /// # Errors
     ///
@@ -177,7 +183,12 @@ impl LatticeState {
         &self.mobile_tracker
     }
 
-    /// Returns the number of environments classified mobile.
+    /// Returns the fixed mobile tracker-space count.
+    ///
+    /// For KMC this is the initial-lattice `NumberOfMobiles` used for goals and the tracker index space; on a
+    /// resumed context it can differ from the number of environments whose current `MOBILE` flag is set because
+    /// live identities follow particles, including to non-void immobile destinations. For MMC it is the current
+    /// classification count used by the arena invariants.
     #[must_use]
     pub const fn mobile_count(&self) -> u32 {
         self.mobile_count
