@@ -1584,12 +1584,8 @@ fn resumed_kmc_run_initializes_and_finalizes_once() {
     let job = short_job(false);
     let fresh = initialize(job.clone());
     let particles = fresh.lattice.particles().to_vec();
-    let ascending: Vec<u32> = particles
-        .iter()
-        .enumerate()
-        .filter(|(_, particle)| particle.get() != 0)
-        .map(|(environment, _)| environment as u32)
-        .collect();
+    let mut ascending = fresh.mobile_positions().to_vec();
+    ascending.sort_unstable();
     let resume_state = ResumeState {
         phase: ResumePhase::Run,
         model_signature: job.model.signature.clone(),

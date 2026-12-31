@@ -144,7 +144,9 @@ impl<'a> MmcEngine<'a> {
             .into());
         }
 
-        let mobile_count = u64::from(ctx.lattice.mobile_count());
+        // The original fixes `NumberOfMobiles` once from the job's initial lattice; MMC goals, sampling
+        // intervals, and the break-check window use that count rather than the resumed/swapped lattice.
+        let mobile_count = u64::from(crate::context::mobility::initial_mobile_count(&ctx.job)?);
         let goals = MmcGoals::for_mmc(ctx.job.settings.target_mcsp, mobile_count)?;
         let break_check = build_break_check(ctx, mobile_count, &options)?;
         if let Some(resume) = &options.resume {

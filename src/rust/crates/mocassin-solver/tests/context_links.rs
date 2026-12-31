@@ -317,6 +317,7 @@ fn the_memory_report_covers_every_arena_and_matches_its_entries() {
         );
         assert!(report.capacity_bytes() >= report.total_bytes());
         for what in [
+            "lattice.mobile_masks",
             "energy.site",
             "energy.vectors",
             "links.links",
@@ -345,6 +346,7 @@ fn the_memory_report_covers_every_arena_and_matches_its_entries() {
             .find(|entry| entry.what == what)
             .unwrap_or_else(|| panic!("{what} is missing"))
     };
+    assert_eq!(entry("lattice.mobile_masks").elements, 3);
     assert_eq!(entry("energy.site").elements, 12);
     assert_eq!(entry("energy.vectors").elements, 96);
     assert_eq!(entry("links.links").elements, 6);

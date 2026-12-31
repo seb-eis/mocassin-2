@@ -78,6 +78,10 @@ fn the_msl_v1_ceria_job_initializes_the_skeleton_context() {
 fn the_environment_flags_follow_the_documented_rules() {
     let context = initialize(fixture_job(1), &ContextOptions::default());
     let positions = context.dimensions.p() as usize;
+    // Independent ceria fixture oracle: P0 is inert Ce, P1/P3 are the active-path O positions whose
+    // stable-path branch marks every non-void particle mobile, and P2 is the unstable/void node whose
+    // unstable-node branch marks only its S1 particle (O) mobile.
+    let expected_masks: [u64; 4] = [0, 0b1_1110, 0b0_0010, 0b1_1110];
     let mut expected_tracker = 0_u32;
     let mut mobile_count = 0_u32;
 
@@ -88,7 +92,8 @@ fn the_environment_flags_follow_the_documented_rules() {
         let position_index = (env as usize % positions) as u32;
         let position = &context.job.model.structure.positions[position_index as usize];
         let expected_stable = !is_void && position.stable;
-        let expected_mobile = context.lattice.is_mobile_particle(position_index, particle);
+        let expected_mobile =
+            !is_void && expected_masks[position_index as usize] & (1_u64 << particle.get()) != 0;
 
         assert_eq!(context.lattice.is_stable(id), expected_stable, "env {env}");
         assert_eq!(context.lattice.is_mobile(id), expected_mobile, "env {env}");

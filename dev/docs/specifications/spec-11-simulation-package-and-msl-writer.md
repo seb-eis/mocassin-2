@@ -147,11 +147,11 @@ custom framing). Readers ignore unknown keys within the current major and reject
   - `structure.cell_vectors_ang` is `[a, b, c]` in ångström, so fractional → Cartesian is $f_a a + f_b b + f_c c$.
     `positions` are ascending P with `vector4 = [cellA, cellB, cellC, P]`, `site_index`, `stable`, `particle_ids`
     = the ascending compiled indices set in the allowed-particle mask, and the additive optional `fractional`
-    canonical P1 coordinates `[fa, fb, fc]` (the current writer always emits finite three-value arrays; pre-change
-    packages omit it and remain readable; no version/signature change). A legacy package that maps a direction into
-    translation-equivalent starts whose mobile classification needs translated non-start positions fails closed at
-    solver initialization with a rebuild-required error unless it is rebuilt with the current writer; legacy
-    packages without cross-bucket classification dependencies still load. `environments` carry
+    canonical P1 coordinates `[fa, fb, fc]` (the current writer always emits finite three-value arrays with each
+    coordinate in `[0, 1)`; pre-change packages omit it and remain readable; explicit `nil` equals absence; no
+    version/signature change). A package that maps a direction into translation-equivalent starts must carry
+    consistent `fractional`/`node_displacements` geometry; otherwise initialization fails closed with a
+    rebuild-required error, while legacy packages without cross-bucket mappings still load. `environments` carry
     `selection_particle_mask`, `pairs`, `clusters`, and `update_particle_ids`:
     - a pair entry is `{target_position, offset, energy_id}`, **one entry per periodic image**, mapped one-to-one from
       a compiled pair link: `target_position = TargetP`, `offset = [Offset.A, Offset.B, Offset.C]`,

@@ -60,7 +60,8 @@ and a `settings` object:
 | `executionFlags` | `[]` (`None`) | sorted authored flags | — |
 
 `targetMcsp` is the number of successful steps per mobile particle; mobile particles are those classified mobile
-by the active simulation's transition paths (passive path species count; inert non-void species do not).
+by the active simulation's state-code transition branches (passive path species count, and a KMC stable-path
+branch counts every non-void particle at that node; particles matched by no active branch do not).
 `writeOutCount` is the number of intermediate data-out calls for KMC and MMC; `0` writes only the final state.
 `timeLimitSeconds` is the wall-clock limit;
 `null` means no limit. `minSuccessRate` is in MCS/s, not a fraction; `0` and `null` both disable the abort and

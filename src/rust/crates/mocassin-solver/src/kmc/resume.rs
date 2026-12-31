@@ -144,13 +144,11 @@ fn validate_mobile_mapping(
             return Err(mismatch("mobile mapping"));
         }
     }
+    // The live mapping is identity data, not a classification of the resumed lattice: a tracker identity may
+    // follow its particle into a non-void destination whose branch is immobile (for example a stable void-donor
+    // reverse move). Require distinct non-void environments of the fixed initial-lattice mobile count.
     let mut sorted = resume.mobile_positions.clone();
     sorted.sort_unstable();
-    // The context's id -> environment vector is the ascending classified mobile environment set before the
-    // engine replaces it. Compare the sorted value set against it, then reject duplicates.
-    if sorted != ctx.trackers.mobile_positions {
-        return Err(mismatch("mobile mapping"));
-    }
     if sorted.windows(2).any(|pair| pair[0] == pair[1]) {
         return Err(mismatch("mobile mapping"));
     }
@@ -205,12 +203,14 @@ pub(crate) fn restore(
     stats.restore(&resume.trackers, resume.jump_statistics.as_deref());
 
     for environment in 0..ctx.dimensions.environment_count() {
-        ctx.lattice
-            .set_mobile_tracker(EnvId::new(environment), NO_MOBILE_TRACKER);
+        let env = EnvId::new(environment);
+        ctx.lattice.set_mobile_tracker(env, NO_MOBILE_TRACKER);
+        ctx.lattice.set_has_mobile_tracker(env, false);
     }
     for (id, &environment) in resume.mobile_positions.iter().enumerate() {
-        ctx.lattice
-            .set_mobile_tracker(EnvId::new(environment), id as u32);
+        let env = EnvId::new(environment);
+        ctx.lattice.set_mobile_tracker(env, id as u32);
+        ctx.lattice.set_has_mobile_tracker(env, true);
     }
     ctx.trackers.mobile_positions = resume.mobile_positions.clone();
 }

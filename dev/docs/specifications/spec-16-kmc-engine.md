@@ -286,7 +286,8 @@ $$dt = \frac{dof \cdot K_{norm}}{\nu_{max} \cdot N_{selectable}}$$
 
 ### 7. Pre-run and normalization
 
-- Let `m` be `mobile_count`. The pre-run target is `pre_run_mcsp * m` when the `usePrerun` flag is set, else 0.
+- Let `m` be the job's initial-lattice `mobile_count` (the fixed original `NumberOfMobiles`, not recomputed from a
+  resumed/swapped lattice). The pre-run target is `pre_run_mcsp * m` when the `usePrerun` flag is set, else 0.
   The main base is `target_mcsp * m`; the initial total is `round_up_100(pre_run + main_base)` and
   `cycles_per_block = max(1, initial_total / 100)`. If the pre-run is skipped, recompute the initial total from
   the main base and set `total = initial_total`; the context's rounded total includes the skipped pre-run.
@@ -396,9 +397,10 @@ pub struct KmcResumeState {
 }
 ```
 
-- Validate the origin/`resume` presence pairing, tracker lengths against the context index space, the live mobile
-  mapping as a distinct subset of non-void environments whose sorted set equals the context's classified mobile
-  environment set, the phase/goal consistency, and the wall time (finite, non-negative). Mismatches are `ResumeMismatch` (exit 12). The stored `prerun_goal` must equal the job-derived
+- Validate the origin/`resume` presence pairing, tracker lengths against the fixed initial-lattice context index
+  space, the live mobile mapping as a distinct non-void subset of `trackerCounts.mobile` environments (it need not
+  equal the resumed-lattice classification because an identity may follow its particle into an immobile non-void
+  destination), the phase/goal consistency, and the wall time (finite, non-negative). Mismatches are `ResumeMismatch` (exit 12). The stored `prerun_goal` must equal the job-derived
   pre-run target. For a `Run` resume, the stored `total_goal` must be at least `initial_total`; for a `Prerun`
   resume it is recomputed at the reset. A missing histogram set when jump logging is enabled is a mismatch; under
   `NoJumpLogging`, histograms are ignored. A restored histogram's `inverse_step` must equal
@@ -408,12 +410,13 @@ pub struct KmcResumeState {
   a constructor option check before the payload comparison, so an invalid option is not reported as a resume
   histogram error; the statistics byte cap is checked after payload validation and cannot preempt a malformed
   resume.
-- Restore `ctx.lattice.mobile_tracker` (environment -> id) and `ctx.trackers.mobile_positions` (id -> environment)
-  from `mobile_positions`, tracker values by id, and histograms. The live mapping is **not** the ascending
-  environment list; `ResumeState.mobile_positions` remains the optional ascending-set cross-check in spec-14.
-  Cumulative `cycles`/`mcs`, simulated time, normalization factors, RNG, and the run-wide wall clock are not reset
-  on resume; only the derived `dt` is refreshed. `time_sum` restarts at the restored `ctx.time_s` with zero
-  compensation.
+- Restore `ctx.lattice.mobile_tracker` (environment -> id), `HAS_MOBILE_TRACKER` ownership, and
+  `ctx.trackers.mobile_positions` (id -> environment) from `mobile_positions`, tracker values by id, and
+  histograms. The live mapping is **not** the ascending environment list and can include a non-void immobile
+  destination; `ResumeState.mobile_positions` remains the optional **initial-lattice** ascending-set cross-check in
+  spec-14. Cumulative `cycles`/`mcs`, simulated time, normalization factors, RNG, and the run-wide wall clock are
+  not reset on resume; only the derived `dt` is refreshed. `time_sum` restarts at the restored `ctx.time_s` with
+  zero compensation.
 - `ResumePhase::Completed` or a run-phase `mcs >= total_goal` -> `AlreadyCompleted`, exit 18, no write. A fresh
   zero-length context (`total == 0`, `mcs == 0`) remains the defensive `Completed` path; a directly seeded fresh
   context at/above its total is `AlreadyCompleted`.
@@ -585,7 +588,7 @@ allocator.
 | Time | `dt` and compensated total for a known system |
 | Aborts | MCSP, timeout (at least 1 s, one-block overshoot), cumulative MCS/s rate, cancellation, completion precedence, pre-run + rate/ETA, resumed cumulative rate/time |
 | writeOutCount | `0`, `N`, `main <= N`, and `NoSaving` write counts; final-write guarantee; resume target |
-| Resume | Direct `ResumeState` + `KmcResumeState` state/counters/trackers/histograms/identity restored, cumulative MCS/wall clock and `RawMax` preserved, pre-run/main/completed continuation, resumed cumulative rate/time, completed is 18; `.mcs` round-trip is Step 18 |
+| Resume | Direct `ResumeState` + `KmcResumeState` state/counters/trackers/histograms/identity restored, cumulative MCS/wall clock and `RawMax` preserved, pre-run/main/completed continuation, resumed cumulative rate/time, completed is 18; an accepted one-way move into an immobile non-void destination resumes with initial-lattice goals/tracker space and live mapping preserved; `.mcs` round-trip is Step 18 |
 | Determinism | Identical trace and counters for a seed on the same platform |
 | Flags | `noSaving`, `noJumpLogging`, `useFastExp`, `deterministic`, `usePrerun`, dual DOF |
 | Conservation | Mass and charge after every accepted step |

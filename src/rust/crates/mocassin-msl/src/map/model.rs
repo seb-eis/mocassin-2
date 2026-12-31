@@ -509,6 +509,12 @@ fn map_structure(
                 }
                 for value in values {
                     require_finite("structure.positions.fractional", *value)?;
+                    if !(0.0..1.0).contains(value) {
+                        return Err(PackageError::InvalidValue {
+                            what: "structure.positions.fractional",
+                            detail: format!("coordinate {value} must be canonical in [0, 1)"),
+                        });
+                    }
                 }
                 Some([values[0], values[1], values[2]])
             }

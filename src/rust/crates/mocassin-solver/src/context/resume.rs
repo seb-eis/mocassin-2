@@ -3,9 +3,11 @@
 //! The plain resume-state contract.
 //!
 //! Step 14 performs no file I/O and does not depend on `mocassin-state`: Step 18B decodes a `.mcs` document
-//! into [`ResumeState`] and passes it through `ContextOptions::resume`; Step 19 wires the run path. The state is validated against the
-//! package/job (parameterized model signature, seed hash, job id, kind, dimensions, particle table) and the
-//! mobile environment set is re-derived from the resumed lattice and compared when the document carries one.
+//! into [`ResumeState`] and passes it through `ContextOptions::resume`; Step 19 wires the run path. The state is
+//! validated against the package/job (parameterized model signature, seed hash, job id, kind, dimensions,
+//! particle table). For KMC the optional `mobile_positions` is the ascending **initial-lattice** classified
+//! mobile environment set (the fixed original `NumberOfMobiles`), not a reclassification of the resumed lattice;
+//! MMC carries no such cross-check.
 //!
 //! The `.mcs` stores one counter entry per particle (data contract §4.4), so `counters` is a per-particle vector;
 //! the context's `cycles`/`mcs` accumulators are separate fields.
@@ -132,22 +134,16 @@ pub(crate) fn validate(
     }
 
     if let Some(stored) = &resume.mobile_positions {
-        let masks = super::mobility::masks_for_job(job)?;
-        let expected = super::mobility::mobile_environments(&masks, dimensions, &resume.particles);
+        let expected = if resume.kind == SimulationKind::Kmc {
+            super::mobility::initial_mobile_environments(job)?
+        } else {
+            let masks = super::mobility::masks_for_job(job)?;
+            super::mobility::mobile_environments(&masks, dimensions, &resume.particles)
+        };
         if *stored != expected {
             return Err(mismatch("mobile mapping"));
         }
     }
 
     Ok(())
-}
-
-/// Returns the number of mobile environments for a particle array under the job's classification.
-pub(crate) fn mobile_count(
-    job: &JobPackage,
-    dimensions: &Dimensions,
-    particles: &[ParticleId],
-) -> Result<u32, ContextError> {
-    let masks = super::mobility::masks_for_job(job)?;
-    Ok(super::mobility::mobile_count(&masks, dimensions, particles))
 }

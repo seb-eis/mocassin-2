@@ -6,7 +6,9 @@ mod support;
 
 use std::fs;
 
-use mocassin_msl::{decode_lattice_payload, decode_model_payload, decompress_payload};
+use mocassin_msl::{
+    PackageError, decode_lattice_payload, decode_model_payload, decompress_payload,
+};
 use mocassin_types::{ErrorClass, ReaderLimits};
 
 use support::{msgpack, payloads, raw_payload};
@@ -35,6 +37,82 @@ fn model_with_direction_mutation(
     let mut model = decode_model_payload(&raw, &ReaderLimits::default()).expect("decode fixture");
     mutate(&mut model.transitions.jump_directions[0]);
     rmp_serde::to_vec_named(&model).expect("re-encode model payload")
+}
+
+fn model_with_first_fractional(fractional: Option<Vec<f64>>) -> Vec<u8> {
+    let raw = fs::read(raw_payload("model-1.bin")).expect("read model payload");
+    let mut model = decode_model_payload(&raw, &ReaderLimits::default()).expect("decode fixture");
+    model.structure.positions[0].fractional = fractional;
+    rmp_serde::to_vec_named(&model).expect("re-encode model payload")
+}
+
+fn replace_first_fractional_value(bytes: &[u8], replacement: &[u8]) -> Vec<u8> {
+    let key = msgpack::string("fractional");
+    let key_start = bytes
+        .windows(key.len())
+        .position(|window| window == key.as_slice())
+        .expect("a serialized fractional key");
+    let value_start = key_start + key.len();
+    assert_eq!(bytes[value_start], 0x93, "three fractional coordinates");
+    let value_len = 1 + 3 * 9;
+    assert_eq!(bytes[value_start + 1], 0xcb, "first f64 marker");
+    assert_eq!(bytes[value_start + 10], 0xcb, "second f64 marker");
+    assert_eq!(bytes[value_start + 19], 0xcb, "third f64 marker");
+    let value_end = value_start + value_len;
+    let mut patched = Vec::with_capacity(bytes.len() + replacement.len() - value_len);
+    patched.extend_from_slice(&bytes[..value_start]);
+    patched.extend_from_slice(replacement);
+    patched.extend_from_slice(&bytes[value_end..]);
+    patched
+}
+
+#[test]
+fn explicit_nil_fractional_is_accepted_like_absence() {
+    let bytes = model_with_first_fractional(Some(vec![0.1, 0.2, 0.3]));
+    let patched = replace_first_fractional_value(&bytes, &[0xc0]);
+    let decoded = decode_model_payload(&patched, &ReaderLimits::default())
+        .expect("explicit nil fractional matches the absent legacy member");
+    assert!(decoded.structure.positions[0].fractional.is_none());
+}
+
+#[test]
+fn declared_present_fractional_arrays_except_three_values_are_rejected_at_scan() {
+    for values in [Vec::new(), vec![0.1, 0.2], vec![0.1, 0.2, 0.3, 0.4]] {
+        let expected_found = values.len();
+        let bytes = model_with_first_fractional(Some(values));
+        let error = decode_model_payload(&bytes, &ReaderLimits::default())
+            .expect_err("the scan must reject a non-three-value fractional array before decode");
+        expect_package_error(&error);
+        match error {
+            PackageError::Scan { section, detail } => {
+                assert_eq!(section, "model");
+                assert!(
+                    detail.contains("fractional") && detail.contains("must have 3 values"),
+                    "{detail}"
+                );
+                assert!(
+                    detail.contains(&format!("found {expected_found}")),
+                    "{detail}"
+                );
+            }
+            other => panic!("expected a scan error, found {other:?}"),
+        }
+    }
+}
+
+#[test]
+fn an_oversized_fractional_array_is_rejected_by_the_bounded_scan() {
+    let bytes = model_with_first_fractional(Some(vec![0.1, 0.2, 0.3]));
+    let patched = replace_first_fractional_value(&bytes, &[0xdd, 0x00, 0x10, 0x00, 0x00]);
+    let error = decode_model_payload(&patched, &ReaderLimits::default())
+        .expect_err("an oversized fractional array must fail the bounded scan");
+    expect_package_error(&error);
+    match error {
+        PackageError::Scan { detail, .. } => {
+            assert!(detail.contains("declared length"), "{detail}");
+        }
+        other => panic!("expected a scan error, found {other:?}"),
+    }
 }
 
 #[test]

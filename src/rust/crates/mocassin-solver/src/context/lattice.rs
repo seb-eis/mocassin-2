@@ -17,11 +17,19 @@
 //! - `STABLE` = the compiled site is stable **and** the particle is not void. The original used
 //!   `particle != void` only; the compiled stability flag is also honoured (deviation D-7).
 //! - `MOBILE` = the particle is not void and belongs to the original-equivalent mobility classification
-//!   derived from the active transition rule paths (`Mobile` or `Selectable`). An inert non-void species
-//!   outside every active transition path is immobile; passive path species remain mobile but are not
-//!   selectable. This replaces the early every-non-void assumption.
-//! - Mobile tracker ids are assigned sequentially in ascending absolute-environment order to mobile
-//!   environments only; the original included passive species on transition paths.
+//!   derived from the active transition rule paths (`Mobile` or `Selectable`). The branches are state-code based:
+//!   a KMC stable-path node (`S0` non-void, `S1` void) marks every non-void particle at that path node mobile, so
+//!   an otherwise inert species sitting on such a node is mobile; a particle not matched by any active branch
+//!   (for example an inert species at an unreferenced position) is immobile. Passive path species remain mobile
+//!   but are not selectable. This replaces the early every-non-void assumption, while retaining the original's
+//!   inclusion of passive species on transition paths.
+//! - Mobile tracker ids are assigned sequentially in ascending absolute-environment order to the classified
+//!   mobile environments. KMC uses the job's initial-lattice classification for the fixed `NumberOfMobiles`
+//!   index space (a resumed context holds deterministic placeholder ids until the engine restores the live
+//!   mapping); MMC uses the current classification for its arena invariants. After initialization, the ids follow
+//!   their particle identities through the compiled state-flow permutation; `HAS_MOBILE_TRACKER` records live id
+//!   ownership (including an immobile non-void destination reached by a stable void-donor reverse rule), while
+//!   `MOBILE` records the classification.
 
 use mocassin_types::{JobPackage, ParticleId, SimulationKind};
 
@@ -54,7 +62,13 @@ pub struct LatticeState {
 }
 
 impl LatticeState {
-    /// Derives the environment states from the validated initial lattice.
+    /// Derives the environment state arenas from the supplied validated particle array.
+    ///
+    /// `particles` and the `STABLE`/`MOBILE` flags always reflect the supplied current particles (the job's
+    /// initial array fresh, or the resumed array on resume). The tracker id space and `mobile_count` come from the
+    /// job's initial-lattice classification for KMC (the fixed original `NumberOfMobiles`; a resumed KMC context
+    /// carries deterministic placeholder ids until the engine restores the live mapping), and from the supplied
+    /// current particles for MMC.
     ///
     /// # Errors
     ///
@@ -70,7 +84,8 @@ impl LatticeState {
         let positions = dimensions.p() as usize;
         let particle_count = dimensions.pc() as usize;
 
-        let mobile_masks = super::mobility::build_masks(job, dimensions.p(), dimensions.pc())?;
+        let mobile_masks =
+            super::mobility::build_masks(job, dimensions.p(), dimensions.pc(), cancel)?;
         let mut particles_out = Vec::with_capacity(environments);
         let mut flags = vec![0_u8; environments];
         let mut mobile_tracker = vec![NO_MOBILE_TRACKER; environments];
@@ -106,15 +121,39 @@ impl LatticeState {
                     .is_some_and(|mask| mask & (1_u64 << particle.get()) != 0);
             if mobile {
                 env_flags |= MOBILE;
-                mobile_tracker[env] = mobile_count;
-                mobile_count = mobile_count.checked_add(1).ok_or(ContextError::Invariant {
-                    what: "mobile tracker id overflow",
-                })?;
-                env_flags |= HAS_MOBILE_TRACKER;
             }
 
             flags[env] = env_flags;
             particles_out.push(particle);
+        }
+
+        // KMC fixes `NumberOfMobiles` and its tracker index space from the job's initial lattice; the live
+        // mapping restored from the resume payload replaces the deterministic placeholder ids below. MMC has no
+        // tracker index space and keeps its current-classification ids for the arena invariants.
+        let tracker_particles: &[ParticleId] = if job.kind == SimulationKind::Kmc {
+            &job.lattice.particles
+        } else {
+            particles
+        };
+        for env in 0..environments {
+            if env % super::CANCEL_STRIDE == 0 {
+                cancel.check()?;
+            }
+            let Some(particle) = tracker_particles.get(env).copied() else {
+                continue;
+            };
+            let position = env % positions;
+            let mobile = particle.get() != VOID_PARTICLE
+                && mobile_masks
+                    .get(position)
+                    .is_some_and(|mask| mask & (1_u64 << particle.get()) != 0);
+            if mobile {
+                mobile_tracker[env] = mobile_count;
+                mobile_count = mobile_count.checked_add(1).ok_or(ContextError::Invariant {
+                    what: "mobile tracker id overflow",
+                })?;
+                flags[env] |= HAS_MOBILE_TRACKER;
+            }
         }
 
         Ok(Self {
@@ -144,16 +183,30 @@ impl LatticeState {
         &self.mobile_tracker
     }
 
-    /// Returns the number of environments classified mobile.
+    /// Returns the fixed mobile tracker-space count.
+    ///
+    /// For KMC this is the initial-lattice `NumberOfMobiles` used for goals and the tracker index space; on a
+    /// resumed context it can differ from the number of environments whose current `MOBILE` flag is set because
+    /// live identities follow particles, including to non-void immobile destinations. For MMC it is the current
+    /// classification count used by the arena invariants.
     #[must_use]
     pub const fn mobile_count(&self) -> u32 {
         self.mobile_count
     }
 
+    /// Returns the mobile-particle masks per canonical P1 position.
+    #[must_use]
+    pub(crate) fn mobile_masks(&self) -> &[u64] {
+        &self.mobile_masks
+    }
+
     /// Returns whether one `(position, particle)` pair is classified mobile.
+    ///
+    /// A particle index at or above 64 is outside the 64-bit mask space and returns `false` without shifting.
     #[must_use]
     pub fn is_mobile_particle(&self, position: u32, particle: ParticleId) -> bool {
         particle.get() != VOID_PARTICLE
+            && usize::from(particle.get()) < 64
             && self
                 .mobile_masks
                 .get(position as usize)
@@ -181,6 +234,15 @@ impl LatticeState {
     /// Replaces one environment's identity-only tracker id.
     pub(crate) fn set_mobile_tracker(&mut self, env: EnvId, id: u32) {
         self.mobile_tracker[env.index()] = id;
+    }
+
+    /// Updates the `HAS_MOBILE_TRACKER` bit after the live id permutation.
+    pub(crate) fn set_has_mobile_tracker(&mut self, env: EnvId, present: bool) {
+        if present {
+            self.flags[env.index()] |= HAS_MOBILE_TRACKER;
+        } else {
+            self.flags[env.index()] &= !HAS_MOBILE_TRACKER;
+        }
     }
 
     /// Returns the raw flags of one environment.
@@ -229,7 +291,10 @@ impl LatticeState {
         particles + flags + tracker + masks
     }
 
-    /// Checks the tracker id space (every id is assigned exactly once in ascending order).
+    /// Checks the freshly built tracker id space (every id is assigned exactly once in ascending order).
+    ///
+    /// After transitions the ids permute with their particles, so only the initial build satisfies the
+    /// ascending-order form; this check runs in the initialization invariant sweep.
     #[must_use]
     pub(crate) fn has_valid_trackers(&self) -> bool {
         let mut next = 0_u32;

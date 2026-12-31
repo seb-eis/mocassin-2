@@ -61,9 +61,26 @@ pub(crate) fn draw_exchange(
                     what: "MMC direction path",
                 });
             }
-            u32::try_from(direction.path[1][3]).map_err(|_| MmcError::Invariant {
-                what: "MMC target position",
+            let translated = crate::context::translation::node_geometry(
+                &ctx.job.model.structure.positions,
+                position.get(),
+                direction,
+                1,
+            )
+            .map_err(|reason| {
+                MmcError::Context(ContextError::InvalidInput {
+                    what: "MMC target position",
+                    detail: format!(
+                        "direction {} cannot translate its target from P{}: {reason}; rebuild the package with current fractional/node_displacements geometry",
+                        direction_id.get(),
+                        position.get()
+                    ),
+                })
             })?
+            .ok_or(MmcError::Invariant {
+                what: "MMC target position",
+            })?;
+            translated.position
         };
         if target_position >= ctx.dimensions.p() {
             return Err(MmcError::Invariant {

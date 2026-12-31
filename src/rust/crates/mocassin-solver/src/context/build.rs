@@ -40,7 +40,7 @@ pub(crate) fn validate_with(
     if let Some(resume) = &options.resume {
         resume::validate(&job, &dimensions, resume)?;
         if resume.phase == ResumePhase::Completed {
-            let mobile_count = resume::mobile_count(&job, &dimensions, &resume.particles)?;
+            let mobile_count = completed_mobile_count(&job, &dimensions, resume)?;
             let goals = Goals::for_job(&job, mobile_count)?;
             return Ok(super::ValidationOutcome::AlreadyCompleted {
                 mcs: resume.mcs,
@@ -78,7 +78,7 @@ pub(crate) fn initialize_with(
     if let Some(resume) = &options.resume {
         resume::validate(&job, &dimensions, resume)?;
         if resume.phase == ResumePhase::Completed {
-            let mobile_count = resume::mobile_count(&job, &dimensions, &resume.particles)?;
+            let mobile_count = completed_mobile_count(&job, &dimensions, resume)?;
             let goals = Goals::for_job(&job, mobile_count)?;
             tracing::info!(
                 phase = InitPhase::ValidateInputs.as_str(),
@@ -320,6 +320,24 @@ pub(crate) fn initialize_with(
     );
 
     Ok(InitOutcome::Ready(Box::new(context)))
+}
+
+/// Returns the fixed initial-lattice mobile count for KMC and the resumed classification count for MMC.
+fn completed_mobile_count(
+    job: &JobPackage,
+    dimensions: &Dimensions,
+    resume: &super::ResumeState,
+) -> Result<u32, ContextError> {
+    if job.kind == SimulationKind::Kmc {
+        super::mobility::initial_mobile_count(job)
+    } else {
+        let masks = super::mobility::masks_for_job(job)?;
+        Ok(super::mobility::mobile_count_for_particles(
+            &masks,
+            dimensions,
+            &resume.particles,
+        ))
+    }
 }
 
 /// Validates the package fields the context reads.

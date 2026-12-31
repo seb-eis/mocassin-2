@@ -250,8 +250,10 @@ owner's pair delta by that owner's `STABLE` flag, because the total sums pair ro
 intra-path pair changes. Flags follow the spec-14 rules (`STABLE`/`MOBILE`/`HAS_MOBILE_TRACKER`, never a
 full-array scan). Tracker ids follow the rule's compiled `mobile_tracker_order` state-flow identity permutation:
 entry `i` moves path node `i`'s pre-state identity to its destination node, so a spectator whose particle value
-is unchanged still transfers identity when its state-flow pairing maps it elsewhere; a void destination holds no
-id.
+is unchanged still transfers identity when its state-flow pairing maps it elsewhere; a non-void destination keeps
+the assigned id even when its branch is classified immobile (original tracker-follows-particle behaviour, reachable
+with a stable void-donor reverse rule), and `HAS_MOBILE_TRACKER` follows live id ownership; only a void destination
+holds no id.
 The rule's `tracker_order` is the independent global-tracker index and is not the permutation source; an absent
 legacy `mobile_tracker_order` fails closed before mutation with an actionable rebuild error. Counters,
 histograms, tracker values, and time are never touched. The MMC exchange shares the kernel and applies each
@@ -284,9 +286,12 @@ raw slot tuple and resolves it with `ClusterTable::lookup`: `Canonical(index)` s
 a pre-map package. The solver never re-derives symmetry, sorts the tuple, or falls back to a neighbouring code.
 The contract is implemented by the package writer and reader; the simulation-context specification consumes it.
 
-**Jump status.** One status per `(P1 position, direction)` (`status = direction * P + position`). The path is
-resolved from the direction's relative node encodings with node `0` replaced by the selected position, so a
-direction mapped into a symmetry-equivalent start bucket is applied at the selected bucket. For every ordered
+**Jump status.** One status per `(P1 position, direction)` (`status = direction * P + position`). At the
+representative start, or when the direction is not mapped into the selected bucket, the path is resolved from the
+direction's relative node encodings with node `0` replaced by the selected position. A direction mapped into a
+translation-equivalent cross-bucket start reconstructs each path node from the selected position's `fractional`
+coordinate plus `node_displacements` (position and relative cell offset), and inconsistent/absent geometry fails
+closed at initialization. For every ordered
 sender/receiver path-node pair, the **receiver's** forward link that targets the sender is stored as
 `JumpLink { sender_path_id, receiver_path_id, link_id }` (`link_id` relative to the receiver's P1 list); the
 receiver's cluster associations travel with that link. The receiver filter is the compiled structural stability,
@@ -296,13 +301,17 @@ caps before allocation.
 
 **Goals, normalization, resume.** `mobile_count` is the active-simulation mobility classification from
 `context/mobility.rs`: the original `GetMobilityType` branches are derived from active collections, directions,
-rule state codes, and path positions (KMC unstable-node S1 particle and all non-void particles at stable path
-nodes; MMC changed node-0 particle at starts and unchanged node-1 particle at ends), with optional `fractional` P1
-coordinates reconstructing translated equivalent path nodes; a legacy cross-bucket package whose classification
-branch needs those translated nodes but lacks `fractional`/`node_displacements` fails closed with exit 12 and a
-rebuild message, while legacy packages without cross-bucket dependencies still initialize. Passive path species
-are mobile; inert non-void species are immobile and excluded from `mobile_masks`, `mobile_count`, tracker ids,
-goals, and statistics.
+rule state codes, and path positions, independent of `position.stable` (KMC unstable-node S1 particle and all
+non-void particles at path nodes whose state codes select the stable-path branch; MMC changed node-0 particle at
+starts and unchanged node-1 particle at ends), with optional `fractional` P1 coordinates reconstructing translated
+equivalent path nodes; a cross-bucket package whose translation geometry is absent, ambiguous, or inconsistent with
+the direction path fails closed with exit 12 and a rebuild message, while legacy packages without cross-bucket
+mappings still initialize. Passive path species are mobile, and every non-void particle at a KMC stable-path node is
+mobile by the state-code branch; particles matched by no active branch are immobile and excluded from
+`mobile_masks`, `mobile_count`, tracker ids, goals, and statistics. KMC goals and tracker index space, and the
+MMC target, sample interval, and break window, are fixed from the job's initial-lattice `mobile_count`
+(`NumberOfMobiles`) rather than a resumed or swapped lattice; a KMC tracker identity can still follow its particle
+into an immobile non-void destination.
 `lattice.mobile_masks` is part of the memory plan. `prerun = pre_run_mcsp × mobile_count`,
 `main = target_mcsp × mobile_count`, `total` rounded up to a multiple of 100, block = `total/100`; a zero total is
 a data error. `K_fix = exp(E_norm/kT)`, `K_auto = 1/RawMax`, `K_norm = K_fix × K_auto`,
@@ -311,10 +320,10 @@ payload persists only the optional job cap, not the original's derived build-tim
 exit 13 with the other non-finite factors). The same `nu_max` is the KMC frequency-pre-check denominator, unlike
 the original simulation-maximum pre-check fraction (recorded deviation, spec-16 §12). Resume takes a plain
 `ResumeState` carrying the `.mcs` parameterized `modelSignature`, the `seedHash`, and the counters/time/state,
-validates it against the package/job, re-derives the ascending mobile environment set for comparison (while KMC
-restores the live mobile identity mapping from its payload), preserves `RawMax`, and returns a distinct outcome for
-a completed state. The `.mcs` has no lattice signature field, so
-none is required. The `.mcs` decode is spec-18's.
+validates it against the package/job, compares the optional KMC `mobile_positions` cross-check with the
+initial-lattice classified mobile environment set (while KMC restores the live mobile identity mapping from its
+payload and keeps initial-lattice goals/tracker space), preserves `RawMax`, and returns a distinct outcome for a
+completed state. The `.mcs` has no lattice signature field, so none is required. The `.mcs` decode is spec-18's.
 
 **Memory.** Before the first allocation, `MemoryPlan` computes every array's bytes with checked `u64` arithmetic
 (lattice, site+pair vectors, site table, link CSR headers + forward/inverse entries, cluster assoc, cluster
@@ -375,9 +384,12 @@ sinks are library-only; spec 19 supplies job-folder paths and `NoSaving` wiring.
 `StateReader`, checks the file-name/phase agreement, and lets `ResumeAdapter` bind the document to the job and
 build the spec-14 `ResumeState` and spec-16 `KmcResumeState`. The adapter keys `jumpStatistics` by
 `globalTrackerIndex`, maps an empty array to `Some(Vec::new())`, sends the live `mobileMapping` only to the engine
-payload and the ascending classified mobile environment set only to the context cross-check, and rejects a
-contradictory phase/goal/completion/RNG state. `mobileMapping` validation accepts a distinct non-void subset whose
-sorted set matches the job classification (not a complete permutation of all non-void positions). `load_mmc`/`adapt_mmc` read `run.mcs` only (prefixed when requested) into the spec-14
+payload and the ascending initial-lattice classified mobile environment set only to the context cross-check, and
+rejects a contradictory phase/goal/completion/RNG state. KMC goals and context tracker space are derived from the
+initial lattice; `mobileMapping` validation accepts a distinct non-void subset of length `trackerCounts.mobile`,
+and the engine restores that live mapping without requiring its sorted set to match the resumed-lattice
+classification (tracker-follows-particle can place an identity on a non-void immobile destination).
+`load_mmc`/`adapt_mmc` read `run.mcs` only (prefixed when requested) into the spec-14
 `ResumeState` (`mobile_positions = None`) and the spec-17 `MmcResumeState`, validating target/goal, phase/reason,
 counters, lattice particle counts, samples (strictly increasing `mcs`), wall time, and RNG. The neutral
 `mocassin-state` validator also requires strictly increasing consecutive `energySamples` MCS values.

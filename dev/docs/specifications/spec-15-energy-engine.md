@@ -353,10 +353,14 @@ fixed, documented, and never hash-iteration-dependent:
    entry once per change (crate-internal helper; `STABLE`/`MOBILE` per the context rules — never a full-array scan).
 3. **Mobile tracker ids.** Permute the context's `mobile_tracker` entries through the rule's compiled
    `mobile_tracker_order`: entry `i` moves the pre-state identity of path node `i` to its destination node,
-   including spectators whose particle value is unchanged. The rule's
-   `tracker_order` is the independent global-tracker order and is not used here. An absent legacy
-   `mobile_tracker_order` fails closed with an actionable rebuild error before any mutation. The state layer owns
-   tracker values and its live inverse mapping.
+   including spectators whose particle value is unchanged. A non-void destination keeps the assigned identity even
+   when its branch is classified immobile (original tracker-follows-particle behaviour, e.g. a stable void-donor
+   reverse rule), with `HAS_MOBILE_TRACKER` following live ownership; a void destination holds no id, and
+   `mobile_positions` is rebuilt for the path ids. The rule's
+   `tracker_order` is the independent global-tracker order and is not used here. The context's mobile count and
+   KMC goal multiplier remain the job's initial-lattice count (spec-14), so an identity may live at an immobile
+   non-void destination. An absent legacy `mobile_tracker_order` fails closed with an actionable rebuild error
+   before any mutation. The state layer owns tracker values and its live inverse mapping.
 4. **Pool membership.** Remove the departed and add the arrived particle for each changed environment (the context
    reads the current particle; callers always set particles first).
 5. **Owner deltas.** For each changed environment, distribute the §4 pair deltas to every owner in `incoming(V)` (all

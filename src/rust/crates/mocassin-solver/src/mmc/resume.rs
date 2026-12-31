@@ -39,7 +39,7 @@ pub enum MmcResumePhase {
 pub struct MmcResumeState {
     /// The classified resume phase.
     pub phase: MmcResumePhase,
-    /// The derived MMC goals (`target_mcsp × classified mobile count`, rounded up to 100).
+    /// The derived MMC goals (`target_mcsp × initial-lattice classified mobile count`, rounded up to 100).
     pub goals: MmcGoals,
     /// Cumulative wall time before this invocation.
     pub wall_time_s: f64,
